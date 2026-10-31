@@ -146,6 +146,50 @@ This is the base for checking a player's run on a server: run their
 replay headless and compare the hashes (docs/ANTI_CHEAT.md, the
 anticheat plan). Same build and same data, as for every replay.
 
+## Verifying a run
+
+A game claims its results on the replay, and a verifier plays the replay
+back and accepts the run only when the replay earns those results again.
+This is how a leaderboard can trust a time without trusting the player's
+machine (Trackmania does the same with its ghosts).
+
+```cpp
+m_app->claimReplay("finish.s0", fmt::format("{:.3f}", finishTime)); // C++
+```
+
+```lua
+replay.claim("score", 1200)   -- true, or false and the reason
+```
+
+- A key is 1 to 32 characters of `a-z 0-9 _ - .`. A value is a number,
+  string or boolean, at most 200 characters. A replay holds at most 256
+  claims. The racing game claims `finish.s<seat>` and `best_lap.s<seat>`.
+- Claims are recorded with the frame they were made on, as
+  `claim <frame> <key> <value>` lines. When the replay plays, the same
+  call is checked against the recording instead.
+- Claim only from the simulation (a fixed tick), never from a menu or a
+  timer, so the replay makes the same claim on the same frame.
+
+```sh
+KKE_REPLAY=run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./racing
+```
+
+Verify mode plays the replay as fast as it can (no frame cap, no vsync),
+quits at its end or at the first divergence, and writes a JSON verdict.
+A run is **verified** only when all of these hold:
+
+1. the replay played to its last frame;
+2. every recorded state check was compared, and none differed;
+3. every claim was made again with the same value, and no claim appeared
+   that the recording does not have.
+
+Anything else lists its problems in the verdict, for example
+`frame 5544: the game claimed finish.s0 = 95.102, the recording says finish.s0 = 92.418 at frame 5544`.
+
+This is the engine side. The server side (a job queue that verifies
+uploaded runs, a leaderboard that only takes verified ones) is planned
+in docs/ANTI_CHEAT.md.
+
 ## Finding leaks
 
 ```sh
@@ -178,7 +222,7 @@ replay it is the recorded time, so the replay looks the same too.
 
 ## What's next
 
-Tracked in the data and anticheat plan: the remaining standard generators
-and hand-written `Rng` structs moved onto `kke::Rng`, and session tapes
-(inputs + state hashes) on top of the test harness's input recording
-(docs/TEST_HARNESS.md).
+Tracked in the data and anticheat plan: `stateHash()` for more modules
+(today the physics world and the modules that opt in), and the server
+side of verified runs: a verify queue and leaderboards that only take
+verified scores.

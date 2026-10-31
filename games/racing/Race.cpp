@@ -719,7 +719,13 @@ void RacingModule::finishCar(Car& c) {
                                 event() == Event::Drag ? fmt::format(" (reaction {:.3f} s, {:.0f} km/h at the line{})", c.reaction, c.trapSpeed * 3.6f,
                                                                      c.falseStart ? ", false start" : "")
                                                        : std::string());
-    if (c.seat >= 0) tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
+    if (c.seat >= 0) {
+        tone(static_cast<int>(kke::Earcon::ToggleOn), 0.8f);
+        // A player's result, claimed on the replay: a verifier replays the run
+        // and only accepts these times if the replay earns them again.
+        m_app->claimReplay(fmt::format("finish.s{}", c.seat), fmt::format("{:.3f}", c.finishTime));
+        if (c.bestLap > 0.0f) m_app->claimReplay(fmt::format("best_lap.s{}", c.seat), fmt::format("{:.3f}", c.bestLap));
+    }
     netFinished(c);
 }
 

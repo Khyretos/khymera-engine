@@ -402,6 +402,13 @@ public:
         uint64_t recorded = 0, replayed = 0;
     };
     const ReplayDivergence* replayDivergence() const;
+    // The run's result, for verifying it later (docs/DETERMINISM.md
+    // "Verifying a run"): "score" "1234", "lap" "61.402". Recorded into the
+    // replay. When a replay is verified, the game must make the same claim at
+    // the same frame, or the claim is rejected. Lua: replay.claim(key,
+    // value). false for a bad key (1-32 of a-z 0-9 _ - .), a value longer
+    // than Replay::kMaxClaimValue or with a line break, or too many claims.
+    bool claimReplay(const std::string& key, const std::string& value);
     // ENG-F14: "fsr1" (default) or "bilinear" below render scale 1, sharpness
     // 0 (most) to 2 (none). KKE_UPSCALER=fsr1|bilinear wins.
     void setUpscaler(const std::string& name, float sharpness);

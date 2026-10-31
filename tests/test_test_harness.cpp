@@ -236,3 +236,96 @@ TEST(Replay, RoundTripsCutTicksAndStateChecks) {
         EXPECT_FALSE(back.parse(text2, &error)) << bad;
     }
 }
+
+namespace {
+kke::Replay recordedRun() {
+    kke::Replay r;
+    r.dts.assign(300, 1.0f / 60.0f);
+    r.checks = { { 60, "RigidBodies", 11 }, { 60, "Horde", 12 }, { 120, "RigidBodies", 21 }, { 120, "Horde", 22 } };
+    r.claims = { { 100, "lap", "61.402" }, { 290, "score", "1234" } };
+    return r;
+}
+void replayAll(kke::ReplayCheck& c, uint64_t horde120 = 22, const std::string& score = "1234") {
+    c.state(60, "RigidBodies", 11);
+    c.state(60, "Horde", 12);
+    c.claim(100, "lap", "61.402");
+    c.state(120, "RigidBodies", 21);
+    c.state(120, "Horde", horde120);
+    c.claim(290, "score", score);
+    c.ended();
+}
+} // namespace
+
+TEST(ReplayCheck, AFaithfulReplayIsVerified) {
+    const kke::Replay r = recordedRun();
+    kke::ReplayCheck c(r);
+    replayAll(c);
+    const auto v = c.verdict(300);
+    EXPECT_TRUE(v.verified) << ::testing::PrintToString(v.problems);
+    EXPECT_EQ(v.checksCompared, 4u);
+    ASSERT_EQ(v.claims.size(), 2u);
+    EXPECT_TRUE(v.claims[0].confirmed && v.claims[1].confirmed);
+    EXPECT_NE(v.toJson("run.kkereplay").find("\"verified\": true"), std::string::npos);
+}
+
+TEST(ReplayCheck, ADifferentStateIsCaughtAtItsTickAndModule) {
+    const kke::Replay r = recordedRun();
+    kke::ReplayCheck c(r);
+    replayAll(c, 99);
+    ASSERT_TRUE(c.divergence());
+    EXPECT_EQ(c.divergence()->tick, 120u);
+    EXPECT_EQ(c.divergence()->module, "Horde");
+    EXPECT_FALSE(c.verdict(300).verified);
+}
+
+TEST(ReplayCheck, AClaimTheReplayDoesNotEarnIsRejected) {
+    const kke::Replay r = recordedRun();
+    {
+        kke::Replay doctored = r; // a doctored score: the run gives 1234, the file says 9999
+        doctored.claims[1].value = "9999";
+        kke::ReplayCheck d(doctored);
+        replayAll(d);
+        const auto v = d.verdict(300);
+        EXPECT_FALSE(v.verified);
+        EXPECT_FALSE(v.claims[1].confirmed);
+        ASSERT_FALSE(v.problems.empty());
+        EXPECT_NE(v.problems[0].find("9999"), std::string::npos) << v.problems[0];
+    }
+    {
+        kke::Replay extra = r; // a claim added to the file that the game never makes
+        extra.claims.push_back({ 299, "bonus", "1" });
+        kke::ReplayCheck c(extra);
+        replayAll(c);
+        EXPECT_FALSE(c.verdict(300).verified);
+    }
+}
+
+TEST(ReplayCheck, ACutShortOrUncheckedReplayIsNotVerified) {
+    const kke::Replay r = recordedRun();
+    kke::ReplayCheck early(r); // the game stopped half way
+    early.state(60, "RigidBodies", 11);
+    early.state(60, "Horde", 12);
+    EXPECT_FALSE(early.verdict(150).verified);
+    kke::ReplayCheck blind(r); // played to the end, but a module never reported (stateHash 0 now)
+    blind.state(60, "RigidBodies", 11);
+    blind.state(120, "RigidBodies", 21);
+    blind.claim(100, "lap", "61.402");
+    blind.claim(290, "score", "1234");
+    blind.ended();
+    const auto v = blind.verdict(300);
+    EXPECT_FALSE(v.verified);
+    EXPECT_EQ(v.checksCompared, 2u);
+}
+
+TEST(Replay, ClaimsRoundTripAndBadOnesAreRefused) {
+    kke::Replay r = recordedRun();
+    r.claims.push_back({ 299, "name", "Kees de Vries" });
+    kke::Replay back;
+    std::string error;
+    ASSERT_TRUE(back.parse(r.serialize(), &error)) << error;
+    EXPECT_EQ(back.claims, r.claims);
+    EXPECT_TRUE(kke::Replay::validClaimKey("best.lap_2"));
+    for (const char* key : { "", "Score", "a b", "x/y", "123456789012345678901234567890123" }) EXPECT_FALSE(kke::Replay::validClaimKey(key)) << key;
+    EXPECT_FALSE(back.parse("kke-replay 1\nclaim 5 Bad 1\ntape\nkke-input-tape 1\n", &error));
+    EXPECT_FALSE(back.parse("kke-replay 1\nclaim 9 a 1\nclaim 3 b 2\ntape\nkke-input-tape 1\n", &error));
+}

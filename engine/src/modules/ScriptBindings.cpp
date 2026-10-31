@@ -1800,6 +1800,26 @@ void ScriptModule::bindWindow() {
     });
     // replay.diverged() -> nil while the replay matches its recording, else
     // {tick = n, module = "RigidBodies"}: where it first came out different.
+    // replay.claim(key, value): the run's result ("score", 1234), recorded into
+    // the replay; verifying the replay accepts it only when the game claims the
+    // same again (docs/DETERMINISM.md "Verifying a run"). Numbers are written
+    // as Lua prints them. true, or false + reason.
+    vm.registerFunction("replay", "claim", [this](lua_State* L) {
+        const std::string key = luaL_checkstring(L, 1);
+        luaL_checkany(L, 2);
+        if (!lua_isstring(L, 2) && !lua_isboolean(L, 2)) return luaL_error(L, "replay.claim: the value must be a number, string or boolean");
+        size_t n = 0;
+        const char* text = luaL_tolstring(L, 2, &n);
+        const std::string value(text, n);
+        lua_pop(L, 1);
+        if (!m_app->claimReplay(key, value)) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, "replay.claim: key is 1-32 of a-z 0-9 _ - ., value one line of at most 200 bytes, at most 256 claims");
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("replay", "diverged", [this](lua_State* L) {
         const Application::ReplayDivergence* d = m_app->replayDivergence();
         if (!d) {

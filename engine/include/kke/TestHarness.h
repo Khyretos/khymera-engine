@@ -135,10 +135,26 @@ struct Replay {
     // and played back, never taken again.
     std::vector<uint64_t> cutTicks;
     std::vector<StateCheck> checks; // in tick order
+
+    // What the game said the run achieved (replay.claim / Application::
+    // claimReplay): "score" 1234, "lap" 61.402. Verifying a replay plays it
+    // again and accepts a claim only when the game makes the same one at
+    // the same frame (docs/DETERMINISM.md "Verifying a run").
+    struct Claim {
+        uint64_t frame = 0;
+        std::string key;   // 1-32 of a-z 0-9 _ - .
+        std::string value; // one line, at most kMaxClaimValue bytes
+        bool operator==(const Claim&) const = default;
+    };
+    static constexpr size_t kMaxClaims = 256;
+    static constexpr size_t kMaxClaimValue = 200;
+    static bool validClaimKey(const std::string& key);
+    std::vector<Claim> claims; // in frame order
     harness::InputTape tape;
 
     // Text: "kke-replay 1", "seed", "game", run-length "dt <count> <seconds>"
-    // lines, "cut <tick>" and "check <tick> <hash, hex> <module>" lines,
+    // lines, "cut <tick>", "check <tick> <hash, hex> <module>" and
+    // "claim <frame> <key> <value>" lines,
     // then "tape" and the tape's own lines. Older replays (no cut or check
     // lines) still load.
     std::string serialize() const;
@@ -146,6 +162,55 @@ struct Replay {
     bool save(const std::string& path) const;
     bool load(const std::string& path, std::string* error = nullptr);
     double seconds() const;
+};
+
+// Plays a replay's proof back (docs/DETERMINISM.md "Verifying a run"):
+// compares the state hashes and claims made while replaying with the
+// recorded ones, and gives the verdict a server reads. Application keeps one
+// while a replay plays. Pure logic, unit-tested.
+class ReplayCheck {
+public:
+    struct Divergence {
+        uint64_t tick = 0;
+        std::string module;
+        uint64_t recorded = 0, replayed = 0;
+    };
+    struct ClaimResult {
+        Replay::Claim claim;
+        bool confirmed = false;
+    };
+    struct Verdict {
+        bool verified = false; // complete, every check compared and equal, every claim made again
+        bool complete = false; // the replay played to its last frame
+        uint64_t framesRecorded = 0, framesPlayed = 0;
+        size_t checksRecorded = 0, checksCompared = 0;
+        std::optional<Divergence> diverged;
+        std::vector<ClaimResult> claims; // the recording's, each confirmed or not
+        std::vector<std::string> problems;
+        std::string toJson(const std::string& replayPath = {}) const;
+    };
+
+    ReplayCheck() = default;
+    // `recorded` must outlive this.
+    explicit ReplayCheck(const Replay& recorded);
+
+    // A module's state hash at a check tick, in tick order. The first
+    // difference is kept and returned; later ones are not compared.
+    const Divergence* state(uint64_t tick, const std::string& module, uint64_t hash);
+    // A claim the game made while replaying.
+    void claim(uint64_t frame, const std::string& key, const std::string& value);
+    void ended() { m_ended = true; }
+    const std::optional<Divergence>& divergence() const { return m_divergence; }
+    size_t compared() const { return m_compared; }
+    Verdict verdict(uint64_t framesPlayed) const;
+
+private:
+    const Replay* m_recorded = nullptr;
+    size_t m_nextCheck = 0, m_nextClaim = 0, m_compared = 0;
+    bool m_ended = false;
+    std::optional<Divergence> m_divergence;
+    std::vector<bool> m_confirmed;
+    std::vector<std::string> m_claimProblems;
 };
 
 } // namespace kke
