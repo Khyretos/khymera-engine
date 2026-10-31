@@ -368,6 +368,22 @@ nav.remove(cart)                                                -- paths go thro
   script that built it. C++ gets it with `ScriptModule::navMesh()` (for an
   `ai::AiWorld`).
 
+Ground that costs more, and jumps the mesh doesn't join (ENG-F70):
+
+```lua
+nav.build{
+  areas = { { pos = Vec(0, 0, 0), size = Vec(4, 2, 12), area = "mud" } },   -- boxes of the level, by name
+  links = { { from = Vec(-6, 0, 6), to = Vec(6, 1, 6), both = true } },     -- a jump, a ladder, a drop
+}
+nav.cost("mud", 5)          -- a metre of mud counts as 5 of plain ground: paths go round unless that's far
+local path, partial, links = nav.path(a, b)   -- links: indices of corners where a link starts (it ends at the next)
+```
+
+- Up to 62 area names; `nav.cost` holds across rebuilds and applies to
+  crowds too. A link's ends must be within its `radius` (0.6 m) of the
+  mesh; `both = false` makes it one way (a drop). Crowds (`crowd.*`) cross
+  links by themselves; `ai.*` creatures don't take them yet.
+
 ## Crowds
 
 `crowd.*` walks hundreds of people on the navmesh at once (ENG-F73,

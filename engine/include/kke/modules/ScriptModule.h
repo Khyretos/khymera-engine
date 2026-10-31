@@ -250,6 +250,8 @@ private:
     struct NavObstacle { ai::NavMesh::ObstacleId id; std::string source; };
     std::vector<NavObstacle> m_navObstacles;
     uint32_t m_navRandom = 0x9E3779B9u;         // nav.random's sequence
+    std::unordered_map<std::string, uint8_t> m_navAreas; // nav area names -> Recast area ids 1..62 (ENG-F70)
+    std::unordered_map<uint8_t, float> m_navCosts;       // nav.cost's, kept across rebuilds
     std::unique_ptr<ai::AiWorld> m_ai = std::make_unique<ai::AiWorld>(1);
     struct CreatureClips { std::unordered_map<std::string, int> byAnim; std::string playing; };
     std::unordered_map<uint32_t, CreatureClips> m_creatureClips; // ai.anims, by model instance

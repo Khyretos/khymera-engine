@@ -68,6 +68,7 @@ Crowd::Crowd(NavMesh& mesh, int maxAgents, float maxRadius) : m(std::make_unique
     m->hasTarget.assign(static_cast<size_t>(maxAgents), false);
     // The walkable polygons only (NavMesh flags them 1).
     m->crowd->getEditableFilter(0)->setIncludeFlags(0x01);
+    for (int a = 0; a < DT_MAX_AREAS; ++a) m->crowd->getEditableFilter(0)->setAreaCost(a, mesh.areaCost(static_cast<uint8_t>(a)));
     // Avoidance from cheap to good (Detour's sample's settings).
     dtObstacleAvoidanceParams params = *m->crowd->getObstacleAvoidanceParams(0);
     const unsigned char divs[4] = { 5, 5, 7, 7 }, rings[4] = { 2, 2, 2, 3 }, depth[4] = { 1, 2, 2, 3 };
@@ -136,6 +137,10 @@ bool Crowd::stop(AgentId id) {
 void Crowd::update(float dt) {
     if (!m->crowd || dt <= 0.0f) return;
     m->crowd->update(dt, nullptr);
+}
+
+void Crowd::setAreaCost(uint8_t area, float cost) {
+    if (m->crowd && area < DT_MAX_AREAS) m->crowd->getEditableFilter(0)->setAreaCost(area, std::max(cost, 0.01f));
 }
 
 bool Crowd::alive(AgentId id) const { return m->index(id) >= 0; }

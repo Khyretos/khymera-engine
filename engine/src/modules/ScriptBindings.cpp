@@ -1262,6 +1262,51 @@ void ScriptModule::bindNav() {
             s.cellHeight = std::min(s.cellHeight, s.cellSize);
             d.tileSize = field("tile", d.tileSize, 4.0f, 256.0f);
             dynamic = ScriptVM::fieldBool(L, 1, "dynamic", true);
+            // areas = { {pos =, size =, area = "mud"}, ... }: ground that costs more (nav.cost)
+            lua_getfield(L, 1, "areas");
+            if (lua_istable(L, -1)) {
+                const int list = lua_gettop(L);
+                for (lua_Integer i = 1; i <= 1024; ++i) {
+                    lua_rawgeti(L, list, i);
+                    if (!lua_istable(L, -1)) {
+                        lua_pop(L, 1);
+                        break;
+                    }
+                    const int e = lua_gettop(L);
+                    const glm::vec3 c = ScriptVM::fieldVec3(L, e, "pos", glm::vec3(0.0f));
+                    const glm::vec3 half = ScriptVM::fieldVec3(L, e, "size", glm::vec3(2.0f)) * 0.5f;
+                    const std::string name = ScriptVM::fieldString(L, e, "area", "slow");
+                    auto it = m_navAreas.find(name);
+                    if (it == m_navAreas.end()) {
+                        if (m_navAreas.size() >= 62) return luaL_error(L, "nav.build: at most 62 area names");
+                        it = m_navAreas.emplace(name, uint8_t(m_navAreas.size() + 1)).first;
+                    }
+                    s.areas.push_back({ c - half, c + half, it->second });
+                    lua_pop(L, 1);
+                }
+            }
+            lua_pop(L, 1);
+            // links = { {from =, to =, both = true, radius = 0.6}, ... }: jumps, ladders, drops
+            lua_getfield(L, 1, "links");
+            if (lua_istable(L, -1)) {
+                const int list = lua_gettop(L);
+                for (lua_Integer i = 1; i <= 1024; ++i) {
+                    lua_rawgeti(L, list, i);
+                    if (!lua_istable(L, -1)) {
+                        lua_pop(L, 1);
+                        break;
+                    }
+                    const int e = lua_gettop(L);
+                    ai::NavMeshSettings::Link link;
+                    link.from = ScriptVM::fieldVec3(L, e, "from", glm::vec3(0.0f));
+                    link.to = ScriptVM::fieldVec3(L, e, "to", glm::vec3(0.0f));
+                    link.radius = std::clamp(ScriptVM::fieldNumber(L, e, "radius", 0.6f), 0.1f, 5.0f);
+                    link.bothWays = ScriptVM::fieldBool(L, e, "both", true);
+                    s.links.push_back(link);
+                    lua_pop(L, 1);
+                }
+            }
+            lua_pop(L, 1);
         } else if (!lua_isnoneornil(L, 1)) {
             return luaL_error(L, "nav.build: the argument is a table {radius =, height =, climb =, ...}");
         }
@@ -1283,6 +1328,7 @@ void ScriptModule::bindNav() {
         }
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         m_nav = std::move(mesh);
+        for (const auto& [area, cost] : m_navCosts) m_nav->setAreaCost(area, cost);
         // A crowd walks one mesh: the old one's agents go with it.
         if (!m_crowdMembers.empty()) log::get("Scripts")->warn("nav.build: the crowd's {} agent(s) are gone with the old navmesh", m_crowdMembers.size());
         m_crowd.reset();
@@ -1299,6 +1345,8 @@ void ScriptModule::bindNav() {
         lua_setfield(L, -2, "tiles");
         lua_pushnumber(L, ms);
         lua_setfield(L, -2, "ms");
+        lua_pushinteger(L, lua_Integer(m_nav->linkCount()));
+        lua_setfield(L, -2, "links");
         return 2;
 #else
         lua_pushnil(L);
@@ -1306,11 +1354,25 @@ void ScriptModule::bindNav() {
         return 2;
 #endif
     });
+    // nav.cost(area, cost): what walking a metre of that area costs a path (1 = plain ground, 3 = mud, 50 = only if there's no other way).
+    vm.registerFunction("nav", "cost", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const float cost = std::clamp(float(luaL_checknumber(L, 2)), 0.01f, 10000.0f);
+        auto it = m_navAreas.find(name);
+        if (it == m_navAreas.end()) {
+            if (m_navAreas.size() >= 62) return luaL_error(L, "nav.cost: at most 62 area names");
+            it = m_navAreas.emplace(name, uint8_t(m_navAreas.size() + 1)).first;
+        }
+        m_navCosts[it->second] = cost;
+        if (m_nav) m_nav->setAreaCost(it->second, cost);
+        if (m_crowd) m_crowd->setAreaCost(it->second, cost);
+        return 0;
+    });
     vm.registerFunction("nav", "ready", [this](lua_State* L) {
         lua_pushboolean(L, m_nav && m_nav->valid());
         return 1;
     });
-    // nav.path(from, to) -> { Vec, ... }, partial; or nil when either end is off the mesh.
+    // nav.path(from, to) -> { Vec, ... }, partial, links; or nil when either end is off the mesh.
     vm.registerFunction("nav", "path", [need](lua_State* L) {
         ai::NavMesh& nav = need(L, "nav.path");
         ai::NavMesh::Path p;
@@ -1325,7 +1387,13 @@ void ScriptModule::bindNav() {
             lua_rawseti(L, -2, lua_Integer(i + 1));
         }
         lua_pushboolean(L, p.partial);
-        return 2;
+        // Third: the corners where a link (jump, ladder) starts; it ends at the next corner.
+        lua_createtable(L, int(p.linkStarts.size()), 0);
+        for (size_t i = 0; i < p.linkStarts.size(); ++i) {
+            lua_pushinteger(L, lua_Integer(p.linkStarts[i] + 1));
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 3;
     });
     // nav.walkable(from, to) -> clear, fraction (how far the straight line gets).
     vm.registerFunction("nav", "walkable", [need](lua_State* L) {

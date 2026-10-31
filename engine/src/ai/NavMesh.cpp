@@ -57,13 +57,51 @@ struct StoreAsIs : dtTileCacheCompressor {
 // Rebuilt tiles: what is walkable gets the walk flag (obstacles' cells are
 // already cut out of the layer).
 struct FlagWalkable : dtTileCacheMeshProcess {
+    // Off-mesh links (ENG-F70): each goes into the tile its start is over.
+    std::vector<NavMeshSettings::Link> links;
+    std::vector<float> verts, radii;
+    std::vector<unsigned char> dirs, areas;
+    std::vector<unsigned short> flags;
+    std::vector<unsigned int> ids;
     void process(dtNavMeshCreateParams* params, unsigned char* polyAreas, unsigned short* polyFlags) override {
         for (int i = 0; i < params->polyCount; ++i) {
             if (polyAreas[i] == DT_TILECACHE_WALKABLE_AREA) polyAreas[i] = RC_WALKABLE_AREA;
-            polyFlags[i] = polyAreas[i] == RC_WALKABLE_AREA ? kWalkFlag : 0;
+            polyFlags[i] = polyAreas[i] != RC_NULL_AREA ? kWalkFlag : 0; // plain ground and every marked area
         }
+        verts.clear();
+        radii.clear();
+        dirs.clear();
+        areas.clear();
+        flags.clear();
+        ids.clear();
+        for (size_t k = 0; k < links.size(); ++k) {
+            const NavMeshSettings::Link& l = links[k];
+            if (l.from.x < params->bmin[0] || l.from.x >= params->bmax[0] || l.from.z < params->bmin[2] || l.from.z >= params->bmax[2]) continue;
+            verts.insert(verts.end(), { l.from.x, l.from.y, l.from.z, l.to.x, l.to.y, l.to.z });
+            radii.push_back(l.radius);
+            dirs.push_back(l.bothWays ? DT_OFFMESH_CON_BIDIR : 0);
+            areas.push_back(l.area);
+            flags.push_back(kWalkFlag);
+            ids.push_back(static_cast<unsigned int>(k + 1));
+        }
+        params->offMeshConVerts = verts.empty() ? nullptr : verts.data();
+        params->offMeshConRad = radii.empty() ? nullptr : radii.data();
+        params->offMeshConDir = dirs.empty() ? nullptr : dirs.data();
+        params->offMeshConAreas = areas.empty() ? nullptr : areas.data();
+        params->offMeshConFlags = flags.empty() ? nullptr : flags.data();
+        params->offMeshConUserID = ids.empty() ? nullptr : ids.data();
+        params->offMeshConCount = static_cast<int>(radii.size());
     }
 };
+
+// Marks the area boxes in a compact heightfield (both kinds of mesh).
+void markAreas(rcContext& ctx, const NavMeshSettings& s, rcCompactHeightfield& chf) {
+    for (const NavMeshSettings::AreaBox& b : s.areas) {
+        const float bmin[3] = { std::min(b.min.x, b.max.x), std::min(b.min.y, b.max.y), std::min(b.min.z, b.max.z) };
+        const float bmax[3] = { std::max(b.min.x, b.max.x), std::max(b.min.y, b.max.y), std::max(b.min.z, b.max.z) };
+        rcMarkBoxArea(&ctx, bmin, bmax, std::clamp<unsigned char>(b.area, 1, RC_WALKABLE_AREA), chf);
+    }
+}
 
 // Recast's settings in cells, from the engine's in metres.
 rcConfig recastConfig(const NavMeshSettings& s) {
@@ -202,6 +240,7 @@ bool NavMesh::build(std::span<const glm::vec3> vertices, std::span<const uint32_
     if (!chf.p || !rcBuildCompactHeightfield(&ctx, cfg.walkableHeight, cfg.walkableClimb, *solid.p, *chf.p))
         return fail("Recast could not build the compact heightfield");
     if (!rcErodeWalkableArea(&ctx, cfg.walkableRadius, *chf.p)) return fail("Recast could not erode the walkable area");
+    markAreas(ctx, s, *chf.p);
     if (!rcBuildDistanceField(&ctx, *chf.p)) return fail("Recast could not build the distance field");
     if (!rcBuildRegions(&ctx, *chf.p, 0, cfg.minRegionArea, cfg.mergeRegionArea)) return fail("Recast could not build regions");
 
@@ -217,8 +256,11 @@ bool NavMesh::build(std::span<const glm::vec3> vertices, std::span<const uint32_
     if (pmesh.p->npolys == 0) return fail("nothing walkable (too steep, too small, or too low for the agent)");
 
     for (int i = 0; i < pmesh.p->npolys; ++i) {
-        pmesh.p->flags[i] = pmesh.p->areas[i] == RC_WALKABLE_AREA ? kWalkFlag : 0;
+        pmesh.p->flags[i] = pmesh.p->areas[i] != RC_NULL_AREA ? kWalkFlag : 0;
     }
+    // The off-mesh links (the static mesh is one tile: all of them).
+    FlagWalkable linkData;
+    linkData.links = s.links;
 
     dtNavMeshCreateParams params{};
     params.verts = pmesh.p->verts;
@@ -241,6 +283,25 @@ bool NavMesh::build(std::span<const glm::vec3> vertices, std::span<const uint32_
     params.cs = cfg.cs;
     params.ch = cfg.ch;
     params.buildBvTree = true;
+    {
+        // FlagWalkable fills the link arrays (it only reads bmin/bmax and the counts from params).
+        std::vector<unsigned char> noAreas(size_t(params.polyCount));
+        std::vector<unsigned short> noFlags(size_t(params.polyCount));
+        dtNavMeshCreateParams forLinks = params;
+        forLinks.bmin[0] = -1e30f;
+        forLinks.bmin[2] = -1e30f;
+        forLinks.bmax[0] = 1e30f;
+        forLinks.bmax[2] = 1e30f;
+        forLinks.polyCount = 0;
+        linkData.process(&forLinks, noAreas.data(), noFlags.data());
+        params.offMeshConVerts = forLinks.offMeshConVerts;
+        params.offMeshConRad = forLinks.offMeshConRad;
+        params.offMeshConDir = forLinks.offMeshConDir;
+        params.offMeshConAreas = forLinks.offMeshConAreas;
+        params.offMeshConFlags = forLinks.offMeshConFlags;
+        params.offMeshConUserID = forLinks.offMeshConUserID;
+        params.offMeshConCount = forLinks.offMeshConCount;
+    }
     unsigned char* data = nullptr;
     int dataSize = 0;
     if (!dtCreateNavMeshData(&params, &data, &dataSize)) return fail("Detour could not create the mesh data (too many vertices?)");
@@ -294,6 +355,7 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
     tc.maxTiles = tilesX * tilesZ * kLayersPerTile;
     tc.maxObstacles = std::clamp(d.maxObstacles, 1, 4096);
     m->cache = dtAllocTileCache();
+    m->process.links = s.links;
     if (!m->cache || dtStatusFailed(m->cache->init(&tc, &m->cacheAlloc, &m->compressor, &m->process))) return fail("Detour could not start the tile cache");
 
     dtNavMeshParams np{};
@@ -354,6 +416,7 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
             if (!chf.p || !rcBuildCompactHeightfield(&ctx, cfg.walkableHeight, cfg.walkableClimb, *solid.p, *chf.p))
                 return fail("Recast could not build a tile's compact heightfield");
             if (!rcErodeWalkableArea(&ctx, cfg.walkableRadius, *chf.p)) return fail("Recast could not erode a tile");
+            markAreas(ctx, s, *chf.p);
             RcPtr<rcHeightfieldLayerSet, rcFreeHeightfieldLayerSet> lset{ rcAllocHeightfieldLayerSet() };
             if (!lset.p || !rcBuildHeightfieldLayers(&ctx, *chf.p, cfg.borderSize, cfg.walkableHeight, *lset.p))
                 return fail("Recast could not build a tile's layers");
@@ -459,6 +522,38 @@ size_t NavMesh::tileCount() const {
     return n;
 }
 
+namespace {
+// What save() stores of the settings: the numbers, laid out as
+// NavMeshSettings was before it held areas and links (old files still load).
+struct SavedSettings {
+    float cellSize, cellHeight, agentHeight, agentRadius, agentMaxClimb, agentMaxSlope, regionMinSize, regionMergeSize, edgeMaxLength, edgeMaxError;
+    int vertsPerPoly;
+    float detailSampleDistance, detailSampleMaxError;
+};
+static_assert(sizeof(SavedSettings) == 52, "the saved navmesh format");
+SavedSettings toSaved(const NavMeshSettings& s) {
+    return { s.cellSize, s.cellHeight, s.agentHeight, s.agentRadius, s.agentMaxClimb, s.agentMaxSlope, s.regionMinSize,
+             s.regionMergeSize, s.edgeMaxLength, s.edgeMaxError, s.vertsPerPoly, s.detailSampleDistance, s.detailSampleMaxError };
+}
+NavMeshSettings fromSaved(const SavedSettings& v) {
+    NavMeshSettings s;
+    s.cellSize = v.cellSize;
+    s.cellHeight = v.cellHeight;
+    s.agentHeight = v.agentHeight;
+    s.agentRadius = v.agentRadius;
+    s.agentMaxClimb = v.agentMaxClimb;
+    s.agentMaxSlope = v.agentMaxSlope;
+    s.regionMinSize = v.regionMinSize;
+    s.regionMergeSize = v.regionMergeSize;
+    s.edgeMaxLength = v.edgeMaxLength;
+    s.edgeMaxError = v.edgeMaxError;
+    s.vertsPerPoly = v.vertsPerPoly;
+    s.detailSampleDistance = v.detailSampleDistance;
+    s.detailSampleMaxError = v.detailSampleMaxError;
+    return s;
+}
+} // namespace
+
 std::vector<uint8_t> NavMesh::save() const {
     std::vector<uint8_t> out;
     if (!m->mesh || m->cache) return out;
@@ -466,22 +561,25 @@ std::vector<uint8_t> NavMesh::save() const {
     const dtMeshTile* tile = mesh->getTile(0);
     if (!tile || !tile->header || !tile->data) return out;
     // Settings first (so a loaded mesh knows its agent), then Detour's tile.
-    out.resize(sizeof(NavMeshSettings) + size_t(tile->dataSize));
-    std::memcpy(out.data(), &m->settings, sizeof(NavMeshSettings));
-    std::memcpy(out.data() + sizeof(NavMeshSettings), tile->data, size_t(tile->dataSize));
+    const SavedSettings saved = toSaved(m->settings);
+    out.resize(sizeof(SavedSettings) + size_t(tile->dataSize));
+    std::memcpy(out.data(), &saved, sizeof(SavedSettings));
+    std::memcpy(out.data() + sizeof(SavedSettings), tile->data, size_t(tile->dataSize));
     return out;
 }
 
 bool NavMesh::load(std::span<const uint8_t> bytes, std::string* error) {
     m->reset();
-    if (bytes.size() <= sizeof(NavMeshSettings) + sizeof(dtMeshHeader)) {
+    if (bytes.size() <= sizeof(SavedSettings) + sizeof(dtMeshHeader)) {
         if (error) *error = "not a saved navmesh (too short)";
         return false;
     }
-    std::memcpy(&m->settings, bytes.data(), sizeof(NavMeshSettings));
-    const size_t size = bytes.size() - sizeof(NavMeshSettings);
+    SavedSettings saved;
+    std::memcpy(&saved, bytes.data(), sizeof(SavedSettings));
+    m->settings = fromSaved(saved);
+    const size_t size = bytes.size() - sizeof(SavedSettings);
     dtMeshHeader header;
-    std::memcpy(&header, bytes.data() + sizeof(NavMeshSettings), sizeof(header));
+    std::memcpy(&header, bytes.data() + sizeof(SavedSettings), sizeof(header));
     if (header.magic != DT_NAVMESH_MAGIC || header.version != DT_NAVMESH_VERSION) {
         if (error) *error = "not a saved navmesh (wrong magic or version)";
         return false;
@@ -491,7 +589,7 @@ bool NavMesh::load(std::span<const uint8_t> bytes, std::string* error) {
         if (error) *error = "out of memory";
         return false;
     }
-    std::memcpy(data, bytes.data() + sizeof(NavMeshSettings), size);
+    std::memcpy(data, bytes.data() + sizeof(SavedSettings), size);
     return m->finish(data, int(size), error);
 }
 
@@ -522,10 +620,14 @@ bool NavMesh::findPath(const glm::vec3& from, const glm::vec3& to, Path& out) co
     }
     float straight[kMaxPolys * 3];
     int nstraight = 0;
-    if (dtStatusFailed(m->query->findStraightPath(start, target, polys, npolys, straight, nullptr, nullptr, &nstraight, kMaxPolys)))
+    unsigned char straightFlags[kMaxPolys];
+    if (dtStatusFailed(m->query->findStraightPath(start, target, polys, npolys, straight, straightFlags, nullptr, &nstraight, kMaxPolys)))
         return false;
     out.points.reserve(size_t(nstraight));
-    for (int i = 0; i < nstraight; ++i) out.points.push_back({ straight[i * 3], straight[i * 3 + 1], straight[i * 3 + 2] });
+    for (int i = 0; i < nstraight; ++i) {
+        out.points.push_back({ straight[i * 3], straight[i * 3 + 1], straight[i * 3 + 2] });
+        if (straightFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) out.linkStarts.push_back(out.points.size() - 1); // the link goes from here to the next corner
+    }
     if (dtStatusDetail(st, DT_PARTIAL_RESULT)) out.partial = true;
     return !out.points.empty();
 }
@@ -609,6 +711,21 @@ size_t NavMesh::polygonCount() const {
         const dtMeshTile* tile = mesh->getTile(t);
         if (tile && tile->header) n += size_t(tile->header->polyCount);
     }
+    return n;
+}
+
+void NavMesh::setAreaCost(uint8_t area, float cost) {
+    if (area < DT_MAX_AREAS) m->filter.setAreaCost(area, std::max(cost, 0.01f));
+}
+
+float NavMesh::areaCost(uint8_t area) const { return area < DT_MAX_AREAS ? m->filter.getAreaCost(area) : 1.0f; }
+
+size_t NavMesh::linkCount() const {
+    if (!m->mesh) return 0;
+    size_t n = 0;
+    const dtNavMesh* mesh = m->mesh;
+    for (int t = 0; t < mesh->getMaxTiles(); ++t)
+        if (const dtMeshTile* tile = mesh->getTile(t); tile && tile->header) n += size_t(tile->header->offMeshConCount);
     return n;
 }
 

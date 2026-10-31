@@ -39,6 +39,15 @@ struct NavMeshSettings {
     float edgeMaxLength = 12.0f;
     float edgeMaxError = 1.3f;
     int vertsPerPoly = 6;
+    // Areas (ENG-F70): boxes of the level whose ground costs more (or less)
+    // to walk, by area id 1-62 (NavMesh::setAreaCost; 63 is plain ground).
+    struct AreaBox { glm::vec3 min{0.0f}, max{0.0f}; uint8_t area = 1; };
+    std::vector<AreaBox> areas;
+    // Off-mesh links (ENG-F70): a jump, a ladder, a drop, a teleporter: from
+    // one point on the mesh to another the mesh doesn't join. Both ends
+    // must be within `radius` of the mesh. Crowds cross them by themselves.
+    struct Link { glm::vec3 from{0.0f}, to{0.0f}; float radius = 0.6f; bool bothWays = true; uint8_t area = 63; };
+    std::vector<Link> links;
     float detailSampleDistance = 6.0f;
     float detailSampleMaxError = 1.0f;
 };
@@ -107,6 +116,7 @@ public:
     struct Path {
         std::vector<glm::vec3> points;
         bool partial = false;
+        std::vector<size_t> linkStarts; // corners where an off-mesh link (a jump, a ladder) starts: it ends at the next one
     };
     bool findPath(const glm::vec3& from, const glm::vec3& to, Path& out) const;
 
@@ -128,6 +138,13 @@ public:
 
     // Detour's own mesh (kke::ai::Crowd steers on it); null when not built.
     dtNavMesh* detour() const;
+    // What a metre of area `area` (1-63) costs a path, 1 = plain ground:
+    // 3 for mud keeps paths out of it unless the detour is long; a big
+    // number nearly forbids it.
+    void setAreaCost(uint8_t area, float cost);
+    float areaCost(uint8_t area) const;
+    // Off-mesh links in the mesh (built from NavMeshSettings::links).
+    size_t linkCount() const;
 
 private:
     struct Impl;

@@ -51,6 +51,8 @@ public:
     bool stop(AgentId id);
 
     void update(float dt);
+    // Area costs, as NavMesh::setAreaCost (the crowd starts with the mesh's).
+    void setAreaCost(uint8_t area, float cost);
 
     bool alive(AgentId id) const;
     glm::vec3 position(AgentId id) const;
