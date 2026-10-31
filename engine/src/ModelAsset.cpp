@@ -189,6 +189,10 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     // anything else external) is missing.
     opts.load_external_files = true;
     opts.ignore_missing_external_files = true;
+    // No clips wanted (scene props, collision): don't parse the curves at
+    // all. An animation library FBX is mostly curves: the UAL mannequin
+    // parses in 29 ms instead of 115 ms (docs/OPTIMIZATION.md #47).
+    opts.ignore_animation = !options.loadAnimations;
 
     // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;
     // the file name still resolves external files next to it.

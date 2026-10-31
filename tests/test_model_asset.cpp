@@ -248,3 +248,31 @@ TEST(ModelAsset, SyntyCharacterIfInstalled) {
         }
     }
 }
+
+// Without clips ufbx skips the animation curves (OPTIMIZATION.md #47): the
+// mesh, the skeleton and the rest pose must come out exactly the same.
+TEST(ModelAsset, NoAnimationsLoadsTheSameMeshAndSkeleton) {
+    const std::filesystem::path file = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const kke::ModelData full = kke::loadModel(file.string());
+    kke::ModelLoadOptions noAnims;
+    noAnims.loadAnimations = false;
+    const kke::ModelData lean = kke::loadModel(file.string(), noAnims);
+    ASSERT_FALSE(full.animations.empty());
+    EXPECT_TRUE(lean.animations.empty());
+    ASSERT_EQ(full.meshes.size(), lean.meshes.size());
+    for (size_t i = 0; i < full.meshes.size(); ++i) {
+        ASSERT_EQ(full.meshes[i].vertices.size(), lean.meshes[i].vertices.size());
+        EXPECT_EQ(full.meshes[i].indices, lean.meshes[i].indices);
+        for (size_t v = 0; v < full.meshes[i].vertices.size(); ++v)
+            ASSERT_EQ(full.meshes[i].vertices[v].position, lean.meshes[i].vertices[v].position) << "mesh " << i << " vertex " << v;
+    }
+    ASSERT_EQ(full.bones.size(), lean.bones.size());
+    for (size_t b = 0; b < full.bones.size(); ++b) {
+        EXPECT_EQ(full.bones[b].name, lean.bones[b].name);
+        EXPECT_EQ(full.bones[b].localRest, lean.bones[b].localRest);
+        EXPECT_EQ(full.bones[b].inverseBind, lean.bones[b].inverseBind);
+    }
+    EXPECT_EQ(full.boundsMin, lean.boundsMin);
+    EXPECT_EQ(full.boundsMax, lean.boundsMax);
+}
