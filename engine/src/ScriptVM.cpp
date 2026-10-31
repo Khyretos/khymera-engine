@@ -1,4 +1,5 @@
 #include "kke/ScriptVM.h"
+#include "kke/Random.h"
 
 // Not <lua.hpp>: that wraps the headers in extern "C", and our Lua is
 // compiled as C++ (see CMakeLists.txt), so its symbols are C++ ones.
@@ -253,6 +254,22 @@ int luaPrint(lua_State* L) {
     if (vm->printSink) vm->printSink(vm->currentSource(), out);
     return 0;
 }
+// math.randomseed with the engine's seed: called with numbers it seeds
+// with them as before (reproducible); called bare, Lua would take the
+// clock and an address, so the next seed of the VM's own series is used.
+int luaRandomSeed(lua_State* L) {
+    const int n = lua_gettop(L);
+    lua_pushvalue(L, lua_upvalueindex(1)); // Lua's own randomseed
+    if (n == 0) {
+        const uint64_t seed = vmOf(L)->nextReseed();
+        lua_pushinteger(L, static_cast<lua_Integer>(seed));
+        lua_pushinteger(L, static_cast<lua_Integer>(splitmix64(seed)));
+    } else {
+        for (int i = 1; i <= n; ++i) lua_pushvalue(L, i);
+    }
+    lua_call(L, n == 0 ? 2 : n, 2);
+    return 2;
+}
 int tracebackOf(lua_State* L) {
     luaL_traceback(L, lua_tothread(L, 1), lua_tostring(L, 2), 0);
     return 1;
@@ -278,6 +295,17 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
         luaL_requiref(m_L, l.name, l.func, 1);
         lua_pop(m_L, 1);
     }
+    // math.random starts from the engine's seed, never Lua's clock-based one.
+    m_randomSeed = m_limits.randomSeed ? *m_limits.randomSeed : deriveSeed(sessionSeed(), "lua");
+    lua_getglobal(m_L, LUA_MATHLIBNAME);
+    lua_getfield(m_L, -1, "randomseed");
+    lua_pushvalue(m_L, -1);
+    lua_pushinteger(m_L, static_cast<lua_Integer>(m_randomSeed));
+    lua_pushinteger(m_L, static_cast<lua_Integer>(splitmix64(m_randomSeed)));
+    lua_call(m_L, 2, 0);
+    lua_pushcclosure(m_L, luaRandomSeed, 1);
+    lua_setfield(m_L, -2, "randomseed");
+    lua_pop(m_L, 1);
     for (const char* name : {"dofile", "loadfile", "load", "require"}) {
         lua_pushnil(m_L);
         lua_setglobal(m_L, name);
@@ -320,6 +348,10 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     m_unloadRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_timersRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_runHookRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
+}
+
+uint64_t ScriptVM::nextReseed() {
+    return splitmix64(m_randomSeed + 0x9e3779b97f4a7c15ull * ++m_reseeds);
 }
 
 ScriptVM::~ScriptVM() {

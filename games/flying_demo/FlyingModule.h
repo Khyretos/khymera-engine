@@ -381,6 +381,7 @@ private:
     Mode m_mode = Mode::Race;
     uint32_t m_seed = 1;
     mutable uint32_t m_randomSeed = 0; // the Random island's seed, rolled on first use
+    mutable uint64_t m_islandRolls = 0; // Random islands rolled so far: each roll the next from the session seed
     int m_laps = 2;
     int m_killsToWin = 10;        // Dogfight
     float m_dogfightTime = 300.0f; // Dogfight: s, unless someone gets the kills first

@@ -8,6 +8,7 @@
 
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/Random.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
@@ -339,7 +340,7 @@ uint32_t FlyingModule::islandSeed() const {
     // Random: rolled once and kept (the menu reads this every frame, so a
     // new one each call rebuilt the island every frame), and rolled again
     // back in the start menu after a flight.
-    if (m_randomSeed == 0) m_randomSeed = 1000u + static_cast<uint32_t>(SDL_GetTicks() % 100000u);
+    if (m_randomSeed == 0) m_randomSeed = 1000u + static_cast<uint32_t>(kke::splitmix64(kke::deriveSeed(kke::sessionSeed(), "island") + ++m_islandRolls) % 100000u);
     return m_randomSeed;
 }
 

@@ -10,6 +10,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,9 @@ public:
         size_t memoryBytes = 64u * 1024u * 1024u;
         uint64_t instructionsPerCall = 20'000'000; // ~0.05-0.3 s of Lua on one core
         bool isolateScripts = true;                // per-script globals (see above)
+        // Seeds math.random (docs/DETERMINISM.md). Unset: derived from the
+        // session seed (kke/Random.h), so KKE_SEED repeats a run's Lua too.
+        std::optional<uint64_t> randomSeed;
     };
     struct Error {
         std::string source;   // script path, "console", or "engine"
@@ -151,6 +155,11 @@ public:
     void clearErrors() { m_errors.clear(); }
     size_t memoryUsed() const { return m_memUsed; }
     const Limits& limits() const { return m_limits; }
+    // The seed math.random started from. math.randomseed() without
+    // arguments reseeds from it too (the next of a fixed series), never
+    // from the clock, so scripts stay reproducible.
+    uint64_t randomSeed() const { return m_randomSeed; }
+    uint64_t nextReseed();
 
     // Vec(x, y, z) tables with + - * and :length() etc. (defined by the
     // bootstrap); these read/write them from C++. toVec3 also accepts {x,y,z}.
@@ -195,6 +204,8 @@ private:
     void pushArg(const char* v) { pushArg(std::string(v)); }
 
     Limits m_limits;
+    uint64_t m_randomSeed = 0;
+    uint64_t m_reseeds = 0;
     lua_State* m_L = nullptr;
     size_t m_memUsed = 0;
     uint64_t m_budgetUsed = 0;

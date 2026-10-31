@@ -1,0 +1,60 @@
+# Determinism: runs you can repeat
+
+A game made with KKE should run the same way twice when it gets the same
+inputs. That's what makes a bug report reproducible, a replay exact, a test
+trustworthy, and a server able to check a player's run by playing it again
+(docs/ANTI_CHEAT.md).
+
+The rule, after Casey Muratori: **game code takes no entropy from anywhere
+the engine didn't hand it.** No clock, no `std::random_device`, no
+generator seeded by the time. Time comes from the engine's tick
+(`FixedUpdateContext`), randomness from the engine's seed.
+
+## The session seed
+
+The engine picks one seed per run (`kke/Random.h`):
+
+- `KKE_SEED=12345` sets it (decimal or `0x` hex; developer builds only).
+- Otherwise it is fresh entropy from the operating system, so every
+  playthrough still differs.
+- Either way the log prints it at startup:
+  `Session seed 1234... (KKE_SEED=1234... repeats this run)`.
+
+Everything random is derived from it with `deriveSeed(sessionSeed(), "name")`:
+one name per purpose, so adding randomness in one system doesn't shift the
+numbers of another.
+
+## Lua
+
+`math.random` starts from the session seed (the `"lua"` stream), not from
+Lua's own clock-based seed. `math.randomseed(n)` works as in Lua; a bare
+`math.randomseed()` takes the next seed of the VM's own series instead of
+the clock. So the same seed gives the same script behaviour, run after run.
+A game that wants the same world every time (a daily challenge, a level
+seed shared with friends) can set `ScriptVM::Limits::randomSeed`, or call
+`math.randomseed(levelSeed)` itself.
+
+## C++: kke::Rng
+
+`kke::Rng` (PCG32) is the generator for simulation code. It gives the same
+numbers on every platform and compiler, which `std::mt19937` with `std::`
+distributions doesn't, and it copies, saves and loads, so a rewind or a
+replay draws the same numbers again.
+
+```cpp
+kke::Rng loot = kke::Rng::named("loot");   // derived from the session seed
+if (loot.chance(0.1f)) dropRare();
+int damage = loot.range(3, 8);             // both ends included
+float t = loot.unit();                     // [0, 1)
+kke::Rng::State s = loot.save();           // ... loot.load(s)
+```
+
+The party game, the flying demo's Random island and the character creator
+took their seeds from the clock; they now derive them from the session seed.
+
+## What's next
+
+Tracked in the data and anticheat plan: a CI check that keeps clocks and
+unseeded generators out of game code, the remaining hand-written `Rng`
+structs moved onto `kke::Rng`, and session tapes (inputs + state hashes) on
+top of the test harness's input recording (docs/TEST_HARNESS.md).

@@ -7,6 +7,7 @@
 #include "kke/DevTools.h"
 #include "kke/ImpactSynth.h"
 #include "kke/Log.h"
+#include "kke/Random.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
@@ -72,7 +73,7 @@ void PartyModule::init(kke::Application& app) {
     m_quitAfter = envFloat("KKE_PARTY_QUIT", -1.0f);
     m_startAfter = envFloat("KKE_PARTY_START", -1.0f);
     m_forcedRounds = static_cast<int>(envFloat("KKE_PARTY_ROUNDS", 0.0f));
-    m_seed = static_cast<uint32_t>(envFloat("KKE_PARTY_SEED", static_cast<float>(SDL_GetTicks() % 100000 + 1)));
+    m_seed = static_cast<uint32_t>(envFloat("KKE_PARTY_SEED", static_cast<float>(kke::deriveSeed(kke::sessionSeed(), "party") % 100000 + 1)));
     if (const char* g = kke::dev::env("KKE_PARTY_GAME")) m_onlyGame = g;
 
     m_games = makeMinigames();
@@ -278,7 +279,7 @@ void PartyModule::buildRound(const std::string& game, uint32_t seed) {
     m_roundSeed = seed;
     ++m_netRound;
     m_rng = Rng(m_roundSeed);
-    m_botRng = Rng(m_roundSeed ^ 0x5bd1e995u ^ static_cast<uint32_t>(SDL_GetTicks()));
+    m_botRng = Rng(m_roundSeed ^ 0x5bd1e995u ^ static_cast<uint32_t>(kke::deriveSeed(kke::sessionSeed(), "party-bots")));
     if (m_mood != m_game->mood()) {
         m_mood = m_game->mood();
         m_app->setMood(m_mood);

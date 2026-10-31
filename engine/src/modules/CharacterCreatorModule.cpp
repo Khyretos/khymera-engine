@@ -11,6 +11,7 @@
 #include "kke/HumanHair.h"
 #include "kke/Log.h"
 #include "kke/Outfit.h"
+#include "kke/Random.h"
 #include "kke/RigidWorld.h"
 #include "kke/SphereImpostors.h"
 #include "kke/VrmSprings.h"
@@ -27,7 +28,6 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cctype>
 #include <cstdio>
@@ -314,7 +314,7 @@ struct CharacterCreatorModule::WornPiece {
 };
 
 CharacterCreatorModule::CharacterCreatorModule(std::string saveName)
-    : m_saveName(std::move(saveName)), m_rng(static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count())) {}
+    : m_saveName(std::move(saveName)), m_rng(static_cast<uint32_t>(deriveSeed(sessionSeed(), "character-creator"))) {}
 
 CharacterCreatorModule::~CharacterCreatorModule() = default;
 
