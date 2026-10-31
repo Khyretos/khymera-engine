@@ -1031,7 +1031,7 @@ void ScriptModule::bindAudio() {
     // Adaptive music (music.*, kke/ScriptMusic.h): its layers are files in the game's folder like audio.sound's.
     m_music.attach(
         &audio->mixer(),
-        [this, audio](const std::string& name) -> SoundHandle {
+        [audio](const std::string& name) -> SoundHandle {
             if (!safeRelativePath(name)) return nullptr;
             const std::filesystem::path file = std::filesystem::path(baseDir()) / name;
             std::error_code ec;

@@ -282,7 +282,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     };
 
     // timeline.create{duration, wrap, speed, tracks, events, markers, spans, clips, subs} -> timeline
-    vm.registerFunction("timeline", "create", [this, &vm, add](lua_State* L) {
+    vm.registerFunction("timeline", "create", [&vm, add](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Timeline tl;
         std::string error;
