@@ -242,6 +242,30 @@ out: it needs its own swapchain and is a separate feature.
 FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
 when AMD releases it under an open licence and for Vulkan.
 
+**Light probes (ENG-F15, 2026-10-31).** The "probe-based ambient" above:
+`probes.bake{min, max, spacing}` (Lua) or `Application::bakeLightProbes`
+lays a box of probes (at most 32^3) and, a few milliseconds a frame,
+traces 256 fixed directions from each through the static collision of the
+physics world (kke/LightProbes.h). A ray that escapes brings the sky's
+light, one that hits brings the sun on that surface (with a shadow ray)
+times its albedo; each further bounce adds the light the previous one's
+probes found there. Each probe keeps first-order spherical harmonics in
+the sky's convention, uploaded as three RGBA16F 3D images (red, green,
+blue); lit shaders (PBR, hair, cloth, toon, anime) blend the eight nearest
+probes in hardware and use them in place of the sky's ambient inside the
+box, fading back to the sky over one cell past it, looked up a quarter cell
+off the surface so a wall doesn't take its far side's light. Probes that
+start inside a solid take their neighbours' light. Stable by construction:
+the same directions every bake, nothing noisy, nothing blended over frames;
+the old probes stay until a bake finishes. Script-built boxes bounce their
+colour (Application::setProbeAlbedoSource); other surfaces reflect
+`albedo` (0.45). `probes.save`/`load` keep a bake with a level
+(`.kkprobes`). Checked on a room open to the afternoon sun: the sky's blue
+leaves the room and the sunlit carpet tints the walls red (the Look Check
+clip). Not yet: model-mesh colours (level meshes bounce the default
+albedo), lamps in the bake, re-baking by itself when the level changes,
+probes for moving things (they read the same box).
+
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After
