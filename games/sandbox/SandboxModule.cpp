@@ -1868,7 +1868,7 @@ void SandboxModule::assetGridUi() {
 void SandboxModule::inspectorUi() {
     FormPanel& p = m_toolsPanel;
     using Tone = FormPanel::Tone;
-    const bool pad = static_cast<double>(SDL_GetTicks()) / 1000.0 - m_padLastUsed < 5.0;
+    const bool pad = static_cast<double>(m_app->frameTime()) - m_padLastUsed < 5.0;
     char line[160];
     std::snprintf(line, sizeof(line), "%zu objects, %zu draw calls (%zu culled), %.0f FPS", m_objects.size(),
                   m_models->drawCallsLastFrame(), m_models->culledLastFrame(), static_cast<double>(m_fps));
@@ -2512,7 +2512,7 @@ std::string SandboxModule::paletteImage(const kke::CatalogAsset* asset, std::str
 // pointer, so while a pad is in use the cursor is a big ring (filled
 // while A is held).
 void SandboxModule::padCursorUi() {
-    if (static_cast<double>(SDL_GetTicks()) / 1000.0 - m_padLastUsed >= 5.0) return;
+    if (static_cast<double>(m_app->frameTime()) - m_padLastUsed >= 5.0) return;
     const float s = ImGui::GetFontSize() / 13.0f;
     const ImVec2 c = ImGui::GetIO().MousePos;
     ImDrawList* fg = ImGui::GetForegroundDrawList();
@@ -2525,7 +2525,7 @@ void SandboxModule::padCursorUi() {
 // its left button (the same as in Play), so the panels, the gizmo and
 // placing work as with a mouse; the other buttons are the editor's keys.
 void SandboxModule::buildPadButton(uint8_t button, bool down) {
-    m_padLastUsed = static_cast<double>(SDL_GetTicks()) / 1000.0;
+    m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
         m_padCursor = glm::vec2(mouse.x, mouse.y);
@@ -2619,7 +2619,7 @@ void SandboxModule::pointerButton(bool down) {
 }
 
 void SandboxModule::padButton(uint8_t button, bool down) {
-    m_padLastUsed = static_cast<double>(SDL_GetTicks()) / 1000.0;
+    m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
         m_padCursor = glm::vec2(mouse.x, mouse.y);
@@ -2670,7 +2670,7 @@ void SandboxModule::updatePad(float dt) {
         }
         const glm::vec2 p = glm::clamp(m_padCursor + step, glm::vec2(0.0f), glm::vec2(static_cast<float>(w - 1), static_cast<float>(h - 1)));
         warpPointer(p);
-        m_padLastUsed = static_cast<double>(SDL_GetTicks()) / 1000.0;
+        m_padLastUsed = static_cast<double>(m_app->frameTime());
     }
     // Right stick turns the view, the triggers zoom (right in, left out);
     // over the node graph editor they move and zoom the graph instead.
@@ -2825,7 +2825,7 @@ void SandboxModule::renderUi() {
     for (FormPanel* p : panels) p->setVisible(build);
     if (build) {
         const auto& mouse = m_app->window().mouseState();
-        const double now = static_cast<double>(SDL_GetTicks()) / 1000.0;
+        const double now = static_cast<double>(m_app->frameTime());
         for (FormPanel* p : panels) p->begin(now, glm::vec2(mouse.x, mouse.y), mouse.leftButtonDown);
         assetBrowserUi();
         inspectorUi();

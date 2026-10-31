@@ -350,6 +350,7 @@ void InputScreen::frameStart(const kke::UpdateContext&) {
 
 void InputScreen::refreshDevices() {
     const auto& devs = m_input->devices();
+    // determinism: ok (device activity times come from the OS clock; this screen only shows them)
     const double now = static_cast<double>(SDL_GetTicksNS()) * 1e-9;
     m_devices.clear();
     // Pads and sticks first, then keyboards and mice.
@@ -481,6 +482,7 @@ void InputScreen::update(const kke::UpdateContext& ctx) {
     for (float& f : m_flash) f = std::max(0.0f, f - ctx.dt);
     // A readable "what did I just press" line, for testing bindings.
     for (const auto& d : m_input->devices().devices())
+        // determinism: ok (shows which device was touched, nothing reads it)
         if (d.lastActivity >= 0.0 && static_cast<double>(SDL_GetTicksNS()) * 1e-9 - d.lastActivity < 0.05) m_lastInput = "Last touched: " + d.label();
     refreshDevices();
     refreshLive();

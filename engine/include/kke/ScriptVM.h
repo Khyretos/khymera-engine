@@ -212,6 +212,7 @@ private:
     double m_now = 0.0;
     bool m_stopping = false;
     std::string m_current;
+    // determinism: ok (CPU time per script, for the profiler panel)
     std::chrono::steady_clock::time_point m_switchedAt = std::chrono::steady_clock::now();
     std::map<std::string, double> m_cpuSeconds;
     std::vector<std::string> m_stopped;

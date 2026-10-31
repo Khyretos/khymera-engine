@@ -4,6 +4,8 @@
 
     python3 tools/ci/check_determinism.py            report, always exits 0
     python3 tools/ci/check_determinism.py --strict   exit 1 on anything to check
+    python3 tools/ci/check_determinism.py --strict=entropy,clock
+                                                     exit 1 only on those kinds (CI)
     python3 tools/ci/check_determinism.py games/duel only these paths
 
 The rule, after Casey Muratori: game code takes no entropy from anywhere
@@ -176,7 +178,16 @@ def scan(path):
 
 
 def main(argv):
-    strict = "--strict" in argv
+    strict = set()
+    for a in argv:
+        if a == "--strict":
+            strict = {"entropy", "clock", "generator"}
+        elif a.startswith("--strict="):
+            strict = {k for k in a.split("=", 1)[1].split(",") if k}
+            unknown = strict - {"entropy", "clock", "generator"}
+            if unknown:
+                print(f"--strict: unknown kind(s) {', '.join(sorted(unknown))} (entropy, clock, generator)")
+                return 2
     targets = [a for a in argv if not a.startswith("--")] or SCAN_DIRS
     findings = []
     accepted = 0
@@ -215,7 +226,7 @@ def main(argv):
     to_check = counts["entropy"] + counts["clock"] + counts["generator"]
     print(f"{to_check} to check ({counts['entropy']} entropy, {counts['clock']} clock, {counts['generator']} generator), "
           f"{counts['measures']} measurements, {accepted} in engine infrastructure.")
-    if strict and to_check:
+    if any(counts[k] for k in strict):
         return 1
     return 0
 
