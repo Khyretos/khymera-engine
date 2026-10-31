@@ -15,6 +15,7 @@
 //   paths, no "..".
 #include "kke/modules/ScriptModule.h"
 
+#include "kke/AnimRig.h"
 #include "kke/Application.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
@@ -1654,6 +1655,8 @@ void ScriptModule::bindCrowd() {
                 for (const ModelInstance& m : m_models)
                     if (m.id == c.model && models) d = models->model(models->instanceModel(c.model));
                 if (!d) return luaL_error(L, "crowd.add: model %d is not one a script spawned", int(c.model));
+                const glm::vec3 forward = modelForward(*d);
+                c.facing = std::atan2(forward.x, forward.z);
                 auto clip = [&](const char* key) {
                     lua_getfield(L, 2, key);
                     int found = -1;
@@ -2008,7 +2011,8 @@ void ScriptModule::stepCrowd(float dt) {
         const glm::mat4 old = models->transform(c.model);
         const glm::vec3 scale(glm::length(glm::vec3(old[0])), glm::length(glm::vec3(old[1])), glm::length(glm::vec3(old[2])));
         glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
-        t = glm::rotate(t, c.yaw, glm::vec3(0, 1, 0));
+        // Turned so the model's own front (not its +Z) points where it walks.
+        t = glm::rotate(t, c.yaw - c.facing, glm::vec3(0, 1, 0));
         models->setTransform(c.model, glm::scale(t, scale));
         const bool walking = speed > 0.2f;
         if (walking != c.walking) {
@@ -2102,6 +2106,7 @@ void ScriptModule::forgetCreature(uint32_t instance) {
         if (c.model == instance) c.model = 0; // the agent walks on without it
     m_ai->remove(instance);
     m_creatureClips.erase(instance);
+    m_creatureFacing.erase(instance);
 }
 
 void ScriptModule::stepCreatures(float dt) {
@@ -2116,8 +2121,15 @@ void ScriptModule::stepCreatures(float dt) {
             // Where the AI put it, turned to face where it's going, at the model's own scale.
             const glm::mat4 old = models->transform(a.id);
             const glm::vec3 scale(glm::length(glm::vec3(old[0])), glm::length(glm::vec3(old[1])), glm::length(glm::vec3(old[2])));
+            // The model's own front (UAL's mannequin faces -Z, Synty +Z) turned to the AI's heading.
+            auto facing = m_creatureFacing.find(a.id);
+            if (facing == m_creatureFacing.end()) {
+                const ModelData* d = models->model(models->instanceModel(a.id));
+                const glm::vec3 forward = d ? modelForward(*d) : glm::vec3(0, 0, 1);
+                facing = m_creatureFacing.emplace(a.id, std::atan2(forward.x, forward.z)).first;
+            }
             glm::mat4 t = glm::translate(glm::mat4(1.0f), a.position);
-            t = glm::rotate(t, glm::radians(a.yaw), glm::vec3(0, 1, 0));
+            t = glm::rotate(t, glm::radians(a.yaw) - facing->second, glm::vec3(0, 1, 0));
             models->setTransform(a.id, glm::scale(t, scale));
             auto clips = m_creatureClips.find(a.id);
             if (clips == m_creatureClips.end() || clips->second.playing == a.anim) continue;

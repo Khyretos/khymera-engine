@@ -258,7 +258,8 @@ private:
         uint32_t model = 0;    // a models.spawn instance it moves, 0 = none
         int walk = -1, idle = -1; // its clips
         bool walking = false;
-        float yaw = 0.0f;
+        float yaw = 0.0f;    // where it walks (radians, 0 = +Z)
+        float facing = 0.0f; // where the model faces in its own space (modelForward): UAL's mannequin -Z, Synty +Z
     };
     std::vector<CrowdMember> m_crowdMembers;
     std::string m_navSource;                    // the script that built it
@@ -270,6 +271,7 @@ private:
     std::unique_ptr<ai::AiWorld> m_ai = std::make_unique<ai::AiWorld>(1);
     struct CreatureClips { std::unordered_map<std::string, int> byAnim; std::string playing; };
     std::unordered_map<uint32_t, CreatureClips> m_creatureClips; // ai.anims, by model instance
+    std::unordered_map<uint32_t, float> m_creatureFacing;        // modelForward's yaw (radians), by model instance
     // camera.*: the cutscene director (run by Application after every update),
     // the script that started the shot, and what was shown last frame.
     CameraDirector m_director;
