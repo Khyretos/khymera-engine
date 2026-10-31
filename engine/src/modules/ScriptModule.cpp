@@ -125,6 +125,19 @@ void ScriptModule::init(Application& app) {
     m_terrain->bind(*m_vm);
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
+#if KKE_ENABLE_NET
+    // The day/night clock in multiplayer (ENG-F82): clients take the host's.
+    if (auto* net = app.getModule<NetModule>()) {
+        net->addEventListener([this, net](const net::GameEventMsg& e) {
+            ScriptClock::Sync s;
+            if (e.kind == ScriptClock::kClockSyncEvent && !net->authority() && ScriptClock::decode(e.payload, s)) m_clock->applySync(s);
+        });
+        net->addPlayerListener([this, net](uint8_t id, bool joined) {
+            if (joined && net->authority() && m_clock->active())
+                net->sendEventTo(id, ScriptClock::kClockSyncEvent, ScriptClock::encode(m_clock->syncState()));
+        });
+    }
+#endif
     m_behavior.bind(*m_vm);
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
@@ -875,6 +888,17 @@ void ScriptModule::update(const UpdateContext& ctx) {
     stepCreatures(ctx.dt);
     stepCrowd(ctx.dt);
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
+#if KKE_ENABLE_NET
+    // A host sends its clock every few seconds while it runs (and once when it stops).
+    if (auto* net = m_app->getModule<NetModule>(); net && net->role() == NetModule::Role::Host) {
+        const bool on = m_clock->active();
+        if ((on || m_clockWasSent) && ((m_clockSyncIn -= ctx.dt) <= 0.0f || on != m_clockWasSent)) {
+            net->sendEvent(ScriptClock::kClockSyncEvent, ScriptClock::encode(m_clock->syncState()));
+            m_clockSyncIn = 5.0f;
+            m_clockWasSent = on;
+        }
+    }
+#endif
     m_music.update(ctx.dt, *m_vm);                          // adaptive music: beats, bars, segments, stingers
     m_world.update(ctx.dt, *m_vm, m_app->camera().position);   // streamed worlds: cells load and unload around the foci
     m_weather.update(ctx.dt, *m_vm, m_app->camera().position, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning

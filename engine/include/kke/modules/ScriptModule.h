@@ -278,6 +278,8 @@ private:
     ScriptLights m_lights; // light.*: lamps scripts placed (kke/ScriptLights.h)
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
+    float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)
+    bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (kke/ScriptBehavior.h)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)
     ScriptMusic m_music;                      // music.* (kke/ScriptMusic.h)

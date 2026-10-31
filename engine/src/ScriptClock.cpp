@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace kke {
 
@@ -45,6 +46,69 @@ void ScriptClock::update(float dt, ScriptVM& vm) {
         });
     }
     light(false);
+}
+
+ScriptClock::Sync ScriptClock::syncState() const {
+    Sync s;
+    s.hour = m_clock.hour;
+    s.dayLength = m_clock.dayLengthSeconds;
+    s.noon = m_clock.noonElevation;
+    s.sunrise = m_clock.sunrise;
+    s.sunset = m_clock.sunset;
+    s.moon = m_clock.moonPhase;
+    s.running = m_clock.running;
+    s.active = m_active;
+    return s;
+}
+
+void ScriptClock::applySync(const Sync& s, float tolerance) {
+    if (!s.active) {
+        if (m_active) {
+            m_active = false;
+            m_clock.running = false;
+        }
+        return;
+    }
+    const bool wasActive = m_active;
+    float diff = std::fabs(s.hour - m_clock.hour);
+    diff = std::min(diff, 24.0f - diff); // across midnight
+    m_clock.dayLengthSeconds = s.dayLength;
+    m_clock.noonElevation = s.noon;
+    m_clock.sunrise = s.sunrise;
+    m_clock.sunset = s.sunset;
+    m_clock.moonPhase = s.moon;
+    m_clock.running = s.running;
+    if (!wasActive || diff > tolerance || !s.running) m_clock.hour = s.hour;
+    m_active = true;
+    m_owner = "host"; // no local script owns it
+    m_mood = m_app ? m_app->mood().name : std::string();
+    light(!wasActive || diff > tolerance);
+}
+
+std::vector<uint8_t> ScriptClock::encode(const Sync& s) {
+    std::vector<uint8_t> out(6 * 4 + 1);
+    const float f[6] = { s.hour, s.dayLength, s.noon, s.sunrise, s.sunset, s.moon };
+    std::memcpy(out.data(), f, sizeof f);
+    out[24] = uint8_t((s.running ? 1 : 0) | (s.active ? 2 : 0));
+    return out;
+}
+
+bool ScriptClock::decode(const std::vector<uint8_t>& bytes, Sync& out) {
+    if (bytes.size() != 25) return false;
+    float f[6];
+    std::memcpy(f, bytes.data(), sizeof f);
+    for (float v : f)
+        if (!std::isfinite(v)) return false;
+    if (f[0] < 0.0f || f[0] >= 24.0f || f[1] < 1.0f) return false;
+    out.hour = f[0];
+    out.dayLength = f[1];
+    out.noon = std::clamp(f[2], 5.0f, 90.0f);
+    out.sunrise = std::clamp(f[3], 0.0f, 23.0f);
+    out.sunset = std::clamp(f[4], out.sunrise + 1.0f, 24.0f);
+    out.moon = std::clamp(f[5], 0.0f, 1.0f);
+    out.running = (bytes[24] & 1) != 0;
+    out.active = (bytes[24] & 2) != 0;
+    return true;
 }
 
 void ScriptClock::release(const std::string& source) {

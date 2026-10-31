@@ -163,6 +163,13 @@ hook.Add("Hour", "bell", function(e) if e.hour == 12 then print("noon") end end)
   disc with its phase, `clock.moon(0.25)` (0 new, 0.5 full, the default)
   or `clock.start{ moon = 0.75 }`. A thin crescent lights the night less.
   Gradient skies only (an image sky has its own night). ENG-F82.
+- **Multiplayer**: the host's clock is everyone's. A host sends it to a
+  player who joins and every 5 seconds while it runs; clients jump to it
+  when they are more than 3 game minutes apart (a join, `clock.set` on the
+  host) and otherwise keep running on their own, so the sun doesn't
+  stutter. Start the clock in the host's scripts (an `sv_` script, or any
+  script on a listen server); `clock.*` on a client changes only its own
+  view until the next sync.
 - The clock turns the scene's fill light (a mood's `fill`) off and lets
   the sky fill the shadows. Choosing a mood (`mood.set`, or a scene that
   has one) stops the clock. So does `clock.stop()`, which leaves the

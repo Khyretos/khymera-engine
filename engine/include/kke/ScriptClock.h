@@ -2,7 +2,9 @@
 // ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day").
 #include "kke/DayNight.h"
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 namespace kke {
 
@@ -23,6 +25,22 @@ public:
 
     DayNight& clock() { return m_clock; }
     bool active() const { return m_active; }
+
+    // Multiplayer (ENG-F82): the host sends its clock (on a join and every
+    // few seconds while it runs); clients take it, so everyone has the same
+    // time of day. kClockSyncEvent is the NetModule event kind.
+    static constexpr uint16_t kClockSyncEvent = 0x4C10;
+    struct Sync {
+        float hour = 12.0f, dayLength = 1200.0f, noon = 62.0f, sunrise = 6.0f, sunset = 18.0f, moon = 0.5f;
+        bool running = false, active = false;
+    };
+    Sync syncState() const;
+    // A client: the host's clock. Snaps when more than `tolerance` hours apart
+    // (a join, a jump), else leaves the local clock (already running at the
+    // same speed) alone so the sun doesn't stutter.
+    void applySync(const Sync& s, float tolerance = 0.05f);
+    static std::vector<uint8_t> encode(const Sync& s);
+    static bool decode(const std::vector<uint8_t>& bytes, Sync& out);
     size_t skyUpdates() const { return m_skyUpdates; }
 
     float skyInterval = 0.5f;

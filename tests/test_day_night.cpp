@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -169,4 +170,39 @@ TEST(DayNight, StarsAndTheMoonComeOutAtNight) {
     kke::Lighting lighting;
     kke::DayNight::apply(midnight, lighting);
     EXPECT_EQ(lighting.night.stars, midnight.night.stars);
+}
+
+TEST(DayNight, ClockSyncRoundTripsAndClientsFollow) {
+    kke::ScriptClock::Sync s;
+    s.hour = 21.25f;
+    s.dayLength = 600.0f;
+    s.moon = 0.3f;
+    s.running = true;
+    s.active = true;
+    kke::ScriptClock::Sync back;
+    ASSERT_TRUE(kke::ScriptClock::decode(kke::ScriptClock::encode(s), back));
+    EXPECT_FLOAT_EQ(back.hour, 21.25f);
+    EXPECT_FLOAT_EQ(back.dayLength, 600.0f);
+    EXPECT_FLOAT_EQ(back.moon, 0.3f);
+    EXPECT_TRUE(back.running);
+    EXPECT_TRUE(back.active);
+    EXPECT_FALSE(kke::ScriptClock::decode({ 1, 2, 3 }, back)) << "wrong size";
+    std::vector<uint8_t> bad = kke::ScriptClock::encode(s);
+    const float nan = std::nanf("");
+    std::memcpy(bad.data(), &nan, 4);
+    EXPECT_FALSE(kke::ScriptClock::decode(bad, back)) << "not a number";
+
+    kke::ScriptClock client(nullptr);
+    client.applySync(s);
+    EXPECT_TRUE(client.active());
+    EXPECT_FLOAT_EQ(client.clock().hour, 21.25f) << "a join snaps to the host";
+    client.clock().hour = 21.27f; // ran on by itself a little
+    client.applySync(s);
+    EXPECT_FLOAT_EQ(client.clock().hour, 21.27f) << "close enough: left alone, no stutter";
+    s.hour = 3.0f;
+    client.applySync(s);
+    EXPECT_FLOAT_EQ(client.clock().hour, 3.0f) << "the host jumped: so does the client";
+    s.active = false;
+    client.applySync(s);
+    EXPECT_FALSE(client.active());
 }
