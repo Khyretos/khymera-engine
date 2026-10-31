@@ -63,7 +63,13 @@ float FaceRig::random01() {
 void FaceRig::bind(const std::vector<std::string>& morphNames) {
     m_names = morphNames;
     m_byKey.clear();
-    for (const std::string& n : m_names) m_byKey.emplace(key(n), n);
+    for (const std::string& n : m_names) {
+        const std::string k = key(n);
+        m_byKey.emplace(k, n);
+        // VRoid prefixes its shapes with the mesh and material
+        // ("Face.M_F00_000_00_Fcl_ALL_Joy"): the Fcl_ part is the name.
+        if (const size_t fcl = k.find("fcl"); fcl != std::string::npos && fcl > 0) m_byKey.emplace(k.substr(fcl), n);
+    }
     m_expressions.clear();
     m_raw.clear();
     m_weights.clear();

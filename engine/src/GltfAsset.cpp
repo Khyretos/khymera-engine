@@ -28,6 +28,7 @@
 
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
+#include <nlohmann/json.hpp>
 
 // The implementation lives in RmlVulkanRenderInterface.cpp.
 #include <stb_image.h>
@@ -481,6 +482,14 @@ private:
                           const glm::mat4& placement, const glm::mat3& normalMatrix, bool indexed) {
         if (!indexed || prim.targets_count == 0) return;
         const glm::mat3 linear(placement);
+        // The names are the mesh's extras.targetNames (Blender); VRoid and
+        // other VRM exporters put them on the primitive instead.
+        std::vector<std::string> primNames;
+        if (mesh.target_names_count == 0 && prim.extras.data) {
+            const nlohmann::json extras = nlohmann::json::parse(prim.extras.data, nullptr, false);
+            if (extras.is_object() && extras.contains("targetNames") && extras["targetNames"].is_array())
+                for (const auto& n : extras["targetNames"]) primNames.push_back(n.is_string() ? n.get<std::string>() : std::string());
+        }
         for (cgltf_size t = 0; t < prim.targets_count; ++t) {
             const cgltf_morph_target& target = prim.targets[t];
             const cgltf_accessor* posAcc = nullptr;
@@ -490,7 +499,9 @@ private:
                 if (target.attributes[a].type == cgltf_attribute_type_normal) normAcc = target.attributes[a].data;
             }
             ModelMorphTarget m;
-            m.name = t < mesh.target_names_count && mesh.target_names[t] ? mesh.target_names[t] : "target" + std::to_string(t);
+            if (t < mesh.target_names_count && mesh.target_names[t]) m.name = mesh.target_names[t];
+            else if (t < primNames.size() && !primNames[t].empty()) m.name = primNames[t];
+            else m.name = "target" + std::to_string(t);
             const std::vector<float> dp = posAcc && posAcc->count == vertexCount ? unpackFloats(posAcc) : std::vector<float>{};
             const std::vector<float> dn = normAcc && normAcc->count == vertexCount ? unpackFloats(normAcc) : std::vector<float>{};
             for (cgltf_size i = 0; i < vertexCount; ++i) {

@@ -455,7 +455,8 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
 ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     {
         const std::string ext = toLower(fs::path(path).extension().string());
-        if (ext == ".gltf" || ext == ".glb") return detail::loadGltfModel(path, options);
+        // A VRM avatar is a glTF binary with its own extension.
+        if (ext == ".gltf" || ext == ".glb" || ext == ".vrm") return detail::loadGltfModel(path, options);
         if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (kke/Mocap.h)
     }
     // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;

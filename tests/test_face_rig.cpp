@@ -1,8 +1,11 @@
 #include "kke/FaceRig.h"
+#include "kke/ModelAsset.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 using kke::FaceRig;
 
@@ -178,4 +181,31 @@ TEST(FaceRig, VersionChangesOnlyWhenTheFaceDoes) {
     settle(rig);
     EXPECT_TRUE(rig.weights().empty());
     EXPECT_EQ(rig.expressions().size(), 9u) << "happy angry sad blink aa ih ou ee oh";
+}
+
+// VRoid names its shapes after the mesh and material: the Fcl_ part is found.
+TEST(FaceRig, FindsVroidShapesBehindTheirMeshPrefix) {
+    FaceRig rig;
+    rig.bind({ "Face.M_F00_000_00_Fcl_ALL_Joy", "Face.M_F00_000_00_Fcl_EYE_Close", "Face.M_F00_000_00_Fcl_MTH_A" });
+    EXPECT_TRUE(rig.canDo("happy"));
+    EXPECT_TRUE(rig.canDo("blink"));
+    EXPECT_TRUE(rig.canDo("aa"));
+    rig.setExpression("happy", 1.0f);
+    settle(rig);
+    EXPECT_GT(weight(rig, "Face.M_F00_000_00_Fcl_ALL_Joy"), 0.9f);
+}
+
+// A VRM file loads as a model (it is a glTF binary), with the shape names
+// VRoid keeps on its primitives.
+TEST(FaceRig, AVroidAvatarLoadsWithItsShapeNames) {
+    const std::string file = std::string(KKE_SOURCE_DIR) + "/assets/anime/HairSample_Female.vrm";
+    const kke::ModelData model = kke::loadModel(file);
+    std::vector<std::string> names;
+    for (const kke::ModelMesh& mesh : model.meshes)
+        for (const kke::ModelMorphTarget& m : mesh.morphs) names.push_back(m.name);
+    ASSERT_FALSE(names.empty());
+    EXPECT_NE(std::find(names.begin(), names.end(), "Face.M_F00_000_00_Fcl_ALL_Joy"), names.end());
+    FaceRig rig;
+    rig.bind(names);
+    for (const char* e : { "happy", "angry", "sad", "surprised", "blink", "aa", "oh" }) EXPECT_TRUE(rig.canDo(e)) << e;
 }
