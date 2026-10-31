@@ -378,6 +378,17 @@ public:
     // the frame's depth where things touch; any GPU, one view. On by default:
     // the graphics setting "contactShadows" or KKE_CONTACT_SHADOWS=0/1.
     void setContactShadows(bool on);
+    // Replays (ENG-F54, docs/DETERMINISM.md "Replays"). Every session is
+    // recorded (its seed, each frame's time step and the input; a few
+    // hundred KB an hour) unless turned off; saveReplay writes it. A replay
+    // plays from the start of a run: call playReplay before run() (or set
+    // KKE_REPLAY=file in developer builds); the game then runs the recorded
+    // frames with the recorded input, and the player takes over at the end.
+    bool playReplay(const std::string& path, std::string* error = nullptr);
+    bool saveReplay(const std::string& path) const;
+    void setRecordReplay(bool on);
+    bool replaying() const;
+    uint64_t replayFrame() const; // frames run so far this session
     // ENG-F14: "fsr1" (default) or "bilinear" below render scale 1, sharpness
     // 0 (most) to 2 (none). KKE_UPSCALER=fsr1|bilinear wins.
     void setUpscaler(const std::string& name, float sharpness);
@@ -704,6 +715,9 @@ private:
     // screenshots at chosen frames. Null unless a KKE_ switch asks for it.
     struct Harness;
     std::unique_ptr<Harness> m_harness;
+    // Replays (ENG-F54): this session's recording, and one being played.
+    struct ReplayRun;
+    std::unique_ptr<ReplayRun> m_replay;
     void writeBenchmarkShots(const std::filesystem::path& dir, const std::string& name);
 };
 

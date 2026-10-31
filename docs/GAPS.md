@@ -132,7 +132,7 @@ by area. The goal is parity with the big engines and more.
 | ENG-F51 | Scripting | Visual scripting (node graph; #33 leftovers) | 🟡 |
 | ENG-F52 | Scripting | Hot reload of scripts | ✅ |
 | ENG-F53 | Gameplay | Save and load: versioned files, slots, cloud hook. Done: save slots with titles, play time, versions and Lua migrations, self-checking files, and a cloud hook that keeps the newer save (docs/SAVING.md). | ✅ |
-| ENG-F54 | Gameplay | Replays of game sessions | 🟡 |
+| ENG-F54 | Gameplay | Replays of game sessions: every session recorded (seed, frame steps, input), `replay.save` and `Application::playReplay` / KKE_REPLAY play it back bit for bit (DETERMINISM.md "Replays"). Not yet: gamepad input in tapes, online games | 🟡 |
 | ENG-F55 | Networking | Rollback networking for fighting games (GGPO-style): guesses the other players' inputs, rolls back and re-runs when wrong, loss-tolerant packets with validation, input delay, a prediction limit, checksum desync detection, time sync, disconnects, 1 to 8 players, a driver for games that save and load their state, and a sync test for determinism (`kke/Rollback.h`, docs/NETWORKING.md "Rollback"). Not yet: a peer-to-peer unreliable transport, spectators. | ✅ |
 | ENG-F56 | Networking | Client-side prediction | ✅ |
 | ENG-F57 | Networking | Dedicated servers (docs/SERVER_HOSTING.md) | ✅ |

@@ -103,3 +103,26 @@ bool imagesMatch(const ImageDiff& d, double maxFraction = 0.002);
 std::vector<uint8_t> diffImage(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, uint32_t w, uint32_t h, int tolerance = 8);
 
 } // namespace kke::harness
+
+namespace kke {
+
+// A replay (ENG-F54, docs/DETERMINISM.md "Replays"): what a session needs to
+// play again exactly: the session seed it started from, every frame's time
+// step, and the input (an InputTape). Played back from the start of a run,
+// with the same build and the same game data, it gives the same game.
+struct Replay {
+    uint64_t seed = 0;
+    std::string game;           // the window title it was recorded in (a check, not a key)
+    std::vector<float> dts;     // per frame, seconds
+    harness::InputTape tape;
+
+    // Text: "kke-replay 1", "seed", "game", run-length "dt <count> <seconds>"
+    // lines, then "tape" and the tape's own lines.
+    std::string serialize() const;
+    bool parse(const std::string& text, std::string* error = nullptr);
+    bool save(const std::string& path) const;
+    bool load(const std::string& path, std::string* error = nullptr);
+    double seconds() const;
+};
+
+} // namespace kke

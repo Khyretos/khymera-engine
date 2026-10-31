@@ -186,3 +186,28 @@ TEST(TestHarness, ComparingPictures) {
     EXPECT_FALSE(sizes.sameSize);
     EXPECT_FALSE(imagesMatch(sizes));
 }
+
+TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
+    kke::Replay r;
+    r.seed = 0xfedcba9876543210ull;
+    r.game = "Starter Game";
+    r.dts = { 0.016f, 0.016f, 0.016f, 0.033f, 0.0125f };
+    SDL_Event e{};
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.scancode = SDL_SCANCODE_W;
+    e.key.key = SDLK_W;
+    r.tape.record(2, e);
+    const std::string text = r.serialize();
+    EXPECT_NE(text.find("dt 3 0.0160000008"), std::string::npos) << "equal steps run-length: " << text;
+    kke::Replay back;
+    std::string error;
+    ASSERT_TRUE(back.parse(text, &error)) << error;
+    EXPECT_EQ(back.seed, r.seed);
+    EXPECT_EQ(back.game, r.game);
+    EXPECT_EQ(back.dts, r.dts) << "time steps survive exactly";
+    ASSERT_EQ(back.tape.events().size(), 1u);
+    EXPECT_EQ(back.tape.events()[0].frame, 2u);
+    EXPECT_NEAR(back.seconds(), 0.0935, 1e-6);
+    EXPECT_FALSE(back.parse("kke-input-tape 1\n", &error));
+    EXPECT_FALSE(back.parse("kke-replay 1\nseed 1\ndt x\ntape\nkke-input-tape 1\n", &error));
+}

@@ -1,5 +1,6 @@
 #include "kke/Application.h"
 #include "kke/TestHarness.h"
+#include "kke/Random.h"
 #include "kke/SkyRenderer.h"
 #include "BehindPass.h"
 #include "ClusterLightPass.h"
@@ -115,6 +116,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     log::init(title);
     m_title = title;
     if (!g_runtimeDirNote.empty()) log::get("Application")->info("{}", g_runtimeDirNote);
+    m_replay = std::make_unique<ReplayRun>();
+    if (const char* replay = dev::env("KKE_REPLAY"); replay && *replay) { // developer builds: watch a saved session
+        std::string error;
+        if (!playReplay(replay, &error)) log::get("Replay")->error("KKE_REPLAY: {}", error);
+    }
     // A game may ship its own tiers or tune the built-in ones
     // (targets.json / targets.yml next to the executable).
     {
@@ -710,6 +716,69 @@ struct Application::Harness {
     }
 };
 
+struct Application::ReplayRun {
+    Replay recording;
+    bool record = true;
+    Replay playback;
+    bool playing = false;
+    uint64_t frame = 0;
+    double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
+
+    void pushDue(SDL_Window* window) {
+        if (!playing) return;
+        const SDL_WindowID id = SDL_GetWindowID(window);
+        for (harness::TapeEvent* t : playback.tape.due(frame)) {
+            SDL_Event e = t->event;
+            e.common.timestamp = SDL_GetTicksNS();
+            switch (e.type) {
+            case SDL_EVENT_KEY_DOWN:
+            case SDL_EVENT_KEY_UP: e.key.windowID = id; break;
+            case SDL_EVENT_TEXT_INPUT: e.text.windowID = id; break;
+            case SDL_EVENT_MOUSE_MOTION: e.motion.windowID = id; break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP: e.button.windowID = id; break;
+            case SDL_EVENT_MOUSE_WHEEL: e.wheel.windowID = id; break;
+            default: e.tfinger.windowID = id; break;
+            }
+            SDL_PushEvent(&e);
+        }
+    }
+};
+
+bool Application::playReplay(const std::string& path, std::string* error) {
+    Replay r;
+    if (!r.load(path, error)) return false;
+    if (!r.game.empty() && r.game != m_title) log::get("Replay")->warn("{} was recorded in '{}', this is '{}'", path, r.game, m_title);
+    setSessionSeed(r.seed); // before the modules start: Lua and every Rng derive from it
+    m_replay->playback = std::move(r);
+    m_replay->playing = true;
+    log::get("Replay")->info("playing {}: {} frame(s), {:.1f} s, seed {}", path, m_replay->playback.dts.size(), m_replay->playback.seconds(),
+                             m_replay->playback.seed);
+    return true;
+}
+
+bool Application::saveReplay(const std::string& path) const {
+    Replay r = m_replay->recording;
+    r.seed = sessionSeed();
+    r.game = m_title;
+    const bool ok = r.save(path);
+    if (ok) log::get("Replay")->info("saved {}: {} frame(s), {:.1f} s", path, r.dts.size(), r.seconds());
+    else log::get("Replay")->error("can't write {}", path);
+    return ok;
+}
+
+void Application::setRecordReplay(bool on) {
+    m_replay->record = on;
+    if (!on) {
+        m_replay->recording.dts.clear();
+        m_replay->recording.tape = harness::InputTape{};
+    }
+}
+
+bool Application::replaying() const { return m_replay->playing; }
+
+uint64_t Application::replayFrame() const { return m_replay->frame; }
+
 void Application::startBenchmark(const BenchOptions& options) {
     m_bench = std::make_unique<BenchRecorder>(options);
     if (options.screenshots) {
@@ -919,6 +988,7 @@ void Application::run() {
         if (!m_harness->shots.empty()) m_renderer->enableCapture();
         m_harness->pushDue(m_window.handle());
     }
+    m_replay->pushDue(m_window.handle());
 
     auto startTime = std::chrono::high_resolution_clock::now();
     auto lastFrameTime = startTime;
@@ -931,6 +1001,7 @@ void Application::run() {
     bool benchFrameOpen = false;
     while (m_window.pollEvents([this](const SDL_Event& e) {
         if (m_harness && m_harness->recording) m_harness->tape.record(m_harness->frame, e);
+        if (m_replay->record) m_replay->recording.tape.record(m_replay->frame, e);
         if (m_bench) {
             if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) m_bench->addEvent("window lost focus");
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) m_bench->addEvent("window got focus back");
@@ -952,6 +1023,12 @@ void Application::run() {
             dt = *m_harness->fixedDt;
             totalTime = static_cast<float>(static_cast<double>(m_harness->frame) * dt);
         }
+        if (m_replay->playing && m_replay->frame < m_replay->playback.dts.size()) { // a replay: the recorded time steps
+            dt = m_replay->playback.dts[static_cast<size_t>(m_replay->frame)];
+            totalTime = static_cast<float>(m_replay->time);
+        }
+        m_replay->time += dt;
+        if (m_replay->record) m_replay->recording.dts.push_back(dt);
         m_now = totalTime;
         lastFrameTime = now;
 
@@ -1578,6 +1655,12 @@ void Application::run() {
             if (how == "throw") throw std::runtime_error("KKE_TEST_CRASH: a test exception nobody catches");
             *static_cast<volatile int*>(nullptr) = 1;
         }
+        ++m_replay->frame;
+        if (m_replay->playing && m_replay->frame >= m_replay->playback.dts.size() && m_replay->playback.tape.finished()) {
+            m_replay->playing = false; // the player takes over
+            log::get("Replay")->info("replay finished after {} frame(s)", m_replay->frame);
+        }
+        m_replay->pushDue(m_window.handle());
         if (m_harness) {
             ++m_harness->frame;
             m_harness->pushDue(m_window.handle());

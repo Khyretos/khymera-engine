@@ -52,6 +52,33 @@ kke::Rng::State s = loot.save();           // ... loot.load(s)
 The party game, the flying demo's Random island and the character creator
 took their seeds from the clock; they now derive them from the session seed.
 
+## Replays
+
+Every session is recorded as it plays (ENG-F54): the session seed, each
+frame's time step and the input (keyboard, mouse, text, touch; the same
+tape as the test harness, docs/TEST_HARNESS.md). It costs a few hundred KB
+an hour. Save it, then watch it again from the start of a run:
+
+```lua
+replay.save("best_lap")          -- replays/best_lap.kkereplay; nil + reason when it can't write
+replay.playing()                 -- true while a replay plays (hide the HUD, show "REPLAY")
+replay.frame()                   -- frames run this session
+replay.record(false)             -- stop recording (and drop what was recorded)
+```
+
+```cpp
+app.playReplay("replays/best_lap.kkereplay");   // before app.run(); KKE_REPLAY=file in developer builds
+```
+
+The replay sets the session seed before the game starts, then runs the
+recorded time steps with the recorded input; when it ends the player takes
+over. Checked on starter_game: a 7 s run recorded in real time (uneven
+frame times) and played back gives a bit-identical picture at frame 250.
+
+Limits: the same build and the same game data (a replay is input, not
+video); gamepads are polled, not evented, so a tape doesn't hold them yet;
+and online games need state snapshots too (later).
+
 ## What's next
 
 Tracked in the data and anticheat plan: a CI check that keeps clocks and

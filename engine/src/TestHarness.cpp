@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <system_error>
 #include <cstdlib>
 #include <fstream>
 #include <limits>
@@ -285,3 +287,88 @@ std::vector<uint8_t> diffImage(const std::vector<uint8_t>& a, const std::vector<
 }
 
 } // namespace kke::harness
+
+namespace kke {
+
+std::string Replay::serialize() const {
+    std::ostringstream o;
+    o.precision(9);
+    o << "kke-replay 1\nseed " << seed << "\ngame ";
+    for (char c : game) o << (c == '\n' ? ' ' : c);
+    o << "\n";
+    for (size_t i = 0; i < dts.size();) {
+        size_t n = 1;
+        while (i + n < dts.size() && dts[i + n] == dts[i]) ++n;
+        o << "dt " << n << ' ' << dts[i] << "\n";
+        i += n;
+    }
+    o << "tape\n" << tape.serialize();
+    return o.str();
+}
+
+bool Replay::parse(const std::string& text, std::string* error) {
+    std::istringstream in(text);
+    std::string line;
+    if (!std::getline(in, line) || line != "kke-replay 1") {
+        if (error) *error = "not a replay (first line must be 'kke-replay 1')";
+        return false;
+    }
+    Replay r;
+    std::string rest;
+    while (std::getline(in, line)) {
+        if (line == "tape") {
+            std::ostringstream t;
+            t << in.rdbuf();
+            if (!r.tape.parse(t.str(), error)) return false;
+            *this = std::move(r);
+            return true;
+        }
+        std::istringstream l(line);
+        std::string key;
+        l >> key;
+        if (key == "seed") l >> r.seed;
+        else if (key == "game") r.game = line.size() > 5 ? line.substr(5) : "";
+        else if (key == "dt") {
+            size_t n = 0;
+            float dt = 0.0f;
+            if (!(l >> n >> dt) || n > 100000000 || !(dt >= 0.0f)) {
+                if (error) *error = "bad dt line: '" + line + "'";
+                return false;
+            }
+            r.dts.insert(r.dts.end(), n, dt);
+        } else if (!key.empty() && key[0] != '#') {
+            if (error) *error = "unknown line: '" + line + "'";
+            return false;
+        }
+    }
+    if (error) *error = "no 'tape' section";
+    return false;
+}
+
+bool Replay::save(const std::string& path) const {
+    std::error_code ec;
+    const std::filesystem::path p(path);
+    if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+    std::ofstream f(path, std::ios::binary);
+    f << serialize();
+    return static_cast<bool>(f);
+}
+
+bool Replay::load(const std::string& path, std::string* error) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        if (error) *error = "can't open " + path;
+        return false;
+    }
+    std::stringstream s;
+    s << f.rdbuf();
+    return parse(s.str(), error);
+}
+
+double Replay::seconds() const {
+    double t = 0.0;
+    for (float dt : dts) t += dt;
+    return t;
+}
+
+} // namespace kke

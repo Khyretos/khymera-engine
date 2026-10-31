@@ -1684,6 +1684,32 @@ void ScriptModule::bindWindow() {
         lua_pushinteger(L, w.displayIndex() + 1);
         return 1;
     });
+    // replay.save(name) -> path: this session so far, to watch again (ENG-F54); nil + reason on failure.
+    vm.registerFunction("replay", "save", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
+            return luaL_error(L, "replay.save: a plain name please (letters, digits, - and _), got '%s'", name.c_str());
+        const std::string path = "replays/" + name + ".kkereplay";
+        if (!m_app->saveReplay(path)) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("can't write " + path).c_str());
+            return 2;
+        }
+        lua_pushstring(L, path.c_str());
+        return 1;
+    });
+    vm.registerFunction("replay", "playing", [this](lua_State* L) {
+        lua_pushboolean(L, m_app->replaying());
+        return 1;
+    });
+    vm.registerFunction("replay", "frame", [this](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(m_app->replayFrame()));
+        return 1;
+    });
+    vm.registerFunction("replay", "record", [this](lua_State* L) {
+        m_app->setRecordReplay(lua_toboolean(L, 1));
+        return 0;
+    });
     vm.registerFunction("window", "fullscreen", [this](lua_State* L) {
         Window& w = m_app->window();
         if (lua_isboolean(L, 1)) w.setFullscreen(lua_toboolean(L, 1));
