@@ -192,12 +192,13 @@ add_library(stb INTERFACE)
 target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})
 
 # ---------------------------------------------------------------------------
-# Dear ImGui — debug UI. Core + SDL3/Vulkan backends only (no demo-app cruft).
+# Dear ImGui — debug UI and the live editor. The docking branch (dockable,
+# tabbed panels with saved layouts). Core + SDL3/Vulkan backends only.
 # ---------------------------------------------------------------------------
 FetchContent_Declare(
     imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG        v1.91.6
+    GIT_TAG        v1.91.6-docking
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(imgui)

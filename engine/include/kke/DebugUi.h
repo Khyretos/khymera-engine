@@ -5,6 +5,9 @@
 #include "kke/UiProfile.h"
 
 #include <cstdint>
+#include <functional>
+#include <string>
+#include <utility>
 
 namespace kke {
 
@@ -44,12 +47,24 @@ public:
     // valid) but nothing is drawn and it ignores the mouse, so it can't
     // block clicks meant for the game or RmlUi.
     void setVisible(bool visible);
+
+    // Draws a main menu bar each frame before the dock space (the live
+    // editor's). Empty: none.
+    void setMenuBar(std::function<void()> draw) { m_menuBar = std::move(draw); }
+    // The screen's dock space (0 until the first visible frame).
+    unsigned dockSpaceId() const { return m_dockId; }
+    // Applies a saved panel layout (imgui.ini text) before the next frame:
+    // ImGui only takes one between frames.
+    void loadLayout(std::string ini) { m_pendingLayout = std::move(ini); }
     bool visible() const { return m_visible; }
 
 private:
     VulkanDevice& m_device;
     VkDescriptorPool m_descriptorPool = VK_NULL_HANDLE;
     bool m_visible = true;
+    std::function<void()> m_menuBar;
+    unsigned m_dockId = 0;
+    std::string m_pendingLayout;
 };
 
 } // namespace kke

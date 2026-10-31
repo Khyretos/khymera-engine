@@ -1,11 +1,13 @@
 #include "kke/DebugUi.h"
 #include "kke/DevTools.h"
+#include "kke/EditorUi.h"
 #include "kke/Window.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <algorithm>
 #include <cmath>
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_vulkan.h>
@@ -49,32 +51,33 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     // orientation would put them off screen or squeeze them.
     ImGui::GetIO().IniFilename = nullptr;
 #endif
-    ImGui::StyleColorsDark();
+    ImGuiIO& io = ImGui::GetIO();
+    // Dockable, tabbed panels (ED4): drag a panel's title onto another or
+    // onto a screen edge. The layout is saved in imgui.ini next to the
+    // game; named layouts are the editor's (EditorModule).
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigWindowsMoveFromTitleBarOnly = true;
+
+    // The desktop's or phone's text scale (a phone reports its pixel
+    // density: about 3 on a 1440p phone, where a 13 px font was a smudge).
+    // Pixel density itself (Retina, Wayland scaling) ImGui's SDL backend
+    // already handles through the framebuffer scale, so only the content
+    // scale on top of it is applied: fonts rasterised at that size (crisp,
+    // unlike FontGlobalScale) and every padding and spacing with them.
+    const float density = SDL_GetWindowPixelDensity(window.handle());
+    const float scale = density > 0.0f ? SDL_GetWindowDisplayScale(window.handle()) / density : 1.0f;
     // ImGui's style colors are sRGB values, but its Vulkan backend writes
     // them unconverted into this engine's sRGB swapchain, which encodes
     // them a second time — every panel looked washed out. Converting the
     // palette to linear once here fixes the look without touching the
-    // backend. (Colors passed per-widget, e.g. TextColored, are still raw.)
-    // A UNORM (10-bit) swapchain encodes nothing: the raw colours are right.
+    // backend. Colours passed per widget go through ui::colour(), which
+    // converts the same way. A UNORM (10-bit) swapchain encodes nothing:
+    // the raw colours are right.
+    ui::setup(std::max(scale, 1.0f), !targetEncoded);
     for (ImVec4& c : ImGui::GetStyle().Colors) {
         if (targetEncoded) continue;
         auto toLinear = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
         c = ImVec4(toLinear(c.x), toLinear(c.y), toLinear(c.z), c.w);
-    }
-
-    // The desktop's or phone's text scale (a phone reports its pixel
-    // density: about 3 on a 1440p phone, where ImGui's 13 px font was a
-    // smudge). Pixel density itself (Retina, Wayland scaling) ImGui's SDL
-    // backend already handles through the framebuffer scale, so only the
-    // content scale on top of it is applied: a font rasterised at that size
-    // (crisp, unlike FontGlobalScale) and every padding and spacing with it.
-    const float density = SDL_GetWindowPixelDensity(window.handle());
-    const float scale = density > 0.0f ? SDL_GetWindowDisplayScale(window.handle()) / density : 1.0f;
-    if (scale > 1.01f) {
-        ImFontConfig font;
-        font.SizePixels = std::round(13.0f * scale);
-        ImGui::GetIO().Fonts->AddFontDefault(&font);
-        ImGui::GetStyle().ScaleAllSizes(scale);
     }
 
     VkInstance instance = device.instance();
@@ -108,6 +111,10 @@ DebugUi::~DebugUi() {
 }
 
 void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
+    if (!m_pendingLayout.empty()) {
+        ImGui::LoadIniSettingsFromMemory(m_pendingLayout.data(), m_pendingLayout.size());
+        m_pendingLayout.clear();
+    }
     ImGui_ImplVulkan_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
@@ -116,14 +123,29 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     // (a main menu bar then adds its height on top); applied at once too,
     // so windows placed this frame already see it.
     const ImGuiIO& io = ImGui::GetIO();
-    if (frameW <= 0.0f || frameH <= 0.0f || io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
-    const float sx = io.DisplaySize.x / frameW, sy = io.DisplaySize.y / frameH;
-    auto* viewport = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport());
-    viewport->BuildWorkInsetMin = ImVec2(safe.x * sx, safe.y * sy);
-    viewport->BuildWorkInsetMax = ImVec2((frameW - safe.x - safe.w) * sx, (frameH - safe.y - safe.h) * sy);
-    viewport->WorkInsetMin = viewport->BuildWorkInsetMin;
-    viewport->WorkInsetMax = viewport->BuildWorkInsetMax;
-    viewport->UpdateWorkRect();
+    if (frameW > 0.0f && frameH > 0.0f && io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f) {
+        const float sx = io.DisplaySize.x / frameW, sy = io.DisplaySize.y / frameH;
+        auto* viewport = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport());
+        viewport->BuildWorkInsetMin = ImVec2(safe.x * sx, safe.y * sy);
+        viewport->BuildWorkInsetMax = ImVec2((frameW - safe.x - safe.w) * sx, (frameH - safe.y - safe.h) * sy);
+        viewport->WorkInsetMin = viewport->BuildWorkInsetMin;
+        viewport->WorkInsetMax = viewport->BuildWorkInsetMax;
+        viewport->UpdateWorkRect();
+    }
+    // The screen is one dock space whose middle stays the game: panels dock
+    // to its edges and tab together, and the empty middle passes clicks
+    // through to the game (ImGui's hit-test hole). Nothing docked: nothing drawn.
+    // A main menu bar goes first so the dock space starts under it.
+    if (m_visible && m_menuBar) {
+        m_menuBar();
+        // ImGui moves the work area below a menu bar only from the next
+        // frame, and this function sets this frame's: apply it now.
+        auto* viewport = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport());
+        viewport->WorkInsetMin = viewport->BuildWorkInsetMin;
+        viewport->WorkInsetMax = viewport->BuildWorkInsetMax;
+        viewport->UpdateWorkRect();
+    }
+    if (m_visible) m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 }
 
 void DebugUi::processEvent(const SDL_Event& event) {

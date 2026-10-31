@@ -13,6 +13,7 @@ set(ENGINE_SOURCES
     src/Mesh.cpp
     src/Renderer.cpp
     src/DebugUi.cpp
+    src/EditorUi.cpp
     src/ShaderUtils.cpp
     src/Application.cpp
     src/LogoMesh.cpp
@@ -414,6 +415,10 @@ foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_te
     engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
+# The developer UI's and live editor's fonts (kke/EditorUi.h): text, code and the four icon sets.
+foreach(font NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.ttf fa-regular-400.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and
 # Hebrew ones need (loaded as fallback faces by kke::UiModule). Every game gets them.
 foreach(font NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf)

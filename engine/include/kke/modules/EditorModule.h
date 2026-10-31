@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/EditorUi.h"
 #include "kke/Module.h"
 
 #include <glm/glm.hpp>
@@ -10,15 +11,17 @@
 
 namespace kke {
 
-// The live editor (ED2, docs/plans/backends-and-editor.md "The editor"):
-// opening a project is playing it, and the editor opens on top of the
-// running game. F2 (or KKE_EDITOR=1) shows two panels: an outliner of what
-// the game is made of right now (the camera and the look, lights, models,
-// physics bodies, light probes and portals, the modules and their frame
-// cost) and an inspector of the one picked there. Read-only in this step:
-// writing edits back to the scene and data files is ED3. Every game has it
-// in developer builds (Application adds it); shipping builds drop it with
-// the other developer panels (kke/DevTools.h).
+// The live editor (ED2/ED4, docs/EDITOR.md): opening a project is playing
+// it, and the editor opens on top of the running game. F2 (or
+// KKE_EDITOR=1) shows a menu bar (play, pause and step; panels; saved
+// layouts) and two dockable panels: an outliner of what the game is made
+// of right now (the camera and the look, lights, models, physics bodies,
+// light probes and portals, the modules) and an inspector of the one
+// picked there. Every control has an icon and a tooltip (kke/EditorUi.h).
+// Read-only apart from module panels and play state: writing edits back to
+// the scene and data files is ED3. Every game has it in developer builds
+// (Application adds it); shipping builds drop it with the other developer
+// panels (kke/DevTools.h).
 class EditorModule : public Module {
 public:
     const char* name() const override { return "Editor"; }
@@ -36,12 +39,33 @@ public:
         std::string label; // what the row says
     };
     std::vector<Item> outline() const;
-    // The inspector's lines for an item: "name: value".
-    std::vector<std::string> inspect(const Item& item) const;
+    // The inspector's rows for an item, each with what it means.
+    struct Field {
+        std::string name, value;
+        const char* tip = "";
+    };
+    std::vector<Field> inspect(const Item& item) const;
+
+    // Named panel layouts, kept in the user's settings folder
+    // (KreativeKompas/editor-layouts/NAME.ini). Save takes the layout now
+    // on screen; load applies at the start of the next frame.
+    static std::vector<std::string> layouts();
+    bool saveLayout(const std::string& name) const;
+    bool loadLayout(const std::string& name);
 
 private:
+    static ui::Icon iconOf(const Item& item);
+    void menuBar();
+    void outlinerPanel(const std::vector<Item>& items);
+    void inspectorPanel();
+    void defaultLayout(unsigned dockId);
+
     Application* m_app = nullptr;
     bool m_open = false;
+    bool m_showOutliner = true, m_showInspector = true;
+    bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false;
+    char m_layoutName[48] = {};
+    int m_openFrames = 0;
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};
