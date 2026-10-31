@@ -299,7 +299,10 @@ void Renderer::setPostParams(const PostParams& params) {
 }
 
 bool Renderer::fsr2Wanted() const {
-    return (m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto) && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
+    // Auto stays on FSR 1 until meshes write their own motion vectors: with the
+    // camera's alone, a third-person character (still on screen while the
+    // world moves) smears under FSR 2.
+    return m_upscaler == Upscaler::Fsr2 && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
 }
 
 glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), m_swapChain->extent()); }

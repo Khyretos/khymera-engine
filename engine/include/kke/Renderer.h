@@ -176,8 +176,8 @@ public:
     const DepthMap* occlusionMap();
     float renderScale() const { return m_renderScale; }
     // How a scene drawn below render scale 1 is brought up to the screen
-    // (ENG-F14): Auto (the best this GPU and build run: FSR 2, else FSR 1;
-    // the default), FSR 2 (temporal, AMD FidelityFX), FSR 1-style
+    // (ENG-F14): Auto (the default: FSR 1 for now; FSR 2 once meshes write
+    // motion vectors), FSR 2 (temporal, AMD FidelityFX), FSR 1-style
     // (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in
     // stops: 0 the most, 2 none (0.2 default).
     enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto };
