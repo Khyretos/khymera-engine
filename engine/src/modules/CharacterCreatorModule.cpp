@@ -394,6 +394,8 @@ void CharacterCreatorModule::init(Application& app) {
             if (!id.empty()) wear(id);
     }
     if (dev::env("KKE_CREATOR_TURN")) m_turntable = true;
+    if (const char* n = dev::env("KKE_CREATOR_RANDOM")) // screenshots: "Random person" pressed N times (with KKE_SEED, the same N people)
+        for (int i = std::atoi(n); i > 0; --i) randomise(true);
     open();
 }
 

@@ -96,7 +96,9 @@ For CI and screenshots: `KKE_CREATOR_TAB=nose`, `KKE_CREATOR_VIEW=face`,
 `KKE_CREATOR_HAIR=afro` (a hairstyle, empty for none),
 `KKE_CREATOR_CLOTHES=t-shirt,tennis skirt,shoes` (empty for none),
 `KKE_CREATOR_GENDER=0` (female) or `1`, `KKE_CREATOR_PRESET=Curvy`, `KKE_CREATOR_TURN=1`
-(start turning), and `KKE_CREATOR_SELFTEST=1`, which makes a random
+(start turning), `KKE_CREATOR_RANDOM=3` ("Random person" pressed 3 times;
+with `KKE_SEED` the same people every run)
+and `KKE_CREATOR_SELFTEST=1`, which makes a random
 person, sends it through a share code and back, and logs `creator
 self-test passed` when the code comes back the same, the person stands on
 the floor, its hairstyle is on its head and every garment is on its body.
