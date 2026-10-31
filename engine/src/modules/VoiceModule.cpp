@@ -5,6 +5,8 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 #include <imgui.h>
 #include <miniaudio.h>
@@ -17,6 +19,8 @@
 #include <vector>
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 struct VoiceModule::Capture {
     ma_device device;
@@ -402,24 +406,31 @@ void VoiceModule::update(const UpdateContext& ctx) {
 void VoiceModule::renderUi() {
     const float sc = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(300 * sc, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Voice")) {
+    if (!ImGui::Begin(ui::title(fa::Microphone, "Voice").c_str())) {
         ImGui::End();
         return;
     }
     ImGui::TextWrapped("Microphone: %s", m_captureName.c_str());
     int mode = static_cast<int>(settings.mode);
     ImGui::Combo("Talk", &mode, "Push to talk (B)\0Voice activated\0Open mic\0");
+    ui::tip("When your microphone sends: while B is held, when you speak, or always.");
     settings.mode = static_cast<TalkMode>(mode);
     int channel = static_cast<int>(settings.channel);
     ImGui::Combo("Channel", &channel, "Nearby\0Team\0Everyone\0");
+    ui::tip("Who hears you: players near you, your team, or everyone.");
     settings.channel = static_cast<net::VoiceChannel>(channel);
     ImGui::SliderFloat("Mic volume", &settings.inputGain, 0.0f, 4.0f);
+    ui::tip("How loud your microphone is sent.");
     ImGui::SliderFloat("Voices volume", &settings.outputGain, 0.0f, 2.0f);
+    ui::tip("How loud other players' voices play.");
     ImGui::Checkbox("Hear myself (mic test)", &hearMyself);
+    ui::tip("Play your own microphone back to you, to test it.");
     if (m_cleaner) {
         ImGui::Checkbox("Noise suppression", &settings.noiseSuppression);
+        ui::tip("Take out steady background noise (fans, hum) from your microphone.");
         ImGui::BeginDisabled(!m_played);
         ImGui::Checkbox("Echo cancellation", &settings.echoCancellation);
+        ui::tip("Take out the game's own sound coming back through your microphone.");
         ImGui::EndDisabled();
         if (settings.echoCancellation && m_played) {
             ImGui::SameLine();
@@ -433,6 +444,7 @@ void VoiceModule::renderUi() {
             ImGui::PushID(p.id);
             bool on = !muted(p.id);
             if (ImGui::Checkbox("##hear", &on)) mute(p.id, !on);
+            ui::tip("Hear this player. Off: muted for you only.");
             ImGui::SameLine();
             ImGui::Text("%s%s", p.name.c_str(), speaking(p.id) ? "  (speaking)" : "");
             ImGui::PopID();

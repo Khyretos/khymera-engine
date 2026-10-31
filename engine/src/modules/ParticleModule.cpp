@@ -9,8 +9,12 @@
 #include <vector>
 #include "kke/ImGuiPlacement.h"
 #include "kke/rhi/VulkanDevice.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 namespace {
 struct ParticleGpu {
@@ -151,9 +155,10 @@ void ParticleModule::render(const RenderContext& ctx) {
 
 void ParticleModule::renderUi() {
     placeNextDebugWindow(ImVec2(340, 10));
-    ImGui::Begin("Particles");
+    ImGui::Begin(ui::title(fa::Fire, "Particles").c_str());
     ImGui::Text("%u particles, simulated entirely on the GPU", m_particleCount);
     ImGui::Checkbox("Paused", &m_paused);
+    ui::tip("Stop the GPU particle simulation.");
     ImGui::End();
 }
 

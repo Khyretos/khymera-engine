@@ -6,6 +6,8 @@
 #include "kke/PhysicsBridge.h"
 #include "kke/PhysicsWorld.h"
 #include "kke/Ragdoll.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 #include <imgui.h>
 
@@ -14,6 +16,8 @@
 #include <exception>
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 RigidBodyModule::RigidBodyModule(const RigidWorld::Settings& settings) : m_settings(settings) {}
 
@@ -49,11 +53,12 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
 void RigidBodyModule::renderUi() {
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(260 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Rigid bodies (Jolt)")) { ImGui::End(); return; }
+    if (!ImGui::Begin(ui::title(fa::Cubes, "Rigid bodies (Jolt)").c_str())) { ImGui::End(); return; }
     ImGui::Text("Bodies: %zu (%zu awake)", m_world->bodyCount(), m_world->activeBodyCount());
     ImGui::Text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
     if (m_world->ragdollCount()) ImGui::Text("Ragdolls: %zu", m_world->ragdollCount());
     ImGui::Checkbox("Paused", &paused);
+    ui::tip("Stop the rigid body simulation; everything else keeps running.");
     ImGui::End();
 }
 

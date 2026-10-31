@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 struct ImFont;
 
@@ -48,6 +49,10 @@ uint32_t colour(Colour c, float alpha = 1.0f);
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };
 Utf8 utf8(Icon icon);
+
+// A window title with a solid icon: "<icon>  Name###Name". The id stays
+// "###Name", so code that finds the window (ImGui::SetWindowPos) uses that.
+std::string title(Icon icon, const char* name);
 
 // The icon alone, inline, in its font and orange (or `tint`).
 void icon(Icon icon, uint32_t tint = 0);

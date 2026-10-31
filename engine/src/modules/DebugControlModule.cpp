@@ -3,8 +3,12 @@
 
 #include <imgui.h>
 #include "kke/ImGuiPlacement.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 void DebugControlModule::init(Application& app) {
     m_app = &app;
@@ -12,15 +16,17 @@ void DebugControlModule::init(Application& app) {
 
 void DebugControlModule::renderUi() {
     placeNextDebugWindow(ImVec2(340, 250), ImVec2(340, 0));
-    ImGui::Begin("Debug Control");
+    ImGui::Begin(ui::title(fa::Bug, "Debug Control").c_str());
 
     bool paused = m_app->isPaused();
-    if (ImGui::Checkbox("Paused (freeze simulation)", &paused)) {
+    const bool pausedChanged = ImGui::Checkbox("Paused (freeze simulation)", &paused);
+    ui::tip("Stop the game's simulation; it keeps drawing, so it can be looked at.");
+    if (pausedChanged) {
         m_app->setPaused(paused);
     }
 
     ImGui::BeginDisabled(!paused);
-    if (ImGui::Button("Step one frame")) {
+    if (ui::button(fa::ForwardStep, "Step one frame", "Advance the paused game by one frame.")) {
         m_app->stepOneFrame();
     }
     ImGui::EndDisabled();
@@ -38,7 +44,7 @@ void DebugControlModule::renderUi() {
         ImGui::PushStyleColor(ImGuiCol_TitleBg, ImVec4(0.5f, 0.05f, 0.05f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_TitleBgActive, ImVec4(0.6f, 0.1f, 0.1f, 1.0f));
         placeNextDebugWindow(ImVec2(340, 400), ImVec2(420, 0));
-        ImGui::Begin("/!\\ Emergency Log");
+        ImGui::Begin(ui::title(fa::TriangleExclamation, "Emergency Log").c_str());
         ImGui::TextWrapped(
             "The module(s) below threw an error and have been disabled "
             "for the rest of this session. Everything else keeps running.");
@@ -78,7 +84,7 @@ void DebugControlModule::renderUi() {
 
             if (info.technicalMessage != info.friendlyMessage) {
                 ImGui::PushID(static_cast<int>(i));
-                if (ImGui::TreeNode("Technical details")) {
+                if (ui::treeNode(fa::ChevronRight, "Technical details", false, "The error as the code reported it.")) {
                     ImGui::TextWrapped("%s", info.technicalMessage.c_str());
                     ImGui::TreePop();
                 }

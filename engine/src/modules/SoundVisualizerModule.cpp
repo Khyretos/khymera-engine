@@ -6,6 +6,8 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
@@ -24,6 +26,8 @@
 #include <vector>
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 SoundVisualizerModule::SoundVisualizerModule(std::string settingsPath) : m_path(std::move(settingsPath)) {}
 
@@ -335,24 +339,33 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
 void SoundVisualizerModule::drawPanel() {
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(300 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Sound visualizer", &showPanel)) { ImGui::End(); return; }
+    if (!ImGui::Begin(ui::title(fa::WaveSquare, "Sound visualizer").c_str(), &showPanel)) { ImGui::End(); return; }
     ImGui::Checkbox("Show sounds on screen", &settings.enabled);
+    ui::tip("Draw where sounds come from on screen, for players who cannot hear them.");
     ImGui::Checkbox("Captions", &settings.captions);
+    ui::tip("Write what each sound is next to its mark.");
     ImGui::SliderFloat("Ring size", &settings.ringScale, 0.1f, 0.5f);
+    ui::tip("Size of the ring around the screen the marks sit on.");
     ImGui::SliderFloat("Mark size", &settings.markScale, 0.25f, 4.0f);
+    ui::tip("Size of each sound's mark.");
     ImGui::SliderFloat("Opacity", &settings.opacity, 0.1f, 1.0f);
+    ui::tip("How solid the marks are drawn.");
     ImGui::SliderFloat("Quietest shown", &settings.minLoudness, 0.0f, 0.5f);
+    ui::tip("Sounds quieter than this get no mark.");
     ImGui::SliderFloat("Mark stays (s)", &settings.holdSeconds, 0.1f, 3.0f);
+    ui::tip("How long a mark stays after its sound.");
     for (int c = 0; c < int(SoundCategory::Count); ++c) {
         ImGui::PushID(c);
         ImGui::Checkbox("##show", &settings.showCategory[c]);
+        ui::tip("Show this kind of sound.");
         ImGui::SameLine();
         ImGui::ColorEdit3(soundCategoryName(SoundCategory(c)), &settings.color[c].x, ImGuiColorEditFlags_NoInputs);
+        ui::tip("The colour of this kind of sound's marks.");
         ImGui::PopID();
     }
-    if (ImGui::Button("Save")) save();
+    if (ui::button(fa::FloppyDisk, "Save", "Keep these settings for next time.")) save();
     ImGui::SameLine();
-    if (ImGui::Button("Reload")) load();
+    if (ui::button(fa::ArrowsRotate, "Reload", "Go back to the saved settings.")) load();
     ImGui::End();
 }
 

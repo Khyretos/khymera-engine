@@ -2,6 +2,8 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Mood.h"
 #include "kke/ParticleEffects.h"
@@ -33,6 +35,8 @@
 #include <cstdlib>
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 namespace {
 
@@ -1028,7 +1032,7 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
 void ScriptModule::renderUi() {
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(420 * s, 320 * s), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Scripts (Lua)")) { ImGui::End(); return; }
+    if (!ImGui::Begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { ImGui::End(); return; }
     ImGui::Text("Folder: %s   (edit a file and save: it reloads)", m_dir.c_str());
     ImGui::Text("Memory %.1f KB, bodies %zu, models %zu, breakables %zu, UI %zu, errors %zu", double(m_vm->memoryUsed()) / 1024.0,
                 m_bodies.size(), m_models.size(), m_breakables.size(), m_documents.size(), m_vm->errors().size());
@@ -1039,17 +1043,18 @@ void ScriptModule::renderUi() {
         ImGui::TextDisabled("%.2f ms", m_cpuMs[f.path]);
         ImGui::SameLine();
         ImGui::PushID(f.path.c_str());
-        if (ImGui::SmallButton("Reload")) {
+        if (ui::iconButton(fa::ArrowsRotate, "reload", "Load this script again from its file.")) {
             for (ScriptFile& g : m_files)
                 if (g.path == f.path) g.ok = m_vm->reloadFile(g.path);
         }
         ImGui::PopID();
     }
-    if (ImGui::Button("Reload all")) reloadAll();
+    if (ui::button(fa::ArrowsRotate, "Reload all", "Load every script again from its file.")) reloadAll();
     ImGui::SameLine();
-    if (ImGui::Button("Clear console")) { m_console.clear(); m_vm->clearErrors(); }
+    if (ui::button(fa::Broom, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
     ImGui::SameLine();
     ImGui::Checkbox("Show invisible bodies", &m_showHidden);
+    ui::tip("Draw the physics bodies scripts made invisible.");
     ImGui::Separator();
     const float footer = ImGui::GetFrameHeightWithSpacing();
     ImGui::BeginChild("console", ImVec2(0, -footer), true);
@@ -1064,7 +1069,9 @@ void ScriptModule::renderUi() {
     // The console line runs in its own globals, or in one script's (to
     // look at or poke its state: print(score)).
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.3f);
-    if (ImGui::BeginCombo("##target", std::filesystem::path(m_consoleTarget).filename().string().c_str())) {
+    const bool targetOpen = ImGui::BeginCombo("##target", std::filesystem::path(m_consoleTarget).filename().string().c_str());
+    ui::tip("Where the console line runs: its own globals, or one script's (to look at or change its state).");
+    if (targetOpen) {
         if (ImGui::Selectable("console", m_consoleTarget == "console")) m_consoleTarget = "console";
         for (const ScriptFile& f : m_files)
             if (ImGui::Selectable(std::filesystem::path(f.path).filename().string().c_str(), m_consoleTarget == f.path)) m_consoleTarget = f.path;

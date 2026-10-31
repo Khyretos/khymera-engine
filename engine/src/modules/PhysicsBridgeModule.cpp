@@ -6,6 +6,8 @@
 #include "kke/Log.h"
 #include "kke/modules/PhysicsModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 #include <imgui.h>
 
@@ -15,6 +17,8 @@
 #include <cstdlib>
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 namespace {
 // Keys: Jolt body ids as they are; characters with this bit set.
@@ -219,14 +223,18 @@ void PhysicsBridgeModule::handOffRubble(RigidWorld& w) {
 void PhysicsBridgeModule::renderUi() {
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(260 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("FEMFX <-> Jolt")) { ImGui::End(); return; }
+    if (!ImGui::Begin(ui::title(fa::Bridge, "FEMFX <-> Jolt").c_str())) { ImGui::End(); return; }
     ImGui::Checkbox("Bridge on", &enabled);
+    ui::tip("Let FEMFX soft and breakable bodies and Jolt rigid bodies push each other.");
     ImGui::Text("Jolt boxes in FEMFX: %zu", m_boxes.size());
     ImGui::Text("Pushes into Jolt: %zu", m_pushes);
     ImGui::SliderFloat("Push scale", &pushScale, 0.0f, 3.0f, "%.2f");
+    ui::tip("How strongly FEMFX bodies push Jolt bodies.");
     ImGui::Separator();
     ImGui::Checkbox("Rubble to Jolt", &rubble);
+    ui::tip("Hand small broken FEMFX pieces to Jolt as cheap rigid bodies.");
     ImGui::SliderFloat("Rubble max size (m)", &rubbleMaxSize, 0.05f, 1.0f, "%.2f");
+    ui::tip("Pieces up to this size become Jolt rubble.");
     ImGui::Text("Rubble bodies: %zu (%zu handed off)", m_rubble.size(), m_rubbleTotal);
     ImGui::End();
 }

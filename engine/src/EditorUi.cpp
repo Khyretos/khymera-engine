@@ -275,6 +275,11 @@ Utf8 utf8(Icon icon) {
     return out;
 }
 
+std::string title(Icon ic, const char* name) {
+    IM_ASSERT(ic.set == IconSet::Solid && "window titles use the default font: solid icons only");
+    return std::string(utf8(ic).s) + "  " + name + "###" + name;
+}
+
 void icon(Icon ic, uint32_t tint) {
     ImGui::PushFont(fontFor(ic.set));
     ImGui::PushStyleColor(ImGuiCol_Text, tint ? tint : colour(Colour::Orange));

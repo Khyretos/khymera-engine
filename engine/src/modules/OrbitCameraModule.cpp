@@ -9,8 +9,12 @@
 #include <algorithm>
 #include <cmath>
 #include "kke/ImGuiPlacement.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
 
 namespace kke {
+
+namespace fa = ui::icons::fa;
 
 void OrbitCameraModule::init(Application& app) {
     m_app = &app;
@@ -201,11 +205,13 @@ void OrbitCameraModule::onEvent(const SDL_Event& event) {
 
 void OrbitCameraModule::renderUi() {
     placeNextDebugWindow(ImVec2(340, 110), ImVec2(300, 0));
-    ImGui::Begin("Camera");
+    ImGui::Begin(ui::title(fa::Video, "Camera").c_str());
     if (m_controls == Controls::Editor) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");
     else ImGui::TextWrapped("Left-drag: orbit   Right-drag: pan   Scroll: zoom");
     ImGui::Checkbox("Auto-orbit", &m_autoOrbit);
+    ui::tip("Circle the camera around its target by itself.");
     ImGui::SliderFloat("Auto-orbit speed", &m_autoOrbitSpeedDegPerSec, -180.0f, 180.0f);
+    ui::tip("Degrees per second; negative turns the other way.");
     ImGui::End();
 }
 
