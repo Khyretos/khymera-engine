@@ -603,6 +603,10 @@ ReplayCheck::Verdict ReplayCheck::verdict(uint64_t framesPlayed) const {
             v.problems.push_back("frame " + std::to_string(c.frame) + ": the recording claims " + c.key + " = " + c.value + ", playing it did not");
     }
     if (!m_ended) v.problems.push_back("the replay did not play to its end");
+    // A replay that never reached the game (a title menu, no fixed ticks)
+    // holds no checks: nothing in it says the run was real.
+    if (v.checksRecorded == 0)
+        v.problems.push_back("nothing was checked: the recording holds no state checks (did the game play, or only a menu?)");
     if (m_divergence) v.problems.push_back("differs from tick " + std::to_string(m_divergence->tick) + " in " + m_divergence->module);
     else if (m_compared != v.checksRecorded)
         v.problems.push_back(std::to_string(v.checksRecorded - m_compared) + " recorded state check(s) were never compared");
