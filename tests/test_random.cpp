@@ -91,3 +91,16 @@ TEST(Random, NamedGeneratorsFollowTheSessionSeed) {
     setSessionSeed(2027);
     EXPECT_NE(Rng::named("loot").next(), Rng(deriveSeed(2026, "loot")).next());
 }
+
+TEST(Random, TickSeedsRepeatAndDifferPerTick) {
+    // A replay of tick 600 gets the seed the live run had.
+    EXPECT_EQ(tickSeed(42, 600), tickSeed(42, 600));
+    static_assert(tickSeed(42, 600) == tickSeed(42, 600)); // computable at compile time
+    EXPECT_NE(tickSeed(42, 600), tickSeed(42, 601));
+    EXPECT_NE(tickSeed(42, 600), tickSeed(43, 600));
+    // Neighbouring ticks give unrelated generators, not shifted copies.
+    Rng a(tickSeed(42, 1)), b(tickSeed(42, 2));
+    int same = 0;
+    for (int i = 0; i < 64; ++i) same += a.next() == b.next();
+    EXPECT_LT(same, 2);
+}

@@ -140,6 +140,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Every standard name has its header included
         run: python3 -W error tools/ci/check_std_includes.py
+      # Report only for now (docs/DETERMINISM.md): lists clocks and system
+      # randomness in game code; becomes --strict once the list is worked down.
+      - name: Clocks and randomness that would break replays (report)
+        run: python3 -W error tools/ci/check_determinism.py
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero

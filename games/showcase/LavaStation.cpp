@@ -1,9 +1,9 @@
 #include "LavaStation.h"
 
 #include "kke/Application.h"
+#include "kke/Profiler.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 
 namespace kke_showcase {
@@ -142,7 +142,7 @@ void LavaStation::reset() {
 
 void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near) {
     if (!near) return; // frozen until someone comes to look
-    const auto t0 = std::chrono::steady_clock::now();
+    const kke::Stopwatch sw;
 
     // What's in the basin this step (colliders read these).
     m_bodies.clear();
@@ -178,8 +178,7 @@ void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near)
         m_doneFor += dt;
         if (m_doneFor > kNextAfter) next();
     }
-    const auto t1 = std::chrono::steady_clock::now();
-    m_stepMs = m_stepMs * 0.9 + std::chrono::duration<double, std::milli>(t1 - t0).count() * 0.1;
+    m_stepMs = m_stepMs * 0.9 + sw.ms() * 0.1;
 }
 
 void LavaStation::update() {

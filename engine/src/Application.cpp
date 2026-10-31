@@ -994,6 +994,11 @@ void Application::run() {
     auto lastFrameTime = startTime;
     float accumulator = 0.0f;
     uint64_t tickIndex = 0;
+    double simTime = 0.0;
+    auto tickContext = [&](float step) {
+        simTime += static_cast<double>(step);
+        return FixedUpdateContext{ step, tickIndex, simTime, tickSeed(sessionSeed(), tickIndex), static_cast<double>(m_now) };
+    };
 
     const BenchClock::time_point benchLoopStart = BenchClock::now();
     BenchClock::time_point benchFrameStart{}, benchIdleEnd{}, benchLastRss{};
@@ -1100,7 +1105,7 @@ void Application::run() {
                 tickIndex++;
                 const auto tickStart = BenchClock::now();
                 // setTimeScale(): as many ticks, each a shorter (or longer) step.
-                FixedUpdateContext fixedCtx{ m_fixedDt * m_timeScale, tickIndex };
+                const FixedUpdateContext fixedCtx = tickContext(m_fixedDt * m_timeScale);
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "fixedUpdate", [&] { m->fixedUpdate(fixedCtx); });
                 }
@@ -1122,7 +1127,7 @@ void Application::run() {
             // "advance by one deterministic tick," not "however much
             // wall-clock time happened to pass while paused."
             tickIndex++;
-            FixedUpdateContext fixedCtx{ m_fixedDt, tickIndex };
+            const FixedUpdateContext fixedCtx = tickContext(m_fixedDt);
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "fixedUpdate", [&] { m->fixedUpdate(fixedCtx); });
             }

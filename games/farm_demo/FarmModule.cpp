@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
+#include "kke/Profiler.h"
 #include "kke/ai/Clips.h"
 #include "kke/modules/InputModule.h"
 
@@ -229,10 +230,10 @@ void FarmModule::buildNavMesh() {
     s.agentHeight = 1.0f;
     s.agentMaxClimb = 0.3f;
     std::string error;
-    const auto t0 = SDL_GetTicksNS();
+    const kke::Stopwatch sw;
     if (m_nav.build(v, idx, s, &error)) {
         m_navStatus = std::to_string(m_nav.polygonCount()) + " polygons from " + std::to_string(idx.size() / 3) + " triangles in " +
-                      std::to_string((SDL_GetTicksNS() - t0) / 1000000) + " ms";
+                      std::to_string(static_cast<int>(sw.ms())) + " ms";
         kke::log::get(name())->info("navmesh: {}", m_navStatus);
     } else {
         m_navStatus = "navmesh failed: " + error;

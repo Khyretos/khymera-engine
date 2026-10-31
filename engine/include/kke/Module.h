@@ -36,9 +36,26 @@ struct UpdateContext {
 // inputs from the same seed, which is what makes "replicate a seed and a
 // trigger tick instead of the resulting geometry" (see DestructionModule)
 // actually work.
+//
+// Everything a tick may depend on comes in here (docs/DETERMINISM.md): the
+// step, the tick number, simulated time and this tick's seed. Read no clock
+// and take no randomness from anywhere else, and the same inputs replay the
+// same run.
 struct FixedUpdateContext {
     float fixedDt;      // constant, e.g. 1/60
     uint64_t tickIndex; // monotonically increasing simulation tick
+    // Simulated seconds up to the end of this tick: the sum of every tick's
+    // step (time scale included). Use it, not a clock, for "how long ago".
+    double simTime = 0.0;
+    // This tick's random seed, from the session seed and tickIndex alone:
+    // kke::Rng rng(ctx.tickSeed) gives the same numbers on a replay, however
+    // many other systems drew numbers before. Two systems that both need one
+    // should make their own: kke::deriveSeed(ctx.tickSeed, "sparks").
+    uint64_t tickSeed = 0;
+    // The frame's real time in seconds since start, as the frame loop got it.
+    // Recorded and played back by replays and the test harness, so it repeats
+    // there, but differs between two live runs. For display only.
+    double wallTime = 0.0;
 };
 
 // Per-frame GPU-side context handed to Module::render()/Module::compute().

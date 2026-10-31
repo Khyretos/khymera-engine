@@ -49,6 +49,12 @@ constexpr uint64_t deriveSeed(uint64_t seed, std::string_view name) {
     return splitmix64(seed ^ splitmix64(h));
 }
 
+// The seed of one fixed tick (FixedUpdateContext::tickSeed): from the
+// session seed and the tick number alone, so a replay gets it back.
+constexpr uint64_t tickSeed(uint64_t sessionSeed, uint64_t tickIndex) {
+    return splitmix64(deriveSeed(sessionSeed, "tick") + tickIndex);
+}
+
 // A small, fast random generator for simulation code: PCG32 (O'Neill,
 // pcg-random.org), the same numbers on every platform and compiler, unlike
 // std::mt19937's distributions. Copyable: save one with the game state and

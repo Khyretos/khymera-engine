@@ -24,6 +24,29 @@ Everything random is derived from it with `deriveSeed(sessionSeed(), "name")`:
 one name per purpose, so adding randomness in one system doesn't shift the
 numbers of another.
 
+## The tick hands you time and a seed
+
+`fixedUpdate(const FixedUpdateContext& ctx)` gets everything a tick may
+depend on:
+
+| Field | What |
+|---|---|
+| `fixedDt` | this tick's step (1/60 s, times the time scale) |
+| `tickIndex` | the tick's number |
+| `simTime` | simulated seconds up to the end of this tick |
+| `tickSeed` | this tick's seed: `tickSeed(sessionSeed(), tickIndex)` |
+| `wallTime` | the frame's real time, for display only |
+
+Use `simTime` for "how long ago" (`ctx.simTime - m_lastShot > 0.5`) and
+`kke::Rng rng(ctx.tickSeed)` for a one-off random choice. A seed made from
+the tick doesn't depend on how many numbers other systems drew first, so
+adding a system never changes another one's luck. Two systems in the same
+tick each derive their own: `deriveSeed(ctx.tickSeed, "sparks")`.
+
+`wallTime` is the real clock, handed in so code has no reason to read one.
+Replays and the test harness record it and play it back. Two live runs
+still differ, though, so don't let the simulation depend on it.
+
 ## Lua
 
 `math.random` starts from the session seed (the `"lua"` stream), not from
@@ -79,9 +102,35 @@ Limits: the same build and the same game data (a replay is input, not
 video); gamepads are polled, not evented, so a tape doesn't hold them yet;
 and online games need state snapshots too (later).
 
+## Finding leaks
+
+```sh
+python3 tools/ci/check_determinism.py              # everything, report only
+python3 tools/ci/check_determinism.py games/duel   # one game
+python3 tools/ci/check_determinism.py --strict     # exit 1 if anything is left
+```
+
+It lists, by file and line:
+
+- **entropy**: randomness from the system (`std::random_device`, `rand()`,
+  a seed taken from a clock). Use `deriveSeed(sessionSeed(), "name")`.
+- **clock**: the wall clock read for anything but a measurement. Use the
+  tick's time, or mark the line `// determinism: ok (why)` when no simulation
+  reads it, such as a menu's blinking cursor.
+- **generator**: `std::mt19937` and the standard distributions. The engine
+  is portable, but the distributions are not: libstdc++, libc++ and MSVC turn
+  the same seed into different numbers. Use `kke::Rng`.
+- **measures**: a clock read that only times work for display or logs.
+  These are fine. They are listed so they can move to profiler scopes later.
+
+The engine's own infrastructure (the frame loop, the profiler, networking,
+logs, crash reports, secure random bytes) is accepted by path in the
+script. CI runs it in report mode for now. Once the list is worked down,
+CI will switch to `--strict`.
+
 ## What's next
 
-Tracked in the data and anticheat plan: a CI check that keeps clocks and
-unseeded generators out of game code, the remaining hand-written `Rng`
-structs moved onto `kke::Rng`, and session tapes (inputs + state hashes) on
-top of the test harness's input recording (docs/TEST_HARNESS.md).
+Tracked in the data and anticheat plan: the remaining standard generators
+and hand-written `Rng` structs moved onto `kke::Rng`, and session tapes
+(inputs + state hashes) on top of the test harness's input recording
+(docs/TEST_HARNESS.md).
