@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <regex>
+#include <vector>
+
 #include <cstdlib>
 #include <string>
 
@@ -410,4 +413,29 @@ TEST(AssetCatalog, AddsAGamesOwnModelsFirst) {
     // A missing folder adds nothing.
     EXPECT_EQ(catalog.addOwnModels((own / "nope").string()), 0u);
     EXPECT_EQ(catalog.packs.size(), packsBefore + 1);
+}
+
+// The hand-written atlas-variant test (OPTIMIZATION.md #52) answers exactly as the regex it replaced.
+TEST(AssetCatalog, TextureVariantNamesMatchTheOldRegex) {
+    const std::regex old(R"((^|_)texture_\d+(_[a-z0-9]{1,3})?$)");
+    const std::vector<std::string> names = {
+        "polygontown_texture_01_a", "polygon_texture_01", "texture_01", "texture_", "texture_x", "mytexture_01",
+        "polygon_texture_01_abcd", "polygon_texture_01_", "polygon_texture_12_b2", "polygon_texture_1_a_b", "a_texture_01_texture_02",
+        "a_texture_01x", "texture_01_texture_02_a", "_texture_9", "texture_01_ab!", "x_texture_007_zz9", "texturetexture_01",
+        "polygon_town_texture_01_a_normal", "texture_texture_3", "", "_", "texture_0_", "t_texture_00_0",
+    };
+    for (const std::string& n : names) EXPECT_EQ(kke::isTextureVariantName(n), std::regex_search(n, old)) << n;
+    // And a few thousand made-up names from the pieces.
+    const char* parts[] = { "texture_", "_", "0", "12", "a", "b2", "x", "texture" };
+    uint32_t seed = 7;
+    for (int i = 0; i < 5000; ++i) {
+        std::string n;
+        const int len = int(seed % 6);
+        for (int k = 0; k < len; ++k) {
+            seed = seed * 1664525u + 1013904223u;
+            n += parts[(seed >> 16) % 8];
+        }
+        seed = seed * 1664525u + 1013904223u;
+        EXPECT_EQ(kke::isTextureVariantName(n), std::regex_search(n, old)) << n;
+    }
 }

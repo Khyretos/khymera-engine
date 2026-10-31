@@ -38,6 +38,8 @@ public:
     // GPU, one mip per level, after prepare(); null while the sky has none.
     const Texture* reflections() const { return m_reflections.get(); }
     uint32_t reflectionLevels() const { return m_reflectionLevels; }
+    // Off: every sky change rebuilds the reflections before the frame (screenshot tests).
+    void setAsyncReflections(bool on) { m_resolver.setAsync(on); }
 
 private:
     void bindImage(const Texture& texture);

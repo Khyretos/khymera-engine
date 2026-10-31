@@ -202,3 +202,44 @@ TEST(EnvMapResolver, DesaturatedLikeTheAmbient) {
     EXPECT_NEAR(c.r, c.g, 1e-5f);
     EXPECT_NEAR(c.g, c.b, 1e-5f);
 }
+
+// The day/night clock changes the sky's colours every half second: the old
+// reflections stay up while a worker builds the new ones (OPTIMIZATION.md #51),
+// and what it builds is exactly what resolve() used to build in place.
+TEST(EnvMapResolver, ColourChangesRebuildOnAWorker) {
+    Sky sky;
+    sky.kind = Sky::Kind::Gradient;
+    SkyResolver r;
+    const std::shared_ptr<const EnvMap> first = r.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
+    ASSERT_NE(first, nullptr);
+    sky.zenith = glm::vec3(0.1f, 0.2f, 0.9f);
+    const SkyEnvironment& e = r.resolve(sky, Fog{}, glm::vec3(0.1f));
+    EXPECT_EQ(e.reflections, first); // not rebuilt in place
+    r.finish();
+    const std::shared_ptr<const EnvMap> second = r.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(second, first);
+    EXPECT_FALSE(r.building());
+    // The same map a fresh resolver builds in place for this sky.
+    SkyResolver fresh;
+    const std::shared_ptr<const EnvMap> direct = fresh.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
+    for (int level = 0; level < EnvMap::kLevels; ++level)
+        ASSERT_EQ(second->level(level), direct->level(level)) << level;
+}
+
+// Several changes while the worker is busy: the last sky is the one that ends up on screen.
+TEST(EnvMapResolver, TheNewestSkyWins) {
+    Sky sky;
+    sky.kind = Sky::Kind::Gradient;
+    SkyResolver r;
+    r.resolve(sky, Fog{}, glm::vec3(0.1f));
+    for (int i = 1; i <= 5; ++i) {
+        sky.zenith = glm::vec3(0.1f * float(i), 0.2f, 0.5f);
+        r.resolve(sky, Fog{}, glm::vec3(0.1f));
+    }
+    r.finish();
+    const std::shared_ptr<const EnvMap> got = r.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
+    SkyResolver fresh;
+    const std::shared_ptr<const EnvMap> want = fresh.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
+    ASSERT_EQ(got->level(2), want->level(2));
+}

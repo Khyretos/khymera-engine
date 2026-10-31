@@ -9,7 +9,9 @@
 #include <glm/gtc/packing.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 
@@ -281,7 +283,52 @@ bool sameSky(const Sky& a, const Sky& b) {
 bool sameFog(const Fog& a, const Fog& b) { return a.colorFromSky == b.colorFromSky && a.color == b.color; }
 } // namespace
 
+glm::vec3 SkyFill::operator()(const glm::vec3& d) const {
+    glm::vec3 c;
+    if (image) {
+        c = image->sample(rotateYaw(d, -sky.yawDegrees));
+        const float l = luminance(c);
+        if (l > cap) c *= cap / l;
+    } else {
+        c = gradientSkyRadiance(sky, d);
+    }
+    c *= scale;
+    return glm::mix(glm::vec3(luminance(c)), c, keep);
+}
+
+SkyResolver::SkyResolver() {
+    if (const char* v = std::getenv("KKE_SKY_ASYNC"); v && std::string(v) == "0") m_async = false;
+}
+
+SkyResolver::~SkyResolver() {
+    if (m_job.valid()) m_job.wait();
+}
+
+void SkyResolver::startJob() {
+    if (m_job.valid() || !m_wanted) return; // one at a time: the newest wish waits for the running one
+    const SkyFill fill = *m_wanted;
+    m_wanted.reset();
+    m_jobGeneration = m_generation;
+    m_job = std::async(std::launch::async, [fill] { return std::make_shared<const EnvMap>(EnvMap::prefilter(fill)); });
+}
+
+void SkyResolver::collect(bool wait) {
+    if (!m_job.valid()) return;
+    if (!wait && m_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+    std::shared_ptr<const EnvMap> map = m_job.get();
+    // A sky built in between (a new image) wins over an older job's map.
+    if (m_jobGeneration == m_generation || m_wanted) m_env.reflections = std::move(map);
+    startJob();
+}
+
+void SkyResolver::finish() {
+    while (m_job.valid()) collect(true);
+}
+
+bool SkyResolver::building() const { return m_job.valid() || m_wanted; }
+
 const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
+    collect(false);
     if (m_valid && sameSky(sky, m_lastSky) && sameFog(fog, m_lastFog) && flatAmbient == m_lastAmbient) return m_env;
     m_valid = true;
     m_lastSky = sky;
@@ -326,29 +373,35 @@ const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const
         // scene as lights[0], so counting it here too would light everything
         // twice), times ambientStrength, keeping ambientSaturation of its colour.
         const bool image = e.kind == Sky::Kind::Image;
-        const float cap = image ? e.image->analysis().sunClamp : 0.0f;
-        const float scale = (image ? e.imageScale : 1.0f) * sky.ambientStrength;
-        const float keep = std::clamp(sky.ambientSaturation, 0.0f, 2.0f);
-        const auto fill = [&](const glm::vec3& d) {
-            glm::vec3 c;
-            if (image) {
-                c = e.image->sample(rotateYaw(d, -sky.yawDegrees));
-                const float l = luminance(c);
-                if (l > cap) c *= cap / l;
-            } else {
-                c = gradientSkyRadiance(sky, d);
-            }
-            c *= scale;
-            return glm::mix(glm::vec3(luminance(c)), c, keep);
-        };
+        SkyFill fill;
+        fill.sky = sky;
+        fill.image = image ? e.image : nullptr;
+        fill.cap = image ? e.image->analysis().sunClamp : 0.0f;
+        fill.scale = (image ? e.imageScale : 1.0f) * sky.ambientStrength;
+        fill.keep = std::clamp(sky.ambientSaturation, 0.0f, 2.0f);
         e.ambient = SkySH::project(fill);
-        e.reflections = std::make_shared<const EnvMap>(EnvMap::prefilter(fill));
+        // The reflections take tens of ms. When only the sky's colours moved
+        // (the day/night clock, every half second), the old map stays on screen
+        // while a worker builds the new one (OPTIMIZATION.md #51); a new image
+        // or the first sky is built here, so it is never shown with the wrong map.
+        const bool gradual = m_env.reflections && m_lastKind == e.kind && m_lastImage == fill.image;
+        ++m_generation;
+        if (gradual && m_async) {
+            e.reflections = m_env.reflections;
+            m_wanted = std::make_unique<SkyFill>(std::move(fill));
+            startJob();
+        } else {
+            m_wanted.reset();
+            e.reflections = std::make_shared<const EnvMap>(EnvMap::prefilter(fill));
+        }
+        m_lastImage = image ? e.image : nullptr;
     }
     e.ambientAverage = e.ambient.c[0] * 0.282095f;
     // Distant air takes the colour of the sky a little above the horizon:
     // the band right at the horizon is the palest part of any sky, and
     // fogging towards it washes everything out.
     e.fogColor = fog.colorFromSky && e.kind != Sky::Kind::None ? glm::mix(e.horizon, e.zenith, 0.35f) : fog.color;
+    m_lastKind = e.kind;
     m_env = std::move(e);
     return m_env;
 }
