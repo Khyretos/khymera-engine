@@ -2,6 +2,7 @@
 
 #include "kke/DevTools.h"
 #include "kke/LodChain.h"
+#include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
 #include "kke/Morph.h"
 #include "kke/modules/SettingsModule.h"
@@ -1120,7 +1121,7 @@ void ModelModule::ensureLods(LoadedModel& lm) {
     lm.lodsBuilt = true;
     const size_t slots = m_lodSwitch.size();
     for (GpuMesh& gm : lm.meshes) {
-        const std::vector<LodLevel> chain = buildLodChain(lm.data.meshes[gm.meshIndex], m_lodSettings);
+        const std::vector<LodLevel> chain = modelcache::lodChain(lm.data.meshes[gm.meshIndex], m_lodSettings); // OPTIMIZATION.md #53
         if (chain.empty()) continue;
         for (const LodLevel& level : chain) {
             GpuLod lod;

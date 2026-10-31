@@ -7,6 +7,8 @@
 
 namespace kke {
 
+// kke::modelcache::lodChain keeps what this makes on disk: a change to it (or
+// to simplifyIndices) needs kVersion in ModelCache.cpp bumped.
 std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& settings) {
     std::vector<LodLevel> chain;
     const size_t full = mesh.indices.size() / 3;

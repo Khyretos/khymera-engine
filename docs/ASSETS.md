@@ -147,6 +147,24 @@ map replaces its number.
 A texture variant such as `_Texture_02` replaces only the colour
 texture, and that model is then drawn without its other maps.
 
+## Model cache
+
+What the engine makes of an FBX file (meshes, skeleton, clips sampled to
+frames, bounds) is kept in `~/.cache/kk-engine/models` (Windows:
+`%LOCALAPPDATA%`), named by a hash of the file's bytes and of the load
+options that change the result. The next load reads that instead of
+parsing the FBX again. Texture paths are not kept: the file's own texture
+names are, and they are looked for on this machine with this load's
+options every time, so a pack moved to another folder still finds its
+atlas. glTF files and OBJ files are not cached (glTF already loads about
+as fast; an OBJ's `.mtl` is another file). Cooked art
+([COOKED_ART.md](COOKED_ART.md)) is never cached. `KKE_MODEL_CACHE=0`
+turns it off, `KKE_MODEL_CACHE=<dir>` moves it, and deleting the folder
+is always safe. The same folder keeps each mesh's levels of detail
+(`.kkl`, index lists only), so the simplify that ModelModule runs the
+first time a model is small on screen happens once per machine, not
+once per start.
+
 ## Compressed textures
 
 `kke_texcook` writes a BC7-compressed copy of each texture next to it,

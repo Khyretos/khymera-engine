@@ -2,6 +2,7 @@
 
 #include "kke/Mocap.h"
 #include "kke/CookedFile.h"
+#include "kke/ModelCache.h"
 #include "ModelAssetDetail.h"
 
 #include <ufbx.h>
@@ -63,13 +64,41 @@ std::string findInDirs(const std::string& fileName, const std::vector<fs::path>&
 
 // Resolves a texture the file refers to: the path as written if it exists
 // here, else its file name in `dirs`, else the same name as .png/.tga/...
-std::string resolveTexture(const ufbx_texture* tex, const std::vector<fs::path>& dirs) {
-    if (!tex) return {};
-    const std::string original(tex->filename.data, tex->filename.length);
+std::string resolveTexture(const modelcache::TextureRef& tex, const std::vector<fs::path>& dirs) {
+    if (!tex.present()) return {};
     std::error_code ec;
-    if (!original.empty() && fs::is_regular_file(original, ec)) return original;
-    const std::string rel(tex->relative_filename.data, tex->relative_filename.length);
-    return detail::findTextureFile(!original.empty() ? original : rel, dirs);
+    if (!tex.filename.empty() && fs::is_regular_file(tex.filename, ec)) return tex.filename;
+    return detail::findTextureFile(!tex.filename.empty() ? tex.filename : tex.relative, dirs);
+}
+
+modelcache::TextureRef textureRef(const ufbx_texture* tex) {
+    if (!tex) return {};
+    return { std::string(tex->filename.data, tex->filename.length), std::string(tex->relative_filename.data, tex->relative_filename.length) };
+}
+
+// A material as the file says it, its textures looked for on this machine.
+ModelMaterial resolveMaterial(const modelcache::SourceMaterial& src, const std::vector<fs::path>& searchDirs, const ModelLoadOptions& options) {
+    ModelMaterial mat;
+    mat.name = src.name;
+    mat.baseColor = src.baseColor;
+    if (src.albedo.present()) {
+        mat.albedoTextureOriginal = src.albedo.filename;
+        mat.albedoTexture = resolveTexture(src.albedo, searchDirs);
+        // A textured material's color is a tint; FBX exporters often
+        // leave it at mid-grey, which would darken the texture.
+        if (!mat.albedoTexture.empty()) mat.baseColor = glm::vec3(1.0f);
+    }
+    detail::applyTextureOptions(mat, src.albedo.present(), options);
+    mat.normalTexture = resolveTexture(src.normal, searchDirs);
+    if (src.pbr) {
+        if (src.hasRoughness) mat.roughness = src.roughness;
+        mat.roughnessTexture = resolveTexture(src.roughnessMap, searchDirs);
+        if (src.hasMetallic) mat.metallic = src.metallic;
+        mat.metallicTexture = resolveTexture(src.metallicMap, searchDirs);
+        if (!mat.roughnessTexture.empty()) mat.roughness = 1.0f;
+        if (!mat.metallicTexture.empty()) mat.metallic = 1.0f;
+    }
+    return mat;
 }
 
 struct CornerKey {
@@ -172,12 +201,13 @@ size_t ModelData::triangleCount() const {
     return n;
 }
 
-ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
-    {
-        const std::string ext = toLower(fs::path(path).extension().string());
-        if (ext == ".gltf" || ext == ".glb") return detail::loadGltfModel(path, options);
-        if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (kke/Mocap.h)
-    }
+namespace {
+
+// What the FBX (or OBJ) holds: meshes, skeleton and clips, with its
+// materials as the file names them. Everything the model cache keeps:
+// a change to what this makes needs kVersion in ModelCache.cpp bumped, or
+// models cached before it keep loading the old way.
+modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>& bytes, const ModelLoadOptions& options) {
     ufbx_load_opts opts{};
     opts.target_axes = ufbx_axes_right_handed_y_up;
     opts.target_unit_meters = 1.0f;
@@ -194,11 +224,6 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     // parses in 29 ms instead of 115 ms (docs/OPTIMIZATION.md #47).
     opts.ignore_animation = !options.loadAnimations;
 
-    // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;
-    // the file name still resolves external files next to it.
-    std::vector<uint8_t> bytes;
-    std::string readError;
-    if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
     opts.filename.data = path.c_str();
     opts.filename.length = path.size();
     ufbx_error error{};
@@ -208,16 +233,14 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     }
     std::unique_ptr<ufbx_scene, void (*)(ufbx_scene*)> guard(scene, ufbx_free_scene);
 
-    ModelData model;
-    model.sourcePath = path;
+    modelcache::Baked baked;
+    ModelData& model = baked.model;
 
-    // ---- materials (+ texture resolution)
-    const std::vector<fs::path> searchDirs = detail::textureSearchDirs(path, options);
-
+    // ---- materials, as the file says them (textures are looked for later)
     std::unordered_map<const ufbx_material*, uint32_t> materialIndex;
     for (size_t i = 0; i < scene->materials.count; ++i) {
         const ufbx_material* src = scene->materials.data[i];
-        ModelMaterial mat;
+        modelcache::SourceMaterial mat;
         mat.name = std::string(src->name.data, src->name.length);
         const ufbx_material_map& base = src->pbr.base_color.has_value ? src->pbr.base_color : src->fbx.diffuse_color;
         if (base.has_value) {
@@ -226,43 +249,23 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
         }
         const ufbx_texture* tex = base.texture ? base.texture : src->fbx.diffuse_color.texture;
         // A texture node with no file name is no texture.
-        if (tex && tex->filename.length == 0 && tex->relative_filename.length == 0) tex = nullptr;
-        if (tex) {
-            mat.albedoTextureOriginal = std::string(tex->filename.data, tex->filename.length);
-            mat.albedoTexture = resolveTexture(tex, searchDirs);
-            // A textured material's color is a tint; FBX exporters often
-            // leave it at mid-grey, which would darken the texture.
-            if (!mat.albedoTexture.empty()) mat.baseColor = glm::vec3(1.0f);
-        }
-        detail::applyTextureOptions(mat, tex != nullptr, options);
+        mat.albedo = textureRef(tex);
         const ufbx_texture* normalTex = src->fbx.normal_map.texture;
         if (normalTex == nullptr && src->pbr.normal_map.texture != src->fbx.bump.texture) {
             normalTex = src->pbr.normal_map.texture;
         }
-        mat.normalTexture = resolveTexture(normalTex, searchDirs);
+        mat.normal = textureRef(normalTex);
         if (src->features.pbr.enabled) {
-            if (src->pbr.roughness.has_value) {
-                mat.roughness = static_cast<float>(src->pbr.roughness.value_real);
-            }
-            mat.roughnessTexture = resolveTexture(src->pbr.roughness.texture, searchDirs);
-            if (src->pbr.metalness.has_value) {
-                mat.metallic = static_cast<float>(src->pbr.metalness.value_real);
-            }
-            mat.metallicTexture = resolveTexture(src->pbr.metalness.texture, searchDirs);
-            if (!mat.roughnessTexture.empty()) {
-                mat.roughness = 1.0f;
-            }
-            if (!mat.metallicTexture.empty()) {
-                mat.metallic = 1.0f;
-            }
+            mat.pbr = true;
+            mat.hasRoughness = src->pbr.roughness.has_value;
+            mat.roughness = static_cast<float>(src->pbr.roughness.value_real);
+            mat.roughnessMap = textureRef(src->pbr.roughness.texture);
+            mat.hasMetallic = src->pbr.metalness.has_value;
+            mat.metallic = static_cast<float>(src->pbr.metalness.value_real);
+            mat.metallicMap = textureRef(src->pbr.metalness.texture);
         }
-        materialIndex[src] = static_cast<uint32_t>(model.materials.size());
-        model.materials.push_back(std::move(mat));
-    }
-    if (model.materials.empty()) {
-        ModelMaterial def;
-        def.name = "default";
-        model.materials.push_back(def);
+        materialIndex[src] = static_cast<uint32_t>(baked.materials.size());
+        baked.materials.push_back(std::move(mat));
     }
 
     // ---- skeleton: every node any skin cluster uses, plus their ancestors
@@ -442,6 +445,42 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
             model.boundsMin *= 100.0f;
             model.boundsMax *= 100.0f;
         }
+    }
+    return baked;
+}
+
+
+} // namespace
+
+ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
+    {
+        const std::string ext = toLower(fs::path(path).extension().string());
+        if (ext == ".gltf" || ext == ".glb") return detail::loadGltfModel(path, options);
+        if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (kke/Mocap.h)
+    }
+    // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;
+    // the file name still resolves external files next to it.
+    std::vector<uint8_t> bytes;
+    std::string readError;
+    if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
+
+    // A file loaded before with the same options: its meshes and clips from
+    // the model cache instead of parsing it again (docs/OPTIMIZATION.md #53).
+    const std::string cachePath = modelcache::pathFor(path, bytes, options);
+    modelcache::Baked baked;
+    if (cachePath.empty() || !modelcache::read(cachePath, baked)) {
+        baked = parseUfbx(path, bytes, options);
+        if (!cachePath.empty()) modelcache::write(cachePath, baked);
+    }
+
+    ModelData model = std::move(baked.model);
+    model.sourcePath = path;
+    const std::vector<fs::path> searchDirs = detail::textureSearchDirs(path, options);
+    for (const modelcache::SourceMaterial& m : baked.materials) model.materials.push_back(resolveMaterial(m, searchDirs, options));
+    if (model.materials.empty()) {
+        ModelMaterial def;
+        def.name = "default";
+        model.materials.push_back(def);
     }
     return model;
 }
