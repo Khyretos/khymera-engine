@@ -46,3 +46,39 @@ TEST(InputDevices, SerialOfZerosIsIgnored) {
     EXPECT_EQ(k[0].stableKey.find("sn:"), std::string::npos);
     EXPECT_NE(k[0].stableKey.find("port:port-a"), std::string::npos);
 }
+
+// The early start (OPTIMIZATION.md #50): SDL's pad subsystems come up on a
+// worker, init() uses them, shutdown() closes them, and a later InputDevices
+// starts them again by itself.
+TEST(InputDevices, EarlyStartIsUsedOnceAndShutsDownCleanly) {
+    kke::InputDevices::startEarly();
+    kke::InputDevices::finishEarly();
+    EXPECT_NE(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+    {
+        kke::InputDevices d;
+        d.init();
+        EXPECT_NE(SDL_WasInit(SDL_INIT_GAMEPAD), 0u);
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = 6;
+        desc.nbuttons = 15;
+        desc.name = "early start test pad";
+        const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+        ASSERT_NE(id, 0u) << SDL_GetError();
+        int n = 0;
+        SDL_JoystickID* ids = SDL_GetJoysticks(&n);
+        bool found = false;
+        for (int i = 0; i < n; ++i) found |= ids[i] == id;
+        SDL_free(ids);
+        EXPECT_TRUE(found);
+        SDL_DetachVirtualJoystick(id);
+        d.shutdown();
+    }
+    EXPECT_EQ(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+    kke::InputDevices again;
+    again.init();
+    EXPECT_NE(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+    again.shutdown();
+    EXPECT_EQ(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+}

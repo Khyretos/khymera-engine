@@ -9,8 +9,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
+#include <string>
 #include <cstdio>
 #include <system_error>
+#include <thread>
 #include <tuple>
 
 namespace kke {
@@ -135,17 +137,80 @@ std::vector<InputDevices::Keyed> InputDevices::keyDevices(const std::vector<Iden
 
 // ---------------------------------------------------------------- lifetime
 
-void InputDevices::init(const Options& options) {
-    m_options = options;
+namespace {
+
+// What starting SDL's joystick, gamepad and sensor subsystems said.
+struct SubsystemStart {
+    bool pads = false, sensors = false;
+    std::string padError, sensorError;
+};
+
+SubsystemStart startSubsystems(const InputDevices::Options& options) {
     // Hints must be set before the joystick subsystem starts.
     SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1"); // Windows: raw input on its own thread, no missed events
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, options.steamControllerHidapi ? "1" : "0");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, options.backgroundEvents ? "1" : "0");
-    auto log = log::get("Input");
+    SubsystemStart r;
     // SDL3 returns true on success (SDL2 returned 0).
-    if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD))
-        log->warn("joystick/gamepad support unavailable: {}", SDL_GetError());
-    if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) log->info("sensors unavailable: {}", SDL_GetError());
+    r.pads = SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
+    if (!r.pads) r.padError = SDL_GetError();
+    r.sensors = SDL_InitSubSystem(SDL_INIT_SENSOR);
+    if (!r.sensors) r.sensorError = SDL_GetError();
+    return r;
+}
+
+struct EarlyStart {
+    std::thread thread;
+    InputDevices::Options options;
+    SubsystemStart result;
+    bool started = false, done = false;
+};
+
+EarlyStart& early() {
+    static EarlyStart e;
+    return e;
+}
+
+bool sameOptions(const InputDevices::Options& a, const InputDevices::Options& b) {
+    return a.steamControllerHidapi == b.steamControllerHidapi && a.gamepadSensors == b.gamepadSensors && a.backgroundEvents == b.backgroundEvents;
+}
+
+} // namespace
+
+void InputDevices::startEarly(const Options& options) {
+    EarlyStart& e = early();
+    if (e.started) return;
+    if (const char* v = std::getenv("KKE_INPUT_EARLY"); v && std::string(v) == "0") return;
+    e.started = true;
+    e.options = options;
+    e.thread = std::thread([&e] { e.result = startSubsystems(e.options); });
+}
+
+void InputDevices::finishEarly() {
+    EarlyStart& e = early();
+    if (e.thread.joinable()) {
+        e.thread.join();
+        e.done = true;
+    }
+}
+
+void InputDevices::init(const Options& options) {
+    m_options = options;
+    auto log = log::get("Input");
+    finishEarly();
+    EarlyStart& e = early();
+    SubsystemStart start;
+    if (e.done && !m_initialized) {
+        // Started on the worker (startEarly): the subsystems are up, only the devices are left to list.
+        start = e.result;
+        e.done = false; // used: a later InputDevices (after a shutdown) starts them itself
+        if (!sameOptions(e.options, options))
+            log->warn("input options changed after the early start (Steam Controller driver, background events): used the early ones");
+    } else {
+        start = startSubsystems(options);
+    }
+    if (!start.pads) log->warn("joystick/gamepad support unavailable: {}", start.padError);
+    if (!start.sensors) log->info("sensors unavailable: {}", start.sensorError);
     m_initialized = true;
 
     int count = 0;

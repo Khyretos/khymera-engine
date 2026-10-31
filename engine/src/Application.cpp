@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/InputDevices.h"
 #include "kke/TestHarness.h"
 #include "kke/Random.h"
 #include "kke/SkyRenderer.h"
@@ -115,6 +116,12 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     : m_window((g_runtimeDirNote = enterRuntimeDirectory(), title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(title);
     m_title = title;
+#if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)
+    // Pads and sticks start on a worker while the GPU device and passes are
+    // made below (kke/InputDevices.h startEarly; ~450 ms with several HID
+    // devices plugged in). run() waits for it before any module init.
+    InputDevices::startEarly();
+#endif
     if (!g_runtimeDirNote.empty()) log::get("Application")->info("{}", g_runtimeDirNote);
     m_replay = std::make_unique<ReplayRun>();
     if (const char* replay = dev::env("KKE_REPLAY"); replay && *replay) { // developer builds: watch a saved session
@@ -357,6 +364,7 @@ void startQuitWatchdog() {
 } // namespace
 
 Application::~Application() {
+    InputDevices::finishEarly(); // run() never ran: the worker must not outlive the window
     if (!g_quitStep.load()) startQuitWatchdog(); // run() never ran, or threw
     quitStep("waiting for the GPU");
     // A real, validation-layer-confirmed bug this fixes: without this
@@ -985,6 +993,7 @@ void Application::run() {
     using BenchClock = std::chrono::steady_clock;
     auto msSince = [](BenchClock::time_point a, BenchClock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     std::vector<double> initMs;
+    InputDevices::finishEarly(); // no module init runs beside SDL's own start-up
     for (Module* m : m_initOrder) {
         const auto initStart = BenchClock::now();
         // A module that throws during init() is disabled the same as any

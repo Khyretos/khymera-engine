@@ -80,6 +80,15 @@ public:
     };
     void init(const Options& options);
     void init() { init(Options{}); }
+    // SDL's joystick/gamepad start-up enumerates every HID device: about
+    // 450 ms on a desk with two HOTAS sticks and three receivers. Application
+    // starts it on a worker right after the window exists (Linux), so it runs
+    // while the GPU device and passes are made; finishEarly() waits for it
+    // before any module init, and init() then only lists the devices
+    // (docs/OPTIMIZATION.md #50). KKE_INPUT_EARLY=0 turns it off.
+    static void startEarly(const Options& options);
+    static void startEarly() { startEarly(Options{}); }
+    static void finishEarly();
     void shutdown();
     ~InputDevices() override;
 
