@@ -23,6 +23,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cstring>
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
@@ -445,8 +446,48 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
     }
     if (m_gpuSkinning && !inst.skinned.empty()) createGpuSkin(inst);
     InstanceId id = m_nextInstance++;
-    m_instances[id] = std::move(inst);
+    Instance& placed = m_instances[id] = std::move(inst);
+    m_drawGroups.insert(&placed, drawKey(placed), glm::vec3(0.0f), glm::vec3(0.0f));
+    refreshDrawEntry(placed);
+    if (!placed.locals.empty() || !placed.skinned.empty()) addRigged(id, placed);
     return id;
+}
+
+void ModelModule::addRigged(InstanceId id, Instance& inst) {
+    if (inst.riggedSlot >= 0) return;
+    inst.riggedSlot = static_cast<int32_t>(m_rigged.size());
+    m_rigged.emplace_back(id, &inst);
+}
+
+void ModelModule::dropRigged(Instance& inst) {
+    if (inst.riggedSlot < 0) return;
+    const size_t at = static_cast<size_t>(inst.riggedSlot);
+    m_rigged[at] = m_rigged.back();
+    m_rigged[at].second->riggedSlot = static_cast<int32_t>(at);
+    m_rigged.pop_back();
+    inst.riggedSlot = -1;
+}
+
+void ModelModule::refreshDrawEntry(Instance& inst) {
+    const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
+    m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0)));
+    if (loose) return;
+    const ModelData& d = m_models.at(inst.model)->data;
+    glm::vec3 lo, hi;
+    transformAabb(d.boundsMin, d.boundsMax, inst.transform, lo, hi);
+    m_drawGroups.setBounds(&inst, lo, hi);
+}
+
+bool ModelModule::drawCandidate(const Frustum& f, const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) {
+    if (!(flags & kDrawShown)) return false;
+    return (flags & kDrawLoose) || f.intersectsAabb(lo, hi);
+}
+
+DrawGroupKey ModelModule::drawKey(const Instance& inst) const {
+    uint64_t texture = 0;
+    static_assert(sizeof(VkDescriptorSet) <= sizeof(uint64_t));
+    std::memcpy(&texture, &inst.textureOverride, sizeof(VkDescriptorSet));
+    return { inst.model, texture, inst.overlay };
 }
 
 void ModelModule::remove(InstanceId id) {
@@ -463,11 +504,21 @@ void ModelModule::remove(InstanceId id) {
     }
     if (m_app && !inst.morphParts.empty()) // the blend-shape bind buffers: frames in flight may still read them
         m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<MorphPart>>(std::move(inst.morphParts))));
+    m_drawGroups.erase(&inst);
+    dropRigged(inst);
     m_instances.erase(it);
 }
 
 void ModelModule::setTransform(InstanceId id, const glm::mat4& t) {
-    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.transform = t;
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return;
+    Instance& inst = it->second;
+    if (inst.movedEpoch != m_moveEpoch) {
+        inst.movedEpoch = m_moveEpoch;
+        m_moved.push_back(id);
+    }
+    inst.transform = t;
+    refreshDrawEntry(inst); // the draw groups test what a pass can see by its bounds
 }
 
 glm::mat4 ModelModule::transform(InstanceId id) const {
@@ -481,7 +532,10 @@ ModelModule::ModelId ModelModule::instanceModel(InstanceId id) const {
 }
 
 void ModelModule::setVisible(InstanceId id, bool visible) {
-    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.visible = visible;
+    if (auto it = m_instances.find(id); it != m_instances.end()) {
+        it->second.visible = visible;
+        refreshDrawEntry(it->second);
+    }
 }
 
 void ModelModule::setTextureOverride(InstanceId id, const std::string& texturePath) {
@@ -489,6 +543,7 @@ void ModelModule::setTextureOverride(InstanceId id, const std::string& texturePa
     if (it == m_instances.end()) return;
     it->second.textureOverride = texturePath.empty() ? VK_NULL_HANDLE : surfaceSetFor(texturePath, "", "", "");
     it->second.textureOverridePath = texturePath;
+    m_drawGroups.rekey(&it->second, drawKey(it->second));
 }
 
 std::string ModelModule::textureOverride(InstanceId id) const {
@@ -503,7 +558,10 @@ void ModelModule::setWorldOverlay(const std::string& texturePath, float tileSize
 }
 
 void ModelModule::setOverlayEnabled(InstanceId id, bool enabled) {
-    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.overlay = enabled;
+    if (auto it = m_instances.find(id); it != m_instances.end()) {
+        it->second.overlay = enabled;
+        m_drawGroups.rekey(&it->second, drawKey(it->second));
+    }
 }
 
 void ModelModule::setToon(InstanceId id, bool toon, float outline) {
@@ -560,7 +618,10 @@ std::vector<glm::mat4>* ModelModule::boneLocals(InstanceId id) {
 }
 
 void ModelModule::setBoneWorldOverride(InstanceId id, std::vector<glm::mat4> world) {
-    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.worldOverride = std::move(world);
+    if (auto it = m_instances.find(id); it != m_instances.end()) {
+        it->second.worldOverride = std::move(world);
+        refreshDrawEntry(it->second);
+    }
 }
 
 void ModelModule::setPoseModifier(InstanceId id, PoseModifier modifier) {
@@ -599,7 +660,11 @@ glm::vec4 ModelModule::windPush() const {
 }
 
 void ModelModule::frameStart(const UpdateContext&) {
-    for (auto& [id, inst] : m_instances) inst.prevTransform = inst.transform;
+    // Only what moved since: every other instance's prevTransform already is its transform.
+    for (InstanceId id : m_moved)
+        if (auto it = m_instances.find(id); it != m_instances.end()) it->second.prevTransform = it->second.transform;
+    m_moved.clear();
+    ++m_moveEpoch;
 }
 
 namespace {
@@ -739,16 +804,21 @@ void ModelModule::update(const UpdateContext& ctx) {
     if (m_autoLod && !m_lodSwitch.empty()) {
         const Camera& cam = m_app->camera();
         const float tanHalf = std::tan(glm::radians(cam.fovDegrees) * 0.5f);
-        for (auto& [id, inst] : m_instances) {
-            LoadedModel& lm = *m_models.at(inst.model);
-            if (lm.lodsBuilt || !inst.visible) continue;
-            const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
-            const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-            if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBias < m_lodSwitch.front() * 1.3f) ensureLods(lm);
+        for (const auto& group : m_drawGroups.groups()) {
+            LoadedModel& lm = *m_models.at(group.key.model);
+            for (Instance* member : group.members) {
+                if (lm.lodsBuilt) break; // built (now or before): the rest of the group needn't be looked at
+                const Instance& inst = *member;
+                if (!inst.visible) continue;
+                const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
+                const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
+                if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBias < m_lodSwitch.front() * 1.3f) ensureLods(lm);
+            }
         }
     }
     // Facial animation: each rig eases its expressions, and a changed face is applied as morph weights.
-    for (auto& [id, inst] : m_instances) {
+    for (auto& [id, rigged] : m_rigged) {
+        Instance& inst = *rigged;
         if (!inst.face) continue;
         inst.face->update(ctx.dt);
         if (inst.face->version() != inst.faceVersion) {
@@ -757,7 +827,9 @@ void ModelModule::update(const UpdateContext& ctx) {
         }
     }
     // Procedural layers on top of whatever the clip left.
-    for (auto& [id, inst] : m_instances) {
+    // By index: a modifier is game code, and may spawn or remove instances.
+    for (size_t r = 0; r < m_rigged.size(); ++r) {
+        Instance& inst = *m_rigged[r].second;
         if (!inst.modifier || !inst.worldOverride.empty() || inst.locals.empty()) continue;
         inst.modified.clear();
         std::vector<glm::mat4> world = currentBoneWorld(inst);
@@ -786,7 +858,8 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
     m_clipEvents.clear();
     // Clips keep playing under a world override: a stand-up blends the
     // override from the ragdoll pose to boneLocals(), which has to move.
-    for (auto& [id, inst] : m_instances) {
+    for (auto& [id, rigged] : m_rigged) {
+        Instance& inst = *rigged;
         if (inst.clip < 0) continue;
         const LoadedModel& lm = *m_models[inst.model];
         const ModelAnimation& anim = lm.data.animations[inst.clip];
@@ -822,6 +895,7 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
             m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<SkinnedBuffers>>(std::move(inst.deformed))));
         inst.deformed.clear();
         inst.deformedInModelSpace = false;
+        refreshDrawEntry(inst);
         return;
     }
     inst.deformedInModelSpace = modelSpace;
@@ -852,6 +926,7 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
         }
     }
     ++inst.deformVersion;
+    refreshDrawEntry(inst);
 }
 
 void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vector<ModelVertex>>& parts) {
@@ -883,6 +958,7 @@ void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vect
         inst.deformed.push_back(std::move(sb));
     }
     ++inst.deformVersion;
+    refreshDrawEntry(inst);
 }
 
 bool ModelModule::isDeformed(InstanceId id) const {
@@ -1033,8 +1109,8 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->renderer().currentFrameIndex();
     m_toSkin.clear();
-    for (auto& [id, inst] : m_instances)
-        if (inst.visible && inst.gpuSkin && inst.deformed.empty()) m_toSkin.push_back(&inst);
+    for (auto& [id, inst] : m_rigged)
+        if (inst->visible && inst->gpuSkin && inst->deformed.empty()) m_toSkin.push_back(inst);
     if (m_toSkin.empty()) return;
     if (!m_skinWorkers || m_toSkin.size() < 4) {
         for (Instance* inst : m_toSkin) packSkin(*inst, slot);
@@ -1147,19 +1223,25 @@ void ModelModule::ensureLods(LoadedModel& lm) {
 void ModelModule::updateLods(const RenderContext& ctx) {
     if (ctx.viewIndex == 0) m_lodInstances = m_lodSaved = 0;
     const float tanHalf = ctx.proj[1][1] != 0.0f ? 1.0f / std::fabs(ctx.proj[1][1]) : 0.0f;
-    for (auto& [id, inst] : m_instances) {
-        const LoadedModel& lm = *m_models.at(inst.model);
-        if (!m_autoLod || !lm.anyLod || !inst.visible || !inst.deformed.empty() || !inst.worldOverride.empty()) {
-            inst.lod = 0;
-            continue;
+    // Group by group (kke/DrawGroups.h): a model without levels is skipped
+    // whole, its instances never touched (their level is always 0).
+    for (const auto& group : m_drawGroups.groups()) {
+        const LoadedModel& lm = *m_models.at(group.key.model);
+        if (!lm.anyLod) continue;
+        for (Instance* member : group.members) {
+            Instance& inst = *member;
+            if (!m_autoLod || !inst.visible || !inst.deformed.empty() || !inst.worldOverride.empty()) {
+                inst.lod = 0;
+                continue;
+            }
+            const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
+            const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
+            inst.lod = selectLod(m_lodSwitch, lodScreenHeight(radius, glm::length(centre - ctx.cameraPos), tanHalf), inst.lod, m_lodBias);
+            if (inst.lod == 0) continue;
+            ++m_lodInstances;
+            for (const GpuMesh& gm : lm.meshes)
+                if (const GpuLod* level = lodIndices(gm, inst.lod)) m_lodSaved += (lm.data.meshes[gm.meshIndex].indices.size() - level->count) / 3;
         }
-        const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
-        const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-        inst.lod = selectLod(m_lodSwitch, lodScreenHeight(radius, glm::length(centre - ctx.cameraPos), tanHalf), inst.lod, m_lodBias);
-        if (inst.lod == 0) continue;
-        ++m_lodInstances;
-        for (const GpuMesh& gm : lm.meshes)
-            if (const GpuLod* level = lodIndices(gm, inst.lod)) m_lodSaved += (lm.data.meshes[gm.meshIndex].indices.size() - level->count) / 3;
     }
 }
 
@@ -1197,6 +1279,7 @@ std::map<std::string, float> ModelModule::morphWeights(InstanceId id) const {
 FaceRig& ModelModule::face(InstanceId id) {
     Instance& inst = m_instances.at(id);
     if (!inst.face) {
+        addRigged(id, inst); // its face eases every frame
         inst.face = std::make_unique<FaceRig>();
         inst.face->bind(kke::morphNames(m_models.at(inst.model)->data));
     }
@@ -1252,8 +1335,8 @@ void ModelModule::uploadMorphBind(Instance& inst, uint32_t slot) {
 void ModelModule::skinVisible(const Frustum& f, uint32_t frameIndex) {
     if (m_gpuSkinning) return; // computeEveryFrame skinned every visible instance
     m_toSkin.clear();
-    for (auto& [id, inst] : m_instances)
-        if (inst.visible && !inst.skinned.empty() && inst.skinnedFrame != m_frame && mightBeVisible(inst, f)) m_toSkin.push_back(&inst);
+    for (auto& [id, inst] : m_rigged)
+        if (inst->visible && !inst->skinned.empty() && inst->skinnedFrame != m_frame && mightBeVisible(*inst, f)) m_toSkin.push_back(inst);
     if (!m_skinWorkers || m_toSkin.size() < 4) {
         for (Instance* inst : m_toSkin) skinInstance(*inst, frameIndex);
         return;
@@ -1299,45 +1382,60 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
     out.clear();
     data.clear();
     if (!m_instancing) return;
-    struct Key {
-        ModelId model; VkDescriptorSet tex; bool overlay; int lod;
-        bool operator<(const Key& o) const { return std::tie(model, tex, overlay, lod) < std::tie(o.model, o.tex, o.overlay, o.lod); }
-    };
-    std::map<Key, std::vector<Instance*>> groups;
-    for (auto& [id, inst] : m_instances) {
-        if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty()) continue;
-        const LoadedModel& lm = *m_models[inst.model];
-        bool anySkinned = false;
-        for (const GpuMesh& gm : lm.meshes) anySkinned |= gm.skinned;
-        if (anySkinned || !mightBeVisible(inst, f)) continue;
-        groups[{ inst.model, inst.textureOverride, inst.overlay, inst.lod }].push_back(&inst);
-    }
-    std::vector<std::pair<const Key*, std::vector<Instance*>*>> kept;
-    for (auto& [key, list] : groups)
-        if (list.size() >= 2) kept.push_back({ &key, &list });
+    // The groups are kept between frames (m_drawGroups); this only picks each
+    // group's instances this pass can see and splits them by level of detail.
+    size_t used = 0;
+    const int lods = static_cast<int>(m_lodSwitch.size()) + 1;
+    m_drawGroups.collect(
+        lods,
+        // The same bounds mightBeVisible() tests for a rigid instance, read
+        // side by side: most instances end here without being touched.
+        [&](const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) { return drawCandidate(f, lo, hi, flags); },
+        [&](Instance& inst, const DrawGroupKey&) {
+            if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty()) return false;
+            return mightBeVisible(inst, f);
+        },
+        [](const Instance& inst) { return inst.lod; },
+        [&](const DrawGroupKey& key, int lod, const std::vector<Instance*>& list) {
+            if (used == m_batchLists.size()) m_batchLists.emplace_back();
+            BatchList& b = m_batchLists[used++];
+            VkDescriptorSet texture = VK_NULL_HANDLE;
+            std::memcpy(&texture, &key.texture, sizeof(VkDescriptorSet));
+            b.batch = Batch{ static_cast<ModelId>(key.model), texture, key.overlay, lod, 0, 0 };
+            b.items.assign(list.begin(), list.end());
+        },
+        m_batchScratch);
+    std::vector<BatchList*> kept;
+    kept.reserve(used);
+    for (size_t k = 0; k < used; ++k) kept.push_back(&m_batchLists[k]);
     if (eye) {
         // Nearest first, inside each instanced draw and across draws.
-        std::vector<glm::vec3> nearest(kept.size());
+        std::vector<glm::vec3> nearest(kept.size()), pos;
+        std::vector<Instance*> sorted;
         for (size_t k = 0; k < kept.size(); ++k) {
-            std::vector<Instance*>& list = *kept[k].second;
-            std::vector<glm::vec3> pos(list.size());
+            std::vector<Instance*>& list = kept[k]->items;
+            pos.resize(list.size());
             for (size_t i = 0; i < list.size(); ++i) pos[i] = glm::vec3(list[i]->transform[3]);
-            std::vector<Instance*> sorted;
-            sorted.reserve(list.size());
+            sorted.clear();
             for (uint32_t i : frontToBackOrder(pos, *eye)) sorted.push_back(list[i]);
             list.swap(sorted);
             nearest[k] = glm::vec3(list.front()->transform[3]);
         }
-        std::vector<std::pair<const Key*, std::vector<Instance*>*>> byDistance;
+        std::vector<BatchList*> byDistance;
         byDistance.reserve(kept.size());
         for (uint32_t k : frontToBackOrder(nearest, *eye)) byDistance.push_back(kept[k]);
         kept.swap(byDistance);
+    } else {
+        ++m_shadowStamp; // a shadow pass: its singles loop skips what is marked with this
     }
-    for (auto& [key, list] : kept) {
-        Batch b{ key->model, key->tex, key->overlay, key->lod, static_cast<uint32_t>(data.size()), static_cast<uint32_t>(list->size()) };
-        for (Instance* inst : *list) {
+    for (BatchList* bl : kept) {
+        Batch b = bl->batch;
+        b.first = static_cast<uint32_t>(data.size());
+        b.count = static_cast<uint32_t>(bl->items.size());
+        for (Instance* inst : bl->items) {
             data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway) }); // tint.a: the wind sway
             if (markDrawn) inst->batchedFrame = m_viewPass;
+            else inst->shadowBatched = m_shadowStamp;
         }
         out.push_back(b);
     }
@@ -1381,43 +1479,43 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
             m_shadowPipeline->bind(*ctx.list);
         }
     }
-    // Which instances the batches covered (same rules as buildBatches).
-    auto batched = [&](const Instance& inst) {
-        if (m_batches.empty() || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty()) return false;
-        for (const Batch& b : m_batches)
-            if (b.model == inst.model && b.textureOverride == inst.textureOverride && b.overlay == inst.overlay && b.lod == inst.lod) return true;
-        return false;
-    };
-    for (auto& [id, inst] : m_instances) {
-        if (!inst.visible || !m_showMeshes) continue;
-        if (!mightBeVisible(inst, lightFrustum)) continue;
-        if (batched(inst)) continue;
-        skinInstance(inst, ctx.frameIndex);
-        if (!inst.deformed.empty()) {
-            uploadDeformed(inst, ctx.frameIndex);
-            ShadowPushConstants pc{ ctx.lightViewProj, inst.deformedInModelSpace ? inst.transform : glm::mat4(1.0f) }; // else already world space
-            ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
-            for (SkinnedBuffers& sb : inst.deformed) {
-                if (!sb.indexCount) continue;
-                ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
-                ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
+    // Group by group, the stored bounds first: what the light can't see is
+    // never touched (kke/DrawGroups.h).
+    if (!m_showMeshes) return;
+    for (const auto& group : m_drawGroups.groups()) {
+        for (size_t gi = 0; gi < group.members.size(); ++gi) {
+            if (!drawCandidate(lightFrustum, group.lo[gi], group.hi[gi], group.flags[gi])) continue;
+            Instance& inst = *group.members[gi];
+            if (!inst.visible) continue;
+            if (!mightBeVisible(inst, lightFrustum)) continue;
+            if (!m_batches.empty() && inst.shadowBatched == m_shadowStamp) continue; // drawn instanced above
+            skinInstance(inst, ctx.frameIndex);
+            if (!inst.deformed.empty()) {
+                uploadDeformed(inst, ctx.frameIndex);
+                ShadowPushConstants pc{ ctx.lightViewProj, inst.deformedInModelSpace ? inst.transform : glm::mat4(1.0f) }; // else already world space
+                ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+                for (SkinnedBuffers& sb : inst.deformed) {
+                    if (!sb.indexCount) continue;
+                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                    ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
+                    ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
+                }
+                continue;
             }
-            continue;
-        }
-        ShadowPushConstants pc{ ctx.lightViewProj, inst.transform };
-        ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
-        const LoadedModel& lm = *m_models[inst.model];
-        size_t si = 0;
-        for (const GpuMesh& gm : lm.meshes) {
-            if (gm.skinned) {
-                SkinnedBuffers& sb = inst.skinned[si++];
-                const GpuLod* lod = lodIndices(gm, inst.lod);
-                ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
-                ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, 1, 0, 0, 0);
-            } else {
-                drawStatic(*ctx.list, gm, inst.lod, 1);
+            ShadowPushConstants pc{ ctx.lightViewProj, inst.transform };
+            ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+            const LoadedModel& lm = *m_models[inst.model];
+            size_t si = 0;
+            for (const GpuMesh& gm : lm.meshes) {
+                if (gm.skinned) {
+                    SkinnedBuffers& sb = inst.skinned[si++];
+                    const GpuLod* lod = lodIndices(gm, inst.lod);
+                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                    ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+                    ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, 1, 0, 0, 0);
+                } else {
+                    drawStatic(*ctx.list, gm, inst.lod, 1);
+                }
             }
         }
     }
@@ -1484,7 +1582,12 @@ void ModelModule::render(const RenderContext& ctx) {
         m_singles.clear();
         m_toons.clear();
         std::vector<glm::vec3> singlePos;
-        for (auto& [id, inst] : m_instances) {
+        for (const auto& group : m_drawGroups.groups())
+        for (size_t gi = 0; gi < group.members.size(); ++gi) {
+            // The stored bounds first: what the view can't see is never touched (kke/DrawGroups.h).
+            if (!(group.flags[gi] & kDrawShown)) continue;
+            if (!drawCandidate(frustum, group.lo[gi], group.hi[gi], group.flags[gi])) { ++m_culled; continue; }
+            Instance& inst = *group.members[gi];
             if (!inst.visible) continue;
             m_countOccluded = true; // each instance is counted once, here
             const bool visible = mightBeVisible(inst, frustum);
@@ -1593,6 +1696,9 @@ void ModelModule::shutdown() {
     m_motionPipeline = VK_NULL_HANDLE;
     m_motionLayout = VK_NULL_HANDLE;
     m_skinWorkers.reset();
+    m_drawGroups.clear();
+    m_rigged.clear();
+    m_moved.clear();
     m_instances.clear();
     if (m_skinPipeline) vkDestroyPipeline(m_device, m_skinPipeline, nullptr);
     if (m_skinLayout) vkDestroyPipelineLayout(m_device, m_skinLayout, nullptr);

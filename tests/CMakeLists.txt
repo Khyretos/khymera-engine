@@ -137,6 +137,7 @@ add_executable(kke_tests
     test_logo_mesh.cpp
     test_texture_cache.cpp
     test_model_cache.cpp
+    test_draw_groups.cpp
     test_texture_compress.cpp
     test_texture_mips.cpp
     test_shadow_projection.cpp
