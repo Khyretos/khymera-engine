@@ -64,7 +64,9 @@ public:
     // The cooked twin kke::Texture loads instead of `filePath`: the same
     // name with .ktx2 (kke_texcook writes it), when it is there and
     // KKE_TEXTURE_KTX2 isn't 0; "" otherwise. A .ktx2 path is its own.
-    static std::string compressedTwin(const std::string& filePath);
+    // `astc`: look for the ASTC twin first (name.astc.ktx2, kke_texcook
+    // --astc), for GPUs that sample ASTC (phones).
+    static std::string compressedTwin(const std::string& filePath, bool astc = false);
 
 private:
     void loadFile(const std::string& filePath, bool srgb);

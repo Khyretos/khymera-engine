@@ -8,6 +8,7 @@
 //   kke_texcook --colour PATH...    as colour, whatever the names say
 //   kke_texcook --force PATH...     again, even where the .ktx2 is newer
 //   kke_texcook --threads N ...     cores to use (default: all)
+//   kke_texcook --astc[=6x6] PATH...  ASTC instead (foo.astc.ktx2: phones); 4x4 by default
 //
 // Without --linear or --colour the name decides: "normal", "nrm",
 // "rough", "metal" or "_orm" mean data, anything else colour. A wrong
@@ -59,11 +60,12 @@ struct Options {
     Space space = Space::ByName;
     bool force = false;
     unsigned threads = 0;
+    uint32_t astc = 0; // 0 = BC7; 4 or 6 = ASTC with that block
 };
 
 int cookOne(const fs::path& src, const Options& o, size_t& before, size_t& after) {
     fs::path out = src;
-    out.replace_extension(".ktx2");
+    out.replace_extension(o.astc ? ".astc.ktx2" : ".ktx2");
     std::error_code ec;
     if (!o.force && fs::exists(out, ec) && fs::last_write_time(out, ec) >= fs::last_write_time(src, ec)) return 0; // up to date
     std::vector<uint8_t> bytes;
@@ -80,7 +82,8 @@ int cookOne(const fs::path& src, const Options& o, size_t& before, size_t& after
     }
     const bool srgb = o.space == Space::Colour || (o.space == Space::ByName && !looksLikeData(src));
     const auto start = std::chrono::steady_clock::now();
-    const kke::ktx2::Image image = kke::cookBc7(pixels, uint32_t(w), uint32_t(h), srgb, o.threads);
+    const kke::ktx2::Image image = o.astc ? kke::cookAstc(pixels, uint32_t(w), uint32_t(h), srgb, o.astc, 60.0f, o.threads)
+                                          : kke::cookBc7(pixels, uint32_t(w), uint32_t(h), srgb, o.threads);
     stbi_image_free(pixels);
     const std::vector<uint8_t> file = kke::ktx2::write(image);
     fs::path tmp = out;
@@ -119,9 +122,11 @@ int main(int argc, char** argv) {
         else if (a == "--colour" || a == "--color") o.space = Space::Colour;
         else if (a == "--force") o.force = true;
         else if (a == "--threads" && i + 1 < argc) o.threads = unsigned(std::max(1, std::atoi(argv[++i])));
+        else if (a == "--astc" || a == "--astc=4x4") o.astc = 4;
+        else if (a == "--astc=6x6") o.astc = 6;
         else if (a == "-h" || a == "--help") {
-            std::printf("usage: kke_texcook [--linear|--colour] [--force] [--threads N] PATH...\n"
-                        "Writes a BC7 .ktx2 next to each image (kke::Texture loads it instead).\n");
+            std::printf("usage: kke_texcook [--linear|--colour] [--force] [--threads N] [--astc[=4x4|6x6]] PATH...\n"
+                        "Writes a BC7 .ktx2 (or with --astc an ASTC .astc.ktx2) next to each image (kke::Texture loads it instead).\n");
             return 0;
         } else if (!a.empty() && a[0] == '-') {
             std::fprintf(stderr, "kke_texcook: unknown option %s (try --help)\n", a.c_str());

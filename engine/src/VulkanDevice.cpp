@@ -383,6 +383,14 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
         m_bc7Supported = (bc7.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !(off && std::string(off) == "0");
         deviceFeatures.textureCompressionBC = m_bc7Supported ? VK_TRUE : VK_FALSE;
     }
+    // ASTC (ENG-F60): what phones sample; KKE_TEXTURE_ASTC=0 tries the decode path anywhere.
+    if (supportedFeatures.textureCompressionASTC_LDR == VK_TRUE) {
+        VkFormatProperties astc{};
+        vkGetPhysicalDeviceFormatProperties(m_physicalDevice, VK_FORMAT_ASTC_4x4_SRGB_BLOCK, &astc);
+        const char* off = std::getenv("KKE_TEXTURE_ASTC");
+        m_astcSupported = (astc.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !(off && std::string(off) == "0");
+        deviceFeatures.textureCompressionASTC_LDR = m_astcSupported ? VK_TRUE : VK_FALSE;
+    }
     deviceFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // kke::Texture's sampler
     if (supportedFeatures.samplerAnisotropy == VK_TRUE) {
         VkPhysicalDeviceProperties props{};

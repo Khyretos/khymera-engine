@@ -23,8 +23,19 @@ void decodeBc7(const uint8_t* blocks, uint32_t width, uint32_t height, uint8_t* 
 // An image as kke::Texture would make it (buildMipChainRgba8: the same
 // mips and cutout fix), every level BC7: what kke_texcook writes.
 ktx2::Image cookBc7(const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, unsigned threads = 0);
-// Every level of a BC7 or RGBA8 image as one RGBA8 chain, level 0
-// first (the upload kke::Texture makes when the GPU can't sample BC7).
+// ASTC (ENG-F60), with Arm's astc-encoder (Apache-2.0, external/astcenc):
+// the format phones sample natively (and most lack BC7). `block` 4 (4x4,
+// 8 bits a texel, near BC7's quality) or 6 (6x6, 3.56 bits: half the size,
+// softer). Same layout rules as encodeBc7. `quality` 0..100 (astcenc's
+// presets: 10 fast, 60 thorough).
+std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t block, bool srgb, float quality = 60.0f,
+                                unsigned threads = 0);
+void decodeAstc(const uint8_t* blocks, uint32_t width, uint32_t height, uint32_t block, bool srgb, uint8_t* rgba);
+// What kke_texcook --astc writes: the same mips as cookBc7, every level ASTC.
+ktx2::Image cookAstc(const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, uint32_t block = 4, float quality = 60.0f, unsigned threads = 0);
+
+// Every level of a BC7, ASTC or RGBA8 image as one RGBA8 chain, level 0
+// first (the upload kke::Texture makes when the GPU can't sample the format).
 std::vector<uint8_t> toRgba8Chain(const ktx2::Image& image);
 
 } // namespace kke

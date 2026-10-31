@@ -16,6 +16,10 @@ inline constexpr uint32_t kRgba8Unorm = 37;  // VK_FORMAT_R8G8B8A8_UNORM
 inline constexpr uint32_t kRgba8Srgb = 43;   // VK_FORMAT_R8G8B8A8_SRGB
 inline constexpr uint32_t kBc7Unorm = 145;   // VK_FORMAT_BC7_UNORM_BLOCK
 inline constexpr uint32_t kBc7Srgb = 146;    // VK_FORMAT_BC7_SRGB_BLOCK
+inline constexpr uint32_t kAstc4x4Unorm = 157; // VK_FORMAT_ASTC_4x4_UNORM_BLOCK (8 bits a texel)
+inline constexpr uint32_t kAstc4x4Srgb = 158;  // VK_FORMAT_ASTC_4x4_SRGB_BLOCK
+inline constexpr uint32_t kAstc6x6Unorm = 165; // VK_FORMAT_ASTC_6x6_UNORM_BLOCK (3.56 bits a texel)
+inline constexpr uint32_t kAstc6x6Srgb = 166;  // VK_FORMAT_ASTC_6x6_SRGB_BLOCK
 
 struct Image {
     uint32_t vkFormat = 0;
@@ -31,9 +35,12 @@ bool read(const uint8_t* bytes, size_t size, Image& out, std::string* error = nu
 // levels smallest first, as the format wants.
 std::vector<uint8_t> write(const Image& image);
 
-// Bytes in one level of `format`: 16 per 4x4 block for BC7, 4 per texel
-// for RGBA8; 0 for a format this subset doesn't know.
+// Bytes in one level of `format`: 16 per block for BC7 (4x4) and ASTC
+// (4x4 or 6x6), 4 per texel for RGBA8; 0 for a format this subset doesn't know.
 size_t levelSize(uint32_t vkFormat, uint32_t width, uint32_t height);
 bool isSrgb(uint32_t vkFormat);
+bool isAstc(uint32_t vkFormat);
+// ASTC's block width (= height here), 0 for other formats.
+uint32_t astcBlock(uint32_t vkFormat);
 
 } // namespace kke::ktx2

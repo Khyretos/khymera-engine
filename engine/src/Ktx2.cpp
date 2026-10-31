@@ -34,21 +34,24 @@ bool fail(std::string* error, const std::string& why) {
 // our formats: what a KTX2 reader other than ours needs to make sense of
 // the bytes.
 std::vector<uint32_t> descriptor(uint32_t format) {
+    const uint32_t astc = astcBlock(format);
     const bool bc7 = format == kBc7Unorm || format == kBc7Srgb;
-    const uint32_t samples = bc7 ? 1 : 4;
+    const bool block = bc7 || astc > 0;
+    const uint32_t samples = block ? 1 : 4;
     const uint32_t blockSize = 24 + 16 * samples;
     std::vector<uint32_t> d;
     d.push_back(4 + blockSize); // dfdTotalSize
     d.push_back(0);             // vendorId 0 (Khronos), descriptorType 0 (basic)
     d.push_back(2u | (blockSize << 16)); // version 2 (1.3)
-    const uint32_t model = bc7 ? 134u : 1u;          // KHR_DF_MODEL_BC7 / RGBSDA
+    const uint32_t model = bc7 ? 134u : astc ? 162u : 1u; // KHR_DF_MODEL_BC7 / ASTC / RGBSDA
     const uint32_t transfer = isSrgb(format) ? 2u : 1u; // sRGB / linear
     d.push_back(model | (1u << 8) | (transfer << 16)); // BT.709 primaries, straight alpha
-    d.push_back(bc7 ? 0x00000303u : 0u);               // block 4x4 (dimension - 1) / 1x1
-    d.push_back(bc7 ? 16u : 4u);                       // bytesPlane0
+    const uint32_t dim = bc7 ? 3u : astc ? astc - 1 : 0u;
+    d.push_back(dim | (dim << 8));                     // block size (dimension - 1): 4x4, 6x6, 1x1
+    d.push_back(block ? 16u : 4u);                     // bytesPlane0
     d.push_back(0);
-    if (bc7) {
-        d.insert(d.end(), { 127u << 16, 0u, 0u, 0xFFFFFFFFu }); // 128 bits of KHR_DF_CHANNEL_BC7_COLOR
+    if (block) {
+        d.insert(d.end(), { 127u << 16, 0u, 0u, 0xFFFFFFFFu }); // 128 bits of the block's one channel (BC7 / ASTC data)
     } else {
         const uint32_t channels[4] = { 0, 1, 2, 15 }; // R, G, B, A
         for (uint32_t c = 0; c < 4; ++c) d.insert(d.end(), { (c * 8) | (7u << 16) | (channels[c] << 24), 0u, 0u, 255u });
@@ -58,7 +61,13 @@ std::vector<uint32_t> descriptor(uint32_t format) {
 
 } // namespace
 
-bool isSrgb(uint32_t vkFormat) { return vkFormat == kRgba8Srgb || vkFormat == kBc7Srgb; }
+bool isSrgb(uint32_t vkFormat) { return vkFormat == kRgba8Srgb || vkFormat == kBc7Srgb || vkFormat == kAstc4x4Srgb || vkFormat == kAstc6x6Srgb; }
+
+uint32_t astcBlock(uint32_t vkFormat) {
+    return vkFormat == kAstc4x4Unorm || vkFormat == kAstc4x4Srgb ? 4u : vkFormat == kAstc6x6Unorm || vkFormat == kAstc6x6Srgb ? 6u : 0u;
+}
+
+bool isAstc(uint32_t vkFormat) { return astcBlock(vkFormat) > 0; }
 
 size_t levelSize(uint32_t vkFormat, uint32_t width, uint32_t height) {
     switch (vkFormat) {
@@ -66,6 +75,10 @@ size_t levelSize(uint32_t vkFormat, uint32_t width, uint32_t height) {
     case kBc7Srgb: return size_t((width + 3) / 4) * ((height + 3) / 4) * 16;
     case kRgba8Unorm:
     case kRgba8Srgb: return size_t(width) * height * 4;
+    case kAstc4x4Unorm:
+    case kAstc4x4Srgb: return size_t((width + 3) / 4) * ((height + 3) / 4) * 16;
+    case kAstc6x6Unorm:
+    case kAstc6x6Srgb: return size_t((width + 5) / 6) * ((height + 5) / 6) * 16;
     default: return 0;
     }
 }
@@ -77,7 +90,7 @@ bool read(const uint8_t* b, size_t size, Image& out, std::string* error) {
     if (size < kHeaderSize) return fail(error, "KTX2 header cut short");
     const uint32_t format = u32(b + 12), width = u32(b + 20), height = u32(b + 24), depth = u32(b + 28);
     const uint32_t layers = u32(b + 32), faces = u32(b + 36), levelCount = u32(b + 40), scheme = u32(b + 44);
-    if (levelSize(format, 1, 1) == 0) return fail(error, "KTX2 format " + std::to_string(format) + " isn't one the engine reads (BC7 or RGBA8)");
+    if (levelSize(format, 1, 1) == 0) return fail(error, "KTX2 format " + std::to_string(format) + " isn't one the engine reads (BC7, ASTC 4x4/6x6 or RGBA8)");
     if (depth > 1 || layers > 1 || faces != 1) return fail(error, "KTX2 with depth, layers or cube faces isn't supported");
     if (scheme != 0) return fail(error, "supercompressed KTX2 (scheme " + std::to_string(scheme) + ") isn't supported");
     if (width == 0 || height == 0 || width > 32768 || height > 32768) return fail(error, "KTX2 size out of range");

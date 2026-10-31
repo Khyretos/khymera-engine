@@ -465,6 +465,7 @@ target_link_libraries(kke_engine PUBLIC
     kke_miniaudio
     kke_monocypher
     kke_bc7enc
+    kke_astcenc
 )
 
 if(TARGET kke_fsr2)

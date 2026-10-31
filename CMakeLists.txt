@@ -352,6 +352,26 @@ if(NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# astc-encoder — ASTC texture compression and decoding (kke/TextureCompress.h,
+# ENG-F60). Apache-2.0; vendored in external/astcenc (the codec library).
+# The portable SIMD path: SSE2 on x86-64 (every x86-64 CPU has it), NEON on
+# arm64, plain C++ elsewhere. Optimized in Debug too, like bc7enc.
+file(GLOB KKE_ASTCENC_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/astcenc/astcenc_*.cpp)
+add_library(kke_astcenc STATIC ${KKE_ASTCENC_SOURCES})
+target_include_directories(kke_astcenc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/astcenc)
+set_target_properties(kke_astcenc PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+    target_compile_definitions(kke_astcenc PUBLIC ASTCENC_SSE=20 ASTCENC_AVX=0 ASTCENC_POPCNT=0 ASTCENC_F16C=0 ASTCENC_NEON=0 ASTCENC_SVE=0)
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
+    target_compile_definitions(kke_astcenc PUBLIC ASTCENC_SSE=0 ASTCENC_AVX=0 ASTCENC_POPCNT=0 ASTCENC_F16C=0 ASTCENC_NEON=1 ASTCENC_SVE=0)
+else()
+    target_compile_definitions(kke_astcenc PUBLIC ASTCENC_SSE=0 ASTCENC_AVX=0 ASTCENC_POPCNT=0 ASTCENC_F16C=0 ASTCENC_NEON=0 ASTCENC_SVE=0)
+endif()
+if(NOT MSVC)
+    target_compile_options(kke_astcenc PRIVATE -w $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+endif()
+
+# ---------------------------------------------------------------------------
 # FidelityFX Super Resolution 2.2 — temporal upscaling (ENG-F14,
 # kke/Upscale.h). MIT; vendored in external/fidelityfx-fsr2 (the API and
 # its Vulkan backend, no DX12, no tools). AMD builds its shader permutation

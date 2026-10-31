@@ -25,15 +25,20 @@
 
 namespace kke {
 
-std::string Texture::compressedTwin(const std::string& filePath) {
+std::string Texture::compressedTwin(const std::string& filePath, bool astc) {
     std::filesystem::path p(filePath);
     std::string ext = p.extension().string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (ext == ".ktx2") return filePath;
     if (const char* off = std::getenv("KKE_TEXTURE_KTX2"); off && std::string(off) == "0") return {};
+    std::error_code ec;
+    if (astc) {
+        std::filesystem::path a(filePath);
+        a.replace_extension(".astc.ktx2");
+        if (std::filesystem::is_regular_file(a, ec)) return a.string();
+    }
     p.replace_extension(".ktx2");
     const std::string twin = p.string();
-    std::error_code ec;
     return std::filesystem::is_regular_file(twin, ec) ? twin : std::string();
 }
 
@@ -54,6 +59,14 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
     desc.levels = static_cast<uint32_t>(image.levels.size());
     desc.anisotropic = true;
     const bool bc7 = image.vkFormat == ktx2::kBc7Srgb || image.vkFormat == ktx2::kBc7Unorm;
+    const uint32_t astc = ktx2::astcBlock(image.vkFormat);
+    if (astc) {
+        static std::once_flag said;
+        std::call_once(said, [&] {
+            log::get("Texture")->info(m_device.astcSupported() ? "compressed textures (.ktx2): ASTC, sampled as they are"
+                                                               : "compressed textures (.ktx2): no ASTC on this GPU, decoded to RGBA8 on load");
+        });
+    }
     if (bc7) {
         static std::once_flag said;
         std::call_once(said, [&] {
@@ -64,6 +77,10 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
     std::vector<uint8_t> data;
     if (bc7 && m_device.bc7Supported()) {
         desc.format = srgb ? rhi::TextureFormat::BC7Srgb : rhi::TextureFormat::BC7;
+        for (const std::vector<uint8_t>& level : image.levels) data.insert(data.end(), level.begin(), level.end());
+    } else if (astc && m_device.astcSupported()) {
+        desc.format = astc == 6 ? (srgb ? rhi::TextureFormat::ASTC6x6Srgb : rhi::TextureFormat::ASTC6x6)
+                                : (srgb ? rhi::TextureFormat::ASTC4x4Srgb : rhi::TextureFormat::ASTC4x4);
         for (const std::vector<uint8_t>& level : image.levels) data.insert(data.end(), level.begin(), level.end());
     } else {
         // No BC on this GPU (most phones): decoded once here, so the game
@@ -78,7 +95,8 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
 void Texture::loadFile(const std::string& filePath, bool srgb) {
     // A cooked twin (kke_texcook) first: smaller on disk and in VRAM, and
     // its mips are already made.
-    if (const std::string twin = compressedTwin(filePath); !twin.empty()) {
+    // The ASTC twin first where the GPU samples ASTC (phones), else the BC7 one.
+    if (const std::string twin = compressedTwin(filePath, m_device.astcSupported()); !twin.empty()) {
         std::string why;
         if (loadKtx2(twin, srgb, why)) return;
         if (twin == filePath) throw std::runtime_error("kke::Texture: '" + filePath + "': " + why);

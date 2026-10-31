@@ -119,10 +119,10 @@ TEST(Ktx2, RefusesWhatItCannotRead) {
     bad[0] = 'x';
     EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why));
     bad = file;
-    const uint32_t astc = 157;
-    std::memcpy(bad.data() + 12, &astc, 4);
+    const uint32_t bc1 = 131; // VK_FORMAT_BC1_RGB_UNORM_BLOCK: not one of ours
+    std::memcpy(bad.data() + 12, &bc1, 4);
     EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why));
-    EXPECT_NE(why.find("157"), std::string::npos);
+    EXPECT_NE(why.find("131"), std::string::npos);
     bad = file;
     const uint32_t zstd = 2;
     std::memcpy(bad.data() + 44, &zstd, 4);
@@ -133,4 +133,37 @@ TEST(Ktx2, RefusesWhatItCannotRead) {
     EXPECT_FALSE(kke::ktx2::read(bad.data(), bad.size(), back, &why)); // a level past the end
     file.resize(file.size() - 2);
     EXPECT_FALSE(kke::ktx2::read(file.data(), file.size(), back, &why));
+}
+
+TEST(TextureCompress, AstcRoundTripLooksLikeTheSource) {
+    const uint32_t w = 70, h = 45;
+    const std::vector<uint8_t> src = card(w, h);
+    for (uint32_t block : { 4u, 6u }) {
+        const uint32_t format = block == 4 ? kke::ktx2::kAstc4x4Unorm : kke::ktx2::kAstc6x6Unorm;
+        const std::vector<uint8_t> blocks = kke::encodeAstc(src.data(), w, h, block, false, 60.0f, 2);
+        ASSERT_EQ(blocks.size(), kke::ktx2::levelSize(format, w, h)) << block;
+        std::vector<uint8_t> back(src.size());
+        kke::decodeAstc(blocks.data(), w, h, block, false, back.data());
+        // 4x4 is near BC7; 6x6 half the bits, softer but still a picture.
+        EXPECT_GT(psnr(src.data(), back.data(), size_t(w) * h, 3), block == 4 ? 35.0 : 28.0) << block;
+        EXPECT_LT(back[(size_t(h / 2) * w + w / 2) * 4 + 3], 24) << "the cutout hole stays a hole";
+    }
+}
+
+TEST(TextureCompress, AstcCookedImageWritesAndReadsBack) {
+    const uint32_t w = 64, h = 32;
+    const std::vector<uint8_t> src = card(w, h);
+    const kke::ktx2::Image image = kke::cookAstc(src.data(), w, h, true, 6, 10.0f, 2);
+    EXPECT_EQ(image.vkFormat, kke::ktx2::kAstc6x6Srgb);
+    EXPECT_EQ(image.levels.size(), 7u) << "64x32 down to 1x1";
+    const std::vector<uint8_t> file = kke::ktx2::write(image);
+    kke::ktx2::Image back;
+    std::string error;
+    ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &error)) << error;
+    EXPECT_EQ(back.vkFormat, image.vkFormat);
+    EXPECT_TRUE(kke::ktx2::isSrgb(back.vkFormat));
+    EXPECT_EQ(kke::ktx2::astcBlock(back.vkFormat), 6u);
+    EXPECT_EQ(back.levels, image.levels);
+    const std::vector<uint8_t> chain = kke::toRgba8Chain(back);
+    EXPECT_GT(psnr(src.data(), chain.data(), size_t(w) * h, 3), 28.0) << "the decode fallback gives the picture back";
 }

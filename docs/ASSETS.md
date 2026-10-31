@@ -173,7 +173,14 @@ skipped; `--force` cooks them again.
 - `KKE_TEXTURE_KTX2=0` ignores every `.ktx2` twin (to compare).
 - `kke_cook` encrypts `.ktx2` files like any other art
   ([COOKED_ART.md](COOKED_ART.md)).
-- Only BC7 and plain RGBA8 KTX2 files load (no ASTC or Basis
+- **ASTC for phones** (ENG-F60): `kke_texcook --astc` writes
+  `Wall.astc.ktx2` (ASTC 4x4, 8 bits a texel, near BC7's quality;
+  `--astc=6x6` is 3.56 bits a texel, half the size and softer), with Arm's
+  astc-encoder. A GPU that samples ASTC (most phones; no desktop GPU does)
+  loads the `.astc.ktx2` first, everything else the BC7 `.ktx2`. Ship both
+  for a game that runs on both; a GPU without ASTC that only finds the
+  ASTC copy decodes it to RGBA8 at load. `KKE_TEXTURE_ASTC=0` ignores ASTC.
+- BC7, ASTC (4x4, 6x6) and plain RGBA8 KTX2 files load (no Basis
   supercompression yet).
 
 ## Sprites in menus and HUDs

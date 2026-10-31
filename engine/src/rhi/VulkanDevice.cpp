@@ -164,14 +164,20 @@ VkFormat formatOf(TextureFormat format) {
     case TextureFormat::RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;
     case TextureFormat::BC7Srgb: return VK_FORMAT_BC7_SRGB_BLOCK;
     case TextureFormat::BC7: return VK_FORMAT_BC7_UNORM_BLOCK;
+    case TextureFormat::ASTC4x4Srgb: return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
+    case TextureFormat::ASTC4x4: return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+    case TextureFormat::ASTC6x6Srgb: return VK_FORMAT_ASTC_6x6_SRGB_BLOCK;
+    case TextureFormat::ASTC6x6: return VK_FORMAT_ASTC_6x6_UNORM_BLOCK;
     case TextureFormat::RGBA8Srgb: break;
     }
     return VK_FORMAT_R8G8B8A8_SRGB;
 }
 
-// Bytes in one level: texels, or 16-byte blocks of 4x4 for BC7.
+// Bytes in one level: texels, or 16-byte blocks (4x4 for BC7 and ASTC 4x4, 6x6 for ASTC 6x6).
 size_t levelBytes(TextureFormat format, uint32_t w, uint32_t h) {
-    if (format == TextureFormat::BC7Srgb || format == TextureFormat::BC7) return static_cast<size_t>((w + 3) / 4) * ((h + 3) / 4) * 16;
+    if (format == TextureFormat::BC7Srgb || format == TextureFormat::BC7 || format == TextureFormat::ASTC4x4Srgb || format == TextureFormat::ASTC4x4)
+        return static_cast<size_t>((w + 3) / 4) * ((h + 3) / 4) * 16;
+    if (format == TextureFormat::ASTC6x6Srgb || format == TextureFormat::ASTC6x6) return static_cast<size_t>((w + 5) / 6) * ((h + 5) / 6) * 16;
     return static_cast<size_t>(w) * h * (format == TextureFormat::RGBA16F ? 8 : 4);
 }
 

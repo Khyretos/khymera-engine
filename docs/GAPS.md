@@ -138,7 +138,7 @@ by area. The goal is parity with the big engines and more.
 | ENG-F57 | Networking | Dedicated servers (docs/SERVER_HOSTING.md) | ✅ |
 | ENG-F58 | Networking | Matchmaking (directory exists; relay and join codes #44) | 🟡 |
 | ENG-F59 | Networking | Cross-platform play | 🟡 |
-| ENG-F60 | Content | Texture compression ASTC/BCn (#39): BC7 in KTX2 done (`kke_texcook`, loaded instead of the PNG, decoded where the GPU lacks BC7); ASTC not yet | 🟡 |
+| ENG-F60 | Content | Texture compression ASTC/BCn (#39): BC7 and ASTC 4x4/6x6 in KTX2 (`kke_texcook`, `--astc`; Arm astc-encoder, Apache-2.0, vendored), loaded instead of the PNG (ASTC first on GPUs that sample it), decoded where the GPU lacks the format (ASSETS.md). ASTC sampling unchecked on real hardware here (no desktop GPU has it) | ✅ local |
 | ENG-F61 | Content | Texture streaming | ⬜ |
 | ENG-F62 | Content | LOD generation. `kke::simplifyModel` existed (crowds); now automatic: `kke/LodChain.h` builds up to three levels per big part over its own vertices (skinned and morphed parts work), `ModelModule` draws the one that suits the on-screen size, with hysteresis, in every pass (docs/LOD.md). Not yet: cross-fades, impostors, cooked levels. | ✅ |
 | ENG-F63 | Content | Animation compression: translation, rotation and scale tracks with only the keys the curve needs (a tolerance in mm and degrees) stored as 16-bit numbers (smallest-three rotations), a validated file format, and `AnimationSet::compress`: 17x smaller on the shipped animation library within 0.5 mm / 0.05 degrees (`kke/AnimCompress.h`, docs/PROCEDURAL_ANIMATION.md "Compression"). Not yet: `ModelModule`'s own playback from the packed form. | ✅ |

@@ -4,6 +4,7 @@
 
 #include <bc7decomp.h>
 #include <bc7enc.h>
+#include <astcenc.h>
 
 #include <algorithm>
 #include <atomic>
@@ -95,9 +96,77 @@ std::vector<uint8_t> toRgba8Chain(const ktx2::Image& image) {
         const size_t at = chain.size();
         chain.resize(at + size_t(w) * h * 4);
         if (bc7) decodeBc7(image.levels[l].data(), w, h, chain.data() + at);
+        else if (ktx2::isAstc(image.vkFormat)) decodeAstc(image.levels[l].data(), w, h, ktx2::astcBlock(image.vkFormat), ktx2::isSrgb(image.vkFormat), chain.data() + at);
         else std::memcpy(chain.data() + at, image.levels[l].data(), size_t(w) * h * 4);
     }
     return chain;
+}
+
+std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t block, bool srgb, float quality, unsigned threads) {
+    std::vector<uint8_t> out(size_t((width + block - 1) / block) * ((height + block - 1) / block) * 16);
+    astcenc_config config{};
+    if (astcenc_config_init(srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, block, block, 1, std::clamp(quality, 0.0f, 100.0f), 0, &config) != ASTCENC_SUCCESS)
+        return {};
+    const unsigned count = threads ? threads : std::max(1u, std::thread::hardware_concurrency());
+    astcenc_context* context = nullptr;
+    if (astcenc_context_alloc(&config, count, &context) != ASTCENC_SUCCESS) return {};
+    astcenc_image image{};
+    image.dim_x = width;
+    image.dim_y = height;
+    image.dim_z = 1;
+    image.data_type = ASTCENC_TYPE_U8;
+    void* slice = const_cast<uint8_t*>(rgba);
+    image.data = &slice;
+    const astcenc_swizzle swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+    std::atomic<bool> ok{ true };
+    std::vector<std::thread> workers;
+    for (unsigned t = 0; t < count; ++t)
+        workers.emplace_back([&, t] {
+            if (astcenc_compress_image(context, &image, &swizzle, out.data(), out.size(), t) != ASTCENC_SUCCESS) ok = false;
+        });
+    for (std::thread& w : workers) w.join();
+    astcenc_context_free(context);
+    if (!ok) out.clear();
+    return out;
+}
+
+void decodeAstc(const uint8_t* blocks, uint32_t width, uint32_t height, uint32_t block, bool srgb, uint8_t* rgba) {
+    astcenc_config config{};
+    astcenc_context* context = nullptr;
+    if (astcenc_config_init(srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, block, block, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &config) !=
+            ASTCENC_SUCCESS ||
+        astcenc_context_alloc(&config, 1, &context) != ASTCENC_SUCCESS) {
+        std::memset(rgba, 0, size_t(width) * height * 4);
+        return;
+    }
+    astcenc_image image{};
+    image.dim_x = width;
+    image.dim_y = height;
+    image.dim_z = 1;
+    image.data_type = ASTCENC_TYPE_U8;
+    void* slice = rgba;
+    image.data = &slice;
+    const astcenc_swizzle swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+    const size_t bytes = size_t((width + block - 1) / block) * ((height + block - 1) / block) * 16;
+    if (astcenc_decompress_image(context, blocks, bytes, &image, &swizzle, 0) != ASTCENC_SUCCESS) std::memset(rgba, 0, size_t(width) * height * 4);
+    astcenc_context_free(context);
+}
+
+ktx2::Image cookAstc(const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, uint32_t block, float quality, unsigned threads) {
+    block = block == 6 ? 6u : 4u;
+    std::vector<uint8_t> chain;
+    const uint32_t levels = buildMipChainRgba8(rgba, width, height, srgb, chain);
+    ktx2::Image image;
+    image.vkFormat = block == 6 ? (srgb ? ktx2::kAstc6x6Srgb : ktx2::kAstc6x6Unorm) : (srgb ? ktx2::kAstc4x4Srgb : ktx2::kAstc4x4Unorm);
+    image.width = width;
+    image.height = height;
+    size_t offset = 0;
+    for (uint32_t l = 0; l < levels; ++l) {
+        const uint32_t w = std::max(1u, width >> l), h = std::max(1u, height >> l);
+        image.levels.push_back(encodeAstc(chain.data() + offset, w, h, block, srgb, quality, threads));
+        offset += size_t(w) * h * 4;
+    }
+    return image;
 }
 
 } // namespace kke
