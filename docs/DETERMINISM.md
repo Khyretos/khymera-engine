@@ -34,9 +34,27 @@ A game that wants the same world every time (a daily challenge, a level
 seed shared with friends) can set `ScriptVM::Limits::randomSeed`, or call
 `math.randomseed(levelSeed)` itself.
 
+## C++: kke::Rng
+
+`kke::Rng` (PCG32) is the generator for simulation code. It gives the same
+numbers on every platform and compiler, which `std::mt19937` with `std::`
+distributions doesn't, and it copies, saves and loads, so a rewind or a
+replay draws the same numbers again.
+
+```cpp
+kke::Rng loot = kke::Rng::named("loot");   // derived from the session seed
+if (loot.chance(0.1f)) dropRare();
+int damage = loot.range(3, 8);             // both ends included
+float t = loot.unit();                     // [0, 1)
+kke::Rng::State s = loot.save();           // ... loot.load(s)
+```
+
+The party game, the flying demo's Random island and the character creator
+took their seeds from the clock; they now derive them from the session seed.
+
 ## What's next
 
-Tracked in the data and anticheat plan: one `kke::Rng` for C++ code, a CI
-check that keeps clocks and unseeded generators out of game code, a
-same-seed test, and session tapes (inputs + state hashes) on top of the
-test harness's input recording (docs/TEST_HARNESS.md).
+Tracked in the data and anticheat plan: a CI check that keeps clocks and
+unseeded generators out of game code, the remaining hand-written `Rng`
+structs moved onto `kke::Rng`, and session tapes (inputs + state hashes) on
+top of the test harness's input recording (docs/TEST_HARNESS.md).
