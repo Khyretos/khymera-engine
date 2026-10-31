@@ -94,6 +94,14 @@ public:
     void setVisible(InstanceId instance, bool visible);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
+    // Wind sway (ENG-F79, shaders/wind_sway.glsl): how much an instance
+    // bends in the wind, 0 = rigid (the default), 1 = grass, 0.2-0.4 trees.
+    // Instanced draws only (2+ copies of a rigid model: scattered foliage).
+    void setSway(InstanceId instance, float sway);
+    // The wind they bend in: world direction (y ignored) and speed in m/s.
+    // A light breeze until a game or the weather sets it.
+    void setWind(const glm::vec3& windVelocity) { m_wind = windVelocity; }
+    const glm::vec3& wind() const { return m_wind; }
     // Toon shading (docs/HUMANS.md "Anime style"): model_toon.frag's
     // two-tone light (MToon-like: lit or a cooler shade, split at a soft
     // edge, a rim light, a small hard highlight) and an inverted-hull
@@ -288,6 +296,7 @@ private:
         ModelId model = 0;
         glm::mat4 transform{1.0f};
         glm::vec3 tint{1.0f};
+        float sway = 0.0f; // setSway
         bool visible = true;
         bool overlay = true;
         VkDescriptorSet textureOverride = VK_NULL_HANDLE;
@@ -417,6 +426,9 @@ private:
     VkDescriptorSet m_defaultSurface = VK_NULL_HANDLE;
     float m_overlayTile = 0.0f, m_overlayStrength = 1.0f;
     uint64_t m_frame = 0;
+    glm::vec3 m_wind{ 1.2f, 0.0f, 0.6f }; // setWind
+    float m_windTime = 0.0f;              // seconds, for the sway's waves
+    glm::vec4 windPush() const;           // (x, z direction, m/s, seconds) for the instanced shaders
     size_t m_drawCalls = 0;
     size_t m_culled = 0;
     mutable size_t m_occluded = 0;

@@ -86,6 +86,7 @@ print(terrain.scattered())                 -- how many things in all
 | `solid` | 0 | a trunk this many metres thick that blocks the player and bodies (capsule up the model's height) |
 | `seed` | the group's number | the same seed puts everything in the same place on every machine |
 | `max` | 5000 | at most this many in the group |
+| `sway` | 0 | how much they bend in the wind (0 rigid: rocks; 0.2-0.4 trees and bushes; 1 grass) |
 
 - It returns the group's number and how many it placed. A game has at
   most 50,000 scattered things (`ScriptTerrain::maxScattered`). Each is
@@ -94,6 +95,30 @@ print(terrain.scattered())                 -- how many things in all
 - Sculpting moves what stands there with the ground (solid trunks too).
 - Points come from a jittered grid (one per cell, anywhere in it), so
   things never pile up on each other and never line up in rows.
+
+## Grass and wind
+
+`terrain.grass` grows tufts of grass (made by the engine: thin tapered
+blades, two-sided) that bend in the wind (ENG-F79):
+
+```lua
+terrain.grass{ layer = "grass", pos = player.pos, radius = 40, density = 400, height = 0.4 }
+terrain.grass{ layer = "dirt", density = 80, height = 0.25, color = Vec(0.45, 0.42, 0.2) }  -- dry tufts
+```
+
+It takes `terrain.scatter`'s fields (the model aside) with grass defaults
+(`density` 300, `max` 30000, `maxSlope` 40, leaning with the ground,
+`scale` 0.7 to 1.3, `sway` 1), plus `height` (metres, 0.35), `color` and
+`blades` per tuft (7). Each tuft gets a slightly different shade. 11,000
+tufts over a 30 m circle draw in a few instanced calls.
+
+Everything with `sway` above 0 bends in the wind
+(`shaders/wind_sway.glsl`): tips move most, roots stay, each plant has its
+own phase so a field ripples instead of waving in step, and the shadows
+move with them. The wind is the weather's when there is weather
+(`weather.*`), else a light breeze; C++ sets it with
+`ModelModule::setWind`. Sway only applies to instanced draws (two or more
+copies of a model), which is what scattering makes.
 
 ## From C++
 

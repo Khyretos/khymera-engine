@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+struct lua_State;
+
 namespace kke {
 
 class Application;
@@ -16,6 +18,7 @@ class DynamicMeshRenderer;
 class ModelModule;
 class RigidWorld;
 class ScriptVM;
+struct ModelData;
 struct RenderContext;
 struct ShadowRenderContext;
 
@@ -76,6 +79,9 @@ private:
         bool align = false;
     };
     void removeGroup(ScatterGroup& g);
+    // terrain.scatter's work after the model is known (terrain.grass uses it too):
+    // the rule from the table at 1, the placements, sway and tint. Pushes group, count.
+    int scatterLua(lua_State* L, Terrain& t, uint32_t model, const ModelData* data, float defaultSway, float tintSpread);
     void addBody(ScatterGroup& g, const Terrain::Placement& p);
     void reground(const Terrain::Rect& r);
     ModelModule* m_models = nullptr;

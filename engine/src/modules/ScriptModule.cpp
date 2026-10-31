@@ -146,7 +146,10 @@ void ScriptModule::init(Application& app) {
             for (uint32_t id : st.ids) lib.move(id, spot);
         }
     };
-    m_weather.wind = [this](const glm::vec3& w) { m_fxWind = w; };
+    m_weather.wind = [this](const glm::vec3& w) {
+        m_fxWind = w;
+        if (auto* models = m_app->getModule<ModelModule>()) models->setWind(w); // foliage sways with it (ENG-F79)
+    };
     m_weather.bind(*m_vm);
     scanFolder(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);

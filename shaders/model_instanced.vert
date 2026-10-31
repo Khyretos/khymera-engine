@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 // kke::ModelModule's INSTANCED vertex shader (model_instanced.vert): model.vert
 // with the model matrix and tint per instance (binding 1) instead of in
 // push constants, so N copies of a mesh part are one draw call. Original:
@@ -26,7 +27,7 @@ layout(location = 6) out vec3 fragOverlayPos;    // metres, in the object's rest
 layout(location = 7) out vec3 fragOverlayNormal;
 
 layout(push_constant) uniform PushConstants {
-    mat4 model;
+    mat4 model;    // unused here, but model[0] = the wind (ENG-F79): xz direction, m/s, seconds
     vec4 material; // x metallic, y roughness, z overlay cell size in metres (0 = off), w overlay strength
     vec4 tint;     // rgb: material colour x instance tint (sRGB); w: overlay scale for pre-transformed (deformed) vertices, 0 = from the model matrix
 } pc;
@@ -40,9 +41,12 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     mat4 viewProj;
 } lighting;
 
+#include "wind_sway.glsl"
+
 void main() {
     mat4 model = mat4(inModel0, inModel1, inModel2, inModel3);
     vec4 worldPos = model * vec4(inPosition, 1.0);
+    worldPos.xyz += windSway(inPosition, model, inTint.a, pc.model[0]); // tint.a = the instance's sway
     gl_Position = lighting.viewProj * worldPos;
     fragColor = pc.tint.rgb * inTint.rgb; // material colour x instance tint
     // inColor = this vertex's rest position in model space (see

@@ -579,7 +579,19 @@ std::vector<glm::mat4> ModelModule::boneWorld(InstanceId id) const {
     return it == m_instances.end() ? std::vector<glm::mat4>{} : currentBoneWorld(it->second);
 }
 
+void ModelModule::setSway(InstanceId instance, float sway) {
+    if (auto it = m_instances.find(instance); it != m_instances.end()) it->second.sway = std::clamp(sway, 0.0f, 4.0f);
+}
+
+glm::vec4 ModelModule::windPush() const {
+    const glm::vec2 w(m_wind.x, m_wind.z);
+    const float speed = glm::length(w);
+    const glm::vec2 dir = speed > 1e-4f ? w / speed : glm::vec2(1.0f, 0.0f);
+    return glm::vec4(dir, speed, m_windTime);
+}
+
 void ModelModule::update(const UpdateContext& ctx) {
+    m_windTime = std::fmod(m_windTime + ctx.dt, 3600.0f); // the waves' clock; wraps long before float precision suffers
     advanceClips(ctx);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
@@ -1183,7 +1195,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
     for (auto& [key, list] : kept) {
         Batch b{ key->model, key->tex, key->overlay, key->lod, static_cast<uint32_t>(data.size()), static_cast<uint32_t>(list->size()) };
         for (Instance* inst : *list) {
-            data.push_back({ inst->transform, glm::vec4(inst->tint, 1.0f) });
+            data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway) }); // tint.a: the wind sway
             if (markDrawn) inst->batchedFrame = m_viewPass;
         }
         out.push_back(b);
@@ -1216,7 +1228,7 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
         uploadInstances(pass, ctx.frameIndex, m_instanceData);
         if (!m_batches.empty()) {
             m_instancedShadowPipeline->bind(*ctx.list);
-            ShadowPushConstants pc{ ctx.lightViewProj, glm::mat4(1.0f) };
+            ShadowPushConstants pc{ ctx.lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
             ctx.list->pushConstants(*m_instancedShadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
             const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
             for (const Batch& b : m_batches) {
@@ -1311,7 +1323,8 @@ void ModelModule::render(const RenderContext& ctx) {
                         ctx.list->bindGroups(*m_instancedPipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
                         bound = tex;
                     }
-                    PushConstants pc{ glm::mat4(1.0f), glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
+                    PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
+                                      glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
                                       glm::vec4(mat.color, 0.0f) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     drawStatic(*ctx.list, gm, b.lod, b.count);

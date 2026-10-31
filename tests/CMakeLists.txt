@@ -83,6 +83,7 @@ add_executable(kke_tests
     test_upscale.cpp
     test_haptics.cpp
     test_crowd.cpp
+    test_wind_sway.cpp
     test_cooked_file.cpp
     test_viewports.cpp
     test_lobby.cpp

@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 // shadow.vert for instanced draws (ModelModule): model matrix per
 // instance at binding 1 (locations 8-11), same as model_instanced.vert.
 layout(location = 0) in vec3 inPosition;
@@ -13,9 +14,14 @@ layout(location = 12) in vec4 inTint;
 
 layout(push_constant) uniform ShadowPushConstants {
     mat4 lightViewProj;
-    mat4 model; // unused here
+    mat4 model; // model[0] = the wind (ENG-F79), as model_instanced.vert
 } pc;
 
+#include "wind_sway.glsl"
+
 void main() {
-    gl_Position = pc.lightViewProj * mat4(inModel0, inModel1, inModel2, inModel3) * vec4(inPosition, 1.0);
+    mat4 model = mat4(inModel0, inModel1, inModel2, inModel3);
+    vec4 worldPos = model * vec4(inPosition, 1.0);
+    worldPos.xyz += windSway(inPosition, model, inTint.a, pc.model[0]); // the shadow sways with the leaves
+    gl_Position = pc.lightViewProj * worldPos;
 }

@@ -1,6 +1,7 @@
 #include "kke/ScriptTerrain.h"
 
 #include "kke/Application.h"
+#include "kke/ModelAsset.h"
 #include "kke/Module.h"
 #include "kke/Picking.h"
 #include "kke/ScriptVM.h"
@@ -15,6 +16,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
 #include <cstddef>
 #include <string>
 #include <system_error>
@@ -208,280 +211,402 @@ void ScriptTerrain::renderShadow(const ShadowRenderContext& ctx) {
         if (m_meshes[i] && m_meshIndices[i] && f.intersectsAabb(m_bounds[i].first, m_bounds[i].second)) m_meshes[i]->drawShadow(ctx, glm::mat4(1.0f));
 }
 
+namespace {
+
+// A tuft of grass (terrain.grass, ENG-F79): `blades` thin tapered blades
+// around a point, leaning out a little, each two-sided, `height` metres
+// tall. Normals point up so a field lights like the ground it grows on.
+ModelData makeGrassTuft(float height, const glm::vec3& color, int blades) {
+    ModelData d;
+    ModelMaterial mat;
+    mat.name = "grass";
+    mat.baseColor = color;
+    mat.roughness = 0.9f;
+    d.materials.push_back(mat);
+    ModelMesh mesh;
+    mesh.name = "grass tuft";
+    uint32_t seed = 0x9E3779B9u;
+    auto rnd = [&seed] {
+        seed = seed * 1664525u + 1013904223u;
+        return float(seed >> 8) / float(1u << 24);
+    };
+    for (int b = 0; b < blades; ++b) {
+        const float a = (float(b) + 0.3f * rnd()) / float(blades) * 6.2831853f;
+        const glm::vec2 out(std::cos(a), std::sin(a));
+        const glm::vec2 side(-out.y, out.x);
+        const float h = height * (0.7f + 0.3f * rnd());
+        const float w = 0.025f + 0.015f * rnd();
+        const float lean = 0.15f + 0.2f * rnd();
+        const glm::vec2 root = out * 0.04f * rnd();
+        // Root left, root right, middle left, middle right, tip.
+        const glm::vec3 p[5] = {
+            { root.x - side.x * w, 0.0f, root.y - side.y * w },
+            { root.x + side.x * w, 0.0f, root.y + side.y * w },
+            { root.x - side.x * w * 0.6f + out.x * lean * h * 0.4f, h * 0.55f, root.y - side.y * w * 0.6f + out.y * lean * h * 0.4f },
+            { root.x + side.x * w * 0.6f + out.x * lean * h * 0.4f, h * 0.55f, root.y + side.y * w * 0.6f + out.y * lean * h * 0.4f },
+            { root.x + out.x * lean * h, h, root.y + out.y * lean * h },
+        };
+        for (int face = 0; face < 2; ++face) {
+            const uint32_t base = uint32_t(mesh.vertices.size());
+            for (int k = 0; k < 5; ++k) {
+                ModelVertex v;
+                v.position = p[k];
+                v.normal = glm::vec3(0.0f, 1.0f, 0.0f);
+                v.uv = glm::vec2(k % 2 ? 1.0f : 0.0f, p[k].y / height);
+                mesh.vertices.push_back(v);
+            }
+            const uint32_t tris[9] = { 0, 1, 2, 1, 3, 2, 2, 3, 4 };
+            for (int k = 0; k < 9; k += 3) {
+                if (face == 0) mesh.indices.insert(mesh.indices.end(), { base + tris[k], base + tris[k + 1], base + tris[k + 2] });
+                else mesh.indices.insert(mesh.indices.end(), { base + tris[k], base + tris[k + 2], base + tris[k + 1] }); // the back
+            }
+        }
+    }
+    d.meshes.push_back(std::move(mesh));
+    d.boundsMin = glm::vec3(-height * 0.5f, 0.0f, -height * 0.5f);
+    d.boundsMax = glm::vec3(height * 0.5f, height, height * 0.5f);
+    return d;
+}
+
+} // namespace
+
+int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const ModelData* data, float defaultSway, float tintSpread) {
+    Terrain::ScatterRule rule;
+    rule.density = std::clamp(ScriptVM::fieldNumber(L, 1, "density", 1.0f), 0.0f, 10000.0f);
+    lua_getfield(L, 1, "layer");
+    if (!lua_isnil(L, -1)) rule.layer = layerArg(L, lua_gettop(L), t, "terrain.scatter");
+    lua_pop(L, 1);
+    rule.minWeight = std::clamp(ScriptVM::fieldNumber(L, 1, "minWeight", 0.5f), 0.01f, 1.0f);
+    rule.maxSlope = ScriptVM::fieldNumber(L, 1, "maxSlope", 30.0f);
+    rule.minHeight = ScriptVM::fieldNumber(L, 1, "minHeight", -1e30f);
+    rule.maxHeight = ScriptVM::fieldNumber(L, 1, "maxHeight", 1e30f);
+    lua_getfield(L, 1, "scale");
+    if (lua_istable(L, -1)) {
+        lua_rawgeti(L, -1, 1);
+        lua_rawgeti(L, -2, 2);
+        rule.minScale = float(luaL_optnumber(L, -2, 0.8));
+        rule.maxScale = float(luaL_optnumber(L, -1, rule.minScale));
+        lua_pop(L, 2);
+    } else if (lua_isnumber(L, -1)) {
+        rule.minScale = rule.maxScale = float(lua_tonumber(L, -1));
+    }
+    lua_pop(L, 1);
+    rule.minScale = std::clamp(rule.minScale, 0.01f, 100.0f);
+    rule.maxScale = std::clamp(rule.maxScale, rule.minScale, 100.0f);
+    rule.alignToSlope = ScriptVM::fieldBool(L, 1, "align", false);
+    rule.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(m_nextGroup)));
+    const float radius = ScriptVM::fieldNumber(L, 1, "radius", 0.0f);
+    if (radius > 0.0f) {
+        const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
+        rule.centre = {at.x, at.z};
+        rule.radius = radius;
+    }
+    // clear = { {pos = Vec, radius = r}, ... }: left empty
+    lua_getfield(L, 1, "clear");
+    if (lua_istable(L, -1)) {
+        const int list = lua_gettop(L);
+        for (lua_Integer i = 1; i <= 256; ++i) {
+            lua_rawgeti(L, list, i);
+            if (!lua_istable(L, -1)) {
+                lua_pop(L, 1);
+                break;
+            }
+            const glm::vec3 at = ScriptVM::fieldVec3(L, lua_gettop(L), "pos", glm::vec3(0.0f));
+            rule.keepClear.push_back({at.x, at.z, std::max(0.0f, ScriptVM::fieldNumber(L, lua_gettop(L), "radius", 5.0f))});
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    const size_t room = maxScattered > scatteredCount() ? maxScattered - scatteredCount() : 0;
+    rule.maxCount = std::min(room, size_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "max", 5000.0f))));
+    ScatterGroup g;
+    g.id = m_nextGroup++;
+    g.align = rule.alignToSlope;
+    const float solid = ScriptVM::fieldNumber(L, 1, "solid", 0.0f);
+    if (solid > 0.0f) {
+        g.solidRadius = solid;
+        g.solidHalfHeight = std::max(solid, (data->boundsMax.y - std::min(0.0f, data->boundsMin.y)) * 0.5f);
+    }
+    g.placed = t.scatter(rule);
+    const float sway = std::clamp(ScriptVM::fieldNumber(L, 1, "sway", defaultSway), 0.0f, 4.0f);
+    uint32_t shade = rule.seed * 2654435761u + 1u;
+    for (const Terrain::Placement& p : g.placed) {
+        const uint32_t inst = m_models->spawn(model, p.transform());
+        g.instances.push_back(inst);
+        if (sway > 0.0f) m_models->setSway(inst, sway);
+        if (tintSpread > 0.0f) { // each tuft a slightly different green
+            shade = shade * 1664525u + 1013904223u;
+            const float k = 1.0f - tintSpread + 2.0f * tintSpread * float(shade >> 8) / float(1u << 24);
+            m_models->setTint(inst, glm::vec3(k));
+        }
+        addBody(g, p);
+    }
+    lua_pushinteger(L, g.id);
+    lua_pushinteger(L, lua_Integer(g.placed.size()));
+    m_groups.push_back(std::move(g));
+    return 2;
+    }
+
 void ScriptTerrain::bind(ScriptVM& vm) {
     // The terrain, or a clear error (made by another script is fine to read).
     auto need = [this](lua_State* L, const char* what) -> Terrain& {
-        if (!m_terrain) luaL_error(L, "%s: there is no terrain (make one with terrain.create)", what);
-        return *m_terrain;
+    if (!m_terrain) luaL_error(L, "%s: there is no terrain (make one with terrain.create)", what);
+    return *m_terrain;
     };
     auto mine = [this, &vm, need](lua_State* L, const char* what) -> Terrain& {
-        Terrain& t = need(L, what);
-        if (m_owner != vm.currentSource()) luaL_error(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
-        return t;
+    Terrain& t = need(L, what);
+    if (m_owner != vm.currentSource()) luaL_error(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
+    return t;
     };
     auto xz = [](lua_State* L, int idx) -> glm::vec2 {
-        if (lua_type(L, idx) == LUA_TNUMBER) return {float(luaL_checknumber(L, idx)), float(luaL_checknumber(L, idx + 1))};
-        const glm::vec3 p = ScriptVM::toVec3(L, idx);
-        return {p.x, p.z};
+    if (lua_type(L, idx) == LUA_TNUMBER) return {float(luaL_checknumber(L, idx)), float(luaL_checknumber(L, idx + 1))};
+    const glm::vec3 p = ScriptVM::toVec3(L, idx);
+    return {p.x, p.z};
     };
 
     // terrain.create{size, resolution, pos, height, seed, feature, octaves,
     // roughness, ridged, image, flat, rock, rockSlope, layers} -> true, or nil + why
     vm.registerFunction("terrain", "create", [this, &vm](lua_State* L) {
-        luaL_checktype(L, 1, LUA_TTABLE);
-        const std::string src = vm.currentSource();
-        if (m_terrain && m_owner != src) return luaL_error(L, "terrain.create: %s already made the terrain", m_owner.c_str());
-        const float size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 256.0f), 4.0f, 16384.0f);
-        const int samples = std::clamp(int(ScriptVM::fieldNumber(L, 1, "resolution", 257.0f)), Terrain::kMinSamples, std::min(maxSamples, Terrain::kMaxSamples));
-        auto t = std::make_unique<Terrain>(size, samples, ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)));
-        const float height = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "height", 20.0f));
-        const std::string image = ScriptVM::fieldString(L, 1, "image", "");
-        if (!image.empty()) {
-            if (!safeRelative(image)) return luaL_error(L, "terrain.create: image '%s' must be a relative path inside the game's folder", image.c_str());
-            std::filesystem::path found;
-            std::error_code ec;
-            for (const std::filesystem::path& dir : searchDirs)
-                if (std::filesystem::is_regular_file(dir / image, ec)) {
-                    found = dir / image;
-                    break;
-                }
-            std::string err = "'" + image + "' not found";
-            if (found.empty() || !t->loadImage(found, height, &err)) {
-                lua_pushnil(L);
-                lua_pushstring(L, err.c_str());
-                return 2;
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const std::string src = vm.currentSource();
+    if (m_terrain && m_owner != src) return luaL_error(L, "terrain.create: %s already made the terrain", m_owner.c_str());
+    const float size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 256.0f), 4.0f, 16384.0f);
+    const int samples = std::clamp(int(ScriptVM::fieldNumber(L, 1, "resolution", 257.0f)), Terrain::kMinSamples, std::min(maxSamples, Terrain::kMaxSamples));
+    auto t = std::make_unique<Terrain>(size, samples, ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)));
+    const float height = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "height", 20.0f));
+    const std::string image = ScriptVM::fieldString(L, 1, "image", "");
+    if (!image.empty()) {
+        if (!safeRelative(image)) return luaL_error(L, "terrain.create: image '%s' must be a relative path inside the game's folder", image.c_str());
+        std::filesystem::path found;
+        std::error_code ec;
+        for (const std::filesystem::path& dir : searchDirs)
+            if (std::filesystem::is_regular_file(dir / image, ec)) {
+                found = dir / image;
+                break;
             }
-        } else if (!ScriptVM::fieldBool(L, 1, "flat", false)) {
-            Terrain::Noise n;
-            n.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
-            n.height = height;
-            n.feature = ScriptVM::fieldNumber(L, 1, "feature", 0.0f);
-            n.octaves = int(ScriptVM::fieldNumber(L, 1, "octaves", 5.0f));
-            n.roughness = ScriptVM::fieldNumber(L, 1, "roughness", 0.5f);
-            n.ridged = ScriptVM::fieldBool(L, 1, "ridged", false);
-            t->generate(n);
+        std::string err = "'" + image + "' not found";
+        if (found.empty() || !t->loadImage(found, height, &err)) {
+            lua_pushnil(L);
+            lua_pushstring(L, err.c_str());
+            return 2;
         }
-        t->autoRock = ScriptVM::fieldBool(L, 1, "rock", true);
-        t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", 38.0f), 5.0f, 89.0f);
-        lua_getfield(L, 1, "layers");
-        if (lua_istable(L, -1)) {
-            for (int i = 0; i < Terrain::kLayers; ++i) {
-                lua_rawgeti(L, -1, i + 1);
-                if (lua_istable(L, -1)) {
-                    const int at = lua_gettop(L);
-                    t->layers[size_t(i)].name = ScriptVM::fieldString(L, at, "name", t->layers[size_t(i)].name);
-                    t->layers[size_t(i)].color = ScriptVM::fieldVec3(L, at, "color", t->layers[size_t(i)].color);
-                }
-                lua_pop(L, 1);
+    } else if (!ScriptVM::fieldBool(L, 1, "flat", false)) {
+        Terrain::Noise n;
+        n.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+        n.height = height;
+        n.feature = ScriptVM::fieldNumber(L, 1, "feature", 0.0f);
+        n.octaves = int(ScriptVM::fieldNumber(L, 1, "octaves", 5.0f));
+        n.roughness = ScriptVM::fieldNumber(L, 1, "roughness", 0.5f);
+        n.ridged = ScriptVM::fieldBool(L, 1, "ridged", false);
+        t->generate(n);
+    }
+    t->autoRock = ScriptVM::fieldBool(L, 1, "rock", true);
+    t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", 38.0f), 5.0f, 89.0f);
+    lua_getfield(L, 1, "layers");
+    if (lua_istable(L, -1)) {
+        for (int i = 0; i < Terrain::kLayers; ++i) {
+            lua_rawgeti(L, -1, i + 1);
+            if (lua_istable(L, -1)) {
+                const int at = lua_gettop(L);
+                t->layers[size_t(i)].name = ScriptVM::fieldString(L, at, "name", t->layers[size_t(i)].name);
+                t->layers[size_t(i)].color = ScriptVM::fieldVec3(L, at, "color", t->layers[size_t(i)].color);
             }
+            lua_pop(L, 1);
         }
-        lua_pop(L, 1);
-        clear();
-        m_terrain = std::move(t);
-        m_owner = src;
-        // Chunks of 32 cells, bigger on big terrains so there are never more than 16 x 16 to draw.
-        const int cells = std::max(32, (m_terrain->samples() - 1 + 15) / 16);
-        m_chunks = std::make_unique<TerrainChunks>(*m_terrain, cells, std::max(30.0f, m_terrain->spacing() * 48.0f));
-        m_meshes.resize(m_chunks->chunks().size());
-        m_meshIndices.assign(m_chunks->chunks().size(), 0);
-        m_bounds.assign(m_chunks->chunks().size(), {glm::vec3(0.0f), glm::vec3(0.0f)});
-        m_freshAt = m_chunksBuilt;
-        rebuildCollision(); // at once: things placed next line land on it
-        lua_pushboolean(L, 1);
-        return 1;
+    }
+    lua_pop(L, 1);
+    clear();
+    m_terrain = std::move(t);
+    m_owner = src;
+    // Chunks of 32 cells, bigger on big terrains so there are never more than 16 x 16 to draw.
+    const int cells = std::max(32, (m_terrain->samples() - 1 + 15) / 16);
+    m_chunks = std::make_unique<TerrainChunks>(*m_terrain, cells, std::max(30.0f, m_terrain->spacing() * 48.0f));
+    m_meshes.resize(m_chunks->chunks().size());
+    m_meshIndices.assign(m_chunks->chunks().size(), 0);
+    m_bounds.assign(m_chunks->chunks().size(), {glm::vec3(0.0f), glm::vec3(0.0f)});
+    m_freshAt = m_chunksBuilt;
+    rebuildCollision(); // at once: things placed next line land on it
+    lua_pushboolean(L, 1);
+    return 1;
     });
     vm.registerFunction("terrain", "exists", [this](lua_State* L) {
-        lua_pushboolean(L, m_terrain != nullptr);
-        return 1;
+    lua_pushboolean(L, m_terrain != nullptr);
+    return 1;
     });
     // terrain.info() -> {size, resolution, spacing, corner, centre, owner}
     vm.registerFunction("terrain", "info", [this, need](lua_State* L) {
-        const Terrain& t = need(L, "terrain.info");
-        lua_newtable(L);
-        lua_pushnumber(L, t.size());
-        lua_setfield(L, -2, "size");
-        lua_pushinteger(L, t.samples());
-        lua_setfield(L, -2, "resolution");
-        lua_pushnumber(L, t.spacing());
-        lua_setfield(L, -2, "spacing");
-        ScriptVM::pushVec3(L, t.corner());
-        lua_setfield(L, -2, "corner");
-        ScriptVM::pushVec3(L, t.centre());
-        lua_setfield(L, -2, "centre");
-        lua_pushstring(L, m_owner.c_str());
-        lua_setfield(L, -2, "owner");
-        return 1;
+    const Terrain& t = need(L, "terrain.info");
+    lua_newtable(L);
+    lua_pushnumber(L, t.size());
+    lua_setfield(L, -2, "size");
+    lua_pushinteger(L, t.samples());
+    lua_setfield(L, -2, "resolution");
+    lua_pushnumber(L, t.spacing());
+    lua_setfield(L, -2, "spacing");
+    ScriptVM::pushVec3(L, t.corner());
+    lua_setfield(L, -2, "corner");
+    ScriptVM::pushVec3(L, t.centre());
+    lua_setfield(L, -2, "centre");
+    lua_pushstring(L, m_owner.c_str());
+    lua_setfield(L, -2, "owner");
+    return 1;
     });
     // terrain.height(x, z) or (pos) -> y, on (false past the edge: the edge's height)
     vm.registerFunction("terrain", "height", [need, xz](lua_State* L) {
-        const Terrain& t = need(L, "terrain.height");
-        const glm::vec2 p = xz(L, 1);
-        lua_pushnumber(L, t.heightAt(p.x, p.y));
-        lua_pushboolean(L, t.contains(p.x, p.y));
-        return 2;
+    const Terrain& t = need(L, "terrain.height");
+    const glm::vec2 p = xz(L, 1);
+    lua_pushnumber(L, t.heightAt(p.x, p.y));
+    lua_pushboolean(L, t.contains(p.x, p.y));
+    return 2;
     });
     vm.registerFunction("terrain", "normal", [need, xz](lua_State* L) {
-        const glm::vec2 p = xz(L, 1);
-        ScriptVM::pushVec3(L, need(L, "terrain.normal").normalAt(p.x, p.y));
-        return 1;
+    const glm::vec2 p = xz(L, 1);
+    ScriptVM::pushVec3(L, need(L, "terrain.normal").normalAt(p.x, p.y));
+    return 1;
     });
     vm.registerFunction("terrain", "slope", [need, xz](lua_State* L) {
-        const glm::vec2 p = xz(L, 1);
-        lua_pushnumber(L, need(L, "terrain.slope").slopeAt(p.x, p.y));
-        return 1;
+    const glm::vec2 p = xz(L, 1);
+    lua_pushnumber(L, need(L, "terrain.slope").slopeAt(p.x, p.y));
+    return 1;
     });
     // terrain.ground(pos) -> pos with y on the ground (for placing things)
     vm.registerFunction("terrain", "ground", [need](lua_State* L) {
-        glm::vec3 p = ScriptVM::toVec3(L, 1);
-        p.y = need(L, "terrain.ground").heightAt(p.x, p.z);
-        ScriptVM::pushVec3(L, p);
-        return 1;
+    glm::vec3 p = ScriptVM::toVec3(L, 1);
+    p.y = need(L, "terrain.ground").heightAt(p.x, p.z);
+    ScriptVM::pushVec3(L, p);
+    return 1;
     });
     auto radiusArg = [](lua_State* L, int idx, const char* what) {
-        const float r = float(luaL_checknumber(L, idx));
-        if (!(r > 0.0f) || r > 10000.0f) luaL_error(L, "%s: the radius must be above 0 (metres)", what);
-        return r;
+    const float r = float(luaL_checknumber(L, idx));
+    if (!(r > 0.0f) || r > 10000.0f) luaL_error(L, "%s: the radius must be above 0 (metres)", what);
+    return r;
     };
     // terrain.raise(pos, radius, metres) / lower(pos, radius, metres)
     vm.registerFunction("terrain", "raise", [this, mine, radiusArg](lua_State* L) {
-        Terrain& t = mine(L, "terrain.raise");
-        touched(t.raise(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.raise"), float(luaL_checknumber(L, 3))));
-        return 0;
+    Terrain& t = mine(L, "terrain.raise");
+    touched(t.raise(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.raise"), float(luaL_checknumber(L, 3))));
+    return 0;
     });
     vm.registerFunction("terrain", "lower", [this, mine, radiusArg](lua_State* L) {
-        Terrain& t = mine(L, "terrain.lower");
-        touched(t.raise(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.lower"), -float(luaL_checknumber(L, 3))));
-        return 0;
+    Terrain& t = mine(L, "terrain.lower");
+    touched(t.raise(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.lower"), -float(luaL_checknumber(L, 3))));
+    return 0;
     });
     // terrain.smooth(pos, radius [, strength 0..1])
     vm.registerFunction("terrain", "smooth", [this, mine, radiusArg](lua_State* L) {
-        Terrain& t = mine(L, "terrain.smooth");
-        touched(t.smooth(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.smooth"), float(luaL_optnumber(L, 3, 0.5))));
-        return 0;
+    Terrain& t = mine(L, "terrain.smooth");
+    touched(t.smooth(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.smooth"), float(luaL_optnumber(L, 3, 0.5))));
+    return 0;
     });
     // terrain.flatten(pos, radius [, height (pos.y), strength 0..1])
     vm.registerFunction("terrain", "flatten", [this, mine, radiusArg](lua_State* L) {
-        Terrain& t = mine(L, "terrain.flatten");
-        const glm::vec3 at = ScriptVM::toVec3(L, 1);
-        touched(t.flatten(at, radiusArg(L, 2, "terrain.flatten"), float(luaL_optnumber(L, 3, at.y)), float(luaL_optnumber(L, 4, 1.0))));
-        return 0;
+    Terrain& t = mine(L, "terrain.flatten");
+    const glm::vec3 at = ScriptVM::toVec3(L, 1);
+    touched(t.flatten(at, radiusArg(L, 2, "terrain.flatten"), float(luaL_optnumber(L, 3, at.y)), float(luaL_optnumber(L, 4, 1.0))));
+    return 0;
     });
     // terrain.paint(pos, radius, layer [, strength 0..1])
     vm.registerFunction("terrain", "paint", [this, mine, radiusArg](lua_State* L) {
-        Terrain& t = mine(L, "terrain.paint");
-        const int layer = layerArg(L, 3, t, "terrain.paint");
-        const Terrain::Rect r = t.paint(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.paint"), layer, float(luaL_optnumber(L, 4, 1.0)));
-        if (m_chunks) m_chunks->touch(r); // colour only: the collision stays
-        return 0;
+    Terrain& t = mine(L, "terrain.paint");
+    const int layer = layerArg(L, 3, t, "terrain.paint");
+    const Terrain::Rect r = t.paint(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.paint"), layer, float(luaL_optnumber(L, 4, 1.0)));
+    if (m_chunks) m_chunks->touch(r); // colour only: the collision stays
+    return 0;
     });
     // terrain.layer(layer, {name, color}): rename or recolour one
     vm.registerFunction("terrain", "layer", [this, mine](lua_State* L) {
-        Terrain& t = mine(L, "terrain.layer");
-        const int layer = layerArg(L, 1, t, "terrain.layer");
-        luaL_checktype(L, 2, LUA_TTABLE);
-        t.layers[size_t(layer)].name = ScriptVM::fieldString(L, 2, "name", t.layers[size_t(layer)].name);
-        t.layers[size_t(layer)].color = ScriptVM::fieldVec3(L, 2, "color", t.layers[size_t(layer)].color);
-        if (m_chunks) m_chunks->touchAll();
-        return 0;
+    Terrain& t = mine(L, "terrain.layer");
+    const int layer = layerArg(L, 1, t, "terrain.layer");
+    luaL_checktype(L, 2, LUA_TTABLE);
+    t.layers[size_t(layer)].name = ScriptVM::fieldString(L, 2, "name", t.layers[size_t(layer)].name);
+    t.layers[size_t(layer)].color = ScriptVM::fieldVec3(L, 2, "color", t.layers[size_t(layer)].color);
+    if (m_chunks) m_chunks->touchAll();
+    return 0;
     });
     // terrain.scatter{model, layer, density, maxSlope, minHeight, maxHeight, scale,
     // align, seed, pos, radius, max, solid} -> group, count
     vm.registerFunction("terrain", "scatter", [this, mine](lua_State* L) {
-        Terrain& t = mine(L, "terrain.scatter");
-        luaL_checktype(L, 1, LUA_TTABLE);
-        if (!m_models) return luaL_error(L, "terrain.scatter: this game has no models module");
-        lua_getfield(L, 1, "model");
-        if (!lua_isinteger(L, -1)) return luaL_error(L, "terrain.scatter: model must be a model from models.load");
-        const auto model = ModelModule::ModelId(lua_tointeger(L, -1));
-        lua_pop(L, 1);
+    Terrain& t = mine(L, "terrain.scatter");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    if (!m_models) return luaL_error(L, "terrain.scatter: this game has no models module");
+    lua_getfield(L, 1, "model");
+    if (!lua_isinteger(L, -1)) return luaL_error(L, "terrain.scatter: model must be a model from models.load");
+    const auto model = ModelModule::ModelId(lua_tointeger(L, -1));
+    lua_pop(L, 1);
+    const ModelData* data = m_models->model(model);
+    if (!data) return luaL_error(L, "terrain.scatter: %d is not a loaded model (use models.load)", int(model));
+    return scatterLua(L, t, model, data, 0.0f, 0.0f);
+    });
+    // terrain.grass{layer, density, height, color, blades, sway, pos, radius, max, maxSlope, ...}
+    // -> group, count: tufts of grass that bend in the wind (ENG-F79). The
+    // other fields are terrain.scatter's.
+    vm.registerFunction("terrain", "grass", [this, mine](lua_State* L) {
+        Terrain& t = mine(L, "terrain.grass");
+        if (!lua_istable(L, 1)) {
+            if (!lua_isnoneornil(L, 1)) return luaL_error(L, "terrain.grass: the argument is a table {layer =, density =, height =, ...}");
+            lua_settop(L, 0);
+            lua_newtable(L);
+        }
+        if (!m_models) return luaL_error(L, "terrain.grass: this game has no models module");
+        const float height = std::clamp(ScriptVM::fieldNumber(L, 1, "height", 0.35f), 0.05f, 3.0f);
+        const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.30f, 0.50f, 0.16f));
+        const int blades = int(std::clamp(ScriptVM::fieldNumber(L, 1, "blades", 7.0f), 1.0f, 32.0f));
+        char key[96];
+        std::snprintf(key, sizeof key, "kke:grass:%.3f:%.3f:%.3f:%.3f:%d", height, color.r, color.g, color.b, blades);
+        const uint32_t model = m_models->add(makeGrassTuft(height, color, blades), key);
         const ModelData* data = m_models->model(model);
-        if (!data) return luaL_error(L, "terrain.scatter: %d is not a loaded model (use models.load)", int(model));
-        Terrain::ScatterRule rule;
-        rule.density = std::clamp(ScriptVM::fieldNumber(L, 1, "density", 1.0f), 0.0f, 10000.0f);
-        lua_getfield(L, 1, "layer");
-        if (!lua_isnil(L, -1)) rule.layer = layerArg(L, lua_gettop(L), t, "terrain.scatter");
-        lua_pop(L, 1);
-        rule.minWeight = std::clamp(ScriptVM::fieldNumber(L, 1, "minWeight", 0.5f), 0.01f, 1.0f);
-        rule.maxSlope = ScriptVM::fieldNumber(L, 1, "maxSlope", 30.0f);
-        rule.minHeight = ScriptVM::fieldNumber(L, 1, "minHeight", -1e30f);
-        rule.maxHeight = ScriptVM::fieldNumber(L, 1, "maxHeight", 1e30f);
-        lua_getfield(L, 1, "scale");
-        if (lua_istable(L, -1)) {
-            lua_rawgeti(L, -1, 1);
-            lua_rawgeti(L, -2, 2);
-            rule.minScale = float(luaL_optnumber(L, -2, 0.8));
-            rule.maxScale = float(luaL_optnumber(L, -1, rule.minScale));
-            lua_pop(L, 2);
-        } else if (lua_isnumber(L, -1)) {
-            rule.minScale = rule.maxScale = float(lua_tonumber(L, -1));
-        }
-        lua_pop(L, 1);
-        rule.minScale = std::clamp(rule.minScale, 0.01f, 100.0f);
-        rule.maxScale = std::clamp(rule.maxScale, rule.minScale, 100.0f);
-        rule.alignToSlope = ScriptVM::fieldBool(L, 1, "align", false);
-        rule.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(m_nextGroup)));
-        const float radius = ScriptVM::fieldNumber(L, 1, "radius", 0.0f);
-        if (radius > 0.0f) {
-            const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
-            rule.centre = {at.x, at.z};
-            rule.radius = radius;
-        }
-        // clear = { {pos = Vec, radius = r}, ... }: left empty
-        lua_getfield(L, 1, "clear");
-        if (lua_istable(L, -1)) {
-            const int list = lua_gettop(L);
-            for (lua_Integer i = 1; i <= 256; ++i) {
-                lua_rawgeti(L, list, i);
-                if (!lua_istable(L, -1)) {
-                    lua_pop(L, 1);
-                    break;
-                }
-                const glm::vec3 at = ScriptVM::fieldVec3(L, lua_gettop(L), "pos", glm::vec3(0.0f));
-                rule.keepClear.push_back({at.x, at.z, std::max(0.0f, ScriptVM::fieldNumber(L, lua_gettop(L), "radius", 5.0f))});
-                lua_pop(L, 1);
+        if (!data) return luaL_error(L, "terrain.grass: the tuft model couldn't be made");
+        // Grass defaults: dense, leaning with the ground, a modest number.
+        auto setDefault = [L](const char* k, lua_Number v) {
+            lua_getfield(L, 1, k);
+            const bool missing = lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (missing) {
+                lua_pushnumber(L, v);
+                lua_setfield(L, 1, k);
             }
+        };
+        setDefault("density", 300.0);
+        setDefault("max", 30000.0);
+        setDefault("maxSlope", 40.0);
+        lua_getfield(L, 1, "align");
+        if (lua_isnil(L, -1)) {
+            lua_pushboolean(L, 1);
+            lua_setfield(L, 1, "align");
         }
         lua_pop(L, 1);
-        const size_t room = maxScattered > scatteredCount() ? maxScattered - scatteredCount() : 0;
-        rule.maxCount = std::min(room, size_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "max", 5000.0f))));
-        ScatterGroup g;
-        g.id = m_nextGroup++;
-        g.align = rule.alignToSlope;
-        const float solid = ScriptVM::fieldNumber(L, 1, "solid", 0.0f);
-        if (solid > 0.0f) {
-            g.solidRadius = solid;
-            g.solidHalfHeight = std::max(solid, (data->boundsMax.y - std::min(0.0f, data->boundsMin.y)) * 0.5f);
+        lua_getfield(L, 1, "scale");
+        if (lua_isnil(L, -1)) {
+            lua_createtable(L, 2, 0);
+            lua_pushnumber(L, 0.7);
+            lua_rawseti(L, -2, 1);
+            lua_pushnumber(L, 1.3);
+            lua_rawseti(L, -2, 2);
+            lua_setfield(L, 1, "scale");
         }
-        g.placed = t.scatter(rule);
-        for (const Terrain::Placement& p : g.placed) {
-            g.instances.push_back(m_models->spawn(model, p.transform()));
-            addBody(g, p);
-        }
-        lua_pushinteger(L, g.id);
-        lua_pushinteger(L, lua_Integer(g.placed.size()));
-        m_groups.push_back(std::move(g));
-        return 2;
+        lua_pop(L, 1);
+        return scatterLua(L, t, model, data, 1.0f, 0.15f);
     });
     // terrain.unscatter(group): takes those things away again
     vm.registerFunction("terrain", "unscatter", [this, mine](lua_State* L) {
-        mine(L, "terrain.unscatter");
-        const lua_Integer id = luaL_checkinteger(L, 1);
-        for (size_t i = 0; i < m_groups.size(); ++i)
-            if (m_groups[i].id == id) {
-                removeGroup(m_groups[i]);
-                m_groups.erase(m_groups.begin() + std::ptrdiff_t(i));
-                return 0;
-            }
-        return luaL_error(L, "terrain.unscatter: %d is not a scatter group", int(id));
+    mine(L, "terrain.unscatter");
+    const lua_Integer id = luaL_checkinteger(L, 1);
+    for (size_t i = 0; i < m_groups.size(); ++i)
+        if (m_groups[i].id == id) {
+            removeGroup(m_groups[i]);
+            m_groups.erase(m_groups.begin() + std::ptrdiff_t(i));
+            return 0;
+        }
+    return luaL_error(L, "terrain.unscatter: %d is not a scatter group", int(id));
     });
     vm.registerFunction("terrain", "scattered", [this](lua_State* L) {
-        lua_pushinteger(L, lua_Integer(scatteredCount()));
-        return 1;
+    lua_pushinteger(L, lua_Integer(scatteredCount()));
+    return 1;
     });
     vm.registerFunction("terrain", "remove", [this, mine](lua_State* L) {
-        mine(L, "terrain.remove");
-        clear();
-        return 0;
+    mine(L, "terrain.remove");
+    clear();
+    return 0;
     });
 }
 
