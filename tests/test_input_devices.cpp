@@ -82,3 +82,37 @@ TEST(InputDevices, EarlyStartIsUsedOnceAndShutsDownCleanly) {
     again.shutdown();
     EXPECT_EQ(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
 }
+
+// init() doesn't wait for the early start: the pads join on the first poll()
+// after it is done, and a shutdown before then still quits SDL's subsystems.
+TEST(InputDevices, EarlyStartDoesNotHoldUpInit) {
+    kke::InputDevices::startEarly();
+    {
+        kke::InputDevices d;
+        d.init();
+        kke::InputDevices::finishEarly(); // as a virtual pad's owner must
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = 6;
+        desc.nbuttons = 15;
+        desc.name = "late early pad";
+        const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+        ASSERT_NE(id, 0u) << SDL_GetError();
+        d.poll();
+        bool found = false;
+        for (const kke::InputDevices::Device& dev : d.devices()) found |= dev.connected && dev.sdlId == id;
+        EXPECT_TRUE(found);
+        SDL_DetachVirtualJoystick(id);
+        d.shutdown();
+    }
+    EXPECT_EQ(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+    kke::InputDevices::startEarly();
+    {
+        kke::InputDevices d;
+        d.init();
+        d.shutdown(); // maybe still starting: waits, then quits
+    }
+    EXPECT_FALSE(kke::InputDevices::earlyPending());
+    EXPECT_EQ(SDL_WasInit(SDL_INIT_JOYSTICK), 0u);
+}

@@ -12,6 +12,7 @@
 #include <string>
 #include <cstdio>
 #include <system_error>
+#include <atomic>
 #include <thread>
 #include <tuple>
 
@@ -163,7 +164,13 @@ struct EarlyStart {
     std::thread thread;
     InputDevices::Options options;
     SubsystemStart result;
-    bool started = false, done = false;
+    // The worker opens what is plugged in too (each HOTAS stick ~50 ms):
+    // init() or poll() then reopens them in no time (SDL counts opens) and
+    // lets these go.
+    std::vector<SDL_Gamepad*> pads;
+    std::vector<SDL_Joystick*> sticks;
+    std::atomic<bool> ready{ false };
+    bool done = false; // joined, its result not used yet
 };
 
 EarlyStart& early() {
@@ -175,15 +182,36 @@ bool sameOptions(const InputDevices::Options& a, const InputDevices::Options& b)
     return a.steamControllerHidapi == b.steamControllerHidapi && a.gamepadSensors == b.gamepadSensors && a.backgroundEvents == b.backgroundEvents;
 }
 
+void releaseEarlyHandles(EarlyStart& e) {
+    for (SDL_Gamepad* g : e.pads) SDL_CloseGamepad(g);
+    for (SDL_Joystick* j : e.sticks) SDL_CloseJoystick(j);
+    e.pads.clear();
+    e.sticks.clear();
+}
+
 } // namespace
 
 void InputDevices::startEarly(const Options& options) {
     EarlyStart& e = early();
-    if (e.started) return;
+    if (e.thread.joinable() || e.done) return; // running, or its result not used yet
     if (const char* v = std::getenv("KKE_INPUT_EARLY"); v && std::string(v) == "0") return;
-    e.started = true;
+    e.ready = false;
     e.options = options;
-    e.thread = std::thread([&e] { e.result = startSubsystems(e.options); });
+    e.thread = std::thread([&e] {
+        e.result = startSubsystems(e.options);
+        int count = 0;
+        if (SDL_JoystickID* ids = e.result.pads ? SDL_GetJoysticks(&count) : nullptr) {
+            for (int i = 0; i < count; ++i) {
+                if (SDL_IsGamepad(ids[i])) {
+                    if (SDL_Gamepad* g = SDL_OpenGamepad(ids[i])) e.pads.push_back(g);
+                } else if (SDL_Joystick* j = SDL_OpenJoystick(ids[i])) {
+                    e.sticks.push_back(j);
+                }
+            }
+            SDL_free(ids);
+        }
+        e.ready = true;
+    });
 }
 
 void InputDevices::finishEarly() {
@@ -194,14 +222,40 @@ void InputDevices::finishEarly() {
     }
 }
 
+bool InputDevices::earlyPending() {
+    const EarlyStart& e = early();
+    return e.thread.joinable() && !e.ready;
+}
+
 void InputDevices::init(const Options& options) {
     m_options = options;
+    EarlyStart& e = early();
+    // Started on the worker and not finished yet: keyboards and mice now, the
+    // pads in poll() once it has (docs/OPTIMIZATION.md #50). Nothing waits.
+    m_waitingEarly = e.thread.joinable() && !m_initialized;
+    if (!m_waitingEarly) startPads(options);
+    int count = 0;
+    if (SDL_KeyboardID* ids = SDL_GetKeyboards(&count)) {
+        for (int i = 0; i < count; ++i) keyboardFor(ids[i]);
+        SDL_free(ids);
+    }
+    if (SDL_MouseID* ids = SDL_GetMice(&count)) {
+        for (int i = 0; i < count; ++i) mouseFor(ids[i]);
+        SDL_free(ids);
+    }
+    keyboardFor(0); // events without a device id (virtual keyboards, some platforms)
+    mouseFor(0);
+}
+
+// The joystick and gamepad subsystems up (from the early start when it ran),
+// and every pad plugged in opened.
+void InputDevices::startPads(const Options& options) {
     auto log = log::get("Input");
     finishEarly();
     EarlyStart& e = early();
+    m_waitingEarly = false;
     SubsystemStart start;
     if (e.done && !m_initialized) {
-        // Started on the worker (startEarly): the subsystems are up, only the devices are left to list.
         start = e.result;
         e.done = false; // used: a later InputDevices (after a shutdown) starts them itself
         if (!sameOptions(e.options, options))
@@ -218,16 +272,7 @@ void InputDevices::init(const Options& options) {
         for (int i = 0; i < count; ++i) openJoystick(ids[i]);
         SDL_free(ids);
     }
-    if (SDL_KeyboardID* ids = SDL_GetKeyboards(&count)) {
-        for (int i = 0; i < count; ++i) keyboardFor(ids[i]);
-        SDL_free(ids);
-    }
-    if (SDL_MouseID* ids = SDL_GetMice(&count)) {
-        for (int i = 0; i < count; ++i) mouseFor(ids[i]);
-        SDL_free(ids);
-    }
-    keyboardFor(0); // events without a device id (virtual keyboards, some platforms)
-    mouseFor(0);
+    releaseEarlyHandles(e);
     for (const Device& d : m_devices)
         if (d.kind == Kind::Gamepad || d.kind == Kind::Joystick)
             log->info("{}: {} ({}, {} buttons, {} axes, {} hats{}{})", d.kind == Kind::Gamepad ? "gamepad" : "joystick", d.label(),
@@ -235,6 +280,7 @@ void InputDevices::init(const Options& options) {
 }
 
 void InputDevices::shutdown() {
+    if (m_waitingEarly) startPads(m_options); // its subsystems must be quit like any others
     for (Device& d : m_devices) {
         if (d.gamepad) SDL_CloseGamepad(d.gamepad);
         else if (d.joystick) SDL_CloseJoystick(d.joystick);
@@ -422,7 +468,9 @@ void InputDevices::handleEvent(const SDL_Event& e) {
         m_capture = CaptureStatus::Done;
     };
     switch (e.type) {
-    case SDL_EVENT_JOYSTICK_ADDED: openJoystick(e.jdevice.which); break;
+    case SDL_EVENT_JOYSTICK_ADDED:
+        if (!m_waitingEarly) openJoystick(e.jdevice.which); // else poll() opens every pad there is
+        break;
     case SDL_EVENT_JOYSTICK_REMOVED: closeJoystick(e.jdevice.which); break;
     case SDL_EVENT_KEYBOARD_ADDED: keyboardFor(e.kdevice.which).connected = true; break;
     case SDL_EVENT_KEYBOARD_REMOVED: keyboardFor(e.kdevice.which).connected = false; break;
@@ -498,6 +546,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
 }
 
 void InputDevices::poll() {
+    if (m_waitingEarly && early().ready) startPads(m_options);
     const double t = nowSeconds();
     for (Device& d : m_devices) {
         if (!d.connected || !d.joystick) continue;

@@ -141,6 +141,7 @@ void SandboxModule::init(kke::Application& app) {
         else if (std::strcmp(mode, "play") != 0) kke::log::get(name())->warn("KKE_SANDBOX_MODE='{}' is not 'play' or 'build'; starting in play", mode);
     }
     // Gamepads: the ones plugged in now arrive as SDL_EVENT_GAMEPAD_ADDED.
+    kke::InputDevices::finishEarly(); // not beside the early start's own SDL_InitSubSystem
     m_gamepadSubsystem = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
     if (!m_gamepadSubsystem) kke::log::get(name())->warn("no gamepad support: {}", SDL_GetError());
     if (const char* replay = std::getenv("KKE_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
@@ -2762,6 +2763,7 @@ void SandboxModule::updateReplay(float dt) {
             d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
             for (int button = 0; button <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT; ++button) d.button_mask |= 1u << button;
             d.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1u;
+            kke::InputDevices::finishEarly(); // SDL's joystick subsystem must be up
             m_replayPadId = SDL_AttachVirtualJoystick(&d);
             m_replayPad = m_replayPadId ? SDL_OpenJoystick(m_replayPadId) : nullptr;
             if (!m_replayPad) {

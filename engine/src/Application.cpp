@@ -118,8 +118,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     m_title = title;
 #if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)
     // Pads and sticks start on a worker while the GPU device and passes are
-    // made below (kke/InputDevices.h startEarly; ~450 ms with several HID
-    // devices plugged in). run() waits for it before any module init.
+    // made below and the modules start (kke/InputDevices.h startEarly; ~450 ms
+    // with several HID devices plugged in). Nothing waits for it: the pads
+    // join on the first frame after it is done.
     InputDevices::startEarly();
 #endif
     if (!g_runtimeDirNote.empty()) log::get("Application")->info("{}", g_runtimeDirNote);
@@ -993,7 +994,6 @@ void Application::run() {
     using BenchClock = std::chrono::steady_clock;
     auto msSince = [](BenchClock::time_point a, BenchClock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     std::vector<double> initMs;
-    InputDevices::finishEarly(); // no module init runs beside SDL's own start-up
     for (Module* m : m_initOrder) {
         const auto initStart = BenchClock::now();
         // A module that throws during init() is disabled the same as any
