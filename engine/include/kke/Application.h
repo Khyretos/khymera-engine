@@ -22,6 +22,7 @@
 #include "kke/Taa.h"
 #include "kke/ShadowRays.h"
 #include "kke/ContactShadows.h"
+#include "kke/LightProbes.h"
 #include "kke/ScreenGi.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
@@ -52,6 +53,7 @@ class ClusterLightPass;
 class DecalTextures;
 class ShadowRayPass;
 class ContactShadowPass;
+class LightProbeTextures;
 class VolumetricFogPass;
 class RefractionRays;
 struct ReflectionRays;
@@ -378,6 +380,27 @@ public:
     // the frame's depth where things touch; any GPU, one view. On by default:
     // the graphics setting "contactShadows" or KKE_CONTACT_SHADOWS=0/1.
     void setContactShadows(bool on);
+    // Light probes (ENG-F15, kke/LightProbes.h): the light from all around
+    // baked into a box of points, used in place of the sky's ambient inside
+    // it (rooms lose the sky's blue, sunlit walls bounce their colour).
+    // bakeLightProbes traces through the static collision of the
+    // RigidBodies module, a few milliseconds a frame (the old probes stay
+    // until it is done); setLightProbes uses a baked or loaded grid (an
+    // empty one: none). KKE_LIGHT_PROBES=0 hides them.
+    bool bakeLightProbes(const ProbeBakeSettings& settings);
+    void setLightProbes(LightProbeGrid grid);
+    const LightProbeGrid& lightProbes() const { return m_lightProbeGrid; }
+    // 0..1 while a bake runs, -1 when none is.
+    float lightProbeBakeProgress() const;
+    // The static scene's box, for a bake without one: what the level's
+    // static bodies cover, without ground planes wider than 100 m.
+    bool staticSceneBounds(glm::vec3& min, glm::vec3& max) const;
+    // What colour the bodies a module made are, so a bake bounces it (a red
+    // wall lights its surroundings red; others reflect ProbeBakeSettings::albedo).
+    // Asked once when a bake starts; `fill(map)` adds body id -> albedo. An
+    // empty function removes the owner's source.
+    using ProbeAlbedoSource = std::function<void(std::unordered_map<uint32_t, glm::vec3>&)>;
+    void setProbeAlbedoSource(const void* owner, ProbeAlbedoSource fill);
     // Replays (ENG-F54, docs/DETERMINISM.md "Replays"). Every session is
     // recorded (its seed, each frame's time step and the input; a few
     // hundred KB an hour) unless turned off; saveReplay writes it. A replay
@@ -620,6 +643,14 @@ private:
     std::optional<bool> m_bloomEnv;                             // KKE_BLOOM
     std::unique_ptr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on
     std::unique_ptr<ContactShadowPass> m_contactShadowPass; // made the first frame contact shadows are on
+    void stepLightProbeBake();
+    LightProbeGrid m_lightProbeGrid;
+    std::unique_ptr<LightProbeTextures> m_lightProbeTextures;
+    struct LightProbeBake;
+    std::unique_ptr<LightProbeBake> m_lightProbeBake;
+    SkySH m_bakeSky; // the sky's ambient this frame, for bakes
+    std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
+    bool m_lightProbesOn = true;
     bool m_contactShadowsOn = true;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER

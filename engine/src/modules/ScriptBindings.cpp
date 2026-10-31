@@ -1776,6 +1776,104 @@ void ScriptModule::bindWindow() {
         lua_pushinteger(L, w.displayIndex() + 1);
         return 1;
     });
+    // probes.*: light probes (ENG-F15, kke/LightProbes.h, docs/RENDERING_PRINCIPLES.md "Light probes")
+    const auto plainName = [](lua_State* L, const char* fn) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
+            luaL_error(L, "%s: a plain name please (letters, digits, - and _), got '%s'", fn, name.c_str());
+        return name;
+    };
+    vm.registerFunction("probes", "bake", [this](lua_State* L) {
+        ProbeBakeSettings s;
+        bool hasBox = false;
+        if (lua_istable(L, 1)) {
+            lua_getfield(L, 1, "min");
+            hasBox = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+        }
+        if (hasBox) {
+            s.min = ScriptVM::fieldVec3(L, 1, "min", s.min);
+            s.max = ScriptVM::fieldVec3(L, 1, "max", s.max);
+        } else if (m_app->staticSceneBounds(s.min, s.max)) {
+            s.min -= glm::vec3(1.0f, 0.0f, 1.0f); // a little past the walls, and from the floor up
+            s.max += glm::vec3(1.0f, 1.0f, 1.0f);
+        } else {
+            lua_pushnil(L);
+            lua_pushstring(L, "no static bodies to bake around: give probes.bake{min = ..., max = ...}");
+            return 2;
+        }
+        if (lua_istable(L, 1)) {
+            s.spacing = std::clamp(ScriptVM::fieldNumber(L, 1, "spacing", s.spacing), 0.25f, 50.0f);
+            s.rays = std::clamp(static_cast<int>(ScriptVM::fieldNumber(L, 1, "rays", static_cast<float>(s.rays))), 16, 2048);
+            s.bounces = std::clamp(static_cast<int>(ScriptVM::fieldNumber(L, 1, "bounces", static_cast<float>(s.bounces))), 1, 4);
+            s.albedo = std::clamp(ScriptVM::fieldNumber(L, 1, "albedo", s.albedo), 0.0f, 0.95f);
+        }
+        if (!m_app->bakeLightProbes(s)) {
+            lua_pushnil(L);
+            lua_pushstring(L, "light probes need the physics world (the RigidBodies module)");
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    vm.registerFunction("probes", "progress", [this](lua_State* L) {
+        const float p = m_app->lightProbeBakeProgress();
+        if (p < 0.0f) lua_pushnil(L);
+        else lua_pushnumber(L, p);
+        return 1;
+    });
+    vm.registerFunction("probes", "info", [this](lua_State* L) {
+        const LightProbeGrid& g = m_app->lightProbes();
+        if (g.empty()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 4);
+        ScriptVM::pushVec3(L, g.min());
+        lua_setfield(L, -2, "min");
+        ScriptVM::pushVec3(L, g.max());
+        lua_setfield(L, -2, "max");
+        lua_pushinteger(L, lua_Integer(g.dims().x) * g.dims().y * g.dims().z);
+        lua_setfield(L, -2, "count");
+        lua_pushnumber(L, g.cell().x);
+        lua_setfield(L, -2, "spacing");
+        return 1;
+    });
+    vm.registerFunction("probes", "clear", [this](lua_State*) {
+        m_app->setLightProbes(LightProbeGrid{});
+        return 0;
+    });
+    // probes.save(name) -> path (probes/<name>.kkprobes); probes.load(name): the scenes folders first (a game ships them beside its scenes), then probes/.
+    vm.registerFunction("probes", "save", [this, plainName](lua_State* L) {
+        const std::string name = plainName(L, "probes.save");
+        std::error_code ec;
+        std::filesystem::create_directories("probes", ec);
+        const std::string path = "probes/" + name + ".kkprobes";
+        if (!m_app->lightProbes().save(path)) {
+            lua_pushnil(L);
+            lua_pushstring(L, m_app->lightProbes().empty() ? "no light probes to save" : ("can't write " + path).c_str());
+            return 2;
+        }
+        lua_pushstring(L, path.c_str());
+        return 1;
+    });
+    vm.registerFunction("probes", "load", [this, plainName](lua_State* L) {
+        const std::string name = plainName(L, "probes.load");
+        std::vector<std::filesystem::path> where;
+        for (const std::string& dir : sceneFolders()) where.push_back(std::filesystem::path(dir) / (name + ".kkprobes"));
+        where.push_back(std::filesystem::path("probes") / (name + ".kkprobes"));
+        for (const std::filesystem::path& file : where) {
+            LightProbeGrid g;
+            if (g.load(file.string())) {
+                m_app->setLightProbes(std::move(g));
+                lua_pushboolean(L, 1);
+                return 1;
+            }
+        }
+        lua_pushnil(L);
+        lua_pushfstring(L, "no light probes '%s' (bake and probes.save them first)", name.c_str());
+        return 2;
+    });
     // replay.save(name) -> path: this session so far, to watch again (ENG-F54); nil + reason on failure.
     vm.registerFunction("replay", "save", [this](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);

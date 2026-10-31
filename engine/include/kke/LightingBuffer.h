@@ -7,6 +7,7 @@
 
 #include <volk.h>
 #include <glm/glm.hpp>
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -138,6 +139,14 @@ public:
         m_contactSize = size;
         m_contactSlack = slack;
     }
+    // Light probes (ENG-F15, LightProbeTextures): red, green and blue, or null views for none.
+    void setLightProbes(const std::array<VkImageView, 3>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims) {
+        m_probes = views;
+        m_probeSampler = sampler;
+        m_probeMin = min;
+        m_probeCell = cell;
+        m_probeDims = glm::vec3(dims);
+    }
     void setBehind(VkImageView image, VkSampler sampler, const glm::vec2& size) {
         m_behind = image;
         m_behindSampler = sampler;
@@ -216,6 +225,9 @@ private:
     glm::mat4 m_contactViewProj{1.0f};
     glm::vec2 m_contactSize{0.0f};
     float m_contactSlack = 0.03f;
+    std::array<VkImageView, 3> m_probes{};
+    VkSampler m_probeSampler = VK_NULL_HANDLE;
+    glm::vec3 m_probeMin{0.0f}, m_probeCell{1.0f}, m_probeDims{1.0f};
     VkImageView m_fogVolume = VK_NULL_HANDLE;
     VkSampler m_fogVolumeSampler = VK_NULL_HANDLE;
     VolumetricFogSettings m_fogVolumeSettings;

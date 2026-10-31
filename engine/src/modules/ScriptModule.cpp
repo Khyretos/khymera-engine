@@ -587,6 +587,10 @@ void ScriptModule::bindAll() {
 
 #if KKE_ENABLE_JOLT
     if (auto* rbm = app->getModule<RigidBodyModule>()) {
+        // Light probe bakes (ENG-F15) bounce the colour of the boxes scripts build.
+        app->setProbeAlbedoSource(this, [this](std::unordered_map<uint32_t, glm::vec3>& out) {
+            for (const Body& b : m_bodies) out[b.id] = b.color;
+        });
         auto spawn = [this, rbm](lua_State* L, bool sphere) {
             const std::string src = m_vm->currentSource();
             size_t mine = 0;
@@ -1050,6 +1054,7 @@ void ScriptModule::shutdown() {
     if (m_app) {
         releaseAll();
         m_app->setCameraDirector({});
+        m_app->setProbeAlbedoSource(this, {});
     }
     m_terrain.reset(); // before the physics world goes
     m_batch.reset();

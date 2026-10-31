@@ -69,7 +69,7 @@ void main() {
     // The sun's colour, toned down by MToon's light colour attenuation.
     float lum = dot(sun, vec3(0.2126, 0.7152, 0.0722));
     vec3 light = mix(sun, vec3(lum), toon.emission.w) / PI;
-    vec3 sky = mix(ambientIrradiance(N), ambientIrradiance(vec3(0.0, 1.0, 0.0)), 0.7);
+    vec3 sky = mix(ambientAt(fragPosWorld, N), ambientAt(fragPosWorld, vec3(0.0, 1.0, 0.0)), 0.7);
     vec3 colour = mix(shadeCol, lit, k) * (light + sky * (0.6 + toon.params.z * 2.0));
 
     // Rim light on the silhouette, mostly where the sun reaches.

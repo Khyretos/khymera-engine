@@ -1,0 +1,103 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+// Light probes with baking (ENG-F15, docs/RENDERING_PRINCIPLES.md "Light
+// probes"): a box of points, each holding the light that reaches it from
+// every direction as first-order spherical harmonics in SkySH's convention
+// (coefficients already convolved with the clamped cosine and divided by
+// pi, so irradiance(n) * albedo is the diffuse light a surface facing n
+// gets). Lit shaders use it in place of the sky's ambient inside the box:
+// under a roof the sky's blue goes, beside a sunlit wall its bounce comes.
+//
+// Baked on the CPU by tracing rays from every probe through what the
+// caller's trace() sees (the engine passes the physics world: collision
+// shapes stand in for the scene). A ray that escapes brings the sky's
+// light; one that hits brings that surface's light: the sun on it (with a
+// shadow ray) plus, from the second bounce on, the light the previous
+// bounce's probes found there (sky included), times the surface's albedo. Stable by construction: the same
+// directions every bake, no noise, nothing blended over frames.
+
+struct ProbeHit {
+    bool hit = false;
+    float distance = 0.0f;
+    glm::vec3 normal{0.0f, 1.0f, 0.0f}; // faces the ray's origin
+    glm::vec3 albedo{-1.0f};             // < 0: ProbeBakeSettings::albedo
+};
+
+struct ProbeScene {
+    std::function<ProbeHit(const glm::vec3& origin, const glm::vec3& dir, float maxDistance)> trace;
+    std::function<glm::vec3(const glm::vec3& dir)> sky; // radiance from the sky along dir
+    glm::vec3 toSun{0.0f, 1.0f, 0.0f};                  // unit, towards the sun
+    glm::vec3 sun{0.0f};                                // the sun's irradiance (colour * intensity); 0 = no sun
+};
+
+struct ProbeBakeSettings {
+    glm::vec3 min{-10.0f, 0.0f, -10.0f}, max{10.0f, 6.0f, 10.0f};
+    float spacing = 2.0f;   // metres between probes (grown if the box would need more than kMaxProbes)
+    int rays = 256;         // per probe, the same Fibonacci-sphere directions everywhere
+    int bounces = 2;        // 1: the sky, and the sun on what the rays hit; 2+: the light on those from the probes too
+    float albedo = 0.45f;   // what surfaces reflect when trace() doesn't say
+    float maxDistance = 200.0f;
+    static constexpr int kMaxProbes = 32 * 32 * 32;
+};
+
+class LightProbeGrid {
+public:
+    using Coeffs = std::array<glm::vec3, 4>; // c0 (constant), c1 (y), c2 (z), c3 (x): SkySH's first four
+
+    bool empty() const { return m_probes.empty(); }
+    glm::ivec3 dims() const { return m_dims; }
+    glm::vec3 min() const { return m_min; }
+    glm::vec3 cell() const { return m_cell; } // metres between neighbouring probes on each axis
+    glm::vec3 max() const { return m_min + m_cell * glm::vec3(glm::max(m_dims - 1, glm::ivec3(0))); }
+    const std::vector<Coeffs>& probes() const { return m_probes; }
+    glm::vec3 probePosition(int x, int y, int z) const { return m_min + m_cell * glm::vec3(x, y, z); }
+    const Coeffs& at(int x, int y, int z) const { return m_probes[index(x, y, z)]; }
+    // Probes inside solid geometry (most of their rays start in it); their
+    // light is their valid neighbours' average.
+    int invalidProbes() const { return m_invalid; }
+
+    // The grid for these settings, nothing baked yet (every probe dark).
+    static LightProbeGrid layout(const ProbeBakeSettings& settings);
+    // Bakes probes [first, first + count) of this grid with bounce `bounce`
+    // (0-based; bounce > 0 reads `previous` for the light at hits). Split
+    // over frames by the engine; bake() does it all at once.
+    void bakeRange(const ProbeScene& scene, const ProbeBakeSettings& settings, int bounce, const LightProbeGrid* previous, size_t first,
+                   size_t count);
+    // After the last range of a bounce: fills probes found inside geometry from their neighbours.
+    void finishBounce();
+    static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
+
+    // Trilinear between the eight nearest probes (clamped to the box):
+    // what shaders/lighting_ubo.glsl probeIrradiance() gives on the GPU.
+    glm::vec3 irradiance(const glm::vec3& position, const glm::vec3& normal) const;
+    static glm::vec3 evaluate(const Coeffs& c, const glm::vec3& n);
+
+    // A small binary file (.kkprobes): dims, min, cell, then the probes.
+    bool save(const std::string& path) const;
+    bool load(const std::string& path);
+
+    // The same directions every bake (golden-angle spiral).
+    static std::vector<glm::vec3> directions(int count);
+
+private:
+    size_t index(int x, int y, int z) const {
+        return static_cast<size_t>(x) + static_cast<size_t>(m_dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(m_dims.y) * static_cast<size_t>(z));
+    }
+    glm::ivec3 m_dims{0};
+    glm::vec3 m_min{0.0f}, m_cell{1.0f};
+    std::vector<Coeffs> m_probes;
+    std::vector<uint8_t> m_inside; // 1 = inside geometry this bounce
+    int m_invalid = 0;
+};
+
+} // namespace kke

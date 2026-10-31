@@ -72,8 +72,11 @@ struct LightingUBOData {
     glm::vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
     glm::vec4 moon;              // xyz = towards the moon (ENG-F82), w = its brightness (0 = none)
     glm::vec4 night;             // x = stars 0..1, y = their rotation (rad), z = moon phase, w = 1: lights[0] is the moon
+    glm::vec4 probeMin;          // light probes (ENG-F15): xyz = the first probe, w = 1 when there are probes
+    glm::vec4 probeCell;         // xyz = metres between probes, w = cells past the box they fade over
+    glm::vec4 probeDims;         // xyz = probes on each axis
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -86,10 +89,11 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // see-through surfaces show behind them (setBehind); 7: volumetric fog's grid, a 3D image
     // (setFogVolume); 8: last frame's ray-traced sun shadows (setShadowRays); 9-11: the many
     // lights and their per-cell lists (setManyLights); 12-14: the decals and theirs, 15 their
-    // textures (setDecals); 16: last frame's contact shadows (setContactShadows).
-    std::array<rhi::BindingLayout, 17> bindings;
+    // textures (setDecals); 16: last frame's contact shadows (setContactShadows); 17-19: the
+    // light probes' red, green and blue (setLightProbes).
+    std::array<rhi::BindingLayout, 20> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
-    for (uint32_t i = 1; i < 17; ++i)
+    for (uint32_t i = 1; i < 20; ++i)
         bindings[i] = { i, i >= 9 && i < 15 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture, rhi::kFragment };
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
@@ -220,7 +224,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     const auto tex = [](VkSampler sampler, VkImageView view, bool written) {
         return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler), written };
     };
-    std::array<rhi::BindingWrite, 16> w;
+    std::array<rhi::BindingWrite, 19> w;
     w[0].texture = map.ref();
     w[1].texture = gi ? tex(m_giSampler, m_giLight, true) : m_placeholder->ref();
     w[2].texture = gi ? tex(m_giSampler, m_giDepth, true) : w[1].texture;
@@ -248,6 +252,11 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     w[14].texture = decals ? tex(m_decalSampler, m_decalTextures, false) : tex(m_decalArraySampler, m_decalArrayView, false);
     w[15].binding = 16;
     w[15].texture = m_contact && m_contactSampler ? tex(m_contactSampler, m_contact, true) : none;
+    // Without probes the fog volume's 1x1x1 placeholder stands in (never read: probeMin.w = 0).
+    for (uint32_t c = 0; c < 3; ++c) {
+        w[16 + c].binding = 17 + c;
+        w[16 + c].texture = m_probes[c] && m_probeSampler ? tex(m_probeSampler, m_probes[c], false) : tex(m_volumeSampler, m_volumeView, false);
+    }
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 
@@ -333,6 +342,9 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
                            std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
     data.contactViewProj = m_contactViewProj;
     data.contactShadows = glm::vec4(m_contact ? 1.0f : 0.0f, m_contactSize.x, m_contactSize.y, m_contactSlack);
+    data.probeMin = glm::vec4(m_probeMin, m_probes[0] ? 1.0f : 0.0f);
+    data.probeCell = glm::vec4(m_probeCell, 1.0f);
+    data.probeDims = glm::vec4(m_probeDims, 0.0f);
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,
                                              static_cast<float>(m_fogVolumeSettings.slices))
                                  : glm::vec4(0.0f);

@@ -179,6 +179,8 @@ set(ENGINE_SOURCES
     src/ClusteredLights.cpp
     src/ShadowRays.cpp
     src/ContactShadows.cpp
+    src/LightProbes.cpp
+    src/LightProbeTextures.cpp
     src/Upscale.cpp
     src/Haptics.cpp
     src/Mods.cpp

@@ -150,7 +150,7 @@ void main() {
         vec3 kD = (vec3(1.0) - F);
         Lo += (kD * albedo / PI * NdotL + (spec + vec3(threadSpec)) * NdotLs + sheenTerm * NdotLs) * radiance;
     }
-    vec3 ambient = ambientIrradiance(N) * albedo;
+    vec3 ambient = ambientAt(fragPosWorld, N) * albedo;
     // Fibres catch the sky at the silhouette.
     ambient += ambientIrradiance(N) * sheenColor * pow(1.0 - NdotV, 3.0) * (0.5 + fuzz);
 

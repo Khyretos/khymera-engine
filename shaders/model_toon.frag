@@ -53,7 +53,7 @@ void main() {
     // MToon's shade colour: darker and cooler than the lit one, keeping hue.
     vec3 shade = base * vec3(0.58, 0.55, 0.72);
     vec3 direct = sun / PI * 0.95;
-    vec3 sky = mix(ambientIrradiance(N), ambientIrradiance(vec3(0.0, 1.0, 0.0)), 0.75);
+    vec3 sky = mix(ambientAt(fragPosWorld, N), ambientAt(fragPosWorld, vec3(0.0, 1.0, 0.0)), 0.75);
     vec3 colour = mix(shade * (sky + direct * 0.25), base * (sky + direct), lit);
 
     // Rim light: brightest on the lit side's edge, a hint on the shaded one.

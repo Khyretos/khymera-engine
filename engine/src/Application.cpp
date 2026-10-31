@@ -8,6 +8,8 @@
 #include "DecalTextures.h"
 #include "ShadowRayPass.h"
 #include "ContactShadowPass.h"
+#include "LightProbeTextures.h"
+#include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
 #include "RefractionRays.h"
 #include "ReflectionPass.h"
@@ -34,6 +36,7 @@
 #include "kke/VulkanCheck.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <stb_image_write.h>
 #include <algorithm>
 #include <cstddef>
@@ -235,6 +238,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     } else {
         updateSceneDepthReadable(); // on by default: the march reads the depth
     }
+    if (const char* env = dev::env("KKE_LIGHT_PROBES"); env && *env) m_lightProbesOn = env[0] != '0';
     if (const char* env = dev::env("KKE_UPSCALER"); env && *env) {
         m_upscalerEnv = env;
         setUpscaler(env, 0.2f);
@@ -1355,6 +1359,8 @@ void Application::run() {
             if (m_harness && !m_harness->shots.empty()) m_skyRenderer->setAsyncReflections(false);
         }
         if (m_skyRenderer) skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
+        m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
+        stepLightProbeBake();
 
         // ImGui's NewFrame() (inside beginFrame()) must only be called
         // for a frame that will also reach Render() — calling it here,
@@ -1500,6 +1506,12 @@ void Application::run() {
                 else
                     drawViews[i].lighting->setContactShadows(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
                                                              m_contactShadowSettings.reprojectSlack);
+                if (m_lightProbeTextures && m_lightProbesOn)
+                    drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2) },
+                                                          m_lightProbeTextures->sampler(), m_lightProbeGrid.min(), m_lightProbeGrid.cell(),
+                                                          m_lightProbeGrid.dims());
+                else
+                    drawViews[i].lighting->setLightProbes({}, VK_NULL_HANDLE, glm::vec3(0.0f), glm::vec3(1.0f), glm::ivec3(1));
                 if (i == 0 && refractOn) drawViews[i].lighting->setBehind(m_behindPass->image(), m_behindPass->sampler(), m_behindPass->size());
                 else drawViews[i].lighting->setBehind(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::vec2(0.0f));
                 if (i == 0 && reflReady)
@@ -1901,6 +1913,112 @@ void Application::setContactShadows(bool on) {
     m_contactShadowsOn = m_contactShadowsEnv ? *m_contactShadowsEnv : on;
     updateSceneDepthReadable();
     if (!m_contactShadowsOn && m_contactShadowPass) m_contactShadowPass->invalidate();
+}
+
+struct Application::LightProbeBake {
+    ProbeBakeSettings settings;
+    ProbeScene scene;
+    LightProbeGrid previous, current;
+    int bounce = 0;
+    size_t next = 0;
+    size_t total = 0; // probes x bounces
+};
+
+bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
+    auto* bodies = const_cast<Application*>(this)->getModule<RigidBodyModule>();
+    if (!bodies) return false;
+    std::vector<RigidWorld::BodyBox> boxes;
+    bodies->world().bodiesInBox(glm::vec3(-5000.0f), glm::vec3(5000.0f), boxes);
+    bool any = false;
+    for (const RigidWorld::BodyBox& b : boxes) {
+        if (b.motion != RigidWorld::Motion::Static) continue;
+        // The box's corners in the world (its rotation applied to the half extents).
+        const glm::mat3 r = glm::mat3_cast(b.rotation);
+        const glm::vec3 e = glm::abs(r[0]) * b.halfExtents.x + glm::abs(r[1]) * b.halfExtents.y + glm::abs(r[2]) * b.halfExtents.z;
+        if (e.x > 50.0f || e.z > 50.0f) continue; // a ground plane: not what the probes are for
+        min = any ? glm::min(min, b.center - e) : b.center - e;
+        max = any ? glm::max(max, b.center + e) : b.center + e;
+        any = true;
+    }
+    return any;
+}
+
+bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
+    auto* bodies = getModule<RigidBodyModule>();
+    if (!bodies) return false;
+    auto bake = std::make_unique<LightProbeBake>();
+    bake->settings = settings;
+    // The static level only: what moves would bake into the light where it stood.
+    const RigidWorld* world = &bodies->world();
+    auto albedo = std::make_shared<std::unordered_map<uint32_t, glm::vec3>>();
+    for (const auto& source : m_probeAlbedoSources) source.second(*albedo);
+    bake->scene.trace = [world, albedo](const glm::vec3& o, const glm::vec3& d, float maxDistance) {
+        const RigidWorld::RayHit h = world->raycast(o, d, maxDistance, [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
+        ProbeHit p;
+        p.hit = h.hit;
+        p.distance = h.distance;
+        p.normal = h.normal;
+        if (h.hit)
+            if (auto it = albedo->find(h.body); it != albedo->end()) p.albedo = it->second;
+        return p;
+    };
+    const SkySH sky = m_bakeSky;
+    bake->scene.sky = [sky](const glm::vec3& d) { return sky.irradiance(d); };
+    const Light& sun = m_lighting.lights[0];
+    if (sun.enabled && sun.isDirectional) {
+        bake->scene.toSun = -glm::normalize(sun.direction);
+        bake->scene.sun = sun.color * sun.intensity;
+    }
+    bake->current = LightProbeGrid::layout(settings);
+    bake->total = bake->current.probes().size() * static_cast<size_t>(std::max(settings.bounces, 1));
+    log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s)", bake->current.dims().x, bake->current.dims().y,
+                                  bake->current.dims().z, settings.rays, std::max(settings.bounces, 1));
+    m_lightProbeBake = std::move(bake);
+    return true;
+}
+
+void Application::setProbeAlbedoSource(const void* owner, ProbeAlbedoSource fill) {
+    m_probeAlbedoSources.erase(std::remove_if(m_probeAlbedoSources.begin(), m_probeAlbedoSources.end(), [owner](const auto& s) { return s.first == owner; }),
+                               m_probeAlbedoSources.end());
+    if (fill) m_probeAlbedoSources.emplace_back(owner, std::move(fill));
+}
+
+float Application::lightProbeBakeProgress() const {
+    if (!m_lightProbeBake) return -1.0f;
+    const LightProbeBake& b = *m_lightProbeBake;
+    const size_t done = static_cast<size_t>(b.bounce) * b.current.probes().size() + b.next;
+    return b.total ? static_cast<float>(done) / static_cast<float>(b.total) : 1.0f;
+}
+
+void Application::stepLightProbeBake() {
+    if (!m_lightProbeBake) return;
+    LightProbeBake& b = *m_lightProbeBake;
+    // A slice a frame: probes until about 4 ms have gone (a whole bounce in a screenshot test, so it is the same every run).
+    const bool allAtOnce = m_harness != nullptr;
+    const Stopwatch watch;
+    while (b.next < b.current.probes().size() && (allAtOnce || watch.ms() < 4.0)) {
+        const size_t n = allAtOnce ? b.current.probes().size() : 4;
+        b.current.bakeRange(b.scene, b.settings, b.bounce, b.bounce > 0 ? &b.previous : nullptr, b.next, n);
+        b.next = std::min(b.next + n, b.current.probes().size());
+    }
+    if (b.next < b.current.probes().size()) return;
+    b.current.finishBounce();
+    if (++b.bounce < std::max(b.settings.bounces, 1)) {
+        b.previous = std::move(b.current);
+        b.current = LightProbeGrid::layout(b.settings);
+        b.next = 0;
+        return;
+    }
+    log::get("LightProbes")->info("light probes baked ({} inside solids, filled from their neighbours)", b.current.invalidProbes());
+    LightProbeGrid done = std::move(b.current);
+    m_lightProbeBake.reset();
+    setLightProbes(std::move(done));
+}
+
+void Application::setLightProbes(LightProbeGrid grid) {
+    if (m_lightProbeTextures) m_renderer->retire(std::move(m_lightProbeTextures)); // frames in flight may still read them
+    m_lightProbeGrid = std::move(grid);
+    if (!m_lightProbeGrid.empty()) m_lightProbeTextures = std::make_unique<LightProbeTextures>(m_renderer->device(), m_lightProbeGrid);
 }
 
 void Application::setUpscaler(const std::string& name, float sharpness) {

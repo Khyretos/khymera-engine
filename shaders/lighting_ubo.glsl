@@ -55,6 +55,9 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
     vec4 moon;              // xyz = towards the moon (ENG-F82), w = its brightness (0 = none)
     vec4 night;             // x = stars 0..1, y = their rotation (rad), z = moon phase, w = cos(moon radius), negative: lights[0] is the moon
+    vec4 probeMin;          // light probes (ENG-F15): xyz = the first probe, w = 1 when there are probes
+    vec4 probeCell;         // xyz = metres between probes, w = how far past the box (in cells) they fade to the sky
+    vec4 probeDims;         // xyz = probes on each axis
 } lighting;
 
 // The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):
@@ -201,6 +204,34 @@ vec4 screenGiAt(vec3 worldPos) {
 }
 
 // Ambient light reaching a surface facing n: kke::SkySH::irradiance.
+// Light probes (ENG-F15, kke::LightProbeTextures): one 3D image per colour,
+// xyzw = that colour's four coefficients (SkySH's first four), filtered
+// linearly between the eight nearest probes.
+layout(set = 0, binding = 17) uniform sampler3D probeRed;
+layout(set = 0, binding = 18) uniform sampler3D probeGreen;
+layout(set = 0, binding = 19) uniform sampler3D probeBlue;
+
+vec3 ambientIrradiance(vec3 n);
+
+// The diffuse light a surface at worldPos facing n gets from all around,
+// over pi: the baked probes inside their box (looked up a little off the
+// surface, so a wall's probe on its far side doesn't leak through), the
+// sky's ambient outside it, blended over probeCell.w cells at its edge.
+vec3 ambientAt(vec3 worldPos, vec3 n) {
+    vec3 sky = ambientIrradiance(n);
+    if (lighting.probeMin.w < 0.5) return sky;
+    vec3 t = (worldPos + n * (0.25 * min(lighting.probeCell.x, min(lighting.probeCell.y, lighting.probeCell.z))) - lighting.probeMin.xyz)
+           / lighting.probeCell.xyz;
+    vec3 outside = max(max(-t, t - (lighting.probeDims.xyz - 1.0)), vec3(0.0));
+    float fade = clamp(1.0 - max(outside.x, max(outside.y, outside.z)) / max(lighting.probeCell.w, 1e-3), 0.0, 1.0);
+    if (fade <= 0.0) return sky;
+    vec3 uvw = (clamp(t, vec3(0.0), lighting.probeDims.xyz - 1.0) + 0.5) / lighting.probeDims.xyz;
+    vec4 r = textureLod(probeRed, uvw, 0.0), g = textureLod(probeGreen, uvw, 0.0), b = textureLod(probeBlue, uvw, 0.0);
+    vec4 basis = vec4(0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x);
+    vec3 probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
+    return mix(sky, probe, fade);
+}
+
 vec3 ambientIrradiance(vec3 n) {
     vec3 r = lighting.ambientSH[0].rgb * 0.282095;
     r += lighting.ambientSH[1].rgb * (0.488603 * n.y) + lighting.ambientSH[2].rgb * (0.488603 * n.z)

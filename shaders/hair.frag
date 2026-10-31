@@ -59,7 +59,7 @@ void main() {
         vec3 trt = albedo * strandSpec(T2, H, e2) * shine * 0.6;
         Lo += (albedo / PI * diffuse + (r + trt) * lit) * radiance;
     }
-    vec3 ambient = ambientIrradiance(N) * albedo;
+    vec3 ambient = ambientAt(fragPosWorld, N) * albedo;
     vec3 color = applyFog((ambient + Lo) * occlusion, fragPosWorld);
     outColor = vec4(color, 1.0);
 }
