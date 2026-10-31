@@ -1,6 +1,8 @@
 #include "kke/SceneFile.h"
 
 #include "kke/DataFile.h"
+#include "kke/Hash.h"
+#include "kke/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -10,6 +12,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -232,11 +235,35 @@ void SceneFile::save(const std::string& path) const {
     }
 }
 
-SceneFile SceneFile::load(const std::string& path) {
+SceneFile SceneFile::load(const std::string& path, LoadInfo* info) {
+    LoadInfo local;
+    LoadInfo& li = info ? *info : local;
+    li = LoadInfo{};
     std::string text;
     std::filesystem::path used;
-    if (!datafile::readText(path, text, nullptr, &used)) throw std::runtime_error(path + ": can't open");
-    return parse(text, used.generic_string());
+    const bool haveText = datafile::readText(path, text, nullptr, &used);
+    const std::string kkb = bakedPath(haveText ? used.string() : path);
+    std::string bytes;
+    if (std::ifstream in{kkb, std::ios::binary}) {
+        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        SceneFile baked;
+        std::string why;
+        uint64_t sourceHash = 0;
+        if (!fromBaked(bytes.data(), bytes.size(), baked, &why, &sourceHash)) {
+            li.note = kkb + ": " + why;
+            log::get("scene")->warn("{}; reading the text file instead", li.note);
+        } else if (!haveText || sourceHash == hash64(text)) {
+            li.baked = true;
+            li.file = std::filesystem::path(kkb).generic_string();
+            return baked;
+        } else {
+            li.note = kkb + " is older than its text file (bake again: kke_bakedata)";
+            log::get("scene")->debug("{}", li.note);
+        }
+    }
+    if (!haveText) throw std::runtime_error(path + ": can't open");
+    li.file = used.generic_string();
+    return parse(text, li.file);
 }
 
 glm::mat4 SceneFile::placement(const SceneObject& o, const glm::vec3& bmin, const glm::vec3& bmax, glm::ivec2 cell) {

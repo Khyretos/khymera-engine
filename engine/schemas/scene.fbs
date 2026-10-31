@@ -1,0 +1,71 @@
+// A kke.scene baked for loading (docs/BAKING_DATA.md): the same data as
+// scenes/*.scene.json, checked once by kke_bakedata, read without parsing.
+// Regenerate engine/src/baked/scene_generated.h after a change:
+//   tools/bakedata/regen_schemas.sh
+// Add fields at the end of a table only (old .kkb files stay readable);
+// a change that can't be read that way raises kSceneBakeVersion
+// (SceneFile.cpp), which makes every older .kkb stale.
+
+namespace kke.baked;
+
+file_identifier "KSCN";
+file_extension "kkb";
+
+struct Vec2 { x:float; y:float; }
+struct Vec3 { x:float; y:float; z:float; }
+struct IVec2 { x:int; y:int; }
+
+enum Collision : ubyte { Mesh = 0, Box = 1, None = 2 }
+
+table SceneObject {
+  asset:string;
+  position:Vec3;
+  yaw:float;
+  scale:Vec3;            // absent = 1, 1, 1
+  collision:Collision = Mesh;
+  pivot:bool;
+  grid_count:IVec2;      // absent = 1, 1
+  grid_step:Vec2;
+  pack:string;
+  texture:string;
+  breakable:string;
+  fracture_seed:uint;
+  graph_json:string;     // NodeGraph as its own JSON (small; parsed when present)
+}
+
+table SceneLight {
+  position:Vec3;
+  color:Vec3;
+  intensity:float = 1;
+}
+
+table Recipe {
+  block:string (key);
+  graph_json:string;
+}
+
+table Scene {
+  bake_version:uint;
+  source_hash:ulong;     // hash64 of the text file it was baked from
+  name:string;
+  description:string;
+  packs:[string];
+  spawn:Vec3;
+  spawn_yaw:float;
+  ground_size:Vec2;
+  ground_color:Vec3;
+  objects:[SceneObject];
+  world_seed:uint;
+  mood:string;
+  has_sun:bool;
+  sun_direction:Vec3;
+  sun_color:Vec3;
+  sun_intensity:float = 1;
+  has_ambient:bool;
+  ambient:Vec3;
+  lights:[SceneLight];
+  graph_json:string;
+  recipes:[Recipe];
+}
+
+root_type Scene;
