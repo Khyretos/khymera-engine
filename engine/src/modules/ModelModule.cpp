@@ -289,6 +289,11 @@ ModelModule::ModelId ModelModule::load(const std::string& path, const ModelLoadO
     return add(std::move(data), path);
 }
 
+ModelModule::ModelId ModelModule::find(const std::string& key) const {
+    const auto it = m_modelByPath.find(key);
+    return it == m_modelByPath.end() ? 0 : it->second;
+}
+
 ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& key, bool transient) {
     if (!m_app) {
         log::get(name())->error("add('{}') called before init()", key);

@@ -386,6 +386,7 @@ void InputModule::playPadScript(double now) {
 }
 
 void InputModule::attachVirtualDevices(const std::string& spec) {
+    InputDevices::finishEarly(); // SDL's joystick subsystem must be up; poll() adds the pads
     auto attach = [&](bool pad, int index) {
         SDL_VirtualJoystickDesc d;
         SDL_INIT_INTERFACE(&d);

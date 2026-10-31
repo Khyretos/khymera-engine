@@ -11,6 +11,8 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
+#include <future>
 
 namespace horde {
 
@@ -85,39 +87,48 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
         log->info("animation library not found (assets/animations/UAL1_Standard.fbx): nobody can move, they are blocks");
         return false;
     }
+    // The three libraries load at once, each on its own core: they are the
+    // biggest files the game reads (docs/OPTIMIZATION.md #54).
+    const std::string full = kke::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
+    std::string ual2 = (fs::path(m_animDir) / "UAL2.fbx").string();
+    if (!fs::exists(ual2, ec)) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
+    auto clipsOnly = [](const std::string& path) {
+        kke::ModelLoadOptions o;
+        o.allowNoMeshes = true;
+        return kke::loadModel(path, o);
+    };
+    std::future<kke::ModelData> fullJob, ual2Job;
+    if (!full.empty()) fullJob = std::async(std::launch::async, clipsOnly, full);
+    if (!ual2.empty()) ual2Job = std::async(std::launch::async, clipsOnly, ual2);
     kke::ModelData ual;
+    std::string ualError;
     try {
         ual = kke::loadModel(ual1);
     } catch (const std::exception& e) {
-        log->error("{}: {}", ual1, e.what());
+        ualError = e.what();
+    }
+    // Collected before any return: a future from std::async waits in its destructor anyway.
+    auto take = [&](std::future<kke::ModelData>& job, const char* what) -> std::optional<kke::ModelData> {
+        if (!job.valid()) return std::nullopt;
+        try {
+            return job.get();
+        } catch (const std::exception& e) {
+            log->warn("{}: {}", what, e.what());
+            return std::nullopt;
+        }
+    };
+    std::optional<kke::ModelData> fullClips = take(fullJob, "UAL1.fbx");
+    std::optional<kke::ModelData> ual2Clips = take(ual2Job, "UAL2.fbx");
+    if (!ualError.empty()) {
+        log->error("{}: {}", ual1, ualError);
         return false;
     }
     // The whole UAL 1 (Synty's pack folder) has the kick, the spells with
     // both hands, the strafes and the cheer the free Standard one lacks.
-    if (const std::string full = kke::findPackFile("Universal Animation Library", "UAL1.fbx", exe); !full.empty()) {
-        try {
-            kke::ModelLoadOptions o;
-            o.allowNoMeshes = true;
-            kke::appendClipsByBoneName(ual, kke::loadModel(full, o));
-        } catch (const std::exception& e) {
-            log->warn("UAL1.fbx: {}", e.what());
-        }
-    } else {
-        log->info("the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips");
-    }
-    std::string ual2 = (fs::path(m_animDir) / "UAL2.fbx").string();
-    if (!fs::exists(ual2, ec)) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
-    if (!ual2.empty()) {
-        try {
-            kke::ModelLoadOptions o;
-            o.allowNoMeshes = true;
-            kke::appendClipsByBoneName(ual, kke::loadModel(ual2, o));
-        } catch (const std::exception& e) {
-            log->warn("UAL2.fbx: {}", e.what());
-        }
-    } else {
-        log->info("UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx)");
-    }
+    if (fullClips) kke::appendClipsByBoneName(ual, *fullClips);
+    else if (full.empty()) log->info("the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips");
+    if (ual2Clips) kke::appendClipsByBoneName(ual, *ual2Clips);
+    else if (ual2.empty()) log->info("UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx)");
     // Only the clips the fight plays: retargeting all 240 onto every
     // skeleton would cost seconds and memory for nothing.
     std::set<std::string> keep(clips);

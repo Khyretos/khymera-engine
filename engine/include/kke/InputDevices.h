@@ -81,14 +81,18 @@ public:
     void init(const Options& options);
     void init() { init(Options{}); }
     // SDL's joystick/gamepad start-up enumerates every HID device: about
-    // 450 ms on a desk with two HOTAS sticks and three receivers. Application
-    // starts it on a worker right after the window exists (Linux), so it runs
-    // while the GPU device and passes are made; finishEarly() waits for it
-    // before any module init, and init() then only lists the devices
-    // (docs/OPTIMIZATION.md #50). KKE_INPUT_EARLY=0 turns it off.
+    // 450 ms on a desk with two HOTAS sticks and three receivers, plus ~50 ms
+    // to open each stick. Application starts it on a worker right after the
+    // window exists (Linux), and nothing waits for it: init() lists the
+    // keyboards and mice, and the first poll() after the worker is done adds
+    // the pads, as if they had been plugged in then (docs/OPTIMIZATION.md
+    // #50). finishEarly() waits for it: call it before using SDL's joystick
+    // functions directly (virtual pads). KKE_INPUT_EARLY=0 turns it off.
     static void startEarly(const Options& options);
     static void startEarly() { startEarly(Options{}); }
     static void finishEarly();
+    // The early start is still running.
+    static bool earlyPending();
     void shutdown();
     ~InputDevices() override;
 
@@ -135,6 +139,7 @@ public:
 
 private:
     Device& addOrReconnect(Device&& d);
+    void startPads(const Options& options);
     void openJoystick(SDL_JoystickID id);
     void closeJoystick(SDL_JoystickID id);
     void refreshKeying();
@@ -149,6 +154,7 @@ private:
     std::map<std::string, std::string> m_swapped;  // stableKey -> the key it answers to
     Options m_options;
     bool m_initialized = false;
+    bool m_waitingEarly = false; // init() ran while the early start was still going
 
     CaptureStatus m_capture = CaptureStatus::Idle;
     CaptureOptions m_captureOptions;

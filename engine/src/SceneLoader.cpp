@@ -1,12 +1,16 @@
 #include "kke/SceneLoader.h"
 
 #include "kke/Log.h"
+#include "kke/TaskPool.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <filesystem>
+#include <algorithm>
 #include <map>
+#include <set>
+#include <thread>
 
 namespace kke {
 
@@ -104,13 +108,51 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
     std::map<std::string, ModelModule::ModelId> loaded; // asset -> model (each file loads once)
     const glm::mat4 shift = glm::translate(glm::mat4(1.0f), origin);
     if (world) addGround(scene, origin, *world, out);
+
+    // Every file the scene needs and the module doesn't have yet, read and
+    // parsed on all cores (docs/OPTIMIZATION.md #54); the GPU upload stays on
+    // this thread, in scene order, below.
+    struct Pending {
+        const CatalogAsset* asset;
+        ModelData data;
+        std::string error;
+    };
+    std::vector<Pending> pending;
+    {
+        std::set<std::string> seen;
+        for (const SceneObject& o : scene.objects) {
+            const CatalogAsset* asset = findAsset(catalog, o, scene);
+            if (asset && !models.find(asset->path) && seen.insert(asset->path).second) pending.push_back({ asset, {}, {} });
+        }
+        const int threads = static_cast<int>(std::min<size_t>(pending.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u)));
+        if (threads > 1) {
+            TaskPool pool(threads);
+            pool.run(pending.size(), [&](size_t i) {
+                try {
+                    pending[i].data = loadModel(pending[i].asset->path, packLoadOptions(catalog, *pending[i].asset));
+                } catch (const std::exception& e) {
+                    pending[i].error = e.what();
+                }
+            });
+            for (Pending& p : pending) {
+                if (p.error.empty()) models.add(std::move(p.data), p.asset->path);
+                else log::get("Scene")->error("{}", p.error);
+            }
+        } else {
+            pending.clear(); // one file: models.load() below, as before
+        }
+    }
+    std::set<std::string> failed;
+    for (const Pending& p : pending)
+        if (!p.error.empty()) failed.insert(p.asset->path);
+
     for (const SceneObject& o : scene.objects) {
         ModelModule::ModelId id = 0;
         const std::string key = o.pack + "/" + o.asset;
         if (auto it = loaded.find(key); it != loaded.end()) id = it->second;
         else {
             const CatalogAsset* asset = findAsset(catalog, o, scene);
-            if (asset) {
+            if (asset && !failed.count(asset->path)) {
                 id = models.load(asset->path, packLoadOptions(catalog, *asset));
             }
             loaded[key] = id;
