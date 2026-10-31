@@ -179,6 +179,7 @@ nav:
   - Reference:
       - Lua API: reference/lua-api.md
       - JSON or YAML data files: DATA_FILES.md
+      - Baked data (.kkb): BAKING_DATA.md
       - Optimization: OPTIMIZATION.md
       - Terrain: TERRAIN.md
       - Timelines and cutscenes: TIMELINE.md

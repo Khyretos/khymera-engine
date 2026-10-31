@@ -80,3 +80,6 @@ Network messages are not files and stay JSON only (the server directory's
 datagrams, for instance).
 
 YAML support comes from [yaml-cpp](https://github.com/jbeder/yaml-cpp) (MIT).
+
+For loading speed, scenes can also be baked to a binary `.kkb` beside the
+text. The text stays the source (docs/BAKING_DATA.md).

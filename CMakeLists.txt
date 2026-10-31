@@ -285,6 +285,25 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(nlohmann_json)
 
 # ---------------------------------------------------------------------------
+# FlatBuffers — baked data (.kkb, docs/BAKING_DATA.md): scenes checked once
+# by kke_bakedata and read in place at load, verified first. Apache-2.0. Only
+# its header-only runtime is used: the generated readers are committed
+# (engine/src/baked/, from engine/schemas/ by tools/bakedata/regen_schemas.sh),
+# so no build, Android's included, needs flatc. Its own CMakeLists (which
+# builds flatc and its tests) is not added.
+# ---------------------------------------------------------------------------
+FetchContent_Declare(
+    flatbuffers
+    GIT_REPOSITORY https://github.com/google/flatbuffers.git
+    GIT_TAG        v25.2.10
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  kke-headers-only
+)
+FetchContent_MakeAvailable(flatbuffers)
+add_library(kke_flatbuffers INTERFACE)
+target_include_directories(kke_flatbuffers SYSTEM INTERFACE ${flatbuffers_SOURCE_DIR}/include)
+
+# ---------------------------------------------------------------------------
 # spdlog — the engine's one logging library. Async by design (see
 # engine/include/kke/Log.h): log calls push onto a queue consumed by a
 # background thread, so a burst of log lines never blocks the render/game
@@ -1057,6 +1076,7 @@ add_subdirectory(engine)
 add_subdirectory(tools/model_info)
 add_subdirectory(tools/garment_thumbs)
 add_subdirectory(tools/seal)
+add_subdirectory(tools/bakedata)
 add_subdirectory(tools/license)
 add_subdirectory(tools/packs)
 add_subdirectory(tools/assets)

@@ -111,6 +111,7 @@ add_executable(kke_tests
     test_weather.cpp
     test_script_weather.cpp
     test_scene_file.cpp
+    test_scene_bake.cpp
     test_net.cpp
     test_input_replay.cpp
     test_random.cpp

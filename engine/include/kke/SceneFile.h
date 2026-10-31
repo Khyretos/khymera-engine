@@ -107,13 +107,35 @@ struct SceneFile {
     std::map<std::string, NodeGraph> recipes;  // palette block id -> its graph
 
     // Throws std::runtime_error naming the file and the problem.
-    static SceneFile load(const std::string& path);
+    //
+    // Baked scenes (docs/BAKING_DATA.md): when <name>.scene.kkb sits next
+    // to the text file and was baked from exactly that text, load() reads
+    // the .kkb instead (no JSON or YAML parsing, 50-100x faster on big
+    // levels). An edited text file makes the .kkb stale, and then the text
+    // is read as before: an author's change is never ignored. A .kkb with
+    // no text file beside it (a shipped game) is read on its own.
+    struct LoadInfo {
+        bool baked = false;   // read from the .kkb
+        std::string file;     // the file that was read
+        std::string note;     // why a .kkb beside it wasn't used ("" = none there, or used)
+    };
+    static SceneFile load(const std::string& path, LoadInfo* info = nullptr);
     static SceneFile parse(const std::string& json, const std::string& sourceName = "scene");
     // The scene as kke.scene v1 JSON text. save() throws std::runtime_error
     // naming the file if it can't be written; it writes to a temporary
     // file first and renames, so a crash mid-save never leaves half a level.
     std::string toJson() const;
     void save(const std::string& path) const;
+
+    // The scene as .kkb bytes (FlatBuffers, engine/schemas/scene.fbs),
+    // stamped with the hash of the text it came from (kke/Hash.h).
+    std::string bake(uint64_t sourceHash = 0) const;
+    // Reads .kkb bytes, verified first (a .kkb may come from a stranger's
+    // mod): false with `error` for a damaged, foreign or older-format file.
+    static bool fromBaked(const void* data, size_t size, SceneFile& out, std::string* error = nullptr, uint64_t* sourceHash = nullptr);
+    // Where a scene file's baked twin lives: "forest.scene.json" (or .yml,
+    // .yaml) -> "forest.scene.kkb".
+    static std::string bakedPath(const std::string& sceneFile);
 
     // Model transform of one instance (grid cell `cell`), given the
     // asset's bounds in model space.

@@ -43,3 +43,6 @@ docker/server/postgres/
 
 # ImGui window layout, written wherever a demo runs
 imgui.ini
+
+# Baked data (kke_bakedata, docs/BAKING_DATA.md): made from the text files, never committed
+*.kkb
