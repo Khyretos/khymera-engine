@@ -227,6 +227,14 @@ public:
     // simulation goes here, not in update().
     virtual void fixedUpdate(const FixedUpdateContext& /*ctx*/) {}
 
+    // A hash of this module's simulation state after a tick, or 0 to take no
+    // part. Replays record it every Replay::kStateCheckTicks ticks and check
+    // it on playback, so a run that drifts names the tick and the module
+    // (docs/DETERMINISM.md "Session tapes"). Hash what the simulation keeps
+    // (positions, velocities, health), bit for bit (kke::hash64), in a fixed
+    // order; nothing that only rendering uses.
+    virtual uint64_t stateHash() const { return 0; }
+
     // Called once per frame, before any rendering, at the variable render
     // frame rate. CPU-side work that's fine drifting with frame rate.
     virtual void update(const UpdateContext& /*ctx*/) {}

@@ -389,6 +389,15 @@ public:
     void setRecordReplay(bool on);
     bool replaying() const;
     uint64_t replayFrame() const; // frames run so far this session
+    // Where a replay being played first came out different from the
+    // recording (a module's stateHash at a check tick), or null while it
+    // matches. Logged once as an error when it happens.
+    struct ReplayDivergence {
+        uint64_t tick = 0;
+        std::string module;
+        uint64_t recorded = 0, replayed = 0;
+    };
+    const ReplayDivergence* replayDivergence() const;
     // ENG-F14: "fsr1" (default) or "bilinear" below render scale 1, sharpness
     // 0 (most) to 2 (none). KKE_UPSCALER=fsr1|bilinear wins.
     void setUpscaler(const std::string& name, float sharpness);

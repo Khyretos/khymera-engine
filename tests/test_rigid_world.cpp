@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace {
 kke::RigidWorld::BodyId ground(kke::RigidWorld& w) {
@@ -287,4 +288,39 @@ TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
     v.clear();
     idx.clear();
     EXPECT_EQ(w.staticTriangles(v, idx, 5), 5u);
+}
+
+TEST(RigidWorld, StateHashFollowsTheSimulationBitForBit) {
+    auto build = [](kke::RigidWorld& w) {
+        ground(w);
+        std::vector<kke::RigidWorld::BodyId> bodies;
+        for (int i = 0; i < 8; ++i) {
+            kke::RigidWorld::BodyDesc d;
+            d.halfExtents = glm::vec3(0.3f);
+            d.position = glm::vec3(0.4f * float(i % 3), 1.0f + float(i), 0.3f * float(i % 2));
+            bodies.push_back(w.add(d));
+        }
+        return bodies;
+    };
+    kke::RigidWorld a(single()), b(single());
+    const auto bodiesA = build(a);
+    build(b);
+    EXPECT_EQ(a.stateHash(), b.stateHash());
+    for (int i = 0; i < 120; ++i) {
+        a.step(1.0f / 60.0f);
+        b.step(1.0f / 60.0f);
+        ASSERT_EQ(a.stateHash(), b.stateHash()) << "the same steps, a different hash at step " << i;
+    }
+    // A push too small to see changes it at once.
+    a.addImpulse(bodiesA[3], glm::vec3(0.0f, 1e-4f, 0.0f), a.position(bodiesA[3]));
+    a.step(1.0f / 60.0f);
+    b.step(1.0f / 60.0f);
+    EXPECT_NE(a.stateHash(), b.stateHash());
+
+    // Only moving bodies count: a world with nothing but the ground keeps one hash.
+    kke::RigidWorld empty(single());
+    ground(empty);
+    const uint64_t still = empty.stateHash();
+    empty.step(1.0f / 60.0f);
+    EXPECT_EQ(empty.stateHash(), still);
 }

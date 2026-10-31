@@ -211,3 +211,28 @@ TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
     EXPECT_FALSE(back.parse("kke-input-tape 1\n", &error));
     EXPECT_FALSE(back.parse("kke-replay 1\nseed 1\ndt x\ntape\nkke-input-tape 1\n", &error));
 }
+
+TEST(Replay, RoundTripsCutTicksAndStateChecks) {
+    kke::Replay r;
+    r.seed = 7;
+    r.dts = { 0.016f, 0.016f };
+    r.cutTicks = { 3, 90 };
+    r.checks = { { 60, "RigidBodies", 0x0123456789abcdefull }, { 60, "Lua creatures", 0xfedcba9876543210ull }, { 120, "RigidBodies", 1 } };
+    const std::string text = r.serialize();
+    kke::Replay back;
+    std::string error;
+    ASSERT_TRUE(back.parse(text, &error)) << error << "\n" << text;
+    EXPECT_EQ(back.cutTicks, r.cutTicks);
+    EXPECT_EQ(back.checks, r.checks) << "hashes in full, names with spaces";
+
+    // A replay from before these lines existed still loads.
+    ASSERT_TRUE(back.parse("kke-replay 1\nseed 5\ndt 2 0.016\ntape\nkke-input-tape 1\n", &error)) << error;
+    EXPECT_TRUE(back.cutTicks.empty());
+    EXPECT_TRUE(back.checks.empty());
+
+    // Out of order, unreadable or nameless: refused, not half read.
+    for (const char* bad : { "cut 9\ncut 3\n", "cut x\n", "check 120 ff A\ncheck 60 ff A\n", "check 60 zz A\n", "check 60 ff\n" }) {
+        const std::string text2 = std::string("kke-replay 1\nseed 5\n") + bad + "tape\nkke-input-tape 1\n";
+        EXPECT_FALSE(back.parse(text2, &error)) << bad;
+    }
+}

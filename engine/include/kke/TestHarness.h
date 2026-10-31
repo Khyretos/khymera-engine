@@ -110,14 +110,37 @@ namespace kke {
 // play again exactly: the session seed it started from, every frame's time
 // step, and the input (an InputTape). Played back from the start of a run,
 // with the same build and the same game data, it gives the same game.
+//
+// It also carries what proves it: every kStateCheckTicks ticks, each module's
+// stateHash() (Module.h). Playing it back computes them again and names the
+// first tick and module that came out different, so a replay that drifts
+// says where, and a server can check a player's run by playing it
+// (docs/DETERMINISM.md "Session tapes", docs/ANTI_CHEAT.md).
 struct Replay {
+    static constexpr uint64_t kStateCheckTicks = 60; // once a second at 60 Hz
+
+    struct StateCheck {
+        uint64_t tick = 0;
+        std::string module; // Module::name()
+        uint64_t hash = 0;
+        bool operator==(const StateCheck&) const = default;
+    };
+
     uint64_t seed = 0;
     std::string game;           // the window title it was recorded in (a check, not a key)
     std::vector<float> dts;     // per frame, seconds
+    // Ticks after which the frame loop dropped the rest of a frame's
+    // catch-up because that tick ran slower than real time (Application's
+    // run loop). That choice comes from the real clock, so it is recorded
+    // and played back, never taken again.
+    std::vector<uint64_t> cutTicks;
+    std::vector<StateCheck> checks; // in tick order
     harness::InputTape tape;
 
     // Text: "kke-replay 1", "seed", "game", run-length "dt <count> <seconds>"
-    // lines, then "tape" and the tape's own lines.
+    // lines, "cut <tick>" and "check <tick> <hash, hex> <module>" lines,
+    // then "tape" and the tape's own lines. Older replays (no cut or check
+    // lines) still load.
     std::string serialize() const;
     bool parse(const std::string& text, std::string* error = nullptr);
     bool save(const std::string& path) const;

@@ -102,6 +102,50 @@ Limits: the same build and the same game data (a replay is input, not
 video); gamepads are polled, not evented, so a tape doesn't hold them yet;
 and online games need state snapshots too (later).
 
+## Session tapes: a replay that proves itself
+
+A replay also records, once a second (every 60 ticks), a hash of each
+module's simulation state: `Module::stateHash()`. The physics module
+already hashes every moving body bit for bit (`RigidWorld::stateHash`).
+Playing the replay back computes the hashes again and compares them. The
+first one that differs is logged once, naming the tick and the module:
+
+```
+the replay differs from the recording at tick 840 in RigidBodies (...)
+```
+
+That tick is where to look: between it and the check before it,
+something read a clock, a random number or data the recording didn't
+have. `app.replayDivergence()` and Lua's `replay.diverged()` (nil, or
+`{tick, module}`) give the same answer to code.
+
+Give your own module a hash and it is checked too:
+
+```cpp
+uint64_t stateHash() const override {
+    uint64_t h = kke::hash64("Horde", 5);
+    for (const Foe& f : m_foes) h = kke::hash64(&f.sim, sizeof f.sim, h); // only what the simulation keeps
+    return h;
+}
+```
+
+One choice in the frame loop used the real clock: when a tick ran slower
+than real time, the loop dropped the rest of that frame's catch-up. The
+replay now records those ticks (`cut` lines) and plays the choice back,
+so a replay on a slower or faster machine runs the same ticks.
+
+A record-and-check run from a script (developer builds):
+
+```sh
+KKE_REPLAY_SAVE=run.kkereplay ./sandbox              # play, quit: the replay is saved
+KKE_REPLAY=run.kkereplay ./sandbox                   # plays it back; the log ends with
+                                                     # "replay result: N of N ... all matched"
+```
+
+This is the base for checking a player's run on a server: run their
+replay headless and compare the hashes (docs/ANTI_CHEAT.md, the
+anticheat plan). Same build and same data, as for every replay.
+
 ## Finding leaks
 
 ```sh

@@ -302,6 +302,12 @@ std::string Replay::serialize() const {
         o << "dt " << n << ' ' << dts[i] << "\n";
         i += n;
     }
+    for (uint64_t f : cutTicks) o << "cut " << f << "\n";
+    for (const StateCheck& c : checks) {
+        o << "check " << c.tick << ' ' << std::hex << c.hash << std::dec << ' ';
+        for (char ch : c.module) o << (ch == '\n' ? ' ' : ch);
+        o << "\n";
+    }
     o << "tape\n" << tape.serialize();
     return o.str();
 }
@@ -336,6 +342,25 @@ bool Replay::parse(const std::string& text, std::string* error) {
                 return false;
             }
             r.dts.insert(r.dts.end(), n, dt);
+        } else if (key == "cut") {
+            uint64_t f = 0;
+            if (!(l >> f) || (!r.cutTicks.empty() && f <= r.cutTicks.back())) {
+                if (error) *error = "bad cut line: '" + line + "'";
+                return false;
+            }
+            r.cutTicks.push_back(f);
+        } else if (key == "check") {
+            StateCheck c;
+            if (!(l >> c.tick >> std::hex >> c.hash >> std::dec) || (!r.checks.empty() && c.tick < r.checks.back().tick)) {
+                if (error) *error = "bad check line: '" + line + "'";
+                return false;
+            }
+            std::getline(l >> std::ws, c.module);
+            if (c.module.empty()) {
+                if (error) *error = "check line without a module: '" + line + "'";
+                return false;
+            }
+            r.checks.push_back(std::move(c));
         } else if (!key.empty() && key[0] != '#') {
             if (error) *error = "unknown line: '" + line + "'";
             return false;

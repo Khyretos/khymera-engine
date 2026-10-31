@@ -27,6 +27,7 @@ public:
     void frameStart(const UpdateContext& ctx) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;
     void renderUi() override;
+    uint64_t stateHash() const override { return m_world ? m_world->stateHash() : 0; }
 
     RigidWorld& world() { return *m_world; }
     // Every contact reported by the steps of this frame (cleared at the

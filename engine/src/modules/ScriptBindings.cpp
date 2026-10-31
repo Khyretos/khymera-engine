@@ -1798,6 +1798,21 @@ void ScriptModule::bindWindow() {
         lua_pushinteger(L, lua_Integer(m_app->replayFrame()));
         return 1;
     });
+    // replay.diverged() -> nil while the replay matches its recording, else
+    // {tick = n, module = "RigidBodies"}: where it first came out different.
+    vm.registerFunction("replay", "diverged", [this](lua_State* L) {
+        const Application::ReplayDivergence* d = m_app->replayDivergence();
+        if (!d) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 2);
+        lua_pushinteger(L, lua_Integer(d->tick));
+        lua_setfield(L, -2, "tick");
+        lua_pushstring(L, d->module.c_str());
+        lua_setfield(L, -2, "module");
+        return 1;
+    });
     vm.registerFunction("replay", "record", [this](lua_State* L) {
         m_app->setRecordReplay(lua_toboolean(L, 1));
         return 0;

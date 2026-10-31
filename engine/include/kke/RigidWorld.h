@@ -131,6 +131,10 @@ public:
     BodyId add(const BodyDesc& desc);
     void remove(BodyId body);
     size_t bodyCount() const;
+    // A hash of every moving body's place, turn and speed, bit for bit, in
+    // body order (replay state checks, Module::stateHash). Two worlds that
+    // ran the same steps from the same start give the same number.
+    uint64_t stateHash() const;
     // The level's collision as triangles, world space, wound counter-clockwise
     // seen from outside: every Static body's shape (boxes, meshes, hulls,
     // terrain), not cloth-only ones. What a navmesh is built from

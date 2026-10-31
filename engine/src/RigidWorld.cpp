@@ -2,6 +2,7 @@
 
 #include "ClothSystem.h"
 
+#include "kke/Hash.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/Ragdoll.h"
 #include "kke/Tyre.h"
@@ -374,6 +375,30 @@ void RigidWorld::remove(BodyId body) {
 }
 
 // Rigid bodies only: characters' cloth colliders and the cloth itself aren't counted.
+uint64_t RigidWorld::stateHash() const {
+    JPH::BodyIDVector ids;
+    m->system.GetBodies(ids);
+    std::sort(ids.begin(), ids.end(), [](const JPH::BodyID& a, const JPH::BodyID& b) { return a.GetIndex() < b.GetIndex(); });
+    struct State {
+        uint32_t id;
+        glm::vec3 position;
+        glm::quat rotation;
+        glm::vec3 velocity, spin;
+    };
+    uint64_t h = hash64("kke.rigid", 9);
+    for (const JPH::BodyID& id : ids) {
+        if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) continue;
+        State s{};
+        s.id = id.GetIndexAndSequenceNumber();
+        s.position = toG(m->bodies().GetPosition(id));
+        s.rotation = toG(m->bodies().GetRotation(id));
+        s.velocity = toG(m->bodies().GetLinearVelocity(id));
+        s.spin = toG(m->bodies().GetAngularVelocity(id));
+        h = hash64(&s, sizeof s, h);
+    }
+    return h;
+}
+
 size_t RigidWorld::bodyCount() const { return m->system.GetNumBodies() - m->characters.size() - (m->cloth ? m->cloth->count() : 0); }
 size_t RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const {
     JPH::BodyIDVector ids;

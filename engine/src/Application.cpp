@@ -723,6 +723,47 @@ struct Application::ReplayRun {
     bool playing = false;
     uint64_t frame = 0;
     double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
+    size_t nextCut = 0, nextCheck = 0; // playback: the next recorded cut and state check
+    size_t compared = 0;               // playback: state checks compared so far
+    std::optional<ReplayDivergence> divergence;
+
+    // Whether to drop the rest of this frame's catch-up after `tick`. Live,
+    // the real clock decides (`slow`) and the choice is recorded; a replay
+    // takes the recorded choice instead.
+    bool cutAfter(uint64_t tick, bool slow) {
+        bool cut = slow;
+        if (playing) {
+            const std::vector<uint64_t>& cuts = playback.cutTicks;
+            while (nextCut < cuts.size() && cuts[nextCut] < tick) ++nextCut;
+            cut = nextCut < cuts.size() && cuts[nextCut] == tick;
+        }
+        if (cut && record) recording.cutTicks.push_back(tick);
+        return cut;
+    }
+
+    // Every Replay::kStateCheckTicks ticks: record each module's state hash,
+    // and on playback compare it with the recording's.
+    void checkState(uint64_t tick, const std::vector<Module*>& modules) {
+        if (tick % Replay::kStateCheckTicks != 0 || (!record && !playing)) return;
+        const std::vector<Replay::StateCheck>& checks = playback.checks;
+        if (playing)
+            while (nextCheck < checks.size() && checks[nextCheck].tick < tick) ++nextCheck;
+        for (Module* m : modules) {
+            const uint64_t h = m->stateHash();
+            if (h == 0) continue;
+            if (record) recording.checks.push_back({ tick, m->name(), h });
+            if (!playing || divergence) continue;
+            for (size_t i = nextCheck; i < checks.size() && checks[i].tick == tick; ++i) {
+                if (checks[i].module != m->name()) continue;
+                ++compared;
+                if (checks[i].hash == h) continue;
+                divergence = ReplayDivergence{ tick, m->name(), checks[i].hash, h };
+                log::get("Replay")->error("the replay differs from the recording at tick {} in {} (recorded {:016x}, now {:016x}): "
+                                          "something read a clock, a random number or data the recording didn't have (docs/DETERMINISM.md)",
+                                          tick, m->name(), checks[i].hash, h);
+            }
+        }
+    }
 
     void pushDue(SDL_Window* window) {
         if (!playing) return;
@@ -771,8 +812,14 @@ void Application::setRecordReplay(bool on) {
     m_replay->record = on;
     if (!on) {
         m_replay->recording.dts.clear();
+        m_replay->recording.cutTicks.clear();
+        m_replay->recording.checks.clear();
         m_replay->recording.tape = harness::InputTape{};
     }
+}
+
+const Application::ReplayDivergence* Application::replayDivergence() const {
+    return m_replay->divergence ? &*m_replay->divergence : nullptr;
 }
 
 bool Application::replaying() const { return m_replay->playing; }
@@ -1109,13 +1156,15 @@ void Application::run() {
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "fixedUpdate", [&] { m->fixedUpdate(fixedCtx); });
                 }
+                m_replay->checkState(tickIndex, m_initOrder);
                 accumulator -= m_fixedDt;
                 // A tick that took longer than the time it simulates can
                 // never be caught up: a second one would only double this
                 // frame's stall (cloth landing on a phone: two 90 ms ticks
                 // in one frame). Run slow motion for this frame instead.
+                // The clock decides only live; a replay repeats the recorded choice.
                 const float tickCost = std::chrono::duration<float>(BenchClock::now() - tickStart).count();
-                if (tickCost > m_fixedDt && accumulator >= m_fixedDt) {
+                if (m_replay->cutAfter(tickIndex, tickCost > m_fixedDt && accumulator >= m_fixedDt)) {
                     accumulator = std::fmod(accumulator, m_fixedDt);
                     stepCap = m_fixedStepsLastFrame; // counts as falling behind
                     break;
@@ -1131,6 +1180,7 @@ void Application::run() {
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "fixedUpdate", [&] { m->fixedUpdate(fixedCtx); });
             }
+            m_replay->checkState(tickIndex, m_initOrder);
         }
 
         const auto benchAfterSimulate = BenchClock::now();
@@ -1712,6 +1762,14 @@ void Application::run() {
         else log::get("Profiler")->warn("capture not saved: {}", error);
     }
     if (m_bench) writeBenchmarkReport();
+    // Developer builds: KKE_REPLAY_SAVE=file keeps this session's replay, so a
+    // script can record a run and play it back with KKE_REPLAY=file.
+    if (const char* save = dev::env("KKE_REPLAY_SAVE"); save && *save) saveReplay(save);
+    if (const ReplayDivergence* d = replayDivergence())
+        log::get("Replay")->error("replay result: differs from tick {} in {}", d->tick, d->module);
+    else if (m_replay->compared > 0)
+        log::get("Replay")->info("replay result: {} of {} recorded state check(s) compared, all matched", m_replay->compared,
+                                 m_replay->playback.checks.size());
     startQuitWatchdog();
 }
 
