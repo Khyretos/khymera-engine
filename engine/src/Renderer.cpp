@@ -8,6 +8,7 @@
 #include "SmaaPass.h"
 #include "TaaPass.h"
 #include "Fsr2Pass.h"
+#include "Fsr3Upscaler.h"
 
 #include <cmath>
 #include "kke/Window.h"
@@ -299,9 +300,15 @@ void Renderer::setPostParams(const PostParams& params) {
 }
 
 bool Renderer::fsr2Wanted() const {
-    // Auto: FSR 2 wherever it runs (models write their own motion vectors, so
-    // a followed character doesn't smear), FSR 1 where it can't.
-    return (m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto) && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
+    // Auto: the newest temporal upscaler that runs here (models write their
+    // own motion vectors, so a followed character doesn't smear): FSR 3.1,
+    // else FSR 2, else FSR 1.
+    const bool temporal = m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto;
+    return temporal && scaled() && m_msaa <= 1 && Fsr2Pass::exists() && (!m_fsr2Failed || useFsr3());
+}
+
+bool Renderer::useFsr3() const {
+    return (m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Auto) && !m_fsr3Failed && Fsr3Upscaler::exists();
 }
 
 glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), m_swapChain->extent()); }
@@ -696,8 +703,8 @@ void Renderer::beginOverlayPass() {
     m_postSource = t.colorView;
     m_postSourceLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     VkExtent2D postExtent = t.extent;
-    // FSR 2 (ENG-F14): the scene up to display size, temporally, before anything else reads it.
-    m_fsr2Ran = false;
+    // FSR 3.1 or 2 (ENG-F14): the scene up to display size, temporally, before anything else reads it.
+    m_fsr2Ran = m_fsr3Ran = false;
     if (fsr2Wanted() && m_fsr2CameraSet && t.depthSampleView != VK_NULL_HANDLE && m_scenePassSamples <= 1) {
         if (!m_fsr2) m_fsr2 = std::make_unique<Fsr2Pass>(*m_device);
         Fsr2Pass::Frame f;
@@ -719,6 +726,7 @@ void Renderer::beginOverlayPass() {
         f.frameMs = m_fsr2Camera.frameMs;
         f.sharpness = std::clamp(1.0f - m_upscaleSharpness * 0.5f, 0.0f, 1.0f); // stops (0 most) -> FSR 2's 0..1 (1 most)
         f.reset = !m_fsr2HavePrev;
+        f.fsr3 = useFsr3();
         f.depthFullView = t.depthView;
         f.objects = m_objectMotion;
         if (m_fsr2->record(cmd, m_currentFrame, f)) {
@@ -726,6 +734,9 @@ void Renderer::beginOverlayPass() {
             m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
             postExtent = f.display;
             m_fsr2Ran = true;
+            m_fsr3Ran = f.fsr3;
+        } else if (f.fsr3) {
+            m_fsr3Failed = true; // FSR 2 from the next frame
         } else {
             m_fsr2Failed = true; // FSR 1 from now on
         }
@@ -733,7 +744,7 @@ void Renderer::beginOverlayPass() {
     }
     m_fsr2HavePrev = m_fsr2Ran;
     m_fsr2CameraSet = false;
-    m_upscaledWith = m_fsr2Ran ? Upscaler::Fsr2 : !scaled() ? Upscaler::Bilinear : m_upscaler == Upscaler::Bilinear ? Upscaler::Bilinear : Upscaler::Fsr1;
+    m_upscaledWith = m_fsr3Ran ? Upscaler::Fsr3 : m_fsr2Ran ? Upscaler::Fsr2 : !scaled() ? Upscaler::Bilinear : m_upscaler == Upscaler::Bilinear ? Upscaler::Bilinear : Upscaler::Fsr1;
     if (m_smaaOn && !m_fsr2Ran) {
         // Anti-aliasing over the finished scene, before the tone map reads it (outside any pass).
         if (!m_smaa) m_smaa = std::make_unique<SmaaPass>(*m_device);

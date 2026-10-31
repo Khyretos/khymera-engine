@@ -197,6 +197,7 @@ set(ENGINE_SOURCES
     src/ShadowRayPass.cpp
     src/ContactShadowPass.cpp
     src/Fsr2Pass.cpp
+    src/Fsr3Upscaler.cpp
     src/SmaaPass.cpp
     src/TaaPass.cpp
     src/RayScene.cpp
@@ -470,6 +471,9 @@ target_link_libraries(kke_engine PUBLIC
 
 if(TARGET kke_fsr2)
     target_link_libraries(kke_engine PRIVATE kke_fsr2) # FSR 2 (ENG-F14); Fsr2Pass falls back to FSR 1 without it
+endif()
+if(TARGET kke_fsr3)
+    target_link_libraries(kke_engine PRIVATE kke_fsr3) # FSR 3.1 (ENG-F14); FSR 2 without it
 endif()
 
 target_compile_definitions(kke_engine PUBLIC

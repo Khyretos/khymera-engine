@@ -37,7 +37,7 @@ void EngineSettings::sanitize() {
     if (graphics.frameRateLimit > 0.0f && graphics.frameRateLimit < 15.0f) graphics.frameRateLimit = 15.0f;
     graphics.fieldOfView = std::clamp(graphics.fieldOfView, 30.0f, 120.0f);
     graphics.brightness = std::clamp(graphics.brightness, 0.0f, 3.0f);
-    if (graphics.upscaler != "auto" && graphics.upscaler != "fsr2" && graphics.upscaler != "fsr1" && graphics.upscaler != "bilinear") graphics.upscaler = "auto";
+    if (graphics.upscaler != "auto" && graphics.upscaler != "fsr3" && graphics.upscaler != "fsr2" && graphics.upscaler != "fsr1" && graphics.upscaler != "bilinear") graphics.upscaler = "auto";
     graphics.upscaleSharpness = std::clamp(graphics.upscaleSharpness, 0.0f, 2.0f);
     graphics.uiScale = std::clamp(graphics.uiScale, 0.5f, 2.5f);
     graphics.lodBias = std::clamp(graphics.lodBias, 0.25f, 4.0f);

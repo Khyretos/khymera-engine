@@ -1,5 +1,7 @@
 #include "Fsr2Pass.h"
 
+#include "Fsr3Upscaler.h"
+
 #include "kke/Log.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -56,8 +58,10 @@ struct Fsr2Pass::Impl {
     std::vector<unsigned char> scratch;
     FfxFsr2Context context{};
     bool haveContext = false;
-    VkExtent2D render{}, display{};
+    VkExtent2D render{}, display{};       // the images'
+    VkExtent2D fsr2Render{}, fsr2Display{}; // the FSR 2 context's
     bool failed = false;
+    std::unique_ptr<Fsr3Upscaler> fsr3;
     Image motion[Renderer::kMaxFramesInFlight], output[Renderer::kMaxFramesInFlight];
     uint32_t lastSlot = 0;
     // The motion vector pass.
@@ -130,7 +134,7 @@ struct Fsr2Pass::Impl {
         return objectPass;
     }
 
-    Image makeImage(VkExtent2D extent, VkFormat format) {
+    Image makeImage(VkExtent2D extent, VkFormat format, VkImageUsageFlags extraUsage = 0) {
         Image img;
         VkImageCreateInfo ii{};
         ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -141,7 +145,7 @@ struct Fsr2Pass::Impl {
         ii.format = format;
         ii.tiling = VK_IMAGE_TILING_OPTIMAL;
         ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-        ii.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+        ii.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | extraUsage;
         ii.samples = VK_SAMPLE_COUNT_1_BIT;
         VmaAllocationCreateInfo ai{};
         ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
@@ -160,23 +164,52 @@ struct Fsr2Pass::Impl {
         if (img.image) vmaDestroyImage(device.allocator(), img.image, img.alloc);
         img = Image{};
     }
+    void destroyFsr2() {
+        if (haveContext) ffxFsr2ContextDestroy(&context);
+        haveContext = false;
+    }
     void destroySized() {
         destroyFramebuffers();
-        if (haveContext) {
-            ffxFsr2ContextDestroy(&context);
-            haveContext = false;
-        }
+        destroyFsr2();
+        if (fsr3) fsr3->release();
         for (Image& i : motion) destroy(i);
         for (Image& i : output) destroy(i);
     }
 
-    bool ensure(VkExtent2D r, VkExtent2D d) {
-        if (haveContext && r.width == render.width && r.height == render.height && d.width == display.width && d.height == display.height) return true;
-        if (failed && r.width == render.width && d.width == display.width) return false;
+    static bool same(VkExtent2D a, VkExtent2D b) { return a.width == b.width && a.height == b.height; }
+
+    // The motion and output images for these sizes, and the chosen upscaler's context (the other one let go).
+    bool ensure(VkExtent2D r, VkExtent2D d, bool useFsr3) {
+        if (!motion[0].image || !same(r, render) || !same(d, display)) {
+            vkDeviceWaitIdle(device.device());
+            destroySized();
+            render = r;
+            display = d;
+            for (Image& i : motion) i = makeImage(r, VK_FORMAT_R16G16_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT); // the object motion pass draws into it
+            for (Image& i : output) i = makeImage(d, Renderer::kSceneColorFormat);
+        }
+        if (useFsr3) {
+            if (haveContext) {
+                vkDeviceWaitIdle(device.device());
+                destroyFsr2();
+            }
+            if (!fsr3) fsr3 = std::make_unique<Fsr3Upscaler>(device);
+            return fsr3->ensure(r, d);
+        }
+        if (fsr3) {
+            vkDeviceWaitIdle(device.device());
+            fsr3->release();
+        }
+        return ensureFsr2(r, d);
+    }
+
+    bool ensureFsr2(VkExtent2D r, VkExtent2D d) {
+        if (haveContext && same(r, fsr2Render) && same(d, fsr2Display)) return true;
+        if (failed && same(r, fsr2Render) && same(d, fsr2Display)) return false;
         vkDeviceWaitIdle(device.device());
-        destroySized();
-        render = r;
-        display = d;
+        destroyFsr2();
+        fsr2Render = r;
+        fsr2Display = d;
         scratch.assign(ffxFsr2GetScratchMemorySizeVK(device.physicalDevice()), 0);
         FfxFsr2ContextDescription desc{};
         if (ffxFsr2GetInterfaceVK(&desc.callbacks, scratch.data(), scratch.size(), device.physicalDevice(), vkGetDeviceProcAddr) != FFX_OK) {
@@ -196,8 +229,6 @@ struct Fsr2Pass::Impl {
         }
         haveContext = true;
         failed = false;
-        for (Image& i : motion) i = makeImage(r, VK_FORMAT_R16G16_SFLOAT);
-        for (Image& i : output) i = makeImage(d, Renderer::kSceneColorFormat);
         log::get("FSR2")->info("FSR 2: {}x{} -> {}x{}", r.width, r.height, d.width, d.height);
         return true;
     }
@@ -278,8 +309,18 @@ glm::vec2 Fsr2Pass::jitter(uint32_t index, VkExtent2D render, VkExtent2D display
     return { x, y };
 }
 
+// After the upscaler: it leaves its inputs as it read them, so the depth goes
+// back for the passes after, and the output is made ready for the tone map.
+void Fsr2Pass::finish(VkCommandBuffer cmd, VkImage depth, VkImageAspectFlags depthAspect, VkImage output) {
+    imageBarrier(cmd, depth, depthAspect, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+                 VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    imageBarrier(cmd, output, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_WRITE_BIT,
+                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+}
+
 bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
-    if (!m->ensure(f.render, f.display)) return false;
+    if (!m->ensure(f.render, f.display, f.fsr3)) return false;
     const uint32_t s = frameSlot % Renderer::kMaxFramesInFlight;
     m->lastSlot = s;
     Image& mv = m->motion[s];
@@ -350,16 +391,35 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
         imageBarrier(cmd, mv.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
     }
-    // The depth as FSR 2 reads it (a sampled image in SHADER_READ_ONLY), back after.
+    // The depth as the upscaler reads it (a sampled image in SHADER_READ_ONLY), back after.
     imageBarrier(cmd, f.depth, depthAspect, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
                  VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
     imageBarrier(cmd, mv.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                  VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
                  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
-    // The output, written whole by FSR 2.
+    // The output, written whole by the upscaler.
     imageBarrier(cmd, out.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT,
                  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+
+    if (f.fsr3) {
+        Fsr3Upscaler::Dispatch d;
+        d.color = { f.color, Renderer::kSceneColorFormat, f.render, VK_IMAGE_USAGE_SAMPLED_BIT };
+        d.depth = { f.depth, f.depthFormat, f.render, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT };
+        d.motion = { mv.image, VK_FORMAT_R16G16_SFLOAT, f.render, VK_IMAGE_USAGE_SAMPLED_BIT };
+        d.output = { out.image, Renderer::kSceneColorFormat, f.display, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT };
+        d.jitterX = f.jitterPixels.x;
+        d.jitterY = f.jitterPixels.y;
+        d.sharpness = f.sharpness;
+        d.frameMs = f.frameMs;
+        d.nearPlane = f.nearPlane;
+        d.farPlane = f.farPlane;
+        d.fovYRadians = f.fovYRadians;
+        d.reset = f.reset;
+        const bool ok = m->fsr3->dispatch(cmd, d);
+        finish(cmd, f.depth, depthAspect, out.image);
+        return ok;
+    }
 
     FfxFsr2DispatchDescription d{};
     d.commandList = ffxGetCommandListVK(cmd);
@@ -384,13 +444,7 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
     d.cameraFovAngleVertical = f.fovYRadians;
     d.viewSpaceToMetersFactor = 1.0f;
     const FfxErrorCode err = ffxFsr2ContextDispatch(&m->context, &d);
-    // FSR 2 leaves its inputs as it read them: the depth goes back for the passes after.
-    imageBarrier(cmd, f.depth, depthAspect, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
-                 VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-    // The output for the tone map.
-    imageBarrier(cmd, out.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_WRITE_BIT,
-                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    finish(cmd, f.depth, depthAspect, out.image);
     if (err != FFX_OK) {
         log::get("FSR2")->warn("FSR 2: dispatch failed ({}); FSR 1 instead", int(err));
         m->failed = true;

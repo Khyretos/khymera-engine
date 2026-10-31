@@ -1829,6 +1829,7 @@ void Application::setUpscaler(const std::string& name, float sharpness) {
     const Renderer::Upscaler u = use == "bilinear" ? Renderer::Upscaler::Bilinear
                                  : use == "fsr1"   ? Renderer::Upscaler::Fsr1
                                  : use == "fsr2"   ? Renderer::Upscaler::Fsr2
+                                 : use == "fsr3"   ? Renderer::Upscaler::Fsr3
                                                    : Renderer::Upscaler::Auto;
     m_renderer->setUpscaler(u, std::clamp(sharpness, 0.0f, 2.0f));
     updateSceneDepthReadable(); // FSR 2 reads the depth

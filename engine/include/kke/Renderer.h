@@ -177,20 +177,22 @@ public:
     const DepthMap* occlusionMap();
     float renderScale() const { return m_renderScale; }
     // How a scene drawn below render scale 1 is brought up to the screen
-    // (ENG-F14): Auto (the default: FSR 2 where it runs, else FSR 1), FSR 2
-    // (temporal, AMD FidelityFX), FSR 1-style
+    // (ENG-F14): Auto (the default: FSR 3.1 where it runs, else FSR 2, else
+    // FSR 1), FSR 3.1 or FSR 2 (temporal, AMD FidelityFX), FSR 1-style
     // (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in
     // stops: 0 the most, 2 none (0.2 default).
-    enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto };
+    enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto, Fsr3 };
     void setUpscaler(Upscaler u, float sharpness) {
         m_upscaler = u;
         m_upscaleSharpness = sharpness;
     }
     Upscaler upscaler() const { return m_upscaler; }
-    // FSR 2 this frame: wanted (the setting, a render scale below 1, no
-    // MSAA, a build with it, and it hasn't failed here). The application
-    // then jitters the camera with fsr2Jitter() and hands both cameras over.
+    // A temporal upscaler (FSR 3.1 or 2) this frame: wanted (the setting, a
+    // render scale below 1, no MSAA, a build with it, and it hasn't failed
+    // here). The application then jitters the camera with fsr2Jitter() and
+    // hands both cameras over. useFsr3(): 3.1 rather than 2.
     bool fsr2Wanted() const;
+    bool useFsr3() const;
     glm::vec2 fsr2Jitter(uint32_t frame) const;
     struct Fsr2Camera {
         glm::mat4 jitteredViewProj{1.0f}, viewProj{1.0f};
@@ -328,6 +330,8 @@ private:
     Upscaler m_upscaledWith = Upscaler::Bilinear;
     std::unique_ptr<Fsr2Pass> m_fsr2;
     bool m_fsr2Failed = false;
+    bool m_fsr3Failed = false; // then FSR 2
+    bool m_fsr3Ran = false;
     Fsr2Camera m_fsr2Camera;
     bool m_fsr2CameraSet = false;
     glm::mat4 m_fsr2PrevViewProj{1.0f};

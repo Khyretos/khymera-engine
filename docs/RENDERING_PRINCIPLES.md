@@ -221,11 +221,25 @@ where they were last frame, and skinned characters' last-frame vertices),
 so a character the camera follows stays sharp. Known limits: instanced
 copies (scattered props) and swaying foliage only have the camera's
 motion; depth of field and motion blur are skipped while FSR 2 runs.
-`"auto"` (the default) picks FSR 2 where it runs, `"fsr1"` and
-`"bilinear"` the others.
+`"auto"` (the default) picks FSR 3.1, then FSR 2, then FSR 1, the newest
+that runs here; `"fsr3"`, `"fsr2"`, `"fsr1"` and `"bilinear"` ask for one.
 
-FSR 3.1's upscaler (FidelityFX SDK, MIT) is the next step on the same
-path. FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
+**FSR 3.1 (ENG-F14, 2026-10-31).** `upscaler = "fsr3"` uses the upscaler
+from AMD's FidelityFX SDK 1.1.4 (MIT, vendored in external/fidelityfx-fsr3:
+the upscaler and the SDK's Vulkan backend, no frame generation). Same
+inputs, jitter and motion vectors as FSR 2 (Fsr2Pass makes them and hands
+them to engine/src/Fsr3Upscaler.cpp), a newer algorithm: less ghosting on
+thin and moving things (the Look Check clip shows the running character's
+arm). Its shaders are built by `tools/fsr3/gen_permutations.py`. It needs
+`shaderStorageImageWriteWithoutFormat` (VulkanDevice turns it on where the
+GPU has it); where it can't start it falls back to FSR 2. FSR 2 and the SDK
+ship Vulkan helpers with the same names, so kke's FSR 3.1 build renames its
+copies (external/fidelityfx-fsr3/kke_names.h). Six small fixes to AMD's
+files for Linux and for drivers without a hidden VRAM heap are marked
+`kke:` (KKE_VENDORED.md). Frame generation (FSR 3's other half) is left
+out: it needs its own swapchain and is a separate feature.
+
+FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
 when AMD releases it under an open licence and for Vulkan.
 
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`

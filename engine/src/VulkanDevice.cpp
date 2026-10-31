@@ -392,6 +392,10 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
         deviceFeatures.textureCompressionASTC_LDR = m_astcSupported ? VK_TRUE : VK_FALSE;
     }
     deviceFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // kke::Texture's sampler
+    // FSR 3.1 (ENG-F14): its FP16 shaders use 16-bit ints, and it writes its
+    // output through an image declared without a format.
+    deviceFeatures.shaderInt16 = supportedFeatures.shaderInt16;
+    deviceFeatures.shaderStorageImageWriteWithoutFormat = supportedFeatures.shaderStorageImageWriteWithoutFormat;
     if (supportedFeatures.samplerAnisotropy == VK_TRUE) {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(m_physicalDevice, &props);

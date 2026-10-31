@@ -1,5 +1,6 @@
 // ENG-F14: the FSR 1-style upscaler's maths (kke/Upscale.h, shaders/upscale_fsr1.glsl).
 
+#include "kke/EngineSettings.h"
 #include "kke/Upscale.h"
 
 #include <gtest/gtest.h>
@@ -23,4 +24,17 @@ TEST(Upscale, FilterSpaceRoundTrips) {
         kke::fsrFromFilterSpace(f, back);
         for (int i = 0; i < 3; ++i) EXPECT_NEAR(back[i], c[i], 1e-3f * (1.0f + c[i])) << v;
     }
+}
+
+TEST(Upscale, SettingsKeepEveryUpscalerName) {
+    for (const char* name : { "auto", "fsr3", "fsr2", "fsr1", "bilinear" }) {
+        kke::EngineSettings s;
+        s.graphics.upscaler = name;
+        s.sanitize();
+        EXPECT_EQ(s.graphics.upscaler, name);
+    }
+    kke::EngineSettings s;
+    s.graphics.upscaler = "fsr4"; // not yet (docs/GAPS.md): back to auto
+    s.sanitize();
+    EXPECT_EQ(s.graphics.upscaler, "auto");
 }

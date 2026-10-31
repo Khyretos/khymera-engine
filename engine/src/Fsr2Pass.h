@@ -13,11 +13,12 @@ namespace kke {
 
 class VulkanDevice;
 
-// FSR 2.2 temporal upscaling (ENG-F14, kke/Upscale.h; AMD FidelityFX,
-// MIT, external/fidelityfx-fsr2): this frame's HDR scene at render size,
-// its depth and camera motion vectors (made here from the depth and the
-// two cameras: shaders/motion_vectors.comp) in, the scene at display size
-// out, sharpened. The renderer jitters the camera with jitter(); the tone
+// FSR 2.2 or FSR 3.1 temporal upscaling (ENG-F14, kke/Upscale.h; AMD
+// FidelityFX, MIT, external/fidelityfx-fsr2 and -fsr3; 3.1 through
+// Fsr3Upscaler): this frame's HDR scene at render size, its depth and
+// motion vectors (made here from the depth and the two cameras:
+// shaders/motion_vectors.comp, then objects' own) in, the scene at display
+// size out, sharpened. Both versions take the same inputs and jitter. The renderer jitters the camera with jitter(); the tone
 // map then reads output() as it is. Owned by kke::Renderer; only built
 // with KKE_HAS_FSR2 (exists() says).
 class Fsr2Pass {
@@ -45,6 +46,7 @@ public:
         float frameMs = 16.7f;
         float sharpness = 0.5f; // 0 none .. 1 most
         bool reset = false;     // a cut: forget the history
+        bool fsr3 = false;      // FSR 3.1's upscaler instead of FSR 2's
         VkImageView depthFullView = VK_NULL_HANDLE; // every aspect, for the object motion pass's depth test
         std::function<void(const Renderer::ObjectMotionPass&)> objects; // per-object motion over the camera's, or none
     };
@@ -54,6 +56,7 @@ public:
     VkImage outputImage() const;
 
 private:
+    static void finish(VkCommandBuffer cmd, VkImage depth, VkImageAspectFlags depthAspect, VkImage output);
     struct Impl;
     std::unique_ptr<Impl> m;
 };

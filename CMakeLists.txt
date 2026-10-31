@@ -418,6 +418,53 @@ if(KKE_ENABLE_FSR2)
 endif()
 
 # ---------------------------------------------------------------------------
+# FidelityFX Super Resolution 3.1 upscaler (ENG-F14, kke/Upscale.h). MIT;
+# vendored in external/fidelityfx-fsr3 (from the FidelityFX SDK 1.1.4: the
+# upscaler, the shared Vulkan backend, no frame generation, no DX12, no
+# tools). Same build-time shader step as FSR 2: tools/fsr3/gen_permutations.py.
+option(KKE_ENABLE_FSR3 "FSR 3.1 temporal upscaling (needs what FSR 2 needs)" ON)
+if(KKE_ENABLE_FSR3 AND NOT KKE_ENABLE_FSR2)
+    message(STATUS "FSR 3.1: needs the FSR 2 build tools (Python 3, glslang), off")
+    set(KKE_ENABLE_FSR3 OFF)
+endif()
+if(KKE_ENABLE_FSR3)
+    set(KKE_FSR3_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/sdk)
+    set(KKE_FSR3_GEN ${CMAKE_CURRENT_BINARY_DIR}/fsr3_permutations)
+    file(GLOB KKE_FSR3_SHADER_SOURCES ${KKE_FSR3_DIR}/src/backends/vk/shaders/fsr3upscaler/*.glsl
+        ${KKE_FSR3_DIR}/include/FidelityFX/gpu/*.h ${KKE_FSR3_DIR}/include/FidelityFX/gpu/fsr3upscaler/*.h
+        ${KKE_FSR3_DIR}/include/FidelityFX/gpu/spd/*.h ${KKE_FSR3_DIR}/include/FidelityFX/gpu/fsr1/*.h)
+    set(KKE_FSR3_HEADERS)
+    foreach(pass autogen_reactive accumulate luma_pyramid prepare_reactivity prepare_inputs shading_change rcas
+                 shading_change_pyramid luma_instability debug_view)
+        foreach(variant "" _16bit _wave64 _wave64_16bit)
+            list(APPEND KKE_FSR3_HEADERS ${KKE_FSR3_GEN}/ffx_fsr3upscaler_${pass}_pass${variant}_permutations.h)
+        endforeach()
+    endforeach()
+    add_custom_command(
+        OUTPUT ${KKE_FSR3_HEADERS}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr3/gen_permutations.py ${KKE_FSR2_GLSLANG}
+            ${KKE_FSR3_DIR}/src/backends/vk/shaders/fsr3upscaler ${KKE_FSR3_DIR}/include/FidelityFX/gpu ${KKE_FSR3_GEN}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr3/gen_permutations.py ${KKE_FSR3_SHADER_SOURCES}
+        COMMENT "FSR 3.1 shader permutations (glslang)")
+    file(GLOB KKE_FSR3_SHARED ${KKE_FSR3_DIR}/src/shared/*.cpp)
+    add_library(kke_fsr3 STATIC
+        ${KKE_FSR3_DIR}/src/components/fsr3upscaler/ffx_fsr3upscaler.cpp
+        ${KKE_FSR3_DIR}/src/backends/vk/ffx_vk.cpp
+        ${KKE_FSR3_DIR}/src/backends/shared/ffx_shader_blobs.cpp
+        ${KKE_FSR3_DIR}/src/backends/shared/blob_accessors/ffx_fsr3upscaler_shaderblobs.cpp
+        ${KKE_FSR3_SHARED} ${KKE_FSR3_HEADERS})
+    target_include_directories(kke_fsr3 SYSTEM PUBLIC ${KKE_FSR3_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3)
+    target_include_directories(kke_fsr3 PRIVATE ${KKE_FSR3_GEN} ${KKE_FSR3_DIR}/src/shared ${KKE_FSR3_DIR}/src/components
+        ${KKE_FSR3_DIR}/src/backends/shared ${Vulkan_INCLUDE_DIRS})
+    target_compile_definitions(kke_fsr3 PUBLIC KKE_HAS_FSR3=1 FFX_GCC=1 PRIVATE FFX_FSR3UPSCALER=1)
+    target_link_libraries(kke_fsr3 PRIVATE volk)
+    set_target_properties(kke_fsr3 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17) # std::wstring_convert
+    if(NOT MSVC)
+        target_compile_options(kke_fsr3 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/kke_compat.h)
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
 # yaml-cpp — YAML for data files that also come as JSON (kke/DataFile.h):
 # pack.yml, mods.yml, game.yml work the same as their .json twins. MIT.
 # Only used inside the engine library (PRIVATE), converted to JSON there.
