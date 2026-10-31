@@ -25,6 +25,7 @@ set(ENGINE_SOURCES
     src/ModelAsset.cpp
     src/GltfAsset.cpp
     src/Ragdoll.cpp
+    src/Random.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp
     src/TestHarness.cpp

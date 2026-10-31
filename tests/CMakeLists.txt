@@ -108,6 +108,7 @@ add_executable(kke_tests
     test_scene_file.cpp
     test_net.cpp
     test_input_replay.cpp
+    test_random.cpp
     test_server.cpp
     test_relay.cpp
     test_synced_tables.cpp

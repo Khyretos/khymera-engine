@@ -1,3 +1,4 @@
+#include "kke/Random.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
@@ -768,4 +769,57 @@ TEST(ScriptVM, TablesBecomeJsonEdgeCases) {
     j = ScriptVM::toJson(L, -1);
     lua_pop(L, 1);
     EXPECT_TRUE(j["self"].is_null());
+}
+
+// docs/DETERMINISM.md: math.random comes from the engine's seed.
+namespace {
+std::string randomDraws(ScriptVM& vm, const char* code) {
+    EXPECT_TRUE(vm.runString(std::string("draws = ''\n") + code));
+    return globalString(vm, "draws");
+}
+constexpr const char* kTenDraws = "for i = 1, 10 do draws = draws .. math.random(1, 1000000) .. ',' end";
+} // namespace
+
+TEST(ScriptVM, MathRandomRepeatsForTheSameSeed) {
+    ScriptVM::Limits lim;
+    lim.randomSeed = 42;
+    ScriptVM a(lim), b(lim);
+    const std::string first = randomDraws(a, kTenDraws);
+    EXPECT_EQ(first, randomDraws(b, kTenDraws));
+    lim.randomSeed = 43;
+    ScriptVM c(lim);
+    EXPECT_NE(first, randomDraws(c, kTenDraws));
+}
+
+TEST(ScriptVM, MathRandomFollowsTheSessionSeed) {
+    setSessionSeed(1234);
+    ScriptVM a, b;
+    EXPECT_EQ(a.randomSeed(), deriveSeed(1234, "lua"));
+    EXPECT_EQ(randomDraws(a, kTenDraws), randomDraws(b, kTenDraws));
+    setSessionSeed(5678);
+    ScriptVM c;
+    EXPECT_NE(randomDraws(c, kTenDraws), randomDraws(a, kTenDraws));
+}
+
+TEST(ScriptVM, BareRandomseedStaysReproducible) {
+    // Lua's own math.randomseed() takes the clock; ours takes the next seed
+    // of the VM's series: different from before, the same in every run.
+    ScriptVM::Limits lim;
+    lim.randomSeed = 7;
+    ScriptVM a(lim), b(lim);
+    const char* code = "math.randomseed()\nfor i = 1, 5 do draws = draws .. math.random(1, 1000000) .. ',' end";
+    const std::string afterReseed = randomDraws(a, code);
+    EXPECT_EQ(afterReseed, randomDraws(b, code));
+    ScriptVM fresh(lim);
+    EXPECT_NE(afterReseed, randomDraws(fresh, "for i = 1, 5 do draws = draws .. math.random(1, 1000000) .. ',' end"));
+    // A second bare reseed moves on rather than repeating the first.
+    EXPECT_NE(afterReseed, randomDraws(a, code));
+}
+
+TEST(ScriptVM, RandomseedWithNumbersWorksAsInLua) {
+    ScriptVM a, b;
+    const char* code = "math.randomseed(99)\nfor i = 1, 5 do draws = draws .. math.random(1, 1000000) .. ',' end";
+    EXPECT_EQ(randomDraws(a, code), randomDraws(b, code));
+    ASSERT_TRUE(a.runString("local x, y = math.randomseed(5, 6)\nseedsBack = (x == 5 and y == 6)"));
+    EXPECT_TRUE(globalBool(a, "seedsBack"));
 }
