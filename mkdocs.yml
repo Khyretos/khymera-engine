@@ -143,6 +143,7 @@ nav:
       - Movement: MOVEMENT.md
       - AI (animals, enemies, companions): AI.md
       - Melee combat and crowds: COMBAT.md
+      - Hitboxes: HITBOXES.md
       - Procedural animation: PROCEDURAL_ANIMATION.md
       - Equipment and body awareness: EQUIPMENT.md
       - Input: INPUT.md

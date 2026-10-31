@@ -131,6 +131,11 @@ struct QuadrupedBones {
 RagdollDesc buildQuadrupedRagdoll(const ModelData& model, const std::vector<glm::mat4>& boneWorld, float totalMass = 500.0f,
                                   std::string* missingBone = nullptr, const QuadrupedBones& bones = QuadrupedBones{});
 
+// A bone by name, case-insensitively, else by another rig's name for the
+// same bone ("Hips" for Pelvis: kke/AnimRig.h canonicalBoneName). -1 if none.
+// What the builders use to find each bone they name.
+int findRagdollBone(const ModelData& model, const std::string& name);
+
 // Which bone rides which body: RagdollBody::bones if any body lists some
 // (the builders fill them in), else the humanoid bone map.
 RagdollSkinBinding bindSkeletonToRagdoll(const ModelData& model, const std::vector<glm::mat4>& boneWorld, const RagdollDesc& ragdoll);

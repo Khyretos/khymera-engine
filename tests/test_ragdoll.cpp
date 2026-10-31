@@ -14,39 +14,7 @@
 
 namespace {
 
-// A minimal humanoid in a T-pose, bone names as in Synty rigs. Each bone
-// is a pure translation from its parent, so world transforms are easy to
-// reason about.
-kke::ModelData tPoseSkeleton() {
-    kke::ModelData m;
-    auto add = [&](const char* name, int parent, glm::vec3 offset) {
-        kke::ModelBone b;
-        b.name = name;
-        b.parent = parent;
-        b.localRest = glm::translate(glm::mat4(1.0f), offset);
-        m.bones.push_back(b);
-        return static_cast<int>(m.bones.size()) - 1;
-    };
-    int root = add("Root", -1, { 0, 0, 0 });
-    int pelvis = add("Pelvis", root, { 0, 1.0f, 0 });
-    int s1 = add("spine_01", pelvis, { 0, 0.1f, 0 });
-    int s2 = add("spine_02", s1, { 0, 0.15f, 0 });
-    int s3 = add("spine_03", s2, { 0, 0.15f, 0 });
-    int neck = add("neck_01", s3, { 0, 0.15f, 0 });
-    add("head", neck, { 0, 0.1f, 0 });
-    for (int side : { 1, -1 }) {
-        bool left = side > 0;
-        int cl = add(left ? "clavicle_l" : "clavicle_r", s3, { side * 0.05f, 0.1f, 0 });
-        int ua = add(left ? "UpperArm_L" : "UpperArm_R", cl, { side * 0.12f, 0, 0 });
-        int la = add(left ? "lowerarm_l" : "lowerarm_r", ua, { side * 0.28f, 0, 0 });
-        int hand = add(left ? "Hand_L" : "Hand_R", la, { side * 0.25f, 0, 0 });
-        add(left ? "finger_01_l" : "finger_01_r", hand, { side * 0.06f, 0, 0 });
-        int th = add(left ? "Thigh_L" : "Thigh_R", pelvis, { side * 0.1f, -0.05f, 0 });
-        int ca = add(left ? "calf_l" : "calf_r", th, { 0, -0.45f, 0 });
-        add(left ? "Foot_L" : "Foot_R", ca, { 0, -0.42f, 0 });
-    }
-    return m;
-}
+kke::ModelData tPoseSkeleton() { return kke_test::humanoidSkeleton(); }
 
 std::vector<glm::mat4> worldOf(const kke::ModelData& m, const glm::mat4& instance = glm::mat4(1.0f)) {
     auto rest = kke::computeRestPose(m);

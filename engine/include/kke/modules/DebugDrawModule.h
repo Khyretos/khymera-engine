@@ -35,6 +35,10 @@ public:
              float thickness = 0.02f, bool onTop = false);
     void gridXZ(const glm::vec3& center, float halfSize, float step, const glm::vec3& color, float thickness = 0.01f);
     void cross(const glm::vec3& p, float size, const glm::vec3& color, bool onTop = true);
+    // A wire capsule around the segment a..b (hitboxes, character shapes):
+    // a ring at each end and in the middle, four lines along it, and the
+    // two end caps as half rings.
+    void capsule(const glm::vec3& a, const glm::vec3& b, float radius, const glm::vec3& color, float thickness = 0.01f, bool onTop = false);
 
 private:
     struct Line { glm::vec3 a, b, color; float thickness; };

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/Hitboxes.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -34,7 +36,14 @@ namespace kke {
 //  - Every hit also wears down poise; at zero the target is knocked down
 //    (the game ragdolls it) and gets up after `knockdownTime`.
 //  - A dodge is a short moment no attack lands, for stamina.
-// Unit-tested in tests/test_combat.cpp.
+//
+// Hitboxes (kke/Hitboxes.h, docs/HITBOXES.md): by default a fighter is
+// one upright capsule and an attack one sphere in front. A game with
+// skeletons gives each fighter its hurt boxes every step (capsules on the
+// bones: setHurtBoxes) and the attacker its strike volumes (fists, a
+// blade: setStrikeVolumes). Strikes are then swept from where they were
+// last step, hit the body part they touch first, and the hit says which.
+// Unit-tested in tests/test_combat.cpp and tests/test_hitboxes.cpp.
 
 struct AttackDesc {
     std::string name = "attack";
@@ -102,6 +111,9 @@ struct HitEvent {
     std::string attack;            // AttackDesc::name
     // Height of the hit on the target: 0 = feet, 1 = top of the head.
     float heightFraction = 0.5f;
+    // The hurt box it landed on (Body and -1 for a fighter without hurt boxes).
+    BodyZone zone = BodyZone::Body;
+    int part = -1;                 // HurtBox::part
 };
 
 class Combatant {
@@ -117,6 +129,21 @@ public:
     // a hand bone); none = the attack's reach/height in front.
     void setStrikePoint(const glm::vec3& p) { m_strike = p; m_hasStrike = true; }
     void clearStrikePoint() { m_hasStrike = false; }
+    // Hurt boxes for this step (kke::placeHitboxes). None = the upright
+    // capsule from CombatStats::radius and height.
+    void setHurtBoxes(const std::vector<HurtBox>& boxes) { m_hurt = boxes; }
+    void clearHurtBoxes() { m_hurt.clear(); }
+    const std::vector<HurtBox>& hurtBoxes() const { return m_hurt; }
+    // Where the strike volumes (fists, feet, a blade: kke::placeStrike) are
+    // this step, given every step in any state. While an attack is active
+    // they are swept from last step's place to this one and replace the
+    // strike sphere. Same count and order every step; a change of count
+    // starts a new sweep (no motion assumed).
+    void setStrikeVolumes(const std::vector<Capsule>& now);
+    void clearStrikeVolumes() { m_volumes.clear(); m_volumesBefore.clear(); }
+    bool hasStrikeVolumes() const { return !m_volumes.empty(); }
+    const std::vector<Capsule>& strikeVolumes() const { return m_volumes; }
+    const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
 
     // ---- actions (false = not now: busy, stunned, down or tired)
     bool attack(const AttackDesc& a);
@@ -182,6 +209,8 @@ private:
     glm::vec3 m_feet{0.0f}, m_facing{0.0f, 0.0f, -1.0f};
     glm::vec3 m_strike{0.0f};
     bool m_hasStrike = false;
+    std::vector<HurtBox> m_hurt;
+    std::vector<Capsule> m_volumes, m_volumesBefore;
 };
 
 // Everyone in a fight: advances them and resolves active attacks against
@@ -195,7 +224,13 @@ public:
     Combatant& get(CombatantId id);
     const Combatant& get(CombatantId id) const;
     Combatant* find(CombatantId id);
+    const Combatant* find(CombatantId id) const;
     size_t size() const;
+    // Every fighter still in the world, in id order.
+    template <class F> void forEach(F&& f) const {
+        for (const auto& c : m_all)
+            if (c) f(static_cast<const Combatant&>(*c));
+    }
     // Every fighter's timers, then every active attack. Returns what hit
     // what this step (in the order they happened).
     const std::vector<HitEvent>& step(float dt);
@@ -203,8 +238,18 @@ public:
     void setFriendlyFire(bool on) { m_friendlyFire = on; }
     // Everyone alive within `radius` of `p` (for bots: who's near me).
     void query(const glm::vec3& p, float radius, std::vector<CombatantId>& out) const;
-    // Pair tests done last step (how well the grid is culling).
+    // Pair tests done last step (how well the grid is culling): one per
+    // fighter an attack was tested against.
     size_t testsLastStep() const { return m_tests; }
+    // Capsule tests done last step (hurt boxes x strike volumes x sweep steps).
+    size_t capsuleTestsLastStep() const { return m_capsuleTests; }
+    // The strikes swept last step, for a hitbox view.
+    struct Sweep {
+        CombatantId attacker = 0;
+        Capsule from, to;
+        int steps = 1;
+    };
+    const std::vector<Sweep>& sweepsLastStep() const { return m_sweeps; }
 
 private:
     void rebuildGrid();
@@ -216,7 +261,16 @@ private:
     struct Cell { long long key; CombatantId id; };
     std::vector<Cell> m_grid; // sorted by key
     bool m_friendlyFire = false;
-    size_t m_tests = 0;
+    size_t m_tests = 0, m_capsuleTests = 0;
+    std::vector<Sweep> m_sweeps;
+    struct Candidate {
+        CombatantId target = 0;
+        float when = 0.0f, distance = 0.0f;
+        glm::vec3 point{0.0f};
+        BodyZone zone = BodyZone::Body;
+        int part = -1;
+    };
+    std::vector<Candidate> m_candidates;
 };
 
 // Distance from a point to a vertical capsule (feet, radius, height),

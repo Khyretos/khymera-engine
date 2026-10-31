@@ -324,4 +324,48 @@ void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
     kke::poseToLocals(pose, *locals);
 }
 
+void DuelModule::updateHitboxes(Fighter& f) {
+    if (!f.model || !f.ik) return;
+    const std::vector<glm::mat4> bones = m_models->boneWorld(f.model);
+    if (bones.size() != m_rigData.bones.size()) return;
+    if (!m_hitboxesReady) {
+        // Once, for the mannequin: its body as BodyShape fitted it to the
+        // mesh, and the fists, knees and feet from the first pose.
+        m_hitboxes = kke::hitboxesFromBodyShape(f.ik->bodyShape());
+        for (int s = 0; s < 2; ++s) {
+            const char* side = s == 0 ? "_l" : "_r";
+            auto bone = [&](const char* b) { return std::string(b) + side; };
+            m_volumes.fist[s] = kke::limbEndVolume(m_rigData, bones, bone("fist"), bone("lowerarm"), bone("hand"), 0.055f, 0.45f);
+            m_volumes.knee[s] = kke::limbEndVolume(m_rigData, bones, bone("knee"), bone("thigh"), bone("calf"), 0.08f, 0.0f);
+            // The foot from the ankle to the ball of the foot (or a little past the ankle).
+            const int foot = kke::findRagdollBone(m_rigData, bone("foot")), ball = kke::findRagdollBone(m_rigData, bone("ball"));
+            if (foot >= 0 && ball >= 0)
+                m_volumes.foot[s] = kke::boneVolume(foot, bones, glm::vec3(bones[static_cast<size_t>(foot)][3]), glm::vec3(bones[static_cast<size_t>(ball)][3]),
+                                                    0.07f, bone("foot"));
+            else
+                m_volumes.foot[s] = kke::limbEndVolume(m_rigData, bones, bone("foot"), bone("calf"), bone("foot"), 0.07f, 0.2f);
+        }
+        m_hitboxesReady = true;
+        kke::log::get(name())->info("hitboxes: {} hurt capsules on the bones; fists, knees and feet strike", m_hitboxes.capsules.size());
+    }
+    kke::Combatant& c = m_combat.get(f.id);
+    const glm::mat4 xf = m_models->transform(f.model);
+    kke::placeHitboxes(m_hitboxes, xf, bones, m_hurtScratch);
+    c.setHurtBoxes(m_hurtScratch);
+
+    // The current attack's limbs: punches the fists, the knee the knees, the kick the feet.
+    const std::string& attack = c.currentAttack().name;
+    const char* set = attack == "knee" ? "knees" : attack == "kick" ? "feet" : "fists";
+    const kke::StrikeVolume* pair = attack == "knee" ? m_volumes.knee : attack == "kick" ? m_volumes.foot : m_volumes.fist;
+    if (f.volumes != set) {
+        c.clearStrikeVolumes(); // a new set: don't sweep from the fists to the knees
+        f.volumes = set;
+    }
+    m_strikeScratch.clear();
+    for (int s = 0; s < 2; ++s)
+        if (pair[s].bone >= 0) m_strikeScratch.push_back(kke::placeStrike(pair[s], xf, bones));
+    if (m_strikeScratch.empty()) c.clearStrikeVolumes(); // no limbs found: the strike sphere
+    else c.setStrikeVolumes(m_strikeScratch);
+}
+
 } // namespace duel

@@ -29,6 +29,10 @@ horde demo (one against many, sweeping attacks).
   so hundreds of grunts cost little) and returns `HitEvent`s: Hit, Blocked,
   GuardBroke, Parried, Knockdown, Killed, with the damage, the point, the
   push and how high on the body it landed (for hit reactions).
+- **Hitboxes** ([HITBOXES.md](HITBOXES.md)): give fighters hurt boxes on
+  their bones (`setHurtBoxes`) and attackers their fists or blades
+  (`setStrikeVolumes`), and strikes are swept against the body parts
+  they cross; each `HitEvent` then says which part (`zone`, `part`).
 
 ## Rules in one paragraph
 

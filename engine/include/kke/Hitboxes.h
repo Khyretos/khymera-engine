@@ -1,0 +1,129 @@
+#pragma once
+
+#include "kke/BodyShape.h"
+#include "kke/ModelAsset.h"
+#include "kke/Ragdoll.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+// Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from
+// BodyShape.h) that ride a skeleton's
+// bones, so a hit lands on the arm, the head or the tail it touched, and
+// strikes (a fist, a blade, a claw) that are swept from where they were
+// last step to where they are now, so a fast swing can't pass through a
+// thin arm between two steps. Plain maths, no physics engine: kke::Combat
+// uses it, and unit tests and tools can drive it directly.
+//
+//   // once per model: a person from its fitted body (kke::BodyShape),
+//   kke::HitboxSet set = kke::hitboxesFromBodyShape(kke::BodyShape::fit(model));
+//   // an animal or a creature from its ragdoll, in any pose (model space):
+//   kke::HitboxSet beast = kke::hitboxesFromRagdoll(rig, pose, kke::buildQuadrupedRagdoll(rig, pose));
+//   // every step, from the animated pose:
+//   kke::placeHitboxes(set, instanceTransform, models.boneWorld(id), hurt);
+//   combat.get(fighter).setHurtBoxes(hurt);
+//
+// A sweep of 1,000 fighters x 16 capsules against 100 swings costs about
+// 0.8 ms a step on one core (hitbox-bench in the project files).
+
+// What part of a body a hurt box is. Games scale damage and poise by it
+// (a head hit hurts more, a tail can be cut off) and pick the reaction.
+enum class BodyZone : uint8_t { Body, Head, Arm, Leg, Tail, Weak };
+const char* toString(BodyZone z);
+
+// A hurt box placed in the world for this step.
+struct HurtBox {
+    Capsule shape;
+    BodyZone zone = BodyZone::Body;
+    int part = -1; // index into HitboxSet::capsules, -1 = none (the upright fallback)
+};
+
+// A capsule riding a bone: its ends in the bone's own space.
+struct BoneCapsule {
+    std::string name;  // "head", "lowerarm_l", "tail_2"
+    int bone = -1;
+    glm::vec3 a{0.0f}, b{0.0f};
+    float radius = 0.05f; // model units
+    BodyZone zone = BodyZone::Body;
+};
+
+struct HitboxSet {
+    std::vector<BoneCapsule> capsules;
+    int find(const std::string& name) const; // -1 if none
+    bool empty() const { return capsules.empty(); }
+};
+
+// A person's hurt boxes: the 16 capsules of its BodyShape (fitted to the
+// skinned mesh, so the hands and a broad chest are covered as drawn).
+// Zones: head (and neck), arms (and hands), legs, the rest Body.
+HitboxSet hitboxesFromBodyShape(const BodyShape& body);
+
+// The hurt boxes of a body from its ragdoll (buildHumanoidRagdoll gives 11,
+// buildQuadrupedRagdoll 12-13): each box becomes a capsule as long and as
+// thick as the box, riding the first bone the body lists. A tail becomes
+// one capsule per tail bone, so a curled tail is hit where it is.
+// `boneModel` is the pose the ragdoll was built from, in the same space
+// (model space is easiest: placeHitboxes adds the instance). Zones come
+// from the body names: head, arms, legs (thigh, calf, upper/lower leg),
+// tail, the rest Body.
+HitboxSet hitboxesFromRagdoll(const ModelData& model, const std::vector<glm::mat4>& boneModel, const RagdollDesc& ragdoll);
+
+// World hurt boxes for this pose. `boneModel` is each bone's model-space
+// transform (ModelModule::boneWorld), `instance` the model's placement;
+// radii scale with the instance. Replaces `out`.
+void placeHitboxes(const HitboxSet& set, const glm::mat4& instance, const std::vector<glm::mat4>& boneModel, std::vector<HurtBox>& out);
+
+// A strike volume riding a bone: a fist, a knee, a blade from the hilt to
+// the tip. Ends in the bone's space, like BoneCapsule.
+struct StrikeVolume {
+    std::string name;
+    int bone = -1;
+    glm::vec3 a{0.0f}, b{0.0f};
+    float radius = 0.05f;
+};
+// A volume around the end of a limb: from `bone`'s origin, continued past
+// it along the limb (`parent` -> `bone`) by `extend` of that limb's length,
+// e.g. a fist from the hand bone, a foot from the foot bone. -1 bone if a
+// bone is missing. Built from `boneModel` like hitboxesFromRagdoll.
+StrikeVolume limbEndVolume(const ModelData& model, const std::vector<glm::mat4>& boneModel, const std::string& name, const std::string& parent,
+                           const std::string& bone, float radius, float extend = 0.35f);
+// A volume from model-space points (a weapon's hilt and tip as they sit
+// in the hand in this pose).
+StrikeVolume boneVolume(int bone, const std::vector<glm::mat4>& boneModel, const glm::vec3& modelA, const glm::vec3& modelB, float radius,
+                        std::string name = {});
+Capsule placeStrike(const StrikeVolume& v, const glm::mat4& instance, const std::vector<glm::mat4>& boneModel);
+
+// ---- the maths
+
+// Closest points of segments p1..q1 and p2..q2 (Ericson, Real-Time
+// Collision Detection 5.1.9). Returns the squared distance.
+float closestSegmentPoints(const glm::vec3& p1, const glm::vec3& q1, const glm::vec3& p2, const glm::vec3& q2, glm::vec3& c1, glm::vec3& c2);
+// Surface gap between two capsules (negative = overlapping), and where
+// they touch (between the two closest points, on the surfaces' midpoint).
+float capsuleGap(const Capsule& x, const Capsule& y, glm::vec3* contact = nullptr);
+inline bool capsulesTouch(const Capsule& x, const Capsule& y, glm::vec3* contact = nullptr) { return capsuleGap(x, y, contact) <= 0.0f; }
+
+// A strike moving from `from` to `to` over one step, against a still
+// target. Tested at enough points along the way that neither end moves
+// more than the two radii between two tests (at most `maxSteps`), so a
+// thin blade can't skip over a thin arm. Returns the first touch: `when`
+// 0..1 along the step and the contact point.
+struct SweepHit {
+    bool hit = false;
+    float when = 0.0f;
+    glm::vec3 point{0.0f};
+};
+SweepHit sweepCapsule(const Capsule& from, const Capsule& to, const Capsule& target, int maxSteps = 16);
+// How many tests sweepCapsule makes for this motion against a target of
+// `targetRadius` (1 = the strike didn't move far enough to need more).
+int sweepSteps(const Capsule& from, const Capsule& to, float targetRadius, int maxSteps = 16);
+
+// The smallest sphere-ish bound around a set of capsules (centre, radius).
+void boundCapsules(const Capsule* caps, size_t n, glm::vec3& center, float& radius);
+
+} // namespace kke

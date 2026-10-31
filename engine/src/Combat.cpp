@@ -207,6 +207,12 @@ void Combatant::update(float dt) {
     }
 }
 
+void Combatant::setStrikeVolumes(const std::vector<Capsule>& now) {
+    if (now.size() == m_volumes.size()) m_volumesBefore = m_volumes;
+    else m_volumesBefore = now; // a new set: no motion yet
+    m_volumes = now;
+}
+
 glm::vec3 Combatant::strikeCenter() const {
     if (m_hasStrike) return m_strike;
     return m_feet + m_facing * m_attack.reach + glm::vec3(0.0f, m_attack.height, 0.0f);
@@ -286,6 +292,10 @@ Combatant* CombatWorld::find(CombatantId id) {
     return id >= 1 && id <= m_all.size() ? m_all[id - 1].get() : nullptr;
 }
 
+const Combatant* CombatWorld::find(CombatantId id) const {
+    return id >= 1 && id <= m_all.size() ? m_all[id - 1].get() : nullptr;
+}
+
 Combatant& CombatWorld::get(CombatantId id) {
     Combatant* c = find(id);
     if (!c) throw std::out_of_range("CombatWorld: no combatant " + std::to_string(id));
@@ -327,33 +337,80 @@ void CombatWorld::query(const glm::vec3& p, float radius, std::vector<CombatantI
 
 const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_events.clear();
+    m_sweeps.clear();
     m_tests = 0;
+    m_capsuleTests = 0;
     for (auto& c : m_all)
         if (c) c->update(dt);
     rebuildGrid();
 
     std::vector<CombatantId> near;
+    std::vector<HurtBox> upright(1);
     for (auto& ap : m_all) {
         if (!ap || ap->state() != Combatant::State::Active) continue;
         Combatant& a = *ap;
         const AttackDesc& atk = a.currentAttack();
         if (!atk.sweep && a.hitThisSwing(0)) continue; // single-target swing already landed
-        const glm::vec3 s = a.strikeCenter();
-        // Fighters whose capsule could touch the sphere (+ the widest capsule).
-        query(s, atk.radius + 1.0f, near);
-        // Nearest first, so a single-target swing hits whoever is in front.
-        std::sort(near.begin(), near.end(), [&](CombatantId x, CombatantId y) {
-            return glm::length(get(x).feet() - a.feet()) < glm::length(get(y).feet() - a.feet());
-        });
+        const bool swept = a.hasStrikeVolumes();
+        const std::vector<Capsule>& now = a.strikeVolumes();
+        const std::vector<Capsule>& before = a.strikeVolumesBefore();
+        // What can reach: the strike sphere, or every volume's place before and now.
+        glm::vec3 reachCenter = a.strikeCenter();
+        float reach = atk.radius;
+        if (swept) {
+            std::vector<Capsule> all(before);
+            all.insert(all.end(), now.begin(), now.end());
+            boundCapsules(all.data(), all.size(), reachCenter, reach);
+            for (size_t v = 0; v < now.size(); ++v) m_sweeps.push_back({ a.id(), v < before.size() ? before[v] : now[v], now[v], 1 });
+        }
+        // Fighters whose body could touch it (+ the widest body: arms out, a tail).
+        query(reachCenter, reach + 1.2f, near);
+        m_candidates.clear();
         for (CombatantId tid : near) {
             if (tid == a.id() || a.hitThisSwing(tid)) continue;
             Combatant& t = get(tid);
             if (!t.alive() || t.state() == Combatant::State::Knockdown || t.state() == Combatant::State::Dodging) continue;
             if (t.team() == a.team() && !m_friendlyFire) continue;
             ++m_tests;
-            if (distanceToCapsule(s, t.feet(), t.stats().radius, t.stats().height) > atk.radius) continue;
-            a.markHit(tid);
-            HitEvent e = t.receive(a, atk, s);
+            const std::vector<HurtBox>* boxes = &t.hurtBoxes();
+            if (boxes->empty()) {
+                // The upright capsule, feet + r to feet + h - r.
+                const CombatStats& st = t.stats();
+                upright[0].shape = { t.feet() + glm::vec3(0.0f, st.radius, 0.0f), t.feet() + glm::vec3(0.0f, std::max(st.radius, st.height - st.radius), 0.0f),
+                                     st.radius };
+                boxes = &upright;
+            }
+            Candidate best;
+            best.when = 2.0f;
+            for (const HurtBox& h : *boxes) {
+                if (swept) {
+                    for (size_t v = 0; v < now.size(); ++v) {
+                        const Capsule& from = v < before.size() ? before[v] : now[v];
+                        const SweepHit hit = sweepCapsule(from, now[v], h.shape);
+                        m_capsuleTests += static_cast<size_t>(sweepSteps(from, now[v], h.shape.radius));
+                        if (hit.hit && hit.when < best.when) best = { tid, hit.when, 0.0f, hit.point, h.zone, h.part };
+                    }
+                } else {
+                    ++m_capsuleTests;
+                    glm::vec3 p;
+                    if (capsuleGap({ reachCenter, reachCenter, atk.radius }, h.shape, &p) <= 0.0f && best.when > 1.0f)
+                        best = { tid, 1.0f, 0.0f, reachCenter, h.zone, h.part };
+                }
+            }
+            if (best.when > 1.0f) continue;
+            best.distance = glm::length(t.feet() - a.feet());
+            m_candidates.push_back(best);
+        }
+        // First touched first; at the same moment the nearest, so a single-target swing hits whoever is in front.
+        std::sort(m_candidates.begin(), m_candidates.end(), [](const Candidate& x, const Candidate& y) {
+            return x.when != y.when ? x.when < y.when : x.distance < y.distance;
+        });
+        for (const Candidate& c : m_candidates) {
+            Combatant& t = get(c.target);
+            a.markHit(c.target);
+            HitEvent e = t.receive(a, atk, c.point);
+            e.zone = c.zone;
+            e.part = c.part;
             if (e.outcome == HitOutcome::Parried) a.stun(t.stats().parryStun);
             m_events.push_back(std::move(e));
             if (!atk.sweep) {

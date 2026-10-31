@@ -57,6 +57,37 @@ void DebugDrawModule::cross(const glm::vec3& p, float s, const glm::vec3& color,
     line(p - glm::vec3(0, 0, s), p + glm::vec3(0, 0, s), color, 0.02f, onTop);
 }
 
+void DebugDrawModule::capsule(const glm::vec3& a, const glm::vec3& b, float radius, const glm::vec3& color, float thickness, bool onTop) {
+    constexpr int kSides = 12;
+    glm::vec3 axis = b - a;
+    const float len = glm::length(axis);
+    axis = len > 1e-6f ? axis / len : glm::vec3(0, 1, 0);
+    // Two directions across the axis.
+    const glm::vec3 side = glm::normalize(std::abs(axis.y) < 0.9f ? glm::cross(axis, glm::vec3(0, 1, 0)) : glm::cross(axis, glm::vec3(1, 0, 0)));
+    const glm::vec3 other = glm::cross(axis, side);
+    auto around = [&](float t) { return side * (std::cos(t) * radius) + other * (std::sin(t) * radius); };
+    constexpr float kTau = 6.28318531f;
+    for (int i = 0; i < kSides; ++i) {
+        const float t0 = kTau * static_cast<float>(i) / kSides, t1 = kTau * static_cast<float>(i + 1) / kSides;
+        for (const glm::vec3& c : { a, (a + b) * 0.5f, b }) line(c + around(t0), c + around(t1), color, thickness, onTop);
+    }
+    for (int k = 0; k < 4; ++k) {
+        const glm::vec3 r = around(kTau * static_cast<float>(k) / 4.0f);
+        line(a + r, b + r, color, thickness, onTop);
+    }
+    // End caps: half rings over each end, in the two planes along the axis.
+    for (const glm::vec3& across : { side, other }) {
+        for (int end = 0; end < 2; ++end) {
+            const glm::vec3 c = end ? b : a, out = end ? axis : -axis;
+            for (int i = 0; i < kSides / 2; ++i) {
+                const float t0 = 3.14159265f * static_cast<float>(i) / (kSides / 2), t1 = 3.14159265f * static_cast<float>(i + 1) / (kSides / 2);
+                line(c + (across * std::cos(t0) + out * std::sin(t0)) * radius, c + (across * std::cos(t1) + out * std::sin(t1)) * radius, color,
+                     thickness, onTop);
+            }
+        }
+    }
+}
+
 void DebugDrawModule::render(const RenderContext& ctx) {
     size_t total = m_lines[0].size() + m_lines[1].size();
     if (total == 0) return;

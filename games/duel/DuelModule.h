@@ -5,6 +5,8 @@
 #include "kke/Capabilities.h"
 #include "kke/CharacterIk.h"
 #include "kke/Combat.h"
+#include "kke/HitboxView.h"
+#include "kke/Hitboxes.h"
 #include "kke/Module.h"
 #include "kke/Ragdoll.h"
 #include "kke/RigidWorld.h"
@@ -19,6 +21,7 @@
 #include <vector>
 
 namespace kke {
+class DebugDrawModule;
 class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
@@ -104,6 +107,8 @@ public:
         std::vector<glm::mat4> getUpFrom; // the lying pose, blended out of
         float getUpAge = -1.0f;
         Intent intent;
+        // Hitboxes: which strike volumes the current attack swings ("fists", "knees", "feet").
+        std::string volumes;
     };
 
 private:
@@ -126,6 +131,9 @@ private:
     // Bodies (Body.cpp).
     void setupBody(Fighter& f);
     void animateBody(Fighter& f, const Fighter& other, float dt);
+    // Hurt boxes on the bones and the strike volumes of the current attack,
+    // from this frame's pose (Body.cpp, docs/HITBOXES.md).
+    void updateHitboxes(Fighter& f);
 
     // HUD (Hud.cpp, ui/duel_hud.rml).
     void buildHud();
@@ -163,6 +171,16 @@ private:
     glm::vec3 m_camMid{0.0f};
     float m_camSide = 1.0f, m_camDist = 5.0f;
     bool m_camInit = false;
+
+    // Hitboxes: one set for the mannequin (BodyShape's 16 capsules), fists,
+    // knees and feet as strike volumes, and the hitbox view (F3).
+    kke::HitboxSet m_hitboxes;
+    struct Volumes { kke::StrikeVolume fist[2], knee[2], foot[2]; } m_volumes;
+    bool m_hitboxesReady = false;
+    kke::HitboxView m_hitboxView;
+    kke::DebugDrawModule* m_debugDraw = nullptr;
+    std::vector<kke::HurtBox> m_hurtScratch;
+    std::vector<kke::Capsule> m_strikeScratch;
 
     // The mannequin and its clips.
     kke::ModelModule::ModelId m_charModel = 0;

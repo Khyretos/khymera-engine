@@ -10,7 +10,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(duel ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 foreach(shader cube.vert cube.frag shadow.vert shadow.frag model.vert model_instanced.vert shadow_instanced.vert model.frag
-               rml_ui.vert rml_ui.frag rml_gradient.frag)
+               rml_ui.vert rml_ui.frag rml_gradient.frag debug.vert debug.frag)
     engine_add_shader(duel ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 # The fighters (Quaternius' Universal Animation Library, CC0) are found at
