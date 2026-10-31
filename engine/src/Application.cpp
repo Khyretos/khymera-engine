@@ -9,6 +9,7 @@
 #include "ShadowRayPass.h"
 #include "ContactShadowPass.h"
 #include "LightProbeTextures.h"
+#include "kke/modules/EditorModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
 #include "RefractionRays.h"
@@ -972,6 +973,12 @@ void Application::writeBenchmarkShots(const std::filesystem::path& dir, const st
 }
 
 void Application::run() {
+    // The live editor (ED2) in every game's developer build: F2 over the running game.
+    if constexpr (dev::kEnabled) {
+        bool have = false;
+        for (const auto& m : m_modules) have = have || dynamic_cast<EditorModule*>(m.get()) != nullptr;
+        if (!have) addModule<EditorModule>();
+    }
     resolveInitOrder();
     // The profiler (kke/Profiler.h): this thread is "main"; a capture also
     // samples the GPU time and the memory once a frame; KKE_PROFILE=file or

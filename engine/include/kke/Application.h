@@ -302,6 +302,8 @@ public:
     };
     std::vector<View>& views() { return m_views; }
     Lighting& lighting() { return m_lighting; }
+    // The modules in the order they started (dependencies first); empty before run().
+    const std::vector<Module*>& modules() const { return m_initOrder; }
     // A mood (kke/Mood.h): sky, sun, fill light, fog, look and exposure
     // from one data file in assets/moods ("golden_hour", "night", ...) or
     // the game's own moods/ folder, or a path. False (logged, and with

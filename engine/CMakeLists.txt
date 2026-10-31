@@ -254,6 +254,7 @@ set(ENGINE_SOURCES
     src/HardwareCheck.cpp
     src/modules/GridModule.cpp
     src/modules/StatsModule.cpp
+    src/modules/EditorModule.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp

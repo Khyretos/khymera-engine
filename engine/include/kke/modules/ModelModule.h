@@ -214,6 +214,13 @@ public:
     void setShowMeshes(bool show) { m_showMeshes = show; }
 
     size_t instanceCount() const { return m_instances.size(); }
+    // Every live instance, by id (the live editor's outliner, ED2), and what
+    // the editor's inspector shows of one: its model's file ("" when made in
+    // code), shown or not, its tint.
+    std::vector<InstanceId> instanceIds() const;
+    std::string modelPath(ModelId model) const;
+    bool instanceVisible(InstanceId instance) const;
+    glm::vec3 instanceTint(InstanceId instance) const;
     size_t drawCallsLastFrame() const { return m_drawCalls; }
     // Instances skipped last frame because they were outside the camera
     // frustum or hidden behind others (see render()), and of those the

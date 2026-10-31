@@ -414,6 +414,30 @@ const ModelData* ModelModule::model(ModelId id) const {
     return it == m_models.end() ? nullptr : &it->second->data;
 }
 
+std::vector<ModelModule::InstanceId> ModelModule::instanceIds() const {
+    std::vector<InstanceId> ids;
+    ids.reserve(m_instances.size());
+    for (const auto& [id, inst] : m_instances) ids.push_back(id);
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
+std::string ModelModule::modelPath(ModelId model) const {
+    for (const auto& [path, id] : m_modelByPath)
+        if (id == model) return path;
+    return {};
+}
+
+bool ModelModule::instanceVisible(InstanceId instance) const {
+    const auto it = m_instances.find(instance);
+    return it != m_instances.end() && it->second.visible;
+}
+
+glm::vec3 ModelModule::instanceTint(InstanceId instance) const {
+    const auto it = m_instances.find(instance);
+    return it != m_instances.end() ? it->second.tint : glm::vec3(1.0f);
+}
+
 ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& transform) {
     auto it = m_models.find(modelId);
     if (it == m_models.end()) return 0;
