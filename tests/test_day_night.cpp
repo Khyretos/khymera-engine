@@ -148,3 +148,25 @@ TEST(ScriptClock, LuaRunsTheClockAndHearsDawnDuskAndHours) {
     EXPECT_FALSE(sc.active());
     EXPECT_FALSE(vm.runString("clock.set(0/0)", "time.lua"));
 }
+
+TEST(DayNight, StarsAndTheMoonComeOutAtNight) {
+    kke::DayNight clock;
+    const kke::DayNight::Look noon = clock.lookAt(12.0f), midnight = clock.lookAt(0.0f);
+    EXPECT_EQ(noon.night.stars, 0.0f) << "no stars by day";
+    EXPECT_EQ(noon.night.moonBrightness, 0.0f);
+    EXPECT_FALSE(noon.night.keyIsMoon);
+    EXPECT_GT(midnight.night.stars, 0.9f);
+    EXPECT_GT(midnight.night.moonBrightness, 0.9f) << "a full moon at midnight";
+    EXPECT_TRUE(midnight.night.keyIsMoon) << "and lights[0] is the moon then";
+    EXPECT_GT(midnight.night.towardsMoon.y, 0.4f) << "at least 25 degrees up";
+    EXPECT_NEAR(glm::length(midnight.night.towardsMoon), 1.0f, 1e-4f);
+    // The stars turn with the hour.
+    EXPECT_NE(clock.lookAt(22.0f).night.rotation, clock.lookAt(2.0f).night.rotation);
+    // A new moon is dimmer than a full one.
+    clock.moonPhase = 0.02f;
+    EXPECT_LT(clock.lookAt(0.0f).night.moonBrightness, 0.4f);
+    // apply() carries it into the lighting.
+    kke::Lighting lighting;
+    kke::DayNight::apply(midnight, lighting);
+    EXPECT_EQ(lighting.night.stars, midnight.night.stars);
+}

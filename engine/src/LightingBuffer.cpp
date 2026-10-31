@@ -70,8 +70,10 @@ struct LightingUBOData {
     glm::vec4 decalScreen;       // xy = the scene's size in pixels (their cells')
     glm::mat4 contactViewProj;   // the camera the contact shadows were marched with (ENG-F16)
     glm::vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
+    glm::vec4 moon;              // xyz = towards the moon (ENG-F82), w = its brightness (0 = none)
+    glm::vec4 night;             // x = stars 0..1, y = their rotation (rad), z = moon phase, w = 1: lights[0] is the moon
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -326,6 +328,9 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.decalScreen = glm::vec4(m_decalScreen, 0.0f, 0.0f);
     data.shadowRayViewProj = m_shadowRayViewProj;
     data.shadowRays = glm::vec4(m_shadowRays ? 1.0f : 0.0f, m_shadowRaySize.x, m_shadowRaySize.y, m_shadowRaySlack);
+    data.moon = glm::vec4(lighting.night.towardsMoon, lighting.night.moonBrightness);
+    data.night = glm::vec4(lighting.night.stars, lighting.night.rotation, lighting.night.moonPhase,
+                           std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
     data.contactViewProj = m_contactViewProj;
     data.contactShadows = glm::vec4(m_contact ? 1.0f : 0.0f, m_contactSize.x, m_contactSize.y, m_contactSlack);
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,

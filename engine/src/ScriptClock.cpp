@@ -67,7 +67,7 @@ void ScriptClock::bind(ScriptVM& vm) {
         const float w = std::fmod(float(h), 24.0f);
         return w < 0.0f ? w + 24.0f : w;
     };
-    // clock.start{hour, dayLength, noon, sunrise, sunset}: time passes, the sun moves
+    // clock.start{hour, dayLength, noon, sunrise, sunset, moon}: time passes, the sun moves
     vm.registerFunction("clock", "start", [this, begin, hourArg](lua_State* L) {
         if (lua_istable(L, 1)) {
             lua_getfield(L, 1, "hour");
@@ -77,6 +77,7 @@ void ScriptClock::bind(ScriptVM& vm) {
             m_clock.noonElevation = std::clamp(ScriptVM::fieldNumber(L, 1, "noon", m_clock.noonElevation), 5.0f, 90.0f);
             m_clock.sunrise = std::clamp(ScriptVM::fieldNumber(L, 1, "sunrise", m_clock.sunrise), 0.0f, 23.0f);
             m_clock.sunset = std::clamp(ScriptVM::fieldNumber(L, 1, "sunset", m_clock.sunset), m_clock.sunrise + 1.0f, 24.0f);
+            m_clock.moonPhase = std::clamp(ScriptVM::fieldNumber(L, 1, "moon", m_clock.moonPhase), 0.0f, 1.0f);
         }
         m_clock.running = true;
         begin();
@@ -137,6 +138,12 @@ void ScriptClock::bind(ScriptVM& vm) {
         return 2;
     });
     // clock.dayLength(seconds): how long a whole day takes
+    // clock.moon([phase]) -> phase: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter (ENG-F82)
+    vm.registerFunction("clock", "moon", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_clock.moonPhase = float(luaL_checknumber(L, 1)) - std::floor(float(lua_tonumber(L, 1)));
+        lua_pushnumber(L, m_clock.moonPhase);
+        return 1;
+    });
     vm.registerFunction("clock", "dayLength", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_clock.dayLengthSeconds = std::clamp(float(luaL_checknumber(L, 1)), 1.0f, 864000.0f);
         lua_pushnumber(L, m_clock.dayLengthSeconds);

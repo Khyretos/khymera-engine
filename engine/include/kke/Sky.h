@@ -66,6 +66,19 @@ struct Sky {
     float ambientSaturation = 0.6f;
 };
 
+// The night sky over a gradient sky (ENG-F82): stars and the moon. Kept
+// apart from Sky because it changes every frame with the clock, while a
+// new Sky is re-analysed for the ambient light (kke::DayNight sets both).
+struct NightSky {
+    float stars = 0.0f;                   // 0 (day) .. 1 (a clear night): how much of the starfield shows
+    float rotation = 0.0f;                // radians the stars have turned about the pole (the hour)
+    glm::vec3 towardsMoon{0.0f};          // unit, world; zero = no moon
+    float moonBrightness = 0.0f;          // 0..1 (the disc; its light is lights[0]'s at night)
+    float moonPhase = 0.5f;               // 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
+    float moonSizeDegrees = 1.6f;         // drawn larger than the real 0.52: it reads better on screen
+    bool keyIsMoon = false;               // lights[0] is the moon now: no sun disc there
+};
+
 // Height fog: thicker near the ground, thinning out upward, towards the
 // sky's horizon colour (with a warm glow looking into the sun). Analytic
 // per pixel (Inigo Quilez, "Better Fog"): no noise, no temporal blending.

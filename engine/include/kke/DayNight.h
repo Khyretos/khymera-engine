@@ -31,6 +31,7 @@ public:
         float keyIntensity = 0.0f;
         bool moonlit = false;
         float exposure = 1.0f;
+        NightSky night; // stars and moon
     };
 
     enum class Event { Dawn, Dusk, Hour };
@@ -45,6 +46,7 @@ public:
     float noonElevation = 62.0f;   // how high the sun climbs (lower = northern winter)
     float sunrise = 6.0f;          // the hour the sun crosses the horizon going up
     float sunset = 18.0f;          // and going down
+    float moonPhase = 0.5f;        // 0 new .. 0.5 full .. 1 new again (a game moves it day by day)
 
     // What the scene looks like at `h` (wrapped into 0..24).
     Look lookAt(float h) const;

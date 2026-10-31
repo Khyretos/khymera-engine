@@ -53,6 +53,8 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 decalScreen;       // xy = the scene's size in pixels (their cells')
     mat4 contactViewProj;   // the camera the contact shadows were marched with (last frame's, ENG-F16)
     vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
+    vec4 moon;              // xyz = towards the moon (ENG-F82), w = its brightness (0 = none)
+    vec4 night;             // x = stars 0..1, y = their rotation (rad), z = moon phase, w = cos(moon radius), negative: lights[0] is the moon
 } lighting;
 
 // The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):

@@ -158,6 +158,7 @@ struct Lighting {
     // a kke::Mood (Mood.h) sets them together. With a sky that lights the
     // scene, it replaces ambientColor as the fill light.
     Sky sky;
+    NightSky night; // stars and moon (kke::DayNight sets it)
     Fog fog;
     ColorGrade grade;
 

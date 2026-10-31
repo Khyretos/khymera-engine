@@ -158,6 +158,11 @@ hook.Add("Hour", "bell", function(e) if e.hour == 12 then print("noon") end end)
 - By night the moon (opposite the sun, at least 25 degrees up) lights the
   scene in a pale blue, and the exposure rises so a night level stays
   playable.
+- Stars come out as the sky darkens (two layers, bright and faint, warm and
+  blue-white) and turn with the hour about the pole; the moon shows as a
+  disc with its phase, `clock.moon(0.25)` (0 new, 0.5 full, the default)
+  or `clock.start{ moon = 0.75 }`. A thin crescent lights the night less.
+  Gradient skies only (an image sky has its own night). ENG-F82.
 - The clock turns the scene's fill light (a mood's `fill`) off and lets
   the sky fill the shadows. Choosing a mood (`mood.set`, or a scene that
   has one) stops the clock. So does `clock.stop()`, which leaves the

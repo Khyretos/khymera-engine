@@ -98,6 +98,14 @@ DayNight::Look DayNight::lookAt(float h) const {
         l.keyColor = kMoonColor;
         l.keyIntensity = moon;
     }
+    // Stars come out as the sky darkens; the moon rides opposite the sun.
+    l.night.stars = smooth(-4.0f, -14.0f, e);
+    l.night.rotation = h / 24.0f * 6.2831853f;
+    l.night.towardsMoon = sunDirectionFrom(std::fmod(l.sunAzimuth + 180.0f, 360.0f), std::max(25.0f, -e));
+    l.night.moonPhase = moonPhase - std::floor(moonPhase);
+    // Full brightness with the sun well down, fading in the dusk glow; a thin crescent is dimmer.
+    l.night.moonBrightness = smooth(2.0f, -6.0f, e) * (0.25f + 0.75f * std::sin(l.night.moonPhase * 3.14159265f));
+    l.night.keyIsMoon = l.moonlit;
     return l;
 }
 
@@ -130,6 +138,7 @@ void DayNight::apply(const Look& look, Lighting& lighting, bool withSky) {
     key.intensity = look.keyIntensity;
     lighting.lights[1].enabled = false;
     lighting.exposure = look.exposure;
+    lighting.night = look.night;
     if (withSky) {
         const bool lights = lighting.sky.kind == Sky::Kind::None ? true : lighting.sky.lightsScene;
         const float strength = lighting.sky.kind == Sky::Kind::None ? 1.0f : lighting.sky.ambientStrength;
