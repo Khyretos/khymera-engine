@@ -220,6 +220,9 @@ private:
     std::vector<ApiFunction> m_apiFunctions;
     std::vector<ApiEvent> m_apiEvents;
     int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1;
+    // Finished coroutines kept for the next call (registry refs): making one
+    // per call was most of a hook call's cost (docs/OPTIMIZATION.md #55).
+    std::vector<int> m_idleThreads;
 };
 
 } // namespace kke

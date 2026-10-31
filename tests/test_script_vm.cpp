@@ -10,6 +10,7 @@
 #include <lauxlib.h>
 #include <lua.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -822,4 +823,60 @@ TEST(ScriptVM, RandomseedWithNumbersWorksAsInLua) {
     EXPECT_EQ(randomDraws(a, code), randomDraws(b, code));
     ASSERT_TRUE(a.runString("local x, y = math.randomseed(5, 6)\nseedsBack = (x == 5 and y == 6)"));
     EXPECT_TRUE(globalBool(a, "seedsBack"));
+}
+
+// Hook calls reuse their coroutines and walk the hook list without copying it
+// (docs/OPTIMIZATION.md #55). What scripts see must not change: a hook added
+// or removed while the hooks run takes effect from the next run, a call made
+// from inside a call gets its own coroutine, and a failed or stopped call
+// leaves nothing behind for the next.
+TEST(ScriptVM, HookCallsBehaveTheSameWithReusedCoroutines) {
+    ScriptVM vm;
+    int depth = 0, deepest = 0;
+    vm.registerFunction("test", "inner", [&](lua_State*) {
+        ++depth;
+        deepest = std::max(deepest, depth);
+        if (depth < 3) vm.callHook("Inner", depth);
+        --depth;
+        return 0;
+    });
+    ASSERT_TRUE(vm.runString(R"(
+        log = ""
+        hook.Add("Tick", "a", function()
+            log = log .. "a"
+            hook.Add("Tick", "late", function() log = log .. "L" end)
+            hook.Remove("Tick", "b")
+        end)
+        hook.Add("Tick", "b", function() log = log .. "b" end)
+        hook.Add("Tick", "boom", function(n) if n == 1 then error("once") end log = log .. "c" end)
+        inner = 0
+        hook.Add("Inner", "x", function(d) inner = inner + d test.inner() end)
+        hook.Add("Ask", "first", function() return nil end)
+        hook.Add("Ask", "second", function() return 42 end)
+        hook.Add("Ask", "third", function() error("not reached") end)
+    )", "same.lua"));
+    vm.callHook("Tick", 1); // a, b (removed during the run, still runs), boom fails
+    EXPECT_EQ(globalString(vm, "log", "same.lua"), "ab");
+    vm.callHook("Tick", 2); // a, boom, then the hook added during the first run
+    EXPECT_EQ(globalString(vm, "log", "same.lua"), "abacL");
+    ASSERT_EQ(vm.errors().size(), 1u);
+    EXPECT_NE(vm.errors()[0].message.find("once"), std::string::npos);
+
+    vm.callHook("Inner", 0); // C++ -> Lua -> C++ -> Lua ... three deep
+    EXPECT_EQ(deepest, 3);
+    EXPECT_EQ(globalNumber(vm, "inner", "same.lua"), 0.0 + 1.0 + 2.0);
+
+    // The first hook that returns something answers; the rest don't run.
+    ASSERT_TRUE(vm.runString("answer = hook.Run('Ask')", "same.lua"));
+    EXPECT_EQ(globalNumber(vm, "answer", "same.lua"), 42.0);
+    EXPECT_EQ(vm.errors().size(), 1u);
+
+    // Many calls: the same few coroutines, no garbage from the calls themselves.
+    lua_gc(vm.state(), LUA_GCCOLLECT);
+    const int before = lua_gc(vm.state(), LUA_GCCOUNT);
+    for (int i = 0; i < 20000; ++i) vm.callHook("Ask");
+    const int after = lua_gc(vm.state(), LUA_GCCOUNT);
+    EXPECT_LT(after - before, 64) << "KB grown over 20000 calls";
+    EXPECT_EQ(lua_gettop(vm.state()), 0);
+    EXPECT_EQ(vm.currentSource(), "");
 }

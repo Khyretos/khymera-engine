@@ -31,31 +31,45 @@ local hooks = {}   -- event -> array of { name, fn, source }
 local timers = {}  -- key -> { at, interval, reps, fn, source, name }
 local now = 0
 
+-- No table per call: the results pass straight through.
+local function finish(source, prev, ok, ...)
+  setCurrent(prev)
+  if not ok then report(source, tostring((...))) return nil end
+  return ...
+end
 local function call(source, fn, ...)
   local prev = getCurrent()
   setCurrent(source)
   budgetReset()
-  local r = table.pack(xpcall(fn, traceback, ...))
-  setCurrent(prev)
-  if not r[1] then report(source, tostring(r[2])) return nil end
-  return table.unpack(r, 2, r.n)
+  return finish(source, prev, xpcall(fn, traceback, ...))
 end
 
 hook = {}
 function hook.Add(event, name, fn)
   assert(type(event) == "string", "hook.Add: event must be a string")
   assert(type(fn) == "function", "hook.Add: fn must be a function")
-  local list = hooks[event] or {}
-  hooks[event] = list
+  -- A list is never changed once made: Add and Remove make a new one, so
+  -- hook.Run can walk the one it started with without copying it each time.
+  local list = table.move(hooks[event] or {}, 1, #(hooks[event] or {}), 1, {})
+  local entry = { name = name, fn = fn, source = getCurrent() }
+  local replaced = false
   for i, h in ipairs(list) do
-    if h.name == name then list[i] = { name = name, fn = fn, source = getCurrent() } return end
+    if h.name == name then list[i] = entry replaced = true break end
   end
-  list[#list + 1] = { name = name, fn = fn, source = getCurrent() }
+  if not replaced then list[#list + 1] = entry end
+  hooks[event] = list
 end
 function hook.Remove(event, name)
-  local list = hooks[event]
-  if not list then return end
-  for i, h in ipairs(list) do if h.name == name then table.remove(list, i) return end end
+  local old = hooks[event]
+  if not old then return end
+  for i, h in ipairs(old) do
+    if h.name == name then
+      local list = table.move(old, 1, #old, 1, {})
+      table.remove(list, i)
+      hooks[event] = list
+      return
+    end
+  end
 end
 function hook.GetTable()
   local t = {}
@@ -70,8 +84,8 @@ end
 function hook.Run(event, ...)
   local list = hooks[event]
   if not list then return nil end
-  local copy = table.move(list, 1, #list, 1, {})
-  for _, h in ipairs(copy) do
+  for i = 1, #list do
+    local h = list[i]
     local a, b, c = call(h.source, h.fn, ...)
     if a ~= nil then return a, b, c end
   end
@@ -150,8 +164,10 @@ local function envFor(source)
 end
 
 local function unload(source)
-  for _, list in pairs(hooks) do
-    for i = #list, 1, -1 do if list[i].source == source then table.remove(list, i) end end
+  for event, list in pairs(hooks) do
+    local kept = {}
+    for _, h in ipairs(list) do if h.source ~= source then kept[#kept + 1] = h end end
+    if #kept ~= #list then hooks[event] = kept end -- a new list (see hook.Add); assigning a field that exists is fine mid-pairs
   end
   for k, tm in pairs(timers) do if tm.source == source then timers[k] = nil end end
   envs[source] = nil
@@ -356,6 +372,7 @@ uint64_t ScriptVM::nextReseed() {
 
 ScriptVM::~ScriptVM() {
     if (m_L) lua_close(m_L);
+    m_idleThreads.clear();
 }
 
 void ScriptVM::reportError(const std::string& source, const std::string& message) {
@@ -390,7 +407,21 @@ bool ScriptVM::resume(int nargs, int nresults, const std::string& source) {
     const std::string prev = m_current;
     switchSource(source);
     resetBudget();
-    lua_State* co = lua_newthread(m_L);   // m_L: ... fn args co
+    // A coroutine left over from an earlier call, reset, or a new one. A call
+    // made from inside a call (a script calling engine code that runs a hook)
+    // takes another, so they nest as before.
+    int coRef = LUA_NOREF;
+    lua_State* co = nullptr;
+    if (!m_idleThreads.empty()) {
+        coRef = m_idleThreads.back();
+        m_idleThreads.pop_back();
+        lua_rawgeti(m_L, LUA_REGISTRYINDEX, coRef); // m_L: ... fn args co
+        co = lua_tothread(m_L, -1);
+    } else {
+        co = lua_newthread(m_L);                    // m_L: ... fn args co
+        lua_pushvalue(m_L, -1);
+        coRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
+    }
     lua_insert(m_L, -(nargs + 2));        // m_L: ... co fn args
     lua_xmove(m_L, co, nargs + 1);        // m_L: ... co      co: fn args
     int nres = 0;
@@ -426,9 +457,15 @@ bool ScriptVM::resume(int nargs, int nresults, const std::string& source) {
         reportError(m_current.empty() ? source : m_current, text);
         lua_pop(m_L, 1);                  // co
     }
-    // Frees whatever the coroutine still holds (and runs its to-be-closed
-    // variables) right away, rather than whenever the GC gets to it.
-    lua_closethread(co, m_L);
+    // A call that returned left nothing behind (its to-be-closed variables
+    // closed on the way out): the coroutine is reused as it is, stack and
+    // all. One that failed or was stopped is reset first, which also frees
+    // what it held and runs its to-be-closed variables now rather than
+    // whenever the GC gets to it.
+    if (ok) lua_settop(co, 0);
+    else lua_closethread(co, m_L);
+    if (m_idleThreads.size() < 8) m_idleThreads.push_back(coRef);
+    else luaL_unref(m_L, LUA_REGISTRYINDEX, coRef);
     switchSource(prev);
     m_stopping = false;
     return ok;
