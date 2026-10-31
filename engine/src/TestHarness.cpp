@@ -1,5 +1,7 @@
 #include "kke/TestHarness.h"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -308,8 +310,16 @@ std::string Replay::serialize() const {
         for (char ch : c.module) o << (ch == '\n' ? ' ' : ch);
         o << "\n";
     }
+    for (const Claim& c : claims) o << "claim " << c.frame << ' ' << c.key << ' ' << c.value << "\n";
     o << "tape\n" << tape.serialize();
     return o.str();
+}
+
+bool Replay::validClaimKey(const std::string& key) {
+    if (key.empty() || key.size() > 32) return false;
+    for (char c : key)
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.')) return false;
+    return true;
 }
 
 bool Replay::parse(const std::string& text, std::string* error) {
@@ -349,6 +359,19 @@ bool Replay::parse(const std::string& text, std::string* error) {
                 return false;
             }
             r.cutTicks.push_back(f);
+        } else if (key == "claim") {
+            Claim c;
+            if (!(l >> c.frame >> c.key) || !validClaimKey(c.key) || (!r.claims.empty() && c.frame < r.claims.back().frame) ||
+                r.claims.size() >= kMaxClaims) {
+                if (error) *error = "bad claim line: '" + line + "'";
+                return false;
+            }
+            std::getline(l >> std::ws, c.value);
+            if (c.value.size() > kMaxClaimValue) {
+                if (error) *error = "claim value too long: '" + line.substr(0, 60) + "...'";
+                return false;
+            }
+            r.claims.push_back(std::move(c));
         } else if (key == "check") {
             StateCheck c;
             if (!(l >> c.tick >> std::hex >> c.hash >> std::dec) || (!r.checks.empty() && c.tick < r.checks.back().tick)) {
@@ -394,6 +417,84 @@ double Replay::seconds() const {
     double t = 0.0;
     for (float dt : dts) t += dt;
     return t;
+}
+
+ReplayCheck::ReplayCheck(const Replay& recorded) : m_recorded(&recorded), m_confirmed(recorded.claims.size(), false) {}
+
+const ReplayCheck::Divergence* ReplayCheck::state(uint64_t tick, const std::string& module, uint64_t hash) {
+    if (!m_recorded || m_divergence) return nullptr;
+    const std::vector<Replay::StateCheck>& checks = m_recorded->checks;
+    while (m_nextCheck < checks.size() && checks[m_nextCheck].tick < tick) ++m_nextCheck;
+    for (size_t i = m_nextCheck; i < checks.size() && checks[i].tick == tick; ++i) {
+        if (checks[i].module != module) continue;
+        ++m_compared;
+        if (checks[i].hash == hash) return nullptr;
+        m_divergence = Divergence{ tick, module, checks[i].hash, hash };
+        return &*m_divergence;
+    }
+    return nullptr; // the recording has no check for it here (an older replay, a module added since)
+}
+
+void ReplayCheck::claim(uint64_t frame, const std::string& key, const std::string& value) {
+    if (!m_recorded) return;
+    const std::vector<Replay::Claim>& recorded = m_recorded->claims;
+    if (m_nextClaim < recorded.size() && recorded[m_nextClaim] == Replay::Claim{ frame, key, value }) {
+        m_confirmed[m_nextClaim++] = true;
+        return;
+    }
+    std::string problem = "frame " + std::to_string(frame) + ": the game claimed " + key + " = " + value;
+    if (m_nextClaim < recorded.size()) {
+        const Replay::Claim& r = recorded[m_nextClaim++];
+        problem += ", the recording says " + r.key + " = " + r.value + " at frame " + std::to_string(r.frame);
+    } else {
+        problem += ", the recording has no more claims";
+    }
+    m_claimProblems.push_back(std::move(problem));
+}
+
+ReplayCheck::Verdict ReplayCheck::verdict(uint64_t framesPlayed) const {
+    Verdict v;
+    if (!m_recorded) {
+        v.problems.push_back("no replay");
+        return v;
+    }
+    v.complete = m_ended;
+    v.framesRecorded = m_recorded->dts.size();
+    v.framesPlayed = framesPlayed;
+    v.checksRecorded = m_recorded->checks.size();
+    v.checksCompared = m_compared;
+    v.diverged = m_divergence;
+    v.problems = m_claimProblems;
+    for (size_t i = 0; i < m_recorded->claims.size(); ++i) {
+        const Replay::Claim& c = m_recorded->claims[i];
+        v.claims.push_back({ c, m_confirmed[i] });
+        if (!m_confirmed[i] && i >= m_nextClaim)
+            v.problems.push_back("frame " + std::to_string(c.frame) + ": the recording claims " + c.key + " = " + c.value + ", playing it did not");
+    }
+    if (!m_ended) v.problems.push_back("the replay did not play to its end");
+    if (m_divergence) v.problems.push_back("differs from tick " + std::to_string(m_divergence->tick) + " in " + m_divergence->module);
+    else if (m_compared != v.checksRecorded)
+        v.problems.push_back(std::to_string(v.checksRecorded - m_compared) + " recorded state check(s) were never compared");
+    v.verified = v.problems.empty();
+    return v;
+}
+
+std::string ReplayCheck::Verdict::toJson(const std::string& replayPath) const {
+    nlohmann::json j;
+    j["verified"] = verified;
+    j["replay"] = replayPath;
+    j["complete"] = complete;
+    j["framesRecorded"] = framesRecorded;
+    j["framesPlayed"] = framesPlayed;
+    j["checksRecorded"] = checksRecorded;
+    j["checksCompared"] = checksCompared;
+    j["diverged"] = diverged ? nlohmann::json{ { "tick", diverged->tick }, { "module", diverged->module } } : nlohmann::json(nullptr);
+    nlohmann::json cs = nlohmann::json::array();
+    for (const ClaimResult& c : claims)
+        cs.push_back({ { "frame", c.claim.frame }, { "key", c.claim.key }, { "value", c.claim.value }, { "confirmed", c.confirmed } });
+    j["claims"] = cs;
+    j["problems"] = problems;
+    return j.dump(2) + "\n";
 }
 
 } // namespace kke

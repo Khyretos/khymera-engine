@@ -737,10 +737,25 @@ struct Application::ReplayRun {
     bool record = true;
     Replay playback;
     bool playing = false;
+    // Verifying (KKE_REPLAY_VERIFY=verdict.json): play as fast as possible,
+    // stop at the end or the first difference, write the verdict.
+    bool verifying = false;
+    std::string playbackPath, verdictPath;
+    bool reachedEnd = false, quitPushed = false;
+    ReplayCheck check; // playback: the recording's state checks and claims, compared
+
+    bool claim(const std::string& key, const std::string& value) {
+        if (!Replay::validClaimKey(key) || value.size() > Replay::kMaxClaimValue || value.find_first_of("\r\n") != std::string::npos) return false;
+        if (record) {
+            if (recording.claims.size() >= Replay::kMaxClaims) return false;
+            recording.claims.push_back({ frame, key, value });
+        }
+        if (playing) check.claim(frame, key, value);
+        return true;
+    }
     uint64_t frame = 0;
     double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
-    size_t nextCut = 0, nextCheck = 0; // playback: the next recorded cut and state check
-    size_t compared = 0;               // playback: state checks compared so far
+    size_t nextCut = 0; // playback: the next recorded cut
     std::optional<ReplayDivergence> divergence;
 
     // Whether to drop the rest of this frame's catch-up after `tick`. Live,
@@ -761,22 +776,16 @@ struct Application::ReplayRun {
     // and on playback compare it with the recording's.
     void checkState(uint64_t tick, const std::vector<Module*>& modules) {
         if (tick % Replay::kStateCheckTicks != 0 || (!record && !playing)) return;
-        const std::vector<Replay::StateCheck>& checks = playback.checks;
-        if (playing)
-            while (nextCheck < checks.size() && checks[nextCheck].tick < tick) ++nextCheck;
         for (Module* m : modules) {
             const uint64_t h = m->stateHash();
             if (h == 0) continue;
             if (record) recording.checks.push_back({ tick, m->name(), h });
-            if (!playing || divergence) continue;
-            for (size_t i = nextCheck; i < checks.size() && checks[i].tick == tick; ++i) {
-                if (checks[i].module != m->name()) continue;
-                ++compared;
-                if (checks[i].hash == h) continue;
-                divergence = ReplayDivergence{ tick, m->name(), checks[i].hash, h };
+            if (!playing) continue;
+            if (const ReplayCheck::Divergence* d = check.state(tick, m->name(), h)) {
+                divergence = ReplayDivergence{ d->tick, d->module, d->recorded, d->replayed };
                 log::get("Replay")->error("the replay differs from the recording at tick {} in {} (recorded {:016x}, now {:016x}): "
                                           "something read a clock, a random number or data the recording didn't have (docs/DETERMINISM.md)",
-                                          tick, m->name(), checks[i].hash, h);
+                                          d->tick, d->module, d->recorded, d->replayed);
             }
         }
     }
@@ -802,12 +811,16 @@ struct Application::ReplayRun {
     }
 };
 
+bool Application::claimReplay(const std::string& key, const std::string& value) { return m_replay->claim(key, value); }
+
 bool Application::playReplay(const std::string& path, std::string* error) {
     Replay r;
     if (!r.load(path, error)) return false;
+    m_replay->playbackPath = path;
     if (!r.game.empty() && r.game != m_title) log::get("Replay")->warn("{} was recorded in '{}', this is '{}'", path, r.game, m_title);
     setSessionSeed(r.seed); // before the modules start: Lua and every Rng derive from it
     m_replay->playback = std::move(r);
+    m_replay->check = ReplayCheck(m_replay->playback);
     m_replay->playing = true;
     log::get("Replay")->info("playing {}: {} frame(s), {:.1f} s, seed {}", path, m_replay->playback.dts.size(), m_replay->playback.seconds(),
                              m_replay->playback.seed);
@@ -830,6 +843,7 @@ void Application::setRecordReplay(bool on) {
         m_replay->recording.dts.clear();
         m_replay->recording.cutTicks.clear();
         m_replay->recording.checks.clear();
+        m_replay->recording.claims.clear();
         m_replay->recording.tape = harness::InputTape{};
     }
 }
@@ -1016,6 +1030,19 @@ void Application::run() {
         // eliminate it for code this engine doesn't control.
         safeInvoke(m, "init", [&] { m->init(*this); });
         initMs.push_back(msSince(initStart, BenchClock::now()));
+    }
+    // KKE_REPLAY_VERIFY=verdict.json (with KKE_REPLAY): check the run instead
+    // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
+    if (const char* verdict = dev::env("KKE_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {
+        m_replay->verifying = true;
+        m_replay->verdictPath = verdict;
+        setRecordReplay(false);
+        ResourceBudget b = m_budget;
+        b.frameRateLimit = 0.0f;
+        b.backgroundFrameRate = 0.0f;
+        setResourceBudget(b);
+        m_renderer->setVSync(false);
+        log::get("Replay")->info("verifying {}: {} frame(s), verdict to {}", m_replay->playbackPath, m_replay->playback.dts.size(), m_replay->verdictPath);
     }
     if (m_bench) {
         std::vector<std::string> names;
@@ -1756,7 +1783,16 @@ void Application::run() {
         ++m_replay->frame;
         if (m_replay->playing && m_replay->frame >= m_replay->playback.dts.size() && m_replay->playback.tape.finished()) {
             m_replay->playing = false; // the player takes over
+            m_replay->reachedEnd = true;
+            m_replay->check.ended();
             log::get("Replay")->info("replay finished after {} frame(s)", m_replay->frame);
+        }
+        // Verifying: done at the end, or at the first difference (the rest can't count).
+        if (m_replay->verifying && (m_replay->reachedEnd || m_replay->divergence) && !m_replay->quitPushed) {
+            m_replay->quitPushed = true;
+            SDL_Event quit{};
+            quit.type = SDL_EVENT_QUIT;
+            SDL_PushEvent(&quit);
         }
         m_replay->pushDue(m_window.handle());
         if (m_harness) {
@@ -1793,10 +1829,19 @@ void Application::run() {
     // Developer builds: KKE_REPLAY_SAVE=file keeps this session's replay, so a
     // script can record a run and play it back with KKE_REPLAY=file.
     if (const char* save = dev::env("KKE_REPLAY_SAVE"); save && *save) saveReplay(save);
+    if (m_replay->verifying) {
+        const ReplayCheck::Verdict v = m_replay->check.verdict(m_replay->frame);
+        std::ofstream out(m_replay->verdictPath, std::ios::binary | std::ios::trunc);
+        out << v.toJson(m_replay->playbackPath);
+        if (!out) log::get("Replay")->error("can't write the verdict to {}", m_replay->verdictPath);
+        std::string problems;
+        for (const std::string& p : v.problems) problems += "\n  " + p;
+        log::get("Replay")->info("verdict: {}{}", v.verified ? "verified" : "NOT verified:", problems);
+    }
     if (const ReplayDivergence* d = replayDivergence())
         log::get("Replay")->error("replay result: differs from tick {} in {}", d->tick, d->module);
-    else if (m_replay->compared > 0)
-        log::get("Replay")->info("replay result: {} of {} recorded state check(s) compared, all matched", m_replay->compared,
+    else if (m_replay->check.compared() > 0)
+        log::get("Replay")->info("replay result: {} of {} recorded state check(s) compared, all matched", m_replay->check.compared(),
                                  m_replay->playback.checks.size());
     startQuitWatchdog();
 }

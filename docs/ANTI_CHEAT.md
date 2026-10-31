@@ -255,6 +255,17 @@ the check out of the executable. Its weight is:
 3. **Marketplace content**: a creator's seal says the pack really is
    theirs and unchanged.
 
+## Verified runs
+
+For single-player scores (lap times, speedruns, high scores), the server
+does not need to watch the game live. The player uploads the replay, and
+the server plays it back headless with `KKE_REPLAY_VERIFY` (see
+docs/DETERMINISM.md, "Verifying a run"). The run counts only if the
+replay reaches its end, every state hash matches and every claimed result
+comes out the same. A doctored time or an edited input fails. A run made
+with a cheat that only changes inputs (a bot, a macro) still verifies,
+which is what the input checks above are for.
+
 ## What's next
 
 Tracked in #48, with one issue each (label `area: anti-cheat`):
