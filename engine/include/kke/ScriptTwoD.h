@@ -1,0 +1,117 @@
+#pragma once
+
+#include "kke/TwoD.h"
+
+#include <glm/glm.hpp>
+
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct lua_State;
+
+namespace kke {
+
+class Application;
+class ScriptVM;
+struct RenderContext;
+
+// The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua.
+// Atlases (sprite sheets and tilesets), tilemaps from text, sprites with
+// animations, 2D bodies (kke::World2D) that sprites can ride, 2D lights
+// and parallax layers, drawn over the 3D view with an orthographic camera
+// (a 2D game draws nothing in 3D; a 3D game can use it for a 2D layer).
+// Owned by ScriptModule, like ScriptTerrain; without an app (tests)
+// nothing is drawn.
+class ScriptTwoD {
+public:
+    explicit ScriptTwoD(Application* app);
+    ~ScriptTwoD();
+    ScriptTwoD(const ScriptTwoD&) = delete;
+    ScriptTwoD& operator=(const ScriptTwoD&) = delete;
+
+    void bind(ScriptVM& vm);
+    void fixedUpdate(float dt); // physics
+    void update(float dt);      // animations
+    void render(const RenderContext& ctx);
+    void release(const std::string& source); // what a script made goes when it reloads
+    void clear();
+
+    std::vector<std::filesystem::path> searchDirs; // where atlas images are looked up (the game's folders)
+
+    // What render() would draw, for tests and the overlay: quads in order.
+    struct Quad {
+        glm::vec2 corners[4]; // lower-left, lower-right, upper-right, upper-left
+        glm::vec4 uv;         // u0, v0, u1, v1 (v down)
+        glm::vec4 color;
+        int atlas = -1;       // -1 = flat colour
+        bool lit = true;      // the 2D lights and ambient reach it
+    };
+    void buildQuads(float aspect, std::vector<Quad>& out) const;
+    glm::mat4 viewProj(float aspect) const;
+
+    World2D& world() { return m_world; }
+
+private:
+    struct Atlas {
+        std::string name, path, source;
+        int columns = 1, rows = 1;
+        bool pixel = true;
+        int width = 0, height = 0;
+    };
+    struct MapLayer {
+        int id = 0;
+        std::string source;
+        Tilemap map;
+        int atlas = -1;
+        float z = 0.0f;
+        float parallax = 1.0f; // 1 moves with the world
+        bool collides = true;
+        glm::vec4 tint{1.0f};
+    };
+    struct Sprite {
+        int id = 0;
+        std::string source;
+        int atlas = -1;
+        int frame = 0;
+        glm::vec2 position{0.0f}, size{1.0f}, anchor{0.5f};
+        float rotation = 0.0f; // radians
+        float z = 0.0f;
+        bool flipX = false, flipY = false, visible = true, lit = true;
+        glm::vec4 color{1.0f};
+        int body = 0;          // follows this body (World2D id)
+        SpriteAnim anim;
+        float animTime = 0.0f;
+        bool animating = false;
+    };
+    struct Light {
+        int id = 0;
+        std::string source;
+        Light2D light;
+    };
+    struct Gpu;
+
+    Application* m_app;
+    std::vector<Atlas> m_atlases;
+    std::vector<MapLayer> m_maps;
+    std::vector<Sprite> m_sprites;
+    std::vector<Light> m_lights;
+    std::vector<std::pair<int, std::string>> m_bodies; // body id, owner
+    World2D m_world;
+    glm::vec2 m_camera{0.0f};
+    float m_viewHeight = 12.0f; // world units from the bottom of the screen to the top
+    glm::vec3 m_ambient{1.0f};  // 1 = unlit (no 2D lights): sprites as painted
+    glm::vec4 m_clear{0.0f};    // a = 0: draw over the 3D view
+    int m_next = 1;
+    bool m_active = false;      // anything to draw
+    std::unique_ptr<Gpu> m_gpu;
+
+    Sprite* sprite(int id);
+    MapLayer* layer(int id);
+    const Tilemap* collisionMap() const; // the first colliding tilemap
+    glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
+};
+
+} // namespace kke

@@ -1,5 +1,7 @@
 // ENG-F19: the 2D toolkit's pure parts (kke/TwoD.h).
 
+#include "kke/ScriptTwoD.h"
+#include "kke/ScriptVM.h"
 #include "kke/TwoD.h"
 
 #include <gtest/gtest.h>
@@ -176,4 +178,40 @@ TEST(TwoD, ParallaxAndLights) {
     lamp.radius = 4.0f;
     EXPECT_EQ(lamp.lightAt(glm::vec2(5.0f, 0.0f)), glm::vec3(0.0f));
     EXPECT_GT(lamp.lightAt(glm::vec2(1.0f, 0.0f)).r, lamp.lightAt(glm::vec2(3.0f, 0.0f)).r);
+}
+
+// The Lua side (kke::ScriptTwoD), without drawing: what it would draw.
+TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        twod.background(0.1, 0.1, 0.2)
+        twod.camera(4, 2, 8)
+        map = twod.tilemap { legend = "#o", passable = "o", rows = { "#..o..#", "#######" } }
+        body = twod.body { pos = Vec(2.5, 3), size = Vec(0.8, 0.8) }
+        hero = twod.sprite { pos = Vec(0, 0), body = body, z = 2 }
+        twod.animate(hero, { frames = { 3, 4 }, fps = 10 })
+        lamp = twod.light { pos = Vec(2, 2), radius = 3 }
+        twod.ambient(0.2, 0.2, 0.2)
+        assert(twod.tile(map, 3, 1) == 2)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    for (int i = 0; i < 90; ++i) {
+        td.fixedUpdate(1.0f / 60.0f);
+        td.update(1.0f / 60.0f);
+    }
+    // The body landed on the floor (the bottom row's top is y = 1); the sprite rides it.
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    td.buildQuads(16.0f / 9.0f, quads);
+    ASSERT_FALSE(quads.empty());
+    EXPECT_EQ(quads.front().color, glm::vec4(0.1f, 0.1f, 0.2f, 1.0f)); // the background first
+    // 2 + 7 + the coin = 10 tiles, then the sprite last (z = 2).
+    EXPECT_EQ(quads.size(), 1u + 10u + 1u);
+    const glm::vec2 c = (quads.back().corners[0] + quads.back().corners[2]) * 0.5f;
+    EXPECT_NEAR(c.y, 1.4f, 0.02f);
+    // Reloading the script takes away what it made.
+    td.release("game.lua");
+    td.buildQuads(16.0f / 9.0f, quads);
+    EXPECT_EQ(quads.size(), 1u);
+    EXPECT_FALSE(vm.runString("twod.sprite{atlas = 'nope'}", "game.lua"));
 }

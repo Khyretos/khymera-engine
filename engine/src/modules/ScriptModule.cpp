@@ -14,6 +14,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
 #include "kke/ScriptTerrain.h"
+#include "kke/ScriptTwoD.h"
 #endif
 #if KKE_ENABLE_NET
 #include "kke/modules/NetModule.h"
@@ -96,6 +97,7 @@ void ScriptModule::init(Application& app) {
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
         if (m_terrain) m_terrain->release(source);
+        if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
         m_behavior.release(source);
         m_timeline.release(source);
@@ -123,6 +125,10 @@ void ScriptModule::init(Application& app) {
     bindAll();
     m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
     m_terrain->bind(*m_vm);
+    // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
+    m_twod = std::make_unique<ScriptTwoD>(&app);
+    m_twod->searchDirs = m_terrain->searchDirs;
+    m_twod->bind(*m_vm);
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
 #if KKE_ENABLE_NET
@@ -829,6 +835,7 @@ void ScriptModule::bindStore() {
 }
 
 void ScriptModule::fixedUpdate(const FixedUpdateContext& ctx) {
+    if (m_twod) m_twod->fixedUpdate(ctx.fixedDt); // 2D bodies move before the scripts' Tick sees them
     m_vm->callHook("Tick", ctx.fixedDt, ctx.tickIndex);
 }
 
@@ -911,6 +918,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_vm->callHook("CameraDone");
     }
     m_vm->callHook("Think", ctx.dt);
+    if (m_twod) m_twod->update(ctx.dt);
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);
@@ -1008,6 +1016,10 @@ ParticleLibrary& ScriptModule::fxLibrary() {
     return *m_fxLibrary;
 }
 
+void ScriptModule::renderOverlay(const RenderContext& ctx) {
+    if (m_twod) m_twod->render(ctx); // the 2D layer (ENG-F19), over the 3D view and under the UI
+}
+
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
@@ -1081,6 +1093,7 @@ void ScriptModule::shutdown() {
         m_app->setProbeAlbedoSource(this, {});
     }
     m_terrain.reset(); // before the physics world goes
+    m_twod.reset();
     m_batch.reset();
     m_glass.reset();
 }
