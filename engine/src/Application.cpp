@@ -1381,7 +1381,11 @@ void Application::run() {
         // Fixed by moving both calls inside the success branch below,
         // so they only ever run for a frame guaranteed to complete.
         const auto benchBeforeBegin = BenchClock::now();
-        const bool frameBegun = m_renderer->beginFrame();
+        // Verifying draws one frame a second's worth of frames apart: the
+        // check only needs the simulation, and a picture now and then shows it's alive.
+        constexpr uint64_t kVerifyDrawEvery = 60;
+        const bool drawThisFrame = !m_replay->verifying || m_replay->frame % kVerifyDrawEvery == 0;
+        const bool frameBegun = drawThisFrame && m_renderer->beginFrame();
         if (m_benchShots || m_harness) {
             // beginFrame() read back an earlier frame's screenshot: this
             // frame paid for the copy, so it isn't measured either.
