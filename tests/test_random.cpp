@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <set>
 
 using namespace kke;
@@ -103,4 +105,36 @@ TEST(Random, TickSeedsRepeatAndDifferPerTick) {
     int same = 0;
     for (int i = 0; i < 64; ++i) same += a.next() == b.next();
     EXPECT_LT(same, 2);
+}
+
+TEST(Random, GaussAndGammaHaveTheirShape) {
+    Rng r(99);
+    double sum = 0.0, sq = 0.0;
+    float lo = 0.0f, hi = 0.0f;
+    constexpr int kN = 40000;
+    for (int i = 0; i < kN; ++i) {
+        const float g = r.gauss();
+        sum += g;
+        sq += double(g) * g;
+        lo = std::min(lo, g);
+        hi = std::max(hi, g);
+    }
+    EXPECT_NEAR(sum / kN, 0.0, 0.03);
+    EXPECT_NEAR(std::sqrt(sq / kN), 1.0, 0.03);
+    EXPECT_GE(lo, -6.0f);
+    EXPECT_LE(hi, 6.0f);
+    EXPECT_LT(lo, -3.0f); // it does reach the tails
+    for (const float shape : { 0.6f, 1.0f, 3.0f }) {
+        double mean = 0.0;
+        for (int i = 0; i < kN; ++i) {
+            const float x = r.gamma(shape);
+            ASSERT_GE(x, 0.0f);
+            mean += x;
+        }
+        EXPECT_NEAR(mean / kN, shape, 0.05 * shape + 0.02) << "Gamma(k, 1) has mean k; k = " << shape;
+    }
+    EXPECT_EQ(r.gamma(0.0f), 0.0f);
+    // The same seed, the same numbers.
+    Rng a(5), b(5);
+    for (int i = 0; i < 100; ++i) ASSERT_EQ(a.gauss(), b.gauss());
 }

@@ -140,11 +140,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Every standard name has its header included
         run: python3 -W error tools/ci/check_std_includes.py
-      # docs/DETERMINISM.md: no clock reads or system randomness in game
-      # code (those are at zero). Standard generators are still listed only,
-      # until they move onto kke::Rng.
+      # docs/DETERMINISM.md: no clock reads, system randomness or
+      # platform-dependent random distributions outside engine infrastructure.
       - name: Clocks and randomness that would break replays
-        run: python3 -W error tools/ci/check_determinism.py --strict=entropy,clock
+        run: python3 -W error tools/ci/check_determinism.py --strict
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero

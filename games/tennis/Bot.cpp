@@ -81,7 +81,7 @@ Bot::Decision Bot::think(const View& v, float dt) {
     d.urgency = 1.0f;
     if (!m_planned) {
         m_planned = true;
-        std::uniform_real_distribution<float> u(0.0f, 1.0f);
+        auto u = [](kke::Rng& r) { return r.unit(); };
         const float roll = u(m_rng);
         const bool opponentAtNet = std::abs(v.opponent.z) < 5.0f;
         if (opponentAtNet && roll < 0.3f) m_kind = ShotKind::Lob;

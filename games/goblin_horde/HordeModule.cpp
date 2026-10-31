@@ -28,7 +28,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
-#include <random> // the fort layout, until it moves to kke::Rng
 #include <set>
 #include <typeindex>
 
@@ -354,8 +353,8 @@ void HordeModule::buildArena() {
         solid(c, h);
         if (obstacle) m_obstacles.push_back({ c.x, c.z, h.x, h.z });
     };
-    std::uniform_real_distribution<float> u(0.0f, 1.0f);
-    std::mt19937 rng(11);
+    kke::Rng rng(11);
+    auto u = [](kke::Rng& r) { return r.unit(); };
     // A hilltop meadow at dusk.
     block({ 0.0f, -0.5f, 0.0f }, { 60.0f, 0.5f, 60.0f }, { 0.2f, 0.27f, 0.13f }, false);
     // The fort: four walls with a gateway in the middle of each, broken

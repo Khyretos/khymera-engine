@@ -14,6 +14,7 @@
 // Lua's math.random is seeded from it (ScriptVM), so scripts are
 // reproducible too.
 
+#include <cmath>
 #include <cstdint>
 #include <string_view>
 
@@ -120,6 +121,34 @@ public:
     constexpr float unit() { return static_cast<float>(next() >> 8) * (1.0f / 16777216.0f); }
     constexpr float range(float lo, float hi) { return lo + (hi - lo) * unit(); }
     constexpr bool chance(float p) { return unit() < p; }
+    // Roughly normal, mean 0, sd 1, never past +-6: the sum of 12 unit()s
+    // minus 6. Only adds, so the same on every platform, unlike
+    // std::normal_distribution.
+    constexpr float gauss() {
+        float sum = 0.0f;
+        for (int i = 0; i < 12; ++i) sum += unit();
+        return sum - 6.0f;
+    }
+    // Gamma(shape, 1), shape > 0 (Marsaglia and Tsang), for mixes such as a
+    // Dirichlet: gamma(a) / (gamma(a) + gamma(b) + ...). It uses std::log
+    // and std::pow, which a C library may round differently in the last
+    // bit, so use it for looks, never for simulation state.
+    float gamma(float shape) {
+        if (!(shape > 0.0f)) return 0.0f;
+        if (shape < 1.0f) {
+            const float u = unit();
+            return gamma(shape + 1.0f) * std::pow(u > 0.0f ? u : 1e-7f, 1.0f / shape);
+        }
+        const float d = shape - 1.0f / 3.0f, c = 1.0f / std::sqrt(9.0f * d);
+        for (;;) {
+            const float x = gauss();
+            const float v0 = 1.0f + c * x;
+            if (v0 <= 0.0f) continue;
+            const float v = v0 * v0 * v0, u = unit();
+            if (u < 1.0f - 0.0331f * x * x * x * x) return d * v;
+            if (u > 0.0f && std::log(u) < 0.5f * x * x + d * (1.0f - v + std::log(v))) return d * v;
+        }
+    }
 
     // The whole state, to save and restore (rewind, save games).
     struct State {

@@ -1,9 +1,9 @@
 #include "kke/HumanEyes.h"
+#include "kke/Random.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -132,8 +132,8 @@ bool addBrows(ModelData& model, const ModelMesh& skin, const glm::vec3& colour, 
     brows.name = "brows";
     lashes.name = "lashes";
     brows.skinned = lashes.skinned = skinned;
-    std::mt19937 rng(20261025u);
-    std::uniform_real_distribution<float> u(0.0f, 1.0f);
+    Rng rng(20261025u);
+    auto u = [](Rng& r) { return r.unit(); };
     for (const Eye& e : eyes) {
         const float out = e.centre.x < 0.0f ? -1.0f : 1.0f; // away from the nose
         const float r = e.radius;
@@ -151,7 +151,8 @@ bool addBrows(ModelData& model, const ModelMesh& skin, const glm::vec3& colour, 
             const glm::vec3 n = glm::normalize(under->normal);
             // Inner hairs grow upwards, the rest out along the arch and a little down.
             glm::vec3 grow = glm::mix(glm::vec3(out * 0.6f, 1.0f, 0.0f), glm::vec3(out, -0.12f, 0.0f), std::min(1.0f, t * 3.0f));
-            grow += glm::vec3(u(rng) - 0.5f, u(rng) - 0.5f, 0.0f) * 0.4f;
+            const float gx = u(rng), gy = u(rng); // one draw each, in order
+            grow += glm::vec3(gx - 0.5f, gy - 0.5f, 0.0f) * 0.4f;
             grow = glm::normalize(grow - n * glm::dot(grow, n));
             // On the skin's plane at (x, y), not on the vertex: many hairs share one.
             const glm::vec3 at(x, y, under->position.z - (n.x * (x - under->position.x) + n.y * (y - under->position.y)) / n.z);

@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Shot.h"
+#include "kke/Random.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
-#include <random>
 
 // The CPU player (pure logic, no engine: tests/test_tennis.cpp checks its
 // footwork). Each step it's told where the ball is heading and
@@ -59,7 +59,7 @@ public:
 
 private:
     BotSkill m_skill;
-    std::mt19937 m_rng;
+    kke::Rng m_rng; // the same numbers on every platform
     float m_sinceHit = 10.0f;
     bool m_planned = false;
     ShotKind m_kind = ShotKind::Topspin;
