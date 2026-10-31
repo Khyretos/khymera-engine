@@ -56,6 +56,42 @@ Calling it again from the same script replaces the terrain.
 - `terrain.layer(layer, {name, color})` renames or recolours a layer.
   `terrain.info()` gives `size`, `resolution`, `spacing`, `corner`,
   `centre` and `owner`. `terrain.remove()` takes it away.
+- Keep it with the level (ENG-F75): `terrain.save("island")` writes
+  `terrain/island.kkterrain` (every height, every painted weight, the
+  layers and the rock rule; a 257-sample terrain is ~330 KB) and returns
+  the path; `terrain.create{saved = "island"}` makes it again from that
+  file, the game's own `terrain/` folder first (ship it there), then the
+  one beside the game. Everything sculpted and painted comes back; `rock`
+  and `rockSlope` given to create still override what was saved.
+
+## Erosion, rivers and biomes (ENG-F77, ENG-F83)
+
+- `terrain.erode{droplets = 50000, seed = 1}` rains on the land: each drop
+  lands at a random spot (the same for the same seed) and runs downhill,
+  picking up soil where it speeds up and dropping it where it slows, so
+  valleys cut in, ridges sharpen and slopes get fans of sediment at their
+  feet (the droplet model of Beyer 2015). Optional: `lifetime` (steps a
+  drop runs, 40), `inertia` (0.05), `capacity` (4), `erosion` and
+  `deposition` (0.3), `evaporation` (0.01), `radius` (samples worn around
+  a drop, 3). About a second for 100 000 drops on a 257-sample terrain;
+  run it once after `terrain.create`, before placing things.
+- `terrain.river{source = Vec(x, 0, z), width = 6, depth = 1.5, layer =
+  "dirt"}` follows the steepest way down from the source to the terrain's
+  edge, or to the first hollow it can't climb out of (a lake), and cuts a
+  channel there: a flat bed `depth` under the ground that never runs
+  uphill, banks easing back to the ground, the bed painted (`layer =
+  false` paints nothing). Returns the river's points along its water line,
+  for water, bridges or a path beside it.
+- `terrain.biomes{seed = 1, scale = 0, blend = 0.15, {layer = "snow",
+  height = {120, 1e9}}, {layer = "rock", slope = {40, 90}}, {layer =
+  "grass", moisture = {0.4, 1}}, ...}` paints every sample by where it is:
+  the rules in order, the first that fits wins, by `height` (world
+  metres), `slope` (degrees) and `moisture` (0 dry .. 1 wet: smooth noise
+  `scale` metres across, a third of the terrain by default, wetter in
+  hollows and along channels). Ranges blend over `blend` of their width
+  so biomes don't meet in hard lines; where nothing fits it is the first
+  layer. Scatter with `layer = ...` then puts each biome's trees and rocks
+  in it. Run it after erosion and rivers: it reads the final shape.
 
 ## Trees, rocks and bushes
 
@@ -154,9 +190,9 @@ a game's C++.
   are colours today.
 - Holes (caves, tunnels), and several terrains side by side for very
   large worlds (ENG-F64/F78 streaming).
-- Saving sculpted terrain with the level, and multiplayer: every machine
-  makes the same land from the same seed, but sculpting is local. Sculpt
-  from an `sv_` script and every player's copy won't follow yet.
+- Multiplayer sculpting: every machine makes the same land from the same
+  seed (or the same saved file), but sculpting is local. Sculpt from an
+  `sv_` script and every player's copy won't follow yet.
 - Grass blades drawn by the GPU (thousands per metre, swaying). Scatter
   places models, which is right for trees, rocks and bushes but not for
   grass. Scattered things don't sway in the wind yet either.

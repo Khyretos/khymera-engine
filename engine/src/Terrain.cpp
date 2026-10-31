@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -89,6 +91,310 @@ Terrain::Terrain(float size, int samples, const glm::vec3& centre)
     layers[1] = {"rock", {0.30f, 0.28f, 0.26f}};
     layers[2] = {"dirt", {0.33f, 0.24f, 0.15f}};
     layers[3] = {"snow", {0.85f, 0.87f, 0.90f}};
+}
+
+namespace {
+constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '1' };
+} // namespace
+
+bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
+    std::ofstream f(file, std::ios::binary);
+    if (!f) {
+        if (error) *error = "can't write " + file.string();
+        return false;
+    }
+    const auto put = [&](const void* p, size_t n) { f.write(static_cast<const char*>(p), static_cast<std::streamsize>(n)); };
+    put(kTerrainMagic, sizeof(kTerrainMagic));
+    const int32_t n = m_n;
+    put(&n, sizeof(n));
+    put(&m_size, sizeof(m_size));
+    put(&m_corner, sizeof(m_corner));
+    const uint8_t rock = autoRock ? 1 : 0;
+    put(&rock, 1);
+    put(&rockSlope, sizeof(rockSlope));
+    for (const TerrainLayer& l : layers) {
+        const uint8_t len = static_cast<uint8_t>(std::min<size_t>(l.name.size(), 255));
+        put(&len, 1);
+        put(l.name.data(), len);
+        put(&l.color, sizeof(l.color));
+    }
+    put(m_heights.data(), m_heights.size() * sizeof(float));
+    put(m_weights.data(), m_weights.size() * sizeof(m_weights[0]));
+    if (!f && error) *error = "can't write " + file.string();
+    return static_cast<bool>(f);
+}
+
+std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::string* error) {
+    const auto fail = [&](const std::string& why) -> std::unique_ptr<Terrain> {
+        if (error) *error = file.string() + ": " + why;
+        return nullptr;
+    };
+    std::ifstream f(file, std::ios::binary);
+    if (!f) return fail("can't be opened");
+    const auto get = [&](void* p, size_t n) { return static_cast<bool>(f.read(static_cast<char*>(p), static_cast<std::streamsize>(n))); };
+    char magic[sizeof(kTerrainMagic)] = {};
+    if (!get(magic, sizeof(magic)) || std::memcmp(magic, kTerrainMagic, sizeof(magic)) != 0) return fail("not a saved terrain");
+    int32_t n = 0;
+    float size = 0.0f, rockSlope = 0.0f;
+    glm::vec3 corner(0.0f);
+    uint8_t rock = 0;
+    if (!get(&n, sizeof(n)) || !get(&size, sizeof(size)) || !get(&corner, sizeof(corner)) || !get(&rock, 1) || !get(&rockSlope, sizeof(rockSlope)))
+        return fail("cut short");
+    if (n < kMinSamples || n > kMaxSamples || !std::isfinite(size) || size < 1.0f || !std::isfinite(corner.x) || !std::isfinite(corner.y) ||
+        !std::isfinite(corner.z))
+        return fail("damaged header");
+    auto t = std::make_unique<Terrain>(size, n, corner + glm::vec3(size * 0.5f, 0.0f, size * 0.5f));
+    t->autoRock = rock != 0;
+    t->rockSlope = std::clamp(std::isfinite(rockSlope) ? rockSlope : 38.0f, 5.0f, 89.0f);
+    for (TerrainLayer& l : t->layers) {
+        uint8_t len = 0;
+        if (!get(&len, 1)) return fail("cut short");
+        l.name.assign(len, '\0');
+        if ((len && !get(l.name.data(), len)) || !get(&l.color, sizeof(l.color))) return fail("cut short");
+    }
+    if (!get(t->m_heights.data(), t->m_heights.size() * sizeof(float)) || !get(t->m_weights.data(), t->m_weights.size() * sizeof(t->m_weights[0])))
+        return fail("cut short");
+    for (float h : t->m_heights)
+        if (!std::isfinite(h)) return fail("damaged heights");
+    ++t->m_version;
+    ++t->m_paintVersion;
+    return t;
+}
+
+Terrain::Rect Terrain::erode(const Erosion& e) {
+    const int n = m_n;
+    if (n < 3 || e.droplets <= 0) return {};
+    // The wear brush: samples within `radius`, weighted to fall off, summing to 1.
+    const int rad = std::clamp(e.radius, 1, 8);
+    std::vector<glm::ivec2> brush;
+    std::vector<float> brushW;
+    float wsum = 0.0f;
+    for (int dz = -rad; dz <= rad; ++dz)
+        for (int dx = -rad; dx <= rad; ++dx) {
+            const float d = std::sqrt(float(dx * dx + dz * dz));
+            if (d > float(rad)) continue;
+            brush.emplace_back(dx, dz);
+            brushW.push_back(1.0f - d / float(rad + 1));
+            wsum += brushW.back();
+        }
+    for (float& w : brushW) w /= wsum;
+    auto H = [&](int x, int z) -> float& { return m_heights[size_t(z) * size_t(n) + size_t(x)]; };
+    // Height and gradient at a point inside the grid (bilinear on the cell).
+    auto sampleAt = [&](float px, float pz, float& gx, float& gz) {
+        const int x = std::clamp(int(px), 0, n - 2), z = std::clamp(int(pz), 0, n - 2);
+        const float u = px - float(x), v = pz - float(z);
+        const float h00 = H(x, z), h10 = H(x + 1, z), h01 = H(x, z + 1), h11 = H(x + 1, z + 1);
+        gx = (h10 - h00) * (1.0f - v) + (h11 - h01) * v;
+        gz = (h01 - h00) * (1.0f - u) + (h11 - h10) * u;
+        return h00 * (1.0f - u) * (1.0f - v) + h10 * u * (1.0f - v) + h01 * (1.0f - u) * v + h11 * u * v;
+    };
+    uint32_t rng = e.seed * 2654435761u + 1u;
+    auto rand01 = [&] {
+        rng ^= rng << 13;
+        rng ^= rng >> 17;
+        rng ^= rng << 5;
+        return float(rng & 0xFFFFFFu) / float(0x1000000);
+    };
+    const float inertia = std::clamp(e.inertia, 0.0f, 1.0f);
+    const float erodeK = std::clamp(e.erosion, 0.0f, 1.0f), depositK = std::clamp(e.deposition, 0.0f, 1.0f);
+    const float evaporate = std::clamp(e.evaporation, 0.0f, 1.0f);
+    Rect touched{ n, n, -1, -1 };
+    for (int d = 0; d < e.droplets; ++d) {
+        float px = rand01() * float(n - 2), pz = rand01() * float(n - 2);
+        float dx = 0.0f, dz = 0.0f, speed = 1.0f, water = 1.0f, sediment = 0.0f;
+        for (int step = 0; step < std::max(1, e.lifetime); ++step) {
+            const int cx = int(px), cz = int(pz);
+            const float u = px - float(cx), v = pz - float(cz);
+            float gx, gz;
+            const float h = sampleAt(px, pz, gx, gz);
+            dx = dx * inertia - gx * (1.0f - inertia);
+            dz = dz * inertia - gz * (1.0f - inertia);
+            const float len = std::sqrt(dx * dx + dz * dz);
+            if (len < 1e-6f) break;
+            dx /= len;
+            dz /= len;
+            px += dx;
+            pz += dz;
+            if (px < 0.0f || pz < 0.0f || px >= float(n - 1) || pz >= float(n - 1)) break;
+            float ngx, ngz;
+            const float dh = sampleAt(px, pz, ngx, ngz) - h;
+            const float cap = std::max(-dh, e.minSlope) * speed * water * e.capacity;
+            if (sediment > cap || dh > 0.0f) {
+                // Uphill: fill the hollow behind it; else drop what it can't carry. Onto the cell it left, bilinearly.
+                const float drop = dh > 0.0f ? std::min(dh, sediment) : (sediment - cap) * depositK;
+                sediment -= drop;
+                H(cx, cz) += drop * (1.0f - u) * (1.0f - v);
+                H(cx + 1, cz) += drop * u * (1.0f - v);
+                H(cx, cz + 1) += drop * (1.0f - u) * v;
+                H(cx + 1, cz + 1) += drop * u * v;
+            } else {
+                // Downhill and room to carry: wear the brush around where it was, never deeper than the drop.
+                const float take = std::min((cap - sediment) * erodeK, -dh);
+                for (size_t b = 0; b < brush.size(); ++b) {
+                    const int bx = cx + brush[b].x, bz = cz + brush[b].y;
+                    if (bx < 0 || bz < 0 || bx >= n || bz >= n) continue;
+                    float& hb = H(bx, bz);
+                    const float w = take * brushW[b];
+                    hb -= w;
+                    sediment += w;
+                }
+            }
+            touched.x0 = std::min(touched.x0, std::max(cx - rad, 0));
+            touched.z0 = std::min(touched.z0, std::max(cz - rad, 0));
+            touched.x1 = std::max(touched.x1, std::min(cx + rad + 1, n - 1));
+            touched.z1 = std::max(touched.z1, std::min(cz + rad + 1, n - 1));
+            speed = std::sqrt(std::max(0.0f, speed * speed + dh * -e.gravity));
+            water *= 1.0f - evaporate;
+        }
+        // What it still carries settles where it stopped (unless it ran off the edge).
+        if (sediment > 0.0f && px >= 0.0f && pz >= 0.0f && px < float(n - 1) && pz < float(n - 1)) {
+            const int cx = int(px), cz = int(pz);
+            const float u = px - float(cx), v = pz - float(cz);
+            H(cx, cz) += sediment * (1.0f - u) * (1.0f - v);
+            H(cx + 1, cz) += sediment * u * (1.0f - v);
+            H(cx, cz + 1) += sediment * (1.0f - u) * v;
+            H(cx + 1, cz + 1) += sediment * u * v;
+        }
+    }
+    if (!touched.empty()) ++m_version;
+    return touched;
+}
+
+float Terrain::moistureAt(int x, int z, const Biomes& b) const {
+    const GradientNoise gn(b.seed * 7919u + 17u);
+    const float scale = b.moistureScale > 0.0f ? b.moistureScale : m_size / 3.0f;
+    const float s = spacing();
+    const float wx = m_corner.x + float(x) * s, wz = m_corner.z + float(z) * s;
+    float m = 0.5f + 0.35f * gn(wx / scale, wz / scale) + 0.15f * gn(wx / scale * 2.3f + 11.0f, wz / scale * 2.3f - 7.0f);
+    // Hollows hold water: lower than the ground around (a few samples out) is wetter.
+    float around = 0.0f;
+    int count = 0;
+    for (int dz = -4; dz <= 4; dz += 4)
+        for (int dx = -4; dx <= 4; dx += 4)
+            if (dx || dz) {
+                around += sample(x + dx, z + dz);
+                ++count;
+            }
+    m += std::clamp((around / float(count) - sample(x, z)) * 0.25f, -0.15f, 0.3f);
+    return std::clamp(m, 0.0f, 1.0f);
+}
+
+Terrain::Rect Terrain::paintBiomes(const Biomes& b) {
+    if (b.rules.empty()) return {};
+    const float blend = std::clamp(b.blend, 0.0f, 0.5f);
+    // How well v sits in [lo, hi]: 1 inside, falling to 0 over `blend` of the range past each edge.
+    auto fit = [&](float v, float lo, float hi) {
+        if (lo <= -1e29f && hi >= 1e29f) return 1.0f;
+        const float range = std::max(hi - lo, 1e-3f);
+        const float soft = std::max(range * blend, 1e-3f);
+        if (v < lo) return lo <= -1e29f ? 1.0f : std::clamp(1.0f - (lo - v) / soft, 0.0f, 1.0f);
+        if (v > hi) return hi >= 1e29f ? 1.0f : std::clamp(1.0f - (v - hi) / soft, 0.0f, 1.0f);
+        return 1.0f;
+    };
+    const float s = spacing();
+    for (int z = 0; z < m_n; ++z)
+        for (int x = 0; x < m_n; ++x) {
+            const float wx = m_corner.x + float(x) * s, wz = m_corner.z + float(z) * s;
+            const float h = m_corner.y + sample(x, z), slope = slopeAt(wx, wz), moist = moistureAt(x, z, b);
+            std::array<float, kLayers> w{};
+            float left = 1.0f; // what earlier rules didn't take
+            for (const Biome& r : b.rules) {
+                if (r.layer < 0 || r.layer >= kLayers) continue;
+                const float f = fit(h, r.minHeight, r.maxHeight) * fit(slope, r.minSlope, r.maxSlope) * fit(moist, r.minMoisture, r.maxMoisture);
+                w[size_t(r.layer)] += left * f;
+                left *= 1.0f - f;
+                if (left <= 1e-4f) break;
+            }
+            w[0] += left; // nothing fits: the base layer
+            std::array<uint8_t, kLayers>& out = m_weights[size_t(z) * size_t(m_n) + size_t(x)];
+            int total = 0, best = 0;
+            for (int i = 0; i < kLayers; ++i) {
+                out[size_t(i)] = uint8_t(std::lround(std::clamp(w[size_t(i)], 0.0f, 1.0f) * 255.0f));
+                total += out[size_t(i)];
+                if (w[size_t(i)] > w[size_t(best)]) best = i;
+            }
+            out[size_t(best)] = uint8_t(std::clamp(int(out[size_t(best)]) + 255 - total, 0, 255));
+        }
+    ++m_paintVersion;
+    return Rect{ 0, 0, m_n - 1, m_n - 1 };
+}
+
+std::vector<glm::vec3> Terrain::carveRiver(const River& r, Rect* changed) {
+    std::vector<glm::vec3> path;
+    const int n = m_n;
+    const float s = spacing();
+    int x = int(std::lround((r.source.x - m_corner.x) / s)), z = int(std::lround((r.source.z - m_corner.z) / s));
+    if (x < 0 || z < 0 || x >= n || z >= n) return path;
+    // Down the steepest way, cell by cell, until the edge or a hollow.
+    std::vector<glm::ivec2> cells{ { x, z } };
+    std::vector<uint8_t> visited(size_t(n) * size_t(n), 0);
+    visited[size_t(z) * size_t(n) + size_t(x)] = 1;
+    const int maxSteps = int(std::max(r.maxLength, s) / s);
+    float lowest = sample(x, z); // a short climb out of a puddle is allowed, out of a hollow not
+    for (int step = 0; step < maxSteps; ++step) {
+        const float here = sample(x, z);
+        int bx = -1, bz = -1;
+        float best = 0.0f;
+        for (int dz = -1; dz <= 1; ++dz)
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (!dx && !dz) continue;
+                const int qx = x + dx, qz = z + dz;
+                if (qx < 0 || qz < 0 || qx >= n || qz >= n || visited[size_t(qz) * size_t(n) + size_t(qx)]) continue;
+                const float drop = (here - sample(qx, qz)) / (dx && dz ? 1.41421356f : 1.0f);
+                if (bx < 0 || drop > best) {
+                    best = drop;
+                    bx = qx;
+                    bz = qz;
+                }
+            }
+        // A hollow: allow a short climb out of puddles, stop in a real one (a lake).
+        if (bx < 0 || sample(bx, bz) > lowest + 0.5f * r.depth) break;
+        x = bx;
+        z = bz;
+        lowest = std::min(lowest, sample(x, z));
+        visited[size_t(z) * size_t(n) + size_t(x)] = 1;
+        cells.emplace_back(x, z);
+        if (x == 0 || z == 0 || x == n - 1 || z == n - 1) break; // off the edge: to the sea
+    }
+    // The bed: depth under the ground, never climbing.
+    std::vector<float> bed(cells.size());
+    float bedLow = std::numeric_limits<float>::max();
+    for (size_t i = 0; i < cells.size(); ++i) {
+        bedLow = std::min(bedLow, sample(cells[i].x, cells[i].y) - r.depth);
+        bed[i] = bedLow;
+    }
+    const float half = std::max(r.width * 0.5f, s);
+    const int reach = int(std::ceil(half * 1.5f / s));
+    Rect all{ n, n, -1, -1 };
+    std::vector<float> target(m_heights.size(), std::numeric_limits<float>::max());
+    for (size_t i = 0; i < cells.size(); ++i) {
+        const glm::ivec2 c = cells[i];
+        for (int dz = -reach; dz <= reach; ++dz)
+            for (int dx = -reach; dx <= reach; ++dx) {
+                const int qx = c.x + dx, qz = c.y + dz;
+                if (qx < 0 || qz < 0 || qx >= n || qz >= n) continue;
+                const float d = std::sqrt(float(dx * dx + dz * dz)) * s;
+                if (d > half * 1.5f) continue;
+                // Flat bed across the channel, banks rising to the ground over the outer third.
+                const float t = std::clamp((d - half) / (half * 0.5f), 0.0f, 1.0f);
+                const float want = bed[i] + (sample(qx, qz) - bed[i]) * t * t * (3.0f - 2.0f * t);
+                float& tg = target[size_t(qz) * size_t(n) + size_t(qx)];
+                tg = std::min(tg, want);
+                all.x0 = std::min(all.x0, qx);
+                all.z0 = std::min(all.z0, qz);
+                all.x1 = std::max(all.x1, qx);
+                all.z1 = std::max(all.z1, qz);
+            }
+    }
+    for (size_t i = 0; i < m_heights.size(); ++i)
+        if (target[i] < m_heights[i]) m_heights[i] = target[i];
+    if (r.layer >= 0 && r.layer < kLayers)
+        for (const glm::ivec2& c : cells) paint(glm::vec3(m_corner.x + float(c.x) * s, 0.0f, m_corner.z + float(c.y) * s), half * 1.3f, r.layer, 1.0f);
+    for (size_t i = 0; i < cells.size(); ++i)
+        path.emplace_back(m_corner.x + float(cells[i].x) * s, m_corner.y + bed[i] + r.depth * 0.8f, m_corner.z + float(cells[i].y) * s);
+    if (!all.empty()) ++m_version;
+    if (changed) *changed = all;
+    return path;
 }
 
 float Terrain::sample(int x, int z) const {

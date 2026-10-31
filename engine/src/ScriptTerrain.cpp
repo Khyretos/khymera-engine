@@ -375,7 +375,26 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     auto t = std::make_unique<Terrain>(size, samples, ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)));
     const float height = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "height", 20.0f));
     const std::string image = ScriptVM::fieldString(L, 1, "image", "");
-    if (!image.empty()) {
+    const std::string saved = ScriptVM::fieldString(L, 1, "saved", "");
+    if (!saved.empty()) {
+        // A terrain kept with terrain.save (ENG-F75): the game's folders first, then terrain/.
+        if (saved.find_first_of("/\\:.") != std::string::npos || saved.size() > 64)
+            return luaL_error(L, "terrain.create: saved = a plain name from terrain.save, got '%s'", saved.c_str());
+        std::vector<std::filesystem::path> where;
+        for (const std::filesystem::path& dir : searchDirs) where.push_back(dir / "terrain" / (saved + ".kkterrain"));
+        where.push_back(std::filesystem::path("terrain") / (saved + ".kkterrain"));
+        std::string err = "no saved terrain '" + saved + "'";
+        std::unique_ptr<Terrain> loaded;
+        std::error_code ec;
+        for (const std::filesystem::path& file : where)
+            if (std::filesystem::is_regular_file(file, ec) && (loaded = Terrain::load(file, &err))) break;
+        if (!loaded) {
+            lua_pushnil(L);
+            lua_pushstring(L, err.c_str());
+            return 2;
+        }
+        t = std::move(loaded);
+    } else if (!image.empty()) {
         if (!safeRelative(image)) return luaL_error(L, "terrain.create: image '%s' must be a relative path inside the game's folder", image.c_str());
         std::filesystem::path found;
         std::error_code ec;
@@ -400,8 +419,8 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         n.ridged = ScriptVM::fieldBool(L, 1, "ridged", false);
         t->generate(n);
     }
-    t->autoRock = ScriptVM::fieldBool(L, 1, "rock", true);
-    t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", 38.0f), 5.0f, 89.0f);
+    t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);
+    t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", t->rockSlope), 5.0f, 89.0f);
     lua_getfield(L, 1, "layers");
     if (lua_istable(L, -1)) {
         for (int i = 0; i < Terrain::kLayers; ++i) {
@@ -428,6 +447,28 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     rebuildCollision(); // at once: things placed next line land on it
     lua_pushboolean(L, 1);
     return 1;
+    });
+    // terrain.save(name) -> path (terrain/<name>.kkterrain): its heights and paint, to load with terrain.create{saved = name}
+    vm.registerFunction("terrain", "save", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
+            return luaL_error(L, "terrain.save: a plain name please (letters, digits, - and _), got '%s'", name.c_str());
+        if (!m_terrain) {
+            lua_pushnil(L);
+            lua_pushstring(L, "there is no terrain (terrain.create first)");
+            return 2;
+        }
+        std::error_code ec;
+        std::filesystem::create_directories("terrain", ec);
+        const std::string path = "terrain/" + name + ".kkterrain";
+        std::string err;
+        if (!m_terrain->save(path, &err)) {
+            lua_pushnil(L);
+            lua_pushstring(L, err.c_str());
+            return 2;
+        }
+        lua_pushstring(L, path.c_str());
+        return 1;
     });
     vm.registerFunction("terrain", "exists", [this](lua_State* L) {
     lua_pushboolean(L, m_terrain != nullptr);
@@ -481,6 +522,88 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     if (!(r > 0.0f) || r > 10000.0f) luaL_error(L, "%s: the radius must be above 0 (metres)", what);
     return r;
     };
+    // terrain.erode{droplets, seed, ...} (ENG-F77): rain wearing the land
+    vm.registerFunction("terrain", "erode", [this, mine](lua_State* L) {
+    Terrain& t = mine(L, "terrain.erode");
+    Terrain::Erosion e;
+    if (lua_istable(L, 1)) {
+        e.droplets = std::clamp(int(ScriptVM::fieldNumber(L, 1, "droplets", float(e.droplets))), 0, 2000000);
+        e.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(e.seed)));
+        e.lifetime = std::clamp(int(ScriptVM::fieldNumber(L, 1, "lifetime", float(e.lifetime))), 1, 200);
+        e.inertia = ScriptVM::fieldNumber(L, 1, "inertia", e.inertia);
+        e.capacity = std::clamp(ScriptVM::fieldNumber(L, 1, "capacity", e.capacity), 0.0f, 50.0f);
+        e.erosion = ScriptVM::fieldNumber(L, 1, "erosion", e.erosion);
+        e.deposition = ScriptVM::fieldNumber(L, 1, "deposition", e.deposition);
+        e.evaporation = ScriptVM::fieldNumber(L, 1, "evaporation", e.evaporation);
+        e.radius = std::clamp(int(ScriptVM::fieldNumber(L, 1, "radius", float(e.radius))), 1, 8);
+    }
+    touched(t.erode(e));
+    return 0;
+    });
+    // terrain.river{source = pos, width, depth, layer} -> the river's points (its water line), down to the edge or a lake
+    vm.registerFunction("terrain", "river", [this, mine](lua_State* L) {
+    Terrain& t = mine(L, "terrain.river");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Terrain::River r;
+    r.source = ScriptVM::fieldVec3(L, 1, "source", r.source);
+    r.width = std::clamp(ScriptVM::fieldNumber(L, 1, "width", r.width), 0.5f, 200.0f);
+    r.depth = std::clamp(ScriptVM::fieldNumber(L, 1, "depth", r.depth), 0.05f, 50.0f);
+    lua_getfield(L, 1, "layer");
+    if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) r.layer = -1; // layer = false: don't paint
+    else if (!lua_isnil(L, -1)) r.layer = layerArg(L, lua_gettop(L), t, "terrain.river");
+    lua_pop(L, 1);
+    r.maxLength = std::clamp(ScriptVM::fieldNumber(L, 1, "length", r.maxLength), 1.0f, 100000.0f);
+    Terrain::Rect changed;
+    const std::vector<glm::vec3> path = t.carveRiver(r, &changed);
+    touched(changed);
+    lua_createtable(L, int(path.size()), 0);
+    for (size_t i = 0; i < path.size(); ++i) {
+        ScriptVM::pushVec3(L, path[i]);
+        lua_rawseti(L, -2, lua_Integer(i + 1));
+    }
+    return 1;
+    });
+    // terrain.biomes{seed, scale, blend, {layer=, height={lo, hi}, slope={lo, hi}, moisture={lo, hi}}, ...} (ENG-F83)
+    vm.registerFunction("terrain", "biomes", [this, mine](lua_State* L) {
+    Terrain& t = mine(L, "terrain.biomes");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Terrain::Biomes b;
+    b.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(b.seed)));
+    b.moistureScale = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "scale", b.moistureScale));
+    b.blend = ScriptVM::fieldNumber(L, 1, "blend", b.blend);
+    auto range = [&](int rule, const char* key, float& lo, float& hi) {
+        lua_getfield(L, rule, key);
+        if (lua_istable(L, -1)) {
+            lua_rawgeti(L, -1, 1);
+            if (lua_isnumber(L, -1)) lo = float(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+            lua_rawgeti(L, -1, 2);
+            if (lua_isnumber(L, -1)) hi = float(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    };
+    for (int i = 1;; ++i) {
+        lua_rawgeti(L, 1, i);
+        if (!lua_istable(L, -1)) {
+            lua_pop(L, 1);
+            break;
+        }
+        const int rule = lua_gettop(L);
+        Terrain::Biome r;
+        lua_getfield(L, rule, "layer");
+        r.layer = layerArg(L, lua_gettop(L), t, "terrain.biomes"); // a number from 1 or a layer's name, as terrain.paint
+        lua_pop(L, 1);
+        range(rule, "height", r.minHeight, r.maxHeight);
+        range(rule, "slope", r.minSlope, r.maxSlope);
+        range(rule, "moisture", r.minMoisture, r.maxMoisture);
+        b.rules.push_back(r);
+        lua_pop(L, 1);
+    }
+    if (b.rules.empty()) return luaL_error(L, "terrain.biomes: give at least one rule, e.g. {layer = 4, height = {120, 1000}}");
+    touched(t.paintBiomes(b));
+    return 0;
+    });
     // terrain.raise(pos, radius, metres) / lower(pos, radius, metres)
     vm.registerFunction("terrain", "raise", [this, mine, radiusArg](lua_State* L) {
     Terrain& t = mine(L, "terrain.raise");

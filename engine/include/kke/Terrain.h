@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -87,6 +88,63 @@ public:
     Rect smooth(const glm::vec3& at, float radius, float strength = 0.5f);
     Rect flatten(const glm::vec3& at, float radius, float worldHeight, float strength = 1.0f);
 
+    // ---- weathering (ENG-F77). Hydraulic erosion: `droplets` raindrops,
+    // each landing at a random spot (the same for the same seed) and running
+    // downhill, picking up soil where it speeds up and dropping it where it
+    // slows, so valleys cut in, ridges sharpen and sediment fans out at the
+    // feet of slopes (the droplet model of Beyer 2015). ~1 s for 100 000
+    // drops on a 257-sample terrain.
+    struct Erosion {
+        uint32_t seed = 1;
+        int droplets = 50000;
+        int lifetime = 40;        // steps a drop runs
+        float inertia = 0.05f;    // 0: straight down the slope .. 1: keeps its way
+        float capacity = 4.0f;    // soil a drop can carry per unit speed and slope
+        float minSlope = 0.01f;
+        float erosion = 0.3f;     // how fast it picks soil up (0..1)
+        float deposition = 0.3f;  // how fast it drops what it can't carry (0..1)
+        float evaporation = 0.01f;
+        float gravity = 4.0f;
+        int radius = 3;           // samples a drop wears away around itself
+    };
+    Rect erode(const Erosion& erosion);
+    // A river from `source` down the steepest way, through the cells, to the
+    // terrain's edge or the first hollow it can't leave (a lake there): a
+    // channel `width` metres across and `depth` deep whose bed always runs
+    // downhill, its bed and banks painted `layer`. The path in world points
+    // (empty when the source is off the terrain).
+    struct River {
+        glm::vec3 source{0.0f};
+        float width = 6.0f;
+        float depth = 1.5f;
+        int layer = 2;       // painted along it (dirt); -1 = none
+        float maxLength = 4000.0f;
+    };
+    std::vector<glm::vec3> carveRiver(const River& river, Rect* changed = nullptr);
+
+    // ---- biomes (ENG-F83): each sample's ground layer from where it is.
+    // Rules in order, the first that fits wins: height (world metres),
+    // slope (degrees) and moisture (0 dry .. 1 wet: smooth noise of `seed`,
+    // `moistureScale` metres across, wetter near rivers carved before and
+    // in hollows). Blends over `blend` of each range's edge so biomes don't
+    // meet in hard lines. Scatter rules with `layer` then put a biome's
+    // trees and rocks only in it.
+    struct Biome {
+        int layer = 0;
+        float minHeight = -1e30f, maxHeight = 1e30f;
+        float minSlope = 0.0f, maxSlope = 90.0f;
+        float minMoisture = 0.0f, maxMoisture = 1.0f;
+    };
+    struct Biomes {
+        std::vector<Biome> rules;
+        uint32_t seed = 1;
+        float moistureScale = 0.0f; // 0 = a third of the terrain
+        float blend = 0.15f;        // 0..0.5 of each range
+    };
+    // The moisture the rules see at a sample (0..1).
+    float moistureAt(int x, int z, const Biomes& biomes) const;
+    Rect paintBiomes(const Biomes& biomes);
+
     // ---- ground layers. Layer 0 is everywhere at first; painting moves
     // weight towards another layer. With autoRock, slopes steeper than
     // rockSlope degrees show layer 1 (rock) whatever was painted.
@@ -123,6 +181,13 @@ public:
         glm::mat4 transform() const; // translate, lean to `up`, turn by yaw, scale
     };
     std::vector<Placement> scatter(const ScatterRule& rule) const;
+
+    // ---- keeping it with a level (ENG-F75): a small binary file
+    // (.kkterrain): size, samples, position, the layers and rock rule, every
+    // height and every painted weight, so sculpting and painting survive.
+    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    // Null (and why) when it can't be read or isn't one.
+    static std::unique_ptr<Terrain> load(const std::filesystem::path& file, std::string* error = nullptr);
 
     // Bumps with every change to heights; paintVersion with every paint.
     uint64_t version() const { return m_version; }

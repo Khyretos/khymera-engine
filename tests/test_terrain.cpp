@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -322,4 +324,142 @@ TEST(Terrain, ScatterFollowsTheRulesAndIsTheSameEveryTime) {
             EXPECT_NEAR(glm::dot(up, glm::normalize(p.up)), 1.0f, 1e-3f);
         }
     EXPECT_TRUE(leaned);
+}
+
+// ENG-F75: a sculpted, painted terrain kept with the level.
+TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
+    kke::Terrain t(64.0f, 33, glm::vec3(10.0f, 2.0f, -5.0f));
+    kke::Terrain::Noise n;
+    n.seed = 7;
+    t.generate(n);
+    t.raise(glm::vec3(12.0f, 0.0f, -3.0f), 6.0f, 2.5f);
+    t.paint(glm::vec3(5.0f, 0.0f, -8.0f), 5.0f, 2);
+    t.layers[3].name = "ash";
+    t.layers[3].color = glm::vec3(0.2f, 0.2f, 0.21f);
+    t.autoRock = false;
+    t.rockSlope = 51.0f;
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain.kkterrain";
+    ASSERT_TRUE(t.save(file));
+    std::string error;
+    const std::unique_ptr<kke::Terrain> back = kke::Terrain::load(file, &error);
+    ASSERT_NE(back, nullptr) << error;
+    EXPECT_EQ(back->samples(), t.samples());
+    EXPECT_FLOAT_EQ(back->size(), t.size());
+    EXPECT_EQ(back->corner(), t.corner());
+    EXPECT_EQ(back->heights(), t.heights());
+    for (int z = 0; z < t.samples(); z += 4)
+        for (int x = 0; x < t.samples(); x += 4) EXPECT_EQ(back->weights(x, z), t.weights(x, z));
+    EXPECT_EQ(back->layers[3].name, "ash");
+    EXPECT_EQ(back->layers[3].color, t.layers[3].color);
+    EXPECT_FALSE(back->autoRock);
+    EXPECT_FLOAT_EQ(back->rockSlope, 51.0f);
+    EXPECT_FLOAT_EQ(back->heightAt(12.0f, -3.0f), t.heightAt(12.0f, -3.0f));
+    // Damaged or wrong files say so instead of loading.
+    {
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        f << "KKTERRN1 short";
+    }
+    EXPECT_EQ(kke::Terrain::load(file, &error), nullptr);
+    EXPECT_NE(error.find("cut short"), std::string::npos) << error;
+    std::filesystem::remove(file);
+    EXPECT_EQ(kke::Terrain::load(file, &error), nullptr);
+}
+
+// ENG-F77: erosion and rivers.
+TEST(Terrain, ErosionCutsValleysTheSameWayEveryTime) {
+    kke::Terrain a(256.0f, 129), b(256.0f, 129);
+    kke::Terrain::Noise n;
+    n.seed = 3;
+    n.height = 40.0f;
+    a.generate(n);
+    b.generate(n);
+    const std::vector<float> before = a.heights();
+    kke::Terrain::Erosion e;
+    e.droplets = 20000;
+    const kke::Terrain::Rect r = a.erode(e);
+    b.erode(e);
+    EXPECT_FALSE(r.empty());
+    EXPECT_EQ(a.heights(), b.heights()); // deterministic
+    float worn = 0.0f, filled = 0.0f;
+    for (size_t i = 0; i < before.size(); ++i) {
+        ASSERT_TRUE(std::isfinite(a.heights()[i]));
+        const float d = a.heights()[i] - before[i];
+        if (d < 0.0f) worn -= d;
+        else filled += d;
+    }
+    EXPECT_GT(worn, 1.0f);
+    EXPECT_GT(filled, 0.25f * worn); // much of what was worn lands lower down
+    EXPECT_LE(*std::max_element(a.heights().begin(), a.heights().end()), *std::max_element(before.begin(), before.end()) + 0.5f);
+}
+
+TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
+    // A slope falling towards +x, with a little noise.
+    kke::Terrain t(200.0f, 101);
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, 30.0f - 0.25f * float(x) + 0.3f * std::sin(float(z) * 0.7f));
+    kke::Terrain::River r;
+    r.source = glm::vec3(-80.0f, 0.0f, 0.0f);
+    r.width = 6.0f;
+    r.depth = 1.5f;
+    const float groundAtSource = t.heightAt(-80.0f, 0.0f);
+    const std::vector<glm::vec3> path = t.carveRiver(r);
+    ASSERT_GT(path.size(), 10u);
+    EXPECT_GT(path.back().x, 95.0f); // reached the low edge
+    for (size_t i = 1; i < path.size(); ++i) EXPECT_LE(path[i].y, path[i - 1].y + 1e-4f); // never climbs
+    // A channel: lower than the banks.
+    const glm::vec3 mid = path[path.size() / 2];
+    EXPECT_LT(t.heightAt(mid.x, mid.z), t.heightAt(mid.x, mid.z + 12.0f) - 1.0f);
+    EXPECT_LT(t.heightAt(-80.0f, 0.0f), groundAtSource - 1.0f);
+    const int mx = int(std::lround((mid.x - t.corner().x) / t.spacing())), mz = int(std::lround((mid.z - t.corner().z) / t.spacing()));
+    EXPECT_GT(t.weights(mx, mz)[2], 128); // its bed painted dirt
+}
+
+TEST(Terrain, ARiverStopsInAHollow) {
+    kke::Terrain t(100.0f, 51);
+    // A bowl: everything runs to the middle and can't leave.
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) {
+            const float dx = float(x - 25), dz = float(z - 25);
+            t.setSample(x, z, 0.2f * (dx * dx + dz * dz));
+        }
+    kke::Terrain::River r;
+    r.source = glm::vec3(-40.0f, 0.0f, 0.0f);
+    const std::vector<glm::vec3> path = t.carveRiver(r);
+    ASSERT_FALSE(path.empty());
+    EXPECT_NEAR(path.back().x, 0.0f, 6.0f); // ended in the bowl's bottom (a puddle-sized climb allowed): a lake
+    EXPECT_TRUE(t.carveRiver({ glm::vec3(500.0f, 0.0f, 0.0f) }).empty()); // off the terrain
+}
+
+// ENG-F83: biomes.
+TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
+    kke::Terrain t(200.0f, 101);
+    // West half low and flat, east half a steep high ramp.
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, x < 50 ? 1.0f : 1.0f + 4.0f * float(x - 50));
+    kke::Terrain::Biomes b;
+    b.blend = 0.0f;
+    kke::Terrain::Biome snow;
+    snow.layer = 3;
+    snow.minHeight = 150.0f;
+    kke::Terrain::Biome rock;
+    rock.layer = 1;
+    rock.minSlope = 45.0f;
+    kke::Terrain::Biome meadow;
+    meadow.layer = 2;
+    meadow.maxHeight = 10.0f;
+    b.rules = { snow, rock, meadow };
+    const kke::Terrain::Rect r = t.paintBiomes(b);
+    EXPECT_FALSE(r.empty());
+    EXPECT_EQ(t.weights(20, 50)[2], 255); // low and flat: meadow
+    EXPECT_EQ(t.weights(70, 50)[1], 255); // steep: rock
+    EXPECT_EQ(t.weights(98, 50)[3], 255); // high: snow first (rules in order)
+    for (int x = 0; x < t.samples(); x += 7) {
+        const auto w = t.weights(x, 30);
+        EXPECT_EQ(int(w[0]) + w[1] + w[2] + w[3], 255);
+    }
+    // Moisture is the same for the same seed, and in 0..1.
+    const float m = t.moistureAt(10, 10, b);
+    EXPECT_GE(m, 0.0f);
+    EXPECT_LE(m, 1.0f);
+    EXPECT_EQ(m, t.moistureAt(10, 10, b));
 }
