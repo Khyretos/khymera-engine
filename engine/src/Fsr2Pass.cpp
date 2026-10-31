@@ -67,8 +67,68 @@ struct Fsr2Pass::Impl {
     VkPipeline pipeline = VK_NULL_HANDLE;
     VkDescriptorPool pool = VK_NULL_HANDLE;
     VkDescriptorSet sets[Renderer::kMaxFramesInFlight] = {};
+    // The object motion pass: a render pass over the motion image with the scene's depth.
+    VkRenderPass objectPass = VK_NULL_HANDLE;
+    VkFormat objectPassDepth = VK_FORMAT_UNDEFINED;
+    VkFramebuffer framebuffers[Renderer::kMaxFramesInFlight] = {};
+    VkImageView framebufferDepth[Renderer::kMaxFramesInFlight] = {};
 
     explicit Impl(VulkanDevice& d) : device(d) {}
+
+    void destroyFramebuffers() {
+        for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
+            if (framebuffers[i]) vkDestroyFramebuffer(device.device(), framebuffers[i], nullptr);
+            framebuffers[i] = VK_NULL_HANDLE;
+            framebufferDepth[i] = VK_NULL_HANDLE;
+        }
+    }
+    VkRenderPass renderPass(VkFormat depthFormat) {
+        if (objectPass && objectPassDepth == depthFormat) return objectPass;
+        destroyFramebuffers();
+        if (objectPass) vkDestroyRenderPass(device.device(), objectPass, nullptr);
+        std::array<VkAttachmentDescription, 2> a{};
+        a[0].format = VK_FORMAT_R16G16_SFLOAT;
+        a[0].samples = VK_SAMPLE_COUNT_1_BIT;
+        a[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; // the camera's motion stays where no object is
+        a[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a[0].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        a[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        a[0].initialLayout = VK_IMAGE_LAYOUT_GENERAL;
+        a[0].finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        a[1].format = depthFormat;
+        a[1].samples = VK_SAMPLE_COUNT_1_BIT;
+        a[1].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+        a[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+        a[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        a[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        VkAttachmentReference color{ 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
+        VkAttachmentReference depth{ 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
+        VkSubpassDescription sub{};
+        sub.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+        sub.colorAttachmentCount = 1;
+        sub.pColorAttachments = &color;
+        sub.pDepthStencilAttachment = &depth;
+        VkSubpassDependency dep{};
+        dep.srcSubpass = VK_SUBPASS_EXTERNAL;
+        dep.dstSubpass = 0;
+        dep.srcStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+        dep.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+        VkRenderPassCreateInfo ri{};
+        ri.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+        ri.attachmentCount = static_cast<uint32_t>(a.size());
+        ri.pAttachments = a.data();
+        ri.subpassCount = 1;
+        ri.pSubpasses = &sub;
+        ri.dependencyCount = 1;
+        ri.pDependencies = &dep;
+        VK_CHECK(vkCreateRenderPass(device.device(), &ri, nullptr, &objectPass));
+        objectPassDepth = depthFormat;
+        return objectPass;
+    }
 
     Image makeImage(VkExtent2D extent, VkFormat format) {
         Image img;
@@ -101,6 +161,7 @@ struct Fsr2Pass::Impl {
         img = Image{};
     }
     void destroySized() {
+        destroyFramebuffers();
         if (haveContext) {
             ffxFsr2ContextDestroy(&context);
             haveContext = false;
@@ -202,6 +263,7 @@ Fsr2Pass::~Fsr2Pass() {
     VkDevice dev = m->device.device();
     vkDeviceWaitIdle(dev);
     m->destroySized();
+    if (m->objectPass) vkDestroyRenderPass(dev, m->objectPass, nullptr);
     if (m->pipeline) vkDestroyPipeline(dev, m->pipeline, nullptr);
     if (m->pool) vkDestroyDescriptorPool(dev, m->pool, nullptr);
     if (m->layout) vkDestroyPipelineLayout(dev, m->layout, nullptr);
@@ -224,13 +286,8 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
     Image& out = m->output[s];
     const VkImageAspectFlags depthAspect = VK_IMAGE_ASPECT_DEPTH_BIT | (f.depthHasStencil ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
 
-    // The depth as FSR 2 reads it (a sampled image in SHADER_READ_ONLY), back after.
-    imageBarrier(cmd, f.depth, depthAspect, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                 VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
-
-    // Motion vectors from the depth and the cameras.
-    const VkDescriptorImageInfo depthInfo{ m->nearest, f.depthView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+    // Motion vectors from the depth and the cameras (the depth read where it is, DEPTH_STENCIL_READ_ONLY).
+    const VkDescriptorImageInfo depthInfo{ m->nearest, f.depthView, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
     const VkDescriptorImageInfo mvInfo{ VK_NULL_HANDLE, mv.view, VK_IMAGE_LAYOUT_GENERAL };
     std::array<VkWriteDescriptorSet, 2> w{};
     for (uint32_t i = 0; i < 2; ++i) {
@@ -252,8 +309,54 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
     const MotionPush push{ f.previousViewProj * invJittered, f.viewProj * invJittered };
     vkCmdPushConstants(cmd, m->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     vkCmdDispatch(cmd, (f.render.width + 7) / 8, (f.render.height + 7) / 8, 1);
-    imageBarrier(cmd, mv.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
-                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+    if (f.objects && f.depthFullView) {
+        // Then the objects that moved by themselves, over the camera's motion (ENG-F14).
+        const VkRenderPass rp = m->renderPass(f.depthFormat);
+        if (!m->framebuffers[s] || m->framebufferDepth[s] != f.depthFullView) {
+            if (m->framebuffers[s]) vkDestroyFramebuffer(m->device.device(), m->framebuffers[s], nullptr);
+            const std::array<VkImageView, 2> views{ mv.view, f.depthFullView };
+            VkFramebufferCreateInfo fi{};
+            fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+            fi.renderPass = rp;
+            fi.attachmentCount = 2;
+            fi.pAttachments = views.data();
+            fi.width = f.render.width;
+            fi.height = f.render.height;
+            fi.layers = 1;
+            VK_CHECK(vkCreateFramebuffer(m->device.device(), &fi, nullptr, &m->framebuffers[s]));
+            m->framebufferDepth[s] = f.depthFullView;
+        }
+        VkRenderPassBeginInfo bi{};
+        bi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        bi.renderPass = rp;
+        bi.framebuffer = m->framebuffers[s];
+        bi.renderArea = { { 0, 0 }, f.render };
+        vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
+        const VkViewport vp{ 0.0f, 0.0f, float(f.render.width), float(f.render.height), 0.0f, 1.0f };
+        const VkRect2D sc{ { 0, 0 }, f.render };
+        vkCmdSetViewport(cmd, 0, 1, &vp);
+        vkCmdSetScissor(cmd, 0, 1, &sc);
+        Renderer::ObjectMotionPass op;
+        op.cmd = cmd;
+        op.renderPass = rp;
+        op.extent = f.render;
+        op.frameSlot = frameSlot;
+        op.jitteredViewProj = f.jitteredViewProj;
+        op.previousViewProj = f.previousViewProj;
+        op.jitterNdc = glm::vec2(2.0f * f.jitterPixels.x / float(f.render.width), 2.0f * f.jitterPixels.y / float(f.render.height));
+        f.objects(op);
+        vkCmdEndRenderPass(cmd);
+    } else {
+        imageBarrier(cmd, mv.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
+                     VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+    }
+    // The depth as FSR 2 reads it (a sampled image in SHADER_READ_ONLY), back after.
+    imageBarrier(cmd, f.depth, depthAspect, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
+                 VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+    imageBarrier(cmd, mv.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                 VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
     // The output, written whole by FSR 2.
     imageBarrier(cmd, out.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT,
                  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);

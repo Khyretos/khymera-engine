@@ -12,6 +12,7 @@
 #include <glm/glm.hpp>
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -176,8 +177,8 @@ public:
     const DepthMap* occlusionMap();
     float renderScale() const { return m_renderScale; }
     // How a scene drawn below render scale 1 is brought up to the screen
-    // (ENG-F14): Auto (the default: FSR 1 for now; FSR 2 once meshes write
-    // motion vectors), FSR 2 (temporal, AMD FidelityFX), FSR 1-style
+    // (ENG-F14): Auto (the default: FSR 2 where it runs, else FSR 1), FSR 2
+    // (temporal, AMD FidelityFX), FSR 1-style
     // (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in
     // stops: 0 the most, 2 none (0.2 default).
     enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto };
@@ -197,6 +198,18 @@ public:
         float nearPlane = 0.1f, farPlane = 100.0f, fovYRadians = 0.8f, frameMs = 16.7f;
     };
     void setFsr2Camera(const Fsr2Camera& camera) { m_fsr2Camera = camera; m_fsr2CameraSet = true; }
+    // Objects that move by themselves draw their own motion into FSR 2's
+    // motion vectors (over the camera's), inside a render pass on that image
+    // with the scene's depth (read-only, LESS_OR_EQUAL). ModelModule sets it.
+    struct ObjectMotionPass {
+        VkCommandBuffer cmd = VK_NULL_HANDLE;
+        VkRenderPass renderPass = VK_NULL_HANDLE; // one RG16F colour attachment and the scene's depth
+        VkExtent2D extent{};
+        uint32_t frameSlot = 0;
+        glm::mat4 jitteredViewProj{1.0f}, previousViewProj{1.0f};
+        glm::vec2 jitterNdc{0.0f};
+    };
+    void setObjectMotionWriter(std::function<void(const ObjectMotionPass&)> writer) { m_objectMotion = std::move(writer); }
     // What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.
     Upscaler upscaledWith() const { return m_upscaledWith; }
     // Size of the 3D image: extent() times the render scale.
@@ -320,6 +333,7 @@ private:
     glm::mat4 m_fsr2PrevViewProj{1.0f};
     bool m_fsr2HavePrev = false;
     bool m_fsr2Ran = false; // this frame's scene is already at display size
+    std::function<void(const ObjectMotionPass&)> m_objectMotion;
     float m_upscaleSharpness = 0.2f;
     std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) };
 

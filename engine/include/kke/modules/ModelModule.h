@@ -55,6 +55,7 @@ public:
     const char* name() const override { return "Models"; }
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
+    void frameStart(const UpdateContext& ctx) override; // last frame's transforms, for motion vectors
     void render(const RenderContext& ctx) override;
     void renderShadow(const ShadowRenderContext& ctx) override;
     // ENG-G08: skins every visible skinned instance on the GPU (shaders/skin.comp).
@@ -295,6 +296,7 @@ private:
     struct Instance {
         ModelId model = 0;
         glm::mat4 transform{1.0f};
+        glm::mat4 prevTransform{1.0f}; // where it was last frame (frameStart), for motion vectors (ENG-F14)
         glm::vec3 tint{1.0f};
         float sway = 0.0f; // setSway
         bool visible = true;
@@ -426,6 +428,11 @@ private:
     VkDescriptorSet m_defaultSurface = VK_NULL_HANDLE;
     float m_overlayTile = 0.0f, m_overlayStrength = 1.0f;
     uint64_t m_frame = 0;
+    // Per-object motion vectors for FSR 2 (ENG-F14, Renderer::setObjectMotionWriter).
+    void recordMotionVectors(const Renderer::ObjectMotionPass& pass);
+    VkPipeline m_motionPipeline = VK_NULL_HANDLE;
+    VkPipelineLayout m_motionLayout = VK_NULL_HANDLE;
+    VkRenderPass m_motionRenderPass = VK_NULL_HANDLE; // the one m_motionPipeline was made for
     glm::vec3 m_wind{ 1.2f, 0.0f, 0.6f }; // setWind
     float m_windTime = 0.0f;              // seconds, for the sway's waves
     glm::vec4 windPush() const;           // (x, z direction, m/s, seconds) for the instanced shaders

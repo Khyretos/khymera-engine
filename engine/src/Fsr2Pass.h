@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 #include <volk.h>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -44,6 +45,8 @@ public:
         float frameMs = 16.7f;
         float sharpness = 0.5f; // 0 none .. 1 most
         bool reset = false;     // a cut: forget the history
+        VkImageView depthFullView = VK_NULL_HANDLE; // every aspect, for the object motion pass's depth test
+        std::function<void(const Renderer::ObjectMotionPass&)> objects; // per-object motion over the camera's, or none
     };
     // Records everything into cmd; false when it couldn't (then the caller upscales another way).
     bool record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f);

@@ -59,7 +59,7 @@ struct EngineSettings {
         // Contact shadows (kke/ContactShadows.h): short sun shadows where things touch.
         bool contactShadows = true;
         // How a scene drawn below render scale 1 reaches the screen (ENG-F14):
-        // "auto" (FSR 1 for now, FSR 2 once meshes write motion vectors), "fsr2", "fsr1" or "bilinear";
+        // "auto" (FSR 2 where it runs, else FSR 1), "fsr2", "fsr1" or "bilinear";
         // sharpness 0 (most) to 2 (none).
         std::string upscaler = "auto";
         float upscaleSharpness = 0.2f;

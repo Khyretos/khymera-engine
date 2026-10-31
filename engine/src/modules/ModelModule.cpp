@@ -145,6 +145,7 @@ void ModelModule::init(Application& app) {
         }
     }
     m_device = app.device().device();
+    app.renderer().setObjectMotionWriter([this](const Renderer::ObjectMotionPass& pass) { recordMotionVectors(pass); });
     // ENG-G03: set 2 = albedo, normal, roughness and metallic maps (model.frag).
     rhi::BindingLayout bindings[4];
     for (uint32_t i = 0; i < 4; ++i) bindings[i] = { i, rhi::BindingType::Texture, rhi::kFragment };
@@ -412,6 +413,7 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
     Instance inst;
     inst.model = modelId;
     inst.transform = transform;
+    inst.prevTransform = transform;
     if (!lm.data.bones.empty()) {
         for (const ModelBone& b : lm.data.bones) inst.locals.push_back(b.localRest);
     }
@@ -588,6 +590,139 @@ glm::vec4 ModelModule::windPush() const {
     const float speed = glm::length(w);
     const glm::vec2 dir = speed > 1e-4f ? w / speed : glm::vec2(1.0f, 0.0f);
     return glm::vec4(dir, speed, m_windTime);
+}
+
+void ModelModule::frameStart(const UpdateContext&) {
+    for (auto& [id, inst] : m_instances) inst.prevTransform = inst.transform;
+}
+
+namespace {
+struct MotionObjectPush {
+    glm::mat4 current;
+    glm::mat4 previous;
+    glm::vec4 jitter;
+};
+} // namespace
+
+void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
+    if (m_singles.empty()) return;
+    // Pushes 144 bytes: devices that only give the guaranteed 128 keep the camera's motion.
+    VkPhysicalDeviceProperties props{};
+    vkGetPhysicalDeviceProperties(m_app->device().physicalDevice(), &props);
+    if (props.limits.maxPushConstantsSize < sizeof(MotionObjectPush)) return;
+    if (!m_motionPipeline || m_motionRenderPass != pass.renderPass) {
+        if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
+        if (!m_motionLayout) {
+            VkPushConstantRange range{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(MotionObjectPush) };
+            VkPipelineLayoutCreateInfo pl{};
+            pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+            pl.pushConstantRangeCount = 1;
+            pl.pPushConstantRanges = &range;
+            VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &m_motionLayout));
+        }
+        VkShaderModule vs = loadShaderModule(m_app->device(), "shaders/motion_objects.vert.spv");
+        VkShaderModule fs = loadShaderModule(m_app->device(), "shaders/motion_objects.frag.spv");
+        VkPipelineShaderStageCreateInfo stages[2]{};
+        stages[0].sType = stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+        stages[0].module = vs;
+        stages[0].pName = "main";
+        stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+        stages[1].module = fs;
+        stages[1].pName = "main";
+        const VkVertexInputBindingDescription bindings[2] = { { 0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX }, { 1, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX } };
+        const VkVertexInputAttributeDescription attrs[2] = { { 0, 0, VK_FORMAT_R32G32B32_SFLOAT, static_cast<uint32_t>(offsetof(Vertex, position)) },
+                                                             { 4, 1, VK_FORMAT_R32G32B32_SFLOAT, static_cast<uint32_t>(offsetof(Vertex, position)) } };
+        VkPipelineVertexInputStateCreateInfo vi{};
+        vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        vi.vertexBindingDescriptionCount = 2;
+        vi.pVertexBindingDescriptions = bindings;
+        vi.vertexAttributeDescriptionCount = 2;
+        vi.pVertexAttributeDescriptions = attrs;
+        VkPipelineInputAssemblyStateCreateInfo ia{};
+        ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+        ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        VkPipelineViewportStateCreateInfo vps{};
+        vps.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+        vps.viewportCount = 1;
+        vps.scissorCount = 1;
+        VkPipelineRasterizationStateCreateInfo rs{};
+        rs.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+        rs.polygonMode = VK_POLYGON_MODE_FILL;
+        rs.cullMode = VK_CULL_MODE_NONE;
+        rs.lineWidth = 1.0f;
+        VkPipelineMultisampleStateCreateInfo ms{};
+        ms.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+        ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        VkPipelineDepthStencilStateCreateInfo ds{};
+        ds.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+        ds.depthTestEnable = VK_TRUE; // only where this surface is the one the scene shows
+        ds.depthWriteEnable = VK_FALSE;
+        ds.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+        VkPipelineColorBlendAttachmentState blend{};
+        blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
+        VkPipelineColorBlendStateCreateInfo cb{};
+        cb.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+        cb.attachmentCount = 1;
+        cb.pAttachments = &blend;
+        const VkDynamicState dyn[2] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+        VkPipelineDynamicStateCreateInfo dy{};
+        dy.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+        dy.dynamicStateCount = 2;
+        dy.pDynamicStates = dyn;
+        VkGraphicsPipelineCreateInfo gi{};
+        gi.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+        gi.stageCount = 2;
+        gi.pStages = stages;
+        gi.pVertexInputState = &vi;
+        gi.pInputAssemblyState = &ia;
+        gi.pViewportState = &vps;
+        gi.pRasterizationState = &rs;
+        gi.pMultisampleState = &ms;
+        gi.pDepthStencilState = &ds;
+        gi.pColorBlendState = &cb;
+        gi.pDynamicState = &dy;
+        gi.layout = m_motionLayout;
+        gi.renderPass = pass.renderPass;
+        VK_CHECK(vkCreateGraphicsPipelines(m_device, VK_NULL_HANDLE, 1, &gi, nullptr, &m_motionPipeline));
+        vkDestroyShaderModule(m_device, vs, nullptr);
+        vkDestroyShaderModule(m_device, fs, nullptr);
+        m_motionRenderPass = pass.renderPass;
+    }
+    VkCommandBuffer cmd = pass.cmd;
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionPipeline);
+    const uint32_t slot = pass.frameSlot % Renderer::kMaxFramesInFlight;
+    const uint32_t prevSlot = (slot + Renderer::kMaxFramesInFlight - 1) % Renderer::kMaxFramesInFlight;
+    auto vk = [](const rhi::Buffer& b) { return rhi::VulkanBuffer::handle(b); };
+    // The main view's single draws (instanced batches are scattered, still things: the camera's motion is theirs).
+    for (Instance* inst : m_singles) {
+        if (!inst->deformed.empty()) continue; // deformed in world space by game code: no previous copy to compare
+        const bool movedRigidly = inst->transform != inst->prevTransform;
+        if (!movedRigidly && inst->skinned.empty()) continue; // still: the camera's motion is right
+        const MotionObjectPush push{ pass.jitteredViewProj * inst->transform, pass.previousViewProj * inst->prevTransform, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
+        vkCmdPushConstants(cmd, m_motionLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+        const LoadedModel& lm = *m_models[inst->model];
+        size_t si = 0;
+        for (const GpuMesh& gm : lm.meshes) {
+            if (gm.skinned) {
+                SkinnedBuffers& sb = inst->skinned[si++];
+                if (!sb.indexCount || !sb.vertices[slot]) continue;
+                // Last frame's skinned vertices where they were made, else this frame's (rigid motion only).
+                const rhi::Buffer& prev = sb.vertices[prevSlot] ? *sb.vertices[prevSlot] : *sb.vertices[slot];
+                const VkBuffer vbs[2] = { vk(*sb.vertices[slot]), vk(prev) };
+                const VkDeviceSize offs[2] = { 0, 0 };
+                vkCmdBindVertexBuffers(cmd, 0, 2, vbs, offs);
+                vkCmdBindIndexBuffer(cmd, vk(*sb.indices), 0, VK_INDEX_TYPE_UINT32);
+                vkCmdDrawIndexed(cmd, sb.indexCount, 1, 0, 0, 0);
+            } else {
+                gm.mesh->bind(cmd); // binding 0 and the indices
+                const VkBuffer vb = vk(gm.mesh->vertexBuffer());
+                const VkDeviceSize off = 0;
+                vkCmdBindVertexBuffers(cmd, 1, 1, &vb, &off); // a rigid mesh was the same last frame
+                gm.mesh->draw(cmd);
+            }
+        }
+    }
 }
 
 void ModelModule::update(const UpdateContext& ctx) {
@@ -1446,6 +1581,11 @@ void ModelModule::render(const RenderContext& ctx) {
 }
 
 void ModelModule::shutdown() {
+    if (m_app) m_app->renderer().setObjectMotionWriter({});
+    if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
+    if (m_motionLayout) vkDestroyPipelineLayout(m_device, m_motionLayout, nullptr);
+    m_motionPipeline = VK_NULL_HANDLE;
+    m_motionLayout = VK_NULL_HANDLE;
     m_skinWorkers.reset();
     m_instances.clear();
     if (m_skinPipeline) vkDestroyPipeline(m_device, m_skinPipeline, nullptr);

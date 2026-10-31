@@ -299,10 +299,9 @@ void Renderer::setPostParams(const PostParams& params) {
 }
 
 bool Renderer::fsr2Wanted() const {
-    // Auto stays on FSR 1 until meshes write their own motion vectors: with the
-    // camera's alone, a third-person character (still on screen while the
-    // world moves) smears under FSR 2.
-    return m_upscaler == Upscaler::Fsr2 && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
+    // Auto: FSR 2 wherever it runs (models write their own motion vectors, so
+    // a followed character doesn't smear), FSR 1 where it can't.
+    return (m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto) && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
 }
 
 glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), m_swapChain->extent()); }
@@ -720,6 +719,8 @@ void Renderer::beginOverlayPass() {
         f.frameMs = m_fsr2Camera.frameMs;
         f.sharpness = std::clamp(1.0f - m_upscaleSharpness * 0.5f, 0.0f, 1.0f); // stops (0 most) -> FSR 2's 0..1 (1 most)
         f.reset = !m_fsr2HavePrev;
+        f.depthFullView = t.depthView;
+        f.objects = m_objectMotion;
         if (m_fsr2->record(cmd, m_currentFrame, f)) {
             m_postSource = m_fsr2->output();
             m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;

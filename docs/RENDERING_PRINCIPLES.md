@@ -216,14 +216,13 @@ the result goes into the tone map at display size. It falls back to FSR 1
 with MSAA, split screen, a build without it (`KKE_ENABLE_FSR2=OFF`, no
 Python 3 or glslang) or a device where it fails to start. AMD builds FSR 2's
 shaders with a Windows-only tool; `tools/fsr2/gen_permutations.py` does it
-with glslang. Known limits: objects that move by themselves have no motion
-vectors yet, so their edges trail a little (ghosting) as the history
-catches up; depth of field and motion blur are skipped while FSR 2 runs.
-That last limit is why `"auto"` (the default) still picks FSR 1: a
-third-person character stays on screen while the camera follows it, the
-camera's motion vectors say it moved, and it smears. When meshes write their
-own motion vectors, `"auto"` moves to FSR 2. `"fsr1"` and `"bilinear"` pick
-the others.
+with glslang. Models draw their own motion into the motion vectors (ModelModule:
+where they were last frame, and skinned characters' last-frame vertices),
+so a character the camera follows stays sharp. Known limits: instanced
+copies (scattered props) and swaying foliage only have the camera's
+motion; depth of field and motion blur are skipped while FSR 2 runs.
+`"auto"` (the default) picks FSR 2 where it runs, `"fsr1"` and
+`"bilinear"` the others.
 
 FSR 3.1's upscaler (FidelityFX SDK, MIT) is the next step on the same
 path. FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
