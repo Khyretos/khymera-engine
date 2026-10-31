@@ -164,6 +164,8 @@ public:
 
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);
+    // A drag-and-drop finished on `target` (ui.onDrop, ENG-F43).
+    void queueDrop(int document, const std::string& target, const std::string& dragged);
 
 private:
     struct ScriptFile { std::string path; std::filesystem::file_time_type mtime; bool ok = false; };
@@ -235,6 +237,8 @@ private:
     std::vector<Document> m_documents;
     std::vector<ClickHandler> m_clickHandlers;
     std::vector<std::pair<int, std::string>> m_pendingClicks;
+    struct PendingDrop { int document; std::string target, dragged; };
+    std::vector<PendingDrop> m_pendingDrops; // ui.onDrop's handlers live in m_clickHandlers as "drop:<id>"
     std::unique_ptr<Rml::EventListener> m_clickListener;
     std::vector<Scene> m_scenes;
     struct Sound { uint32_t voice; std::string source; };

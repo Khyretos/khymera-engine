@@ -121,9 +121,9 @@ by area. The goal is parity with the big engines and more.
 | ENG-F40 | Audio | Spatial voice chat (proximity voice exists) | ✅ |
 | ENG-F41 | Audio | Occlusion and diffraction (ray occlusion exists; diffraction missing) | 🟡 |
 | ENG-F42 | Audio | Mixer buses, snapshots, ducking, reverb zones. Done: buses on top of the player's volumes, gliding snapshots, ducking by what is heard, fades, pitch, and Lua sound files and crossfading music (docs/AUDIO.md). Authored reverb zones (boxes and spheres, 10 presets, fade margins, priority) over the ray-traced room (`audio.reverbZone`, AUDIO.md "Reverb zones"). | ✅ local |
-| ENG-F43 | UI | Widgets with drag and drop (RmlUi; inventory drag exists) | 🟡 |
+| ENG-F43 | UI | Widgets with drag and drop: any element of a script's document can be dragged (`ui.draggable`, a copy follows the pointer) and dropped (`ui.onDrop(doc, id, fn(dragged, target))`); the rmlui_demo inventory keeps its own (SCRIPTING.md `ui`) | ✅ local |
 | ENG-F44 | UI | Data binding (RmlUi data models) | ✅ |
-| ENG-F45 | UI | Animation curves for UI | 🟡 |
+| ENG-F45 | UI | Animation curves for UI: `ui.animate(doc, id, property, value, seconds, easing, repeat)` with 10 curves in/out/in-out (back, elastic, bounce...), on top of RCSS transitions | ✅ local |
 | ENG-F46 | UI | Multi-monitor: list monitors, move the game (full screen stays full screen), remembered by name in settings (`graphics.display`), a Monitor row in the shell's settings, Lua `window.displays/display/fullscreen` (GAME_SHELL.md). Checked with one screen only | ✅ local |
 | ENG-F47 | Input | Gesture recognition beyond pinch, pan and twist | 🟡 |
 | ENG-F48 | Input | Haptics API: per-player mixer (one-shots with envelopes, steady levels, 10 presets, trigger motors), `controls.vibration` setting, Lua `input.haptic/hapticLevel/rumble/rumbleTriggers/stopHaptics/vibration` (INPUT.md "Haptics") | ✅ local |

@@ -43,6 +43,9 @@
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/EventListener.h>
+#include <RmlUi/Core/PropertyDefinition.h>
+#include <RmlUi/Core/StyleSheetSpecification.h>
+#include <RmlUi/Core/Tween.h>
 #include <SDL3/SDL.h>
 #include <lauxlib.h>
 #include <lua.h>
@@ -66,6 +69,29 @@ bool safeRelativePath(const std::string& path) {
     for (const auto& part : p)
         if (part == "..") return false;
     return path.find('\\') == std::string::npos && path.find(':') == std::string::npos;
+}
+
+// "back-out", "elastic-in-out", "linear" -> an RmlUi tween (ui.animate, ENG-F45).
+bool uiTween(const std::string& name, Rml::Tween& out) {
+    if (name == "linear") {
+        out = Rml::Tween(Rml::Tween::Linear, Rml::Tween::InOut);
+        return true;
+    }
+    static const std::pair<const char*, Rml::Tween::Type> curves[] = {
+        { "quadratic", Rml::Tween::Quadratic }, { "cubic", Rml::Tween::Cubic },       { "quartic", Rml::Tween::Quartic },
+        { "quintic", Rml::Tween::Quintic },     { "sine", Rml::Tween::Sine },         { "circular", Rml::Tween::Circular },
+        { "exponential", Rml::Tween::Exponential }, { "back", Rml::Tween::Back },     { "elastic", Rml::Tween::Elastic },
+        { "bounce", Rml::Tween::Bounce },
+    };
+    for (const auto& [curve, type] : curves) {
+        const std::string c = curve;
+        if (name == c + "-in") out = Rml::Tween(type, Rml::Tween::In);
+        else if (name == c + "-out" || name == c) out = Rml::Tween(type, Rml::Tween::Out);
+        else if (name == c + "-in-out") out = Rml::Tween(type, Rml::Tween::InOut);
+        else continue;
+        return true;
+    }
+    return false;
 }
 
 std::string baseDir() {
@@ -103,6 +129,13 @@ public:
         Rml::ElementDocument* doc = e ? e->GetOwnerDocument() : nullptr;
         if (!doc) return;
         const int id = doc->GetAttribute<int>("data-kke-script-doc", 0);
+        if (event.GetId() == Rml::EventId::Dragdrop) { // ui.onDrop (ENG-F43): the dragged element landed on e or a parent
+            auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
+            if (!dragged || dragged->GetId().empty()) return;
+            for (; e && e != doc; e = e->GetParentNode())
+                if (!e->GetId().empty()) m_module.queueDrop(id, e->GetId(), dragged->GetId());
+            return;
+        }
         for (; e && e != doc; e = e->GetParentNode())
             if (!e->GetId().empty()) m_module.queueClick(id, e->GetId());
     }
@@ -112,6 +145,8 @@ private:
 };
 
 void ScriptModule::queueClick(int document, const std::string& elementId) { m_pendingClicks.emplace_back(document, elementId); }
+
+void ScriptModule::queueDrop(int document, const std::string& target, const std::string& dragged) { m_pendingDrops.push_back({ document, target, dragged }); }
 
 bool ScriptModule::runsHere(const std::string& path, bool authority) {
     const std::string file = std::filesystem::path(path).filename().string();
@@ -559,6 +594,7 @@ void ScriptModule::bindUi() {
         const int id = m_nextId++;
         doc->SetAttribute("data-kke-script-doc", id);
         doc->AddEventListener(Rml::EventId::Click, m_clickListener.get());
+        doc->AddEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
         doc->Show();
         m_documents.push_back({id, doc, src});
         lua_pushinteger(L, id);
@@ -647,6 +683,7 @@ void ScriptModule::bindUi() {
         }
         Document* d = document(id);
         d->doc->RemoveEventListener(Rml::EventId::Click, m_clickListener.get());
+        d->doc->RemoveEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
         d->doc->Close();
         m_documents.erase(std::remove_if(m_documents.begin(), m_documents.end(), [&](const Document& x) { return x.id == id; }), m_documents.end());
         return 0;
@@ -666,9 +703,64 @@ void ScriptModule::bindUi() {
         m_clickHandlers.push_back({doc, id, m_vm->ref(L, 3), m_vm->currentSource()});
         return 0;
     });
+    // ui.draggable(doc, id [, on]): the element can be picked up and dropped (ENG-F43; RCSS `drag: drag-drop`).
+    vm.registerFunction("ui", "draggable", [element](lua_State* L) {
+        Rml::Element* e = element(L, "ui.draggable");
+        // clone: a copy follows the pointer and the element stays put until the drop says otherwise.
+        e->SetProperty("drag", lua_isnoneornil(L, 3) || lua_toboolean(L, 3) ? "clone" : "none");
+        return 0;
+    });
+    // ui.onDrop(doc, id, fn(draggedId, targetId)): something draggable was dropped on the element (or inside it).
+    vm.registerFunction("ui", "onDrop", [this, element](lua_State* L) {
+        element(L, "ui.onDrop");
+        luaL_checktype(L, 3, LUA_TFUNCTION);
+        const int doc = int(lua_tointeger(L, 1));
+        const std::string key = std::string("drop:") + lua_tostring(L, 2);
+        for (ClickHandler& h : m_clickHandlers)
+            if (h.document == doc && h.element == key) {
+                m_vm->unref(h.ref);
+                h.ref = m_vm->ref(L, 3);
+                return 0;
+            }
+        m_clickHandlers.push_back({doc, key, m_vm->ref(L, 3), m_vm->currentSource()});
+        return 0;
+    });
+    // ui.animate(doc, id, property, value, seconds [, easing [, repeat]]) (ENG-F45): the property glides
+    // to the value; easing "linear", "<curve>-in", "<curve>-out" (default "cubic-out") or "<curve>-in-out" with
+    // curve quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic or bounce.
+    vm.registerFunction("ui", "animate", [element](lua_State* L) {
+        Rml::Element* e = element(L, "ui.animate");
+        const std::string prop = luaL_checkstring(L, 3), value = luaL_checkstring(L, 4);
+        const float seconds = std::max(0.0f, float(luaL_checknumber(L, 5)));
+        const std::string easing = luaL_optstring(L, 6, "cubic-out");
+        const int repeat = int(luaL_optinteger(L, 7, 1));
+        Rml::Tween tween;
+        if (!uiTween(easing, tween)) return luaL_error(L, "ui.animate: unknown easing '%s' (cubic-out, back-out, elastic-in-out, bounce-out, linear...)", easing.c_str());
+        const Rml::PropertyDefinition* def = Rml::StyleSheetSpecification::GetProperty(prop);
+        Rml::Property target;
+        if (!def || !def->ParseValue(target, value)) return luaL_error(L, "ui.animate: '%s: %s' isn't a valid property", prop.c_str(), value.c_str());
+        if (!e->Animate(prop, target, seconds, tween, repeat == 0 ? -1 : repeat, repeat < 0))
+            return luaL_error(L, "ui.animate: '%s' can't be animated", prop.c_str());
+        return 0;
+    });
 }
 
 void ScriptModule::dispatchClicks() {
+    if (!m_pendingDrops.empty()) {
+        auto drops = std::move(m_pendingDrops);
+        m_pendingDrops.clear();
+        for (const PendingDrop& d : drops)
+            for (const ClickHandler& h : m_clickHandlers)
+                if (h.document == d.document && h.element == "drop:" + d.target) {
+                    const std::string dragged = d.dragged, target = d.target;
+                    m_vm->callRef(h.ref, h.source, [&](lua_State* L) {
+                        lua_pushstring(L, dragged.c_str());
+                        lua_pushstring(L, target.c_str());
+                        return 2;
+                    });
+                    break;
+                }
+    }
     if (m_pendingClicks.empty()) return;
     auto clicks = std::move(m_pendingClicks);
     m_pendingClicks.clear();
@@ -1904,6 +1996,7 @@ void ScriptModule::releaseScript(const std::string& source) {
     for (const Document& d : m_documents)
         if (mine(d.source)) {
             d.doc->RemoveEventListener(Rml::EventId::Click, m_clickListener.get());
+            d.doc->RemoveEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
             d.doc->Close();
         }
     m_documents.erase(std::remove_if(m_documents.begin(), m_documents.end(), [&](const Document& d) { return mine(d.source); }), m_documents.end());
