@@ -228,6 +228,70 @@ TEST(Combat, HealUpToTheMaximumNotTheDead) {
     EXPECT_FLOAT_EQ(c.health(), c.stats().maxHealth);
 }
 
+TEST(Combat, HitStopHoldsBothFightersAndTheMovesKeepTheirLength) {
+    Duel d;
+    Combatant& a = d.world.get(d.a);
+    Combatant& b = d.world.get(d.b);
+    AttackDesc atk = AttackDesc::light();
+    atk.hitStop = 0.1f;
+    ASSERT_TRUE(a.attack(atk));
+    std::vector<kke::HitEvent> hits;
+    int steps = 0;
+    while (hits.empty() && steps < 120) {
+        hits = d.world.step(kDt);
+        ++steps;
+    }
+    ASSERT_EQ(hits.size(), 1u);
+    EXPECT_FLOAT_EQ(hits[0].hitStop, 0.1f);
+    EXPECT_TRUE(a.held());
+    EXPECT_TRUE(b.held());
+    const float attackerAt = a.stateTime(), targetAt = b.stateTime();
+    EXPECT_EQ(b.state(), Combatant::State::Stunned);
+    // Six steps (0.1 s): nothing moves on.
+    for (int i = 0; i < 5; ++i) d.world.step(kDt);
+    EXPECT_FLOAT_EQ(a.stateTime(), attackerAt);
+    EXPECT_FLOAT_EQ(b.stateTime(), targetAt);
+    EXPECT_TRUE(a.held());
+    d.world.step(kDt);
+    EXPECT_LT(a.holdLeft(), 1e-5f); // (float steps may leave a hair)
+    // Then the swing and the stun play out in full: the hit stop is added on.
+    const float total = atk.windup + atk.active + atk.recovery + atk.hitStop;
+    float t = static_cast<float>(steps + 6) * kDt;
+    while (a.state() != Combatant::State::Idle && t < 3.0f) {
+        d.world.step(kDt);
+        t += kDt;
+    }
+    EXPECT_NEAR(t, total, 2.0f * kDt);
+}
+
+TEST(Combat, ABlockedHitStopsForHalfAsLongAndNoneByDefault) {
+    Duel d;
+    Combatant& a = d.world.get(d.a);
+    Combatant& b = d.world.get(d.b);
+    b.setBlocking(true);
+    d.run(0.5f);
+    AttackDesc atk = AttackDesc::light();
+    atk.hitStop = 0.1f;
+    a.attack(atk);
+    auto hits = d.run(0.6f);
+    ASSERT_EQ(hits.size(), 1u);
+    EXPECT_EQ(hits[0].outcome, HitOutcome::Blocked);
+    EXPECT_FLOAT_EQ(hits[0].hitStop, 0.05f);
+
+    b.setBlocking(false);
+    d.run(1.0f);
+    a.attack(AttackDesc::light());
+    hits = d.run(0.6f);
+    ASSERT_EQ(hits.size(), 1u);
+    EXPECT_EQ(hits[0].hitStop, 0.0f);
+    EXPECT_FALSE(a.held());
+    // A game can hold anyone (a cutscene beat, a grab); reset() lets go.
+    a.hold(0.5f);
+    EXPECT_NEAR(a.holdLeft(), 0.5f, 1e-6f);
+    a.reset();
+    EXPECT_FALSE(a.held());
+}
+
 TEST(Combat, CapsuleDistance) {
     float h = 0.0f;
     EXPECT_NEAR(kke::distanceToCapsule({ 1, 1, 0 }, { 0, 0, 0 }, 0.3f, 1.8f, &h), 0.7f, 1e-5f);

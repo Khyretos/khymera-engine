@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -62,6 +63,12 @@ struct AttackDesc {
     float guardDamage = 16.0f;     // stamina a block costs
     bool unblockable = false;      // a grab, a charged slam
     bool sweep = false;            // hits everyone in range (a wide swing), else only the first
+    // Hit stop: on a hit, the attacker and the target both hold still for
+    // this long (s), so the blow reads as landing; a blocked hit holds for
+    // half of it. 0 = none (the presets). About 3-5 steps at 60 Hz for a
+    // jab (0.05-0.08), 8-10 for a heavy blow (0.13-0.17), more for a
+    // monster's slam. Timers stop while held, so the moves keep their length.
+    float hitStop = 0.0f;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -114,6 +121,9 @@ struct HitEvent {
     // The hurt box it landed on (Body and -1 for a fighter without hurt boxes).
     BodyZone zone = BodyZone::Body;
     int part = -1;                 // HurtBox::part
+    // How long both fighters hold still for it (AttackDesc::hitStop):
+    // freeze their animation as long, shake the camera, flash the hit.
+    float hitStop = 0.0f;
 };
 
 class Combatant {
@@ -179,6 +189,11 @@ public:
     glm::vec3 facing() const { return m_facing; }
     // The attack's hit sphere right now (valid while Active).
     glm::vec3 strikeCenter() const;
+    // Hit stop: held still (no timer runs) for `seconds` more, at least.
+    // CombatWorld holds both fighters of a hit; a game can hold anyone.
+    void hold(float seconds) { m_hold = std::max(m_hold, seconds); }
+    bool held() const { return m_hold > 0.0f; }
+    float holdLeft() const { return m_hold; }
     // Seconds of wind-up left (0 when not winding up): what a bot reads to
     // decide when to block.
     float windupLeft() const { return m_state == State::Windup ? m_attack.windup - m_stateTime : 0.0f; }
@@ -204,6 +219,7 @@ private:
     bool m_blocking = false;
     float m_blockTime = 10.0f; // since the block went up
     float m_blockHold = 0.0f;  // block stun left: can't attack or dodge
+    float m_hold = 0.0f;       // hit stop left: everything waits
     AttackDesc m_attack;
     std::vector<CombatantId> m_hitThisSwing;
     glm::vec3 m_feet{0.0f}, m_facing{0.0f, 0.0f, -1.0f};

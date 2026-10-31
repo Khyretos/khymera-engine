@@ -14,7 +14,8 @@ horde demo (one against many, sweeping attacks).
   `radius` of the strike point), `knockback`, `hitStun`, `blockStun`,
   `chip` (damage through a block), `guardDamage` (stamina taken from a
   blocker), `unblockable`, `sweep` (hits everyone in reach, not just the
-  first). Presets: `light()` (a jab), `heavy()` (slow, sweeps, knocks
+  first), `hitStop` (both fighters hold still that long on a hit, half on
+  a block; 0 in the presets). Presets: `light()` (a jab), `heavy()` (slow, sweeps, knocks
   down), `kick()` (breaks guards).
 - **`CombatStats`**: a body. Health, stamina and its regeneration (slower
   while blocking), poise and its regeneration, block angle, parry window,
@@ -43,6 +44,17 @@ it: no damage, and the attacker is stunned. Every hit costs poise; at zero
 the target is knocked down (`knockdownTime`, then `getUp`). A dodge is
 brief invulnerability that costs stamina. Nothing can act while stunned,
 knocked down or dead.
+
+## Hit stop
+
+A hit that freezes both fighters for a few frames reads as landing; it is
+much of why Souls and Monster Hunter blows feel heavy. Set
+`AttackDesc::hitStop` (about 0.05 s for a jab, 0.15 s for a heavy blow,
+more for a monster's slam). Each `HitEvent` carries it, and
+`Combatant::held()` is true while it lasts: hold the animation (pass 0 as
+the animator's dt), stop the footwork, jolt the camera. No timer runs
+while held, so every move keeps its full length. `hold(seconds)` holds a
+fighter for any other reason.
 
 ## Around it
 

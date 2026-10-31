@@ -160,6 +160,7 @@ void Combatant::reset() {
     m_blocking = false;
     m_blockHold = 0.0f;
     m_sinceSpend = m_sinceHit = 10.0f;
+    m_hold = 0.0f;
     m_hitThisSwing.clear();
     enter(State::Idle);
 }
@@ -175,6 +176,13 @@ bool Combatant::hitThisSwing(CombatantId target) const {
 }
 
 void Combatant::update(float dt) {
+    if (m_hold > 0.0f) {
+        // Hit stop: the held part of the step doesn't count; the rest does.
+        const float held = std::min(m_hold, dt);
+        m_hold -= held;
+        dt -= held;
+        if (dt <= 0.0f) return;
+    }
     m_stateTime += dt;
     m_sinceSpend += dt;
     m_sinceHit += dt;
@@ -412,6 +420,12 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
             e.zone = c.zone;
             e.part = c.part;
             if (e.outcome == HitOutcome::Parried) a.stun(t.stats().parryStun);
+            const bool blocked = e.outcome == HitOutcome::Blocked || e.outcome == HitOutcome::GuardBroke;
+            e.hitStop = atk.hitStop * (blocked ? 0.5f : 1.0f);
+            if (e.hitStop > 0.0f) {
+                a.hold(e.hitStop);
+                t.hold(e.hitStop);
+            }
             m_events.push_back(std::move(e));
             if (!atk.sweep) {
                 a.markHit(0); // "landed": no second target this swing

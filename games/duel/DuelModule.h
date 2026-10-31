@@ -171,6 +171,7 @@ private:
     glm::vec3 m_camMid{0.0f};
     float m_camSide = 1.0f, m_camDist = 5.0f;
     bool m_camInit = false;
+    float m_shake = 0.0f, m_shakeTime = 0.0f; // camera jolt on a hit (m), from the hit stop
 
     // Hitboxes: one set for the mannequin (BodyShape's 16 capsules), fists,
     // knees and feet as strike volumes, and the hitbox view (F3).

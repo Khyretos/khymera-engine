@@ -101,10 +101,13 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.reach = 0.9f;
         a.guardDamage = 24.0f;
         a.knockback = 2.0f;
+        a.hitStop = 0.08f;
     } else if (n == "uppercut") {
         a = kke::AttackDesc::heavy();
+        a.hitStop = 0.15f;
     } else if (n == "knee") {
         a = kke::AttackDesc::kick();
+        a.hitStop = 0.1f;
     } else if (n == "kick") {
         // A front kick: the longest reach, pushes them back.
         a = kke::AttackDesc::kick();
@@ -115,7 +118,12 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.height = 1.0f;
         a.knockback = 3.5f;
         a.staminaCost = 16.0f;
+        a.hitStop = 0.1f;
     }
+    // Hit stop: both fighters hold still a moment on a hit (more for the
+    // heavier blows), so it reads as landing.
+    if (n == "jab") a.hitStop = 0.05f;
+    else if (n == "cross") a.hitStop = 0.06f;
     a.name = n;
     return a;
 }
@@ -500,6 +508,11 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
     glm::vec3 wish = right * in.move.x + f.facing * in.move.y;
     if (glm::length(wish) > 1.0f) wish = glm::normalize(wish);
     glm::vec3 vel(0.0f);
+    if (c.held()) {
+        // Hit stop: nobody moves until it's over.
+        w.setCharacterInput(f.body, kke::RigidWorld::CharacterInput{});
+        return;
+    }
     switch (c.state()) {
     case S::Idle: vel = wish * (c.blocking() ? kBlockWalk : kWalk); break;
     case S::Windup: vel = f.facing * 0.5f + wish * 0.4f; break;  // stepping into it
@@ -539,6 +552,8 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
 }
 
 void DuelModule::onHit(const kke::HitEvent& e) {
+    // A blow you feel: the camera jolts with the hit stop's length.
+    m_shake = std::max(m_shake, e.hitStop * 0.6f);
     Fighter& target = fighter(e.target);
     Fighter& attacker = fighter(e.attacker);
     Tally& t = m_tally[attacker.corner];
@@ -638,6 +653,14 @@ void DuelModule::updateCamera(float dt) {
     const glm::vec3 wantPos = m_camMid + side * m_camDist + glm::vec3(0.0f, 0.75f, 0.0f);
     cam.position = m_camInit ? cam.position + (wantPos - cam.position) * k : wantPos;
     cam.target = m_camMid;
+    if (m_shake > 0.0f) {
+        // A short jolt that dies away: no randomness, so replays match.
+        m_shakeTime += dt;
+        const glm::vec3 jolt = glm::vec3(std::sin(m_shakeTime * 71.0f), std::sin(m_shakeTime * 53.0f + 1.3f), 0.0f) * m_shake;
+        cam.position += jolt;
+        cam.target += jolt * 0.5f;
+        m_shake = std::max(0.0f, m_shake - dt * 0.4f);
+    }
     m_camInit = true;
 }
 

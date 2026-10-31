@@ -232,7 +232,7 @@ void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
         }
         break;
     }
-    a.update(dt);
+    a.update(c.held() ? 0.0f : dt); // hit stop: the pose holds
 
     std::vector<glm::mat4>* locals = m_models->boneLocals(f.model);
     if (!locals) return;
