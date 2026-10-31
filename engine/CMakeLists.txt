@@ -336,6 +336,7 @@ set(ENGINE_HEADERS
     include/kke/Texture.h
     include/kke/TextureCache.h
     include/kke/ModelCache.h
+    include/kke/DrawGroups.h
     include/kke/MarketplaceIndex.h
     include/kke/ContentPacks.h
     include/kke/DataFile.h

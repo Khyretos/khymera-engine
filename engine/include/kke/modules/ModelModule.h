@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/DrawGroups.h"
 #include "kke/AnimEvents.h"
 #include "kke/Capabilities.h"
 #include "kke/FaceRig.h"
@@ -334,6 +335,10 @@ private:
         std::unique_ptr<FaceRig> face;
         unsigned faceVersion = ~0u;
         int lod = 0; // level of detail now (updateLods); 0 = full
+        DrawSlot drawSlot;                // its place in m_drawGroups
+        int32_t riggedSlot = -1;          // its place in m_rigged, -1 if not there
+        uint64_t movedEpoch = ~0ull;      // m_moveEpoch when it was last put on m_moved
+        uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
     };
     // Per-instance data for the instanced pipelines (binding 1).
     struct InstanceGpu { glm::mat4 model; glm::vec4 tint; };
@@ -346,6 +351,31 @@ private:
                       const glm::vec3* eye = nullptr);
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
     std::vector<Instance*> m_singles; // render(): this view's non-instanced draws, reused
+    // Instances by model, texture override and overlay, kept between frames
+    // (kke/DrawGroups.h, docs/OPTIMIZATION.md #56); buildBatches only walks them.
+    DrawGroups<Instance> m_drawGroups;
+    DrawGroupKey drawKey(const Instance& inst) const;
+    // What the draw groups keep for an instance: its world bounds, whether it
+    // is shown, and whether those bounds can't be trusted (skinned, deformed
+    // or ragdolled: mightBeVisible() decides those in full).
+    enum DrawFlag : uint8_t { kDrawShown = 1, kDrawLoose = 2 };
+    void refreshDrawEntry(Instance& inst);
+    // The draw groups' bounds test: true when `f` might see it.
+    static bool drawCandidate(const struct Frustum& f, const glm::vec3& lo, const glm::vec3& hi, uint8_t flags);
+    std::vector<std::vector<Instance*>> m_batchScratch;
+    struct BatchList { Batch batch; std::vector<Instance*> items; };
+    std::vector<BatchList> m_batchLists; // reused: no allocation once grown
+    uint64_t m_shadowStamp = 0;          // one per renderShadow call
+    // Instances with bones, skinned parts or a face: the only ones the
+    // per-frame animation, face, pose and skinning passes look at, so a world
+    // of props costs them nothing (docs/OPTIMIZATION.md #56).
+    std::vector<std::pair<InstanceId, Instance*>> m_rigged;
+    void addRigged(InstanceId id, Instance& inst);
+    void dropRigged(Instance& inst);
+    // Instances given a new transform this frame: frameStart() copies only
+    // theirs into prevTransform (everyone else's already matches).
+    std::vector<InstanceId> m_moved;
+    uint64_t m_moveEpoch = 0; // one per frameStart
 
     VkDescriptorSet textureSetFor(const std::string& path);
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic
