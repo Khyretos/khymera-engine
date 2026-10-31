@@ -134,10 +134,10 @@ downpour:
     - { kind: spark, gpu: true, rate: 20000, up: true, spread: 0, speed: [-11, -9], box: [15, 0.5, 15], colors: [[0.42, 0.47, 0.52]],
         brightness: 0.2, radius: [0.005, 0.008], life: [1.4, 1.4], drag: 0, rise: 0, stretch: 0.045 }
 snow:
-  description: "Snow drifting down over a 20 m square (move() it with the camera)"
+  description: "Snow drifting down over a 40 m square (move() it with the camera)"
   layers:
-    - { kind: flake, gpu: true, rate: 260, up: true, spread: 0, speed: [-1.2, -0.8], box: [10, 0.5, 10], colors: [[0.97, 0.98, 1]],
-        radius: [0.012, 0.025], life: [8, 8], drag: 1, rise: -0.4, flutter: 0.5, shape: disc }
+    - { kind: flake, gpu: true, rate: 1000, up: true, spread: 0, speed: [-1.2, -0.8], box: [20, 0.5, 20], colors: [[0.97, 0.98, 1]],
+        radius: [0.015, 0.03], life: [8, 8], drag: 1, rise: -0.4, flutter: 0.5, shape: disc }
 leaves:
   description: "Autumn leaves tumbling down"
   layers:
