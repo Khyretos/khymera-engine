@@ -11,6 +11,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/NetModule.h"
+#include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
 
@@ -397,9 +398,9 @@ void GameShellModule::init(Application& app) {
     if (envIs("pause")) {
         m_openAt = 1.5f;
         m_openPage = Page::Pause;
-    } else if (envIs("settings") || envIs("controls")) {
+    } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
-        m_openPage = envIs("settings") ? Page::Settings : Page::Controls;
+        m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
     }
     if (!skip && m_openPage == Page::None) setPage(Page::Title);
 }
@@ -567,8 +568,56 @@ void GameShellModule::buildPage() {
         }
         button("Settings", [push] { push(Page::Settings); });
         button("Controls", [push] { push(Page::Controls); });
+        if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->mods().found.empty()) button("Mods", [push] { push(Page::Mods); });
         button("Quit", [this] { m_app->window().requestClose(); });
         break;
+    case Page::Mods: {
+        // ENG-G14: every pack found, on or off; why one that's on doesn't load.
+        title = "Mods";
+        subtitle = "Changes apply at once";
+        auto* scripts = m_app->getModule<ScriptModule>();
+        if (!scripts) {
+            button("Back", [this] { back(); });
+            break;
+        }
+        Mods& mods = scripts->mods();
+        m_modOn = std::make_unique<bool[]>(mods.found.size());
+        for (size_t k = 0; k < mods.found.size(); ++k) {
+            const packs::PackManifest& m = mods.found[k];
+            m_modOn[k] = mods.list.enabled(m.id);
+            Row r;
+            r.kind = Row::Kind::Toggle;
+            r.label = m.title + " " + m.version + (m.kind == packs::Kind::Dlc ? " (DLC)" : "");
+            r.format = m.description;
+            bool* on = &m_modOn[k];
+            r.b = [on] { return on; };
+            const std::string id = m.id;
+            r.onChange = [this, scripts, id, on] {
+                scripts->mods().list.setEnabled(id, *on);
+                std::string error;
+                if (!scripts->applyMods(&error)) log::get(name())->warn("Mods: {}", error);
+            };
+            addRow(std::move(r));
+            Row note;
+            note.kind = Row::Kind::Note;
+            note.live = [scripts, id] {
+                const Mods& now = scripts->mods();
+                if (now.mounted(id)) return std::string("On");
+                const std::string why = now.whyNot(id);
+                return why.empty() ? std::string("Off") : why;
+            };
+            addRow(std::move(note));
+        }
+        for (const packs::Problem& p : mods.problems) {
+            Row note;
+            note.kind = Row::Kind::Note;
+            const std::string text = p.pack + ": " + p.message;
+            note.live = [text] { return text; };
+            addRow(std::move(note));
+        }
+        button("Back", [this] { back(); });
+        break;
+    }
     case Page::Modes:
         subtitle = "Choose a game";
         for (const Mode& m : m_modes) {
@@ -600,6 +649,7 @@ void GameShellModule::buildPage() {
         }
         button("Settings", [push] { push(Page::Settings); });
         button("Controls", [push] { push(Page::Controls); });
+        if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->mods().found.empty()) button("Mods", [push] { push(Page::Mods); });
         button("Main menu", [this] {
             closeMenu();
             if (onMainMenu) onMainMenu();
@@ -1170,7 +1220,7 @@ void GameShellModule::back() {
         m_focus = 0;
         buildPage();
         // Back on the row that led to the page we left.
-        const char* label = from == Page::Settings ? "Settings" : from == Page::Controls ? "Controls" : from == Page::Modes ? "Play" : "";
+        const char* label = from == Page::Settings ? "Settings" : from == Page::Controls ? "Controls" : from == Page::Modes ? "Play" : from == Page::Mods ? "Mods" : "";
         for (size_t i = 0; i < m_rows.size(); ++i)
             if (m_rows[i].label == label) m_focus = i;
         return;
@@ -1406,7 +1456,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     }
     if (m_openAt > 0.0f && (m_openAt -= ctx.dt) <= 0.0f) {
         openPause();
-        if (m_openPage == Page::Settings || m_openPage == Page::Controls) {
+        if (m_openPage == Page::Settings || m_openPage == Page::Controls || m_openPage == Page::Mods) {
             m_stack.push_back(Page::Pause);
             m_page = m_openPage;
             m_dirty = true;

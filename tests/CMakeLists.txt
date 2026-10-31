@@ -85,6 +85,7 @@ add_executable(kke_tests
     test_crowd.cpp
     test_wind_sway.cpp
     test_nav_links.cpp
+    test_mods.cpp
     test_cooked_file.cpp
     test_viewports.cpp
     test_lobby.cpp

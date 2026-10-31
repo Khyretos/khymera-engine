@@ -18,6 +18,7 @@
 #include "kke/ScriptVM.h"
 #include "kke/ai/AiWorld.h"
 #include "kke/ai/Crowd.h"
+#include "kke/Mods.h"
 #include "kke/ai/NavMesh.h"
 #include "kke/modules/ModelModule.h"
 
@@ -114,6 +115,11 @@ public:
 
     ScriptVM& vm() { return *m_vm; }
     const std::string& scriptsDir() const { return m_dir; }
+    // The game's packs (ENG-G14): their scripts run with the game's, a
+    // pack's script replacing the game's of the same name. After a change
+    // to mods().list, applyMods() saves it and loads and unloads scripts.
+    Mods& mods() { return m_mods; }
+    bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
     // while you develop, games/<game> next to the executable when shipped).
     // Its models/ folder joins the asset catalog and its scenes/ folder is
@@ -220,6 +226,7 @@ private:
     std::unique_ptr<ScriptStore> m_store;
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
+    Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;
     std::vector<Joint> m_joints;

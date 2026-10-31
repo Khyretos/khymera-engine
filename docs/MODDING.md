@@ -170,8 +170,24 @@ const packs::Mount data(gameDir / "data", plan);
 scripts.runFile(data.resolve("scripts/main.lua").string());
 ```
 
-Wiring this into `Application`, scripts, scenes, models and sounds, and the
-in-game mods screen, is #62.
+### In a game (ENG-G14)
+
+Every game with scripts already uses its packs: `ScriptModule` scans
+`mods/` and `dlc/` next to the game's `scripts/` folder and `mods.json`
+beside them (`kke::Mods`, kke/Mods.h), and runs the mounted packs'
+`scripts/*.lua` with the game's. A pack's script replaces the game's of
+the same name (any case), a later pack's an earlier one's.
+
+The game shell has a **Mods** page (on the title and pause menus once a
+pack is found): each pack with a switch, and under it "On" or why it isn't
+loaded ("needs a >= 2.0", "turned off"), plus any broken `pack.json`.
+Switching applies at once: the pack's scripts load or unload, and
+`mods.json` is saved. `KKE_MAIN_MENU=mods` opens it straight away
+(screenshots, checks).
+
+Not yet through the mount: models, sounds, scenes and UI files a pack
+ships (scripts only), and load-order changes from the screen (the order is
+mods.json's and the packs' own rules).
 
 ### kke_packs
 

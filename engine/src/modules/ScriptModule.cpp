@@ -151,17 +151,27 @@ void ScriptModule::init(Application& app) {
         if (auto* models = m_app->getModule<ModelModule>()) models->setWind(w); // foliage sways with it (ENG-F79)
     };
     m_weather.bind(*m_vm);
+    // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
+    m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
     scanFolder(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
 }
 
 void ScriptModule::scanFolder(bool reloadChanged) {
     std::error_code ec;
-    if (!std::filesystem::is_directory(m_dir, ec)) return;
+    // name -> file: the game's scripts, then the mounted packs' (last wins).
+    std::map<std::string, std::string> byName;
+    if (std::filesystem::is_directory(m_dir, ec))
+        for (const auto& e : std::filesystem::directory_iterator(m_dir, ec))
+            if (e.is_regular_file() && e.path().extension() == ".lua")
+                byName[packs::Mount::normalize(e.path().filename().generic_string())] = e.path().generic_string();
+    for (const std::string& key : m_mods.packFiles.list("scripts", ".lua"))
+        if (key.find('/', 8) == std::string::npos) // scripts/x.lua only, as the game's folder
+            byName[key.substr(8)] = m_mods.packFiles.resolve(key).generic_string();
     std::vector<std::string> found;
-    for (const auto& e : std::filesystem::directory_iterator(m_dir, ec))
-        if (e.is_regular_file() && e.path().extension() == ".lua" && runsHere(e.path().generic_string(), m_authority))
-            found.push_back(e.path().generic_string());
+    for (const auto& [name, path] : byName)
+        if (runsHere(path, m_authority)) found.push_back(path);
+    if (found.empty() && !std::filesystem::is_directory(m_dir, ec)) return;
     std::sort(found.begin(), found.end());
     for (const std::string& path : found) {
         const auto mtime = std::filesystem::last_write_time(path, ec);
@@ -189,6 +199,13 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             ++it;
         }
     }
+}
+
+bool ScriptModule::applyMods(std::string* error) {
+    m_mods.resolve();
+    const bool saved = m_mods.save(error);
+    scanFolder(true); // a pack turned on loads its scripts, one turned off unloads them
+    return saved;
 }
 
 void ScriptModule::reloadAll() {

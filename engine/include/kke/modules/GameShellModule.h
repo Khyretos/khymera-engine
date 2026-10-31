@@ -71,7 +71,7 @@ class GameShellModule : public Module {
     struct Row;
 
 public:
-    enum class Page { None, Title, Modes, Pause, Settings, Controls };
+    enum class Page { None, Title, Modes, Pause, Settings, Controls, Mods };
 
     // A list of rows the game adds to a page (settings(), pauseRows()).
     class Rows {
@@ -253,6 +253,7 @@ private:
     std::string m_settingsPath = "settings.json";
     int m_frameCap = 0;          // index into frameCaps()
     int m_display = 0;           // index into Window::displays()
+    std::unique_ptr<bool[]> m_modOn; // the Mods page's toggles, one per pack found (ENG-G14)
     int m_languageIndex = 0;     // 0 = automatic, then m_languageCodes
     std::vector<std::string> m_languageCodes;
     int m_colorBlindIndex = 0;   // off, protanopia, deuteranopia, tritanopia
