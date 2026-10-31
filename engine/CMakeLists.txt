@@ -180,6 +180,7 @@ set(ENGINE_SOURCES
     src/ShadowRays.cpp
     src/ContactShadows.cpp
     src/AudioDiffraction.cpp
+    src/TwoD.cpp
     src/LightPortals.cpp
     src/LightProbes.cpp
     src/LightProbeTextures.cpp
