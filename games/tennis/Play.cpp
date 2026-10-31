@@ -5,6 +5,7 @@
 
 #include "kke/ImpactSynth.h"
 #include "kke/Log.h"
+#include "kke/Random.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
@@ -12,7 +13,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 
 namespace tennis {
 
@@ -74,15 +74,12 @@ float spinRate(ShotKind k) {
     return 0.0f;
 }
 
-std::mt19937& rng() {
-    static std::mt19937 r(12345u);
+kke::Rng& rng() {
+    static kke::Rng r(12345u); // the same numbers on every platform
     return r;
 }
 
-float noise(float scale) {
-    std::normal_distribution<float> n(0.0f, 1.0f);
-    return n(rng()) * scale;
-}
+float noise(float scale) { return rng().gauss() * scale; }
 
 } // namespace
 
@@ -561,7 +558,7 @@ void TennisModule::startSwing(Match& m, Player& p, ShotKind kind, bool serve) {
     if (serve) {
         // The CPU mixes its first serves (flat, slice, kick) and kicks its second.
         if (p.cpu) {
-            const float roll = std::uniform_real_distribution<float>(0.0f, 1.0f)(rng());
+            const float roll = rng().unit();
             kind = m.rally.secondServeNow() || roll > 0.8f ? ShotKind::Topspin : roll < 0.5f ? ShotKind::Flat : ShotKind::Slice;
         }
         p.stroke = serveFor(kind);

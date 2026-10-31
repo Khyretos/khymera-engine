@@ -765,7 +765,7 @@ void CharacterCreatorModule::poseAnime(float dt) {
     // Blinks every few seconds, each a fifth of a second.
     const int blink = m_vrm->expression("blink");
     if (blink >= 0) {
-        if (m_animeTime > m_nextBlink + 0.2f) m_nextBlink = m_animeTime + 2.0f + 3.0f * std::uniform_real_distribution<float>(0.0f, 1.0f)(m_rng);
+        if (m_animeTime > m_nextBlink + 0.2f) m_nextBlink = m_animeTime + 2.0f + 3.0f * m_rng.unit();
         const float t = (m_animeTime - m_nextBlink) / 0.2f;
         m_expressions[static_cast<size_t>(blink)] = t > 0.0f && t < 1.0f ? std::sin(t * kPi) : 0.0f;
     }
@@ -983,17 +983,15 @@ void CharacterCreatorModule::applyArchetype(bool male) {
 
 void CharacterCreatorModule::randomise(bool everything) {
     pushUndo();
-    std::normal_distribution<float> n(0.0f, 1.0f);
     // Real people are near the middle of almost every slider: a third of
     // the detail sliders move, a little (sd 6% of the range, never past
     // 2.5 sd), and body type stays inside its usual band. Many sliders
     // moved far at once add up to a face no one has (first screenshots).
-    std::uniform_real_distribution<float> u(0.0f, 1.0f);
     auto pick = [&](const HumanModifier& m) {
-        if (!m.macro.empty()) return std::clamp(0.5f + n(m_rng) * 0.15f, 0.15f, 0.85f);
-        if (u(m_rng) > 0.35f) return m.defaultValue;
+        if (!m.macro.empty()) return std::clamp(0.5f + m_rng.gauss() * 0.15f, 0.15f, 0.85f);
+        if (m_rng.unit() > 0.35f) return m.defaultValue;
         const float sd = (m.max - m.min) * 0.06f;
-        return std::clamp(m.defaultValue + std::clamp(n(m_rng), -2.5f, 2.5f) * sd, m.min, m.max);
+        return std::clamp(m.defaultValue + std::clamp(m_rng.gauss(), -2.5f, 2.5f) * sd, m.min, m.max);
     };
     std::vector<std::string> groups;
     for (const TabDef& t : tabDefs())
@@ -1004,15 +1002,14 @@ void CharacterCreatorModule::randomise(bool everything) {
         if (m.macro == "Age" || m.macro == "African" || m.macro == "Asian" || m.macro == "Caucasian") continue; // set below
         // Whole-body presets and measurements stay put: they fight the rest.
         if (m.group == "bodyshapes") continue;
-        const float v = m.macro == "Gender" ? (u(m_rng) < 0.5f ? 0.0f : 1.0f) : pick(m);
+        const float v = m.macro == "Gender" ? (m_rng.unit() < 0.5f ? 0.0f : 1.0f) : pick(m);
         m_human->set(m.name, v);
         if (const std::string pair = mirrorOf(*m_pack, m.name); !pair.empty() && m.name[m.name.find('/') + 1] == 'r')
-            m_human->set(pair, v == m.defaultValue ? v : v + n(m_rng) * 0.02f); // a face is never quite symmetric
+            m_human->set(pair, v == m.defaultValue ? v : v + m_rng.gauss() * 0.02f); // a face is never quite symmetric
     }
     if (everything || m_tab == "body") {
-        m_human->set("macrodetails/Age", std::uniform_real_distribution<float>(0.42f, 0.8f)(m_rng)); // 18 to 70 or so
-        std::gamma_distribution<float> g(0.6f, 1.0f);
-        const float a = g(m_rng), b = g(m_rng), c = g(m_rng);
+        m_human->set("macrodetails/Age", m_rng.range(0.42f, 0.8f)); // 18 to 70 or so
+        const float a = m_rng.gamma(0.6f), b = m_rng.gamma(0.6f), c = m_rng.gamma(0.6f);
         m_human->setAll([&] {
             auto v = m_human->values();
             v["macrodetails/African"] = a / (a + b + c);
@@ -1022,9 +1019,9 @@ void CharacterCreatorModule::randomise(bool everything) {
         }());
         // Half the time a body type (scaled 50-100%): the sliders alone,
         // kept near the middle, make everyone look alike.
-        if (u(m_rng) < 0.5f) {
-            const Preset& p = presets()[std::uniform_int_distribution<size_t>(1, presets().size() - 1)(m_rng)];
-            const float amount = 0.5f + 0.5f * u(m_rng);
+        if (m_rng.unit() < 0.5f) {
+            const Preset& p = presets()[1 + m_rng.below(static_cast<uint32_t>(presets().size() - 1))];
+            const float amount = 0.5f + 0.5f * m_rng.unit();
             const bool female = m_human->get("macrodetails/Gender") < 0.5f;
             for (const auto* list : { &p.values, female ? &p.female : &p.male })
                 for (const auto& [slider, value] : *list) {
@@ -1035,34 +1032,34 @@ void CharacterCreatorModule::randomise(bool everything) {
         }
         if (everything) {
             const auto& tones = skinTones();
-            const NamedColour& t = tones[std::uniform_int_distribution<size_t>(0, tones.size() - 1)(m_rng)];
+            const NamedColour& t = tones[m_rng.below(static_cast<uint32_t>(tones.size()))];
             m_look.skin = t.rgb;
             applyColours();
             const auto& choices = hairChoices();
-            m_look.hair = choices[std::uniform_int_distribution<size_t>(1, choices.size() - 1)(m_rng)].first;
+            m_look.hair = choices[1 + m_rng.below(static_cast<uint32_t>(choices.size() - 1))].first;
             const auto& colours = hairColours();
             // Grey and white mostly on older people.
             const size_t last = m_human->get("macrodetails/Age") > 0.75f ? colours.size() - 1 : colours.size() - 3;
-            const HairColour& c = colours[std::uniform_int_distribution<size_t>(0, last)(m_rng)];
+            const HairColour& c = colours[m_rng.below(static_cast<uint32_t>(last + 1))];
             m_look.hairRoot = c.root;
             m_look.hairTip = c.tip;
-            m_look.hairLength = std::clamp(1.0f + n(m_rng) * 0.15f, 0.7f, 1.3f);
+            m_look.hairLength = std::clamp(1.0f + m_rng.gauss() * 0.15f, 0.7f, 1.3f);
             m_hairDirty = true;
             // An outfit: a dress now and then, else a top and a bottom nearly
             // always; socks and shoes mostly; a coat or gloves sometimes.
             m_look.clothes.clear();
             const auto& cloth = clothColours();
-            const bool dress = u(m_rng) < 0.25f;
+            const bool dress = m_rng.unit() < 0.25f;
             for (const std::string& slot : garmentSlots()) {
                 if (dress ? (slot == "top" || slot == "bottom") : slot == "dress") continue;
                 std::vector<const GarmentInfo*> in;
                 for (const GarmentInfo& g : garments())
                     if (g.slot == slot) in.push_back(&g);
                 const float chance = slot == "socks" ? 0.7f : slot == "outer" ? 0.3f : slot == "gloves" ? 0.15f : 0.95f;
-                if (in.empty() || u(m_rng) > chance) continue;
-                const GarmentInfo* g = in[std::uniform_int_distribution<size_t>(0, in.size() - 1)(m_rng)];
+                if (in.empty() || m_rng.unit() > chance) continue;
+                const GarmentInfo* g = in[m_rng.below(static_cast<uint32_t>(in.size()))];
                 // Half the time its own colour (jeans blue, leather black), else any dye.
-                const glm::vec3 colour = u(m_rng) < 0.5f ? g->colour : cloth[std::uniform_int_distribution<size_t>(0, cloth.size() - 1)(m_rng)].rgb;
+                const glm::vec3 colour = m_rng.unit() < 0.5f ? g->colour : cloth[m_rng.below(static_cast<uint32_t>(cloth.size()))].rgb;
                 m_look.clothes.push_back({ g->id, colour });
             }
             m_clothesDirty = true;

@@ -5,6 +5,7 @@
 #include "kke/HumanLook.h"
 #include "kke/HumanPack.h"
 #include "kke/Module.h"
+#include "kke/Random.h"
 #include "kke/Vrm.h"
 #include "kke/VrmClothes.h"
 #include "kke/modules/ModelModule.h"
@@ -13,7 +14,6 @@
 
 #include <functional>
 #include <memory>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -226,7 +226,7 @@ private:
 
     std::vector<std::map<std::string, float>> m_undo, m_redo;
     float m_sinceEdit = 1e9f;
-    std::mt19937 m_rng;
+    Rng m_rng; // the same looks from the same seed on every platform
 };
 
 } // namespace kke
