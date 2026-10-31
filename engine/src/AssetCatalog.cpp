@@ -272,7 +272,10 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
             bool helper = n.find("emission") != std::string::npos || n.find("normal") != std::string::npos ||
                           n.find("_mask") != std::string::npos || n.find("metallic") != std::string::npos;
             if (helper) continue;
-            if (n.find("grid") != std::string::npos) { pack.overlayTextures.push_back(img.string()); continue; }
+            // Prototype's world grids are "..._Texture_Grid_NN". A bare "grid"
+            // also matches sprite sheets (POLYGON_Particle_FX's Wings_Grid,
+            // a butterfly flipbook) that would tile over the whole world.
+            if (n.find("_texture_grid") != std::string::npos) { pack.overlayTextures.push_back(img.string()); continue; }
             if (img.string().find(".mayaSwatches") != std::string::npos) continue; // Maya's thumbnails
             // "..._texture_NN" or "..._texture_NN_X" (Town's _01_A, _01_B),
             // or a bare "Texture_01" (small packs, Pirates): a variant of the atlas.

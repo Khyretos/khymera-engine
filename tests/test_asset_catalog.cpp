@@ -439,3 +439,22 @@ TEST(AssetCatalog, TextureVariantNamesMatchTheOldRegex) {
         EXPECT_EQ(kke::isTextureVariantName(n), std::regex_search(n, old)) << n;
     }
 }
+
+TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
+    // POLYGON_Particle_FX ships a butterfly flipbook named "..._Wings_Grid"
+    // and sorts before POLYGON_Prototype: the sandbox took it as the world
+    // overlay and tiled butterflies over everything.
+    fs::path root = fs::temp_directory_path() / "kke_catalog_grids";
+    fs::remove_all(root);
+    touch(root / "POLYGON_Particle_FX/FX/SM_Wing_01.fbx");
+    touch(root / "POLYGON_Particle_FX/Textures/PolygonParticles_Wings_Grid.png");
+    touch(root / "POLYGON_Prototype/StaticMeshes/SM_Prop_Crate_01.fbx");
+    touch(root / "POLYGON_Prototype/Textures/PolygonPrototype_Texture_Grid_01.png");
+    touch(root / "POLYGON_Prototype/Textures/PolygonPrototype_Texture_Grid_Glass_01.png");
+    auto c = kke::AssetCatalog::scan(root.string());
+    ASSERT_NE(c.pack("POLYGON_Particle_FX"), nullptr);
+    EXPECT_TRUE(c.pack("POLYGON_Particle_FX")->overlayTextures.empty());
+    ASSERT_NE(c.pack("POLYGON_Prototype"), nullptr);
+    EXPECT_EQ(c.pack("POLYGON_Prototype")->overlayTextures.size(), 2u);
+    fs::remove_all(root);
+}
