@@ -62,6 +62,12 @@ public:
         bool clothOnly = false;              // seen only by cloth: a moving mannequin's arms, a cape's body proxy
         bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris, but
                                              // characters pass through it and rays and overlap queries don't see it
+        // Mesh / ConvexHull only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
+        // builds its shape; later bodies with the same key reuse it and ignore their own points, so a prop placed
+        // 60 times costs one build (docs/OPTIMIZATION.md #48). The points must then be in the model's own space,
+        // placed by position, rotation and scale. Empty = a shape of its own, as before.
+        std::string shareKey;
+        glm::vec3 scale{1.0f};               // any shape: scaled after it is built (negative = mirrored; Mesh only)
     };
 
     struct Settings {
@@ -131,6 +137,14 @@ public:
     BodyId add(const BodyDesc& desc);
     void remove(BodyId body);
     size_t bodyCount() const;
+    // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
+    size_t sharedShapeCount() const;
+    // True when add(desc) would reuse a shape (desc.shareKey already built): the caller can skip gathering its points.
+    bool hasSharedShape(const BodyDesc& desc) const;
+    void forgetSharedShapes(); // bodies keep theirs; only the next add of a key builds anew
+    // After adding many static bodies (a scene load): rebuilds the broad phase tree in one go
+    // instead of letting it settle over the next steps. Jolt's advice for level loads.
+    void optimizeBroadPhase();
     // A hash of every moving body's place, turn and speed, bit for bit, in
     // body order (replay state checks, Module::stateHash). Two worlds that
     // ran the same steps from the same start give the same number.

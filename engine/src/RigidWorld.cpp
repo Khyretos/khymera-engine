@@ -28,6 +28,7 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
@@ -158,6 +159,8 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     void stepCharacter(Character& c, float dt);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
+    // BodyDesc::shareKey -> the shape built for it the first time (OPTIMIZATION.md #48).
+    std::unordered_map<std::string, JPH::ShapeRefC> sharedShapes;
     struct Ragdoll {
         std::vector<BodyId> bodies;
         std::vector<JPH::Ref<JPH::Constraint>> joints; // per RagdollDesc joint
@@ -287,6 +290,14 @@ RigidWorld::~RigidWorld() {
     }
 }
 
+namespace {
+// The cache key: the kind is part of it, so a moving body's hull and a static body's mesh never mix.
+std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
+    const bool hull = d.shape == RigidWorld::Shape::ConvexHull || d.motion == RigidWorld::Motion::Dynamic;
+    return d.shareKey + (hull ? "#hull" : "#mesh");
+}
+} // namespace
+
 RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
     JPH::ShapeRefC shape;
     auto fromSettings = [&](const JPH::ShapeSettings& s) -> JPH::ShapeRefC {
@@ -294,7 +305,16 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
         return r.HasError() ? nullptr : r.Get();
     };
     const bool dynamic = d.motion == Motion::Dynamic;
-    switch (d.shape) {
+    // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
+    // every body that names the same key. The key says which kind it is, so a
+    // moving body never gets a static one's triangle mesh.
+    const bool shareable = !d.shareKey.empty() && (d.shape == Shape::Mesh || d.shape == Shape::ConvexHull);
+    std::string sharedKey;
+    if (shareable) {
+        sharedKey = sharedShapeKey(d);
+        if (auto it = m->sharedShapes.find(sharedKey); it != m->sharedShapes.end()) shape = it->second;
+    }
+    if (!shape) switch (d.shape) {
     case Shape::Box: {
         JPH::BoxShapeSettings s(toJ(glm::max(d.halfExtents, glm::vec3(0.01f))), std::min(0.05f, glm::min(glm::min(d.halfExtents.x, d.halfExtents.y), d.halfExtents.z) * 0.5f));
         s.mDensity = d.density;
@@ -343,6 +363,13 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
     }
     }
     if (!shape) return kNoBody;
+    if (shareable) m->sharedShapes.emplace(sharedKey, shape);
+    if (d.scale != glm::vec3(1.0f)) {
+        // Scale on top of the (possibly shared) shape: no copy of its triangles.
+        if (!shape->IsValidScale(toJ(d.scale))) return kNoBody;
+        shape = fromSettings(JPH::ScaledShapeSettings(shape, toJ(d.scale)));
+        if (!shape) return kNoBody;
+    }
     const JPH::EMotionType motion = d.motion == Motion::Static ? JPH::EMotionType::Static
                                     : d.motion == Motion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
     // A cloth-only collider moves only when told to (nothing else can push it).
@@ -365,6 +392,17 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
     JPH::BodyID id = m->bodies().CreateAndAddBody(bcs, d.motion == Motion::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
+
+size_t RigidWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
+
+bool RigidWorld::hasSharedShape(const BodyDesc& d) const {
+    if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;
+    return m->sharedShapes.count(sharedShapeKey(d)) != 0;
+}
+
+void RigidWorld::forgetSharedShapes() { m->sharedShapes.clear(); }
+
+void RigidWorld::optimizeBroadPhase() { m->system.OptimizeBroadPhase(); }
 
 void RigidWorld::remove(BodyId body) {
     JPH::BodyID id(body);

@@ -324,3 +324,95 @@ TEST(RigidWorld, StateHashFollowsTheSimulationBitForBit) {
     empty.step(1.0f / 60.0f);
     EXPECT_EQ(empty.stateHash(), still);
 }
+
+// ---- Shared shapes (BodyDesc::shareKey, OPTIMIZATION.md #48)
+
+namespace {
+// A lopsided wedge: tells rotation, scale and mirroring apart.
+void wedge(std::vector<glm::vec3>& pts, std::vector<uint32_t>& idx) {
+    pts = { {0, 0, 0}, {2, 0, 0}, {2, 0, 1}, {0, 0, 1}, {0, 1.5f, 0}, {0, 1.5f, 1} };
+    idx = { 0, 2, 1, 0, 3, 2,   // bottom
+            0, 4, 5, 0, 5, 3,   // back wall (x = 0)
+            1, 2, 5, 1, 5, 4,   // slope
+            0, 1, 4, 3, 5, 2 }; // the two ends
+}
+} // namespace
+
+TEST(RigidWorld, SharedMeshIsBuiltOncePerKey) {
+    kke::RigidWorld world;
+    std::vector<glm::vec3> pts;
+    std::vector<uint32_t> idx;
+    wedge(pts, idx);
+    std::vector<kke::RigidWorld::BodyId> bodies;
+    for (int i = 0; i < 50; ++i) {
+        kke::RigidWorld::BodyDesc d;
+        d.motion = kke::RigidWorld::Motion::Static;
+        d.shape = kke::RigidWorld::Shape::Mesh;
+        d.shareKey = "wedge";
+        if (!world.hasSharedShape(d)) { d.points = pts; d.indices = idx; }
+        d.position = glm::vec3(float(i) * 4.0f, 0.0f, 0.0f);
+        bodies.push_back(world.add(d));
+        ASSERT_NE(bodies.back(), kke::RigidWorld::kNoBody) << i;
+    }
+    world.optimizeBroadPhase();
+    EXPECT_EQ(world.sharedShapeCount(), 1u);
+    // Every copy is where it was put: straight down onto the top of its back wall.
+    for (int i = 0; i < 50; ++i) {
+        const auto hit = world.raycast(glm::vec3(float(i) * 4.0f + 0.01f, 5.0f, 0.5f), glm::vec3(0, -1, 0), 10.0f);
+        ASSERT_TRUE(hit.hit) << i;
+        EXPECT_EQ(hit.body, bodies[size_t(i)]);
+        EXPECT_NEAR(hit.point.y, 1.5f, 0.02f) << i;
+    }
+    // A moving body with the same key gets a hull of its own kind, not the static mesh.
+    kke::RigidWorld::BodyDesc moving;
+    moving.shape = kke::RigidWorld::Shape::Mesh;
+    moving.shareKey = "wedge";
+    EXPECT_FALSE(world.hasSharedShape(moving));
+}
+
+// The shared, placed shape must collide exactly like the old world-space copy
+// of the triangles, for a turned, stretched and mirrored placement.
+TEST(RigidWorld, SharedPlacedMeshMatchesWorldSpaceTriangles) {
+    std::vector<glm::vec3> pts;
+    std::vector<uint32_t> idx;
+    wedge(pts, idx);
+    const glm::vec3 pivot(-1.0f, 0.0f, -0.5f);
+    for (const glm::vec3 scale : { glm::vec3(1.0f), glm::vec3(2.0f, 1.0f, 0.5f), glm::vec3(-1.5f, 1.0f, 1.0f) }) {
+        const float yaw = 37.0f;
+        const glm::vec3 pos(3.0f, 0.25f, -2.0f);
+        const glm::quat rot = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
+        // Old way: every point moved into the world.
+        kke::RigidWorld a;
+        kke::RigidWorld::BodyDesc wa;
+        wa.motion = kke::RigidWorld::Motion::Static;
+        wa.shape = kke::RigidWorld::Shape::Mesh;
+        for (const glm::vec3& p : pts) wa.points.push_back(pos + rot * (scale * (p + pivot)));
+        wa.indices = idx;
+        if (scale.x < 0.0f) // a mirror flips the winding; Jolt meshes are one-sided
+            for (size_t i = 0; i + 2 < wa.indices.size(); i += 3) std::swap(wa.indices[i + 1], wa.indices[i + 2]);
+        ASSERT_NE(a.add(wa), kke::RigidWorld::kNoBody);
+        // New way: model-space points (+ pivot), shared, placed.
+        kke::RigidWorld b;
+        kke::RigidWorld::BodyDesc wb;
+        wb.motion = kke::RigidWorld::Motion::Static;
+        wb.shape = kke::RigidWorld::Shape::Mesh;
+        wb.shareKey = "wedge";
+        for (const glm::vec3& p : pts) wb.points.push_back(p + pivot);
+        wb.indices = idx;
+        wb.position = pos;
+        wb.rotation = rot;
+        wb.scale = scale;
+        ASSERT_NE(b.add(wb), kke::RigidWorld::kNoBody) << scale.x;
+        int hits = 0;
+        for (float x = -2.0f; x <= 8.0f; x += 0.37f)
+            for (float z = -6.0f; z <= 2.0f; z += 0.41f) {
+                const auto ha = a.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
+                const auto hb = b.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
+                ASSERT_EQ(ha.hit, hb.hit) << "scale.x " << scale.x << " at " << x << "," << z;
+                if (!ha.hit) continue;
+                ++hits;
+                EXPECT_NEAR(ha.distance, hb.distance, 1e-3f) << "scale.x " << scale.x << " at " << x << "," << z;
+            }
+        EXPECT_GT(hits, 8) << scale.x; // the wedge covers a dozen or more of the rays
+    }
+}

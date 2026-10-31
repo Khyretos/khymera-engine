@@ -3,6 +3,7 @@
 #include "kke/Log.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <filesystem>
 #include <map>
@@ -44,17 +45,31 @@ void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4&
         b.position = glm::vec3(t * glm::vec4(c, 1.0f));
         b.rotation = glm::angleAxis(glm::radians(o.yaw), glm::vec3(0, 1, 0));
     } else {
-        // The model's own triangles, in world space (static meshes are
-        // already in model space).
+        // The model's own triangles, shared by every placement of the model
+        // (RigidWorld builds the mesh once per shareKey, OPTIMIZATION.md #48):
+        // in model space, moved to the placement's pivot, then placed by
+        // position, yaw and scale. t = shift * T * R * S * pivot (SceneFile::placement).
+        const glm::vec3 c = (d->boundsMin + d->boundsMax) * 0.5f;
+        const glm::vec3 pivot = o.pivot ? glm::vec3(0.0f) : glm::vec3(-c.x, -d->boundsMin.y, -c.z);
         b.shape = RigidWorld::Shape::Mesh;
-        for (const ModelMesh& m : d->meshes) {
-            if (m.skinned) continue;
-            const uint32_t base = static_cast<uint32_t>(b.points.size());
-            for (const ModelVertex& v : m.vertices) b.points.push_back(glm::vec3(t * glm::vec4(v.position, 1.0f)));
-            for (uint32_t i : m.indices) b.indices.push_back(base + i);
+        b.shareKey = d->sourcePath + (o.pivot ? "|pivot" : "|ground");
+        b.position = glm::vec3((t * glm::translate(glm::mat4(1.0f), -pivot))[3]);
+        b.rotation = glm::angleAxis(glm::radians(o.yaw), glm::vec3(0, 1, 0));
+        b.scale = o.scale;
+        if (!world.hasSharedShape(b)) {
+            for (const ModelMesh& m : d->meshes) {
+                if (m.skinned) continue;
+                const uint32_t base = static_cast<uint32_t>(b.points.size());
+                for (const ModelVertex& v : m.vertices) b.points.push_back(v.position + pivot);
+                for (uint32_t i : m.indices) b.indices.push_back(base + i);
+            }
+            if (b.indices.size() < 3) return;
         }
-        if (b.indices.size() < 3) return;
-        out.collisionTriangles += b.indices.size() / 3;
+        size_t tris = 0;
+        for (const ModelMesh& m : d->meshes)
+            if (!m.skinned) tris += m.indices.size() / 3;
+        if (tris == 0) return;
+        out.collisionTriangles += tris;
     }
     RigidWorld::BodyId body = world.add(b);
     if (body != RigidWorld::kNoBody) out.bodies.push_back(body);
@@ -122,6 +137,7 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
                 if (world) addCollision(o, *d, t, *world, out);
             }
     }
+    if (world && !out.bodies.empty()) world->optimizeBroadPhase();
     log::get("Scene")->info("scene '{}': {} instances, {} collision bodies ({} triangles){}", scene.name, out.instances.size(), out.bodies.size(),
                             out.collisionTriangles, out.missing.empty() ? "" : ", " + std::to_string(out.missing.size()) + " asset(s) missing");
     for (const std::string& m : out.missing) log::get("Scene")->warn("scene '{}': asset '{}' isn't in any installed pack", scene.name, m);
@@ -155,6 +171,7 @@ LoadedScene loadSceneCollision(const SceneFile& scene, const AssetCatalog& catal
             for (int gx = 0; gx < o.gridCount.x; ++gx)
                 addCollision(o, it->second, shift * SceneFile::placement(o, it->second.boundsMin, it->second.boundsMax, { gx, gz }), world, out);
     }
+    if (!out.bodies.empty()) world.optimizeBroadPhase();
     return out;
 }
 
