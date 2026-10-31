@@ -368,3 +368,45 @@ TEST(TestHarness, ATapePlaysPadsOnAStandInDevice) {
     devices.takeTapeEvents(events);
     EXPECT_EQ(events.size(), 3u);
 }
+
+// A replay hears only its tape: a real mouse, key or focus change while it
+// plays would make the run differ from the recording (soucouyant, 2026-10-31:
+// an honest drive failed to verify when the window lost focus mid-run).
+TEST(TestHarness, AFocusLossIsTaped) {
+    SDL_Event e{};
+    e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    const std::string line = kke::harness::encodeEvent(7, e);
+    EXPECT_EQ(line, "7 focuslost");
+    const auto back = kke::harness::decodeEvent(line);
+    ASSERT_TRUE(back.has_value());
+    EXPECT_EQ(back->event.type, static_cast<uint32_t>(SDL_EVENT_WINDOW_FOCUS_LOST));
+}
+
+TEST(TestHarness, WhileATapePlaysOnlyItsEventsGetThrough) {
+    ASSERT_TRUE(SDL_InitSubSystem(SDL_INIT_EVENTS)) << SDL_GetError();
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    auto key = [](SDL_Scancode s) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_KEY_DOWN;
+        e.key.scancode = s;
+        e.key.down = true;
+        return e;
+    };
+    auto drain = [] {
+        std::vector<SDL_Scancode> keys;
+        SDL_Event e;
+        while (SDL_PollEvent(&e))
+            if (e.type == SDL_EVENT_KEY_DOWN) keys.push_back(e.key.scancode);
+        return keys;
+    };
+    SDL_Event live = key(SDL_SCANCODE_S); // someone's hand on the keyboard
+    SDL_PushEvent(&live);                 // already queued when the tape starts
+    kke::harness::setLiveInputBlocked(true);
+    SDL_PushEvent(&live);
+    kke::harness::pushTapeEvent(key(SDL_SCANCODE_W), 0);
+    EXPECT_EQ(drain(), std::vector<SDL_Scancode>{ SDL_SCANCODE_W });
+    kke::harness::setLiveInputBlocked(false); // the tape ended: the player takes over
+    SDL_PushEvent(&live);
+    EXPECT_EQ(drain(), std::vector<SDL_Scancode>{ SDL_SCANCODE_S });
+    SDL_QuitSubSystem(SDL_INIT_EVENTS);
+}

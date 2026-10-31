@@ -178,6 +178,11 @@ replay.claim("score", 1200)   -- true, or false and the reason
   call is checked against the recording instead.
 - Claim only from the simulation (a fixed tick), never from a menu or a
   timer, so the replay makes the same claim on the same frame.
+- While a replay or a test tape plays, the game hears only the tape. Real
+  keys, mouse moves, touches and focus changes are dropped as SDL queues
+  them, so moving the mouse over the window or switching windows can't
+  change the run. A window losing focus lets go of held keys, so it is
+  recorded on the tape (`focuslost`) and played back on the same frame.
 - Inputs that the simulation ignores can't fail a verify. With
   `KKE_RACE_AUTOPILOT=1` the CPU drives, so an edited keyboard tape still
   verifies; the state checks only catch inputs that change the game.

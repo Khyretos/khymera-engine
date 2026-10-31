@@ -53,8 +53,16 @@ SDL_Event padTapeEvent(const PadTapeChange& change);
 bool padTapeChange(const SDL_Event& e, PadTapeChange& out);
 
 // Whether a tape records this event (keys, text, mouse buttons, motion
-// and wheel, fingers, pad changes).
+// and wheel, fingers, pad changes, the window losing focus).
 bool isTapeEvent(const SDL_Event& e);
+
+// While a tape plays, the game hears only the tape: the real keyboard,
+// mouse, touch and focus changes are dropped as SDL queues them, so a hand
+// on the mouse or another window taking focus can't change a replay.
+// pushTapeEvent() aims a tape's event at the window and lets it through.
+void setLiveInputBlocked(bool blocked);
+bool liveInputBlocked();
+void pushTapeEvent(SDL_Event e, SDL_WindowID window);
 
 // One line of a tape: "<frame> <kind> <fields...>". Empty for an event a
 // tape doesn't hold.

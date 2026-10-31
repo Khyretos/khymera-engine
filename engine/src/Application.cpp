@@ -709,23 +709,7 @@ struct Application::Harness {
         if (!playing) return;
         const SDL_WindowID id = SDL_GetWindowID(window);
         for (harness::TapeEvent* t : playback.due(frame)) {
-            SDL_Event e = t->event;
-            e.common.timestamp = SDL_GetTicksNS();
-            if (e.type == harness::padTapeEventType()) { // a pad change: no window to aim at
-                SDL_PushEvent(&e);
-                continue;
-            }
-            switch (e.type) {
-            case SDL_EVENT_KEY_DOWN:
-            case SDL_EVENT_KEY_UP: e.key.windowID = id; break;
-            case SDL_EVENT_TEXT_INPUT: e.text.windowID = id; break;
-            case SDL_EVENT_MOUSE_MOTION: e.motion.windowID = id; break;
-            case SDL_EVENT_MOUSE_BUTTON_DOWN:
-            case SDL_EVENT_MOUSE_BUTTON_UP: e.button.windowID = id; break;
-            case SDL_EVENT_MOUSE_WHEEL: e.wheel.windowID = id; break;
-            default: e.tfinger.windowID = id; break;
-            }
-            SDL_PushEvent(&e);
+            harness::pushTapeEvent(t->event, id);
         }
     }
 
@@ -807,23 +791,7 @@ struct Application::ReplayRun {
         if (!playing) return;
         const SDL_WindowID id = SDL_GetWindowID(window);
         for (harness::TapeEvent* t : playback.tape.due(frame)) {
-            SDL_Event e = t->event;
-            e.common.timestamp = SDL_GetTicksNS();
-            if (e.type == harness::padTapeEventType()) { // a pad change: no window to aim at
-                SDL_PushEvent(&e);
-                continue;
-            }
-            switch (e.type) {
-            case SDL_EVENT_KEY_DOWN:
-            case SDL_EVENT_KEY_UP: e.key.windowID = id; break;
-            case SDL_EVENT_TEXT_INPUT: e.text.windowID = id; break;
-            case SDL_EVENT_MOUSE_MOTION: e.motion.windowID = id; break;
-            case SDL_EVENT_MOUSE_BUTTON_DOWN:
-            case SDL_EVENT_MOUSE_BUTTON_UP: e.button.windowID = id; break;
-            case SDL_EVENT_MOUSE_WHEEL: e.wheel.windowID = id; break;
-            default: e.tfinger.windowID = id; break;
-            }
-            SDL_PushEvent(&e);
+            harness::pushTapeEvent(t->event, id);
         }
     }
 };
@@ -1122,6 +1090,7 @@ void Application::run() {
         if (!m_harness->shots.empty()) m_renderer->enableCapture();
         m_harness->pushDue(m_window.handle());
     }
+    harness::setLiveInputBlocked(inputTapePlaying());
     m_replay->pushDue(m_window.handle());
 
     auto startTime = std::chrono::high_resolution_clock::now();
@@ -1842,6 +1811,7 @@ void Application::run() {
             quit.type = SDL_EVENT_QUIT;
             SDL_PushEvent(&quit);
         }
+        harness::setLiveInputBlocked(inputTapePlaying()); // a replay or test tape plays: only its events count
         m_replay->pushDue(m_window.handle());
         if (m_harness) {
             ++m_harness->frame;

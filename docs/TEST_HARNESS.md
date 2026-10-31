@@ -75,8 +75,9 @@ kke-input-tape 1
 Kinds: `keydown`/`keyup` (scancode key mod repeat), `text` (spaces as
 `\s`), `motion` (x y xrel yrel buttons), `mousedown`/`mouseup` (button
 clicks x y), `wheel` (x y mouse_x mouse_y), `fingerdown`/`fingerup`/
-`fingermove` (id x y dx dy pressure). Lines may come in any order; they
-play sorted by frame.
+`fingermove` (id x y dx dy pressure), `focuslost` (the window lost focus:
+held keys are let go). Lines may come in any order; they play sorted by
+frame. While a tape plays, real input to the window is ignored.
 
 Gamepads are read by polling, not from events, so a tape doesn't hold
 them: script a virtual pad with `KKE_VIRTUAL_PAD_SCRIPT` (docs/INPUT.md).
