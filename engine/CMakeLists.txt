@@ -237,6 +237,7 @@ set(ENGINE_SOURCES
     src/Texture.cpp
     src/TextureCache.cpp
     src/ModelCache.cpp
+    src/PipelineCache.cpp
     src/TextureCompress.cpp
     src/TextureMips.cpp
     src/Ktx2.cpp
@@ -337,6 +338,7 @@ set(ENGINE_HEADERS
     include/kke/Texture.h
     include/kke/TextureCache.h
     include/kke/ModelCache.h
+    include/kke/PipelineCache.h
     include/kke/DrawGroups.h
     include/kke/MarketplaceIndex.h
     include/kke/ContentPacks.h

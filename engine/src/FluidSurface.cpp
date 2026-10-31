@@ -1,6 +1,7 @@
 #include "kke/FluidSurface.h"
 
 #include "kke/Application.h"
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -74,7 +75,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_blurPipelineLayout;
-    VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &cp, nullptr, &m_blurPipeline));
+    VK_CHECK(pipelinecache::createCompute(m_device, &cp, &m_blurPipeline));
     vkDestroyShaderModule(m_device, comp, nullptr);
 
     // Offscreen pass: [0] linear depth R32F, [1] colour+glow RGBA8, [2] depth.

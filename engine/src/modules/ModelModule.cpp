@@ -5,6 +5,7 @@
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
 #include "kke/Morph.h"
+#include "kke/PipelineCache.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/DrawOrder.h"
 
@@ -755,7 +756,7 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
         gi.pDynamicState = &dy;
         gi.layout = m_motionLayout;
         gi.renderPass = pass.renderPass;
-        VK_CHECK(vkCreateGraphicsPipelines(m_device, VK_NULL_HANDLE, 1, &gi, nullptr, &m_motionPipeline));
+        VK_CHECK(pipelinecache::createGraphics(m_device, &gi, &m_motionPipeline));
         vkDestroyShaderModule(m_device, vs, nullptr);
         vkDestroyShaderModule(m_device, fs, nullptr);
         m_motionRenderPass = pass.renderPass;
@@ -1003,7 +1004,7 @@ void ModelModule::createSkinPipeline() {
     info.stage.module = module;
     info.stage.pName = "main";
     info.layout = m_skinLayout;
-    VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &info, nullptr, &m_skinPipeline));
+    VK_CHECK(pipelinecache::createCompute(m_device, &info, &m_skinPipeline));
     vkDestroyShaderModule(m_device, module, nullptr);
 }
 

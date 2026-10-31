@@ -2,6 +2,7 @@
 #include "kke/Window.h"
 #include "kke/VulkanCheck.h"
 #include "kke/Log.h"
+#include "kke/PipelineCache.h"
 
 #if KKE_ENABLE_GPU_PROFILER
 #include <VkProfilerEXT.h>
@@ -93,9 +94,11 @@ VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     createAllocator();
     createCommandPool();
     loadGpuProfilerFunctions();
+    pipelinecache::open(m_physicalDevice, m_device);
 }
 
 VulkanDevice::~VulkanDevice() {
+    if (m_device) pipelinecache::close(m_device);
     if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);
     if (m_allocator) vmaDestroyAllocator(m_allocator);
     if (m_device) vkDestroyDevice(m_device, nullptr);

@@ -72,4 +72,10 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
 std::vector<uint8_t> serialize(const Baked& baked);
 bool deserialize(const std::vector<uint8_t>& bytes, Baked& out);
 
+// The file helpers the engine's disk caches share (pipelines too): a whole
+// file, empty when missing; and a write to a temporary name then renamed,
+// so a crash leaves no half file and two threads never mix their bytes.
+std::vector<uint8_t> readAll(const std::string& path);
+bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes);
+
 } // namespace kke::modelcache

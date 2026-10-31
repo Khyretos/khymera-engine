@@ -246,10 +246,6 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
     return true;
 }
 
-namespace {
-
-constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
-
 std::vector<uint8_t> readAll(const std::string& path) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) return {};
@@ -282,6 +278,10 @@ bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes)
     }
     return true;
 }
+
+namespace {
+
+constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
 
 bool readLods(const std::vector<uint8_t>& bytes, size_t vertexCount, std::vector<LodLevel>& out) {
     Reader r{ bytes.data(), bytes.data() + bytes.size() };

@@ -1,6 +1,7 @@
 #include "kke/ParticleEffects.h"
 
 #include "kke/Application.h"
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -234,7 +235,7 @@ VkPipeline ParticleEffects::stepPipeline(bool multisampled) {
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_stepLayout;
-    VK_CHECK(vkCreateComputePipelines(m_app.device().device(), VK_NULL_HANDLE, 1, &cp, nullptr, &p));
+    VK_CHECK(pipelinecache::createCompute(m_app.device().device(), &cp, &p));
     vkDestroyShaderModule(m_app.device().device(), comp, nullptr);
     return p;
 }

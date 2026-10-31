@@ -1,6 +1,7 @@
 #include "kke/HairRenderer.h"
 
 #include "kke/Application.h"
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/ShadowMap.h"
 #include "kke/VulkanCheck.h"
@@ -70,7 +71,7 @@ struct HairRenderer::Shared {
         cp.stage.module = module;
         cp.stage.pName = "main";
         cp.layout = pointsLayout;
-        const VkResult r = vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &cp, nullptr, &pointsPipeline);
+        const VkResult r = pipelinecache::createCompute(device, &cp, &pointsPipeline);
         vkDestroyShaderModule(device, module, nullptr);
         VK_CHECK(r);
         PipelineConfig c;
