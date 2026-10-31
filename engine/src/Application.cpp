@@ -399,6 +399,9 @@ Application::~Application() {
         safeInvoke(*it, "shutdown", [&] { (*it)->shutdown(); });
     }
     quitStep("freeing the engine's descriptor pools");
+    // What modules retired to the renderer goes now: its own destructor runs
+    // after m_gpu is gone (declared later), and a retired object may use it.
+    if (m_renderer) m_renderer->releaseRetired();
 
     // The shadow map descriptor infrastructure created in the
     // constructor above -- destroyed here, after every module's own

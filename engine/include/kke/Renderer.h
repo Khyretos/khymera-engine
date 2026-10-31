@@ -284,6 +284,10 @@ public:
     template <class T>
     void retire(std::unique_ptr<T> resource) { m_retired.retire(m_recordedFrames, std::shared_ptr<T>(std::move(resource))); }
     void retire(std::shared_ptr<void> resource) { m_retired.retire(m_recordedFrames, std::move(resource)); }
+    // Frees everything retired now (the GPU must be idle). Application calls
+    // it at shutdown while the GPU device wrapper and the modules a retired
+    // object may reach (a HairRenderer releases bind groups) still exist.
+    void releaseRetired() { m_retired.releaseAll(); }
     // Changes present mode; the swapchain is rebuilt at the start of the
     // next beginFrame() (never mid-frame, while a command buffer that
     // references the old one is being recorded).
