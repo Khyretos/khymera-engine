@@ -318,6 +318,18 @@ TEST(ReplayCheck, ACutShortOrUncheckedReplayIsNotVerified) {
     EXPECT_EQ(v.checksCompared, 2u);
 }
 
+// soucouyant, 2026-10-31: racing left on its title menu "verified" with 0 of 0 checks.
+TEST(ReplayCheck, AReplayWithNothingToCheckIsNotVerified) {
+    kke::Replay menuOnly;
+    menuOnly.dts.assign(300, 1.0f / 60.0f);
+    kke::ReplayCheck check(menuOnly);
+    check.ended();
+    const auto v = check.verdict(300);
+    EXPECT_FALSE(v.verified);
+    ASSERT_EQ(v.problems.size(), 1u);
+    EXPECT_NE(v.problems[0].find("nothing was checked"), std::string::npos) << v.problems[0];
+}
+
 TEST(Replay, ClaimsRoundTripAndBadOnesAreRefused) {
     kke::Replay r = recordedRun();
     r.claims.push_back({ 299, "name", "Kees de Vries" });

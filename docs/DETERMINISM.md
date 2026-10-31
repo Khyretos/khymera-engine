@@ -196,7 +196,8 @@ only one frame in 60 drawn), quits at its end or at the first
 divergence, and writes a JSON verdict. A run is **verified** only when all of these hold:
 
 1. the replay played to its last frame;
-2. every recorded state check was compared, and none differed;
+2. the recording holds state checks (a replay of only a menu has none,
+   and is not verified), every one was compared, and none differed;
 3. every claim was made again with the same value, and no claim appeared
    that the recording does not have.
 
