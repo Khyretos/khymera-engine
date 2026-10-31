@@ -6,6 +6,7 @@
 #include "kke/ImpactSynth.h"
 #include "kke/Module.h"
 #include "kke/RoomAcoustics.h"
+#include "kke/ReverbZones.h"
 
 #include <functional>
 #include <memory>
@@ -117,6 +118,12 @@ public:
 
     // The listener's room, as last probed (steadied over the last probes).
     const RoomAcoustics& room() const { return m_room; }
+    // Authored reverb zones (ENG-F42, kke/ReverbZones.h): inside one its
+    // reverb replaces the probed room's, blending across its fade margin.
+    ReverbZones& reverbZones() { return m_zones; }
+    // The reverb the listener hears now (zones applied); the zone it's in, 0 = none.
+    const ReverbParams& reverbNow() const { return m_reverbNow; }
+    uint32_t reverbZoneNow() const { return m_zoneNow; }
     RoomTracker& roomTracker() { return m_tracker; }
     // How a sound at `source` reaches the listener: through the walls in
     // between (their materials and thickness), or round them through an
@@ -226,6 +233,10 @@ private:
     int m_tourStep = 0;
     RoomAcoustics m_room;
     RoomTracker m_tracker;
+    ReverbZones m_zones;
+    ReverbParams m_reverbNow;
+    uint32_t m_zoneNow = 0;
+    void applyReverb(); // m_room + the zones -> the mixer, when it changed
     uint32_t m_probeCount = 0;
     glm::vec3 m_lastProbeAt{0.0f};
     float m_roomProbeIn = 0.0f;

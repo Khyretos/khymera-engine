@@ -120,7 +120,7 @@ by area. The goal is parity with the big engines and more.
 | ENG-F39 | Audio | Dynamic, adaptive music: segments of layered stems that follow parameters, transitions on the beat, bar, grid or segment end (optionally through a bridge), stingers, and beat and bar events, with the moment found inside the mixer to the sample (`kke/MusicDirector.h`, `AudioMixer::playScheduled`, Lua `music.*`, docs/AUDIO.md "Adaptive music"). Not yet: tempo changes inside a segment, entering a segment part way. | ✅ |
 | ENG-F40 | Audio | Spatial voice chat (proximity voice exists) | ✅ |
 | ENG-F41 | Audio | Occlusion and diffraction (ray occlusion exists; diffraction missing) | 🟡 |
-| ENG-F42 | Audio | Mixer buses, snapshots, ducking, reverb zones. Done: buses on top of the player's volumes, gliding snapshots, ducking by what is heard, fades, pitch, and Lua sound files and crossfading music (docs/AUDIO.md). Not yet: authored reverb zones (the ray-traced room covers most). | 🟡 |
+| ENG-F42 | Audio | Mixer buses, snapshots, ducking, reverb zones. Done: buses on top of the player's volumes, gliding snapshots, ducking by what is heard, fades, pitch, and Lua sound files and crossfading music (docs/AUDIO.md). Authored reverb zones (boxes and spheres, 10 presets, fade margins, priority) over the ray-traced room (`audio.reverbZone`, AUDIO.md "Reverb zones"). | ✅ local |
 | ENG-F43 | UI | Widgets with drag and drop (RmlUi; inventory drag exists) | 🟡 |
 | ENG-F44 | UI | Data binding (RmlUi data models) | ✅ |
 | ENG-F45 | UI | Animation curves for UI | 🟡 |

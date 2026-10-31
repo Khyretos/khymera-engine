@@ -1230,6 +1230,49 @@ void ScriptModule::bindAudio() {
         audio->mixer().clearDucks();
         return 0;
     });
+    // audio.reverbZone{pos, size | radius, fade, preset | rt60, wet, damping, preDelay, priority} -> id (ENG-F42)
+    vm.registerFunction("audio", "reverbZone", [this, audio](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        ReverbZone z;
+        z.centre = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
+        lua_getfield(L, 1, "size");
+        const bool box = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        if (box) z.halfExtents = glm::max(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f)) * 0.5f, glm::vec3(0.01f));
+        else z.radius = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "radius", 5.0f));
+        z.fade = std::clamp(ScriptVM::fieldNumber(L, 1, "fade", 2.0f), 0.0f, 100.0f);
+        z.priority = int(ScriptVM::fieldNumber(L, 1, "priority", 0.0f));
+        const std::string preset = ScriptVM::fieldString(L, 1, "preset", "room");
+        if (!reverbPreset(preset, z.params)) {
+            std::string names;
+            for (const std::string& n : reverbPresetNames()) names += (names.empty() ? "" : ", ") + n;
+            return luaL_error(L, "audio.reverbZone: unknown preset '%s' (%s)", preset.c_str(), names.c_str());
+        }
+        z.params.rt60 = std::clamp(ScriptVM::fieldNumber(L, 1, "rt60", z.params.rt60), 0.05f, 20.0f);
+        z.params.wet = std::clamp(ScriptVM::fieldNumber(L, 1, "wet", z.params.wet), 0.0f, 1.0f);
+        z.params.damping = std::clamp(ScriptVM::fieldNumber(L, 1, "damping", z.params.damping), 0.0f, 1.0f);
+        z.params.preDelay = std::clamp(ScriptVM::fieldNumber(L, 1, "preDelay", z.params.preDelay), 0.0f, 0.5f);
+        const uint32_t id = audio->reverbZones().add(z);
+        m_reverbZones.push_back({ id, m_vm->currentSource() });
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    vm.registerFunction("audio", "removeReverbZone", [this, audio](lua_State* L) {
+        const auto id = uint32_t(checkId(L, 1, "audio.removeReverbZone"));
+        auto it = std::find_if(m_reverbZones.begin(), m_reverbZones.end(), [&](const auto& z) { return z.first == id; });
+        if (it == m_reverbZones.end() || it->second != m_vm->currentSource())
+            return luaL_error(L, "audio.removeReverbZone: %d is not a zone this script made", int(id));
+        audio->reverbZones().remove(id);
+        m_reverbZones.erase(it);
+        return 0;
+    });
+    // audio.reverb() -> rt60, wet, zone: what the listener hears now (zone 0 = the probed room alone)
+    vm.registerFunction("audio", "reverb", [audio](lua_State* L) {
+        lua_pushnumber(L, audio->reverbNow().rt60);
+        lua_pushnumber(L, audio->reverbNow().wet);
+        lua_pushinteger(L, lua_Integer(audio->reverbZoneNow()));
+        return 3;
+    });
 }
 
 // ---------------------------------------------------------------- nav.* (pathfinding)
@@ -1854,7 +1897,10 @@ void ScriptModule::releaseScript(const std::string& source) {
             audio->stopMusic(0.5f);
             m_musicSource.clear();
         }
+        for (const auto& [zone, src] : m_reverbZones)
+            if (mine(src)) audio->reverbZones().remove(zone);
     }
+    std::erase_if(m_reverbZones, [&](const auto& z) { return mine(z.second); });
     m_sounds.erase(std::remove_if(m_sounds.begin(), m_sounds.end(), [&](const Sound& snd) { return mine(snd.source); }), m_sounds.end());
     // Its obstacles; the navmesh with the script that built it.
     if (m_nav)

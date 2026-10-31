@@ -143,6 +143,28 @@ audio.bus("ui", 0.5)                                 -- one category's volume
   `VoiceDesc::pitch` and `fadeIn`; `AudioModule::cachedSound`,
   `playMusic` and `stopMusic`.
 
+## Reverb zones
+
+The ray-traced room probe gives every place its own reverb by itself. For
+the places a level designer wants to sound a certain way (a cathedral, a
+sewer pipe, under water), a reverb zone overrides it (ENG-F42):
+
+```lua
+audio.reverbZone{ pos = Vec(0, 4, 30), size = Vec(20, 10, 40), preset = "cathedral" }  -- a box
+audio.reverbZone{ pos = Vec(-12, 0, 5), radius = 6, preset = "cave", fade = 3, priority = 1 }
+audio.reverbZone{ pos = Vec(0, -2, 0), radius = 50, preset = "underwater", wet = 0.6 }  -- a preset, adjusted
+local rt60, wet, zone = audio.reverb()   -- what the listener hears now
+```
+
+Presets: `outdoors`, `room`, `bathroom`, `hall`, `cathedral`, `cave`,
+`sewer`, `arena`, `forest`, `underwater`; `rt60`, `wet`, `damping` and
+`preDelay` change one. Inside a zone its reverb replaces the probed room's;
+over its `fade` metres (2) outside it the two blend, so walking in glides.
+The higher `priority` wins where zones overlap (a bathroom inside a hall).
+Zones sound even with the room probe off. `audio.removeReverbZone(id)`
+takes one away; they go with the script that made them. C++:
+`AudioModule::reverbZones()` (kke/ReverbZones.h).
+
 ## Adaptive music
 
 `audio.music(file)` plays one looping track and crossfades to the next. A score

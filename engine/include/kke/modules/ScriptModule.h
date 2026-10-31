@@ -239,6 +239,7 @@ private:
     std::vector<Scene> m_scenes;
     struct Sound { uint32_t voice; std::string source; };
     std::vector<Sound> m_sounds;                 // audio.play's voices, by script
+    std::vector<std::pair<uint32_t, std::string>> m_reverbZones; // audio.reverbZone's, by script (ENG-F42)
     std::vector<SoundHandle> m_soundFiles;       // audio.sound ids - 1
     std::unordered_map<std::string, int> m_soundIds;
     std::string m_musicSource;                   // the script that started the music

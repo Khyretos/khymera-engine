@@ -344,10 +344,20 @@ void AudioModule::updatePings(float dt) {
     }
 }
 
+void AudioModule::applyReverb() {
+    ReverbParams room{ m_room.rt60, m_room.damping, m_room.wet, m_room.preDelay };
+    if (!settings.reverb) room = ReverbParams{ 0.3f, 0.5f, 0.0f, 0.0f };
+    const ReverbParams now = m_zones.apply(m_mixer->listener().position, room, &m_zoneNow);
+    if (now.rt60 == m_reverbNow.rt60 && now.damping == m_reverbNow.damping && now.wet == m_reverbNow.wet && now.preDelay == m_reverbNow.preDelay) return;
+    m_reverbNow = now;
+    m_mixer->setRoom(now.rt60, now.damping, now.wet, now.preDelay);
+}
+
 void AudioModule::updateRoom(float dt) {
     if (!settings.reverb) {
-        m_mixer->setRoom(0.3f, 0.5f, 0.0f, 0.0f);
+        m_room = RoomAcoustics{};
         m_mixer->setEchoes({});
+        applyReverb(); // authored zones still sound
         return;
     }
     const glm::vec3 at = m_mixer->listener().position;
@@ -367,7 +377,6 @@ void AudioModule::updateRoom(float dt) {
         m_tracker.update(at, probeRoom(at, roomRay, m_materials, ps), m_materials);
     }
     m_room = m_tracker.room();
-    m_mixer->setRoom(m_room.rt60, m_room.damping, m_room.wet, m_room.preDelay);
     m_mixer->setEchoes(settings.echoes ? m_tracker.echoes(AudioMixer::kMaxEchoes, m_materials) : std::vector<EchoTap>{});
 }
 
@@ -572,6 +581,7 @@ void AudioModule::update(const UpdateContext& ctx) {
         ++m_tourStep;
     }
     updateRoom(ctx.dt);
+    applyReverb(); // every frame: walking into a zone glides
     updatePings(ctx.dt);
     updateOcclusion(ctx.dt);
     updateAmbience();

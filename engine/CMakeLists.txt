@@ -181,6 +181,7 @@ set(ENGINE_SOURCES
     src/Upscale.cpp
     src/Haptics.cpp
     src/Mods.cpp
+    src/ReverbZones.cpp
     src/WindSway.cpp
     src/Taa.cpp
     src/VolumetricFog.cpp
