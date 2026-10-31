@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <system_error>
 #include <thread>
 #include <type_traits>
 
