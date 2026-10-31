@@ -178,14 +178,17 @@ replay.claim("score", 1200)   -- true, or false and the reason
   call is checked against the recording instead.
 - Claim only from the simulation (a fixed tick), never from a menu or a
   timer, so the replay makes the same claim on the same frame.
+- Inputs that the simulation ignores can't fail a verify. With
+  `KKE_RACE_AUTOPILOT=1` the CPU drives, so an edited keyboard tape still
+  verifies; the state checks only catch inputs that change the game.
 
 ```sh
 KKE_REPLAY=run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./racing
 ```
 
-Verify mode plays the replay as fast as it can (no frame cap, no vsync),
-quits at its end or at the first divergence, and writes a JSON verdict.
-A run is **verified** only when all of these hold:
+Verify mode plays the replay as fast as it can (no frame cap, no vsync, and
+only one frame in 60 drawn), quits at its end or at the first
+divergence, and writes a JSON verdict. A run is **verified** only when all of these hold:
 
 1. the replay played to its last frame;
 2. every recorded state check was compared, and none differed;
