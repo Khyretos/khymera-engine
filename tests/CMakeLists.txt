@@ -184,6 +184,10 @@ if(ENGINE_ENABLE_LUA)
     endif()
 endif()
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# Same seed, same run: physics and Lua (docs/DETERMINISM.md).
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    target_sources(kke_tests PRIVATE test_determinism.cpp)
+endif()
 # The party game's show, glass and wire format (test_party.cpp).
 if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
     target_sources(kke_tests PRIVATE test_party.cpp
