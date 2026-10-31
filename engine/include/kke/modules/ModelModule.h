@@ -74,6 +74,8 @@ public:
     // "loaded" log line, and its buffers are written directly instead of
     // uploaded with a wait for the GPU (see Mesh::Memory).
     ModelId add(ModelData data, const std::string& key, bool transient = false);
+    // The model loaded or added under this path or key, 0 if none.
+    ModelId find(const std::string& key) const;
     const ModelData* model(ModelId id) const;
     // Frees a model nothing uses any more (its GPU buffers once the frames
     // in flight are done with them). False, and nothing freed, while an
