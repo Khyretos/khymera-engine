@@ -31,7 +31,7 @@ running on a single-core minimum spec.
 | Area | What you get |
 |---|---|
 | **Core** | Module system with a clear lifecycle, fixed-timestep loop, per-module fault isolation, pause/step debugging, async logging (spdlog), thread pool |
-| **Rendering** | Vulkan (volk + VMA), PBR (Cook-Torrance), up to 4 lights, soft shadow maps, GPU particles, instancing, frustum culling, mip maps |
+| **Rendering** | Vulkan (volk + VMA), PBR (Cook-Torrance), 16 key lights plus up to 1024 clustered ones, soft shadow maps, contact shadows, GPU particles, instancing, frustum culling, mip maps |
 | **Physics** | Jolt rigid bodies, world collision and a character controller; AMD FEMFX deformable bodies with plasticity, material fracture and Voronoi breaking; jiggle physics for bones and soft bodies |
 | **Simulation** | Particle liquids (PBF) with temperature, meltable voxel solids, Gerstner ocean with buoyancy |
 | **Characters** | FBX/OBJ import (ufbx), glTF 2.0 import (cgltf), skinning, animation blending, locomotion with vaulting, ledge hang and shimmy, ragdolls |
