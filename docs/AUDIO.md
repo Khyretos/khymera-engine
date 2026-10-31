@@ -382,11 +382,26 @@ for a U-turn: diffraction loses highs first), and never quieter than
 straight through the wall. This is the "ambient rays" idea of
 WhoStoleMyCoffee/raytraced-audio.
 
+**Diffraction round edges (ENG-F41).** No door that way (a pillar, a car,
+a low wall, the corner of a building): `kke::findDiffractionEdge` takes the
+point where the straight line first hits (`AudioModule::blockQuery`, Jolt)
+and tries points to its left, right and above, 0.5, 1, 2 and 4 m out, the
+first each way that both the listener and the sound see; the shortest of
+the three wins and the mixer places the sound there. How loud is physics,
+not a guess: Maekawa's barrier formula (`kke::maekawaLossDb`), 10 log10(3
++ 20 N) dB with N = 2 delta / lambda for the extra path delta, taken at
+500 Hz for the transmission (5 dB right at the shadow line, ~15 dB half
+a metre round), and the mixer's low-pass then takes the highs as it does
+for walls, so a sound round a corner is dull as well as quiet. Used when
+it is louder than straight through the obstacle; `settings.diffraction`
+turns it off. Up to 26 rays per occluded sound per recheck, inside the
+frame's ray budget.
+
 **Cost** (kke_bench, 10 ms of output, debug build on the CI VM):
 `audio_mix_32_voices` 0.42 ms; `audio_mix_32_voices_full` (binaural, 8
 echoes, every voice occluded, air absorption) 0.83 ms. Rays: the room
 probe is 56 per 0.25 s, an occluded sound 2 per wall plus up to 12 for
-its way round, per 0.1 s, capped per frame.
+its way through an opening (or 26 round an edge), per 0.1 s, capped per frame.
 
 ### Binaural
 

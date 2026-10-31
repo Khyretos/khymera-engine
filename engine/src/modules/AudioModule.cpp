@@ -1,6 +1,7 @@
 #include "kke/modules/AudioModule.h"
 
 #include "kke/Application.h"
+#include "kke/AudioDiffraction.h"
 #include "kke/Log.h"
 #include "kke/Mood.h"
 #if KKE_ENABLE_STEAM_AUDIO
@@ -199,6 +200,21 @@ void AudioModule::init(Application& app) {
                 travelled = entry + thickness;
             }
             return through;
+        };
+    }
+    if (!blockQuery) {
+        // The first thing between the two (not the sounding object itself, in its last 0.5 m).
+        blockQuery = [this](const glm::vec3& from, const glm::vec3& to, glm::vec3& hitPoint) -> bool {
+            auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+            if (!rb) return false;
+            const glm::vec3 d = to - from;
+            const float dist = glm::length(d);
+            if (dist < 0.5f) return false;
+            ++m_raysThisFrame;
+            const RigidWorld::RayHit hit = rb->world().raycast(from, d / dist, dist);
+            if (!hit.hit || hit.distance > dist - 0.5f) return false;
+            hitPoint = hit.point;
+            return true;
         };
     }
     if (!roomRay) {
@@ -431,6 +447,18 @@ AudioModule::SoundPath AudioModule::soundPath(const glm::vec3& listener, const g
         const float bend = la > 1e-3f && lb > 1e-3f ? std::acos(std::clamp(glm::dot(a, b) / (la * lb), -1.0f, 1.0f)) : 0.0f;
         p.transmission = std::max(p.transmission, std::clamp(0.95f - 0.45f * bend / glm::half_pi<float>(), 0.4f, 0.95f));
         p.viaOpening = true;
+    }
+    // No door that way: round the nearest edge of what is in between, a
+    // pillar, a car, a low wall (ENG-F41, Maekawa), when that is louder than
+    // straight through it.
+    if (p.transmission < 0.99f && !p.viaOpening && settings.diffraction && blockQuery) {
+        const DiffractionPath edge = findDiffractionEdge(listener, source, blockQuery);
+        if (edge.found && edge.transmission > p.transmission) {
+            p.transmission = edge.transmission;
+            p.via = edge.via;
+            p.pathLength = edge.pathLength;
+            p.viaOpening = true;
+        }
     }
     return p;
 }

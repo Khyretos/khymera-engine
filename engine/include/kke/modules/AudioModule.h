@@ -54,6 +54,7 @@ public:
         bool occlusion = true;
         bool reverb = true;              // ray-traced room reverb
         bool openings = true;            // occluded sounds come through doors/windows the probe found
+        bool diffraction = true;         // and round the edges of what is in the way (ENG-F41)
         bool echoes = true;              // early reflections off the walls around you
         float roomProbeInterval = 0.25f; // s
         // Rays the audio may cast in one frame for occlusion rechecks
@@ -177,6 +178,9 @@ public:
 
     // Returns 0..1, how much sound gets from `source` to `listener`.
     std::function<float(const glm::vec3& listener, const glm::vec3& source)> occlusionQuery;
+    // True and the first hit when something is between the two: what the
+    // search for a way round an edge casts (Jolt by default; replaceable).
+    std::function<bool(const glm::vec3& from, const glm::vec3& to, glm::vec3& hit)> blockQuery;
     // Set to use something other than the camera as the ears.
     std::function<Listener()> listenerOverride;
 
