@@ -46,6 +46,21 @@ namespace kke {
 // last step, hit the body part they touch first, and the hit says which.
 // Unit-tested in tests/test_combat.cpp and tests/test_hitboxes.cpp.
 
+// A stretch of an attack where a special rule holds, in seconds from the
+// attack's start (wind-up, active and recovery run one after another;
+// hit stop doesn't count). Souls- and Monster Hunter-style moves are made
+// of these: a greatsword's hyper armour while it winds up, a roll's
+// invulnerable frames, the moment a combo can go on.
+enum class AttackWindowKind : uint8_t {
+    SuperArmor,   // hits still hurt (and wear poise down) but don't stun or knock down
+    Invulnerable, // no attack lands
+    Cancel,       // attack() may start the next attack (a combo) even before recovery ends
+};
+struct AttackWindow {
+    AttackWindowKind kind = AttackWindowKind::SuperArmor;
+    float from = 0.0f, to = 0.0f;
+};
+
 struct AttackDesc {
     std::string name = "attack";
     float windup = 0.28f, active = 0.12f, recovery = 0.32f; // seconds
@@ -69,6 +84,8 @@ struct AttackDesc {
     // jab (0.05-0.08), 8-10 for a heavy blow (0.13-0.17), more for a
     // monster's slam. Timers stop while held, so the moves keep their length.
     float hitStop = 0.0f;
+    // Super armour, invulnerability and combo-cancel stretches (see AttackWindow).
+    std::vector<AttackWindow> windows;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -118,6 +135,8 @@ struct HitEvent {
     std::string attack;            // AttackDesc::name
     // Height of the hit on the target: 0 = feet, 1 = top of the head.
     float heightFraction = 0.5f;
+    // The target's super armour took it: hurt, but not stunned or knocked down.
+    bool armored = false;
     // The hurt box it landed on (Body and -1 for a fighter without hurt boxes).
     BodyZone zone = BodyZone::Body;
     int part = -1;                 // HurtBox::part
@@ -173,6 +192,8 @@ public:
     State state() const { return m_state; }
     bool alive() const { return m_state != State::Dead; }
     bool canAct() const { return m_state == State::Idle && m_blockHold <= 0.0f; }
+    // attack() would start one now: idle, or in a cancel window.
+    bool canAttack() const { return (m_state == State::Idle || inWindow(AttackWindowKind::Cancel)) && m_blockHold <= 0.0f; }
     bool blocking() const { return m_blocking && (m_state == State::Idle); }
     // The current (or last) attack, and how far through its current phase.
     const AttackDesc& currentAttack() const { return m_attack; }
@@ -189,6 +210,12 @@ public:
     glm::vec3 facing() const { return m_facing; }
     // The attack's hit sphere right now (valid while Active).
     glm::vec3 strikeCenter() const;
+    // Seconds since the current attack started (wind-up included; 0 when
+    // not attacking), and whether one of its windows is open now.
+    float attackTime() const { return m_attackTime; }
+    bool inWindow(AttackWindowKind kind) const;
+    bool superArmor() const { return inWindow(AttackWindowKind::SuperArmor); }
+    bool invulnerable() const { return inWindow(AttackWindowKind::Invulnerable); }
     // Hit stop: held still (no timer runs) for `seconds` more, at least.
     // CombatWorld holds both fighters of a hit; a game can hold anyone.
     void hold(float seconds) { m_hold = std::max(m_hold, seconds); }
@@ -220,6 +247,7 @@ private:
     float m_blockTime = 10.0f; // since the block went up
     float m_blockHold = 0.0f;  // block stun left: can't attack or dodge
     float m_hold = 0.0f;       // hit stop left: everything waits
+    float m_attackTime = 0.0f; // since attack() (wind-up, active, recovery)
     AttackDesc m_attack;
     std::vector<CombatantId> m_hitThisSwing;
     glm::vec3 m_feet{0.0f}, m_facing{0.0f, 0.0f, -1.0f};
@@ -288,6 +316,12 @@ private:
     };
     std::vector<Candidate> m_candidates;
 };
+
+// The attack timed to its animation: wind-up until `activeFrom`, active
+// until `activeTo` (fractions 0..1 of a clip played over `total` seconds,
+// e.g. kke::strikeTiming), recovery for the rest. Active lasts at least
+// one 60 Hz step. Windows keep their place relative to the whole move.
+AttackDesc timeAttack(AttackDesc a, float activeFrom, float activeTo, float total);
 
 // Distance from a point to a vertical capsule (feet, radius, height),
 // negative inside. Also gives the height fraction of the closest point.

@@ -125,6 +125,15 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
     if (n == "jab") a.hitStop = 0.05f;
     else if (n == "cross") a.hitStop = 0.06f;
     a.name = n;
+    // Timed to its clip: active where the limb is out (Body.cpp, kke::strikeTiming).
+    if (auto t = m_strikeTiming.find(n); t != m_strikeTiming.end())
+        a = kke::timeAttack(a, t->second.from, t->second.to, a.windup + a.active + a.recovery);
+    // The jab and the cross flow into the next punch: the second half of
+    // their recovery can be cut short by another strike.
+    if (n == "jab" || n == "cross") {
+        const float end = a.windup + a.active + a.recovery;
+        a.windows.push_back({ kke::AttackWindowKind::Cancel, end - a.recovery * 0.5f, end });
+    }
     return a;
 }
 
@@ -141,18 +150,24 @@ void DuelModule::throwStrike(Fighter& f, kke::Combatant& c, float distance, floa
         f.buffered.clear(); // pressed too early: dropped, not thrown late
         return;
     }
-    if (!c.canAct()) return;
+    if (!c.canAttack()) return; // idle, or late in a jab or cross: the next punch of the chain
     std::string name = f.buffered;
     if (name == "light") {
-        // Jab, cross, hook: a press soon after the last punch is the next in
-        // the chain, a pause starts it again.
+        // Jab, cross, hook: a press soon after the last punch is done (or
+        // during it, in its cancel window) is the next in the chain, a
+        // pause of more than 0.65 s after it starts again. Counted from the
+        // end of the punch, so it holds however long the clip times it.
         static const char* chain[] = { "jab", "cross", "hook" };
-        f.combo = f.sinceLight < 1.15f ? (f.combo + 1) % 3 : 0;
+        f.combo = f.sinceLight < f.lightLength + 0.65f ? (f.combo + 1) % 3 : 0;
         name = chain[f.combo];
     }
-    if (c.attack(attackNamed(name))) {
+    const kke::AttackDesc attack = attackNamed(name);
+    if (c.attack(attack)) {
         ++m_tally[f.corner].thrown[name];
-        if (f.buffered == "light") f.sinceLight = 0.0f;
+        if (f.buffered == "light") {
+            f.sinceLight = 0.0f;
+            f.lightLength = attack.windup + attack.active + attack.recovery;
+        }
     }
     f.buffered.clear();
 }

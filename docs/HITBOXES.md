@@ -60,6 +60,14 @@ Without hurt boxes a fighter is the old upright capsule
 is the old sphere in front (`AttackDesc::reach`, `height`, `radius`), so
 games that don't use skeletons work as before.
 
+## When it lands
+
+A sweep only matters while the attack is active, so the active window
+should be when the animation's limb is out. `kke::strikeTiming` finds
+that in the clip and `kke::timeAttack` moves the window there
+([COMBAT.md](COMBAT.md), "Timing from the animation"). The duel does
+this for every strike and logs where each one lands.
+
 ## Seeing them
 
 `kke::HitboxView` draws everything through `DebugDrawModule`:

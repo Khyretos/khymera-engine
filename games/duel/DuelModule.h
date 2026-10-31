@@ -93,6 +93,7 @@ public:
         // is kept for a moment and thrown when the fighter can act.
         int combo = -1;
         float sinceLight = 9.0f;
+        float lightLength = 0.0f; // how long the last punch of the chain took
         std::string buffered;
         float bufferAge = 0.0f;
         std::string lastHit;            // the attack that last landed on this fighter
@@ -182,6 +183,8 @@ private:
     kke::DebugDrawModule* m_debugDraw = nullptr;
     std::vector<kke::HurtBox> m_hurtScratch;
     std::vector<kke::Capsule> m_strikeScratch;
+    // Each strike's active window found in its clip (kke::strikeTiming), by attack name.
+    std::map<std::string, kke::StrikeTiming> m_strikeTiming;
 
     // The mannequin and its clips.
     kke::ModelModule::ModelId m_charModel = 0;

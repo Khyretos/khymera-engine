@@ -75,6 +75,22 @@ const char* toString(HitOutcome o) {
     return "?";
 }
 
+AttackDesc timeAttack(AttackDesc a, float activeFrom, float activeTo, float total) {
+    if (!(total > 0.0f)) return a;
+    const float oldTotal = a.windup + a.active + a.recovery;
+    const float from = std::clamp(activeFrom, 0.0f, 1.0f), to = std::clamp(activeTo, from, 1.0f);
+    constexpr float kStep = 1.0f / 60.0f;
+    a.active = std::min(total, std::max(kStep, (to - from) * total));
+    a.windup = std::clamp(from * total, 0.0f, total - a.active);
+    a.recovery = std::max(0.0f, total - a.windup - a.active);
+    if (oldTotal > 0.0f && std::abs(oldTotal - total) > 1e-6f)
+        for (AttackWindow& w : a.windows) {
+            w.from *= total / oldTotal;
+            w.to *= total / oldTotal;
+        }
+    return a;
+}
+
 float distanceToCapsule(const glm::vec3& p, const glm::vec3& feet, float radius, float height, float* heightFraction) {
     // The capsule's core segment runs from feet + r up to feet + h - r.
     const float lo = feet.y + radius, hi = feet.y + std::max(radius, height - radius);
@@ -116,13 +132,22 @@ float Combatant::stateLength() const {
     }
 }
 
+bool Combatant::inWindow(AttackWindowKind kind) const {
+    if (m_state != State::Windup && m_state != State::Active && m_state != State::Recovery) return false;
+    for (const AttackWindow& w : m_attack.windows)
+        if (w.kind == kind && m_attackTime >= w.from && m_attackTime < w.to) return true;
+    return false;
+}
+
 bool Combatant::attack(const AttackDesc& a) {
-    if (m_state != State::Idle || m_blockHold > 0.0f) return false;
+    // Idle, or in the current attack's cancel window (a combo goes on).
+    if ((m_state != State::Idle && !inWindow(AttackWindowKind::Cancel)) || m_blockHold > 0.0f) return false;
     // A tired fighter can still swing with some stamina left, not with none.
     if (m_stamina <= 0.0f || m_stamina < a.staminaCost * 0.5f) return false;
     m_attack = a;
     m_blocking = false;
     m_hitThisSwing.clear();
+    m_attackTime = 0.0f;
     spend(a.staminaCost);
     enter(State::Windup);
     return true;
@@ -184,6 +209,7 @@ void Combatant::update(float dt) {
         if (dt <= 0.0f) return;
     }
     m_stateTime += dt;
+    if (m_state == State::Windup || m_state == State::Active || m_state == State::Recovery) m_attackTime += dt;
     m_sinceSpend += dt;
     m_sinceHit += dt;
     m_blockTime += dt;
@@ -273,6 +299,12 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     if (m_health <= 0.0f) {
         e.outcome = HitOutcome::Killed;
         enter(State::Dead);
+    } else if (superArmor()) {
+        // Takes it without flinching: the move goes on, nothing pushes it.
+        e.outcome = HitOutcome::Hit;
+        e.armored = true;
+        e.push = glm::vec3(0.0f);
+        m_poise = std::max(m_poise, 0.0f);
     } else if (m_poise <= 0.0f) {
         e.outcome = HitOutcome::Knockdown;
         m_poise = 0.0f;
@@ -377,7 +409,7 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
         for (CombatantId tid : near) {
             if (tid == a.id() || a.hitThisSwing(tid)) continue;
             Combatant& t = get(tid);
-            if (!t.alive() || t.state() == Combatant::State::Knockdown || t.state() == Combatant::State::Dodging) continue;
+            if (!t.alive() || t.state() == Combatant::State::Knockdown || t.state() == Combatant::State::Dodging || t.invulnerable()) continue;
             if (t.team() == a.team() && !m_friendlyFire) continue;
             ++m_tests;
             const std::vector<HurtBox>* boxes = &t.hurtBoxes();

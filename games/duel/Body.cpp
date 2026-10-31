@@ -115,7 +115,25 @@ void DuelModule::setupBody(Fighter& f) {
     };
     auto strike = [&](const char* state, std::initializer_list<const char*> clips, const char* attack) {
         const kke::AttackDesc d = attackNamed(attack);
-        return timed(state, pick(clips), d.windup + d.active + d.recovery);
+        const int clip = pick(clips);
+        // When the clip actually strikes: where the fists (the knees for
+        // the knee, the feet for the kick) are furthest out. The attack's
+        // active window goes there (attackNamed), its length stays the rules'.
+        if (clip >= 0 && !m_strikeTiming.count(attack)) {
+            const std::string n = attack;
+            const char* limb = n == "knee" ? "calf" : n == "kick" ? "foot" : "hand";
+            const std::vector<int> bones = { kke::findRagdollBone(m_rigData, std::string(limb) + "_l"),
+                                             kke::findRagdollBone(m_rigData, std::string(limb) + "_r") };
+            const kke::StrikeTiming t = kke::strikeTiming(s, clip, m_rigData, bones, kke::modelForward(m_rigData));
+            if (t.found) {
+                m_strikeTiming[attack] = t;
+                const kke::AttackDesc timedAttack = attackNamed(attack);
+                kke::log::get(name())->info("{}: lands at {:.0f}-{:.0f}% of its clip ({:.2f}-{:.2f} s; the fixed rules said {:.2f}-{:.2f} s)", attack,
+                                            t.from * 100.0f, t.to * 100.0f, timedAttack.windup, timedAttack.windup + timedAttack.active, d.windup,
+                                            d.windup + d.active);
+            }
+        }
+        return timed(state, clip, d.windup + d.active + d.recovery);
     };
     const kke::CombatStats stats = kke::CombatStats::fighter();
     // Same order on both animators, so the state numbers match.

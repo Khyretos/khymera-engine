@@ -268,3 +268,120 @@ TEST(Hitboxes, APersonFromItsBodyShapeHasSixteenZonedCapsules) {
 }
 
 } // namespace
+
+namespace {
+
+// A clip where "hand" goes out along +z and back: 0 m at frame 0, 0.5 m
+// at frame 10, 0 at frame 20 (30 frames a second). `hold`: it stays out
+// from frame 10 on instead.
+kke::ModelData punchClip(bool hold = false) {
+    kke::ModelData m;
+    kke::ModelBone root, hand;
+    root.name = "root";
+    hand.name = "hand";
+    hand.parent = 0;
+    hand.localRest = glm::translate(glm::mat4(1.0f), { 0, 1, 0 });
+    m.bones = { root, hand };
+    kke::ModelAnimation a;
+    a.name = "punch";
+    a.sampleRate = 30.0f;
+    a.duration = 20.0f / 30.0f;
+    for (int f = 0; f <= 20; ++f) {
+        const float z = hold && f >= 10 ? 0.5f : 0.5f * (1.0f - std::abs(static_cast<float>(f) - 10.0f) / 10.0f);
+        a.frames.push_back({ glm::mat4(1.0f), glm::translate(glm::mat4(1.0f), { 0, 1, z }) });
+    }
+    m.animations.push_back(a);
+    return m;
+}
+
+TEST(Hitboxes, StrikeTimingFindsWhereTheHandIsOut) {
+    const kke::ModelData m = punchClip();
+    const kke::AnimationSet set(m);
+    const kke::StrikeTiming t = kke::strikeTiming(set, 0, m, { 0, 1 }, { 0, 0, 1 }, 0.8f);
+    ASSERT_TRUE(t.found);
+    EXPECT_EQ(t.bone, 1);
+    EXPECT_NEAR(t.reach, 0.5f, 0.01f);
+    EXPECT_NEAR(t.peak, 0.5f, 0.04f);
+    // Within 80% of the way out: frames 8..12 of 20 (0.1 s past the peak).
+    EXPECT_NEAR(t.from, 0.4f, 0.03f);
+    EXPECT_NEAR(t.to, 0.6f, 0.03f);
+    // A fist held out after the punch has stopped punching: the window
+    // still ends soon after the peak, not at the end of the clip.
+    const kke::ModelData held = punchClip(true);
+    const kke::AnimationSet heldSet(held);
+    const kke::StrikeTiming h = kke::strikeTiming(heldSet, 0, held, { 1 }, { 0, 0, 1 }, 0.8f);
+    ASSERT_TRUE(h.found);
+    EXPECT_NEAR(h.from, 0.4f, 0.03f);
+    EXPECT_LT(h.to, 0.7f); // frame 13: 0.1 s past the peak, not frame 20
+    // Pointing the other way, nothing strikes.
+    EXPECT_FALSE(kke::strikeTiming(set, 0, m, { 1 }, { 0, 0, -1 }).found);
+    EXPECT_FALSE(kke::strikeTiming(set, 5, m, { 1 }, { 0, 0, 1 }).found);
+}
+
+TEST(Hitboxes, TimeAttackPutsTheActiveWindowWhereTheClipStrikes) {
+    kke::AttackDesc a = kke::AttackDesc::light(); // 0.28 + 0.12 + 0.32 = 0.72 s
+    a.windows.push_back({ kke::AttackWindowKind::Cancel, 0.36f, 0.72f });
+    const kke::AttackDesc t = kke::timeAttack(a, 0.5f, 0.6f, 1.44f);
+    EXPECT_NEAR(t.windup, 0.72f, 1e-5f);
+    EXPECT_NEAR(t.active, 0.144f, 1e-5f);
+    EXPECT_NEAR(t.recovery, 1.44f - 0.72f - 0.144f, 1e-5f);
+    EXPECT_NEAR(t.windows[0].from, 0.72f, 1e-5f); // scaled with the move
+    // A zero-length window still lasts a step.
+    EXPECT_NEAR(kke::timeAttack(a, 0.5f, 0.5f, 0.72f).active, 1.0f / 60.0f, 1e-6f);
+}
+
+kke::CombatWorld duelOf(kke::CombatantId& a, kke::CombatantId& b) {
+    kke::CombatWorld w;
+    a = w.add(0);
+    b = w.add(1);
+    w.get(a).place({ 0, 0, 0 }, { 0, 0, -1 });
+    w.get(b).place({ 0, 0, -1 }, { 0, 0, 1 });
+    return w;
+}
+
+TEST(Hitboxes, SuperArmorTakesTheHitWithoutFlinching) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    // b winds up a slow slam with armour through the wind-up; a jabs into it.
+    kke::AttackDesc slam = kke::AttackDesc::heavy();
+    slam.windup = 1.0f;
+    slam.windows.push_back({ kke::AttackWindowKind::SuperArmor, 0.0f, 1.0f });
+    ASSERT_TRUE(w.get(b).attack(slam));
+    ASSERT_TRUE(w.get(a).attack(kke::AttackDesc::light()));
+    std::vector<kke::HitEvent> hits;
+    for (int i = 0; i < 40 && hits.empty(); ++i) hits = w.step(kDt);
+    ASSERT_EQ(hits.size(), 1u);
+    EXPECT_EQ(hits[0].target, b);
+    EXPECT_TRUE(hits[0].armored);
+    EXPECT_LT(w.get(b).health(), 100.0f);
+    EXPECT_EQ(w.get(b).state(), kke::Combatant::State::Windup); // still coming
+    EXPECT_TRUE(w.get(b).superArmor());
+}
+
+TEST(Hitboxes, InvulnerableFramesLetAHitPassAndCancelWindowsChainAttacks) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    kke::AttackDesc roll = kke::AttackDesc::light();
+    roll.windows.push_back({ kke::AttackWindowKind::Invulnerable, 0.0f, 2.0f });
+    roll.reach = -5.0f; // swings at nothing
+    ASSERT_TRUE(w.get(b).attack(roll));
+    ASSERT_TRUE(w.get(a).attack(kke::AttackDesc::light()));
+    for (int i = 0; i < 40; ++i) EXPECT_TRUE(w.step(kDt).empty());
+
+    // A combo: the next attack may start from 0.3 s into this one, not before.
+    kke::Combatant c(9, 0, kke::CombatStats{});
+    kke::AttackDesc first = kke::AttackDesc::light();
+    first.windows.push_back({ kke::AttackWindowKind::Cancel, 0.3f, 0.6f });
+    ASSERT_TRUE(c.attack(first));
+    for (int i = 0; i < 12; ++i) c.update(kDt); // 0.2 s
+    EXPECT_FALSE(c.canAttack());
+    EXPECT_FALSE(c.attack(kke::AttackDesc::heavy()));
+    for (int i = 0; i < 7; ++i) c.update(kDt); // 0.317 s
+    EXPECT_TRUE(c.canAttack());
+    ASSERT_TRUE(c.attack(kke::AttackDesc::heavy()));
+    EXPECT_EQ(c.currentAttack().name, "heavy");
+    EXPECT_EQ(c.state(), kke::Combatant::State::Windup);
+    EXPECT_FLOAT_EQ(c.attackTime(), 0.0f);
+}
+
+} // namespace

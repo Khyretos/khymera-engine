@@ -56,6 +56,31 @@ the animator's dt), stop the footwork, jolt the camera. No timer runs
 while held, so every move keeps its full length. `hold(seconds)` holds a
 fighter for any other reason.
 
+## Timing from the animation, and windows
+
+An attack's wind-up, active and recovery are seconds in `AttackDesc`. To
+make the hit land when the animation does, find where the clip strikes
+and move the active window there:
+
+```cpp
+kke::StrikeTiming t = kke::strikeTiming(anims, clip, rig, { handL, handR }, kke::modelForward(rig));
+if (t.found) attack = kke::timeAttack(attack, t.from, t.to, attack.windup + attack.active + attack.recovery);
+```
+
+`strikeTiming` samples the clip and finds where the striking bone is
+furthest out (the last fifth of its travel and back); `timeAttack` keeps
+the move's length and puts the active part there.
+
+`AttackDesc::windows` add stretches with their own rule, in seconds from
+the attack's start:
+
+- `SuperArmor`: hits still hurt and wear poise down, but don't stun or
+  knock down (a greatsword's wind-up, a monster's charge). The HitEvent
+  says `armored`.
+- `Invulnerable`: no attack lands (a roll's frames, a grab).
+- `Cancel`: `attack()` may start the next attack before this one ends
+  (combos). `canAttack()` says whether it would.
+
 ## Around it
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;

@@ -58,6 +58,7 @@ struct HitboxSet {
     bool empty() const { return capsules.empty(); }
 };
 
+
 // A person's hurt boxes: the 16 capsules of its BodyShape (fitted to the
 // skinned mesh, so the hands and a broad chest are covered as drawn).
 // Zones: head (and neck), arms (and hands), legs, the rest Body.
@@ -125,5 +126,27 @@ int sweepSteps(const Capsule& from, const Capsule& to, float targetRadius, int m
 
 // The smallest sphere-ish bound around a set of capsules (centre, radius).
 void boundCapsules(const Capsule* caps, size_t n, glm::vec3& center, float& radius);
+
+// ---- timing from the clip
+
+// When in a clip a strike lands: the stretch where the striking bone is
+// furthest out along `forward` (model space, e.g. kke::modelForward).
+// Sampled at the clip's own frames; `bones` are the limbs that can strike
+// (both fists for a punch: whichever reaches furthest). The active window
+// is where the reach is within `share` of the clip's whole travel from its
+// peak (0.8 = the last fifth of the extension and back), ending at most
+// half the extension's length (but no less than 0.1 s) after the peak: a
+// limb held out has stopped striking. As fractions of the clip, so a game
+// can time the attack to the motion:
+//   kke::StrikeTiming t = kke::strikeTiming(anims, clip, rig, { hand_l, hand_r }, kke::modelForward(rig));
+//   attack = kke::timeAttack(attack, t.from, t.to, attack.windup + attack.active + attack.recovery);
+struct StrikeTiming {
+    bool found = false;
+    float from = 0.0f, peak = 0.0f, to = 0.0f; // fractions of the clip, 0..1
+    float reach = 0.0f;                        // how far the bone travels along forward (model units)
+    int bone = -1;                             // the bone that reached furthest
+};
+StrikeTiming strikeTiming(const AnimationSet& anims, int clip, const ModelData& model, const std::vector<int>& bones, const glm::vec3& forward,
+                          float share = 0.8f);
 
 } // namespace kke

@@ -246,4 +246,57 @@ void boundCapsules(const Capsule* caps, size_t n, glm::vec3& center, float& radi
     radius = glm::length(hi - lo) * 0.5f;
 }
 
+StrikeTiming strikeTiming(const AnimationSet& anims, int clip, const ModelData& model, const std::vector<int>& bones, const glm::vec3& forward,
+                          float share) {
+    StrikeTiming r;
+    if (clip < 0 || clip >= static_cast<int>(anims.clipCount()) || bones.empty() || glm::dot(forward, forward) < 1e-8f) return r;
+    const float duration = anims.duration(clip);
+    if (duration <= 0.0f) return r;
+    const glm::vec3 fwd = glm::normalize(forward);
+    // The clip's own frames (30 a second is what the loader bakes), at least 16 samples.
+    const int n = std::max(16, static_cast<int>(std::ceil(duration * 30.0f)) + 1);
+    std::vector<std::vector<float>> along(bones.size(), std::vector<float>(static_cast<size_t>(n)));
+    Pose pose;
+    for (int i = 0; i < n; ++i) {
+        anims.sample(clip, duration * static_cast<float>(i) / static_cast<float>(n - 1), false, pose);
+        const std::vector<glm::mat4> world = poseToModel(model, pose);
+        for (size_t b = 0; b < bones.size(); ++b) {
+            const int bone = bones[b];
+            along[b][static_cast<size_t>(i)] = bone >= 0 && bone < static_cast<int>(world.size()) ? glm::dot(glm::vec3(world[static_cast<size_t>(bone)][3]), fwd) : 0.0f;
+        }
+    }
+    // The bone that travels furthest forward from where it starts is the one that strikes.
+    size_t best = 0;
+    float bestReach = -1.0f;
+    for (size_t b = 0; b < bones.size(); ++b) {
+        if (bones[b] < 0) continue;
+        const float reach = *std::max_element(along[b].begin(), along[b].end()) - along[b].front();
+        if (reach > bestReach) {
+            bestReach = reach;
+            best = b;
+        }
+    }
+    if (bestReach <= 1e-4f) return r;
+    const std::vector<float>& a = along[best];
+    const int peak = static_cast<int>(std::max_element(a.begin(), a.end()) - a.begin());
+    const float lo = *std::min_element(a.begin(), a.end()), hi = a[static_cast<size_t>(peak)];
+    const float threshold = hi - (hi - lo) * (1.0f - std::clamp(share, 0.0f, 1.0f));
+    int from = peak, to = peak;
+    while (from > 0 && a[static_cast<size_t>(from - 1)] >= threshold) --from;
+    while (to + 1 < n && a[static_cast<size_t>(to + 1)] >= threshold) ++to;
+    // A fist held out after the punch isn't still punching: the window
+    // ends half the extension's length after the peak at the latest, but
+    // lasts 0.1 s past it at least (a snap jab is out in one frame).
+    const int minAfter = std::max(1, static_cast<int>(std::ceil(0.1f * static_cast<float>(n - 1) / duration)));
+    to = std::min(to, peak + std::max((peak - from + 1) / 2, minAfter));
+    const float last = static_cast<float>(n - 1);
+    r.found = true;
+    r.from = static_cast<float>(from) / last;
+    r.peak = static_cast<float>(peak) / last;
+    r.to = static_cast<float>(to) / last;
+    r.reach = bestReach;
+    r.bone = bones[best];
+    return r;
+}
+
 } // namespace kke
