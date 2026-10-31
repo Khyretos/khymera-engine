@@ -4,6 +4,8 @@
 
     python3 tools/ci/check_determinism.py            report, always exits 0
     python3 tools/ci/check_determinism.py --strict   exit 1 on anything to check
+    python3 tools/ci/check_determinism.py --strict=entropy,clock
+                                                     exit 1 only on those kinds (CI)
     python3 tools/ci/check_determinism.py games/duel only these paths
 
 The rule, after Casey Muratori: game code takes no entropy from anywhere
@@ -16,9 +18,10 @@ Each finding is one of:
 
   clock       the wall clock read for something other than a measurement
   entropy     randomness from the system (random_device, rand, a clock seed)
-  generator   a standard-library engine (std::mt19937 and friends): its
-              distributions differ between standard libraries, so the same
-              seed gives other numbers on another platform; use kke::Rng
+  generator   a std:: distribution, std::shuffle or default_random_engine:
+              libstdc++, libc++ and MSVC implement them differently, so the
+              same seed gives other numbers on another platform; use kke::Rng
+              (std::mt19937 itself is the same everywhere and is not listed)
   measures    a clock read that only times work for display or logs. Not a
               problem, listed so it can move to kke::prof::Scope later.
 
@@ -69,9 +72,14 @@ CLOCK = re.compile(
     r"|\bstd::clock\s*\(|(?:=|return|\()\s*(?:::)?clock\s*\(\s*\)"
 )
 ENTROPY = re.compile(r"\bstd::random_device\b|\brandom_device\s+\w|(?<![\w.>:])s?rand\s*\(|\bgetrandom\s*\(|\barc4random")
+# The engines (std::mt19937, minstd_rand, ranlux) are specified bit for bit
+# by the standard and are fine; what each library does differently is the
+# distributions, std::shuffle / std::sample, and which engine
+# default_random_engine is.
 GENERATOR = re.compile(
-    r"\bstd::(?:mt19937(?:_64)?|minstd_rand0?|default_random_engine|ranlux\w+|knuth_b)\b"
-    r"|\bstd::(?:uniform_(?:int|real)|normal|bernoulli|poisson|exponential|discrete)_distribution\b"
+    r"\bstd::default_random_engine\b|\bstd::(?:shuffle|sample)\s*\("
+    r"|\bstd::(?:uniform_(?:int|real)|normal|lognormal|bernoulli|binomial|geometric|poisson|exponential|gamma|"
+    r"weibull|extreme_value|chi_squared|cauchy|fisher_f|student_t|negative_binomial|discrete|piecewise_\w+)_distribution\b"
 )
 LUA_CLOCK = re.compile(r"\bos\.(?:time|clock|date)\s*\(")
 LUA_ENTROPY = re.compile(r"\bmath\.randomseed\s*\(\s*os\.")
@@ -176,7 +184,16 @@ def scan(path):
 
 
 def main(argv):
-    strict = "--strict" in argv
+    strict = set()
+    for a in argv:
+        if a == "--strict":
+            strict = {"entropy", "clock", "generator"}
+        elif a.startswith("--strict="):
+            strict = {k for k in a.split("=", 1)[1].split(",") if k}
+            unknown = strict - {"entropy", "clock", "generator"}
+            if unknown:
+                print(f"--strict: unknown kind(s) {', '.join(sorted(unknown))} (entropy, clock, generator)")
+                return 2
     targets = [a for a in argv if not a.startswith("--")] or SCAN_DIRS
     findings = []
     accepted = 0
@@ -200,7 +217,7 @@ def main(argv):
     titles = {
         "entropy": "Randomness from the system (seed from the session seed instead: deriveSeed(sessionSeed(), \"name\"))",
         "clock": "Wall clock (use the tick's time from FixedUpdateContext, or mark `determinism: ok (why)`)",
-        "generator": "Standard-library generators (use kke::Rng: the same numbers on every platform)",
+        "generator": "Standard distributions and shuffles (use kke::Rng: the same numbers on every platform)",
         "measures": "Timing for display or logs (fine; can move to kke::prof::Scope)",
     }
     for kind in order:
@@ -215,7 +232,7 @@ def main(argv):
     to_check = counts["entropy"] + counts["clock"] + counts["generator"]
     print(f"{to_check} to check ({counts['entropy']} entropy, {counts['clock']} clock, {counts['generator']} generator), "
           f"{counts['measures']} measurements, {accepted} in engine infrastructure.")
-    if strict and to_check:
+    if any(counts[k] for k in strict):
         return 1
     return 0
 

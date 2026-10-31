@@ -5,6 +5,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/MaterialGridModule.h"
 #include "kke/modules/PhysicsModule.h"
+#include "kke/Random.h"
 
 #include <cstdio>
 #include <string>
@@ -78,7 +79,11 @@ void PhysicsDemoModule::init(kke::Application& app) {
              1, 999, [this, physics] { physics->setFractureWorldSeed(static_cast<uint32_t>(m_seed)); });
     s.text([physics] { return "Fracture seed " + std::to_string(physics->fractureWorldSeed()); })
         .showIf([physics] { return physics->fractureWorldSeed() > 999; });
-    s.button("New fracture seed", [physics] { physics->setFractureWorldSeed(1u + static_cast<uint32_t>(SDL_GetPerformanceCounter() % 999u)); });
+    // The next seed in a series from the session seed: a replay picks the same one.
+    s.button("New fracture seed", [physics] {
+        const uint64_t next = kke::splitmix64(kke::deriveSeed(kke::sessionSeed(), "fracture.new") + physics->fractureWorldSeed());
+        physics->setFractureWorldSeed(1u + static_cast<uint32_t>(next % 999u));
+    });
     s.note("Most broken pieces kept at once (0 = no limit). Past it the oldest sleeping piece goes. Each awake piece costs about "
            "0.2 ms per step on one core.");
     s.text([physics] {

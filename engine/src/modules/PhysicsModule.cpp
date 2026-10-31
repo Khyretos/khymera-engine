@@ -9,6 +9,7 @@
 #include "kke/BenchmarkReport.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VoronoiFracture.h"
+#include "kke/Random.h"
 
 #include <imgui.h>
 #include <AMD_FEMFX.h>
@@ -2575,7 +2576,8 @@ void PhysicsModule::renderUi() {
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
         if (ImGui::InputInt("Fracture seed", &seed)) m_fractureWorldSeed = static_cast<uint32_t>(std::max(seed, 0));
         ImGui::SameLine();
-        if (ImGui::Button("New")) m_fractureWorldSeed = static_cast<uint32_t>(SDL_GetPerformanceCounter() & 0x7fffffff);
+        if (ImGui::Button("New")) // the next seed in a series from the session seed: a replay picks the same one
+            m_fractureWorldSeed = static_cast<uint32_t>(splitmix64(deriveSeed(sessionSeed(), "fracture.new") + m_fractureWorldSeed) & 0x7fffffff);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Brick: Voronoi chunks in 2 levels (big pieces first, then smaller).\nGlass: radial star around a point near the middle.");
     }
     if (ImGui::Button("Scene: Break test")) spawnScene(Scene::BreakTest);

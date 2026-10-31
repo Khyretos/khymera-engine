@@ -169,8 +169,13 @@ It lists, by file and line:
 
 The engine's own infrastructure (the frame loop, the profiler, networking,
 logs, crash reports, secure random bytes) is accepted by path in the
-script. CI runs it in report mode for now. Once the list is worked down,
-CI will switch to `--strict`.
+script. CI fails on any **entropy** or **clock** finding
+(`--strict=entropy,clock`). Those are at zero. Generators are still only
+listed, until they have moved onto `kke::Rng`.
+
+For an effect that only has to look alive, such as a camera shake or a
+blinking hint, use `app.frameTime()`. Live it is the real time, and in a
+replay it is the recorded time, so the replay looks the same too.
 
 ## What's next
 

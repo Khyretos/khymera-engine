@@ -677,7 +677,7 @@ void ShowcaseModule::updateRide(float dt) {
     }, m_app->camera());
     if (m_shake > 0.01f) {
         kke::Camera& cam = m_app->camera();
-        const float t = static_cast<float>(SDL_GetTicks()) * 0.001f;
+        const float t = m_app->frameTime(); // a replay shakes the same way
         const glm::vec3 j = glm::vec3(std::sin(t * 61.0f), std::sin(t * 47.0f + 1.3f), std::sin(t * 53.0f + 2.1f)) * (0.12f * m_shake);
         cam.position += j;
         cam.target += j * 0.5f;

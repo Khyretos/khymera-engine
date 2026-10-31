@@ -212,8 +212,9 @@ private:
     void loop() {
         uint64_t seen = 0;
         for (;;) {
+            // determinism: ok (how long a worker spins before sleeping; no result depends on it)
             const auto until = std::chrono::steady_clock::now() + kCrewSpin;
-            while (generation.load(std::memory_order_acquire) == seen && std::chrono::steady_clock::now() < until) std::this_thread::yield();
+            while (generation.load(std::memory_order_acquire) == seen && std::chrono::steady_clock::now() < until) std::this_thread::yield(); // determinism: ok
             std::shared_ptr<Task> task;
             {
                 std::unique_lock<std::mutex> lock(mutex);

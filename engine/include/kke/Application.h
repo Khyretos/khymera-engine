@@ -389,6 +389,10 @@ public:
     void setRecordReplay(bool on);
     bool replaying() const;
     uint64_t replayFrame() const; // frames run so far this session
+    // Seconds since the start, this frame: real time live, the recorded time
+    // in a replay (docs/DETERMINISM.md). For effects that only need to look
+    // alive (a camera shake, a blinking hint), use it instead of a clock.
+    float frameTime() const { return m_now; }
     // Where a replay being played first came out different from the
     // recording (a module's stateHash at a check tick), or null while it
     // matches. Logged once as an error when it happens.
