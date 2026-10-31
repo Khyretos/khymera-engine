@@ -13,6 +13,7 @@
 //   KKE_MODEL_CACHE=0       off
 //   KKE_MODEL_CACHE=<dir>   that folder instead of <user cache>/kk-engine/models
 
+#include "kke/LodChain.h"
 #include "kke/ModelAsset.h"
 
 #include <cstdint>
@@ -59,6 +60,13 @@ bool read(const std::string& path, Baked& out);
 
 // Written to a temporary name and renamed, so a crash leaves no half file.
 bool write(const std::string& path, const Baked& baked);
+
+// buildLodChain(mesh, settings), kept in the same folder by a hash of the
+// mesh's vertices and indices and of the settings: a level of detail costs
+// tens of milliseconds to simplify (the 80k-triangle body ~50 ms), and
+// ModelModule builds them in the middle of a frame, the first time a model
+// is small enough on screen to want one. Cached levels are only index lists.
+std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& settings);
 
 // The bytes read() takes (tests).
 std::vector<uint8_t> serialize(const Baked& baked);

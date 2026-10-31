@@ -160,7 +160,10 @@ atlas. glTF files and OBJ files are not cached (glTF already loads about
 as fast; an OBJ's `.mtl` is another file). Cooked art
 ([COOKED_ART.md](COOKED_ART.md)) is never cached. `KKE_MODEL_CACHE=0`
 turns it off, `KKE_MODEL_CACHE=<dir>` moves it, and deleting the folder
-is always safe.
+is always safe. The same folder keeps each mesh's levels of detail
+(`.kkl`, index lists only), so the simplify that ModelModule runs the
+first time a model is small on screen happens once per machine, not
+once per start.
 
 ## Compressed textures
 

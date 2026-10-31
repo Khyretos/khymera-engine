@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -290,4 +291,54 @@ TEST(ModelCache, UalLoadsTheSameFromTheCache) {
     expectSameModel(parsed, third);
     Baked again;
     EXPECT_TRUE(kke::modelcache::read(cached.string(), again));
+}
+
+// Levels of detail come back from the cache exactly as built, and a damaged
+// file is built again.
+TEST(ModelCache, LodChainsAreKept) {
+    CacheFolder cache("kke_model_cache_lods");
+    // A gently bumpy 40 x 40 grid: 3200 triangles that simplify well.
+    kke::ModelMesh mesh;
+    const int n = 41;
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+            kke::ModelVertex v;
+            v.position = { float(x), 0.05f * std::sin(float(x) * 0.3f) * std::cos(float(z) * 0.2f), float(z) };
+            v.uv = { float(x) / (n - 1), float(z) / (n - 1) };
+            mesh.vertices.push_back(v);
+        }
+    for (int z = 0; z + 1 < n; ++z)
+        for (int x = 0; x + 1 < n; ++x) {
+            const uint32_t a = uint32_t(z * n + x), b = a + 1, c = a + uint32_t(n), d = c + 1;
+            mesh.indices.insert(mesh.indices.end(), { a, c, b, b, c, d });
+        }
+    const kke::LodSettings settings;
+    const std::vector<kke::LodLevel> built = kke::buildLodChain(mesh, settings);
+    ASSERT_FALSE(built.empty());
+    auto same = [&](const std::vector<kke::LodLevel>& got) {
+        ASSERT_EQ(got.size(), built.size());
+        for (size_t i = 0; i < got.size(); ++i) {
+            EXPECT_EQ(got[i].indices, built[i].indices);
+            EXPECT_EQ(got[i].ratio, built[i].ratio);
+            EXPECT_EQ(got[i].error, built[i].error);
+            EXPECT_EQ(got[i].switchBelow, built[i].switchBelow);
+        }
+    };
+    same(kke::modelcache::lodChain(mesh, settings)); // built and kept
+    ASSERT_EQ(cache.files() + 0, 0u);                // .kkl, not a model file
+    fs::path kept;
+    for (const auto& e : fs::directory_iterator(cache.dir))
+        if (e.path().extension() == ".kkl") kept = e.path();
+    ASSERT_FALSE(kept.empty());
+    same(kke::modelcache::lodChain(mesh, settings)); // read back
+    { std::ofstream(kept, std::ios::binary | std::ios::in | std::ios::out).seekp(30) << "garbage!"; }
+    same(kke::modelcache::lodChain(mesh, settings)); // damaged: built again
+    // Other settings are another file.
+    kke::LodSettings fewer = settings;
+    fewer.ratios = { 0.5f };
+    fewer.errors = { 0.005f };
+    EXPECT_EQ(kke::modelcache::lodChain(mesh, fewer).size(), kke::buildLodChain(mesh, fewer).size());
+    size_t lodFiles = 0;
+    for (const auto& e : fs::directory_iterator(cache.dir)) lodFiles += e.path().extension() == ".kkl";
+    EXPECT_EQ(lodFiles, 2u);
 }

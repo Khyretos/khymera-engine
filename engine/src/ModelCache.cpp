@@ -245,22 +245,25 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
     return true;
 }
 
-bool read(const std::string& path, Baked& out) {
+namespace {
+
+constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
+
+std::vector<uint8_t> readAll(const std::string& path) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
-    if (!in) return false;
+    if (!in) return {};
     const std::streamoff size = in.tellg();
-    if (size <= 0) return false;
+    if (size <= 0) return {};
     std::vector<uint8_t> bytes(static_cast<size_t>(size));
     in.seekg(0);
-    if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return false;
-    return deserialize(bytes, out);
+    if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return {};
+    return bytes;
 }
 
-bool write(const std::string& path, const Baked& baked) {
+bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes) {
     std::error_code ec;
     fs::create_directories(fs::path(path).parent_path(), ec);
-    const std::vector<uint8_t> bytes = serialize(baked);
-    // Two threads may write the same model at once: each its own temporary.
+    // Two threads may write the same file at once: each its own temporary.
     const std::string tmp = path + ".tmp" + std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id()) & 0xFFFFFF);
     {
         std::ofstream out(tmp, std::ios::binary);
@@ -278,5 +281,66 @@ bool write(const std::string& path, const Baked& baked) {
     }
     return true;
 }
+
+bool readLods(const std::vector<uint8_t>& bytes, size_t vertexCount, std::vector<LodLevel>& out) {
+    Reader r{ bytes.data(), bytes.data() + bytes.size() };
+    char magic[8];
+    uint32_t version = 0;
+    size_t n = 0;
+    if (!r.raw(magic, sizeof magic) || std::memcmp(magic, kLodMagic, sizeof magic) != 0 || !r.pod(version) || version != kVersion || !r.count(n, 20))
+        return false;
+    std::vector<LodLevel> chain(n);
+    for (LodLevel& l : chain) {
+        if (!(r.pod(l.ratio) && r.pod(l.error) && r.pod(l.switchBelow) && r.array(l.indices))) return false;
+        if (l.indices.size() % 3 != 0) return false;
+        for (uint32_t i : l.indices)
+            if (i >= vertexCount) return false;
+    }
+    if (r.p != r.end) return false;
+    out = std::move(chain);
+    return true;
+}
+
+} // namespace
+
+std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& settings) {
+    const std::string dir = folder();
+    // Under minTriangles there is nothing to build, and nothing worth a file.
+    if (dir.empty() || mesh.indices.size() / 3 < settings.minTriangles) return buildLodChain(mesh, settings);
+    Writer key;
+    key.pod(kVersion);
+    key.array(settings.ratios);
+    key.array(settings.errors);
+    key.pod(settings.minTriangles);
+    key.pod(settings.minReduction);
+    key.pod(settings.pixelTolerance);
+    key.pod(settings.referenceHeight);
+    uint64_t h = hash64(key.b.data(), key.b.size());
+    h = hash64(mesh.vertices.data(), mesh.vertices.size() * sizeof(ModelVertex), h);
+    h = hash64(mesh.indices.data(), mesh.indices.size() * sizeof(uint32_t), h);
+    char name[32];
+    std::snprintf(name, sizeof name, "%016llx.kkl", static_cast<unsigned long long>(h));
+    const std::string path = (fs::path(dir) / name).string();
+
+    std::vector<LodLevel> chain;
+    if (readLods(readAll(path), mesh.vertices.size(), chain)) return chain;
+    chain = buildLodChain(mesh, settings);
+    Writer w;
+    w.raw(kLodMagic, sizeof kLodMagic);
+    w.pod(kVersion);
+    w.count(chain.size());
+    for (const LodLevel& l : chain) {
+        w.pod(l.ratio);
+        w.pod(l.error);
+        w.pod(l.switchBelow);
+        w.array(l.indices);
+    }
+    writeAtomically(path, w.b);
+    return chain;
+}
+
+bool read(const std::string& path, Baked& out) { return deserialize(readAll(path), out); }
+
+bool write(const std::string& path, const Baked& baked) { return writeAtomically(path, serialize(baked)); }
 
 } // namespace kke::modelcache
