@@ -182,6 +182,7 @@ private:
     void bindNav(); // nav.* pathfinding (ScriptBindings.cpp)
     void bindCreatures();  // ai.* over script-spawned models (ScriptBindings.cpp)
     void bindCrowd();      // crowd.* DetourCrowd agents (ScriptBindings.cpp)
+    void bindWindow();     // window.* monitors (ScriptBindings.cpp)
     void stepCrowd(float dt);
     void stepCreatures(float dt); // moves them, plays their clips, runs the ai hooks
     void forgetCreature(uint32_t instance);

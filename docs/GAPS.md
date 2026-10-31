@@ -124,7 +124,7 @@ by area. The goal is parity with the big engines and more.
 | ENG-F43 | UI | Widgets with drag and drop (RmlUi; inventory drag exists) | 🟡 |
 | ENG-F44 | UI | Data binding (RmlUi data models) | ✅ |
 | ENG-F45 | UI | Animation curves for UI | 🟡 |
-| ENG-F46 | UI | Multi-monitor | ⬜ |
+| ENG-F46 | UI | Multi-monitor: list monitors, move the game (full screen stays full screen), remembered by name in settings (`graphics.display`), a Monitor row in the shell's settings, Lua `window.displays/display/fullscreen` (GAME_SHELL.md). Checked with one screen only | ✅ local |
 | ENG-F47 | Input | Gesture recognition beyond pinch, pan and twist | 🟡 |
 | ENG-F48 | Input | Haptics API: per-player mixer (one-shots with envelopes, steady levels, 10 presets, trigger motors), `controls.vibration` setting, Lua `input.haptic/hapticLevel/rumble/rumbleTriggers/stopHaptics/vibration` (INPUT.md "Haptics") | ✅ local |
 | ENG-F49 | Input | Virtual joystick for phones: on-screen sticks and buttons from the game's actions, player-editable (docs/TOUCH.md) | ✅ |

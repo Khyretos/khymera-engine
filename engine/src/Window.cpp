@@ -8,7 +8,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -160,6 +163,68 @@ void Window::getFramebufferSize(int& width, int& height) const {
 
 void Window::setFullscreen(bool fullscreen) {
     SDL_SetWindowFullscreen(m_window, fullscreen);
+}
+
+std::vector<Window::DisplayInfo> Window::displays() const {
+    std::vector<DisplayInfo> out;
+    int count = 0;
+    SDL_DisplayID* ids = SDL_GetDisplays(&count);
+    if (!ids) return out;
+    const SDL_DisplayID primary = SDL_GetPrimaryDisplay();
+    for (int i = 0; i < count; ++i) {
+        DisplayInfo d;
+        d.id = ids[i];
+        const char* name = SDL_GetDisplayName(ids[i]);
+        d.name = name && *name ? name : "Display " + std::to_string(i + 1);
+        int same = 0;
+        for (const DisplayInfo& o : out)
+            if (o.name == d.name || o.name.rfind(d.name + " (", 0) == 0) ++same;
+        if (same > 0) d.name += " (" + std::to_string(same + 1) + ")";
+        SDL_Rect r{};
+        if (SDL_GetDisplayBounds(ids[i], &r)) {
+            d.x = r.x;
+            d.y = r.y;
+            d.width = r.w;
+            d.height = r.h;
+        }
+        if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(ids[i])) d.refreshRate = mode->refresh_rate;
+        const float scale = SDL_GetDisplayContentScale(ids[i]);
+        d.scale = scale > 0.0f ? scale : 1.0f;
+        d.primary = ids[i] == primary;
+        out.push_back(std::move(d));
+    }
+    SDL_free(ids);
+    return out;
+}
+
+int Window::displayIndex() const {
+    const SDL_DisplayID current = SDL_GetDisplayForWindow(m_window);
+    const std::vector<DisplayInfo> list = displays();
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].id == current) return static_cast<int>(i);
+    return -1;
+}
+
+bool Window::moveToDisplay(int index) {
+    const std::vector<DisplayInfo> list = displays();
+    if (index < 0 || static_cast<size_t>(index) >= list.size()) return false;
+    if (displayIndex() == index) return true;
+    const bool full = isFullscreen();
+    if (full) SDL_SetWindowFullscreen(m_window, false);
+    const SDL_DisplayID id = list[static_cast<size_t>(index)].id;
+    SDL_SetWindowPosition(m_window, static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)), static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)));
+    SDL_SyncWindow(m_window);
+    if (full) SDL_SetWindowFullscreen(m_window, true);
+    m_resized = true;
+    return true;
+}
+
+bool Window::moveToDisplay(const std::string& name) {
+    if (name.empty()) return false;
+    const std::vector<DisplayInfo> list = displays();
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].name == name) return moveToDisplay(static_cast<int>(i));
+    return false;
 }
 
 bool Window::isFullscreen() const {

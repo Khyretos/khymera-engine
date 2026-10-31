@@ -750,6 +750,7 @@ void ScriptModule::bindAll() {
     bindAudio();
     bindNav();
     bindCrowd();
+    bindWindow();
     bindCreatures();
 }
 

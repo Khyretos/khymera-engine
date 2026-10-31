@@ -71,6 +71,24 @@ public:
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
     bool isFullscreen() const;
+    // Monitors (ENG-F46). Names are made unique (" (2)" on a second
+    // identical one), so a saved name finds the same screen next time.
+    struct DisplayInfo {
+        uint32_t id = 0;   // SDL's, valid while it's plugged in
+        std::string name;
+        int x = 0, y = 0, width = 0, height = 0; // desktop bounds, in points
+        float refreshRate = 0.0f;                // Hz, 0 when unknown
+        float scale = 1.0f;                      // the desktop's content scale (1.5 = 150%)
+        bool primary = false;
+    };
+    std::vector<DisplayInfo> displays() const;
+    // Index in displays() of the monitor the window is on (most of it); -1 when unknown.
+    int displayIndex() const;
+    // Moves the window to that monitor, centred (full screen stays full
+    // screen, on the new one). False for an index that isn't there.
+    bool moveToDisplay(int index);
+    // The same by name ("" or a name not plugged in: stays where it is).
+    bool moveToDisplay(const std::string& name);
     // Window/taskbar icon from PNG bytes. Every window starts with the
     // engine's own (the Kreative Kompas logo); games may replace it.
     // False where the platform has no per-window icon.

@@ -1605,6 +1605,50 @@ void ScriptModule::bindCrowd() {
     });
 }
 
+// ---------------------------------------------------------------- window.* (ENG-F46)
+void ScriptModule::bindWindow() {
+    ScriptVM& vm = *m_vm;
+    // window.displays() -> { {name, width, height, refresh, scale, primary}, ... }
+    vm.registerFunction("window", "displays", [this](lua_State* L) {
+        const std::vector<Window::DisplayInfo> list = m_app->window().displays();
+        lua_createtable(L, int(list.size()), 0);
+        for (size_t i = 0; i < list.size(); ++i) {
+            const Window::DisplayInfo& d = list[i];
+            lua_createtable(L, 0, 6);
+            lua_pushstring(L, d.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushinteger(L, d.width);
+            lua_setfield(L, -2, "width");
+            lua_pushinteger(L, d.height);
+            lua_setfield(L, -2, "height");
+            lua_pushnumber(L, d.refreshRate);
+            lua_setfield(L, -2, "refresh");
+            lua_pushnumber(L, d.scale);
+            lua_setfield(L, -2, "scale");
+            lua_pushboolean(L, d.primary);
+            lua_setfield(L, -2, "primary");
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // window.display([n]) -> n: which monitor the game is on (1 = the first); with n, moves there.
+    vm.registerFunction("window", "display", [this](lua_State* L) {
+        Window& w = m_app->window();
+        if (!lua_isnoneornil(L, 1)) {
+            const lua_Integer n = luaL_checkinteger(L, 1);
+            if (!w.moveToDisplay(int(n) - 1)) return luaL_error(L, "window.display: there is no monitor %d (window.displays())", int(n));
+        }
+        lua_pushinteger(L, w.displayIndex() + 1);
+        return 1;
+    });
+    vm.registerFunction("window", "fullscreen", [this](lua_State* L) {
+        Window& w = m_app->window();
+        if (lua_isboolean(L, 1)) w.setFullscreen(lua_toboolean(L, 1));
+        lua_pushboolean(L, w.isFullscreen());
+        return 1;
+    });
+}
+
 void ScriptModule::stepCrowd(float dt) {
     if (!m_crowd || m_crowdMembers.empty()) return;
     m_crowd->update(dt);

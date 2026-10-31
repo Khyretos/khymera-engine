@@ -24,6 +24,7 @@ void SettingsModule::apply() {
     if (!m_app) return;
     m_settings.sanitize();
     const auto& g = m_settings.graphics;
+    m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
     if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
     m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // sets the frame cap too

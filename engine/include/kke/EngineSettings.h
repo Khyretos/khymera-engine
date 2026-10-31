@@ -14,6 +14,7 @@ namespace kke {
 struct EngineSettings {
     struct Graphics {
         bool fullscreen = false;
+        std::string display; // the monitor's name (Window::displays); "" = wherever the desktop opens it (ENG-F46)
         bool vsync = true;
         float frameRateLimit = 0.0f;   // 0 = unlimited
         float fieldOfView = 60.0f;     // vertical, degrees

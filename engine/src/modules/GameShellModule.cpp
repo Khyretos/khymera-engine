@@ -325,9 +325,12 @@ void GameShellModule::applySettings() {
     // keeps its own camera, light and physics choices.
     m_settings.sanitize();
     const auto& g = m_settings.graphics;
+    m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
     if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
     m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // the frame cap too
+    if (auto* input = m_app->getModule<InputModule>())
+        for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
     applyTextAndAccessibility(m_settings);
     for (ISettingsListener* listener : m_app->findCapability<ISettingsListener>()) listener->onSettingsChanged(m_settings);
 }
@@ -621,6 +624,21 @@ void GameShellModule::buildPage() {
             r.onChange = changed;
             addRow(std::move(r));
         }
+        // Which monitor, when there is more than one (ENG-F46).
+        if (const std::vector<Window::DisplayInfo> screens = m_app->window().displays(); screens.size() > 1) {
+            m_display = std::max(0, m_app->window().displayIndex());
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Monitor";
+            for (const Window::DisplayInfo& d : screens)
+                r.options.push_back(d.name + " (" + std::to_string(d.width) + "x" + std::to_string(d.height) + ")");
+            r.i = [this] { return &m_display; };
+            r.onChange = [this, &s, changed, screens] {
+                if (m_display >= 0 && static_cast<size_t>(m_display) < screens.size()) s.graphics.display = screens[static_cast<size_t>(m_display)].name;
+                changed();
+            };
+            addRow(std::move(r));
+        }
         {
             Row r;
             r.kind = Row::Kind::Toggle;
@@ -696,6 +714,18 @@ void GameShellModule::buildPage() {
             r.kind = Row::Kind::Toggle;
             r.label = "Invert up and down";
             r.b = [&s] { return &s.controls.invertY; };
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
+        {
+            Row r;
+            r.kind = Row::Kind::SliderF;
+            r.label = "Controller vibration"; // ENG-F48: 0 turns it off
+            r.f = [&s] { return &s.controls.vibration; };
+            r.min = 0.0f;
+            r.max = 1.5f;
+            r.step = 0.25f;
+            r.format = "%.2fx";
             r.onChange = changed;
             addRow(std::move(r));
         }

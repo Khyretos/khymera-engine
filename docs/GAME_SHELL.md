@@ -10,7 +10,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
 | Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts |
 | Modes | the game's modes with a line each (only when the game has modes) | Play |
 | Pause | Resume, the game's own rows, Settings, Controls, Main menu, Quit | **Start** or **View/Back** on a controller, **Esc** on the keyboard, the on-screen pause button on a touch screen |
-| Settings | full screen, VSync, frame cap, menu and HUD size, volumes, quiet in the background, look speed, invert look, the game's own sections | Settings |
+| Settings | full screen, the monitor (with more than one), VSync, frame cap, menu and HUD size, volumes, quiet in the background, look speed, invert look, controller vibration, the game's own sections | Settings |
 | Controls | every button of the game, for the keyboard and mouse or for a controller: pick a row, press the new key or button. **Touch controls** edits the on-screen sticks and buttons on the frozen game ([TOUCH.md](TOUCH.md)) | Controls |
 
 - **Local play freezes everyone** while the pause menu is open
@@ -20,6 +20,11 @@ same with a **controller**, the **keyboard** and the **mouse**.
   that is where the game type is picked and **every controller is set up
   before a match** (press A to join). In the lobby, Select (or its
   "Settings and quit" row) opens the pause menu.
+- The monitor (ENG-F46) is saved by name (`graphics.display`; a second
+  identical screen is "Name (2)"), so the game opens there next time when
+  it is plugged in, full screen or not. Lua: `window.displays()` lists them
+  (name, width, height, refresh, scale, primary), `window.display(n)`
+  moves there, `window.fullscreen(on)`.
 - Settings are saved in `settings.json` next to the game, shared by every
   game (the same file `kke::SettingsModule` uses). Remapped buttons are
   saved in the game's input file; "Reset to defaults" puts them back.

@@ -66,7 +66,7 @@ void EngineSettings::sanitize() {
 }
 
 bool EngineSettings::operator==(const EngineSettings& o) const {
-    return graphics.fullscreen == o.graphics.fullscreen && graphics.vsync == o.graphics.vsync &&
+    return graphics.fullscreen == o.graphics.fullscreen && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
@@ -93,7 +93,7 @@ std::string settingsToJson(const EngineSettings& s) {
     nlohmann::json j;
     j["version"] = 1;
     j["graphics"] = {
-        {"fullscreen", s.graphics.fullscreen}, {"vsync", s.graphics.vsync},
+        {"fullscreen", s.graphics.fullscreen}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
         {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"brightness", s.graphics.brightness},
         {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
@@ -137,6 +137,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     EngineSettings s = defaults;
     const auto& g = section(j, "graphics");
     readIfPresent(g, "fullscreen", s.graphics.fullscreen);
+    readIfPresent(g, "display", s.graphics.display);
     readIfPresent(g, "vsync", s.graphics.vsync);
     readIfPresent(g, "frameRateLimit", s.graphics.frameRateLimit);
     readIfPresent(g, "fieldOfView", s.graphics.fieldOfView);
