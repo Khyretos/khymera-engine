@@ -11,6 +11,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <mutex>
+#include <unordered_set>
 #include <sstream>
 
 namespace kke::harness {
@@ -91,8 +93,85 @@ bool isTapeEvent(const SDL_Event& e) {
     case SDL_EVENT_MOUSE_WHEEL:
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_MOTION: return true;
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_WINDOW_FOCUS_LOST: return true; // held keys are let go (InputDevices)
     default: return false;
+    }
+}
+
+namespace {
+
+// The tape's own events, by the timestamp each was pushed with; the filter
+// runs on whichever thread queues an event, so this takes a lock.
+struct LiveInput {
+    std::mutex lock;
+    std::unordered_set<uint64_t> pushed;
+    uint64_t lastStamp = 0;
+    bool blocked = false;
+    bool installed = false;
+};
+LiveInput& liveInput() {
+    static LiveInput l;
+    return l;
+}
+
+bool SDLCALL dropLiveInput(void*, SDL_Event* e) {
+    if (!isTapeEvent(*e)) return true;
+    LiveInput& l = liveInput();
+    std::lock_guard<std::mutex> g(l.lock);
+    if (!l.blocked) return true;
+    return l.pushed.erase(e->common.timestamp) > 0;
+}
+
+} // namespace
+
+void setLiveInputBlocked(bool blocked) {
+    LiveInput& l = liveInput();
+    bool install = false;
+    {
+        std::lock_guard<std::mutex> g(l.lock);
+        l.blocked = blocked;
+        if (!blocked) l.pushed.clear();
+        install = blocked && !l.installed;
+        l.installed = l.installed || install;
+    }
+    // Outside the lock: SDL runs the filter over the queued events right away.
+    if (install) SDL_SetEventFilter(dropLiveInput, nullptr);
+}
+
+bool liveInputBlocked() {
+    LiveInput& l = liveInput();
+    std::lock_guard<std::mutex> g(l.lock);
+    return l.blocked;
+}
+
+void pushTapeEvent(SDL_Event e, SDL_WindowID window) {
+    switch (e.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP: e.key.windowID = window; break;
+    case SDL_EVENT_TEXT_INPUT: e.text.windowID = window; break;
+    case SDL_EVENT_MOUSE_MOTION: e.motion.windowID = window; break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: e.button.windowID = window; break;
+    case SDL_EVENT_MOUSE_WHEEL: e.wheel.windowID = window; break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: e.window.windowID = window; break;
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_MOTION: e.tfinger.windowID = window; break;
+    default: break; // pad changes: no window to aim at
+    }
+    {
+        LiveInput& l = liveInput();
+        std::lock_guard<std::mutex> g(l.lock);
+        // A stamp of its own, so the filter knows this one from a real event.
+        l.lastStamp = std::max(l.lastStamp + 1, static_cast<uint64_t>(SDL_GetTicksNS()));
+        e.common.timestamp = l.lastStamp;
+        l.pushed.insert(l.lastStamp);
+    }
+    if (!SDL_PushEvent(&e)) {
+        LiveInput& l = liveInput();
+        std::lock_guard<std::mutex> g(l.lock);
+        l.pushed.erase(e.common.timestamp);
     }
 }
 
@@ -121,6 +200,7 @@ std::string encodeEvent(uint64_t frame, const SDL_Event& e) {
           << static_cast<int>(e.button.clicks) << ' ' << e.button.x << ' ' << e.button.y;
         break;
     case SDL_EVENT_MOUSE_WHEEL: o << "wheel " << e.wheel.x << ' ' << e.wheel.y << ' ' << e.wheel.mouse_x << ' ' << e.wheel.mouse_y; break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: o << "focuslost"; break;
     default: // fingers
         o << (e.type == SDL_EVENT_FINGER_DOWN ? "fingerdown " : e.type == SDL_EVENT_FINGER_UP ? "fingerup " : "fingermove ") << e.tfinger.fingerID << ' '
           << e.tfinger.x << ' ' << e.tfinger.y << ' ' << e.tfinger.dx << ' ' << e.tfinger.dy << ' ' << e.tfinger.pressure;
@@ -179,6 +259,9 @@ std::optional<TapeEvent> decodeEvent(const std::string& line, std::string* error
         c.index = static_cast<uint16_t>(index);
         c.gamepad = gamepad != 0;
         e = padTapeEvent(c);
+    } else if (kind == "focuslost") {
+        e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+        ok = true;
     } else if (kind == "fingerdown" || kind == "fingerup" || kind == "fingermove") {
         ok = static_cast<bool>(in >> e.tfinger.fingerID >> e.tfinger.x >> e.tfinger.y >> e.tfinger.dx >> e.tfinger.dy >> e.tfinger.pressure);
         e.type = kind == "fingerdown" ? SDL_EVENT_FINGER_DOWN : kind == "fingerup" ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;
