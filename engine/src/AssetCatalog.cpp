@@ -3,6 +3,7 @@
 #include "kke/Log.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <chrono>
@@ -228,8 +229,20 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
     }
     std::sort(packDirs.begin(), packDirs.end());
 
-    for (const fs::path& dir : packDirs) {
+    // Each pack is walked on its own core (OPTIMIZATION.md #52): a folder of
+    // packs is tens of thousands of files, and the walk is all waiting on the
+    // file system. Results are merged in pack order, so nothing depends on timing.
+    struct PackScan {
         CatalogPack pack;
+        std::vector<CatalogAsset> assets;
+        std::vector<CatalogScanError> errors;
+    };
+    std::vector<PackScan> scans(packDirs.size());
+    auto scanPack = [&](size_t index) {
+        const fs::path& dir = packDirs[index];
+        PackScan& out = scans[index];
+        Walker walker(options, out.errors);
+        CatalogPack& pack = out.pack;
         // The pack's name: a known pack by any spelling or by its contents,
         // else the folder's name without the download's suffix.
         pack.name = identifyPackFolder(dir.string()).name;
@@ -263,8 +276,7 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
             if (img.string().find(".mayaSwatches") != std::string::npos) continue; // Maya's thumbnails
             // "..._texture_NN" or "..._texture_NN_X" (Town's _01_A, _01_B),
             // or a bare "Texture_01" (small packs, Pirates): a variant of the atlas.
-            static const std::regex kVariant(R"((^|_)texture_\d+(_[a-z0-9]{1,3})?$)");
-            if (std::regex_search(n, kVariant)) {
+            if (isTextureVariantName(n)) {
                 pack.textureVariants.push_back(img.string());
                 if (pack.defaultTexture.empty() && n.find("_texture_01") != std::string::npos) pack.defaultTexture = img.string();
             }
@@ -297,10 +309,23 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
             a.pack = pack.name;
             a.category = categoryForAssetName(a.name);
             a.skinned = a.category == "Characters";
-            catalog.assets.push_back(std::move(a));
+            out.assets.push_back(std::move(a));
             ++pack.assetCount;
         }
-        catalog.packs.push_back(std::move(pack));
+    };
+    std::atomic<size_t> next{ 0 };
+    auto work = [&] {
+        for (size_t i = next++; i < scans.size(); i = next++) scanPack(i);
+    };
+    const size_t threads = std::min<size_t>(scans.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u));
+    std::vector<std::thread> pool;
+    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+    for (PackScan& scan : scans) {
+        for (CatalogScanError& e : scan.errors) catalog.errors.push_back(std::move(e));
+        for (CatalogAsset& asset : scan.assets) catalog.assets.push_back(std::move(asset));
+        catalog.packs.push_back(std::move(scan.pack));
     }
 
     auto rank = [](const std::string& c) {
@@ -313,6 +338,27 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
         return x.name < y.name;
     });
     return catalog;
+}
+
+// The regex (^|_)texture_\d+(_[a-z0-9]{1,3})?$ by hand: std::regex took most
+// of a pack scan's time (OPTIMIZATION.md #52); a test checks the two agree.
+bool isTextureVariantName(const std::string& n) {
+    static constexpr char kWord[] = "texture_";
+    constexpr size_t kLen = sizeof(kWord) - 1;
+    for (size_t at = n.find(kWord); at != std::string::npos; at = n.find(kWord, at + 1)) {
+        if (at != 0 && n[at - 1] != '_') continue;
+        size_t i = at + kLen;
+        const size_t digits = i;
+        while (i < n.size() && n[i] >= '0' && n[i] <= '9') ++i;
+        if (i == digits) continue;
+        if (i == n.size()) return true;
+        const size_t tail = n.size() - i - 1;
+        if (n[i] != '_' || tail < 1 || tail > 3) continue;
+        bool ok = true;
+        for (size_t k = i + 1; k < n.size(); ++k) ok = ok && ((n[k] >= 'a' && n[k] <= 'z') || (n[k] >= '0' && n[k] <= '9'));
+        if (ok) return true;
+    }
+    return false;
 }
 
 std::string packBaseName(const std::string& folder) {

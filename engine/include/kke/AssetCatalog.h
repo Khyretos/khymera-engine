@@ -74,6 +74,9 @@ struct CatalogScanOptions {
     std::function<std::error_code(const std::string& dir, int attempt)> injectListingError;
 };
 
+// A pack atlas variant by its lower-case file stem: "..._texture_01", "..._texture_01_a", "texture_02".
+bool isTextureVariantName(const std::string& lowerStem);
+
 // A pack's name from its folder: the download's suffix off, so a pack
 // extracted as it came is found by the same name as one fetched by
 // tools/fetch_assets.sh ("POLYGON_Street_Racer_SourceFiles_v3",
