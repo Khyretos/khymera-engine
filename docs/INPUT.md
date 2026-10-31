@@ -193,7 +193,16 @@ work with a finger unchanged. Two fingers are gestures:
 `kke::TouchGestures` (`kke/TouchGestures.h`) turns raw
 `SDL_EVENT_FINGER_*` into two-finger drag, pinch and twist, and
 `OrbitCameraModule` uses them (drag turns the view, pinch zooms, twist
-spins it). The sandbox's Play mode also plays with a gamepad as a
+spins it). One finger over time is gestures too (ENG-F47,
+`kke::GestureRecognizer`): `tap`, `double_tap`, `long_press`, `swipe_up`,
+`swipe_down`, `swipe_left`, `swipe_right` and `two_finger_tap`, from the raw
+fingers on the game (not on the HUD or the touch controls), in pixels
+(swipes at least 70 px within 0.45 s, mostly along one axis; taps within
+0.25 s and 18 px). `InputModule::bindGesture("swipe_up", "jump")` (Lua
+`input.gesture("swipe_up", "jump")`) presses the action for one frame per
+gesture and the touch prompts show the gesture's picture;
+`input.gestures()` lists this frame's (`{kind, x, y}`). A finger that is
+part of a pinch or twist makes none. The sandbox's Play mode also plays with a gamepad as a
 pointer; see docs/PLAY_TO_MAKE.md "Fingers and controllers".
 
 In the touch style the prompts are the buttons: every Button action in a

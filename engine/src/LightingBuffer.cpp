@@ -75,8 +75,10 @@ struct LightingUBOData {
     glm::vec4 probeMin;          // light probes (ENG-F15): xyz = the first probe, w = 1 when there are probes
     glm::vec4 probeCell;         // xyz = metres between probes, w = cells past the box they fade over
     glm::vec4 probeDims;         // xyz = probes on each axis
+    glm::vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
+    glm::vec4 portals[LightPortals::kMax * 5]; // center + intensity, halfU + tint.r, halfV + tint.g, roomMin + tint.b, roomMax
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -345,6 +347,19 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.probeMin = glm::vec4(m_probeMin, m_probes[0] ? 1.0f : 0.0f);
     data.probeCell = glm::vec4(m_probeCell, 1.0f);
     data.probeDims = glm::vec4(m_probeDims, 0.0f);
+    const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
+    data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
+    for (size_t i = 0; i < portals; ++i) {
+        const LightPortal& p = lighting.portals.portals[i];
+        // halfU x halfV must point into the room: the shader takes the normal from them.
+        const bool flip = glm::dot(glm::cross(p.halfU, p.halfV), p.normal) < 0.0f;
+        const glm::vec3 u = flip ? -p.halfU : p.halfU;
+        data.portals[i * 5 + 0] = glm::vec4(p.center, p.intensity);
+        data.portals[i * 5 + 1] = glm::vec4(u, p.tint.r);
+        data.portals[i * 5 + 2] = glm::vec4(p.halfV, p.tint.g);
+        data.portals[i * 5 + 3] = glm::vec4(p.roomMin, p.tint.b);
+        data.portals[i * 5 + 4] = glm::vec4(p.roomMax, 0.0f);
+    }
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,
                                              static_cast<float>(m_fogVolumeSettings.slices))
                                  : glm::vec4(0.0f);

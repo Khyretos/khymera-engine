@@ -161,6 +161,10 @@ struct Lighting {
     // scene, it replaces ambientColor as the fill light.
     Sky sky;
     NightSky night; // stars and moon (kke::DayNight sets it)
+    // Light portals (ENG-F17, kke/LightPortals.h): windows that let the sky
+    // into rooms; inside a portal's room box the sky's ambient comes only
+    // through them. The first LightPortals::kMax are used.
+    LightPortals portals;
     Fog fog;
     ColorGrade grade;
 
@@ -411,6 +415,12 @@ public:
     bool saveReplay(const std::string& path) const;
     void setRecordReplay(bool on);
     bool replaying() const;
+    // An input tape (a replay, or KKE_INPUT_PLAYBACK) is playing / one is
+    // being recorded; recordInputEvent adds input that isn't an SDL event
+    // (pad changes, ENG-F54) to what is being recorded, at this frame.
+    bool inputTapePlaying() const;
+    bool inputTapeRecording() const;
+    void recordInputEvent(const SDL_Event& e);
     uint64_t replayFrame() const; // frames run so far this session
     // Seconds since the start, this frame: real time live, the recorded time
     // in a replay (docs/DETERMINISM.md). For effects that only need to look

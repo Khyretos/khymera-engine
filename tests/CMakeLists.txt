@@ -80,6 +80,8 @@ add_executable(kke_tests
     test_bench_recorder.cpp
     test_test_harness.cpp
     test_contact_shadows.cpp
+    test_audio_diffraction.cpp
+    test_light_portals.cpp
     test_light_probes.cpp
     test_upscale.cpp
     test_haptics.cpp

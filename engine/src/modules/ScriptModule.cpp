@@ -504,6 +504,30 @@ void ScriptModule::bindAll() {
             }
             return p;
         };
+        // input.gesture(name, action): a tap, hold or swipe presses that action for a frame (ENG-F47)
+        vm.registerFunction("input", "gesture", [in](lua_State* L) {
+            const std::string gesture = luaL_checkstring(L, 1), action = luaL_checkstring(L, 2);
+            if (!in->bindGesture(gesture, action))
+                return luaL_error(L, "input.gesture: '%s' is not a gesture (tap, double_tap, long_press, swipe_up, swipe_down, swipe_left, swipe_right, two_finger_tap)",
+                                  gesture.c_str());
+            return 0;
+        });
+        // input.gestures() -> this frame's {kind=, x=, y=} (pixels), in order
+        vm.registerFunction("input", "gestures", [in](lua_State* L) {
+            const std::vector<TouchGesture>& gs = in->gestures();
+            lua_createtable(L, static_cast<int>(gs.size()), 0);
+            for (size_t i = 0; i < gs.size(); ++i) {
+                lua_createtable(L, 0, 3);
+                lua_pushstring(L, TouchGesture::name(gs[i].kind));
+                lua_setfield(L, -2, "kind");
+                lua_pushnumber(L, gs[i].pos.x);
+                lua_setfield(L, -2, "x");
+                lua_pushnumber(L, gs[i].pos.y);
+                lua_setfield(L, -2, "y");
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            }
+            return 1;
+        });
         vm.registerFunction("input", "haptic", [in, playerArg, presetArg](lua_State* L) {
             in->haptics(playerArg(L, 3)).play(presetArg(L, "input.haptic", static_cast<float>(luaL_optnumber(L, 2, 1.0))));
             return 0;

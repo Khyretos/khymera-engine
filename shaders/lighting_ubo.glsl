@@ -58,6 +58,8 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 probeMin;          // light probes (ENG-F15): xyz = the first probe, w = 1 when there are probes
     vec4 probeCell;         // xyz = metres between probes, w = how far past the box (in cells) they fade to the sky
     vec4 probeDims;         // xyz = probes on each axis
+    vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
+    vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
 } lighting;
 
 // The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):
@@ -213,12 +215,47 @@ layout(set = 0, binding = 19) uniform sampler3D probeBlue;
 
 vec3 ambientIrradiance(vec3 n);
 
+// Light portals (ENG-F17, kke/LightPortals.h): inside a portal's room the
+// sky comes in only through its portals (plus portalInfo.y of it), each a
+// rectangle of the sky seen through it, its exact diffuse form factor.
+float portalFormFactor(vec3 c, vec3 u, vec3 v, vec3 p, vec3 n) {
+    vec3 r0 = normalize(c - u - v - p), r1 = normalize(c + u - v - p), r2 = normalize(c + u + v - p), r3 = normalize(c - u + v - p);
+    vec3 phi = vec3(0.0);
+    vec3 e;
+    e = cross(r0, r1); if (length(e) > 1e-7) phi += normalize(e) * acos(clamp(dot(r0, r1), -1.0, 1.0));
+    e = cross(r1, r2); if (length(e) > 1e-7) phi += normalize(e) * acos(clamp(dot(r1, r2), -1.0, 1.0));
+    e = cross(r2, r3); if (length(e) > 1e-7) phi += normalize(e) * acos(clamp(dot(r2, r3), -1.0, 1.0));
+    e = cross(r3, r0); if (length(e) > 1e-7) phi += normalize(e) * acos(clamp(dot(r3, r0), -1.0, 1.0));
+    phi /= 6.28318530718;
+    if (dot(phi, c - p) < 0.0) phi = -phi;
+    return clamp(dot(phi, n), 0.0, 1.0);
+}
+
+vec3 portalAmbient(vec3 p, vec3 n, vec3 sky) {
+    int count = int(lighting.portalInfo.x);
+    if (count <= 0) return sky;
+    vec3 light = vec3(0.0);
+    bool inside = false;
+    for (int i = 0; i < count; ++i) {
+        vec4 cI = lighting.portals[i * 5], u = lighting.portals[i * 5 + 1], v = lighting.portals[i * 5 + 2];
+        vec4 lo = lighting.portals[i * 5 + 3], hi = lighting.portals[i * 5 + 4];
+        // A little past the box, so the room's own walls (on its faces) are in it, not flickering in and out.
+        if (any(lessThan(p, lo.xyz - 0.1)) || any(greaterThan(p, hi.xyz + 0.1))) continue;
+        inside = true;
+        vec3 normal = normalize(cross(u.xyz, v.xyz)); // into the room (kke::LightingBuffer orders u and v so)
+        if (dot(p - cI.xyz, normal) <= 1e-4) continue;
+        float f = portalFormFactor(cI.xyz, u.xyz, v.xyz, p, n);
+        if (f > 0.0) light += ambientIrradiance(normalize(cI.xyz - p)) * vec3(u.w, v.w, lo.w) * (cI.w * f);
+    }
+    return inside ? sky * lighting.portalInfo.y + light : sky;
+}
+
 // The diffuse light a surface at worldPos facing n gets from all around,
 // over pi: the baked probes inside their box (looked up a little off the
 // surface, so a wall's probe on its far side doesn't leak through), the
 // sky's ambient outside it, blended over probeCell.w cells at its edge.
 vec3 ambientAt(vec3 worldPos, vec3 n) {
-    vec3 sky = ambientIrradiance(n);
+    vec3 sky = portalAmbient(worldPos, n, ambientIrradiance(n));
     if (lighting.probeMin.w < 0.5) return sky;
     vec3 t = (worldPos + n * (0.25 * min(lighting.probeCell.x, min(lighting.probeCell.y, lighting.probeCell.z))) - lighting.probeMin.xyz)
            / lighting.probeCell.xyz;

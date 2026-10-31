@@ -215,6 +215,7 @@ void InputModule::init(Application& app) {
     m_app = &app;
     m_claimId = app.addEventClaim([this](const SDL_Event& e) { return claimTouch(e); });
     m_devices.init();
+    m_devices.setTapePlayback(app.inputTapePlaying()); // before the first frame's tape events arrive
 #if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
     for (PromptStyle& s : m_promptStyles) s = PromptStyle::Touch;
 #endif
@@ -505,6 +506,18 @@ void InputModule::editTouch(bool editing) {
 }
 
 void InputModule::updateTouch(double now) {
+    // Gestures: last frame's presses let go, this frame's recognised and pressed for a frame.
+    if (!m_maps.empty())
+        for (const std::string& action : m_gesturePressed) m_maps[0]->setScreenButton(action, false);
+    m_gesturePressed.clear();
+    m_gestures.update(now);
+    m_gestureEvents = m_gestures.take();
+    for (const TouchGesture& g : m_gestureEvents)
+        for (const auto& [kind, action] : m_gestureBindings)
+            if (kind == g.kind && !m_maps.empty()) {
+                m_maps[0]->setScreenButton(action, true);
+                m_gesturePressed.push_back(action);
+            }
     const float dt = m_touchApplied < 0.0 ? 0.0f : static_cast<float>(now - m_touchApplied);
     m_touchApplied = now;
     if (m_app) {
@@ -536,6 +549,44 @@ void InputModule::updateTouch(double now) {
 }
 
 bool InputModule::claimTouch(const SDL_Event& e) {
+    const bool claimed = claimTouchControls(e);
+    if (!claimed) feedGesture(e);
+    return claimed;
+}
+
+void InputModule::feedGesture(const SDL_Event& e) {
+    if (e.type != SDL_EVENT_FINGER_DOWN && e.type != SDL_EVENT_FINGER_MOTION && e.type != SDL_EVENT_FINGER_UP && e.type != SDL_EVENT_FINGER_CANCELED) return;
+    glm::vec2 frame(1.0f);
+    if (m_app) {
+        const VkExtent2D x = m_app->renderer().extent();
+        frame = glm::vec2(static_cast<float>(x.width), static_cast<float>(x.height));
+    }
+    const glm::vec2 n(e.tfinger.x, e.tfinger.y);
+    switch (e.type) {
+    case SDL_EVENT_FINGER_DOWN:
+        if (m_uiHit && m_uiHit(n.x, n.y)) return; // a button on the HUD, not the game
+        m_gestures.fingerDown(e.tfinger.fingerID, n * frame, m_now);
+        break;
+    case SDL_EVENT_FINGER_MOTION: m_gestures.fingerMove(e.tfinger.fingerID, n * frame, m_now); break;
+    case SDL_EVENT_FINGER_UP: m_gestures.fingerUp(e.tfinger.fingerID, m_now); break;
+    default: m_gestures.clear(); break; // cancelled: nothing it was doing counts
+    }
+}
+
+bool InputModule::bindGesture(const std::string& gesture, const std::string& action) {
+    TouchGesture::Kind kind;
+    if (!TouchGesture::fromName(gesture, kind) || action.empty()) return false;
+    m_gestureBindings.emplace_back(kind, action);
+    prompts().setTouchGesture(action, TouchGesture::name(kind));
+    return true;
+}
+
+void InputModule::unbindGestures(const std::string& action) {
+    m_gestureBindings.erase(std::remove_if(m_gestureBindings.begin(), m_gestureBindings.end(), [&](const auto& b) { return b.second == action; }),
+                            m_gestureBindings.end());
+}
+
+bool InputModule::claimTouchControls(const SDL_Event& e) {
     if (!touchEnabled()) return false;
     const glm::vec2 frame = [&] {
         if (!m_app) return glm::vec2(0.0f);
@@ -651,7 +702,14 @@ void InputModule::frameStart(const UpdateContext& ctx) {
     if (m_animateVirtual) animateVirtualDevices(ctx.totalTime);
     if (!m_padScript.empty() || !m_padReleases.empty()) playPadScript(m_now);
     if (!m_touchScript.empty()) playTouchScript(m_now);
+    // Replays (ENG-F54): a tape that plays sets the pads; one that records keeps their changes.
+    if (m_app) m_devices.setTapePlayback(m_app->inputTapePlaying());
     m_devices.poll();
+    if (m_app && m_app->inputTapeRecording() && !m_devices.tapePlayback()) {
+        m_tapeEvents.clear();
+        m_devices.takeTapeEvents(m_tapeEvents);
+        for (const SDL_Event& e : m_tapeEvents) m_app->recordInputEvent(e);
+    }
     if (!m_haptics.empty()) sendHaptics(ctx.dt);
     if (!m_promptTouched) {
         // Until someone presses something, a Steam Deck's own controls are

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <map>
+#include <unordered_map>
 #include <string>
 #include <vector>
 
@@ -133,6 +134,15 @@ public:
     CaptureStatus captureStatus() const { return m_capture; }
     const Captured& captured() const { return m_captured; }
 
+    // Replays (ENG-F54, kke/TestHarness.h PadTapeChange): what the pads and
+    // sticks did since the last call, as tape events (the first call lists
+    // every non-zero control); with tape playback on, poll() leaves them
+    // alone (the real ones read zero) and the tape's events set them in
+    // handleEvent, on a stand-in device when this machine lacks it.
+    void takeTapeEvents(std::vector<SDL_Event>& out);
+    void setTapePlayback(bool on);
+    bool tapePlayback() const { return m_tapePlayback; }
+
     // Aliases and swapped identities, as JSON (lives next to the bindings).
     nlohmann::json saveDevices() const;
     void loadDevices(const nlohmann::json& j);
@@ -150,6 +160,11 @@ private:
     float deviceValue(const Device& d, const InputSource& s) const;
 
     std::vector<Device> m_devices;
+    struct TapeSeen { std::vector<uint8_t> buttons, hats; std::vector<float> axes; std::array<uint8_t, SDL_GAMEPAD_BUTTON_COUNT> padButtons{};
+                      std::array<float, SDL_GAMEPAD_AXIS_COUNT> padAxes{}; };
+    std::unordered_map<uint32_t, TapeSeen> m_tapeSeen;
+    bool m_tapePlayback = false;
+    void applyTapeChange(const SDL_Event& e);
     std::map<std::string, std::string> m_aliases;  // stableKey -> alias
     std::map<std::string, std::string> m_swapped;  // stableKey -> the key it answers to
     Options m_options;

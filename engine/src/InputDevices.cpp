@@ -1,6 +1,7 @@
 #include "kke/InputDevices.h"
 
 #include "kke/Log.h"
+#include "kke/TestHarness.h"
 
 #include <nlohmann/json.hpp>
 
@@ -456,6 +457,10 @@ InputDevices::Device& InputDevices::mouseFor(SDL_MouseID id) {
 // ---------------------------------------------------------------- events
 
 void InputDevices::handleEvent(const SDL_Event& e) {
+    if (e.type == harness::padTapeEventType()) {
+        applyTapeChange(e);
+        return;
+    }
     const double t = nowSeconds();
     const bool listening = m_capture == CaptureStatus::Listening;
     auto captureDown = [&](const InputSource& s) {
@@ -545,8 +550,86 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     }
 }
 
+void InputDevices::takeTapeEvents(std::vector<SDL_Event>& out) {
+    for (const Device& d : m_devices) {
+        if (!d.connected || (d.kind != Kind::Gamepad && d.kind != Kind::Joystick)) continue;
+        TapeSeen& seen = m_tapeSeen[d.ref];
+        const bool pad = d.kind == Kind::Gamepad;
+        auto change = [&](uint8_t what, size_t index, float value) {
+            out.push_back(harness::padTapeEvent({ d.ref, what, static_cast<uint16_t>(index), value, pad }));
+        };
+        seen.buttons.resize(d.buttons.size(), 0);
+        seen.axes.resize(d.axes.size(), 0.0f);
+        seen.hats.resize(d.hats.size(), 0);
+        for (size_t i = 0; i < d.buttons.size(); ++i)
+            if (d.buttons[i] != seen.buttons[i]) change(harness::PadTapeChange::JoyButton, i, seen.buttons[i] = d.buttons[i]);
+        for (size_t i = 0; i < d.axes.size(); ++i)
+            if (d.axes[i] != seen.axes[i]) change(harness::PadTapeChange::JoyAxis, i, seen.axes[i] = d.axes[i]);
+        for (size_t i = 0; i < d.hats.size(); ++i)
+            if (d.hats[i] != seen.hats[i]) change(harness::PadTapeChange::JoyHat, i, seen.hats[i] = d.hats[i]);
+        if (!pad) continue;
+        for (size_t i = 0; i < d.padButtons.size(); ++i)
+            if (d.padButtons[i] != seen.padButtons[i]) change(harness::PadTapeChange::PadButton, i, seen.padButtons[i] = d.padButtons[i]);
+        for (size_t i = 0; i < d.padAxes.size(); ++i)
+            if (d.padAxes[i] != seen.padAxes[i]) change(harness::PadTapeChange::PadAxis, i, seen.padAxes[i] = d.padAxes[i]);
+    }
+}
+
+void InputDevices::setTapePlayback(bool on) {
+    if (on == m_tapePlayback) return;
+    m_tapePlayback = on;
+    // Real pads say nothing while a tape plays them; the tape sets its own.
+    for (Device& d : m_devices) {
+        std::fill(d.buttons.begin(), d.buttons.end(), 0);
+        std::fill(d.axes.begin(), d.axes.end(), 0.0f);
+        std::fill(d.hats.begin(), d.hats.end(), 0);
+        d.padButtons.fill(0);
+        d.padAxes.fill(0.0f);
+    }
+}
+
+void InputDevices::applyTapeChange(const SDL_Event& e) {
+    harness::PadTapeChange c;
+    if (!m_tapePlayback || !harness::padTapeChange(e, c)) return;
+    Device* d = find(c.ref);
+    if (!d) { // not plugged in here: a stand-in with the recorded identity
+        Device v;
+        v.ref = c.ref;
+        v.kind = c.gamepad ? Kind::Gamepad : Kind::Joystick;
+        v.connected = true;
+        v.name = "replay device";
+        v.stableKey = "replay:" + std::to_string(c.ref);
+        m_devices.push_back(std::move(v));
+        d = &m_devices.back();
+    }
+    if (c.gamepad) d->kind = Kind::Gamepad;
+    const size_t i = c.index;
+    switch (c.what) {
+    case harness::PadTapeChange::JoyButton:
+        if (d->buttons.size() <= i) d->buttons.resize(i + 1, 0), d->numButtons = static_cast<int>(i + 1);
+        d->buttons[i] = c.value != 0.0f ? 1 : 0;
+        break;
+    case harness::PadTapeChange::JoyAxis:
+        if (d->axes.size() <= i) d->axes.resize(i + 1, 0.0f), d->numAxes = static_cast<int>(i + 1);
+        d->axes[i] = c.value;
+        break;
+    case harness::PadTapeChange::JoyHat:
+        if (d->hats.size() <= i) d->hats.resize(i + 1, 0), d->numHats = static_cast<int>(i + 1);
+        d->hats[i] = static_cast<uint8_t>(c.value);
+        break;
+    case harness::PadTapeChange::PadButton:
+        if (i < d->padButtons.size()) d->padButtons[i] = c.value != 0.0f ? 1 : 0;
+        break;
+    case harness::PadTapeChange::PadAxis:
+        if (i < d->padAxes.size()) d->padAxes[i] = c.value;
+        break;
+    default: break;
+    }
+}
+
 void InputDevices::poll() {
     if (m_waitingEarly && early().ready) startPads(m_options);
+    if (m_tapePlayback) return; // the tape sets the pads (applyTapeChange)
     const double t = nowSeconds();
     for (Device& d : m_devices) {
         if (!d.connected || !d.joystick) continue;

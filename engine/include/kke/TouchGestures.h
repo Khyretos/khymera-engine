@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -44,6 +45,67 @@ private:
     std::vector<Finger> m_fingers; // in the order they landed; the first two make the gesture
     bool m_multi = false;
     Frame m_frame;
+};
+
+// Taps, holds and swipes (ENG-F47): what a finger does over time, from the
+// same raw touches (positions in pixels, times in seconds), for actions
+// bound to a gesture (InputModule::bindGesture, Lua input.gesture). Pure
+// logic, tested in tests/test_touch_gestures.cpp.
+//   tap         down and up within tapTime, moved less than slop
+//   double_tap  a second tap within doubleTapTime, near the first (the
+//               first still reports tap: a game binding both acts twice)
+//   long_press  held still for longPressTime (once, while still down)
+//   swipe_up/down/left/right  up within swipeTime after moving at least
+//               swipeDistance, mostly along one axis
+//   two_finger_tap  two fingers down and up together, neither moving
+// A finger that becomes part of a two-finger gesture (pinch, twist) makes
+// none of the one-finger ones.
+struct TouchGesture {
+    enum class Kind : uint8_t { Tap, DoubleTap, LongPress, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TwoFingerTap };
+    Kind kind = Kind::Tap;
+    glm::vec2 pos{0.0f}; // where it started (a swipe) or happened
+    static const char* name(Kind kind); // "tap", "swipe_up", ...
+    static bool fromName(const std::string& name, Kind& kind);
+};
+
+class GestureRecognizer {
+public:
+    struct Settings {
+        float tapTime = 0.25f;        // s
+        float doubleTapTime = 0.3f;   // s between the taps
+        float longPressTime = 0.5f;   // s
+        float swipeTime = 0.45f;      // s
+        float slop = 18.0f;           // px a tap or hold may wander
+        float swipeDistance = 70.0f;  // px
+        float doubleTapRadius = 40.0f; // px between the two taps
+    } settings;
+
+    void fingerDown(uint64_t id, const glm::vec2& pos, double t);
+    void fingerMove(uint64_t id, const glm::vec2& pos, double t);
+    void fingerUp(uint64_t id, double t);
+    void update(double t); // long presses fire here
+    void clear();
+    // What was recognised since the last take(), in order.
+    std::vector<TouchGesture> take();
+
+private:
+    struct Track {
+        uint64_t id;
+        glm::vec2 start, pos;
+        double down;
+        bool moved = false, longFired = false, paired = false;
+    };
+    Track* find(uint64_t id);
+    void emit(TouchGesture::Kind kind, const glm::vec2& pos);
+
+    std::vector<Track> m_tracks;
+    std::vector<TouchGesture> m_out;
+    double m_lastTap = -1.0;
+    glm::vec2 m_lastTapPos{0.0f};
+    // Two fingers together: both down within tapTime, both up still.
+    bool m_pairStill = false;
+    double m_pairDown = 0.0;
+    int m_pairUps = 0;
 };
 
 } // namespace kke

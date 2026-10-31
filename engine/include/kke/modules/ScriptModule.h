@@ -276,6 +276,9 @@ private:
     bool m_cameraShown = false, m_cameraDone = false;
     const Camera& shownCamera() const;
     ScriptLights m_lights; // light.*: lamps scripts placed (kke/ScriptLights.h)
+    struct Portal { int id; std::string source; };
+    std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
+    int m_nextPortal = 1;
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

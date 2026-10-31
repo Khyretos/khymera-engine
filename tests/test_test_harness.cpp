@@ -1,6 +1,7 @@
 // The game test harness (ENG-F69, kke/TestHarness.h): tapes, shot plans,
 // fixed frame time and picture comparison.
 
+#include "kke/InputDevices.h"
 #include "kke/TestHarness.h"
 
 #include <gtest/gtest.h>
@@ -328,4 +329,42 @@ TEST(Replay, ClaimsRoundTripAndBadOnesAreRefused) {
     for (const char* key : { "", "Score", "a b", "x/y", "123456789012345678901234567890123" }) EXPECT_FALSE(kke::Replay::validClaimKey(key)) << key;
     EXPECT_FALSE(back.parse("kke-replay 1\nclaim 5 Bad 1\ntape\nkke-input-tape 1\n", &error));
     EXPECT_FALSE(back.parse("kke-replay 1\nclaim 9 a 1\nclaim 3 b 2\ntape\nkke-input-tape 1\n", &error));
+}
+
+// ENG-F54: pads and sticks in tapes.
+TEST(TestHarness, PadChangesSurviveATape) {
+    using kke::harness::PadTapeChange;
+    const PadTapeChange in{ 0xBEEF1234u, PadTapeChange::JoyAxis, 3, -0.123456789f, false };
+    const std::string line = kke::harness::encodeEvent(42, kke::harness::padTapeEvent(in));
+    EXPECT_EQ(line.rfind("42 pad ", 0), 0u) << line;
+    const auto back = kke::harness::decodeEvent(line);
+    ASSERT_TRUE(back.has_value());
+    EXPECT_EQ(back->frame, 42u);
+    PadTapeChange out;
+    ASSERT_TRUE(kke::harness::padTapeChange(back->event, out));
+    EXPECT_EQ(out.ref, in.ref);
+    EXPECT_EQ(out.what, in.what);
+    EXPECT_EQ(out.index, in.index);
+    EXPECT_EQ(out.value, in.value); // exactly: a replay must read what the game read
+    EXPECT_FALSE(out.gamepad);
+    EXPECT_FALSE(kke::harness::decodeEvent("1 pad 5 9 0 1 0").has_value()); // no such control kind
+}
+
+TEST(TestHarness, ATapePlaysPadsOnAStandInDevice) {
+    using kke::harness::PadTapeChange;
+    kke::InputDevices devices;
+    devices.setTapePlayback(true);
+    devices.handleEvent(kke::harness::padTapeEvent({ 77u, PadTapeChange::PadButton, 0, 1.0f, true }));
+    devices.handleEvent(kke::harness::padTapeEvent({ 77u, PadTapeChange::PadAxis, 1, -0.5f, true }));
+    devices.handleEvent(kke::harness::padTapeEvent({ 88u, PadTapeChange::JoyHat, 0, 1.0f, false })); // up on a HOTAS hat
+    kke::InputSource south{ kke::SourceKind::GamepadButton, 0, 0, 0 };
+    kke::InputSource leftY{ kke::SourceKind::GamepadAxis, 0, 1, 0 };
+    kke::InputSource hatUp{ kke::SourceKind::JoyHat, 88u, 0, 0 };
+    EXPECT_EQ(devices.value(south, nullptr), 1.0f);
+    EXPECT_EQ(devices.value(leftY, nullptr), -0.5f);
+    EXPECT_EQ(devices.value(hatUp, nullptr), 1.0f);
+    // What the tape recorded comes back out the same when recording again.
+    std::vector<SDL_Event> events;
+    devices.takeTapeEvents(events);
+    EXPECT_EQ(events.size(), 3u);
 }

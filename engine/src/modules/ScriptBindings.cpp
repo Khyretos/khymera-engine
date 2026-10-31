@@ -1874,6 +1874,57 @@ void ScriptModule::bindWindow() {
         lua_pushfstring(L, "no light probes '%s' (bake and probes.save them first)", name.c_str());
         return 2;
     });
+    // portal.*: light portals (ENG-F17, kke/LightPortals.h): windows that let the sky into a room
+    vm.registerFunction("portal", "add", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        auto& placed = m_app->lighting().portals.portals;
+        if (placed.size() >= static_cast<size_t>(LightPortals::kMax)) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "every light portal is in use (%d)", LightPortals::kMax);
+            return 2;
+        }
+        LightPortal p;
+        p.center = ScriptVM::fieldVec3(L, 1, "pos", p.center);
+        p.normal = ScriptVM::fieldVec3(L, 1, "normal", p.normal);
+        if (glm::length(p.normal) < 1e-4f) return luaL_error(L, "portal.add: normal must not be zero");
+        p.normal = glm::normalize(p.normal);
+        const float width = std::max(0.05f, ScriptVM::fieldNumber(L, 1, "width", 1.0f));
+        const float height = std::max(0.05f, ScriptVM::fieldNumber(L, 1, "height", 1.0f));
+        // Its height runs along the world's up where it can (a window), else along z (a skylight).
+        const glm::vec3 up = std::abs(p.normal.y) > 0.9f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::vec3 across = glm::normalize(glm::cross(up, p.normal));
+        const glm::vec3 along = glm::normalize(glm::cross(p.normal, across));
+        p.halfU = across * (0.5f * width);
+        p.halfV = along * (0.5f * height);
+        lua_getfield(L, 1, "room");
+        if (!lua_istable(L, -1)) return luaL_error(L, "portal.add: room = {min = Vec(...), max = Vec(...)} (the box it lights)");
+        const int room = lua_gettop(L);
+        p.roomMin = glm::min(ScriptVM::fieldVec3(L, room, "min", p.roomMin), ScriptVM::fieldVec3(L, room, "max", p.roomMax));
+        p.roomMax = glm::max(ScriptVM::fieldVec3(L, room, "min", p.roomMin), ScriptVM::fieldVec3(L, room, "max", p.roomMax));
+        lua_pop(L, 1);
+        p.tint = glm::max(ScriptVM::fieldVec3(L, 1, "tint", p.tint), glm::vec3(0.0f));
+        p.intensity = std::clamp(ScriptVM::fieldNumber(L, 1, "intensity", p.intensity), 0.0f, 20.0f);
+        p.id = m_nextPortal++;
+        placed.push_back(p);
+        m_portals.push_back({ p.id, m_vm->currentSource() });
+        lua_pushinteger(L, p.id);
+        return 1;
+    });
+    vm.registerFunction("portal", "remove", [this](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        auto mineIt = std::find_if(m_portals.begin(), m_portals.end(), [&](const Portal& p) { return p.id == id && p.source == m_vm->currentSource(); });
+        if (mineIt == m_portals.end()) return luaL_error(L, "portal.remove: %d is not a portal this script placed", id);
+        auto& placed = m_app->lighting().portals.portals;
+        placed.erase(std::remove_if(placed.begin(), placed.end(), [&](const LightPortal& l) { return l.id == id; }), placed.end());
+        m_portals.erase(mineIt);
+        return 0;
+    });
+    vm.registerFunction("portal", "leak", [this](lua_State* L) {
+        float& leak = m_app->lighting().portals.leak;
+        if (lua_gettop(L) >= 1) leak = std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.0f, 1.0f);
+        lua_pushnumber(L, leak);
+        return 1;
+    });
     // replay.save(name) -> path: this session so far, to watch again (ENG-F54); nil + reason on failure.
     vm.registerFunction("replay", "save", [this](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
@@ -2141,6 +2192,13 @@ void ScriptModule::releaseScript(const std::string& source) {
 #endif
     m_scenes.erase(std::remove_if(m_scenes.begin(), m_scenes.end(), [&](const Scene& s) { return mine(s.source); }), m_scenes.end());
     m_lights.releaseAll(m_app->lighting(), source);
+    {
+        auto& placed = m_app->lighting().portals.portals;
+        for (const Portal& p : m_portals)
+            if (mine(p.source))
+                placed.erase(std::remove_if(placed.begin(), placed.end(), [&](const LightPortal& l) { return l.id == p.id; }), placed.end());
+        m_portals.erase(std::remove_if(m_portals.begin(), m_portals.end(), [&](const Portal& p) { return mine(p.source); }), m_portals.end());
+    }
     // Its sounds stop (a short fade, no click); so does the music it started.
     if (auto* audio = m_app->getModule<AudioModule>()) {
         for (const Sound& snd : m_sounds)

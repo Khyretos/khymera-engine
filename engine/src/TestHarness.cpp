@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <system_error>
 #include <cstdlib>
@@ -46,7 +48,39 @@ std::string unescapeText(const std::string& s) {
 
 } // namespace
 
+uint32_t padTapeEventType() {
+    static const uint32_t type = [] {
+        const Uint32 t = SDL_RegisterEvents(1);
+        return t != 0 ? t : static_cast<uint32_t>(SDL_EVENT_USER) + 77; // SDL out of user events: a fixed one
+    }();
+    return type;
+}
+
+SDL_Event padTapeEvent(const PadTapeChange& c) {
+    SDL_Event e{};
+    e.type = padTapeEventType();
+    e.user.windowID = c.ref;
+    e.user.code = static_cast<Sint32>((static_cast<uint32_t>(c.what) << 16) | c.index);
+    uint32_t bits = 0;
+    std::memcpy(&bits, &c.value, sizeof(bits));
+    e.user.data1 = reinterpret_cast<void*>(static_cast<uintptr_t>(bits));
+    e.user.data2 = reinterpret_cast<void*>(static_cast<uintptr_t>(c.gamepad ? 1 : 0));
+    return e;
+}
+
+bool padTapeChange(const SDL_Event& e, PadTapeChange& out) {
+    if (e.type != padTapeEventType()) return false;
+    out.ref = e.user.windowID;
+    out.what = static_cast<uint8_t>((static_cast<uint32_t>(e.user.code) >> 16) & 0xFFu);
+    out.index = static_cast<uint16_t>(static_cast<uint32_t>(e.user.code) & 0xFFFFu);
+    const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(e.user.data1));
+    std::memcpy(&out.value, &bits, sizeof(bits));
+    out.gamepad = reinterpret_cast<uintptr_t>(e.user.data2) != 0;
+    return out.what <= PadTapeChange::PadAxis;
+}
+
 bool isTapeEvent(const SDL_Event& e) {
+    if (e.type == padTapeEventType()) return true;
     switch (e.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
@@ -67,6 +101,10 @@ std::string encodeEvent(uint64_t frame, const SDL_Event& e) {
     std::ostringstream o;
     o.precision(9);
     o << frame << ' ';
+    if (PadTapeChange c; padTapeChange(e, c)) {
+        o << "pad " << c.ref << ' ' << static_cast<int>(c.what) << ' ' << c.index << ' ' << c.value << ' ' << (c.gamepad ? 1 : 0);
+        return o.str();
+    }
     switch (e.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
@@ -131,6 +169,16 @@ std::optional<TapeEvent> decodeEvent(const std::string& line, std::string* error
         ok = static_cast<bool>(in >> e.wheel.x >> e.wheel.y >> e.wheel.mouse_x >> e.wheel.mouse_y);
         e.type = SDL_EVENT_MOUSE_WHEEL;
         e.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
+    } else if (kind == "pad") {
+        PadTapeChange c;
+        int what = 0, gamepad = 0;
+        unsigned index = 0;
+        ok = static_cast<bool>(in >> c.ref >> what >> index >> c.value >> gamepad) && what >= 0 && what <= PadTapeChange::PadAxis && index <= 0xFFFFu &&
+             std::isfinite(c.value);
+        c.what = static_cast<uint8_t>(what);
+        c.index = static_cast<uint16_t>(index);
+        c.gamepad = gamepad != 0;
+        e = padTapeEvent(c);
     } else if (kind == "fingerdown" || kind == "fingerup" || kind == "fingermove") {
         ok = static_cast<bool>(in >> e.tfinger.fingerID >> e.tfinger.x >> e.tfinger.y >> e.tfinger.dx >> e.tfinger.dy >> e.tfinger.pressure);
         e.type = kind == "fingerdown" ? SDL_EVENT_FINGER_DOWN : kind == "fingerup" ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;

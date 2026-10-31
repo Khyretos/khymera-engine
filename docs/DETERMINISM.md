@@ -98,9 +98,18 @@ recorded time steps with the recorded input; when it ends the player takes
 over. Checked on starter_game: a 7 s run recorded in real time (uneven
 frame times) and played back gives a bit-identical picture at frame 250.
 
+Gamepads, HOTAS sticks, wheels and pedals are read by polling, not from
+events, so `kke::InputDevices` writes their changes into the tape
+itself: every frame, each button, axis or hat that changed becomes a line
+`<frame> pad <device ref> <what> <index> <value> <1: gamepad>` (axes at
+full float precision: a replay must read exactly what the game read).
+While a tape plays, the real pads read zero and the tape sets the devices
+by their stable `ref`, on a stand-in when this machine doesn't have that
+stick, so a HOTAS run plays back on a laptop. A stick resting still costs
+nothing; one moving costs a line per changed axis per frame.
+
 Limits: the same build and the same game data (a replay is input, not
-video); gamepads are polled, not evented, so a tape doesn't hold them yet;
-and online games need state snapshots too (later).
+video); online games need state snapshots too (later).
 
 ## Session tapes: a replay that proves itself
 

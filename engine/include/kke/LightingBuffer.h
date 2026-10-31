@@ -3,6 +3,7 @@
 #include "kke/Buffer.h"
 #include "kke/VolumetricFog.h"
 #include "kke/ClusteredLights.h"
+#include "kke/LightPortals.h"
 #include "kke/rhi/VulkanDevice.h"
 
 #include <volk.h>

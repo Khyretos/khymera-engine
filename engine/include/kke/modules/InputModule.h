@@ -7,6 +7,7 @@
 #include "kke/InputMap.h"
 #include "kke/Module.h"
 #include "kke/TouchControls.h"
+#include "kke/TouchGestures.h"
 
 #include <SDL3/SDL.h>
 
@@ -105,6 +106,14 @@ public:
     // The first finger (the one SDL also turns into the mouse) is on the
     // controls: code reading the mouse state directly should ignore it.
     bool touchHasMouse() const { return m_touchMouse; }
+    // Taps, holds and swipes (ENG-F47, kke/TouchGestures.h): what fingers did
+    // this frame on the game (not on the UI or the touch controls), and
+    // actions bound to them: bindGesture("swipe_up", "jump") presses jump
+    // for one frame per swipe (and the touch prompts show the swipe).
+    const std::vector<TouchGesture>& gestures() const { return m_gestureEvents; }
+    bool bindGesture(const std::string& gesture, const std::string& action);
+    void unbindGestures(const std::string& action);
+    GestureRecognizer& gestureRecognizer() { return m_gestures; }
     // Editing the layout: drag to move; the overlay's bar does the rest.
     // Leaving saves the input file.
     void editTouch(bool editing);
@@ -206,6 +215,13 @@ private:
 
     // Touch controls: claims fingers before every module (Application::addEventClaim).
     bool claimTouch(const SDL_Event& event);
+    bool claimTouchControls(const SDL_Event& event);
+    void feedGesture(const SDL_Event& event);
+    GestureRecognizer m_gestures;
+    std::vector<SDL_Event> m_tapeEvents; // this frame's pad changes, for a recording tape
+    std::vector<TouchGesture> m_gestureEvents;               // this frame's
+    std::vector<std::pair<TouchGesture::Kind, std::string>> m_gestureBindings;
+    std::vector<std::string> m_gesturePressed;               // released next frame
     void updateTouch(double now);
     Application* m_app = nullptr;
     int m_claimId = 0;

@@ -34,8 +34,26 @@ struct TapeEvent {
     std::string text; // SDL_EVENT_TEXT_INPUT's text (the event points here once pushed)
 };
 
+// Pads and sticks in a tape (ENG-F54, docs/DETERMINISM.md "Replays"):
+// kke::InputDevices reads them by polling, not from events, so it turns
+// each change of a button, axis or hat into one of these SDL user events
+// (Application records them with the frame's other input), and while a
+// replay plays it takes them back in place of the real devices. In a tape:
+// "<frame> pad <device ref> <what> <index> <value> <1: gamepad>".
+struct PadTapeChange {
+    enum What : uint8_t { JoyButton, JoyAxis, JoyHat, PadButton, PadAxis };
+    uint32_t ref = 0;   // InputDevices::Device::ref (stable across runs and machines with the same device)
+    uint8_t what = JoyButton;
+    uint16_t index = 0;
+    float value = 0.0f;
+    bool gamepad = false; // the device is a gamepad (else a raw joystick: HOTAS, wheels)
+};
+uint32_t padTapeEventType(); // registered with SDL on first use
+SDL_Event padTapeEvent(const PadTapeChange& change);
+bool padTapeChange(const SDL_Event& e, PadTapeChange& out);
+
 // Whether a tape records this event (keys, text, mouse buttons, motion
-// and wheel, fingers).
+// and wheel, fingers, pad changes).
 bool isTapeEvent(const SDL_Event& e);
 
 // One line of a tape: "<frame> <kind> <fields...>". Empty for an event a

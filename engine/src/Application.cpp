@@ -702,6 +702,10 @@ struct Application::Harness {
         for (harness::TapeEvent* t : playback.due(frame)) {
             SDL_Event e = t->event;
             e.common.timestamp = SDL_GetTicksNS();
+            if (e.type == harness::padTapeEventType()) { // a pad change: no window to aim at
+                SDL_PushEvent(&e);
+                continue;
+            }
             switch (e.type) {
             case SDL_EVENT_KEY_DOWN:
             case SDL_EVENT_KEY_UP: e.key.windowID = id; break;
@@ -796,6 +800,10 @@ struct Application::ReplayRun {
         for (harness::TapeEvent* t : playback.tape.due(frame)) {
             SDL_Event e = t->event;
             e.common.timestamp = SDL_GetTicksNS();
+            if (e.type == harness::padTapeEventType()) { // a pad change: no window to aim at
+                SDL_PushEvent(&e);
+                continue;
+            }
             switch (e.type) {
             case SDL_EVENT_KEY_DOWN:
             case SDL_EVENT_KEY_UP: e.key.windowID = id; break;
@@ -853,6 +861,15 @@ const Application::ReplayDivergence* Application::replayDivergence() const {
 }
 
 bool Application::replaying() const { return m_replay->playing; }
+
+bool Application::inputTapePlaying() const { return m_replay->playing || (m_harness && m_harness->playing); }
+
+bool Application::inputTapeRecording() const { return m_replay->record || (m_harness && m_harness->recording); }
+
+void Application::recordInputEvent(const SDL_Event& e) {
+    if (m_harness && m_harness->recording) m_harness->tape.record(m_harness->frame, e);
+    if (m_replay->record) m_replay->recording.tape.record(m_replay->frame, e);
+}
 
 uint64_t Application::replayFrame() const { return m_replay->frame; }
 

@@ -266,6 +266,23 @@ clip). Not yet: model-mesh colours (level meshes bounce the default
 albedo), lamps in the bake, re-baking by itself when the level changes,
 probes for moving things (they read the same box).
 
+**Light portals (ENG-F17, 2026-10-31).** The live alternative to baking
+for interiors: `portal.add{pos, normal, width, height, room}` (Lua) or
+`Lighting::portals` marks a window or doorway and the box of the room it
+lights (kke/LightPortals.h). Inside the box the sky's ambient comes only
+through that room's portals, plus `leak` (15%, standing in for light
+bounced about the room) of it; the box counts 10 cm past its faces, so the
+room's own walls are in it; each portal is a
+rectangle of the sky's radiance seen through it (looking out through its
+middle), and a surface gets its exact diffuse share of it, Lambert's
+polygon form factor, so the floor in front of a window is lit more than
+the wall beside it and a corner away from it is dim. It costs a few
+dozen ALU per portal per pixel inside a room, no textures, nothing baked:
+it follows the day/night clock and moods as they change, where light
+probes (above) hold a moment. Inside a probe box the probes win. Up to 8
+portals (UBO). Not yet: shadows inside the room (a portal lights all of
+its box), the sun through a portal (the sun has its own shadowed light).
+
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After
