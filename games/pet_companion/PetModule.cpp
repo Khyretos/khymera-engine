@@ -4,6 +4,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
+#include "kke/Profiler.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -319,10 +320,10 @@ void PetModule::buildNavMesh() {
     s.agentHeight = 0.8f;
     s.agentMaxClimb = 0.2f;
     std::string error;
-    const uint64_t t0 = SDL_GetTicksNS();
+    const kke::Stopwatch sw;
     if (m_nav.build(v, idx, s, &error)) {
         m_ai.setNavMesh(&m_nav);
-        kke::log::get(name())->info("navmesh: {} polygons in {} ms", m_nav.polygonCount(), (SDL_GetTicksNS() - t0) / 1000000);
+        kke::log::get(name())->info("navmesh: {} polygons in {} ms", m_nav.polygonCount(), static_cast<int>(sw.ms()));
     } else {
         kke::log::get(name())->warn("navmesh failed ({}): the dog walks straight at things", error);
     }

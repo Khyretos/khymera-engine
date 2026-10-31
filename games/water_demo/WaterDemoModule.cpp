@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Mesh.h"
+#include "kke/Profiler.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -13,7 +14,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -200,7 +200,7 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     world.moveKinematic(m_paddle, glm::vec3(x, 0.5f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), dt);
 
     m_link.pull(world, *m_water);
-    const auto t0 = std::chrono::steady_clock::now();
+    const kke::Stopwatch sw;
     // KKE_MPM_GPU_CHECK=1: every 120th step on both, compared.
     if (m_check && m_steps % 120 == 60) {
         m_lastCheck = m_water->checkGpuStep(dt);
@@ -210,7 +210,7 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     } else {
         m_water->step(dt);
     }
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const double ms = sw.ms();
     m_stepMs = m_steps == 0 ? ms : m_stepMs * 0.9 + ms * 0.1;
     m_link.push(world, *m_water);
 

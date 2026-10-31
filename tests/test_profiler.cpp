@@ -304,3 +304,19 @@ TEST(Profiler, TheMacroInternsOnceAndRecords) {
     EXPECT_EQ(zones[0].name, "test.macro");
     EXPECT_EQ(zones[0].calls, 3u);
 }
+
+TEST(Profiler, AStopwatchTimesLapsWithoutACapture) {
+    ASSERT_FALSE(Profiler::get().capturing());
+    kke::Stopwatch whole;
+    kke::Stopwatch laps;
+    spin(2.0);
+    const double first = laps.lapMs();
+    spin(1.0);
+    const double second = laps.lapMs();
+    const double total = whole.ms();
+    EXPECT_GE(first, 2.0);
+    EXPECT_GE(second, 1.0);
+    // Laps split the time without overlapping: together no more than the whole.
+    EXPECT_LE(first + second, total);
+    EXPECT_GE(laps.ms(), 0.0);
+}

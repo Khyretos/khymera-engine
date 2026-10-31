@@ -61,6 +61,17 @@ Profiler::Profiler() : m_epoch(std::chrono::steady_clock::now()), m_serial(g_ser
 
 Profiler::~Profiler() = default;
 
+Stopwatch::Stopwatch() : m_start(std::chrono::steady_clock::now()) {}
+
+double Stopwatch::ms() const { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_start).count(); }
+
+double Stopwatch::lapMs() {
+    const auto now = std::chrono::steady_clock::now();
+    const double lap = std::chrono::duration<double, std::milli>(now - m_start).count();
+    m_start = now;
+    return lap;
+}
+
 double Profiler::nowUs() const {
     return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - m_epoch).count();
 }

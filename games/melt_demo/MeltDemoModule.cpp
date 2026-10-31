@@ -3,13 +3,13 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Mesh.h"
+#include "kke/Profiler.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -138,14 +138,14 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             if (!m_fluid->add(p, glm::vec3(0.0f, -1.5f, 0.0f), m_lavaTemperature, kLava)) break;
         }
     }
-    auto t0 = std::chrono::steady_clock::now();
+    kke::Stopwatch sw;
     m_fluid->step(dt);
-    auto t1 = std::chrono::steady_clock::now();
+    const double fluidMs = sw.lapMs();
     m_block->step(dt, *m_fluid);
-    auto t2 = std::chrono::steady_clock::now();
+    const double meltMs = sw.lapMs();
     // Smoothed timings for the panel.
-    m_fluidMs = m_fluidMs * 0.9 + std::chrono::duration<double, std::milli>(t1 - t0).count() * 0.1;
-    m_meltMs = m_meltMs * 0.9 + std::chrono::duration<double, std::milli>(t2 - t1).count() * 0.1;
+    m_fluidMs = m_fluidMs * 0.9 + fluidMs * 0.1;
+    m_meltMs = m_meltMs * 0.9 + meltMs * 0.1;
     // KKE_MELT_FILL: the numbers, every 300 steps (5 s).
     if (m_fill > 0 && ++m_steps % 300 == 0) {
         const kke::ParticleFluid::SearchStats& st = m_fluid->searchStats();

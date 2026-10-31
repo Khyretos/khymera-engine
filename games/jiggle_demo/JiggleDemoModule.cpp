@@ -5,6 +5,7 @@
 #include "kke/AssetCatalog.h"
 #include "kke/AutoRig.h"
 #include "kke/Log.h"
+#include "kke/Profiler.h"
 #include "kke/SceneLoader.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
@@ -15,7 +16,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -412,10 +412,10 @@ void JiggleDemoModule::updateJelly(float dt) {
             dropBall(0.07f + rand01(m_rng) * 0.05f, 1.4f + rand01(m_rng) * 0.6f);
         }
     }
-    const auto t0 = std::chrono::steady_clock::now();
+    const kke::Stopwatch sw;
     m_jelly.step(dt, m_balls);
     m_jelly.deform();
-    m_jellyMs = m_jellyMs * 0.9 + std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() * 0.1;
+    m_jellyMs = m_jellyMs * 0.9 + sw.ms() * 0.1;
     // Balls that rolled away, or came to rest on the floor off the plate, are gone.
     for (size_t i = m_balls.size(); i-- > 0;) {
         const glm::vec3& p = m_balls[i].pos;
@@ -485,9 +485,9 @@ void JiggleDemoModule::setupBodies() {
     if (!body.meshes.empty() && !body.isSkinned()) {
         // No skeleton in the file (the OBJ): fit UAL's skeleton to her and
         // weight the skin to it (kke::autoRigHumanoid, docs/AUTO_RIG.md).
-        const auto t0 = std::chrono::steady_clock::now();
+        const kke::Stopwatch sw;
         const kke::AutoRigReport rig = kke::autoRigHumanoid(body, ual);
-        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        const double ms = sw.ms();
         if (!rig.ok) {
             m_bodyStatus = m_characterName + " could not be rigged (" + rig.reason + "), so it stands still.";
             log->warn("{}", m_bodyStatus);
@@ -636,7 +636,7 @@ void JiggleDemoModule::updateBodies(float dt) {
     m_anim->update(dt);
 
     const glm::vec3 fwd = kke::modelForward(m_rig);
-    const auto t0 = std::chrono::steady_clock::now();
+    const kke::Stopwatch sw;
     for (size_t i = 0; i < m_dancers.size(); ++i) {
         Dancer& d = m_dancers[i];
         // Both on one circle, the twin 0.5 rad (a metre) ahead of her: the same clip in the
@@ -694,7 +694,7 @@ void JiggleDemoModule::updateBodies(float dt) {
             }
         }
     }
-    m_jiggleUs = m_jiggleUs * 0.9 + std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() * 0.1;
+    m_jiggleUs = m_jiggleUs * 0.9 + sw.ms() * 1000.0 * 0.1;
 }
 
 // ---------------------------------------------------------------------

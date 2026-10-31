@@ -9,6 +9,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
+#include "kke/Profiler.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Viewports.h"
 #include "kke/modules/GameShellModule.h"
@@ -24,7 +25,6 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <map>
@@ -635,7 +635,6 @@ void HordeModule::onEvent(const SDL_Event& e) {
 }
 
 void HordeModule::update(const kke::UpdateContext& ctx) {
-    const auto frameStart = std::chrono::steady_clock::now();
     const float dt = std::min(ctx.dt, 0.05f);
     if (m_input->map(0).pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
@@ -648,15 +647,15 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
 
     updateWaves(dt);
     for (auto& h : m_heroes) updateHero(*h, dt);
-    const auto aiStart = std::chrono::steady_clock::now();
+    kke::Stopwatch sw;
     updateFoes(dt);
-    const auto aiEnd = std::chrono::steady_clock::now();
+    const double aiMs = sw.lapMs();
     for (const kke::HitEvent& e : m_combat.step(dt)) onHit(e);
     updateShots(dt);
     updateMarks(dt);
     for (auto& h : m_heroes) animateHero(*h, dt);
     for (auto& f : m_foes) animateFoe(*f, dt);
-    const auto animEnd = std::chrono::steady_clock::now();
+    const double animMs = sw.lapMs();
     if (m_fx) m_fx->update(dt);
     updateCameras(dt);
     updateInventory();
@@ -665,10 +664,9 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
 
     m_frameMs += static_cast<double>(ctx.dt) * 1000.0;
     m_worstMs = std::max(m_worstMs, static_cast<double>(ctx.dt) * 1000.0);
-    m_aiMs += std::chrono::duration<double, std::milli>(aiEnd - aiStart).count();
-    m_animMs += std::chrono::duration<double, std::milli>(animEnd - aiEnd).count();
+    m_aiMs += aiMs;
+    m_animMs += animMs;
     ++m_frames;
-    (void)frameStart;
     report(ctx.dt);
 }
 

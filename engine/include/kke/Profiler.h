@@ -204,6 +204,30 @@ private:
     std::vector<ZoneSummary> m_lastZones;
 };
 
+// Times work for a number a game shows or logs ("water step 1.2 ms"),
+// always, not only in a capture. Use it instead of reading a clock in game
+// code: tools/ci/check_determinism.py then has only real clock reads left
+// to report, the ones that could change what the game does
+// (docs/DETERMINISM.md). What it measures must never feed back into the
+// simulation.
+//
+//   kke::Stopwatch sw;
+//   m_fluid->step(dt);
+//   const double fluidMs = sw.lapMs();
+//   m_block->step(dt, *m_fluid);
+//   const double meltMs = sw.lapMs();
+class Stopwatch {
+public:
+    Stopwatch();
+    // Milliseconds since the start or the last lap.
+    double ms() const;
+    // ms(), then starts the next lap.
+    double lapMs();
+
+private:
+    std::chrono::steady_clock::time_point m_start;
+};
+
 } // namespace kke
 
 #define KKE_PROFILE_CONCAT_(a, b) a##b

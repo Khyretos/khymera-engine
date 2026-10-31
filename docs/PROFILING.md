@@ -67,6 +67,25 @@ once, the first time the line runs. `Profiler::get().counter(id, value)` adds a
 value over time (the number of agents, say), and `setCounterSource` runs once
 a frame while a capture is on.
 
+## A number on your panel: Stopwatch
+
+A zone shows up only in a capture. For a timing the game shows all the time,
+such as "water step 1.2 ms" on a demo panel or "navmesh in 40 ms" in the log,
+use `kke::Stopwatch` (`kke/Profiler.h`) and don't read a clock yourself:
+
+```cpp
+kke::Stopwatch sw;
+m_fluid->step(dt);
+const double fluidMs = sw.lapMs(); // and starts the next lap
+m_block->step(dt, *m_fluid);
+m_meltMs = m_meltMs * 0.9 + sw.lapMs() * 0.1;
+```
+
+What a stopwatch measures is for people to read. It must never change what
+the game does, or two runs with the same inputs would differ
+(docs/DETERMINISM.md). Keeping every such reading behind `Stopwatch` means
+`tools/ci/check_determinism.py` only reports the clock reads that could.
+
 ## What it does not do (yet)
 
 - **GPU time per pass.** The GPU track is the whole frame's time from the
