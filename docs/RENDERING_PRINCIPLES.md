@@ -206,6 +206,25 @@ pixels don't ring. One pass, no extra image; nothing temporal (§7). The
 setting `upscaler` is `fsr1` (default) or `bilinear`, `upscaleSharpness`
 0 (most) to 2 (none), 0.2 by default; `KKE_UPSCALER` overrides.
 
+**FSR 2 (ENG-F14, 2026-10-31).** `upscaler = "auto"` (the default) uses
+AMD's FSR 2.2 (MIT, vendored in external/fidelityfx-fsr2) where it runs:
+a temporal upscaler that builds the full-size picture from several jittered
+frames, so it is sharper and steadier than FSR 1 at render scale 0.5-0.67.
+The camera is jittered in FSR 2's pattern (it replaces TAA), motion vectors
+come from the depth and the two cameras (shaders/motion_vectors.comp), and
+the result goes into the tone map at display size. It falls back to FSR 1
+with MSAA, split screen, a build without it (`KKE_ENABLE_FSR2=OFF`, no
+Python 3 or glslang) or a device where it fails to start. AMD builds FSR 2's
+shaders with a Windows-only tool; `tools/fsr2/gen_permutations.py` does it
+with glslang. Known limits: objects that move by themselves have no motion
+vectors yet, so their edges trail a little (ghosting) as the history
+catches up; depth of field and motion blur are skipped while FSR 2 runs.
+`upscaler = "fsr2"` asks for it explicitly, `"fsr1"` and `"bilinear"` for the others.
+
+FSR 3.1's upscaler (FidelityFX SDK, MIT) is the next step on the same
+path. FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
+when AMD releases it under an open licence and for Vulkan.
+
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After

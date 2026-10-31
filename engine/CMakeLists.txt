@@ -196,6 +196,7 @@ set(ENGINE_SOURCES
     src/ReflectionPass.cpp
     src/ShadowRayPass.cpp
     src/ContactShadowPass.cpp
+    src/Fsr2Pass.cpp
     src/SmaaPass.cpp
     src/TaaPass.cpp
     src/RayScene.cpp
@@ -392,7 +393,7 @@ endif()
 # (kke::RmlVulkanRenderInterface), the tone-map pass (kke::Renderer) and
 # particle effects (kke::ParticleEffects: Lua's fx.* works in every game).
 foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_text.vert logo_text.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp
-               rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp contact_shadows.comp contact_shadows_ms.comp cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp
+               rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp
                effect.vert effect_gpu.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag)
     engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
@@ -465,6 +466,10 @@ target_link_libraries(kke_engine PUBLIC
     kke_monocypher
     kke_bc7enc
 )
+
+if(TARGET kke_fsr2)
+    target_link_libraries(kke_engine PRIVATE kke_fsr2) # FSR 2 (ENG-F14); Fsr2Pass falls back to FSR 1 without it
+endif()
 
 target_compile_definitions(kke_engine PUBLIC
     VK_NO_PROTOTYPES              # volk owns all Vulkan function pointers

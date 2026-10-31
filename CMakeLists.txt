@@ -352,6 +352,52 @@ if(NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# FidelityFX Super Resolution 2.2 — temporal upscaling (ENG-F14,
+# kke/Upscale.h). MIT; vendored in external/fidelityfx-fsr2 (the API and
+# its Vulkan backend, no DX12, no tools). AMD builds its shader permutation
+# headers with a Windows-only compiler: tools/fsr2/gen_permutations.py
+# does the same with glslang at build time (needs Python 3).
+find_package(Python3 COMPONENTS Interpreter QUIET)
+option(KKE_ENABLE_FSR2 "FSR 2 temporal upscaling (needs Python 3 and glslang to build its shaders)" ON)
+if(KKE_ENABLE_FSR2 AND NOT Python3_Interpreter_FOUND)
+    message(STATUS "FSR 2: no Python 3, off (FSR 1 stays)")
+    set(KKE_ENABLE_FSR2 OFF)
+endif()
+if(KKE_ENABLE_FSR2)
+    find_program(KKE_FSR2_GLSLANG NAMES glslangValidator glslc HINTS ${ANDROID_NDK}/shader-tools/${ANDROID_NDK_HOST_SYSTEM_NAME})
+    if(NOT KKE_FSR2_GLSLANG)
+        message(STATUS "FSR 2: no glslangValidator or glslc, off (FSR 1 stays)")
+        set(KKE_ENABLE_FSR2 OFF)
+    endif()
+endif()
+if(KKE_ENABLE_FSR2)
+    set(KKE_FSR2_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr2/src/ffx-fsr2-api)
+    set(KKE_FSR2_GEN ${CMAKE_CURRENT_BINARY_DIR}/fsr2_permutations)
+    file(GLOB KKE_FSR2_SHADER_SOURCES ${KKE_FSR2_DIR}/shaders/*.h ${KKE_FSR2_DIR}/shaders/*.glsl)
+    set(KKE_FSR2_HEADERS)
+    foreach(pass tcr_autogen autogen_reactive accumulate compute_luminance_pyramid depth_clip lock reconstruct_previous_depth rcas)
+        list(APPEND KKE_FSR2_HEADERS ${KKE_FSR2_GEN}/ffx_fsr2_${pass}_pass_permutations.h)
+    endforeach()
+    add_custom_command(
+        OUTPUT ${KKE_FSR2_HEADERS}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr2/gen_permutations.py ${KKE_FSR2_GLSLANG} ${KKE_FSR2_DIR}/shaders ${KKE_FSR2_GEN}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr2/gen_permutations.py ${KKE_FSR2_SHADER_SOURCES}
+        COMMENT "FSR 2 shader permutations (glslang)")
+    add_library(kke_fsr2 STATIC
+        ${KKE_FSR2_DIR}/ffx_fsr2.cpp ${KKE_FSR2_DIR}/ffx_assert.cpp
+        ${KKE_FSR2_DIR}/vk/ffx_fsr2_vk.cpp ${KKE_FSR2_DIR}/vk/shaders/ffx_fsr2_shaders_vk.cpp
+        ${KKE_FSR2_HEADERS})
+    target_include_directories(kke_fsr2 SYSTEM PUBLIC ${KKE_FSR2_DIR} ${KKE_FSR2_DIR}/vk)
+    target_include_directories(kke_fsr2 PRIVATE ${KKE_FSR2_GEN} ${Vulkan_INCLUDE_DIRS})
+    target_compile_definitions(kke_fsr2 PUBLIC KKE_HAS_FSR2=1 FFX_GCC=1)
+    target_link_libraries(kke_fsr2 PRIVATE volk)
+    set_target_properties(kke_fsr2 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17) # std::wstring_convert, gone from newer standards
+    if(NOT MSVC)
+        target_compile_options(kke_fsr2 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr2/kke_compat.h)
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
 # yaml-cpp — YAML for data files that also come as JSON (kke/DataFile.h):
 # pack.yml, mods.yml, game.yml work the same as their .json twins. MIT.
 # Only used inside the engine library (PRIVATE), converted to JSON there.

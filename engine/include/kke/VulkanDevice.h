@@ -154,6 +154,10 @@ private:
     PFN_vkGetProfilerFrameDataEXT m_vkGetProfilerFrameDataEXT = nullptr;
     PFN_vkFreeProfilerFrameDataEXT m_vkFreeProfilerFrameDataEXT = nullptr;
 #endif
+    // Features the device is created with beyond VkPhysicalDeviceFeatures (FP16 and subgroup sizes for FSR 2).
+    VkPhysicalDeviceVulkan11Features m_v11{};
+    VkPhysicalDeviceSubgroupSizeControlFeaturesEXT m_sizeControl{};
+    bool m_featureChain = false;
 };
 
 } // namespace kke

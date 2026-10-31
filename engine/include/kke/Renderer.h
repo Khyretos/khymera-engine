@@ -51,6 +51,7 @@ struct OverlayTarget {
 //   }
 class SmaaPass;
 class TaaPass;
+class Fsr2Pass;
 class BloomPass;
 class DofPass;
 class MotionBlurPass;
@@ -175,14 +176,29 @@ public:
     const DepthMap* occlusionMap();
     float renderScale() const { return m_renderScale; }
     // How a scene drawn below render scale 1 is brought up to the screen
-    // (ENG-F14): FSR 1-style (edge-adaptive, sharpened; the default) or
-    // plain bilinear. Sharpness in stops: 0 the most, 2 none (0.2 default).
-    enum class Upscaler { Bilinear, Fsr1 };
+    // (ENG-F14): Auto (the best this GPU and build run: FSR 2, else FSR 1;
+    // the default), FSR 2 (temporal, AMD FidelityFX), FSR 1-style
+    // (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in
+    // stops: 0 the most, 2 none (0.2 default).
+    enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto };
     void setUpscaler(Upscaler u, float sharpness) {
         m_upscaler = u;
         m_upscaleSharpness = sharpness;
     }
     Upscaler upscaler() const { return m_upscaler; }
+    // FSR 2 this frame: wanted (the setting, a render scale below 1, no
+    // MSAA, a build with it, and it hasn't failed here). The application
+    // then jitters the camera with fsr2Jitter() and hands both cameras over.
+    bool fsr2Wanted() const;
+    glm::vec2 fsr2Jitter(uint32_t frame) const;
+    struct Fsr2Camera {
+        glm::mat4 jitteredViewProj{1.0f}, viewProj{1.0f};
+        glm::vec2 jitterPixels{0.0f};
+        float nearPlane = 0.1f, farPlane = 100.0f, fovYRadians = 0.8f, frameMs = 16.7f;
+    };
+    void setFsr2Camera(const Fsr2Camera& camera) { m_fsr2Camera = camera; m_fsr2CameraSet = true; }
+    // What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.
+    Upscaler upscaledWith() const { return m_upscaledWith; }
     // Size of the 3D image: extent() times the render scale.
     VkExtent2D renderExtent() const;
 
@@ -295,7 +311,15 @@ private:
     glm::vec3 m_clearSrgb{0.152f, 0.152f, 0.248f}; // linear 0.02, 0.02, 0.05
     glm::vec3 m_clearScene{0.0f}; // sceneClearColor(m_clearSrgb, m_post)
     PostParams m_post;
-    Upscaler m_upscaler = Upscaler::Fsr1;
+    Upscaler m_upscaler = Upscaler::Auto;
+    Upscaler m_upscaledWith = Upscaler::Bilinear;
+    std::unique_ptr<Fsr2Pass> m_fsr2;
+    bool m_fsr2Failed = false;
+    Fsr2Camera m_fsr2Camera;
+    bool m_fsr2CameraSet = false;
+    glm::mat4 m_fsr2PrevViewProj{1.0f};
+    bool m_fsr2HavePrev = false;
+    bool m_fsr2Ran = false; // this frame's scene is already at display size
     float m_upscaleSharpness = 0.2f;
     std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) };
 

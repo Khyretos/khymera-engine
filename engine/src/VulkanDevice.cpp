@@ -449,6 +449,43 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
             features2.pNext = &v12;
         }
         log::get("VulkanDevice")->info("inline ray tracing (VK_KHR_ray_query): {}", m_rayQuery ? "on" : wanted ? "not available" : "off (KKE_RAY_QUERY=0)");
+        // FSR 2 (ENG-F14) picks FP16 and wave64 shaders whenever the device lists
+        // them: turn the features (and the subgroup size extension) on so those
+        // shaders are legal here.
+        if (props.apiVersion >= VK_API_VERSION_1_2) {
+            VkPhysicalDeviceVulkan11Features s11{};
+            s11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+            VkPhysicalDeviceVulkan12Features s12{};
+            s12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+            VkPhysicalDeviceSubgroupSizeControlFeaturesEXT ssc{};
+            ssc.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES_EXT;
+            const bool sizeControl = has(VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
+            s11.pNext = &s12;
+            if (sizeControl) s12.pNext = &ssc;
+            VkPhysicalDeviceFeatures2 query{};
+            query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            query.pNext = &s11;
+            vkGetPhysicalDeviceFeatures2(m_physicalDevice, &query);
+            m_v11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+            m_v11.storageBuffer16BitAccess = s11.storageBuffer16BitAccess;
+            m_v11.uniformAndStorageBuffer16BitAccess = s11.uniformAndStorageBuffer16BitAccess;
+            v12.shaderFloat16 = s12.shaderFloat16;
+            const void* rest = m_rayQuery ? v12.pNext : nullptr; // ray query's structs, when on
+            if (sizeControl) {
+                extensions.push_back(VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
+                m_sizeControl.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES_EXT;
+                m_sizeControl.subgroupSizeControl = ssc.subgroupSizeControl;
+                m_sizeControl.computeFullSubgroups = ssc.computeFullSubgroups;
+                m_sizeControl.pNext = const_cast<void*>(rest);
+                v12.pNext = &m_sizeControl;
+            } else {
+                v12.pNext = const_cast<void*>(rest);
+            }
+            m_v11.pNext = &v12;
+            features2.features = deviceFeatures;
+            features2.pNext = &m_v11;
+            m_featureChain = true;
+        }
     }
 
     VkDeviceCreateInfo createInfo{};
@@ -456,8 +493,8 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
     createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
     // With ray query the features go down the chain instead.
-    createInfo.pEnabledFeatures = m_rayQuery ? nullptr : &deviceFeatures;
-    createInfo.pNext = m_rayQuery ? &features2 : nullptr;
+    createInfo.pEnabledFeatures = (m_rayQuery || m_featureChain) ? nullptr : &deviceFeatures;
+    createInfo.pNext = (m_rayQuery || m_featureChain) ? &features2 : nullptr;
     createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
     createInfo.ppEnabledExtensionNames = extensions.data();
 

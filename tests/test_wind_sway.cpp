@@ -20,7 +20,7 @@ TEST(WindSway, RootsStayTipsMove) {
     EXPECT_GT(mid.x, 0.0f) << "with the wind";
     EXPECT_EQ(top.y, 0.0f);
     EXPECT_EQ(top.z, 0.0f);
-    EXPECT_LE(top.x, 0.4f * 4.0f + 0.05f) << "never more than the cap";
+    EXPECT_LE(top.x, 0.3f * 4.0f + 0.05f) << "never more than the cap";
 }
 
 TEST(WindSway, RigidOrStillAirDoesNothing) {

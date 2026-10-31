@@ -1184,8 +1184,23 @@ void Application::run() {
         if (m_views.empty()) addView(m_camera, ViewRect{});
         for (const View& v : m_views)
             if (viewCount < kMaxViews) addView(v.camera, v.rect);
+        // FSR 2 (ENG-F14): one view, jittered in FSR 2's own pattern; it replaces TAA.
+        const bool fsr2On = m_renderer->fsr2Wanted() && viewCount == 1;
+        if (fsr2On) {
+            Renderer::Fsr2Camera c;
+            c.viewProj = drawViews[0].proj * drawViews[0].view;
+            c.jitterPixels = m_renderer->fsr2Jitter(m_taaFrame++);
+            drawViews[0].proj = taaJitteredProjection(drawViews[0].proj, c.jitterPixels,
+                                                      glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)));
+            c.jitteredViewProj = drawViews[0].proj * drawViews[0].view;
+            c.nearPlane = drawViews[0].camera.nearPlane;
+            c.farPlane = drawViews[0].camera.farPlane;
+            c.fovYRadians = glm::radians(drawViews[0].camera.fovDegrees);
+            c.frameMs = dt * 1000.0f;
+            m_renderer->setFsr2Camera(c);
+        }
         // TAA (ENG-F05 part 2): one view drawn with a sub-pixel offset that changes every frame.
-        const bool taaOn = m_taaOn && viewCount == 1;
+        const bool taaOn = m_taaOn && viewCount == 1 && !fsr2On;
         if (taaOn)
             drawViews[0].proj = taaJitteredProjection(drawViews[0].proj, taaJitter(m_taaFrame++, m_taaSettings),
                                                       glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)));
@@ -1811,7 +1826,12 @@ void Application::setContactShadows(bool on) {
 
 void Application::setUpscaler(const std::string& name, float sharpness) {
     const std::string& use = m_upscalerEnv.empty() ? name : m_upscalerEnv;
-    m_renderer->setUpscaler(use == "bilinear" ? Renderer::Upscaler::Bilinear : Renderer::Upscaler::Fsr1, std::clamp(sharpness, 0.0f, 2.0f));
+    const Renderer::Upscaler u = use == "bilinear" ? Renderer::Upscaler::Bilinear
+                                 : use == "fsr1"   ? Renderer::Upscaler::Fsr1
+                                 : use == "fsr2"   ? Renderer::Upscaler::Fsr2
+                                                   : Renderer::Upscaler::Auto;
+    m_renderer->setUpscaler(u, std::clamp(sharpness, 0.0f, 2.0f));
+    updateSceneDepthReadable(); // FSR 2 reads the depth
 }
 
 void Application::setBloom(bool on) { m_renderer->setBloom(m_bloomEnv ? *m_bloomEnv : on); }
@@ -1874,7 +1894,7 @@ void Application::wantSceneDepth(const void* owner, bool want) {
 }
 
 void Application::updateSceneDepthReadable() {
-    m_renderer->setSceneDepthReadable(m_screenGiOn || m_reflections != Reflections::Off || m_taaOn || m_shadowRays != ShadowRays::Off || m_contactShadowsOn || m_dofOn ||
+    m_renderer->setSceneDepthReadable(m_screenGiOn || m_reflections != Reflections::Off || m_taaOn || m_shadowRays != ShadowRays::Off || m_contactShadowsOn || m_renderer->fsr2Wanted() || m_dofOn ||
                                       m_motionBlurOn || m_occlusionOn || !m_depthWanted.empty());
 }
 

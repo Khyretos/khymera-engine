@@ -14,8 +14,8 @@ glm::vec3 windSwayOffset(const glm::vec3& localPos, const glm::mat4& model, floa
     const float t = wind.w;
     const float wave = 0.55f + 0.30f * std::sin(t * 1.9f + phase) + 0.15f * std::sin(t * 4.7f + phase * 2.3f);
     const float gust = 0.75f + 0.25f * std::sin(t * 0.37f + phase * 0.11f);
-    const float bend = sway * wind.z * 0.02f * h * h * wave * gust;
-    return glm::vec3(wind.x, 0.0f, wind.y) * std::min(bend, 0.4f * h + 0.05f);
+    const float bend = sway * wind.z * 0.05f * h * std::min(h, 1.0f) * wave * gust;
+    return glm::vec3(wind.x, 0.0f, wind.y) * std::min(bend, 0.3f * h + 0.05f);
 }
 
 } // namespace kke

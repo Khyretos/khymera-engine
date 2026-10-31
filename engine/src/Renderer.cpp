@@ -7,6 +7,7 @@
 #include "MotionBlurPass.h"
 #include "SmaaPass.h"
 #include "TaaPass.h"
+#include "Fsr2Pass.h"
 
 #include <cmath>
 #include "kke/Window.h"
@@ -45,6 +46,7 @@ Renderer::~Renderer() {
     m_lutTexture.reset();
     m_identityLut.reset();
     m_taa.reset();
+    m_fsr2.reset();
     m_dof.reset();
     m_motionBlur.reset();
     m_depthMap.reset();
@@ -295,6 +297,12 @@ void Renderer::setPostParams(const PostParams& params) {
     m_post = params;
     m_clearScene = sceneClearColor(m_clearSrgb, m_post); // the background keeps its colour under the new curve
 }
+
+bool Renderer::fsr2Wanted() const {
+    return (m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto) && scaled() && m_msaa <= 1 && !m_fsr2Failed && Fsr2Pass::exists();
+}
+
+glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), m_swapChain->extent()); }
 
 void Renderer::setRenderScale(float scale) {
     m_renderScale = std::clamp(scale, 0.5f, 1.0f);
@@ -685,7 +693,44 @@ void Renderer::beginOverlayPass() {
     const SceneTarget& t = m_sceneTargets[m_currentFrame];
     m_postSource = t.colorView;
     m_postSourceLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    if (m_smaaOn) {
+    VkExtent2D postExtent = t.extent;
+    // FSR 2 (ENG-F14): the scene up to display size, temporally, before anything else reads it.
+    m_fsr2Ran = false;
+    if (fsr2Wanted() && m_fsr2CameraSet && t.depthSampleView != VK_NULL_HANDLE && m_scenePassSamples <= 1) {
+        if (!m_fsr2) m_fsr2 = std::make_unique<Fsr2Pass>(*m_device);
+        Fsr2Pass::Frame f;
+        f.color = t.color;
+        f.colorView = t.colorView;
+        f.depth = t.depth;
+        f.depthView = t.depthSampleView;
+        f.depthFormat = m_swapChain->depthFormat();
+        f.depthHasStencil = m_swapChain->hasStencil();
+        f.render = t.extent;
+        f.display = m_swapChain->extent();
+        f.jitteredViewProj = m_fsr2Camera.jitteredViewProj;
+        f.viewProj = m_fsr2Camera.viewProj;
+        f.previousViewProj = m_fsr2HavePrev ? m_fsr2PrevViewProj : m_fsr2Camera.viewProj;
+        f.jitterPixels = m_fsr2Camera.jitterPixels;
+        f.nearPlane = m_fsr2Camera.nearPlane;
+        f.farPlane = m_fsr2Camera.farPlane;
+        f.fovYRadians = m_fsr2Camera.fovYRadians;
+        f.frameMs = m_fsr2Camera.frameMs;
+        f.sharpness = std::clamp(1.0f - m_upscaleSharpness * 0.5f, 0.0f, 1.0f); // stops (0 most) -> FSR 2's 0..1 (1 most)
+        f.reset = !m_fsr2HavePrev;
+        if (m_fsr2->record(cmd, m_currentFrame, f)) {
+            m_postSource = m_fsr2->output();
+            m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
+            postExtent = f.display;
+            m_fsr2Ran = true;
+        } else {
+            m_fsr2Failed = true; // FSR 1 from now on
+        }
+        m_fsr2PrevViewProj = m_fsr2Camera.viewProj;
+    }
+    m_fsr2HavePrev = m_fsr2Ran;
+    m_fsr2CameraSet = false;
+    m_upscaledWith = m_fsr2Ran ? Upscaler::Fsr2 : !scaled() ? Upscaler::Bilinear : m_upscaler == Upscaler::Bilinear ? Upscaler::Bilinear : Upscaler::Fsr1;
+    if (m_smaaOn && !m_fsr2Ran) {
         // Anti-aliasing over the finished scene, before the tone map reads it (outside any pass).
         if (!m_smaa) m_smaa = std::make_unique<SmaaPass>(*m_device);
         m_smaa->record(cmd, m_currentFrame, t.colorView, t.extent);
@@ -703,7 +748,7 @@ void Renderer::beginOverlayPass() {
         m_taaPrevViewProj = m_taaViewProj;
     }
     m_taaHavePrev = taa;
-    if (m_dofOn && t.depthSampleView != VK_NULL_HANDLE) {
+    if (m_dofOn && t.depthSampleView != VK_NULL_HANDLE && !m_fsr2Ran) { // render size only, for now
         // Depth of field over the anti-aliased light, before bloom spreads it.
         if (!m_dof) m_dof = std::make_unique<DofPass>(*m_device);
         m_dof->settings() = m_dofSettings;
@@ -711,7 +756,7 @@ void Renderer::beginOverlayPass() {
         m_postSource = m_dof->output();
         m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
     }
-    const bool blur = m_motionBlurOn && t.depthSampleView != VK_NULL_HANDLE;
+    const bool blur = m_motionBlurOn && t.depthSampleView != VK_NULL_HANDLE && !m_fsr2Ran;
     if (blur) {
         // Motion blur along each pixel's movement since last frame, before bloom spreads the light.
         if (!m_motionBlur) m_motionBlur = std::make_unique<MotionBlurPass>(*m_device);
@@ -736,7 +781,7 @@ void Renderer::beginOverlayPass() {
     if (m_bloomOn) {
         // Bloom over the anti-aliased light, mixed in by the tone map.
         if (!m_bloom) m_bloom = std::make_unique<BloomPass>(*m_device);
-        m_bloom->record(cmd, m_currentFrame, m_postSource, m_postSourceLayout, t.extent);
+        m_bloom->record(cmd, m_currentFrame, m_postSource, m_postSourceLayout, postExtent);
         m_bloomSource = m_bloom->output();
     }
 
@@ -861,7 +906,7 @@ void Renderer::drawPostPass(VkCommandBuffer cmd) {
     post.tone.w = m_bloomSource && m_bloom ? m_bloom->settings().strength : 0.0f;
     post.lookPower.a = m_lutTexture ? static_cast<float>(m_lutTexture->size()) : 0.0f;
     post.tone.z = m_swapChain->encodesSrgb() ? 0.0f : 1.0f; // a UNORM (10-bit) swapchain: the shader encodes sRGB
-    const bool fsr = m_upscaler == Upscaler::Fsr1 && scaled();
+    const bool fsr = m_upscaler != Upscaler::Bilinear && scaled() && !m_fsr2Ran; // FSR 2 already brought it up
     PostPush push{ post, m_colorRows[0], m_colorRows[1], m_colorRows[2], glm::vec4(fsr ? 1.0f : 0.0f, m_upscaleSharpness, 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_postPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PostPush), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);

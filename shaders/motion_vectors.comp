@@ -1,0 +1,23 @@
+#version 460
+// Camera motion vectors for FSR 2 (ENG-F14, kke::Fsr2Pass): where each
+// pixel's surface was last frame, from its depth and the two cameras, as a
+// uv offset (previous - current, without this frame's jitter). Only the
+// camera moves here: objects that move by themselves aren't in it yet.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D sceneDepth;
+layout(set = 0, binding = 1, rg16f) uniform writeonly image2D motionOut;
+layout(push_constant) uniform Push {
+    mat4 toPrevious; // last frame's (unjittered) viewProj * inverse(this frame's jittered viewProj)
+    mat4 toCurrent;  // this frame's unjittered viewProj * inverse(this frame's jittered viewProj)
+} pc;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(motionOut);
+    if (p.x >= size.x || p.y >= size.y) return;
+    vec2 uv = (vec2(p) + 0.5) / vec2(size);
+    vec4 ndc = vec4(uv * 2.0 - 1.0, texelFetch(sceneDepth, p, 0).r, 1.0);
+    vec4 prev = pc.toPrevious * ndc, now = pc.toCurrent * ndc;
+    vec2 prevUv = prev.xy / prev.w * 0.5 + 0.5, nowUv = now.xy / now.w * 0.5 + 0.5;
+    imageStore(motionOut, p, vec4(prevUv - nowUv, 0.0, 0.0));
+}
