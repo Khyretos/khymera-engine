@@ -1,5 +1,6 @@
 #include "kke/RayScene.h"
 
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -160,7 +161,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         cp.stage.pName = "main";
         cp.layout = layout;
         VkPipeline pipeline;
-        VK_CHECK(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cp, nullptr, &pipeline));
+        VK_CHECK(pipelinecache::createCompute(dev, &cp, &pipeline));
         vkDestroyShaderModule(dev, comp, nullptr);
         const std::array<VkDescriptorPoolSize, 2> sizes{ { { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1 }, { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 } } };
         VkDescriptorPoolCreateInfo pi{};

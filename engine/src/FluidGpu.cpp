@@ -2,6 +2,7 @@
 
 #include "kke/Buffer.h"
 #include "kke/Log.h"
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -125,7 +126,7 @@ struct FluidGpu::Impl {
         cp.stage.module = module;
         cp.stage.pName = "main";
         cp.layout = layout;
-        const VkResult r = vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cp, nullptr, &pipeline);
+        const VkResult r = pipelinecache::createCompute(dev, &cp, &pipeline);
         vkDestroyShaderModule(dev, module, nullptr);
         VK_CHECK(r);
     }

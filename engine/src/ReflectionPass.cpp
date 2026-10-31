@@ -1,5 +1,6 @@
 #include "ReflectionPass.h"
 
+#include "kke/PipelineCache.h"
 #include "kke/RayScene.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -110,7 +111,7 @@ VkPipeline ReflectionPass::pipeline(bool multisampled) {
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_layout;
-    VK_CHECK(vkCreateComputePipelines(m_device.device(), VK_NULL_HANDLE, 1, &cp, nullptr, &p));
+    VK_CHECK(pipelinecache::createCompute(m_device.device(), &cp, &p));
     vkDestroyShaderModule(m_device.device(), comp, nullptr);
     return p;
 }
@@ -175,7 +176,7 @@ VkPipeline ReflectionPass::rayPipeline(bool multisampled) {
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_rayLayout;
-    VK_CHECK(vkCreateComputePipelines(m_device.device(), VK_NULL_HANDLE, 1, &cp, nullptr, &p));
+    VK_CHECK(pipelinecache::createCompute(m_device.device(), &cp, &p));
     vkDestroyShaderModule(m_device.device(), comp, nullptr);
     return p;
 }

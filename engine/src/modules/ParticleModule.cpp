@@ -1,5 +1,6 @@
 #include "kke/modules/ParticleModule.h"
 #include "kke/Application.h"
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 
@@ -102,7 +103,7 @@ void ParticleModule::createComputePipeline() {
     pipelineInfo.stage = stageInfo;
     pipelineInfo.layout = m_computeLayout;
 
-    VK_CHECK(vkCreateComputePipelines(m_device->device(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_computePipeline));
+    VK_CHECK(pipelinecache::createCompute(m_device->device(), &pipelineInfo, &m_computePipeline));
 
     vkDestroyShaderModule(m_device->device(), computeModule, nullptr);
 }

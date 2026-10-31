@@ -1,5 +1,6 @@
 #include "ClusterLightPass.h"
 
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -46,7 +47,7 @@ ClusterLightPass::ClusterLightPass(VulkanDevice& device) : m_device(device) {
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_layout;
-    VK_CHECK(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cp, nullptr, &m_pipeline));
+    VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_pipeline));
     vkDestroyShaderModule(dev, comp, nullptr);
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;

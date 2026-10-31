@@ -27,6 +27,7 @@
 #include "kke/BenchRecorder.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/Picking.h"
+#include "kke/PipelineCache.h"
 #include "kke/Platform.h"
 
 #include <cstdlib>
@@ -413,6 +414,13 @@ Application::~Application() {
         m_materialTextureLayout.reset();
     }
 
+    // All of the run, loading and later: an effect or weapon first seen
+    // mid-game builds its pipeline then, the stutter the cache removes.
+    {
+        pipelinecache::save();
+        const pipelinecache::Stats ps = pipelinecache::stats();
+        log::get("PipelineCache")->info("{} pipelines built this run in {:.0f} ms", ps.built, ps.buildMs);
+    }
     quitStep("flushing the log");
     log::shutdown(); // flush the async queue before the process exits
 
@@ -1009,6 +1017,18 @@ void Application::run() {
         // eliminate it for code this engine doesn't control.
         safeInvoke(m, "init", [&] { m->init(*this); });
         initMs.push_back(msSince(initStart, BenchClock::now()));
+    }
+    // What loading built, kept for the next start (docs/OPTIMIZATION.md #57).
+    {
+        pipelinecache::save();
+        const pipelinecache::Stats ps = pipelinecache::stats();
+        log::get("PipelineCache")->info("{} pipelines built in {:.0f} ms ({} KB cached from the last run)", ps.built, ps.buildMs,
+                                        ps.loadedBytes / 1024);
+        if (m_bench) {
+            char line[128];
+            std::snprintf(line, sizeof line, "pipelines %u built in %.0f ms, %zu KB from disk", ps.built, ps.buildMs, ps.loadedBytes / 1024);
+            m_bench->addEvent(line);
+        }
     }
     if (m_bench) {
         std::vector<std::string> names;

@@ -165,6 +165,15 @@ is always safe. The same folder keeps each mesh's levels of detail
 first time a model is small on screen happens once per machine, not
 once per start.
 
+## Pipeline cache
+
+Compiled GPU pipelines are kept in `<user cache>/kk-engine/pipelines`, one
+file per GPU and driver version (docs/OPTIMIZATION.md #57), so later starts
+and effects first seen mid-game skip compiling. A file from another GPU or
+driver, or a damaged one, is ignored and rewritten. `KKE_PIPELINE_CACHE=0`
+turns it off, `KKE_PIPELINE_CACHE=<dir>` moves it, and deleting the folder
+is always safe.
+
 ## Compressed textures
 
 `kke_texcook` writes a BC7-compressed copy of each texture next to it,

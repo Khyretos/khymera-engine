@@ -1,5 +1,6 @@
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/rhi/VulkanPipelineState.h"
+#include "kke/PipelineCache.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
@@ -150,7 +151,7 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     pipelineInfo.subpass = 0;
 
     VkPipeline pipeline = VK_NULL_HANDLE;
-    VK_CHECK(vkCreateGraphicsPipelines(m_device.device(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline));
+    VK_CHECK(pipelinecache::createGraphics(m_device.device(), &pipelineInfo, &pipeline));
 
     return std::make_unique<VulkanGraphicsPipeline>(m_device.device(), pipeline, pipelineLayout);
 }

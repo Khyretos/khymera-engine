@@ -1,5 +1,6 @@
 #include "VolumetricFogPass.h"
 
+#include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -98,7 +99,7 @@ VkPipeline VolumetricFogPass::makePipeline(const char* shader, VkPipelineLayout 
     cp.stage.pName = "main";
     cp.layout = layout;
     VkPipeline p = VK_NULL_HANDLE;
-    VK_CHECK(vkCreateComputePipelines(m_device.device(), VK_NULL_HANDLE, 1, &cp, nullptr, &p));
+    VK_CHECK(pipelinecache::createCompute(m_device.device(), &cp, &p));
     vkDestroyShaderModule(m_device.device(), comp, nullptr);
     return p;
 }
