@@ -230,6 +230,7 @@ set(ENGINE_SOURCES
     src/ScriptLights.cpp
     src/ScriptFx.cpp
     src/Texture.cpp
+    src/TextureCache.cpp
     src/TextureCompress.cpp
     src/TextureMips.cpp
     src/Ktx2.cpp
@@ -328,6 +329,7 @@ set(ENGINE_HEADERS
     include/kke/LightingBuffer.h
     include/kke/ShadowMap.h
     include/kke/Texture.h
+    include/kke/TextureCache.h
     include/kke/MarketplaceIndex.h
     include/kke/ContentPacks.h
     include/kke/DataFile.h
@@ -689,6 +691,6 @@ endif()
 # fracture setup are pure number crunching, 5-20x slower at -O0, and
 # nobody steps through them in a debugger. docs/OPTIMIZATION.md log #15.
 if(NOT MSVC)
-    set_source_files_properties(src/Sky.cpp src/EnvMap.cpp src/Texture.cpp src/TextureMips.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/ClothSystem.cpp
+    set_source_files_properties(src/Sky.cpp src/EnvMap.cpp src/Texture.cpp src/TextureMips.cpp src/TextureCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/ClothSystem.cpp
         PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>")
 endif()

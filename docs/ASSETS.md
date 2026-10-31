@@ -171,6 +171,16 @@ skipped; `--force` cooks them again.
 - **GPUs without BC7** (most phones; `KKE_TEXTURE_BC=0` forces it) still
   load the `.ktx2`: it is decoded to RGBA8 once at load.
 - `KKE_TEXTURE_KTX2=0` ignores every `.ktx2` twin (to compare).
+- **The texture cache** does the same without a cook step: every image
+  the engine decodes (pack art, its own assets, images inside `.glb`
+  files) is cooked to BC7 on a background core and kept in
+  `~/.cache/kk-engine/textures` (Windows: `%LOCALAPPDATA%`), named by a
+  hash of the image's bytes. From the next start it loads like a twin:
+  on soucouyant the demos' images took 3,362 ms to decode and mip, 16 ms
+  cooked. A twin next to the file still wins. `KKE_TEXTURE_CACHE=0` turns
+  it off, `KKE_TEXTURE_CACHE=<dir>` moves it. Cooked art
+  ([COOKED_ART.md](COOKED_ART.md)) is never cached: it would put the art
+  on disk in a form anyone can lift. Deleting the folder is always safe.
 - `kke_cook` encrypts `.ktx2` files like any other art
   ([COOKED_ART.md](COOKED_ART.md)).
 - **ASTC for phones** (ENG-F60): `kke_texcook --astc` writes

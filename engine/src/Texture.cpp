@@ -1,6 +1,8 @@
 #include "kke/Texture.h"
 #include "kke/CookedFile.h"
+#include "kke/Hash.h"
 #include "kke/Ktx2.h"
+#include "kke/TextureCache.h"
 #include "kke/TextureCompress.h"
 #include "kke/TextureMips.h"
 #include "kke/VulkanDevice.h"
@@ -110,13 +112,40 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
     std::vector<uint8_t> bytes;
     std::string readError;
     if (!cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("kke::Texture: " + readError);
+    // The texture cache (kke/TextureCache.h): this image cooked on an earlier start.
+    const std::string cached = cachePath(filePath, bytes, srgb);
+    if (!cached.empty()) {
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(cached, ec)) {
+            std::string why;
+            if (loadKtx2(cached, srgb, why)) return;
+            log::get("Texture")->warn("cached '{}' for '{}' not used ({}): cooking it again", cached, filePath, why);
+            std::filesystem::remove(cached, ec);
+        }
+    }
     stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4);
     if (!pixels) {
         throw std::runtime_error("kke::Texture: failed to load '" + filePath + "' (" +
                                   (stbi_failure_reason() ? stbi_failure_reason() : "unknown reason") + ")");
     }
     createFromPixels(pixels, static_cast<uint32_t>(width), static_cast<uint32_t>(height), srgb);
+    if (!cached.empty())
+        texcache::cookLater(cached, std::vector<uint8_t>(pixels, pixels + size_t(width) * size_t(height) * 4), static_cast<uint32_t>(width),
+                            static_cast<uint32_t>(height), srgb);
     stbi_image_free(pixels);
+}
+
+// Where the texture cache keeps this image, "" when it doesn't: the cache is
+// off, the GPU samples no BC7 (it would only be decoded again), or the image
+// came from cooked art (docs/COOKED_ART.md): that must never be written out
+// in a form anyone can lift.
+std::string Texture::cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const {
+    if (!m_device.bc7Supported()) return {};
+    static const std::string dir = texcache::folder();
+    if (dir.empty()) return {};
+    const size_t hash = filePath.find('#'); // an image inside a model file ("model.glb#image3.png")
+    if (cooked::isCookedFile(hash == std::string::npos ? filePath : filePath.substr(0, hash))) return {};
+    return texcache::pathFor(dir, hash64(bytes.data(), bytes.size()), srgb);
 }
 
 Texture::Texture(VulkanDevice& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
