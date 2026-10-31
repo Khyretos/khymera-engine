@@ -3,7 +3,11 @@
 
 #include <glm/gtc/packing.hpp>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -94,40 +98,49 @@ EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radia
     };
 
     for (int i = 0; i < levels; ++i) {
-        const int w = width >> i, h = w / 2;
+        const int w = width >> i;
+        m.m_levels[static_cast<size_t>(i)].resize(static_cast<size_t>(w) * static_cast<size_t>(w / 2));
+    }
+    // Level 0: the radiance itself, on this thread (radiance() need not be thread-safe).
+    for (int y = 0; y < width / 2; ++y)
+        for (int x = 0; x < width; ++x) m.m_levels[0][static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)] = radiance(dirOf(x, y, width));
+
+    // The rough levels only read level 0: their rows are spread over the cores
+    // (OPTIMIZATION.md #51). Each row is computed exactly as before, so the
+    // result doesn't depend on the thread count.
+    auto row = [&](int i, int y) {
+        const int w = width >> i;
         std::vector<glm::vec3>& out = m.m_levels[static_cast<size_t>(i)];
-        out.resize(static_cast<size_t>(w) * static_cast<size_t>(h));
         const float r = levelRoughness(i, levels);
         const float alpha = r * r;
-
-        for (int y = 0; y < h; ++y) {
-            for (int x = 0; x < w; ++x) {
-                const glm::vec3 n = dirOf(x, y, w);
-                glm::vec3& t = out[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
-
-                if (i == 0) {
-                    t = radiance(n);
-                    continue;
+        for (int x = 0; x < w; ++x) {
+            const glm::vec3 n = dirOf(x, y, w);
+            glm::vec3 sum(0.0f);
+            float weight = 0.0f;
+            for (int s = 0; s < samples; ++s) {
+                const glm::vec3 hv = importanceSampleGGX(hammersley(static_cast<uint32_t>(s), static_cast<uint32_t>(samples)), n, alpha);
+                const glm::vec3 l = 2.0f * glm::dot(n, hv) * hv - n;
+                const float nl = glm::dot(n, l);
+                if (nl > 0.0f) {
+                    sum += m.sample(0, l) * nl;
+                    weight += nl;
                 }
-
-                glm::vec3 sum(0.0f);
-                float weight = 0.0f;
-
-                for (int s = 0; s < samples; ++s) {
-                    const glm::vec3 hv = importanceSampleGGX(hammersley(static_cast<uint32_t>(s), static_cast<uint32_t>(samples)), n, alpha);
-                    const glm::vec3 l = 2.0f * glm::dot(n, hv) * hv - n;
-                    const float nl = glm::dot(n, l);
-
-                    if (nl > 0.0f) {
-                        sum += m.sample(0, l) * nl;
-                        weight += nl;
-                    }
-                }
-
-                t = weight > 0.0f ? sum / weight : m.texel(0, x, y);
             }
+            out[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = weight > 0.0f ? sum / weight : m.texel(0, x, y);
         }
-    }
+    };
+    std::vector<std::pair<int, int>> rows; // (level, row), biggest level first
+    for (int i = 1; i < levels; ++i)
+        for (int y = 0; y < (width >> i) / 2; ++y) rows.emplace_back(i, y);
+    std::atomic<size_t> next{ 0 };
+    auto work = [&] {
+        for (size_t k = next++; k < rows.size(); k = next++) row(rows[k].first, rows[k].second);
+    };
+    const unsigned threads = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+    std::vector<std::thread> pool;
+    for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
 
     return m;
 }

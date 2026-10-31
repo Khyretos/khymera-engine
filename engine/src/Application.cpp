@@ -1346,7 +1346,11 @@ void Application::run() {
         m_renderer->setPostParams(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade));
         m_renderer->setColorLut(m_lighting.lut);
         const SkyEnvironment* skyEnv = nullptr;
-        if (m_lighting.sky.kind != Sky::Kind::None && !m_skyRenderer) m_skyRenderer = std::make_unique<SkyRenderer>(*this);
+        if (m_lighting.sky.kind != Sky::Kind::None && !m_skyRenderer) {
+            m_skyRenderer = std::make_unique<SkyRenderer>(*this);
+            // Screenshot tests compare exact pictures: no frame may show the previous sky's reflections.
+            if (m_harness && !m_harness->shots.empty()) m_skyRenderer->setAsyncReflections(false);
+        }
         if (m_skyRenderer) skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
 
         // ImGui's NewFrame() (inside beginFrame()) must only be called

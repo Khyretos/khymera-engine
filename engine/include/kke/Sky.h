@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -214,14 +215,44 @@ struct SkyEnvironment {
     std::shared_ptr<const EnvMap> reflections; // the fill light prefiltered for reflections; null when the ambient is flat
 };
 
+// The light a sky fills the scene with, as a function of direction: the sky
+// without its sun, times ambientStrength, keeping ambientSaturation of its
+// colour. Copyable, so a worker can prefilter it (SkyResolver).
+struct SkyFill {
+    Sky sky;
+    std::shared_ptr<const SkyImage> image; // null: the gradient
+    float cap = 0.0f, scale = 1.0f, keep = 1.0f;
+    glm::vec3 operator()(const glm::vec3& dir) const;
+};
+
 class SkyResolver {
 public:
+    SkyResolver();
+    ~SkyResolver();
+    SkyResolver(const SkyResolver&) = delete;
+    SkyResolver& operator=(const SkyResolver&) = delete;
+
     // `flatAmbient` is Lighting::ambientColor, used when the sky doesn't
     // light the scene. Image load failures are logged once per path and
-    // fall back to the gradient.
+    // fall back to the gradient. When only the sky's colours change, the
+    // reflections are rebuilt on a worker and swapped in by a later call
+    // (KKE_SKY_ASYNC=0: always here, as before).
     const SkyEnvironment& resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
+    // Waits for reflections being built on the worker and takes them (tests, screenshots).
+    void finish();
+    bool building() const;
+    void setAsync(bool on) { m_async = on; }
 
 private:
+    void startJob();
+    void collect(bool wait);
+
+    std::future<std::shared_ptr<const EnvMap>> m_job;
+    std::unique_ptr<SkyFill> m_wanted; // the newest sky waiting for the worker
+    uint64_t m_generation = 0, m_jobGeneration = 0;
+    bool m_async = true;
+    Sky::Kind m_lastKind = Sky::Kind::None;
+    std::shared_ptr<const SkyImage> m_lastImage;
     SkyEnvironment m_env;
     bool m_valid = false;
     Sky m_lastSky;
