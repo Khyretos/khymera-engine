@@ -61,6 +61,7 @@ and are rebindable actions in the "Fight" and "Match" groups.
 | Second player takes the red corner, or hands it back (`duel.two`) | F2 | none | the pause menu (Select) |
 | Pause menu: settings, controls, quit | Esc | none | Start (during a round) or Select |
 | Developer panels (`panels`) | F1 | none | no controller binding yet |
+| Hitbox view (`duel.hitboxes`); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
 
 Notes from the code:
 
@@ -129,10 +130,11 @@ crickets ambience) and adds the modules in this order:
 2. `InputModule` (`duel_input.json`)
 3. `RigidBodyModule` (Jolt: the ring, the fighters' capsules, ragdolls)
 4. `ModelModule` (the skinned fighters)
-5. `UiModule` (RmlUi, the HUD)
-6. `AudioModule`, its debug panel hidden
-7. `duel::DuelModule`, the game
-8. `StatsModule`, its panel hidden
+5. `DebugDrawModule` (the hitbox view)
+6. `UiModule` (RmlUi, the HUD)
+7. `AudioModule`, its debug panel hidden
+8. `duel::DuelModule`, the game
+9. `StatsModule`, its panel hidden
 
 `DuelModule::dependencies()` declares RigidBody and Input as required and
 Models as optional (without it the fighters are blocks).

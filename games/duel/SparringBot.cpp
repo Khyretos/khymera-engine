@@ -102,7 +102,7 @@ DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::Agent
     if (foe.state() == S::Active && m_willBlock) in.block = true;
 
     // The AI core says it's in reach and may throw: pick the punch.
-    if (strike && !in.block && !in.dodge && self.canAct() && m_cooldown <= 0.0f) {
+    if (strike && !in.block && !in.dodge && self.canAttack() && m_cooldown <= 0.0f) {
         const bool open = foe.state() == S::Recovery || foe.state() == S::Stunned;
         if (m_foeBlocks >= 2 && foe.blocking()) in.kick = true;
         else if (foe.poise() < foe.stats().maxPoise * 0.45f || (open && foe.state() == S::Stunned && roll() < 0.5f)) in.heavy = true;

@@ -124,6 +124,8 @@ struct JointMaker {
 
 } // namespace
 
+int findRagdollBone(const ModelData& model, const std::string& name) { return findHumanBone(model, name); }
+
 int RagdollDesc::findBody(const std::string& name) const {
     for (size_t i = 0; i < bodies.size(); ++i) {
         if (bodies[i].name == name) return static_cast<int>(i);

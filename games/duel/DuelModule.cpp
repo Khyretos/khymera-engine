@@ -5,6 +5,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/SphereImpostors.h"
+#include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -100,10 +101,13 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.reach = 0.9f;
         a.guardDamage = 24.0f;
         a.knockback = 2.0f;
+        a.hitStop = 0.08f;
     } else if (n == "uppercut") {
         a = kke::AttackDesc::heavy();
+        a.hitStop = 0.15f;
     } else if (n == "knee") {
         a = kke::AttackDesc::kick();
+        a.hitStop = 0.1f;
     } else if (n == "kick") {
         // A front kick: the longest reach, pushes them back.
         a = kke::AttackDesc::kick();
@@ -114,8 +118,22 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.height = 1.0f;
         a.knockback = 3.5f;
         a.staminaCost = 16.0f;
+        a.hitStop = 0.1f;
     }
+    // Hit stop: both fighters hold still a moment on a hit (more for the
+    // heavier blows), so it reads as landing.
+    if (n == "jab") a.hitStop = 0.05f;
+    else if (n == "cross") a.hitStop = 0.06f;
     a.name = n;
+    // Timed to its clip: active where the limb is out (Body.cpp, kke::strikeTiming).
+    if (auto t = m_strikeTiming.find(n); t != m_strikeTiming.end())
+        a = kke::timeAttack(a, t->second.from, t->second.to, a.windup + a.active + a.recovery);
+    // The jab and the cross flow into the next punch: the second half of
+    // their recovery can be cut short by another strike.
+    if (n == "jab" || n == "cross") {
+        const float end = a.windup + a.active + a.recovery;
+        a.windows.push_back({ kke::AttackWindowKind::Cancel, end - a.recovery * 0.5f, end });
+    }
     return a;
 }
 
@@ -132,18 +150,24 @@ void DuelModule::throwStrike(Fighter& f, kke::Combatant& c, float distance, floa
         f.buffered.clear(); // pressed too early: dropped, not thrown late
         return;
     }
-    if (!c.canAct()) return;
+    if (!c.canAttack()) return; // idle, or late in a jab or cross: the next punch of the chain
     std::string name = f.buffered;
     if (name == "light") {
-        // Jab, cross, hook: a press soon after the last punch is the next in
-        // the chain, a pause starts it again.
+        // Jab, cross, hook: a press soon after the last punch is done (or
+        // during it, in its cancel window) is the next in the chain, a
+        // pause of more than 0.65 s after it starts again. Counted from the
+        // end of the punch, so it holds however long the clip times it.
         static const char* chain[] = { "jab", "cross", "hook" };
-        f.combo = f.sinceLight < 1.15f ? (f.combo + 1) % 3 : 0;
+        f.combo = f.sinceLight < f.lightLength + 0.65f ? (f.combo + 1) % 3 : 0;
         name = chain[f.combo];
     }
-    if (c.attack(attackNamed(name))) {
+    const kke::AttackDesc attack = attackNamed(name);
+    if (c.attack(attack)) {
         ++m_tally[f.corner].thrown[name];
-        if (f.buffered == "light") f.sinceLight = 0.0f;
+        if (f.buffered == "light") {
+            f.sinceLight = 0.0f;
+            f.lightLength = attack.windup + attack.active + attack.recovery;
+        }
     }
     f.buffered.clear();
 }
@@ -160,6 +184,8 @@ void DuelModule::init(kke::Application& app) {
     m_input = app.getModule<kke::InputModule>();
     m_models = app.getModule<kke::ModelModule>();
     m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
+    m_debugDraw = app.getModule<kke::DebugDrawModule>();
+    m_hitboxView.setVisible(envOn("KKE_DUEL_HITBOXES"));
 
     m_allBots = envOn("KKE_DUEL_BOTS");
     m_quitAfter = envFloat("KKE_DUEL_QUIT", -1.0f);
@@ -186,6 +212,7 @@ void DuelModule::init(kke::Application& app) {
         in.defineAction({ "duel.again", "Next round / rematch", "Match", "game" });
         in.defineAction({ "duel.two", "Second player takes the red corner", "Match", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
+        in.defineAction({ "duel.hitboxes", "Show the hitboxes (F4 pauses, F5 steps a frame)", "Game", "game" });
         if (p == 1) {
             in.clearBindings("move");
             auto dirKey = [&](SDL_Scancode sc, int component, float scale) {
@@ -219,6 +246,7 @@ void DuelModule::init(kke::Application& app) {
             in.addBinding(IM::bind("duel.again", IM::key(SDL_SCANCODE_R)));
             in.addBinding(IM::bind("duel.two", IM::key(SDL_SCANCODE_F2)));
             in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+            in.addBinding(IM::bind("duel.hitboxes", IM::key(SDL_SCANCODE_F3)));
         }
         in.addBinding(IM::bind("duel.light", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
         in.addBinding(IM::bind("duel.heavy", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
@@ -419,6 +447,7 @@ void DuelModule::startRound(bool newMatch) {
         f.getUpFrom.clear();
         if (f.model) m_models->setBoneWorldOverride(f.model, {});
         m_combat.get(f.id).reset();
+        m_combat.get(f.id).clearStrikeVolumes(); // moved back to the corners: no sweep across the ring
         const float z = i == 0 ? kStart : -kStart;
         w.teleportCharacter(f.body, glm::vec3(0.0f, 0.02f, z));
         w.setCharacterVelocity(f.body, glm::vec3(0.0f));
@@ -434,7 +463,13 @@ void DuelModule::startRound(bool newMatch) {
     syncAi();
 }
 
-void DuelModule::onEvent(const SDL_Event&) {}
+void DuelModule::onEvent(const SDL_Event& event) {
+    // With the hitbox view up: F4 pauses (updates stop, so this comes as an
+    // event), F5 steps one frame while paused.
+    if (!m_hitboxView.visible() || event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) return;
+    if (event.key.scancode == SDL_SCANCODE_F4) m_app->setPaused(!m_app->isPaused());
+    else if (event.key.scancode == SDL_SCANCODE_F5) m_app->stepOneFrame();
+}
 
 DuelModule::Intent DuelModule::readPlayer(Fighter& f) {
     kke::InputMap& in = m_input->map(f.player);
@@ -488,6 +523,11 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
     glm::vec3 wish = right * in.move.x + f.facing * in.move.y;
     if (glm::length(wish) > 1.0f) wish = glm::normalize(wish);
     glm::vec3 vel(0.0f);
+    if (c.held()) {
+        // Hit stop: nobody moves until it's over.
+        w.setCharacterInput(f.body, kke::RigidWorld::CharacterInput{});
+        return;
+    }
     switch (c.state()) {
     case S::Idle: vel = wish * (c.blocking() ? kBlockWalk : kWalk); break;
     case S::Windup: vel = f.facing * 0.5f + wish * 0.4f; break;  // stepping into it
@@ -527,6 +567,8 @@ void DuelModule::updateFighter(Fighter& f, Fighter& other, float dt) {
 }
 
 void DuelModule::onHit(const kke::HitEvent& e) {
+    // A blow you feel: the camera jolts with the hit stop's length.
+    m_shake = std::max(m_shake, e.hitStop * 0.6f);
     Fighter& target = fighter(e.target);
     Fighter& attacker = fighter(e.attacker);
     Tally& t = m_tally[attacker.corner];
@@ -592,6 +634,7 @@ void DuelModule::getUp(Fighter& f) {
         p.x = std::clamp(p.x, -kRing + 0.5f, kRing - 0.5f);
         p.z = std::clamp(p.z, -kRing + 0.5f, kRing - 0.5f);
         w.teleportCharacter(f.body, glm::vec3(p.x, 0.02f, p.z));
+        m_combat.get(f.id).clearStrikeVolumes();
         const float yaw = m_modelYaw - glm::degrees(std::atan2(f.facing.x, -f.facing.z));
         const glm::mat4 xf = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(p.x, 0.0f, p.z)), glm::radians(yaw), glm::vec3(0, 1, 0));
         m_models->setTransform(f.model, xf);
@@ -625,6 +668,14 @@ void DuelModule::updateCamera(float dt) {
     const glm::vec3 wantPos = m_camMid + side * m_camDist + glm::vec3(0.0f, 0.75f, 0.0f);
     cam.position = m_camInit ? cam.position + (wantPos - cam.position) * k : wantPos;
     cam.target = m_camMid;
+    if (m_shake > 0.0f) {
+        // A short jolt that dies away: no randomness, so replays match.
+        m_shakeTime += dt;
+        const glm::vec3 jolt = glm::vec3(std::sin(m_shakeTime * 71.0f), std::sin(m_shakeTime * 53.0f + 1.3f), 0.0f) * m_shake;
+        cam.position += jolt;
+        cam.target += jolt * 0.5f;
+        m_shake = std::max(0.0f, m_shake - dt * 0.4f);
+    }
     m_camInit = true;
 }
 
@@ -632,6 +683,7 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     kke::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("duel.hitboxes")) m_hitboxView.toggle();
     if (p1.pressed("duel.two") || m_input->map(1).pressed("duel.two")) setTwoPlayers(!m_twoPlayers);
     if (m_twoPlayers) setTwoPlayers(true); // controllers come and go
 
@@ -669,8 +721,14 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
     if (m_phase == Phase::Fight) thinkAi(dt);
     updateFighter(m_fighters[0], m_fighters[1], dt);
     updateFighter(m_fighters[1], m_fighters[0], dt);
-    for (const kke::HitEvent& e : m_combat.step(dt)) onHit(e);
-    for (int i = 0; i < 2; ++i) animateBody(m_fighters[i], m_fighters[1 - i], dt);
+    const std::vector<kke::HitEvent>& hits = m_combat.step(dt);
+    for (const kke::HitEvent& e : hits) onHit(e);
+    m_hitboxView.update(dt, hits);
+    for (int i = 0; i < 2; ++i) {
+        animateBody(m_fighters[i], m_fighters[1 - i], dt);
+        updateHitboxes(m_fighters[i]); // used by the next step: swept from here to there
+    }
+    if (m_debugDraw && m_hitboxView.visible()) m_hitboxView.draw(*m_debugDraw, m_combat);
     updateCamera(dt);
     updateHud();
 

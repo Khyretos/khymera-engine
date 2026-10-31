@@ -1,0 +1,89 @@
+# Hitboxes
+
+Melee that feels like Dark Souls or Monster Hunter needs hits that land
+where they look like they land: the sword on the arm it crossed, the
+head when the head was hit, the tail when the tail was cut. This page is
+how kk-engine does that. The code is `kke/Hitboxes.h` (the shapes and
+the maths), `kke/Combat.h` (the rules that use them) and
+`kke/HitboxView.h` (seeing them).
+
+## The pieces
+
+**Hurt boxes** are capsules that ride a skeleton's bones. You make them
+once per model and place them from the pose every step:
+
+```cpp
+// Once: from any pose, e.g. the first animated one (model space).
+std::vector<glm::mat4> pose = models.boneWorld(instance);
+kke::RagdollDesc rd = kke::buildHumanoidRagdoll(rig, pose);   // or buildQuadrupedRagdoll
+kke::HitboxSet set = kke::hitboxesFromRagdoll(rig, pose, rd);
+
+// Every step, after the animation:
+std::vector<kke::HurtBox> hurt;
+kke::placeHitboxes(set, models.transform(instance), models.boneWorld(instance), hurt);
+combat.get(fighter).setHurtBoxes(hurt);
+```
+
+A person gets 11 capsules (pelvis, torso, head, upper and lower arms,
+thighs, calves), a four-legged animal 12 plus one per tail bone. Each
+has a zone: head, arm, leg, tail or body. `HitboxSet` is plain data, so a
+game can change a radius, add a capsule (a horn, a shield) or mark one
+`BodyZone::Weak`.
+
+**Strike volumes** are capsules too: a fist, a knee, a foot, a blade
+from hilt to tip. Make them once, place them every step, in every state:
+
+```cpp
+kke::StrikeVolume fist = kke::limbEndVolume(rig, pose, "fist_l", "lowerarm_l", "Hand_L", 0.05f);
+...
+combat.get(fighter).setStrikeVolumes({ kke::placeStrike(fist, instanceTransform, models.boneWorld(instance)) });
+```
+
+When a new attack starts with different volumes, call
+`clearStrikeVolumes()` first, so the sweep doesn't run from the old
+volume to the new one.
+
+**Sweeps.** While an attack is active, each volume is tested from where
+it was last step to where it is now, at enough points that neither end
+moves further than the two radii between tests (`kke::sweepSteps`, up to
+16). A swing that skips over an arm between two steps still hits it.
+Measured with a 1.4 m blade at 60 steps a second: one test per step
+missed 17 to 65% of the hits on an 8 cm arm at real swing speeds; the
+sweep misses none.
+
+**What a hit tells you.** `HitEvent::zone` and `HitEvent::part` say which
+box it landed on; `point` is where. A single-target attack hits whoever
+its sweep touches first, not whoever stands nearest.
+
+Without hurt boxes a fighter is the old upright capsule
+(`CombatStats::radius`, `height`), and without strike volumes an attack
+is the old sphere in front (`AttackDesc::reach`, `height`, `radius`), so
+games that don't use skeletons work as before.
+
+## When it lands
+
+A sweep only matters while the attack is active, so the active window
+should be when the animation's limb is out. `kke::strikeTiming` finds
+that in the clip and `kke::timeAttack` moves the window there
+([COMBAT.md](COMBAT.md), "Timing from the animation"). The duel does
+this for every strike and logs where each one lands.
+
+## Seeing them
+
+`kke::HitboxView` draws everything through `DebugDrawModule`:
+
+- hurt boxes in their zone's colour (body green, head pink, arms and legs
+  blue, tail yellow, weak spots red),
+- strike volumes grey at rest and orange while the attack is active,
+- each sweep's path in yellow,
+- each hit as a red cross on the box it hit, fading over half a second.
+
+In the duel, F3 shows it (or `KKE_DUEL_HITBOXES=1`). While it's showing,
+F4 pauses and F5 steps one frame.
+
+## Cost
+
+One capsule test is about 25 ns. 1,000 fighters with 16 capsules each and
+100 swings cost about 0.8 ms a step on one core, placing the capsules
+included (the hitbox bench in the project files, `hitbox-bench/`). The
+grid in `CombatWorld` only tests fighters near each swing.

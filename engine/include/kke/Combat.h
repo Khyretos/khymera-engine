@@ -1,7 +1,10 @@
 #pragma once
 
+#include "kke/Hitboxes.h"
+
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -34,7 +37,29 @@ namespace kke {
 //  - Every hit also wears down poise; at zero the target is knocked down
 //    (the game ragdolls it) and gets up after `knockdownTime`.
 //  - A dodge is a short moment no attack lands, for stamina.
-// Unit-tested in tests/test_combat.cpp.
+//
+// Hitboxes (kke/Hitboxes.h, docs/HITBOXES.md): by default a fighter is
+// one upright capsule and an attack one sphere in front. A game with
+// skeletons gives each fighter its hurt boxes every step (capsules on the
+// bones: setHurtBoxes) and the attacker its strike volumes (fists, a
+// blade: setStrikeVolumes). Strikes are then swept from where they were
+// last step, hit the body part they touch first, and the hit says which.
+// Unit-tested in tests/test_combat.cpp and tests/test_hitboxes.cpp.
+
+// A stretch of an attack where a special rule holds, in seconds from the
+// attack's start (wind-up, active and recovery run one after another;
+// hit stop doesn't count). Souls- and Monster Hunter-style moves are made
+// of these: a greatsword's hyper armour while it winds up, a roll's
+// invulnerable frames, the moment a combo can go on.
+enum class AttackWindowKind : uint8_t {
+    SuperArmor,   // hits still hurt (and wear poise down) but don't stun or knock down
+    Invulnerable, // no attack lands
+    Cancel,       // attack() may start the next attack (a combo) even before recovery ends
+};
+struct AttackWindow {
+    AttackWindowKind kind = AttackWindowKind::SuperArmor;
+    float from = 0.0f, to = 0.0f;
+};
 
 struct AttackDesc {
     std::string name = "attack";
@@ -53,6 +78,14 @@ struct AttackDesc {
     float guardDamage = 16.0f;     // stamina a block costs
     bool unblockable = false;      // a grab, a charged slam
     bool sweep = false;            // hits everyone in range (a wide swing), else only the first
+    // Hit stop: on a hit, the attacker and the target both hold still for
+    // this long (s), so the blow reads as landing; a blocked hit holds for
+    // half of it. 0 = none (the presets). About 3-5 steps at 60 Hz for a
+    // jab (0.05-0.08), 8-10 for a heavy blow (0.13-0.17), more for a
+    // monster's slam. Timers stop while held, so the moves keep their length.
+    float hitStop = 0.0f;
+    // Super armour, invulnerability and combo-cancel stretches (see AttackWindow).
+    std::vector<AttackWindow> windows;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -102,6 +135,14 @@ struct HitEvent {
     std::string attack;            // AttackDesc::name
     // Height of the hit on the target: 0 = feet, 1 = top of the head.
     float heightFraction = 0.5f;
+    // The target's super armour took it: hurt, but not stunned or knocked down.
+    bool armored = false;
+    // The hurt box it landed on (Body and -1 for a fighter without hurt boxes).
+    BodyZone zone = BodyZone::Body;
+    int part = -1;                 // HurtBox::part
+    // How long both fighters hold still for it (AttackDesc::hitStop):
+    // freeze their animation as long, shake the camera, flash the hit.
+    float hitStop = 0.0f;
 };
 
 class Combatant {
@@ -117,6 +158,21 @@ public:
     // a hand bone); none = the attack's reach/height in front.
     void setStrikePoint(const glm::vec3& p) { m_strike = p; m_hasStrike = true; }
     void clearStrikePoint() { m_hasStrike = false; }
+    // Hurt boxes for this step (kke::placeHitboxes). None = the upright
+    // capsule from CombatStats::radius and height.
+    void setHurtBoxes(const std::vector<HurtBox>& boxes) { m_hurt = boxes; }
+    void clearHurtBoxes() { m_hurt.clear(); }
+    const std::vector<HurtBox>& hurtBoxes() const { return m_hurt; }
+    // Where the strike volumes (fists, feet, a blade: kke::placeStrike) are
+    // this step, given every step in any state. While an attack is active
+    // they are swept from last step's place to this one and replace the
+    // strike sphere. Same count and order every step; a change of count
+    // starts a new sweep (no motion assumed).
+    void setStrikeVolumes(const std::vector<Capsule>& now);
+    void clearStrikeVolumes() { m_volumes.clear(); m_volumesBefore.clear(); }
+    bool hasStrikeVolumes() const { return !m_volumes.empty(); }
+    const std::vector<Capsule>& strikeVolumes() const { return m_volumes; }
+    const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
 
     // ---- actions (false = not now: busy, stunned, down or tired)
     bool attack(const AttackDesc& a);
@@ -136,6 +192,8 @@ public:
     State state() const { return m_state; }
     bool alive() const { return m_state != State::Dead; }
     bool canAct() const { return m_state == State::Idle && m_blockHold <= 0.0f; }
+    // attack() would start one now: idle, or in a cancel window.
+    bool canAttack() const { return (m_state == State::Idle || inWindow(AttackWindowKind::Cancel)) && m_blockHold <= 0.0f; }
     bool blocking() const { return m_blocking && (m_state == State::Idle); }
     // The current (or last) attack, and how far through its current phase.
     const AttackDesc& currentAttack() const { return m_attack; }
@@ -152,6 +210,17 @@ public:
     glm::vec3 facing() const { return m_facing; }
     // The attack's hit sphere right now (valid while Active).
     glm::vec3 strikeCenter() const;
+    // Seconds since the current attack started (wind-up included; 0 when
+    // not attacking), and whether one of its windows is open now.
+    float attackTime() const { return m_attackTime; }
+    bool inWindow(AttackWindowKind kind) const;
+    bool superArmor() const { return inWindow(AttackWindowKind::SuperArmor); }
+    bool invulnerable() const { return inWindow(AttackWindowKind::Invulnerable); }
+    // Hit stop: held still (no timer runs) for `seconds` more, at least.
+    // CombatWorld holds both fighters of a hit; a game can hold anyone.
+    void hold(float seconds) { m_hold = std::max(m_hold, seconds); }
+    bool held() const { return m_hold > 0.0f; }
+    float holdLeft() const { return m_hold; }
     // Seconds of wind-up left (0 when not winding up): what a bot reads to
     // decide when to block.
     float windupLeft() const { return m_state == State::Windup ? m_attack.windup - m_stateTime : 0.0f; }
@@ -177,11 +246,15 @@ private:
     bool m_blocking = false;
     float m_blockTime = 10.0f; // since the block went up
     float m_blockHold = 0.0f;  // block stun left: can't attack or dodge
+    float m_hold = 0.0f;       // hit stop left: everything waits
+    float m_attackTime = 0.0f; // since attack() (wind-up, active, recovery)
     AttackDesc m_attack;
     std::vector<CombatantId> m_hitThisSwing;
     glm::vec3 m_feet{0.0f}, m_facing{0.0f, 0.0f, -1.0f};
     glm::vec3 m_strike{0.0f};
     bool m_hasStrike = false;
+    std::vector<HurtBox> m_hurt;
+    std::vector<Capsule> m_volumes, m_volumesBefore;
 };
 
 // Everyone in a fight: advances them and resolves active attacks against
@@ -195,7 +268,13 @@ public:
     Combatant& get(CombatantId id);
     const Combatant& get(CombatantId id) const;
     Combatant* find(CombatantId id);
+    const Combatant* find(CombatantId id) const;
     size_t size() const;
+    // Every fighter still in the world, in id order.
+    template <class F> void forEach(F&& f) const {
+        for (const auto& c : m_all)
+            if (c) f(static_cast<const Combatant&>(*c));
+    }
     // Every fighter's timers, then every active attack. Returns what hit
     // what this step (in the order they happened).
     const std::vector<HitEvent>& step(float dt);
@@ -203,8 +282,18 @@ public:
     void setFriendlyFire(bool on) { m_friendlyFire = on; }
     // Everyone alive within `radius` of `p` (for bots: who's near me).
     void query(const glm::vec3& p, float radius, std::vector<CombatantId>& out) const;
-    // Pair tests done last step (how well the grid is culling).
+    // Pair tests done last step (how well the grid is culling): one per
+    // fighter an attack was tested against.
     size_t testsLastStep() const { return m_tests; }
+    // Capsule tests done last step (hurt boxes x strike volumes x sweep steps).
+    size_t capsuleTestsLastStep() const { return m_capsuleTests; }
+    // The strikes swept last step, for a hitbox view.
+    struct Sweep {
+        CombatantId attacker = 0;
+        Capsule from, to;
+        int steps = 1;
+    };
+    const std::vector<Sweep>& sweepsLastStep() const { return m_sweeps; }
 
 private:
     void rebuildGrid();
@@ -216,8 +305,23 @@ private:
     struct Cell { long long key; CombatantId id; };
     std::vector<Cell> m_grid; // sorted by key
     bool m_friendlyFire = false;
-    size_t m_tests = 0;
+    size_t m_tests = 0, m_capsuleTests = 0;
+    std::vector<Sweep> m_sweeps;
+    struct Candidate {
+        CombatantId target = 0;
+        float when = 0.0f, distance = 0.0f;
+        glm::vec3 point{0.0f};
+        BodyZone zone = BodyZone::Body;
+        int part = -1;
+    };
+    std::vector<Candidate> m_candidates;
 };
+
+// The attack timed to its animation: wind-up until `activeFrom`, active
+// until `activeTo` (fractions 0..1 of a clip played over `total` seconds,
+// e.g. kke::strikeTiming), recovery for the rest. Active lasts at least
+// one 60 Hz step. Windows keep their place relative to the whole move.
+AttackDesc timeAttack(AttackDesc a, float activeFrom, float activeTo, float total);
 
 // Distance from a point to a vertical capsule (feet, radius, height),
 // negative inside. Also gives the height fraction of the closest point.

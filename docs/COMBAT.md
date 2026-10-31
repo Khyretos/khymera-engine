@@ -14,7 +14,8 @@ horde demo (one against many, sweeping attacks).
   `radius` of the strike point), `knockback`, `hitStun`, `blockStun`,
   `chip` (damage through a block), `guardDamage` (stamina taken from a
   blocker), `unblockable`, `sweep` (hits everyone in reach, not just the
-  first). Presets: `light()` (a jab), `heavy()` (slow, sweeps, knocks
+  first), `hitStop` (both fighters hold still that long on a hit, half on
+  a block; 0 in the presets). Presets: `light()` (a jab), `heavy()` (slow, sweeps, knocks
   down), `kick()` (breaks guards).
 - **`CombatStats`**: a body. Health, stamina and its regeneration (slower
   while blocking), poise and its regeneration, block angle, parry window,
@@ -29,6 +30,10 @@ horde demo (one against many, sweeping attacks).
   so hundreds of grunts cost little) and returns `HitEvent`s: Hit, Blocked,
   GuardBroke, Parried, Knockdown, Killed, with the damage, the point, the
   push and how high on the body it landed (for hit reactions).
+- **Hitboxes** ([HITBOXES.md](HITBOXES.md)): give fighters hurt boxes on
+  their bones (`setHurtBoxes`) and attackers their fists or blades
+  (`setStrikeVolumes`), and strikes are swept against the body parts
+  they cross; each `HitEvent` then says which part (`zone`, `part`).
 
 ## Rules in one paragraph
 
@@ -39,6 +44,42 @@ it: no damage, and the attacker is stunned. Every hit costs poise; at zero
 the target is knocked down (`knockdownTime`, then `getUp`). A dodge is
 brief invulnerability that costs stamina. Nothing can act while stunned,
 knocked down or dead.
+
+## Hit stop
+
+A hit that freezes both fighters for a few frames reads as landing; it is
+much of why Souls and Monster Hunter blows feel heavy. Set
+`AttackDesc::hitStop` (about 0.05 s for a jab, 0.15 s for a heavy blow,
+more for a monster's slam). Each `HitEvent` carries it, and
+`Combatant::held()` is true while it lasts: hold the animation (pass 0 as
+the animator's dt), stop the footwork, jolt the camera. No timer runs
+while held, so every move keeps its full length. `hold(seconds)` holds a
+fighter for any other reason.
+
+## Timing from the animation, and windows
+
+An attack's wind-up, active and recovery are seconds in `AttackDesc`. To
+make the hit land when the animation does, find where the clip strikes
+and move the active window there:
+
+```cpp
+kke::StrikeTiming t = kke::strikeTiming(anims, clip, rig, { handL, handR }, kke::modelForward(rig));
+if (t.found) attack = kke::timeAttack(attack, t.from, t.to, attack.windup + attack.active + attack.recovery);
+```
+
+`strikeTiming` samples the clip and finds where the striking bone is
+furthest out (the last fifth of its travel and back); `timeAttack` keeps
+the move's length and puts the active part there.
+
+`AttackDesc::windows` add stretches with their own rule, in seconds from
+the attack's start:
+
+- `SuperArmor`: hits still hurt and wear poise down, but don't stun or
+  knock down (a greatsword's wind-up, a monster's charge). The HitEvent
+  says `armored`.
+- `Invulnerable`: no attack lands (a roll's frames, a grab).
+- `Cancel`: `attack()` may start the next attack before this one ends
+  (combos). `canAttack()` says whether it would.
 
 ## Around it
 

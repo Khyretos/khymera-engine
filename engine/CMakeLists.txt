@@ -80,6 +80,8 @@ set(ENGINE_SOURCES
     src/CookedFile.cpp
     src/Climber.cpp
     src/Combat.cpp
+    src/Hitboxes.cpp
+    src/HitboxView.cpp
     src/Sidekick.cpp
     src/MeshLod.cpp
     src/ResourceGovernor.cpp

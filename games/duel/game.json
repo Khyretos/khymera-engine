@@ -10,6 +10,7 @@
     "Input",
     "RigidBodies",
     "Models",
+    "DebugDraw",
     "UI",
     "Audio",
     "Duel",
