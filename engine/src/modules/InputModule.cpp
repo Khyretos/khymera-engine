@@ -61,8 +61,17 @@ void InputModule::sendHaptics(float dt) {
             for (const InputDevices::Device& d : m_devices.devices())
                 if (d.connected && d.hasRumble) pads.push_back(d.ref);
         for (uint32_t ref : pads) {
-            m_devices.rumble(ref, mix.low, mix.high, 250);
+            const bool sent = m_devices.rumble(ref, mix.low, mix.high, 250);
             m_devices.rumbleTriggers(ref, mix.leftTrigger, mix.rightTrigger, 250);
+            // Once per pad: whether the controller took it (a pad that
+            // can't rumble, or a driver that refuses, fails quietly otherwise).
+            if (!silent && std::find(m_rumbleReported.begin(), m_rumbleReported.end(), ref) == m_rumbleReported.end()) {
+                m_rumbleReported.push_back(ref);
+                const InputDevices::Device* d = m_devices.find(ref);
+                const std::string name = d ? d->name : "controller";
+                if (sent) log::get("Input")->info("rumble: '{}' takes it", name);
+                else log::get("Input")->warn("rumble: '{}' refused it: {}", name, SDL_GetError());
+            }
         }
         h.sent = mix;
         h.sentAtMs = wallMs;

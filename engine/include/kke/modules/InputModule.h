@@ -242,6 +242,7 @@ private:
         uint64_t sentAtMs = 0; // SDL_GetTicks
     };
     std::vector<PlayerHaptics> m_haptics;
+    std::vector<uint32_t> m_rumbleReported; // pads whose first rumble (sent or refused) is in the log
 
     std::string m_path;
     InputDevices m_devices;
