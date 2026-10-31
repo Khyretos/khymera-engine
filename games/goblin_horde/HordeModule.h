@@ -7,6 +7,7 @@
 #include "kke/Animator.h"
 #include "kke/CameraRig.h"
 #include "kke/Capabilities.h"
+#include "kke/Random.h"
 #include "kke/CharacterIk.h"
 #include "kke/Combat.h"
 #include "kke/Module.h"
@@ -20,7 +21,6 @@
 
 #include <deque>
 #include <memory>
-#include <random>
 #include <set>
 #include <string>
 #include <vector>
@@ -348,7 +348,7 @@ private:
     kke::CombatWorld m_combat;
     kke::ai::AiWorld m_ai;
     kke::ai::NavMesh m_nav;
-    std::mt19937 m_rng{ 7 };
+    kke::Rng m_rng{ 7 }; // the same numbers on every platform (docs/DETERMINISM.md)
 
     // Arena
     std::unique_ptr<kke::DynamicMeshRenderer> m_arena, m_block, m_marks, m_stock;

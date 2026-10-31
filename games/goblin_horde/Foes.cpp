@@ -85,7 +85,7 @@ int HordeModule::pickType() {
         total += s;
     }
     if (total <= 0.0f) return 0;
-    float r = std::uniform_real_distribution<float>(0.0f, total)(m_rng);
+    float r = m_rng.range(0.0f, total);
     for (size_t i = 0; i < weights.size(); ++i) {
         if (r < weights[i]) return static_cast<int>(i);
         r -= weights[i];
@@ -97,15 +97,15 @@ HordeModule::Foe& HordeModule::spawnFoe(int type, bool boss, const glm::vec3& at
     const std::vector<FoeType>& list = boss ? m_roster.bosses : m_roster.types;
     const FoeType& t = list[static_cast<size_t>(std::clamp(type, 0, static_cast<int>(list.size()) - 1))];
     const Wave w = m_roster.waveAt(m_wave);
-    std::uniform_real_distribution<float> u(0.0f, 1.0f);
+    auto u = [this] { return m_rng.unit(); };
     auto f = std::make_unique<Foe>();
     f->type = &t;
     f->typeIndex = type;
     f->agent = m_nextAgent++;
     f->netId = netId ? netId : m_nextNetId++;
     f->position = f->netPos = at;
-    f->speedScale = t.speed * (boss ? 1.0f : w.speed * (0.88f + 0.24f * u(m_rng)));
-    f->scale = glm::mix(t.scale.x, t.scale.y, u(m_rng));
+    f->speedScale = t.speed * (boss ? 1.0f : w.speed * (0.88f + 0.24f * u()));
+    f->scale = glm::mix(t.scale.x, t.scale.y, u());
     f->yaw = f->netYaw = yawOf(-at);
     f->lookIndex = look;
     f->skin = skin;
@@ -130,8 +130,8 @@ HordeModule::Foe& HordeModule::spawnFoe(int type, bool boss, const glm::vec3& at
     m_ai.addAgent(f->agent, boss ? "boss" : "goblin", at, f->yaw);
     m_ai.setTeam(f->agent, 2);
     if (kke::ai::Agent* a = m_ai.agent(f->agent)) a->home = glm::vec3(0.0f);
-    for (const Move& m : t.moves) f->cooldown.push_back(m.cooldown * (0.3f + 0.7f * u(m_rng)));
-    f->nextThink = 0.5f + u(m_rng);
+    for (const Move& m : t.moves) f->cooldown.push_back(m.cooldown * (0.3f + 0.7f * u()));
+    f->nextThink = 0.5f + u();
     if (netClient()) m_ai.setEnabled(f->agent, false);
     dressFoe(*f);
     m_foes.push_back(std::move(f));
@@ -140,10 +140,9 @@ HordeModule::Foe& HordeModule::spawnFoe(int type, bool boss, const glm::vec3& at
 
 void HordeModule::dressFoe(Foe& f) {
     const FoeType& t = *f.type;
-    std::uniform_int_distribution<int> any(0, 1 << 20);
     auto pick = [&](int& index, size_t count) {
         if (count == 0) return;
-        if (index < 0 || index >= static_cast<int>(count)) index = any(m_rng) % static_cast<int>(count);
+        if (index < 0 || index >= static_cast<int>(count)) index = static_cast<int>(m_rng.below(static_cast<uint32_t>(count)));
     };
     pick(f.lookIndex, t.models.size());
     // The picked look; if its pack isn't there, the next one that is.
@@ -151,7 +150,7 @@ void HordeModule::dressFoe(Foe& f) {
     for (size_t k = 0; k < t.models.size() && !look; ++k) {
         const size_t i = (static_cast<size_t>(std::max(0, f.lookIndex)) + k) % t.models.size();
         const ArtRef& ref = t.models[i];
-        if (f.skin < 0) f.skin = any(m_rng) % std::max(1, m_art->skins(ref));
+        if (f.skin < 0) f.skin = static_cast<int>(m_rng.below(static_cast<uint32_t>(std::max(1, m_art->skins(ref)))));
         look = m_art->character(ref, f.skin);
         if (!look && f.skin != 0) look = m_art->character(ref, 0);
         if (look) f.lookIndex = static_cast<int>(i);
@@ -321,7 +320,7 @@ void HordeModule::thinkFoe(Foe& f, float dt) {
 void HordeModule::beginFoeMove(Foe& f, int index) {
     const Move& m = f.type->moves[static_cast<size_t>(index)];
     kke::Combatant& c = m_combat.get(f.id);
-    std::uniform_real_distribution<float> u(0.0f, 1.0f);
+    auto u = [this] { return m_rng.unit(); };
     const Hero* h = f.target >= 0 ? m_heroes[static_cast<size_t>(f.target)].get() : nullptr;
     const glm::vec3 at = h ? heroFeet(*h) : f.position + dirOf(f.yaw) * 3.0f;
     const glm::vec3 to = at - f.position;
@@ -336,7 +335,7 @@ void HordeModule::beginFoeMove(Foe& f, int index) {
     f.roared = false;
     f.comboHit = 0;
     f.aimAt = at;
-    f.cooldown[static_cast<size_t>(index)] = m.cooldown * (0.85f + 0.3f * u(m_rng));
+    f.cooldown[static_cast<size_t>(index)] = m.cooldown * (0.85f + 0.3f * u());
     f.look.lastState = -1;
     // The warning on the ground, for whatever's slow and hurts.
     if (m.telegraph > 0.0f && (m.kind == Move::Kind::Slam || m.kind == Move::Kind::Dash || m.kind == Move::Kind::Combo)) {
@@ -385,7 +384,7 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
         f.move = -1;
         if (f.markId) unmark(f.markId);
         f.markId = 0;
-        f.nextThink = std::uniform_real_distribution<float>(0.25f, 0.8f)(m_rng);
+        f.nextThink = m_rng.range(0.25f, 0.8f);
         c.clearStrikePoint();
     };
     // Hit out of it (stunned, knocked down): the move is lost.
@@ -451,7 +450,7 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
         // The clip that throws (after holding an aim).
         const size_t s = static_cast<size_t>(f.move) * kPerMove;
         if (f.look.anim && s < f.look.moves.size() && f.look.moves[s + 2] >= 0 && f.look.moves[s] >= 0) f.look.anim->play(f.look.moves[s], 0.05f, true);
-        std::uniform_real_distribution<float> u(-1.0f, 1.0f);
+        auto u = [this] { return m_rng.range(-1.0f, 1.0f); };
         switch (m.kind) {
         case Move::Kind::Shot: {
             const bool bow = m.projectile == "arrow" || m.projectile == "bolt";
@@ -459,7 +458,9 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
             glm::vec3 target = f.aimAt + glm::vec3(0.0f, 1.2f, 0.0f);
             // Lead a running player a little, and miss a little.
             if (h) target += h->velocity * (glm::distance(from, target) / std::max(1.0f, m.speed)) * 0.6f;
-            target += glm::vec3(u(m_rng), u(m_rng) * 0.4f, u(m_rng)) * 0.35f;
+            // One draw per line: the order of a call's arguments differs between compilers.
+            const float jx = u(), jy = u(), jz = u();
+            target += glm::vec3(jx, jy * 0.4f, jz) * 0.35f;
             for (int i = 0; i < m.count; ++i) {
                 Shot s;
                 s.kind = m.projectile;
@@ -494,7 +495,10 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
                 s.from = f.id;
                 const glm::vec3 from = (m.projectile == "arrow" ? handL : handR) + glm::vec3(0.0f, 0.3f, 0.0f);
                 glm::vec3 land = f.aimAt;
-                if (m.count > 1) land += glm::vec3(u(m_rng), 0.0f, u(m_rng)) * m.spread;
+                if (m.count > 1) {
+                    const float sx = u(), sz = u();
+                    land += glm::vec3(sx, 0.0f, sz) * m.spread;
+                }
                 land.y = groundAt(land);
                 s.position = from;
                 s.gravity = 9.8f;

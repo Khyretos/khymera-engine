@@ -460,9 +460,9 @@ void ProceduralDemoModule::think(Creature& c, float dt) {
         const float a = glm::two_pi<float>() * float(index) / float(m_creatures.size());
         c.goal = m_flag + glm::vec3(std::cos(a), 0.0f, std::sin(a)) * 0.7f;
     } else if (c.wander <= 0.0f || glm::length(glm::vec2(c.goal.x - c.position.x, c.goal.z - c.position.z)) < 0.5f) {
-        std::uniform_real_distribution<float> spot(-9.0f, 9.0f), pause(3.0f, 7.0f);
-        c.goal = glm::vec3(spot(m_rng), 0.0f, spot(m_rng));
-        c.wander = pause(m_rng) + (c.kind == Kind::Dog ? 0.0f : 3.0f);
+        const float gx = m_rng.range(-9.0f, 9.0f), gz = m_rng.range(-9.0f, 9.0f); // one draw each, in order
+        c.goal = glm::vec3(gx, 0.0f, gz);
+        c.wander = m_rng.range(3.0f, 7.0f) + (c.kind == Kind::Dog ? 0.0f : 3.0f);
     }
 
     float cruise = c.cruise;

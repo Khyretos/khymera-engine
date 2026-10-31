@@ -3,11 +3,11 @@
 #include "kke/Module.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/Ragdoll.h"
+#include "kke/Random.h"
 
 #include <glm/glm.hpp>
 
 #include <memory>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -136,7 +136,7 @@ private:
     kke::OrbitCameraModule* m_orbit = nullptr;
     std::unique_ptr<kke::DynamicMeshRenderer> m_groundMesh, m_creatureMesh;
     std::vector<Creature> m_creatures;
-    std::mt19937 m_rng{7};
+    kke::Rng m_rng{7};
     glm::mat4 m_view{1.0f}, m_proj{1.0f};
     glm::vec3 m_flag{0.0f};
     float m_flagTime = -1.0f;

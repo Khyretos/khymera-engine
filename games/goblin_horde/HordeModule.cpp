@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
+#include <random> // the fort layout, until it moves to kke::Rng
 #include <set>
 #include <typeindex>
 
@@ -577,16 +578,16 @@ void HordeModule::updateWaves(float dt) {
         const int cap = std::min(w.atOnce + static_cast<int>(m_heroes.size() - 1) * 6, m_maxAlive);
         int now = alive;
         if (m_bossToSpawn >= 0 && m_phaseTime > 1.0f) {
-            const glm::vec3& gate = m_gates[std::uniform_int_distribution<size_t>(0, m_gates.size() - 1)(m_rng)];
+            const glm::vec3& gate = m_gates[m_rng.below(static_cast<uint32_t>(m_gates.size()))];
             spawnFoe(m_bossToSpawn, true, gate * 22.0f);
             m_bossToSpawn = -1;
             ++now;
         }
         while (m_toSpawn > 0 && now < cap && m_spawnTimer <= 0.0f) {
-            const glm::vec3& gate = m_gates[std::uniform_int_distribution<size_t>(0, m_gates.size() - 1)(m_rng)];
+            const glm::vec3& gate = m_gates[m_rng.below(static_cast<uint32_t>(m_gates.size()))];
             const glm::vec3 side(gate.z, 0.0f, -gate.x);
-            const float spread = std::uniform_real_distribution<float>(-5.0f, 5.0f)(m_rng);
-            const float out = std::uniform_real_distribution<float>(20.0f, 26.0f)(m_rng);
+            const float spread = m_rng.range(-5.0f, 5.0f);
+            const float out = m_rng.range(20.0f, 26.0f);
             spawnFoe(pickType(), false, gate * out + side * spread);
             --m_toSpawn;
             ++now;

@@ -2,9 +2,9 @@
 
 #include "DuelModule.h"
 
+#include <kke/Random.h>
 #include <kke/ai/AiWorld.h>
 
-#include <random>
 
 namespace duel {
 
@@ -42,9 +42,9 @@ public:
     const std::string& tactic() const { return m_tactic; }
 
 private:
-    float roll() { return std::uniform_real_distribution<float>(0.0f, 1.0f)(m_rng); }
+    float roll() { return m_rng.unit(); }
 
-    std::mt19937 m_rng;
+    kke::Rng m_rng; // the same numbers on every platform
     Skill m_skill;
     std::string m_tactic;
     bool m_strike = false;
