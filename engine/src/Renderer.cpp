@@ -1,4 +1,5 @@
 #include "kke/Renderer.h"
+#include "kke/Profiler.h"
 
 #include "BloomPass.h"
 #include "ColorLutTexture.h"
@@ -96,6 +97,54 @@ void Renderer::createSyncObjects() {
     }
 }
 
+int Renderer::beginGpuZone(uint32_t profilerId) {
+    if (!m_recording || m_device->timestampPeriodNs() <= 0.0) return -1;
+    std::vector<uint32_t>& ids = m_gpuZoneIds[m_currentFrame];
+    if (ids.size() >= kMaxGpuZones) return -1;
+    const int zone = static_cast<int>(ids.size());
+    ids.push_back(profilerId);
+    // Bottom of pipe at both ends: the start is when the work before the zone is done, so a zone
+    // holds only its own work. (A top-of-pipe start also holds the GPU finishing earlier draws,
+    // which made a module that draws nothing look like 1.5 ms.)
+    vkCmdWriteTimestamp(m_commandBuffers[m_currentFrame], VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame],
+                        2 + 2 * static_cast<uint32_t>(zone));
+    return zone;
+}
+
+void Renderer::endGpuZone(int zone) {
+    if (zone < 0 || !m_recording || static_cast<size_t>(zone) >= m_gpuZoneIds[m_currentFrame].size()) return;
+    vkCmdWriteTimestamp(m_commandBuffers[m_currentFrame], VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame],
+                        3 + 2 * static_cast<uint32_t>(zone));
+}
+
+// The slot's zones, now that its fence says the GPU is done with them.
+void Renderer::collectGpuZones(uint32_t slot) {
+    const std::vector<uint32_t>& ids = m_gpuZoneIds[slot];
+    if (ids.empty()) return;
+    // [frame start, frame end, zone 0 begin, zone 0 end, ...]; a zone whose end was never written reads as not available.
+    std::vector<uint64_t> values((2 + 2 * ids.size()) * 2);
+    const VkResult r = vkGetQueryPoolResults(m_device->device(), m_timestampPools[slot], 0, static_cast<uint32_t>(2 + 2 * ids.size()),
+                                             values.size() * sizeof(uint64_t), values.data(), 2 * sizeof(uint64_t),
+                                             VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+    if (r != VK_SUCCESS && r != VK_NOT_READY) return;
+    auto at = [&](size_t q, uint64_t& v) {
+        v = values[2 * q];
+        return values[2 * q + 1] != 0;
+    };
+    uint64_t frameStart = 0;
+    if (!at(0, frameStart)) return;
+    const double periodNs = m_device->timestampPeriodNs();
+    Profiler& p = Profiler::get();
+    for (size_t i = 0; i < ids.size(); ++i) {
+        uint64_t b = 0, e = 0;
+        if (!at(2 + 2 * i, b) || !at(3 + 2 * i, e) || e < b) continue;
+        const double durUs = static_cast<double>(e - b) * periodNs / 1000.0;
+        p.addGpuTime(ids[i], durUs / 1000.0);
+        p.gpuZone(ids[i], m_submitUs[slot] + (b >= frameStart ? static_cast<double>(b - frameStart) * periodNs / 1000.0 : 0.0), durUs);
+    }
+    m_gpuZoneIds[slot].clear();
+}
+
 void Renderer::createQueryPools() {
     m_timestampPools.resize(kMaxFramesInFlight);
     m_timestampPoolHasData.assign(kMaxFramesInFlight, false);
@@ -103,7 +152,9 @@ void Renderer::createQueryPools() {
     VkQueryPoolCreateInfo poolInfo{};
     poolInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
     poolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-    poolInfo.queryCount = 2; // 0 = frame start, 1 = frame end
+    poolInfo.queryCount = 2 + 2 * kMaxGpuZones; // 0 = frame start, 1 = frame end, then begin/end of each GPU zone
+    m_gpuZoneIds.assign(kMaxFramesInFlight, {});
+    m_submitUs.assign(kMaxFramesInFlight, 0.0);
 
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
         VK_CHECK(vkCreateQueryPool(m_device->device(), &poolInfo, nullptr, &m_timestampPools[i]));
@@ -263,6 +314,8 @@ bool Renderer::beginFrame() {
             double periodNs = m_device->timestampPeriodNs();
             m_lastGpuFrameTimeMs = static_cast<float>((timestamps[1] - timestamps[0]) * periodNs / 1'000'000.0);
         }
+        collectGpuZones(m_currentFrame);
+        m_timestampPoolHasData[m_currentFrame] = false; // read once, even if this frame goes no further
     }
 
     VkResult result = vkAcquireNextImageKHR(
@@ -292,9 +345,11 @@ bool Renderer::beginFrame() {
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     VK_CHECK(vkBeginCommandBuffer(cmd, &beginInfo));
 
-    vkCmdResetQueryPool(cmd, m_timestampPools[m_currentFrame], 0, 2);
+    vkCmdResetQueryPool(cmd, m_timestampPools[m_currentFrame], 0, 2 + 2 * kMaxGpuZones);
     vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, m_timestampPools[m_currentFrame], 0);
     m_timestampPoolHasData[m_currentFrame] = true;
+    m_gpuZoneIds[m_currentFrame].clear();
+    m_recording = true;
 
     return true;
 }
@@ -972,6 +1027,8 @@ void Renderer::endFrame() {
     if (!m_captureRequests.empty()) recordCapture(cmd);
     vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame], 1);
     VK_CHECK(vkEndCommandBuffer(cmd));
+    m_recording = false;
+    m_submitUs[m_currentFrame] = Profiler::get().nowUs();
 
     VkSemaphore waitSemaphores[] = { m_imageAvailable[m_currentFrame] };
     VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };

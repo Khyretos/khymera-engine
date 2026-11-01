@@ -27,6 +27,10 @@ namespace kke {
 //
 // Pure data and timing: unit-tested in tests/test_profiler.cpp. Application
 // feeds it from safeInvoke() and its frame loop.
+#ifndef KKE_HAS_TRACY
+#define KKE_HAS_TRACY 0 // set to 1 by cmake/tracy.cmake (KKE_ENABLE_TRACY)
+#endif
+
 class Profiler {
 public:
     // The process-wide instance KKE_PROFILE_SCOPE and Application use.
@@ -56,14 +60,29 @@ public:
     // Names the calling thread's track ("main", "physics worker 2").
     void nameThisThread(std::string_view name);
 
+    // ---- Tracy (KKE_ENABLE_TRACY, docs/PROFILING.md "Tracy"): the same zones,
+    // frames and plots, live in Tracy's viewer. Without the option these are
+    // compiled out (kTracy is false) and cost nothing.
+    static constexpr bool kTracy = KKE_HAS_TRACY != 0;
+    struct TracyZone {
+        uint32_t id = 0;
+        int32_t active = 0;
+    };
+    // A zone named after `id`, on the calling thread. Only the process-wide
+    // profiler sends; other instances (tests) return an inactive zone.
+    TracyZone tracyBegin(uint32_t id);
+    void tracyEnd(TracyZone zone);
+
     // RAII zone. Prefer the macro, which interns the name once.
     class Scope {
     public:
         explicit Scope(uint32_t id, Profiler& p = Profiler::get()) : m_p(p), m_id(id) {
             if (m_p.capturing()) m_start = m_p.nowUs();
             else m_start = -1.0;
+            if constexpr (kTracy) m_tracy = m_p.tracyBegin(id);
         }
         ~Scope() {
+            if constexpr (kTracy) m_p.tracyEnd(m_tracy);
             if (m_start >= 0.0) m_p.zone(m_id, m_start, m_p.nowUs() - m_start);
         }
         Scope(const Scope&) = delete;
@@ -73,6 +92,7 @@ public:
         Profiler& m_p;
         uint32_t m_id;
         double m_start;
+        TracyZone m_tracy{};
     };
 
     // ---- the always-on module timings (main thread only)
@@ -95,6 +115,32 @@ public:
     std::vector<ModuleStat> moduleStats(size_t limit = 12) const;
     double averageFrameMs() const;
     double worstFrameMs() const;
+
+    // ---- GPU time per pass (Renderer's timestamp queries, a few frames late)
+    // Adds a pass's GPU time to this frame's total for it ("Water.render",
+    // "post"); kept like the module times, for the panel and profile.gpu().
+    void addGpuTime(uint32_t id, double ms);
+    // A finished GPU zone on the capture's "GPU" track, at CPU time
+    // `startUs` (placed from the frame's submit: the offset is approximate,
+    // the lengths are exact).
+    void gpuZone(uint32_t id, double startUs, double durUs);
+    // Slowest first (by average), at most `limit`.
+    std::vector<ModuleStat> gpuStats(size_t limit = 12) const;
+
+    // ---- allocations (kke::alloc below): counted while the Performance
+    // panel is open, a capture runs, or KKE_ALLOC_STATS=1
+    void setAllocationTracking(bool wanted); // the panel's request
+    // Allocations a module call made (main thread), for the panel's table.
+    void addModuleAllocations(uint32_t id, uint64_t count, uint64_t bytes);
+    struct AllocationStat {
+        std::string name;    // a module call, or "frame" for the whole frame (all threads)
+        double avgCount = 0; // allocations a frame, over the last kWindow frames
+        double avgBytes = 0; // bytes asked for a frame
+        uint64_t maxCount = 0;
+    };
+    AllocationStat frameAllocations() const;
+    // Most allocations first, at most `limit`.
+    std::vector<AllocationStat> moduleAllocations(size_t limit = 12) const;
 
     // ---- captures
     struct CaptureOptions {
@@ -141,7 +187,7 @@ public:
 
 private:
     struct Event {
-        enum Kind : uint8_t { Zone, Counter, Frame };
+        enum Kind : uint8_t { Zone, Counter, Frame, GpuZone };
         Kind kind;
         uint32_t id;
         uint32_t thread;
@@ -155,6 +201,8 @@ private:
         std::string name;
     };
     ThreadBuffer& threadBuffer();
+    ThreadBuffer& gpuTrack();
+    void updateAllocationTracking();
     void push(const Event& e);
     std::vector<Event> collect() const;
     std::string buildJson(const std::vector<Event>& events, double endUs) const;
@@ -186,6 +234,14 @@ private:
         double last = 0.0;
     };
     std::unordered_map<uint32_t, Rolling> m_rolling;
+    std::unordered_map<uint32_t, Rolling> m_gpuRolling;
+    std::shared_ptr<ThreadBuffer> m_gpuTrack;
+    std::vector<ModuleStat> rollingStats(const std::unordered_map<uint32_t, Rolling>& rolling, size_t limit) const;
+    // Allocations: per module call (count and bytes as two rollings) and per frame.
+    std::unordered_map<uint32_t, Rolling> m_allocCount, m_allocBytes;
+    Rolling m_frameAllocCount, m_frameAllocBytes;
+    uint64_t m_lastAllocCount = 0, m_lastAllocBytes = 0;
+    bool m_allocWanted = false;
     double m_frameRing[kWindow] = {};
     int m_frameFilled = 0, m_frameNext = 0;
 
@@ -203,6 +259,23 @@ private:
     std::string m_lastJson;
     std::vector<ZoneSummary> m_lastZones;
 };
+
+// Counting allocations (docs/PROFILING.md "Allocations"): the engine
+// replaces the global operator new and delete, and while tracking is on each
+// allocation adds to a per-thread and a process-wide count. Off, it costs one
+// relaxed atomic load per allocation. Frees are not counted (a block made
+// before tracking began would make the numbers lie); the process's memory
+// counter shows what stays.
+namespace alloc {
+struct Counts {
+    uint64_t count = 0; // allocations
+    uint64_t bytes = 0; // bytes asked for
+};
+void setTracking(bool on);
+bool tracking();
+Counts total();      // every thread, since the process started (only while tracking)
+Counts thisThread(); // the calling thread's
+} // namespace alloc
 
 // Times work for a number a game shows or logs ("water step 1.2 ms"),
 // always, not only in a capture. Use it instead of reading a clock in game

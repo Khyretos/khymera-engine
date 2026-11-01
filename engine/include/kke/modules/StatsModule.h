@@ -37,6 +37,7 @@ private:
     Application* m_app = nullptr;
     std::deque<float> m_cpuFrameTimesMs;
     std::deque<float> m_gpuFrameTimesMs;
+    bool m_drawn = false; // the panel was drawn last frame: allocations are counted while it is
     float m_lastDt = 0.0f;
 
     int m_framesSinceProfilerLog = 0;

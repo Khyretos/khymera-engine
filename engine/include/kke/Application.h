@@ -662,6 +662,9 @@ private:
     void playIntro();
     void writeBenchmarkReport();
     void safeInvoke(Module* m, const char* stage, const std::function<void()>& fn);
+    std::unordered_map<uint32_t, uint32_t> m_gpuZoneIds; // a module call's profiler id -> its "gpu: " zone id
+    std::unordered_map<const char*, uint32_t> m_gpuPassIds; // an engine pass (a literal) -> its "gpu: " zone id
+    uint32_t gpuZoneId(const char* pass);
 
     Window m_window;
     std::unique_ptr<Renderer> m_renderer; // created after window, needs it for the surface

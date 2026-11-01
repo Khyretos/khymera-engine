@@ -1173,6 +1173,7 @@ endif()
 include(cmake/skies.cmake)
 include(cmake/world_fonts.cmake)
 include(cmake/accesskit.cmake)
+include(cmake/tracy.cmake) # KKE_ENABLE_TRACY: Tracy live profiler view (docs/PROFILING.md)
 add_subdirectory(engine)
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was

@@ -23,6 +23,8 @@ void StatsModule::init(Application& app) {
 
 void StatsModule::update(const UpdateContext& ctx) {
     m_lastDt = ctx.dt;
+    Profiler::get().setAllocationTracking(m_drawn);
+    m_drawn = false;
 
     m_cpuFrameTimesMs.push_back(ctx.dt * 1000.0f);
     if (m_cpuFrameTimesMs.size() > kHistorySize) m_cpuFrameTimesMs.pop_front();
@@ -76,6 +78,33 @@ void StatsModule::renderUi() {
         ImGui::ProgressBar(static_cast<float>(std::min(1.0, s.avgMs / frameMs)), ImVec2(120, 0), label);
         ImGui::SameLine();
         ImGui::TextUnformatted(s.name.c_str());
+    }
+    // Where the GPU time goes: each engine pass and each module's draw calls, timed on the GPU.
+    const std::vector<Profiler::ModuleStat> gpu = profiler.gpuStats(8);
+    if (!gpu.empty()) {
+        ImGui::Separator();
+        ImGui::Text("Passes, GPU (avg / worst of %d frames)", Profiler::kWindow);
+        const double gpuFrame = std::max(0.001, static_cast<double>(m_app->renderer().lastGpuFrameTimeMs()));
+        for (const Profiler::ModuleStat& s : gpu) {
+            if (s.avgMs < 0.005) break;
+            char label[64];
+            std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
+            ImGui::ProgressBar(static_cast<float>(std::min(1.0, s.avgMs / gpuFrame)), ImVec2(120, 0), label);
+            ImGui::SameLine();
+            ImGui::TextUnformatted(s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
+        }
+    }
+    // Allocations (counted while this panel is open): a frame's, and the modules that make the most.
+    m_drawn = true;
+    if (alloc::tracking()) {
+        const Profiler::AllocationStat frame = profiler.frameAllocations();
+        ImGui::Separator();
+        ImGui::Text("Allocations: %.0f a frame (%.1f KB), worst %llu", frame.avgCount, frame.avgBytes / 1024.0,
+                    static_cast<unsigned long long>(frame.maxCount));
+        for (const Profiler::AllocationStat& a : profiler.moduleAllocations(5)) {
+            if (a.avgCount < 0.5) break;
+            ImGui::Text("  %6.0f  %8.1f KB  %s", a.avgCount, a.avgBytes / 1024.0, a.name.c_str());
+        }
     }
     const Profiler::CaptureState capture = profiler.captureState();
     if (capture.active) {

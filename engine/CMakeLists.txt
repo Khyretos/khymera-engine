@@ -630,6 +630,13 @@ else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=0)
 endif()
 
+if(KKE_ENABLE_TRACY)
+    target_link_libraries(kke_engine PUBLIC kke_tracy) # cmake/tracy.cmake
+    target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=1)
+else()
+    target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=0)
+endif()
+
 if(KKE_ENABLE_GPU_PROFILER)
     # The option compiles against VulkanProfiler's extension header, which
     # only a separate VulkanProfiler install provides (docs/BUILDING.md
