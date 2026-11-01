@@ -6,7 +6,7 @@
 //
 // One shader, four steps (pc.mode), each a dispatch:
 //   0 level of detail: per slot, from the first view's camera (the CPU's
-//     selectLodExact, with its hysteresis kept in lodState)
+//     selectLodExact, its hysteresis and cross-fade kept in lodState)
 //   1 count: per slot and pass, how many of each group and level it sees
 //   2 write: per slot and pass, its matrix and tint into the instance list
 //   3 commands: per draw and pass, the instance count and where it starts
@@ -31,7 +31,12 @@ layout(std430, set = 0, binding = 1) readonly buffer Groups { uvec2 groups[]; };
 layout(std430, set = 0, binding = 2) readonly buffer Views { View views[]; };
 layout(std430, set = 0, binding = 3) buffer Counts { uint counts[]; };
 layout(std430, set = 0, binding = 4) buffer Cursors { uint cursors[]; };
-layout(std430, set = 0, binding = 5) buffer Lods { uint lodState[]; }; // serial << 4 | level
+// Per slot: key = serial << 4 | level; from = the level it cross-fades out of
+// (kNone when not fading) and fade = how far, 0..1 (ModelModule's mainLod,
+// fadeFrom and fade, the first view's).
+struct LodState { uint key; uint from; float fade; uint pad; };
+const uint kNone = 15u;
+layout(std430, set = 0, binding = 5) buffer Lods { LodState lodState[]; };
 layout(std430, set = 0, binding = 6) writeonly buffer Out { Instance instances[]; };
 layout(std430, set = 0, binding = 7) readonly buffer DrawInfo { uvec4 drawInfo[]; }; // x group * levels + level, y indexCount, z firstIndex, w vertexOffset
 layout(std430, set = 0, binding = 8) writeonly buffer Commands { Command commands[]; };
@@ -43,12 +48,12 @@ layout(push_constant) uniform Push {
     uint capacity;  // instances per pass
     uint drawCount;
     uint mode;
-    uint lodOn;
-    uint switchCount;
+    uint fadeStep;    // float bits: dt / the fade's seconds this frame (0: no time passed)
+    uint switchCount; // low bits: switch sizes; bit 31: levels of detail on
     vec4 eye;        // xyz: the first view's camera; w: bias (kke::LodLimits)
     vec4 coarser[2]; // kke::LodLimits, up to 8 each
     vec4 finer[2];
-    uvec4 fixedSize; // x insideCoarser, y insideFiner, z flat
+    uvec4 fixedSize; // x insideCoarser, y insideFiner, z flat, w the cross-fade pass (~0: fades off)
 } pc;
 
 float coarserAt(uint i) { return pc.coarser[i / 4u][i % 4u]; }
@@ -64,10 +69,9 @@ bool inView(uint pass, vec3 lo, vec3 hi) {
     return true;
 }
 
-uint levelOf(uint s) {
-    uint st = lodState[s];
-    return (st >> 4) == slots[s].info.z ? (st & 15u) : 0u;
-}
+bool fresh(uint s) { return (lodState[s].key >> 4) != slots[s].info.z; } // a new owner: level 0, no fade
+uint levelOf(uint s) { return fresh(s) ? 0u : (lodState[s].key & 15u); }
+uint fadeFromOf(uint s) { return fresh(s) ? kNone : lodState[s].from; }
 
 uint startOf(uint pass, uint g, uint level) {
     uint at = pass * pc.capacity + groups[g].x;
@@ -97,16 +101,27 @@ void main() {
     if ((s.info.y & 1u) == 0u) {
         // Not drawn (hidden): the CPU puts a hidden copy back to level 0, so
         // shown again it starts there, hysteresis and all.
-        if (pc.mode == 0u) lodState[i] = s.info.z << 4;
+        if (pc.mode == 0u) lodState[i] = LodState(s.info.z << 4, kNone, 1.0, 0u);
         return;
     }
     uint g = s.info.x;
     if (pc.mode == 0u) {
+        uint level = levelOf(i);
+        uint from = fadeFromOf(i);
+        precise float fade = fresh(i) ? 1.0 : lodState[i].fade;
+        // ModelModule::advanceFades (kke::advanceLodFade): before the level is picked.
+        if (from != kNone) {
+            fade = min(1.0, fade + uintBitsToFloat(pc.fadeStep));
+            if (fade >= 1.0) {
+                from = kNone;
+                fade = 1.0;
+            }
+        }
         // kke::selectLodExact, step for step: `precise` keeps every multiply
         // and add on its own, rounded exactly (Vulkan), as the CPU's are.
-        uint levels = min(groups[g].y, pc.switchCount + 1u);
-        uint level = 0u;
-        if (pc.lodOn != 0u && levels > 1u) {
+        uint levels = min(groups[g].y, (pc.switchCount & 0xFFu) + 1u);
+        uint next = 0u;
+        if ((pc.switchCount >> 31) != 0u && levels > 1u) {
             uint top = levels - 1u;
             precise float dx = s.sphere.x - pc.eye.x;
             precise float dy = s.sphere.y - pc.eye.y;
@@ -120,15 +135,35 @@ void main() {
             precise float a = rb * rb;
             precise float r2 = s.sphere.w * s.sphere.w;
             bool fixedSize = pc.fixedSize.z != 0u || d2 <= r2;
-            level = min(levelOf(i), top);
-            while (level < top && (fixedSize ? ((pc.fixedSize.x >> level) & 1u) != 0u : a < coarserAt(level) * d2)) ++level;
-            while (level > 0u && (fixedSize ? ((pc.fixedSize.y >> (level - 1u)) & 1u) != 0u : a > finerAt(level - 1u) * d2)) --level;
+            next = min(level, top);
+            while (next < top && (fixedSize ? ((pc.fixedSize.x >> next) & 1u) != 0u : a < coarserAt(next) * d2)) ++next;
+            while (next > 0u && (fixedSize ? ((pc.fixedSize.y >> (next - 1u)) & 1u) != 0u : a > finerAt(next - 1u) * d2)) --next;
+        } else {
+            from = kNone; // levels off: as updateLods, nothing fades
+            fade = 1.0;
         }
-        lodState[i] = (s.info.z << 4) | level;
+        // updateLods' cross-fade (first view): a change starts one.
+        if (next != level && pc.fixedSize.w != 0xFFFFFFFFu) {
+            from = from != kNone && fade < 0.5 ? from : level;
+            fade = 0.0;
+            if (from == next) {
+                from = kNone; // back before half had changed: no fade
+                fade = 1.0;
+            }
+        }
+        lodState[i] = LodState((s.info.z << 4) | next, from, fade, 0u);
         return;
     }
     if (!inView(pass, s.lo.xyz, s.hi.xyz)) return;
     uint level = levelOf(i);
+    // The cross-fade pass (view 0's frustum): fading copies at the level they
+    // leave, in the pixels the new one has not taken (kke::lodFadeKeep).
+    uint from = fadeFromOf(i);
+    bool fadePass = pass == pc.fixedSize.w;
+    if (fadePass) {
+        if (from == kNone) return;
+        level = from;
+    }
     uint gl = g * pc.levels + level;
     uint row = pass * pc.groupCount * pc.levels;
     if (pc.mode == 1u) {
@@ -138,5 +173,9 @@ void main() {
     uint at = startOf(pass, g, level) + atomicAdd(cursors[row + gl], 1u);
     instances[at].model = s.model;
     instances[at].tint = s.tint;
-    instances[at].keep = vec4(0.0, 2.0, 0.0, 0.0); // kke::lodKeepAll: GPU-picked levels switch without a cross-fade
+    // kke::lodKeepAll, or a cross-fade's share in view 0 (the CPU's buildBatches).
+    vec2 keep = vec2(0.0, 2.0);
+    if (fadePass) keep = vec2(lodState[i].fade, 2.0);
+    else if (pass == 0u && pc.fixedSize.w != 0xFFFFFFFFu && from != kNone) keep = vec2(0.0, lodState[i].fade);
+    instances[at].keep = vec4(keep, 0.0, 0.0);
 }

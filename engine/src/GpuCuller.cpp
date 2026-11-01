@@ -15,7 +15,7 @@ namespace {
 constexpr uint32_t kBindings = 9;
 
 struct CullPush {
-    uint32_t slotCount, levels, groupCount, capacity, drawCount, mode, lodOn, switchCount;
+    uint32_t slotCount, levels, groupCount, capacity, drawCount, mode, fadeStep, switchCount; // fadeStep: float bits; switchCount bit 31: levels on
     glm::vec4 eye;     // xyz camera, w bias (LodLimits)
     glm::vec4 coarser[2];
     glm::vec4 finer[2];
@@ -129,7 +129,7 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     const VkBufferUsageFlags dst = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     if (newPool) {
         m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
     }
     m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
     m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
@@ -253,7 +253,7 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     pc.groupCount = static_cast<uint32_t>(m_layout.groups.size());
     pc.capacity = m_layout.capacity;
     pc.drawCount = static_cast<uint32_t>(m_layout.draws.size());
-    pc.lodOn = lod.on ? 1u : 0u;
+    std::memcpy(&pc.fadeStep, &lod.fadeStep, sizeof(float));
     static_assert(LodLimits::kMax == 8, "two vec4s of limits");
     const LodLimits& l = lod.limits;
     pc.switchCount = static_cast<uint32_t>(std::clamp(l.levels, 0, LodLimits::kMax));
@@ -262,7 +262,8 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
         pc.coarser[i / 4][static_cast<int>(i % 4)] = l.coarser[i];
         pc.finer[i / 4][static_cast<int>(i % 4)] = l.finer[i];
     }
-    pc.fixed = glm::uvec4(l.insideCoarser, l.insideFiner, l.flat ? 1u : 0u, 0u);
+    pc.fixed = glm::uvec4(l.insideCoarser, l.insideFiner, l.flat ? 1u : 0u, lod.fadePass);
+    if (lod.on) pc.switchCount |= 0x80000000u;
     const uint32_t slotGroups = (slots.size() + 63) / 64;
     auto step = [&](uint32_t mode, uint32_t x, uint32_t y) {
         pc.mode = mode;
@@ -280,6 +281,30 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     // Read by this frame's indirect draws and their per-instance vertex input.
     barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
             VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT);
+    if (m_lodDumpWanted) {
+        // A copy of this frame's level state, read back once this frame slot comes round again.
+        m_lodDumpWanted = false;
+        const VkDeviceSize bytes = VkDeviceSize(slots.size()) * kLodStateBytes;
+        m_lodDump = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+        const VkBufferCopy region{ 0, 0, bytes };
+        vkCmdCopyBuffer(cmd, m_lods->handle(), m_lodDump->handle(), 1, &region);
+        m_lodDumpSlots = slots.size();
+        m_lodDumpFrame = fi;
+        m_lodDumpAge = 0;
+    } else if (m_lodDump) {
+        ++m_lodDumpAge;
+    }
+}
+
+bool GpuCuller::takeLodDump(uint32_t frame, std::vector<uint32_t>& out) {
+    // Called before record(): once the frame slot that recorded the copy comes round again, Renderer::beginFrame
+    // has waited for its fence, so the copy is done.
+    if (!m_lodDump || m_lodDumpAge < Renderer::kMaxFramesInFlight || frame % Renderer::kMaxFramesInFlight != m_lodDumpFrame) return false;
+    out.resize(size_t(m_lodDumpSlots) * (kLodStateBytes / 4));
+    m_lodDump->download(out.data(), out.size() * 4);
+    m_lodDump.reset();
+    return true;
 }
 
 } // namespace kke

@@ -26,16 +26,19 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
+#include <cstdio>
 #include <condition_variable>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <thread>
 #include <tuple>
+#include <string>
 #include <iterator>
 
 namespace kke {
@@ -525,8 +528,9 @@ void ModelModule::dropRigged(Instance& inst) {
 
 void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
-    // What buildBatches' accept() takes: a shown, rigid, not toon copy.
-    const bool gpu = inst.visible && !loose && !inst.toon;
+    // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
+    // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
+    const bool gpu = inst.visible && !loose && !inst.toon && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -1030,6 +1034,8 @@ void ModelModule::update(const UpdateContext& ctx) {
     m_windPrevPush = windPush(); // what last frame's draw swayed with: the motion vectors' "before"
     m_windTime = std::fmod(m_windTime + ctx.dt, 3600.0f); // the waves' clock; wraps long before float precision suffers
     advanceFades(ctx.dt);
+    // GPU culling's copies fade on the GPU by the same step (kke::advanceLodFade's dt / seconds, made here once).
+    m_gpuFadeStep = m_lodFade > 0.0f ? std::max(ctx.dt, 0.0f) / m_lodFade : 1.0f;
     advanceClips(ctx);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
@@ -1405,12 +1411,22 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
         add(fv.viewProj[v]);
         for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) add(fv.cascades[v][c]);
     }
+    // Cross-fades (first view, as updateLods and buildBatches): one more pass with view 0's planes holds the
+    // fading copies at the level they leave.
+    m_gpuFadePass = ~0u;
+    if (m_lodFade > 0.0f) {
+        m_gpuFadePass = static_cast<uint32_t>(planes.size());
+        add(fv.viewProj[0]);
+    }
     // updateLods' choice, made on the GPU from the first view's camera.
     GpuCuller::Lod lod;
     lod.on = m_autoLod && !m_lodSwitch.empty();
     lod.eye = fv.eye[0];
     // updateLods' limits for the first view: the shader decides exactly as it would.
     lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBias);
+    lod.fadePass = m_gpuFadePass;
+    lod.fadeStep = m_gpuFadeStep;
+    m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
     m_gpuCuller->record(cmd, m_app->renderer().currentFrameIndex(), m_gpuSlots, planes, lod);
 }
 
@@ -1454,8 +1470,68 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     return true;
 }
 
+// Developer check, KKE_LOD_DUMP=<frame>:<file>: every rigid copy's first-view level at that frame (slot, level,
+// fade-from, fade, sphere), from the GPU's state with GPU culling on and from the CPU's with it off. Two runs, one
+// with KKE_GPU_CULLING=0 and one with 1, should write the same file (docs/OPTIMIZATION.md #58).
+void ModelModule::lodDumpCheck() {
+    if (m_lodDumpAt == 0) {
+        m_lodDumpAt = -1;
+        const char* v = dev::env("KKE_LOD_DUMP");
+        const char* colon = v ? std::strchr(v, ':') : nullptr;
+        if (colon && colon[1]) {
+            m_lodDumpAt = std::atoi(v);
+            m_lodDumpPath = colon + 1;
+        }
+    }
+    if (m_lodDumpAt < 0) return;
+    auto write = [&](const std::vector<std::array<uint32_t, 3>>& rows) {
+        std::FILE* f = std::fopen(m_lodDumpPath.c_str(), "w");
+        if (!f) return;
+        for (uint32_t s = 0; s < rows.size() && s < m_gpuSlots.size(); ++s) {
+            const GpuCullSlot& slot = m_gpuSlots.at(s);
+            if (!(slot.info.y & kGpuCullDrawn)) continue;
+            float fade;
+            std::memcpy(&fade, &rows[s][2], sizeof(float));
+            std::fprintf(f, "%u %u %d %.9g %.9g %.9g %.9g %.9g\n", s, rows[s][0], static_cast<int>(rows[s][1]), fade, slot.sphere.x, slot.sphere.y,
+                         slot.sphere.z, slot.sphere.w);
+        }
+        std::fclose(f);
+        log::get(name())->info("KKE_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
+        m_lodDumpAt = -1;
+    };
+    const uint32_t frameSlot = m_app->renderer().currentFrameIndex();
+    std::vector<uint32_t> raw;
+    if (m_gpuCuller && m_gpuCuller->takeLodDump(frameSlot, raw)) {
+        std::vector<std::array<uint32_t, 3>> rows(raw.size() / 4);
+        for (size_t s = 0; s < rows.size(); ++s) {
+            const bool mine = s < m_gpuSlots.size() && (raw[s * 4] >> 4) == m_gpuSlots.at(static_cast<uint32_t>(s)).info.z;
+            uint32_t one;
+            const float full = 1.0f;
+            std::memcpy(&one, &full, sizeof(float));
+            rows[s] = mine ? std::array<uint32_t, 3>{ raw[s * 4] & 15u, raw[s * 4 + 1] == 15u ? ~0u : raw[s * 4 + 1], raw[s * 4 + 2] }
+                           : std::array<uint32_t, 3>{ 0u, ~0u, one };
+        }
+        write(rows);
+        return;
+    }
+    if (++m_lodDumpCount != m_lodDumpAt) return;
+    if (m_gpuCulling) {
+        m_gpuCuller->requestLodDump(); // this frame's record(); written once it is back
+        return;
+    }
+    std::vector<std::array<uint32_t, 3>> rows(m_gpuSlots.size(), { 0u, ~0u, 0u });
+    for (auto& [id, inst] : m_instances) {
+        if (inst.gpuSlot < 0) continue;
+        uint32_t fade;
+        std::memcpy(&fade, &inst.fade, sizeof(float));
+        rows[static_cast<size_t>(inst.gpuSlot)] = { static_cast<uint32_t>(inst.mainLod), inst.fadeFrom < 0 ? ~0u : static_cast<uint32_t>(inst.fadeFrom), fade };
+    }
+    write(rows);
+}
+
 void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) updateLods(fv.eye[0], fv.proj[0], true);
+    if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     recordGpuCulling(cmd);
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->renderer().currentFrameIndex();
@@ -1623,6 +1699,12 @@ void ModelModule::ensureLods(LoadedModel& lm) {
     if (lm.lodsBuilt) return;
     lm.lodsBuilt = true;
     findImpostorFor(lm);
+    if (lm.impostor) {
+        // Its copies leave GPU culling (refreshDrawEntry): cards are drawn on the CPU path.
+        for (const auto& group : m_drawGroups.groups())
+            if (m_models.at(group.key.model).get() == &lm)
+                for (Instance* member : group.members) refreshDrawEntry(*member);
+    }
     const size_t slots = m_lodSwitch.size();
     for (GpuMesh& gm : lm.meshes) {
         const std::vector<LodLevel> chain = modelcache::lodChain(lm.data.meshes[gm.meshIndex], m_lodSettings); // OPTIMIZATION.md #53
@@ -2099,6 +2181,8 @@ void ModelModule::render(const RenderContext& ctx) {
             ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
         }
         const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr);
+        // Their cross-fades: the level each fading copy leaves, in the pixels the new one has not taken yet.
+        if (gpu && ctx.viewIndex == 0 && m_gpuFadePass != ~0u) drawGpuCulled(*ctx.list, ctx.cmd, m_gpuFadePass, false, nullptr);
         const int cardLod = impostorLevel();
         m_cardDraws.clear();
         m_cardData.clear();

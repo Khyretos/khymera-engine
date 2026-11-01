@@ -489,6 +489,12 @@ private:
     bool m_autoLod = true;
     float m_lodBias = 1.0f;
     float m_lodFade = 0.25f;
+    float m_gpuFadeStep = 0.0f;   // GPU culling: this frame's fade step (update), consumed by recordGpuCulling
+    uint32_t m_gpuFadePass = ~0u; // GPU culling: the cross-fade pass (view 0's fading copies), ~0u when fades are off
+    void lodDumpCheck();             // KKE_LOD_DUMP (developer builds)
+    int m_lodDumpAt = 0;              // 0: not read yet, -1: off or done
+    int m_lodDumpCount = 0;
+    std::string m_lodDumpPath;
     std::vector<InstanceId> m_fading; // instances in a cross-fade (advanced in update())
     // Impostors: the card pipeline (made with the first impostor), the folders to look in, this view's cards.
     bool m_impostors = true;

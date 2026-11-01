@@ -43,10 +43,16 @@ public:
         bool on = false;
         glm::vec3 eye{ 0.0f };
         LodLimits limits; // kke::lodLimits: the CPU's own (exact) decision
+        // Cross-fades (first view, as ModelModule's): `fadePass` is an extra pass with view 0's planes that gets
+        // the fading copies at the level they leave; ~0u: fades off. fadeStep: dt / the fade's seconds, worked
+        // out on the CPU (as kke::advanceLodFade), 0 when no time passed.
+        uint32_t fadePass = ~0u;
+        float fadeStep = 0.0f;
     };
+    static constexpr uint32_t kLodStateBytes = 16; // gpu_cull.comp's LodState
     // One instance the shader writes: ModelModule::InstanceGpu (matrix, tint, fade range).
     static constexpr uint32_t kInstanceStride = 96;
-    static constexpr uint32_t kMaxPasses = 20; // kMaxViews x (1 + cascades)
+    static constexpr uint32_t kMaxPasses = 21; // kMaxViews x (1 + cascades), and the cross-fade pass
 
     explicit GpuCuller(VulkanDevice& device);
     ~GpuCuller();
@@ -60,6 +66,11 @@ public:
     // kke::Frustum) into `cmd`, outside any render pass, after sending the
     // dirty slots. Afterwards the draws may be recorded.
     void record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod);
+
+    // Developer check (ModelModule's KKE_LOD_DUMP): copy the level state at the next record(); takeLodDump gives
+    // it back (4 uints per slot: serial << 4 | level, fade-from level, fade as float bits, 0) a few frames later.
+    void requestLodDump() { m_lodDumpWanted = true; }
+    bool takeLodDump(uint32_t frame, std::vector<uint32_t>& out);
 
     VkBuffer instances() const { return m_out ? m_out->handle() : VK_NULL_HANDLE; }
     VkBuffer commands() const { return m_commands ? m_commands->handle() : VK_NULL_HANDLE; }
@@ -91,6 +102,9 @@ private:
     };
     std::array<Frame, Renderer::kMaxFramesInFlight> m_frames;
     bool m_setsStale = true;
+    std::unique_ptr<Buffer> m_lodDump;
+    bool m_lodDumpWanted = false;
+    uint32_t m_lodDumpSlots = 0, m_lodDumpFrame = 0, m_lodDumpAge = 0;
     bool m_lodsCleared = false; // a new levels buffer is zeroed once, on the GPU
 };
 
