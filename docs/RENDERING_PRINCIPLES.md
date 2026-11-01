@@ -389,6 +389,13 @@ and are off when the scene is software). Moving meshes' boxes in the grid
 are padded by a quarter so a pose that leaves its rest box is still found.
 `KKE_SHADOW_RAY_TIMING=1` logs the shadow pass's GPU time every 2 seconds
 (timestamp queries; also `rays.info().ms`), to put the modes side by side.
+Measured on the RX 9070 XT with docs/cookbook/recipes/rays.lua (shadow
+pass only, sun / moon): `kke` 0.039 / 0.039 ms against `kke_software`
+0.064 / 0.063; `classic` 0.103 / 0.202 against `classic_software` 0.283 /
+0.454. The software rays cost 1.6x (KKE) to 2.5x (classic) what ray query
+does and look the same; even the worst, classic by moonlight, is under 3%
+of a 60 fps frame. The low moon costs `classic` more: its rays cross more
+of the scene.
 
 **Many lights without a deferred path (ENG-F08, 2026-10-18).** The gap
 asked for a deferred path; a deferred renderer pays for many lights with
