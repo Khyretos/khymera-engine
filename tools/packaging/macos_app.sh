@@ -83,12 +83,13 @@ for f in "$bin"/*.dylib; do
 done
 
 # --- Resources: every folder and data file of bin/, but no programs (other
-# games, tools, tests), dylibs, logs or a local run's leftovers. ----------
+# games, tools, tests), dylibs, logs or a local run's leftovers (saves,
+# ImGui layout). -----------------------------------------------------------
 for f in "$bin"/*; do
 	[ -e "$f" ] || continue
 	base="$(basename "$f")"
 	case "$base" in
-	*.dylib | *.so | *.so.* | *.log | imgui.ini | *.a | CTestTestfile.cmake | *_tests.cmake | benchmark | results) continue ;;
+	*.dylib | *.so | *.so.* | *.log | imgui.ini | *.a | CTestTestfile.cmake | *_tests.cmake | benchmark | results | save) continue ;;
 	esac
 	if [ -d "$f" ]; then
 		cp -R -p "$f" "$app/Contents/Resources/"
