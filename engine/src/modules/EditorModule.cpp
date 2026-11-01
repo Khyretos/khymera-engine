@@ -136,6 +136,24 @@ void EditorModule::bindLua() {
         m_undo.push({ "Mood " + after.name, [app, before] { app->setMoodValues(before); }, [app, after] { app->setMoodValues(after); } });
         return 0;
     });
+    // editor.light(slot, {pos=, color=, intensity=, range=}) -> its saved key: a light a script placed (light.point)
+    vm.registerFunction("editor", "light", [this, scripts](lua_State* L) {
+        const int slot = int(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        const std::string key = scripts->lightKey(slot);
+        if (key.empty()) return luaL_error(L, "editor.light: %d is not a light a script placed", slot);
+        const Light& li = m_app->lighting().at(slot);
+        const LightOverride before{ li.position, li.color, li.intensity, li.range };
+        LightOverride after = before;
+        after.position = ScriptVM::fieldVec3(L, 2, "pos", after.position);
+        after.color = ScriptVM::fieldVec3(L, 2, "color", after.color);
+        after.intensity = ScriptVM::fieldNumber(L, 2, "intensity", after.intensity);
+        after.range = ScriptVM::fieldNumber(L, 2, "range", after.range);
+        applyLight(key, after);
+        m_undo.push({ "Edit " + key, [this, key, before] { applyLight(key, before); }, [this, key, after] { applyLight(key, after); } });
+        lua_pushstring(L, key.c_str());
+        return 1;
+    });
     vm.registerFunction("editor", "undo", [this](lua_State* L) { lua_pushboolean(L, undo()); return 1; });
     vm.registerFunction("editor", "redo", [this](lua_State* L) { lua_pushboolean(L, redo()); return 1; });
     vm.registerFunction("editor", "dirty", [this](lua_State* L) { lua_pushboolean(L, m_undo.dirty()); return 1; });
@@ -713,25 +731,74 @@ bool EditorModule::editModel(uint32_t instance) {
     return true;
 }
 
+void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!scripts) return;
+    if (const int slot = scripts->lightSlot(key); slot >= 0) {
+        Light& l = m_app->lighting().at(slot);
+        l.position = o.position;
+        l.color = o.color;
+        l.intensity = o.intensity;
+        l.range = o.range;
+    }
+    scripts->setLightOverride(key, o);
+}
+
 bool EditorModule::editLight(uint32_t slot) {
     Lighting& l = m_app->lighting();
     if (slot >= uint32_t(Lighting::kMaxLights) && size_t(slot - Lighting::kMaxLights) >= l.manyLights.size()) return false;
+    Light& li = slot < uint32_t(Lighting::kMaxLights) ? l.lights[slot] : l.manyLights[slot - uint32_t(Lighting::kMaxLights)];
+    // The sun and the fill light are the mood's: edited (and saved) there.
+    if (slot < 2 && li.isDirectional && !m_app->mood().name.empty()) {
+        ImGui::TextWrapped("This is the mood's %s: change it in the look, where it is saved with the mood.", slot == 0 ? "sun" : "fill light");
+        if (ui::button(fa::Palette, "Edit the look", "Pick the look (the mood) in the outliner.")) {
+            m_selected = { Item::Kind::Look, 0, "Mood: " + m_app->mood().name };
+            m_hasSelection = true;
+        }
+        return true;
+    }
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
+    if (!key.empty()) {
+        // A light a script placed: edited and saved like a placed model.
+        ui::field("saved as", key.c_str(), "Its stable name for saved edits: the script and which of its light.point calls made it.");
+        LightOverride edit{ li.position, li.color, li.intensity, li.range };
+        bool changed = false, started = false, ended = false;
+        auto track = [&](bool c) {
+            changed |= c;
+            started |= ImGui::IsItemActivated();
+            ended |= ImGui::IsItemDeactivatedAfterEdit();
+        };
+        label("position", "Where the light is, in world metres.");
+        track(ImGui::DragFloat3("##pos", &edit.position.x, 0.02f, 0.0f, 0.0f, "%.2f"));
+        label("colour", "The light's colour, linear RGB (above 1 is brighter).");
+        track(ImGui::ColorEdit3("##color", &edit.color.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR));
+        label("intensity", "How strong the light is.");
+        track(ImGui::DragFloat("##intensity", &edit.intensity, 0.02f, 0.0f, 100.0f, "%.2f"));
+        label("range", "How far it reaches before it fades out, in metres.");
+        track(ImGui::DragFloat("##range", &edit.range, 0.05f, 0.1f, 500.0f, "%.1f m"));
+        if (started) m_lightBefore = LightOverride{ li.position, li.color, li.intensity, li.range };
+        if (changed) applyLight(key, edit);
+        if (ended) {
+            const LightOverride before = m_lightBefore, after = edit;
+            m_undo.push({ "Edit " + key, [this, key, before] { applyLight(key, before); }, [this, key, after] { applyLight(key, after); } });
+        }
+        return true;
+    }
     Application* app = m_app;
     auto lightOf = [slot](Lighting& lg) -> Light* {
         if (slot < uint32_t(Lighting::kMaxLights)) return &lg.lights[slot];
         const size_t i = slot - Lighting::kMaxLights;
         return i < lg.manyLights.size() ? &lg.manyLights[i] : nullptr;
     };
-    Light& li = *lightOf(l);
     // Each value: drag it live, one undo step when let go.
     auto value = [&](const char* name, const char* tip, int n, float* v, float speed, float lo, float hi, const char* format, int which) {
         label(name, tip);
         ImGui::PushID(which);
         const glm::vec4 before(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
-        bool changed = false;
-        if (which == 1) changed = ImGui::ColorEdit3("##v", v, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-        else if (n == 3) changed = ImGui::DragFloat3("##v", v, speed, lo, hi, format);
-        else changed = ImGui::DragFloat("##v", v, speed, lo, hi, format);
+        if (which == 1) ImGui::ColorEdit3("##v", v, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+        else if (n == 3) ImGui::DragFloat3("##v", v, speed, lo, hi, format);
+        else ImGui::DragFloat("##v", v, speed, lo, hi, format);
         if (ImGui::IsItemActivated()) m_valueBefore = before;
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             const glm::vec4 was = m_valueBefore, now(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
@@ -744,7 +811,6 @@ bool EditorModule::editLight(uint32_t slot) {
             m_undo.push({ std::string("Light ") + name, [set, was] { set(was); }, [set, now] { set(now); } });
         }
         ImGui::PopID();
-        (void)changed;
     };
     value("colour", "The light's colour, linear RGB (above 1 is brighter).", 3, &li.color.x, 0.01f, 0.0f, 0.0f, "%.2f", 1);
     value("intensity", "How strong the light is.", 1, &li.intensity, 0.02f, 0.0f, 100.0f, "%.2f", 2);
@@ -756,7 +822,7 @@ bool EditorModule::editLight(uint32_t slot) {
     ImGui::Spacing();
     ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
     ImGui::SameLine();
-    ImGui::TextDisabled("Live only: a mood or script may set it again. Saving lights is next.");
+    ImGui::TextDisabled("Set by C++ code: live only, not saved.");
     return true;
 }
 
@@ -775,8 +841,8 @@ bool EditorModule::save(std::string* message) {
         msg = "Nothing to save: this game runs no scripts.";
     } else if (scripts->savePlacedOverrides(&where, &error)) {
         ok = true;
-        msg = scripts->placedOverrides().models.empty() ? std::string("Saved")
-                                                         : "Saved " + std::to_string(scripts->placedOverrides().models.size()) + " placement(s) to " + where;
+        const size_t placed = scripts->placedOverrides().models.size() + scripts->placedOverrides().lights.size();
+        msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
         if (m_moodEdited && !m_app->mood().name.empty() && !gameMoodFolder().empty()) {
             const std::filesystem::path to = gameMoodFolder() / (m_app->mood().name + ".yaml");
             std::string moodError;

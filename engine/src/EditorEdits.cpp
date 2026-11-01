@@ -65,6 +65,7 @@ bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
 
 bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
     models.clear();
+    lights.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -72,9 +73,25 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     auto fail = [&](const std::string& why) {
         if (error) *error = file.string() + ": " + why;
         models.clear();
+        lights.clear();
         return false;
     };
     if (!j.is_object()) return fail("not a JSON object");
+    lights.clear();
+    if (j.contains("lights")) {
+        if (!j["lights"].is_object()) return fail("\"lights\" is not an object");
+        for (const auto& [key, l] : j["lights"].items()) {
+            if (!l.is_object()) return fail("lights." + key + " is not an object");
+            LightOverride o;
+            if (!readVec(l, "position", o.position) || !readVec(l, "color", o.color)) return fail("lights." + key + ": position and color are [x, y, z]");
+            for (const auto& [name, dst] : { std::pair<const char*, float*>{ "intensity", &o.intensity }, { "range", &o.range } }) {
+                if (!l.contains(name)) continue;
+                if (!l[name].is_number()) return fail("lights." + key + "." + name + " is not a number");
+                *dst = l[name].get<float>();
+            }
+            lights[key] = o;
+        }
+    }
     if (!j.contains("models")) return true;
     if (!j["models"].is_object()) return fail("\"models\" is not an object");
     for (const auto& [key, m] : j["models"].items()) {
@@ -97,11 +114,15 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
 
 bool EditorOverrides::save(const std::filesystem::path& file, std::string* error) const {
     nlohmann::json j = nlohmann::json::object();
-    j["about"] = "Edits made in the live editor (F2) to models that scripts place, by script and spawn number. Applied when the script spawns them.";
+    j["about"] = "Edits made in the live editor (F2) to models and lights that scripts place, by script and spawn number. Applied when the script places them.";
     nlohmann::json ms = nlohmann::json::object();
     for (const auto& [key, p] : models)
         ms[key] = { { "position", vec(p.position) }, { "yaw", tidy(p.yawDegrees) }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
     j["models"] = ms;
+    nlohmann::json ls = nlohmann::json::object();
+    for (const auto& [key, l] : lights)
+        ls[key] = { { "position", vec(l.position) }, { "color", vec(l.color) }, { "intensity", tidy(l.intensity) }, { "range", tidy(l.range) } };
+    if (!ls.empty()) j["lights"] = ls;
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     // Written next to it and moved over it: a crash mid-write leaves the old file whole.

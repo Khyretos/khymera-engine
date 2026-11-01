@@ -129,6 +129,10 @@ public:
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
     const EditorOverrides& placedOverrides() const { return m_placed; }
     bool savePlacedOverrides(std::string* where, std::string* error);
+    // The same for light.point lights, by slot.
+    std::string lightKey(int slot) const;
+    int lightSlot(const std::string& key) const; // -1: none now
+    void setLightOverride(const std::string& key, const LightOverride& o) { m_placed.lights[key] = o; }
     // The game's packs (ENG-G14): their scripts run with the game's, a
     // pack's script replacing the game's of the same name. After a change
     // to mods().list, applyMods() saves it and loads and unloads scripts.
@@ -245,6 +249,9 @@ private:
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
+    std::map<std::string, int> m_lightCount;        // and light.point calls
+    struct PlacedLight { int slot; std::string source, key; };
+    std::vector<PlacedLight> m_placedLights;
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

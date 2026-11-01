@@ -42,7 +42,9 @@ there is something unsaved.
 | What | Edits | Kept by Save |
 |---|---|---|
 | Models a script placed (`models.spawn`) | position, turn, scale, tint, visible | yes: `editor_placed.json` in the scripts folder |
-| Lights | colour, intensity, direction or position, range | not yet (live only) |
+| Lights a script placed (`light.point`) | position, colour, intensity, range | yes: `editor_placed.json`, as `level.lua light#2` |
+| The sun and fill light | in the look (they are the mood's) | with the mood |
+| Lights C++ code set | colour, intensity, direction or position, range | no (live only) |
 | Camera | field of view | not yet (live only) |
 | Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog | yes: the mood, into the game's `moods/` folder |
 
@@ -65,6 +67,7 @@ The same from Lua (the console, or a test):
 
 ```lua
 local key = editor.place(inst, { pos = Vec(0, 0, -3), yaw = 90, tint = Vec(1, 0.4, 0.2) })  -- "game.lua#2"
+editor.light(slot, { pos = Vec(3, 4, 1), color = Vec(1, 0.5, 0.2), intensity = 5, range = 6 })  -- "game.lua light#2"
 editor.look{ exposure = 1.2, sunFrom = 200, sunHeight = 30, sun = 3, fill = 0.2, fog = 0.002 }
 editor.undo(); editor.redo(); editor.dirty()
 local ok, what = editor.save()

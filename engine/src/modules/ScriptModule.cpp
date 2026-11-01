@@ -100,7 +100,8 @@ void ScriptModule::init(Application& app) {
     setGameMoodFolder(std::filesystem::path(gameFolder()) / "moods");
     // The live editor's saved edits to placed models (developer builds; a shipped game has them baked in its scripts' files).
     if (std::string why; !m_placed.load(EditorOverrides::fileIn(m_dir), &why)) log::get(name())->warn("editor edits not used: {}", why);
-    else if (!m_placed.models.empty()) log::get(name())->info("{} editor edit(s) to placed models from {}", m_placed.models.size(), EditorOverrides::fileIn(m_dir).string());
+    else if (!m_placed.models.empty() || !m_placed.lights.empty())
+        log::get(name())->info("editor edits from {}: {} placed model(s), {} light(s)", EditorOverrides::fileIn(m_dir).string(), m_placed.models.size(), m_placed.lights.size());
     m_vm = std::make_unique<ScriptVM>();
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {
@@ -292,7 +293,17 @@ void ScriptModule::bindAll() {
         d.intensity = ScriptVM::fieldNumber(L, 1, "intensity", d.intensity);
         d.range = ScriptVM::fieldNumber(L, 1, "range", d.range);
         d.shadows = ScriptVM::fieldBool(L, 1, "shadows", d.shadows);
-        const int slot = m_lights.add(app->lighting(), m_vm->currentSource(), d);
+        // Its stable key for the editor; an edit saved for it wins over the script's numbers.
+        const std::string src = m_vm->currentSource();
+        const std::string key = std::filesystem::path(src).filename().string() + " light#" + std::to_string(++m_lightCount[src]);
+        if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end()) {
+            d.position = edit->second.position;
+            d.color = edit->second.color;
+            d.intensity = edit->second.intensity;
+            d.range = edit->second.range;
+        }
+        const int slot = m_lights.add(app->lighting(), src, d);
+        if (slot >= 0) m_placedLights.push_back({ slot, src, key });
         if (slot < 0) {
             lua_pushnil(L);
             lua_pushfstring(L, "all %d key lights are in use (a light without shadows can still be added: %d more)", Lighting::kMaxLights,
@@ -322,7 +333,9 @@ void ScriptModule::bindAll() {
         return 0;
     });
     vm.registerFunction("light", "remove", [this, app, ownLight](lua_State* L) {
-        m_lights.remove(app->lighting(), ownLight(L, "light.remove"));
+        const int slot = ownLight(L, "light.remove");
+        m_lights.remove(app->lighting(), slot);
+        m_placedLights.erase(std::remove_if(m_placedLights.begin(), m_placedLights.end(), [slot](const PlacedLight& p) { return p.slot == slot; }), m_placedLights.end());
         return 0;
     });
     vm.registerFunction("light", "count", [this](lua_State* L) {

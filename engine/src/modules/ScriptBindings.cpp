@@ -2209,16 +2209,30 @@ ModelModule::InstanceId ScriptModule::placedInstance(const std::string& key) con
     return 0;
 }
 
+std::string ScriptModule::lightKey(int slot) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.slot == slot) return p.key;
+    return {};
+}
+
+int ScriptModule::lightSlot(const std::string& key) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.key == key) return p.slot;
+    return -1;
+}
+
 bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && !std::filesystem::exists(file, ec)) return true; // nothing placed, nothing to write
+    if (m_placed.models.empty() && m_placed.lights.empty() && !std::filesystem::exists(file, ec)) return true; // nothing placed, nothing to write
     return m_placed.save(file, error);
 }
 
 void ScriptModule::releaseScript(const std::string& source) {
     m_spawnCount.erase(source); // run again, it counts its spawns from 1
+    m_lightCount.erase(source);
+    m_placedLights.erase(std::remove_if(m_placedLights.begin(), m_placedLights.end(), [&](const PlacedLight& p) { return p.source == source; }), m_placedLights.end());
     if (m_calls) m_calls->release(source);
     if (m_tables) m_tables->release(source);
     auto mine = [&](const std::string& s) { return s == source; };
@@ -2331,6 +2345,9 @@ void ScriptModule::releaseAll() {
     if (!m_navSource.empty()) add(m_navSource);
     for (const std::string& s : sources) releaseScript(s);
     m_lights.clear(m_app->lighting());
+    m_placedLights.clear();
+    m_lightCount.clear();
+    m_spawnCount.clear();
     m_fx.clear();
     if (m_fxLibrary) m_fxLibrary->stopAll();
 }

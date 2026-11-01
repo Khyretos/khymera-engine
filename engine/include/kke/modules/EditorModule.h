@@ -80,6 +80,7 @@ private:
     void shortcuts();
     void bindLua();
     void applyPlacement(const std::string& key, const PlacedOverride& p);
+    void applyLight(const std::string& key, const LightOverride& o);
 
     Application* m_app = nullptr;
     bool m_open = false;
@@ -91,6 +92,7 @@ private:
     PlacedOverride m_placedBefore;   // a model's placement when the field being dragged was grabbed
     glm::vec4 m_valueBefore{0.0f};   // the same for a light's or the camera's value
     Mood m_moodBefore;               // and for the mood
+    LightOverride m_lightBefore;     // and for a light a script placed
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
     float m_statusUntil = 0.0f;

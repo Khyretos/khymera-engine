@@ -88,6 +88,12 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     p.tint = { 1.0f, 0.5f, 0.25f };
     p.visible = false;
     out.models["level.lua#3"] = p;
+    kke::LightOverride lamp;
+    lamp.position = { 1.0f, 2.5f, -1.0f };
+    lamp.color = { 1.0f, 0.8f, 0.6f };
+    lamp.intensity = 3.0f;
+    lamp.range = 7.5f;
+    out.lights["level.lua light#1"] = lamp;
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
@@ -98,6 +104,9 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     EXPECT_FLOAT_EQ(r.yawDegrees, 45.0f);
     EXPECT_FLOAT_EQ(r.tint.z, 0.25f);
     EXPECT_FALSE(r.visible);
+    ASSERT_EQ(in.lights.count("level.lua light#1"), 1u);
+    EXPECT_FLOAT_EQ(in.lights["level.lua light#1"].range, 7.5f);
+    EXPECT_FLOAT_EQ(in.lights["level.lua light#1"].position.y, 2.5f);
     std::ofstream(file) << R"({"models": {"a.lua#1": {"position": [1, 2]}}})";
     EXPECT_FALSE(in.load(file, &error));
     EXPECT_NE(error.find("a.lua#1"), std::string::npos);

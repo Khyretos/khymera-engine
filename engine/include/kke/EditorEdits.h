@@ -54,6 +54,14 @@ struct PlacedOverride {
     bool visible = true;
 };
 
+// A point light a script placed (light.point), as the editor last left it.
+struct LightOverride {
+    glm::vec3 position{0.0f};
+    glm::vec3 color{1.0f};
+    float intensity = 1.0f;
+    float range = 10.0f;
+};
+
 // The edits to things scripts placed, by a stable key: the script file and
 // the how-manyth models.spawn of that script it is ("level.lua#3"). Scripts
 // run the same way every time, so the key finds the same model again; a
@@ -62,6 +70,7 @@ struct PlacedOverride {
 // Kept in the scripts folder as editor_placed.json.
 struct EditorOverrides {
     std::map<std::string, PlacedOverride> models;
+    std::map<std::string, LightOverride> lights; // "level.lua light#2": the script's second light.point
 
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }
