@@ -456,6 +456,19 @@ const CatalogAsset* AssetCatalog::find(const std::string& name, const std::vecto
     return find(name);
 }
 
+const CatalogAsset* AssetCatalog::findQualified(const std::string& name, std::string* why) const {
+    const size_t slash = name.find('/');
+    if (slash == std::string::npos) return find(name);
+    if (name.find('/', slash + 1) != std::string::npos) return nullptr;
+    const std::string packName = name.substr(0, slash), assetName = name.substr(slash + 1);
+    const CatalogPack* p = pack(packName);
+    if (!p) return nullptr;
+    for (const CatalogAsset& a : assets)
+        if (a.name == assetName && pack(a.pack) == p) return &a;
+    if (why) *why = "'" + name + "' not found: pack '" + p->name + "' has no '" + assetName + "'";
+    return nullptr;
+}
+
 std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
                             std::vector<std::string>* searched) {
     const CatalogScanOptions options;

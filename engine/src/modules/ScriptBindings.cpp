@@ -198,12 +198,20 @@ void ScriptModule::bindModels() {
     ScriptVM& vm = *m_vm;
 
     // models.load(name) -> model id, or nil + reason. `name` is an asset
-    // from an installed pack ("SM_Prop_Crate_01") or a file in the game's
-    // folder ("models/door.fbx").
+    // from an installed pack ("SM_Prop_Crate_01"), the same from one pack
+    // when several have it ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01",
+    // as sprite: names do), or a file in the game's folder ("models/door.fbx").
     vm.registerFunction("models", "load", [this, models](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
         ModelModule::ModelId id = 0;
-        if (const CatalogAsset* a = catalog().find(name)) {
+        std::string why;
+        const CatalogAsset* a = catalog().findQualified(name, &why);
+        if (!a && !why.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        if (a) {
             id = models->load(a->path, packLoadOptions(catalog(), *a));
         } else if (safeRelativePath(name)) {
             const std::filesystem::path file = std::filesystem::path(baseDir()) / name;

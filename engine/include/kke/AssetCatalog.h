@@ -116,6 +116,13 @@ struct AssetCatalog {
     // folder name), then any pack. Packs reuse names for different
     // models (POLYGON City and Town both have SM_Bld_Shop_01).
     const CatalogAsset* find(const std::string& name, const std::vector<std::string>& packs) const;
+    // "Pack/Name" (as sprite: names): that asset from that pack only, for
+    // names several packs share (the three NatureBiomes packs all have
+    // SM_Env_Rock_01); a plain name is find(name). Null when it isn't
+    // there; for a pack that is installed but has no such asset, `why`
+    // says so (a "Pack/Name" whose pack isn't installed leaves it empty:
+    // it may be a path inside the game's folder).
+    const CatalogAsset* findQualified(const std::string& name, std::string* why = nullptr) const;
     // A pack image named after a word of the asset's name, for meshes
     // with no texture of their own: SM_Env_Road_01 -> PolygonTown_Road_01.
     // With `material`, one named after the material instead, preferring
