@@ -1,11 +1,15 @@
 #include "kke/ScriptTwoD.h"
 
 #include "kke/Application.h"
+#include "kke/AsepriteFile.h"
 #include "kke/Buffer.h"
+#include "kke/Hash.h"
+#include "kke/LdtkMap.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/ScriptVM.h"
+#include "kke/TiledMap.h"
 #include "kke/Texture.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -18,7 +22,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <map>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -30,8 +40,18 @@ struct SpriteVertex {
     glm::vec2 pos;
     glm::vec2 uv;
     glm::vec4 color;
+    glm::vec4 axes;  // the texture's right (xy) and up (zw) in the world: normal maps turn and flip with the sprite
+    float mode = 0;  // 0 unlit, 1 lit, 2 lit with a normal map
 };
-static_assert(sizeof(SpriteVertex) == 32, "shaders/sprite2d.vert reads 32-byte vertices");
+static_assert(sizeof(SpriteVertex) == 52, "shaders/sprite2d.vert reads 52-byte vertices");
+
+// shaders/sprite2d.frag's light block.
+constexpr int kMaxLights2D = 64;
+struct LightsGpu {
+    glm::vec4 ambient; // w: how many lights
+    glm::vec4 lights[kMaxLights2D * 3]; // position, radius, height; colour; shadow map + 1 (0: none), shadow depth
+};
+constexpr size_t kShadowBytes = sizeof(float) * size_t(kMaxLights2D) * size_t(ShadowMap2D::kBins);
 
 bool plainPath(const std::string& p) {
     if (p.empty() || p.size() > 255 || p.find("..") != std::string::npos || p[0] == '/' || p[0] == '\\' || p.find(':') != std::string::npos) return false;
@@ -64,29 +84,55 @@ glm::vec4 colorField(lua_State* L, int t, const char* key, glm::vec4 fallback) {
     return fallback;
 }
 
+// A colour picked in an editor (sRGB, as Tiled saves it) as the linear
+// light the shader multiplies by; alpha as it is.
+glm::vec4 srgbToLinear(const glm::vec4& c) {
+    auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+    return glm::vec4(f(c.r), f(c.g), f(c.b), c.a);
+}
+
 } // namespace
 
 // ---- GPU side: one pipeline, one bind group per atlas, a vertex buffer per frame in flight.
 struct ScriptTwoD::Gpu {
     Application& app;
-    std::unique_ptr<rhi::BindGroupLayout> layout;
+    std::unique_ptr<rhi::BindGroupLayout> layout, lightLayout;
     std::unique_ptr<Pipeline> pipeline;
     VkRenderPass pipelinePass = VK_NULL_HANDLE;
     VkSampler nearest = VK_NULL_HANDLE, linear = VK_NULL_HANDLE;
-    std::unique_ptr<Texture> white;
+    std::unique_ptr<Texture> white, flatNormal;
     rhi::BindGroup whiteGroup{};
     struct AtlasGpu {
-        std::unique_ptr<Texture> texture;
+        std::unique_ptr<Texture> texture, normal;
         rhi::BindGroup group{};
         bool failed = false;
     };
     std::vector<AtlasGpu> atlases;
     std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
+    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
+    std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
 
     explicit Gpu(Application& a) : app(a) {
-        const rhi::BindingLayout b{ 0, rhi::BindingType::Texture, rhi::kFragment };
-        layout = app.gpu().createBindGroupLayout({ &b, 1 });
+        const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
+        layout = app.gpu().createBindGroupLayout({ b, 2 });
+        const rhi::BindingLayout lb[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kFragment }, { 1, rhi::BindingType::StorageBuffer, rhi::kFragment } };
+        lightLayout = app.gpu().createBindGroupLayout({ lb, 2 });
+        for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
+            lights[i] = std::make_unique<Buffer>(app.device(), sizeof(LightsGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+            const LightsGpu none{};
+            lights[i]->upload(&none, sizeof(none));
+            shadows[i] = std::make_unique<Buffer>(app.device(), kShadowBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+            lightGroups[i] = app.gpu().createBindGroup(*lightLayout);
+            rhi::BindingWrite w[2];
+            w[0].binding = 0;
+            w[0].buffer = rhi::VulkanCommandList::buffer(lights[i]->handle());
+            w[0].range = sizeof(LightsGpu);
+            w[1].binding = 1;
+            w[1].buffer = rhi::VulkanCommandList::buffer(shadows[i]->handle());
+            w[1].range = kShadowBytes;
+            app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { w, 2 });
+        }
         VkSamplerCreateInfo si{};
         si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
         si.magFilter = si.minFilter = VK_FILTER_NEAREST;
@@ -100,22 +146,29 @@ struct ScriptTwoD::Gpu {
         VK_CHECK(vkCreateSampler(app.device().device(), &si, nullptr, &linear));
         const uint8_t px[4] = { 255, 255, 255, 255 };
         white = std::make_unique<Texture>(app.device(), px, 1, 1);
-        whiteGroup = group(*white, nearest);
+        const uint8_t flat[4] = { 128, 128, 255, 255 };
+        flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+        whiteGroup = group(*white, nullptr, nearest);
     }
     ~Gpu() {
         vkDeviceWaitIdle(app.device().device());
         for (AtlasGpu& a : atlases)
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);
+        for (rhi::BindGroup& lg : lightGroups)
+            if (lg.handle) app.gpu().releaseBindGroup(lg);
         if (nearest) vkDestroySampler(app.device().device(), nearest, nullptr);
         if (linear) vkDestroySampler(app.device().device(), linear, nullptr);
     }
-    rhi::BindGroup group(const Texture& t, VkSampler sampler) {
+    // An atlas and its normal map (null: flat), sampled alike.
+    rhi::BindGroup group(const Texture& t, const Texture* normal, VkSampler sampler) {
         rhi::BindGroup g = app.gpu().createBindGroup(*layout);
-        rhi::BindingWrite w;
-        w.binding = 0;
-        w.texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
-        app.gpu().writeBindGroup(g, *layout, { &w, 1 });
+        rhi::BindingWrite w[2];
+        w[0].binding = 0;
+        w[0].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        w[1].binding = 1;
+        w[1].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle((normal ? *normal : *flatNormal).imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        app.gpu().writeBindGroup(g, *layout, { w, 2 });
         return g;
     }
     void ensurePipeline(VkRenderPass pass) {
@@ -123,13 +176,14 @@ struct ScriptTwoD::Gpu {
         PipelineConfig c;
         c.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(SpriteVertex), false } };
         c.customVertexAttributes = { rhi::VertexAttribute{ 0, 0, rhi::VertexFormat::Float2, 0 }, rhi::VertexAttribute{ 1, 0, rhi::VertexFormat::Float2, 8 },
-                                     rhi::VertexAttribute{ 2, 0, rhi::VertexFormat::Float4, 16 } };
+                                     rhi::VertexAttribute{ 2, 0, rhi::VertexFormat::Float4, 16 }, rhi::VertexAttribute{ 3, 0, rhi::VertexFormat::Float4, 32 },
+                                     rhi::VertexAttribute{ 4, 0, rhi::VertexFormat::Float, 48 } };
         c.cullMode = rhi::CullMode::None;
         c.depthTestEnable = false;
         c.depthWriteEnable = false;
         c.blendEnable = true;
         c.pushConstantRange = { rhi::kVertex, 0, sizeof(glm::mat4) };
-        c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout) };
+        c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout), rhi::VulkanBindGroupLayout::vk(*lightLayout) };
         c.fragmentConstants = { app.renderer().outputEncodesSrgb() ? 0u : 1u }; // as the UI: a UNORM target gets sRGB written
         pipeline = std::make_unique<Pipeline>(app.device(), pass, "shaders/sprite2d.vert.spv", "shaders/sprite2d.frag.spv", c);
         pipelinePass = pass;
@@ -152,10 +206,11 @@ ScriptTwoD::MapLayer* ScriptTwoD::layer(int id) {
     return nullptr;
 }
 
-const Tilemap* ScriptTwoD::collisionMap() const {
+std::vector<const Tilemap*> ScriptTwoD::collisionMaps() const {
+    std::vector<const Tilemap*> out;
     for (const MapLayer& m : m_maps)
-        if (m.collides) return &m.map;
-    return nullptr;
+        if (m.collides) out.push_back(&m.map);
+    return out;
 }
 
 void ScriptTwoD::clear() {
@@ -164,6 +219,12 @@ void ScriptTwoD::clear() {
     m_lights.clear();
     for (const auto& b : m_bodies) m_world.remove(b.first);
     m_bodies.clear();
+    for (const JointRef& j : m_joints) m_rigid.removeJoint(j.joint);
+    m_joints.clear();
+    for (const auto& r : m_rigids) m_rigid.remove(r.first);
+    m_rigids.clear();
+    m_rigidColors.clear();
+    m_occluders.clear();
     m_active = false;
 }
 
@@ -172,14 +233,60 @@ void ScriptTwoD::release(const std::string& source) {
     m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [&](const MapLayer& m) { return mine(m.source); }), m_maps.end());
     m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [&](const Sprite& s) { return mine(s.source); }), m_sprites.end());
     m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [&](const Light& l) { return mine(l.source); }), m_lights.end());
+    m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [&](const Occluder& o) { return mine(o.source); }), m_occluders.end());
     for (const auto& b : m_bodies)
         if (mine(b.second)) m_world.remove(b.first);
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
+    for (const JointRef& j : m_joints)
+        if (mine(j.source)) m_rigid.removeJoint(j.joint);
+    m_joints.erase(std::remove_if(m_joints.begin(), m_joints.end(), [&](const JointRef& j) { return mine(j.source) || !m_rigid.jointExists(j.joint); }), m_joints.end());
+    for (const auto& r : m_rigids)
+        if (mine(r.second)) m_rigid.remove(r.first);
+    m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [&](const auto& r) { return mine(r.second); }), m_rigids.end());
+    m_rigidColors.erase(std::remove_if(m_rigidColors.begin(), m_rigidColors.end(), [this](const auto& c) { return !m_rigid.exists(c.first); }), m_rigidColors.end());
 }
 
-void ScriptTwoD::fixedUpdate(float dt) { m_world.step(dt, collisionMap()); }
+void ScriptTwoD::fixedUpdate(float dt) {
+    m_fixedDt = dt;
+    const std::vector<const Tilemap*> maps = collisionMaps();
+    if (m_rigid.count() == 0) {
+        m_world.setObstacles({});
+        m_world.step(dt, maps);
+        return;
+    }
+    // Characters move against the rigid bodies where they are, push and weigh
+    // on them; then the rigid bodies move, with the characters as kinematic boxes.
+    std::vector<World2D::Obstacle> obstacles;
+    m_rigid.obstacles(obstacles);
+    m_world.setObstacles(std::move(obstacles));
+    m_world.step(dt, maps);
+    m_rigid.applyPushes(m_world.pushes());
+    m_rigid.setTiles(maps);
+    m_rigid.syncCharacters(m_world, dt);
+    m_rigid.setGravity(m_world.gravity);
+    m_rigid.step(dt);
+}
+
+uint64_t ScriptTwoD::stateHash() const {
+    if (m_world.bodies().empty() && m_rigid.count() == 0) return 0;
+    uint64_t h = m_rigid.stateHash();
+    for (const Body2D& b : m_world.bodies()) {
+        const float values[4] = { b.position.x, b.position.y, b.velocity.x, b.velocity.y };
+        h = hash64(values, sizeof values, h ^ uint64_t(b.id));
+    }
+    return h;
+}
+
+glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
+    if (tileW <= 0 || tileH <= 0 || width <= 0 || height <= 0) return Tilemap::tileUv(uint16_t(std::clamp(cell + 1, 0, 65535)), columns, rows);
+    if (cell < 0) return glm::vec4(0.0f);
+    const int cx = cell % columns, cy = (cell / columns) % rows;
+    const float x0 = float(margin + cx * (tileW + spacing)), y0 = float(margin + cy * (tileH + spacing));
+    return glm::vec4(x0 / float(width), y0 / float(height), (x0 + float(tileW)) / float(width), (y0 + float(tileH)) / float(height));
+}
 
 void ScriptTwoD::update(float dt) {
+    m_time += dt;
     for (Sprite& s : m_sprites) {
         if (s.animating) {
             s.animTime += dt;
@@ -187,6 +294,10 @@ void ScriptTwoD::update(float dt) {
         }
         if (s.body)
             if (Body2D* b = m_world.find(s.body)) s.position = b->position;
+        if (s.rigid && m_rigid.exists(s.rigid)) {
+            s.position = m_rigid.position(s.rigid);
+            s.rotation = m_rigid.angle(s.rigid);
+        }
     }
 }
 
@@ -199,8 +310,81 @@ glm::mat4 ScriptTwoD::viewProj(float aspect) const {
 glm::vec3 ScriptTwoD::lightAt(const glm::vec2& p, bool lit) const {
     if (!lit) return glm::vec3(1.0f);
     glm::vec3 c = m_ambient;
-    for (const Light& l : m_lights) c += l.light.lightAt(p);
+    std::vector<glm::vec2> edges;
+    ShadowMap2D shadowMap;
+    for (const Light2D* l : lightsInView(1.0f, size_t(kMaxLights2D))) {
+        float seen = 1.0f;
+        if (l->shadows) {
+            if (edges.empty()) shadowSegments(edges);
+            shadowMap.build(*l, edges);
+            seen = shadowMap.visibility(*l, p);
+        }
+        c += l->lightAt(p) * seen;
+    }
     return c;
+}
+
+void ScriptTwoD::shadowSegments(std::vector<glm::vec2>& out) const {
+    out.clear();
+    auto outline = [](std::vector<glm::vec2>& to, const std::vector<glm::vec2>& pts, bool closed) {
+        for (size_t i = 0; i + 1 < pts.size(); ++i) {
+            to.push_back(pts[i]);
+            to.push_back(pts[i + 1]);
+        }
+        if (closed && pts.size() > 2) {
+            to.push_back(pts.back());
+            to.push_back(pts.front());
+        }
+    };
+    // The tiles: rebuilt only when a colliding map changes.
+    const std::vector<const Tilemap*> maps = collisionMaps();
+    bool same = maps.size() == m_tileEdgeVersions.size();
+    for (size_t i = 0; same && i < maps.size(); ++i) same = m_tileEdgeVersions[i].first == maps[i] && m_tileEdgeVersions[i].second == maps[i]->version();
+    if (!same) {
+        m_tileEdges.clear();
+        m_tileEdgeVersions.clear();
+        for (const Tilemap* m : maps) {
+            for (const Tilemap::Shape& sh : m->solidShapes())
+                if (!sh.oneWay) outline(m_tileEdges, sh.points, true);
+            m_tileEdgeVersions.emplace_back(m, m->version());
+        }
+    }
+    out = m_tileEdges;
+    for (const auto& r : m_rigids)
+        for (const std::vector<glm::vec2>& poly : m_rigid.outlines(r.first)) outline(out, poly, true);
+    for (const Occluder& o : m_occluders) outline(out, o.points, o.closed);
+}
+
+std::vector<const Light2D*> ScriptTwoD::lightsInView(float aspect, size_t most) const {
+    std::vector<const Light2D*> out;
+    out.reserve(m_lights.size());
+    for (const Light& l : m_lights) out.push_back(&l.light);
+    if (out.size() <= most) return out;
+    // How far each light's reach is from the view's rectangle; ties keep their order.
+    const float halfH = m_viewHeight * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
+    auto gap = [&](const Light2D* l) {
+        const glm::vec2 d = glm::max(glm::abs(l->position - m_camera) - glm::vec2(halfW, halfH), glm::vec2(0.0f));
+        return glm::length(d) - l->radius;
+    };
+    std::stable_sort(out.begin(), out.end(), [&](const Light2D* a, const Light2D* b) { return gap(a) < gap(b); });
+    out.resize(most);
+    return out;
+}
+
+glm::vec4 ScriptTwoD::textureAxes(const glm::vec2 (&corners)[4], const glm::vec2 (&ab)[4]) {
+    // The quad maps (a, b) affinely: corners 1 and 3 from corner 0 give its two edges.
+    const glm::vec2 e1 = corners[1] - corners[0], e3 = corners[3] - corners[0];
+    const glm::vec2 d1 = ab[1] - ab[0], d3 = ab[3] - ab[0];
+    const float det = d1.x * d3.y - d3.x * d1.y;
+    if (std::abs(det) < 1e-8f) return glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+    // World per unit of a, and per unit of b (down the image).
+    const glm::vec2 perA = (e1 * d3.y - e3 * d1.y) / det, perB = (e3 * d1.x - e1 * d3.x) / det;
+    auto unit = [](const glm::vec2& v, const glm::vec2& fallback) {
+        const float len = glm::length(v);
+        return len > 1e-8f ? v / len : fallback;
+    };
+    const glm::vec2 right = unit(perA, glm::vec2(1.0f, 0.0f)), up = unit(-perB, glm::vec2(0.0f, 1.0f));
+    return glm::vec4(right, up);
 }
 
 void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
@@ -223,10 +407,12 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
     for (size_t i = 0; i < m_maps.size(); ++i) items.push_back({ m_maps[i].z, 0, i });
     for (size_t i = 0; i < m_sprites.size(); ++i)
         if (m_sprites[i].visible) items.push_back({ m_sprites[i].z, 1, i });
+    for (size_t i = 0; i < m_rigidColors.size(); ++i) items.push_back({ 1.0f, 2, i });
     std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.z < b.z; });
     for (const Item& it : items) {
         if (it.kind == 0) {
             const MapLayer& m = m_maps[it.index];
+            if (!m.visible) continue;
             const Atlas* atlas = m.atlas >= 0 && m.atlas < int(m_atlases.size()) ? &m_atlases[size_t(m.atlas)] : nullptr;
             // Parallax: the layer shifts with the camera by (1 - factor).
             const glm::vec2 shift = m_camera * (1.0f - m.parallax);
@@ -235,7 +421,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             const glm::ivec2 c0 = glm::max(m.map.cellAt(lo) - 1, glm::ivec2(0)), c1 = glm::min(m.map.cellAt(hi) + 1, glm::ivec2(m.map.width() - 1, m.map.height() - 1));
             for (int y = c0.y; y <= c1.y; ++y)
                 for (int x = c0.x; x <= c1.x; ++x) {
-                    const uint16_t t = m.map.at(x, y);
+                    const uint16_t t = m.map.shown(m.map.at(x, y), m_time);
                     if (!t) continue;
                     Quad q;
                     const glm::vec2 p = m.map.cellMin(x, y) + shift;
@@ -243,11 +429,31 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                     q.corners[1] = p + glm::vec2(ts, 0.0f);
                     q.corners[2] = p + glm::vec2(ts, ts);
                     q.corners[3] = p + glm::vec2(0.0f, ts);
-                    q.uv = atlas ? Tilemap::tileUv(t, atlas->columns, atlas->rows) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.flip = m.map.flip(x, y);
                     q.color = m.tint;
                     q.atlas = atlas ? m.atlas : -1;
                     out.push_back(q);
                 }
+        } else if (it.kind == 2) {
+            // A rigid body drawn as its shapes in a flat colour: a fan of triangles
+            // (each a quad with its last corner twice).
+            const auto& [id, color] = m_rigidColors[it.index];
+            for (const std::vector<glm::vec2>& outline : m_rigid.outlines(id)) {
+                if (outline.size() < 3) continue;
+                glm::vec2 centre(0.0f);
+                for (const glm::vec2& p : outline) centre += p;
+                centre /= float(outline.size());
+                for (size_t k = 0; k < outline.size(); ++k) {
+                    Quad q;
+                    q.corners[0] = centre;
+                    q.corners[1] = outline[k];
+                    q.corners[2] = q.corners[3] = outline[(k + 1) % outline.size()];
+                    q.uv = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.color = color;
+                    out.push_back(q);
+                }
+            }
         } else {
             const Sprite& s = m_sprites[it.index];
             const Atlas* atlas = s.atlas >= 0 && s.atlas < int(m_atlases.size()) ? &m_atlases[size_t(s.atlas)] : nullptr;
@@ -257,10 +463,8 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             const float c = std::cos(s.rotation), sn = std::sin(s.rotation);
             for (int k = 0; k < 4; ++k)
                 q.corners[k] = s.position + glm::vec2(local[k].x * c - local[k].y * sn, local[k].x * sn + local[k].y * c);
-            glm::vec4 uv = atlas ? Tilemap::tileUv(uint16_t(s.frame + 1), atlas->columns, atlas->rows) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
-            if (s.flipX) std::swap(uv.x, uv.z);
-            if (s.flipY) std::swap(uv.y, uv.w);
-            q.uv = uv;
+            q.uv = atlas ? atlas->cellUv(s.frame) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+            q.flip = uint8_t((s.flipX ? 1 : 0) | (s.flipY ? 2 : 0));
             q.color = s.color;
             q.lit = s.lit;
             q.atlas = atlas ? s.atlas : -1;
@@ -278,18 +482,29 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     std::vector<Quad> quads;
     buildQuads(aspect, quads);
     if (quads.empty()) return;
-    // Lit at its corners by the 2D lights (smooth over tile-sized quads), as two triangles each.
+    // Two triangles each, lit per pixel in the shader (normal maps turned with the sprite).
     std::vector<SpriteVertex> verts;
     verts.reserve(quads.size() * 6);
     std::vector<std::pair<int, uint32_t>> runs; // atlas, vertex count, in order
     const bool anyLights = !m_lights.empty() || m_ambient != glm::vec3(1.0f);
     for (const Quad& q : quads) {
-        const glm::vec2 uvs[4] = { { q.uv.x, q.uv.w }, { q.uv.z, q.uv.w }, { q.uv.z, q.uv.y }, { q.uv.x, q.uv.y } };
-        SpriteVertex v[4];
+        // Corners lower-left, lower-right, upper-right, upper-left, in the cell's
+        // own (a, b) with b down; flipped upside down, then left-right, then over
+        // the diagonal (undoing Tiled's diagonal-then-horizontal-then-vertical).
+        glm::vec2 uvs[4], ab[4];
+        const glm::vec2 cell[4] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
         for (int k = 0; k < 4; ++k) {
-            const glm::vec3 light = anyLights ? lightAt(q.corners[k], q.lit) : glm::vec3(1.0f);
-            v[k] = { q.corners[k], uvs[k], glm::vec4(glm::vec3(q.color) * light, q.color.a) };
+            ab[k] = cell[k];
+            if (q.flip & 2) ab[k].y = 1.0f - ab[k].y;
+            if (q.flip & 1) ab[k].x = 1.0f - ab[k].x;
+            if (q.flip & 4) std::swap(ab[k].x, ab[k].y);
+            uvs[k] = glm::vec2(q.uv.x + (q.uv.z - q.uv.x) * ab[k].x, q.uv.y + (q.uv.w - q.uv.y) * ab[k].y);
         }
+        const bool bumped = q.atlas >= 0 && size_t(q.atlas) < m_atlases.size() && !m_atlases[size_t(q.atlas)].normal.empty();
+        const float mode = !anyLights || !q.lit ? 0.0f : bumped ? 2.0f : 1.0f;
+        const glm::vec4 axes = mode == 2.0f ? textureAxes(q.corners, ab) : glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+        SpriteVertex v[4];
+        for (int k = 0; k < 4; ++k) v[k] = { q.corners[k], uvs[k], q.color, axes, mode };
         const int order[6] = { 0, 1, 2, 0, 2, 3 };
         for (int k : order) verts.push_back(v[k]);
         if (runs.empty() || runs.back().first != q.atlas) runs.emplace_back(q.atlas, 0u);
@@ -303,14 +518,50 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         g.vertices[slot] = std::make_unique<Buffer>(m_app->device(), g.capacity[slot], VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
     }
     g.vertices[slot]->upload(verts.data(), bytes);
+    // The lights: the nearest to the view when there are more than the shader takes.
+    LightsGpu lights{};
+    lights.ambient = glm::vec4(m_ambient, 0.0f);
+    const std::vector<const Light2D*> shown = lightsInView(aspect, size_t(kMaxLights2D));
+    std::vector<glm::vec2> edges;
+    std::vector<float> shadowData;
+    ShadowMap2D shadowMap;
+    for (size_t i = 0; i < shown.size(); ++i) {
+        const Light2D& l = *shown[i];
+        float shadowSlot = 0.0f;
+        if (l.shadows) {
+            if (shadowData.empty()) shadowSegments(edges);
+            shadowMap.build(l, edges);
+            shadowSlot = float(shadowData.size() / size_t(ShadowMap2D::kBins) + 1);
+            shadowData.insert(shadowData.end(), shadowMap.distance.begin(), shadowMap.distance.end());
+        }
+        lights.lights[3 * i] = glm::vec4(l.position, l.radius, l.height);
+        lights.lights[3 * i + 1] = glm::vec4(l.color * l.intensity, 0.0f);
+        lights.lights[3 * i + 2] = glm::vec4(shadowSlot, l.shadowDepth, 0.0f, 0.0f);
+    }
+    lights.ambient.w = float(shown.size());
+    g.lights[slot]->upload(&lights, sizeof(lights));
+    if (!shadowData.empty()) g.shadows[slot]->upload(shadowData.data(), shadowData.size() * sizeof(float));
     // Atlases not loaded yet: load them now (a missing image draws as flat colour).
     g.atlases.resize(m_atlases.size());
     for (size_t i = 0; i < m_atlases.size(); ++i) {
         Gpu::AtlasGpu& a = g.atlases[i];
         if (a.texture || a.failed) continue;
         try {
-            a.texture = std::make_unique<Texture>(m_app->device(), m_atlases[i].path);
-            a.group = g.group(*a.texture, m_atlases[i].pixel ? g.nearest : g.linear);
+            const Atlas& at = m_atlases[i];
+            const uint32_t pw = uint32_t(std::max(at.width, 0)), ph = uint32_t(std::max(at.height, 0));
+            const bool sized = pw > 0 && ph > 0;
+            if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.texture = std::make_unique<Texture>(m_app->device(), at.pixels->data(), pw, ph);
+            else a.texture = std::make_unique<Texture>(m_app->device(), at.path);
+            if (at.normalPixels && sized && at.normalPixels->size() == size_t(pw) * size_t(ph) * 4) {
+                a.normal = std::make_unique<Texture>(m_app->device(), at.normalPixels->data(), pw, ph, Texture::LinearData{});
+            } else if (!at.normal.empty()) {
+                try {
+                    a.normal = std::make_unique<Texture>(m_app->device(), at.normal, Texture::LinearData{});
+                } catch (const std::exception& e) {
+                    log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat: {}", m_atlases[i].name, m_atlases[i].normal, e.what());
+                }
+            }
+            a.group = g.group(*a.texture, a.normal.get(), m_atlases[i].pixel ? g.nearest : g.linear);
         } catch (const std::exception& e) {
             log::get("TwoD")->warn("twod: atlas '{}' ({}) can't be loaded: {}", m_atlases[i].name, m_atlases[i].path, e.what());
             a.failed = true;
@@ -333,11 +584,741 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     for (const auto& [atlas, count] : runs) {
         rhi::BindGroup group = g.whiteGroup;
         if (atlas >= 0 && size_t(atlas) < g.atlases.size() && g.atlases[size_t(atlas)].group.handle) group = g.atlases[size_t(atlas)].group;
-        const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline->layout(), 0, 1, &set, 0, nullptr);
+        const VkDescriptorSet sets[2] = { rhi::VulkanGpuDevice::set(group), rhi::VulkanGpuDevice::set(g.lightGroups[slot]) };
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline->layout(), 0, 2, sets, 0, nullptr);
         vkCmdDraw(cmd, count, 1, first, 0);
         first += count;
     }
+}
+
+
+int ScriptTwoD::addAtlas(Atlas a) {
+    for (size_t k = 0; k < m_atlases.size(); ++k) {
+        if (m_atlases[k].name != a.name) continue;
+        // Another image (or normal map) under the same name: load it again.
+        if ((m_atlases[k].path != a.path || m_atlases[k].normal != a.normal) && m_gpu && k < m_gpu->atlases.size()) {
+            auto& g = m_gpu->atlases[k];
+            if (g.texture) m_app->renderer().retire(std::move(g.texture));
+            if (g.normal) m_app->renderer().retire(std::move(g.normal));
+            g.failed = false;
+            g.group = {}; // its old bind group stays until the device goes: rare (a level swapping tilesets)
+        }
+        m_atlases[k] = std::move(a);
+        return int(k);
+    }
+    m_atlases.push_back(std::move(a));
+    return int(m_atlases.size()) - 1;
+}
+
+bool ScriptTwoD::inGameFolder(const std::filesystem::path& p) const {
+    std::error_code ec;
+    const std::filesystem::path full = std::filesystem::weakly_canonical(p, ec);
+    if (ec) return false;
+    for (const std::filesystem::path& dir : searchDirs) {
+        const std::filesystem::path root = std::filesystem::weakly_canonical(dir, ec);
+        if (ec) continue;
+        const std::filesystem::path rel = full.lexically_relative(root);
+        if (!rel.empty() && *rel.begin() != ".." && rel.is_relative()) return true;
+    }
+    return false;
+}
+
+namespace {
+
+void pushProperties(lua_State* L, const TiledProperties& props) {
+    lua_createtable(L, 0, int(props.size()));
+    for (const auto& [name, p] : props) {
+        if (p.type == "bool") lua_pushboolean(L, p.asBool());
+        else if (p.type == "int" || p.type == "float" || p.type == "object") lua_pushnumber(L, p.asNumber());
+        else lua_pushstring(L, p.value.c_str());
+        lua_setfield(L, -2, name.c_str());
+    }
+}
+
+const TiledProperty* prop(const TiledProperties& props, const char* name) {
+    const auto it = props.find(name);
+    return it == props.end() ? nullptr : &it->second;
+}
+
+} // namespace
+
+// twod.tiled(file [, {tile = 1, origin = Vec(0, 0), z = 0}]) -> map info, or nil and why
+int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
+    const std::string file = luaL_checkstring(L, 1);
+    const bool hasOpts = lua_istable(L, 2);
+    const float unit = hasOpts ? std::max(0.001f, ScriptVM::fieldNumber(L, 2, "tile", 1.0f)) : 1.0f;
+    const glm::vec2 origin = hasOpts ? vec2Field(L, 2, "origin", glm::vec2(0.0f)) : glm::vec2(0.0f);
+    const float baseZ = hasOpts ? ScriptVM::fieldNumber(L, 2, "z", 0.0f) : 0.0f;
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    if (!plainPath(file)) return luaL_error(L, "twod.tiled: '%s' must be a relative path inside the game's folder", file.c_str());
+    std::filesystem::path path;
+    std::error_code ec;
+    for (const std::filesystem::path& dir : searchDirs)
+        if (std::filesystem::is_regular_file(dir / file, ec)) {
+            path = dir / file;
+            break;
+        }
+    if (path.empty()) return fail("no map '" + file + "' in the game's folders");
+    // The map and its tilesets are read only from inside the game's folders.
+    const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
+        std::error_code e;
+        if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
+        std::ifstream in(p, std::ios::binary);
+        if (!in) return std::nullopt;
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    TiledMap map;
+    std::string error;
+    if (!loadTiledMap(path, read, map, error)) return fail(file + ": " + error);
+    if (map.tileWidth != map.tileHeight) return fail(file + ": tiles must be square (this map's are " + std::to_string(map.tileWidth) + "x" + std::to_string(map.tileHeight) + ")");
+    const float px = unit / float(map.tileWidth); // world units per pixel
+    const float top = float(map.y + map.height) * unit;
+    // Tiled's pixels (y down, from cell 0) to the world (y up, the map's bottom-left at origin).
+    auto world = [&](glm::vec2 p, const glm::vec2& offset) {
+        p += offset;
+        return origin + glm::vec2(p.x * px - float(map.x) * unit, top - p.y * px);
+    };
+
+    // An atlas per tileset (cells cut from its image, gaps and all).
+    std::vector<int> atlasOf(map.tilesets.size(), -1);
+    for (size_t i = 0; i < map.tilesets.size(); ++i) {
+        const TiledTileset& ts = map.tilesets[i];
+        if (ts.image.empty()) continue; // a collection of images: its tiles aren't drawn
+        if (!inGameFolder(ts.image) || !std::filesystem::is_regular_file(ts.image, ec)) return fail(file + ": tileset '" + ts.name + "' image '" + ts.image.filename().string() + "' is not in the game's folders");
+        Atlas a;
+        a.name = file + ":" + ts.name;
+        a.path = ts.image.string();
+        a.source = source;
+        a.tileW = ts.tileWidth;
+        a.tileH = ts.tileHeight;
+        a.margin = ts.margin;
+        a.spacing = ts.spacing;
+        a.width = ts.imageWidth;
+        a.height = ts.imageHeight;
+        a.columns = std::max(1, ts.columns > 0 ? ts.columns : (ts.imageWidth - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileWidth + ts.spacing));
+        a.rows = std::max(1, ts.tileCount > 0 ? (ts.tileCount + a.columns - 1) / a.columns : (ts.imageHeight - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileHeight + ts.spacing));
+        a.pixel = !(prop(ts.properties, "smooth") && prop(ts.properties, "smooth")->asBool());
+        if (const TiledProperty* normal = prop(ts.properties, "normal"); normal && !normal->value.empty()) {
+            // Relative to the tileset's image (beside it, as a normal map usually is); never outside the game's folders.
+            const std::filesystem::path n = ts.image.parent_path() / normal->value;
+            if (std::filesystem::path(normal->value).has_root_path()) return fail(file + ": tileset '" + ts.name + "' normal map '" + normal->value + "' must be a relative path");
+            if (!inGameFolder(n) || !std::filesystem::is_regular_file(n, ec)) return fail(file + ": tileset '" + ts.name + "' normal map '" + normal->value + "' is not in the game's folders");
+            a.normal = n.string();
+        }
+        atlasOf[i] = addAtlas(std::move(a));
+    }
+
+    lua_createtable(L, 0, 8);
+    const int result = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int layersT = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int mapsT = lua_gettop(L);
+    int mapCount = 0;
+    lua_createtable(L, 0, 0);
+    const int objectsT = lua_gettop(L);
+    int objectCount = 0;
+
+    for (size_t li = 0; li < map.layers.size(); ++li) {
+        const TiledLayer& l = map.layers[li];
+        const float z = prop(l.properties, "z") ? float(prop(l.properties, "z")->asNumber()) : baseZ + float(li) * 0.01f;
+        const glm::vec2 offset = l.offset;
+        if (l.kind == TiledLayer::Kind::Tiles) {
+            // One tilemap per tileset the layer uses (each draws from its own atlas).
+            const TiledProperty* layerSolid = prop(l.properties, "solid");
+            std::vector<int> ids;
+            for (size_t ti = 0; ti < map.tilesets.size(); ++ti) {
+                const TiledTileset& ts = map.tilesets[ti];
+                const uint32_t next = ti + 1 < map.tilesets.size() ? uint32_t(map.tilesets[ti + 1].firstGid) : 0xFFFFFFFFu;
+                MapLayer m;
+                m.id = m_next;
+                m.source = source;
+                m.atlas = atlasOf[ti];
+                const glm::vec2 corner = world(glm::vec2(float(l.x), float(l.y + l.height)) * float(map.tileWidth), offset);
+                m.map = Tilemap(l.width, l.height, unit, corner);
+                bool any = false, anyCollision = false;
+                std::vector<uint8_t> seen(size_t(std::max(ts.tileCount, 1)) + 1, 0);
+                for (int j = 0; j < l.height; ++j)
+                    for (int i = 0; i < l.width; ++i) {
+                        const uint32_t raw = l.gids[size_t(j) * size_t(l.width) + size_t(i)];
+                        const uint32_t gid = tiledGid(raw);
+                        if (gid < uint32_t(ts.firstGid) || gid >= next) continue;
+                        const uint32_t local = gid - uint32_t(ts.firstGid);
+                        if (local + 1 > 65535u) continue;
+                        const int y = l.height - 1 - j;
+                        m.map.set(i, y, uint16_t(local + 1));
+                        m.map.setFlip(i, y, uint8_t(((raw & kTiledFlipH) ? 1 : 0) | ((raw & kTiledFlipV) ? 2 : 0) | ((raw & kTiledFlipD) ? 4 : 0)));
+                        any = true;
+                        if (local < seen.size()) seen[local] = 1;
+                    }
+                if (!any) continue;
+                // What each tile is: tileset properties solid / oneway / slope = "left,right", collision shapes.
+                for (const auto& [local, tile] : ts.tiles) {
+                    if (local < 0 || local + 1 > 65535) continue;
+                    const uint16_t t = uint16_t(local + 1);
+                    const TiledProperty* slope = prop(tile.properties, "slope");
+                    const TiledProperty* solid = prop(tile.properties, "solid");
+                    const TiledProperty* oneway = prop(tile.properties, "oneway");
+                    if (slope) {
+                        const size_t comma = slope->value.find(',');
+                        if (comma != std::string::npos) {
+                            TiledProperty a{ "float", slope->value.substr(0, comma) }, b{ "float", slope->value.substr(comma + 1) };
+                            m.map.setSlope(t, float(a.asNumber()), float(b.asNumber()));
+                        }
+                    }
+                    if (oneway && oneway->asBool()) m.map.setOneWay(t, true);
+                    if (solid) m.map.setSolid(t, solid->asBool());
+                    if ((solid && solid->asBool()) || slope || (oneway && oneway->asBool()) || tile.collision) anyCollision = anyCollision || (size_t(local) < seen.size() && seen[size_t(local)]);
+                    if (!tile.animation.empty()) {
+                        Tilemap::Animation anim;
+                        for (const TiledTileset::Frame& f : tile.animation) {
+                            anim.frames.push_back(uint16_t(std::clamp(f.tile + 1, 1, 65535)));
+                            anim.seconds.push_back(float(f.ms) / 1000.0f);
+                        }
+                        m.map.setAnimation(t, std::move(anim));
+                    }
+                }
+                // Which tiles collide: a layer with solid = true, every tile (unless
+                // the tile says solid = false); one without the property, only tiles
+                // that say how they collide; solid = false, none.
+                if (layerSolid) {
+                    m.collides = layerSolid->asBool();
+                } else {
+                    m.collides = anyCollision && l.parallax == glm::vec2(1.0f);
+                    if (m.collides)
+                        for (uint32_t local = 0; local < seen.size(); ++local) {
+                            if (!seen[local]) continue;
+                            const auto it = ts.tiles.find(int(local));
+                            const bool says = it != ts.tiles.end() &&
+                                              (prop(it->second.properties, "solid") || prop(it->second.properties, "slope") || it->second.collision ||
+                                               (prop(it->second.properties, "oneway") && prop(it->second.properties, "oneway")->asBool()));
+                            if (!says) m.map.setSolid(uint16_t(local + 1), false);
+                        }
+                }
+                m.z = z;
+                m.parallax = l.parallax.x;
+                m.visible = l.visible;
+                m.tint = srgbToLinear(l.tint) * glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
+                ++m_next;
+                ids.push_back(m.id);
+                m_maps.push_back(std::move(m));
+                m_active = true;
+            }
+            lua_createtable(L, 0, 3);
+            lua_createtable(L, int(ids.size()), 0);
+            for (size_t k = 0; k < ids.size(); ++k) {
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, -2, int(k + 1));
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, mapsT, ++mapCount);
+            }
+            lua_setfield(L, -2, "maps");
+            lua_pushnumber(L, z);
+            lua_setfield(L, -2, "z");
+            pushProperties(L, l.properties);
+            lua_setfield(L, -2, "props");
+            lua_setfield(L, layersT, l.name.c_str());
+        } else if (l.kind == TiledLayer::Kind::Objects) {
+            for (const TiledObject& o : l.objects) {
+                lua_createtable(L, 0, 12);
+                lua_pushinteger(L, o.id);
+                lua_setfield(L, -2, "id");
+                lua_pushstring(L, o.name.c_str());
+                lua_setfield(L, -2, "name");
+                lua_pushstring(L, o.type.c_str());
+                lua_setfield(L, -2, "type");
+                lua_pushstring(L, l.name.c_str());
+                lua_setfield(L, -2, "layer");
+                // Tiled turns an object clockwise about its x, y (top-left; a tile object's bottom-left).
+                const float rad = o.rotation * 3.14159265358979f / 180.0f, c = std::cos(rad), sn = std::sin(rad);
+                auto turned = [&](glm::vec2 local) { return glm::vec2(o.x, o.y) + glm::vec2(local.x * c - local.y * sn, local.x * sn + local.y * c); };
+                const glm::vec2 centre = o.point ? glm::vec2(o.x, o.y) : turned(glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f));
+                ScriptVM::pushVec3(L, glm::vec3(world(centre, offset), 0.0f));
+                lua_setfield(L, -2, "pos");
+                ScriptVM::pushVec3(L, glm::vec3(o.width * px, o.height * px, 0.0f));
+                lua_setfield(L, -2, "size");
+                lua_pushnumber(L, -rad);
+                lua_setfield(L, -2, "rotation");
+                lua_pushboolean(L, o.point);
+                lua_setfield(L, -2, "point");
+                lua_pushboolean(L, o.ellipse);
+                lua_setfield(L, -2, "ellipse");
+                lua_pushboolean(L, o.visible);
+                lua_setfield(L, -2, "visible");
+                for (const auto& [key, pts] : { std::pair<const char*, const std::vector<glm::vec2>*>{ "polygon", &o.polygon }, { "polyline", &o.polyline } }) {
+                    if (pts->empty()) continue;
+                    lua_createtable(L, int(pts->size()), 0);
+                    for (size_t k = 0; k < pts->size(); ++k) {
+                        ScriptVM::pushVec3(L, glm::vec3(world(turned((*pts)[k]), offset), 0.0f));
+                        lua_rawseti(L, -2, int(k + 1));
+                    }
+                    lua_setfield(L, -2, key);
+                }
+                if (o.gid) {
+                    if (const TiledTileset* ts = map.tilesetFor(o.gid)) {
+                        const size_t ti = size_t(ts - map.tilesets.data());
+                        if (atlasOf[ti] >= 0) {
+                            lua_pushstring(L, m_atlases[size_t(atlasOf[ti])].name.c_str());
+                            lua_setfield(L, -2, "atlas");
+                        }
+                        lua_pushinteger(L, lua_Integer(tiledGid(o.gid) - uint32_t(ts->firstGid)));
+                        lua_setfield(L, -2, "frame");
+                        lua_pushboolean(L, (o.gid & kTiledFlipH) != 0);
+                        lua_setfield(L, -2, "flip");
+                    }
+                }
+                if (!o.text.empty()) {
+                    lua_pushstring(L, o.text.c_str());
+                    lua_setfield(L, -2, "text");
+                }
+                pushProperties(L, o.properties);
+                lua_setfield(L, -2, "props");
+                lua_rawseti(L, objectsT, ++objectCount);
+            }
+        } else {
+            log::get("TwoD")->info("twod.tiled: {}: image layer '{}' is not drawn (use twod.sprite with its image)", file, l.name);
+        }
+    }
+    lua_pushvalue(L, layersT);
+    lua_setfield(L, result, "layers");
+    lua_pushvalue(L, mapsT);
+    lua_setfield(L, result, "maps");
+    lua_pushvalue(L, objectsT);
+    lua_setfield(L, result, "objects");
+    lua_settop(L, result);
+    pushProperties(L, map.properties);
+    lua_setfield(L, result, "props");
+    lua_pushnumber(L, float(map.width) * unit);
+    lua_setfield(L, result, "width");
+    lua_pushnumber(L, float(map.height) * unit);
+    lua_setfield(L, result, "height");
+    lua_pushnumber(L, unit);
+    lua_setfield(L, result, "tile");
+    ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
+    lua_setfield(L, result, "origin");
+    if (map.background) {
+        lua_createtable(L, 4, 0);
+        for (int k = 0; k < 4; ++k) {
+            lua_pushnumber(L, srgbToLinear(*map.background)[k]);
+            lua_rawseti(L, -2, k + 1);
+        }
+        lua_setfield(L, result, "background");
+    }
+    return 1;
+}
+
+namespace {
+
+// An LDtk field as Lua: numbers, booleans, text, points as world positions, arrays as lists.
+void pushLdtkField(lua_State* L, const LdtkField& f, const std::function<glm::vec2(glm::ivec2)>& cell) {
+    if (f.null) {
+        lua_pushnil(L);
+    } else if (!f.items.empty() || f.type.rfind("Array<", 0) == 0) {
+        lua_createtable(L, int(f.items.size()), 0);
+        for (size_t i = 0; i < f.items.size(); ++i) {
+            pushLdtkField(L, f.items[i], cell);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+    } else if (f.point) {
+        ScriptVM::pushVec3(L, glm::vec3(cell(*f.point), 0.0f));
+    } else if (f.type == "Bool") {
+        lua_pushboolean(L, f.flag);
+    } else if (f.type == "Int" || f.type == "Float") {
+        lua_pushnumber(L, f.number);
+    } else {
+        lua_pushstring(L, f.text.c_str());
+    }
+}
+
+void pushLdtkFields(lua_State* L, const LdtkFields& fields, const std::function<glm::vec2(glm::ivec2)>& cell) {
+    lua_createtable(L, 0, int(fields.size()));
+    for (const auto& [name, f] : fields) {
+        pushLdtkField(L, f, cell);
+        lua_setfield(L, -2, name.c_str());
+    }
+}
+
+std::string lower(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+} // namespace
+
+// twod.ldtk(file [, {level = name or index, tile = 1, origin = Vec(0, 0), z = 0, passable = {names}}]) -> level info, or nil and why
+int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
+    const std::string file = luaL_checkstring(L, 1);
+    const bool hasOpts = lua_istable(L, 2);
+    const float unit = hasOpts ? std::max(0.001f, ScriptVM::fieldNumber(L, 2, "tile", 1.0f)) : 1.0f;
+    const glm::vec2 origin = hasOpts ? vec2Field(L, 2, "origin", glm::vec2(0.0f)) : glm::vec2(0.0f);
+    const float baseZ = hasOpts ? ScriptVM::fieldNumber(L, 2, "z", 0.0f) : 0.0f;
+    std::vector<std::string> passable;
+    std::string levelName;
+    int levelIndex = 1;
+    if (hasOpts) {
+        lua_getfield(L, 2, "passable");
+        if (lua_istable(L, -1))
+            for (int i = 1; i <= 256; ++i) {
+                lua_rawgeti(L, -1, i);
+                const bool more = lua_isstring(L, -1);
+                if (more) passable.push_back(lower(lua_tostring(L, -1)));
+                lua_pop(L, 1);
+                if (!more) break;
+            }
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "level");
+        if (lua_type(L, -1) == LUA_TSTRING) levelName = lua_tostring(L, -1);
+        else if (lua_isnumber(L, -1)) levelIndex = int(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+    }
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    if (!plainPath(file)) return luaL_error(L, "twod.ldtk: '%s' must be a relative path inside the game's folder", file.c_str());
+    std::filesystem::path path;
+    std::error_code ec;
+    for (const std::filesystem::path& dir : searchDirs)
+        if (std::filesystem::is_regular_file(dir / file, ec)) {
+            path = dir / file;
+            break;
+        }
+    if (path.empty()) return fail("no LDtk project '" + file + "' in the game's folders");
+    const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
+        std::error_code e;
+        if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
+        std::ifstream in(p, std::ios::binary);
+        if (!in) return std::nullopt;
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    LdtkProject project;
+    std::string error;
+    if (!loadLdtk(path, read, project, error)) return fail(file + ": " + error);
+    const LdtkLevel* level = nullptr;
+    if (!levelName.empty()) {
+        for (const LdtkLevel& lv : project.levels)
+            if (lv.identifier == levelName) level = &lv;
+        if (!level) return fail(file + ": no level '" + levelName + "'");
+    } else {
+        if (levelIndex < 1 || levelIndex > int(project.levels.size())) return fail(file + ": no level " + std::to_string(levelIndex) + " (it has " + std::to_string(project.levels.size()) + ")");
+        level = &project.levels[size_t(levelIndex - 1)];
+    }
+    const float px = unit / float(project.defaultGridSize); // world units per pixel
+    const float levelH = float(level->height);
+    auto world = [&](const glm::vec2& p) { return origin + glm::vec2(p.x * px, (levelH - p.y) * px); };
+    auto cellCentre = [&](glm::ivec2 c) { return world((glm::vec2(c) + 0.5f) * float(project.defaultGridSize)); };
+
+    // An atlas per tileset (only those a layer or an entity uses get drawn).
+    std::map<int, int> atlasOf;
+    for (const LdtkTileset& ts : project.tilesets) {
+        if (ts.image.empty()) continue;
+        if (!inGameFolder(ts.image) || !std::filesystem::is_regular_file(ts.image, ec)) continue; // reported when a layer needs it
+        Atlas a;
+        a.name = file + ":" + ts.identifier;
+        a.path = ts.image.string();
+        a.source = source;
+        a.tileW = a.tileH = ts.gridSize;
+        a.margin = ts.padding;
+        a.spacing = ts.spacing;
+        a.width = ts.width;
+        a.height = ts.height;
+        a.columns = ts.columns;
+        a.rows = ts.rows;
+        // A normal map beside the image, named as the image with _n (tiles.png: tiles_n.png).
+        const std::filesystem::path normal = ts.image.parent_path() / (ts.image.stem().string() + "_n" + ts.image.extension().string());
+        if (std::filesystem::is_regular_file(normal, ec) && inGameFolder(normal)) a.normal = normal.string();
+        atlasOf[ts.uid] = addAtlas(std::move(a));
+    }
+
+    // Every tile layer's tileset can be drawn, before anything is made.
+    for (const LdtkLayer& l : level->layers)
+        if (!l.tiles.empty() && !atlasOf.count(l.tilesetUid)) {
+            const LdtkTileset* set = project.tileset(l.tilesetUid);
+            return fail(file + ": layer '" + l.identifier + "' uses tileset '" + (set ? set->identifier : std::to_string(l.tilesetUid)) + "', whose image is not in the game's folders");
+        }
+
+    lua_createtable(L, 0, 12);
+    const int result = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int layersT = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int mapsT = lua_gettop(L);
+    int mapCount = 0;
+    lua_createtable(L, 0, 0);
+    const int objectsT = lua_gettop(L);
+    int objectCount = 0;
+
+    for (size_t li = 0; li < level->layers.size(); ++li) {
+        const LdtkLayer& l = level->layers[li];
+        const float z = baseZ + float(li) * 0.01f;
+        const float ts = float(l.gridSize) * px;
+        // The layer's bottom-left corner in the world (LDtk's offsets are pixels, y down).
+        const glm::vec2 corner = world(glm::vec2(l.offset) + glm::vec2(0.0f, float(l.rows * l.gridSize)));
+        std::vector<int> ids;
+        auto addMap = [&](MapLayer&& m) {
+            m.id = m_next++;
+            m.source = source;
+            m.z = z;
+            m.visible = l.visible;
+            m.tint = glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
+            ids.push_back(m.id);
+            m_maps.push_back(std::move(m));
+            m_active = true;
+        };
+        if (l.kind == LdtkLayer::Kind::IntGrid && l.columns > 0 && l.rows > 0) {
+            // What collides: every value, but for passable ones; "oneway"/"platform" are one-way,
+            // "ramp_up"/"ramp_down" 45-degree slopes. Not drawn (its auto-tiles are).
+            MapLayer m;
+            m.map = Tilemap(l.columns, l.rows, ts, corner);
+            bool any = false;
+            for (int j = 0; j < l.rows; ++j)
+                for (int i = 0; i < l.columns; ++i) {
+                    const int v = l.intGrid[size_t(j) * size_t(l.columns) + size_t(i)];
+                    if (v <= 0 || v > 65535) continue;
+                    m.map.set(i, l.rows - 1 - j, uint16_t(v));
+                    any = true;
+                }
+            for (const auto& [value, name] : l.intGridNames) {
+                if (value <= 0 || value > 65535) continue;
+                const std::string n = lower(name);
+                const uint16_t t = uint16_t(value);
+                if (std::find(passable.begin(), passable.end(), n) != passable.end()) m.map.setSolid(t, false);
+                if (n == "oneway" || n == "one_way" || n == "platform") m.map.setOneWay(t, true);
+                if (n == "ramp_up" || n == "slope_up") m.map.setSlope(t, 0.0f, 1.0f);
+                if (n == "ramp_down" || n == "slope_down") m.map.setSlope(t, 1.0f, 0.0f);
+            }
+            if (any) {
+                m.collides = true;
+                addMap(std::move(m));
+                m_maps.back().visible = false; // collision only
+            }
+        }
+        if (!l.tiles.empty()) {
+            const auto atlas = atlasOf.find(l.tilesetUid); // there: checked before anything was made
+            // Tiles stack where auto-layer rules overlap: one tilemap per depth.
+            std::vector<MapLayer> stack;
+            for (const LdtkTile& t : l.tiles) {
+                const int i = t.px.x / l.gridSize, j = t.px.y / l.gridSize;
+                if (i < 0 || j < 0 || i >= l.columns || j >= l.rows || t.id < 0 || t.id >= 65535) continue;
+                const int y = l.rows - 1 - j;
+                size_t d = 0;
+                while (d < stack.size() && stack[d].map.at(i, y) != 0) ++d;
+                if (d == stack.size()) {
+                    MapLayer m;
+                    m.map = Tilemap(l.columns, l.rows, ts, corner);
+                    m.atlas = atlas->second;
+                    m.collides = false; // art: the IntGrid values collide
+                    stack.push_back(std::move(m));
+                }
+                stack[d].map.set(i, y, uint16_t(t.id + 1));
+                stack[d].map.setFlip(i, y, t.flip);
+            }
+            for (MapLayer& m : stack) addMap(std::move(m));
+        }
+        for (const LdtkEntity& e : l.entities) {
+            lua_createtable(L, 0, 12);
+            lua_pushstring(L, e.iid.c_str());
+            lua_setfield(L, -2, "iid");
+            lua_pushstring(L, e.identifier.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, e.identifier.c_str());
+            lua_setfield(L, -2, "type");
+            lua_pushstring(L, l.identifier.c_str());
+            lua_setfield(L, -2, "layer");
+            const glm::vec2 size(float(e.width), float(e.height));
+            const glm::vec2 topLeft = glm::vec2(e.px + l.offset) - e.pivot * size;
+            ScriptVM::pushVec3(L, glm::vec3(world(topLeft + size * 0.5f), 0.0f));
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, glm::vec3(size * px, 0.0f));
+            lua_setfield(L, -2, "size");
+            lua_createtable(L, int(e.tags.size()), 0);
+            for (size_t k = 0; k < e.tags.size(); ++k) {
+                lua_pushstring(L, e.tags[k].c_str());
+                lua_rawseti(L, -2, int(k + 1));
+            }
+            lua_setfield(L, -2, "tags");
+            if (e.tileId >= 0)
+                if (const auto atlas = atlasOf.find(e.tilesetUid); atlas != atlasOf.end()) {
+                    lua_pushstring(L, m_atlases[size_t(atlas->second)].name.c_str());
+                    lua_setfield(L, -2, "atlas");
+                    lua_pushinteger(L, e.tileId);
+                    lua_setfield(L, -2, "frame");
+                }
+            pushLdtkFields(L, e.fields, cellCentre);
+            lua_setfield(L, -2, "props");
+            lua_rawseti(L, objectsT, ++objectCount);
+        }
+        if (l.kind != LdtkLayer::Kind::Entities) {
+            lua_createtable(L, 0, 2);
+            lua_createtable(L, int(ids.size()), 0);
+            for (size_t k = 0; k < ids.size(); ++k) {
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, -2, int(k + 1));
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, mapsT, ++mapCount);
+            }
+            lua_setfield(L, -2, "maps");
+            lua_pushnumber(L, z);
+            lua_setfield(L, -2, "z");
+            lua_setfield(L, layersT, l.identifier.c_str());
+        }
+    }
+    lua_pushvalue(L, layersT);
+    lua_setfield(L, result, "layers");
+    lua_pushvalue(L, mapsT);
+    lua_setfield(L, result, "maps");
+    lua_pushvalue(L, objectsT);
+    lua_setfield(L, result, "objects");
+    lua_settop(L, result);
+    pushLdtkFields(L, level->fields, cellCentre);
+    lua_setfield(L, result, "props");
+    lua_pushstring(L, level->identifier.c_str());
+    lua_setfield(L, result, "level");
+    lua_createtable(L, int(project.levels.size()), 0);
+    for (size_t k = 0; k < project.levels.size(); ++k) {
+        lua_pushstring(L, project.levels[k].identifier.c_str());
+        lua_rawseti(L, -2, int(k + 1));
+    }
+    lua_setfield(L, result, "levels");
+    ScriptVM::pushVec3(L, glm::vec3(float(level->worldX) * px, -float(level->worldY + level->height) * px, 0.0f));
+    lua_setfield(L, result, "worldPos");
+    lua_pushnumber(L, float(level->width) * px);
+    lua_setfield(L, result, "width");
+    lua_pushnumber(L, levelH * px);
+    lua_setfield(L, result, "height");
+    lua_pushnumber(L, unit);
+    lua_setfield(L, result, "tile");
+    ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
+    lua_setfield(L, result, "origin");
+    if (level->background) {
+        lua_createtable(L, 4, 0);
+        for (int k = 0; k < 4; ++k) {
+            lua_pushnumber(L, srgbToLinear(*level->background)[k]);
+            lua_rawseti(L, -2, k + 1);
+        }
+        lua_setfield(L, result, "background");
+    }
+    return 1;
+}
+
+namespace {
+
+// A file inside the game's folders, whole; nothing when it can't be read or is too big.
+std::optional<std::vector<uint8_t>> readBytes(const std::filesystem::path& p, size_t most) {
+    std::error_code e;
+    if (!std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > most) return std::nullopt;
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return std::nullopt;
+    return std::vector<uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+} // namespace
+
+// twod.aseprite(name, file [, {smooth = false, normal = "hero_n.aseprite" or ".png"}]) -> {atlas, frames, width, height, seconds, tags}, or nil and why
+int ScriptTwoD::aseprite(lua_State* L, const std::string& source) {
+    const std::string name = luaL_checkstring(L, 1), file = luaL_checkstring(L, 2);
+    if (!plainPath(file)) return luaL_error(L, "twod.aseprite: '%s' must be a relative path inside the game's folder", file.c_str());
+    const bool hasOpts = lua_istable(L, 3);
+    const std::string normalFile = hasOpts ? ScriptVM::fieldString(L, 3, "normal", "") : std::string();
+    if (!normalFile.empty() && !plainPath(normalFile)) return luaL_error(L, "twod.aseprite: normal map '%s' must be a relative path inside the game's folder", normalFile.c_str());
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    auto find = [this](const std::string& f) {
+        std::error_code ec;
+        for (const std::filesystem::path& dir : searchDirs)
+            if (std::filesystem::is_regular_file(dir / f, ec)) return dir / f;
+        return std::filesystem::path();
+    };
+    const std::filesystem::path path = find(file);
+    if (path.empty()) return fail("no sprite '" + file + "' in the game's folders");
+    const std::optional<std::vector<uint8_t>> bytes = readBytes(path, size_t(64) << 20);
+    if (!bytes) return fail(file + ": can't read it (or it is over 64 MB)");
+    AsepriteFile ase;
+    std::string error;
+    if (!readAseprite(*bytes, ase, error)) return fail(file + ": " + error);
+    // Frames side by side, as many across as fit in 4096 pixels.
+    const int columns = std::max(1, std::min(int(ase.frames.size()), 4096 / std::max(ase.width, 1)));
+    int sheetW = 0, sheetH = 0;
+    auto sheet = std::make_shared<std::vector<uint8_t>>(asepriteSheet(ase, columns, sheetW, sheetH));
+    Atlas a;
+    a.name = name;
+    a.path = path.string();
+    a.source = source;
+    a.columns = columns;
+    a.rows = std::max(1, (int(ase.frames.size()) + columns - 1) / columns);
+    a.width = sheetW;
+    a.height = sheetH;
+    a.tileW = ase.width;
+    a.tileH = ase.height;
+    a.pixel = !(hasOpts && ScriptVM::fieldBool(L, 3, "smooth", false));
+    a.pixels = sheet;
+    if (!normalFile.empty()) {
+        const std::filesystem::path np = find(normalFile);
+        if (np.empty()) return fail("no normal map '" + normalFile + "' in the game's folders");
+        const std::string ext = np.extension().string();
+        if (ext == ".aseprite" || ext == ".ase") {
+            const std::optional<std::vector<uint8_t>> nb = readBytes(np, size_t(64) << 20);
+            AsepriteFile n;
+            if (!nb || !readAseprite(*nb, n, error)) return fail(normalFile + ": " + (nb ? error : std::string("can't read it")));
+            if (n.width != ase.width || n.height != ase.height || n.frames.size() != ase.frames.size())
+                return fail(normalFile + ": its frames must match " + file + "'s (size and count)");
+            int nw = 0, nh = 0;
+            a.normalPixels = std::make_shared<std::vector<uint8_t>>(asepriteSheet(n, columns, nw, nh));
+            a.normal = np.string();
+        } else {
+            a.normal = np.string(); // an image laid out as the sheet
+        }
+    }
+    addAtlas(std::move(a));
+
+    lua_createtable(L, 0, 8);
+    lua_pushstring(L, name.c_str());
+    lua_setfield(L, -2, "atlas");
+    lua_pushinteger(L, lua_Integer(ase.frames.size()));
+    lua_setfield(L, -2, "frames");
+    lua_pushinteger(L, ase.width);
+    lua_setfield(L, -2, "width");
+    lua_pushinteger(L, ase.height);
+    lua_setfield(L, -2, "height");
+    lua_pushinteger(L, columns);
+    lua_setfield(L, -2, "columns");
+    lua_createtable(L, int(ase.frames.size()), 0);
+    for (size_t i = 0; i < ase.frames.size(); ++i) {
+        lua_pushnumber(L, double(ase.frames[i].ms) / 1000.0);
+        lua_rawseti(L, -2, int(i + 1));
+    }
+    lua_setfield(L, -2, "seconds");
+    // tags[name] = {frames, seconds, loop}: ready for twod.animate.
+    lua_createtable(L, 0, int(ase.tags.size()));
+    for (const AsepriteFile::Tag& tag : ase.tags) {
+        const std::vector<int> seq = tag.sequence();
+        lua_createtable(L, 0, 3);
+        lua_createtable(L, int(seq.size()), 0);
+        for (size_t i = 0; i < seq.size(); ++i) {
+            lua_pushinteger(L, seq[i]);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        lua_setfield(L, -2, "frames");
+        lua_createtable(L, int(seq.size()), 0);
+        for (size_t i = 0; i < seq.size(); ++i) {
+            lua_pushnumber(L, double(ase.frames[size_t(seq[i])].ms) / 1000.0);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        lua_setfield(L, -2, "seconds");
+        lua_pushboolean(L, tag.repeat == 0);
+        lua_setfield(L, -2, "loop");
+        lua_setfield(L, -2, tag.name.c_str());
+    }
+    lua_setfield(L, -2, "tags");
+    return 1;
 }
 
 void ScriptTwoD::bind(ScriptVM& vm) {
@@ -359,7 +1340,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_active = true;
         return 0;
     });
-    // twod.atlas(name, image, columns, rows [, {smooth = true}]) -> atlas name: a sprite sheet or tileset in the game's folder
+    // twod.atlas(name, image, columns, rows [, {smooth = true, normal = "image_n.png"}]) -> atlas name: a sprite sheet or tileset in the game's folder
     vm.registerFunction("twod", "atlas", [this, src](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1), image = luaL_checkstring(L, 2);
         const int columns = std::max(1, int(luaL_checkinteger(L, 3))), rows = std::max(1, int(luaL_checkinteger(L, 4)));
@@ -376,21 +1357,34 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             lua_pushfstring(L, "no image '%s' in the game's folders", image.c_str());
             return 2;
         }
-        Atlas a{ name, found.string(), src(), columns, rows, !(lua_istable(L, 5) && ScriptVM::fieldBool(L, 5, "smooth", false)) };
-        for (Atlas& old : m_atlases)
-            if (old.name == name) {
-                const bool same = old.path == a.path;
-                old = a;
-                if (!same && m_gpu && size_t(&old - m_atlases.data()) < m_gpu->atlases.size()) {
-                    auto& gpuAtlas = m_gpu->atlases[size_t(&old - m_atlases.data())];
-                    if (gpuAtlas.texture) m_app->renderer().retire(std::move(gpuAtlas.texture));
-                    gpuAtlas.failed = false; // its old bind group leaks until the device goes: rare (a script swapping images)
-                    gpuAtlas.group = {};
+        Atlas a;
+        a.name = name;
+        a.path = found.string();
+        a.source = src();
+        a.columns = columns;
+        a.rows = rows;
+        a.pixel = !(lua_istable(L, 5) && ScriptVM::fieldBool(L, 5, "smooth", false));
+        if (lua_istable(L, 5)) {
+            lua_getfield(L, 5, "normal");
+            if (lua_isstring(L, -1)) {
+                const std::string normal = lua_tostring(L, -1);
+                lua_pop(L, 1);
+                if (!plainPath(normal)) return luaL_error(L, "twod.atlas: normal map '%s' must be a relative path inside the game's folder", normal.c_str());
+                for (const std::filesystem::path& dir : searchDirs)
+                    if (std::filesystem::is_regular_file(dir / normal, ec)) {
+                        a.normal = (dir / normal).string();
+                        break;
+                    }
+                if (a.normal.empty()) {
+                    lua_pushnil(L);
+                    lua_pushfstring(L, "no normal map '%s' in the game's folders", normal.c_str());
+                    return 2;
                 }
-                lua_pushstring(L, name.c_str());
-                return 1;
+            } else {
+                lua_pop(L, 1);
             }
-        m_atlases.push_back(a);
+        }
+        addAtlas(std::move(a));
         lua_pushstring(L, name.c_str());
         return 1;
     });
@@ -433,6 +1427,28 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const std::string passable = ScriptVM::fieldString(L, 1, "passable", ""); // drawn, not solid (decoration)
         for (char ch : passable)
             if (const size_t i = legend.find(ch); i != std::string::npos) m.map.setSolid(uint16_t(i + 1), false);
+        // Slopes: '/' and '\\' are 45-degree ramps unless `slopes` says otherwise;
+        // slopes = {a = {0, 0.5}, b = {0.5, 1}} names others (heights at the left and right edge).
+        for (const char ch : { '/', '\\' })
+            if (const size_t i = legend.find(ch); i != std::string::npos) m.map.setSlope(uint16_t(i + 1), ch == '/' ? 0.0f : 1.0f, ch == '/' ? 1.0f : 0.0f);
+        lua_getfield(L, 1, "slopes");
+        if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            lua_pushnil(L);
+            while (lua_next(L, t)) {
+                if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
+                    const std::string key = lua_tostring(L, -2);
+                    const size_t i = key.size() == 1 ? legend.find(key[0]) : std::string::npos;
+                    if (i == std::string::npos) return luaL_error(L, "twod.tilemap: slope '%s' is not a character of the legend", key.c_str());
+                    lua_rawgeti(L, -1, 1);
+                    lua_rawgeti(L, -2, 2);
+                    m.map.setSlope(uint16_t(i + 1), float(luaL_checknumber(L, -2)), float(luaL_checknumber(L, -1)));
+                    lua_pop(L, 2);
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
         m.z = ScriptVM::fieldNumber(L, 1, "z", 0.0f);
         m.parallax = ScriptVM::fieldNumber(L, 1, "parallax", 1.0f);
         m.collides = ScriptVM::fieldBool(L, 1, "solid", m.parallax == 1.0f);
@@ -459,6 +1475,11 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         s.lit = !ScriptVM::fieldBool(L, 1, "unlit", false);
         s.color = colorField(L, 1, "color", glm::vec4(1.0f));
         s.body = int(ScriptVM::fieldNumber(L, 1, "body", 0.0f));
+        s.rigid = int(ScriptVM::fieldNumber(L, 1, "rigid", 0.0f));
+        if (s.rigid && m_rigid.exists(s.rigid)) {
+            s.position = m_rigid.position(s.rigid);
+            s.rotation = m_rigid.angle(s.rigid);
+        }
         m_sprites.push_back(s);
         m_active = true;
         lua_pushinteger(L, s.id);
@@ -503,10 +1524,20 @@ void ScriptTwoD::bind(ScriptVM& vm) {
                 lua_pop(L, 1);
             }
         lua_pop(L, 1);
+        lua_getfield(L, 2, "seconds");
+        if (lua_istable(L, -1))
+            for (int i = 1; i <= int(a.frames.size()); ++i) {
+                lua_rawgeti(L, -1, i);
+                const float sec = float(lua_tonumber(L, -1));
+                lua_pop(L, 1);
+                a.seconds.push_back(std::isfinite(sec) ? std::max(sec, 0.0f) : 0.0f);
+            }
+        lua_pop(L, 1);
+        if (a.seconds.size() != a.frames.size()) a.seconds.clear();
         a.fps = ScriptVM::fieldNumber(L, 2, "fps", a.fps);
         a.loop = ScriptVM::fieldBool(L, 2, "loop", a.loop);
         // The same animation again keeps playing (call it every frame from a state machine).
-        if (!(s.animating && s.anim.frames == a.frames && s.anim.fps == a.fps)) s.animTime = 0.0f;
+        if (!(s.animating && s.anim.frames == a.frames && s.anim.fps == a.fps && s.anim.seconds == a.seconds)) s.animTime = 0.0f;
         s.anim = a;
         s.animating = !a.frames.empty();
         return 0;
@@ -516,6 +1547,54 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [id](const Sprite& s) { return s.id == id; }), m_sprites.end());
         m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [id](const MapLayer& m) { return m.id == id; }), m_maps.end());
         m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [id](const Light& l) { return l.id == id; }), m_lights.end());
+        m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [id](const Occluder& o) { return o.id == id; }), m_occluders.end());
+        if (m_rigid.exists(id)) {
+            m_rigid.remove(id);
+            m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [id](const auto& r) { return r.first == id; }), m_rigids.end());
+            m_rigidColors.erase(std::remove_if(m_rigidColors.begin(), m_rigidColors.end(), [id](const auto& c) { return c.first == id; }), m_rigidColors.end());
+        }
+        for (const JointRef& j : m_joints)
+            if (j.id == id) m_rigid.removeJoint(j.joint);
+        m_joints.erase(std::remove_if(m_joints.begin(), m_joints.end(), [this](const JointRef& j) { return !m_rigid.jointExists(j.joint); }), m_joints.end());
+        return 0;
+    });
+    // twod.tiled(file [, {tile = 1, origin, z}]) -> {layers, maps, objects, props, width, height, tile, origin, background}
+    vm.registerFunction("twod", "tiled", [this, src](lua_State* L) { return tiled(L, src()); });
+    // twod.ldtk(file [, {level, tile = 1, origin, z, passable}]) -> {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background}
+    vm.registerFunction("twod", "ldtk", [this, src](lua_State* L) { return ldtk(L, src()); });
+    // twod.aseprite(name, file [, {smooth, normal}]) -> {atlas, frames, width, height, columns, seconds, tags = {name = {frames, seconds, loop}}}
+    vm.registerFunction("twod", "aseprite", [this, src](lua_State* L) { return aseprite(L, src()); });
+    // twod.tileAnim(map, tile, {frames = {..}, fps = 8} or {frames, seconds = {..}}) / twod.tileAnim(map, tile) to stop
+    vm.registerFunction("twod", "tileAnim", [this](lua_State* L) {
+        MapLayer* m = layer(int(luaL_checkinteger(L, 1)));
+        if (!m) return luaL_error(L, "twod.tileAnim: no tilemap %d", int(lua_tointeger(L, 1)));
+        const uint16_t tile = uint16_t(std::clamp(int(luaL_checkinteger(L, 2)), 0, 65535));
+        Tilemap::Animation a;
+        if (lua_istable(L, 3)) {
+            const float fps = std::max(0.01f, ScriptVM::fieldNumber(L, 3, "fps", 8.0f));
+            lua_getfield(L, 3, "frames");
+            if (lua_istable(L, -1))
+                for (int i = 1;; ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (!lua_isnumber(L, -1)) {
+                        lua_pop(L, 1);
+                        break;
+                    }
+                    a.frames.push_back(uint16_t(std::clamp(int(lua_tointeger(L, -1)), 0, 65535)));
+                    a.seconds.push_back(1.0f / fps);
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+            lua_getfield(L, 3, "seconds");
+            if (lua_istable(L, -1))
+                for (size_t i = 0; i < a.seconds.size(); ++i) {
+                    lua_rawgeti(L, -1, int(i + 1));
+                    if (lua_isnumber(L, -1)) a.seconds[i] = float(lua_tonumber(L, -1));
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+        }
+        m->map.setAnimation(tile, std::move(a));
         return 0;
     });
     // twod.tile(map, x, y [, tile]) -> the tile there (0 empty); with a tile, sets it (a block broken, a coin taken)
@@ -536,6 +1615,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         b.gravityScale = ScriptVM::fieldNumber(L, 1, "gravity", 1.0f);
         b.solid = ScriptVM::fieldBool(L, 1, "solid", true);
         b.movable = !ScriptVM::fieldBool(L, 1, "static", false);
+        b.snap = ScriptVM::fieldBool(L, 1, "snap", true);
         const int id = m_world.add(b);
         m_bodies.emplace_back(id, src());
         lua_pushinteger(L, id);
@@ -562,12 +1642,16 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_pushnumber(L, b.position.y);
         return 2;
     });
-    // twod.state(id) -> {ground, ceiling, wall}: what it touched last step
+    // twod.state(id) -> {ground, slope, normal, ceiling, wall}: what it touched last step
     vm.registerFunction("twod", "state", [bodyArg](lua_State* L) {
         Body2D& b = bodyArg(L, "twod.state");
-        lua_createtable(L, 0, 3);
+        lua_createtable(L, 0, 5);
         lua_pushboolean(L, b.onGround);
         lua_setfield(L, -2, "ground");
+        lua_pushboolean(L, b.onSlope);
+        lua_setfield(L, -2, "slope");
+        ScriptVM::pushVec3(L, glm::vec3(b.groundNormal, 0.0f));
+        lua_setfield(L, -2, "normal");
         lua_pushboolean(L, b.hitCeiling);
         lua_setfield(L, -2, "ceiling");
         lua_pushboolean(L, b.hitWall);
@@ -588,9 +1672,12 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         }
         return 1;
     });
-    // twod.gravity(x, y)
+    // twod.gravity(x, y): for bodies and rigid bodies
     vm.registerFunction("twod", "gravity", [this](lua_State* L) {
-        if (lua_gettop(L) >= 2) m_world.gravity = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+        if (lua_gettop(L) >= 2) {
+            m_world.gravity = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+            m_rigid.setGravity(m_world.gravity);
+        }
         lua_pushnumber(L, m_world.gravity.x);
         lua_pushnumber(L, m_world.gravity.y);
         return 2;
@@ -600,7 +1687,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const glm::vec3 from = ScriptVM::toVec3(L, 1), dir = ScriptVM::toVec3(L, 2);
         glm::vec2 hit;
         int body = 0;
-        if (!m_world.raycast(glm::vec2(from), glm::vec2(dir), float(luaL_checknumber(L, 3)), collisionMap(), hit, &body)) {
+        const std::vector<const Tilemap*> maps = collisionMaps();
+        if (!m_world.raycast(glm::vec2(from), glm::vec2(dir), float(luaL_checknumber(L, 3)), maps, hit, &body)) {
             lua_pushnil(L);
             return 1;
         }
@@ -608,7 +1696,283 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_pushinteger(L, body);
         return 2;
     });
-    // twod.light{pos, color, intensity, radius} -> id; twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
+
+    // ---- Rigid bodies (kke::RigidWorld2D, Box2D)
+    // twod.rigid{pos, angle, shape = "box"|"circle"|"capsule"|"polygon", size, radius, points, offset,
+    //            density, friction, bounce, sensor, kind = "dynamic"|"static"|"kinematic", velocity, spin,
+    //            gravity, damping, angularDamping, fixedRotation, bullet, color} -> id
+    auto shapeFrom = [](lua_State* L, int t, const char* fn) {
+        RigidWorld2D::ShapeDef sh;
+        const std::string type = ScriptVM::fieldString(L, t, "shape", "box");
+        if (type == "box") sh.type = RigidWorld2D::ShapeDef::Type::Box;
+        else if (type == "circle") sh.type = RigidWorld2D::ShapeDef::Type::Circle;
+        else if (type == "capsule") sh.type = RigidWorld2D::ShapeDef::Type::Capsule;
+        else if (type == "polygon") sh.type = RigidWorld2D::ShapeDef::Type::Polygon;
+        else luaL_error(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
+        sh.size = vec2Field(L, t, "size", sh.size);
+        sh.radius = ScriptVM::fieldNumber(L, t, "radius", sh.radius);
+        sh.offset = vec2Field(L, t, "offset", sh.offset);
+        sh.angle = ScriptVM::fieldNumber(L, t, "turn", 0.0f);
+        sh.density = ScriptVM::fieldNumber(L, t, "density", sh.density);
+        sh.friction = ScriptVM::fieldNumber(L, t, "friction", sh.friction);
+        sh.restitution = ScriptVM::fieldNumber(L, t, "bounce", sh.restitution);
+        sh.sensor = ScriptVM::fieldBool(L, t, "sensor", false);
+        lua_getfield(L, t, "points");
+        if (lua_istable(L, -1))
+            for (int i = 1;; ++i) {
+                lua_rawgeti(L, -1, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                sh.points.push_back(glm::vec2(ScriptVM::toVec3(L, -1)));
+                lua_pop(L, 1);
+            }
+        lua_pop(L, 1);
+        return sh;
+    };
+    vm.registerFunction("twod", "rigid", [this, src, shapeFrom](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        RigidWorld2D::BodyDef b;
+        const std::string kind = ScriptVM::fieldString(L, 1, "kind", "dynamic");
+        if (kind == "dynamic") b.kind = RigidWorld2D::Kind::Dynamic;
+        else if (kind == "static") b.kind = RigidWorld2D::Kind::Static;
+        else if (kind == "kinematic") b.kind = RigidWorld2D::Kind::Kinematic;
+        else return luaL_error(L, "twod.rigid: kind '%s' is not dynamic, static or kinematic", kind.c_str());
+        b.position = vec2Field(L, 1, "pos", b.position);
+        b.angle = ScriptVM::fieldNumber(L, 1, "angle", 0.0f);
+        b.velocity = vec2Field(L, 1, "velocity", b.velocity);
+        b.spin = ScriptVM::fieldNumber(L, 1, "spin", 0.0f);
+        b.gravityScale = ScriptVM::fieldNumber(L, 1, "gravity", 1.0f);
+        b.linearDamping = ScriptVM::fieldNumber(L, 1, "damping", 0.0f);
+        b.angularDamping = ScriptVM::fieldNumber(L, 1, "angularDamping", 0.0f);
+        b.fixedRotation = ScriptVM::fieldBool(L, 1, "fixedRotation", false);
+        b.bullet = ScriptVM::fieldBool(L, 1, "bullet", false);
+        b.id = m_next;
+        const RigidWorld2D::ShapeDef sh = shapeFrom(L, 1, "twod.rigid");
+        if (!m_rigid.add(b, sh)) return luaL_error(L, "twod.rigid: that shape can't be made (a polygon needs 3 to 8 points that aren't in a line)");
+        ++m_next;
+        m_rigids.emplace_back(b.id, src());
+        lua_getfield(L, 1, "color");
+        const bool drawn = lua_istable(L, -1);
+        lua_pop(L, 1);
+        if (drawn) {
+            m_rigidColors.emplace_back(b.id, colorField(L, 1, "color", glm::vec4(1.0f)));
+            m_active = true;
+        }
+        lua_pushinteger(L, b.id);
+        return 1;
+    });
+    auto rigidArg = [this](lua_State* L, const char* fn) -> int {
+        const int id = int(luaL_checkinteger(L, 1));
+        if (!m_rigid.exists(id)) luaL_error(L, "%s: no rigid body %d", fn, id);
+        return id;
+    };
+    // twod.shape(id, {shape, size, radius, points, offset, turn, density, friction, bounce, sensor}): another shape on it
+    vm.registerFunction("twod", "shape", [this, rigidArg, shapeFrom](lua_State* L) {
+        const int id = rigidArg(L, "twod.shape");
+        luaL_checktype(L, 2, LUA_TTABLE);
+        if (!m_rigid.addShape(id, shapeFrom(L, 2, "twod.shape"))) return luaL_error(L, "twod.shape: that shape can't be made");
+        return 0;
+    });
+    // twod.where(id) -> pos, angle; twod.where(id, pos [, angle]): put it there (a teleport)
+    vm.registerFunction("twod", "where", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.where");
+        if (lua_gettop(L) >= 2) m_rigid.setTransform(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))));
+        ScriptVM::pushVec3(L, glm::vec3(m_rigid.position(id), 0.0f));
+        lua_pushnumber(L, m_rigid.angle(id));
+        return 2;
+    });
+    // twod.moveTo(id, pos [, angle]): a kinematic body (a lift, a moving platform) gets there by the next tick
+    vm.registerFunction("twod", "moveTo", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.moveTo");
+        m_rigid.moveTo(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))), m_fixedDt);
+        return 0;
+    });
+    // twod.speed(id [, Vec]) -> Vec: how fast it moves (units per second)
+    vm.registerFunction("twod", "speed", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.speed");
+        if (lua_gettop(L) >= 2) m_rigid.setVelocity(id, glm::vec2(ScriptVM::toVec3(L, 2)));
+        ScriptVM::pushVec3(L, glm::vec3(m_rigid.velocity(id), 0.0f));
+        return 1;
+    });
+    // twod.spin(id [, radians per second]) -> radians per second (counter-clockwise)
+    vm.registerFunction("twod", "spin", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.spin");
+        if (lua_gettop(L) >= 2) m_rigid.setSpin(id, float(luaL_checknumber(L, 2)));
+        lua_pushnumber(L, m_rigid.spin(id));
+        return 1;
+    });
+    // twod.push(id, Vec [, at]): an impulse (a kick, a blast); twod.force(id, Vec [, at]): a force for the next tick
+    vm.registerFunction("twod", "push", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.push");
+        const glm::vec2 j(ScriptVM::toVec3(L, 2));
+        if (lua_gettop(L) >= 3) m_rigid.impulseAt(id, j, glm::vec2(ScriptVM::toVec3(L, 3)));
+        else m_rigid.impulse(id, j);
+        return 0;
+    });
+    vm.registerFunction("twod", "force", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.force");
+        const glm::vec2 f(ScriptVM::toVec3(L, 2));
+        if (lua_gettop(L) >= 3) m_rigid.forceAt(id, f, glm::vec2(ScriptVM::toVec3(L, 3)));
+        else m_rigid.force(id, f);
+        return 0;
+    });
+    // twod.torque(id, t) / twod.twist(id, angular impulse)
+    vm.registerFunction("twod", "torque", [this, rigidArg](lua_State* L) {
+        m_rigid.torque(rigidArg(L, "twod.torque"), float(luaL_checknumber(L, 2)));
+        return 0;
+    });
+    vm.registerFunction("twod", "twist", [this, rigidArg](lua_State* L) {
+        m_rigid.angularImpulse(rigidArg(L, "twod.twist"), float(luaL_checknumber(L, 2)));
+        return 0;
+    });
+    // twod.mass(id) -> mass; twod.awake(id) -> bool
+    vm.registerFunction("twod", "mass", [this, rigidArg](lua_State* L) {
+        lua_pushnumber(L, m_rigid.mass(rigidArg(L, "twod.mass")));
+        return 1;
+    });
+    vm.registerFunction("twod", "awake", [this, rigidArg](lua_State* L) {
+        lua_pushboolean(L, m_rigid.awake(rigidArg(L, "twod.awake")));
+        return 1;
+    });
+    // twod.joint{type = "hinge"|"rope"|"spring"|"weld"|"slider"|"wheel", a, b (0 or nil: the world), anchor, anchorB,
+    //            axis, collide, limit = {lower, upper}, motor = {speed, max}, hertz, damping, length} -> id
+    vm.registerFunction("twod", "joint", [this, src](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        RigidWorld2D::JointDef d;
+        const std::string type = ScriptVM::fieldString(L, 1, "type", "hinge");
+        if (type == "hinge") d.type = RigidWorld2D::JointType::Hinge;
+        else if (type == "rope" || type == "spring" || type == "distance") d.type = RigidWorld2D::JointType::Distance;
+        else if (type == "weld") d.type = RigidWorld2D::JointType::Weld;
+        else if (type == "slider") d.type = RigidWorld2D::JointType::Slider;
+        else if (type == "wheel") d.type = RigidWorld2D::JointType::Wheel;
+        else return luaL_error(L, "twod.joint: type '%s' is not hinge, rope, spring, weld, slider or wheel", type.c_str());
+        d.a = int(ScriptVM::fieldNumber(L, 1, "a", 0.0f));
+        d.b = int(ScriptVM::fieldNumber(L, 1, "b", 0.0f));
+        // A hinge, weld, slider or wheel sits at b's centre unless told; a rope or spring runs from a's to b's.
+        const bool between = d.type == RigidWorld2D::JointType::Distance;
+        const glm::vec2 fallback = between ? (d.a ? m_rigid.position(d.a) : glm::vec2(0.0f)) : (d.b ? m_rigid.position(d.b) : m_rigid.position(d.a));
+        d.anchor = vec2Field(L, 1, "anchor", fallback);
+        d.anchorB = vec2Field(L, 1, "anchorB", d.b ? m_rigid.position(d.b) : d.anchor);
+        d.axis = vec2Field(L, 1, "axis", d.type == RigidWorld2D::JointType::Wheel ? glm::vec2(0.0f, 1.0f) : glm::vec2(1.0f, 0.0f));
+        d.collide = ScriptVM::fieldBool(L, 1, "collide", false);
+        d.hertz = ScriptVM::fieldNumber(L, 1, "hertz", type == "spring" ? 3.0f : 0.0f);
+        d.damping = ScriptVM::fieldNumber(L, 1, "damping", type == "spring" ? 0.3f : 0.0f);
+        d.length = ScriptVM::fieldNumber(L, 1, "length", -1.0f);
+        if (type == "rope") { // slack below its length, taut at it
+            d.limit = true;
+            d.lower = 0.0f;
+            d.upper = d.length >= 0.0f ? d.length : glm::length(d.anchorB - d.anchor);
+            d.hertz = 0.0f;
+            d.length = d.upper;
+        }
+        lua_getfield(L, 1, "limit");
+        if (lua_istable(L, -1)) {
+            d.limit = true;
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            d.lower = float(lua_tonumber(L, -2));
+            d.upper = float(lua_tonumber(L, -1));
+            lua_pop(L, 2);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "motor");
+        if (lua_istable(L, -1)) {
+            d.motor = true;
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            d.motorSpeed = float(lua_tonumber(L, -2));
+            d.maxMotor = lua_isnumber(L, -1) ? float(lua_tonumber(L, -1)) : 1000.0f;
+            lua_pop(L, 2);
+        }
+        lua_pop(L, 1);
+        const int joint = m_rigid.joint(d);
+        if (!joint) return luaL_error(L, "twod.joint: no rigid body %d or %d (0 is the world; a and b must differ)", d.a, d.b);
+        m_joints.push_back({ m_next++, joint, src() });
+        lua_pushinteger(L, m_joints.back().id);
+        return 1;
+    });
+    auto jointArg = [this](lua_State* L, const char* fn) -> int {
+        const int id = int(luaL_checkinteger(L, 1));
+        for (const JointRef& j : m_joints)
+            if (j.id == id && m_rigid.jointExists(j.joint)) return j.joint;
+        luaL_error(L, "%s: no joint %d", fn, id);
+        return 0;
+    };
+    // twod.motor(joint, speed [, max]): drive a hinge, slider, wheel or spring
+    vm.registerFunction("twod", "motor", [this, jointArg](lua_State* L) {
+        m_rigid.setMotor(jointArg(L, "twod.motor"), float(luaL_checknumber(L, 2)), float(luaL_optnumber(L, 3, -1.0)));
+        return 0;
+    });
+    // twod.jointAngle(joint) -> radians (a hinge), speed (radians or units per second)
+    vm.registerFunction("twod", "jointAngle", [this, jointArg](lua_State* L) {
+        const int j = jointArg(L, "twod.jointAngle");
+        lua_pushnumber(L, m_rigid.jointAngle(j));
+        lua_pushnumber(L, m_rigid.jointSpeed(j));
+        return 2;
+    });
+    // twod.contacts() -> {{a, b, point, normal, speed}}: rigid bodies that started touching this tick
+    // (0 a tile, -n the body n); twod.sensed() -> {{sensor, visitor, begin}}
+    vm.registerFunction("twod", "contacts", [this](lua_State* L) {
+        lua_createtable(L, int(m_rigid.contacts().size()), 0);
+        int i = 1;
+        for (const RigidWorld2D::Contact& c : m_rigid.contacts()) {
+            lua_createtable(L, 0, 5);
+            lua_pushinteger(L, c.a);
+            lua_setfield(L, -2, "a");
+            lua_pushinteger(L, c.b);
+            lua_setfield(L, -2, "b");
+            ScriptVM::pushVec3(L, glm::vec3(c.point, 0.0f));
+            lua_setfield(L, -2, "point");
+            ScriptVM::pushVec3(L, glm::vec3(c.normal, 0.0f));
+            lua_setfield(L, -2, "normal");
+            lua_pushnumber(L, c.speed);
+            lua_setfield(L, -2, "speed");
+            lua_rawseti(L, -2, i++);
+        }
+        return 1;
+    });
+    vm.registerFunction("twod", "sensed", [this](lua_State* L) {
+        lua_createtable(L, int(m_rigid.sensorHits().size()), 0);
+        int i = 1;
+        for (const RigidWorld2D::SensorHit& h : m_rigid.sensorHits()) {
+            lua_createtable(L, 0, 3);
+            lua_pushinteger(L, h.sensor);
+            lua_setfield(L, -2, "sensor");
+            lua_pushinteger(L, h.visitor);
+            lua_setfield(L, -2, "visitor");
+            lua_pushboolean(L, h.begin);
+            lua_setfield(L, -2, "begin");
+            lua_rawseti(L, -2, i++);
+        }
+        return 1;
+    });
+    // twod.hit(from, to) -> point, normal, id (a rigid body; 0 a tile), or nil
+    vm.registerFunction("twod", "hit", [this](lua_State* L) {
+        RigidWorld2D::RayHit hit;
+        const std::vector<const Tilemap*> maps = collisionMaps();
+        m_rigid.setTiles(maps);
+        if (!m_rigid.raycast(glm::vec2(ScriptVM::toVec3(L, 1)), glm::vec2(ScriptVM::toVec3(L, 2)), hit)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(hit.point, 0.0f));
+        ScriptVM::pushVec3(L, glm::vec3(hit.normal, 0.0f));
+        lua_pushinteger(L, hit.body);
+        return 3;
+    });
+    // twod.pick(Vec) -> {ids}: the rigid bodies under a point (a mouse, a finger)
+    vm.registerFunction("twod", "pick", [this](lua_State* L) {
+        const std::vector<int> ids = m_rigid.at(glm::vec2(ScriptVM::toVec3(L, 1)));
+        lua_createtable(L, int(ids.size()), 0);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            lua_pushinteger(L, ids[i]);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        return 1;
+    });
+    // twod.light{pos, color, intensity, radius, height = 1, shadows = false, shadowDepth = 0.4} -> id (height: how sideways it reaches normal-mapped bumps); twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
     vm.registerFunction("twod", "light", [this, src](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Light l;
@@ -618,8 +1982,39 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         l.light.color = glm::vec3(colorField(L, 1, "color", glm::vec4(1.0f)));
         l.light.intensity = ScriptVM::fieldNumber(L, 1, "intensity", 1.0f);
         l.light.radius = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "radius", 6.0f));
+        l.light.height = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "height", 1.0f));
+        l.light.shadows = ScriptVM::fieldBool(L, 1, "shadows", false);
+        l.light.shadowDepth = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "shadowDepth", 0.4f));
         m_lights.push_back(l);
         lua_pushinteger(L, l.id);
+        return 1;
+    });
+    // twod.occluder{points = {Vec, ...}, closed = true} -> id: an outline that casts shadows (a pillar painted in the backdrop, a fence)
+    vm.registerFunction("twod", "occluder", [this, src](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        Occluder o;
+        o.id = m_next++;
+        o.source = src();
+        o.closed = ScriptVM::fieldBool(L, 1, "closed", true);
+        lua_getfield(L, 1, "points");
+        if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            for (int i = 1; i <= 4096; ++i) {
+                lua_rawgeti(L, t, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                const glm::vec2 p(ScriptVM::toVec3(L, lua_gettop(L)));
+                lua_pop(L, 1);
+                if (!std::isfinite(p.x) || !std::isfinite(p.y)) return luaL_error(L, "twod.occluder: point %d is not a number", i);
+                o.points.push_back(p);
+            }
+        }
+        lua_pop(L, 1);
+        if (o.points.size() < 2) return luaL_error(L, "twod.occluder: needs at least 2 points");
+        m_occluders.push_back(std::move(o));
+        lua_pushinteger(L, m_occluders.back().id);
         return 1;
     });
     // twod.lightAt(id, Vec(x, y)): move a light

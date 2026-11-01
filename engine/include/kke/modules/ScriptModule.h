@@ -109,6 +109,7 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;
+    uint64_t stateHash() const override; // the 2D toolkit's bodies and rigid bodies (0 without them)
     void update(const UpdateContext& ctx) override;
     void render(const RenderContext& ctx) override;
     void renderTranslucent(const RenderContext& ctx) override;

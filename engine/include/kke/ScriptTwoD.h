@@ -1,9 +1,11 @@
 #pragma once
 
+#include "kke/RigidWorld2D.h"
 #include "kke/TwoD.h"
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -45,21 +47,40 @@ public:
     struct Quad {
         glm::vec2 corners[4]; // lower-left, lower-right, upper-right, upper-left
         glm::vec4 uv;         // u0, v0, u1, v1 (v down)
+        uint8_t flip = 0;     // 1 left-right, 2 upside down, 4 over the diagonal (Tilemap::setFlip)
         glm::vec4 color;
         int atlas = -1;       // -1 = flat colour
         bool lit = true;      // the 2D lights and ambient reach it
     };
     void buildQuads(float aspect, std::vector<Quad>& out) const;
     glm::mat4 viewProj(float aspect) const;
+    // A quad's texture right (xy) and up (zw) as unit world directions, from its
+    // corners and their (a, b) in the cell (b down): how a normal map turns and flips.
+    static glm::vec4 textureAxes(const glm::vec2 (&corners)[4], const glm::vec2 (&ab)[4]);
+    // The 2D light reaching a point (ambient plus every light the shader takes), flat; the shader's mirror.
+    glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
+    // The lights the shader gets: all, or the `most` nearest the view.
+    std::vector<const Light2D*> lightsInView(float aspect, size_t most) const;
+    // What casts 2D shadows, as edges (pairs of points): solid tiles of the
+    // colliding tilemaps (not one-way ones), rigid bodies and twod.occluder shapes.
+    void shadowSegments(std::vector<glm::vec2>& out) const;
 
     World2D& world() { return m_world; }
+    RigidWorld2D& rigid() { return m_rigid; }
+    // The 2D simulation (bodies and rigid bodies), bit for bit; 0 with nothing 2D (replays).
+    uint64_t stateHash() const;
 
 private:
     struct Atlas {
         std::string name, path, source;
         int columns = 1, rows = 1;
         bool pixel = true;
-        int width = 0, height = 0;
+        int width = 0, height = 0;               // pixels, when known (Tiled tilesets)
+        int tileW = 0, tileH = 0, margin = 0, spacing = 0; // pixels: cells with gaps between them (Tiled)
+        std::string normal; // a normal map laid out as the image (bumps the 2D lights pick out), or none
+        // Pixels made in memory (an Aseprite sheet) instead of read from `path`; width * height RGBA.
+        std::shared_ptr<const std::vector<uint8_t>> pixels, normalPixels;
+        glm::vec4 cellUv(int cell) const;
     };
     struct MapLayer {
         int id = 0;
@@ -69,6 +90,7 @@ private:
         float z = 0.0f;
         float parallax = 1.0f; // 1 moves with the world
         bool collides = true;
+        bool visible = true; // hidden Tiled layers still collide
         glm::vec4 tint{1.0f};
     };
     struct Sprite {
@@ -82,6 +104,7 @@ private:
         bool flipX = false, flipY = false, visible = true, lit = true;
         glm::vec4 color{1.0f};
         int body = 0;          // follows this body (World2D id)
+        int rigid = 0;         // follows this rigid body (RigidWorld2D id), turning with it
         SpriteAnim anim;
         float animTime = 0.0f;
         bool animating = false;
@@ -91,6 +114,12 @@ private:
         std::string source;
         Light2D light;
     };
+    struct Occluder {
+        int id = 0;
+        std::string source;
+        std::vector<glm::vec2> points;
+        bool closed = true;
+    };
     struct Gpu;
 
     Application* m_app;
@@ -99,8 +128,19 @@ private:
     std::vector<Sprite> m_sprites;
     std::vector<Light> m_lights;
     std::vector<std::pair<int, std::string>> m_bodies; // body id, owner
+    std::vector<std::pair<int, std::string>> m_rigids; // rigid body id, owner
+    struct JointRef { int id = 0, joint = 0; std::string source; }; // our id, RigidWorld2D's, owner
+    std::vector<JointRef> m_joints;
+    std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
+    std::vector<Occluder> m_occluders;
+    // The tiles' shadow edges, kept until a colliding map changes.
+    mutable std::vector<glm::vec2> m_tileEdges;
+    mutable std::vector<std::pair<const Tilemap*, uint32_t>> m_tileEdgeVersions;
     World2D m_world;
+    RigidWorld2D m_rigid;
+    float m_fixedDt = 1.0f / 60.0f;
     glm::vec2 m_camera{0.0f};
+    float m_time = 0.0f;        // seconds, for animated tiles
     float m_viewHeight = 12.0f; // world units from the bottom of the screen to the top
     glm::vec3 m_ambient{1.0f};  // 1 = unlit (no 2D lights): sprites as painted
     glm::vec4 m_clear{0.0f};    // a = 0: draw over the 3D view
@@ -110,8 +150,12 @@ private:
 
     Sprite* sprite(int id);
     MapLayer* layer(int id);
-    const Tilemap* collisionMap() const; // the first colliding tilemap
-    glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
+    std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
+    int tiled(lua_State* L, const std::string& source); // twod.tiled
+    int ldtk(lua_State* L, const std::string& source);  // twod.ldtk
+    int aseprite(lua_State* L, const std::string& source); // twod.aseprite
+    int addAtlas(Atlas a); // by name: replaces one of the same name; its index
+    bool inGameFolder(const std::filesystem::path& p) const;
 };
 
 } // namespace kke

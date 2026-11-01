@@ -62,7 +62,7 @@ shown. "Key" is the name the dependency check looks for.
 | Vulkan Memory Allocator | `vma` | v3.1.0 | GPU memory management | MIT | Keep the copyright notice |
 | SDL 3 | `SDL3` | release-3.4.16 | Windows, input, gamepads, audio devices | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | GLM | `glm` | 1.0.3 | Vector and matrix maths | MIT (or the "Happy Bunny" MIT variant) | Keep the copyright notice |
-| stb | `stb` | commit 2c980bb (2026-08-01) | Image loading (`stb_image`) | MIT or public domain (Unlicense) | Nothing under the public-domain option |
+| stb | `stb` | commit 2c980bb (2026-08-01) | Image loading (`stb_image`), and its zlib decoder for compressed Tiled maps | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | Dear ImGui | `imgui` | v1.91.6 | Developer debug panels | MIT | Keep the copyright notice |
 | FreeType | `freetype`, `Freetype` | VER-2-14-3 when fetched; the system's on Linux | Font rendering for RmlUi | FreeType License (FTL), chosen over its GPL-2 option | Credit "portions copyright The FreeType Project" in the documentation (done at the top of `THIRD_PARTY_LICENSES.txt`) |
 | RmlUi | `rmlui` | 6.3 | Game UI (HTML/CSS-like menus and HUD) | MIT | Keep the copyright notice |
@@ -87,6 +87,7 @@ shown. "Key" is the name the dependency check looks for.
 | Recast & Detour (recastnavigation) | `recastnavigation` | v1.6.0 | Navigation meshes and path finding for the AI core (`kke::ai::NavMesh`, [AI.md](AI.md)) | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | genann | `genann` | v1.1.1 | The small neural network behind teaching animals by example (`kke::ai::LearnedPolicy`, [AI.md](AI.md)) | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | Poly Haven sky images | `polyhaven-skies` | 2K "pure sky" HDRIs, pinned by SHA-256 in `cmake/skies.cmake` | The moods' image skies (`clear_day`, `sunset`, `night`, ...; [MOODS.md](MOODS.md)). Downloaded at configure time (`KKE_FETCH_SKIES`, on), copied to `assets/skies/`, not in the repository | CC0 (public domain) | Nothing (credited in each mood file and in [MOODS.md](MOODS.md)) |
+| Box2D | `box2d` | v3.1.1 | 2D rigid bodies, joints and contacts for the 2D toolkit (`twod.rigid`, docs/TWO_D.md) | MIT | Keep the copyright notice |
 | Jolt Physics | `JoltPhysics` | v5.6.0 | Rigid bodies, collision, character controller, ragdolls (`KKE_ENABLE_JOLT`, on by default) | MIT | Keep the copyright notice |
 
 ## Optional modules
