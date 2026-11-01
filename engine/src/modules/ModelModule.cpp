@@ -204,7 +204,8 @@ void ModelModule::init(Application& app) {
     m_shadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
     // Instanced variants (docs/OPTIMIZATION.md #25): kke::Vertex at binding 0,
-    // InstanceGpu (model matrix + tint) per instance at binding 1.
+    // InstanceGpu (model matrix, tint, fade range) per instance at binding 1; GPU culling writes the same records.
+    static_assert(sizeof(InstanceGpu) == GpuCuller::kInstanceStride, "gpu_cull.comp's Instance must match InstanceGpu");
     {
         auto binding0 = Vertex::bindingDescription();
         auto attrs0 = Vertex::attributeDescriptions();

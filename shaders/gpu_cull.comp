@@ -22,7 +22,7 @@ struct Slot {
     vec4 sphere; // world centre, radius (levels of detail)
     uvec4 info;  // x group, y flags (1: drawn here), z serial
 };
-struct Instance { mat4 model; vec4 tint; };
+struct Instance { mat4 model; vec4 tint; vec4 keep; }; // ModelModule::InstanceGpu (96 bytes)
 struct Command { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
 struct View { vec4 planes[6]; };
 
@@ -138,4 +138,5 @@ void main() {
     uint at = startOf(pass, g, level) + atomicAdd(cursors[row + gl], 1u);
     instances[at].model = s.model;
     instances[at].tint = s.tint;
+    instances[at].keep = vec4(0.0, 2.0, 0.0, 0.0); // kke::lodKeepAll: GPU-picked levels switch without a cross-fade
 }

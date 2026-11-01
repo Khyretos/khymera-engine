@@ -133,7 +133,7 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     }
     m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
     m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-    m_out = std::make_unique<Buffer>(m_device, VkDeviceSize(m_instanceCapacity) * 80, storage | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    m_out = std::make_unique<Buffer>(m_device, VkDeviceSize(m_instanceCapacity) * kInstanceStride, storage | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                                      VMA_MEMORY_USAGE_GPU_ONLY);
     m_commands = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * kCommandStride, storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
                                           VMA_MEMORY_USAGE_GPU_ONLY);

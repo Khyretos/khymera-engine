@@ -44,6 +44,8 @@ public:
         glm::vec3 eye{ 0.0f };
         LodLimits limits; // kke::lodLimits: the CPU's own (exact) decision
     };
+    // One instance the shader writes: ModelModule::InstanceGpu (matrix, tint, fade range).
+    static constexpr uint32_t kInstanceStride = 96;
     static constexpr uint32_t kMaxPasses = 20; // kMaxViews x (1 + cascades)
 
     explicit GpuCuller(VulkanDevice& device);
