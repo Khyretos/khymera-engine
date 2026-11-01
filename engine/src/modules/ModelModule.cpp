@@ -1547,7 +1547,7 @@ void ModelModule::lodDumpCheck() {
             const float full = 1.0f;
             std::memcpy(&one, &full, sizeof(float));
             rows[s] = mine ? std::array<uint32_t, 3>{ raw[s * 4] & 15u, raw[s * 4 + 1] == 15u ? ~0u : raw[s * 4 + 1], raw[s * 4 + 2] }
-                           : std::array<uint32_t, 3>{ 0u, ~0u, one };
+                           : std::array<uint32_t, 3>{ 99u, ~0u, one }; // 99: the GPU's state is another copy's
         }
         write(rows);
         return;

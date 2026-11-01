@@ -56,8 +56,16 @@ layout(push_constant) uniform Push {
     uvec4 fixedSize; // x insideCoarser, y insideFiner, z flat, w the cross-fade pass (~0: fades off)
 } pc;
 
-float coarserAt(uint i) { return pc.coarser[i / 4u][i % 4u]; }
-float finerAt(uint i) { return pc.finer[i / 4u][i % 4u]; }
+// Constant indices only: `i` differs lane to lane, and RADV (Mesa ACO, RX 9070
+// XT) read pc.coarser[i / 4u][i % 4u] with the first lane's i for the whole
+// wave, so copies took a neighbour's limit (docs/OPTIMIZATION.md #58).
+float pick(vec4 lo, vec4 hi, uint i) {
+    vec4 v = i < 4u ? lo : hi;
+    uint k = i & 3u;
+    return k == 0u ? v.x : (k == 1u ? v.y : (k == 2u ? v.z : v.w));
+}
+float coarserAt(uint i) { return pick(pc.coarser[0], pc.coarser[1], i); }
+float finerAt(uint i) { return pick(pc.finer[0], pc.finer[1], i); }
 
 // kke::Frustum::intersectsAabb
 bool inView(uint pass, vec3 lo, vec3 hi) {
