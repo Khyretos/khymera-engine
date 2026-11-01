@@ -72,13 +72,17 @@ Each run is its own process at a fixed 1/60 s a frame, so the three pictures
 of a run show the same moments in every mode. The numbers are the frame's
 own time and the GPU's (median, p95, mean, worst, from the flight's second
 second on) and the slowest GPU passes, in `compare-out/results.md` and
-`results.json`. It always runs inside its own Xvfb (no window on the
-desktop) but draws on the real GPU unless `--lavapipe`:
+`results.json`, with the size it really drew at. By default it runs inside
+its own Xvfb (no window on the desktop); a driver that can't present there
+(RADV) falls back to software, so on such a desktop use
+`--display desktop`, and on Hyprland `--workspace 7` too (the window floats
+at `--window`'s size on that workspace, unfocused):
 
 ```sh
 cmake --build build --target biomes
 tools/compare_rendering.py --quick          # the meadow, 8 s flights, about 2 minutes
 tools/compare_rendering.py                  # 3 biomes x 2 lights x 6 modes
+tools/compare_rendering.py --display desktop --workspace 7   # RADV on Hyprland
 ```
 
 The script reads its switches with `kke.option` (`KKE_OPTION_BIOME`,
