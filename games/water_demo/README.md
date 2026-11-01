@@ -45,10 +45,11 @@ KKE_WATER_CELL=0.04 ./water_demo        # finer water (8x the particles of 8 cm)
 |---|---|
 | `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.05 on a GPU (~77,000 particles), 0.07 on the CPU (~28,000). Halving it gives 8x the particles |
 | `KKE_MPM_GPU=0` / `1` | keep the water on the CPU / put it on the GPU even on a software one (lavapipe) |
+| `KKE_WATER_SCENE=ice` | start in the ice scene (also a panel button): warm water a hand deep, a freezer under the left third (-30 C), a hot plate under the right third (90 C) and an ice ring dropped in. The left freezes into a slab, the ring melts where the warm water touches it, and more rings drop from the panel. Melting and freezing step on the CPU |
 | `KKE_MPM_GPU_CHECK=1` | every 120th step runs on both the GPU and the CPU from the same state and logs how far apart the particles end up (`check:` lines) |
 
 Every 5 s it logs a `water:` line: particles, step time, substeps, GPU or
-CPU, bodies in the water, the fastest particle, GPU steps and late ones.
+CPU, bodies in the water, the fastest particle, GPU steps and late ones (and in the ice scene an `ice:` line: how many particles are frozen, coldest and hottest).
 
 ## Controls
 

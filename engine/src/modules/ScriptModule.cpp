@@ -16,6 +16,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
 #include "kke/ScriptTerrain.h"
+#include "kke/ScriptWater.h"
 #include "kke/ScriptTwoD.h"
 #endif
 #if KKE_ENABLE_NET
@@ -107,6 +108,7 @@ void ScriptModule::init(Application& app) {
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
         if (m_terrain) m_terrain->release(source);
+        if (m_water) m_water->release(source);
         if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
         m_behavior.release(source);
@@ -135,6 +137,8 @@ void ScriptModule::init(Application& app) {
     bindAll();
     m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
     m_terrain->bind(*m_vm);
+    m_water = std::make_unique<ScriptWater>(&app);
+    m_water->bind(*m_vm);
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
     m_twod = std::make_unique<ScriptTwoD>(&app);
     m_twod->searchDirs = m_terrain->searchDirs;
@@ -941,6 +945,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     m_vm->callHook("Think", ctx.dt);
     if (m_twod) m_twod->update(ctx.dt);
+    m_water->update(ctx.dt);
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);
@@ -1011,6 +1016,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
 void ScriptModule::render(const RenderContext& ctx) {
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     m_terrain->render(ctx);
+    m_water->render(ctx);
 }
 
 void ScriptModule::renderTranslucent(const RenderContext& ctx) {
@@ -1120,6 +1126,7 @@ void ScriptModule::shutdown() {
         m_app->setCameraDirector({});
         m_app->setProbeAlbedoSource(this, {});
     }
+    m_water.reset();
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();
