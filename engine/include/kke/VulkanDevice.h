@@ -91,6 +91,8 @@ public:
     // when the device has them all (RADV, lavapipe, NVIDIA, Intel Arc).
     // KKE_RAY_QUERY=0 leaves them off, to test the fallback.
     bool rayQuery() const { return m_rayQuery; }
+    // Indirect draws may start at any instance (GPU culling needs it).
+    bool drawIndirectFirstInstance() const { return m_drawIndirectFirstInstance; }
     // Sample count of the attachments in a render pass, so kke::Pipeline
     // can match it without every caller passing it along. Passes never
     // registered are single-sampled (shadow, UI, offscreen passes).
@@ -159,6 +161,7 @@ private:
     VkSampleCountFlagBits m_maxSampleCount = VK_SAMPLE_COUNT_1_BIT;
     bool m_softwareRasterizer = false;
     bool m_rayQuery = false;
+    bool m_drawIndirectFirstInstance = false;
     std::unordered_map<VkRenderPass, VkSampleCountFlagBits> m_passSamples;
 
     bool m_validationEnabled = false;

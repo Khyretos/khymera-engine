@@ -431,6 +431,10 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
         deviceFeatures.textureCompressionASTC_LDR = m_astcSupported ? VK_TRUE : VK_FALSE;
     }
     deviceFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // kke::Texture's sampler
+    // GPU culling (docs/OPTIMIZATION.md #58): its indirect draws start at the
+    // instance the culling pass wrote. Without it the CPU path draws.
+    deviceFeatures.drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance;
+    m_drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance == VK_TRUE;
     // FSR 3.1 (ENG-F14): its FP16 shaders use 16-bit ints, and it writes its
     // output through an image declared without a format.
     deviceFeatures.shaderInt16 = supportedFeatures.shaderInt16;

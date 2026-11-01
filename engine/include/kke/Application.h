@@ -282,6 +282,16 @@ public:
     // The same on Vulkan, for buffers the Vulkan-only passes also use.
     rhi::VulkanGpuDevice& vulkanGpu() { return *m_gpu; }
     Camera& camera() { return m_camera; }
+    // What this frame draws, set before compute() / computeEveryFrame(): each
+    // view's camera and its shadow cascades' light matrices, so GPU work
+    // recorded there can cull for exactly those (ModelModule's GPU culling).
+    struct FrameViews {
+        uint32_t count = 0;
+        std::array<glm::mat4, kMaxViews> viewProj{}, proj{};
+        std::array<glm::vec3, kMaxViews> eye{};
+        std::array<std::array<glm::mat4, ShadowMap::kCascades>, kMaxViews> cascades{};
+    };
+    const FrameViews& frameViews() const { return m_frameViews; }
     // A late camera pass (cutscenes, kke/CameraDirector.h): runs after
     // every module's update with the camera gameplay made this frame and
     // the frame's dt; returns true when it changed it. The change lasts
@@ -656,6 +666,7 @@ private:
     Window m_window;
     std::unique_ptr<Renderer> m_renderer; // created after window, needs it for the surface
     std::unique_ptr<DebugUi> m_debugUi;
+    FrameViews m_frameViews;
     Camera m_camera;
     CameraDirectorFn m_cameraDirector;
     Camera m_gameplayCamera; // m_camera before the director changed it

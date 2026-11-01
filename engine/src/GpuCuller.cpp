@@ -1,0 +1,279 @@
+#include "GpuCuller.h"
+
+#include "kke/PipelineCache.h"
+#include "kke/ShaderUtils.h"
+#include "kke/VulkanCheck.h"
+#include "kke/VulkanDevice.h"
+
+#include <algorithm>
+#include <cstring>
+
+namespace kke {
+
+namespace {
+
+constexpr uint32_t kBindings = 9;
+
+struct CullPush {
+    uint32_t slotCount, levels, groupCount, capacity, drawCount, mode, lodOn, switchCount;
+    glm::vec4 eye;       // xyz camera, w tan(fov / 2)
+    glm::vec4 lodParams; // x bias, y hysteresis
+    glm::vec4 switchBelow[2];
+};
+static_assert(sizeof(CullPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
+
+struct GpuView {
+    glm::vec4 planes[6];
+};
+
+uint32_t grow(uint32_t need, uint32_t have, uint32_t least) {
+    if (need <= have) return have;
+    return std::max({ need + need / 2, least, have * 2 });
+}
+
+void barrier(VkCommandBuffer cmd, VkPipelineStageFlags src, VkAccessFlags srcAccess, VkPipelineStageFlags dst, VkAccessFlags dstAccess) {
+    VkMemoryBarrier mb{};
+    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mb.srcAccessMask = srcAccess;
+    mb.dstAccessMask = dstAccess;
+    vkCmdPipelineBarrier(cmd, src, dst, 0, 1, &mb, 0, nullptr, 0, nullptr);
+}
+
+} // namespace
+
+GpuCuller::GpuCuller(VulkanDevice& device) : m_device(device) {
+    VkDevice dev = device.device();
+    std::array<VkDescriptorSetLayoutBinding, kBindings> b{};
+    for (uint32_t i = 0; i < kBindings; ++i) b[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    VkDescriptorSetLayoutCreateInfo li{};
+    li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    li.bindingCount = kBindings;
+    li.pBindings = b.data();
+    VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_setLayout));
+    VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(CullPush) };
+    VkPipelineLayoutCreateInfo pl{};
+    pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pl.setLayoutCount = 1;
+    pl.pSetLayouts = &m_setLayout;
+    pl.pushConstantRangeCount = 1;
+    pl.pPushConstantRanges = &range;
+    VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_pipelineLayout));
+    VkShaderModule comp = loadShaderModule(m_device, "shaders/gpu_cull.comp.spv");
+    VkComputePipelineCreateInfo cp{};
+    cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+    cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+    cp.stage.module = comp;
+    cp.stage.pName = "main";
+    cp.layout = m_pipelineLayout;
+    VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_pipeline));
+    vkDestroyShaderModule(dev, comp, nullptr);
+
+    constexpr uint32_t n = Renderer::kMaxFramesInFlight;
+    const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kBindings * n };
+    VkDescriptorPoolCreateInfo pi{};
+    pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    pi.maxSets = n;
+    pi.poolSizeCount = 1;
+    pi.pPoolSizes = &size;
+    VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_pool));
+    std::array<VkDescriptorSetLayout, n> layouts;
+    layouts.fill(m_setLayout);
+    VkDescriptorSetAllocateInfo ai{};
+    ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    ai.descriptorPool = m_pool;
+    ai.descriptorSetCount = n;
+    ai.pSetLayouts = layouts.data();
+    VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets.data()));
+}
+
+GpuCuller::~GpuCuller() {
+    VkDevice dev = m_device.device();
+    vkDeviceWaitIdle(dev);
+    if (m_pipeline) vkDestroyPipeline(dev, m_pipeline, nullptr);
+    if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
+    if (m_pipelineLayout) vkDestroyPipelineLayout(dev, m_pipelineLayout, nullptr);
+    if (m_setLayout) vkDestroyDescriptorSetLayout(dev, m_setLayout, nullptr);
+}
+
+void GpuCuller::setLayout(Layout layout) {
+    m_layout = std::move(layout);
+    m_layout.levels = std::max(1u, m_layout.levels);
+    ++m_layoutVersion;
+}
+
+VkDeviceSize GpuCuller::commandOffset(uint32_t pass, uint32_t draw) const {
+    return (static_cast<VkDeviceSize>(pass) * m_layout.draws.size() + draw) * kCommandStride;
+}
+
+// Growing is rare (more copies than ever before): it waits for the GPU and
+// makes the shared buffers anew, so no frame in flight still reads the old.
+void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
+    const uint32_t instances = m_layout.capacity * passes;
+    const uint32_t counts = static_cast<uint32_t>(m_layout.groups.size()) * m_layout.levels * passes;
+    const uint32_t draws = static_cast<uint32_t>(m_layout.draws.size()) * passes;
+    const uint32_t groups = static_cast<uint32_t>(m_layout.groups.size());
+    const bool fits = slots <= m_slotCapacity && passes <= m_passCapacity && instances <= m_instanceCapacity && counts <= m_countCapacity &&
+                      draws <= m_drawCapacity && groups <= m_groupCapacity;
+    if (fits && m_slotBuffer) return;
+    vkDeviceWaitIdle(m_device.device());
+    const bool newPool = slots > m_slotCapacity || !m_slotBuffer;
+    m_slotCapacity = grow(slots, m_slotCapacity, 1024);
+    m_passCapacity = std::max(passes, m_passCapacity);
+    m_instanceCapacity = grow(instances, m_instanceCapacity, 1024);
+    m_countCapacity = grow(counts, m_countCapacity, 256);
+    m_drawCapacity = grow(draws, m_drawCapacity, 256);
+    m_groupCapacity = grow(groups, m_groupCapacity, 64);
+    const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    const VkBufferUsageFlags dst = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    if (newPool) {
+        m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+    }
+    m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_out = std::make_unique<Buffer>(m_device, VkDeviceSize(m_instanceCapacity) * 80, storage | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                                     VMA_MEMORY_USAGE_GPU_ONLY);
+    m_commands = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * kCommandStride, storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
+                                          VMA_MEMORY_USAGE_GPU_ONLY);
+    for (Frame& f : m_frames) {
+        f.views = std::make_unique<Buffer>(m_device, VkDeviceSize(m_passCapacity) * sizeof(GpuView), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.groups = std::make_unique<Buffer>(m_device, VkDeviceSize(m_groupCapacity) * sizeof(glm::uvec2), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.draws = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * sizeof(glm::uvec4), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.layoutVersion = ~0ull;
+    }
+    if (newPool) {
+        // A fresh copy holds nothing: every slot goes up again, levels start over.
+        m_lodsCleared = false;
+    }
+    m_setsStale = true;
+}
+
+void GpuCuller::writeSets() {
+    for (uint32_t s = 0; s < m_sets.size(); ++s) {
+        const Frame& f = m_frames[s];
+        const std::array<VkDescriptorBufferInfo, kBindings> info{ {
+            { m_slotBuffer->handle(), 0, VK_WHOLE_SIZE },
+            { f.groups->handle(), 0, VK_WHOLE_SIZE },
+            { f.views->handle(), 0, VK_WHOLE_SIZE },
+            { m_counts->handle(), 0, VK_WHOLE_SIZE },
+            { m_cursors->handle(), 0, VK_WHOLE_SIZE },
+            { m_lods->handle(), 0, VK_WHOLE_SIZE },
+            { m_out->handle(), 0, VK_WHOLE_SIZE },
+            { f.draws->handle(), 0, VK_WHOLE_SIZE },
+            { m_commands->handle(), 0, VK_WHOLE_SIZE },
+        } };
+        std::array<VkWriteDescriptorSet, kBindings> w{};
+        for (uint32_t i = 0; i < kBindings; ++i) {
+            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            w[i].dstSet = m_sets[s];
+            w[i].dstBinding = i;
+            w[i].descriptorCount = 1;
+            w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+            w[i].pBufferInfo = &info[i];
+        }
+        vkUpdateDescriptorSets(m_device.device(), kBindings, w.data(), 0, nullptr);
+    }
+    m_setsStale = false;
+}
+
+void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes,
+                       const Lod& lod) {
+    const uint32_t passes = static_cast<uint32_t>(planes.size());
+    if (passes == 0 || m_layout.draws.empty() || slots.size() == 0) return;
+    const bool newPool = !m_slotBuffer || slots.size() > m_slotCapacity;
+    ensureCapacity(slots.size(), passes);
+    if (newPool) slots.markAllDirty();
+    if (m_setsStale) writeSets();
+    const uint32_t fi = frame % Renderer::kMaxFramesInFlight;
+    Frame& f = m_frames[fi];
+
+    // This frame slot's last use is done (Renderer::beginFrame's fence): its
+    // host-visible buffers can be written.
+    std::vector<GpuView> views(passes);
+    for (uint32_t p = 0; p < passes; ++p)
+        for (int i = 0; i < 6; ++i) views[p].planes[i] = planes[p][static_cast<size_t>(i)];
+    f.views->upload(views.data(), views.size() * sizeof(GpuView));
+    if (f.layoutVersion != m_layoutVersion) {
+        f.groups->upload(m_layout.groups.data(), m_layout.groups.size() * sizeof(glm::uvec2));
+        std::vector<glm::uvec4> draws(m_layout.draws.size());
+        for (size_t i = 0; i < draws.size(); ++i) {
+            const Draw& d = m_layout.draws[i];
+            draws[i] = glm::uvec4(d.groupLevel, d.indexCount, d.firstIndex, static_cast<uint32_t>(d.vertexOffset));
+        }
+        f.draws->upload(draws.data(), draws.size() * sizeof(glm::uvec4));
+        f.layoutVersion = m_layoutVersion;
+    }
+
+    // The shared buffers: the last frame's draws must be done reading them.
+    barrier(cmd, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
+            VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0);
+    // Changed slots: through this frame's staging buffer into the pool.
+    const std::vector<uint32_t>& dirty = slots.dirty();
+    if (!dirty.empty()) {
+        const uint32_t n = static_cast<uint32_t>(dirty.size());
+        if (!f.staging || f.stagingCapacity < n) {
+            f.stagingCapacity = grow(n, f.stagingCapacity, 256);
+            f.staging = std::make_unique<Buffer>(m_device, VkDeviceSize(f.stagingCapacity) * sizeof(GpuCullSlot), VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                                                 VMA_MEMORY_USAGE_CPU_TO_GPU);
+        }
+        std::vector<GpuCullSlot> data(n);
+        std::vector<VkBufferCopy> regions;
+        regions.reserve(n);
+        for (uint32_t i = 0; i < n; ++i) {
+            data[i] = slots.at(dirty[i]);
+            const VkDeviceSize to = VkDeviceSize(dirty[i]) * sizeof(GpuCullSlot);
+            // Neighbouring slots go as one copy.
+            if (!regions.empty() && regions.back().dstOffset + regions.back().size == to &&
+                regions.back().srcOffset + regions.back().size == VkDeviceSize(i) * sizeof(GpuCullSlot))
+                regions.back().size += sizeof(GpuCullSlot);
+            else
+                regions.push_back({ VkDeviceSize(i) * sizeof(GpuCullSlot), to, sizeof(GpuCullSlot) });
+        }
+        f.staging->upload(data.data(), data.size() * sizeof(GpuCullSlot));
+        vkCmdCopyBuffer(cmd, f.staging->handle(), m_slotBuffer->handle(), static_cast<uint32_t>(regions.size()), regions.data());
+        slots.clearDirty();
+    }
+    const uint32_t countBytes = static_cast<uint32_t>(m_layout.groups.size()) * m_layout.levels * passes * 4;
+    vkCmdFillBuffer(cmd, m_counts->handle(), 0, countBytes, 0);
+    vkCmdFillBuffer(cmd, m_cursors->handle(), 0, countBytes, 0);
+    if (!m_lodsCleared) {
+        vkCmdFillBuffer(cmd, m_lods->handle(), 0, VK_WHOLE_SIZE, 0);
+        m_lodsCleared = true;
+    }
+    barrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipelineLayout, 0, 1, &m_sets[fi], 0, nullptr);
+    CullPush pc{};
+    pc.slotCount = slots.size();
+    pc.levels = m_layout.levels;
+    pc.groupCount = static_cast<uint32_t>(m_layout.groups.size());
+    pc.capacity = m_layout.capacity;
+    pc.drawCount = static_cast<uint32_t>(m_layout.draws.size());
+    pc.lodOn = lod.on ? 1u : 0u;
+    pc.switchCount = static_cast<uint32_t>(std::min<size_t>(lod.switchBelow.size(), 8));
+    pc.eye = glm::vec4(lod.eye, lod.tanHalfFov);
+    pc.lodParams = glm::vec4(lod.bias, lod.hysteresis, 0.0f, 0.0f);
+    for (uint32_t i = 0; i < pc.switchCount; ++i) pc.switchBelow[i / 4][static_cast<int>(i % 4)] = lod.switchBelow[i];
+    const uint32_t slotGroups = (slots.size() + 63) / 64;
+    auto step = [&](uint32_t mode, uint32_t x, uint32_t y) {
+        pc.mode = mode;
+        vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+        vkCmdDispatch(cmd, x, y, 1);
+        barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+    };
+    step(0, slotGroups, 1);      // levels of detail
+    step(1, slotGroups, passes); // count
+    step(2, slotGroups, passes); // instances
+    pc.mode = 3;                 // commands
+    vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+    vkCmdDispatch(cmd, (pc.drawCount + 63) / 64, passes, 1);
+    // Read by this frame's indirect draws and their per-instance vertex input.
+    barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+            VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT);
+}
+
+} // namespace kke
