@@ -148,7 +148,10 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   the GL tier's place for what Vulkan draws in the overlay pass with the
   RHI), and its shadow distances live in an RGBA16F image there
   (sprite2d.gl.frag). Textures say their own sampling (`TextureDesc::nearest`,
-  `Wrap::Clamp`). Next: particle effects (their records are storage buffers).
+  `Wrap::Clamp`). Particle effects (fx.*) draw there as the CPU's: no
+  GPU-born particles, GPU stepping or sort on GL (their records are storage
+  buffers); `tierShader` maps a vertex shader with a `.gl` variant too.
+  Next: R3, the web export (its own thread), then R4.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

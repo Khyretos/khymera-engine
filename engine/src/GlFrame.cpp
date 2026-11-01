@@ -36,10 +36,12 @@ void prepareGlWindow(GpuBackend backend) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 }
 
-std::string tierShader(bool glTier, const std::string& fragPath) {
-    const std::string suffix = ".frag.spv";
-    if (!glTier || fragPath.size() < suffix.size() || fragPath.compare(fragPath.size() - suffix.size(), suffix.size(), suffix) != 0) return fragPath;
-    return fragPath.substr(0, fragPath.size() - suffix.size()) + ".gl" + suffix;
+std::string tierShader(bool glTier, const std::string& path) {
+    if (!glTier) return path;
+    for (const std::string suffix : { ".frag.spv", ".vert.spv" })
+        if (path.size() >= suffix.size() && path.compare(path.size() - suffix.size(), suffix.size(), suffix) == 0)
+            return path.substr(0, path.size() - suffix.size()) + ".gl" + suffix;
+    return path;
 }
 
 std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb, rhi::Wrap wrap, bool nearest) {

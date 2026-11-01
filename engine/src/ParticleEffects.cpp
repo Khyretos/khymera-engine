@@ -1,6 +1,7 @@
 #include "kke/ParticleEffects.h"
 
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
 #include "kke/Log.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -19,9 +20,10 @@ namespace kke {
 
 ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(app), m_sim(maxParticles) {
     const char* cpu = std::getenv("KKE_PARTICLES_CPU");
-    m_sim.setGpuBorn(!cpu || std::strcmp(cpu, "0") == 0);
+    // The GL tier has no compute: every particle is the CPU's there (docs/plans/rhi.md R2).
+    m_sim.setGpuBorn(!app.glTier() && (!cpu || std::strcmp(cpu, "0") == 0));
     const char* sort = std::getenv("KKE_PARTICLE_SORT");
-    m_sortGpu = !sort || std::strcmp(sort, "0") != 0;
+    m_sortGpu = !app.glTier() && (!sort || std::strcmp(sort, "0") != 0);
     const char* check = std::getenv("KKE_PARTICLE_SORT_CHECK");
     m_sortCheck = check && std::strcmp(check, "1") == 0;
     m_app.addFrameCompute(this, [this](VkCommandBuffer cmd) { step(cmd); });
@@ -46,7 +48,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
         { 3, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(GpuInstance, velocity)) },
         { 5, 0, rhi::VertexFormat::Float2, static_cast<uint32_t>(offsetof(GpuInstance, extra)) },
     };
-    config.bindGroupLayouts = { &m_app.lightingBuffer().bindGroupLayout(), &m_app.shadowMapLayout() };
+    config.bindGroupLayouts = { &m_app.lightingLayout(), &m_app.shadowMapLayout() };
     const bool light = kind == Kind::Spark || kind == Kind::Glow || kind == Kind::Ring;
     if (light) {
         config.customColorBlend = true; // light added onto the image
@@ -58,8 +60,9 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
     static const char* const kFragments[kKindCount] = { "shaders/effect_smoke.frag.spv", "shaders/effect_spark.frag.spv",
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
-    made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect.vert.spv", kFragments[static_cast<int>(kind)],
-                                      config);
+    const bool gl = m_app.glTier();
+    made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), tierShader(gl, "shaders/effect.vert.spv"),
+                                      tierShader(gl, kFragments[static_cast<int>(kind)]), config);
     return *made;
 }
 
@@ -67,6 +70,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
 // renderer().retire(); at shutdown the device is idle first.
 ParticleEffects::~ParticleEffects() {
     m_app.removeFrameCompute(this);
+    if (m_app.glTier()) return; // nothing of the GPU's was made there
     if (m_wantDepth) m_app.wantSceneDepth(this, false);
     VkDevice dev = m_app.device().device();
     if (m_stepLayout || m_sortLayout) vkDeviceWaitIdle(dev); // the step's and sort's buffers and pipelines may still be in use
@@ -197,6 +201,7 @@ bool ParticleEffects::syncGpu(Kind kind, uint32_t f) {
 }
 
 void ParticleEffects::drawGpu(const RenderContext& ctx, Kind kind) {
+    if (m_app.glTier()) return; // none born there (the CPU has them all)
     const uint32_t f = ctx.frameIndex;
     if (!syncGpu(kind, f)) return;
     GpuKind& g = m_gpu[static_cast<int>(kind)];
@@ -274,9 +279,10 @@ Pipeline& ParticleEffects::trailPipeline(Kind kind, bool gpu) {
             { 5, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, colorB)) },
             { 6, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, widths)) },
         };
-        config.bindGroupLayouts = { &m_app.lightingBuffer().bindGroupLayout(), &m_app.shadowMapLayout() };
-        made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_trail.vert.spv",
-                                          "shaders/effect_trail.frag.spv", config);
+        config.bindGroupLayouts = { &m_app.lightingLayout(), &m_app.shadowMapLayout() };
+        const bool gl = m_app.glTier();
+        made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), tierShader(gl, "shaders/effect_trail.vert.spv"),
+                                          tierShader(gl, "shaders/effect_trail.frag.spv"), config);
     }
     return *made;
 }
@@ -765,7 +771,7 @@ void ParticleEffects::drawTrailBatch(const RenderContext& ctx, Kind kind, const 
     if (slots.size() <= static_cast<size_t>(slotIndex)) slots.resize(static_cast<size_t>(slotIndex) + 1);
     Slot& slot = slots[static_cast<size_t>(slotIndex)];
     if (slot.capacity < pieces.size()) {
-        if (slot.buffer) m_app.renderer().retire(std::move(slot.buffer));
+        if (slot.buffer) m_app.retire(std::move(slot.buffer));
         slot.capacity = std::max<size_t>(pieces.size() * 3 / 2, 256);
         slot.buffer = m_app.gpu().createBuffer({ slot.capacity * sizeof(TrailPiece), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
@@ -814,7 +820,7 @@ void ParticleEffects::drawBatch(const RenderContext& ctx, Kind kind, const std::
     if (slots.size() <= static_cast<size_t>(slotIndex)) slots.resize(static_cast<size_t>(slotIndex) + 1);
     Slot& slot = slots[static_cast<size_t>(slotIndex)];
     if (slot.capacity < instances.size()) {
-        if (slot.buffer) m_app.renderer().retire(std::move(slot.buffer));
+        if (slot.buffer) m_app.retire(std::move(slot.buffer));
         slot.capacity = std::max<size_t>(instances.size() * 3 / 2, 256);
         slot.buffer = m_app.gpu().createBuffer({ slot.capacity * sizeof(GpuInstance), rhi::kVertexBuffer, rhi::Memory::Upload });
     }

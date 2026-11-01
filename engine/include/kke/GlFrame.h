@@ -39,9 +39,10 @@ GpuBackend gpuBackendFromEnvironment();
 // Sets SDL's GL attributes for `backend` (before the window is made).
 void prepareGlWindow(GpuBackend backend);
 
-// A lit fragment shader for the backend in use: "shaders/x.frag.spv" as it
-// is on Vulkan, "shaders/x.gl.frag.spv" (its KKE_GL_TIER variant) on GL.
-std::string tierShader(bool glTier, const std::string& fragPath);
+// A shader for the backend in use: "shaders/x.frag.spv" as it is on Vulkan,
+// "shaders/x.gl.frag.spv" (its KKE_GL_TIER variant) on GL; the same for a
+// ".vert.spv" that has a variant (one that reads the lighting block).
+std::string tierShader(bool glTier, const std::string& path);
 
 // An 8-bit image file (or a glTF's embedded one) with its mips, made on the
 // CPU the way kke::Texture makes them (sRGB-correct for colour). Null when
