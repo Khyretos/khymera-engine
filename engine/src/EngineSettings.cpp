@@ -47,6 +47,7 @@ void EngineSettings::sanitize() {
     graphics.shadingRateStrength = std::isfinite(graphics.shadingRateStrength) ? std::clamp(graphics.shadingRateStrength, 0.0f, 2.0f) : 1.0f;
     if (graphics.upscaler != "auto" && graphics.upscaler != "fsr3" && graphics.upscaler != "fsr2" && graphics.upscaler != "fsr1" && graphics.upscaler != "bilinear") graphics.upscaler = "auto";
     graphics.upscaleSharpness = std::clamp(graphics.upscaleSharpness, 0.0f, 2.0f);
+    if (graphics.renderer != "auto" && graphics.renderer != "vulkan" && graphics.renderer != "gl" && graphics.renderer != "gles") graphics.renderer = "auto";
     graphics.uiScale = std::clamp(graphics.uiScale, 0.5f, 2.5f);
     graphics.lodBias = std::clamp(graphics.lodBias, 0.25f, 4.0f);
     graphics.textureDetail = std::isfinite(graphics.textureDetail) ? std::clamp(graphics.textureDetail, 0.25f, 1.0f) : 1.0f;
@@ -87,7 +88,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.weatherClouds == o.graphics.weatherClouds &&
            graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows && graphics.cloudVolume == o.graphics.cloudVolume && graphics.cloudGlow == o.graphics.cloudGlow &&
            graphics.shadingRate == o.graphics.shadingRate && graphics.shadingRateStrength == o.graphics.shadingRateStrength &&
-           graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
+           graphics.renderer == o.graphics.renderer && graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
            audio.master == o.audio.master && audio.music == o.audio.music && audio.effects == o.audio.effects &&
            audio.muteWhenUnfocused == o.audio.muteWhenUnfocused &&
            controls.mouseSensitivity == o.controls.mouseSensitivity && controls.invertY == o.controls.invertY && controls.vibration == o.controls.vibration &&
@@ -115,7 +116,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds},
         {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows}, {"cloudVolume", s.graphics.cloudVolume}, {"cloudGlow", s.graphics.cloudGlow},
         {"shadingRate", s.graphics.shadingRate}, {"shadingRateStrength", s.graphics.shadingRateStrength},
-        {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
+        {"renderer", s.graphics.renderer}, {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
     };
     j["audio"] = {
         {"master", s.audio.master}, {"music", s.audio.music}, {"effects", s.audio.effects},
@@ -197,6 +198,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "shadingRate", s.graphics.shadingRate);
     readIfPresent(g, "shadingRateStrength", s.graphics.shadingRateStrength);
     readIfPresent(g, "cloudGlow", s.graphics.cloudGlow);
+    readIfPresent(g, "renderer", s.graphics.renderer);
     readIfPresent(g, "uiScale", s.graphics.uiScale);
     readIfPresent(g, "showDebugOverlay", s.graphics.showDebugOverlay);
     const auto& a = section(j, "audio");

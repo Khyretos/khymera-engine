@@ -298,3 +298,13 @@ TEST(EngineSettings, VirtualTexturesCanBeTurnedOffOrGivenLessMemory) {
     EXPECT_FALSE(back.graphics.virtualTexturing);
     EXPECT_EQ(back.graphics.virtualTextureMb, 512);
 }
+
+TEST(EngineSettings, RendererChoiceIsKeptAndUnknownNamesAreAutomatic) {
+    EngineSettings s;
+    EXPECT_EQ(s.graphics.renderer, "auto");
+    s.graphics.renderer = "gl";
+    EXPECT_EQ(kke::settingsFromJson(kke::settingsToJson(s)).graphics.renderer, "gl");
+    s.graphics.renderer = "directx";
+    s.sanitize();
+    EXPECT_EQ(s.graphics.renderer, "auto");
+}

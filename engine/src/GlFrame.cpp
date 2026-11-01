@@ -19,13 +19,61 @@
 
 namespace kke {
 
-GpuBackend gpuBackendFromEnvironment() {
-    const char* env = dev::env("KKE_RENDERER");
-    if (!env) return GpuBackend::Vulkan;
-    const std::string v = env;
-    if (v == "gl") return GpuBackend::Gl;
-    if (v == "gles") return GpuBackend::Gles;
-    return GpuBackend::Vulkan;
+const char* gpuBackendName(GpuBackend backend) {
+    switch (backend) {
+    case GpuBackend::Gl: return "OpenGL";
+    case GpuBackend::Gles: return "OpenGL ES";
+    case GpuBackend::Vulkan: break;
+    }
+    return "Vulkan";
+}
+
+GpuChoice gpuChoiceFromName(const std::string& name) {
+    if (name == "vulkan") return GpuChoice::Vulkan;
+    if (name == "gl") return GpuChoice::Gl;
+    if (name == "gles") return GpuChoice::Gles;
+    return GpuChoice::Auto;
+}
+
+const char* gpuChoiceName(GpuChoice choice) {
+    switch (choice) {
+    case GpuChoice::Vulkan: return "vulkan";
+    case GpuChoice::Gl: return "gl";
+    case GpuChoice::Gles: return "gles";
+    case GpuChoice::Auto: break;
+    }
+    return "auto";
+}
+
+GpuStart gpuStartChoice(const std::string& saved) {
+    GpuStart s;
+    if (const char* env = dev::env("KKE_RENDERER"); env && *env) {
+        s.choice = gpuChoiceFromName(env);
+        s.forced = s.choice != GpuChoice::Auto;
+        s.source = "KKE_RENDERER";
+        return s;
+    }
+    s.choice = gpuChoiceFromName(saved);
+    s.source = s.choice == GpuChoice::Auto ? "default" : "settings";
+    return s;
+}
+
+std::vector<GpuBackend> gpuBackendsToTry(const GpuStart& start) {
+    std::vector<GpuBackend> order;
+    switch (start.choice) {
+    case GpuChoice::Gl: order = { GpuBackend::Gl, GpuBackend::Gles, GpuBackend::Vulkan }; break;
+    case GpuChoice::Gles: order = { GpuBackend::Gles, GpuBackend::Gl, GpuBackend::Vulkan }; break;
+    case GpuChoice::Vulkan:
+    case GpuChoice::Auto: order = { GpuBackend::Vulkan, GpuBackend::Gl, GpuBackend::Gles }; break;
+    }
+    if (start.forced) order.resize(1);
+    return order;
+}
+
+bool isSoftwareGlRenderer(const std::string& renderer) {
+    for (const char* name : { "llvmpipe", "softpipe", "SwiftShader", "GDI Generic", "Software Rasterizer" })
+        if (renderer.find(name) != std::string::npos) return true;
+    return false;
 }
 
 void prepareGlWindow(GpuBackend backend) {

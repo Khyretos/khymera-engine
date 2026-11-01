@@ -745,7 +745,9 @@ private:
     std::vector<std::pair<int, EventClaim>> m_eventClaims;
     int m_nextEventClaim = 1;
     void resolveInitOrder();
+    bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)
     void startGlTier(bool es); // the constructor's GL branch (kke/GlFrame.h)
+    void stopGlTier();         // undoes it, for the next API when GL won't start
     void drawGlFrame(float time);
     // Points the shadow map's descriptor set at its image (again after
     // ShadowMap::setTiles recreated it).

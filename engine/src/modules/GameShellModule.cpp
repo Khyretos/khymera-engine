@@ -4,6 +4,7 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/GlFrame.h"
 #include "kke/Log.h"
 #include "kke/ResourceGovernor.h"
 #include "kke/RmlTextSafety.h"
@@ -63,6 +64,9 @@ const char* kShellRml = R"(
         .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; }
         .item .value img { font-size: 14dp; }
         .item .arrow { color: #ffcf5c; }
+        .item.locked, .item.locked:hover { padding-left: 20dp; color: #6b7390; cursor: arrow; border-left-color: #00000000;
+                                          decorator: linear-gradient(90deg, #1b244088, #1b244000); }
+        .item.locked .value { color: #6b7390; font-size: 13dp; }
         .heading { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 14dp 0 2dp 0; }
         .text { font-size: 14dp; color: #aab3cc; margin: 4dp 0; width: 380dp; max-width: 96%; }
         .hidden { display: none; }
@@ -82,6 +86,7 @@ const char* kShellRml = R"(
         .rtl .item:hover, .rtl .item.focused { padding-left: 20dp; padding-right: 32dp; border-right-color: #ffcf5c;
                                                decorator: linear-gradient(270deg, #3a4a86ee, #3a4a8600); }
         .rtl .item .value { float: left; }
+        .rtl .item.locked, .rtl .item.locked:hover { padding-right: 20dp; border-right-color: #00000000; }
         .rtl .text { margin-left: auto; text-align: right; }
         .rtl #hint { left: auto; right: 8%; }
         scrollbarvertical { width: 8dp; }
@@ -723,6 +728,34 @@ void GameShellModule::buildPage() {
             r.onChange = changed;
             addRow(std::move(r));
         }
+        // Which GPU API (docs/plans/rhi.md R4): read when the game starts, so it applies after a restart.
+        {
+            static constexpr const char* kRendererNames[] = { "auto", "vulkan", "gl", "gles" };
+            m_renderer = 0;
+            for (int i = 0; i < 4; ++i)
+                if (s.graphics.renderer == kRendererNames[i]) m_renderer = i;
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Renderer";
+            r.options = { "Automatic", "Vulkan", "OpenGL", "OpenGL ES" };
+            r.i = [this] { return &m_renderer; };
+            r.onChange = [this, &s, changed] {
+                s.graphics.renderer = kRendererNames[std::clamp(m_renderer, 0, 3)];
+                changed();
+            };
+            addRow(std::move(r));
+            Row note;
+            note.kind = Row::Kind::Note;
+            const std::string running = gpuBackendName(m_app->window().backend());
+            note.live = [&s, running] {
+                const GpuChoice choice = gpuChoiceFromName(s.graphics.renderer);
+                const bool same = (choice == GpuChoice::Vulkan && running == "Vulkan") || (choice == GpuChoice::Gl && running == "OpenGL") ||
+                                  (choice == GpuChoice::Gles && running == "OpenGL ES");
+                if (choice == GpuChoice::Auto || same) return "Drawing with " + running + ".";
+                return "Drawing with " + running + "; the change applies after a restart.";
+            };
+            addRow(std::move(note));
+        }
         // ENG-F81: how much weather is drawn, for slower machines or taste (0 = off).
         heading("WEATHER");
         auto weatherRow = [&](const char* label, float* v) {
@@ -741,6 +774,10 @@ void GameShellModule::buildPage() {
         weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
         weatherRow("Clouds", &s.graphics.weatherClouds);
         // Texture streaming (ENG-F61): lower detail or a memory cap for slower cards; off loads every texture whole.
+        // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
+        // (or the Renderer row) brings it back.
+        const std::string vulkanOnly = m_app->glTier() ? "Vulkan only" : "";
+        auto lockLast = [&] { m_rows.back().locked = vulkanOnly; };
         heading("TEXTURES");
         {
             Row r;
@@ -749,6 +786,7 @@ void GameShellModule::buildPage() {
             r.b = [&s] { return &s.graphics.textureStreaming; };
             r.onChange = changed;
             addRow(std::move(r));
+            lockLast();
         }
         {
             Row r;
@@ -761,6 +799,7 @@ void GameShellModule::buildPage() {
             r.format = "%.2fx";
             r.onChange = changed;
             addRow(std::move(r));
+            lockLast();
         }
         {
             static constexpr int kMemoryMb[] = { 0, 512, 1024, 2048, 4096, 8192 };
@@ -802,6 +841,7 @@ void GameShellModule::buildPage() {
                 changed();
             };
             addRow(std::move(r));
+            lockLast();
         }
         // A living sky: the same sliders, 0 = off.
         heading("SKY");
@@ -809,6 +849,7 @@ void GameShellModule::buildPage() {
         weatherRow("Cloud shape and light", &s.graphics.cloudDetail);
         weatherRow("Cloud shadows", &s.graphics.cloudShadows);
         weatherRow("3D clouds", &s.graphics.cloudVolume);
+        lockLast();
         weatherRow("Sunset glow on clouds", &s.graphics.cloudGlow);
         // Variable-rate shading (ENG-F06): only where the GPU has a shading-rate image.
         {
@@ -1079,6 +1120,11 @@ void GameShellModule::buildPage() {
         const Row& r = m_rows[i];
         const std::string id = std::to_string(i);
         const std::string attrs = "id=\"r" + id + "\" data-row=\"" + id + "\"";
+        if (!r.locked.empty() && r.kind >= Row::Kind::SliderF) {
+            rml += "<div class=\"item locked\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\">" + escapeRmlText(r.locked) +
+                   "</span></div>";
+            continue;
+        }
         switch (r.kind) {
         case Row::Kind::Heading:
             rml += "<div class=\"heading\" " + attrs + ">" + escapeRmlText(r.label) + "</div>";
@@ -1163,6 +1209,7 @@ void GameShellModule::refresh() {
             focusLost |= i == m_focus;
             continue;
         }
+        if (!r.locked.empty()) continue; // its text is set once, in buildPage
         std::string shown;
         float fill = -1.0f;
         switch (r.kind) {

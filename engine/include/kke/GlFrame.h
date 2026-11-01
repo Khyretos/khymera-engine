@@ -32,10 +32,31 @@ class GlDevice;
 class CommandList;
 }
 
-// Which GPU API the game draws with: KKE_RENDERER=gl (desktop GL 3.3 core),
-// gles (GLES 3.0), anything else or unset: Vulkan.
+// Which GPU API the game draws with: Vulkan, desktop GL 3.3 core or GLES 3.0.
 enum class GpuBackend { Vulkan, Gl, Gles };
-GpuBackend gpuBackendFromEnvironment();
+const char* gpuBackendName(GpuBackend backend); // "Vulkan", "OpenGL", "OpenGL ES"
+
+// What to start with (docs/plans/rhi.md R4). The player's choice is
+// settings.json's graphics.renderer; KKE_RENDERER (development builds) wins
+// over it: "auto" (Vulkan where it starts, else GL, else GLES), "vulkan",
+// "gl" or "gles". Anything else is auto.
+enum class GpuChoice { Auto, Vulkan, Gl, Gles };
+GpuChoice gpuChoiceFromName(const std::string& name);
+const char* gpuChoiceName(GpuChoice choice); // "auto", "vulkan", "gl", "gles"
+struct GpuStart {
+    GpuChoice choice = GpuChoice::Auto;
+    bool forced = false;  // KKE_RENDERER: that API or nothing (a developer testing it)
+    std::string source;   // for the log: "KKE_RENDERER", "settings" or "default"
+};
+// KKE_RENDERER, else `saved` (settings.json's graphics.renderer).
+GpuStart gpuStartChoice(const std::string& saved);
+// The APIs to try, in order: auto and a player's choice fall back to the
+// next ones (Vulkan, GL, GLES) so a bad choice never leaves the game unable
+// to start; a forced one is tried alone.
+std::vector<GpuBackend> gpuBackendsToTry(const GpuStart& start);
+// A GL driver that draws on the CPU (Mesa's llvmpipe and softpipe, SwiftShader,
+// Windows' GDI Generic), from its GL_RENDERER string.
+bool isSoftwareGlRenderer(const std::string& renderer);
 // Sets SDL's GL attributes for `backend` (before the window is made).
 void prepareGlWindow(GpuBackend backend);
 

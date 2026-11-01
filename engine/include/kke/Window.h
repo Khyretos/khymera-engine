@@ -7,8 +7,11 @@
 #include <vector>
 #include <functional>
 #include <cstdint>
+#include <utility>
 
 namespace kke {
+
+enum class GpuBackend; // kke/GlFrame.h
 
 class Window {
 public:
@@ -49,6 +52,24 @@ public:
     PFN_vkGetInstanceProcAddr vulkanGetInstanceProcAddr() const;
     // Candidates that failed, for the log (the window opens before it).
     const std::vector<std::string>& vulkanLibraryNotes() const { return m_vulkanLibraryNotes; }
+
+    // The GPU API this window was made for (docs/plans/rhi.md R4): the first
+    // in the start order (kke/GlFrame.h gpuStartChoice: KKE_RENDERER, else
+    // settings.json's graphics.renderer) whose window opens.
+    GpuBackend backend() const { return m_backend; }
+    // Where the choice came from ("KKE_RENDERER", "settings", "default") and whether it was forced.
+    const std::string& backendSource() const { return m_backendSource; }
+    bool backendForced() const { return m_backendForced; }
+    // The device for backend() would not start: makes the window again for
+    // the next API in the start order. False when there is none left.
+    bool openNextBackend();
+    // Automatic (no choice made): Application may weigh a CPU-only Vulkan against GL on the GPU.
+    bool backendAuto() const { return m_backendAuto; }
+    // Makes the window again for `backend` (back to Vulkan after that GL weighing).
+    bool reopen(GpuBackend backend) { return open(backend); }
+    // APIs that were passed over, and why, for the log (the window opens before it).
+    const std::vector<std::string>& backendNotes() const { return m_backendNotes; }
+    void noteBackend(std::string note) { m_backendNotes.push_back(std::move(note)); }
 
     // Pumps SDL events. Returns false once the user has requested to quit.
     // If set, onEvent is invoked with every raw SDL_Event before this class
@@ -105,8 +126,17 @@ public:
 
 private:
     void loadVulkanLibrary();
+    bool open(GpuBackend backend);
 
     SDL_Window* m_window = nullptr;
+    std::string m_title;
+    uint32_t m_width = 0, m_height = 0;
+    GpuBackend m_backend{};
+    std::vector<GpuBackend> m_backendsLeft;
+    std::string m_backendSource;
+    bool m_backendForced = false;
+    bool m_backendAuto = false;
+    std::vector<std::string> m_backendNotes;
     std::string m_vulkanLibrary;
     std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;

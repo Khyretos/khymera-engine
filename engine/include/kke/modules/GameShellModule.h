@@ -196,13 +196,16 @@ private:
         std::vector<std::string> options;
         std::function<void()> onChange;
         std::function<bool()> visible;
+        // Shown greyed out with this instead of a value, and passed over (docs/plans/rhi.md R4:
+        // what the GL tier can't do, "Vulkan only").
+        std::string locked;
         std::string action; // Binding rows
         Rml::Element* el = nullptr;
         Rml::Element* value = nullptr;
         Rml::Element* fill = nullptr;
         std::string shown;
         float shownFill = -1.0f;
-        bool focusable() const { return kind >= Kind::SliderF; }
+        bool focusable() const { return kind >= Kind::SliderF && locked.empty(); }
     };
     struct Section {
         std::string title;
@@ -253,6 +256,7 @@ private:
     EngineSettings m_settings;
     std::string m_settingsPath = "settings.json";
     int m_textureMemory = 0; // the "Texture memory" choice's index
+    int m_renderer = 0; // Settings > Renderer: index into kRendererNames
     int m_virtualTextureCache = 2; // the "Virtual texture cache" choice's index
     int m_frameCap = 0;          // index into frameCaps()
     int m_display = 0;           // index into Window::displays()

@@ -6,6 +6,7 @@
 // where no context can be made they skip. The cross-compile tests need none.
 
 #include "../engine/src/rhi/GlShaderCross.h"
+#include "kke/GlFrame.h"
 #include "kke/Mesh.h"
 #include "kke/Pipeline.h"
 #include "kke/ShaderUtils.h"
@@ -277,3 +278,29 @@ INSTANTIATE_TEST_SUITE_P(Contexts, GlDraw, ::testing::Values(false, true), [](co
 
 } // namespace
 
+
+// R4 (docs/plans/rhi.md): what the game starts with, and what it falls back to.
+TEST(GpuChoice, PlayersChoiceFallsBackSoTheGameAlwaysStarts) {
+    using kke::GpuBackend;
+    using kke::GpuChoice;
+    EXPECT_EQ(kke::gpuChoiceFromName("vulkan"), GpuChoice::Vulkan);
+    EXPECT_EQ(kke::gpuChoiceFromName("gles"), GpuChoice::Gles);
+    EXPECT_EQ(kke::gpuChoiceFromName("metal"), GpuChoice::Auto);
+    for (GpuChoice c : { GpuChoice::Auto, GpuChoice::Vulkan, GpuChoice::Gl, GpuChoice::Gles })
+        EXPECT_EQ(kke::gpuChoiceFromName(kke::gpuChoiceName(c)), c);
+    kke::GpuStart start;
+    EXPECT_EQ(kke::gpuBackendsToTry(start), (std::vector<GpuBackend>{ GpuBackend::Vulkan, GpuBackend::Gl, GpuBackend::Gles }));
+    start.choice = GpuChoice::Gl;
+    EXPECT_EQ(kke::gpuBackendsToTry(start), (std::vector<GpuBackend>{ GpuBackend::Gl, GpuBackend::Gles, GpuBackend::Vulkan }));
+    start.choice = GpuChoice::Gles;
+    EXPECT_EQ(kke::gpuBackendsToTry(start).front(), GpuBackend::Gles);
+    start.forced = true; // KKE_RENDERER: that API or nothing
+    EXPECT_EQ(kke::gpuBackendsToTry(start), (std::vector<GpuBackend>{ GpuBackend::Gles }));
+}
+
+TEST(GpuChoice, CpuGlDriversAreRecognised) {
+    EXPECT_TRUE(kke::isSoftwareGlRenderer("llvmpipe (LLVM 19.1.7, 256 bits)"));
+    EXPECT_TRUE(kke::isSoftwareGlRenderer("GDI Generic"));
+    EXPECT_FALSE(kke::isSoftwareGlRenderer("AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 19.1.7, DRM 3.61)"));
+    EXPECT_FALSE(kke::isSoftwareGlRenderer("Apple M1"));
+}

@@ -206,11 +206,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         headset = XrSession::start(title, &error);
         if (!headset) log::get("XR")->warn("no headset: {}; the game runs flat", error);
     }
-    if (const GpuBackend backend = gpuBackendFromEnvironment(); backend != GpuBackend::Vulkan) {
-        startGlTier(backend == GpuBackend::Gles);
-        return;
-    }
-    m_renderer = std::make_unique<Renderer>(m_window);
+    if (!startGpu()) return; // the GL tier
     m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
     m_device = m_gpu.get();
     if (headset) addModule<XrModule>(std::move(headset));
@@ -2833,6 +2829,71 @@ ScreenRect Application::uiSafeRect() const {
 // for Vulkan after this point (the lighting buffers, shadow maps, texture
 // streaming, the developer UI) is not made; the layouts every lit pipeline
 // names are.
+// Vulkan or the GL tier, whichever the window was made for (docs/plans/rhi.md
+// R4, kke/Window.h backend()). A device that won't start passes to the next
+// API in the start order, unless KKE_RENDERER forced it. Automatic, a
+// CPU-only Vulkan (lavapipe) weighs GL: on the GPU it draws far faster;
+// on the CPU too, Vulkan stays (it has every feature). True: Vulkan.
+bool Application::startGpu() {
+    auto logger = log::get("Application");
+    bool weighingGl = false; // a CPU-only Vulkan was put down to try GL
+    for (;;) {
+        const GpuBackend backend = m_window.backend();
+        std::string error;
+        try {
+            if (backend == GpuBackend::Vulkan) {
+                m_renderer = std::make_unique<Renderer>(m_window);
+                if (m_window.backendAuto() && !weighingGl && m_renderer->device().isSoftwareRasterizer()) {
+                    m_renderer.reset();
+                    weighingGl = true;
+                    if (m_window.openNextBackend()) continue;
+                    m_window.reopen(GpuBackend::Vulkan);
+                    m_renderer = std::make_unique<Renderer>(m_window);
+                }
+            } else {
+                startGlTier(backend == GpuBackend::Gles);
+                if (weighingGl && isSoftwareGlRenderer(m_glFrame->device().caps().renderer)) {
+                    m_window.noteBackend(std::string(gpuBackendName(backend)) + " draws on the CPU too (" + m_glFrame->device().caps().renderer +
+                                         "): Vulkan has every feature");
+                    stopGlTier();
+                    if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
+                    m_renderer = std::make_unique<Renderer>(m_window);
+                } else if (weighingGl) {
+                    m_window.noteBackend("Vulkan draws on the CPU only; OpenGL on the GPU is faster");
+                }
+            }
+            break;
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        m_renderer.reset();
+        stopGlTier();
+        m_window.noteBackend(std::string(gpuBackendName(backend)) + " can't start: " + error);
+        if (!m_window.backendForced() && m_window.openNextBackend()) continue;
+        if (weighingGl && backend != GpuBackend::Vulkan) {
+            // GL was only weighed against the CPU-only Vulkan, which did start: back to it.
+            if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
+            m_renderer = std::make_unique<Renderer>(m_window);
+            break;
+        }
+        throw std::runtime_error(std::string(gpuBackendName(backend)) + " can't start: " + error);
+    }
+    for (const std::string& note : m_window.backendNotes()) logger->warn("Renderer: {}", note);
+    logger->info("Renderer: {} ({})", gpuBackendName(m_window.backend()),
+                 m_window.backendSource() == "default" ? std::string("automatic") : m_window.backendSource());
+    return !m_glFrame;
+}
+
+void Application::stopGlTier() {
+    m_debugUi.reset();
+    m_glDefaultMaterial = {};
+    m_glWhite.reset();
+    m_materialTextureLayout.reset();
+    m_mood.reset();
+    m_device = nullptr;
+    m_glFrame.reset();
+}
+
 void Application::startGlTier(bool es) {
     m_glFrame = std::make_unique<GlFrame>(m_window.handle(), es);
     m_device = &m_glFrame->device();

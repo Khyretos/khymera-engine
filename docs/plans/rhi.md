@@ -151,7 +151,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   `Wrap::Clamp`). Particle effects (fx.*) draw there as the CPU's: no
   GPU-born particles, GPU stepping or sort on GL (their records are storage
   buffers); `tierShader` maps a vertex shader with a `.gl` variant too.
-  Next: R3, the web export (its own thread), then R4.
+  R3, the web export, is its own thread.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site
@@ -160,6 +160,19 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
 - **R4, the run-time choice.** Vulkan when the driver is there, GL
   otherwise; the settings menu greys out what the GL tier can't do, and
   the project still lets a developer turn everything on (Kees's rule).
+  Done (local): the window is made for the first API in a start order
+  (kke/GlFrame.h `gpuStartChoice`, `gpuBackendsToTry`). `KKE_RENDERER`
+  (auto, vulkan, gl, gles) wins and forces that API alone; else the
+  player's `graphics.renderer` in settings.json, Settings > Renderer
+  (Automatic, Vulkan, OpenGL, OpenGL ES; it applies after a restart),
+  whose choice still falls back so the game always starts; else
+  automatic: Vulkan, then OpenGL, then OpenGL ES. A device that won't
+  start passes to the next (`Application::startGpu`, the window made
+  again). Automatic, a CPU-only Vulkan (lavapipe) is weighed against GL:
+  GL on the GPU wins, GL on the CPU too loses (Vulkan has every
+  feature). The log says what was chosen and why. On GL the menu greys
+  out what isn't there (texture streaming, 3D clouds: "Vulkan only";
+  `Row::locked`); Vulkan or `KKE_RENDERER=vulkan` brings them back.
 
 Each step is its own PR, drafted by the Coder from Claude's checked
 reference, with the gap rule: beat the reference design and say by how

@@ -97,6 +97,9 @@ struct EngineSettings {
         std::string shadingRate = "game";
         float shadingRateStrength = 1.0f;
         float cloudGlow = 1.0f;   // the warm sunset light under the clouds, 0 = none
+        // Which GPU API the game starts with, after a restart (docs/plans/rhi.md R4, kke/GlFrame.h):
+        // "auto" (Vulkan where it starts, else OpenGL, else OpenGL ES), "vulkan", "gl" or "gles".
+        std::string renderer = "auto";
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
     } graphics;

@@ -1,6 +1,7 @@
 #include "kke/Window.h"
 #include "kke/GlFrame.h"
 #include "kke/DevTools.h"
+#include "kke/EngineSettings.h"
 #include "kke/VulkanLibrary.h"
 #include "kke/VulkanCheck.h"
 
@@ -60,8 +61,42 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }
-    // The GL tier (KKE_RENDERER=gl or gles, kke/GlFrame.h) draws in a GL window; Vulkan otherwise.
-    const GpuBackend backend = gpuBackendFromEnvironment();
+    m_title = title;
+    m_width = width;
+    m_height = height;
+    // Vulkan, or the GL tier (kke/GlFrame.h) in a GL window: KKE_RENDERER,
+    // else the player's choice in settings.json (next to the executable:
+    // the runtime directory is entered before the window), else automatic.
+    const GpuStart start = gpuStartChoice(loadSettingsFile("settings.json", nullptr, EngineSettings{}).graphics.renderer);
+    m_backendsLeft = gpuBackendsToTry(start);
+    m_backendSource = start.source;
+    m_backendForced = start.forced;
+    m_backendAuto = start.choice == GpuChoice::Auto;
+    if (!openNextBackend()) {
+        std::string why;
+        for (const std::string& n : m_backendNotes) why += (why.empty() ? "" : "; ") + n;
+        throw std::runtime_error("SDL_CreateWindow failed: " + why);
+    }
+}
+
+bool Window::openNextBackend() {
+    while (!m_backendsLeft.empty()) {
+        const GpuBackend next = m_backendsLeft.front();
+        m_backendsLeft.erase(m_backendsLeft.begin());
+        if (open(next)) return true;
+    }
+    return false;
+}
+
+bool Window::open(GpuBackend backend) {
+    if (m_window) {
+        SDL_DestroyWindow(m_window);
+        m_window = nullptr;
+    }
+    if (!m_vulkanLibrary.empty()) {
+        SDL_Vulkan_UnloadLibrary();
+        m_vulkanLibrary.clear();
+    }
     SDL_WindowFlags api = SDL_WINDOW_VULKAN;
     if (backend == GpuBackend::Vulkan) {
         loadVulkanLibrary();
@@ -69,17 +104,15 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
         prepareGlWindow(backend);
         api = SDL_WINDOW_OPENGL;
     }
-
-    m_window = SDL_CreateWindow(
-        title.c_str(),
-        static_cast<int>(width),
-        static_cast<int>(height),
-        api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-
+    m_window = SDL_CreateWindow(m_title.c_str(), static_cast<int>(m_width), static_cast<int>(m_height),
+                                api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!m_window) {
-        throw std::runtime_error(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
+        m_backendNotes.push_back(std::string("no ") + gpuBackendName(backend) + " window: " + SDL_GetError());
+        return false;
     }
+    m_backend = backend;
     setIconFromPng(kEngineIconPng, kEngineIconPngSize);
+    return true;
 }
 
 void Window::loadVulkanLibrary() {
