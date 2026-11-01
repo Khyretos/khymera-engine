@@ -3,6 +3,8 @@
 // inside a solid.
 
 #include "kke/LightProbes.h"
+#include "kke/ModelAsset.h"
+#include "kke/ProbeMeshScene.h"
 
 #include <gtest/gtest.h>
 
@@ -11,6 +13,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -187,4 +190,54 @@ TEST(LightProbes, SaveAndLoadGiveTheSameProbes) {
     EXPECT_EQ(back.irradiance(p, n), g.irradiance(p, n));
     LightProbeGrid bad;
     EXPECT_FALSE(bad.load(path)); // gone
+}
+
+// A lamp near a white floor, in a dark world: its light bounces off the
+// floor into the probe above it, and a lamp behind a wall does not.
+TEST(LightProbes, ALampLightsTheFloorThatBouncesIntoTheProbes) {
+    const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.8f) } };
+    ProbeScene lit = sceneOf(floor, glm::vec3(0.0f));
+    lit.lamps.push_back({ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(4.0f, 2.0f, 1.0f), 6.0f });
+    const LightProbeGrid g = LightProbeGrid::bake(lit, one(glm::vec3(0.0f, 0.5f, 0.0f)));
+    const glm::vec3 down = g.irradiance(glm::vec3(0.0f, 0.5f, 0.0f), glm::vec3(0, -1, 0));
+    EXPECT_GT(down.r, 0.05f);
+    EXPECT_GT(down.r, down.b * 2.0f); // the lamp's warm colour
+    // The same lamp under the floor lights nothing the probe sees.
+    ProbeScene hidden = sceneOf(floor, glm::vec3(0.0f));
+    hidden.lamps.push_back({ glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(4.0f), 6.0f });
+    const LightProbeGrid h = LightProbeGrid::bake(hidden, one(glm::vec3(0.0f, 0.5f, 0.0f)));
+    EXPECT_LT(h.irradiance(glm::vec3(0.0f, 0.5f, 0.0f), glm::vec3(0, -1, 0)).r, 1e-3f);
+    // Out of its range: nothing.
+    ProbeScene far = sceneOf(floor, glm::vec3(0.0f));
+    far.lamps.push_back({ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(4.0f), 0.5f });
+    const LightProbeGrid f = LightProbeGrid::bake(far, one(glm::vec3(0.0f, 0.5f, 0.0f)));
+    EXPECT_LT(f.irradiance(glm::vec3(0.0f, 0.5f, 0.0f), glm::vec3(0, -1, 0)).r, 1e-3f);
+}
+
+// The bake through a level's meshes: a red floor under a sunlit sky bleeds red into the probe above it.
+TEST(LightProbes, AMeshSceneBouncesItsOwnColour) {
+    kke::ModelData model;
+    kke::ModelMesh mesh;
+    for (const glm::vec3 p : { glm::vec3(-20, 0, -20), glm::vec3(20, 0, -20), glm::vec3(20, 0, 20), glm::vec3(-20, 0, 20) }) {
+        kke::ModelVertex v;
+        v.position = p;
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = { 0, 2, 1, 0, 3, 2 };
+    kke::ModelMaterial red;
+    red.baseColor = glm::vec3(0.8f, 0.1f, 0.1f);
+    model.materials.push_back(red);
+    model.meshes.push_back(mesh);
+    auto meshes = std::make_shared<kke::ProbeMeshScene>();
+    meshes->add(model, glm::mat4(1.0f));
+    meshes->build();
+    EXPECT_EQ(meshes->triangles(), 2u);
+    ProbeScene s;
+    s.trace = [meshes](const glm::vec3& o, const glm::vec3& d, float m) { return meshes->trace(o, d, m); };
+    s.sky = [](const glm::vec3&) { return glm::vec3(0.2f); };
+    s.sun = glm::vec3(3.0f);
+    s.toSun = glm::vec3(0, 1, 0);
+    const LightProbeGrid g = LightProbeGrid::bake(s, one(glm::vec3(0.0f, 1.0f, 0.0f)));
+    const glm::vec3 down = g.irradiance(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0, -1, 0));
+    EXPECT_GT(down.r, down.g * 3.0f);
 }

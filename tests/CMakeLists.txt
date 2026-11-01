@@ -86,6 +86,7 @@ add_executable(kke_tests
     test_two_d.cpp
     test_editor_ui.cpp
     test_editor_edits.cpp
+    test_triangle_bvh.cpp
     test_light_portals.cpp
     test_light_probes.cpp
     test_upscale.cpp
