@@ -16,6 +16,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/AnimRig.h"
+#include "kke/Mocap.h"
 #include "kke/Application.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
@@ -218,6 +219,38 @@ void ScriptModule::bindModels() {
         }
         lua_pushinteger(L, lua_Integer(id));
         return 1;
+    });
+    // models.retarget(target, source [, {inPlace=, smooth=, loop=}]) -> first new clip (1-based), count, bones matched:
+    // the source model's clips (a BVH motion capture, another rig) made for the target's skeleton,
+    // matched by bone name (docs/MOVEMENT.md "Motion capture"). Cleaned on the way: flips fixed,
+    // `smooth` seconds of smoothing, `inPlace` takes the root's travel out, `loop` seconds crossfade.
+    vm.registerFunction("models", "retarget", [models](lua_State* L) {
+        const auto target = ModelModule::ModelId(checkId(L, 1, "models.retarget"));
+        const auto source = ModelModule::ModelId(checkId(L, 2, "models.retarget"));
+        const ModelData* t = models->model(target);
+        const ModelData* src = models->model(source);
+        if (!t || !src) return luaL_error(L, "models.retarget: %d is not a loaded model", int(t ? source : target));
+        if (src->animations.empty()) return luaL_error(L, "models.retarget: model %d has no clips to take", int(source));
+        MotionCleanOptions clean;
+        if (lua_istable(L, 3)) {
+            clean.smoothSeconds = float(ScriptVM::fieldNumber(L, 3, "smooth", 0.0f));
+            clean.loopBlendSeconds = float(ScriptVM::fieldNumber(L, 3, "loop", 0.0f));
+            lua_getfield(L, 3, "inPlace");
+            if (lua_toboolean(L, -1))
+                for (size_t b = 0; b < t->bones.size(); ++b)
+                    if (canonicalBoneName(t->bones[b].name) == "pelvis") clean.inPlaceBone = int(b);
+            lua_pop(L, 1);
+        }
+        const BoneMatch match = matchBones(*src, *t);
+        if (match.matched == 0) return luaL_error(L, "models.retarget: no bone of model %d matches one of model %d by name", int(source), int(target));
+        std::vector<ModelAnimation> clips = retargetAnimations(*src, *t, match);
+        for (ModelAnimation& c : clips) c = cleanAnimation(c, clean);
+        const int count = static_cast<int>(clips.size());
+        const int first = models->addAnimations(target, std::move(clips));
+        lua_pushinteger(L, first + 1);
+        lua_pushinteger(L, count);
+        lua_pushinteger(L, match.matched);
+        return 3;
     });
     // models.spawn(model, {pos, yaw, scale, tint}) -> instance id
     vm.registerFunction("models", "spawn", [this, models](lua_State* L) {

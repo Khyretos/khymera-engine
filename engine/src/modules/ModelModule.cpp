@@ -409,6 +409,16 @@ void ModelModule::drawStandalone(VkCommandBuffer cmd, ModelId id, const glm::mat
     }
 }
 
+int ModelModule::addAnimations(ModelId id, std::vector<ModelAnimation> clips) {
+    auto it = m_models.find(id);
+    if (it == m_models.end()) return -1;
+    LoadedModel& lm = *it->second;
+    const int first = static_cast<int>(lm.data.animations.size());
+    for (ModelAnimation& c : clips) lm.data.animations.push_back(std::move(c));
+    lm.clipEvents.resize(lm.data.animations.size());
+    return first;
+}
+
 const ModelData* ModelModule::model(ModelId id) const {
     auto it = m_models.find(id);
     return it == m_models.end() ? nullptr : &it->second->data;

@@ -68,6 +68,10 @@ public:
     // failure logs the reason and returns 0 — a missing prop shouldn't
     // take the whole game down.
     ModelId load(const std::string& path, const ModelLoadOptions& options = {});
+    // Adds clips to a loaded model (retargeted from another skeleton, motion
+    // capture): every instance of it can play them. Returns the first new
+    // clip's index, or -1 when there is no such model.
+    int addAnimations(ModelId id, std::vector<ModelAnimation> clips);
     // Registers model data made or edited in code (e.g. a character given
     // soft-tissue bones by kke::addJiggleBone) under `key`, as if loaded
     // from a file of that name. Same key again returns the first one.
