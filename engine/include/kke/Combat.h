@@ -173,8 +173,11 @@ public:
     void clearStrikePoint() { m_hasStrike = false; }
     // Hurt boxes for this step (kke::placeHitboxes). None = the upright
     // capsule from CombatStats::radius and height.
-    void setHurtBoxes(const std::vector<HurtBox>& boxes) { m_hurt = boxes; }
+    void setHurtBoxes(const std::vector<HurtBox>& boxes);
     void clearHurtBoxes() { m_hurt.clear(); }
+    // A sphere round all the hurt boxes (made by setHurtBoxes; the upright
+    // capsule without them): what CombatWorld tests first.
+    void hurtBound(glm::vec3& center, float& radius) const;
     const std::vector<HurtBox>& hurtBoxes() const { return m_hurt; }
     // Breakable parts: each capsule's BoneCapsule::breakHealth (0 = not
     // breakable). A clean hit on a part takes its damage (zone scale
@@ -275,6 +278,8 @@ private:
     glm::vec3 m_strike{0.0f};
     bool m_hasStrike = false;
     std::vector<HurtBox> m_hurt;
+    glm::vec3 m_hurtCenter{0.0f};
+    float m_hurtRadius = 0.0f;
     std::vector<float> m_partHealth, m_partMax; // per capsule, 0 max = not breakable
     std::vector<Capsule> m_volumes, m_volumesBefore;
 };
@@ -309,6 +314,11 @@ public:
     size_t testsLastStep() const { return m_tests; }
     // Capsule tests done last step (hurt boxes x strike volumes x sweep steps).
     size_t capsuleTestsLastStep() const { return m_capsuleTests; }
+    // What the bounds turned away last step before any exact test: whole
+    // fighters (their bound vs the swing's) and single hurt boxes (vs one
+    // strike volume's sweep).
+    size_t fightersCulledLastStep() const { return m_fightersCulled; }
+    size_t boxesCulledLastStep() const { return m_boxesCulled; }
     // The strikes swept last step, for a hitbox view.
     struct Sweep {
         CombatantId attacker = 0;
@@ -345,7 +355,7 @@ private:
     struct Cell { long long key; CombatantId id; };
     std::vector<Cell> m_grid; // sorted by key
     bool m_friendlyFire = false;
-    size_t m_tests = 0, m_capsuleTests = 0;
+    size_t m_tests = 0, m_capsuleTests = 0, m_fightersCulled = 0, m_boxesCulled = 0;
     std::vector<Sweep> m_sweeps;
     WorldCheck m_worldCheck;
     std::vector<Recoil> m_recoils;
@@ -356,6 +366,7 @@ private:
         HurtBox box; // what it touched (part -1: the upright capsule)
     };
     std::vector<Candidate> m_candidates;
+    std::vector<Capsule> m_volumeBounds; // per strike volume, its sweep's sphere (scratch)
 };
 
 // The attack timed to its animation: wind-up until `activeFrom`, active

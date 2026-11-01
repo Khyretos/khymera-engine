@@ -7,7 +7,9 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 
 namespace {
 
@@ -552,6 +554,100 @@ TEST(Hitboxes, ABladeBouncesOffAWallBeforeTheFoeBehindIt) {
     c.setStrikeVolumes({ { { 0, 1.3f, -0.6f }, { 0, 1.3f, -1.1f }, 0.05f } });
     EXPECT_EQ(w.step(kDt).size(), 1u);
     EXPECT_TRUE(w.recoilsLastStep().empty());
+}
+
+TEST(Hitboxes, LayeredCullingKeepsEveryHitOfAHordeAndSkipsMostTests) {
+    // 600 goblins in a 40 m square, each 16 small capsules; 60 of them
+    // swing a blade. Every swing's hits must match testing every box of
+    // every fighter by brute force.
+    kke::CombatWorld w;
+    uint32_t seed = 12345;
+    auto rnd = [&]() {
+        seed = seed * 1664525u + 1013904223u;
+        return static_cast<float>(seed >> 8) / 16777216.0f;
+    };
+    struct Body { kke::CombatantId id; glm::vec3 feet; std::vector<kke::HurtBox> boxes; };
+    std::vector<Body> bodies;
+    for (int i = 0; i < 600; ++i) {
+        Body b;
+        // Tough goblins: a second blade still finds one a first one hit
+        // (not knocked down or dead).
+        kke::CombatStats tough = kke::CombatStats::grunt();
+        tough.maxHealth = tough.maxPoise = 1e6f;
+        b.id = w.add(i < 60 ? 0 : 1, tough);
+        b.feet = { rnd() * 40.0f - 20.0f, 0.0f, rnd() * 40.0f - 20.0f };
+        w.get(b.id).place(b.feet, { rnd() - 0.5f, 0.0f, rnd() - 0.5f + 1e-3f });
+        for (int k = 0; k < 16; ++k) {
+            kke::HurtBox h;
+            const glm::vec3 c = b.feet + glm::vec3(rnd() * 0.8f - 0.4f, 0.2f + rnd() * 1.4f, rnd() * 0.8f - 0.4f);
+            h.shape = { c, c + glm::vec3(rnd() * 0.4f - 0.2f, rnd() * 0.3f, rnd() * 0.4f - 0.2f), 0.04f + rnd() * 0.08f };
+            h.part = k;
+            b.boxes.push_back(h);
+        }
+        // One goblin has a 2.5 m tail: further out than the old 1.2 m search.
+        if (i == 300) {
+            kke::HurtBox tail;
+            tail.shape = { b.feet + glm::vec3(0, 0.5f, 0), b.feet + glm::vec3(2.5f, 0.5f, 0), 0.1f };
+            tail.zone = kke::BodyZone::Tail;
+            tail.part = 16;
+            b.boxes.push_back(tail);
+        }
+        w.get(b.id).setHurtBoxes(b.boxes);
+        bodies.push_back(std::move(b));
+    }
+    kke::AttackDesc sweep = kke::AttackDesc::light();
+    sweep.sweep = true; // hits everyone it touches: every hit counts
+    std::vector<std::pair<kke::Capsule, kke::Capsule>> blades(60);
+    for (int i = 0; i < 60; ++i) {
+        kke::Combatant& c = w.get(bodies[static_cast<size_t>(i)].id);
+        const glm::vec3 f = bodies[static_cast<size_t>(i)].feet + glm::vec3(0, 1.1f, 0);
+        const float a0 = rnd() * 6.283f, a1 = a0 + 1.5f;
+        // A 1.3 m blade from the hand, swung through 86 degrees in a step.
+        const glm::vec3 d0(std::cos(a0), 0, std::sin(a0)), d1(std::cos(a1), 0, std::sin(a1));
+        blades[static_cast<size_t>(i)] = { { f + d0 * 0.3f, f + d0 * 1.6f, 0.03f }, { f + d1 * 0.3f, f + d1 * 1.6f, 0.03f } };
+        if (i == 0) {
+            // Aimed at the long tail, from 2 m past the goblin it belongs to.
+            const glm::vec3 t = bodies[300].feet + glm::vec3(2.2f, 0.5f, 0);
+            blades[0] = { { t + glm::vec3(0, 0.6f, -0.5f), t + glm::vec3(0, 0.6f, 0.5f), 0.03f }, { t + glm::vec3(0, -0.6f, -0.5f), t + glm::vec3(0, -0.6f, 0.5f), 0.03f } };
+        }
+        c.setStrikeVolumes({ blades[static_cast<size_t>(i)].first });
+        ASSERT_TRUE(c.attack(sweep));
+    }
+    // Wind up without moving the blades (and with no one swinging yet).
+    // Until one step is left: the next one goes active and sweeps.
+    for (int i = 0; i < 200 && w.get(bodies[0].id).windupLeft() > kDt * 1.5f; ++i) {
+        for (int k = 0; k < 60; ++k) w.get(bodies[static_cast<size_t>(k)].id).setStrikeVolumes({ blades[static_cast<size_t>(k)].first });
+        ASSERT_TRUE(w.step(kDt).empty());
+    }
+    for (int k = 0; k < 60; ++k) w.get(bodies[static_cast<size_t>(k)].id).setStrikeVolumes({ blades[static_cast<size_t>(k)].first });
+    for (int k = 0; k < 60; ++k) w.get(bodies[static_cast<size_t>(k)].id).setStrikeVolumes({ blades[static_cast<size_t>(k)].second });
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::vector<kke::HitEvent> hits = w.step(kDt);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+
+    // The brute force: every blade against every box of every other-team body.
+    std::vector<std::pair<kke::CombatantId, kke::CombatantId>> want, got;
+    size_t bruteTests = 0;
+    for (int i = 0; i < 60; ++i)
+        for (size_t t = 60; t < bodies.size(); ++t) {
+            bool hit = false;
+            for (const kke::HurtBox& h : bodies[t].boxes) {
+                bruteTests += static_cast<size_t>(kke::sweepSteps(blades[static_cast<size_t>(i)].first, blades[static_cast<size_t>(i)].second, h.shape.radius));
+                hit = hit || kke::sweepCapsule(blades[static_cast<size_t>(i)].first, blades[static_cast<size_t>(i)].second, h.shape).hit;
+            }
+            if (hit) want.emplace_back(bodies[static_cast<size_t>(i)].id, bodies[t].id);
+        }
+    for (const kke::HitEvent& e : hits) got.emplace_back(e.attacker, e.target);
+    std::sort(want.begin(), want.end());
+    std::sort(got.begin(), got.end());
+    EXPECT_EQ(got, want);
+    EXPECT_GT(want.size(), 5u);
+    EXPECT_TRUE(std::find(want.begin(), want.end(), std::make_pair(bodies[0].id, bodies[300].id)) != want.end()); // the tail
+    // The layers do a small part of the brute force's capsule tests.
+    EXPECT_LT(w.capsuleTestsLastStep() * 20, bruteTests);
+    EXPECT_GT(w.boxesCulledLastStep(), 0u);
+    std::printf("horde: %.3f ms, %zu hits; %zu capsule tests (brute force %zu), %zu fighters and %zu boxes culled by bounds\n", ms, hits.size(),
+                w.capsuleTestsLastStep(), bruteTests, w.fightersCulledLastStep(), w.boxesCulledLastStep());
 }
 
 } // namespace

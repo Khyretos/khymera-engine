@@ -142,3 +142,14 @@ One capsule test is about 25 ns. 1,000 fighters with 16 capsules each and
 100 swings cost about 0.8 ms a step on one core, placing the capsules
 included (the hitbox bench in the project files, `hitbox-bench/`). The
 grid in `CombatWorld` only tests fighters near each swing.
+
+`CombatWorld::step` culls in layers before any exact test: the grid
+finds fighters near the swing (as far out as the widest body reaches,
+so a long tail isn't missed), then each fighter's bound sphere
+(`Combatant::hurtBound`, made by `setHurtBoxes`) against the swing's,
+then each hurt box against each strike volume's sweep. A test with 600
+goblins of 16 capsules and 60 blades swinging at once: 1.4 ms and 28,700
+capsule tests a step, with every hit a brute force finds; the grid alone
+took 3.7 ms and 95,000 tests and missed the hit on a 2.5 m tail.
+`fightersCulledLastStep()` and `boxesCulledLastStep()` show the layers
+at work.
