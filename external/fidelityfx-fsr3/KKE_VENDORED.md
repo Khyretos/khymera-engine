@@ -9,8 +9,15 @@ its GLSL passes (`src/backends/vk/shaders/fsr3upscaler`), the SDK's Vulkan
 backend (`src/backends/vk/ffx_vk.cpp`), the shared code it needs
 (`src/shared`, `src/backends/shared` with only the upscaler's blob
 accessor), the host headers it includes and the GPU headers its shaders
-include (core, fsr3upscaler, spd, fsr1). Left out: every other effect,
-frame generation and its swapchain, DX12, the samples, the docs and
+include (core, fsr3upscaler, spd, fsr1). Frame generation (ENG-F14, added
+2026-11-01 from the same tag, with Kees's OK): the frame interpolation and
+optical flow components (`src/components/frameinterpolation`,
+`src/components/opticalflow`), their GLSL passes
+(`src/backends/vk/shaders/frameinterpolation`, `.../opticalflow`), their
+GPU headers and host headers. Left out: every other effect, the SDK's
+frame generation swapchain (`FrameInterpolationSwapchainVK`, Win32 threads
+and handles: kke presents the generated frame itself), DX12, the samples,
+the docs and
 FidelityFX_SC (a Windows-only shader compiler): kke builds the permutation
 headers with glslang (`tools/fsr3/gen_permutations.py`).
 
