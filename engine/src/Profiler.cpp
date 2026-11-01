@@ -367,6 +367,8 @@ double Profiler::averageFrameMs() const {
     return sum / m_frameFilled;
 }
 
+double Profiler::lastFrameMs() const { return m_frameFilled == 0 ? 0.0 : m_frameRing[(m_frameNext + kWindow - 1) % kWindow]; }
+
 double Profiler::worstFrameMs() const {
     double worst = 0.0;
     for (int i = 0; i < m_frameFilled; ++i) worst = std::max(worst, m_frameRing[i]);

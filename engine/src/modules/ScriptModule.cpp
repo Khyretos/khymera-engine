@@ -37,6 +37,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 
 namespace kke {
@@ -268,6 +269,23 @@ void ScriptModule::reloadAll() {
     for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
 }
 
+void ScriptModule::bindOptions(ScriptVM& vm) {
+    // kke.option(name) -> the text of KKE_OPTION_<NAME> or nil: a run's own switches for a game's
+    // scripts (tests, benchmarks, comparisons; docs/TEST_HARNESS.md). Developer builds only.
+    vm.registerFunction("kke", "option", [](lua_State* L) {
+        std::string var = "KKE_OPTION_";
+        for (const char* c = luaL_checkstring(L, 1); *c; ++c) {
+            const unsigned char u = static_cast<unsigned char>(*c);
+            if (!std::isalnum(u) && u != '_') return luaL_error(L, "kke.option: a name of letters, digits and _ please, got '%s'", lua_tostring(L, 1));
+            var += static_cast<char>(std::toupper(u));
+        }
+        const char* v = dev::env(var.c_str());
+        if (v && *v) lua_pushstring(L, v);
+        else lua_pushnil(L);
+        return 1;
+    });
+}
+
 void ScriptModule::bindAll() {
     ScriptVM& vm = *m_vm;
     Application* app = m_app;
@@ -284,6 +302,7 @@ void ScriptModule::bindAll() {
     });
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
     vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, m_dt); return 1; });
+    bindOptions(vm);
 
     bindCamera(); // camera.*: ScriptCamera.cpp
     bindProfile(); // profile.*: ScriptProfile.cpp

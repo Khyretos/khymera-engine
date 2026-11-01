@@ -115,6 +115,12 @@ public:
     std::vector<ModuleStat> moduleStats(size_t limit = 12) const;
     double averageFrameMs() const;
     double worstFrameMs() const;
+    // The latest frame's wall time (0 before the first endFrame).
+    double lastFrameMs() const;
+    // The whole GPU frame, from the renderer's first and last timestamps (a
+    // few frames late); negative until the GPU has reported one.
+    void setGpuFrameMs(double ms) { m_gpuFrameMs = ms; }
+    double gpuFrameMs() const { return m_gpuFrameMs; }
 
     // ---- GPU time per pass (Renderer's timestamp queries, a few frames late)
     // Adds a pass's GPU time to this frame's total for it ("Water.render",
@@ -244,6 +250,7 @@ private:
     bool m_allocWanted = false;
     double m_frameRing[kWindow] = {};
     int m_frameFilled = 0, m_frameNext = 0;
+    double m_gpuFrameMs = -1.0;
 
     // The capture.
     mutable std::mutex m_captureMutex;

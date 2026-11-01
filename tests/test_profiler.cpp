@@ -260,11 +260,21 @@ TEST(Profiler, ModuleTimesRollOverTheLastWindow) {
     EXPECT_NEAR(stats[1].avgMs, 0.5 * 10 / 11.0, 1e-9);
     EXPECT_NEAR(p.worstFrameMs(), 30.0, 1e-9);
     EXPECT_NEAR(p.averageFrameMs(), (10.0 * 10 + 30.0) / 11.0, 1e-9);
+    EXPECT_NEAR(p.lastFrameMs(), 30.0, 1e-9);
     // Older frames fall out of the window.
     for (int f = 0; f < Profiler::kWindow; ++f) p.endFrame(1.0);
+    EXPECT_NEAR(p.lastFrameMs(), 1.0, 1e-9); // past the ring's wrap too
     EXPECT_NEAR(p.moduleStats()[0].maxMs, 0.0, 1e-9);
     EXPECT_NEAR(p.worstFrameMs(), 1.0, 1e-9);
     EXPECT_EQ(p.moduleStats(1).size(), 1u);
+}
+
+TEST(Profiler, GpuFrameTimeIsUnknownUntilTheRendererSaysSo) {
+    Profiler p;
+    EXPECT_EQ(p.lastFrameMs(), 0.0);
+    EXPECT_LT(p.gpuFrameMs(), 0.0);
+    p.setGpuFrameMs(4.25);
+    EXPECT_NEAR(p.gpuFrameMs(), 4.25, 1e-9);
 }
 
 TEST(Profiler, ModuleTimesBecomeZonesWhileCapturing) {

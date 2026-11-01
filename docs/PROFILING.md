@@ -14,7 +14,9 @@ lists the eight slowest, each with its average and worst case over the last
 reads per call, about 4 microseconds a frame for a 20-module game.
 
 From Lua: `profile.modules(8)` gives the same table, `profile.frame()` the
-average and worst frame time. The panel also shows GPU time per pass and
+average and worst frame time over those frames, then the latest frame's
+and the latest GPU frame's (nil until the GPU has timed one), so a script
+can keep its own numbers, as the biomes comparison does. The panel also shows GPU time per pass and
 allocations, below.
 
 ## A capture: a file for Perfetto

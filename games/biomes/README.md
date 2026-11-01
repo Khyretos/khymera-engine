@@ -54,12 +54,40 @@ cmake --build build --target biomes
 tools/check_game biomes --frames 900 --shots 450:meadow.png --headless
 ```
 
+## The rendering modes side by side
+
+`tools/compare_rendering.py` flies the same path through each biome once per
+rendering mode, by day (the sun at 11:00) and by night (the moon at 23:00),
+with the living sky's clouds drifting their shadows over the land:
+
+| Mode | What draws the light |
+|---|---|
+| `shadow_map` | Shadow maps only: no rays, no GI (the cheapest) |
+| `probes_gi` | Shadow maps, live light probes over the whole land (8 m apart), screen-space GI |
+| `hw_kke` | Ray query: shadow rays past the shadow map's reach, ray-traced reflections |
+| `hw_classic` | Ray query: a shadow ray for every pixel, ray-traced reflections |
+| `sw_kke`, `sw_classic` | The same shadows from the compute BVH (ENG-F86), for GPUs without ray query; reflections stay screen-space |
+
+Each run is its own process at a fixed 1/60 s a frame, so the three pictures
+of a run show the same moments in every mode. The numbers are the frame's
+own time and the GPU's (median, p95, mean, worst, from the flight's second
+second on) and the slowest GPU passes, in `compare-out/results.md` and
+`results.json`. It always runs inside its own Xvfb (no window on the
+desktop) but draws on the real GPU unless `--lavapipe`:
+
+```sh
+cmake --build build --target biomes
+tools/compare_rendering.py --quick          # the meadow, 8 s flights, about 2 minutes
+tools/compare_rendering.py                  # 3 biomes x 2 lights x 6 modes
+```
+
+The script reads its switches with `kke.option` (`KKE_OPTION_BIOME`,
+`_SECONDS`, `_HOUR`, `_WEATHER`, `_PROBES`, `_COMPARE`; docs/TEST_HARNESS.md),
+so `KKE_OPTION_BIOME=2 ./build/bin/biomes` also starts in the alpine valley
+and stays there.
+
 ## Not yet
 
 - The water is the pack's water plane in the alpine lake. The engine's own
   water (sea_demo's ocean, MPM water) has no Lua API yet, and rivers have no
   surface.
-- The comparison of every rendering mode (shadow maps, KKE and classic ray
-  shadows, software rays, GI, reflections) with frame times and pictures,
-  which F87 asks for. It needs the software ray tracer (ENG-F86) first, and
-  the RX 9070 XT rather than lavapipe for numbers worth comparing.

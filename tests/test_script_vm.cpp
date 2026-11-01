@@ -1,3 +1,4 @@
+#include "kke/DevTools.h"
 #include "kke/Random.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
@@ -879,4 +881,22 @@ TEST(ScriptVM, HookCallsBehaveTheSameWithReusedCoroutines) {
     EXPECT_LT(after - before, 64) << "KB grown over 20000 calls";
     EXPECT_EQ(lua_gettop(vm.state()), 0);
     EXPECT_EQ(vm.currentSource(), "");
+}
+
+TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
+    kke::ScriptVM vm;
+    kke::ScriptModule::bindOptions(vm);
+    ::setenv("KKE_OPTION_BIOME_PICK", "2", 1);
+    ::unsetenv("KKE_OPTION_NOT_SET");
+    const bool ok = vm.runString(R"(
+        assert(kke.option("biome_pick") == "2")
+        assert(kke.option("Biome_Pick") == "2")
+        assert(kke.option("not_set") == nil)
+        local fine, why = pcall(kke.option, "../etc")
+        assert(not fine and tostring(why):find("letters, digits"), tostring(why))
+    )", "options.lua");
+    ::unsetenv("KKE_OPTION_BIOME_PICK");
+    if constexpr (kke::dev::kEnabled) {
+        EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    }
 }
