@@ -19,6 +19,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -200,6 +201,24 @@ public:
     FaceRig& face(InstanceId instance);
     bool hasFace(InstanceId instance) const;
 
+    // Crowds: shared poses (ENG-F73, docs/AI.md "Crowds"). A skinned
+    // instance that shares its pose plays its looping clip as one of
+    // kPoseCopies copies of that clip (which one comes from its id, so
+    // neighbours aren't in step). Each copy is skinned once, and every
+    // instance on it is drawn with it: one instanced draw per mesh part,
+    // level of detail, texture and overlay (shadows too) instead of a
+    // skinning dispatch and draws each. Clip events still fire per instance.
+    // While it shares, its own pose isn't worked out (boneWorld() returns its
+    // copy's). It plays on its own again while it has no looping clip, a
+    // world override, a pose modifier, blend shapes, a face, toon or deformed
+    // vertices, or after boneLocals() was asked for.
+    void setSharedPose(InstanceId instance, bool shared);
+    // True while it is drawn from a shared copy.
+    bool sharesPose(InstanceId instance) const;
+    static constexpr int kPoseCopies = 8;
+    size_t poseCopies() const { return m_leaders.size(); }           // copies alive
+    size_t sharedDrawnLastFrame() const { return m_sharedDrawn; }    // instances drawn from them, main view
+
     // Automatic levels of detail (ENG-F62, docs/LOD.md, kke/LodChain.h): a part with many triangles gets simpler index
     // lists over its own vertices, and each instance draws the one that suits how big it is on screen (with hysteresis,
     // so nothing flickers on a line). Static and skinned parts alike. On by default (graphics.autoLod, KKE_LOD=0 turns it
@@ -328,6 +347,15 @@ private:
         std::string textureOverridePath;
         bool toon = false;  // setToon
         float outline = 0.0f;
+        // Shared poses (setSharedPose): a follower is drawn from its leader,
+        // a hidden instance playing the clip for every follower on it.
+        bool sharePose = false;
+        bool ownPose = false;      // boneLocals() was asked for: it keeps its own
+        uint32_t leader = 0;       // InstanceId of its leader, 0 = its own pose
+        bool isLeader = false;
+        uint32_t followers = 0;    // leaders: how many follow it
+        std::array<int32_t, 4> leaderKey{}; // leaders: model, clip, speed x 1000, copy
+        uint64_t poseDrawn = ~0ull; // the pass (m_poseStamp) it was drawn instanced in
         // skinned only
         std::vector<glm::mat4> locals;
         std::vector<glm::mat4> worldOverride;
@@ -369,6 +397,19 @@ private:
     // eye set (camera passes): instances in each batch and the batches
     // themselves come out nearest first (kke/DrawOrder.h).
     void recordInstancedMotion(const Renderer::ObjectMotionPass& pass);
+    // Shared poses: followers grouped by leader, level, texture and overlay;
+    // their InstanceGpu appended to `data`. One stamp (m_poseStamp) per call.
+    struct PoseBatch { uint32_t leader; ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; };
+    void buildPoseBatches(const struct Frustum& f, std::vector<PoseBatch>& out, std::vector<InstanceGpu>& data, bool cameraView);
+    void reassignPose(InstanceId id, Instance& inst);
+    uint32_t leaderFor(ModelId model, int clip, float speed, int copy);
+    // The skinned vertices an instance is drawn with: its leader's while it follows one.
+    SkinnedBuffers& drawnSkin(Instance& inst, size_t part);
+    std::map<std::array<int32_t, 4>, uint32_t> m_leaders;
+    std::vector<PoseBatch> m_poseBatches;
+    std::vector<std::pair<std::array<uint64_t, 4>, Instance*>> m_poseScratch;
+    uint64_t m_poseStamp = 0;
+    size_t m_sharedDrawn = 0;
     void buildBatches(const struct Frustum& f, std::vector<Batch>& out, std::vector<InstanceGpu>& data, bool markDrawn,
                       const glm::vec3* eye = nullptr);
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
@@ -506,7 +547,7 @@ private:
     // Instanced copies with motion (wind sway, moved): their now and last-frame
     // matrices for motion_instanced.vert, filled by the main view's buildBatches.
     struct MotionInstanceGpu { glm::mat4 now, prev; glm::vec4 sway; };
-    struct MotionBatch { ModelId model; uint32_t first, count; };
+    struct MotionBatch { ModelId model; uint32_t first, count; uint32_t leader = 0; int lod = 0; }; // leader: shared-pose followers
     std::vector<MotionInstanceGpu> m_motionData;
     std::vector<MotionBatch> m_motionBatches;
     std::unique_ptr<rhi::Buffer> m_motionInstances[Renderer::kMaxFramesInFlight];
