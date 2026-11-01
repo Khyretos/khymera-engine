@@ -191,6 +191,29 @@ void Combatant::reset() {
     enter(State::Idle);
 }
 
+void Combatant::setHurtBoxes(const std::vector<HurtBox>& boxes) {
+    m_hurt = boxes;
+    if (m_hurt.empty()) return;
+    glm::vec3 lo = m_hurt[0].shape.a, hi = lo;
+    for (const HurtBox& h : m_hurt) {
+        const glm::vec3 r(h.shape.radius);
+        lo = glm::min(lo, glm::min(h.shape.a, h.shape.b) - r);
+        hi = glm::max(hi, glm::max(h.shape.a, h.shape.b) + r);
+    }
+    m_hurtCenter = (lo + hi) * 0.5f;
+    m_hurtRadius = glm::length(hi - lo) * 0.5f;
+}
+
+void Combatant::hurtBound(glm::vec3& center, float& radius) const {
+    if (!m_hurt.empty()) {
+        center = m_hurtCenter;
+        radius = m_hurtRadius;
+        return;
+    }
+    center = m_feet + glm::vec3(0.0f, m_stats.height * 0.5f, 0.0f);
+    radius = std::max(m_stats.radius, m_stats.height * 0.5f);
+}
+
 void Combatant::setParts(const HitboxSet& set) {
     m_partMax.assign(set.capsules.size(), 0.0f);
     for (size_t i = 0; i < set.capsules.size(); ++i) m_partMax[i] = std::max(0.0f, set.capsules[i].breakHealth);
@@ -410,9 +433,21 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_recoils.clear();
     m_tests = 0;
     m_capsuleTests = 0;
+    m_fightersCulled = m_boxesCulled = 0;
     for (auto& c : m_all)
         if (c) c->update(dt);
     rebuildGrid();
+    // How far any body reaches out from its feet (arms out, a long tail),
+    // so the grid search below can't miss one.
+    float bodyReach = 0.0f;
+    for (auto& c : m_all) {
+        if (!c) continue;
+        glm::vec3 hc;
+        float hr;
+        c->hurtBound(hc, hr);
+        const glm::vec2 off(hc.x - c->feet().x, hc.z - c->feet().z);
+        bodyReach = std::max(bodyReach, glm::length(off) + hr);
+    }
 
     std::vector<CombatantId> near;
     std::vector<HurtBox> upright(1);
@@ -442,13 +477,30 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                 if (w.hit && w.when < wall.when) wall = w;
             }
         // Fighters whose body could touch it (+ the widest body: arms out, a tail).
-        query(reachCenter, reach + 1.2f, near);
+        query(reachCenter, reach + bodyReach, near);
+        // Each volume's sweep as a sphere, for turning away single boxes.
+        m_volumeBounds.clear();
+        for (size_t v = 0; v < now.size(); ++v) {
+            const Capsule pair[2] = { v < before.size() ? before[v] : now[v], now[v] };
+            glm::vec3 c;
+            float r;
+            boundCapsules(pair, 2, c, r);
+            m_volumeBounds.push_back({ c, c, r });
+        }
         m_candidates.clear();
         for (CombatantId tid : near) {
             if (tid == a.id() || a.hitThisSwing(tid)) continue;
             Combatant& t = get(tid);
             if (!t.alive() || t.state() == Combatant::State::Knockdown || t.state() == Combatant::State::Dodging || t.invulnerable()) continue;
             if (t.team() == a.team() && !m_friendlyFire) continue;
+            // Layer 1: the whole body's bound against the whole swing's.
+            glm::vec3 hc;
+            float hr;
+            t.hurtBound(hc, hr);
+            if (glm::length(hc - reachCenter) > hr + reach) {
+                ++m_fightersCulled;
+                continue;
+            }
             ++m_tests;
             const std::vector<HurtBox>* boxes = &t.hurtBoxes();
             if (boxes->empty()) {
@@ -464,6 +516,11 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                 if (!(atk.zones & zoneBit(h.zone))) continue; // a low sweep passes over the head
                 if (swept) {
                     for (size_t v = 0; v < now.size(); ++v) {
+                        // Layer 2: this box against this volume's sweep bound.
+                        if (capsuleGap(m_volumeBounds[v], h.shape) > 0.0f) {
+                            ++m_boxesCulled;
+                            continue;
+                        }
                         const Capsule& from = v < before.size() ? before[v] : now[v];
                         const SweepHit hit = sweepCapsule(from, now[v], h.shape);
                         m_capsuleTests += static_cast<size_t>(sweepSteps(from, now[v], h.shape.radius));
