@@ -130,7 +130,8 @@ settings; a server runs any mix.
 | `directory` | A server list: servers with `"public": true` register and send a heartbeat; games ask it for the list. Anyone can run one (a friend group, a modding community, a studio) | built (the game's Network panel lists its servers; see below) |
 | `scripts` | The game's server scripts (`sv_*.lua`, `sh_*.lua`) run headless: what they spawn shows up for every player, `net.send` works both ways, scores go on the leaderboards from the server's side | built (#43) |
 | `relay` | Join codes: servers register and get a short code; players type it; the relay introduces them for a hole punch and passes packets on when that fails. Anyone can run one | built (#44) |
-| `rollback` / `lockstep` | Input relay and checksums for rollback (fighting) and lockstep (RTS) games | planned (#28) |
+| `relay` matchmaking | The relay also pairs players who queue for a match, close ratings first; seat 0 hosts and gets a join code, the others join it ("Matchmaking" below) | built (F58) |
+| `rollback` / `lockstep` | Rollback runs peer to peer on the players' machines (kke/net/RollbackLink.h): no server role needed. Lockstep (RTS) | rollback built (F55); lockstep planned |
 | `persistence` | Players and leaderboards in the store, backups on a schedule: every server does it ("Saves" below). World saves | next (#45) |
 
 The `players`, `physics`, `leaderboard` and `scripts` roles share the
@@ -252,6 +253,41 @@ servers it knows and how many players it is relaying.
 | Punch | player ↔ server | the token (the hole punch) |
 | Open | server → slot port | the token: opens the server's router toward the relay |
 | Bye | server → relay | the secret: the code is free at once |
+
+## Matchmaking
+
+"Find a match", with no server that runs the game: the relay keeps a
+queue per game, mode ("ranked", "casual") and match size, and puts
+together players whose ratings are close. A ticket's window starts at
+100 rating points and widens by 50 for every second it waits (up to
+3000), so after a while anyone plays anyone rather than nobody. The
+player who waited longest is seat 0: it hosts and registers a join
+code on the same relay, and the relay hands the code to the others, who
+join it like any code (a hole punch, or through the relay). The match
+itself is then an ordinary hosted game or rollback match.
+
+```sh
+./kke_server --roles relay        # join codes and matchmaking, UDP 27970
+```
+
+In a game, `kke::net::RollbackOnline::findMatch(name, rating)` does it
+all; `kke::net::MatchSearch` (kke/net/Matchmaking.h) is the player's side
+for other kinds of games. games/rollback_fight has a Find a match button.
+
+| Datagram | From → to | Carries |
+|---|---|---|
+| Queue | player → relay, every second | game, mode, match size, rating, name, a ticket (random), seat 0's join code once it has one; padded to 200 bytes |
+| Queued | relay → player | how many are searching, how long this one has waited |
+| Matched | relay → player | the match, its seat, every name, seat 0's code (once known) |
+| Leave | player → relay | the ticket: out of the queue, or done with the match |
+
+What it guards against: a ticket belongs to the address that started it;
+an address has at most 8 tickets and the relay 20,000; Queues are
+rate-limited and padded (no amplification); a ticket that goes quiet
+for 5 s is forgotten, and a match whose host never reports a code within
+15 s is undone, the others queued again with their waiting time kept.
+A relay without matchmaking (older) doesn't answer, and the search fails
+after 5 s with "no answer from the matchmaker".
 
 ## Scripts
 
@@ -430,4 +466,5 @@ host port and the data folder. A directory is the same image with
 | Persistence: players, leaderboards in the store; rotating backups | #45 | built |
 | Persistence: world state (server scripts save with `store.*`; automatic world saves next) | #45 | next |
 | Roles served by another server (shared leaderboard etc.) | #46 | planned |
-| Rollback / lockstep roles | #28 | planned |
+| Matchmaking on the relay | F58 | built |
+| Lockstep role | #28 | planned |

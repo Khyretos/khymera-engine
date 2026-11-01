@@ -1,0 +1,59 @@
+<rml>
+<head>
+    <title>Rollback Fight HUD</title>
+    <link type="text/rcss" href="theme.rcss"/>
+    <style>
+        body { pointer-events: none; }
+        .corner { position: absolute; top: 18dp; width: 38%; padding: 10dp 14dp; border-radius: 10dp; background-color: #0b0f1ccc; }
+        .corner.p1 { left: 20dp; border-left: 3dp #56a8ff; }
+        .corner.p2 { right: 20dp; border-right: 3dp #ff6a4a; text-align: right; }
+        .name { font-size: 14dp; font-weight: bold; letter-spacing: 2dp; color: #e8ecf4; }
+        .wins { font-size: 14dp; color: #ffcf5c; margin-left: 10dp; margin-right: 10dp; }
+        .bar { height: 16dp; margin-top: 8dp; border-radius: 4dp; background-color: #26304d; }
+        .fill { height: 100%; border-radius: 4dp; background-color: #6fe39a; }
+        .p2 .fill { margin-left: auto; }
+        .low .fill { background-color: #ff6b5c; }
+        #clock { position: absolute; top: 22dp; left: 45%; width: 10%; text-align: center; font-size: 30dp; font-weight: bold; color: #ffffff; }
+        #banner { position: absolute; top: 34%; left: 0; width: 100%; text-align: center; }
+        #banner .big { font-size: 72dp; font-weight: bold; color: #ffffff; }
+        #banner .sub { font-size: 18dp; color: #e8ecf4; margin-top: 6dp; }
+        #net { position: absolute; left: 20dp; top: 96dp; padding: 4dp 10dp; border-radius: 6dp; background-color: #0b0f1caa; font-size: 13dp; color: #aab3cc; }
+        #hint { position: absolute; left: 10%; bottom: 14dp; width: 80%; padding: 6dp 10dp; border-radius: 8dp; background-color: #0b0f1cbb; text-align: center; font-size: 13dp; color: #cfd6e6; }
+        #hint img { font-size: 15dp; }
+        #join { pointer-events: auto; position: absolute; top: 30%; left: 30%; width: 40%; padding: 18dp; border-radius: 12dp; background-color: #0b0f1cf0; }
+        #join h1 { font-size: 20dp; color: #ffffff; margin-bottom: 10dp; }
+        #join p { font-size: 13dp; color: #aab3cc; margin: 8dp 0; }
+        #join input { width: 100%; font-size: 16dp; }
+        #join .row { margin-top: 12dp; }
+    </style>
+</head>
+<body data-model="rbf">
+    <div class="corner p1" data-class-low="low1">
+        <span class="name">{{name1}}</span><span class="wins">{{wins1}}</span>
+        <div class="bar"><div class="fill" data-style-width="health1"></div></div>
+    </div>
+    <div id="clock">{{clock}}</div>
+    <div class="corner p2" data-class-low="low2">
+        <span class="wins">{{wins2}}</span><span class="name">{{name2}}</span>
+        <div class="bar"><div class="fill" data-style-width="health2"></div></div>
+    </div>
+    <div id="net" data-if="net != ''">{{net}}</div>
+    <div id="banner" data-if="banner != ''">
+        <div class="big">{{banner}}</div>
+        <div class="sub" data-rml="sub"></div>
+    </div>
+    <div id="hint" data-rml="hint"></div>
+    <div id="join" data-if="joining">
+        <h1>Join a match</h1>
+        <p>An address (192.168.1.20, or with :port), or a join code like K7M-Q2P (with @relay when your game has none set).</p>
+        <input type="text" data-value="address" maxlength="80" placeholder="address or join code"/>
+        <p>Relay (for codes without @relay)</p>
+        <input type="text" data-value="relay" maxlength="80" placeholder="relay.example.org"/>
+        <div class="row">
+            <button class="primary" data-event-click="join">Play</button>
+            <button data-event-click="watch">Watch</button>
+            <button data-event-click="back">Back</button>
+        </div>
+    </div>
+</body>
+</rml>

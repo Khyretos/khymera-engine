@@ -1,0 +1,18 @@
+{
+  "id": "kke.rollback_fight",
+  "title": "Rollback Fight",
+  "description": "One on one with punches, kicks, sweeps and blocks, over the internet with rollback netcode: host, join by address or join code, find a match, or watch. Also against a bot, two on one machine, and through a simulated laggy connection.",
+  "version": "0.1.0",
+  "tags": ["demo", "fighting", "online", "rollback", "local-multiplayer"],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "RollbackFight",
+    "Stats"
+  ]
+}
