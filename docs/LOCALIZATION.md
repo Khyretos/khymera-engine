@@ -105,13 +105,47 @@ moves to the right, rows and the highlight mirror.
 
 ## Fonts
 
-A language file names the fonts it needs; the UI loads them as fallback faces
-(any text in any script shows in any UI). Arabic and Hebrew ship
-(`NotoSansArabic-Regular.ttf`, `NotoSansHebrew-Regular.ttf`, OFL); Latin,
-Cyrillic, Greek and emoji are in the default fonts. **Not shipped:** Chinese,
-Japanese, Korean, Thai, Devanagari and the other scripts: their fonts are
-megabytes each, so a game that wants them ships the Noto font and lists it in
-its language file.
+Every game gets text in most of the world's scripts without asking for it:
+
+- **Latin, Cyrillic, Greek, emoji:** the default fonts (Noto Sans, Noto Color
+  Emoji).
+- **Arabic, Hebrew:** shipped (`NotoSansArabic-Regular.ttf`,
+  `NotoSansHebrew-Regular.ttf`) and named by those language files.
+- **Thai and the Indian scripts** (Devanagari, Bengali, Gurmukhi, Gujarati,
+  Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala): shipped in
+  `assets/fonts/` (about 1.6 MB together) and always loaded as fallback faces
+  (kke/WorldFonts.h).
+- **Chinese, Japanese, Korean:** the Noto Sans CJK collection (about 19 MB)
+  is downloaded when the build is configured (cmake/world_fonts.cmake, checked
+  against its SHA-256) and copied next to the game. The face follows the UI
+  language, because Han characters are drawn differently per region: `ja`
+  (and any other language) gets Japanese, `ko` Korean, `zh` / `zh-CN` /
+  `zh-Hans` Simplified Chinese, `zh-TW` / `zh-Hant` Traditional, `zh-HK` /
+  `zh-MO` Hong Kong. Without the download (`-DKKE_FETCH_CJK_FONT=OFF`, or no
+  network) the system's CJK font is used: Microsoft YaHei / JhengHei / Yu
+  Gothic / Malgun Gothic on Windows, the distribution's Noto Sans CJK on Linux,
+  the system font on Android and macOS. A missing one is logged; its text then
+  shows as boxes.
+
+**Shaping.** The UI draws text through HarfBuzz (external/rmlui-harfbuzz,
+kke/UiText.h), so letters that combine do: Devanagari conjuncts (क + ् + ष =
+क्ष) and vowel signs drawn before their letter, Thai vowel and tone marks
+stacked on their consonant, kerning in Latin text. A string is shaped run by
+run, each run with its own script's rules, so mixed text ("Score 15 नमस्ते
+日本") works. Arabic and Hebrew still go through `kke::bidi` first (joined and
+reordered) and are drawn as they come.
+
+A language file can still name fonts of its own; a game that wants another
+typeface loads it with `Rml::LoadFontFace()` as before.
+
+## Typing with an input method (IME)
+
+Chinese, Japanese and Korean players type through their system's input
+method. While they compose, the text shows in the focused field, underlined,
+and the IME's candidate window opens at the caret; the chosen text replaces
+it, and Escape cancels it (kke::ui::TextComposition, fed by SDL's
+`SDL_EVENT_TEXT_EDITING`). Nothing to do in a game: any `<input>` or
+`<textarea>` gets it.
 
 ## Testing a translation
 
@@ -134,4 +168,5 @@ by native speakers: have each reviewed before a game ships it.**
 - A tool to scan a game's Lua and RML for strings that have no key.
 - Gender and grammatical case beyond `select`; ICU message formatting.
 - Vertical and mixed-direction layouts (Mongolian, Japanese vertical).
-- Input methods (IME) for Chinese, Japanese and Korean typing.
+- UI strings in Chinese, Japanese, Korean, Thai or Hindi: the fonts and input
+  are there, the translations are not.

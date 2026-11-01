@@ -78,6 +78,7 @@ add_executable(kke_tests
     test_profiler.cpp
     test_bidi.cpp
     test_localization.cpp
+    test_world_fonts.cpp
     test_accessibility.cpp
     test_crash_reporter.cpp
     test_bench_recorder.cpp

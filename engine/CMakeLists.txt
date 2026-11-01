@@ -267,6 +267,8 @@ set(ENGINE_SOURCES
     src/Accessibility.cpp
     src/Subtitles.cpp
     src/CrashReporter.cpp
+    src/WorldFonts.cpp
+    src/UiText.cpp
     src/HardwareCheck.cpp
     src/modules/GridModule.cpp
     src/modules/XrModule.cpp
@@ -441,6 +443,14 @@ endforeach()
 foreach(font NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
+# Thai and the Indic scripts (small Noto fonts, shipped), and the Noto Sans CJK collection when it was
+# fetched (cmake/world_fonts.cmake): the UI's fallback faces for every language (kke/WorldFonts.h, ENG-F84).
+foreach(script Thai Devanagari Bengali Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans${script}-Regular.ttf assets/fonts/NotoSans${script}-Regular.ttf)
+endforeach()
+if(KKE_CJK_FONT_FILE)
+    engine_copy_runtime_file(kke_engine ${KKE_CJK_FONT_FILE} assets/fonts/NotoSansCJK-Regular.ttc)
+endif()
 file(GLOB KKE_LOCALE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/locales/*.json)
 foreach(locale ${KKE_LOCALE_FILES})
     get_filename_component(locale_name ${locale} NAME)
@@ -482,6 +492,7 @@ target_include_directories(kke_engine PUBLIC
 )
 target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
+target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
 # cgltf (MIT, one vendored header, external/cgltf/KKE_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.
 target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../external/cgltf)
