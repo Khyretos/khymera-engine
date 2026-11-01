@@ -384,4 +384,125 @@ TEST(Hitboxes, InvulnerableFramesLetAHitPassAndCancelWindowsChainAttacks) {
     EXPECT_FLOAT_EQ(c.attackTime(), 0.0f);
 }
 
+// b is a beast with two boxes: a head in front (breaks after 20 damage)
+// and a body behind it.
+std::vector<kke::HurtBox> headAndBody(kke::HitboxSet& set) {
+    set.capsules.resize(2);
+    set.capsules[0].name = "head";
+    set.capsules[0].zone = kke::BodyZone::Head;
+    set.capsules[0].breakHealth = 20.0f;
+    set.capsules[1].name = "body";
+    kke::applyZoneScales(set);
+    std::vector<kke::HurtBox> boxes(2);
+    boxes[0].shape = { { 0, 1.2f, -0.5f }, { 0, 1.4f, -0.5f }, 0.15f };
+    boxes[1].shape = { { 0, 1.0f, -1.0f }, { 0, 1.0f, -1.6f }, 0.4f };
+    for (int i = 0; i < 2; ++i) {
+        boxes[static_cast<size_t>(i)].zone = set.capsules[static_cast<size_t>(i)].zone;
+        boxes[static_cast<size_t>(i)].part = i;
+        boxes[static_cast<size_t>(i)].damageScale = set.capsules[static_cast<size_t>(i)].damageScale;
+        boxes[static_cast<size_t>(i)].poiseScale = set.capsules[static_cast<size_t>(i)].poiseScale;
+    }
+    return boxes;
+}
+
+// a's fist goes straight forward through the head (and the body behind it).
+std::vector<kke::HitEvent> punchThrough(kke::CombatWorld& w, kke::CombatantId a, const kke::AttackDesc& atk) {
+    kke::Combatant& c = w.get(a);
+    c.clearStrikeVolumes(); // back at the start, not swept from the last punch's end
+    c.setStrikeVolumes({ { { 0, 1.3f, 0.0f }, { 0, 1.3f, -0.05f }, 0.05f } });
+    if (!c.attack(atk)) return {};
+    for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Active; ++i) w.step(kDt);
+    c.setStrikeVolumes({ { { 0, 1.3f, -1.2f }, { 0, 1.3f, -1.25f }, 0.05f } });
+    std::vector<kke::HitEvent> e = w.step(kDt);
+    for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Idle; ++i) w.step(kDt);
+    return e;
+}
+
+TEST(Hitboxes, ZonesScaleTheHitAndAPartBreaksOnce) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    kke::HitboxSet set;
+    w.get(b).setHurtBoxes(headAndBody(set));
+    w.get(b).setParts(set);
+    w.get(b).stats().maxPoise = 1000.0f; // no knockdowns in the way
+    w.get(b).reset();
+    EXPECT_FLOAT_EQ(w.get(b).partHealth(0), 20.0f);
+    EXPECT_FLOAT_EQ(w.get(b).partHealth(1), 0.0f); // the body doesn't break
+
+    kke::AttackDesc jab = kke::AttackDesc::light();
+    jab.damage = 10.0f;
+    std::vector<kke::HitEvent> e = punchThrough(w, a, jab);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_EQ(e[0].zone, kke::BodyZone::Head); // touched first
+    EXPECT_FLOAT_EQ(e[0].damage, 15.0f);        // x1.5 on the head
+    EXPECT_FALSE(e[0].partBroken);
+    EXPECT_FLOAT_EQ(w.get(b).partHealth(0), 5.0f);
+    EXPECT_FLOAT_EQ(w.get(b).poise(), 1000.0f - jab.poiseDamage * 1.5f);
+
+    e = punchThrough(w, a, jab);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_TRUE(e[0].partBroken);
+    EXPECT_TRUE(w.get(b).partBroken(0));
+    e = punchThrough(w, a, jab);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_FALSE(e[0].partBroken); // once
+
+    // Cut off: the game turns the capsule off and the fist goes on to the body.
+    set.capsules[0].off = true;
+    {
+        kke::HitboxSet onBones = set;
+        for (kke::BoneCapsule& c : onBones.capsules) c.bone = 0;
+        std::vector<kke::HurtBox> placed;
+        kke::placeHitboxes(onBones, glm::mat4(1.0f), { glm::mat4(1.0f) }, placed);
+        ASSERT_EQ(placed.size(), 1u);
+        EXPECT_EQ(placed[0].part, 1); // the body keeps its number
+        EXPECT_FLOAT_EQ(placed[0].damageScale, 1.0f);
+    }
+    std::vector<kke::HurtBox> boxes = headAndBody(set);
+    boxes.erase(boxes.begin());
+    w.get(b).setHurtBoxes(boxes);
+    e = punchThrough(w, a, jab);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_EQ(e[0].zone, kke::BodyZone::Body);
+    EXPECT_FLOAT_EQ(e[0].damage, 10.0f);
+
+    // A new round: the head grows back.
+    w.get(b).reset();
+    EXPECT_FLOAT_EQ(w.get(b).partHealth(0), 20.0f);
+}
+
+TEST(Hitboxes, AnAttackOnlyLandsOnTheZonesItCanReach) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    kke::HitboxSet set;
+    w.get(b).setHurtBoxes(headAndBody(set));
+    w.get(b).stats().maxPoise = 1000.0f;
+    w.get(b).reset();
+    // A body blow: passes the head, lands on the body behind it.
+    kke::AttackDesc body = kke::AttackDesc::light();
+    body.zones = kke::zoneBit(kke::BodyZone::Body);
+    std::vector<kke::HitEvent> e = punchThrough(w, a, body);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_EQ(e[0].zone, kke::BodyZone::Body);
+    // A leg sweep at the same height touches nothing.
+    kke::AttackDesc low = kke::AttackDesc::light();
+    low.zones = kke::zoneBit(kke::BodyZone::Leg);
+    EXPECT_TRUE(punchThrough(w, a, low).empty());
+}
+
+TEST(Hitboxes, ZoneScalesComeFromTheZone) {
+    kke::HitboxSet set;
+    set.capsules.resize(3);
+    set.capsules[0].zone = kke::BodyZone::Head;
+    set.capsules[1].zone = kke::BodyZone::Arm;
+    set.capsules[2].zone = kke::BodyZone::Weak;
+    kke::ZoneScales sc;
+    sc.damage[static_cast<int>(kke::BodyZone::Arm)] = 0.5f;
+    kke::applyZoneScales(set, sc);
+    EXPECT_FLOAT_EQ(set.capsules[0].damageScale, 1.5f);
+    EXPECT_FLOAT_EQ(set.capsules[1].damageScale, 0.5f);
+    EXPECT_FLOAT_EQ(set.capsules[2].damageScale, 2.0f);
+    EXPECT_FLOAT_EQ(set.capsules[2].poiseScale, 1.5f);
+}
+
 } // namespace

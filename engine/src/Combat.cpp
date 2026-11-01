@@ -187,7 +187,23 @@ void Combatant::reset() {
     m_sinceSpend = m_sinceHit = 10.0f;
     m_hold = 0.0f;
     m_hitThisSwing.clear();
+    m_partHealth = m_partMax; // the horns grow back for the next round
     enter(State::Idle);
+}
+
+void Combatant::setParts(const HitboxSet& set) {
+    m_partMax.assign(set.capsules.size(), 0.0f);
+    for (size_t i = 0; i < set.capsules.size(); ++i) m_partMax[i] = std::max(0.0f, set.capsules[i].breakHealth);
+    m_partHealth = m_partMax;
+}
+
+float Combatant::partHealth(int part) const {
+    return part >= 0 && static_cast<size_t>(part) < m_partHealth.size() ? m_partHealth[static_cast<size_t>(part)] : 0.0f;
+}
+
+bool Combatant::partBroken(int part) const {
+    return part >= 0 && static_cast<size_t>(part) < m_partMax.size() && m_partMax[static_cast<size_t>(part)] > 0.0f &&
+           m_partHealth[static_cast<size_t>(part)] <= 0.0f;
 }
 
 void Combatant::stun(float seconds) {
@@ -252,12 +268,16 @@ glm::vec3 Combatant::strikeCenter() const {
     return m_feet + m_facing * m_attack.reach + glm::vec3(0.0f, m_attack.height, 0.0f);
 }
 
-HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point) {
+HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point, const HurtBox* box) {
     HitEvent e;
     e.attacker = attacker.id();
     e.target = m_id;
     e.point = point;
     e.attack = a.name;
+    if (box) {
+        e.zone = box->zone;
+        e.part = box->part;
+    }
     distanceToCapsule(point, m_feet, m_stats.radius, m_stats.height, &e.heightFraction);
     glm::vec3 away = m_feet - attacker.feet();
     away.y = 0.0f;
@@ -290,9 +310,18 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
         return e;
     }
 
-    e.damage = a.damage;
-    m_health = std::max(0.0f, m_health - a.damage);
-    m_poise -= a.poiseDamage;
+    // A clean hit: the zone scales it, and a breakable part takes it too.
+    const float damage = a.damage * (box ? box->damageScale : 1.0f);
+    e.damage = damage;
+    m_health = std::max(0.0f, m_health - damage);
+    m_poise -= a.poiseDamage * (box ? box->poiseScale : 1.0f);
+    if (box && box->part >= 0 && static_cast<size_t>(box->part) < m_partHealth.size()) {
+        float& part = m_partHealth[static_cast<size_t>(box->part)];
+        if (m_partMax[static_cast<size_t>(box->part)] > 0.0f && part > 0.0f) {
+            part = std::max(0.0f, part - damage);
+            e.partBroken = part <= 0.0f;
+        }
+    }
     m_sinceHit = 0.0f;
     e.push = away * a.knockback + glm::vec3(0.0f, a.knockback * 0.25f, 0.0f);
     m_blocking = false;
@@ -423,18 +452,19 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
             Candidate best;
             best.when = 2.0f;
             for (const HurtBox& h : *boxes) {
+                if (!(atk.zones & zoneBit(h.zone))) continue; // a low sweep passes over the head
                 if (swept) {
                     for (size_t v = 0; v < now.size(); ++v) {
                         const Capsule& from = v < before.size() ? before[v] : now[v];
                         const SweepHit hit = sweepCapsule(from, now[v], h.shape);
                         m_capsuleTests += static_cast<size_t>(sweepSteps(from, now[v], h.shape.radius));
-                        if (hit.hit && hit.when < best.when) best = { tid, hit.when, 0.0f, hit.point, h.zone, h.part };
+                        if (hit.hit && hit.when < best.when) best = { tid, hit.when, 0.0f, hit.point, h };
                     }
                 } else {
                     ++m_capsuleTests;
                     glm::vec3 p;
                     if (capsuleGap({ reachCenter, reachCenter, atk.radius }, h.shape, &p) <= 0.0f && best.when > 1.0f)
-                        best = { tid, 1.0f, 0.0f, reachCenter, h.zone, h.part };
+                        best = { tid, 1.0f, 0.0f, reachCenter, h };
                 }
             }
             if (best.when > 1.0f) continue;
@@ -448,9 +478,8 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
         for (const Candidate& c : m_candidates) {
             Combatant& t = get(c.target);
             a.markHit(c.target);
-            HitEvent e = t.receive(a, atk, c.point);
-            e.zone = c.zone;
-            e.part = c.part;
+            // The upright fallback has no part and no zone scale.
+            HitEvent e = t.receive(a, atk, c.point, c.box.part >= 0 ? &c.box : nullptr);
             if (e.outcome == HitOutcome::Parried) a.stun(t.stats().parryStun);
             const bool blocked = e.outcome == HitOutcome::Blocked || e.outcome == HitOutcome::GuardBroke;
             e.hitStop = atk.hitStop * (blocked ? 0.5f : 1.0f);

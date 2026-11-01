@@ -86,6 +86,9 @@ struct AttackDesc {
     float hitStop = 0.0f;
     // Super armour, invulnerability and combo-cancel stretches (see AttackWindow).
     std::vector<AttackWindow> windows;
+    // The zones it can land on (zoneBit): a low sweep only the legs, a
+    // grab only the body. Hurt boxes of other zones let it pass through.
+    ZoneMask zones = kAllZones;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -140,6 +143,9 @@ struct HitEvent {
     // The hurt box it landed on (Body and -1 for a fighter without hurt boxes).
     BodyZone zone = BodyZone::Body;
     int part = -1;                 // HurtBox::part
+    // The part's break health ran out with this hit (Combatant::setParts):
+    // drop the tail, crack the horn. Once per part.
+    bool partBroken = false;
     // How long both fighters hold still for it (AttackDesc::hitStop):
     // freeze their animation as long, shake the camera, flash the hit.
     float hitStop = 0.0f;
@@ -163,6 +169,12 @@ public:
     void setHurtBoxes(const std::vector<HurtBox>& boxes) { m_hurt = boxes; }
     void clearHurtBoxes() { m_hurt.clear(); }
     const std::vector<HurtBox>& hurtBoxes() const { return m_hurt; }
+    // Breakable parts: each capsule's BoneCapsule::breakHealth (0 = not
+    // breakable). A clean hit on a part takes its damage (zone scale
+    // included) from it; at 0 the HitEvent says partBroken, once.
+    void setParts(const HitboxSet& set);
+    float partHealth(int part) const;  // 0 for a part that doesn't break
+    bool partBroken(int part) const;
     // Where the strike volumes (fists, feet, a blade: kke::placeStrike) are
     // this step, given every step in any state. While an attack is active
     // they are swept from last step's place to this one and replace the
@@ -227,7 +239,9 @@ public:
 
     // CombatWorld drives these.
     void update(float dt);
-    HitEvent receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point);
+    // `box`: the hurt box it landed on (its zone scales the damage and
+    // poise damage, its part takes the damage), none = the upright capsule.
+    HitEvent receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point, const HurtBox* box = nullptr);
     void stun(float seconds);
     bool hitThisSwing(CombatantId target) const;
     void markHit(CombatantId target) { m_hitThisSwing.push_back(target); }
@@ -254,6 +268,7 @@ private:
     glm::vec3 m_strike{0.0f};
     bool m_hasStrike = false;
     std::vector<HurtBox> m_hurt;
+    std::vector<float> m_partHealth, m_partMax; // per capsule, 0 max = not breakable
     std::vector<Capsule> m_volumes, m_volumesBefore;
 };
 
@@ -311,8 +326,7 @@ private:
         CombatantId target = 0;
         float when = 0.0f, distance = 0.0f;
         glm::vec3 point{0.0f};
-        BodyZone zone = BodyZone::Body;
-        int part = -1;
+        HurtBox box; // what it touched (part -1: the upright capsule)
     };
     std::vector<Candidate> m_candidates;
 };

@@ -36,11 +36,20 @@ namespace kke {
 enum class BodyZone : uint8_t { Body, Head, Arm, Leg, Tail, Weak };
 const char* toString(BodyZone z);
 
+// Which zones an attack can land on (AttackDesc::zones): a low sweep only
+// the legs, a grab only the body. Bits of zoneBit(zone).
+using ZoneMask = uint8_t;
+constexpr ZoneMask zoneBit(BodyZone z) { return static_cast<ZoneMask>(1u << static_cast<unsigned>(z)); }
+constexpr ZoneMask kAllZones = 0x3f;
+
 // A hurt box placed in the world for this step.
 struct HurtBox {
     Capsule shape;
     BodyZone zone = BodyZone::Body;
     int part = -1; // index into HitboxSet::capsules, -1 = none (the upright fallback)
+    // What a clean hit here does, times the attack's damage and poise
+    // damage (BoneCapsule::damageScale, poiseScale).
+    float damageScale = 1.0f, poiseScale = 1.0f;
 };
 
 // A capsule riding a bone: its ends in the bone's own space.
@@ -50,6 +59,14 @@ struct BoneCapsule {
     glm::vec3 a{0.0f}, b{0.0f};
     float radius = 0.05f; // model units
     BodyZone zone = BodyZone::Body;
+    // A head hit hurts more, a horn less (see applyZoneScales).
+    float damageScale = 1.0f, poiseScale = 1.0f;
+    // A part that breaks (a horn, a tail, a claw): the damage it takes
+    // before it does. 0 = it doesn't. Combatant::setParts tracks it.
+    float breakHealth = 0.0f;
+    // Not hit at all (a tail that was cut off): placeHitboxes skips it,
+    // the other parts keep their numbers.
+    bool off = false;
 };
 
 struct HitboxSet {
@@ -58,6 +75,15 @@ struct HitboxSet {
     bool empty() const { return capsules.empty(); }
 };
 
+// Damage and poise scales by zone, for applyZoneScales. The defaults are
+// a Monster Hunter-ish start: the head and weak spots hurt more and stagger
+// more, limbs a little less, the tail about the same.
+struct ZoneScales {
+    float damage[6] = { 1.0f, 1.5f, 0.8f, 0.8f, 0.9f, 2.0f };
+    float poise[6] = { 1.0f, 1.5f, 0.8f, 0.8f, 1.0f, 1.5f };
+};
+// Sets every capsule's damageScale and poiseScale from its zone.
+void applyZoneScales(HitboxSet& set, const ZoneScales& scales = {});
 
 // A person's hurt boxes: the 16 capsules of its BodyShape (fitted to the
 // skinned mesh, so the hands and a broad chest are covered as drawn).
@@ -76,7 +102,8 @@ HitboxSet hitboxesFromRagdoll(const ModelData& model, const std::vector<glm::mat
 
 // World hurt boxes for this pose. `boneModel` is each bone's model-space
 // transform (ModelModule::boneWorld), `instance` the model's placement;
-// radii scale with the instance. Replaces `out`.
+// radii scale with the instance. Capsules that are `off` are left out.
+// Replaces `out`.
 void placeHitboxes(const HitboxSet& set, const glm::mat4& instance, const std::vector<glm::mat4>& boneModel, std::vector<HurtBox>& out);
 
 // A strike volume riding a bone: a fist, a knee, a blade from the hilt to

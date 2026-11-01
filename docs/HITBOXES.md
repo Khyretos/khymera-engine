@@ -60,6 +60,38 @@ Without hurt boxes a fighter is the old upright capsule
 is the old sphere in front (`AttackDesc::reach`, `height`, `radius`), so
 games that don't use skeletons work as before.
 
+## Zones, parts that break, and what an attack can reach
+
+Each capsule has a zone, and a zone can scale what a clean hit does:
+`BoneCapsule::damageScale` and `poiseScale`, carried onto the placed
+`HurtBox`. `kke::applyZoneScales(set)` sets them from the zone with a
+Monster Hunter-ish start (head 1.5x damage and poise, weak spots 2x
+damage, limbs 0.8x); pass your own `ZoneScales` for another game. A
+block takes the chip damage unscaled.
+
+A part can break. Give its capsule a `breakHealth` and hand the set to
+the fighter once:
+
+```cpp
+set.capsules[set.find("tail_2")].breakHealth = 60.0f;
+combat.get(beast).setParts(set);
+// in the hit handler:
+if (e.partBroken) { set.capsules[e.part].off = true; /* drop the tail */ }
+```
+
+Every clean hit on the part takes its (scaled) damage from that part
+too; when it runs out the `HitEvent` says `partBroken`, once. A capsule
+that's `off` isn't placed any more, and the others keep their numbers.
+`reset()` grows the parts back for a new round.
+
+`AttackDesc::zones` says which zones an attack can land on, as bits of
+`kke::zoneBit(zone)` (all by default): a low sweep only the legs, a grab
+only the body. Boxes of other zones let the strike pass through to the
+one behind.
+
+In the duel the head takes 1.3x damage and 1.5x poise, and the tally
+says where punches landed. With the guard up most land on the arms.
+
 ## When it lands
 
 A sweep only matters while the attack is active, so the active window
