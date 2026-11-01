@@ -15,6 +15,7 @@
 #include "SandboxModule.h"
 
 #include "kke/Application.h"
+#include "kke/Breakables.h"
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
@@ -23,6 +24,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #if KKE_ENABLE_JOLT
+#include "kke/RigidBreakables.h"
 #include "kke/modules/RigidBodyModule.h"
 #endif
 #if KKE_ENABLE_FEMFX
@@ -431,6 +433,19 @@ void SandboxModule::strike(uint32_t thing, const glm::vec3& point, const glm::ve
     }
 #endif
 #if KKE_ENABLE_JOLT
+    if (o->proxy && m_breakables->rigid() && !m_hasFemfx) {
+        // Rigid pieces (no FEMFX): the blow cracks the bonds near the spot,
+        // and the piece it lands on flies off with it (kke::RigidBreakables::strike).
+        kke::RigidBreakables& pieces = *m_breakables->rigid();
+        float mass = 0.0f;
+        if (kke::RigidWorld* w = rigidWorld())
+            for (size_t c = 0; pieces.fracture(o->proxy) && c < pieces.fracture(o->proxy)->chunks.size(); ++c) {
+                const kke::RigidWorld::BodyId b = pieces.bodyOf(o->proxy, uint32_t(c));
+                if (b != kke::RigidWorld::kNoBody) mass = std::max(mass, w->mass(b));
+            }
+        pieces.strike(o->proxy, point, push * std::min(mass, 400.0f) * 0.5f);
+        return;
+    }
     if (o->body != kke::RigidWorld::kNoBody) {
         if (kke::RigidWorld* w = rigidWorld()) w->addImpulse(o->body, push * o->bodyMass * 0.5f, point);
         return;
@@ -595,7 +610,7 @@ void SandboxModule::updateDynamicProps() {
         if (o.body == kke::RigidWorld::kNoBody) {
             // After Play mode has tried making it breakable: a prop that
             // breaks doesn't also roll.
-            const bool decided = o.autoTried || !m_autoBreakables || !m_hasFemfx;
+            const bool decided = o.autoTried || !m_autoBreakables || !m_canBreak;
             if (!o.bodyTried && decided && budget > 0 && o.id != m_movingId && !o.proxy && !o.fixed && o.meltFrom.empty()) {
                 makeDynamic(o);
                 --budget;

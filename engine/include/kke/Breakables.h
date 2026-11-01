@@ -14,6 +14,7 @@
 namespace kke {
 
 class Application;
+class RigidBreakables;
 
 // Any prop from a model pack, bendable and breakable: a Synty crate
 // splinters when a ragdoll lands on it, a lamp post bends, a window
@@ -32,8 +33,12 @@ class Application;
 //   }
 //   m_breakables->update();                                           // update(), every frame
 //
-// Without FEMFX in the build (Android, the default preset) make() returns
-// 0 and the prop stays as it was.
+// Without FEMFX in the build (Android, the default preset) but with Jolt
+// (RigidBodyModule), props still break (ENG-F34): the same pieces, as
+// rigid Jolt bodies held by bonds that hits break (kke::RigidBreakables,
+// the NVIDIA Blast model). Wood, stone, glass and ceramic break; metal
+// (which bends rather than breaks) stays a plain prop. With neither,
+// make() returns 0 and the prop stays as it was.
 
 // What a prop is made of, which decides how it gives: wood splinters,
 // stone breaks into chunks, glass shatters from where it was hit, ceramic
@@ -89,7 +94,7 @@ public:
 
     // Turns a placed, non-skinned instance into a breakable at `transform`
     // (where it stands now). Returns the physics handle, 0 when it can't
-    // (no FEMFX, physics full, a skinned or empty model, too big). `stats`,
+    // (neither FEMFX nor Jolt, physics full, a skinned or empty model, too big). `stats`,
     // if given, gets a line for a log or a panel. Static colliders the game
     // gave the prop are the game's to remove: they'd be in the way.
     uint32_t make(ModelModule::InstanceId instance, const glm::mat4& transform, const Options& options, std::string* stats = nullptr);
@@ -113,11 +118,16 @@ public:
     // give them their collider back.
     const std::vector<ModelModule::InstanceId>& lost() const { return m_lost; }
 
+    // The Jolt pieces (builds without FEMFX; null until the first make()).
+    RigidBreakables* rigid() { return m_rigid.get(); }
+
 private:
     struct Entry;
     Application& m_app;
     std::vector<std::unique_ptr<Entry>> m_entries;
     std::vector<ModelModule::InstanceId> m_lost;
+    std::unique_ptr<RigidBreakables> m_rigid;
+    double m_lastUpdate = -1.0;
     Entry* find(ModelModule::InstanceId instance) const;
 };
 

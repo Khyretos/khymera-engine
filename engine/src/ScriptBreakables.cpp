@@ -1,0 +1,213 @@
+#include "kke/ScriptBreakables.h"
+
+#include "kke/FracturePattern.h"
+#include "kke/ScriptVM.h"
+#include "kke/VoronoiFracture.h"
+#include "kke/VoxelTets.h"
+
+#include <lauxlib.h>
+#include <lua.h>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace kke {
+
+namespace {
+
+struct Look {
+    const char* name;
+    float density;
+    float strength;      // N s per m^2 of bond
+    FracturePattern pattern;
+    float chunk;         // piece size, m
+    glm::vec3 color;     // sRGB
+    bool glass;
+};
+// The same materials as the FEMFX breakable.box (stone first: the default).
+constexpr Look kLooks[] = {
+    { "stone", 2500.0f, 1500.0f, FracturePattern::Voronoi, 0.3f, { 0.55f, 0.53f, 0.5f }, false },
+    { "glass", 2500.0f, 120.0f, FracturePattern::Radial, 0.45f, { 0.75f, 0.9f, 0.95f }, true },
+    { "wood", 600.0f, 400.0f, FracturePattern::Splinters, 0.35f, { 0.55f, 0.38f, 0.22f }, false },
+    { "ice", 920.0f, 200.0f, FracturePattern::Shards, 0.2f, { 0.8f, 0.92f, 1.0f }, true },
+    { "iron", 7800.0f, 1e12f, FracturePattern::Solid, 1.0f, { 0.35f, 0.35f, 0.37f }, false },
+};
+
+const Look& lookArg(lua_State* L, int table, const char* what) {
+    const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
+    for (const Look& l : kLooks)
+        if (want == l.name) return l;
+    luaL_error(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+    return kLooks[0];
+}
+
+// A box's tets: about one cell per 12 cm along its longest side, at least 3 cm.
+TetMeshData boxTets(const glm::vec3& size) {
+    std::vector<glm::vec3> p;
+    for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
+    const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+    const float longest = std::max({ size.x, size.y, size.z });
+    return voxelizeToTets(p, idx, std::max(0.03f, std::min(0.12f, longest / 6.0f)), 2500).mesh;
+}
+
+void appendFaces(const std::vector<glm::vec3>& faces, const glm::mat4& m, const glm::vec3& color, std::vector<Vertex>& v, std::vector<uint32_t>& idx) {
+    const glm::mat3 r(m);
+    for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+        const glm::vec3 n = glm::normalize(r * glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]));
+        const uint32_t base = uint32_t(v.size());
+        for (int k = 0; k < 3; ++k) {
+            Vertex x{};
+            x.position = glm::vec3(m * glm::vec4(faces[i + size_t(k)], 1.0f));
+            x.color = color;
+            x.normal = n;
+            x.uv = glm::vec2(0.0f);
+            v.push_back(x);
+        }
+        idx.insert(idx.end(), { base, base + 1, base + 2 });
+    }
+}
+
+} // namespace
+
+ScriptBreakables::ScriptBreakables(RigidWorld& world) : m_rigid(world) {}
+
+ScriptBreakables::~ScriptBreakables() = default;
+
+void ScriptBreakables::bind(ScriptVM& vm) {
+    // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength} -> id
+    vm.registerFunction("breakable", "box", [this, &vm](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string src = vm.currentSource();
+        size_t mine = 0;
+        for (const Item& i : m_items) mine += i.source == src;
+        if (mine >= maxPerScript) return luaL_error(L, "breakable.box: this script already has %d breakables", int(maxPerScript));
+        const Look& look = lookArg(L, 1, "breakable.box");
+        const glm::vec3 size = glm::clamp(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f)), glm::vec3(0.02f), glm::vec3(20.0f));
+        FracturePattern pattern = look.pattern;
+        const std::string pat = ScriptVM::fieldString(L, 1, "pattern", "");
+        if (!pat.empty()) {
+            const std::pair<const char*, FracturePattern> names[] = { { "shards", FracturePattern::Shards }, { "voronoi", FracturePattern::Voronoi },
+                                                                      { "splinters", FracturePattern::Splinters }, { "radial", FracturePattern::Radial },
+                                                                      { "solid", FracturePattern::Solid } };
+            bool found = false;
+            for (const auto& [n, f] : names)
+                if (pat == n) {
+                    pattern = f;
+                    found = true;
+                }
+            if (!found) return luaL_error(L, "breakable.box: unknown pattern '%s' (shards, voronoi, splinters, radial, solid)", pat.c_str());
+        }
+        const TetMeshData tets = boxTets(size);
+        RigidFracture fracture;
+        if (pattern == FracturePattern::Solid) {
+            fracture = makeRigidFracture(tets, std::vector<uint32_t>(tets.tets.size(), 0u), look.strength);
+        } else {
+            FractureSeedOptions o;
+            o.pattern = pattern;
+            o.chunkSize = std::max(0.05f, ScriptVM::fieldNumber(L, 1, "chunk", look.chunk));
+            o.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+            const BakedFracture baked = bakeFracture(tets, o);
+            fracture = makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, look.strength);
+        }
+        RigidBreakables::Options ro;
+        ro.density = look.density;
+        ro.strength = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "strength", look.strength));
+        ro.armAfterSeconds = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "arm", 3.0f));
+        ro.restitution = look.glass ? 0.2f : 0.1f;
+        const uint32_t id = m_rigid.add(std::move(fracture), ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0)), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro,
+                                        ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f)));
+        if (!id) {
+            lua_pushnil(L);
+            lua_pushstring(L, "the physics world is full");
+            return 2;
+        }
+        m_items.push_back({ id, src, look.color, look.glass, false });
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    auto owned = [this](lua_State* L, int idx, const char* what) -> Item& {
+        const auto id = uint32_t(luaL_checkinteger(L, idx));
+        for (Item& i : m_items)
+            if (i.id == id) return i;
+        luaL_error(L, "%s: %d is not a breakable made by a script", what, int(id));
+        return m_items.front();
+    };
+    vm.registerFunction("breakable", "remove", [this, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1, "breakable.remove").id;
+        m_rigid.remove(id);
+        m_items.erase(std::remove_if(m_items.begin(), m_items.end(), [id](const Item& i) { return i.id == id; }), m_items.end());
+        return 0;
+    });
+    vm.registerFunction("breakable", "broken", [this, owned](lua_State* L) {
+        lua_pushboolean(L, m_rigid.bodyCount(owned(L, 1, "breakable.broken").id) > 1);
+        return 1;
+    });
+    vm.registerFunction("breakable", "pieces", [this, owned](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(m_rigid.bodyCount(owned(L, 1, "breakable.pieces").id)));
+        return 1;
+    });
+    vm.registerFunction("breakable", "count", [this](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(m_items.size()));
+        return 1;
+    });
+    // breakable.blast(pos, radius [, impulse = 400]) -> bonds broken (damage only; push things with physics.impulse)
+    vm.registerFunction("breakable", "blast", [this](lua_State* L) {
+        const glm::vec3 at = ScriptVM::toVec3(L, 1);
+        const float radius = float(luaL_checknumber(L, 2));
+        if (!(radius > 0.0f) || radius > 100.0f) return luaL_error(L, "breakable.blast: radius must be above 0 (metres)");
+        lua_pushinteger(L, lua_Integer(m_rigid.blast(at, float(luaL_optnumber(L, 3, 400.0)), radius)));
+        return 1;
+    });
+}
+
+std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
+    m_rigid.step(dt, contacts);
+    std::vector<uint32_t> broke;
+    for (Item& i : m_items)
+        if (!i.broken && m_rigid.bodyCount(i.id) > 1) {
+            i.broken = true;
+            broke.push_back(i.id);
+        }
+    return broke;
+}
+
+void ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
+    for (const Item& item : m_items) {
+        const RigidFracture* f = m_rigid.fracture(item.id);
+        if (!f) continue;
+        std::vector<Vertex>& vv = item.glass ? gv : v;
+        std::vector<uint32_t>& ii = item.glass ? gidx : idx;
+        const size_t first = vv.size();
+        // Insides a little deeper than the outside, like a broken stone or plank.
+        const glm::vec3 inside = item.color * 0.78f;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            if (!m_rigid.chunkPresent(item.id, c)) continue;
+            const glm::mat4 m = m_rigid.chunkTransform(item.id, c);
+            appendFaces(f->chunks[c].outerFaces, m, item.color, vv, ii);
+            // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
+            const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
+            const RigidWorld::BodyId mine = m_rigid.bodyOf(item.id, c);
+            std::vector<glm::vec3> open;
+            for (size_t t = 0; t < f->chunks[c].crackFaceNeighbour.size(); ++t)
+                if (m_rigid.bodyOf(item.id, f->chunks[c].crackFaceNeighbour[t]) != mine) open.insert(open.end(), cf.begin() + std::ptrdiff_t(t * 3), cf.begin() + std::ptrdiff_t(t * 3 + 3));
+            appendFaces(open, m, inside, vv, ii);
+        }
+        // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
+        if (item.glass)
+            for (size_t i = first; i < vv.size(); ++i) vv[i].uv = glm::vec2(0.4f, 0.05f);
+    }
+}
+
+void ScriptBreakables::release(const std::string& source) {
+    for (const Item& i : m_items)
+        if (i.source == source) m_rigid.remove(i.id);
+    m_items.erase(std::remove_if(m_items.begin(), m_items.end(), [&](const Item& i) { return i.source == source; }), m_items.end());
+}
+
+void ScriptBreakables::clear() {
+    m_rigid.clear();
+    m_items.clear();
+}
+
+} // namespace kke

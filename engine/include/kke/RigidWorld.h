@@ -39,7 +39,7 @@ public:
     static constexpr float kHeightHole = 3.40282347e+38f; // FLT_MAX
 
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
-    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField };
+    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound };
 
     struct BodyDesc {
         Shape shape = Shape::Box;
@@ -48,6 +48,11 @@ public:
         float halfHeight = 0.5f;             // Capsule: half the cylinder part (along Y)
         std::vector<glm::vec3> points;       // ConvexHull points / Mesh vertices (body space)
         std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic only)
+        // Compound: one convex hull per part (body space), glued into one
+        // body: a breakable's pieces while they still hold together
+        // (kke::RigidBreakables). Mass and inertia from all of them.
+        std::vector<std::vector<glm::vec3>> parts;
+        float hullRadius = 0.01f;            // ConvexHull / Compound: rounding of the hulls' corners (m)
         // HeightField (Static only; kke::Terrain): heightSamples^2 heights, row-major
         // (z * heightSamples + x), sample (x, z) at position + (x * heightSpacing, h, z * heightSpacing).
         // Each cell splits on the diagonal (x, z)-(x+1, z+1), as Terrain::heightAt does.
@@ -165,6 +170,10 @@ public:
     glm::quat rotation(BodyId body) const;
     glm::mat4 transform(BodyId body) const;
     glm::vec3 velocity(BodyId body) const;
+    // The velocity of the body's material at a world point (spin included).
+    glm::vec3 pointVelocity(BodyId body, const glm::vec3& worldPoint) const;
+    glm::vec3 centerOfMass(BodyId body) const; // world
+    float mass(BodyId body) const;             // kg; 0 for static and kinematic bodies
     void setVelocity(BodyId body, const glm::vec3& v);
     glm::vec3 angularVelocity(BodyId body) const; // rad/s, world axes
     void setAngularVelocity(BodyId body, const glm::vec3& w);
