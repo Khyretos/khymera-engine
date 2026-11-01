@@ -392,6 +392,24 @@ TEST(Terrain, ErosionCutsValleysTheSameWayEveryTime) {
     EXPECT_LE(*std::max_element(a.heights().begin(), a.heights().end()), *std::max_element(before.begin(), before.end()) + 0.5f);
 }
 
+// The outermost samples are not worn: drops never stand on them to fill
+// them again, and 120 000 drops dug a 160 m pit at the edge of a ridged map.
+TEST(Terrain, ErosionDigsNoPitsAtTheEdge) {
+    kke::Terrain t(160.0f, 257);
+    kke::Terrain::Noise n;
+    n.seed = 7;
+    n.height = 30.0f;
+    n.ridged = true;
+    n.feature = 80.0f;
+    t.generate(n);
+    const float lowest = *std::min_element(t.heights().begin(), t.heights().end());
+    kke::Terrain::Erosion e;
+    e.droplets = 120000;
+    e.seed = 2;
+    t.erode(e);
+    EXPECT_GT(*std::min_element(t.heights().begin(), t.heights().end()), lowest - 5.0f);
+}
+
 TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
     // A slope falling towards +x, with a little noise.
     kke::Terrain t(200.0f, 101);

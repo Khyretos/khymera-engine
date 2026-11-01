@@ -232,7 +232,9 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
                 const float take = std::min((cap - sediment) * erodeK, -dh);
                 for (size_t b = 0; b < brush.size(); ++b) {
                     const int bx = cx + brush[b].x, bz = cz + brush[b].y;
-                    if (bx < 0 || bz < 0 || bx >= n || bz >= n) continue;
+                    // Not the outermost samples: no drop ever stands on them to fill
+                    // them again, so they would wear without end (a 160 m pit at the edge).
+                    if (bx < 1 || bz < 1 || bx >= n - 1 || bz >= n - 1) continue;
                     float& hb = H(bx, bz);
                     const float w = take * brushW[b];
                     hb -= w;
