@@ -1882,8 +1882,8 @@ void ModelModule::ensureLods(LoadedModel& lm) {
         for (const LodLevel& level : chain) {
             GpuLod lod;
             lod.count = static_cast<uint32_t>(level.indices.size());
-            lod.indices = m_app->vulkanGpu().createBuffer({ level.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device },
-                                                          level.indices.data(), 0);
+            lod.indices = m_app->gpu().createBuffer({ level.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device },
+                                                    level.indices.data());
             gm.lods.push_back(std::move(lod));
         }
         gm.lodSlots.assign(slots, -1);

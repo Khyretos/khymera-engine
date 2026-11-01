@@ -137,7 +137,13 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   skinning, no GPU culling, streaming or motion vectors there; textures
   from `Application::materialTexture`). starter_game's body under clear_day
   on GL is within 0.31/255 of the Vulkan frame on average.
-  Next: terrain, ocean, particles, Lua's 2D layer and the UI's GL3 renderers.
+  The menus and developer panels draw on GL with RmlUi's and Dear ImGui's
+  own GL3 renderers, over the window after the tone map (RmlUi's is
+  vendored in external/rmlui-gl3 with a run-time GL / GLES switch, and loads
+  the game's PNGs through the cooked-art reader like the Vulkan one). The
+  menu shell, physics (cloth pairs on the CPU), the starter's player and
+  the stats panel run there too; the stats panel has no GPU timings on GL.
+  Next: terrain, ocean, particles and Lua's 2D layer.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

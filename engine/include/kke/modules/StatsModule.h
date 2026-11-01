@@ -25,6 +25,7 @@ namespace kke {
 class StatsModule : public Module {
 public:
     const char* name() const override { return "Stats"; }
+    bool drawsOnGlTier() const override { return true; } // ImGui panels; no GPU timings there yet
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;

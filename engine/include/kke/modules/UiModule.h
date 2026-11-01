@@ -23,6 +23,8 @@ class ElementDocument;
 class EventListener;
 }
 
+class RenderInterface_GL3; // external/rmlui-gl3
+
 namespace kke {
 
 // SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle
@@ -74,6 +76,7 @@ public:
     UiModule();
     ~UiModule() override;
     const char* name() const override { return "UI"; }
+    bool drawsOnGlTier() const override { return true; } // RmlUi's GL3 renderer there (external/rmlui-gl3)
 
     void init(Application& app) override;
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()
@@ -153,6 +156,7 @@ private:
 
     EngineSystemInterface m_systemInterface;
     std::unique_ptr<RmlVulkanRenderInterface> m_renderInterface;
+    std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
     Rml::Context* m_context = nullptr;
     // UI sounds (docs/AUDIO.md "Accessibility"): focus, click and change
     // in any document of the context play an AudioModule earcon.

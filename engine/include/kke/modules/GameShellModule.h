@@ -102,6 +102,7 @@ public:
     explicit GameShellModule(std::string title, std::string subtitle = {});
     ~GameShellModule() override;
     const char* name() const override { return "GameShell"; }
+    bool drawsOnGlTier() const override { return true; } // menus through UiModule
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <backends/imgui_impl_sdl3.h>
+#include <backends/imgui_impl_opengl3.h>
 #include <backends/imgui_impl_vulkan.h>
 
 #include <array>
@@ -28,21 +29,10 @@ PFN_vkVoidFunction imguiVulkanLoader(const char* functionName, void* userData) {
 
 } // namespace
 
-DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded)
-    : m_device(device) {
-    std::array<VkDescriptorPoolSize, 1> poolSizes = {
-        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 64 }
-    };
+namespace {
 
-    VkDescriptorPoolCreateInfo poolInfo{};
-    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    poolInfo.maxSets = 64;
-    poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
-    poolInfo.pPoolSizes = poolSizes.data();
-
-    VK_CHECK(vkCreateDescriptorPool(device.device(), &poolInfo, nullptr, &m_descriptorPool));
-
+// Both backends: ImGui's context, docking, the scale and the palette.
+void setupContext(Window& window, bool targetEncoded) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 #if defined(__ANDROID__)
@@ -79,6 +69,32 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
         auto toLinear = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
         c = ImVec4(toLinear(c.x), toLinear(c.y), toLinear(c.z), c.w);
     }
+}
+
+} // namespace
+
+DebugUi::DebugUi(Window& window, Gl gl) {
+    setupContext(window, true); // the window's back buffer: colours as they are
+    ImGui_ImplSDL3_InitForOpenGL(window.handle(), SDL_GL_GetCurrentContext());
+    ImGui_ImplOpenGL3_Init(gl.es ? "#version 300 es" : "#version 330 core");
+}
+
+DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded)
+    : m_device(&device) {
+    std::array<VkDescriptorPoolSize, 1> poolSizes = {
+        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 64 }
+    };
+
+    VkDescriptorPoolCreateInfo poolInfo{};
+    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+    poolInfo.maxSets = 64;
+    poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
+    poolInfo.pPoolSizes = poolSizes.data();
+
+    VK_CHECK(vkCreateDescriptorPool(device.device(), &poolInfo, nullptr, &m_descriptorPool));
+
+    setupContext(window, targetEncoded);
 
     VkInstance instance = device.instance();
     ImGui_ImplVulkan_LoadFunctions(imguiVulkanLoader, &instance);
@@ -101,12 +117,13 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
 }
 
 DebugUi::~DebugUi() {
-    ImGui_ImplVulkan_Shutdown();
+    if (m_device) ImGui_ImplVulkan_Shutdown();
+    else ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 
     if (m_descriptorPool) {
-        vkDestroyDescriptorPool(m_device.device(), m_descriptorPool, nullptr);
+        vkDestroyDescriptorPool(m_device->device(), m_descriptorPool, nullptr);
     }
 }
 
@@ -115,7 +132,8 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         ImGui::LoadIniSettingsFromMemory(m_pendingLayout.data(), m_pendingLayout.size());
         m_pendingLayout.clear();
     }
-    ImGui_ImplVulkan_NewFrame();
+    if (m_device) ImGui_ImplVulkan_NewFrame();
+    else ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
     // The safe area as work-area insets, in ImGui's points. NewFrame() just
@@ -155,6 +173,11 @@ void DebugUi::processEvent(const SDL_Event& event) {
 void DebugUi::render(VkCommandBuffer cmd) {
     ImGui::Render();
     if (m_visible) ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
+}
+
+void DebugUi::renderGl() {
+    ImGui::Render();
+    if (m_visible) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
 void DebugUi::setVisible(bool visible) {

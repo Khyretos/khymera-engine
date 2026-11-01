@@ -23,6 +23,7 @@ class RigidBodyModule : public Module, public IRagdollPhysics, public IPhysicsWo
 public:
     explicit RigidBodyModule(const RigidWorld::Settings& settings = RigidWorld::Settings{});
     const char* name() const override { return "RigidBodies"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; cloth pairs on the CPU there
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;

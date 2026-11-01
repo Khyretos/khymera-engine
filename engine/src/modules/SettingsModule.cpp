@@ -57,7 +57,7 @@ void SettingsModule::apply() {
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
     if (!m_app->glTier()) m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));
     m_app->lighting().ambientColor = m_baseAmbient * g.brightness;
-    if (!m_app->glTier()) m_app->debugUi().setVisible(g.showDebugOverlay);
+    m_app->debugUi().setVisible(g.showDebugOverlay);
     m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(m_settings.gameplay.maxPhysicsStepsPerFrame));
     applyTextAndAccessibility(m_settings);
     crash::setOptIn(m_settings.privacy.sendCrashReports);

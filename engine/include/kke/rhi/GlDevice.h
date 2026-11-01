@@ -79,6 +79,16 @@ public:
     std::vector<uint8_t> readPixels(const Target& target);
     // Shows the target in the window's framebuffer (turned upright), scaled to width x height.
     void presentToWindow(const Target& target, uint32_t width, uint32_t height);
+    // The window's picture as it is now (the scene and what was drawn over
+    // it), top row first like readPixels.
+    std::vector<uint8_t> readWindow(uint32_t width, uint32_t height);
+    // Before drawing over the window with GL code of its own (the UI): the
+    // window's framebuffer bound, written as it is (no sRGB encoding), with
+    // no depth, cull, stencil or scissor left on.
+    void beginWindowOverlay(uint32_t width, uint32_t height);
+    // After GL code of its own (RmlUi's and ImGui's GL3 renderers): the
+    // state this device keeps set, and nothing assumed about the rest.
+    void restoreState();
 
 private:
     struct Impl;

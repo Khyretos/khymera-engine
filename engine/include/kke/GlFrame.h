@@ -85,8 +85,13 @@ public:
     rhi::CommandList& beginShadow(uint32_t cascade);
     // Starts the scene at `width` x `height` and draws the sky.
     rhi::CommandList& beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj);
-    // The tone map, then the window (`capture`: the picture read back first, top row first).
-    void finish(const PostParams& post, const std::array<glm::vec4, 3>& colorRows, std::vector<uint8_t>* capture);
+    // The tone map into the window's back buffer; the UI draws over it (GL's
+    // own conventions there: bottom row first), then swap() shows it
+    // (`capture`: the window's picture read back first, top row first).
+    void present(const PostParams& post, const std::array<glm::vec4, 3>& colorRows);
+    void swap(std::vector<uint8_t>* capture);
+    uint32_t windowWidth() const { return m_windowWidth; }
+    uint32_t windowHeight() const { return m_windowHeight; }
 
     uint32_t width() const { return m_width; }
     uint32_t height() const { return m_height; }
@@ -99,6 +104,7 @@ private:
     std::unique_ptr<rhi::GlDevice> m_device;
     std::unique_ptr<Targets> m_targets;
     uint32_t m_width = 0, m_height = 0, m_tileResolution = 2048;
+    uint32_t m_windowWidth = 0, m_windowHeight = 0;
 
     std::unique_ptr<rhi::BindGroupLayout> m_lightingLayout, m_shadowLayout, m_oneTextureLayout, m_postLayout;
     rhi::BindGroup m_lightingGroup{}, m_shadowGroup{}, m_skyGroup{}, m_postGroup{};

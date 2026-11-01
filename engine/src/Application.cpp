@@ -2800,6 +2800,8 @@ void Application::startGlTier(bool es) {
     const uint8_t white[4] = { 255, 255, 255, 255 };
     m_glWhite = m_device->createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA8Srgb, rhi::Wrap::Repeat, false, false }, white);
     m_glDefaultMaterial = m_device->createBindGroup(*m_materialTextureLayout);
+    m_debugUi = std::make_unique<DebugUi>(m_window, DebugUi::Gl{ es });
+    m_debugUi->setVisible(dev::kEnabled); // shipping builds: hidden, as on Vulkan
     const rhi::BindingWrite write{ .binding = 0, .texture = m_glWhite->ref() };
     m_device->writeBindGroup(m_glDefaultMaterial, *m_materialTextureLayout, { &write, 1 });
 }
@@ -2838,6 +2840,11 @@ void Application::drawGlFrame(float time) {
     m_frameViews.eye[0] = c.position;
     m_frameViews.cascades[0] = cascades;
 
+    // The UIs' frame (ImGui's panels, RmlUi's layout), as on Vulkan.
+    m_debugUi->beginFrame(uiSafeRect(), static_cast<float>(width), static_cast<float>(height));
+    for (Module* m : m_initOrder)
+        if (m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
+
     m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
     m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);
 
@@ -2867,15 +2874,22 @@ void Application::drawGlFrame(float time) {
     for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(renderCtx); });
     for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
 
+    m_glFrame->present(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows);
+    // Over the window: the game's UI (renderOverlay: RmlUi's GL3 renderer), then the developer panels.
+    rhi::GlDevice& gl = m_glFrame->device();
+    gl.beginWindowOverlay(m_glFrame->windowWidth(), m_glFrame->windowHeight());
+    for (Module* m : m_initOrder) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
+    m_debugUi->renderGl();
+    gl.restoreState();
     std::vector<uint8_t> pixels;
     const bool capture = !m_glShots.empty();
-    m_glFrame->finish(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows, capture ? &pixels : nullptr);
+    m_glFrame->swap(capture ? &pixels : nullptr);
     for (uint64_t tag : m_glShots) {
         if (!m_harness || !(tag & Harness::kTag)) continue;
         Renderer::FrameCapture shot;
         shot.tag = tag;
-        shot.width = m_glFrame->width();
-        shot.height = m_glFrame->height();
+        shot.width = m_glFrame->windowWidth();
+        shot.height = m_glFrame->windowHeight();
         shot.rgba = pixels;
         m_harness->save(shot);
     }

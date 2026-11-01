@@ -524,6 +524,7 @@ target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h on
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
 target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
 target_link_libraries(kke_engine PRIVATE kke_spirv_cross) # the GL backend's shaders (kke/rhi/GlDevice.h)
+target_link_libraries(kke_engine PRIVATE kke_rmlui_gl3) # the game UI on the GL tier (UiModule)
 target_link_libraries(kke_engine PRIVATE box2d) # kke/RigidWorld2D.h only (2D rigid bodies)
 # cgltf (MIT, one vendored header, external/cgltf/KKE_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.

@@ -29,7 +29,7 @@ void StatsModule::update(const UpdateContext& ctx) {
     m_cpuFrameTimesMs.push_back(ctx.dt * 1000.0f);
     if (m_cpuFrameTimesMs.size() > kHistorySize) m_cpuFrameTimesMs.pop_front();
 
-    float gpuMs = m_app->renderer().lastGpuFrameTimeMs();
+    float gpuMs = m_app->glTier() ? -1.0f : m_app->renderer().lastGpuFrameTimeMs(); // no GPU timer on the GL tier yet
     if (gpuMs >= 0.0f) {
         m_gpuFrameTimesMs.push_back(gpuMs);
         if (m_gpuFrameTimesMs.size() > kHistorySize) m_gpuFrameTimesMs.pop_front();
@@ -84,7 +84,7 @@ void StatsModule::renderUi() {
     if (!gpu.empty()) {
         ImGui::Separator();
         ImGui::Text("Passes, GPU (avg / worst of %d frames)", Profiler::kWindow);
-        const double gpuFrame = std::max(0.001, static_cast<double>(m_app->renderer().lastGpuFrameTimeMs()));
+        const double gpuFrame = std::max(0.001, static_cast<double>(m_app->glTier() ? 0.0f : m_app->renderer().lastGpuFrameTimeMs()));
         for (const Profiler::ModuleStat& s : gpu) {
             if (s.avgMs < 0.005) break;
             char label[64];

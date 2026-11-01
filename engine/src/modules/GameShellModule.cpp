@@ -328,7 +328,7 @@ void GameShellModule::applySettings() {
     const auto& g = m_settings.graphics;
     m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
     if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
-    m_app->renderer().setVSync(g.vsync);
+    if (!m_app->glTier()) m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // the frame cap too
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);

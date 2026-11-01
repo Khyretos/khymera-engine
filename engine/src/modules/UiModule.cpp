@@ -12,6 +12,11 @@
 #include "kke/modules/InputModule.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/SpriteCatalog.h"
+#include "kke/rhi/GlDevice.h"
+#include "kke/CookedFile.h"
+
+#include <RmlUi_Renderer_GL3.h>
+#include <stb_image.h>
 
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/Context.h>
@@ -400,15 +405,73 @@ void UiModule::frameStart(const UpdateContext& ctx) {
     // menu, switch tabs); UiModule only moves focus and clicks.
 }
 
+namespace {
+
+// RmlUi's GL3 renderer reads only TGA files; the game's images go through
+// the same loading as the Vulkan renderer's (RmlVulkanRenderInterface::
+// LoadTexture): sprite references, the cooked-art reader, stb, premultiplied.
+class KkeRmlGl3 final : public RenderInterface_GL3 {
+public:
+    Rml::TextureHandle LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) override {
+        dimensions = Rml::Vector2i(1, 1);
+        std::string path = source;
+        if (isSpriteReference(source)) {
+            const char* base = SDL_GetBasePath();
+            path = resolveSprite(source, base ? base : "");
+            if (path.empty()) {
+                log::get("UI")->warn("GL tier: no sprite '{}' in the sprite folder (assets/sprites or KKE_SPRITES_DIR)", source.substr(7));
+                return 0;
+            }
+        }
+        std::vector<uint8_t> bytes;
+        std::string readError;
+        int width = 0, height = 0, channels = 0;
+        stbi_uc* pixels = cooked::readAssetFile(path, bytes, &readError)
+                              ? stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4)
+                              : nullptr;
+        if (!pixels) {
+            log::get("UI")->warn("GL tier: failed to load '{}' ({})", path,
+                                 !readError.empty() ? readError.c_str() : stbi_failure_reason() ? stbi_failure_reason() : "unknown reason");
+            return 0;
+        }
+        const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
+        for (size_t i = 0; i < count; ++i) {
+            stbi_uc* px = pixels + i * 4;
+            px[0] = static_cast<stbi_uc>(px[0] * px[3] / 255);
+            px[1] = static_cast<stbi_uc>(px[1] * px[3] / 255);
+            px[2] = static_cast<stbi_uc>(px[2] * px[3] / 255);
+        }
+        dimensions = Rml::Vector2i(width, height);
+        Rml::TextureHandle handle =
+            GenerateTexture(Rml::Span<const Rml::byte>(reinterpret_cast<const Rml::byte*>(pixels), count * 4), dimensions);
+        stbi_image_free(pixels);
+        return handle;
+    }
+};
+
+} // namespace
+
 void UiModule::init(Application& app) {
     m_app = &app;
     m_pixelsPerPoint = app.window().pixelsPerPoint();
     m_systemInterface.window = app.window().handle();
-    m_renderInterface = std::make_unique<RmlVulkanRenderInterface>(app.device(), app.renderer().overlayRenderPass(), app.renderer().hasStencil(),
-                                                                   !app.renderer().outputEncodesSrgb());
+    if (app.glTier()) {
+        // The GL tier: RmlUi's own GL3 renderer, over the window's back buffer.
+        const bool es = static_cast<rhi::GlDevice&>(app.gpu()).caps().es;
+        Rml::String message;
+        if (!RmlGL3::Initialize(&message, [](const char* name) { return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)); }, es))
+            throw std::runtime_error("RmlUi's GL3 renderer: " + message);
+        m_glRenderInterface = std::make_unique<KkeRmlGl3>();
+        if (!*m_glRenderInterface) throw std::runtime_error("RmlUi's GL3 renderer couldn't make its shaders");
+        log::get(name())->info("RmlUi on the GL tier: {}", message);
+    } else {
+        m_renderInterface = std::make_unique<RmlVulkanRenderInterface>(app.device(), app.renderer().overlayRenderPass(), app.renderer().hasStencil(),
+                                                                       !app.renderer().outputEncodesSrgb());
+    }
 
     Rml::SetSystemInterface(&m_systemInterface);
-    Rml::SetRenderInterface(m_renderInterface.get());
+    if (m_glRenderInterface) Rml::SetRenderInterface(m_glRenderInterface.get());
+    else Rml::SetRenderInterface(m_renderInterface.get());
     // Text is shaped (HarfBuzz) so Devanagari, Thai and the other scripts that build
     // syllables from several letters show right, and IME composition shows in the field.
     m_fontEngine = ui::makeShapingFontEngine();
@@ -448,8 +511,8 @@ void UiModule::init(Application& app) {
                      "emoji will not render." << std::endl;
     }
 
-    VkExtent2D extent = app.renderer().extent();
-    m_context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.width), static_cast<int>(extent.height)));
+    const glm::uvec2 extent = app.frameSize();
+    m_context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.x), static_cast<int>(extent.y)));
     if (!m_context) {
         throw std::runtime_error("Rml::CreateContext() failed");
     }
@@ -484,7 +547,8 @@ void UiModule::init(Application& app) {
     m_subtitleDoc = m_context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
     if (m_subtitleDoc) m_subtitleDoc->Show();
 
-    std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << std::endl;
+    if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << std::endl;
+    else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << std::endl;
 }
 
 // The window's short side at which 1dp == 1px (times m_uiScale). Documents
@@ -503,11 +567,11 @@ static constexpr float kReferenceHeight = 900.0f;
 // renderUi() runs on every frame that gets drawn, paused or not.
 void UiModule::renderUi() {
     if (!m_context) return;
-    VkExtent2D extent = m_app->renderer().extent();
+    const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (kke/UiProfile.h).
     const ScreenRect safe = m_app->uiSafeRect();
-    m_frameSize = Rml::Vector2f(static_cast<float>(extent.width), static_cast<float>(extent.height));
+    m_frameSize = Rml::Vector2f(static_cast<float>(extent.x), static_cast<float>(extent.y));
     m_origin = Rml::Vector2f(std::round(safe.x), std::round(safe.y));
     const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                                std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
@@ -517,7 +581,7 @@ void UiModule::renderUi() {
     // and per orientation instead of phone and PC layouts fighting.
     {
         const UiProfile profile = m_app->uiProfile();
-        const bool portrait = extent.height > extent.width;
+        const bool portrait = extent.y > extent.x;
         const bool rtl = Localization::get().rtl();
         const bool highContrast = Accessibility::get().highContrast();
         // On-screen touch controls showing (docs/TOUCH.md): a HUD can move
@@ -540,7 +604,7 @@ void UiModule::renderUi() {
         }
     }
     m_pixelsPerPoint = m_app->window().pixelsPerPoint();
-    const float shortSide = static_cast<float>(std::min(extent.width, extent.height));
+    const float shortSide = static_cast<float>(std::min(extent.x, extent.y));
     float ratio = std::max(0.6f, shortSide / kReferenceHeight) * m_uiScale;
     if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
         m_dpRatio = ratio;
@@ -700,6 +764,17 @@ void UiModule::reloadStyleSheets() {
 void UiModule::renderOverlay(const RenderContext& ctx) {
     if (!m_context) return;
 
+    if (m_glRenderInterface) {
+        // The GL tier: the context's size at the safe area's corner, in GL's
+        // window coordinates (bottom row first).
+        const Rml::Vector2i size = m_context->GetDimensions();
+        m_glRenderInterface->SetViewport(size.x, size.y, static_cast<int>(m_origin.x),
+                                         static_cast<int>(m_frameSize.y - m_origin.y) - size.y);
+        m_glRenderInterface->BeginFrame();
+        m_context->Render();
+        m_glRenderInterface->EndFrame();
+        return;
+    }
     // RenderContext only carries what 3D drawing needs, so the frame's size
     // and the safe area's corner come from renderUi(), which ran this frame.
     m_renderInterface->beginFrame(ctx.cmd, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y),
@@ -898,6 +973,8 @@ void UiModule::shutdown() {
         m_context = nullptr;
     }
     m_renderInterface.reset();
+    m_glRenderInterface.reset(); // before the GL context goes (Application keeps it until the modules are gone)
+    if (m_app && m_app->glTier()) RmlGL3::Shutdown();
     m_prompts.reset();
     m_fontEngine.reset();
     m_worldFonts.clear();

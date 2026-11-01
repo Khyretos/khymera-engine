@@ -262,7 +262,7 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
     return list;
 }
 
-void GlFrame::finish(const PostParams& post, const std::array<glm::vec4, 3>& colorRows, std::vector<uint8_t>* capture) {
+void GlFrame::present(const PostParams& post, const std::array<glm::vec4, 3>& colorRows) {
     const float clear[4] = { 0, 0, 0, 1 };
     m_device->beginTarget(m_targets->display, clear);
     rhi::CommandList& list = m_device->commandList();
@@ -276,10 +276,15 @@ void GlFrame::finish(const PostParams& post, const std::array<glm::vec4, 3>& col
     push.post.lookPower.w = 0.0f; // no colour LUT
     list.pushConstants(*m_tonemap, rhi::kFragment, 0, sizeof push, &push);
     list.draw(3, 1, 0, 0);
-    if (capture) *capture = m_device->readPixels(m_targets->display);
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(m_window, &w, &h);
-    m_device->presentToWindow(m_targets->display, static_cast<uint32_t>(w), static_cast<uint32_t>(h));
+    m_windowWidth = static_cast<uint32_t>(w);
+    m_windowHeight = static_cast<uint32_t>(h);
+    m_device->presentToWindow(m_targets->display, m_windowWidth, m_windowHeight);
+}
+
+void GlFrame::swap(std::vector<uint8_t>* capture) {
+    if (capture) *capture = m_device->readWindow(m_windowWidth, m_windowHeight);
     SDL_GL_SwapWindow(m_window);
 }
 

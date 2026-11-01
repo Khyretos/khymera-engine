@@ -224,6 +224,7 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp # the GL tier's developer UI (kke/DebugUi.h)
 )
 target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}
@@ -414,6 +415,16 @@ target_link_libraries(kke_rmlui_harfbuzz PUBLIC RmlUi::Core kke_harfbuzz Freetyp
 set_target_properties(kke_rmlui_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
     target_compile_options(kke_rmlui_harfbuzz PRIVATE -w)
+endif()
+
+# RmlUi's GL3 renderer (MIT), adapted in external/rmlui-gl3 (KKE_VENDORED.md):
+# the game UI on the GL tier, desktop GL 3.3 or GLES 3 chosen at run time.
+add_library(kke_rmlui_gl3 STATIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-gl3/RmlUi_Renderer_GL3.cpp)
+target_include_directories(kke_rmlui_gl3 SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-gl3)
+target_link_libraries(kke_rmlui_gl3 PUBLIC RmlUi::Core)
+set_target_properties(kke_rmlui_gl3 PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT MSVC)
+    target_compile_options(kke_rmlui_gl3 PRIVATE -w)
 endif()
 
 # ---------------------------------------------------------------------------

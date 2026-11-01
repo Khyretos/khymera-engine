@@ -30,10 +30,14 @@ void RigidBodyModule::init(Application& app) {
     m_world = std::make_unique<RigidWorld>(m_settings);
     // Full cloth protection searches its pairs on the GPU when the GPU has
     // a queue of its own for it (kke/ClothGpu.h); otherwise on the CPU.
-    try {
-        m_world->setClothGpu(ClothGpu::create(app.device()));
-    } catch (const std::exception& e) {
-        log::get(name())->info("cloth pairs are searched on the CPU: {}", e.what());
+    if (app.glTier()) {
+        log::get(name())->info("cloth pairs are searched on the CPU: the GL tier has no compute");
+    } else {
+        try {
+            m_world->setClothGpu(ClothGpu::create(app.device()));
+        } catch (const std::exception& e) {
+            log::get(name())->info("cloth pairs are searched on the CPU: {}", e.what());
+        }
     }
     log::get(name())->info("Jolt rigid-body world ready ({} max bodies)", m_settings.maxBodies);
 }

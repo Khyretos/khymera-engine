@@ -797,10 +797,51 @@ void GlDevice::presentToWindow(const Target& t, uint32_t width, uint32_t height)
     gl.BindFramebuffer(kReadFramebuffer, t.framebuffer);
     gl.BindFramebuffer(kDrawFramebuffer, 0);
     gl.Disable(kScissorTest);
+    // The target already holds encoded colour: a copy, not a second encode
+    // (an sRGB-capable window would otherwise get it brightened twice).
+    if (!m->caps.es) gl.Disable(kFramebufferSrgb);
     // Turned upright: the target's row 0 (the top) goes to the window's top.
     gl.BlitFramebuffer(0, 0, static_cast<GLint>(t.width), static_cast<GLint>(t.height), 0, static_cast<GLint>(height), static_cast<GLint>(width), 0,
                        kColorBufferBit, kLinear);
+    if (!m->caps.es) gl.Enable(kFramebufferSrgb);
     gl.BindFramebuffer(kFramebuffer, 0);
+    m->list->forget();
+}
+
+std::vector<uint8_t> GlDevice::readWindow(uint32_t width, uint32_t height) {
+    const Api& gl = m->gl;
+    gl.BindFramebuffer(kReadFramebuffer, 0);
+    gl.ReadBuffer(kBack);
+    std::vector<uint8_t> rows(size_t(width) * height * 4), out(rows.size());
+    gl.PixelStorei(kPackAlignment, 1);
+    gl.ReadPixels(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height), kRgba, kUnsignedByte, rows.data());
+    const size_t stride = size_t(width) * 4;
+    for (uint32_t y = 0; y < height; ++y) std::memcpy(out.data() + size_t(y) * stride, rows.data() + size_t(height - 1 - y) * stride, stride); // GL's bottom row first
+    for (size_t i = 3; i < out.size(); i += 4) out[i] = 255;
+    return out;
+}
+
+void GlDevice::beginWindowOverlay(uint32_t width, uint32_t height) {
+    const Api& gl = m->gl;
+    gl.BindFramebuffer(kFramebuffer, 0);
+    gl.Viewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    if (!m->caps.es) gl.Disable(kFramebufferSrgb);
+    gl.Disable(kDepthTest);
+    gl.Disable(kCullFace);
+    gl.Disable(kStencilTest);
+    gl.Disable(kScissorTest);
+    gl.Disable(kPolygonOffsetFill);
+    gl.ColorMask(kTrue, kTrue, kTrue, kTrue);
+    m->list->forget();
+}
+
+void GlDevice::restoreState() {
+    const Api& gl = m->gl;
+    if (!m->caps.es) gl.Enable(kFramebufferSrgb);
+    gl.PixelStorei(kUnpackAlignment, 1);
+    gl.PixelStorei(kPackAlignment, 1);
+    gl.BindVertexArray(0);
+    gl.UseProgram(0);
     m->list->forget();
 }
 

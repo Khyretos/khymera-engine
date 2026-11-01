@@ -22,6 +22,12 @@ public:
     // targetEncoded: the swapchain is UNORM (10-bit), so ImGui's sRGB colours
     // are written as they are instead of converted to linear first.
     DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded = false);
+    // The GL tier (kke/GlFrame.h): ImGui's GL3 backend, drawn over the
+    // window's back buffer (its colours written as they are).
+    struct Gl {
+        bool es = false;
+    };
+    DebugUi(Window& window, Gl gl);
     ~DebugUi();
 
     DebugUi(const DebugUi&) = delete;
@@ -42,6 +48,8 @@ public:
     // pass compatible with the one passed to the constructor is active,
     // and before vkCmdEndRenderPass.
     void render(VkCommandBuffer cmd);
+    // The GL tier: draws into the bound framebuffer (the window's).
+    void renderGl();
 
     // Hidden: ImGui still runs its frame (modules' renderUi() calls stay
     // valid) but nothing is drawn and it ignores the mouse, so it can't
@@ -59,7 +67,7 @@ public:
     bool visible() const { return m_visible; }
 
 private:
-    VulkanDevice& m_device;
+    VulkanDevice* m_device = nullptr; // null on the GL tier
     VkDescriptorPool m_descriptorPool = VK_NULL_HANDLE;
     bool m_visible = true;
     std::function<void()> m_menuBar;
