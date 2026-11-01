@@ -130,6 +130,7 @@ add_executable(kke_tests
     test_script_world.cpp
     test_weather.cpp
     test_script_weather.cpp
+    test_script_water.cpp
     test_scene_file.cpp
     test_scene_bake.cpp
     test_net.cpp

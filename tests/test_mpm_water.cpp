@@ -1,10 +1,13 @@
 #include "kke/MpmWater.h"
 #include "kke/TaskPool.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
@@ -199,4 +202,211 @@ TEST(MpmWater, ATankTooBigForTheGridBudgetIsRefused) {
     p.boundsMax = glm::vec3(50.0f);
     p.cellSize = 0.05f;
     EXPECT_THROW(kke::MpmWater w(p), std::invalid_argument);
+}
+
+
+// The water's speed against an experiment: Martin and Moyce (1952) let a
+// square column of water (a x a) collapse along a channel and timed the
+// surge front. In their units, T = t sqrt(2g/a) and Z = front / a, the
+// front reaches Z ~ 2.6 at T = 2 and Z ~ 3.9 at T = 3 (water slows it a
+// little against the shallow-water theory's 2 sqrt(g a)). Goo would lag
+// far behind; a too-springy fluid would run ahead.
+TEST(MpmWater, ADamBreakFrontRunsAsFastAsRealWater) {
+    kke::MpmWater::Params p;
+    const float a = 0.3f;
+    p.boundsMin = glm::vec3(0.0f);
+    p.boundsMax = glm::vec3(1.6f, 0.6f, 0.1f);
+    p.cellSize = 0.025f;
+    kke::MpmWater w(p);
+    w.fill(glm::vec3(0.0f), glm::vec3(a, a, 0.1f));
+    const float dt = 1.0f / 120.0f, scale = std::sqrt(2.0f * 9.81f / a);
+    auto front = [&] {
+        std::vector<float> xs;
+        for (const glm::vec3& x : w.positions()) xs.push_back(x.x);
+        std::sort(xs.begin(), xs.end());
+        return xs[size_t(float(xs.size()) * 0.998f)] / a; // the front, not one stray drop
+    };
+    float t = 0.0f;
+    auto runTo = [&](float T) {
+        while (t * scale < T) {
+            w.step(dt);
+            t += dt;
+        }
+    };
+    runTo(2.0f);
+    const float z2 = front();
+    runTo(3.0f);
+    const float z3 = front();
+    EXPECT_GT(z2, 2.2f);
+    EXPECT_LT(z2, 3.0f);
+    EXPECT_GT(z3, 3.4f);
+    EXPECT_LT(z3, 4.4f);
+}
+
+namespace {
+
+kke::MpmWater::Params coldTank() {
+    kke::MpmWater::Params p = tank();
+    p.thermal = true;
+    p.ambientTemperature = -10.0f;
+    return p;
+}
+
+glm::vec3 extentOf(const kke::MpmWater& w, bool solidOnly) {
+    glm::vec3 lo(1e9f), hi(-1e9f);
+    for (size_t i = 0; i < w.size(); ++i) {
+        if (solidOnly && !w.solids()[i]) continue;
+        lo = glm::min(lo, w.positions()[i]);
+        hi = glm::max(hi, w.positions()[i]);
+    }
+    return hi - lo;
+}
+
+float enthalpy(const kke::MpmWater& w) { // temperature plus latent heat taken in, summed
+    double sum = 0.0;
+    for (size_t i = 0; i < w.size(); ++i) sum += w.temperatures()[i] + w.params().latentHeat * w.meltFractions()[i];
+    return float(sum / double(w.size()));
+}
+
+} // namespace
+
+// Without Params::thermal nothing is solid, whatever a spawn says.
+TEST(MpmWater, SolidsNeedThermal) {
+    kke::MpmWater w(tank());
+    w.fill(glm::vec3(0.1f), glm::vec3(0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -10.0f, true });
+    EXPECT_GT(w.size(), 0u);
+    EXPECT_EQ(w.solidCount(), 0u);
+}
+
+// An ice slab in freezing air falls, lands (it may tip over: it stands on
+// its narrow side) and stays the same slab.
+TEST(MpmWater, AnIceCubeKeepsItsShape) {
+    kke::MpmWater w(coldTank());
+    const size_t n = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -10.0f, true });
+    ASSERT_EQ(w.solidCount(), n);
+    const std::vector<glm::vec3> start = w.positions();
+    run(w, 2.0f);
+    EXPECT_EQ(w.solidCount(), n);
+    // The same slab: distances between its particles kept (it may have
+    // turned over, so boxes around it don't tell).
+    double change = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        const size_t j = (i * 37 + 11) % n;
+        const float d0 = glm::length(start[i] - start[j]);
+        if (d0 > 0.02f) change += std::fabs(glm::length(w.positions()[i] - w.positions()[j]) - d0) / d0;
+    }
+    EXPECT_LT(change / double(n), 0.08);
+    float lowest = 1.0f;
+    for (const glm::vec3& x : w.positions()) lowest = std::min(lowest, x.y);
+    EXPECT_LT(lowest, 0.05f); // it fell to the floor
+    for (const glm::vec3& x : w.positions()) ASSERT_TRUE(std::isfinite(x.x) && std::isfinite(x.y) && std::isfinite(x.z));
+}
+
+// The same amount of water as liquid spreads over the floor instead.
+TEST(MpmWater, TheSameWaterLiquidSpreads) {
+    kke::MpmWater::Params p = coldTank();
+    p.ambientTemperature = 20.0f;
+    kke::MpmWater w(p);
+    w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.4f, 0.5f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 20.0f, false });
+    run(w, 2.0f);
+    EXPECT_EQ(w.solidCount(), 0u);
+    EXPECT_GT(extentOf(w, false).x, 0.5f);
+}
+
+// Ice dropped in warm water melts, the water cools, and the heat adds up:
+// what the water lost went into the ice (warming it, then melting it).
+TEST(MpmWater, IceMeltsInWarmWaterAndCoolsIt) {
+    kke::MpmWater::Params p = coldTank();
+    kke::MpmWater w(p);
+    const size_t water = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.15f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 40.0f, false });
+    const size_t ice = w.fill(glm::vec3(0.2f, 0.3f, 0.1f), glm::vec3(0.35f, 0.45f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -5.0f, true });
+    ASSERT_GE(ice, 80u);
+    const float h0 = enthalpy(w);
+    auto meanOf = [&](const std::vector<float>& v, size_t from, size_t to) {
+        double sum = 0.0;
+        for (size_t i = from; i < to; ++i) sum += v[i];
+        return float(sum / double(to - from));
+    };
+    run(w, 1.0f);
+    EXPECT_GT(meanOf(w.temperatures(), water, water + ice), -5.0f); // warming
+    run(w, 7.0f);
+    EXPECT_LT(w.solidCount(), ice * 8 / 10); // melting, from where the water touches it
+    EXPECT_GT(meanOf(w.meltFractions(), water, water + ice), 0.3f);
+    EXPECT_LT(meanOf(w.temperatures(), 0, water), 39.0f); // the water paid for it
+    EXPECT_NEAR(enthalpy(w), h0, 0.03f * std::fabs(h0) + 0.3f);
+}
+
+// A freezer zone sets a pool solid in the shape it had; tipped over
+// (gravity sideways) the slab stays a slab, where water would pour.
+TEST(MpmWater, WaterFreezesInTheShapeItHas) {
+    kke::MpmWater::Params p = coldTank();
+    p.ambientTemperature = 5.0f;
+    kke::MpmWater w(p);
+    const size_t n = w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 5.0f, false });
+    w.heatZones().push_back(kke::MpmHeatZone{ glm::vec3(-1.0f), glm::vec3(2.0f), -30.0f, 3.0f });
+    run(w, 3.0f);
+    EXPECT_EQ(w.solidCount(), n);
+    for (float t : w.temperatures()) EXPECT_LT(t, 0.0f);
+    const float wide = extentOf(w, true).x;
+    w.heatZones().clear();
+    w.setAmbient(-30.0f, 1.0f);
+    w.setGravity(glm::vec3(9.81f, -1.0f, 0.0f)); // the tank tipped onto its side
+    run(w, 1.5f);
+    EXPECT_EQ(w.solidCount(), n);
+    EXPECT_GT(extentOf(w, true).x, 0.85f * wide);
+}
+
+// fillMesh fills a closed mesh's inside and nothing else: a cube gets a
+// cube's worth, and a ring has nothing in its hole.
+TEST(MpmWater, FillMeshFillsTheInsideOnly) {
+    kke::MpmWater::Params p = coldTank();
+    kke::MpmWater w(p);
+    const std::vector<glm::vec3> v = { { -1, -1, -1 }, { 1, -1, -1 }, { 1, 1, -1 }, { -1, 1, -1 }, { -1, -1, 1 }, { 1, -1, 1 }, { 1, 1, 1 }, { -1, 1, 1 } };
+    const std::vector<uint32_t> cube = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5 };
+    const glm::mat4 place = glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0.3f, 0.3f, 0.15f)), glm::vec3(0.1f));
+    const size_t n = w.fillMesh(v, cube, place, kke::MpmWater::Spawn{ -5.0f, true });
+    const float expected = std::pow(0.2f / 0.025f, 3.0f); // half-cell spacing over a 0.2 m cube
+    EXPECT_NEAR(float(n), expected, 0.2f * expected);
+    EXPECT_EQ(w.solidCount(), n);
+
+    // A square ring: four boxes round a hole, as one mesh.
+    kke::MpmWater r(p);
+    std::vector<glm::vec3> rv;
+    std::vector<uint32_t> ri;
+    const glm::vec3 centres[4] = { { -0.1f, 0, 0 }, { 0.1f, 0, 0 }, { 0, 0, -0.1f }, { 0, 0, 0.1f } };
+    const glm::vec3 halves[4] = { { 0.03f, 0.05f, 0.13f }, { 0.03f, 0.05f, 0.13f }, { 0.07f, 0.05f, 0.03f }, { 0.07f, 0.05f, 0.03f } };
+    for (int b = 0; b < 4; ++b) {
+        const uint32_t base = uint32_t(rv.size());
+        for (const glm::vec3& c : v) rv.push_back(centres[b] + c * halves[b]);
+        for (uint32_t i : cube) ri.push_back(base + i);
+    }
+    const glm::mat4 at = glm::translate(glm::mat4(1.0f), glm::vec3(0.3f, 0.2f, 0.15f));
+    ASSERT_GT(r.fillMesh(rv, ri, at), 0u);
+    for (const glm::vec3& x : r.positions()) {
+        const glm::vec3 d = x - glm::vec3(0.3f, 0.2f, 0.15f);
+        EXPECT_FALSE(std::fabs(d.x) < 0.06f && std::fabs(d.z) < 0.06f) << "a particle in the hole";
+    }
+}
+
+// Melting and freezing give the same result on any thread count too.
+TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
+    auto make = [] {
+        kke::MpmWater::Params p = coldTank();
+        auto w = std::make_unique<kke::MpmWater>(p);
+        w->fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.1f, 0.3f), glm::vec3(0.0f), kke::MpmWater::Spawn{ 60.0f, false });
+        w->fill(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.35f, 0.35f, 0.2f), glm::vec3(0.0f), kke::MpmWater::Spawn{ -20.0f, true });
+        w->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(0.0f), glm::vec3(0.1f, 0.8f, 0.3f), -40.0f, 5.0f });
+        return w;
+    };
+    auto one = make(), four = make();
+    kke::TaskPool pool1(1), pool4(4);
+    one->setTaskPool(&pool1);
+    four->setTaskPool(&pool4);
+    for (int i = 0; i < 60; ++i) {
+        one->step(1.0f / 60.0f);
+        four->step(1.0f / 60.0f);
+    }
+    EXPECT_TRUE(sameState(*one, *four));
+    EXPECT_EQ(std::memcmp(one->temperatures().data(), four->temperatures().data(), one->size() * sizeof(float)), 0);
+    EXPECT_EQ(one->solids(), four->solids());
 }

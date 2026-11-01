@@ -1,5 +1,6 @@
 #include "kke/MpmWater.h"
 
+#include "kke/Log.h"
 #include "kke/MpmWaterGpu.h"
 #include "kke/TaskPool.h"
 
@@ -55,6 +56,32 @@ inline float bodyDistance(const glm::vec3& p, const glm::vec3& center, const glm
     return outside + std::min(std::max(d.x, std::max(d.y, d.z)), 0.0f);
 }
 
+// The rotation in F's polar decomposition (F = R S): Higham's iteration,
+// a handful of steps from F (a solid particle's F stays near a rotation).
+glm::mat3 rotationOf(const glm::mat3& F) {
+    glm::mat3 R = F;
+    for (int i = 0; i < 8; ++i) {
+        const float det = glm::determinant(R);
+        if (std::fabs(det) < 1e-8f) return glm::mat3(1.0f);
+        R = 0.5f * (R + glm::transpose(glm::inverse(R)));
+    }
+    return R;
+}
+
+// Where a row along +x at (y, z) crosses triangle (a, b, c): the x of the
+// crossing, or false. The row is nudged off edges by the caller's jitter.
+bool rowCrossing(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, float y, float z, float& x) {
+    const glm::vec2 p(y, z), A(a.y, a.z), B(b.y, b.z), C(c.y, c.z);
+    const float d = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y);
+    if (std::fabs(d) < 1e-12f) return false;
+    const float u = ((B.x - p.x) * (C.y - p.y) - (C.x - p.x) * (B.y - p.y)) / d;
+    const float v = ((C.x - p.x) * (A.y - p.y) - (A.x - p.x) * (C.y - p.y)) / d;
+    const float w = 1.0f - u - v;
+    if (u < 0.0f || v < 0.0f || w < 0.0f) return false;
+    x = u * a.x + v * b.x + w * c.x;
+    return true;
+}
+
 float rand01(uint32_t& s) {
     s ^= s << 13;
     s ^= s >> 17;
@@ -78,18 +105,77 @@ MpmWater::MpmWater(const Params& params) : m_params(params) {
     if (m_nodes > params.maxNodes) throw std::invalid_argument("MpmWater: the tank needs more grid nodes than maxNodes (bigger cells or a smaller tank)");
     m_particleMass = params.density * m_dx * m_dx * m_dx / 8.0f;
     m_grid.assign(m_nodes, glm::vec4(0.0f));
+    if (params.thermal) m_gridHeat.assign(m_nodes, 0.0f);
 }
 
 MpmWater::~MpmWater() = default;
 
 void MpmWater::add(const glm::vec3& position, const glm::vec3& velocity) {
+    add(position, velocity, Spawn{ m_params.ambientTemperature, false });
+}
+
+void MpmWater::add(const glm::vec3& position, const glm::vec3& velocity, const Spawn& spawn) {
+    const bool solid = m_params.thermal && spawn.solid;
     m_x.push_back(glm::clamp(position, m_params.boundsMin, m_params.boundsMax));
     m_v.push_back(velocity);
     m_C.push_back(glm::mat3(0.0f));
     m_J.push_back(1.0f);
+    m_T.push_back(m_params.thermal ? spawn.temperature : m_params.ambientTemperature);
+    m_melt.push_back(solid ? 0.0f : 1.0f);
+    m_solid.push_back(solid ? 1 : 0);
+    m_F.push_back(glm::mat3(1.0f));
+}
+
+size_t MpmWater::solidCount() const { return static_cast<size_t>(std::count(m_solid.begin(), m_solid.end(), uint8_t(1))); }
+
+size_t MpmWater::fillMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform,
+                          const Spawn& spawn, const glm::vec3& velocity) {
+    if (vertices.empty() || indices.size() < 3) return 0;
+    std::vector<glm::vec3> world(vertices.size());
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (size_t i = 0; i < vertices.size(); ++i) {
+        world[i] = glm::vec3(transform * glm::vec4(vertices[i], 1.0f));
+        lo = glm::min(lo, world[i]);
+        hi = glm::max(hi, world[i]);
+    }
+    lo = glm::max(lo, m_params.boundsMin);
+    hi = glm::min(hi, m_params.boundsMax);
+    const float s = m_dx * 0.5f;
+    const glm::ivec3 n = glm::ivec3(glm::ceil((hi - lo) / s - 1e-3f)); // points outside are left out by the crossing count
+    if (n.x <= 0 || n.y <= 0 || n.z <= 0) return 0;
+    size_t added = 0;
+    std::vector<float> crossings;
+    for (int z = 0; z < n.z; ++z)
+        for (int y = 0; y < n.y; ++y) {
+            // One row at a time: where it enters and leaves the mesh. The
+            // row sits a hair off the lattice so it misses edges and corners.
+            const float ry = lo.y + (float(y) + 0.5f) * s + 1.3e-5f, rz = lo.z + (float(z) + 0.5f) * s + 0.7e-5f;
+            crossings.clear();
+            for (size_t t = 0; t + 2 < indices.size(); t += 3) {
+                const uint32_t ia = indices[t], ib = indices[t + 1], ic = indices[t + 2];
+                if (ia >= world.size() || ib >= world.size() || ic >= world.size()) continue;
+                float cx;
+                if (rowCrossing(world[ia], world[ib], world[ic], ry, rz, cx)) crossings.push_back(cx);
+            }
+            if (crossings.size() < 2) continue;
+            std::sort(crossings.begin(), crossings.end());
+            for (int x = 0; x < n.x; ++x) {
+                const float px = lo.x + (float(x) + 0.5f) * s;
+                const size_t before = size_t(std::lower_bound(crossings.begin(), crossings.end(), px) - crossings.begin());
+                if ((before & 1) == 0) continue; // outside
+                const glm::vec3 jitter(rand01(m_rng) - 0.5f, rand01(m_rng) - 0.5f, rand01(m_rng) - 0.5f);
+                add(glm::vec3(px, ry, rz) + jitter * (0.3f * s), velocity, spawn);
+                ++added;
+            }
+        }
+    return added;
 }
 
 size_t MpmWater::fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity) {
+    return fill(min, max, velocity, Spawn{ m_params.ambientTemperature, false });
+}
+
+size_t MpmWater::fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity, const Spawn& spawn) {
     const glm::vec3 lo = glm::max(min, m_params.boundsMin), hi = glm::min(max, m_params.boundsMax);
     const float s = m_dx * 0.5f;
     const glm::ivec3 n = glm::ivec3(glm::floor((hi - lo) / s));
@@ -100,7 +186,7 @@ size_t MpmWater::fill(const glm::vec3& min, const glm::vec3& max, const glm::vec
         for (int y = 0; y < n.y; ++y)
             for (int x = 0; x < n.x; ++x) {
                 const glm::vec3 jitter(rand01(m_rng) - 0.5f, rand01(m_rng) - 0.5f, rand01(m_rng) - 0.5f);
-                add(lo + (glm::vec3(x, y, z) + 0.5f + jitter * 0.3f) * s, velocity);
+                add(lo + (glm::vec3(x, y, z) + 0.5f + jitter * 0.3f) * s, velocity, spawn);
             }
     return count;
 }
@@ -110,6 +196,10 @@ void MpmWater::clear() {
     m_v.clear();
     m_C.clear();
     m_J.clear();
+    m_T.clear();
+    m_melt.clear();
+    m_solid.clear();
+    m_F.clear();
     m_gpuValid = 0;
     m_gpuOwns = false;
     m_lastMaxSpeed = 0.0f;
@@ -125,12 +215,20 @@ void MpmWater::removeIf(const std::function<bool(size_t)>& pred) {
         m_v[w] = m_v[i];
         m_C[w] = m_C[i];
         m_J[w] = m_J[i];
+        m_T[w] = m_T[i];
+        m_melt[w] = m_melt[i];
+        m_solid[w] = m_solid[i];
+        m_F[w] = m_F[i];
         ++w;
     }
     m_x.resize(w);
     m_v.resize(w);
     m_C.resize(w);
     m_J.resize(w);
+    m_T.resize(w);
+    m_melt.resize(w);
+    m_solid.resize(w);
+    m_F.resize(w);
     m_gpuValid = 0;
 }
 
@@ -144,7 +242,8 @@ void MpmWater::setGpu(std::shared_ptr<MpmWaterGpu> gpu) {
 
 int MpmWater::substepsFor(float dt) const {
     if (!(dt > 0.0f)) return 0;
-    const float speed = std::max(m_lastMaxSpeed, 1.0f) + m_params.soundSpeed;
+    const float wave = m_params.thermal ? std::max(m_params.soundSpeed, m_params.solidSoundSpeed) : m_params.soundSpeed;
+    const float speed = std::max(m_lastMaxSpeed, 1.0f) + wave;
     const float longest = m_params.cfl * m_dx / speed;
     const int n = static_cast<int>(std::ceil(dt / longest));
     return std::clamp(n, 1, std::max(1, m_params.maxSubsteps));
@@ -188,7 +287,11 @@ void MpmWater::step(float dt) {
     const int n = substepsFor(dt);
     beginStep();
     if (n > 0 && !m_x.empty()) {
-        if (m_gpu) {
+        if (m_gpu && m_params.thermal && !m_gpuSkipLogged) {
+            m_gpuSkipLogged = true;
+            log::get("MpmWater")->info("melting and freezing step on the CPU (the GPU passes have no temperature yet)");
+        }
+        if (m_gpu && !m_params.thermal) {
             if (m_gpu->step(*this, dt / float(n), n)) {
                 ++m_stats.gpuSteps;
                 m_gpuOwns = true;
@@ -309,11 +412,25 @@ void MpmWater::substep(float dt) {
     const float c2 = m_params.soundSpeed * m_params.soundSpeed;
     const float nu = std::min(m_params.viscosity, 0.1f * dx * dx / dt); // more is unstable at this substep
     const float tension = std::max(0.0f, m_params.tension);
+    // Solids (thermal): fixed corotated elasticity, as the Kirchhoff stress
+    // over density: 2 mu (F - R) F^T + lambda (J - 1) J, mu and lambda
+    // from the solid's wave speed and Poisson ratio.
+    const bool thermal = m_params.thermal;
+    const float cs2 = m_params.solidSoundSpeed * m_params.solidSoundSpeed, nuP = std::clamp(m_params.solidPoisson, 0.0f, 0.45f);
+    const float mu = cs2 / (2.0f * (1.0f + nuP)), lambda = cs2 * nuP / ((1.0f + nuP) * (1.0f - 2.0f * nuP));
+    const float solidNu = std::min(std::max(0.0f, m_params.solidDamping), 0.1f * dx * dx / dt);
     TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) {
         for (size_t p = begin; p < end; ++p) {
             const glm::vec3 local = (m_x[p] - m_origin) * invDx;
             m_base[p] = glm::ivec3(glm::floor(local - 0.5f));
             const glm::mat3& C = m_C[p];
+            if (thermal && m_solid[p]) {
+                const glm::mat3& F = m_F[p];
+                const float J = glm::determinant(F);
+                const glm::mat3 tau = 2.0f * mu * (F - rotationOf(F)) * glm::transpose(F) + glm::mat3(lambda * (J - 1.0f) * J);
+                m_affine[p] = -k * (tau + solidNu * (C + glm::transpose(C))) + C;
+                continue;
+            }
             const float pressure = c2 * std::max(1.0f - m_J[p], -tension);
             m_affine[p] = k * (glm::mat3(pressure) - nu * (C + glm::transpose(C))) + C;
         }
@@ -358,7 +475,10 @@ void MpmWater::substep(float dt) {
     // 3. Clear the nodes this substep uses.
     TaskPool::forRanges(m_pool, size_t(layers), 1, [&](size_t begin, size_t end) {
         for (size_t l = begin; l < end; ++l)
-            for (int y = lo.y; y <= hi.y; ++y) std::memset(&m_grid[node(lo.x, y, lo.z + int(l))], 0, rowLen * sizeof(glm::vec4));
+            for (int y = lo.y; y <= hi.y; ++y) {
+                std::memset(&m_grid[node(lo.x, y, lo.z + int(l))], 0, rowLen * sizeof(glm::vec4));
+                if (thermal) std::memset(&m_gridHeat[node(lo.x, y, lo.z + int(l))], 0, rowLen * sizeof(float));
+            }
     });
 
     // 4. Particles -> grid, one colour of blocks after another; every node
@@ -376,6 +496,15 @@ void MpmWater::substep(float dt) {
             const glm::vec3 ax = A[0] * dx, ay = A[1] * dx, az = A[2] * dx;
             const size_t strideY = size_t(m_dims.x), strideZ = size_t(m_dims.x) * size_t(m_dims.y);
             const size_t first = node(base.x, base.y, base.z);
+            if (thermal) {
+                const float T = m_T[p];
+                for (int c = 0; c < 3; ++c)
+                    for (int b = 0; b < 3; ++b) {
+                        float* row = &m_gridHeat[first + size_t(c) * strideZ + size_t(b) * strideY];
+                        const float wbc = w[1][b] * w[2][c] * T;
+                        for (int a = 0; a < 3; ++a) row[a] += w[0][a] * wbc;
+                    }
+            }
             for (int c = 0; c < 3; ++c) {
                 const glm::vec3 vc = v0 + az * float(c);
                 for (int b = 0; b < 3; ++b) {
@@ -425,8 +554,10 @@ void MpmWater::substep(float dt) {
                     glm::vec4& gn = m_grid[node(x, y, z)];
                     if (gn.w <= 0.0f) {
                         gn = glm::vec4(0.0f);
+                        if (thermal) m_gridHeat[node(x, y, z)] = 0.0f;
                         continue;
                     }
+                    if (thermal) m_gridHeat[node(x, y, z)] /= gn.w; // the nodes' temperature
                     glm::vec3 v = glm::vec3(gn) / gn.w + g;
                     const glm::vec3 pos = m_origin + glm::vec3(x, y, z) * dx;
                     for (size_t b = 0; b < bodies; ++b) {
@@ -481,6 +612,9 @@ void MpmWater::substep(float dt) {
     // J follows the particle's real volume, stretched or squeezed (spray far
     // apart, then landing, comes back to 1): only the pull it gives is capped.
     const float jMin = 0.6f, jMax = 4.0f;
+    const float diffuse = std::min(1.0f, 4.0f * std::max(0.0f, m_params.thermalDiffusivity) * invDx * invDx * dt);
+    const float ambient = std::min(1.0f, std::max(0.0f, m_params.ambientRate) * dt);
+    const float tm = m_params.meltPoint, latent = std::max(1e-3f, m_params.latentHeat);
     const float maxSpeed = m_params.maxSpeed;
     TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) {
         for (size_t p = begin; p < end; ++p) {
@@ -492,6 +626,14 @@ void MpmWater::substep(float dt) {
             glm::vec3 v(0.0f), sa(0.0f), sb(0.0f), sc(0.0f);
             const size_t strideY = size_t(m_dims.x), strideZ = size_t(m_dims.x) * size_t(m_dims.y);
             const size_t first = node(base.x, base.y, base.z);
+            float gridT = 0.0f;
+            if (thermal)
+                for (int c = 0; c < 3; ++c)
+                    for (int b = 0; b < 3; ++b) {
+                        const float* row = &m_gridHeat[first + size_t(c) * strideZ + size_t(b) * strideY];
+                        const float wbc = w[1][b] * w[2][c];
+                        for (int a = 0; a < 3; ++a) gridT += w[0][a] * wbc * row[a];
+                    }
             for (int c = 0; c < 3; ++c)
                 for (int b = 0; b < 3; ++b) {
                     const float wbc = w[1][b] * w[2][c];
@@ -510,6 +652,15 @@ void MpmWater::substep(float dt) {
             const glm::mat3 C = (4.0f * invDx * invDx) * B;
             float J = m_J[p] * (1.0f + dt * (C[0][0] + C[1][1] + C[2][2]));
             J = std::clamp(J, jMin, jMax);
+            if (thermal && m_solid[p]) {
+                // A solid follows its own deformation; a badly crushed one
+                // (a body landed hard on it) is put back to a sane shape.
+                glm::mat3 F = (glm::mat3(1.0f) + dt * C) * m_F[p];
+                const float det = glm::determinant(F);
+                if (!(det > 0.2f && det < 5.0f)) F = rotationOf(F);
+                m_F[p] = F;
+                J = glm::determinant(F);
+            }
             glm::vec3 x = m_x[p] + dt * v;
             // A particle the grid still carries into a body is put back on
             // its surface, and the body gets the momentum it stops (most of
@@ -532,6 +683,45 @@ void MpmWater::substep(float dt) {
                         hitL = glm::cross(x - pr.position, hitJ);
                     }
                 }
+            }
+            if (thermal) {
+                // Heat: from the neighbours (through the grid), the air,
+                // heat zones and hot or cold bodies close by.
+                float T = m_T[p];
+                T += (gridT - T) * diffuse;
+                if (ambient > 0.0f) T += (m_params.ambientTemperature - T) * ambient;
+                for (const MpmHeatZone& z : m_heatZones)
+                    if (x.x >= z.min.x && x.y >= z.min.y && x.z >= z.min.z && x.x <= z.max.x && x.y <= z.max.y && x.z <= z.max.z)
+                        T += (z.temperature - T) * std::min(1.0f, z.rate * dt);
+                for (size_t b = 0; b < bodies; ++b) {
+                    const Body& body = m_bodies[b];
+                    if (body.heatRate <= 0.0f) continue;
+                    const Proxy& pr = m_proxies[b];
+                    glm::vec3 nrm;
+                    if (bodyDistance(x, pr.position, pr.rotation, pr.halfExtents, pr.sphere, nrm) < dx)
+                        T += (body.temperature - T) * std::min(1.0f, body.heatRate * dt);
+                }
+                // Latent heat: at the melting point, heat goes into melting
+                // (or comes out of setting) before the temperature moves on.
+                float melt = m_melt[p];
+                if (T > tm && melt < 1.0f) {
+                    const float take = std::min(T - tm, (1.0f - melt) * latent);
+                    melt += take / latent;
+                    T -= take;
+                } else if (T < tm && melt > 0.0f) {
+                    const float give = std::min(tm - T, melt * latent);
+                    melt -= give / latent;
+                    T += give;
+                }
+                if (m_solid[p] && melt >= 1.0f) {
+                    m_solid[p] = 0; // melted: flows from now on, keeping its volume
+                    m_F[p] = glm::mat3(1.0f);
+                } else if (!m_solid[p] && melt <= 0.0f) {
+                    m_solid[p] = 1; // set: holds the shape it has now, at the squeeze it has now
+                    m_F[p] = glm::mat3(std::cbrt(J));
+                }
+                m_T[p] = T;
+                m_melt[p] = melt;
             }
             m_hitBody[p] = hit;
             m_hitImpulse[p] = hitJ;

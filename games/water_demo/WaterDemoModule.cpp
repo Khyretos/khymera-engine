@@ -79,6 +79,7 @@ void WaterDemoModule::init(kke::Application& app) {
     m_stiffness = m_gpu ? 24.0f : 12.0f;
     if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(std::atof(e)), 0.02f, 0.2f);
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
     m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
     kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
@@ -98,7 +99,7 @@ void WaterDemoModule::init(kke::Application& app) {
     appendBox(v, idx, glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec3(1.0f));
     m_cube->upload(v, idx);
     buildTank();
-    reset();
+    m_ice ? resetIce() : reset();
     buildPanel();
 }
 
@@ -166,6 +167,67 @@ void WaterDemoModule::reset() {
     m_steps = 0;
 }
 
+namespace {
+// A ring (torus) as a closed triangle mesh: what MpmWater::fillMesh fills.
+void ringMesh(float major, float minor, std::vector<glm::vec3>& v, std::vector<uint32_t>& idx) {
+    constexpr int kAround = 32, kTube = 12;
+    for (int i = 0; i < kAround; ++i)
+        for (int j = 0; j < kTube; ++j) {
+            const float a = 6.2831853f * float(i) / kAround, b = 6.2831853f * float(j) / kTube;
+            const float r = major + minor * std::cos(b);
+            v.emplace_back(r * std::cos(a), minor * std::sin(b), r * std::sin(a));
+        }
+    for (int i = 0; i < kAround; ++i)
+        for (int j = 0; j < kTube; ++j) {
+            const uint32_t a = uint32_t(i * kTube + j), b = uint32_t(((i + 1) % kAround) * kTube + j);
+            const uint32_t c = uint32_t(((i + 1) % kAround) * kTube + (j + 1) % kTube), d = uint32_t(i * kTube + (j + 1) % kTube);
+            idx.insert(idx.end(), { a, b, c, a, c, d });
+        }
+}
+} // namespace
+
+void WaterDemoModule::resetIce() {
+    clearCrates();
+    kke::MpmWater::Params p;
+    p.boundsMin = kTankMin;
+    p.boundsMax = glm::vec3(kTankMax.x, kWaterTop, kTankMax.z);
+    p.cellSize = m_cell;
+    p.viscosity = m_viscosity;
+    p.soundSpeed = m_stiffness;
+    p.tension = m_cohesion;
+    p.thermal = true;
+    p.ambientTemperature = 20.0f;
+    p.ambientRate = 0.02f; // the room, slowly
+    m_water = std::make_unique<kke::MpmWater>(p);
+    m_water->setTaskPool(m_pool.get());
+    // Warm water a hand deep over the floor.
+    m_water->fill(glm::vec3(kTankMin.x, 0.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.12f, kTankMax.z), glm::vec3(0.0f),
+                  kke::MpmWater::Spawn{ 35.0f, false });
+    // A freezer under the left third, a hot plate under the right third.
+    if (m_freezer) m_water->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(kTankMin.x, -1.0f, kTankMin.z), glm::vec3(-0.6f, 0.4f, kTankMax.z), -30.0f, 0.6f });
+    if (m_hotPlate) m_water->heatZones().push_back(kke::MpmHeatZone{ glm::vec3(0.6f, -1.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.06f, kTankMax.z), 90.0f, 0.8f });
+    // The paddle stays: it pushes slush and ice too.
+    kke::RigidWorld::BodyDesc d;
+    d.shape = kke::RigidWorld::Shape::Box;
+    d.motion = kke::RigidWorld::Motion::Kinematic;
+    d.halfExtents = glm::vec3(0.04f, 0.45f, kTankMax.z - 0.02f);
+    d.position = glm::vec3(kPaddleRest, 0.5f, 0.0f);
+    m_paddle = m_bodies->world().add(d);
+    m_waveTime = -1.0f;
+    dropIce();
+    m_steps = 0;
+}
+
+void WaterDemoModule::dropIce() {
+    if (!m_water || !m_water->params().thermal) return;
+    std::vector<glm::vec3> v;
+    std::vector<uint32_t> idx;
+    ringMesh(0.22f, 0.09f, v, idx);
+    const glm::vec3 at(-0.2f + rand01(m_rng) * 0.6f, 0.6f, -0.2f + rand01(m_rng) * 0.4f);
+    const glm::mat4 place = glm::rotate(glm::translate(glm::mat4(1.0f), at), rand01(m_rng) * 1.2f, glm::vec3(1.0f, 0.0f, 0.3f));
+    m_water->fillMesh(v, idx, place, kke::MpmWater::Spawn{ -15.0f, true });
+}
+
 void WaterDemoModule::dropCrate(bool stone) {
     if (m_crates.size() >= 24) return; // MpmWater::kMaxBodies is far off; the scene just gets busy
     const float size = stone ? 0.2f : 0.18f + rand01(m_rng) * 0.12f;
@@ -217,8 +279,16 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     if (++m_steps % 300 == 0) {
         const kke::MpmWater::Stats& st = m_water->stats();
         kke::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
-                                         m_water->size(), m_stepMs, st.substeps, m_water->onGpu() ? "GPU" : "CPU", m_water->bodies().size(), st.maxSpeed,
-                                         st.gpuSteps, st.gpuLate);
+                                         m_water->size(), m_stepMs, st.substeps, m_water->onGpu() && !m_water->params().thermal ? "GPU" : "CPU",
+                                         m_water->bodies().size(), st.maxSpeed, st.gpuSteps, st.gpuLate);
+        if (m_water->params().thermal) {
+            float lo = 1e9f, hi = -1e9f;
+            for (float t : m_water->temperatures()) {
+                lo = std::min(lo, t);
+                hi = std::max(hi, t);
+            }
+            kke::log::get("WaterDemo")->info("ice: {} of {} particles frozen, {:.1f} to {:.1f} C", m_water->solidCount(), m_water->size(), lo, hi);
+        }
     }
 }
 
@@ -234,10 +304,27 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         const float s = glm::length(v[i]);
         return std::clamp((s - 2.5f) / 2.5f, 0.0f, 1.0f);
     };
+    // The ice scene: frozen particles are drawn as ice (pale, frosted
+    // balls), the rest as water.
+    const bool thermal = m_water->params().thermal;
+    const std::vector<uint8_t>& solid = m_water->solids();
+    m_iceScratch.clear();
+    if (thermal)
+        for (size_t i = 0; i < x.size(); ++i)
+            if (solid[i]) {
+                kke::SphereImpostorRenderer::Sphere s;
+                s.center = x[i];
+                s.radius = m_cell * 0.42f;
+                s.color = glm::vec3(0.8f, 0.9f, 1.0f);
+                s.glow = 0.0f;
+                s.roughness = 0.25f;
+                m_iceScratch.push_back(s);
+            }
     if (m_smoothSurface) {
-        m_surfaceScratch.resize(x.size());
+        m_surfaceScratch.clear();
         const float r = m_cell * 0.55f;
-        for (size_t i = 0; i < x.size(); ++i) m_surfaceScratch[i] = { x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
+        for (size_t i = 0; i < x.size(); ++i)
+            if (!thermal || !solid[i]) m_surfaceScratch.push_back({ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) });
         m_surface->prepass(ctx, m_surfaceScratch);
     } else {
         // Raw particles, coloured by speed: still blue to fast white.
@@ -247,6 +334,9 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
             s.center = x[i];
             s.radius = m_cell * 0.25f;
             s.color = glm::mix(glm::vec3(0.1f, 0.3f, 0.7f), glm::vec3(0.95f), foam(i));
+            if (thermal) // by temperature: blue cold, red hot
+                s.color = glm::mix(glm::vec3(0.2f, 0.4f, 1.0f), glm::vec3(1.0f, 0.25f, 0.1f),
+                                   std::clamp((m_water->temperatures()[i] + 10.0f) / 80.0f, 0.0f, 1.0f));
             s.glow = 0.0f;
             s.roughness = 0.3f;
         }
@@ -261,6 +351,7 @@ void WaterDemoModule::render(const kke::RenderContext& ctx) {
     const glm::mat4 paddle = glm::scale(world.transform(m_paddle), glm::vec3(0.08f, 0.9f, (kTankMax.z - 0.02f) * 2.0f));
     m_cube->draw(ctx, paddle, 0.0f, 0.7f);
     if (!m_smoothSurface) m_spheres->draw(ctx, m_sphereScratch);
+    else if (!m_iceScratch.empty()) m_spheres->draw(ctx, m_iceScratch);
 }
 
 void WaterDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
@@ -298,7 +389,7 @@ void WaterDemoModule::readInput() {
     if (m.pressed("water.wave")) makeWave();
     if (m.pressed("water.crate")) dropCrate(false);
     if (m.pressed("water.stone")) dropCrate(true);
-    if (m.pressed("water.reset")) reset();
+    if (m.pressed("water.reset")) m_ice ? resetIce() : reset();
     if (m.pressed("water.smooth")) m_smoothSurface = !m_smoothSurface;
 }
 
@@ -310,7 +401,28 @@ void WaterDemoModule::buildPanel() {
     s.button("Make a wave", [this] { makeWave(); });
     s.button("Drop a crate", [this] { dropCrate(false); });
     s.button("Drop a stone block", [this] { dropCrate(true); });
-    s.button("Break the dam again", [this] { reset(); });
+    s.button("Break the dam again", [this] {
+        m_ice = false;
+        reset();
+    });
+    s.button("Ice scene: melt and freeze", [this] {
+        m_ice = true;
+        resetIce();
+    });
+    s.button("Drop an ice ring", [this] { dropIce(); }).showIf([this] { return m_ice; });
+    s.toggle("Freezer (left)", &m_freezer, [this] { resetIce(); }).showIf([this] { return m_ice; });
+    s.toggle("Hot plate (right)", &m_hotPlate, [this] { resetIce(); }).showIf([this] { return m_ice; });
+    s.text([this] {
+        char buf[160];
+        float lo = 1e9f, hi = -1e9f;
+        for (float t : m_water->temperatures()) {
+            lo = std::min(lo, t);
+            hi = std::max(hi, t);
+        }
+        std::snprintf(buf, sizeof(buf), "%zu of %zu particles frozen; %.0f to %.0f C", m_water->solidCount(), m_water->size(),
+                      static_cast<double>(lo), static_cast<double>(hi));
+        return std::string(buf);
+    }).showIf([this] { return m_ice; });
     s.toggle("Clear water", &m_smoothSurface);
     s.slider("Thickness (viscosity)", &m_viscosity, 0.0f, 0.02f, "%.3f m2/s", [this] { m_water->setViscosity(m_viscosity); }, 0.001f);
     s.slider("Stiffness (sound speed)", &m_stiffness, 8.0f, 40.0f, "%.0f m/s", [this] { m_water->setSoundSpeed(m_stiffness); }, 1.0f);

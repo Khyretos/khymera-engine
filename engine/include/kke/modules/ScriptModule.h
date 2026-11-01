@@ -41,6 +41,7 @@ namespace kke {
 class DynamicMeshRenderer;
 class ScriptClock;
 class ScriptTerrain;
+class ScriptWater;
 class ScriptTwoD;
 class ParticleEffects;
 class ParticleLibrary;
@@ -334,6 +335,7 @@ private:
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
+    std::unique_ptr<ScriptWater> m_water;     // water.*
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

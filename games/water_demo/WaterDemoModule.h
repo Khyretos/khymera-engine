@@ -39,6 +39,11 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
 
     void reset();
+    // The ice scene (KKE_WATER_SCENE=ice, or the panel): an ice ring
+    // dropped in warm water, a freezer at the left end and a hot plate at
+    // the right (MpmWaterParams::thermal).
+    void resetIce();
+    void dropIce();
     void dropCrate(bool stone);
     void makeWave();
 
@@ -67,7 +72,7 @@ private:
     std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<kke::DynamicMeshRenderer> m_tank, m_cube;
     std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch;
-    std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;
+    std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch, m_iceScratch;
 
     float m_cell = 0.0f;          // the water's grid spacing (KKE_WATER_CELL; by default finer on a GPU)
     bool m_smoothSurface = true;  // clear water vs. the raw particles
@@ -76,6 +81,8 @@ private:
     float m_cohesion = 0.0f;      // how hard stretched water pulls itself together (0 = none: plain water)
     float m_smoothing = 1.2f;     // the surface blur, in cells: lower = more separate drops, higher = one smooth mass
     bool m_check = false;         // KKE_MPM_GPU_CHECK
+    bool m_ice = false;           // the ice scene
+    bool m_freezer = true, m_hotPlate = true;
     uint32_t m_rng = 2024;
     uint64_t m_steps = 0;
     double m_stepMs = 0.0;        // smoothed, for the panel

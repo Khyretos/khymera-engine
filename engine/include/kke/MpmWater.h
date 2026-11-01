@@ -35,6 +35,50 @@ struct MpmWaterParams {
     float cfl = 0.4f;          // a substep moves a particle at most this many cells (stability)
     int maxSubsteps = 40;      // per step(); past it, substeps get longer and maxSpeed holds things together
     size_t maxNodes = 8u << 20; // grid budget: the constructor throws past it
+
+    // Melting and freezing (off by default: water as before). Each particle
+    // has a temperature and is liquid or solid. Solid particles (ice, wax,
+    // chocolate) hold their shape as a stiff elastic body (fixed corotated,
+    // Hu et al. 2018's jelly with the stiffness turned up); past meltPoint
+    // they take in latent heat and then flow, and liquid below it gives
+    // the heat back and then sets in the shape it has. Heat spreads
+    // between neighbours through the grid and comes from heat zones,
+    // bodies and the air. On the CPU only (setGpu is left unused while on).
+    bool thermal = false;
+    float meltPoint = 0.0f;            // degrees C
+    // Heat to melt (or freeze) a particle, as the temperature change the
+    // same heat would make: real water's 334 kJ/kg over 4.18 kJ/kg K = 80.
+    float latentHeat = 80.0f;
+    // How fast heat spreads (m^2/s). Real water's 1.4e-7 would take hours
+    // to show; 2e-3 melts a fist-sized lump of ice in warm water in about ten seconds.
+    float thermalDiffusivity = 2e-3f;
+    float ambientTemperature = 20.0f;  // the air
+    float ambientRate = 0.0f;          // 1/s: how fast every particle drifts to the air's temperature
+    // The solid's stiffness, as how fast a push travels through it (m/s).
+    // Real ice's 3,000 m/s would need hundreds of substeps; 20 already
+    // reads as a hard block that bumps and slides. Substeps follow it.
+    float solidSoundSpeed = 20.0f;
+    float solidPoisson = 0.3f;
+    // How fast a solid's wobble dies down (m^2/s, a viscosity inside it):
+    // without it an ice cube bounces like rubber.
+    float solidDamping = 0.1f;
+};
+
+// What a new particle is (MpmWaterParams::thermal): its temperature and
+// whether it starts solid. Without thermal it is water at the air's
+// temperature whatever this says.
+struct MpmSpawn {
+    float temperature = 20.0f;
+    bool solid = false;
+};
+
+// A region that heats or cools the water inside it (a hob under a pan, a
+// freezer, a lava vent): particles in the box drift to `temperature` at
+// `rate` (1/s).
+struct MpmHeatZone {
+    glm::vec3 min{0.0f}, max{0.0f};
+    float temperature = 100.0f;
+    float rate = 1.0f;
 };
 
 // A body in the water: boxes and spheres the water pushes and is pushed
@@ -49,6 +93,10 @@ struct MpmWaterBody {
     glm::vec3 velocity{0.0f}, angularVelocity{0.0f}; // world axes, rad/s
     float mass = 0.0f;             // kg; 0 = the water can't move it (walls, kinematic bodies)
     float friction = 0.0f;         // 0 = water slides along it, 1 = drags it along
+    // Params::thermal: particles within a cell of it drift to its
+    // temperature at heatRate (1/s); 0 = it doesn't heat or cool.
+    float temperature = 20.0f;
+    float heatRate = 0.0f;
     uint32_t user = 0;             // the caller's id (a RigidWorld::BodyId)
     // After step(): what the water did to it over the step, as velocity
     // changes (gravity left out: the body's own physics adds that).
@@ -97,14 +145,30 @@ public:
     void setTension(float t) { m_params.tension = t; }
     void setGravity(const glm::vec3& g) { m_params.gravity = g; }
 
+    using Spawn = MpmSpawn;
+
     // One particle (clamped into the tank).
     void add(const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f));
+    void add(const glm::vec3& position, const glm::vec3& velocity, const Spawn& spawn);
     // Water filling min..max: 2 x 2 x 2 particles a cell, jittered a
     // little so they don't line up. Returns how many it added.
     size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity = glm::vec3(0.0f));
+    size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity, const Spawn& spawn);
+    // The inside of a closed triangle mesh (an ice statue, a wax candle, a
+    // chocolate bunny), placed by `transform`, filled the same way (a point
+    // is inside when a ray from it crosses the surface an odd number of
+    // times). Returns how many it added.
+    size_t fillMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform,
+                    const Spawn& spawn = Spawn{}, const glm::vec3& velocity = glm::vec3(0.0f));
     void clear();
     // Removes particles for which pred(index) is true (order not kept).
     void removeIf(const std::function<bool(size_t)>& pred);
+
+    std::vector<MpmHeatZone>& heatZones() { return m_heatZones; }
+    void setAmbient(float temperature, float rate) {
+        m_params.ambientTemperature = temperature;
+        m_params.ambientRate = rate;
+    }
 
     std::vector<Body>& bodies() { return m_bodies; }
     const std::vector<Body>& bodies() const { return m_bodies; }
@@ -125,6 +189,13 @@ public:
     // Each particle's volume against its rest volume (< 1: squeezed).
     // On the GPU: as of the last download (stepOnCpu, removeIf, setGpu).
     const std::vector<float>& volumes() const { return m_J; }
+    // Params::thermal: each particle's temperature (degrees C), whether it
+    // is solid (1) or liquid (0), and how far its latent heat has gone
+    // (0 = all solid .. 1 = all liquid; in between while melting or setting).
+    const std::vector<float>& temperatures() const { return m_T; }
+    const std::vector<uint8_t>& solids() const { return m_solid; }
+    const std::vector<float>& meltFractions() const { return m_melt; }
+    size_t solidCount() const;
 
     struct Stats {
         int substeps = 0;          // in the last step
@@ -183,7 +254,13 @@ private:
     std::vector<glm::vec3> m_x, m_v;
     std::vector<glm::mat3> m_C;
     std::vector<float> m_J;
+    // Params::thermal: temperature, solid or not, melt progress, and the
+    // solid's deformation gradient (identity while liquid).
+    std::vector<float> m_T, m_melt;
+    std::vector<uint8_t> m_solid;
+    std::vector<glm::mat3> m_F;
     std::vector<Body> m_bodies;
+    std::vector<MpmHeatZone> m_heatZones;
     std::vector<Proxy> m_proxies;
 
     // Per substep scratch.
@@ -194,6 +271,7 @@ private:
     std::vector<int32_t> m_hitBody;     // the body a particle was pushed out of (-1: none), and what it gave it
     std::vector<glm::vec3> m_hitImpulse, m_hitAngular;
     std::vector<glm::vec4> m_grid;      // xyz = momentum, then velocity; w = mass (particle masses)
+    std::vector<float> m_gridHeat;      // Params::thermal: mass x temperature, then temperature
     std::vector<glm::vec3> m_layerImpulse; // per z layer of the box x body: 2 vec3 (linear, angular)
     std::vector<glm::vec3> m_bodyImpulse;  // per body: 2 vec3, summed over the layers
     glm::ivec3 m_lo{0}, m_hi{-1};       // the nodes this substep touches
@@ -205,6 +283,7 @@ private:
     uint32_t m_rng = 0x9e3779b9u;
     Stats m_stats;
     float m_lastMaxSpeed = 0.0f;
+    bool m_gpuSkipLogged = false;
 };
 
 } // namespace kke
