@@ -105,6 +105,12 @@ public:
     bool drawIndirectFirstInstance() const { return m_drawIndirectFirstInstance; }
     // Fragment shaders may write storage buffers (texture streaming's feedback, ENG-F61).
     bool fragmentStores() const { return m_fragmentStores; }
+    // Variable-rate shading (ENG-F06, kke/ShadingRate.h): the 3D pass has a
+    // shading-rate image with one texel per shadingRateTexel() pixels, and
+    // every graphics pipeline takes its rate from that image. False when the
+    // GPU lacks it or KKE_VRS=0.
+    bool shadingRateImage() const { return m_shadingRate; }
+    VkExtent2D shadingRateTexel() const { return m_shadingRateTexel; }
     // Sample count of the attachments in a render pass, so kke::Pipeline
     // can match it without every caller passing it along. Passes never
     // registered are single-sampled (shadow, UI, offscreen passes).
@@ -146,6 +152,8 @@ private:
     void createCommandPool();
     void loadGpuProfilerFunctions(); // no-op if m_gpuProfilerEnabled is false
 
+    template <class Has>
+    bool detectShadingRate(const Has& has);
     QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) const;
     bool isDeviceSuitable(VkPhysicalDevice device) const;
 
@@ -194,6 +202,9 @@ private:
     VkPhysicalDeviceVulkan11Features m_v11{};
     VkPhysicalDeviceSubgroupSizeControlFeaturesEXT m_sizeControl{};
     bool m_featureChain = false;
+    VkPhysicalDeviceFragmentShadingRateFeaturesKHR m_shadingRateFeatures{};
+    bool m_shadingRate = false;
+    VkExtent2D m_shadingRateTexel{ 0, 0 };
 };
 
 } // namespace kke

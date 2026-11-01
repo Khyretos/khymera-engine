@@ -194,6 +194,7 @@ add_executable(kke_tests
     test_rhi_graphics_pipeline.cpp
     test_rhi_pipeline_state.cpp
     test_shadow_rays.cpp
+    test_shading_rate.cpp
     test_software_bvh.cpp
     test_vulkan_library.cpp
     test_taa.cpp

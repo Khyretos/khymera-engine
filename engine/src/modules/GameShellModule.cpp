@@ -330,6 +330,7 @@ void GameShellModule::applySettings() {
     if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
     m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // the frame cap too
+    if (!m_app->glTier()) m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
     applyTextAndAccessibility(m_settings);
@@ -783,6 +784,36 @@ void GameShellModule::buildPage() {
         weatherRow("Cloud shape and light", &s.graphics.cloudDetail);
         weatherRow("Cloud shadows", &s.graphics.cloudShadows);
         weatherRow("3D clouds", &s.graphics.cloudVolume);
+        // Variable-rate shading (ENG-F06): only where the GPU has a shading-rate image.
+        {
+            static const char* const modes[] = { "game", "off", "foveated", "adaptive", "both" };
+            m_shadingRateIndex = 0;
+            for (int k = 0; k < 5; ++k)
+                if (s.graphics.shadingRate == modes[k]) m_shadingRateIndex = k;
+            auto available = [this] { return !m_app->glTier() && m_app->renderer().shadingRateAvailable(); };
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Variable-rate shading";
+            r.options = { "As the game sets it", "Off", "Sharp where you look", "Sharp where there is detail", "Both" };
+            r.i = [this] { return &m_shadingRateIndex; };
+            r.onChange = [this, &s, changed] {
+                s.graphics.shadingRate = modes[std::clamp(m_shadingRateIndex, 0, 4)];
+                changed();
+            };
+            r.visible = available;
+            addRow(std::move(r));
+            Row st;
+            st.kind = Row::Kind::SliderF;
+            st.label = "Shading savings";
+            st.f = [&s] { return &s.graphics.shadingRateStrength; };
+            st.min = 0.0f;
+            st.max = 2.0f;
+            st.step = 0.25f;
+            st.format = "%.2fx";
+            st.onChange = changed;
+            st.visible = [available, &s] { return available() && s.graphics.shadingRate != "off"; };
+            addRow(std::move(st));
+        }
         heading("SOUND");
         auto volume = [&](const char* label, int* v) {
             Row r;

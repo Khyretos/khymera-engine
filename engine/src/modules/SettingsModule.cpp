@@ -43,6 +43,7 @@ void SettingsModule::apply() {
         m_app->setOcclusionCulling(g.occlusionCulling);
         m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
         m_app->setContactShadows(g.contactShadows);
+        m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
     }
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume };

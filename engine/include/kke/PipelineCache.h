@@ -43,6 +43,14 @@ void close(VkDevice device);
 // The cache for `device`, VK_NULL_HANDLE when there is none.
 VkPipelineCache handle(VkDevice device);
 
+// Variable-rate shading (ENG-F06): when on (kke::VulkanDevice sets it at
+// start), createGraphics gives every graphics pipeline the shading rate of
+// the pass's shading-rate image (VkPipelineFragmentShadingRateStateCreateInfoKHR,
+// pipeline rate 1x1, attachment rate REPLACE). In a pass without that image
+// the rate stays 1x1. A pipeline that brings its own such struct keeps it.
+void setShadingRateImage(bool on);
+bool shadingRateImage();
+
 // vkCreate*Pipelines for one pipeline, through the cache.
 VkResult createGraphics(VkDevice device, const VkGraphicsPipelineCreateInfo* info, VkPipeline* pipeline);
 VkResult createCompute(VkDevice device, const VkComputePipelineCreateInfo* info, VkPipeline* pipeline);

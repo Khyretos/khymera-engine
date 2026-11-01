@@ -119,6 +119,8 @@ void ThumbnailModule::createGpu() {
     // With MSAA, attachment 2 is the resolve target (see createSceneCompatiblePass).
     std::vector<VkImageView> views = m_samples > 1 ? std::vector<VkImageView>{ m_scratchMsaa.view, m_scratchDepth.view, m_scratchColor.view }
                                                    : std::vector<VkImageView>{ m_scratchColor.view, m_scratchDepth.view };
+    // The scene pass's shading-rate image (ENG-F06), when it has one: full rate for thumbnails.
+    if (VkImageView rate = r.flatShadingRateView()) views.push_back(rate);
     VkFramebufferCreateInfo fb{};
     fb.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
     fb.renderPass = m_pass;

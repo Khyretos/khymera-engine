@@ -706,6 +706,50 @@ hide artifacts and make the image harder to read.
 **For KKE.** We have none of these. Rule: they may exist later only as
 optional look settings, off by default, and never to hide an artifact.
 
+### 11. Variable-rate shading: shade less where nobody looks (ENG-F06)
+
+**Argument.** Most of a frame's GPU time in a forward renderer is fragment
+shading, and much of the picture doesn't need a shader run per pixel: the
+edges of the screen while the player looks at the middle, a clear sky, a
+plain wall, deep shadow, fog. GPUs since RDNA 2 / Turing / Arc can run the
+fragment shader once for 2x2 or 4x4 pixels in chosen tiles while depth,
+coverage and edges stay per pixel (VK_KHR_fragment_shading_rate).
+
+**For KKE.** `kke/ShadingRate.h`, `ShadingRatePass`, `shaders/shading_rate.comp`.
+A shading-rate image (one texel per 8x8 pixels on RDNA) is the last attachment
+of the 3D pass and of every pass made like it; every graphics pipeline takes
+its rate from that image (`pipelinecache::createGraphics`). Before the pass a
+compute dispatch fills it:
+
+- **Foveated**: full rate inside a circle round the gaze point of each view
+  (split screen and headset eyes each get their own), 2x2 outside it, 4x4 in
+  the far corners above strength 0.5. The gaze is the middle unless a game
+  (or later an eye tracker) moves it.
+- **Adaptive**: last frame's finished picture, per tile: the mean
+  brightness step between neighbouring pixels, per axis, after a squeeze of
+  the HDR light and a square root (dark steps count more, as the eye sees
+  them). Under the threshold that axis shades at 2, far under it at 4. So a
+  fence keeps full rate across its posts and goes coarse along them.
+- **Both**: per axis the coarser of the two.
+
+It is not a lower render scale and not a dither: every pixel keeps its own
+depth and coverage, the coarse tiles are chosen from what is on screen, and
+nothing relies on TAA or a blur to hide a pattern (rule 7 of AI_GUIDE.md).
+What it can show: shading detail inside a coarse tile is lost (a fine
+texture in a "flat" tile, a specular glint at the edge of the screen), and
+the adaptive rates are one frame late, so a fast camera can show a coarse
+tile on something that just moved in. Strength trades that against speed.
+
+Every knob is adjustable (the visual-effects rule): a game asks with
+`shading.rate{mode=, strength=, gaze=}` (off by default); the player's
+`graphics.shadingRate` ("game", "off", "foveated", "adaptive", "both") and
+`graphics.shadingRateStrength` (0..2, scales the game's) in the Settings menu
+win. F1 > Performance shows the share of shading work left and colours the
+coarse tiles over the picture. `KKE_VRS=0` builds the 3D pass exactly as
+before (no attachment); `KKE_VRS_MODE` / `KKE_VRS_STRENGTH` stand in for the
+player's setting in benchmarks. Recipe: `docs/cookbook/recipes/shading_rate.lua`.
+Where the GPU lacks it (lavapipe, older GPUs, the GL tier) it is simply off.
+
 ### Where we don't follow them (or can't yet)
 
 - **Velocity compensation, TAA tuning** (video 33's longest chapters):

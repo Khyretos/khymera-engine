@@ -1,0 +1,84 @@
+#version 450
+// Variable-rate shading (ENG-F06, kke::ShadingRatePass): one invocation per
+// texel of the shading-rate image, i.e. per tile of texel.xy pixels. The
+// rules are kke::shadingrate (engine/src/ShadingRate.cpp, the tests'
+// reference): foveated rings round the gaze point of the view the tile is
+// in, and/or the mean brightness step between neighbouring pixels of last
+// frame's picture over the tile (flat tiles shade coarser per axis). Both:
+// per axis the coarser. Encoding: log2(width) << 2 | log2(height).
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D lastFrame; // last frame's scene light (single sample), when flags & 4
+layout(set = 0, binding = 1, r8ui) uniform writeonly uimage2D rates;
+layout(std430, set = 0, binding = 2) writeonly buffer Stats { uint statRates[]; }; // when flags & 8
+
+layout(push_constant) uniform Push {
+    uvec4 size;   // xy = the rate image, zw = pixels per texel
+    uvec4 flags;  // x: 1 foveated, 2 adaptive, 4 lastFrame is this frame's size, 8 write statRates; y = views (1..4)
+    vec4 adapt;   // x = threshold, y = exposure, z = 1: 4x allowed, w = gaze x (where the player looks in each view, 0..1)
+    vec4 fovea;   // x = full-rate radius, y = 2x2 radius (half view heights), z = 1: 4x4 past it, w = gaze y
+    vec4 views[4]; // x, y, width, height in pixels (at least one: the whole image)
+} pc;
+
+uint encodeRate(uint lw, uint lh) { return (lw << 2) | lh; }
+
+float perceivedLuma(vec3 light) {
+    float l = max(0.0, dot(light, vec3(0.2126, 0.7152, 0.0722)));
+    if (isinf(l) || isnan(l)) return 1.0;
+    return sqrt(l / (1.0 + l));
+}
+
+uint foveated(vec2 pixel) {
+    vec4 view = pc.views[0];
+    uint n = min(pc.flags.y, 4u);
+    for (uint i = 0u; i < n; ++i) {
+        vec4 v = pc.views[i];
+        if (pixel.x >= v.x && pixel.y >= v.y && pixel.x < v.x + v.z && pixel.y < v.y + v.w) { view = v; break; }
+    }
+    if (view.z <= 0.0 || view.w <= 0.0) return 0u;
+    vec2 centre = view.xy + vec2(pc.adapt.w, pc.fovea.w) * view.zw;
+    float d = length(pixel - centre) / (0.5 * view.w);
+    if (d < pc.fovea.x) return encodeRate(0u, 0u);
+    if (d < pc.fovea.y || pc.fovea.z < 0.5) return encodeRate(1u, 1u);
+    return encodeRate(2u, 2u);
+}
+
+uint adaptive(uvec2 tile) {
+    ivec2 last = textureSize(lastFrame, 0) - 1;
+    ivec2 origin = ivec2(tile * pc.size.zw);
+    int w = int(pc.size.z), h = int(pc.size.w);
+    float above[16];
+    float sx = 0.0, sy = 0.0;
+    int nx = 0, ny = 0;
+    for (int y = 0; y < h; ++y) {
+        float left = 0.0;
+        for (int x = 0; x < w; ++x) {
+            ivec2 p = origin + ivec2(x, y);
+            if (p.x > last.x || p.y > last.y) continue;
+            float v = perceivedLuma(texelFetch(lastFrame, p, 0).rgb * pc.adapt.y);
+            if (x > 0 && p.x - 1 <= last.x) { sx += abs(v - left); ++nx; }
+            if (y > 0) { sy += abs(v - above[x]); ++ny; }
+            left = v;
+            above[x] = v;
+        }
+    }
+    float stepX = nx > 0 ? sx / float(nx) : 0.0, stepY = ny > 0 ? sy / float(ny) : 0.0;
+    float t = pc.adapt.x;
+    uint lw = stepX < t ? (pc.adapt.z > 0.5 && stepX < 0.25 * t ? 2u : 1u) : 0u;
+    uint lh = stepY < t ? (pc.adapt.z > 0.5 && stepY < 0.25 * t ? 2u : 1u) : 0u;
+    return encodeRate(lw, lh);
+}
+
+void main() {
+    uvec2 tile = gl_GlobalInvocationID.xy;
+    if (any(greaterThanEqual(tile, pc.size.xy))) return;
+    vec2 centre = (vec2(tile) + 0.5) * vec2(pc.size.zw);
+    uint rate = 0u;
+    if ((pc.flags.x & 1u) != 0u) rate = foveated(centre);
+    if ((pc.flags.x & 6u) == 6u) {
+        uint a = adaptive(tile);
+        rate = encodeRate(max(rate >> 2, a >> 2), max(rate & 3u, a & 3u));
+    }
+    imageStore(rates, ivec2(tile), uvec4(rate));
+    if ((pc.flags.x & 8u) != 0u) statRates[tile.y * pc.size.x + tile.x] = rate;
+}

@@ -110,7 +110,7 @@ window's GPU, the game runs in the window as usual and the log says why
   surfaces (unlit, no ambient light) count as background. Monado's
   simulated headset is opaque, so only the image side is checked there
   (`KKE_XR_PASSTHROUGH=force` in developer builds draws for it anyway).
-- No foveated rendering or depth submission yet.
+- Foveated rendering: each eye's view gets its own full-rate circle when variable-rate shading is on (ENG-F06, `shading.rate{mode = "foveated"}`); fixed at the middle of each eye, no eye tracking. Not checked in a headset. No depth submission yet.
 
 ## Testing without a headset
 

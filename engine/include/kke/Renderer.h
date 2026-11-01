@@ -7,6 +7,7 @@
 #include "kke/FrameRetireQueue.h"
 #include "kke/MotionBlur.h"
 #include "kke/Occlusion.h"
+#include "kke/ShadingRate.h"
 #include "kke/ToneMap.h"
 
 #include <glm/glm.hpp>
@@ -14,6 +15,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -57,6 +59,7 @@ class BloomPass;
 class DofPass;
 class MotionBlurPass;
 class DepthMapPass;
+class ShadingRatePass;
 class ColorLutTexture;
 struct ColorLut;
 
@@ -176,6 +179,39 @@ public:
     void setOcclusionSingleView(bool single) { m_occlusionSingleView = single; }
     const DepthMap* occlusionMap();
     float renderScale() const { return m_renderScale; }
+    // Variable-rate shading (ENG-F06, kke/ShadingRate.h): the 3D pass shades
+    // coarser where it won't be seen. Available when the GPU has a
+    // shading-rate image (and KKE_VRS isn't 0). The game's request (Lua
+    // render.shadingRate) and the player's setting (graphics.shadingRate,
+    // shadingRateStrength) combine as effectiveShadingRate says; takes
+    // effect on the next frame. Off by default.
+    bool shadingRateAvailable() const { return m_device->shadingRateImage(); }
+    void setShadingRate(const ShadingRateParams& game) { m_shadingRateGame = game; }
+    const ShadingRateParams& shadingRateRequest() const { return m_shadingRateGame; }
+    void setShadingRatePlayer(const std::string& mode, float strength) {
+        m_shadingRatePlayerMode = mode;
+        m_shadingRatePlayerStrength = strength;
+    }
+    // What the next frame uses (Off when unavailable).
+    ShadingRateParams shadingRate() const;
+    // What the rates of a recent frame came to (two frames late): keep them
+    // with setShadingRateStats(true) (a small copy per frame), read them
+    // with shadingRateStats(). valid = false while off or not kept.
+    struct ShadingRateStats {
+        bool valid = false;
+        float shaded = 1.0f;                 // share of fragment-shader work left (1 = every pixel shaded)
+        float full = 1.0f, half = 0.0f, quarter = 0.0f; // share of tiles at 1x1, up to 2x2, coarser
+        VkExtent2D tiles{}, texel{};
+        std::vector<uint8_t> rates;          // row major, kke::shadingrate encoding
+    };
+    void setShadingRateStats(bool keep) { m_shadingRateKeepStats = keep; }
+    void setShadingRateStatsForPanel(bool keep) { m_shadingRatePanelStats = keep; } // the Performance panel's, apart from the game's
+    const ShadingRateStats& shadingRateStats() const { return m_shadingRateStats; }
+    // A full-rate shading-rate image for offscreen framebuffers of passes
+    // made with createSceneCompatiblePass (they have the attachment too, so
+    // every scene pipeline works in them): add it as the last attachment.
+    // Null when there is no shading-rate image.
+    VkImageView flatShadingRateView();
     // How a scene drawn below render scale 1 is brought up to the screen
     // (ENG-F14): Auto (the default: FSR 3.1 where it runs, else FSR 2, else
     // FSR 1), FSR 3.1 or FSR 2 (temporal, AMD FidelityFX), FSR 1-style
@@ -444,6 +480,17 @@ private:
     MotionBlurSettings m_motionBlurSettings;
     glm::mat4 m_motionBlurPrevViewProj{1.0f}; // last frame's camera, for the motion
     std::unique_ptr<DepthMapPass> m_depthMap; // made the first time occlusion culling is on
+    std::unique_ptr<ShadingRatePass> m_shadingRatePass; // made with the first scene target, when the GPU has it (ENG-F06)
+    ShadingRatePass& shadingRatePass();
+    void recordShadingRate(VkCommandBuffer cmd);
+    ShadingRateParams m_shadingRateGame;
+    std::string m_shadingRatePlayerMode = "game";
+    float m_shadingRatePlayerStrength = 1.0f;
+    bool m_shadingRateKeepStats = false, m_shadingRatePanelStats = false;
+    ShadingRateStats m_shadingRateStats;
+    std::array<VkRect2D, 4> m_viewRects{}, m_lastViewRects{}; // beginView() this frame and last (foveated: a centre per view)
+    uint32_t m_viewRectCount = 0, m_lastViewRectCount = 0;
+    int m_lastColorFrame = -1; // the frame in flight whose finished scene colour the adaptive rates read
     bool m_occlusionOn = false, m_occlusionSingleView = true;
     const DepthMap* m_occlusionRead = nullptr; // this frame's, once read
     bool m_occlusionReadThisFrame = false;

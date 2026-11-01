@@ -23,6 +23,7 @@
 #include "kke/ParticleLibrary.h"
 #include "kke/net/ScriptSpawns.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/ShadingRate.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/ai/AiScript.h"
 #include "kke/modules/ModelModule.h"
@@ -1927,6 +1928,71 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "software");
         lua_pushnumber(L, m_app->shadowRayMs());
         lua_setfield(L, -2, "ms");
+        return 1;
+    });
+    // shading.rate([{mode=, strength=, gaze={x, y}, stats=}]) -> {available, mode, strength, gaze={x, y}[, shaded, full, half,
+    // quarter]}: variable-rate shading (ENG-F06, kke/ShadingRate.h). Sets the game's request (fields left out keep their value):
+    // mode "off" | "foveated" | "adaptive" | "both", strength 0..1, gaze 0..1 in each view (where the player looks), stats = true
+    // to keep the share of shading work left (two frames late). Returns what is used now: the player's setting
+    // (graphics.shadingRate) over the request, mode "off" where the GPU has no shading-rate image.
+    vm.registerFunction("shading", "rate", [this](lua_State* L) {
+        const bool vulkan = !m_app->glTier();
+        if (!lua_isnoneornil(L, 1)) {
+            luaL_checktype(L, 1, LUA_TTABLE);
+            ShadingRateParams req = vulkan ? m_app->renderer().shadingRateRequest() : ShadingRateParams{};
+            lua_getfield(L, 1, "mode");
+            if (!lua_isnil(L, -1)) {
+                const std::string name = luaL_checkstring(L, -1);
+                if (!shadingRateModeFromName(name, req.mode))
+                    return luaL_error(L, "shading.rate: unknown mode '%s' (off, foveated, adaptive, both)", name.c_str());
+            }
+            lua_pop(L, 1);
+            lua_getfield(L, 1, "strength");
+            if (!lua_isnil(L, -1)) req.strength = std::clamp(float(luaL_checknumber(L, -1)), 0.0f, 1.0f);
+            lua_pop(L, 1);
+            lua_getfield(L, 1, "gaze");
+            if (lua_istable(L, -1)) {
+                lua_getfield(L, -1, "x");
+                if (!lua_isnil(L, -1)) req.gaze.x = std::clamp(float(luaL_checknumber(L, -1)), 0.0f, 1.0f);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "y");
+                if (!lua_isnil(L, -1)) req.gaze.y = std::clamp(float(luaL_checknumber(L, -1)), 0.0f, 1.0f);
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+            lua_getfield(L, 1, "stats");
+            const bool setStats = !lua_isnil(L, -1), stats = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            if (vulkan) {
+                m_app->renderer().setShadingRate(req);
+                if (setStats) m_app->renderer().setShadingRateStats(stats);
+            }
+        }
+        const ShadingRateParams now = vulkan ? m_app->renderer().shadingRate() : ShadingRateParams{};
+        lua_createtable(L, 0, 9);
+        lua_pushboolean(L, vulkan && m_app->renderer().shadingRateAvailable());
+        lua_setfield(L, -2, "available");
+        lua_pushstring(L, shadingRateModeName(now.mode));
+        lua_setfield(L, -2, "mode");
+        lua_pushnumber(L, now.strength);
+        lua_setfield(L, -2, "strength");
+        lua_createtable(L, 0, 2);
+        lua_pushnumber(L, now.gaze.x);
+        lua_setfield(L, -2, "x");
+        lua_pushnumber(L, now.gaze.y);
+        lua_setfield(L, -2, "y");
+        lua_setfield(L, -2, "gaze");
+        if (vulkan && m_app->renderer().shadingRateStats().valid) {
+            const Renderer::ShadingRateStats& st = m_app->renderer().shadingRateStats();
+            lua_pushnumber(L, st.shaded);
+            lua_setfield(L, -2, "shaded");
+            lua_pushnumber(L, st.full);
+            lua_setfield(L, -2, "full");
+            lua_pushnumber(L, st.half);
+            lua_setfield(L, -2, "half");
+            lua_pushnumber(L, st.quarter);
+            lua_setfield(L, -2, "quarter");
+        }
         return 1;
     });
     // window.displays() -> { {name, width, height, refresh, scale, primary}, ... }
