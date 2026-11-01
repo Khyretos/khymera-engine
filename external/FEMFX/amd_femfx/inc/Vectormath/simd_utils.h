@@ -26,10 +26,7 @@ THE SOFTWARE.
 
 #include <stdint.h>
 #include <math.h>
-#include <xmmintrin.h>
-#include <emmintrin.h>
-#include <immintrin.h>
-#include <pmmintrin.h>
+#include "kke_simd.h" // KKE change: x86 intrinsics, or SIMDe elsewhere
 
 #define SIMD_UTILS_USE_SSE3 1
 #define SIMD_UTILS_USE_SSE4 1

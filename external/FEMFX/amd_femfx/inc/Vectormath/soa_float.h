@@ -30,6 +30,7 @@
 #ifndef _SOA_FLOAT_H
 #define _SOA_FLOAT_H
 
+#include "kke_simd.h" // KKE change: before the __AVX2__ define below
 #include "vectormath_utils.h"
 #pragma warning(push, 0)
 #ifndef USE_SSE2

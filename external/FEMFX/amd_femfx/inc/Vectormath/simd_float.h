@@ -31,7 +31,7 @@
 #define _SIMD_FLOAT_H
 
 #include <math.h>
-#include <xmmintrin.h>
+#include "kke_simd.h" // KKE change: x86 intrinsics, or SIMDe elsewhere
 
 namespace FmVectormath {
 

@@ -220,10 +220,34 @@ base64 -w0 kke-release.keystore   # -> the ANDROID_KEYSTORE_BASE64 secret
   `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES` and aligned for the 16 KB memory
   pages of newer phones.
 
+## FEMFX on phones
+
+FEMFX (the soft and breakable bodies, the tennis ball) is written in x86
+SSE/AVX2 instructions. On arm64 the same code is built on NEON through
+SIMDe (external/simde/KKE_VENDORED.md), so the `android-arm64` preset
+builds FEMFX, tennis and the physics demo.
+
+What was checked, in an ARM64 emulator (qemu) on a PC, with
+`kke_physics_lab` (fracture, free fall, resting stress, a ball shot at a
+crate, falling rocks):
+
+- nothing exploded or blew up, on any fracture pattern;
+- resting stress (what decides whether a prop breaks under its own
+  weight) is within 0.2% of the x86 build, and the strength at which the
+  crate starts to break is the same;
+- fracture piece counts differ by a piece or two. That is float
+  rounding (NEON's square-root and reciprocal estimates are not bit-equal
+  to x86's): the x86 build with SIMDe's plain C code instead of AVX2
+  differs from native x86 by the same amount.
+
+So a phone and a PC don't simulate FEMFX to the bit. Online tennis doesn't
+need them to: the host sends its ball five times a second and a client
+that drifts takes it (games/tennis/README.md). Speed is measured on a
+real phone, not in the emulator.
+
 ## Not there yet
 
 - On-screen touch controls (virtual sticks and buttons).
 - Voice chat (it needs the microphone permission, asked at runtime).
-- FEMFX deformable physics (x86 AVX code; Jolt runs instead).
 - A 32-bit (armeabi-v7a) build. An x86_64 one exists for the Android
   emulator only (`android-x86_64` preset, docs/VM_TESTS.md), not for phones.

@@ -37,7 +37,7 @@
   (this is the zlib license)
 */
 
-#include <immintrin.h>
+#include "kke_simd.h" // KKE change: x86 intrinsics, or SIMDe elsewhere
 
 /* yes I know, the top of this file is quite ugly */
 #ifdef _MSC_VER /* visual c++ */

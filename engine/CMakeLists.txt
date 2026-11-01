@@ -693,7 +693,7 @@ if(KKE_ENABLE_FEMFX)
     # actual segfault (that a stack-lifetime fix did NOT resolve,
     # ruling that theory out first) before landing on this as the
     # actual cause, not assumed.
-    target_compile_options(kke_engine PUBLIC ${KKE_AVX2_FLAGS})
+    target_compile_options(kke_engine PUBLIC ${KKE_FEMFX_SIMD_FLAGS})
 else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_FEMFX=0)
 endif()
@@ -792,7 +792,7 @@ endif()
 
 # selectLodExact must round exactly as shaders/gpu_cull.comp does (GPU
 # culling pictures match the CPU path's): no fused multiply-adds there,
-# which -mfma (KKE_AVX2_FLAGS) would otherwise allow. kke/LodChain.h.
+# which -mfma (KKE_FEMFX_SIMD_FLAGS) would otherwise allow. kke/LodChain.h.
 if(MSVC)
     set_source_files_properties(src/LodChain.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise")
 else()

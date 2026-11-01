@@ -60,13 +60,23 @@ endif()
 
 include(FetchContent)
 
-# FEMFX's SIMD code needs AVX2 + FMA, and everything that includes its
-# headers must be compiled with the same flags (a mismatch was a real,
+# FEMFX's SIMD code needs AVX2 + FMA on x86, and everything that includes
+# its headers must be compiled with the same flags (a mismatch was a real,
 # reproduced ABI crash, see engine/CMakeLists.txt). Spelled per compiler.
-if(MSVC)
-    set(KKE_AVX2_FLAGS /arch:AVX2)
+# On other CPUs (arm64 phones) SIMDe turns the x86 intrinsics into NEON
+# (external/simde/KKE_VENDORED.md); AMD's code casts __m128 to __m128i by
+# reference, which NEON's vector types don't allow under strict aliasing.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86|x86)$")
+    set(KKE_FEMFX_X86 ON)
 else()
-    set(KKE_AVX2_FLAGS -mavx2 -mfma)
+    set(KKE_FEMFX_X86 OFF)
+endif()
+if(MSVC)
+    set(KKE_FEMFX_SIMD_FLAGS /arch:AVX2)
+elseif(KKE_FEMFX_X86)
+    set(KKE_FEMFX_SIMD_FLAGS -mavx2 -mfma)
+else()
+    set(KKE_FEMFX_SIMD_FLAGS -fno-strict-aliasing)
 endif()
 
 # ---------------------------------------------------------------------------

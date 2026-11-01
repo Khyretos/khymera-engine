@@ -34,10 +34,11 @@ The executable is `physics_demo` (`kke_add_game(physics_demo ...)` in
 **`KKE_ENABLE_FEMFX=ON`**, which is **off by default**. The root
 `CMakeLists.txt` only adds this folder inside `if(KKE_ENABLE_FEMFX)`, so
 in a default build the target does not exist. The `everything` and
-`everything-release` presets turn it on; the `low-end-pc` and
-`android-arm64` presets turn it off. FEMFX's code is compiled with AVX2
-and FMA (`KKE_AVX2_FLAGS`: `-mavx2 -mfma`, or `/arch:AVX2` on MSVC), so
-the CPU must have them.
+`everything-release` presets turn it on, and so does `android-arm64`; the
+`low-end-pc` preset turns it off. On x86 FEMFX's code is compiled with
+AVX2 and FMA (`KKE_FEMFX_SIMD_FLAGS`: `-mavx2 -mfma`, or `/arch:AVX2` on
+MSVC), so the CPU must have them; on arm64 the same code runs on NEON
+through SIMDe (external/simde/KKE_VENDORED.md).
 
 ```bash
 cmake --workflow --preset everything          # FEMFX, GPU profiler, Lua; build/

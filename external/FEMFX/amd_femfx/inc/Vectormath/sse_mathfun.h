@@ -34,7 +34,7 @@
   (this is the zlib license)
 */
 
-#include <xmmintrin.h>
+#include "kke_simd.h" // KKE change: x86 intrinsics, or SIMDe elsewhere
 
 /* yes I know, the top of this file is quite ugly */
 
@@ -50,7 +50,7 @@
 typedef __m128 v4sf;  // vector of 4 float (sse1)
 
 #ifdef USE_SSE2
-# include <emmintrin.h>
+// KKE change: emmintrin.h comes from kke_simd.h (SIMDe off x86)
 typedef __m128i v4si; // vector of 4 int (sse2)
 #else
 typedef __m64 v2si;   // vector of 2 int (mmx)

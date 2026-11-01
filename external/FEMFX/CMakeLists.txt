@@ -67,12 +67,20 @@ target_compile_definitions(femfx PUBLIC WIN32 NOMINMAX $<$<NOT:$<CXX_COMPILER_ID
 # inline without this target feature" step — verified by hitting that
 # exact error and fixing it this way, not assumed. -ffast-math and
 # -fno-exceptions match the original premake build's own flags.
+# KKE addition: off x86 (arm64 phones) the intrinsics come from SIMDe
+# (inc/Vectormath/kke_simd.h, external/simde/KKE_VENDORED.md), and
+# KKE_FEMFX_SIMD_FLAGS (top-level CMakeLists.txt) is -fno-strict-aliasing
+# instead of -mavx2 -mfma. PUBLIC include: FEMFX's public headers pull it in.
+if(NOT KKE_FEMFX_X86)
+    target_include_directories(femfx SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../simde)
+endif()
+
 if(MSVC)
     # The original Windows build's settings (premake5.lua): AVX2, fast math.
     target_compile_options(femfx PRIVATE /arch:AVX2 /fp:fast)
 else()
 target_compile_options(femfx PRIVATE
-    -mavx2 -mfma -ffast-math -fno-exceptions
+    ${KKE_FEMFX_SIMD_FLAGS} -ffast-math -fno-exceptions
     # Two remaining warnings genuinely worth suppressing rather than
     # patching, unlike the __P/FM_FORCE_INLINE fixes above (which were
     # real, if minor, bugs) — both are either intentional in AMD's own
