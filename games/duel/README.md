@@ -440,8 +440,10 @@ when `foe.windupLeft()` is under 80% of the parry window. When the AI core
 says strike, it picks the punch: the knee if the foe has blocked at least
 twice lately and is blocking now, the uppercut if the foe's poise is under
 45% (or, half the time, if the foe is stunned), a kick now and then at
-the edge of reach (over 1.25 m), else a punch, which goes through the
-same jab, cross, hook chain as a player's. A short random
+the edge of reach (over 1.25 m), else, now and then, round the guard (an
+uppercut, or a knee up close and a kick further out; 15% of the time, up
+to 60% the more of its recent hits the foe's raised arms caught), else a
+punch, which goes through the same jab, cross, hook chain as a player's. A short random
 cooldown follows.
 
 | Level | Reaction (s) | Block chance | Parry chance | Aggression |

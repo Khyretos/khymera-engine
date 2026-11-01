@@ -18,7 +18,9 @@ namespace duel {
 //  - Reflexes stay here, because they are about frame timing, not choices:
 //    see a wind-up, block it (late enough and it's a parry) or step out of
 //    a slow one; pick which punch fits (a knee for someone hiding behind a
-//    block, the uppercut for someone low on poise).
+//    block, the uppercut for someone low on poise, and round the guard -
+//    an uppercut or a knee up close, a kick from further - the more of
+//    its punches land on the raised arms).
 class SparringBot {
 public:
     struct Skill {
@@ -35,6 +37,9 @@ public:
     void sense(kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe, float dt);
     // An AiEvent::Attack for this agent: in reach, go.
     void strike() { m_strike = true; }
+    // One of its own hits landed, on this zone of the foe: the arms mean
+    // the guard caught it.
+    void landed(kke::BodyZone zone);
     // After AiWorld::update: what to do this frame. `facing` is the fighter's
     // forward, to turn the core's world-space steering into footwork.
     DuelModule::Intent think(const kke::ai::AiWorld& ai, kke::ai::AgentId me, const kke::Combatant& self, const kke::Combatant& foe,
@@ -56,6 +61,7 @@ private:
     int m_foeBlocks = 0;         // blocks seen lately (fades)
     float m_foeBlockDecay = 0.0f;
     bool m_foeWasBlocking = false;
+    float m_onGuard = 0.0f;      // share of its recent hits the guard took (0..1, fades towards new hits)
 };
 
 } // namespace duel

@@ -590,8 +590,10 @@ void DuelModule::onHit(const kke::HitEvent& e) {
     Fighter& attacker = fighter(e.attacker);
     Tally& t = m_tally[attacker.corner];
     target.lastHit = e.attack;
-    if (e.outcome == kke::HitOutcome::Hit || e.outcome == kke::HitOutcome::Knockdown || e.outcome == kke::HitOutcome::Killed)
+    if (e.outcome == kke::HitOutcome::Hit || e.outcome == kke::HitOutcome::Knockdown || e.outcome == kke::HitOutcome::Killed) {
         ++t.zones[kke::toString(e.zone)];
+        if (attacker.bot && attacker.brain) attacker.brain->landed(e.zone);
+    }
     using O = kke::HitOutcome;
     switch (e.outcome) {
     case O::Hit: ++t.hits; target.push += e.push; break;
