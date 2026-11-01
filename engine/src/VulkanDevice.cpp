@@ -436,9 +436,11 @@ void VulkanDevice::createLogicalDevice() {
     deviceFeatures.drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance;
     m_drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance == VK_TRUE;
     // FSR 3.1 (ENG-F14): its FP16 shaders use 16-bit ints, and it writes its
-    // output through an image declared without a format.
+    // output through an image declared without a format; frame generation's
+    // passes also read images declared so.
     deviceFeatures.shaderInt16 = supportedFeatures.shaderInt16;
     deviceFeatures.shaderStorageImageWriteWithoutFormat = supportedFeatures.shaderStorageImageWriteWithoutFormat;
+    deviceFeatures.shaderStorageImageReadWithoutFormat = supportedFeatures.shaderStorageImageReadWithoutFormat;
     if (supportedFeatures.samplerAnisotropy == VK_TRUE) {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(m_physicalDevice, &props);

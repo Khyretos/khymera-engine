@@ -268,6 +268,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_upscalerEnv = env;
         setUpscaler(env, 0.2f);
     }
+    // KKE_FRAME_GENERATION=0/1: FSR 3 frame generation off or on, whatever the settings say.
+    if (const char* env = dev::env("KKE_FRAME_GENERATION"); env && *env) {
+        m_frameGenEnv = env[0] == '1';
+        setFrameGeneration(*m_frameGenEnv);
+    }
     if (const char* env = dev::env("KKE_BLOOM"); env && *env) {
         m_bloomEnv = env[0] == '1';
         setBloom(*m_bloomEnv);
@@ -2398,6 +2403,8 @@ void Application::setUpscaler(const std::string& name, float sharpness) {
     m_renderer->setUpscaler(u, std::clamp(sharpness, 0.0f, 2.0f));
     updateSceneDepthReadable(); // FSR 2 reads the depth
 }
+
+void Application::setFrameGeneration(bool on) { m_renderer->setFrameGeneration(m_frameGenEnv ? *m_frameGenEnv : on); }
 
 void Application::setBloom(bool on) { m_renderer->setBloom(m_bloomEnv ? *m_bloomEnv : on); }
 

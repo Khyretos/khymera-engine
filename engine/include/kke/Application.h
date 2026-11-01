@@ -378,6 +378,9 @@ public:
     // One view only (split screen draws without it).
     void setTaa(bool on);
     // Bloom (ENG-F10, Renderer::setBloom): the graphics setting "bloom"; KKE_BLOOM=1 or 0 wins over it.
+    // FSR 3 frame generation (ENG-F14, Renderer::setFrameGeneration): the setting "frameGeneration" or
+    // KKE_FRAME_GENERATION=0/1. Needs FSR 3.1 upscaling (render scale below 1).
+    void setFrameGeneration(bool on);
     void setBloom(bool on);
     // Depth of field (ENG-F10 part 3, kke/DepthOfField.h): the graphics setting "depthOfField"; KKE_DOF=1 or 0
     // wins over it. Its focus, aperture and blur: depthOfFieldSettings() (focusDistance 0 = auto focus).
@@ -725,6 +728,7 @@ private:
     std::vector<std::pair<const void*, std::function<void(VkCommandBuffer)>>> m_frameCompute;
     std::vector<const void*> m_depthWanted;
     std::optional<bool> m_bloomEnv;                             // KKE_BLOOM
+    std::optional<bool> m_frameGenEnv; // KKE_FRAME_GENERATION
     std::unique_ptr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on
     std::unique_ptr<ContactShadowPass> m_contactShadowPass; // made the first frame contact shadows are on
     void stepLightProbeBake();

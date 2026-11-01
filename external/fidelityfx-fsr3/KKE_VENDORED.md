@@ -36,6 +36,8 @@ Changes to AMD's files, each marked `kke:`:
   bytes (GCC's vector stores crashed on the misaligned structs).
 - `ffx_vk.cpp`: barriers on a depth+stencil image cover both aspects.
 - `ffx_vk.cpp`: no frame generation hook (its swapchain is left out).
+- `ffx_vk.cpp`: the descriptor pool gets all six of its sizes (the SDK
+  passed 5, leaving out storage buffers, which frame generation binds).
 
 Ours: `src/backends/shared/blob_accessors/ffx_frameinterpolation_shaderblobs.*`
 and `ffx_opticalflow_shaderblobs.*` (the SDK's own accessors for these two

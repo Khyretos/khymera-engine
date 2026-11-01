@@ -43,6 +43,7 @@ void SettingsModule::apply() {
     m_app->setContactShadows(g.contactShadows);
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
+    m_app->setFrameGeneration(g.frameGeneration);
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
     m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));

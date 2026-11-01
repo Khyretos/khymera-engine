@@ -359,6 +359,18 @@ public:
     void setSeeThrough(bool on) { m_seeThrough = on; }
     bool seeThrough() const { return m_seeThrough; }
     bool headsetOutput() const { return m_headsetExtent.width > 0; }
+    // FSR 3 frame generation (ENG-F14, Fsr3FrameGen; docs/RENDERING_PRINCIPLES.md
+    // "Frame generation"): while FSR 3.1 upscales, each frame also makes a
+    // picture halfway between the last frame and this one and shows it first,
+    // so twice the frames reach the screen. The HUD is drawn over both (the
+    // frame is tone-mapped and its overlay drawn into images of their own, as
+    // for a headset, then put together twice). Off by default; nothing
+    // happens without FSR 3.1 (render scale below 1), with a headset or with
+    // fewer than three swapchain images.
+    void setFrameGeneration(bool on) { m_frameGenWanted = on; }
+    bool frameGeneration() const { return m_frameGenWanted; }
+    bool frameGenerationRan() const { return m_frameGenActive; } // this frame
+    uint64_t generatedFrames() const { return m_generatedFrames; }
     // What setFrameTap's function gets. Every image is in PRESENT_SRC_KHR
     // and must be left there. Without a headset output, `image` is the
     // window's (enableCapture() makes it readable) and `overlay` is null.
@@ -491,12 +503,41 @@ private:
     VkFormat m_mirrorFormat = VK_FORMAT_UNDEFINED;
     VkDescriptorSetLayout m_mirrorSetLayout = VK_NULL_HANDLE;
     VkDescriptorPool m_mirrorPool = VK_NULL_HANDLE;
-    VkDescriptorSet m_mirrorSets[kMaxFramesInFlight][2] = {};
+    // The eyes or picture and its overlay, the generated picture and its overlay (a set isn't rewritten while bound).
+    VkDescriptorSet m_mirrorSets[kMaxFramesInFlight][4] = {};
     void ensureOutputTarget(OutputTarget& t, VkExtent2D extent);
     void destroyOutputTarget(OutputTarget& t);
     void destroyHeadsetOutput();
     void beginHeadsetOverlay(VkCommandBuffer cmd);
     void drawHeadsetMirror(VkCommandBuffer cmd);
+    // The tone-mapped picture's size when it isn't drawn into the window directly.
+    VkExtent2D offscreenExtent() const;
+    void ensureMirror();
+    // `picture` fitted into `framebuffer` (a swapchain image), this frame's overlay over it.
+    // pictureSet 0 uses overlay set 1, 2 uses 3.
+    void drawMirror(VkCommandBuffer cmd, VkFramebuffer framebuffer, uint32_t pictureSet, VkImageView picture, VkImageLayout layout,
+                    VkExtent2D pictureExtent);
+    // Frame generation (setFrameGeneration): RendererFrameGen.cpp.
+    struct GenImage {
+        VkImage image = VK_NULL_HANDLE;
+        VmaAllocation alloc = VK_NULL_HANDLE;
+        VkImageView view = VK_NULL_HANDLE;
+        VkExtent2D extent{};
+        VkFormat format = VK_FORMAT_UNDEFINED;
+        bool fresh = true; // still UNDEFINED
+    };
+    bool m_frameGenWanted = false, m_frameGenActive = false, m_frameGenWasActive = false, m_frameGenLogged = false;
+    std::unique_ptr<class Fsr3FrameGen> m_frameGen;
+    GenImage m_genImages[kMaxFramesInFlight];
+    VkSemaphore m_genAvailable[kMaxFramesInFlight] = {};
+    uint32_t m_genImageIndex = 0;
+    bool m_genAcquired = false; // this frame: a second swapchain image holds the generated picture
+    uint64_t m_frameGenId = 0, m_generatedFrames = 0;
+    double m_lastPresentMs = 0.0, m_presentIntervalMs = 0.0;
+    void ensureGenImage(GenImage& g, VkExtent2D extent, VkFormat format);
+    void destroyFrameGen();
+    void recordFrameGeneration(VkCommandBuffer cmd);
+    void pacePresent(); // between the generated picture's present and this frame's
     std::vector<FrameCapture> m_captured;
     void recordCapture(VkCommandBuffer cmd);
     void collectCapture(uint32_t frame);

@@ -1,5 +1,6 @@
 #include "kke/Renderer.h"
 #include "kke/Profiler.h"
+#include "kke/Log.h"
 
 #include "BloomPass.h"
 #include "ColorLutTexture.h"
@@ -10,6 +11,7 @@
 #include "TaaPass.h"
 #include "Fsr2Pass.h"
 #include "Fsr3Upscaler.h"
+#include "Fsr3FrameGen.h"
 
 #include <cmath>
 #include "kke/Window.h"
@@ -54,6 +56,7 @@ Renderer::~Renderer() {
     m_depthMap.reset();
     for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) destroySceneTarget(i);
     destroyHeadsetOutput();
+    destroyFrameGen();
     destroyPostPass();
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
@@ -188,7 +191,7 @@ bool Renderer::canCapture() const { return m_swapChain->readable() && capturable
 
 OverlayTarget Renderer::overlayTarget() const {
     OverlayTarget t;
-    if (headsetOutput()) {
+    if (headsetOutput() || m_frameGenActive) {
         // The overlay has an image of its own (setHeadsetOutput).
         const OutputTarget& o = m_overlayTargets[m_currentFrame];
         t.image = o.color;
@@ -344,6 +347,7 @@ bool Renderer::beginFrame() {
     }
 
     vkResetFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame]);
+    m_frameGenActive = m_genAcquired = false; // beginOverlayPass() decides for this frame
 
     // This slot's fence covered frame m_recordedFrames - 1 (the previous
     // use of this slot, kMaxFramesInFlight frames ago); queue order means
@@ -883,7 +887,15 @@ void Renderer::beginOverlayPass() {
         m_bloomSource = m_bloom->output();
     }
 
-    if (headsetOutput()) {
+    // Frame generation (setFrameGeneration): only over FSR 3.1's images, not with a headset,
+    // and with a spare swapchain image for the generated picture.
+    m_frameGenActive = m_frameGenWanted && m_fsr3Ran && !headsetOutput() && Fsr3FrameGen::exists() && m_swapChain->imageCount() >= 3;
+    if (m_frameGenWanted && !m_frameGenActive && !m_frameGenLogged) {
+        m_frameGenLogged = true;
+        log::get("FSR3")->info("frame generation waits for FSR 3.1 upscaling (render scale below 1, no MSAA), no headset and 3+ swapchain images");
+    }
+    if (!m_frameGenActive) m_frameGenWasActive = false;
+    if (headsetOutput() || m_frameGenActive) {
         beginHeadsetOverlay(cmd);
         return;
     }
@@ -1030,6 +1042,15 @@ void Renderer::endFrame() {
             m_frameTap(cmd, images);
         }
         drawHeadsetMirror(cmd); // the window: the eyes with the overlay over them
+    } else if (m_frameGenActive) {
+        recordFrameGeneration(cmd); // the generated picture and this frame's, each with the overlay
+        if (m_frameTap && m_swapChain->readable()) {
+            TapImages images;
+            images.image = m_swapChain->image(m_currentImageIndex);
+            images.format = m_swapChain->imageFormat();
+            images.extent = m_swapChain->extent();
+            m_frameTap(cmd, images);
+        }
     } else if (m_frameTap && m_swapChain->readable()) {
         TapImages images;
         images.image = m_swapChain->image(m_currentImageIndex);
@@ -1043,21 +1064,38 @@ void Renderer::endFrame() {
     m_recording = false;
     m_submitUs[m_currentFrame] = Profiler::get().nowUs();
 
-    VkSemaphore waitSemaphores[] = { m_imageAvailable[m_currentFrame] };
-    VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+    // With a generated picture (frame generation) the frame holds two swapchain images.
+    const bool two = m_frameGenActive && m_genAcquired;
+    VkSemaphore waitSemaphores[] = { m_imageAvailable[m_currentFrame], two ? m_genAvailable[m_currentFrame] : VK_NULL_HANDLE };
+    VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
     VkSemaphore signalSemaphores[] = { renderFinished(m_currentImageIndex) };
+    VkSemaphore bothSignals[] = { signalSemaphores[0], two ? renderFinished(m_genImageIndex) : VK_NULL_HANDLE };
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.waitSemaphoreCount = 1;
+    submitInfo.waitSemaphoreCount = two ? 2u : 1u;
     submitInfo.pWaitSemaphores = waitSemaphores;
     submitInfo.pWaitDstStageMask = waitStages;
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &cmd;
-    submitInfo.signalSemaphoreCount = 1;
-    submitInfo.pSignalSemaphores = signalSemaphores;
+    submitInfo.signalSemaphoreCount = two ? 2u : 1u;
+    submitInfo.pSignalSemaphores = bothSignals;
 
     VK_CHECK(vkQueueSubmit(m_device->graphicsQueue(), 1, &submitInfo, m_inFlightFences[m_currentFrame]));
+
+    if (two) { // the generated picture first, then this frame's (pacePresent)
+        VkPresentInfoKHR gen{};
+        gen.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+        gen.waitSemaphoreCount = 1;
+        gen.pWaitSemaphores = &bothSignals[1];
+        VkSwapchainKHR chain = m_swapChain->handle();
+        gen.swapchainCount = 1;
+        gen.pSwapchains = &chain;
+        gen.pImageIndices = &m_genImageIndex;
+        const VkResult r = vkQueuePresentKHR(m_device->presentQueue(), &gen);
+        if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR && r != VK_ERROR_OUT_OF_DATE_KHR) throw std::runtime_error("failed to present the generated picture");
+        pacePresent();
+    }
 
     VkPresentInfoKHR presentInfo{};
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;

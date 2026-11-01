@@ -67,6 +67,8 @@ struct EngineSettings {
         // sharpness 0 (most) to 2 (none).
         std::string upscaler = "auto";
         float upscaleSharpness = 0.2f;
+        // FSR 3 frame generation (ENG-F14): a picture between every two frames while FSR 3.1 upscales.
+        bool frameGeneration = false;
         float brightness = 1.0f;       // multiplies ambient light
         // Weather (ENG-F81), each 0 (off) .. 1 (all): rain and snow on screen, wet and snowy ground, clouds.
         float weatherParticles = 1.0f;

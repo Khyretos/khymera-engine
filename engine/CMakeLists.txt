@@ -13,6 +13,7 @@ set(ENGINE_SOURCES
     src/Mesh.cpp
     src/Renderer.cpp
     src/RendererHeadset.cpp
+    src/RendererFrameGen.cpp
     src/DebugUi.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp

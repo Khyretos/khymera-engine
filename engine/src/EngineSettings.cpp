@@ -75,7 +75,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
-           graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodFade == o.graphics.lodFade && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.brightness == o.graphics.brightness &&
+           graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodFade == o.graphics.lodFade && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.frameGeneration == o.graphics.frameGeneration && graphics.brightness == o.graphics.brightness &&
            graphics.weatherParticles == o.graphics.weatherParticles && graphics.weatherSurfaces == o.graphics.weatherSurfaces &&
            graphics.weatherClouds == o.graphics.weatherClouds &&
            graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
@@ -102,7 +102,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["graphics"] = {
         {"fullscreen", s.graphics.fullscreen}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
-        {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"brightness", s.graphics.brightness},
+        {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds},
         {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
     };
@@ -169,6 +169,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "contactShadows", s.graphics.contactShadows);
     readIfPresent(g, "upscaler", s.graphics.upscaler);
     readIfPresent(g, "upscaleSharpness", s.graphics.upscaleSharpness);
+    readIfPresent(g, "frameGeneration", s.graphics.frameGeneration);
     readIfPresent(g, "brightness", s.graphics.brightness);
     readIfPresent(g, "weatherParticles", s.graphics.weatherParticles);
     readIfPresent(g, "weatherSurfaces", s.graphics.weatherSurfaces);

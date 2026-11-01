@@ -75,7 +75,7 @@ void Renderer::destroyHeadsetOutput() {
     if (m_mirrorSetLayout) vkDestroyDescriptorSetLayout(dev, m_mirrorSetLayout, nullptr);
     m_mirrorPool = VK_NULL_HANDLE;
     m_mirrorSetLayout = VK_NULL_HANDLE;
-    for (auto& sets : m_mirrorSets) sets[0] = sets[1] = VK_NULL_HANDLE;
+    for (auto& sets : m_mirrorSets) sets[0] = sets[1] = sets[2] = sets[3] = VK_NULL_HANDLE;
 }
 
 // Only this frame slot's targets are touched, and beginFrame() waited on
@@ -138,7 +138,7 @@ void Renderer::ensureOutputTarget(OutputTarget& t, VkExtent2D extent) {
 void Renderer::beginHeadsetOverlay(VkCommandBuffer cmd) {
     OutputTarget& eyes = m_eyeTargets[m_currentFrame];
     OutputTarget& overlay = m_overlayTargets[m_currentFrame];
-    ensureOutputTarget(eyes, m_headsetExtent);
+    ensureOutputTarget(eyes, offscreenExtent());
     ensureOutputTarget(overlay, m_swapChain->extent());
 
     std::array<VkClearValue, 2> clear{};
@@ -168,9 +168,11 @@ struct MirrorPush {
 };
 } // namespace
 
-// The window while the headset plays: the eyes fitted in (black bars where
-// the shapes differ), the overlay over the whole window.
-void Renderer::drawHeadsetMirror(VkCommandBuffer cmd) {
+VkExtent2D Renderer::offscreenExtent() const { return headsetOutput() ? m_headsetExtent : m_swapChain->extent(); }
+
+// The window's composite pipeline and its descriptor sets (four a frame slot:
+// the picture and its overlay, frame generation's picture and its overlay).
+void Renderer::ensureMirror() {
     VkDevice dev = m_device->device();
     if (!m_mirrorSetLayout) {
         VkDescriptorSetLayoutBinding binding{ 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr };
@@ -179,26 +181,24 @@ void Renderer::drawHeadsetMirror(VkCommandBuffer cmd) {
         li.bindingCount = 1;
         li.pBindings = &binding;
         VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_mirrorSetLayout));
-        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2 * kMaxFramesInFlight };
+        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4 * kMaxFramesInFlight };
         VkDescriptorPoolCreateInfo pi{};
         pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        pi.maxSets = 2 * kMaxFramesInFlight;
+        pi.maxSets = 4 * kMaxFramesInFlight;
         pi.poolSizeCount = 1;
         pi.pPoolSizes = &size;
         VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_mirrorPool));
-        std::array<VkDescriptorSetLayout, 2 * kMaxFramesInFlight> layouts;
+        std::array<VkDescriptorSetLayout, 4 * kMaxFramesInFlight> layouts;
         layouts.fill(m_mirrorSetLayout);
-        std::array<VkDescriptorSet, 2 * kMaxFramesInFlight> sets{};
+        std::array<VkDescriptorSet, 4 * kMaxFramesInFlight> sets{};
         VkDescriptorSetAllocateInfo ai{};
         ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
         ai.descriptorPool = m_mirrorPool;
         ai.descriptorSetCount = static_cast<uint32_t>(sets.size());
         ai.pSetLayouts = layouts.data();
         VK_CHECK(vkAllocateDescriptorSets(dev, &ai, sets.data()));
-        for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) {
-            m_mirrorSets[i][0] = sets[2 * i];
-            m_mirrorSets[i][1] = sets[2 * i + 1];
-        }
+        for (uint32_t i = 0; i < kMaxFramesInFlight; ++i)
+            for (uint32_t k = 0; k < 4; ++k) m_mirrorSets[i][k] = sets[4 * i + k];
     }
     if (!m_mirrorPipeline || m_mirrorFormat != m_swapChain->imageFormat()) {
         if (m_mirrorPipeline) retire(std::move(m_mirrorPipeline));
@@ -208,30 +208,31 @@ void Renderer::drawHeadsetMirror(VkCommandBuffer cmd) {
         config.depthTestEnable = false;
         config.depthWriteEnable = false;
         config.blendEnable = true;
-        config.premultipliedAlpha = true; // the eyes write alpha 1, so blending only changes the overlay
+        config.premultipliedAlpha = true; // the picture writes alpha 1, so blending only changes the overlay
         config.pushConstantRange = { rhi::kFragment, 0, sizeof(MirrorPush) };
         config.descriptorSetLayouts = { m_mirrorSetLayout };
         m_mirrorPipeline = std::make_unique<Pipeline>(*m_device, m_swapChain->renderPass(), "shaders/rml_fullscreen.vert.spv",
                                                       "shaders/xr_mirror.frag.spv", config);
         m_mirrorFormat = m_swapChain->imageFormat();
     }
+}
 
-    const OutputTarget& eyes = m_eyeTargets[m_currentFrame];
+void Renderer::drawMirror(VkCommandBuffer cmd, VkFramebuffer framebuffer, uint32_t pictureSet, VkImageView picture, VkImageLayout layout,
+                          VkExtent2D pictureExtent) {
     const OutputTarget& overlay = m_overlayTargets[m_currentFrame];
-    toShaderRead(cmd, eyes.color, false);
-    toShaderRead(cmd, overlay.color, false);
-    const std::array<VkDescriptorImageInfo, 2> images{ { { m_postSampler, eyes.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+    const std::array<VkDescriptorImageInfo, 2> images{ { { m_postSampler, picture, layout },
                                                          { m_postSampler, overlay.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL } } };
+    const VkDescriptorSet sets[2] = { m_mirrorSets[m_currentFrame][pictureSet], m_mirrorSets[m_currentFrame][pictureSet + 1] };
     std::array<VkWriteDescriptorSet, 2> w{};
     for (uint32_t i = 0; i < 2; ++i) {
         w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[i].dstSet = m_mirrorSets[m_currentFrame][i];
+        w[i].dstSet = sets[i];
         w[i].dstBinding = 0;
         w[i].descriptorCount = 1;
         w[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         w[i].pImageInfo = &images[i];
     }
-    vkUpdateDescriptorSets(dev, static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
+    vkUpdateDescriptorSets(m_device->device(), static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
 
     std::array<VkClearValue, 2> clear{};
     clear[0].color = { { 0.0f, 0.0f, 0.0f, 1.0f } };
@@ -240,36 +241,44 @@ void Renderer::drawHeadsetMirror(VkCommandBuffer cmd) {
     VkRenderPassBeginInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     info.renderPass = m_swapChain->renderPass();
-    info.framebuffer = m_swapChain->framebuffer(m_currentImageIndex);
+    info.framebuffer = framebuffer;
     info.renderArea = { { 0, 0 }, full };
     info.clearValueCount = static_cast<uint32_t>(clear.size());
     info.pClearValues = clear.data();
     vkCmdBeginRenderPass(cmd, &info, VK_SUBPASS_CONTENTS_INLINE);
     m_mirrorPipeline->bind(cmd);
 
-    // The eyes, as large as fits with their own shape.
-    const float scale = std::min(static_cast<float>(full.width) / static_cast<float>(eyes.extent.width),
-                                 static_cast<float>(full.height) / static_cast<float>(eyes.extent.height));
-    const float w0 = static_cast<float>(eyes.extent.width) * scale, h0 = static_cast<float>(eyes.extent.height) * scale;
+    // The picture, as large as fits with its own shape (the headset's eyes; frame generation's fills the window).
+    const float scale = std::min(static_cast<float>(full.width) / static_cast<float>(pictureExtent.width),
+                                 static_cast<float>(full.height) / static_cast<float>(pictureExtent.height));
+    const float w0 = static_cast<float>(pictureExtent.width) * scale, h0 = static_cast<float>(pictureExtent.height) * scale;
     VkViewport vp{ (static_cast<float>(full.width) - w0) * 0.5f, (static_cast<float>(full.height) - h0) * 0.5f, w0, h0, 0.0f, 1.0f };
     vkCmdSetViewport(cmd, 0, 1, &vp);
     VkRect2D scissor{ { 0, 0 }, full };
     vkCmdSetScissor(cmd, 0, 1, &scissor);
     MirrorPush push{ 1.0f };
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_mirrorPipeline->layout(), 0, 1, &m_mirrorSets[m_currentFrame][0], 0,
-                            nullptr);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_mirrorPipeline->layout(), 0, 1, &sets[0], 0, nullptr);
     vkCmdPushConstants(cmd, m_mirrorPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);
 
     // The overlay, over the whole window.
     fullViewport(cmd, full);
     push.opaque = 0.0f;
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_mirrorPipeline->layout(), 0, 1, &m_mirrorSets[m_currentFrame][1], 0,
-                            nullptr);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_mirrorPipeline->layout(), 0, 1, &sets[1], 0, nullptr);
     vkCmdPushConstants(cmd, m_mirrorPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);
     vkCmdEndRenderPass(cmd);
+}
 
+// The window while the headset plays: the eyes fitted in (black bars where
+// the shapes differ), the overlay over the whole window.
+void Renderer::drawHeadsetMirror(VkCommandBuffer cmd) {
+    ensureMirror();
+    const OutputTarget& eyes = m_eyeTargets[m_currentFrame];
+    const OutputTarget& overlay = m_overlayTargets[m_currentFrame];
+    toShaderRead(cmd, eyes.color, false);
+    toShaderRead(cmd, overlay.color, false);
+    drawMirror(cmd, m_swapChain->framebuffer(m_currentImageIndex), 0, eyes.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, eyes.extent);
     toShaderRead(cmd, eyes.color, true);
     toShaderRead(cmd, overlay.color, true);
 }
