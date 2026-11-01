@@ -216,3 +216,22 @@ TEST(ParticleLibraryV2, MistakesInV2FieldsAreNamed) {
     EXPECT_TRUE(kke::ParticleLibrary::validate(nlohmann::json::parse(R"({"a": {"layers": [{"count": 1, "vortex": 2, "collide": true}]}})"), &error))
         << error;
 }
+
+// ENG-F11: a trail keeps where the particle was, newest first, a point every trail / 8 seconds.
+TEST(ParticleSim, TrailsRememberThePath) {
+    ParticleSim sim;
+    ParticleSim::Particle p = still();
+    p.velocity = glm::vec3(1.0f, 0.0f, 0.0f);
+    p.trail = 0.8f; // a point every 0.1 s
+    sim.emit(p);
+    ASSERT_EQ(static_cast<int>(sim.particles()[0].trailCount), 1);
+    for (int i = 0; i < 20; ++i) sim.update(0.05f); // 1 s: ten points, eight kept
+    const auto& q = sim.particles()[0];
+    EXPECT_EQ(static_cast<int>(q.trailCount), ParticleSim::Particle::kTrailPoints);
+    for (int k = 0; k + 1 < q.trailCount; ++k) EXPECT_GT(q.trailPoints[k].x, q.trailPoints[k + 1].x) << k; // newest first
+    EXPECT_LE(q.trailPoints[0].x, q.position.x);
+    EXPECT_NEAR(q.trailPoints[0].x - q.trailPoints[q.trailCount - 1].x, 0.7f, 0.06f);
+    ParticleSim::Particle none = still();
+    sim.emit(none);
+    EXPECT_EQ(static_cast<int>(sim.particles().back().trailCount), 0);
+}

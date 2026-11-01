@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <vector>
@@ -62,6 +63,17 @@ public:
         float turbulenceSize = 2.0f;
         uint16_t curve = 0;        // 1-based index of an OverLife added with addCurve; 0: the kind's own fade
         uint16_t onDeath = 0;      // given back in deaths() when it dies of age (the library's sub-effect); 0: nothing
+        // ENG-F11: a trail of its path over the last `trail` seconds, `trailWidth` x its radius wide
+        // at the particle, thinning to nothing; and `ribbon`, the stream it belongs to (0: none): the
+        // particles of one ribbon are joined, newest to oldest, into one strip (a sword's swish, a beam).
+        float trail = 0.0f;
+        float trailWidth = 1.0f;
+        uint32_t ribbon = 0;
+        static constexpr int kTrailPoints = 8;     // where it was, newest first, one every trail / kTrailPoints s
+        std::array<glm::vec3, kTrailPoints> trailPoints{};
+        uint8_t trailCount = 0;
+        float trailClock = 0.0f;
+        float born = 0.0f;         // time() when it was emitted
         float age = 0.0f;
         float angle = 0.0f;
         float flipAngle = 0.0f;

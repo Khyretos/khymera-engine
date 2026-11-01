@@ -26,3 +26,23 @@ TEST(ParticleLibrary, MistakesAreNamed) {
     nlohmann::json good = nlohmann::json::parse(R"({ "puff": { "layers": [ { "kind": "flake", "count": 3, "shape": "disc", "speed": 2 } ] } })");
     EXPECT_TRUE(kke::ParticleLibrary::validate(good, &error)) << error;
 }
+
+// ENG-F11: trails and ribbons are checked when read.
+TEST(ParticleLibrary, TrailsAndRibbonsAreChecked) {
+    std::string error;
+    nlohmann::json good = nlohmann::json::parse(
+        R"({ "comet": { "layers": [ { "kind": "glow", "count": 3, "trail": 0.5, "trailWidth": 0.6 }, { "kind": "smoke", "rate": 20, "ribbon": true } ] } })");
+    EXPECT_TRUE(kke::ParticleLibrary::validate(good, &error)) << error;
+    nlohmann::json bad = nlohmann::json::parse(R"({ "comet": { "layers": [ { "kind": "glow", "count": 3, "trail": 12 } ] } })");
+    EXPECT_FALSE(kke::ParticleLibrary::validate(bad, &error));
+    EXPECT_NE(error.find("trail"), std::string::npos);
+    bad = nlohmann::json::parse(R"({ "comet": { "layers": [ { "kind": "glow", "count": 3, "trail": 1, "trailWidth": 0 } ] } })");
+    EXPECT_FALSE(kke::ParticleLibrary::validate(bad, &error));
+    EXPECT_NE(error.find("trailWidth"), std::string::npos);
+    bad = nlohmann::json::parse(R"({ "comet": { "layers": [ { "kind": "smoke", "count": 3, "ribbon": true } ] } })");
+    EXPECT_FALSE(kke::ParticleLibrary::validate(bad, &error));
+    EXPECT_NE(error.find("rate"), std::string::npos);
+    bad = nlohmann::json::parse(R"({ "comet": { "layers": [ { "kind": "smoke", "rate": 30, "gpu": true, "ribbon": true } ] } })");
+    EXPECT_FALSE(kke::ParticleLibrary::validate(bad, &error));
+    EXPECT_NE(error.find("ribbon"), std::string::npos);
+}

@@ -79,6 +79,14 @@ public:
     void setGpuParticles(bool on) { m_sim.setGpuBorn(on); }
     bool gpuParticles() const { return m_sim.gpuBorn(); }
 
+    // ENG-F11: see-through GPU particles (smoke, flakes) are sorted back to front on the GPU each
+    // frame (a bitonic sort in compute; nothing comes back to the CPU), from the first view's camera
+    // of the last frame. Off, they are drawn in slot order (cheaper, and fine for small or sparse ones).
+    void setGpuSort(bool on) { m_sortGpu = on; }
+    bool gpuSort() const { return m_sortGpu; }
+    // ENG-F11: a GPU particle's trail is drawn in this many pieces (shaders/effect_trail_gpu.vert).
+    static constexpr int kTrailSegments = 8;
+
 private:
     // One per particle, read per instance: effect.vert makes the quad's six
     // corners itself (ENG-G18: a seventh of the bytes the old six vertices took).
@@ -90,6 +98,19 @@ private:
         glm::vec2 extra;    // flake: (squash 0..1, shape); ring: (-1 flat / -2 facing, thickness)
     };
     void build(std::vector<GpuInstance>& out, Kind kind, const glm::vec3& eye) const;
+    // How a CPU particle looks now: its colour, fade (0..1) and radius, curves included.
+    void look(const Particle& p, glm::vec3& color, float& fade, float& radius) const;
+
+    // ENG-F11: a piece of a trail or ribbon (shaders/effect_trail.vert), between two points.
+    struct TrailPiece {
+        glm::vec3 a, b;
+        glm::vec3 dirA, dirB;
+        glm::vec4 colorA, colorB; // rgb, opacity
+        glm::vec4 widths;         // at a, at b, 1: see-through (lit), 0
+    };
+    void buildTrails(std::vector<TrailPiece>& out, Kind kind) const;
+    void drawTrailBatch(const RenderContext& ctx, Kind kind, const std::vector<TrailPiece>& pieces, int slot);
+    Pipeline& trailPipeline(Kind kind, bool gpu);
     void drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slot);
     Pipeline& pipeline(Kind kind);
 
@@ -103,7 +124,8 @@ private:
         glm::vec4 shape;        // radius, stretch (spark) or thickness (ring), flutter, floor
         glm::vec4 turn;         // angle, flip angle, flip, seed
         glm::vec4 swirl;        // xyz = origin, w = vortex
-        glm::vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides)
+        glm::vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides, 4 = trail)
+        glm::vec4 trail;        // seconds of trail, its width (x the radius)
     };
     // A stepped particle's state (shaders/effect_step.glsl), on the GPU only.
     struct GpuStepped {
@@ -121,12 +143,22 @@ private:
         std::unique_ptr<Buffer> buffers[Renderer::kMaxFramesInFlight];
         size_t bufferSlots[Renderer::kMaxFramesInFlight] = {};
         VkDescriptorSet sets[Renderer::kMaxFramesInFlight] = {};
-        VkBuffer setBuffers[Renderer::kMaxFramesInFlight][2] = {}; // what each set points at now (records, state)
+        VkBuffer setBuffers[Renderer::kMaxFramesInFlight][3] = {}; // what each set points at now (records, state, order)
         // ENG-F11: the stepped particles' state, one per slot, kept between frames.
         std::unique_ptr<Buffer> state;
         size_t stateSlots = 0;
         bool stepped = false; // any particle of this kind was stepped since the last clear()
         VkDescriptorSet stepSets[Renderer::kMaxFramesInFlight] = {};
+        bool trails = false;  // any particle of this kind has a trail
+        // ENG-F11: the back-to-front order (effect_sort.comp): (distance, slot) pairs, a power of two of them.
+        std::unique_ptr<Buffer> pairs;
+        size_t pairSlots = 0;
+        bool sorted = false;  // this frame's draw follows the order
+        VkDescriptorSet sortSets[Renderer::kMaxFramesInFlight] = {};
+        // KKE_PARTICLE_SORT_CHECK=1: each frame's order read back and checked when that frame comes round again.
+        std::unique_ptr<Buffer> checks[Renderer::kMaxFramesInFlight];
+        uint32_t checkPairs[Renderer::kMaxFramesInFlight] = {};
+        uint32_t checkSlots[Renderer::kMaxFramesInFlight] = {};
     };
     void takeBorn();
     // This frame's buffer of a kind's records up to date; false when it has none.
@@ -135,7 +167,10 @@ private:
     Pipeline& gpuPipeline(Kind kind);
     // ENG-F11: steps the stepped particles before the 3D pass (Application::addFrameCompute).
     void step(VkCommandBuffer cmd);
+    void stepParticles(VkCommandBuffer cmd);
     VkPipeline stepPipeline(bool multisampled);
+    // ENG-F11: sorts each see-through kind's ring back to front (after the step).
+    void sortGpu(VkCommandBuffer cmd);
 
     Application& m_app;
     ParticleSim m_sim;
@@ -163,6 +198,22 @@ private:
     VkSampler m_nearest = VK_NULL_HANDLE;
     float m_steppedAt = -1.0f; // the sim time of the last step
     bool m_wantDepth = false;
+    // ENG-F11: trails' pipelines ([kind is see-through]), CPU and GPU, and their per-frame pieces.
+    std::unique_ptr<Pipeline> m_trailPipelines[2], m_trailGpuPipelines[2];
+    std::vector<Slot> m_trailSlots[Renderer::kMaxFramesInFlight];
+    std::vector<TrailPiece> m_trailScratch;
+    mutable std::vector<uint32_t> m_ribbonOrder;
+    // ENG-F11: the GPU sort.
+    bool m_sortGpu = true;
+    bool m_sortCheck = false; // KKE_PARTICLE_SORT_CHECK=1
+    uint32_t m_sortChecked = 0, m_sortWrong = 0;
+    void checkSort(Kind kind, uint32_t frame);
+    glm::vec3 m_eye{ 0.0f }; // the first view's camera, last drawn
+    VkDescriptorSetLayout m_sortSetLayout = VK_NULL_HANDLE;
+    VkPipelineLayout m_sortLayout = VK_NULL_HANDLE;
+    VkPipeline m_sortPipeline = VK_NULL_HANDLE;
+    VkDescriptorPool m_sortPool = VK_NULL_HANDLE;
+    std::unique_ptr<Buffer> m_noOrder;
 };
 
 } // namespace kke

@@ -147,6 +147,7 @@ effect has a steady stream (start it) or only bursts (play it).
 | `dust_devil` | a whirl of dust and leaves spinning up round its spot |
 | `fireflies` | fireflies drifting on turbulent air round their spot: `start()` it |
 | `spark_shower` | a stream of welding sparks bouncing off whatever is on screen |
+| `magic_ribbon` | a ribbon of light winding up round its spot, sparkles trailing off it: `start()` it |
 
 `ParticleLibrary::builtInYaml()` is the whole set as YAML: the best
 place to start your own.
@@ -197,8 +198,11 @@ Since ENG-G18 a layer can also have:
 | `attract: 1` | m/s² pull toward the spot (negative pushes away) |
 | `collide: true` | bounces off the world (sparks, glows), settles on it (flakes), slides along it (smoke), where the game has physics: one ray per particle per frame, at most 512 a frame |
 | `onDeath: fireworks` | plays that effect where each particle dies (a rocket bursting, a drop splashing); at most 64 a frame |
+| `trail: 0.4` | a trail of where it was in the last 0.4 s (0 to 10), drawn under it, thinning and fading to its end (ENG-F11); on the CPU 8 points of its path, on the GPU 8 points of its closed-form path (a stepped one's trail is straight back along its velocity) |
+| `trailWidth: 0.8` | the trail's or ribbon's width, times the radius (1 if not given) |
+| `ribbon: true` | joins a stream's particles (`rate`, not `count`), newest to oldest, into one ribbon: a magic swirl, a sword swing, exhaust. One ribbon per emitter and layer; CPU layers only |
 | `turbulence: 1.2` | m/s of swirling air carrying it (ENG-F11), with `turbulenceSize: 3` the size of its eddies in m (2 if not given) |
-| `gpu: true` | the GPU moves this layer's particles (part 4, below): hundreds of thousands cost what a few hundred did; not with `onDeath` or the curves, and never sorted. With `collide`, `attract` or `turbulence` the GPU steps them each frame (ENG-F11) |
+| `gpu: true` | the GPU moves this layer's particles (part 4, below): hundreds of thousands cost what a few hundred did; not with `onDeath`, the curves or `ribbon`. With `collide`, `attract` or `turbulence` the GPU steps them each frame (ENG-F11) |
 
 `dust_devil` and `firework_rocket` use them, and the impact effects
 (`explosion`, `sparks`, the chips and the glass) collide. `rain`, `snow`,
@@ -236,6 +240,19 @@ on the RX 9070 XT (particles demo, 4x MSAA): about 100,000 glows born at
 50,000 a second cost 0.516 ms in closed form and 0.595 ms stepped with
 turbulence and depth collisions (+0.08 ms); the CPU's frame time stays
 the same, since nothing comes back from the GPU.
+
+**Sorted (ENG-F11).** See-through GPU particles (smoke, flakes) are drawn
+back to front like the CPU's: a compute pass (`shaders/effect_sort.comp`)
+works out each one's distance from the camera and bitonic-sorts the
+(distance, slot) pairs on the GPU, blocks of 512 in shared memory and the
+larger steps one dispatch each (45 dispatches for 262,144); the draw then
+takes the slots in that order. Without it thick GPU smoke shows rings and
+blotches where the order of the slots shows through. The eye is the first
+view's of the last frame. `setGpuSort(false)` or `KKE_PARTICLE_SORT=0`
+turns it off; `KKE_PARTICLE_SORT_CHECK=1` reads each order back and logs
+how many were wrong (a test switch: it waits on nothing, but copies).
+Glows, sparks and rings add light, so their order doesn't matter and
+they are never sorted.
 
 A mistake names the effect and what's wrong ("effect 'puff': unknown
 kind 'plasma'"), and nothing from that file is added.

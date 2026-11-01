@@ -46,7 +46,13 @@ void ParticleSim::setCollider(RayFn ray, int raysPerFrame) {
     m_raysPerFrame = std::max(0, raysPerFrame);
 }
 
-void ParticleSim::emit(const Particle& p) {
+void ParticleSim::emit(const Particle& born) {
+    Particle p = born;
+    p.born = m_time;
+    // ENG-F11: a trail starts where it was born.
+    p.trailCount = p.trail > 0.0f ? 1 : 0;
+    p.trailPoints[0] = p.position;
+    p.trailClock = 0.0f;
     if (m_particles.size() >= m_max) {
         // Full: the oldest makes room (smoke that's nearly gone anyway).
         auto oldest = std::max_element(m_particles.begin(), m_particles.end(),
@@ -202,6 +208,16 @@ void ParticleSim::update(float dt, const glm::vec3& wind) {
             collide(p, before[i]);
         }
         m_rayCursor = (m_rayCursor + k) % n;
+    }
+    // ENG-F11: trails remember where they were, a point every trail / kTrailPoints seconds.
+    for (Particle& p : m_particles) {
+        if (p.trail <= 0.0f) continue;
+        p.trailClock += dt;
+        if (p.trailClock * static_cast<float>(Particle::kTrailPoints) < p.trail) continue;
+        p.trailClock = 0.0f;
+        std::move_backward(p.trailPoints.begin(), p.trailPoints.end() - 1, p.trailPoints.end());
+        p.trailPoints[0] = p.position;
+        p.trailCount = static_cast<uint8_t>(std::min<int>(p.trailCount + 1, Particle::kTrailPoints));
     }
     for (const Particle& p : m_particles)
         if (p.onDeath && p.age >= p.life) m_deaths.push_back({ p.position, p.velocity, p.floor, p.onDeath });

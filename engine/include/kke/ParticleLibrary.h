@@ -133,6 +133,11 @@ public:
         // or collide they are stepped on the GPU each frame, colliding with what
         // was on screen last frame.
         bool gpu = false;
+        // ENG-F11: a trail behind each particle (seconds of its path; trailWidth x its radius),
+        // and a ribbon joining the stream's particles into one strip (the CPU's only).
+        float trail = 0.0f;
+        float trailWidth = 1.0f;
+        bool ribbon = false;
         uint16_t curve = 0; // set by add(): the sim's OverLife for the curves above
         uint16_t death = 0; // set by add(): onDeath's index in m_deathNames + 1
     };
@@ -153,7 +158,8 @@ private:
         std::vector<float> owed;           // per layer: particles due but not yet emitted
         std::vector<bool> burst;           // per layer: burst fired
     };
-    void emitLayer(const Layer& layer, const Spot& spot, int count);
+    // `ribbon`: the stream id its particles join into (0: none).
+    void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0);
     float random01();
     float pick(const Range& r) { return r.min + (r.max - r.min) * random01(); }
 
