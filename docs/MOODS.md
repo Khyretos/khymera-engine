@@ -302,6 +302,10 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
   grey bases and sunlit domes, gaps you see blue sky through, clouds in front of clouds, tall
   towers in a storm, the layer curving down to the horizon, and shadows cast by the same shapes.
   Costs more GPU time (each sky pixel takes up to 72 steps); values between 0 and 1 take fewer.
+  On an RX 9070 XT at 3420x1384, looking up at a cloudy noon sky: +0.69 ms a frame at 0.5 and
+  +1.38 ms at 1 (of the 16.7 ms a frame has at 60 fps). Its noise (about half a second of CPU) is
+  made on a worker thread as soon as the script asks for 3D clouds, so it is ready by the first frame;
+  if it is not yet, the flat layer stands in for those frames.
 
 Each is a number for the game and a setting for the player; the two multiply. They change only what
 is drawn.

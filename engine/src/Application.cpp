@@ -54,6 +54,7 @@
 #include <cctype>
 #include <cmath>
 #include <chrono>
+#include <future>
 #include <cstring>
 #include <filesystem>
 #include <optional>
@@ -734,6 +735,12 @@ struct Application::BenchShots {
         }
         latest.emplace_back(r, std::move(capture));
     }
+};
+
+struct Application::CloudNoiseJob {
+    std::chrono::steady_clock::time_point asked;
+    double madeMs = 0.0; // written by the worker before the future is ready
+    std::future<CloudNoiseData> data;
 };
 
 struct Application::Harness {
@@ -1660,14 +1667,23 @@ void Application::run() {
                 else
                     drawViews[i].lighting->setContactShadows(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
                                                              m_contactShadowSettings.reprojectSlack);
-                // Volumetric clouds (the living sky): their noise is made the first time a
-                // weather with clouds asks for them, and is kept from then on.
-                if (!m_cloudNoise && m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f)
-                {
-                    const auto started = std::chrono::steady_clock::now();
-                    m_cloudNoise = std::make_unique<CloudNoiseTextures>(m_renderer->device());
-                    log::get("Application")->info("volumetric clouds: noise made in {:.1f} ms",
-                                                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+                // Volumetric clouds (the living sky): their noise is made on a worker thread
+                // (prepareVolumetricClouds) and uploaded when ready; the flat layer until then.
+                if (i == 0 && !m_cloudNoise && m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f) {
+                    prepareVolumetricClouds();
+                    const bool repeatable = m_harness && m_harness->fixedDt.has_value();
+                    if (repeatable || m_cloudNoiseJob->data.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                        const auto waited = std::chrono::steady_clock::now();
+                        const CloudNoiseData data = m_cloudNoiseJob->data.get();
+                        const auto uploaded = std::chrono::steady_clock::now();
+                        m_cloudNoise = std::make_unique<CloudNoiseTextures>(m_renderer->device(), data);
+                        const auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+                        log::get("Application")->info("volumetric clouds: noise made in {:.1f} ms on a worker ({:.1f} ms after it was asked for), "
+                                                      "this frame waited {:.1f} ms for it, upload {:.1f} ms",
+                                                      m_cloudNoiseJob->madeMs, ms(m_cloudNoiseJob->asked, uploaded), ms(waited, uploaded),
+                                                      ms(uploaded, std::chrono::steady_clock::now()));
+                        m_cloudNoiseJob.reset();
+                    }
                 }
                 if (m_cloudNoise) drawViews[i].lighting->setCloudNoise(m_cloudNoise->shape(), m_cloudNoise->detail(), m_cloudNoise->sampler());
                 else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
@@ -2353,6 +2369,19 @@ struct Application::LiveLightProbes {
     uint64_t sweeps = 0;
     bool upload = false; // relit probes not on the GPU yet
 };
+
+void Application::prepareVolumetricClouds() {
+    if (m_cloudNoise || m_cloudNoiseJob) return;
+    m_cloudNoiseJob = std::make_unique<CloudNoiseJob>();
+    m_cloudNoiseJob->asked = std::chrono::steady_clock::now();
+    CloudNoiseJob* job = m_cloudNoiseJob.get();
+    job->data = std::async(std::launch::async, [job] {
+        const auto start = std::chrono::steady_clock::now();
+        CloudNoiseData d = makeCloudNoiseData();
+        job->madeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        return d;
+    });
+}
 
 void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings, float keep, float budgetMs) {
     if (!on) {

@@ -458,6 +458,12 @@ public:
     // Lit shaders use the probes (true, the default; KKE_LIGHT_PROBES=0 starts with false) or the sky's
     // ambient as if there were none: to compare the two on one scene. The probes stay baked.
     void setLightProbesShown(bool on) { m_lightProbesOn = on; }
+    // Volumetric clouds (SkyLife::cloudVolume): starts making their noise on a worker thread
+    // (about half a second of CPU), so it is ready when the first frame wants them. Lua's
+    // sky.cloudVolume(> 0) calls it while the script loads; harmless to call again. Until the
+    // noise is ready the flat cloud layer stands in (under KKE_FIXED_DT the first frame waits
+    // for it instead, so pictures repeat).
+    void prepareVolumetricClouds();
     bool lightProbesShown() const { return m_lightProbesOn; }
     bool lightProbesLive() const { return m_liveProbes != nullptr; }
     // Full sweeps of the grid since live probes came on (0 when off).
@@ -746,7 +752,9 @@ private:
     void stepLightProbeBake();
     LightProbeGrid m_lightProbeGrid;
     std::unique_ptr<LightProbeTextures> m_lightProbeTextures;
-    std::unique_ptr<CloudNoiseTextures> m_cloudNoise; // made the first time volumetric clouds are drawn
+    std::unique_ptr<CloudNoiseTextures> m_cloudNoise; // uploaded once its noise is made (prepareVolumetricClouds)
+    struct CloudNoiseJob;
+    std::unique_ptr<CloudNoiseJob> m_cloudNoiseJob;
     struct LightProbeBake;
     std::unique_ptr<LightProbeBake> m_lightProbeBake;
     struct LiveLightProbes;

@@ -41,17 +41,21 @@ std::vector<uint8_t> withMips(std::vector<uint8_t> level0, int size, uint32_t& l
 
 } // namespace
 
-CloudNoiseTextures::CloudNoiseTextures(VulkanDevice& device) : m_device(device) {
+CloudNoiseData makeCloudNoiseData() {
+    CloudNoiseData d;
+    d.sizes = { kCloudShapeSize, kCloudDetailSize };
+    d.bytes = withMips(makeCloudShapeNoise(d.sizes[0]), d.sizes[0], d.levels[0]);
+    const std::vector<uint8_t> detail = withMips(makeCloudDetailNoise(d.sizes[1]), d.sizes[1], d.levels[1]);
+    d.bytes.insert(d.bytes.end(), detail.begin(), detail.end());
+    return d;
+}
+
+CloudNoiseTextures::CloudNoiseTextures(VulkanDevice& device, const CloudNoiseData& data) : m_device(device) {
     VkDevice dev = device.device();
-    const std::array<int, 2> sizes{ kCloudShapeSize, kCloudDetailSize };
-    std::array<uint32_t, 2> levels{};
-    std::array<std::vector<uint8_t>, 2> data{ withMips(makeCloudShapeNoise(sizes[0]), sizes[0], levels[0]),
-                                              withMips(makeCloudDetailNoise(sizes[1]), sizes[1], levels[1]) };
-    const size_t total = data[0].size() + data[1].size();
-    Buffer staging(device, total, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
-    std::vector<uint8_t> both(data[0]);
-    both.insert(both.end(), data[1].begin(), data[1].end());
-    staging.upload(both.data(), both.size());
+    const std::array<int, 2>& sizes = data.sizes;
+    const std::array<uint32_t, 2>& levels = data.levels;
+    Buffer staging(device, data.bytes.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    staging.upload(data.bytes.data(), data.bytes.size());
 
     VkCommandBufferAllocateInfo cai{};
     cai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
