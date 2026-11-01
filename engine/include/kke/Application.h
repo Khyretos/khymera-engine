@@ -819,7 +819,10 @@ private:
     std::unique_ptr<LiveLightProbes> m_liveProbes;
     void stepLiveLightProbes(float dt);
     void joinLiveLightProbes(); // the worker's relit probes, if it ran (before physics steps, at quit)
-    void probeGeometry(ProbeScene& scene, size_t* triangles = nullptr);
+    // reuse: the models of the last gather (their BVHs and colours) serve again (live probes'
+    // re-gathers after things moved); a new bake gathers afresh.
+    void probeGeometry(ProbeScene& scene, size_t* triangles = nullptr, bool reuse = false);
+    std::shared_ptr<class ProbeMeshScene> m_probeMeshes; // the last gather's
     void probeLights(ProbeScene& scene) const;
     SkySH m_bakeSky; // the sky's ambient this frame, for bakes
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;

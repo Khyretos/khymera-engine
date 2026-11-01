@@ -6,6 +6,7 @@
 #include "kke/ModelAsset.h"
 #include "kke/ProbeMeshScene.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -335,4 +336,52 @@ TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
     EXPECT_EQ(old.dims(), g.dims());
     EXPECT_FLOAT_EQ(old.sunShareAt(glm::vec3(1.0f)), 0.0f);
     EXPECT_EQ(old.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)), g.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)));
+}
+
+// Instanced: a model placed many times keeps its triangles once, and a ray finds
+// each copy where it stands, turned and scaled, with the normal in the world.
+TEST(LightProbes, MeshSceneCopiesShareTheirModel) {
+    kke::ModelData model;
+    kke::ModelMesh mesh;
+    for (const glm::vec3& p : { glm::vec3(-1, 0, -1), glm::vec3(1, 0, -1), glm::vec3(1, 0, 1), glm::vec3(-1, 0, 1) }) {
+        kke::ModelVertex v;
+        v.position = p;
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = { 0, 2, 1, 0, 3, 2 }; // a 2 m square, flat on y = 0
+    kke::ModelMaterial green;
+    green.baseColor = glm::vec3(0.1f, 0.7f, 0.1f);
+    model.materials.push_back(green);
+    model.meshes.push_back(mesh);
+    kke::ProbeMeshScene scene;
+    for (int i = 0; i < 1000; ++i) // a row of tiles along x, every 10 m, 5 m up
+        scene.add(model, glm::translate(glm::mat4(1.0f), glm::vec3(10.0f * float(i), 5.0f, 0.0f)));
+    // One more: stood on its edge (a wall facing +x) at z = 50, three times the size.
+    scene.add(model, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, 50)) * glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(0, 0, 1)) *
+                         glm::scale(glm::mat4(1.0f), glm::vec3(3.0f)));
+    scene.build();
+    EXPECT_EQ(scene.instances(), 1001u);
+    EXPECT_EQ(scene.storedTriangles(), 2u);
+    EXPECT_EQ(scene.triangles(), 2002u);
+
+    const ProbeHit up = scene.trace(glm::vec3(5230.0f, 0.0f, 0.5f), glm::vec3(0, 1, 0), 100.0f); // under tile 523
+    ASSERT_TRUE(up.hit);
+    EXPECT_NEAR(up.distance, 5.0f, 1e-3f);
+    EXPECT_NEAR(up.normal.y, -1.0f, 1e-4f); // facing the ray
+    EXPECT_NEAR(up.albedo.g, 0.7f, 1e-4f);
+    EXPECT_FALSE(scene.trace(glm::vec3(5235.0f, 0.0f, 0.5f), glm::vec3(0, 1, 0), 100.0f).hit); // between two tiles
+
+    const ProbeHit wall = scene.trace(glm::vec3(-10.0f, 1.0f, 50.0f), glm::vec3(2, 0, 0), 100.0f); // t in units of dir
+    ASSERT_TRUE(wall.hit);
+    EXPECT_NEAR(wall.distance, 5.0f, 1e-3f);
+    EXPECT_NEAR(wall.normal.x, -1.0f, 1e-4f);
+    EXPECT_FALSE(scene.trace(glm::vec3(-10.0f, 4.0f, 50.0f), glm::vec3(1, 0, 0), 100.0f).hit); // above its 3 m half-height
+
+    // Gathered again with the models reused: nothing rebuilt, the same answers.
+    kke::ProbeMeshScene again;
+    again.reuse(scene);
+    again.add(model, glm::translate(glm::mat4(1.0f), glm::vec3(0, 2, 0)));
+    again.build();
+    EXPECT_EQ(again.storedTriangles(), 2u);
+    EXPECT_NEAR(again.trace(glm::vec3(0.3f, 0, 0.2f), glm::vec3(0, 1, 0), 10.0f).distance, 2.0f, 1e-3f);
 }

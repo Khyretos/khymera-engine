@@ -62,10 +62,14 @@ const ProbeMeshScene::Image* ProbeMeshScene::image(const std::string& path) {
     return out;
 }
 
-void ProbeMeshScene::add(const ModelData& model, const glm::mat4& world) {
-    for (const ModelMesh& mesh : model.meshes) {
+std::shared_ptr<const ProbeMeshScene::Model> ProbeMeshScene::model(const ModelData& data) {
+    if (auto found = m_models.find(&data); found != m_models.end()) return found->second;
+    auto out = std::make_shared<Model>();
+    std::vector<glm::vec3> corners;
+    bool any = false;
+    for (const ModelMesh& mesh : data.meshes) {
         if (mesh.skinned || mesh.indices.size() < 3) continue;
-        const ModelMaterial* mat = mesh.material < model.materials.size() ? &model.materials[mesh.material] : nullptr;
+        const ModelMaterial* mat = mesh.material < data.materials.size() ? &data.materials[mesh.material] : nullptr;
         const glm::vec3 base = mat ? mat->baseColor : glm::vec3(1.0f);
         const Image* tex = mat ? image(mat->albedoTexture) : nullptr;
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
@@ -77,25 +81,136 @@ void ProbeMeshScene::add(const ModelData& model, const glm::mat4& world) {
                 else v[k] = &mesh.vertices[idx];
             }
             if (!ok) continue;
-            for (int k = 0; k < 3; ++k) m_corners.push_back(glm::vec3(world * glm::vec4(v[k]->position, 1.0f)));
+            for (int k = 0; k < 3; ++k) {
+                corners.push_back(v[k]->position);
+                out->lo = any ? glm::min(out->lo, v[k]->position) : v[k]->position;
+                out->hi = any ? glm::max(out->hi, v[k]->position) : v[k]->position;
+                any = true;
+            }
             glm::vec3 albedo = base;
             if (tex) albedo *= tex->at((v[0]->uv + v[1]->uv + v[2]->uv) / 3.0f);
             // Nothing in the world reflects all the light it gets: kept under 0.9 so bounces settle.
-            m_albedo.push_back(glm::clamp(albedo, glm::vec3(0.0f), glm::vec3(0.9f)));
+            out->albedo.push_back(glm::clamp(albedo, glm::vec3(0.0f), glm::vec3(0.9f)));
         }
+    }
+    out->bvh.build(std::move(corners));
+    m_models[&data] = out;
+    return out;
+}
+
+void ProbeMeshScene::reuse(const ProbeMeshScene& other) {
+    for (const auto& [data, m] : other.m_models) m_models.emplace(data, m);
+}
+
+void ProbeMeshScene::add(const ModelData& data, const glm::mat4& world) {
+    const std::shared_ptr<const Model> m = model(data);
+    if (m->bvh.empty()) return;
+    Instance inst;
+    inst.model = m.get();
+    inst.toModel = glm::inverse(world);
+    inst.normalToWorld = glm::transpose(glm::mat3(inst.toModel));
+    for (int c = 0; c < 8; ++c) {
+        const glm::vec3 corner((c & 1) ? m->hi.x : m->lo.x, (c & 2) ? m->hi.y : m->lo.y, (c & 4) ? m->hi.z : m->lo.z);
+        const glm::vec3 w = glm::vec3(world * glm::vec4(corner, 1.0f));
+        inst.lo = c ? glm::min(inst.lo, w) : w;
+        inst.hi = c ? glm::max(inst.hi, w) : w;
+    }
+    m_placedTriangles += m->bvh.triangles();
+    m_instances.push_back(inst);
+}
+
+size_t ProbeMeshScene::storedTriangles() const {
+    size_t n = 0;
+    for (const auto& [data, m] : m_models) n += m->bvh.triangles();
+    return n;
+}
+
+// Halves on the longest axis of the copies' centres, down to two a leaf; a node's children side by side.
+void ProbeMeshScene::buildNode(uint32_t at, uint32_t first, uint32_t count) {
+    Node nd;
+    nd.lo = m_instances[m_order[first]].lo;
+    nd.hi = m_instances[m_order[first]].hi;
+    glm::vec3 clo(1e30f), chi(-1e30f);
+    for (uint32_t i = first; i < first + count; ++i) {
+        const Instance& in = m_instances[m_order[i]];
+        nd.lo = glm::min(nd.lo, in.lo);
+        nd.hi = glm::max(nd.hi, in.hi);
+        const glm::vec3 c = (in.lo + in.hi) * 0.5f;
+        clo = glm::min(clo, c);
+        chi = glm::max(chi, c);
+    }
+    if (count <= 2) {
+        nd.first = first;
+        nd.count = count;
+        m_nodes[at] = nd;
+        return;
+    }
+    const glm::vec3 ext = chi - clo;
+    const int axis = ext.x > ext.y && ext.x > ext.z ? 0 : (ext.y > ext.z ? 1 : 2);
+    const uint32_t half = count / 2;
+    std::nth_element(m_order.begin() + first, m_order.begin() + first + half, m_order.begin() + first + count, [&](uint32_t a, uint32_t b) {
+        return m_instances[a].lo[axis] + m_instances[a].hi[axis] < m_instances[b].lo[axis] + m_instances[b].hi[axis];
+    });
+    nd.first = static_cast<uint32_t>(m_nodes.size());
+    nd.count = 0;
+    m_nodes[at] = nd;
+    m_nodes.emplace_back();
+    m_nodes.emplace_back();
+    buildNode(nd.first, first, half);
+    buildNode(nd.first + 1, first + half, count - half);
+}
+
+void ProbeMeshScene::build() {
+    m_nodes.clear();
+    m_order.resize(m_instances.size());
+    for (uint32_t i = 0; i < m_order.size(); ++i) m_order[i] = i;
+    if (!m_instances.empty()) {
+        m_nodes.reserve(m_instances.size() * 2);
+        m_nodes.emplace_back();
+        buildNode(0, 0, static_cast<uint32_t>(m_instances.size()));
     }
 }
 
-void ProbeMeshScene::build() { m_bvh.build(std::move(m_corners)); }
-
 ProbeHit ProbeMeshScene::trace(const glm::vec3& origin, const glm::vec3& dir, float maxDistance) const {
     ProbeHit out;
-    const TriangleBvh::Hit h = m_bvh.intersect(origin, dir, maxDistance);
-    if (!h.hit) return out;
-    out.hit = true;
-    out.distance = h.distance;
-    out.normal = h.normal;
-    out.albedo = m_albedo[h.triangle];
+    if (m_nodes.empty()) return out;
+    const glm::vec3 inv(1.0f / (std::abs(dir.x) > 1e-12f ? dir.x : 1e-12f), 1.0f / (std::abs(dir.y) > 1e-12f ? dir.y : 1e-12f),
+                        1.0f / (std::abs(dir.z) > 1e-12f ? dir.z : 1e-12f));
+    float tMax = maxDistance;
+    auto boxHit = [&](const glm::vec3& lo, const glm::vec3& hi) {
+        const glm::vec3 t0 = (lo - origin) * inv, t1 = (hi - origin) * inv;
+        const glm::vec3 tn = glm::min(t0, t1), tf = glm::max(t0, t1);
+        return std::max(std::max(tn.x, tn.y), std::max(tn.z, 0.0f)) <= std::min(std::min(tf.x, tf.y), std::min(tf.z, tMax));
+    };
+    uint32_t stack[96];
+    int top = 0;
+    stack[top++] = 0;
+    while (top > 0) {
+        const Node& nd = m_nodes[stack[--top]];
+        if (!boxHit(nd.lo, nd.hi)) continue;
+        if (nd.count == 0) {
+            if (top + 2 > 96) continue; // deeper than any real level
+            stack[top++] = nd.first;
+            stack[top++] = nd.first + 1;
+            continue;
+        }
+        for (uint32_t i = nd.first; i < nd.first + nd.count; ++i) {
+            const Instance& in = m_instances[m_order[i]];
+            if (!boxHit(in.lo, in.hi)) continue;
+            // In the model's own space the same t: the direction is carried over unnormalised.
+            const glm::vec3 o = glm::vec3(in.toModel * glm::vec4(origin, 1.0f)), d = glm::mat3(in.toModel) * dir;
+            const TriangleBvh::Hit h = in.model->bvh.intersect(o, d, tMax);
+            if (!h.hit || h.distance >= tMax) continue;
+            tMax = h.distance;
+            out.hit = true;
+            out.distance = h.distance;
+            glm::vec3 n = in.normalToWorld * h.normal;
+            const float len = glm::length(n);
+            n = len > 0.0f ? n / len : glm::vec3(0.0f, 1.0f, 0.0f);
+            out.normal = glm::dot(n, dir) > 0.0f ? -n : n;
+            out.albedo = in.model->albedo[h.triangle];
+        }
+    }
     return out;
 }
 
