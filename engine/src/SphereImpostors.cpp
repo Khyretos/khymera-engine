@@ -4,6 +4,7 @@
 #include "kke/rhi/VulkanDevice.h"
 
 #include <algorithm>
+#include <cstring>
 #include <map>
 #include <mutex>
 #include <string>
@@ -83,6 +84,11 @@ DynamicMeshRenderer::DynamicMeshRenderer(Application& app) : m_app(app) {
 DynamicMeshRenderer::~DynamicMeshRenderer() { m_app.forgetRayDraws(this); }
 
 void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices) {
+    // Many owners rebuild their mesh every frame whether it moved or not: the same vertices are no new
+    // version (nothing to copy to the GPU, no ray geometry to refit).
+    if (m_version != 0 && vertices.size() == m_vertices.size() && indices == m_indices &&
+        (vertices.empty() || std::memcmp(vertices.data(), m_vertices.data(), vertices.size() * sizeof(Vertex)) == 0))
+        return;
     m_vertices = vertices;
     m_indices = indices;
     ++m_version;
@@ -109,6 +115,8 @@ DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const 
         v.indexBuffer = fb.indices.get();
         v.vertexCapacity = static_cast<uint32_t>(fb.vCap);
         v.indexCapacity = static_cast<uint32_t>(fb.iCap / 3 * 3);
+        v.cpuVertices = &m_vertices;
+        v.cpuIndices = &m_indices;
     }
     v.vertexCount = static_cast<uint32_t>(m_vertices.size());
     v.indexCount = static_cast<uint32_t>(m_indices.size());

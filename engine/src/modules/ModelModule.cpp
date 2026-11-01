@@ -2777,7 +2777,7 @@ const ModelModule::StandIn& ModelModule::rigidFor(ModelId id, RayScene& scene, b
     return out;
 }
 
-const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count) {
+const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu) {
     auto& parts = m_simplified[id];
     const LoadedModel& lm = *m_models.at(id);
     if (parts.empty()) {
@@ -2787,6 +2787,7 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
             if (!m.skinned || m.indices.size() < 3) continue;
             const std::vector<uint32_t> idx = simplifyIndices(m, kKkeTriangleShare);
             parts[i].count = static_cast<uint32_t>(idx.size());
+            parts[i].cpu = idx; // software rays build their tree from it
             parts[i].buffer = std::make_unique<Buffer>(Buffer::createDeviceLocal(
                 m_app->device(), idx.data(), idx.size() * sizeof(uint32_t),
                 VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
@@ -2794,6 +2795,7 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
         }
     }
     count = meshIndex < parts.size() ? parts[meshIndex].count : 0;
+    if (cpu) *cpu = meshIndex < parts.size() ? &parts[meshIndex].cpu : nullptr;
     return meshIndex < parts.size() ? parts[meshIndex].buffer.get() : nullptr;
 }
 
@@ -2842,18 +2844,30 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             const uint32_t vertexCount = static_cast<uint32_t>(lm.data.meshes[gm.meshIndex].vertices.size());
             uint32_t indexCount = sb.indexCount;
             VkDeviceAddress indices = 0;
+            const ModelMesh& mesh = lm.data.meshes[gm.meshIndex];
+            const std::vector<uint32_t>* cpuIndices = &mesh.indices;
             if (context.classic) {
                 if (sb.indices) indices = rhi::VulkanBuffer::deviceAddress(*sb.indices);
-            } else if (const Buffer* simple = simplifiedIndices(inst.model, gm.meshIndex, indexCount)) {
+            } else if (const Buffer* simple = simplifiedIndices(inst.model, gm.meshIndex, indexCount, &cpuIndices)) {
                 indices = simple->deviceAddress();
             }
             if (!indices || indexCount < 3) {
                 ++si;
                 continue;
             }
-            if (parts.size() <= si)
-                parts.push_back({ scene.addDynamic(rhi::VulkanBuffer::deviceAddress(vb), sizeof(Vertex), vertexCount, indices, indexCount),
-                                  partColor(lm.data, lm.data.meshes[gm.meshIndex]) });
+            if (parts.size() <= si) {
+                // Software rays build the part's tree from the bind pose on the CPU (nothing waits for the GPU);
+                // the refits follow the pose.
+                std::vector<glm::vec3> bind;
+                const bool cpu = scene.software() && cpuIndices && cpuIndices->size() == indexCount;
+                if (cpu) {
+                    bind.reserve(mesh.vertices.size());
+                    for (const ModelVertex& mv : mesh.vertices) bind.push_back(mv.position);
+                }
+                parts.push_back({ scene.addDynamic(rhi::VulkanBuffer::deviceAddress(vb), sizeof(Vertex), vertexCount, indices, indexCount,
+                                                   cpu ? &bind : nullptr, cpu ? cpuIndices : nullptr),
+                                  partColor(lm.data, mesh) });
+            }
             if (refit) scene.refit(context.cmd, parts[si].geometry, rhi::VulkanBuffer::deviceAddress(vb));
             // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;

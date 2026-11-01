@@ -69,14 +69,20 @@ public:
     Geometry addBox(const glm::vec3& half);
     // Triangles whose vertices change every frame (a skinned character, for
     // classic ray tracing), read from GPU buffers by address: `stride` bytes
-    // per vertex, the position (3 floats) first; uint32 indices. Built now
-    // (waits for the GPU); refit() follows the vertices each frame.
-    Geometry addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices, uint32_t indexCount);
-    // Records an update of a dynamic geometry to the vertices now at
-    // `vertices` (same count), into cmd before build(). The first refit of a
-    // frame waits for compute shaders' writes (GPU skinning) to finish.
+    // per vertex, the position (3 floats) first; uint32 indices. Built with
+    // the next build() (nothing waits for the GPU); refit() follows the
+    // vertices each frame. Software mode builds its tree on the CPU: from
+    // `positions` and `cpuIndices` when given (the same triangles, any pose),
+    // else from the GPU buffers read back (that waits for the GPU).
+    Geometry addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices, uint32_t indexCount,
+                        const std::vector<glm::vec3>* positions = nullptr, const std::vector<uint32_t>* cpuIndices = nullptr);
+    // An update of a dynamic geometry to the vertices now at `vertices`
+    // (same count), done in the next build() with every other build and
+    // update of the frame (one batch, after compute shaders' writes, GPU
+    // skinning, are finished). `cmd` is not used.
     void refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices);
     // Frees a geometry (when what it stood for is gone); its id is not reused.
+    // Frames still in flight may trace it: it goes once they are done.
     void remove(Geometry geometry);
     size_t geometryCount() const;
 
@@ -87,8 +93,9 @@ public:
     void add(Geometry geometry, const glm::mat4& transform, uint32_t custom, uint8_t mask = 0xff);
     size_t instanceCount() const;
 
-    // Builds the top-level structure of slot `slot` from the instances,
-    // recorded into cmd (outside a render pass), and makes it readable by
+    // Builds this frame's new and moved geometry, then the top-level
+    // structure of slot `slot` from the instances, recorded into cmd
+    // (outside a render pass), and makes it readable by
     // ray queries in fragment and compute shaders after it. The slot's
     // previous frame must be done with it (after Renderer::beginFrame).
     void build(VkCommandBuffer cmd, uint32_t slot);
@@ -119,6 +126,13 @@ private:
         uint32_t stride = 0, vertexCount = 0, indexCount = 0;
         VkDeviceAddress indices = 0;
         uint64_t refitFrame = 0;
+        bool built = false; // its first build is recorded (addDynamic builds with the next build())
+    };
+    // This frame's bottom-level work, recorded together in build().
+    struct Pending {
+        Geometry geometry;
+        VkDeviceAddress vertices;
+        bool update; // false: its first build
     };
     struct Top {
         std::unique_ptr<Buffer> instances, scratch, buffer;
@@ -136,8 +150,11 @@ private:
     std::vector<Structure> m_geometries;
     std::vector<VkDeviceAddress> m_geometryAddress;
     std::vector<VkAccelerationStructureInstanceKHR> m_instances;
-    uint64_t m_frame = 1;           // counts build() calls: the first refit of each frame waits for compute
-    bool m_refitBarrier = false;
+    uint64_t m_frame = 1;           // counts build() calls
+    std::vector<Pending> m_pending;
+    // Removed geometry, kept until the frames that may trace it are done (the build() count it went at).
+    std::vector<std::pair<uint64_t, Structure>> m_retired;
+    void recordPending(VkCommandBuffer cmd);
     Top m_top[kSlots];
 };
 

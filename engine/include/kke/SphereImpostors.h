@@ -92,6 +92,9 @@ public:
         // vertexCount zero. A ray geometry over all of it is refitted, never rebuilt, while the mesh
         // grows and shrinks within them (rebuilding waits for the GPU).
         uint32_t vertexCapacity = 0, indexCapacity = 0;
+        // The CPU copy of the first vertexCount vertices and indexCount indices (software rays build from it).
+        const std::vector<Vertex>* cpuVertices = nullptr;
+        const std::vector<uint32_t>* cpuIndices = nullptr;
         uint64_t version = 0;     // changes with every upload()
         glm::vec3 lo{0.0f}, hi{0.0f}; // the vertices' bounds (model space)
         glm::vec3 color{1.0f};    // their average colour, linear

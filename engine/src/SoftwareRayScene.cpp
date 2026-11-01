@@ -103,7 +103,7 @@ SoftwareRayScene::SoftwareRayScene(VulkanDevice& device) : m_device(device) {
         ensureHostBuffer(slot.work, 16);
         ensureHostBuffer(slot.records, sizeof(RefitRecord));
     }
-    pack(); // the shared buffers, empty
+    pack(VK_NULL_HANDLE); // the shared buffers, empty
 }
 
 SoftwareRayScene::~SoftwareRayScene() {
@@ -137,8 +137,7 @@ void SoftwareRayScene::ensureHostBuffer(std::unique_ptr<Buffer>& buffer, VkDevic
     bytes = std::max<VkDeviceSize>(bytes, 16);
     if (buffer && buffer->size() >= bytes) return;
     // Growth only: a frame in flight may still read the old one.
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    if (buffer) vkDeviceWaitIdle(m_device.device());
+    if (buffer) retire(std::move(buffer));
     buffer = std::make_unique<Buffer>(m_device, bytes + bytes / 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
 }
 
@@ -156,15 +155,35 @@ RayScene::Geometry SoftwareRayScene::addTriangles(const std::vector<glm::vec3>& 
     return static_cast<Geometry>(m_geometries.size() - 1);
 }
 
+void SoftwareRayScene::retire(std::unique_ptr<Buffer> buffer) {
+    if (buffer) m_retired.emplace_back(m_builds, std::move(buffer));
+}
+
 RayScene::Geometry SoftwareRayScene::addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices,
-                                                uint32_t indexCount) {
+                                                uint32_t indexCount, const std::vector<glm::vec3>* cpuPositions,
+                                                const std::vector<uint32_t>* cpuIndices) {
     Geo g;
     g.dynamic = true;
     g.vertices = vertices;
     g.indices = indices;
     g.stride = stride;
     g.empty = !vertices || !indices || vertexCount == 0 || indexCount < 3;
-    if (!g.empty) {
+    if (!g.empty && cpuPositions && cpuIndices && cpuPositions->size() >= vertexCount && cpuIndices->size() >= indexCount) {
+        // The caller's copy of the same triangles: no readback, nothing waits.
+        const std::vector<glm::vec3> positions(cpuPositions->begin(), cpuPositions->begin() + vertexCount);
+        std::vector<uint32_t> idx(cpuIndices->begin(), cpuIndices->begin() + indexCount);
+        for (uint32_t& i : idx) i = std::min(i, vertexCount - 1); // as the refit reads them: never past the vertices
+        RefitBvh bvh = buildRefitBvh(positions, idx);
+        g.empty = bvh.nodes.empty();
+        g.nodeCount = static_cast<uint32_t>(bvh.nodes.size() / 2);
+        g.triCount = static_cast<uint32_t>(bvh.prims.size());
+        g.dynNodes = std::move(bvh.nodes);
+        g.prims = std::move(bvh.prims);
+        g.order = std::move(bvh.order);
+        g.levels = std::move(bvh.levels);
+        g.lo = bvh.lo;
+        g.hi = bvh.hi;
+    } else if (!g.empty) {
         // The vertices as they are now, read back once to build the tree (load time, or when a mesh's buffer changes).
         const VkDeviceSize positionBytes = VkDeviceSize(vertexCount) * sizeof(glm::vec4), indexBytes = VkDeviceSize(indexCount) * sizeof(uint32_t);
         Buffer out(m_device, positionBytes + indexBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
@@ -250,10 +269,8 @@ void SoftwareRayScene::setSunGrid(const glm::vec3& towardsSun, const glm::vec3& 
     m_radius = radius;
 }
 
-void SoftwareRayScene::pack() {
-    // Frames in flight may read the old buffers.
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    vkDeviceWaitIdle(m_device.device());
+void SoftwareRayScene::pack(VkCommandBuffer frameCmd) {
+    // New buffers, written by the frame's commands; frames in flight keep reading the old ones (retired).
     // Four shared buffers; per buffer the pieces the GPU has (copied from
     // the old buffer) and those it hasn't (from a staging buffer).
     struct Target {
@@ -297,8 +314,7 @@ void SoftwareRayScene::pack() {
             staging[i]->upload(t[i].staging.data(), t[i].staging.size());
         }
     }
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    submitNow(m_device, [&](VkCommandBuffer cmd) {
+    auto copy = [&](VkCommandBuffer cmd) {
         for (size_t i = 0; i < t.size(); ++i) {
             if (!t[i].fromOld.empty() && *t[i].buffer)
                 vkCmdCopyBuffer(cmd, (*t[i].buffer)->handle(), fresh[i]->handle(), static_cast<uint32_t>(t[i].fromOld.size()), t[i].fromOld.data());
@@ -306,7 +322,30 @@ void SoftwareRayScene::pack() {
                 vkCmdCopyBuffer(cmd, staging[i]->handle(), fresh[i]->handle(), static_cast<uint32_t>(t[i].fromStaging.size()),
                                 t[i].fromStaging.data());
         }
-    });
+    };
+    if (frameCmd) {
+        // The old buffers were last written by the refits of an earlier frame; the copies come before
+        // this frame's refits and rays read the new ones.
+        VkMemoryBarrier before{};
+        before.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        before.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT;
+        before.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        vkCmdPipelineBarrier(frameCmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1,
+                             &before, 0, nullptr, 0, nullptr);
+        copy(frameCmd);
+        VkMemoryBarrier after{};
+        after.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        after.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        after.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+        vkCmdPipelineBarrier(frameCmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                             0, 1, &after, 0, nullptr, 0, nullptr);
+        for (size_t i = 0; i < t.size(); ++i) {
+            retire(std::move(*t[i].buffer));
+            retire(std::move(staging[i]));
+        }
+    } else {
+        submitNow(m_device, copy);
+    }
     for (size_t i = 0; i < t.size(); ++i) *t[i].buffer = std::move(fresh[i]);
     // On the GPU now: the CPU copies go (the refit order stays, it's read every frame).
     for (Geo& g : m_geometries) {
@@ -386,7 +425,10 @@ void SoftwareRayScene::recordRefits(VkCommandBuffer cmd, Slot& slot) {
 
 void SoftwareRayScene::build(VkCommandBuffer cmd, uint32_t slotIndex) {
     Slot& slot = m_slots[slotIndex % RayScene::kSlots];
-    if (m_dirty) pack();
+    ++m_builds;
+    // Buffers retired before the frames now in flight were recorded: nothing reads them any more.
+    std::erase_if(m_retired, [this](const std::pair<uint64_t, std::unique_ptr<Buffer>>& r) { return r.first + RayScene::kSlots + 1 <= m_builds; });
+    if (m_dirty) pack(cmd);
     recordRefits(cmd, slot);
 
     glm::vec3 u, v, s;

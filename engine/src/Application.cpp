@@ -2173,7 +2173,16 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
         MeshRay& r = m_meshTriangles[frame % 2][d.mesh];
         if (r.vertices != v.vertexBuffer || r.indices != v.indexBuffer) {
             if (r.vertices) scene.remove(r.geometry);
-            r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity);
+            if (scene.software() && v.cpuVertices && v.cpuIndices) {
+                // The same buffers' contents on the CPU (the unused rest zero): software rays build from them, nothing waits.
+                std::vector<glm::vec3> positions(v.vertexCapacity, glm::vec3(0.0f));
+                for (size_t i = 0; i < v.cpuVertices->size() && i < positions.size(); ++i) positions[i] = (*v.cpuVertices)[i].position;
+                std::vector<uint32_t> indices(v.indexCapacity, 0u);
+                std::copy_n(v.cpuIndices->begin(), std::min(v.cpuIndices->size(), indices.size()), indices.begin());
+                r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity, &positions, &indices);
+            } else {
+                r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity);
+            }
             scene.setBounds(r.geometry, v.lo, v.hi);
             r.vertices = v.vertexBuffer;
             r.indices = v.indexBuffer;

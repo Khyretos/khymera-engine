@@ -96,6 +96,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         moving.upload(before.data(), before.size() * sizeof(glm::vec4));
         movingIdx.upload(shapes[2].idx.data(), shapes[2].idx.size() * sizeof(uint32_t));
         geo.push_back(scene.addDynamic(moving.deviceAddress(), sizeof(glm::vec4), 3, movingIdx.deviceAddress(), 3));
+        submitNow(device, [&](VkCommandBuffer cmd) { scene.build(cmd, 1); }); // built where it was (with the next build())
         moving.upload(after.data(), after.size() * sizeof(glm::vec4));
         for (const Inst& i : insts) scene.add(geo[static_cast<size_t>(i.shape)], i.t, i.custom);
 

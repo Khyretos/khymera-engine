@@ -45,6 +45,7 @@ RayScene::~RayScene() {
     KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(m_device.device());
     for (Structure& s : m_geometries) destroy(s);
+    for (auto& [frame, s] : m_retired) destroy(s);
     for (Top& t : m_top)
         if (t.handle) vkDestroyAccelerationStructureKHR(m_device.device(), t.handle, nullptr);
 }
@@ -176,8 +177,8 @@ VkAccelerationStructureGeometryKHR dynamicGeometry(VkDeviceAddress vertices, uin
 } // namespace
 
 RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices,
-                                        uint32_t indexCount) {
-    if (m_software) return m_software->addDynamic(vertices, stride, vertexCount, indices, indexCount);
+                                        uint32_t indexCount, const std::vector<glm::vec3>* positions, const std::vector<uint32_t>* cpuIndices) {
+    if (m_software) return m_software->addDynamic(vertices, stride, vertexCount, indices, indexCount, positions, cpuIndices);
     VkAccelerationStructureGeometryKHR g = dynamicGeometry(vertices, stride, vertexCount, indices);
     VkAccelerationStructureBuildGeometryInfoKHR build{};
     build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
@@ -198,12 +199,8 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     s.vertexCount = vertexCount;
     s.indexCount = indexCount;
     s.indices = indices;
-    build.dstAccelerationStructure = s.handle;
-    build.scratchData.deviceAddress = alignUp(s.scratch->deviceAddress(), m_scratchAlign);
-    VkAccelerationStructureBuildRangeInfoKHR range{ triangles, 0, 0, 0 };
-    const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    submitNow(m_device, [&](VkCommandBuffer cmd) { vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges); });
+    s.refitFrame = m_frame; // built this frame from the vertices as they are
+    m_pending.push_back({ static_cast<Geometry>(m_geometries.size()), vertices, false });
     VkAccelerationStructureDeviceAddressInfoKHR ai{};
     ai.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR;
     ai.accelerationStructure = s.handle;
@@ -212,48 +209,72 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     return static_cast<Geometry>(m_geometries.size() - 1);
 }
 
-void RayScene::refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices) {
+void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertices) {
     if (m_software) return m_software->refit(geometry, vertices); // recorded in build(), every refit of the frame together
     if (geometry >= m_geometries.size()) return;
     Structure& s = m_geometries[geometry];
-    if (!s.handle || !s.scratch || s.refitFrame == m_frame) return;
-    s.refitFrame = m_frame;
-    if (!m_refitBarrier) {
-        // GPU skinning wrote the vertices in a compute shader earlier this frame.
-        VkMemoryBarrier b{};
-        b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT;
-        b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT,
-                             VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &b, 0, nullptr, 0, nullptr);
-        m_refitBarrier = true;
+    if (!s.handle || !s.scratch) return;
+    if (s.refitFrame == m_frame) {
+        // Already in this frame's batch (its first build, or a refit): from these vertices.
+        for (Pending& p : m_pending)
+            if (p.geometry == geometry) p.vertices = vertices;
+        return;
     }
-    VkAccelerationStructureGeometryKHR g = dynamicGeometry(vertices, s.stride, s.vertexCount, s.indices);
-    VkAccelerationStructureBuildGeometryInfoKHR build{};
-    build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
-    build.type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
-    build.flags = VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR;
-    build.mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR;
-    build.srcAccelerationStructure = s.handle;
-    build.dstAccelerationStructure = s.handle;
-    build.geometryCount = 1;
-    build.pGeometries = &g;
-    build.scratchData.deviceAddress = alignUp(s.scratch->deviceAddress(), m_scratchAlign);
-    VkAccelerationStructureBuildRangeInfoKHR range{ s.indexCount / 3, 0, 0, 0 };
-    const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
-    vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges);
+    s.refitFrame = m_frame;
+    m_pending.push_back({ geometry, vertices, s.built });
+}
+
+void RayScene::recordPending(VkCommandBuffer cmd) {
+    if (m_pending.empty()) return;
+    // GPU skinning (and uploads) wrote the vertices earlier this frame.
+    VkMemoryBarrier b{};
+    b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                         VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &b, 0, nullptr, 0, nullptr);
+    // Every new and moved geometry in one call: the driver builds them side by side.
+    const size_t n = m_pending.size();
+    std::vector<VkAccelerationStructureGeometryKHR> geometries(n);
+    std::vector<VkAccelerationStructureBuildGeometryInfoKHR> infos(n);
+    std::vector<VkAccelerationStructureBuildRangeInfoKHR> ranges(n);
+    std::vector<const VkAccelerationStructureBuildRangeInfoKHR*> rangePointers(n);
+    for (size_t i = 0; i < n; ++i) {
+        Structure& s = m_geometries[m_pending[i].geometry];
+        geometries[i] = dynamicGeometry(m_pending[i].vertices, s.stride, s.vertexCount, s.indices);
+        VkAccelerationStructureBuildGeometryInfoKHR& build = infos[i];
+        build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
+        build.type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
+        build.flags = VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR;
+        build.mode = m_pending[i].update ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
+        build.srcAccelerationStructure = m_pending[i].update ? s.handle : VK_NULL_HANDLE;
+        build.dstAccelerationStructure = s.handle;
+        build.geometryCount = 1;
+        build.pGeometries = &geometries[i];
+        build.scratchData.deviceAddress = alignUp(s.scratch->deviceAddress(), m_scratchAlign);
+        ranges[i] = { s.indexCount / 3, 0, 0, 0 };
+        rangePointers[i] = &ranges[i];
+        s.built = true;
+    }
+    vkCmdBuildAccelerationStructuresKHR(cmd, static_cast<uint32_t>(n), infos.data(), rangePointers.data());
+    m_pending.clear();
+    // Built before the top level reads them.
+    VkMemoryBarrier rb{};
+    rb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    rb.srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
+    rb.dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1,
+                         &rb, 0, nullptr, 0, nullptr);
 }
 
 void RayScene::remove(Geometry geometry) {
     if (m_software) return m_software->remove(geometry);
     if (geometry >= m_geometries.size() || !m_geometries[geometry].handle) return;
-    // A frame in flight may still trace it.
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    vkDeviceWaitIdle(m_device.device());
-    destroy(m_geometries[geometry]);
-    m_geometries[geometry].scratch.reset();
-    m_geometries[geometry].vertexData.reset();
-    m_geometries[geometry].indexData.reset();
+    // A frame in flight may still trace it: it goes when they are done (build()).
+    m_pending.erase(std::remove_if(m_pending.begin(), m_pending.end(), [geometry](const Pending& p) { return p.geometry == geometry; }),
+                    m_pending.end());
+    m_retired.emplace_back(m_frame, std::move(m_geometries[geometry]));
+    m_geometries[geometry] = Structure{};
 }
 
 size_t RayScene::geometryCount() const { return m_software ? m_software->geometryCount() : m_geometries.size(); }
@@ -330,16 +351,13 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
     if (m_software) return m_software->build(cmd, slot);
     Top& top = m_top[slot % kSlots];
     const uint32_t count = static_cast<uint32_t>(m_instances.size());
-    if (m_refitBarrier) {
-        // The refits recorded this frame finish before the top level reads them.
-        VkMemoryBarrier rb{};
-        rb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        rb.srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
-        rb.dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-                             0, 1, &rb, 0, nullptr, 0, nullptr);
-    }
-    m_refitBarrier = false;
+    recordPending(cmd);
+    // Removed geometry the frames still in flight could trace: gone once they are done.
+    std::erase_if(m_retired, [this](std::pair<uint64_t, Structure>& r) {
+        if (r.first + kSlots + 1 > m_frame) return false;
+        destroy(r.second);
+        return true;
+    });
     ++m_frame;
     if (!top.handle || count > top.capacity) growTop(top, count);
     if (count > 0) top.instances->upload(m_instances.data(), count * sizeof(VkAccelerationStructureInstanceKHR));

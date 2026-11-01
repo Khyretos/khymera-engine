@@ -589,9 +589,9 @@ private:
     const StandIn& rigidFor(ModelId id, RayScene& scene, bool classic);
     std::unordered_map<ModelId, StandIn> m_standIns, m_full;
     // KKE: each model's skinned parts as simplified index lists over their skinned vertices.
-    struct SimplifiedPart { std::unique_ptr<Buffer> buffer; uint32_t count = 0; };
+    struct SimplifiedPart { std::unique_ptr<Buffer> buffer; uint32_t count = 0; std::vector<uint32_t> cpu; };
     std::unordered_map<ModelId, std::vector<SimplifiedPart>> m_simplified;
-    const Buffer* simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count);
+    const Buffer* simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu = nullptr);
     // Each instance's skinned parts, refitted every frame.
     std::unordered_map<InstanceId, std::vector<StandIn::Part>> m_skinnedRays;
     bool m_rayClassic = false;

@@ -32,8 +32,10 @@ public:
     SoftwareRayScene& operator=(const SoftwareRayScene&) = delete;
 
     Geometry addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices);
-    // Reads the vertices and indices back once (waits for the GPU) to build the tree refit() keeps fitting.
-    Geometry addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices, uint32_t indexCount);
+    // The tree refit() keeps fitting, built from `positions` and `cpuIndices` when given, else from the
+    // vertices and indices read back once (that waits for the GPU).
+    Geometry addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices, uint32_t indexCount,
+                        const std::vector<glm::vec3>* positions = nullptr, const std::vector<uint32_t>* cpuIndices = nullptr);
     void refit(Geometry geometry, VkDeviceAddress vertices);
     void remove(Geometry geometry);
     void setBounds(Geometry geometry, const glm::vec3& lo, const glm::vec3& hi);
@@ -73,8 +75,11 @@ private:
         VkDescriptorSet refitSet = VK_NULL_HANDLE;
     };
 
-    void pack();
+    // Recorded into cmd (or, without one, submitted and waited for: the empty buffers at the start).
+    void pack(VkCommandBuffer cmd);
     void ensureHostBuffer(std::unique_ptr<Buffer>& buffer, VkDeviceSize bytes);
+    // A buffer frames in flight may still read: freed once they are done (build() counts).
+    void retire(std::unique_ptr<Buffer> buffer);
     void recordRefits(VkCommandBuffer cmd, Slot& slot);
     VkPipeline computePipeline(const char* shader, VkPipelineLayout layout);
 
@@ -85,6 +90,8 @@ private:
     VkDeviceSize m_deadBytes = 0;   // removed geometry still in the shared buffers
     std::unique_ptr<Buffer> m_nodes, m_tris, m_dynNodes, m_dynPrims;
     Slot m_slots[RayScene::kSlots];
+    uint64_t m_builds = 0;
+    std::vector<std::pair<uint64_t, std::unique_ptr<Buffer>>> m_retired;
     glm::vec3 m_sun{ 0.0f, 1.0f, 0.0f }, m_centre{ 0.0f };
     float m_radius = 1000.0f;
 
