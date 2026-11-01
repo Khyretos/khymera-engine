@@ -14,11 +14,17 @@ namespace kke::rhi::gl {
 namespace {
 
 std::string resourceName(uint32_t set, uint32_t binding) { return "kke_s" + std::to_string(set) + "_b" + std::to_string(binding); }
-std::string blockName(uint32_t set, uint32_t binding) { return "KkeS" + std::to_string(set) + "_B" + std::to_string(binding); }
+// Per stage: two stages may declare one binding's block differently (cube.vert
+// reads the start of the lighting block only), which GL can't link under one name;
+// both blocks then go to the same binding point.
+std::string blockName(uint32_t set, uint32_t binding, bool vertex) {
+    return "KkeS" + std::to_string(set) + "_B" + std::to_string(binding) + (vertex ? "V" : "F");
+}
 
 void addOnce(std::vector<CrossResource>& out, CrossResource r) {
+    const bool perStage = r.kind == CrossResource::Kind::PushConstants || r.kind == CrossResource::Kind::UniformBuffer || r.kind == CrossResource::Kind::StorageBuffer;
     for (const CrossResource& o : out)
-        if (o.kind == r.kind && o.set == r.set && o.binding == r.binding && (r.kind != CrossResource::Kind::PushConstants || o.stage == r.stage))
+        if (o.kind == r.kind && o.set == r.set && o.binding == r.binding && (!perStage || o.stage == r.stage))
             return;
     out.push_back(std::move(r));
 }
@@ -38,7 +44,10 @@ std::string compileStage(std::span<const uint32_t> words, bool vertex, std::span
     o.fragment.default_int_precision = spirv_cross::CompilerGLSL::Options::Highp;
     c.set_common_options(o);
 
-    const spirv_cross::ShaderResources res = c.get_shader_resources();
+    // Only what the shader reads: a binding a GL-tier variant leaves unused takes no unit.
+    const auto active = c.get_active_interface_variables();
+    const spirv_cross::ShaderResources res = c.get_shader_resources(active);
+    c.set_enabled_interface_variables(active);
     const uint32_t stage = vertex ? kVertex : kFragment;
     if (!res.separate_images.empty() || !res.separate_samplers.empty())
         throw std::runtime_error("separate images and samplers have no GL 3.3 / ES 3.0 form (use combined image samplers)");
@@ -51,14 +60,14 @@ std::string compileStage(std::span<const uint32_t> words, bool vertex, std::span
     for (const spirv_cross::Resource& r : res.uniform_buffers) {
         const auto [set, binding] = setAndBinding(r.id);
         c.set_name(r.id, resourceName(set, binding));
-        c.set_name(r.base_type_id, blockName(set, binding));
-        addOnce(resources, { CrossResource::Kind::UniformBuffer, set, binding, blockName(set, binding), stage });
+        c.set_name(r.base_type_id, blockName(set, binding, vertex));
+        addOnce(resources, { CrossResource::Kind::UniformBuffer, set, binding, blockName(set, binding, vertex), stage });
     }
     for (const spirv_cross::Resource& r : res.storage_buffers) {
         const auto [set, binding] = setAndBinding(r.id);
         c.set_name(r.id, resourceName(set, binding));
-        c.set_name(r.base_type_id, blockName(set, binding));
-        addOnce(resources, { CrossResource::Kind::StorageBuffer, set, binding, blockName(set, binding), stage });
+        c.set_name(r.base_type_id, blockName(set, binding, vertex));
+        addOnce(resources, { CrossResource::Kind::StorageBuffer, set, binding, blockName(set, binding, vertex), stage });
     }
     for (const spirv_cross::Resource& r : res.sampled_images) {
         const auto [set, binding] = setAndBinding(r.id);

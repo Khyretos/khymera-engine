@@ -18,7 +18,9 @@
 #include <array>
 #include <cstring>
 #include <memory>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -44,7 +46,7 @@ TEST(GlShaderCross, SetsAndBindingsBecomeNames) {
         const auto p = kke::rhi::gl::crossCompile(vs, fs, {}, { es, false });
         EXPECT_TRUE(contains(p.vertex, es ? "#version 300 es" : "#version 330")) << p.vertex.substr(0, 40);
         ASSERT_NE(find(p.resources, CrossResource::Kind::UniformBuffer, 0, 0), nullptr);
-        EXPECT_EQ(find(p.resources, CrossResource::Kind::UniformBuffer, 0, 0)->name, "KkeS0_B0");
+        EXPECT_EQ(find(p.resources, CrossResource::Kind::UniformBuffer, 0, 0)->name, "KkeS0_B0V");
         ASSERT_NE(find(p.resources, CrossResource::Kind::Texture, 0, 0), nullptr);
         EXPECT_TRUE(contains(p.fragment, "kke_s0_b0"));
         // Push constants: one block per stage; the varyings named by location.
@@ -247,6 +249,29 @@ TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     EXPECT_LT(right.r, 40) << "the empty texel leaves the clear colour";
 }
 
+// The GL tier's lit shaders (KKE_GL_TIER variants): they link, and their textures fit in the
+// 16 units GLES 3.0 and WebGL2 promise.
+TEST_P(GlDraw, GlTierLitShadersLinkWithinSixteenTextureUnits) {
+    const bool es = GetParam();
+    GlContext gl(es);
+    if (!gl.device) GTEST_SKIP() << "no " << (es ? "GLES 3.0" : "GL 3.3") << " context: " << gl.why;
+    const std::pair<const char*, const char*> programs[] = {
+        { "model.vert", "model.gl.frag" }, { "model_instanced.vert", "model.gl.frag" }, { "model.vert", "model_toon.gl.frag" },
+        { "cube.vert", "cube.gl.frag" },   { "terrain.vert", "terrain.gl.frag" },         { "sky.vert", "sky.gl.frag" },
+        { "ocean.vert", "ocean.gl.frag" }, { "shadow.vert", "shadow.frag" },
+    };
+    for (const auto& [vs, fs] : programs) {
+        kke::PipelineConfig config;
+        config.pushConstantRange = { kke::rhi::kVertex | kke::rhi::kFragment, 0, 128 };
+        EXPECT_NO_THROW(kke::Pipeline(*gl.device, shader(vs), shader(fs), config, {})) << vs << " + " << fs;
+        const auto p = kke::rhi::gl::crossCompile(kke::loadSpirv(shader(vs)), kke::loadSpirv(shader(fs)), {}, { es, false });
+        size_t textures = 0;
+        for (const CrossResource& r : p.resources) textures += r.kind == CrossResource::Kind::Texture;
+        EXPECT_LE(textures, 16u) << vs << " + " << fs;
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(Contexts, GlDraw, ::testing::Values(false, true), [](const auto& info) { return info.param ? "Gles30" : "Gl33"; });
 
 } // namespace
+

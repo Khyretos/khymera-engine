@@ -217,6 +217,9 @@ vec3 shadeSurface(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 po
 // the texture is read with this pixel's own gradients, so it filters right
 // even though the loop is not uniform across the quad.
 void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
+#ifdef KKE_GL_TIER
+    return; // no decals on the GL tier (lighting_ubo.glsl)
+#else
     uint count = uint(lighting.decalParams.x + 0.5);
     vec3 dpdx = dFdx(pos), dpdy = dFdy(pos);
     if (count == 0u) return;
@@ -241,6 +244,7 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
         albedo = mix(albedo, t.rgb * d.colorOpacity.rgb, a);
         if (d.params.y >= 0.0) roughness = mix(roughness, d.params.y, a);
     }
+#endif
 }
 
 // Weather on surfaces (ENG-F81, kke::WeatherLook; the maths is kke::snowAmount
@@ -373,6 +377,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     }
 
     // Many lights (ENG-F08): only the ones this pixel's cell lists (kke::clusterIndex).
+#ifndef KKE_GL_TIER
     uint manyCount = uint(lighting.clusterParams.x + 0.5);
     if (manyCount > 0u) {
         float viewDepth = (lighting.viewProj * vec4(fragPosWorld, 1.0)).w;
@@ -403,6 +408,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             Lo += (kD * albedo / PI + specular) * m.colorIntensity.rgb * m.colorIntensity.a * w * w * max(dot(N, L), 0.0);
         }
     }
+#endif
 
     // Ambient: light from the sky (kke::Sky::lightsScene). Diffuse from its
     // spherical harmonics (kke::SkySH), so a surface facing up takes the sky's

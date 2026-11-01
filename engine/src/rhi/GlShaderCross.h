@@ -5,7 +5,8 @@
 // external/spirv-cross). The same .spv files, no second copy of any shader.
 //
 // What changes on the way:
-// - set S, binding B becomes a resource named kke_sS_bB (blocks: KkeSS_BB),
+// - set S, binding B becomes a resource named kke_sS_bB (blocks: KkeSS_BBV in
+//   the vertex stage, KkeSS_BBF in the fragment one),
 //   which the GL device gives a texture unit or a uniform-buffer binding by
 //   name after linking (GL 3.3 / ES 3.0 have no layout(binding));
 // - push constants become a uniform block per stage (KkePushV, KkePushF), fed
@@ -33,7 +34,7 @@ struct CrossResource {
 
 struct CrossProgram {
     std::string vertex, fragment;
-    std::vector<CrossResource> resources; // each (kind, set, binding) once, push constants once per stage
+    std::vector<CrossResource> resources; // textures once per (set, binding); blocks and push constants once per stage
     bool baseInstance = false; // the vertex shader reads SPIRV_Cross_BaseInstance (it uses gl_InstanceIndex)
 };
 

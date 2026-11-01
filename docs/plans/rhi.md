@@ -108,6 +108,18 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   SPIR-V as now, turned into GLSL ES 300 by SPIRV-Cross (Apache-2.0) at
   build time; push constants become a uniform buffer, descriptor sets
   become binding points. CI runs it headless on Mesa llvmpipe.
+  *Done so far (1 Nov 2026, claude/rhi-r2):* `kke::rhi::GlDevice` and its
+  command list (kke/rhi/GlDevice.h) on GL 3.3 core and GLES 3.0, loaded
+  through SDL's GL loader; SPIRV-Cross vendored, run when a pipeline is made
+  (not at build time: one set of .spv files). The device keeps Vulkan's
+  image layout (row 0 on top) and turns the picture over only when it shows
+  it, so projections and read-backs are the same; uniform blocks are named
+  per stage (two stages may declare one binding differently). The lit
+  shaders have `.gl` variants (KKE_GL_TIER): no storage buffers, none of the
+  compute-made images, so they fit in GLES 3.0's 16 texture units. Tests
+  draw on Mesa llvmpipe in both context kinds and read the pixels back.
+  Next: the GL frame (shadow pass, scene pass, tone map) and modules making
+  pipelines through `Application::gpu()`.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

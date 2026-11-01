@@ -1087,6 +1087,32 @@ function(engine_add_shader TARGET SHADER_SOURCE)
     add_dependencies(${TARGET} ${SHADER_TARGET_NAME})
 endfunction()
 
+# The GL tier's variant of a shader (docs/plans/rhi.md R2): the same source
+# with KKE_GL_TIER defined (no storage buffers: no many lights, no decals),
+# written as <name>.gl.<stage>.spv next to the Vulkan one (kke::glTierShader).
+function(engine_add_gl_shader TARGET SHADER_SOURCE)
+    get_filename_component(SHADER_NAME ${SHADER_SOURCE} NAME)
+    string(REGEX REPLACE "^(.*)\\.([a-z]+)$" "\\1.gl.\\2" GL_NAME ${SHADER_NAME})
+    set(SHADER_OUTPUT ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders/${GL_NAME}.spv)
+    if(GLSLC_EXECUTABLE)
+        set(compile ${GLSLC_EXECUTABLE} -DKKE_GL_TIER ${SHADER_SOURCE} -o ${SHADER_OUTPUT})
+    else()
+        set(compile ${GLSLANG_VALIDATOR_EXECUTABLE} -V -DKKE_GL_TIER ${SHADER_SOURCE} -o ${SHADER_OUTPUT})
+    endif()
+    add_custom_command(
+        OUTPUT ${SHADER_OUTPUT}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders
+        COMMAND ${compile}
+        DEPENDS ${SHADER_SOURCE} ${KKE_SHADER_INCLUDES}
+        COMMENT "Compiling shader ${GL_NAME} (GL tier)"
+    )
+    string(REPLACE "." "_" SHADER_TARGET_NAME "shader_${GL_NAME}")
+    if(NOT TARGET ${SHADER_TARGET_NAME})
+        add_custom_target(${SHADER_TARGET_NAME} DEPENDS ${SHADER_OUTPUT})
+    endif()
+    add_dependencies(${TARGET} ${SHADER_TARGET_NAME})
+endfunction()
+
 # What a game needs next to its executable to show RmlUi screens
 # (kke::UiModule, kke::LobbyModule, kke::DemoPanelModule): the UI shaders
 # and the bundled Noto fonts. Button prompt glyphs are copied for every

@@ -456,6 +456,10 @@ foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_te
                motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag sprite2d.vert sprite2d.frag)
     engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
+# The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
+foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag)
+    engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
+endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text, code and the four icon sets.
 foreach(font NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.ttf fa-regular-400.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)

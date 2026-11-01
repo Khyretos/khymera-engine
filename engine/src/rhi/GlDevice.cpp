@@ -8,9 +8,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace kke::rhi {
@@ -589,6 +591,13 @@ std::unique_ptr<GraphicsPipeline> GlDevice::createGraphicsPipeline(const Graphic
         case CrossResource::Kind::UniformBuffer: {
             const GLuint index = gl.GetUniformBlockIndex(p->program, r.name.c_str());
             if (index == kInvalidIndex) break;
+            // The other stage's block of the same binding shares its binding point.
+            auto same = std::find_if(p->slots.begin(), p->slots.end(),
+                                     [&](const Slot& o) { return o.kind == r.kind && o.set == r.set && o.binding == r.binding; });
+            if (same != p->slots.end()) {
+                gl.UniformBlockBinding(p->program, index, same->unit);
+                break;
+            }
             gl.UniformBlockBinding(p->program, index, nextUniform);
             p->slots.push_back({ r.kind, r.set, r.binding, nextUniform++ });
             break;

@@ -384,7 +384,7 @@ void main() {
     vec2 at = vec2(0.0);
     float relief = 0.5;
     // The clouds: the flat layer, or (cloudLayer.w > 0) the volumetric one in its place.
-    bool volume = skyKind() == 1 && lighting.cloudLayer.w > 0.0;
+    bool volume = skyKind() == 1 && KKE_CLOUDS_VOLUMETRIC;
     vec2 cloud = skyKind() == 1 && !volume ? cloudAt(dir, at, relief) : vec2(0.0);
     vec4 heaps = volume ? cloudVolume(dir, lighting.cloudLayer.w) : vec4(0.0, 0.0, 0.0, 1.0);
     float cirrus = skyKind() == 1 ? cirrusAt(dir) : 0.0;
