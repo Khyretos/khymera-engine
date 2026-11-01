@@ -83,6 +83,15 @@ window's GPU, the game runs in the window as usual and the log says why
   tips. The log says at start whether the headset offers it
   (`[XR] hand tracking: on`). Controllers keep working alongside.
 
+- **Passthrough** (mixed reality): the room shows wherever the game drew
+  nothing. `xr->setPassthrough(true)`, or the player starts with
+  `KKE_XR_PASSTHROUGH=1`. The sky is left out and the background cleared
+  to black; the eye images get alpha 0 where the light is black, and the
+  headset blends the room in there (OpenXR's alpha-blend mode: Quest
+  through WiVRn or ALVR, Pico, Varjo; on see-through glasses, additive).
+  The window shows those parts black. `setPassthrough` returns false and
+  the log says so when the headset can't show the room.
+
 ## Limits today
 
 - **Menus on the panel** are worked with the mouse, keyboard or gamepad;
@@ -95,7 +104,13 @@ window's GPU, the game runs in the window as usual and the log says why
   whose simulated headset tracks no bare hands, so the "not tracked" path
   is what runs there) and unit tests; joints from a real hand need a
   headset that tracks them.
-- No passthrough (AR), foveated rendering or depth submission yet.
+- Passthrough uses the runtime's blend modes. Quest over Meta's own PC
+  runtime (Link) offers passthrough only through Meta's XR_FB_passthrough,
+  which isn't used yet; through WiVRn or ALVR it works. Pure black
+  surfaces (unlit, no ambient light) count as background. Monado's
+  simulated headset is opaque, so only the image side is checked there
+  (`KKE_XR_PASSTHROUGH=force` in developer builds draws for it anyway).
+- No foveated rendering or depth submission yet.
 
 ## Testing without a headset
 

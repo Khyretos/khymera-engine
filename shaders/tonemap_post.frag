@@ -26,7 +26,8 @@ layout(push_constant) uniform Post {
     vec4 colorRow0;  // docs/ACCESSIBILITY.md: the colour-blind correction's rows (kke::Accessibility::colorMatrixRows);
     vec4 colorRow1;  // colorRow0.w = 1 when it is on
     vec4 colorRow2;
-    vec4 upscale;    // x = 1: FSR 1-style upscaling (ENG-F14, render scale below 1), y = sharpness in stops (0 = most)
+    vec4 upscale;    // x = 1: FSR 1-style upscaling (ENG-F14, render scale below 1), y = sharpness in stops (0 = most),
+                     // z = 1: see-through (VR passthrough): where nothing lit was drawn, alpha 0
 } post;
 
 #include "upscale_fsr1.glsl"
@@ -60,6 +61,9 @@ vec3 lutApply(vec3 c, int size) {
 
 void main() {
     vec3 light = post.upscale.x > 0.5 ? fsrUpscale(inUv, post.upscale.y) : texture(uScene, inUv).rgb;
+    // See-through (kke::Renderer::setSeeThrough): the background was cleared
+    // to black and no sky drawn, so black light is the real world showing.
+    float alpha = post.upscale.z > 0.5 ? clamp(max(light.r, max(light.g, light.b)) * 1000.0, 0.0, 1.0) : 1.0;
     if (post.tone.w > 0.0) light = mix(light, texture(uBloom, inUv).rgb, post.tone.w);
     vec3 c = toneMapLook(light, post.tone, post.lookSlope, post.lookOffset, post.lookPower);
     int lutSize = int(post.lookPower.a + 0.5);
@@ -68,5 +72,5 @@ void main() {
     if (post.colorRow0.w > 0.5)
         c = clamp(vec3(dot(post.colorRow0.xyz, c), dot(post.colorRow1.xyz, c), dot(post.colorRow2.xyz, c)), 0.0, 1.0);
     if (post.tone.z > 0.5) c = linearToSrgb(c);
-    outColor = vec4(c, 1.0);
+    outColor = vec4(c * alpha, alpha); // premultiplied
 }

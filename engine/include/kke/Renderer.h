@@ -331,6 +331,12 @@ public:
     // window-sized image of its own, and the window shows both: the eyes
     // fitted in, the overlay on top. {0, 0} goes back to the window.
     void setHeadsetOutput(VkExtent2D extent);
+    // VR passthrough (XrModule::setPassthrough): the background is cleared
+    // to black, no sky is drawn, and the tone-mapped image gets alpha 0
+    // wherever nothing lit was drawn (premultiplied), so the headset shows
+    // the real world there. The window shows it black.
+    void setSeeThrough(bool on) { m_seeThrough = on; }
+    bool seeThrough() const { return m_seeThrough; }
     bool headsetOutput() const { return m_headsetExtent.width > 0; }
     // What setFrameTap's function gets. Every image is in PRESENT_SRC_KHR
     // and must be left there. Without a headset output, `image` is the
@@ -452,6 +458,7 @@ private:
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
     };
     VkExtent2D m_headsetExtent{};
+    bool m_seeThrough = false;
     OutputTarget m_eyeTargets[kMaxFramesInFlight], m_overlayTargets[kMaxFramesInFlight];
     std::unique_ptr<Pipeline> m_mirrorPipeline;
     VkFormat m_mirrorFormat = VK_FORMAT_UNDEFINED;

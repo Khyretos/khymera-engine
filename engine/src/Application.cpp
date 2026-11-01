@@ -1737,7 +1737,8 @@ void Application::run() {
                 // The first view's part was cleared with the pass; later
                 // ones may sit over it (picture-in-picture).
                 if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
-                if (m_skyRenderer) m_skyRenderer->draw(cmd, d.view, d.proj, renderCtx.lightingDescriptorSet);
+                if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
+                    m_skyRenderer->draw(cmd, d.view, d.proj, renderCtx.lightingDescriptorSet);
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 }

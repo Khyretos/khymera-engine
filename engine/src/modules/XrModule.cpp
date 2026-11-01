@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <string>
 
 namespace kke {
 
@@ -64,6 +65,12 @@ void XrModule::init(Application& app) {
         }
         return 2;
     });
+    // A player's choice, like KKE_XR. "force" (developer builds): draw for
+    // it even when the headset can't, to check the image (KKE_XR_CHECK).
+    if (const char* pt = std::getenv("KKE_XR_PASSTHROUGH"); pt && *pt && pt[0] != '0') {
+        if (!setPassthrough(true)) log::get("XR")->warn("passthrough asked for, but this headset can't show the room");
+        if (const char* force = dev::env("KKE_XR_PASSTHROUGH"); force && std::string(force) == "force") renderer.setSeeThrough(true);
+    }
     if (const char* check = dev::env("KKE_XR_CHECK"); check && *check) m_checkAt = std::strtoull(check, nullptr, 10);
     log::get("XR")->info("headset ready: {} on {}", m_session->systemName(), m_session->runtimeName());
 }
@@ -96,6 +103,8 @@ void XrModule::frameEnd() {
                              m_session->framesSubmitted(), m_session->state(), m_session->eyeExtent().width, m_session->eyeExtent().height,
                              means[0].r, means[0].g, means[0].b, means[1].r, means[1].g, means[1].b,
                              glm::length(l.pose.position - r.pose.position));
+        log::get("XR")->info("XR check: passthrough {}, eyes {:.0f}% opaque", m_session->passthrough() ? "on" : "off",
+                             m_session->eyeCoverage() * 100.0f);
         if (glm::vec4 panel; m_session->panelMean(panel)) {
             const xr::Pose p = m_session->panelPose();
             const glm::vec3 look = l.pose.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -133,6 +142,7 @@ void XrModule::shutdown() {
     m_app->setEyeViews({});
     m_app->renderer().setFrameTap({});
     m_app->renderer().setHeadsetOutput({}); // back to the window's size
+    m_app->renderer().setSeeThrough(false);
     m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
 }
 
@@ -147,6 +157,13 @@ xr::Pose XrModule::handInWorld(int hand, bool aim) const {
 xr::Pose XrModule::handJointInWorld(int hand, xr::HandJoint joint) const {
     if (!m_session) return {};
     return xr::worldPose(m_rig, m_session->trackedHand(hand).joint(joint));
+}
+
+bool XrModule::setPassthrough(bool on) {
+    if (!m_session || !m_app) return !on;
+    const bool ok = m_session->setPassthrough(on);
+    m_app->renderer().setSeeThrough(m_session->passthrough());
+    return ok;
 }
 
 xr::Pose XrModule::headInWorld() const {
