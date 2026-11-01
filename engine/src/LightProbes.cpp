@@ -78,6 +78,22 @@ void LightProbeGrid::bakeRange(const ProbeScene& scene, const ProbeBakeSettings&
                 const float ndl = glm::dot(n, scene.toSun);
                 if (sunStrength > 0.0f && ndl > 0.0f && scene.trace && !scene.trace(p + n * 0.02f, scene.toSun, s.maxDistance).hit)
                     light += scene.sun * (ndl / kPi);
+                for (const ProbeScene::Lamp& lamp : scene.lamps) {
+                    const glm::vec3 to = lamp.position - p;
+                    const float dist = glm::length(to);
+                    if (dist < 1e-4f || (lamp.range > 0.0f && dist >= lamp.range)) continue;
+                    const glm::vec3 l = to / dist;
+                    const float ndlLamp = glm::dot(n, l);
+                    if (ndlLamp <= 0.0f) continue;
+                    float falloff = 1.0f; // kke::Light::falloffAt, as the shaders light with it
+                    if (lamp.range > 0.0f) {
+                        const float t = dist / lamp.range;
+                        const float w = std::clamp(1.0f - t * t * t * t, 0.0f, 1.0f);
+                        falloff = w * w;
+                    }
+                    if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
+                    light += lamp.light * (falloff * ndlLamp / kPi);
+                }
                 if (bounce > 0 && previous && !previous->empty()) light += previous->irradiance(p + n * 0.05f, n);
                 radiance = albedo * light;
             }

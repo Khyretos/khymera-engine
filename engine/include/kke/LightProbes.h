@@ -38,6 +38,14 @@ struct ProbeScene {
     std::function<glm::vec3(const glm::vec3& dir)> sky; // radiance from the sky along dir
     glm::vec3 toSun{0.0f, 1.0f, 0.0f};                  // unit, towards the sun
     glm::vec3 sun{0.0f};                                // the sun's irradiance (colour * intensity); 0 = no sun
+    // Lamps (point lights): what they put on the surfaces the rays hit
+    // bounces into the probes like the sun's, with a shadow ray each.
+    struct Lamp {
+        glm::vec3 position{0.0f};
+        glm::vec3 light{0.0f}; // colour * intensity
+        float range = 0.0f;    // as kke::Light::range: 0 = everywhere, else fading to nothing there
+    };
+    std::vector<Lamp> lamps;
 };
 
 struct ProbeBakeSettings {

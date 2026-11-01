@@ -15,6 +15,8 @@ set(ENGINE_SOURCES
     src/DebugUi.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
+    src/TriangleBvh.cpp
+    src/ProbeMeshScene.cpp
     src/ShaderUtils.cpp
     src/Application.cpp
     src/LogoMesh.cpp

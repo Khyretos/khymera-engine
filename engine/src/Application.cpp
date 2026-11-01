@@ -24,6 +24,8 @@
 #include "kke/RayScene.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
+#include "kke/ProbeMeshScene.h"
+#include "kke/modules/ModelModule.h"
 #include "kke/EngineSettings.h"
 #include "kke/LogoIntro.h"
 #include "kke/DevTools.h"
@@ -2013,23 +2015,42 @@ bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
 
 bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
     auto* bodies = getModule<RigidBodyModule>();
-    if (!bodies) return false;
+    auto* models = getModule<ModelModule>();
+    if (!bodies && !models) return false;
     auto bake = std::make_unique<LightProbeBake>();
     bake->settings = settings;
+    // What the rays see: the level's own meshes in their colours (kke/ProbeMeshScene.h) and
+    // the static physics world (the collision of what has no model, with the colours
+    // scripts gave it). Whatever is nearer along a ray wins.
+    auto meshes = std::make_shared<ProbeMeshScene>();
+    if (models)
+        for (ModelModule::InstanceId id : models->instanceIds())
+            if (models->instanceVisible(id))
+                if (const ModelData* d = models->model(models->instanceModel(id))) meshes->add(*d, models->transform(id));
+    meshes->build();
     // The static level only: what moves would bake into the light where it stood.
-    const RigidWorld* world = &bodies->world();
+    const RigidWorld* world = bodies ? &bodies->world() : nullptr;
     auto albedo = std::make_shared<std::unordered_map<uint32_t, glm::vec3>>();
     for (const auto& source : m_probeAlbedoSources) source.second(*albedo);
-    bake->scene.trace = [world, albedo](const glm::vec3& o, const glm::vec3& d, float maxDistance) {
-        const RigidWorld::RayHit h = world->raycast(o, d, maxDistance, [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
-        ProbeHit p;
-        p.hit = h.hit;
-        p.distance = h.distance;
-        p.normal = h.normal;
-        if (h.hit)
-            if (auto it = albedo->find(h.body); it != albedo->end()) p.albedo = it->second;
-        return p;
+    bake->scene.trace = [world, albedo, meshes](const glm::vec3& o, const glm::vec3& d, float maxDistance) {
+        ProbeHit p = meshes->trace(o, d, maxDistance);
+        if (!world) return p;
+        const float limit = p.hit ? p.distance + 0.05f : maxDistance; // a mesh and its own collider: the mesh's colour
+        const RigidWorld::RayHit h = world->raycast(o, d, limit, [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
+        if (!h.hit || (p.hit && h.distance >= p.distance - 0.05f)) return p;
+        ProbeHit q;
+        q.hit = true;
+        q.distance = h.distance;
+        q.normal = h.normal;
+        if (auto it = albedo->find(h.body); it != albedo->end()) q.albedo = it->second;
+        return q;
     };
+    // Lamps: every point light on now (the sun is lights[0], the mood's fill lights[1]).
+    auto lamp = [&](const Light& l) {
+        if (l.enabled && !l.isDirectional && l.intensity > 0.0f) bake->scene.lamps.push_back({ l.position, l.color * l.intensity, l.range });
+    };
+    for (const Light& l : m_lighting.lights) lamp(l);
+    for (const Light& l : m_lighting.manyLights) lamp(l);
     const SkySH sky = m_bakeSky;
     bake->scene.sky = [sky](const glm::vec3& d) { return sky.irradiance(d); };
     const Light& sun = m_lighting.lights[0];
@@ -2039,8 +2060,9 @@ bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
     }
     bake->current = LightProbeGrid::layout(settings);
     bake->total = bake->current.probes().size() * static_cast<size_t>(std::max(settings.bounces, 1));
-    log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s)", bake->current.dims().x, bake->current.dims().y,
-                                  bake->current.dims().z, settings.rays, std::max(settings.bounces, 1));
+    log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s); {} triangles of meshes, {} lamp(s)", bake->current.dims().x,
+                                  bake->current.dims().y, bake->current.dims().z, settings.rays, std::max(settings.bounces, 1), meshes->triangles(),
+                                  bake->scene.lamps.size());
     m_lightProbeBake = std::move(bake);
     return true;
 }
