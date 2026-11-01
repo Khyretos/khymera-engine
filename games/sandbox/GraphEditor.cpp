@@ -163,6 +163,7 @@ scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 
       <button data-act="group" id="groupbutton">Group</button>
       <button data-act="zoomout">-</button><button data-act="zoomin">+</button><button data-act="fit">Fit</button>
       <button data-act="lua" id="luabutton">Show Lua</button>
+      <button data-act="tolua" id="toluabutton">Write Lua</button>
       <button data-act="remove" id="removebutton" class="danger">Remove</button>
       <button data-act="done" class="primary">Done</button>
     </div>
@@ -686,6 +687,7 @@ void GraphEditor::onClick(Rml::Element* target) {
     const int node = nodeFromElement(e);
     const std::string pin = attr(e, "data-pin");
     if (act == "done") m_closeAsked = true;
+    else if (act == "tolua" && m_allowToLua) m_toLuaAsked = true;
     else if (act == "group") {
         if (!m_picking) {
             m_picking = true;
@@ -938,6 +940,7 @@ void GraphEditor::rebuild() {
     // Always there (buttons don't move under a finger), faded with nothing to remove.
     m_doc->GetElementById("removebutton")->SetClass("off", !m_selectedNode && m_selectedLink < 0);
     m_doc->GetElementById("backbutton")->SetProperty("display", m_view ? "inline-block" : "none");
+    m_doc->GetElementById("toluabutton")->SetProperty("display", m_allowToLua && !m_view ? "inline-block" : "none");
     Rml::Element* group = m_doc->GetElementById("groupbutton");
     group->SetClass("on", m_picking);
     group->SetInnerRML(!m_picking ? "Group" : m_picked.empty() ? "Cancel" : "Make a block (" + std::to_string(m_picked.size()) + ")");
@@ -1177,6 +1180,11 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
     }
     layoutWires();
 
+    if (m_toLuaAsked) {
+        m_toLuaAsked = false;
+        close();
+        return Result::ToLua;
+    }
     if (m_closeAsked) {
         m_closeAsked = false;
         close();

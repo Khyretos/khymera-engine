@@ -1,0 +1,31 @@
+// A maker: every few seconds it puts a new ball out on top of itself (tap
+// "ball" in its recipe to make it bring out something else). Each one goes
+// again after 10 seconds, so they never pile up.
+{
+  "id": "maker",
+  "label": "Maker",
+  "kind": "prop",
+  "assets": ["SM_Prop_Crate_Question_01"],
+  "fixed": true,
+  "recipe": {
+    "name": "Maker",
+    "nodes": [
+      { "id": 1, "type": "flow:every", "pos": [0, 0], "values": { "seconds": "3" } },
+      { "id": 2, "type": "call:play.position", "pos": [0, 220] },
+      { "id": 3, "type": "value:place", "pos": [0, 380], "values": { "x": "0", "y": "1.2", "z": "0" } },
+      { "id": 4, "type": "value:add", "pos": [260, 260] },
+      { "id": 5, "type": "call:play.spawn", "pos": [320, 0], "values": { "block": "ball" } },
+      { "id": 6, "type": "flow:wait", "pos": [620, 0], "values": { "seconds": "10" } },
+      { "id": 7, "type": "call:play.remove", "pos": [920, 0] }
+    ],
+    "links": [
+      { "from": [1, ">"], "to": [5, ">"] },
+      { "from": [2, "pos"], "to": [4, "a"] },
+      { "from": [3, "pos"], "to": [4, "b"] },
+      { "from": [4, "sum"], "to": [5, "pos"] },
+      { "from": [5, ">"], "to": [6, ">"] },
+      { "from": [6, ">"], "to": [7, ">"] },
+      { "from": [5, "thing"], "to": [7, "thing"] }
+    ]
+  }
+}

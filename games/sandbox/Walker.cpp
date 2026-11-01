@@ -170,6 +170,11 @@ void Walker::hand(kke::CharacterIk::Side side, const glm::vec3& point, const std
 glm::vec3 Walker::feet() const {
     return m_world && m_id ? m_world->characterDrawPosition(m_id, m_app->fixedAlpha()) : glm::vec3(0.0f);
 }
+void Walker::launch(const glm::vec3& push) {
+    if (!m_world || !m_id) return;
+    m_world->launchCharacter(m_id, push);
+}
+
 glm::vec3 Walker::velocity() const { return m_world && m_id ? m_world->characterVelocity(m_id) : glm::vec3(0.0f); }
 float Walker::facingYaw() const { return m_loco ? m_loco->facingYaw() : 0.0f; }
 glm::vec3 Walker::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }

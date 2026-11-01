@@ -49,6 +49,7 @@ set(ENGINE_SOURCES
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp
+    src/RulesScript.cpp
     src/Orders.cpp
     src/OrderScript.cpp
     src/OrderBridge.cpp

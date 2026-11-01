@@ -345,7 +345,7 @@ TEST(NodeBlocksLua, PushMoveAndSetTheScore) {
                                   "play.addScore(5) play.setScore(2) play.say(tostring(play.score()))\n",
                                   "test"))
         << r.why();
-    EXPECT_EQ(r.world.said, (std::vector<std::string>{ "true", "true", "false", "2.0" }));
+    EXPECT_EQ(r.world.said, (std::vector<std::string>{ "true", "true", "false", "2" }));
     ASSERT_EQ(r.world.pushes.size(), 1u);
     EXPECT_EQ(r.world.pushes[0].first, crate);
     EXPECT_EQ(r.world.pushes[0].second, glm::vec3(0, 20, 0)) << "capped at 20 m/s";

@@ -79,6 +79,8 @@ public:
     glm::vec3 facing() const;             // unit, horizontal
     void face(const glm::vec3& direction);
     void teleport(const glm::vec3& feet);
+    // Thrown this way (m/s, added to how it moves now): a trampoline's bounce.
+    void launch(const glm::vec3& push);
     // Where the shoulders are now (world), from the last pose; a fallback
     // above the feet before the first one.
     glm::vec3 shoulder(kke::CharacterIk::Side side) const;

@@ -153,6 +153,7 @@ struct RigidWorld::Impl : public JPH::ContactListener {
         CharacterDesc desc;
         CharacterInput input;
         bool kinematic = false;
+        JPH::Vec3 launch = JPH::Vec3::sZero(); // launchCharacter: added at the next step, ground or not
         bool manual = false; // stepped by stepCharacter() only (input replay)
         double time = 0.0;   // seconds simulated (characterTime)
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
@@ -1139,6 +1140,12 @@ void RigidWorld::setCharacterVelocity(CharacterId id, const glm::vec3& velocity)
     if (it != m->characters.end()) it->second.ch->SetLinearVelocity(toJ(velocity));
 }
 
+void RigidWorld::launchCharacter(CharacterId id, const glm::vec3& velocity) {
+    auto it = m->characters.find(id);
+    if (it != m->characters.end() && std::isfinite(velocity.x) && std::isfinite(velocity.y) && std::isfinite(velocity.z))
+        it->second.launch += toJ(velocity);
+}
+
 void RigidWorld::setCharacterManual(CharacterId id, bool manual) {
     auto it = m->characters.find(id);
     if (it != m->characters.end()) it->second.manual = manual;
@@ -1270,6 +1277,7 @@ void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
     const JPH::Vec3 current = ch.GetLinearVelocity();
     JPH::Vec3 move(c.input.move.x, 0.0f, c.input.move.z);
     JPH::Vec3 v;
+    const bool launched = !c.launch.IsNearZero();
     if (grounded) {
         // On the ground: walk with it (moving platforms), jump off it.
         v = ch.GetGroundVelocity() + move;
@@ -1286,7 +1294,12 @@ void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
     // Standing on walkable ground, only gravity's push *into* the
     // ground applies: its slope-parallel part would make an idle
     // character creep downhill (~5 cm/s on a 24 degree ramp).
-    if (grounded && !c.input.jump) {
+    if (launched) {
+        // Thrown (a trampoline): off the ground with it, like a jump.
+        v += c.launch;
+        c.launch = JPH::Vec3::sZero();
+    }
+    if (grounded && !c.input.jump && !launched) {
         const JPH::Vec3 n = ch.GetGroundNormal();
         v += n * n.Dot(gravity) * dt;
     } else {

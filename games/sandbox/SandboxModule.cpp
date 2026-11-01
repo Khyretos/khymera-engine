@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/Breakables.h"
 #include "kke/DataFile.h"
+#include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/FracturePattern.h"
 #include "kke/InteriorColor.h"
@@ -139,6 +140,14 @@ void SandboxModule::init(kke::Application& app) {
 #endif
     m_breakables = std::make_unique<kke::Breakables>(app);
     m_blocks = kke::defaultPlayBlocks();
+    // Blocks from files: the sandbox's own (play_blocks/ next to it), then
+    // a game's (its blocks/), each replacing a block of the same id.
+    {
+        const char* exeDir = SDL_GetBasePath();
+        loadBlockFiles((std::filesystem::path(exeDir ? exeDir : "") / "play_blocks").string());
+        if (const char* extra = kke::dev::env("KKE_SANDBOX_BLOCKS"); extra && *extra) loadBlockFiles(extra);
+        if (!m_gameFolder.empty()) loadBlockFiles((std::filesystem::path(m_gameFolder) / "blocks").string());
+    }
     m_blockAssets.assign(m_blocks.size(), {});
     initGraphs(); // before a level loads: levels carry graphs
     if (const char* mode = std::getenv("KKE_SANDBOX_MODE")) {
@@ -194,6 +203,28 @@ void SandboxModule::init(kke::Application& app) {
     }
     initToys(); // the menus, Walk mode's controls, flames and smoke
     setMode(m_mode); // the camera limits that go with it
+}
+
+void SandboxModule::loadBlockFiles(const std::string& folder) {
+    std::error_code ec;
+    if (folder.empty() || !std::filesystem::is_directory(folder, ec)) return;
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, ec))
+        if (entry.is_regular_file(ec) && kke::datafile::formatOf(entry.path())) files.push_back(entry.path());
+    std::sort(files.begin(), files.end()); // the same palette order on every machine
+    for (const std::filesystem::path& file : files) {
+        std::ifstream in(file, std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        std::vector<kke::PlayBlock> blocks;
+        std::string error;
+        if (!kke::playBlocksFromText(text.str(), blocks, &error)) {
+            kke::log::get(name())->warn("{}: {}", file.string(), error);
+            continue;
+        }
+        kke::mergePlayBlocks(m_blocks, blocks);
+        kke::log::get(name())->info("{}: {} block(s)", file.filename().string(), blocks.size());
+    }
 }
 
 void SandboxModule::setEnginePanels(std::vector<kke::Module*> panels) {
@@ -507,7 +538,7 @@ SandboxModule::Snapshot SandboxModule::snapshot() const {
     for (const Object& o : m_objects)
         if (o.owner.empty()) // what graphs bring out comes and goes with them
             s.push_back({ o.id, o.asset, o.pack, o.texture, o.position, o.yawDegrees, o.scale, o.collision, o.fractureSeed,
-                          o.proxy && !o.autoBreak ? o.breakMaterial : -1, o.graph });
+                          o.proxy && !o.autoBreak ? o.breakMaterial : -1, o.graph, o.script });
     return s;
 }
 
@@ -538,8 +569,9 @@ void SandboxModule::restore(const Snapshot& s) {
             if (!o) { ++missing; continue; }
             queuePlaced(o->id, st.position); // back in the world: its recipe runs again (an animal is that animal)
         }
-        if (o->graph.toJson() != st.graph.toJson()) {
+        if (o->graph.toJson() != st.graph.toJson() || o->script != st.script) {
             o->graph = st.graph;
+            o->script = st.script;
             m_graphsDirty = true;
         }
         if (o->ragdoll) continue;
@@ -1042,6 +1074,7 @@ void SandboxModule::onEvent(const SDL_Event& event) {
         switch (event.key.key) {
         case SDLK_ESCAPE:
             if (m_tool == Tool::Place) cancelPlacing();
+            else if (m_playing) stopPlaying();
             break;
         case SDLK_F1:
             m_showEnginePanels = !m_showEnginePanels;
@@ -1142,6 +1175,7 @@ void SandboxModule::onEvent(const SDL_Event& event) {
         switch (event.key.key) {
         case SDLK_ESCAPE: // only when the menu didn't take it (escWouldCancel)
             if (m_tool == Tool::Place) cancelPlacing();
+            else if (m_playing) stopPlaying();
             break;
         case SDLK_SPACE:
             if (m_tool == Tool::Bat) swingBat();
@@ -1629,6 +1663,7 @@ kke::SceneFile SandboxModule::toScene() const {
         if (o.proxy && o.breakMaterial >= 0 && !o.autoBreak) so.breakable = kke::breakPreset(static_cast<kke::BreakKind>(o.breakMaterial)).id;
         so.fractureSeed = o.fractureSeed;
         so.graph = o.graph;
+        so.script = o.script;
         scene.objects.push_back(std::move(so));
         packs.insert(o.pack);
     }
@@ -1714,6 +1749,7 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
                 o->collision = so.collision;
                 o->fractureSeed = so.fractureSeed;
                 o->graph = so.graph;
+                o->script = so.script;
                 queuePlaced(o->id, o->position); // a loaded level puts its things down: recipes run (an animal becomes that animal)
                 if (const kke::CatalogPack* pack = packOf(so.asset, so.pack); pack && !so.texture.empty()) {
                     for (const std::string& v : pack->textureVariants)
@@ -1994,6 +2030,20 @@ void SandboxModule::inspectorUi() {
                     m_models->setTextureOverride(o->instance, o->texture);
                 }
             }
+            // Its own Lua (the Advanced tier): a file in the level's scripts/
+            // folder, run with `me` = this thing in place of its graph.
+            {
+                std::string script = o->script;
+                if (p.textField("Lua file", script) && script != o->script) {
+                    pushUndo();
+                    o->script = script;
+                    m_graphsDirty = true;
+                }
+                p.text(o->script.empty() ? "Empty: it does what its graph says (Play, Look). A file name (in " + scriptFolder() +
+                                               ") runs that Lua for it instead, with `me` = it; saving the file reloads it."
+                                         : "Runs " + scriptPath(o->script) + " (reloads when the file changes)",
+                       Tone::Muted);
+            }
             if (p.button("Move (G)")) beginPlacing(o->asset, o->yawDegrees, o->id, o->pack);
             if (p.button("Duplicate")) duplicateSelection();
             if (p.button("Delete")) deleteSelection();
@@ -2207,7 +2257,37 @@ void SandboxModule::lightsUi() {
 
 // ---------------------------------------------------------------- play mode (Simple)
 
+void SandboxModule::startPlaying() {
+    if (m_playing || m_mode != Mode::Play) return;
+    closeGraphEditor();
+    if (m_tool == Tool::Place) cancelPlacing();
+    m_tool = Tool::Select;
+    m_playFrom = snapshot();
+    m_viewBeforePlay = m_view;
+    m_playing = true;
+    restartGraphs();
+    if (rigidWorld()) setView(View::Walk); // you are in it, as a person
+    m_status = "Playing your level";
+}
+
+void SandboxModule::stopPlaying() {
+    if (!m_playing) return;
+    m_playing = false;
+    if (m_tool == Tool::Place) cancelPlacing();
+    m_tool = Tool::Select;
+    // Everything back as it was made: people up, nothing burning or rolled
+    // away, things where they were put, what the game brought out gone.
+    standEveryoneUp();
+    resetToys();
+    restore(m_playFrom);
+    m_playFrom.clear();
+    restartGraphs();
+    setView(m_viewBeforePlay);
+    m_status = "Back to making";
+}
+
 void SandboxModule::setMode(Mode mode) {
+    if (mode != Mode::Play) stopPlaying();
     if (mode != Mode::Play) closeGraphEditor(); // Look is a Play mode tool
     if (m_tool == Tool::Place) cancelPlacing();
     m_tool = Tool::Select;
@@ -2404,6 +2484,16 @@ void SandboxModule::updatePalette() {
                        : anyoneDown                    ? "Press Get up to try again, or grab the bat!"
                                                        : "Grab the bat and bonk them!";
     std::vector<PlayPalette::Cell> cells;
+    if (m_playing) {
+        // Playing the level: it is a game now, not a toy box.
+        cells.push_back({ "stop", "Stop", "Make", "", false });
+        m_cellIds = { "stop" };
+        m_palette.set(walk && !m_captured ? "Playing your level! Click the world to walk; Stop goes back to making it."
+                                          : "Playing your level! Stop (or Esc) goes back to making it.",
+                      cells);
+        m_paletteCells = m_palette.cellCentres();
+        return;
+    }
     if (!m_assetFolder.empty()) {
         cells.push_back({ "grab", walk ? "Hands" : "Grab", "Hand", "", m_tool == Tool::Select });
         for (size_t i = 0; i < m_blocks.size(); ++i) {
@@ -2422,6 +2512,7 @@ void SandboxModule::updatePalette() {
         if (lookAvailable()) cells.push_back({ "look", "Look", "Inside", "", m_tool == Tool::Look });
         if (rigidWorld()) cells.push_back({ walk ? "fly" : "walk", walk ? "Fly" : "Walk", walk ? "Sky" : "Me", "", false });
     }
+    if (!m_objects.empty()) cells.push_back({ "play", "Play", "Go!", "", false });
     cells.push_back({ "build", "Build", "Tools", "", false });
     // Last: these come and go, and the pictures before them stay put.
     if (anyoneDown) cells.push_back({ "getup", "Get up", "Up!", "", false });
@@ -2439,6 +2530,14 @@ void SandboxModule::updatePalette() {
 
 void SandboxModule::palettePressed(const std::string& id) {
     if (m_mode != Mode::Play) return;
+    if (m_playing) {
+        if (id == "stop") stopPlaying();
+        return;
+    }
+    if (id == "play") {
+        startPlaying();
+        return;
+    }
     if (id == "build") {
         setMode(Mode::Build);
         return;

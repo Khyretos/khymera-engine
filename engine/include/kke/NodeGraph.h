@@ -211,5 +211,9 @@ bool valueToLua(const std::string& type, const std::string& text, std::string& l
 // blocks with no behaviour of their own yet (people, props): their recipe
 // starts empty and whatever is added applies to every one of them.
 NodeGraph playBlockRecipe(const std::string& blockId);
+// A block's recipe: its own (from its block file) when it has one, else
+// the built-in one for its id.
+struct PlayBlock;
+NodeGraph playBlockRecipe(const PlayBlock& block);
 
 } // namespace kke

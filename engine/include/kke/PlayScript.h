@@ -29,6 +29,7 @@ class ScriptVM;
 //   play.open(door) / play.close(door) -> bool  play.isOpen(door) -> bool
 //   play.blockOf(thing) -> block              play.isDown(thing) -> bool
 //   play.stagger(thing [, push])              play.lookAt(thing [, at]) / play.lookAway(thing)
+//   play.facing(thing) -> Vec                 play.all(block) -> { thing, ... }
 //   play.blocks() -> { {id=, label=, kind=}, ... }
 //
 // Events (hook.Add(name, id, function(e) ... end), one table each):
@@ -37,6 +38,9 @@ class ScriptVM;
 //   "Placed"   { thing, point, block }             a thing was put in the world
 //   "FellOver" { thing, block }                    a person fell over (bat, graph, anything)
 //   "StoodUp"  { thing, block }
+//   "Touched"  { thing, other, with, point, block } something bumped into or
+//                                              landed on a thing (`with` is "you" for
+//                                              the player walking about)
 //
 // Things a script spawns belong to it: they go when it is unloaded or
 // reloaded (like everything else a script makes), so a graph edited
@@ -78,6 +82,10 @@ public:
     virtual bool setOpen(uint32_t /*thing*/, bool /*open*/) { return false; }
     virtual bool isOpen(uint32_t /*thing*/) const { return false; }
     virtual glm::vec3 position(uint32_t thing) const = 0;
+    // The way it faces, flat, one metre long (+z turned by its yaw).
+    virtual glm::vec3 facing(uint32_t /*thing*/) const { return glm::vec3(0.0f, 0.0f, 1.0f); }
+    // Every thing of `block` in the world now, oldest first.
+    virtual std::vector<uint32_t> all(const std::string& /*block*/) const { return {}; }
     virtual std::string blockOf(uint32_t thing) const = 0;
     // Everything spawned by `owner` (a script's source) goes.
     virtual void removeOwnedBy(const std::string& owner) = 0;
@@ -105,6 +113,9 @@ void firePlayClicked(ScriptVM& vm, uint32_t thing, const glm::vec3& point, const
 void firePlayPlaced(ScriptVM& vm, uint32_t thing, const glm::vec3& point, const std::string& block);
 void firePlayFellOver(ScriptVM& vm, uint32_t thing, const std::string& block);
 void firePlayStoodUp(ScriptVM& vm, uint32_t thing, const std::string& block);
+// `with` is the block of `other`, or "you" when it is the player walking about.
+struct PlayTouch { uint32_t thing = 0, other = 0; std::string with; glm::vec3 point{0.0f}; std::string block; };
+void firePlayTouched(ScriptVM& vm, const PlayTouch& touch);
 #endif
 
 } // namespace kke

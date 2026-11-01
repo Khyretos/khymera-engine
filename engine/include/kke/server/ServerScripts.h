@@ -19,6 +19,9 @@
 //               synced table changes).
 //   server.*    name(), say(text), kick(player, reason), score(board,
 //               player, score), top(board [, n])
+//   rules.*     the game's rules (kke/RulesScript.h): game_rules.json in
+//               the scripts folder, plus what scripts add; a net.handle
+//               handler refuses a claim with `if not rules.check(facts)`
 //   store.*     save, load, add, remove, keys: the server's store, in the
 //               game's own collection, as a host's scripts save
 //               (kke/ScriptStore.h; docs/SCRIPTING.md "Saving")
@@ -38,6 +41,7 @@
 //
 // Built with KKE_ENABLE_NET and Lua.
 
+#include "kke/RulesScript.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
@@ -132,6 +136,7 @@ private:
     std::string m_folder;
     net::NetServer& m_net;
     Services m_services;
+    ScriptRules m_rules; // rules.*: game_rules.json and what the scripts add (before m_vm: its unload hook reaches them)
     std::unique_ptr<ScriptVM> m_vm;
     std::unique_ptr<ScriptStore> m_store;
     std::unique_ptr<ScriptCalls> m_calls;

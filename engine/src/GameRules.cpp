@@ -189,6 +189,10 @@ size_t GameRules::violations(const std::string& rule) const {
     return it == m_violations.end() ? 0 : it->second;
 }
 
+bool GameRules::remove(const std::string& name) {
+    return std::erase_if(m_rules, [&](const Rule& r) { return r.name == name; }) > 0;
+}
+
 void GameRules::clear() {
     m_rules.clear();
     m_violations.clear();

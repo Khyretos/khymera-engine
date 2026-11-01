@@ -161,6 +161,15 @@ void ScriptModule::init(Application& app) {
     m_twod->bind(*m_vm);
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
+    // rules.* (issue #59): the game's rules, from game_rules.json next to the scripts or in the game's folder.
+    m_rules = std::make_unique<ScriptRules>();
+    bindGameRules(*m_vm, *m_rules);
+    for (const std::string& folder : { m_dir, gameFolder() }) {
+        std::string why;
+        const int n = loadGameRulesFile(*m_rules, folder, &why);
+        if (n < 0) log::get(name())->warn("game rules not used: {}", why);
+        else if (n > 0) log::get(name())->info("{} game rule(s) from {}", n, folder);
+    }
 #if KKE_ENABLE_NET
     // The day/night clock in multiplayer (ENG-F82): clients take the host's.
     if (auto* net = app.getModule<NetModule>()) {

@@ -14,7 +14,7 @@
 
 class FakePlayWorld : public kke::IPlayWorld {
 public:
-    struct Thing { std::string block, owner; glm::vec3 pos{0.0f}; bool down = false; };
+    struct Thing { std::string block, owner; glm::vec3 pos{0.0f}; bool down = false; glm::vec3 facing{0.0f, 0.0f, 1.0f}; };
     std::map<uint32_t, Thing> things;
     uint32_t next = 1;
     std::vector<std::pair<uint32_t, glm::vec3>> ragdolls;
@@ -28,7 +28,7 @@ public:
 
     std::vector<BlockInfo> blocks() const override { return { { "person", "Person", "character" }, { "crate", "Box", "prop" } }; }
     uint32_t spawn(const std::string& block, const glm::vec3& p, float, const std::string& owner) override {
-        if (block != "person" && block != "crate") return 0;
+        if (block != "person" && block != "crate" && block != "ball") return 0;
         things[next] = { block, owner, p, false };
         return next++;
     }
@@ -73,6 +73,13 @@ public:
         return true;
     }
     glm::vec3 position(uint32_t t) const override { return things.count(t) ? things.at(t).pos : glm::vec3(0.0f); }
+    glm::vec3 facing(uint32_t t) const override { return things.count(t) ? things.at(t).facing : glm::vec3(0.0f, 0.0f, 1.0f); }
+    std::vector<uint32_t> all(const std::string& block) const override {
+        std::vector<uint32_t> out;
+        for (const auto& [id, t] : things)
+            if (t.block == block) out.push_back(id);
+        return out;
+    }
     std::string blockOf(uint32_t t) const override { return things.count(t) ? things.at(t).block : std::string(); }
     void removeOwnedBy(const std::string& owner) override {
         removedOwners.push_back(owner);

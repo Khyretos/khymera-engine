@@ -1,0 +1,31 @@
+// A goal: a ball that hits it scores a point, and the score shows at the top.
+{
+  "id": "goal",
+  "label": "Goal",
+  "kind": "prop",
+  "assets": ["SM_Prop_Target_Stand_01", "SM_Prop_Target_01"],
+  "fixed": true,
+  "recipe": {
+    "name": "Goal",
+    "nodes": [
+      { "id": 1, "type": "event:Touched", "pos": [0, 0] },
+      { "id": 2, "type": "value:same", "pos": [0, 240], "values": { "b": "ball" } },
+      { "id": 3, "type": "flow:if", "pos": [320, 0] },
+      { "id": 4, "type": "call:play.addScore", "pos": [620, 0], "values": { "points": "1" } },
+      { "id": 5, "type": "value:join", "pos": [620, 240], "values": { "a": "Goal! Score " } },
+      { "id": 6, "type": "call:play.say", "pos": [920, 0] },
+      { "id": 7, "type": "call:play.sound", "pos": [1220, 0], "values": { "name": "metal" } }
+    ],
+    "links": [
+      { "from": [1, ">"], "to": [3, ">"] },
+      { "from": [1, "with"], "to": [2, "a"] },
+      { "from": [2, "yes"], "to": [3, "yes"] },
+      { "from": [3, "then"], "to": [4, ">"] },
+      { "from": [4, "score"], "to": [5, "b"] },
+      { "from": [4, ">"], "to": [6, ">"] },
+      { "from": [5, "text"], "to": [6, "text"] },
+      { "from": [6, ">"], "to": [7, ">"] },
+      { "from": [1, "point"], "to": [7, "pos"] }
+    ]
+  }
+}

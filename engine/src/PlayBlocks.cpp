@@ -1,34 +1,154 @@
 #include "kke/PlayBlocks.h"
 
+#include "kke/DataFile.h"
+#include "kke/NodeGraph.h"
 #include "kke/Picking.h"
+
+#include <nlohmann/json.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <set>
+#include <stdexcept>
 
 namespace kke {
 
 std::vector<PlayBlock> defaultPlayBlocks() {
     std::vector<PlayBlock> blocks;
-    blocks.push_back({ "person", "Person", PlayBlockKind::Character,
-                       { "SK_Character_Jock", "SK_Character_Tourist", "SK_Character_FireFighter", "SK_Character_Paramedic",
-                         "SK_Character_Grandpa", "SK_Character_Grandma", "SK_Character_HipsterGirl", "SK_Character_PunkGuy",
-                         "SK_Character_SummerGirl", "SK_Character_Roadworker", "SK_Character_Hotdog", "SK_Character_Female_Druid" },
-                       true, 1.0f, {} });
-    blocks.push_back({ "bat", "Bat", PlayBlockKind::Tool, { "SM_Prop_Bat_01" }, false, 1.0f, {} });
-    blocks.push_back({ "crate", "Box", PlayBlockKind::Prop, { "SM_Prop_Crate_01", "SM_Prop_Crate_02" }, false, 1.0f, {} });
-    blocks.push_back({ "barrel", "Barrel", PlayBlockKind::Prop, { "SM_Prop_Barrel_01" }, false, 1.0f, {} });
-    blocks.push_back({ "ball", "Ball", PlayBlockKind::Prop, { "SM_Primitive_SoccerBall_01", "SM_Prop_Bowling_Ball_01" }, false, 1.0f, {} });
-    blocks.push_back({ "cone", "Cone", PlayBlockKind::Prop, { "SM_Primitive_Cone_01" }, false, 1.0f, {} });
+    auto add = [&](std::string id, std::string label, PlayBlockKind kind, std::vector<std::string> assets) -> PlayBlock& {
+        PlayBlock b;
+        b.id = std::move(id);
+        b.label = std::move(label);
+        b.kind = kind;
+        b.assets = std::move(assets);
+        blocks.push_back(std::move(b));
+        return blocks.back();
+    };
+    add("person", "Person", PlayBlockKind::Character,
+        { "SK_Character_Jock", "SK_Character_Tourist", "SK_Character_FireFighter", "SK_Character_Paramedic", "SK_Character_Grandpa",
+          "SK_Character_Grandma", "SK_Character_HipsterGirl", "SK_Character_PunkGuy", "SK_Character_SummerGirl", "SK_Character_Roadworker",
+          "SK_Character_Hotdog", "SK_Character_Female_Druid" })
+        .randomAsset = true;
+    add("bat", "Bat", PlayBlockKind::Tool, { "SM_Prop_Bat_01" });
+    add("crate", "Box", PlayBlockKind::Prop, { "SM_Prop_Crate_01", "SM_Prop_Crate_02" });
+    add("barrel", "Barrel", PlayBlockKind::Prop, { "SM_Prop_Barrel_01" });
+    add("ball", "Ball", PlayBlockKind::Prop, { "SM_Primitive_SoccerBall_01", "SM_Prop_Bowling_Ball_01" });
+    add("cone", "Cone", PlayBlockKind::Prop, { "SM_Primitive_Cone_01" });
     // POLYGON Prototype's door first (the same grid look as the cone), then City's.
-    blocks.push_back({ "door", "Door", PlayBlockKind::Prop, { "SM_Buildings_Door_01", "SM_Prop_Door_01" }, false, 1.0f, {}, true });
+    add("door", "Door", PlayBlockKind::Prop, { "SM_Buildings_Door_01", "SM_Prop_Door_01" }).fixed = true;
     // Quaternius' animals are a few metres tall as made; the scales make them life size.
-    blocks.push_back({ "sheep", "Sheep", PlayBlockKind::Animal, { "Sheep" }, false, 0.23f, "sheep" });
-    blocks.push_back({ "cow", "Cow", PlayBlockKind::Animal, { "Cow" }, false, 0.3f, "cow" });
-    blocks.push_back({ "pig", "Pig", PlayBlockKind::Animal, { "Pig" }, false, 0.2f, "pig" });
-    blocks.push_back({ "horse", "Horse", PlayBlockKind::Animal, { "Horse" }, false, 0.28f, "horse" });
+    const struct { const char *id, *label, *asset; float scale; } animals[] = {
+        { "sheep", "Sheep", "Sheep", 0.23f }, { "cow", "Cow", "Cow", 0.3f }, { "pig", "Pig", "Pig", 0.2f }, { "horse", "Horse", "Horse", 0.28f },
+    };
+    for (const auto& a : animals) {
+        PlayBlock& b = add(a.id, a.label, PlayBlockKind::Animal, { a.asset });
+        b.scale = a.scale;
+        b.species = a.id;
+    }
     return blocks;
+}
+
+const char* playBlockKindName(PlayBlockKind kind) {
+    switch (kind) {
+    case PlayBlockKind::Character: return "character";
+    case PlayBlockKind::Tool: return "tool";
+    case PlayBlockKind::Animal: return "animal";
+    case PlayBlockKind::Prop: break;
+    }
+    return "prop";
+}
+
+namespace {
+
+PlayBlock blockFromJson(const nlohmann::json& o) {
+    if (!o.is_object()) throw std::runtime_error("a block is an object");
+    PlayBlock b;
+    b.id = datafile::text(o, "id");
+    if (b.id.empty()) throw std::runtime_error("a block needs an \"id\"");
+    auto fail = [&](const std::string& what) { throw std::runtime_error("block \"" + b.id + "\": " + what); };
+    b.label = datafile::text(o, "label");
+    if (b.label.empty()) fail("needs a \"label\" (the word under its picture)");
+    const std::string kind = datafile::text(o, "kind", "prop");
+    if (kind == "character") b.kind = PlayBlockKind::Character;
+    else if (kind == "tool") b.kind = PlayBlockKind::Tool;
+    else if (kind == "animal") b.kind = PlayBlockKind::Animal;
+    else if (kind == "prop") b.kind = PlayBlockKind::Prop;
+    else fail("kind \"" + kind + "\" is not character, prop, tool or animal");
+    const nlohmann::json assets = o.value("assets", nlohmann::json::array());
+    if (assets.is_string()) b.assets.push_back(assets.get<std::string>());
+    else if (assets.is_array())
+        for (const nlohmann::json& a : assets)
+            if (a.is_string() && !a.get<std::string>().empty()) b.assets.push_back(a.get<std::string>());
+    if (b.assets.empty()) fail("needs \"assets\": the models that can stand for it");
+    b.randomAsset = o.value("random", false);
+    b.scale = o.value("scale", 1.0f);
+    if (!(b.scale > 0.0f) || !std::isfinite(b.scale)) fail("scale must be more than 0");
+    b.species = datafile::text(o, "species");
+    b.fixed = o.value("fixed", false);
+    if (auto r = o.find("recipe"); r != o.end() && !r->is_null()) {
+        const std::string json = r->is_string() ? r->get<std::string>() : r->dump();
+        try {
+            NodeGraph g = NodeGraph::fromJson(json, b.id);
+            if (g.name.empty()) g.name = b.label;
+            b.recipe = g.toJson();
+        } catch (const std::exception& e) {
+            fail(std::string("recipe: ") + e.what());
+        }
+    }
+    return b;
+}
+
+} // namespace
+
+bool playBlocksFromText(const std::string& text, std::vector<PlayBlock>& out, std::string* error) {
+    nlohmann::json j;
+    if (!datafile::parseAny(text, j, error)) return false;
+    try {
+        std::vector<PlayBlock> blocks;
+        if (j.is_object() && j.contains("blocks")) {
+            if (!j["blocks"].is_array()) throw std::runtime_error("\"blocks\" is a list");
+            for (const nlohmann::json& o : j["blocks"]) blocks.push_back(blockFromJson(o));
+        } else {
+            blocks.push_back(blockFromJson(j));
+        }
+        std::set<std::string> ids;
+        for (const PlayBlock& b : blocks)
+            if (!ids.insert(b.id).second) throw std::runtime_error("two blocks are called \"" + b.id + "\"");
+        out = std::move(blocks);
+        return true;
+    } catch (const std::exception& e) {
+        if (error) *error = e.what();
+        return false;
+    }
+}
+
+std::string playBlocksToJson(const std::vector<PlayBlock>& blocks) {
+    nlohmann::ordered_json j;
+    j["blocks"] = nlohmann::ordered_json::array();
+    for (const PlayBlock& b : blocks) {
+        nlohmann::ordered_json o;
+        o["id"] = b.id;
+        o["label"] = b.label;
+        o["kind"] = playBlockKindName(b.kind);
+        o["assets"] = b.assets;
+        if (b.randomAsset) o["random"] = true;
+        if (b.scale != 1.0f) o["scale"] = b.scale;
+        if (!b.species.empty()) o["species"] = b.species;
+        if (b.fixed) o["fixed"] = true;
+        if (!b.recipe.empty()) o["recipe"] = nlohmann::ordered_json::parse(b.recipe);
+        j["blocks"].push_back(std::move(o));
+    }
+    return j.dump(2);
+}
+
+void mergePlayBlocks(std::vector<PlayBlock>& into, const std::vector<PlayBlock>& more) {
+    for (const PlayBlock& b : more) {
+        auto it = std::find_if(into.begin(), into.end(), [&](const PlayBlock& x) { return x.id == b.id; });
+        if (it != into.end()) *it = b;
+        else into.push_back(b);
+    }
 }
 
 bool DoorSwing::update(float dt) {
