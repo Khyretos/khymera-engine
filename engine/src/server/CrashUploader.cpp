@@ -74,6 +74,7 @@ bool CrashSender::update(double now) {
 
 crash::Uploader crashServerUploader(const std::string& address, const std::string& gameId, const std::string& password, double timeoutSeconds) {
 #if !KKE_ENABLE_NET
+    (void)gameId, (void)password, (void)timeoutSeconds; // only a networked build sends
     return [address](const std::string&, const std::string&) {
         log::get("Crash")->warn("crash server {}: this build has no networking (KKE_ENABLE_NET off)", address);
         return false;

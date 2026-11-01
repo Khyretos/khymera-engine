@@ -28,6 +28,11 @@
 #include <cstring>
 #include <typeindex>
 
+// NetModule is built only with KKE_ENABLE_NET and Jolt (engine/CMakeLists.txt).
+// Without it (the web export, docs/WEB.md, has no UDP) the shell is offline
+// and lists no friends' games.
+#define KKE_SHELL_HAS_NET (KKE_ENABLE_NET && KKE_ENABLE_JOLT)
+
 namespace kke {
 
 namespace {
@@ -356,8 +361,12 @@ bool GameShellModule::saveSettings() {
 bool GameShellModule::isOnline() const {
     if (online) return online();
     if (!m_app) return false;
+#if KKE_SHELL_HAS_NET
     NetModule* net = m_app->getModule<NetModule>();
     return net && (net->connected() || net->role() == NetModule::Role::Host);
+#else
+    return false;
+#endif
 }
 
 void GameShellModule::definePauseAction() {
@@ -564,6 +573,7 @@ void GameShellModule::buildPage() {
     case Page::Title:
         if (m_modes.empty()) button("Play", [play] { play(""); });
         else button("Play", [push] { push(Page::Modes); });
+#if KKE_SHELL_HAS_NET
         for (const HostedGame& g : m_friends) {
             button(g.label, [this, g] {
                 closeMenu(); // to the game (a lobby game: its lobby, where the host's picks show)
@@ -572,6 +582,7 @@ void GameShellModule::buildPage() {
                 if (net && !net->join(g.address, g.port, &error)) log::get(name())->warn("Can't join {}: {}", g.label, error);
             });
         }
+#endif
         button("Settings", [push] { push(Page::Settings); });
         button("Controls", [push] { push(Page::Controls); });
         if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->mods().found.empty()) button("Mods", [push] { push(Page::Mods); });
@@ -1600,8 +1611,9 @@ void GameShellModule::frameEnd() {
 // The title lists friends hosting this game (LAN or VPN, NetModule's
 // search), so joining one is a single press from the main menu.
 void GameShellModule::findFriends(float dt) {
-    NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
     std::vector<HostedGame> found;
+#if KKE_SHELL_HAS_NET
+    NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
     if (net && m_page == Page::Title && net->role() == NetModule::Role::Offline) {
         if ((m_searchIn -= dt) <= 0.0f) {
             net->searchLan();
@@ -1612,6 +1624,9 @@ void GameShellModule::findFriends(float dt) {
     } else {
         m_searchIn = 0.0f; // search at once when the title shows again
     }
+#else
+    (void)dt;
+#endif
     if (found == m_friends) return;
     m_friends = std::move(found);
     if (m_page == Page::Title) m_dirty = true;

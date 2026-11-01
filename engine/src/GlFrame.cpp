@@ -59,6 +59,10 @@ GpuStart gpuStartChoice(const std::string& saved) {
 }
 
 std::vector<GpuBackend> gpuBackendsToTry(const GpuStart& start) {
+#ifdef __EMSCRIPTEN__
+    (void)start;
+    return { GpuBackend::Gles }; // a browser has WebGL2 (GLES 3.0) and no Vulkan (docs/WEB.md)
+#else
     std::vector<GpuBackend> order;
     switch (start.choice) {
     case GpuChoice::Gl: order = { GpuBackend::Gl, GpuBackend::Gles, GpuBackend::Vulkan }; break;
@@ -68,6 +72,7 @@ std::vector<GpuBackend> gpuBackendsToTry(const GpuStart& start) {
     }
     if (start.forced) order.resize(1);
     return order;
+#endif
 }
 
 bool isSoftwareGlRenderer(const std::string& renderer) {

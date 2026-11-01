@@ -1,0 +1,82 @@
+# The web export (P5, docs/plans/rhi.md R3, docs/WEB.md): the engine built
+# with Emscripten, drawing through the GL tier as WebGL2.
+#
+#   emcmake cmake --preset web && cmake --build build-web --target starter_game
+#   tools/packaging/web_export.py --build build-web --game starter_game --out dist/web
+#
+# Included from the top CMakeLists.txt before any dependency is fetched, so
+# every library (SDL, Jolt, Lua, RmlUi, ...) compiles with the same flags:
+# a pthread object and a non-pthread one can't be linked together, and
+# neither can code built with and without exception support.
+if(NOT EMSCRIPTEN)
+    return()
+endif()
+
+# Threads: the engine's task pool, background loading and audio use
+# std::thread. In a browser those are Web Workers sharing one memory, which
+# needs SharedArrayBuffer, which needs the page served with the
+# cross-origin isolation headers (docs/WEB.md: itch.io has a tick box for it;
+# our own pages use the service worker web_export.py writes).
+add_compile_options(-pthread)
+add_link_options(-pthread)
+# C++ exceptions are caught (Application::safeInvoke keeps the game running
+# when a module throws, JSON and file errors are caught). Emscripten's
+# JavaScript-based exceptions: they work with Asyncify (the main loop, see
+# below), which WebAssembly's own exceptions don't yet.
+add_compile_options(-fexceptions)
+add_link_options(-fexceptions)
+
+# One .wasm per game: no shared libraries on the web (RmlUi's
+# BUILD_SHARED_LIBS=ON cache option would make bin/librmlui.so a side module).
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Shared libraries (always off on the web)" FORCE)
+# spdlog 1.14's bundled fmt 10.2 checks format strings with consteval, which
+# the newer Clang in Emscripten rejects inside spdlog's own catch blocks
+# ("call to consteval function ... is not a constant expression"). The web
+# build checks them at run time; the desktop builds still check them when
+# compiling, so a bad format string is still caught there.
+add_compile_definitions(FMT_CONSTEVAL=)
+
+# How many workers wait from the start (a thread made later costs a frame
+# while the browser starts the worker): the task pool's, the background
+# loaders' and the audio thread's.
+set(KKE_WEB_THREAD_POOL 8 CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE)")
+# Memory. With threads, a memory that grows makes every JavaScript access to
+# it (WebGL uploads, audio, file reads) check whether it moved, unless the
+# browser has growable shared buffers (newer browsers only; Firefox from 154,
+# see caniuse.com/mdn-webassembly_api_memory_toresizablebuffer).
+# So by default the page gets a fixed amount it never outgrows; a game that
+# needs more either raises KKE_WEB_MEMORY_MB or turns growth on and only runs
+# on those browsers.
+set(KKE_WEB_MEMORY_MB 1024 CACHE STRING "Memory the page has, in MB (the most it can grow to with KKE_WEB_MEMORY_GROWTH)")
+option(KKE_WEB_MEMORY_GROWTH "Let the page's memory grow (up to 4 GB; needs a browser with growable shared buffers)" OFF)
+if(KKE_WEB_MEMORY_GROWTH)
+    set(_kke_web_memory -sALLOW_MEMORY_GROWTH=1 -sGROWABLE_ARRAYBUFFERS=2 -sINITIAL_MEMORY=256MB -sMAXIMUM_MEMORY=4GB)
+else()
+    set(_kke_web_memory -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=${KKE_WEB_MEMORY_MB}MB)
+endif()
+
+# The main thread's stack (Lua and the scene loader recurse): the setting's
+# name changed in Emscripten 3.1.25.
+if(EMSCRIPTEN_VERSION VERSION_LESS 3.1.25)
+    set(_kke_web_stack -sTOTAL_STACK)
+else()
+    set(_kke_web_stack -sSTACK_SIZE)
+endif()
+
+# The link options every game gets on the web (kke_add_game).
+set(KKE_WEB_LINK_OPTIONS
+    -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
+    ${_kke_web_memory}
+    -sPTHREAD_POOL_SIZE=${KKE_WEB_THREAD_POOL}
+    # The main loop yields to the browser once a frame (Window::pollEvents,
+    # engine/src/Window.cpp). Asyncify rewrites only the functions on the
+    # stack at that moment (web_asyncify.json: main, Application::run,
+    # Window::pollEvents), so the rest of the engine runs at full speed.
+    -sASYNCIFY=1 -sASYNCIFY_ONLY=@${CMAKE_CURRENT_LIST_DIR}/web_asyncify.json -sASYNCIFY_STACK_SIZE=65536
+    ${_kke_web_stack}=1MB -sDEFAULT_PTHREAD_STACK_SIZE=1MB
+    # The game's files come in a separate .data package (web_export.py)
+    # loaded before main(); the file system is there either way.
+    -sFORCE_FILESYSTEM=1 -sEXIT_RUNTIME=0
+    -sMODULARIZE=0 -sEXPORT_NAME=Module
+    -sEXPORTED_RUNTIME_METHODS=['FS','callMain']
+    -lidbfs.js)

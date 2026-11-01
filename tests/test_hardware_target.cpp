@@ -30,7 +30,7 @@ std::string chosen(const DeviceHints& h, const std::string& requested = {}, cons
 } // namespace
 
 TEST(HardwareTarget, BuiltInTargetsExistAndTheirSettingsParse) {
-    for (const char* name : { "desktop", "desktop-low", "software-gpu", "steam-deck", "handheld-pc", "android", "ios" }) {
+    for (const char* name : { "desktop", "desktop-low", "software-gpu", "steam-deck", "handheld-pc", "android", "ios", "web" }) {
         const HardwareTarget* t = kke::findHardwareTarget(name);
         ASSERT_NE(t, nullptr) << name;
         // A typo in a built-in override would silently fall back to
@@ -100,6 +100,11 @@ TEST(HardwareTarget, RecognisesDevices) {
     EXPECT_EQ(chosen(phone), "android");
     phone.os = "iOS";
     EXPECT_EQ(chosen(phone), "ios");
+
+    DeviceHints browser; // SDL_GetPlatform() in a web build
+    browser.os = "Emscripten";
+    browser.logicalCores = 8;
+    EXPECT_EQ(chosen(browser), "web");
 
     DeviceHints oldLaptop = desktopPc();
     oldLaptop.logicalCores = 2;

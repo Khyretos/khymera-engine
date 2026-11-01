@@ -43,8 +43,9 @@ private:
     bool m_drawn = false; // the panel was drawn last frame: allocations are counted while it is
     float m_lastDt = 0.0f;
 
-    int m_framesSinceProfilerLog = 0;
-    int m_frameCount = 0; // see renderUi() — the profiler must not be queried before at least one full frame has been presented
+    // Read only with KKE_QUERY_GPU_PROFILER_DATA (StatsModule.cpp); Clang notes them unused otherwise.
+    [[maybe_unused]] int m_framesSinceProfilerLog = 0;
+    [[maybe_unused]] int m_frameCount = 0; // see renderUi() — the profiler must not be queried before at least one full frame has been presented
 };
 
 } // namespace kke

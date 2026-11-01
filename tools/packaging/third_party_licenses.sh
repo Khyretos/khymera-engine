@@ -3,7 +3,7 @@
 # third-party component that ends up in a download or image
 # (docs/DEPENDENCIES.md "What ships with a game").
 #
-#   tools/packaging/third_party_licenses.sh --platform linux|windows|android|macos \
+#   tools/packaging/third_party_licenses.sh --platform linux|windows|android|macos|web \
 #       [--deps build/_deps] > THIRD_PARTY_LICENSES.txt
 #
 # Used by tools/packaging/package.sh (release downloads) and
@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 	*) die "unknown argument '$1'" ;;
 	esac
 done
-case "$platform" in linux | windows | android | macos) ;; *) die "--platform must be linux, windows, android or macos" ;; esac
+case "$platform" in linux | windows | android | macos | web) ;; *) die "--platform must be linux, windows, android, macos or web" ;; esac
 [ -z "$deps" ] || [ -d "$deps" ] || die "--deps folder '$deps' does not exist"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -138,4 +138,19 @@ if [ "$platform" = windows ]; then
 	[ -f "$mingw" ] || die "$mingw is missing (git pull?)"
 	banner "MinGW-w64 runtime (CRT, winpthreads)" "Debian copyright file"
 	cat "$mingw"
+fi
+
+# Web builds (tools/packaging/web_export.py, docs/WEB.md) carry Emscripten's
+# runtime: its JavaScript glue, libc (musl), libc++ and compiler-rt are linked
+# into the .js and .wasm. Their licence texts come from the SDK that built them.
+if [ "$platform" = web ]; then
+	root="${KKE_EMSCRIPTEN_ROOT:-}"
+	[ -n "$root" ] && [ -d "$root" ] || die "--platform web needs KKE_EMSCRIPTEN_ROOT (the emscripten folder of the SDK, e.g. em-config EMSCRIPTEN_ROOT)"
+	banner "Emscripten" "LICENSE (MIT / University of Illinois NCSA)"
+	cat "$root/LICENSE"
+	for f in "$root/system/lib/libc/musl/COPYRIGHT" "$root/system/lib/libcxx/LICENSE.TXT" "$root/system/lib/libcxxabi/LICENSE.TXT" "$root/system/lib/compiler-rt/LICENSE.TXT"; do
+		[ -f "$f" ] || die "$f is missing from the Emscripten SDK"
+		banner "Emscripten runtime: $(basename "$(dirname "$f")")" "$(basename "$f")"
+		cat "$f"
+	done
 fi

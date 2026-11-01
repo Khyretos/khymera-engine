@@ -49,6 +49,11 @@ std::vector<HardwareTarget> builtinTargets() {
           "iOS and iPadOS through MoltenVK: same tier as Android, 75% render scale.", 30.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "shadows": false, "frameRateLimit": 30, "uiScale": 1.5 },
                "performance": { "renderScale": 0.75 } })" },
+        { "web", "Web browser",
+          "The web export (docs/WEB.md): WebGL2 through the GL tier, on whatever GPU the browser was given, often a laptop's: "
+          "1024 shadow tiles, no fps cap (the browser paces frames to the display).", 60.0f,
+          R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "frameRateLimit": 0 },
+               "performance": { "renderScale": 1.0 } })" },
     };
 }
 
@@ -137,6 +142,7 @@ TargetChoice chooseHardwareTarget(const platform::DeviceHints& h, const std::str
     }
     if (h.os == "Android") return pick("android", "Android");
     if (h.os == "iOS" || h.os == "iPadOS") return pick("ios", h.os);
+    if (h.os == "Emscripten") return pick("web", "a web browser");
     if ((h.vendor == "Valve" && (h.productName == "Jupiter" || h.productName == "Galileo")) || h.steamDeckMode)
         return pick("steam-deck", h.steamDeckMode ? "Steam Game Mode (SteamDeck=1)" : "DMI product " + h.productName);
     if (contains(h.productName, "ROG Ally") || contains(h.productName, "Claw") ||

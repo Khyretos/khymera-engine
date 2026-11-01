@@ -300,7 +300,7 @@ private:
         bool operator==(const HostedGame&) const = default;
     };
     std::vector<HostedGame> m_friends;
-    float m_searchIn = 0.0f;     // seconds until the title searches again
+    [[maybe_unused]] float m_searchIn = 0.0f; // seconds until the title searches again (read only with networking)
 };
 
 } // namespace kke

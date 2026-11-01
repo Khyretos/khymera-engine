@@ -271,6 +271,11 @@ public:
     };
     std::vector<GroupEntry>* groups = nullptr;
     std::unordered_map<GLuint, uint64_t>* bufferSizes = nullptr;
+    // The texture each unit holds (GlDevice::Impl's), so beginTarget can take a
+    // target's own texture off the units: WebGL refuses a draw while a texture
+    // it renders into is on a unit the program samples (a "feedback loop"),
+    // even when that sampler is never read, as a declared-but-unused one is.
+    std::vector<GLuint>* unitTextures = nullptr;
     void forget() { m_pipeline = nullptr; }
 
 private:
@@ -328,6 +333,7 @@ void GlCommandList::bindGroups(const Pipeline& pipeline, uint32_t firstSet, std:
                 if (s.kind == CrossResource::Kind::Texture) {
                     gl.ActiveTexture(kTexture0 + s.unit);
                     gl.BindTexture(kTexture2d, static_cast<GLuint>(w.texture.view));
+                    if (s.unit < unitTextures->size()) (*unitTextures)[s.unit] = static_cast<GLuint>(w.texture.view);
                     gl.BindSampler(s.unit, static_cast<GLuint>(w.texture.sampler));
                 } else {
                     const GLuint name = static_cast<GLuint>(w.buffer.handle);
@@ -353,6 +359,14 @@ struct GlDevice::Impl {
     std::vector<size_t> freeGroups;
     std::unordered_map<GLuint, uint64_t> bufferSizes;
     GLint maxTextureUnits = 16, maxUniformBindings = 24;
+    std::vector<GLuint> unitTextures; // see GlCommandList::unitTextures
+
+    // Binds a texture on unit 0 to fill or set it up.
+    void bindForSetup(GLuint texture) {
+        gl.ActiveTexture(kTexture0);
+        gl.BindTexture(kTexture2d, texture);
+        unitTextures[0] = texture;
+    }
 
     bool hasExtension(const std::unordered_set<std::string>& all, const char* name) const { return all.count(name) > 0; }
 };
@@ -399,6 +413,8 @@ GlDevice::GlDevice(void* (*getProc)(const char* name), bool es) : m(std::make_un
     m->list = std::make_unique<GlCommandList>(gl);
     m->list->groups = &m->groups;
     m->list->bufferSizes = &m->bufferSizes;
+    m->unitTextures.assign(static_cast<size_t>(std::max(1, m->maxTextureUnits)), 0);
+    m->list->unitTextures = &m->unitTextures;
 }
 
 GlDevice::~GlDevice() = default;
@@ -411,8 +427,18 @@ std::unique_ptr<Buffer> GlDevice::createBuffer(const BufferDesc& desc, const voi
     b->api = &m->gl;
     b->bytes = desc.size;
     m->gl.GenBuffers(1, &b->name);
-    m->gl.BindBuffer(kCopyWriteBuffer, b->name);
-    m->gl.BufferData(kCopyWriteBuffer, static_cast<GLsizeiptr>(desc.size), initial, desc.memory == Memory::Upload ? kDynamicDraw : kStaticDraw);
+    // WebGL fixes a buffer's kind at its first bind: one first bound anywhere
+    // else can never be an index buffer. So an index buffer is made on the
+    // index target, with no vertex array bound (that bind would change the
+    // array's own index buffer); later uploads may use the copy target.
+    GLenum target = kCopyWriteBuffer;
+    if (desc.usage & kIndexBuffer) {
+        m->gl.BindVertexArray(0);
+        m->list->forget(); // the next pipeline bind puts its vertex array back
+        target = kElementArrayBuffer;
+    }
+    m->gl.BindBuffer(target, b->name);
+    m->gl.BufferData(target, static_cast<GLsizeiptr>(desc.size), initial, desc.memory == Memory::Upload ? kDynamicDraw : kStaticDraw);
     m->bufferSizes[b->name] = desc.size;
     return b;
 }
@@ -495,8 +521,7 @@ std::unique_ptr<Texture> GlDevice::createTexture(const TextureDesc& desc, const 
         t->type = type;
     }
     gl.GenTextures(1, &t->name);
-    gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTexture2d, t->name);
+    m->bindForSetup(t->name);
     const uint8_t* at = static_cast<const uint8_t*>(pixels);
     const uint32_t levels = std::max(1u, desc.levels);
     for (uint32_t l = 0; l < levels; ++l) {
@@ -703,8 +728,7 @@ GlDevice::Target GlDevice::createTarget(uint32_t width, uint32_t height, Texture
         throw std::runtime_error("GL targets are RGBA8, RGBA8 sRGB or RGBA16F");
     }
     gl.GenTextures(1, &t.color);
-    gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTexture2d, t.color);
+    m->bindForSetup(t.color);
     gl.TexImage2D(kTexture2d, 0, static_cast<GLint>(internal), static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0, kRgba, type, nullptr);
     gl.TexParameteri(kTexture2d, kTextureMinFilter, kLinear);
     gl.TexParameteri(kTexture2d, kTextureMagFilter, kLinear);
@@ -737,8 +761,7 @@ GlDevice::Target GlDevice::createShadowTarget(uint32_t width, uint32_t height) {
     t.height = height;
     t.depthTexture = true;
     gl.GenTextures(1, &t.depth);
-    gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTexture2d, t.depth);
+    m->bindForSetup(t.depth);
     gl.TexImage2D(kTexture2d, 0, static_cast<GLint>(kDepthComponent24), static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0, kDepthComponent,
                   kUnsignedInt, nullptr);
     gl.TexParameteri(kTexture2d, kTextureMaxLevel, 0);
@@ -779,6 +802,15 @@ void GlDevice::destroyTarget(Target& t) {
 
 void GlDevice::beginTarget(const Target& t, const float clear[4], bool clearIt) {
     const Api& gl = m->gl;
+    // The target's own texture off every unit (GlCommandList::unitTextures);
+    // the groups bound after this put back what the draws sample.
+    const GLuint own = t.depthTexture ? t.depth : t.color;
+    for (size_t u = 0; u < m->unitTextures.size(); ++u) {
+        if (m->unitTextures[u] != own) continue;
+        gl.ActiveTexture(kTexture0 + static_cast<GLenum>(u));
+        gl.BindTexture(kTexture2d, 0);
+        m->unitTextures[u] = 0;
+    }
     gl.BindFramebuffer(kFramebuffer, t.framebuffer);
     gl.Viewport(0, 0, static_cast<GLsizei>(t.width), static_cast<GLsizei>(t.height));
     gl.Disable(kScissorTest);

@@ -180,6 +180,14 @@ LunarG Vulkan SDK or Homebrew's `molten-vk` when the bundle is made
 (`tools/packaging/macos_app.sh`, [MACOS.md](MACOS.md)). Its notice goes in
 `THIRD_PARTY_LICENSES.txt` (`tools/packaging/licenses/moltenvk.txt`).
 
+In a **web browser** ([WEB.md](WEB.md)) the game is WebAssembly and draws
+with the browser's WebGL2. Emscripten's runtime is linked into each game's
+`.js` and `.wasm`: its JavaScript glue (MIT / University of Illinois NCSA),
+musl libc (MIT), libc++ and libc++abi and compiler-rt (Apache-2.0 with
+LLVM exception). `tools/packaging/web_export.py` puts their notices in
+`THIRD_PARTY_LICENSES.txt` from the SDK that built the game
+(`third_party_licenses.sh --platform web`).
+
 ## Build and test tools (never in a game)
 
 Used to compile, test or package. Their licences cover the tools, not what
@@ -192,6 +200,7 @@ you build with them.
 | CMake, Ninja | `cmake`, `ninja-build`, `ninja` | BSD-3-Clause, Apache-2.0 | `ninja` is the Chocolatey package on Windows CI |
 | GCC, Clang, MinGW-w64 | `build-essential`, `clang`, `mingw-w64`, `g++-mingw-w64-x86-64-posix`, `gcc-mingw-w64-x86-64-posix` | GPL-3 with the GCC Runtime Library Exception; Apache-2.0 with LLVM exception; MinGW-w64: ZPL/MIT/BSD | The compilers' licences don't reach your game (runtime exceptions) |
 | MSVC (Visual Studio Build Tools) | `ilammy/msvc-dev-cmd` | Microsoft's licence (proprietary) | Only the Windows build check in `platforms.yml`; releases use MinGW-w64, so no Microsoft runtime is shipped |
+| Emscripten SDK (emsdk) | `emsdk`, or a distribution's `emscripten` 3.1.29+ | MIT / University of Illinois NCSA; its LLVM and Binaryen are Apache-2.0 | The web build (`emcmake cmake --preset web`, [WEB.md](WEB.md)). Its runtime ships inside web games (above) |
 | Vulkan SDK | `humbletim/setup-vulkan-sdk` | LunarG's SDK: mostly Apache-2.0 | `platforms.yml` only |
 | Android NDK r28c, SDK command-line tools (aapt2, d8, zipalign, apksigner; platforms 35 and 36) | `dl.google.com` | **Android SDK License Agreement** (Google's terms, not open source); its C++ runtime is Apache-2.0 with LLVM exception | `docker/android.Dockerfile`, CI's `android` job; `android/build_apk.py` makes the APK with them (docs/ANDROID.md). Only the C++ runtime ends up in an APK. See [Things to watch](#things-to-watch) |
 | OpenJDK 17 | `openjdk-17-jdk-headless` | GPL-2.0 with the Classpath Exception | Compiles the APK's Java (SDL's activity and `android/java/`); nothing of it ships |

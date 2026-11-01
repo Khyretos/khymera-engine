@@ -18,6 +18,34 @@
 #include <utility>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/em_js.h>
+
+// The web (docs/WEB.md): a browser draws only when the page hands control
+// back, so the game's loop waits for the next animation frame here, once a
+// frame. Asyncify (cmake/web.cmake) saves the C++ stack while it waits, so
+// Application::run keeps its plain while loop and every local in it. The
+// browser paces requestAnimationFrame to the display, which is the vsync.
+// It also times each frame's own work (from the wait's end to the next
+// wait), the part a game controls, into Module.kkeFrames for the page's
+// frame-time readout (index.html?stats, docs/WEB.md).
+EM_ASYNC_JS(void, kke_web_wait_frame, (), {
+    const now = performance.now();
+    const f = Module.kkeFrames || (Module.kkeFrames = { work: [], interval: [], resumed: 0 });
+    if (f.resumed) {
+        f.work.push(now - f.resumed);
+        if (f.work.length > 240) f.work.shift();
+    }
+    const shown = await new Promise(resolve => requestAnimationFrame(resolve));
+    if (f.shown) {
+        f.interval.push(shown - f.shown);
+        if (f.interval.length > 240) f.interval.shift();
+    }
+    f.shown = shown;
+    f.resumed = performance.now();
+});
+#endif
+
 namespace kke {
 
 // assets/branding/logo-128.png, embedded by engine/CMakeLists.txt.
@@ -178,6 +206,9 @@ VkSurfaceKHR Window::createSurface(VkInstance instance) const {
 }
 
 bool Window::pollEvents(const EventCallback& onEvent) {
+#ifdef __EMSCRIPTEN__
+    kke_web_wait_frame();
+#endif
     // Deltas are per-frame — reset them here, then accumulate below as
     // events for this frame come in.
     m_mouseState.deltaX = 0.0f;

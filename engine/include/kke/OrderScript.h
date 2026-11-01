@@ -69,7 +69,7 @@ private:
     };
     ScriptVM& m_vm;
     OrderBoard& m_board;
-    IOrderHost& m_host;
+    [[maybe_unused]] IOrderHost& m_host; // not read yet; Clang notes it unused
     int m_listener = 0;
     std::vector<Event> m_events;
 };

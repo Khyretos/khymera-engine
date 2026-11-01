@@ -59,6 +59,7 @@ if(KKE_ENABLE_COVERAGE)
 endif()
 
 include(FetchContent)
+include(cmake/web.cmake) # the web export's compile and link flags (EMSCRIPTEN only)
 
 # FEMFX's SIMD code needs AVX2 + FMA on x86, and everything that includes
 # its headers must be compiled with the same flags (a mismatch was a real,
@@ -1051,6 +1052,13 @@ function(kke_add_game TARGET)
         set_target_properties(${TARGET} PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/android-libs/${ANDROID_ABI})
     elseif(IOS)
         kke_add_ios_game(${TARGET} ${ARGN})
+    elseif(EMSCRIPTEN)
+        # The web (cmake/web.cmake, docs/WEB.md): <game>.js, .wasm and the
+        # worker script; tools/packaging/web_export.py adds the page and the
+        # game's files.
+        add_executable(${TARGET} ${ARGN})
+        set_target_properties(${TARGET} PROPERTIES SUFFIX ".js")
+        target_link_options(${TARGET} PRIVATE ${KKE_WEB_LINK_OPTIONS})
     else()
         add_executable(${TARGET} ${ARGN})
     endif()

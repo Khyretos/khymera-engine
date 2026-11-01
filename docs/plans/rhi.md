@@ -157,6 +157,18 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   writes `index.html`, the `.wasm` and a data file: it plays from our site
   and uploads to itch.io as it is. Multiplayer over WebSockets (browsers
   have no UDP); FEMFX waits for its SIMD port (G11).
+  *Done so far (1 Nov 2026, claude/web-export):* `emcmake cmake --preset web`
+  builds the engine and starter_game with Emscripten (cmake/web.cmake:
+  threads, exceptions, a fixed 1 GB memory, WebGL2); a web build always
+  starts on the GL tier as GLES 3.0. The loop waits for the browser's
+  animation frame in `Window::pollEvents` (Asyncify on main, run and
+  pollEvents only). `tools/packaging/web_export.py` writes the page, the
+  .wasm, the game's files as a .data package, the licences and an itch.io
+  zip; `kke-isolation.js` gives hosts without headers the cross-origin
+  isolation threads need. WebGL's stricter rules needed two GlDevice fixes
+  (a target's texture off the units before drawing into it; index buffers
+  made on the index target). starter_game plays in headless Chromium with
+  no WebGL errors. [WEB.md](../WEB.md) is the guide.
 - **R4, the run-time choice.** Vulkan when the driver is there, GL
   otherwise; the settings menu greys out what the GL tier can't do, and
   the project still lets a developer turn everything on (Kees's rule).

@@ -28,7 +28,7 @@ and what consoles take. Short version:
 | Android (arm64) | 🟡 APK builds in CI, FEMFX on NEON through SIMDe, a Google Play bundle (`--store`, not uploaded); on-screen touch controls | Vulkan | `cmake --workflow --preset android-arm64` + `android/build_apk.py`, or `docker compose run --rm android` ([ANDROID.md](ANDROID.md)) |
 | iPhone / iPad | 🟡 builds as an .app with Xcode on a Mac (simulator first); not run yet ([MACOS.md](MACOS.md)) | Vulkan via MoltenVK | a Mac with Xcode: `cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS` |
 | macOS (Intel and Apple Silicon) | 🟡 builds and unit tests on the macOS CI job; games start on MoltenVK, `.app` per game ([MACOS.md](MACOS.md)); waiting for a run on a real Mac | Vulkan via MoltenVK | a Mac: `cmake -S . -B build -G Ninja && cmake --build build`, then `tools/packaging/macos_app.sh` |
-| Web browser | 🔴 needs a WebGPU renderer | — | [#26](https://github.com/Khyretos/kk-engine/issues/26) |
+| Web browser | 🟡 starter_game plays in Chromium (WebGL2); online play, FEMFX and what the GL tier doesn't draw yet are missing ([WEB.md](WEB.md)) | WebGL2 (the GL tier) | `emcmake cmake --preset web`, then `tools/packaging/web_export.py` ([WEB.md](WEB.md)) |
 | Nintendo Switch / Switch 2 | 🔒 licensed developers only | Vulkan is supported there | see [section 4](#4-consoles) |
 | Xbox Series X\|S | 🔒 licensed developers only | Direct3D 12 (needs a render backend) | see [section 4](#4-consoles) |
 | PlayStation 5 | 🔒 licensed developers only | Sony's own API (needs a render backend) | see [section 4](#4-consoles) |
@@ -58,6 +58,7 @@ it:
 | `handheld-pc` | ROG Ally, Legion Go, MSI Claw | fullscreen, 2x MSAA, 75% render scale, 60 fps cap, UI 25% larger |
 | `android` | Android | no shadows, 70% render scale, 30 fps cap, UI 50% larger |
 | `ios` | iPhone / iPad | no shadows, 75% render scale, 30 fps cap, UI 50% larger |
+| `web` | a web build ([WEB.md](WEB.md)) | 1024 shadow tiles, no fps cap (the browser paces frames to the display) |
 
 **The player always wins.** A target only changes the *defaults*. Anything
 the player set in the Settings menu (saved in `settings.json`) keeps their

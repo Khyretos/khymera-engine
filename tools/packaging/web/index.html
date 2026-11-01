@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- A game exported for the web (tools/packaging/web_export.py, docs/WEB.md).
+     @GAME@.js and .wasm are the engine and the game; @GAME@.data holds its
+     files (scripts, models, shaders, fonts), loaded before it starts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>@TITLE@</title>
+<style>
+  :root { --bg: #101418; --fg: #e8ecef; --muted: #8a949c; --accent: #4fb3a9; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
+               font: 15px/1.4 system-ui, sans-serif; }
+  #canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             gap: 12px; padding: 16px; text-align: center; background: var(--bg); }
+  #overlay.hidden { display: none; }
+  #bar { width: min(320px, 80vw); height: 6px; border-radius: 3px; background: #2a3138; overflow: hidden; }
+  #bar > div { width: 0; height: 100%; background: var(--accent); transition: width .2s; }
+  #status { color: var(--muted); }
+  #error { color: #ff8a80; white-space: pre-wrap; max-width: 640px; }
+  #stats { position: fixed; right: 8px; top: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,.6);
+           font: 12px/1.4 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="overlay"><div>@TITLE@</div><div id="bar"><div></div></div><div id="status">Loading…</div><div id="error"></div></div>
+<div id="stats" hidden></div>
+<script src="kke-isolation.js"></script>
+<script>
+  // Threads need SharedArrayBuffer, which a browser gives only to a page served
+  // with the cross-origin isolation headers. kke-isolation.js adds them where the
+  // host doesn't (and reloads once); itch.io sets them itself when its
+  // "SharedArrayBuffer support" box is ticked.
+  const overlay = document.getElementById('overlay');
+  const status = document.getElementById('status');
+  const bar = document.querySelector('#bar > div');
+  const error = document.getElementById('error');
+  function fail(text) { overlay.classList.remove('hidden'); error.textContent = text; }
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    // Developer builds read KKE_* switches from the address: index.html?KKE_MOOD=night
+    // (shipping builds ignore them, as they ignore the environment on desktops).
+    preRun: [function () {
+      for (const [key, value] of new URLSearchParams(location.search)) if (key.startsWith('KKE_')) ENV[key] = value;
+    }],
+    print: (text) => console.log(text),
+    printErr: (text) => console.warn(text),
+    setStatus: (text) => {
+      const m = text.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);
+      if (m) bar.style.width = (100 * Number(m[1]) / Number(m[2])) + '%';
+      status.textContent = text.replace(/\(.*\)/, '').trim() || 'Starting…';
+    },
+    onRuntimeInitialized: () => { overlay.classList.add('hidden'); Module.canvas.focus(); },
+    onAbort: (what) => fail('The game stopped: ' + what),
+  };
+  window.addEventListener('error', (e) => fail(String(e.message || e)));
+  // index.html?stats: the frame times, against the 16.7 ms a 60 fps frame has.
+  // "work" is the game's own time in a frame (the engine times it while it
+  // waits for the browser, engine/src/Window.cpp); "shown" is the time between
+  // frames on screen, which the display's refresh sets as long as work fits.
+  if (new URLSearchParams(location.search).has('stats')) {
+    const box = document.getElementById('stats');
+    box.hidden = false;
+    const pick = (list, q) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
+    setInterval(() => {
+      const f = Module.kkeFrames;
+      if (!f || !f.work.length) return;
+      const w = pick(f.work, 0.5), w95 = pick(f.work, 0.95), shown = pick(f.interval, 0.5);
+      box.textContent = `work  ${w.toFixed(1)} ms (p95 ${w95.toFixed(1)}), ${(100 * w / 16.7).toFixed(0)}% of 16.7 ms\n` +
+                        `shown ${shown.toFixed(1)} ms, ${(1000 / shown).toFixed(0)} fps`;
+    }, 500);
+  }
+  Module.canvas.addEventListener('pointerdown', () => Module.canvas.focus());
+  if (!window.crossOriginIsolated && !navigator.serviceWorker) {
+    fail('This browser can\'t run the game here: it needs cross-origin isolation (SharedArrayBuffer).');
+  } else if (!document.createElement('canvas').getContext('webgl2')) {
+    fail('This browser has no WebGL2, which the game draws with.');
+  } else if (window.crossOriginIsolated) {
+    for (const src of ['@GAME@.data.js', '@GAME@.js']) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false; // in this order: the data loader first
+      document.body.appendChild(s);
+    }
+  } else {
+    status.textContent = 'Preparing the page…'; // kke-isolation.js reloads it
+  }
+</script>
+</body>
+</html>
