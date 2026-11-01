@@ -129,15 +129,31 @@ def notes(text, mode):
 
 def hyprland_rules(workspace, window):
     """Hyprland: the game's window floats at `window`'s size on `workspace`
-    and doesn't take the focus (a tiled window takes its tile's size)."""
+    and doesn't take the focus (a tiled window takes its tile's size).
+    Hyprland configured in Lua (0.57 on) takes hl.window_rule; older ones
+    take windowrulev2 keywords."""
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sys.exit("compare_rendering: --workspace is for Hyprland (no HYPRLAND_INSTANCE_SIGNATURE here)")
     w, _, h = window.partition("x")
-    title = "title:^(KKE Biomes)$"
-    for rule in (f"workspace {workspace} silent", "float", f"size {w} {h}", "noinitialfocus"):
-        r = subprocess.run(["hyprctl", "keyword", "windowrulev2", f"{rule},{title}"], capture_output=True, text=True)
-        if r.returncode != 0 or "error" in (r.stdout + r.stderr).lower():
-            print(f"-- hyprctl did not take '{rule}': {(r.stdout + r.stderr).strip()}")
+    title = "^(KKE Biomes)$"
+
+    def hyprctl(*argv):
+        r = subprocess.run(["hyprctl", *argv], capture_output=True, text=True)
+        return (r.stdout + r.stderr).strip()
+
+    said = hyprctl("keyword", "windowrulev2", f"workspace {workspace} silent,title:{title}")
+    if "unknown request" not in said.lower() and "error" not in said.lower():
+        for rule in ("float", f"size {w} {h}", "noinitialfocus"):
+            said = hyprctl("keyword", "windowrulev2", f"{rule},title:{title}")
+            if "error" in said.lower() or "unknown" in said.lower():
+                print(f"-- hyprctl did not take '{rule}': {said}")
+        return
+    # Lua config: the rule registers even though hyprctl answers "expected a dispatcher".
+    lua = (f'hl.window_rule({{ name = "kke-biomes-compare", match = {{ title = "{title}" }}, float = true, '
+           f'size = "{w} {h}", workspace = "{workspace} silent", no_initial_focus = true }})')
+    said = hyprctl("dispatch", lua)
+    if said and "expected a dispatcher" not in said.lower() and said.lower() != "ok":
+        print(f"-- hyprctl hl.window_rule: {said}")
 
 
 def table(rows):
