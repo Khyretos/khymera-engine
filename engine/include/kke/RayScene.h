@@ -57,7 +57,7 @@ public:
     RayScene& operator=(const RayScene&) = delete;
 
     // Triangles (positions, three indices each) as a bottom-level structure,
-    // built now: the call waits for the GPU (load time, not per frame).
+    // built with the next build() (nothing waits for the GPU).
     // With `normals` (one per position) the vertices keep them for shading
     // hits: material(geometry) says where.
     Geometry addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices,
@@ -125,6 +125,8 @@ private:
         std::unique_ptr<Buffer> scratch;
         uint32_t stride = 0, vertexCount = 0, indexCount = 0;
         VkDeviceAddress indices = 0;
+        bool dynamic = false;          // addDynamic: refitted; addTriangles: built once for fast tracing
+        std::unique_ptr<Buffer> input, inputIndices; // addTriangles without normals: its positions and indices, until built
         uint64_t refitFrame = 0;
         bool built = false; // its first build is recorded (addDynamic builds with the next build())
     };
@@ -154,6 +156,8 @@ private:
     std::vector<Pending> m_pending;
     // Removed geometry, kept until the frames that may trace it are done (the build() count it went at).
     std::vector<std::pair<uint64_t, Structure>> m_retired;
+    std::vector<std::pair<uint64_t, std::unique_ptr<Buffer>>> m_retiredBuffers;
+    void retire(std::unique_ptr<Buffer> buffer);
     void recordPending(VkCommandBuffer cmd);
     Top m_top[kSlots];
 };

@@ -73,6 +73,7 @@ void RayScene::destroy(Structure& s) {
 RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices,
                                           const std::vector<glm::vec3>* normals) {
     if (positions.empty() || indices.size() < 3) throw std::runtime_error("RayScene::addTriangles: no triangles");
+    KKE_PROFILE_SCOPE("ray scene: new geometry");
     if (m_software) return m_software->addTriangles(positions, indices); // shadows only: no normals kept
     const bool shaded = normals && normals->size() == positions.size();
     std::vector<glm::vec3> data; // positions, or position + normal per vertex
@@ -86,9 +87,12 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
     const uint32_t stride = shaded ? 2 * sizeof(glm::vec3) : sizeof(glm::vec3);
     VkBufferUsageFlags usage = kInput;
     if (shaded) usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-    Buffer vertices = shaded ? Buffer::createDeviceLocal(m_device, data.data(), data.size() * sizeof(glm::vec3), usage)
-                             : Buffer::createDeviceLocal(m_device, positions.data(), positions.size() * sizeof(glm::vec3), usage);
-    Buffer index = Buffer::createDeviceLocal(m_device, indices.data(), indices.size() * sizeof(uint32_t), usage);
+    // Host-visible, written now (no copy to wait for); the build reads them in the next build().
+    const VkDeviceSize vertexBytes = shaded ? data.size() * sizeof(glm::vec3) : positions.size() * sizeof(glm::vec3);
+    auto vertices = std::make_unique<Buffer>(m_device, vertexBytes, usage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    vertices->upload(shaded ? static_cast<const void*>(data.data()) : static_cast<const void*>(positions.data()), vertexBytes);
+    auto index = std::make_unique<Buffer>(m_device, indices.size() * sizeof(uint32_t), usage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    index->upload(indices.data(), indices.size() * sizeof(uint32_t));
 
     VkAccelerationStructureGeometryKHR g{};
     g.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR;
@@ -96,11 +100,9 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
     g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR;
     g.geometry.triangles.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR;
     g.geometry.triangles.vertexFormat = VK_FORMAT_R32G32B32_SFLOAT;
-    g.geometry.triangles.vertexData.deviceAddress = vertices.deviceAddress();
     g.geometry.triangles.vertexStride = stride;
     g.geometry.triangles.maxVertex = static_cast<uint32_t>(positions.size() - 1);
     g.geometry.triangles.indexType = VK_INDEX_TYPE_UINT32;
-    g.geometry.triangles.indexData.deviceAddress = index.deviceAddress();
     VkAccelerationStructureBuildGeometryInfoKHR build{};
     build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
     build.type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
@@ -114,19 +116,22 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
     vkGetAccelerationStructureBuildSizesKHR(m_device.device(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &triangles, &sizes);
 
     Structure s = makeStructure(VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, sizes.accelerationStructureSize);
-    Buffer scratch(m_device, sizes.buildScratchSize + m_scratchAlign,
-                   VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
-    build.dstAccelerationStructure = s.handle;
-    build.scratchData.deviceAddress = alignUp(scratch.deviceAddress(), m_scratchAlign);
-    VkAccelerationStructureBuildRangeInfoKHR range{ triangles, 0, 0, 0 };
-    const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    submitNow(m_device, [&](VkCommandBuffer cmd) { vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges); });
-
+    s.scratch = std::make_unique<Buffer>(m_device, sizes.buildScratchSize + m_scratchAlign,
+                                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    s.stride = stride;
+    s.vertexCount = static_cast<uint32_t>(positions.size());
+    s.indexCount = static_cast<uint32_t>(indices.size());
+    s.indices = index->deviceAddress();
+    s.refitFrame = m_frame;
+    m_pending.push_back({ static_cast<Geometry>(m_geometries.size()), vertices->deviceAddress(), false });
     if (shaded) {
-        s.stride = stride;
-        s.vertexData = std::make_unique<Buffer>(std::move(vertices));
-        s.indexData = std::make_unique<Buffer>(std::move(index));
+        // Kept: hits read their normals.
+        s.vertexData = std::move(vertices);
+        s.indexData = std::move(index);
+    } else {
+        // Kept until the build has run (then retired with the scratch).
+        s.input = std::move(vertices);
+        s.inputIndices = std::move(index);
     }
     VkAccelerationStructureDeviceAddressInfoKHR ai{};
     ai.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR;
@@ -178,6 +183,7 @@ VkAccelerationStructureGeometryKHR dynamicGeometry(VkDeviceAddress vertices, uin
 
 RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices,
                                         uint32_t indexCount, const std::vector<glm::vec3>* positions, const std::vector<uint32_t>* cpuIndices) {
+    KKE_PROFILE_SCOPE("ray scene: new geometry");
     if (m_software) return m_software->addDynamic(vertices, stride, vertexCount, indices, indexCount, positions, cpuIndices);
     VkAccelerationStructureGeometryKHR g = dynamicGeometry(vertices, stride, vertexCount, indices);
     VkAccelerationStructureBuildGeometryInfoKHR build{};
@@ -195,6 +201,7 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     // One scratch big enough to build it and, later, to update it.
     s.scratch = std::make_unique<Buffer>(m_device, std::max(sizes.buildScratchSize, sizes.updateScratchSize) + m_scratchAlign,
                                          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    s.dynamic = true;
     s.stride = stride;
     s.vertexCount = vertexCount;
     s.indexCount = indexCount;
@@ -213,7 +220,7 @@ void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertice
     if (m_software) return m_software->refit(geometry, vertices); // recorded in build(), every refit of the frame together
     if (geometry >= m_geometries.size()) return;
     Structure& s = m_geometries[geometry];
-    if (!s.handle || !s.scratch) return;
+    if (!s.handle || !s.dynamic || !s.scratch) return;
     if (s.refitFrame == m_frame) {
         // Already in this frame's batch (its first build, or a refit): from these vertices.
         for (Pending& p : m_pending)
@@ -222,6 +229,10 @@ void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertice
     }
     s.refitFrame = m_frame;
     m_pending.push_back({ geometry, vertices, s.built });
+}
+
+void RayScene::retire(std::unique_ptr<Buffer> buffer) {
+    if (buffer) m_retiredBuffers.emplace_back(m_frame, std::move(buffer));
 }
 
 void RayScene::recordPending(VkCommandBuffer cmd) {
@@ -245,7 +256,8 @@ void RayScene::recordPending(VkCommandBuffer cmd) {
         VkAccelerationStructureBuildGeometryInfoKHR& build = infos[i];
         build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
         build.type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
-        build.flags = VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR;
+        build.flags = s.dynamic ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR
+                                : VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR;
         build.mode = m_pending[i].update ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
         build.srcAccelerationStructure = m_pending[i].update ? s.handle : VK_NULL_HANDLE;
         build.dstAccelerationStructure = s.handle;
@@ -257,6 +269,14 @@ void RayScene::recordPending(VkCommandBuffer cmd) {
         s.built = true;
     }
     vkCmdBuildAccelerationStructuresKHR(cmd, static_cast<uint32_t>(n), infos.data(), rangePointers.data());
+    for (const Pending& p : m_pending) {
+        // A static geometry needs its scratch and (without normals) its input only for this build.
+        Structure& s = m_geometries[p.geometry];
+        if (s.dynamic) continue;
+        retire(std::move(s.scratch));
+        retire(std::move(s.input));
+        retire(std::move(s.inputIndices));
+    }
     m_pending.clear();
     // Built before the top level reads them.
     VkMemoryBarrier rb{};
@@ -311,11 +331,16 @@ void RayScene::add(Geometry geometry, const glm::mat4& t, uint32_t custom, uint8
 }
 
 void RayScene::growTop(Top& top, uint32_t count) {
-    // Sized for at least `count` instances, doubling: a frame in flight may
-    // still trace the old one, so wait for the GPU (rare: growth only).
-    KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    vkDeviceWaitIdle(m_device.device());
-    if (top.handle) vkDestroyAccelerationStructureKHR(m_device.device(), top.handle, nullptr);
+    // Sized for at least `count` instances, doubling. Frames in flight may still trace the old one: it goes once they are done.
+    if (top.handle) {
+        Structure old;
+        old.handle = top.handle;
+        old.buffer = std::move(top.buffer);
+        m_retired.emplace_back(m_frame, std::move(old));
+        retire(std::move(top.instances));
+        retire(std::move(top.scratch));
+        top.handle = VK_NULL_HANDLE;
+    }
     top.capacity = std::max<uint32_t>(64, std::max(count, top.capacity * 2));
     top.instances = std::make_unique<Buffer>(m_device, top.capacity * sizeof(VkAccelerationStructureInstanceKHR), kInput,
                                              VMA_MEMORY_USAGE_CPU_TO_GPU);
@@ -358,6 +383,7 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
         destroy(r.second);
         return true;
     });
+    std::erase_if(m_retiredBuffers, [this](const std::pair<uint64_t, std::unique_ptr<Buffer>>& r) { return r.first + kSlots + 1 <= m_frame; });
     ++m_frame;
     if (!top.handle || count > top.capacity) growTop(top, count);
     if (count > 0) top.instances->upload(m_instances.data(), count * sizeof(VkAccelerationStructureInstanceKHR));

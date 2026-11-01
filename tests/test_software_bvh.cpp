@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <random>
 #include <vector>
 
@@ -146,6 +147,34 @@ TEST(SoftwareBvh, RefitFollowsTheVerticesWhereverTheyMove) {
     for (const glm::vec3& p : s.p) {
         EXPECT_TRUE(glm::all(glm::greaterThanEqual(p, bvh.lo)) && glm::all(glm::lessThanEqual(p, bvh.hi)));
     }
+}
+
+TEST(SoftwareBvh, RoomToGrowSpreadsOutAndTakesNewTrianglesOnARefit) {
+    // A mesh of 300 triangles in buffers with room for 600: the rest empty triangles (index 0 three times),
+    // as kke::DynamicMeshRenderer leaves them. They must not pile into one leaf...
+    Soup s = soup(600, 33);
+    Soup now = s;
+    std::fill(now.idx.begin() + 300 * 3, now.idx.end(), 0u);
+    RefitBvh bvh = buildRefitBvh(now.p, now.idx);
+    ASSERT_EQ(bvh.prims.size(), 600u);
+    uint32_t biggest = 0;
+    for (size_t n = 0; n * 2 + 1 < bvh.nodes.size(); ++n) {
+        uint32_t count;
+        std::memcpy(&count, &bvh.nodes[n * 2 + 1].w, sizeof(count));
+        biggest = std::max(biggest, count);
+    }
+    EXPECT_LE(biggest, 16u);
+    // ...nor stretch the boxes to vertex 0 on a refit: the tree answers as every real triangle does.
+    refitBvh(bvh, now.p, now.idx);
+    Score a = compare(now, [&](const glm::vec3& o, const glm::vec3& d, float t) { return refitBvhOccluded(bvh, now.p, now.idx, o, d, t); }, 3000, 7, false);
+    EXPECT_EQ(a.disagree, 0);
+    EXPECT_GT(a.hits, 100);
+    // The mesh grows into the room (the same buffers, more triangles): a refit, no rebuild, finds them all.
+    now.idx = s.idx;
+    refitBvh(bvh, now.p, now.idx);
+    Score b = compare(now, [&](const glm::vec3& o, const glm::vec3& d, float t) { return refitBvhOccluded(bvh, now.p, now.idx, o, d, t); }, 3000, 8, false);
+    EXPECT_EQ(b.disagree, 0);
+    EXPECT_GT(b.hits, a.hits);
 }
 
 TEST(SoftwareBvh, SunGridListsEveryInstanceASunRayCanMeet) {

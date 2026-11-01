@@ -2827,6 +2827,10 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
     return meshIndex < parts.size() ? parts[meshIndex].buffer.get() : nullptr;
 }
 
+namespace {
+constexpr uint32_t kNoRayGeometry = ~0u; // a skinned part with nothing to trace (RayScene ignores it)
+} // namespace
+
 void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& materials, const RaySceneContext& context) {
     if (scene.id() != m_standInScene || context.classic != m_rayClassic) {
         // A new scene (its geometry was the old one's), or the other kind of ray tracing.
@@ -2845,7 +2849,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             ++it;
             continue;
         }
-        for (const StandIn::Part& p : it->second) scene.remove(p.geometry);
+        for (const StandIn::Part& p : it->second) scene.remove(p.geometry); // (a part never made: no such geometry, nothing done)
         it = m_skinnedRays.erase(it);
     }
     std::unordered_set<InstanceId> refitted;
@@ -2879,11 +2883,15 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             } else if (const Buffer* simple = simplifiedIndices(inst.model, gm.meshIndex, indexCount, &cpuIndices)) {
                 indices = simple->deviceAddress();
             }
+            // One entry per skinned part, in order; a part with nothing to trace keeps an empty one (made once,
+            // not again every frame).
+            if (parts.size() <= si) parts.resize(si + 1, StandIn::Part{ kNoRayGeometry, glm::vec4(1.0f) });
             if (!indices || indexCount < 3) {
                 ++si;
                 continue;
             }
-            if (parts.size() <= si) {
+            const VkDeviceAddress vbAddress = rhi::VulkanBuffer::deviceAddress(vb);
+            if (parts[si].geometry == kNoRayGeometry) {
                 // Software rays build the part's tree from the bind pose on the CPU (nothing waits for the GPU);
                 // the refits follow the pose.
                 std::vector<glm::vec3> bind;
@@ -2892,15 +2900,15 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
                     bind.reserve(mesh.vertices.size());
                     for (const ModelVertex& mv : mesh.vertices) bind.push_back(mv.position);
                 }
-                parts.push_back({ scene.addDynamic(rhi::VulkanBuffer::deviceAddress(vb), sizeof(Vertex), vertexCount, indices, indexCount,
-                                                   cpu ? &bind : nullptr, cpu ? cpuIndices : nullptr),
-                                  partColor(lm.data, mesh) });
+                parts[si] = { scene.addDynamic(vbAddress, sizeof(Vertex), vertexCount, indices, indexCount, cpu ? &bind : nullptr,
+                                               cpu ? cpuIndices : nullptr),
+                              partColor(lm.data, mesh) };
             }
-            if (refit) scene.refit(context.cmd, parts[si].geometry, rhi::VulkanBuffer::deviceAddress(vb));
+            if (refit) scene.refit(context.cmd, parts[si].geometry, vbAddress);
             // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;
             m.color = parts[si].color * glm::vec4(inst.tint, 1.0f);
-            m.vertices = rhi::VulkanBuffer::deviceAddress(vb);
+            m.vertices = vbAddress;
             m.indices = indices;
             m.stride = sizeof(Vertex);
             m.normalOffset = offsetof(Vertex, normal);

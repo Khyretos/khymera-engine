@@ -43,8 +43,10 @@ void main() {
         Uints indices = Uints(r.addr.zw);
         for (uint t = 0u; t < count; ++t) {
             uint tri = prims[r.info.y + leftFirst + t] * 3u;
+            uint i0 = indices.u[tri], i1 = indices.u[tri + 1u], i2 = indices.u[tri + 2u];
+            if (i0 == i1 && i1 == i2) continue; // an empty triangle (room for the mesh to grow): no box
             for (uint k = 0u; k < 3u; ++k) {
-                Floats f = Floats(addressAt(r.addr.xy, indices.u[tri + k] * r.info.z));
+                Floats f = Floats(addressAt(r.addr.xy, (k == 0u ? i0 : k == 1u ? i1 : i2) * r.info.z));
                 vec3 p = vec3(f.f[0], f.f[1], f.f[2]);
                 lo = min(lo, p);
                 hi = max(hi, p);

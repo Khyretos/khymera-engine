@@ -187,11 +187,21 @@ RefitBvh buildRefitBvh(const std::vector<glm::vec3>& positions, const std::vecto
     if (triangles == 0) return out;
     std::vector<tinybvh::bvhvec4> corners;
     corners.reserve(triangles * 3);
-    for (size_t i = 0; i < triangles * 3; ++i) {
+    std::vector<size_t> real; // triangles with three different corners
+    for (size_t t = 0; t < triangles; ++t)
+        if (indices[t * 3] != indices[t * 3 + 1] || indices[t * 3] != indices[t * 3 + 2]) real.push_back(t);
+    for (size_t t = 0, spare = 0; t < triangles; ++t) {
         // Every triangle stays (one that is flat in this pose may not be in the next); odd corners build as the origin.
-        glm::vec3 p = indices[i] < positions.size() ? positions[indices[i]] : glm::vec3(0.0f);
-        if (!finite(p)) p = glm::vec3(0.0f);
-        corners.emplace_back(p.x, p.y, p.z, 0.0f);
+        // Empty ones (one vertex three times: room for a mesh to grow) are placed where a real triangle is, one
+        // after another, so they spread over the tree instead of piling into one leaf; refits leave them out.
+        const bool empty = indices[t * 3] == indices[t * 3 + 1] && indices[t * 3] == indices[t * 3 + 2];
+        const size_t from = empty && !real.empty() ? real[spare++ % real.size()] : t;
+        for (size_t k = 0; k < 3; ++k) {
+            const uint32_t i = indices[from * 3 + k];
+            glm::vec3 p = i < positions.size() ? positions[i] : glm::vec3(0.0f);
+            if (!finite(p)) p = glm::vec3(0.0f);
+            corners.emplace_back(p.x, p.y, p.z, 0.0f);
+        }
     }
     tinybvh::tinybvh_set_fatal_error_handler(&throwFatal);
     tinybvh::BVH bvh;
@@ -242,12 +252,15 @@ void refitBvh(RefitBvh& bvh, const std::vector<glm::vec3>& positions, const std:
             const uint32_t leftFirst = asUint(bvh.nodes[n * 2].w), count = asUint(bvh.nodes[n * 2 + 1].w);
             glm::vec3 lo(1e30f), hi(-1e30f);
             if (count > 0) {
-                for (uint32_t t = 0; t < count; ++t)
+                for (uint32_t t = 0; t < count; ++t) {
+                    const uint32_t tri = bvh.prims[leftFirst + t];
+                    if (indices[tri * 3] == indices[tri * 3 + 1] && indices[tri * 3] == indices[tri * 3 + 2]) continue; // empty
                     for (int k = 0; k < 3; ++k) {
-                        const glm::vec3 p = vertex(bvh.prims[leftFirst + t], k);
+                        const glm::vec3 p = vertex(tri, k);
                         lo = glm::min(lo, p);
                         hi = glm::max(hi, p);
                     }
+                }
             } else {
                 lo = glm::min(glm::vec3(bvh.nodes[leftFirst * 2]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2]));
                 hi = glm::max(glm::vec3(bvh.nodes[leftFirst * 2 + 1]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2 + 1]));
