@@ -37,6 +37,7 @@ KKE_DUEL_BOTS=1 KKE_DUEL_QUIT=60 ./duel   # watch two bots for a minute, with a 
 | `KKE_DUEL_LEVEL=easy\|normal\|hard` | the bot's reaction time, block and parry rates, aggression (default `normal`) |
 | `KKE_DUEL_BOTS=1` | both corners are bots (a demo that plays itself, rematches on its own) |
 | `KKE_DUEL_QUIT=<s>` | quit after that many seconds, logging a tally at 5 s and every 10 s after |
+| `KKE_DUEL_FIXED_TIMING=1` | the rules' fixed attack windows instead of the ones found in the clips (to compare) |
 | `KKE_DUEL_SEED=<n>` | the bots' dice (default 1) |
 | `KKE_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
 | `KKE_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
@@ -61,7 +62,7 @@ and are rebindable actions in the "Fight" and "Match" groups.
 | Second player takes the red corner, or hands it back (`duel.two`) | F2 | none | the pause menu (Select) |
 | Pause menu: settings, controls, quit | Esc | none | Start (during a round) or Select |
 | Developer panels (`panels`) | F1 | none | no controller binding yet |
-| Hitbox view (`duel.hitboxes`); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
+| Hitbox view (`duel.hitboxes`, on at the start; `KKE_DUEL_HITBOXES=0` starts it off); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
 
 Notes from the code:
 

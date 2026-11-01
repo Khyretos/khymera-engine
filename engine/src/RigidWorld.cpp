@@ -1180,6 +1180,52 @@ bool RigidWorld::capsuleFits(const glm::vec3& feet, float height, float radius) 
     return !hit.HadHit();
 }
 
+RigidWorld::ShapeHit RigidWorld::sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius,
+                                               int steps, const std::function<bool(BodyId, Motion)>& accept) const {
+    ShapeHit out;
+    steps = std::clamp(steps, 1, 64);
+    JPH::CollideShapeSettings settings;
+    settings.mActiveEdgeMode = JPH::EActiveEdgeMode::CollideOnlyWithActive;
+    settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces; // open Synty walls, like raycast
+    settings.mMaxSeparationDistance = 0.0f;
+    const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery);
+    const auto layers = m->system.GetDefaultLayerFilter(Layers::kQuery);
+    const float r = std::max(radius, 1e-3f);
+    for (int i = 0; i <= steps; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(steps);
+        const glm::vec3 a = glm::mix(a0, a1, t), b = glm::mix(b0, b1, t);
+        const glm::vec3 axis = b - a;
+        const float len = glm::length(axis);
+        // Jolt's capsule runs along its Y: turn Y onto the blade.
+        JPH::RefConst<JPH::Shape> shape;
+        JPH::Quat rot = JPH::Quat::sIdentity();
+        if (len < 1e-4f) shape = new JPH::SphereShape(r);
+        else {
+            shape = new JPH::CapsuleShape(0.5f * len, r);
+            rot = JPH::Quat::sFromTo(JPH::Vec3::sAxisY(), toJ(axis / len));
+        }
+        const JPH::RMat44 at = JPH::RMat44::sRotationTranslation(rot, toJR(0.5f * (a + b)));
+        JPH::ClosestHitCollisionCollector<JPH::CollideShapeCollector> hit;
+        if (accept)
+            m->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sReplicate(1.0f), at, settings, JPH::RVec3::sZero(), hit, broad, layers,
+                                                          AcceptBodies(accept));
+        else m->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sReplicate(1.0f), at, settings, JPH::RVec3::sZero(), hit, broad, layers);
+        if (!hit.HadHit()) continue;
+        const JPH::CollideShapeResult& h = hit.mHit;
+        out.hit = true;
+        out.when = t;
+        out.body = h.mBodyID2.GetIndexAndSequenceNumber();
+        out.point = toG(JPH::Vec3(h.mContactPointOn2));
+        // The penetration axis points from the capsule into the body.
+        const JPH::Vec3 n = h.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY());
+        out.normal = -toG(n);
+        JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), h.mBodyID2);
+        if (lock.Succeeded()) out.material = static_cast<uint32_t>(lock.GetBody().GetUserData());
+        return out;
+    }
+    return out;
+}
+
 void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
     c.time += dt;
     if (c.kinematic) {

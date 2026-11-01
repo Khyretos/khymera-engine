@@ -407,6 +407,7 @@ void CombatWorld::query(const glm::vec3& p, float radius, std::vector<CombatantI
 const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_events.clear();
     m_sweeps.clear();
+    m_recoils.clear();
     m_tests = 0;
     m_capsuleTests = 0;
     for (auto& c : m_all)
@@ -432,6 +433,14 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
             boundCapsules(all.data(), all.size(), reachCenter, reach);
             for (size_t v = 0; v < now.size(); ++v) m_sweeps.push_back({ a.id(), v < before.size() ? before[v] : now[v], now[v], 1 });
         }
+        // A blade that can bounce: where it first meets the level this step.
+        WallTouch wall;
+        wall.when = 2.0f;
+        if (swept && atk.wallRecoil && m_worldCheck)
+            for (size_t v = 0; v < now.size(); ++v) {
+                const WallTouch w = m_worldCheck(v < before.size() ? before[v] : now[v], now[v]);
+                if (w.hit && w.when < wall.when) wall = w;
+            }
         // Fighters whose body could touch it (+ the widest body: arms out, a tail).
         query(reachCenter, reach + 1.2f, near);
         m_candidates.clear();
@@ -467,7 +476,7 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                         best = { tid, 1.0f, 0.0f, reachCenter, h };
                 }
             }
-            if (best.when > 1.0f) continue;
+            if (best.when > 1.0f || best.when > wall.when) continue; // behind the wall: the blade stops first
             best.distance = glm::length(t.feet() - a.feet());
             m_candidates.push_back(best);
         }
@@ -492,6 +501,13 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                 a.markHit(0); // "landed": no second target this swing
                 break;
             }
+        }
+        if (wall.hit && !a.hitThisSwing(0) && a.state() == Combatant::State::Active) {
+            // It hit the wall: the swing ends there and the arm jars back.
+            a.markHit(0);
+            m_recoils.push_back({ a.id(), atk.name, wall.point, wall.normal });
+            a.stun(atk.recoilStun);
+            if (atk.hitStop > 0.0f) a.hold(atk.hitStop);
         }
     }
     return m_events;

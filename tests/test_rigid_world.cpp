@@ -416,3 +416,31 @@ TEST(RigidWorld, SharedPlacedMeshMatchesWorldSpaceTriangles) {
         EXPECT_GT(hits, 8) << scale.x; // the wedge covers a dozen or more of the rays
     }
 }
+
+TEST(RigidWorld, SweptCapsuleFindsAThinWallABladeSwingsThrough) {
+    kke::RigidWorld w(single());
+    // A 4 cm wall at x = 0, from the floor to 3 m, across z -2..2.
+    kke::RigidWorld::BodyDesc wall;
+    wall.shape = kke::RigidWorld::Shape::Box;
+    wall.motion = kke::RigidWorld::Motion::Static;
+    wall.halfExtents = glm::vec3(0.02f, 1.5f, 2.0f);
+    wall.position = glm::vec3(0.0f, 1.5f, 0.0f);
+    const auto id = w.add(wall);
+    // A 1 m blade held out along -z, swept sideways and turning a little
+    // from x = -0.3 to x = 0.3 in one step: neither pose touches the wall.
+    const glm::vec3 hiltA(-0.3f, 1.2f, 0.0f), tipA(-0.3f, 1.2f, -1.0f);
+    const glm::vec3 hiltC(0.3f, 1.2f, 0.0f), tipC(0.4f, 1.2f, -1.0f);
+    EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltA - glm::vec3(0.4f, 0, 0), tipA - glm::vec3(0.3f, 0, 0), 0.03f, 8).hit); // away from it
+    const kke::RigidWorld::ShapeHit h = w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16);
+    ASSERT_TRUE(h.hit);
+    EXPECT_EQ(h.body, id);
+    EXPECT_GT(h.when, 0.0f);
+    EXPECT_LT(h.when, 1.0f);
+    EXPECT_NEAR(h.point.x, -0.02f, 0.03f); // on the face the blade came from
+    EXPECT_LT(h.normal.x, -0.5f);          // out of the wall, back towards the blade
+    // One test at each end misses it; the bodies `accept` turns away are passed through.
+    EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 1).hit);
+    EXPECT_FALSE(w.sweepCapsule(hiltA, tipA, hiltC, tipC, 0.03f, 16, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) {
+                     return m != kke::RigidWorld::Motion::Static;
+                 }).hit);
+}

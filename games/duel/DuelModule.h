@@ -147,6 +147,7 @@ private:
     kke::InputModule* m_input = nullptr;
     kke::ModelModule* m_models = nullptr;
     kke::IRagdollPhysics* m_ragdolls = nullptr;
+    std::vector<kke::RigidWorld::BodyId> m_ropes; // what a kick or a hook can bounce off
 
     kke::CombatWorld m_combat;
     // Tactics for the bots (SparringBot, data/boxer.yml); a player is an actor.
@@ -166,7 +167,7 @@ private:
     float m_quitAfter = -1.0f, m_clock = 0.0f, m_reportAt = 5.0f;
     uint32_t m_seed = 1;
     std::string m_level = "normal";
-    struct Tally { int hits = 0, blocks = 0, parries = 0, guardBreaks = 0, knockdowns = 0; std::map<std::string, int> thrown, zones; } m_tally[2];
+    struct Tally { int hits = 0, blocks = 0, parries = 0, guardBreaks = 0, knockdowns = 0, recoils = 0; std::map<std::string, int> thrown, zones; } m_tally[2];
 
     // Camera.
     glm::vec3 m_camMid{0.0f};
