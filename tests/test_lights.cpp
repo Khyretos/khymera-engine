@@ -104,7 +104,8 @@ TEST(ScriptLights, ASwitchedOffLightKeepsItsSlot) {
 TEST(ScriptLights, FullThenFreedByRemove) {
     Lighting lighting;
     ScriptLights sl;
-    for (int i = 1; i < Lighting::kMaxLights; ++i) EXPECT_EQ(sl.add(lighting, "a.lua", {}), i);
+    // From slot 2: 0 is the sun and 1 the mood's fill light, which the mood and the clock switch every frame.
+    for (int i = 2; i < Lighting::kMaxLights; ++i) EXPECT_EQ(sl.add(lighting, "a.lua", {}), i);
     ScriptLights::Desc shadowed;
     shadowed.shadows = true;
     EXPECT_EQ(sl.add(lighting, "a.lua", shadowed), -1); // the key slots are full: no room for a light with shadows
@@ -112,7 +113,7 @@ TEST(ScriptLights, FullThenFreedByRemove) {
     sl.remove(lighting, 7);
     EXPECT_FALSE(lighting.lights[7].enabled);
     EXPECT_FALSE(sl.owns(7, "a.lua"));
-    EXPECT_EQ(sl.count("a.lua"), size_t(Lighting::kMaxLights - 2));
+    EXPECT_EQ(sl.count("a.lua"), size_t(Lighting::kMaxLights - 3));
     EXPECT_EQ(sl.add(lighting, "b.lua", {}), 7);
 }
 
@@ -120,7 +121,7 @@ TEST(ScriptLights, PastTheKeySlotsLightsGoToTheManyLights) {
     // ENG-F08: with the 16 key slots full, a light without shadows becomes one of the many lights (slot 16 and up).
     Lighting lighting;
     ScriptLights sl;
-    for (int i = 1; i < Lighting::kMaxLights; ++i) sl.add(lighting, "a.lua", {});
+    for (int i = 2; i < Lighting::kMaxLights; ++i) sl.add(lighting, "a.lua", {});
     ScriptLights::Desc lamp;
     lamp.position = glm::vec3(1.0f, 2.0f, 3.0f);
     lamp.range = 0.0f; // everywhere: many lights need a reach, so they get the default
