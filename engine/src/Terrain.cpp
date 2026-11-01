@@ -285,15 +285,19 @@ Terrain::Rect Terrain::paintBiomes(const Biomes& b) {
     if (b.rules.empty()) return {};
     const float blend = std::clamp(b.blend, 0.0f, 0.5f);
     // How well v sits in [lo, hi]: 1 inside, falling to 0 over `blend` of the range past each edge.
-    auto fit = [&](float v, float lo, float hi) {
+    // An open range ("snow above 120 m": {120, 1e9}) blends over `blend` of `span`, what the
+    // value can actually cover: blended over its 1e9 width, every sample was snow.
+    auto fit = [&](float v, float lo, float hi, float span) {
         if (lo <= -1e29f && hi >= 1e29f) return 1.0f;
-        const float range = std::max(hi - lo, 1e-3f);
+        const float range = std::max(std::min(hi - lo, span), 1e-3f);
         const float soft = std::max(range * blend, 1e-3f);
         if (v < lo) return lo <= -1e29f ? 1.0f : std::clamp(1.0f - (lo - v) / soft, 0.0f, 1.0f);
         if (v > hi) return hi >= 1e29f ? 1.0f : std::clamp(1.0f - (v - hi) / soft, 0.0f, 1.0f);
         return 1.0f;
     };
     const float s = spacing();
+    const auto [lowest, highest] = std::minmax_element(m_heights.begin(), m_heights.end());
+    const float heightSpan = std::max(*highest - *lowest, 1.0f);
     for (int z = 0; z < m_n; ++z)
         for (int x = 0; x < m_n; ++x) {
             const float wx = m_corner.x + float(x) * s, wz = m_corner.z + float(z) * s;
@@ -302,7 +306,7 @@ Terrain::Rect Terrain::paintBiomes(const Biomes& b) {
             float left = 1.0f; // what earlier rules didn't take
             for (const Biome& r : b.rules) {
                 if (r.layer < 0 || r.layer >= kLayers) continue;
-                const float f = fit(h, r.minHeight, r.maxHeight) * fit(slope, r.minSlope, r.maxSlope) * fit(moist, r.minMoisture, r.maxMoisture);
+                const float f = fit(h, r.minHeight, r.maxHeight, heightSpan) * fit(slope, r.minSlope, r.maxSlope, 90.0f) * fit(moist, r.minMoisture, r.maxMoisture, 1.0f);
                 w[size_t(r.layer)] += left * f;
                 left *= 1.0f - f;
                 if (left <= 1e-4f) break;

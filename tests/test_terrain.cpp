@@ -481,3 +481,22 @@ TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
     EXPECT_LE(m, 1.0f);
     EXPECT_EQ(m, t.moistureAt(10, 10, b));
 }
+
+// An open range ("snow from 150 m up") blends over a part of the land's
+// own height span, not over the open end: with blend 0.2 every sample was snow.
+TEST(Terrain, AnOpenRangeBlendsOnlyNearItsEdge) {
+    kke::Terrain t(200.0f, 101);
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, 2.0f * float(x)); // 0 .. 200 m, west to east
+    kke::Terrain::Biomes b;
+    b.blend = 0.2f;
+    kke::Terrain::Biome snow;
+    snow.layer = 3;
+    snow.minHeight = 150.0f; // maxHeight stays open
+    b.rules = { snow };
+    t.paintBiomes(b);
+    EXPECT_EQ(t.weights(10, 50)[3], 0);    // 20 m: far below the snow line
+    EXPECT_EQ(t.weights(95, 50)[3], 255);  // 190 m: snow
+    EXPECT_GT(t.weights(70, 50)[3], 0);    // 140 m: blending in near the line
+    EXPECT_LT(t.weights(70, 50)[3], 255);
+}
