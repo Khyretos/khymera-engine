@@ -216,7 +216,7 @@ layers there.
 A second way to draw the textured layers, beside the live blend above,
 for big terrains: the layers are blended **once** into 128 px pages of
 one huge texture that covers the whole terrain, and each pixel then reads
-its page (two, for a smooth step between sharpnesses) instead of every
+its page instead of every
 layer from up to three sides with detiling. Pages are made on the GPU as
 the screen wants them, finest near the camera; a fixed page cache keeps
 the ones in view, and pages nobody looked at for a while make room. The
@@ -252,6 +252,23 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
   default 64) is the page cache. When the cache can't hold what the screen
   wants, the whole terrain steps down a mip (`mipBias`) instead of
   thrashing, and back up once there is room.
+- How pages are kept, each its own option so they can be compared
+  (`terrain.look{...}`, or `KKE_VT_MIPS`, `KKE_VT_COMPRESS`,
+  `KKE_VT_FEEDBACK` from outside for benchmarks):
+  - `virtualMips` (default on): every slot also holds a half-size copy, so
+    the GPU's own trilinear blends a page with it. One table read and one
+    atlas read a pixel instead of two of each, for 25% more memory a page
+    (a 64 MB cache holds 676 pages instead of 900). Off: two pages blended
+    by hand, as first built.
+  - `virtualCompressed` (default off): pages are packed to BC3 on the GPU
+    (`shaders/vt_pack_bc3.comp`, van Waveren's fast DXT encoder) after
+    they are made. A quarter of the memory and of the bytes read per
+    sample: 64 MB holds 2809 pages. Slightly softer: low-contrast detail
+    (veins in grey rock) loses some contrast, mean error about 1 of 255.
+    Falls back to uncompressed where the GPU has no BC.
+  - `virtualFeedback` 4 (default) or 8: one pixel in 16 or in 64 says
+    which page it wanted. Pages stay protected from eviction for half that
+    many frames.
 - Needs a GPU whose fragment shaders can write buffers (as texture
   streaming does) and the Vulkan path; elsewhere, and with
   `KKE_VIRTUAL_TEXTURE=0`, the live blend draws; `KKE_VIRTUAL_TEXTURE=1` turns

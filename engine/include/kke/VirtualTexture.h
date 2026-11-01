@@ -15,13 +15,26 @@
 // layer. The owner draws into the atlas inside renderPass() when bake() is called.
 //
 // Differences from Wicked's: no sparse (tiled) resources, which many GPUs and
-// lavapipe lack; a plain atlas and an indirection texture instead. Trilinear by
-// two lookups. When the cache is too small for what the screen wants, the whole
-// texture asks for a coarser mip (mipBias) instead of thrashing.
+// lavapipe lack; a plain atlas and an indirection texture instead. When the cache is
+// too small for what the screen wants, the whole texture asks for a coarser mip
+// (mipBias) instead of thrashing.
+//
+// Ways to make it cheaper, each an option (VirtualTextureOptions) so they can be
+// compared side by side:
+//  - atlasMips: every slot also gets a half-size copy (a second atlas mip), so the
+//    hardware does trilinear inside one page: one table read and one atlas read a
+//    pixel instead of two of each. 25% more memory per page.
+//  - compressed: pages are made in a small scratch target, packed to BC3 (BC1
+//    colour + BC4 roughness, after J.M.P. van Waveren's "Real-Time DXT
+//    Compression", id Software 2006) by a compute shader and copied into a BC3
+//    atlas: a quarter of the memory per page, so four times the pages for the
+//    same cache, and a quarter of the bytes read per sample. Needs BC3 support.
+//  - feedbackSide 4 or 8: one pixel in 16 or in 64 writes which page it wanted.
 //
 //   KKE_VIRTUAL_TEXTURE=0       off: owners draw the old way
 //   KKE_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
 //   KKE_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
+//   KKE_VT_MIPS=0|1, KKE_VT_COMPRESS=0|1, KKE_VT_FEEDBACK=4|8   override the options (benchmarks)
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -38,6 +51,7 @@
 namespace kke {
 
 class Application;
+class VulkanDevice;
 class Buffer;
 
 // The player's say (Settings > TEXTURES, EngineSettings graphics.virtualTexturing and
@@ -163,10 +177,19 @@ BakeJob bakeJob(const Layout& layout, const PageId& p, uint32_t slotX, uint32_t 
 
 } // namespace vt
 
+struct VirtualTextureOptions {
+    bool atlasMips = true;     // hardware trilinear inside a page
+    bool compressed = false;   // BC3 pages (where the GPU has BC)
+    uint32_t feedbackSide = 4; // one pixel in side x side writes feedback: 4 or 8
+    // The KKE_VT_* overrides applied.
+    VirtualTextureOptions withEnvironment() const;
+    bool operator==(const VirtualTextureOptions&) const = default;
+};
+
 class VirtualTexture {
 public:
-    // `pages` per side at mip 0, an atlas of about `cacheBytes` (RGBA8, colour when `srgb`).
-    VirtualTexture(Application& app, uint32_t pages, size_t cacheBytes, bool srgb = true);
+    // `pages` per side at mip 0, an atlas of about `cacheBytes` (colour when `srgb`).
+    VirtualTexture(Application& app, uint32_t pages, size_t cacheBytes, bool srgb = true, const VirtualTextureOptions& options = {});
     ~VirtualTexture();
     VirtualTexture(const VirtualTexture&) = delete;
     VirtualTexture& operator=(const VirtualTexture&) = delete;
@@ -176,11 +199,18 @@ public:
 
     const vt::Layout& layout() const { return m_layout; }
     uint32_t atlasSize() const { return m_atlasSize; } // pixels a side
-    // The pass bake() draws in: one RGBA8 attachment, the atlas.
+    // The options in use (compressed falls back to off where the GPU lacks BC3).
+    const VirtualTextureOptions& options() const { return m_options; }
+    // The pass bake() draws in: one RGBA8 attachment, the atlas (or, compressed, the
+    // scratch target the pages are packed from).
     VkRenderPass renderPass() const { return m_pass; }
+    // Pixels a side of what bake() draws into (BakeJob::atlasRect is in these).
+    uint32_t bakeTargetSize() const { return m_targetSize; }
     // Called inside renderPass() with this frame's pages (at most bakesPerFrame).
     std::function<void(VkCommandBuffer, std::span<const vt::BakeJob>)> bake;
     uint32_t bakesPerFrame = 24;
+    // Packed into the shader's vt.w: frame number (16 bits), feedback side shift, atlas mips.
+    float shaderFlags() const;
 
     // For the shader: the atlas (linear, clamped), the page table (usampler2D, nearest,
     // one level per mip) and the feedback buffer (one bit per page of every mip).
@@ -222,6 +252,8 @@ private:
     void schedule(std::vector<vt::PageId>& jobs);
     void uploadTable(VkCommandBuffer cmd);
     void readFeedback(uint32_t f);
+    void makeCompressor(VulkanDevice& device);
+    void mipAndPack(VkCommandBuffer cmd, std::span<const uint32_t> slots);
 
     Application& m_app;
     VkDevice m_device = VK_NULL_HANDLE;
@@ -230,13 +262,33 @@ private:
     std::unique_ptr<vt::PageCache> m_cache;
     uint32_t m_atlasSize = 0;
     bool m_srgb = true;
+    VirtualTextureOptions m_options;
+    uint32_t m_levels = 1;     // atlas mips: 1, or 2 with atlasMips
+    uint32_t m_targetSize = 0; // what the bake draws into, pixels a side
+    uint32_t m_scratchSide = 0; // compressed: scratch slots a side
 
     VkImage m_atlas = VK_NULL_HANDLE;
     VmaAllocation m_atlasMem = nullptr;
     VkImageView m_atlasView = VK_NULL_HANDLE;
+    VkImageView m_atlasDraw = VK_NULL_HANDLE; // mip 0 only, for the bake pass (uncompressed)
     VkSampler m_atlasSampler = VK_NULL_HANDLE;
     VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
     VkRenderPass m_pass = VK_NULL_HANDLE;
+    // Compressed: the scratch target (sRGB to draw, UNORM to read), the BC blocks the
+    // compute shader writes (RGBA32UI, one texel per 4x4 block, a level per atlas mip)
+    // and that shader.
+    VkImage m_scratch = VK_NULL_HANDLE;
+    VmaAllocation m_scratchMem = nullptr;
+    VkImageView m_scratchDraw = VK_NULL_HANDLE, m_scratchRead = VK_NULL_HANDLE;
+    VkImage m_blocks = VK_NULL_HANDLE;
+    VmaAllocation m_blocksMem = nullptr;
+    VkImageView m_blockViews[2]{};
+    VkDescriptorSetLayout m_packSetLayout = VK_NULL_HANDLE;
+    VkDescriptorPool m_packPool = VK_NULL_HANDLE;
+    VkDescriptorSet m_packSets[2]{};
+    VkPipelineLayout m_packLayout = VK_NULL_HANDLE;
+    VkPipeline m_packPipeline = VK_NULL_HANDLE;
+    VkSampler m_packSampler = VK_NULL_HANDLE;
     VkImage m_tableImage = VK_NULL_HANDLE;
     VmaAllocation m_tableMem = nullptr;
     VkImageView m_tableView = VK_NULL_HANDLE;

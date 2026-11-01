@@ -273,6 +273,7 @@ void ScriptTerrain::applyLook() {
     m_look->texelsPerMetre = m_lookTexelsPerMetre;
     m_look->liveSteepness = m_lookLiveSteepness;
     m_look->bakesPerFrame = uint32_t(m_lookBakesPerFrame);
+    m_look->virtualOptions = m_lookVirtualOptions;
 }
 
 void ScriptTerrain::update(float dt, const glm::vec3& camera) {
@@ -953,7 +954,8 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     if (m_chunks && t.layers[size_t(layer)].color != before) m_chunks->touchAll(); // vertex colours (shadows, rays, untextured)
     return 0;
     });
-    // terrain.look{textured, heightBlend, triplanar, detiling}: how the layers are drawn
+    // terrain.look{textured, heightBlend, triplanar, detiling, virtual, texelsPerMetre, liveSteepness, bakesPerFrame,
+    // virtualMips, virtualCompressed, virtualFeedback}: how the layers are drawn
     vm.registerFunction("terrain", "look", [this](lua_State* L) {
     luaL_checktype(L, 1, LUA_TTABLE);
     textured = ScriptVM::fieldBool(L, 1, "textured", textured);
@@ -965,11 +967,15 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     m_lookTexelsPerMetre = std::clamp(ScriptVM::fieldNumber(L, 1, "texelsPerMetre", m_lookTexelsPerMetre), 1.0f, 4096.0f);
     m_lookLiveSteepness = std::clamp(ScriptVM::fieldNumber(L, 1, "liveSteepness", m_lookLiveSteepness), 0.0f, 1.0f);
     m_lookBakesPerFrame = std::clamp(int(ScriptVM::fieldNumber(L, 1, "bakesPerFrame", float(m_lookBakesPerFrame))), 1, 63);
+    VirtualTextureOptions& o = m_lookVirtualOptions;
+    o.atlasMips = ScriptVM::fieldBool(L, 1, "virtualMips", o.atlasMips);
+    o.compressed = ScriptVM::fieldBool(L, 1, "virtualCompressed", o.compressed);
+    o.feedbackSide = ScriptVM::fieldNumber(L, 1, "virtualFeedback", float(o.feedbackSide)) >= 8.0f ? 8u : 4u;
     applyLook();
     return 0;
     });
     // terrain.virtualStats() -> {pages, capacity, wanted, missing, made, madeLastFrame, evicted,
-    // mipBias, texels, atlasMb, tableMb} while the terrain draws from its virtual texture, else nil
+    // mipBias, texels, atlasMb, tableMb, compressed, mips, feedback} while the terrain draws from its virtual texture, else nil
     vm.registerFunction("terrain", "virtualStats", [this](lua_State* L) {
     const VirtualTexture* v = m_look ? m_look->virtualTex() : nullptr;
     if (!v || !m_look->drawsVirtual()) {
@@ -992,6 +998,11 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     field("mipBias", st.mipBias);
     field("texels", st.texels);
     field("atlasMb", double(st.atlasBytes) / 1048576.0);
+    lua_pushboolean(L, v->options().compressed);
+    lua_setfield(L, -2, "compressed");
+    lua_pushboolean(L, v->options().atlasMips);
+    lua_setfield(L, -2, "mips");
+    field("feedback", double(v->options().feedbackSide));
     field("tableMb", double(st.tableBytes) / 1048576.0);
     return 1;
     });

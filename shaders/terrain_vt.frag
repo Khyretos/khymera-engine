@@ -5,7 +5,9 @@
 // terrain_vt_bake.frag, so a pixel here reads one page (two for trilinear)
 // instead of every layer from up to three sides. The page table says where
 // in the atlas each page is, or which coarser page stands in until it is
-// made; one pixel in 16 writes which page it wanted. From a chosen steepness
+// made; one pixel in 16 (or 64) writes which page it wanted. With atlas mips
+// the hardware blends a page with its own half-size copy: trilinear from one
+// table read and one atlas read. From a chosen steepness
 // (pc.options.w, off by default) the layers blend live, for cliffs as sharp as
 // terrain.frag's; the pages are triplanar too, only a mip softer there.
 // Used with terrain.vert, in place of terrain.frag.
@@ -37,7 +39,8 @@ layout(push_constant) uniform TerrainVtPush {
     vec4 scale;   // metres per repeat, per layer
     vec4 tint[4]; // rgb: multiplies the texture; w: roughness
     vec4 options; // x: height blend, y: triplanar (1/0), z: detiling, w: steepness (1 - normal.y) from where layers blend live, >= 1: never
-    vec4 vt;      // x: pages per side at mip 0, y: the last mip, z: mip bias, w: frame number
+    vec4 vt;      // x: pages per side at mip 0, y: the last mip, z: mip bias,
+                  // w: flags (kke::VirtualTexture::shaderFlags): frame number (bits 0-15), feedback side shift (16-17), atlas mips (18)
 } pc;
 
 #define TERRAIN_CONTROL_GRADIENTS
@@ -45,8 +48,9 @@ layout(push_constant) uniform TerrainVtPush {
 
 const float kPage = 128.0, kBorder = 4.0, kSlot = 136.0;
 
-// The page that covers uv at mip m, or the coarser one standing in.
-vec4 vtSample(vec2 uv, int m) {
+// The page that covers uv at mip m, or the coarser one standing in; `lod` is
+// the wanted mip, for the atlas's own half-size level (when it has one).
+vec4 vtSample(vec2 uv, int m, float lod) {
     int pages = int(pc.vt.x) >> m;
     uint e = texelFetch(pageTable, clamp(ivec2(uv * float(pages)), ivec2(0), ivec2(pages - 1)), m).r;
     int r = int((e >> 16) & 15u);
@@ -54,7 +58,9 @@ vec4 vtSample(vec2 uv, int m) {
     float there = float(int(pc.vt.x) >> r);
     vec2 inPage = fract(uv * there);
     vec2 at = (slot * kSlot + kBorder + inPage * kPage) / vec2(textureSize(pageAtlas, 0));
-    return textureLod(pageAtlas, at, 0.0);
+    // Finer than wanted only when the page is the one asked for; a stand-in is coarser,
+    // so its full size (0) is already too soft.
+    return textureLod(pageAtlas, at, clamp(lod - float(r), 0.0, 1.0));
 }
 
 void main() {
@@ -68,15 +74,24 @@ void main() {
     float texels = pc.vt.x * kPage;
     vec2 a = du * texels, b = dv * texels;
     float lod = clamp(0.5 * log2(max(max(dot(a, a), dot(b, b)), 1e-12)) + pc.vt.z, 0.0, pc.vt.y);
+    int flags = int(pc.vt.w);
+    int side = 1 << ((flags >> 16) & 3);
+    bool atlasMips = ((flags >> 18) & 1) != 0;
     int m0 = int(floor(lod));
-    int m1 = min(m0 + 1, int(pc.vt.y));
-    float t = lod - float(m0);
-    vec4 ground = vtSample(uv, m0);
-    if (m1 != m0 && t > 0.004) ground = mix(ground, vtSample(uv, m1), t);
+    vec4 ground;
+    if (atlasMips) {
+        ground = vtSample(uv, m0, lod);
+    } else {
+        // Two pages, blended by hand.
+        int m1 = min(m0 + 1, int(pc.vt.y));
+        float t = lod - float(m0);
+        ground = vtSample(uv, m0, 0.0);
+        if (m1 != m0 && t > 0.004) ground = mix(ground, vtSample(uv, m1, 0.0), t);
+    }
 
-    // One pixel in 16 says which page it wanted, a different one each frame.
-    ivec2 px = ivec2(gl_FragCoord.xy) & 3;
-    if (px.x + px.y * 4 == (int(pc.vt.w) & 15)) {
+    // One pixel in side x side says which page it wanted, a different one each frame.
+    ivec2 px = ivec2(gl_FragCoord.xy) & (side - 1);
+    if (px.x + px.y * side == (flags & (side * side - 1))) {
         int pages = int(pc.vt.x);
         uint offset = 0u;
         for (int m = 0; m < m0; ++m) offset += uint((pages >> m) * (pages >> m));

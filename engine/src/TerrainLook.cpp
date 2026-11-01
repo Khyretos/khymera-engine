@@ -231,7 +231,7 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
     const bool want = (virtualTexture || forced) && q.enabled && m_vtPipeline && ready();
     const uint32_t pages = vt::pagesFor(t.size(), std::clamp(texelsPerMetre, 1.0f, 4096.0f));
     const size_t cacheBytes = size_t(std::clamp(q.cacheMb, 8, 1024)) << 20;
-    if (!want || (m_vt && (m_vt->layout().pages != pages || m_vtCacheBytes != cacheBytes))) {
+    if (!want || (m_vt && (m_vt->layout().pages != pages || m_vtCacheBytes != cacheBytes || !(m_vtOptions == virtualOptions)))) {
         // Off, or a new size: the live blend until a new one is made.
         retireGroup(m_vtGroup);
         retireGroup(m_bakeGroup);
@@ -244,7 +244,7 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
     bool fresh = false;
     if (!m_vt) {
         try {
-            auto made = std::make_unique<VirtualTexture>(m_app, pages, cacheBytes, true);
+            auto made = std::make_unique<VirtualTexture>(m_app, pages, cacheBytes, true, virtualOptions);
             PipelineConfig bc;
             bc.useVertexInput = false;
             bc.depthTestEnable = false;
@@ -262,6 +262,7 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
         }
         m_vt->bake = [this](VkCommandBuffer cmd, std::span<const vt::BakeJob> jobs) { bakePages(cmd, jobs); };
         m_vtCacheBytes = cacheBytes;
+        m_vtOptions = virtualOptions;
         if (!m_jobs)
             m_jobs = std::shared_ptr<rhi::Buffer>(
                 m_app.gpu().createBuffer({ uint64_t(kMaxJobs) * Renderer::kMaxFramesInFlight * sizeof(vt::BakeJob), rhi::kStorageBuffer, rhi::Memory::Upload }));
@@ -289,7 +290,7 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
         m_bakePush.tint[i] = glm::vec4(glm::max(l.tint, glm::vec3(0.0f)), std::clamp(l.roughness, 0.03f, 1.0f));
     }
     m_bakePush.options = glm::vec4(std::max(0.0f, heightBlend), triplanar ? 1.0f : 0.0f, std::clamp(detiling, 0.0f, 1.0f), 0.0f);
-    m_bakePush.bake = glm::vec4(0.0f, c.y, float(m_vt->atlasSize()), 0.0f);
+    m_bakePush.bake = glm::vec4(0.0f, c.y, float(m_vt->bakeTargetSize()), 0.0f);
     std::string key(reinterpret_cast<const char*>(&m_bakePush), sizeof(glm::vec4) * (2 + Terrain::kLayers + 1));
     for (const std::string& k : m_keys) key += "\n" + k;
     const bool lookChanged = key != m_vtKey;
@@ -396,7 +397,7 @@ void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, cons
     if (drawsVirtual()) {
         TerrainVtPush vp{ pc, {} };
         vp.look.options.w = std::clamp(liveSteepness, 0.0f, 1.0f);
-        vp.vt = glm::vec4(float(m_vt->layout().pages), float(m_vt->layout().mips() - 1), m_vt->mipBias(), float(m_vt->frameIndex() & 0xffffu));
+        vp.vt = glm::vec4(float(m_vt->layout().pages), float(m_vt->layout().mips() - 1), m_vt->mipBias(), m_vt->shaderFlags());
         mesh.drawWith(ctx, *m_vtPipeline, m_vtSet, &vp, sizeof(vp), rhi::kFragment);
         return;
     }

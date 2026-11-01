@@ -6,7 +6,21 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+
 using namespace kke;
+
+namespace {
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
+void setEnv(const char* name, const char* value) {
+#if defined(_WIN32)
+    _putenv_s(name, value);
+#else
+    if (!*value) unsetenv(name);
+    else setenv(name, value, 1);
+#endif
+}
+} // namespace
 using namespace kke::vt;
 
 TEST(VirtualTexture, ThePyramidHalvesDownToOnePage) {
@@ -161,4 +175,26 @@ TEST(VirtualTexture, APageIsMadeWithItsBorder) {
     const BakeJob top = bakeJob(l, { 2, 0, 0 }, 0, 0);
     EXPECT_FLOAT_EQ(top.uvRect.x, -16.0f / 512.0f);
     EXPECT_FLOAT_EQ(top.uvRect.z, 544.0f / 512.0f);
+}
+
+TEST(VirtualTexture, TheCheaperWaysCanBeSwitchedForAComparison) {
+    // Benchmarks switch each option from outside the game.
+    setEnv("KKE_VT_MIPS", "");
+    setEnv("KKE_VT_COMPRESS", "");
+    setEnv("KKE_VT_FEEDBACK", "");
+    VirtualTextureOptions o;
+    EXPECT_EQ(o.withEnvironment(), o);
+    setEnv("KKE_VT_MIPS", "0");
+    setEnv("KKE_VT_COMPRESS", "1");
+    setEnv("KKE_VT_FEEDBACK", "8");
+    const VirtualTextureOptions e = o.withEnvironment();
+    EXPECT_FALSE(e.atlasMips);
+    EXPECT_TRUE(e.compressed);
+    EXPECT_EQ(e.feedbackSide, 8u);
+    // Anything but 8 is one pixel in 16.
+    setEnv("KKE_VT_FEEDBACK", "5");
+    EXPECT_EQ(o.withEnvironment().feedbackSide, 4u);
+    setEnv("KKE_VT_MIPS", "");
+    setEnv("KKE_VT_COMPRESS", "");
+    setEnv("KKE_VT_FEEDBACK", "");
 }

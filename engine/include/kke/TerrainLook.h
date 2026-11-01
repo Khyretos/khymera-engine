@@ -52,15 +52,17 @@ public:
     // Virtual texturing (ENG-F09, kke/VirtualTexture.h), a second mode beside the
     // live blend: the layers are blended once into 128 px pages of one huge
     // texture over the whole terrain, made as the screen wants them, and each pixel
-    // reads its page (two for trilinear) instead of every layer from up to three
-    // sides. Painting, sculpting and layer changes make the touched pages again.
-    // Steep ground keeps the live blend (a texture seen from above smears on cliffs).
+    // reads its page instead of every layer from up to three sides. Painting,
+    // sculpting and layer changes make the touched pages again.
     // Only where the GPU can (fragment shaders write buffers) and the player lets it
     // (Application::virtualTextureQuality); otherwise the live blend, as before.
     bool virtualTexture = false;
     float texelsPerMetre = 64.0f; // the virtual texture's sharpness (capped at 131072 texels across)
     float liveSteepness = 1.0f;   // 1 - normal.y from where the layers blend live; 1: never (the bake is triplanar already)
     uint32_t bakesPerFrame = 24;  // pages made a frame at most
+    // How the pages are kept (VirtualTextureOptions): atlas mips (hardware trilinear),
+    // BC3-compressed pages, one feedback pixel in 4x4 or 8x8.
+    VirtualTextureOptions virtualOptions;
     // The virtual texture in use now, or null (off, not supported, the player turned it off).
     const VirtualTexture* virtualTex() const { return m_vt.get(); }
     // Drawing from it this frame (made, its first page in).
@@ -122,6 +124,7 @@ private:
     std::shared_ptr<rhi::Buffer> m_heights, m_jobs;
     uint64_t m_heightsVersion = ~0ull;
     size_t m_vtCacheBytes = 0;
+    VirtualTextureOptions m_vtOptions;
     std::string m_vtKey; // the look the pages were made with
     struct BakePushData {
         glm::vec4 area, scale, tint[Terrain::kLayers], options, bake;

@@ -2,6 +2,7 @@
 // ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md).
 #include "kke/Terrain.h"
 #include "kke/TerrainStream.h"
+#include "kke/VirtualTexture.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -114,10 +115,11 @@ private:
     std::unique_ptr<TerrainLook> m_look;
     float m_lookHeightBlend = 0.5f, m_lookDetiling = 0.6f; // terrain.look, kept for a new TerrainLook
     bool m_lookTriplanar = true;
-    // terrain.look{virtual, texelsPerMetre, liveSteepness, bakesPerFrame} (ENG-F09)
+    // terrain.look{virtual, texelsPerMetre, liveSteepness, bakesPerFrame, virtualMips, virtualCompressed, virtualFeedback} (ENG-F09)
     bool m_lookVirtual = false;
     float m_lookTexelsPerMetre = 64.0f, m_lookLiveSteepness = 1.0f;
     int m_lookBakesPerFrame = 24;
+    VirtualTextureOptions m_lookVirtualOptions;
     void applyLook();
     // An image a layer names (relative): where it is, "" when nowhere.
     std::string findFile(const std::string& name) const;
