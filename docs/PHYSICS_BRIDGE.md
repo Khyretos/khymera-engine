@@ -57,7 +57,9 @@ breakable's embedded render points (Synty props) follow it too. At most
 shards is spread over a few steps. `rubbleBudget` (800) caps the Jolt
 debris: past it the oldest resting piece is removed.
 
-Rubble isn't mirrored back into FEMFX as boxes: FEMFX pieces pass through
+Rubble doesn't break again: it is one rigid hull. (Builds without FEMFX
+break on Jolt from the start, where groups of pieces do break again:
+BREAKABLES.md "Without FEMFX".) Rubble isn't mirrored back into FEMFX as boxes: FEMFX pieces pass through
 shards lying on the ground (a detail; dozens of shards would fill the
 proxy budget). Pieces broken by FEMFX's own fracture (not a breakable)
 stay in FEMFX.

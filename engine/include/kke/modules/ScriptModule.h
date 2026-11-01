@@ -42,6 +42,7 @@ class DynamicMeshRenderer;
 class ScriptClock;
 class ScriptTerrain;
 class ScriptWater;
+class ScriptBreakables;
 class ScriptTwoD;
 class ParticleEffects;
 class ParticleLibrary;
@@ -336,6 +337,7 @@ private:
     int m_nextPortal = 1;
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
     std::unique_ptr<ScriptWater> m_water;     // water.*
+    std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

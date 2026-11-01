@@ -15,6 +15,7 @@
 #if KKE_ENABLE_JOLT
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
+#include "kke/ScriptBreakables.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptWater.h"
 #include "kke/ScriptTwoD.h"
@@ -113,6 +114,7 @@ void ScriptModule::init(Application& app) {
         releaseScript(source);
         if (m_terrain) m_terrain->release(source);
         if (m_water) m_water->release(source);
+        if (m_rigidBreakables) m_rigidBreakables->release(source);
         if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
         m_behavior.release(source);
@@ -143,6 +145,16 @@ void ScriptModule::init(Application& app) {
     m_terrain->bind(*m_vm);
     m_water = std::make_unique<ScriptWater>(&app);
     m_water->bind(*m_vm);
+    // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
+#if KKE_ENABLE_FEMFX
+    const bool femfx = app.getModule<PhysicsModule>() != nullptr;
+#else
+    const bool femfx = false;
+#endif
+    if (world && !femfx) {
+        m_rigidBreakables = std::make_unique<ScriptBreakables>(*world);
+        m_rigidBreakables->bind(*m_vm);
+    }
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
     m_twod = std::make_unique<ScriptTwoD>(&app);
     m_twod->searchDirs = m_terrain->searchDirs;
@@ -899,6 +911,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
     dispatchClicks();
     checkBreaks();
 #if KKE_ENABLE_JOLT
+    if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
+        for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_vm->hookCount("Contact") > 0) {
         int n = 0;
         for (const RigidWorld::Contact& c : rbm->frameContacts()) {
@@ -1011,6 +1025,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
                     vv[i].uv = b.look == script_net::BodySpawn::Hidden ? glm::vec2(0.6f, 0.25f) : glm::vec2(0.4f, b.cloudy);
         }
     }
+    if (m_rigidBreakables) m_rigidBreakables->appendMeshes(v, idx, gv, gidx);
 #endif
     m_batchIndices = idx.size();
     if (!idx.empty()) m_batch->upload(v, idx);
@@ -1135,6 +1150,7 @@ void ScriptModule::shutdown() {
         m_app->setProbeAlbedoSource(this, {});
     }
     m_water.reset();
+    m_rigidBreakables.reset(); // before the physics world goes
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();

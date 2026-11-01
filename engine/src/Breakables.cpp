@@ -7,6 +7,10 @@
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 #include "kke/modules/PhysicsModule.h"
+#include "kke/RigidBreakables.h"
+#if KKE_ENABLE_JOLT
+#include "kke/modules/RigidBodyModule.h"
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -437,7 +441,283 @@ void Breakables::update() {
 
 #else
 
-// Without FEMFX: nothing breaks; props stay as they were.
+#if KKE_ENABLE_JOLT
+
+// Without FEMFX: the same pieces, rigid, on Jolt (ENG-F34, kke::RigidBreakables).
+
+namespace {
+// How much a square metre of bond takes (N s) before it gives, per kind.
+float bondStrength(BreakKind kind) {
+    switch (kind) {
+    case BreakKind::Wood: return 400.0f;
+    case BreakKind::Stone: return 1500.0f;
+    case BreakKind::Glass: return 120.0f;
+    case BreakKind::Ceramic: return 250.0f;
+    case BreakKind::Metal: return 1e9f;
+    }
+    return 400.0f;
+}
+} // namespace
+
+struct Breakables::Entry {
+    ModelModule::InstanceId instance = 0;
+    RigidBreakables::ObjectId object = 0;
+    // Per mesh part: every drawn vertex in the object's own space, its normal and its piece.
+    std::vector<std::vector<glm::vec3>> restPos, restNrm;
+    std::vector<std::vector<uint32_t>> piece;
+    uint64_t drawnVersion = 0;
+    bool settled = false;
+};
+
+Breakables::Breakables(Application& app) : m_app(app) {}
+// The pieces' bodies are removed by clear() (a module's shutdown(), while
+// the world is there). The destructor can't tell whether the world still
+// is (the application may be tearing its modules down), so it leaves
+// bodies it still has alone: they go with the world.
+Breakables::~Breakables() {
+    if (m_rigid && !m_entries.empty()) (void)m_rigid.release();
+}
+
+Breakables::Entry* Breakables::find(ModelModule::InstanceId instance) const {
+    for (const auto& e : m_entries)
+        if (e->instance == instance) return e.get();
+    return nullptr;
+}
+bool Breakables::has(ModelModule::InstanceId instance) const { return find(instance) != nullptr; }
+uint32_t Breakables::handle(ModelModule::InstanceId instance) const {
+    const Entry* e = find(instance);
+    return e ? e->object : 0;
+}
+size_t Breakables::count() const { return m_entries.size(); }
+
+uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, const Options& options, std::string* stats) {
+    auto* rigidModule = m_app.getModule<RigidBodyModule>();
+    auto* models = m_app.getModule<ModelModule>();
+    if (!rigidModule || !models || has(instance)) return 0;
+    const ModelData* d = models->model(models->instanceModel(instance));
+    if (!d) return 0;
+    for (const ModelMesh& mesh : d->meshes)
+        if (mesh.skinned) return 0;
+    const BreakPreset& bp = breakPreset(options.kind);
+    const FracturePattern pattern = options.overridePattern ? options.pattern : bp.pattern;
+    if (pattern == FracturePattern::Solid) return 0; // bends, doesn't break: needs FEMFX
+    const double start = static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const glm::mat3 rot(glm::transpose(glm::inverse(glm::mat3(t))));
+
+    std::vector<glm::vec3> points;
+    std::vector<glm::vec2> uvs;
+    std::vector<uint32_t> tris;
+    for (const ModelMesh& mesh : d->meshes) {
+        const uint32_t base = static_cast<uint32_t>(points.size());
+        for (const ModelVertex& v : mesh.vertices) {
+            points.push_back(glm::vec3(t * glm::vec4(v.position, 1.0f)));
+            uvs.push_back(v.uv);
+        }
+        for (uint32_t i : mesh.indices) tris.push_back(base + i);
+    }
+    if (tris.empty()) return 0;
+    glm::vec3 mn(1e30f), mx(-1e30f);
+    for (const glm::vec3& p : points) {
+        mn = glm::min(mn, p);
+        mx = glm::max(mx, p);
+    }
+    const glm::vec3 center = (mn + mx) * 0.5f;
+    for (glm::vec3& p : points) p -= center;
+    const glm::vec3 size = mx - mn;
+    const float maxDim = std::max({ size.x, size.y, size.z });
+    if (options.maxSize > 0.0f && maxDim > options.maxSize) return 0;
+    const bool tall = size.y > 2.5f * std::max(size.x, size.z);
+    if (tall && options.anchorTall && !options.allowToppling) return 0; // pieces can't be pinned: it would topple
+
+    const float cell = std::clamp(std::min(maxDim / 8.0f, bp.chunkSize * options.chunkScale * 0.4f), 0.04f, 0.4f);
+    VoxelTetMesh vox = voxelizeToTets(points, tris, cell, options.maxCells);
+    if (vox.mesh.tets.empty()) return 0;
+    if (chunkCount(faceConnectedComponents(vox.mesh)) > 1) {
+        log::get("Breakables")->info("instance {}: left whole, it's several separate pieces in one model", instance);
+        return 0;
+    }
+    fitSurfaceToMesh(vox.mesh, points, tris, vox.cellSize * 0.75f);
+    FractureSeedOptions fo;
+    fo.pattern = pattern;
+    fo.chunkSize = bp.chunkSize * options.chunkScale;
+    fo.seed = options.seed ? options.seed : 1u;
+    fo.cellsPerCluster = bp.cellsPerCluster;
+    BakedFracture baked = bakeFracture(vox.mesh, fo);
+    RigidFracture fracture = makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, bondStrength(options.kind) * options.toughness);
+    if (fracture.chunks.empty()) return 0;
+
+    // The drawn surface: each part's triangles, cut where they cross a crack, each with its piece.
+    std::string texture = options.texture;
+    size_t texturedPart = 0;
+    for (size_t m = 0; m < d->meshes.size(); ++m) {
+        const ModelMesh& mesh = d->meshes[m];
+        const std::string& albedo = mesh.material < d->materials.size() ? d->materials[mesh.material].albedoTexture : std::string();
+        if (!albedo.empty()) {
+            if (texture.empty()) texture = albedo;
+            if (albedo == texture) texturedPart = m;
+        }
+    }
+    auto e = std::make_unique<Entry>();
+    e->instance = instance;
+    std::vector<std::vector<ModelVertex>> topology(d->meshes.size());
+    e->restPos.resize(d->meshes.size());
+    e->restNrm.resize(d->meshes.size());
+    e->piece.resize(d->meshes.size());
+    const size_t budgetPerPart = 12000 / std::max<size_t>(1, d->meshes.size());
+    for (size_t m = 0; m < d->meshes.size(); ++m) {
+        const ModelMesh& mesh = d->meshes[m];
+        TriangleSoup soup;
+        for (uint32_t i : mesh.indices) {
+            const ModelVertex& v = mesh.vertices[i];
+            soup.positions.push_back(glm::vec3(t * glm::vec4(v.position, 1.0f)) - center);
+            soup.normals.push_back(glm::normalize(rot * v.normal));
+            soup.uvs.push_back(v.uv);
+        }
+        subdivideSoup(soup, std::max({ vox.cellSize3.x, vox.cellSize3.y, vox.cellSize3.z }), budgetPerPart);
+        const std::vector<uint32_t> pieces = splitSoupAtPieces(soup, baked.cut.mesh, baked.cut.chunkOfTet, baked.seeds, budgetPerPart + budgetPerPart / 2);
+        // Piece ids: makeRigidFracture numbers the cut's chunks in order of their ids.
+        std::vector<uint32_t> ids = baked.cut.chunkOfTet;
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        for (size_t v = 0; v < soup.positions.size(); ++v) {
+            const uint32_t raw = pieces.empty() ? ids.front() : pieces[v / 3];
+            const uint32_t local = uint32_t(std::lower_bound(ids.begin(), ids.end(), raw) - ids.begin());
+            ModelVertex mv;
+            mv.position = soup.positions[v] + center;
+            mv.normal = soup.normals[v];
+            mv.uv = soup.uvs[v];
+            topology[m].push_back(mv);
+            e->restPos[m].push_back(soup.positions[v]);
+            e->restNrm[m].push_back(soup.normals[v]);
+            e->piece[m].push_back(std::min<uint32_t>(local, uint32_t(fracture.chunks.size() - 1)));
+        }
+    }
+    // The broken insides: every piece's crack faces, on the textured part,
+    // sampling the texture where its dominant colour is (kke/InteriorColor.h).
+    glm::vec2 insideUv(0.0f);
+    if (!texture.empty()) {
+        std::vector<glm::vec2> centres;
+        std::vector<float> areas;
+        for (size_t i = 0; i + 2 < tris.size(); i += 3) {
+            const uint32_t a = tris[i], b = tris[i + 1], c = tris[i + 2];
+            centres.push_back((uvs[a] + uvs[b] + uvs[c]) / 3.0f);
+            areas.push_back(0.5f * glm::length(glm::cross(points[b] - points[a], points[c] - points[a])));
+        }
+        const InteriorFill fill = interiorFillFromTexture(texture, centres, areas);
+        if (fill.valid) insideUv = fill.uv;
+    }
+    for (uint32_t c = 0; c < fracture.chunks.size(); ++c) {
+        const std::vector<glm::vec3>& f = fracture.chunks[c].crackFaces;
+        for (size_t i = 0; i + 2 < f.size(); i += 3) {
+            const glm::vec3 n = glm::normalize(glm::cross(f[i + 1] - f[i], f[i + 2] - f[i]));
+            for (int k = 0; k < 3; ++k) {
+                ModelVertex mv;
+                mv.position = f[i + size_t(k)] + center;
+                mv.normal = n;
+                mv.uv = insideUv;
+                topology[texturedPart].push_back(mv);
+                e->restPos[texturedPart].push_back(f[i + size_t(k)]);
+                e->restNrm[texturedPart].push_back(n);
+                e->piece[texturedPart].push_back(c);
+            }
+        }
+    }
+
+    if (!m_rigid) m_rigid = std::make_unique<RigidBreakables>(rigidModule->world());
+    RigidBreakables::Options ro;
+    ro.density = bp.material.density;
+    ro.strength = bondStrength(options.kind) * options.toughness;
+    ro.armAfterSeconds = options.armAfterSeconds;
+    ro.restitution = options.kind == BreakKind::Glass || options.kind == BreakKind::Ceramic ? 0.2f : 0.1f;
+    const size_t pieceCount = fracture.chunks.size();
+    const size_t bondCount = fracture.bonds.size();
+    // A hair up, so it doesn't start inside the floor it stands on.
+    e->object = m_rigid->add(std::move(fracture), center + glm::vec3(0.0f, 0.003f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro);
+    if (!e->object) return 0;
+    for (std::vector<glm::vec3>& part : e->restPos)
+        for (glm::vec3& p : part) p -= glm::vec3(0.0f, 0.003f, 0.0f);
+    models->setDeformedTopology(instance, topology);
+    const uint32_t id = e->object;
+    m_entries.push_back(std::move(e));
+    if (stats) {
+        const double ms = (static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency()) - start) * 1000.0;
+        char buf[256];
+        std::snprintf(buf, sizeof(buf), "%s on Jolt, %zu cells, %zu pieces held by %zu bonds (%s, seed %u), %.1f ms", bp.id, vox.solidCells, pieceCount,
+                      bondCount, fracturePatternName(pattern), fo.seed, ms);
+        *stats = buf;
+    }
+    return id;
+}
+
+void Breakables::remove(ModelModule::InstanceId instance) {
+    for (auto it = m_entries.begin(); it != m_entries.end(); ++it) {
+        if ((*it)->instance != instance) continue;
+        if (m_rigid && m_app.getModule<RigidBodyModule>()) m_rigid->remove((*it)->object);
+        m_entries.erase(it);
+        return;
+    }
+}
+
+void Breakables::restore(ModelModule::InstanceId instance) {
+    if (!has(instance)) return;
+    remove(instance);
+    if (auto* models = m_app.getModule<ModelModule>()) {
+        models->setDeformedVertices(instance, {}, {});
+        models->setVisible(instance, true);
+    }
+}
+
+void Breakables::clear() {
+    if (m_rigid && m_app.getModule<RigidBodyModule>())
+        for (const auto& e : m_entries) m_rigid->remove(e->object);
+    m_entries.clear();
+}
+
+void Breakables::update() {
+    m_lost.clear();
+    auto* rigidModule = m_app.getModule<RigidBodyModule>();
+    auto* models = m_app.getModule<ModelModule>();
+    if (!m_rigid || !rigidModule || !models) return;
+    const double now = static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const float dt = m_lastUpdate < 0.0 ? 0.0f : float(std::min(now - m_lastUpdate, 0.25));
+    m_lastUpdate = now;
+    m_rigid->step(dt, rigidModule->frameContacts());
+    std::vector<std::vector<glm::vec3>> pos, nrm;
+    std::vector<glm::mat4> chunk;
+    for (const auto& ep : m_entries) {
+        Entry& e = *ep;
+        const bool asleep = m_rigid->asleep(e.object);
+        const uint64_t version = m_rigid->version(e.object);
+        if (asleep && e.settled && version == e.drawnVersion) continue;
+        const RigidFracture* f = m_rigid->fracture(e.object);
+        if (!f) continue;
+        chunk.resize(f->chunks.size());
+        std::vector<uint8_t> present(f->chunks.size());
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            present[c] = m_rigid->chunkPresent(e.object, c) ? 1 : 0;
+            chunk[c] = m_rigid->chunkTransform(e.object, c);
+        }
+        pos.resize(e.restPos.size());
+        nrm.resize(e.restPos.size());
+        for (size_t m = 0; m < e.restPos.size(); ++m) {
+            pos[m].resize(e.restPos[m].size());
+            nrm[m].resize(e.restPos[m].size());
+            for (size_t v = 0; v < e.restPos[m].size(); ++v) {
+                const uint32_t c = e.piece[m][v];
+                // A piece the debris budget took away: its triangles collapse to nothing.
+                pos[m][v] = present[c] ? glm::vec3(chunk[c] * glm::vec4(e.restPos[m][v], 1.0f)) : glm::vec3(0.0f, -1e4f, 0.0f);
+                nrm[m][v] = glm::mat3(chunk[c]) * e.restNrm[m][v];
+            }
+        }
+        models->setDeformedVertices(e.instance, pos, nrm);
+        e.settled = asleep;
+        e.drawnVersion = version;
+    }
+}
+
+#else
+
+// Without FEMFX or Jolt: nothing breaks; props stay as they were.
 struct Breakables::Entry {};
 Breakables::Breakables(Application& app) : m_app(app) {}
 Breakables::~Breakables() = default;
@@ -453,6 +733,8 @@ void Breakables::update() {
     (void)m_app;
     m_lost.clear();
 }
+
+#endif // KKE_ENABLE_JOLT
 
 #endif
 

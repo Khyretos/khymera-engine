@@ -132,6 +132,11 @@ void SandboxModule::init(kke::Application& app) {
 #if KKE_ENABLE_FEMFX
     m_hasFemfx = app.getModule<kke::PhysicsModule>() != nullptr;
 #endif
+#if KKE_ENABLE_JOLT
+    m_canBreak = m_hasFemfx || app.getModule<kke::RigidBodyModule>() != nullptr;
+#else
+    m_canBreak = m_hasFemfx;
+#endif
     m_breakables = std::make_unique<kke::Breakables>(app);
     m_blocks = kke::defaultPlayBlocks();
     m_blockAssets.assign(m_blocks.size(), {});
@@ -551,7 +556,7 @@ void SandboxModule::restore(const Snapshot& s) {
         }
         if (!o->proxy) applyTransform(*o);
         if (st.breakMaterial < 0 && o->proxy) restoreProp(*o);
-        else if (st.breakMaterial >= 0 && !o->proxy && m_hasFemfx) {
+        else if (st.breakMaterial >= 0 && !o->proxy && m_canBreak) {
             const int keep = m_breakMaterial, keepPattern = m_patternOverride;
             m_breakMaterial = st.breakMaterial;
             m_patternOverride = 0;
@@ -1475,7 +1480,7 @@ void SandboxModule::makeBreakable(Object& o) {
     std::string stats;
     o.proxy = m_breakables->make(o.instance, objectTransform(o), opts, &stats);
     if (!o.proxy) {
-        if (m_hasFemfx) m_status = "Physics is full (object limit reached) - delete something first";
+        if (m_canBreak) m_status = "Physics is full (object limit reached) - delete something first";
         return;
     }
     o.breakMaterial = material;
@@ -1489,7 +1494,7 @@ void SandboxModule::makeBreakable(Object& o) {
 // become breakable by themselves, a few per frame; back in Build they are
 // whole again where they were placed.
 void SandboxModule::updateAutoBreakables() {
-    if (!m_breakables || !m_hasFemfx) return;
+    if (!m_breakables || !m_canBreak) return;
     if (m_mode != Mode::Play || !m_autoBreakables) {
         for (Object& o : m_objects) {
             if (o.autoBreak) restoreProp(o);
@@ -1718,7 +1723,7 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
                 // Saved breakable: make it breakable again with the same
                 // material (and seeds, so the same pieces).
                 const int material = so.breakable.empty() ? -1 : breakMaterialFromName(so.breakable);
-                if (material >= 0 && m_hasFemfx) {
+                if (material >= 0 && m_canBreak) {
                     const int keep = m_breakMaterial, keepPattern = m_patternOverride;
                     m_breakMaterial = material;
                     m_patternOverride = 0;
@@ -2002,8 +2007,8 @@ void SandboxModule::inspectorUi() {
                     onEvent(e);
                 }
             } else if (o) {
-                if (!m_hasFemfx) {
-                    p.text("Breakable props need FEMFX (-DKKE_ENABLE_FEMFX=ON)", Tone::Muted);
+                if (!m_canBreak) {
+                    p.text("Breakable props need FEMFX or Jolt in the build", Tone::Muted);
                 } else {
                     if (o->proxy) {
                         if (p.button("Restore prop (X)")) {
@@ -2032,7 +2037,7 @@ void SandboxModule::inspectorUi() {
         }
     }
 
-    if (m_hasFemfx && p.section("Physics toys", false)) {
+    if (m_canBreak && p.section("Physics toys", false)) {
         p.toggle("Props break in Play", m_autoBreakables);
         p.text("In Play, props whose name says what they're made of bend and break: crates splinter, rocks crumble, bottles shatter, "
                "cars and signs dent. Back in Build they're whole again.",

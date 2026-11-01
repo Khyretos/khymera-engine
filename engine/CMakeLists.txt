@@ -56,6 +56,7 @@ set(ENGINE_SOURCES
     src/FracturePattern.cpp
     src/VoronoiFracture.cpp
     src/BreakGraph.cpp
+    src/RigidFracture.cpp
     src/AnimEvents.cpp
     src/Animator.cpp
     src/AnimCompress.cpp
@@ -555,7 +556,7 @@ else()
 endif()
 
 if(KKE_ENABLE_JOLT)
-    target_sources(kke_engine PRIVATE src/RigidWorld.cpp src/ClothSystem.cpp src/Cloth.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
+    target_sources(kke_engine PRIVATE src/RigidWorld.cpp src/RigidBreakables.cpp src/ScriptBreakables.cpp src/ClothSystem.cpp src/Cloth.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)
     target_link_libraries(kke_engine PUBLIC Jolt)

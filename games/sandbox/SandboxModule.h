@@ -400,6 +400,7 @@ private:
     kke::DebugDrawModule* m_debug = nullptr;
     kke::IRagdollPhysics* m_ragdolls = nullptr;
     bool m_hasFemfx = false;
+    bool m_canBreak = false; // FEMFX, or rigid pieces on Jolt without it (kke/Breakables.h)
     std::unique_ptr<kke::Breakables> m_breakables;
     bool m_autoBreakables = true;      // Play mode makes props breakable by what they're called (panel toggle)
 

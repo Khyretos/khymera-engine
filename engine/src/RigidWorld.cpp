@@ -30,6 +30,7 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
@@ -356,8 +357,23 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
         JPH::Array<JPH::Vec3> pts;
         pts.reserve(d.points.size());
         for (const glm::vec3& p : d.points) pts.push_back(toJ(p));
-        JPH::ConvexHullShapeSettings s(pts, 0.01f);
+        JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
         s.mDensity = d.density;
+        shape = fromSettings(s);
+        break;
+    }
+    case Shape::Compound: {
+        if (d.parts.empty() || d.parts.size() > 256) return kNoBody;
+        JPH::StaticCompoundShapeSettings s;
+        for (const std::vector<glm::vec3>& part : d.parts) {
+            if (part.size() < 4) return kNoBody;
+            JPH::Array<JPH::Vec3> pts;
+            pts.reserve(part.size());
+            for (const glm::vec3& p : part) pts.push_back(toJ(p));
+            auto* hull = new JPH::ConvexHullShapeSettings(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
+            hull->mDensity = d.density;
+            s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), hull);
+        }
         shape = fromSettings(s);
         break;
     }
@@ -482,6 +498,21 @@ glm::mat4 RigidWorld::transform(BodyId body) const {
     return glm::translate(glm::mat4(1.0f), position(body)) * glm::mat4_cast(rotation(body));
 }
 glm::vec3 RigidWorld::velocity(BodyId body) const { return toG(m->bodies().GetLinearVelocity(JPH::BodyID(body))); }
+glm::vec3 RigidWorld::pointVelocity(BodyId body, const glm::vec3& worldPoint) const {
+    return toG(m->bodies().GetPointVelocity(JPH::BodyID(body), toJR(worldPoint)));
+}
+glm::vec3 RigidWorld::centerOfMass(BodyId body) const {
+    const JPH::RVec3 p = m->bodies().GetCenterOfMassPosition(JPH::BodyID(body));
+    return glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
+}
+float RigidWorld::mass(BodyId body) const {
+    JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), JPH::BodyID(body));
+    if (!lock.Succeeded()) return 0.0f;
+    const JPH::Body& b = lock.GetBody();
+    if (!b.IsDynamic()) return 0.0f;
+    const float inv = b.GetMotionProperties()->GetInverseMass();
+    return inv > 0.0f ? 1.0f / inv : 0.0f;
+}
 void RigidWorld::setVelocity(BodyId body, const glm::vec3& v) { m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v)); }
 glm::vec3 RigidWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
 void RigidWorld::setAngularVelocity(BodyId body, const glm::vec3& w) { m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w)); }

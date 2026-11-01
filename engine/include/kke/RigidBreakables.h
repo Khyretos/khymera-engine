@@ -1,0 +1,122 @@
+#pragma once
+// RigidBreakables: pre-cut objects that break on Jolt (ENG-F34).
+#include "kke/RigidFracture.h"
+#include "kke/RigidWorld.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <cstdint>
+#include <map>
+#include <unordered_map>
+#include <vector>
+
+namespace kke {
+
+// Objects pre-cut into pieces (kke::RigidFracture) that break when hit,
+// all on Jolt, the way NVIDIA Blast drives PhysX: the pieces still bonded
+// together are one compound body; every hit (a contact, from the speed and
+// the masses on both sides) damages the bonds near where it landed; once
+// bonds break, each group that still holds together becomes a body of its
+// own, starting where its part of the old body was and moving as it moved.
+// Those bodies are ordinary Jolt bodies: they land on the level, knock
+// crates over, pile up, and a group of pieces can be broken again by the
+// next hit. Single pieces go on the debris layer (characters walk through
+// them, rays don't see them) and, past `maxDebris`, the oldest at rest is
+// removed. Needs no FEMFX, so it works in every build with Jolt.
+//
+//   kke::RigidBreakables breaks(world);
+//   auto id = breaks.add(kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
+//   // every frame, after the world stepped:
+//   breaks.step(dt, rigidBodyModule.frameContacts());
+//   glm::mat4 m = breaks.chunkTransform(id, piece); // draw piece `piece` (object space) with it
+class RigidBreakables {
+public:
+    using ObjectId = uint32_t;
+    using BodyId = RigidWorld::BodyId;
+
+    struct Options {
+        float density = 600.0f;      // kg/m^3 (wood ~600, stone ~2400, glass ~2500)
+        float friction = 0.6f, restitution = 0.1f;
+        uint32_t material = 0;       // reported in contacts (sounds)
+        float strength = 400.0f;     // N s per m^2 of bond: see RigidFracture::setStrength
+        float radius = 0.0f;         // how far a hit reaches through the bonds (full damage in its inner half); 0 = 3 x the average piece size
+        float minImpulse = 1.0f;     // N s: lighter hits do nothing
+        float armAfterSeconds = 0.5f;// settle after being placed before it can break
+        float kick = 0.6f;           // share of a breaking hit by a moving body given to the pieces it struck (at most its speed)
+        bool singlesAreDebris = true;
+    };
+
+    explicit RigidBreakables(RigidWorld& world);
+    ~RigidBreakables(); // removes every body it made
+    RigidBreakables(const RigidBreakables&) = delete;
+    RigidBreakables& operator=(const RigidBreakables&) = delete;
+
+    // Places an object (its pieces in object space) at position/rotation,
+    // moving at `velocity`. 0 when nothing could be made.
+    ObjectId add(RigidFracture fracture, const glm::vec3& position, const glm::quat& rotation, const Options& options,
+                 const glm::vec3& velocity = glm::vec3(0.0f));
+    void remove(ObjectId object);
+    void clear();
+
+    // Once per frame, after the world stepped, with the contacts of those
+    // steps (RigidBodyModule::frameContacts, or RigidWorld::takeContacts).
+    void step(float dt, const std::vector<RigidWorld::Contact>& contacts);
+    // An explosion: `impulse` (N s) at a world point reaching `radius` m
+    // (damage only; push the bodies yourself, e.g. physicsBlast). Bonds broken.
+    size_t blast(const glm::vec3& worldPoint, float impulse, float radius);
+    // A blow to one object (a shot, a bat): `push` (N s) at a world point
+    // on it damages the bonds of the body nearest the point, and the piece
+    // it lands on gets the push (the whole body if nothing broke).
+    // radius 0 = the object's own reach. Bonds broken.
+    size_t strike(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& push, float radius = 0.0f);
+
+    bool has(ObjectId object) const { return m_objects.count(object) != 0; }
+    const RigidFracture* fracture(ObjectId object) const;
+    // Object space -> world for one piece (where to draw it).
+    glm::mat4 chunkTransform(ObjectId object, uint32_t chunk) const;
+    // False once the debris budget took the piece away.
+    bool chunkPresent(ObjectId object, uint32_t chunk) const;
+    size_t bodyCount(ObjectId object) const;
+    // The body a piece is in now (RigidWorld::kNoBody once removed).
+    BodyId bodyOf(ObjectId object, uint32_t chunk) const;
+    // Changes whenever the object splits or loses pieces.
+    uint64_t version(ObjectId object) const;
+    // Every body of it asleep (nothing to redraw).
+    bool asleep(ObjectId object) const;
+    // The object a body belongs to (0 = none of ours).
+    ObjectId ownerOf(BodyId body) const;
+
+    size_t maxDebris = 600;           // single pieces across all objects
+    size_t debrisCount() const { return m_debris; }
+    size_t splitsLastStep() const { return m_splitsLastStep; }
+
+private:
+    struct Piece {
+        BodyId body = RigidWorld::kNoBody;
+        std::vector<uint32_t> chunks;
+        double born = 0.0;
+    };
+    struct Object {
+        RigidFracture fracture;
+        Options options;
+        std::vector<Piece> bodies;
+        std::vector<int> bodyOfChunk; // index into bodies, -1 = gone
+        float age = 0.0f;
+        float radius = 0.1f;
+        uint64_t version = 1;
+    };
+    BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
+                    const glm::vec3& velocity, const glm::vec3& spin);
+    void reindex(Object& o);
+    bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
+    void trimDebris();
+    RigidWorld& m_world;
+    std::map<ObjectId, Object> m_objects;
+    std::unordered_map<BodyId, ObjectId> m_owner;
+    ObjectId m_next = 1;
+    double m_time = 0.0;
+    size_t m_debris = 0, m_splitsLastStep = 0;
+};
+
+} // namespace kke
