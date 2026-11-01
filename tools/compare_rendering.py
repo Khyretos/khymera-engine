@@ -47,7 +47,9 @@ MODES = {
     "shadow_map": ("Shadow map only (the cheapest: no rays, no GI)",
                    {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen"}),
     "probes_gi": ("Shadow map + live light probes + screen-space GI",
-                  {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1"}),
+                  {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1",
+                   # Relit within their 2 ms a frame as in a game, not the test harness's fixed 64 probes a frame.
+                   "KKE_PROBES_TIMED": "1"}),
     "hw_kke": ("Hardware rays, KKE: shadow rays past the shadow map's reach, ray-traced reflections",
                {"KKE_SHADOW_RAYS": "kke", "KKE_REFLECTIONS": "kke"}),
     "hw_classic": ("Hardware rays, classic: a shadow ray for every pixel, ray-traced reflections",
@@ -75,7 +77,7 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window,
                KKE_OPTION_BIOME=str(biome), KKE_OPTION_SECONDS=str(seconds), KKE_OPTION_HOUR=str(LIGHTS[light]),
                KKE_OPTION_WEATHER="partly_cloudy", KKE_OPTION_COMPARE=name,
                KKE_SHOTS=",".join(f"{f}:{shot_dir / f'{name}-{tag}.png'}" for f, tag in shots))
-    for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES"):
+    for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES", "KKE_PROBES_TIMED"):
         env.pop(k, None)
     env.update(MODES[mode][1])
     if not desktop:

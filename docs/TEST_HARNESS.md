@@ -54,6 +54,7 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in |
 | `KKE_SHOTS=120:a.png,300:b.png` | Screenshots (PNG, what the player sees, UI included) at those frames |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |
+| `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed 64 probes a frame: for benchmarks, at the cost of the same lighting every run |
 | `KKE_OPTION_<NAME>=text` | What the game's scripts read with `kke.option("name")` (nil when unset): a run's own switches, e.g. which level to start in |
 
 `check_game --frames/--record/--replay/--shots/--expect` sets them for you.
