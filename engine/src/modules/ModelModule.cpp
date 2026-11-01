@@ -34,6 +34,8 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
+#include <stdexcept>
 #include <thread>
 #include <tuple>
 #include <iterator>
@@ -48,6 +50,36 @@ namespace {
 // draws a pixel when keep.x <= its threshold < keep.y. 112 bytes in all.
 struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; };
 struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
+
+// The shadow pass part by part: the plain depth pipeline, or for a cut-out
+// material the alpha-testing one with the material's maps at set 0. Binds
+// and pushes only when that changes.
+struct ShadowBinder {
+    rhi::CommandList& list;
+    Pipeline& plain;
+    Pipeline* cutout; // null: none, cut-out parts cast solid shadows
+    ShadowPushConstants pc;
+    Pipeline* bound;  // what the list has bound now
+    VkDescriptorSet maps = VK_NULL_HANDLE;
+
+    void use(bool cut, VkDescriptorSet set) {
+        Pipeline* want = cut && cutout && set ? cutout : &plain;
+        if (want != bound) {
+            want->bind(list);
+            list.pushConstants(*want, rhi::kVertex, 0, sizeof(pc), &pc);
+            bound = want;
+            maps = VK_NULL_HANDLE;
+        }
+        if (want == cutout && set != maps) {
+            list.bindGroups(*want, 0, rhi::VulkanCommandList::groups(&set, 1));
+            maps = set;
+        }
+    }
+    void push(const ShadowPushConstants& next) {
+        pc = next;
+        list.pushConstants(*bound, rhi::kVertex, 0, sizeof(pc), &pc);
+    }
+};
 
 // The vertex colour slot carries the *overlay position*: where the vertex
 // sits in the object's own rest shape (model space). model.vert projects
@@ -229,6 +261,22 @@ void ModelModule::init(Application& app) {
         instShadow.customVertexAttributes = attrs;
         m_instancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_instanced.vert.spv",
                                                                "shaders/shadow.frag.spv", instShadow);
+        // Cut-out casters (leaves): the same with the material's maps at set 0. Optional: a game whose shader
+        // list predates them still runs, its leaves casting solid shadows.
+        try {
+            PipelineConfig cut = shadowConfig;
+            cut.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout) };
+            m_cutoutShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_cutout.vert.spv",
+                                                                "shaders/shadow_cutout.frag.spv", cut);
+            PipelineConfig cutInst = instShadow;
+            cutInst.descriptorSetLayouts = cut.descriptorSetLayouts;
+            m_cutoutInstancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(),
+                                                                         "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv", cutInst);
+        } catch (const std::exception& e) {
+            m_cutoutShadowPipeline.reset();
+            m_cutoutInstancedShadowPipeline.reset();
+            log::get(name())->warn("no cut-out shadow shaders ({}): leaves cast solid shadows", e.what());
+        }
     }
     // GPU culling (docs/OPTIMIZATION.md #58): needs indirect draws that start
     // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
@@ -327,7 +375,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
     for (const ModelMaterial& mat : data.materials) {
         GpuMaterial gm{ mat.baseColor, mat.metallic, mat.roughness,
                         surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture),
-                        !mat.albedoTexture.empty() };
+                        !mat.albedoTexture.empty(), mat.alphaTest && !mat.albedoTexture.empty() };
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
             log::get(name())->warn("'{}': material '{}' texture '{}' not found — add its folder to ModelLoadOptions::textureSearchPaths",
                                    path, mat.name, mat.albedoTextureOriginal);
@@ -1421,15 +1469,20 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
     VkDescriptorSet bound = m_defaultSurface;
     const VkBuffer commands = m_gpuCuller->commands();
+    std::optional<ShadowBinder> caster;
     if (shadow) {
         ShadowPushConstants pc{ *lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
         list.pushConstants(pipe, rhi::kVertex, 0, sizeof(pc), &pc);
+        caster.emplace(ShadowBinder{ list, pipe, m_cutoutInstancedShadowPipeline.get(), pc, &pipe });
     }
     for (uint32_t i = 0; i < m_gpuDraws.size(); ++i) {
         const GpuDrawRef& d = m_gpuDraws[i];
         const LoadedModel& lm = *m_models.at(d.model);
         const GpuMesh& gm = lm.meshes[d.part];
-        if (!shadow) {
+        if (caster) {
+            const GpuMaterial& mat = lm.materials[gm.material];
+            caster->use(mat.cutout, mat.textureSet);
+        } else {
             const GpuMaterial& mat = lm.materials[gm.material];
             VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
             if (d.textureOverride && mat.albedo) tex = d.textureOverride;
@@ -2016,12 +2069,17 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
             m_instancedShadowPipeline->bind(*ctx.list);
             ShadowPushConstants pc{ ctx.lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
             ctx.list->pushConstants(*m_instancedShadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+            ShadowBinder caster{ *ctx.list, *m_instancedShadowPipeline, m_cutoutInstancedShadowPipeline.get(), pc, m_instancedShadowPipeline.get() };
             const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
             for (const Batch& b : m_batches) {
                 const LoadedModel& lm = *m_models[b.model];
                 VkDeviceSize off = sizeof(InstanceGpu) * b.first;
                 ctx.list->bindVertexBuffer(1, ib, off);
-                for (const GpuMesh& gm : lm.meshes) drawStatic(*ctx.list, gm, b.lod, b.count);
+                for (const GpuMesh& gm : lm.meshes) {
+                    const GpuMaterial& mat = lm.materials[gm.material];
+                    caster.use(mat.cutout, mat.textureSet);
+                    drawStatic(*ctx.list, gm, b.lod, b.count);
+                }
             }
             m_shadowPipeline->bind(*ctx.list);
         }
@@ -2053,8 +2111,11 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
             ShadowPushConstants pc{ ctx.lightViewProj, inst.transform };
             ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
             const LoadedModel& lm = *m_models[inst.model];
+            ShadowBinder caster{ *ctx.list, *m_shadowPipeline, m_cutoutShadowPipeline.get(), pc, m_shadowPipeline.get() };
             size_t si = 0;
             for (const GpuMesh& gm : lm.meshes) {
+                const GpuMaterial& mat = lm.materials[gm.material];
+                caster.use(!gm.skinned && mat.cutout, mat.textureSet);
                 if (gm.skinned) {
                     SkinnedBuffers& sb = inst.skinned[si++];
                     const GpuLod* lod = lodIndices(gm, inst.lod);
@@ -2065,6 +2126,7 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
                     drawStatic(*ctx.list, gm, inst.lod, 1);
                 }
             }
+            if (caster.bound != m_shadowPipeline.get()) m_shadowPipeline->bind(*ctx.list); // the next instance expects the plain one
         }
     }
 }

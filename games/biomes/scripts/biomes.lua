@@ -86,7 +86,8 @@ local function clearance(x, z)
   return top + 3
 end
 
-local function flight(points, seconds)
+-- The shots of a flight (see flight), worked out before the trees go in.
+local function plan(points)
   local shots = {}
   for i = 1, #points - 1 do
     local a, b = points[i], points[i + 1]
@@ -103,6 +104,22 @@ local function flight(points, seconds)
   local last = points[#points]
   shots[#shots + 1] = { pos = Vec(last[1], math.max(terrain.height(last[1], last[2]) + last[3], clearance(last[1], last[2])), last[2]),
                         look = ground(last[4], last[5], last[6]), fov = last[7] }
+  return shots
+end
+
+-- Circles along the low part of a flight, for scatter's `clear`: where the
+-- camera is less than `canopy` metres over the ground, no tree stands within
+-- `radius` of it, so it flies down a glade instead of through the crowns.
+local function corridor(shots, canopy, radius)
+  local out = {}
+  for _, shot in ipairs(shots) do
+    local g = terrain.height(shot.pos.x, shot.pos.z)
+    if g and shot.pos.y - g < canopy then out[#out + 1] = { pos = Vec(shot.pos.x, g, shot.pos.z), radius = radius } end
+  end
+  return out
+end
+
+local function flight(shots, seconds)
   camera.path(shots, { seconds = seconds, blend = 1.5 })
 end
 
@@ -120,10 +137,15 @@ local function meadow()
                   { layer = "rock", slope = { 32, 90 } },
                   { layer = "flowers", moisture = { 0.0, 0.35 } },
                   { layer = "grass" } }
+  -- The flight first: its low stretch keeps a glade free of trees (crowns up to
+  -- 17 m tall and 11 m wide), so the camera doesn't fly through them.
+  local shots = plan({ { -100, -100, 40, 0, 0, 0 }, { -60, -20, 22, 20, 20, 2 }, { -10, 30, 6, 40, 60, 3 },
+                       { 40, 50, 4, 80, 40, 2, 50 }, { 90, 0, 18, 0, 0, 0 } })
+  local glade = corridor(shots, 22, 12)
   scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
-             { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1 })
+             { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade })
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
-             { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2 })
+             { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade })
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }, { layer = "grass", density = 2, sway = 0.3, seed = 3 })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Wildflowers_Patch_01", "SM_Env_Sunflower_01" },
              { layer = "flowers", density = 12, align = true, sway = 0.8, seed = 4 })
@@ -134,8 +156,7 @@ local function meadow()
   terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
   mood.set("golden_hour")
   if weather then weather.set("partly_cloudy", 0) end
-  flight({ { -100, -100, 40, 0, 0, 0 }, { -60, -20, 22, 20, 20, 2 }, { -10, 30, 6, 40, 60, 3 },
-           { 40, 50, 4, 80, 40, 2, 50 }, { 90, 0, 18, 0, 0, 0 } }, 26)
+  flight(shots, 26)
 end
 
 -- ---- the alpine valley: ridges, snow on the tops, pines, a lake ----------------------
@@ -159,8 +180,12 @@ local function alpine()
                   { layer = "rock", slope = { 36, 90 } },
                   { layer = "scree", height = { treeLine, snowLine } },
                   { layer = "meadow" } }
+  -- Pines up to 23 m tall, 4 m wide: a lane along the low part of the flight.
+  local shots = plan({ { -110, 100, 60, lake.x, lake.z, 0 }, { -40, 80, 25, lake.x, lake.z, 0 }, { 0, 70, 6, lake.x, lake.z, 0 },
+                       { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } })
   scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
-             { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1 })
+             { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1,
+               clear = corridor(shots, 26, 7) })
   scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
   scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
              { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })
@@ -171,8 +196,7 @@ local function alpine()
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
-  flight({ { -110, 100, 60, lake.x, lake.z, 0 }, { -40, 80, 25, lake.x, lake.z, 0 }, { 0, 70, 6, lake.x, lake.z, 0 },
-           { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } }, 28)
+  flight(shots, 28)
 end
 
 -- ---- the arid desert: canyons, cliffs, cacti, a sulphur spring -----------------------
@@ -202,8 +226,8 @@ local function desert()
   spawn(DESERT, "SM_Env_Rock_Arch_01", ground(-20, 10, -1), 40, 1.5)
   mood.set("noon")
   if weather then weather.set("heat", 0) end
-  flight({ { 100, 100, 35, -20, 10, 4 }, { 40, 40, 8, -20, 10, 6 }, { -10, 25, 4, -40, -10, 4, 50 },
-           { -60, -30, 12, 0, -80, 0 }, { -100, -100, 45, 0, 0, 0 } }, 26)
+  flight(plan({ { 100, 100, 35, -20, 10, 4 }, { 40, 40, 8, -20, 10, 6 }, { -10, 25, 4, -40, -10, 4, 50 },
+                { -60, -30, 12, 0, -80, 0 }, { -100, -100, 45, 0, 0, 0 } }), 26)
 end
 
 -- ---- the tour ------------------------------------------------------------------------

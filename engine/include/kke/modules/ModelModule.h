@@ -280,7 +280,8 @@ public:
 private:
     // textureSet = this material's set 2 (surfaceSetFor); albedo = it has an
     // albedo texture (a texture override replaces only those).
-    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; };
+    // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
+    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; };
     // skinBind: a skinned part's bind vertices for shaders/skin.comp
     // (packSkinBind), uploaded once; null on the CPU skinning path.
     // One level of detail of a part: a simpler index list over the part's own vertices.
@@ -584,6 +585,9 @@ private:
     size_t m_instancedCount = 0;
     bool m_instancing = true;
     std::unique_ptr<Pipeline> m_instancedPipeline, m_instancedShadowPipeline;
+    // Shadow casters whose albedo cuts holes (GpuMaterial::cutout): shadow_cutout*.vert/frag, the material's maps at
+    // set 0. Null when the game ships without those shaders: such parts then cast solid shadows.
+    std::unique_ptr<Pipeline> m_cutoutShadowPipeline, m_cutoutInstancedShadowPipeline;
     // [pass: 0 shadow, 1 main][frame in flight]
     // Instance lists: [0] the shadow pass, [1 + view] each split-screen
     // view (each culls against its own camera).

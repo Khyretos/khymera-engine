@@ -1058,7 +1058,7 @@ function(kke_use_character_creator TARGET)
     foreach(f HairSample_Female.vrm HairSample_Male.vrm)
         engine_copy_runtime_file(${TARGET} ${CMAKE_SOURCE_DIR}/assets/anime/${f} assets/anime/${f})
     endforeach()
-    foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert model.frag
+    foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                    hair.vert hair.frag hair_shadow.vert hair_points.comp cloth.frag
                    model_toon.frag model_outline.vert model_outline.frag
                    anime.vert anime.frag anime_outline.vert anime_outline.frag)

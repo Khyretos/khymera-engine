@@ -50,6 +50,10 @@ struct ModelMaterial {
     std::string normalTexture;
     std::string roughnessTexture;
     std::string metallicTexture;
+    // The albedo's alpha cuts holes (a leaf or branch card): the shadow
+    // pass tests it too, so the shadow has the holes. The colour pass
+    // always does (model.frag discards alpha < 0.5).
+    bool alphaTest = false;
 };
 
 // A morph target (blend shape, ENG-F25): where it moves vertices from the
@@ -71,9 +75,10 @@ struct ModelMorphTarget {
 enum class FoliagePart : uint8_t { Unknown, Leaves, Trunk };
 
 // What ModelLoadOptions::textureForMesh gives a mesh part: its image, and
-// whether it is seen from both sides (leaf and branch cards: Synty's
-// foliage shader draws them with culling off). A two-sided part gets its
-// triangles again facing the other way, unless the file already has them.
+// whether it is a cut-out card seen from both sides (leaves, branches:
+// Synty's foliage shader draws them with culling off). Such a part gets
+// its triangles again facing the other way, unless the file already has
+// them, and a material with alphaTest on.
 struct MeshTexture {
     std::string image; // "" = keep the file's material
     bool twoSided = false;

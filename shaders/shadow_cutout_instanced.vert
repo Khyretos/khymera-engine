@@ -1,0 +1,29 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// shadow_instanced.vert for cut-out parts (see shadow_cutout.vert).
+layout(location = 0) in vec3 inPosition;
+layout(location = 1) in vec3 inColor;
+layout(location = 2) in vec3 inNormal;
+layout(location = 3) in vec2 inUV;
+layout(location = 8) in vec4 inModel0;
+layout(location = 9) in vec4 inModel1;
+layout(location = 10) in vec4 inModel2;
+layout(location = 11) in vec4 inModel3;
+layout(location = 12) in vec4 inTint;
+
+layout(push_constant) uniform ShadowPushConstants {
+    mat4 lightViewProj;
+    mat4 model; // model[0] = the wind (ENG-F79), as model_instanced.vert
+} pc;
+
+#include "wind_sway.glsl"
+
+layout(location = 0) out vec2 fragUV;
+
+void main() {
+    mat4 model = mat4(inModel0, inModel1, inModel2, inModel3);
+    vec4 worldPos = model * vec4(inPosition, 1.0);
+    worldPos.xyz += windSway(inPosition, model, inTint.a, pc.model[0]);
+    fragUV = inUV;
+    gl_Position = pc.lightViewProj * worldPos;
+}

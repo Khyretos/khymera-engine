@@ -184,6 +184,8 @@ TEST(ModelAsset, SplitsFoliageByVertexColourAndTexturesEachHalf) {
     EXPECT_EQ(m.materials[leaves->material].albedoTexture, "/leaf.tga");
     EXPECT_EQ(m.materials[leaves->material].name, "leaf");
     EXPECT_EQ(m.materials[trunk->material].albedoTexture, "/atlas.png");
+    EXPECT_TRUE(m.materials[leaves->material].alphaTest); // its shadow has the card's holes
+    EXPECT_FALSE(m.materials[trunk->material].alphaTest);
     for (const kke::ModelMesh& mesh : m.meshes) {
         if (mesh.name == "SM_Env_Tree_01_Branches_LOD0") {
             EXPECT_EQ(m.materials[mesh.material].albedoTexture, "/branches.tga");
