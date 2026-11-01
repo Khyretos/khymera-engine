@@ -277,3 +277,19 @@ TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
     EXPECT_FLOAT_EQ(flat.graphics.cloudVolume, 0.0f);
     EXPECT_FALSE(flat == back);
 }
+
+TEST(EngineSettings, VirtualTexturesCanBeTurnedOffOrGivenLessMemory) {
+    EngineSettings s;
+    EXPECT_TRUE(s.graphics.virtualTexturing);
+    EXPECT_EQ(s.graphics.virtualTextureMb, 64);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"virtualTexturing": false, "virtualTextureMb": 3}})");
+    wild.sanitize();
+    EXPECT_FALSE(wild.graphics.virtualTexturing);
+    EXPECT_EQ(wild.graphics.virtualTextureMb, 16);
+    wild.graphics.virtualTextureMb = 100000;
+    wild.sanitize();
+    EXPECT_EQ(wild.graphics.virtualTextureMb, 512);
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(wild));
+    EXPECT_FALSE(back.graphics.virtualTexturing);
+    EXPECT_EQ(back.graphics.virtualTextureMb, 512);
+}

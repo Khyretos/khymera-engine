@@ -211,6 +211,53 @@ layers there.
   second while the brush moves. The shadow pass, ray tracing and anything
   else that reads vertex colours still sees the blended layer colours.
 
+## Virtual texture (ENG-F09)
+
+A second way to draw the textured layers, beside the live blend above,
+for big terrains: the layers are blended **once** into 128 px pages of
+one huge texture that covers the whole terrain, and each pixel then reads
+its page (two, for a smooth step between sharpnesses) instead of every
+layer from up to three sides with detiling. Pages are made on the GPU as
+the screen wants them, finest near the camera; a fixed page cache keeps
+the ones in view, and pages nobody looked at for a while make room. The
+idea is Sean Barrett's sparse virtual textures, as Wicked Engine (MIT)
+uses for its terrain.
+
+```lua
+terrain.look{ virtual = true }                 -- on (off by default: the live blend)
+terrain.look{ virtual = true, texelsPerMetre = 64, liveSteepness = 0.45, bakesPerFrame = 24 }
+local s = terrain.virtualStats()               -- nil while it isn't drawing from one
+print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
+```
+
+- `texelsPerMetre` (default 64, 1.6 cm a texel) is how sharp the virtual
+  texture is up close; the whole terrain gets a power of two of pages at
+  that sharpness, at most 1024 x 1024 pages (131072 texels a side). A
+  512 m terrain at 64 is 256 x 256 pages.
+- `liveSteepness`: from this steepness (1 - normal.y; 0.45 is about 57
+  degrees) the layers blend live, as before. A texture seen from above
+  stretches down a cliff; the live blend's triplanar sides don't. 1 bakes
+  everything.
+- `bakesPerFrame`: pages made a frame at most (1..63). Coarse pages come
+  first, so a missing page shows a blurrier one for a frame or two, never
+  a hole.
+- Painting, sculpting, holes and layer changes make the pages they touch
+  again when they're next seen; until then the old page shows. Changing a
+  layer's look (`terrain.layer`, `terrain.look` options) remakes all of
+  them over the next frames.
+- The player's say (Settings > TEXTURES): **Virtual textures** off draws
+  the live blend everywhere; **Virtual texture cache** (16 .. 256 MB,
+  default 64) is the page cache. When the cache can't hold what the screen
+  wants, the whole terrain steps down a mip (`mipBias`) instead of
+  thrashing, and back up once there is room.
+- Needs a GPU whose fragment shaders can write buffers (as texture
+  streaming does) and the Vulkan path; elsewhere, and with
+  `KKE_VIRTUAL_TEXTURE=0`, the live blend draws. `KKE_VIRTUAL_TEXTURE_LOG=N`
+  logs the cache every N frames.
+- Shadows, ray tracing and anything that reads vertex colours are as
+  before. A page holds colour and roughness (the layers have no normal
+  maps yet).
+
 ## From C++
 
 `kke::Terrain` (`kke/Terrain.h`) is the heightmap alone: `generate`,
@@ -218,7 +265,11 @@ layers there.
 `normalAt`, `scatter` (the placements by rule), `hole`/`isHole`/
 `collisionHeights` (heights with `RigidWorld::kHeightHole` in the holes),
 `controlMap`, and `buildMesh` for a chunk's vertices.
-`kke::terrainGroundPattern` makes a layer's pattern; `kke::TerrainLook`
+`kke::terrainGroundPattern` makes a layer's pattern; `kke::VirtualTexture`
+(`kke/VirtualTexture.h`) is the page table, page cache and feedback any
+owner can bake its own pages into (`shaders/terrain_vt.frag`,
+`terrain_vt_bake.vert/.frag` are the terrain's, shipped with the engine);
+`kke::TerrainLook`
 (`kke/TerrainLook.h`) owns the control map, the layer textures and the
 terrain shader (`shaders/terrain.vert`, `terrain.frag`; a game that draws
 terrain lists both with its shaders, or gets the flat colours). `kke::TerrainChunks`

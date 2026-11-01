@@ -27,6 +27,7 @@
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
 #include "kke/TextureStreaming.h"
+#include "kke/VirtualTexture.h"
 
 #include <glm/glm.hpp>
 #include <algorithm>
@@ -547,6 +548,8 @@ public:
     TextureStreamer& textureStreamer() { return *m_textureStreamer; }
     // The player's sky settings: star twinkle, cloud detail, cloud shadows (kke/Sky.h SkyQuality).
     SkyQuality& skyQuality() { return m_skyQuality; }
+    // The player's virtual texturing settings (ENG-F09, kke/VirtualTexture.h): on or off, and the page cache's size.
+    VirtualTextureQuality& virtualTextureQuality() { return m_virtualTextureQuality; }
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
     TaaSettings& taaSettings() { return m_taaSettings; }
     bool volumetricFog() const { return m_volumetricFogOn; }
@@ -809,6 +812,7 @@ private:
     bool m_contactShadowsOn = true;
     WeatherQuality m_weatherQuality;
     SkyQuality m_skyQuality;
+    VirtualTextureQuality m_virtualTextureQuality;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER
     ContactShadowSettings m_contactShadowSettings;

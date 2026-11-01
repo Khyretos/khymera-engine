@@ -777,6 +777,31 @@ void GameShellModule::buildPage() {
             };
             addRow(std::move(r));
         }
+        // Virtual texturing (ENG-F09): where a game bakes its terrain into pages; off blends the layers live.
+        {
+            Row r;
+            r.kind = Row::Kind::Toggle;
+            r.label = "Virtual textures";
+            r.b = [&s] { return &s.graphics.virtualTexturing; };
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
+        {
+            static constexpr int kCacheMb[] = { 16, 32, 64, 128, 256 };
+            m_virtualTextureCache = 2;
+            for (int i = 0; i < 5; ++i)
+                if (kCacheMb[i] == s.graphics.virtualTextureMb) m_virtualTextureCache = i;
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Virtual texture cache";
+            for (int mb : kCacheMb) r.options.push_back(std::to_string(mb) + " MB");
+            r.i = [this] { return &m_virtualTextureCache; };
+            r.onChange = [this, &s, changed] {
+                s.graphics.virtualTextureMb = kCacheMb[std::clamp(m_virtualTextureCache, 0, 4)];
+                changed();
+            };
+            addRow(std::move(r));
+        }
         // A living sky: the same sliders, 0 = off.
         heading("SKY");
         weatherRow("Twinkling and shooting stars", &s.graphics.skyTwinkle);

@@ -1,24 +1,28 @@
 #pragma once
 // TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md).
 #include "kke/Terrain.h"
+#include "kke/VirtualTexture.h"
 
 #include <volk.h>
 
 #include <array>
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace kke {
 
 class Application;
+class VirtualTexture;
 class DynamicMeshRenderer;
 class Pipeline;
 class Texture;
 struct RenderContext;
 namespace rhi {
 class BindGroupLayout;
+class Buffer;
 }
 
 // How a kke::Terrain looks up close, after Terrain3D (MIT): a control map
@@ -44,6 +48,23 @@ public:
     bool triplanar = true;    // textures cliffs from the side too
     float detiling = 0.6f;    // 0..1: how much a second, turned lookup hides the repeat
 
+    // Virtual texturing (ENG-F09, kke/VirtualTexture.h), a second mode beside the
+    // live blend: the layers are blended once into 128 px pages of one huge
+    // texture over the whole terrain, made as the screen wants them, and each pixel
+    // reads its page (two for trilinear) instead of every layer from up to three
+    // sides. Painting, sculpting and layer changes make the touched pages again.
+    // Steep ground keeps the live blend (a texture seen from above smears on cliffs).
+    // Only where the GPU can (fragment shaders write buffers) and the player lets it
+    // (Application::virtualTextureQuality); otherwise the live blend, as before.
+    bool virtualTexture = false;
+    float texelsPerMetre = 64.0f; // the virtual texture's sharpness (capped at 131072 texels across)
+    float liveSteepness = 0.45f;  // 1 - normal.y from where the layers blend live; 1: never
+    uint32_t bakesPerFrame = 24;  // pages made a frame at most
+    // The virtual texture in use now, or null (off, not supported, the player turned it off).
+    const VirtualTexture* virtualTex() const { return m_vt.get(); }
+    // Drawing from it this frame (made, its first page in).
+    bool drawsVirtual() const;
+
     // These samples' weights changed (painting, or sculpting under autoRock).
     void markControl(const Terrain::Rect& r);
     void markAll();
@@ -62,6 +83,10 @@ public:
 
 private:
     void rebuildSet();
+    void syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll);
+    void rebuildVirtualSets();
+    void bakePages(VkCommandBuffer cmd, std::span<const vt::BakeJob> jobs);
+    void retireGroup(uint64_t& group);
     Application& m_app;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;
     std::unique_ptr<Pipeline> m_pipeline;
@@ -77,6 +102,23 @@ private:
     std::array<const Texture*, Terrain::kLayers> m_layerTextures{};    // what is bound per layer
     std::array<std::string, Terrain::kLayers> m_keys, m_sources;
     size_t m_controlUploads = 0;
+
+    // Virtual texturing: the texture, the draw pipeline and set (the live set's
+    // bindings plus page table, atlas and feedback), the bake pipeline and set
+    // (the layers plus heights and this frame's pages), the heights on the GPU.
+    std::unique_ptr<VirtualTexture> m_vt;
+    std::unique_ptr<rhi::BindGroupLayout> m_vtLayout, m_bakeLayout;
+    std::unique_ptr<Pipeline> m_vtPipeline, m_bakePipeline;
+    VkDescriptorSet m_vtSet = VK_NULL_HANDLE, m_bakeSet = VK_NULL_HANDLE;
+    uint64_t m_vtGroup = 0, m_bakeGroup = 0;
+    std::shared_ptr<rhi::Buffer> m_heights, m_jobs;
+    uint64_t m_heightsVersion = ~0ull;
+    size_t m_vtCacheBytes = 0;
+    std::string m_vtKey; // the look the pages were made with
+    struct BakePushData {
+        glm::vec4 area, scale, tint[Terrain::kLayers], options, bake;
+    } m_bakePush{};
+    static constexpr uint32_t kMaxJobs = 64;
 };
 
 } // namespace kke

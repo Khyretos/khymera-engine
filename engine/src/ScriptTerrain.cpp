@@ -9,6 +9,7 @@
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
 #include "kke/TerrainLook.h"
+#include "kke/VirtualTexture.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"
@@ -263,6 +264,17 @@ void ScriptTerrain::rebuildCollision() {
 #endif
 }
 
+void ScriptTerrain::applyLook() {
+    if (!m_look) return;
+    m_look->heightBlend = m_lookHeightBlend;
+    m_look->triplanar = m_lookTriplanar;
+    m_look->detiling = m_lookDetiling;
+    m_look->virtualTexture = m_lookVirtual;
+    m_look->texelsPerMetre = m_lookTexelsPerMetre;
+    m_look->liveSteepness = m_lookLiveSteepness;
+    m_look->bakesPerFrame = uint32_t(m_lookBakesPerFrame);
+}
+
 void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     if (m_stream) {
         m_stream->setFocus("camera", camera);
@@ -287,9 +299,7 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     }
     if (m_look && !m_look->resolve) {
         m_look->resolve = [this](const std::string& name) { return findFile(name); };
-        m_look->heightBlend = m_lookHeightBlend;
-        m_look->triplanar = m_lookTriplanar;
-        m_look->detiling = m_lookDetiling;
+        applyLook();
     } else if (!textured && m_look) {
         m_look.reset();
     }
@@ -950,12 +960,40 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     m_lookHeightBlend = std::clamp(ScriptVM::fieldNumber(L, 1, "heightBlend", m_lookHeightBlend), 0.0f, 4.0f);
     m_lookTriplanar = ScriptVM::fieldBool(L, 1, "triplanar", m_lookTriplanar);
     m_lookDetiling = std::clamp(ScriptVM::fieldNumber(L, 1, "detiling", m_lookDetiling), 0.0f, 1.0f);
-    if (m_look) {
-        m_look->heightBlend = m_lookHeightBlend;
-        m_look->triplanar = m_lookTriplanar;
-        m_look->detiling = m_lookDetiling;
-    }
+    // Virtual texturing (ENG-F09): the layers baked once into pages of one huge texture.
+    m_lookVirtual = ScriptVM::fieldBool(L, 1, "virtual", m_lookVirtual);
+    m_lookTexelsPerMetre = std::clamp(ScriptVM::fieldNumber(L, 1, "texelsPerMetre", m_lookTexelsPerMetre), 1.0f, 4096.0f);
+    m_lookLiveSteepness = std::clamp(ScriptVM::fieldNumber(L, 1, "liveSteepness", m_lookLiveSteepness), 0.0f, 1.0f);
+    m_lookBakesPerFrame = std::clamp(int(ScriptVM::fieldNumber(L, 1, "bakesPerFrame", float(m_lookBakesPerFrame))), 1, 63);
+    applyLook();
     return 0;
+    });
+    // terrain.virtualStats() -> {pages, capacity, wanted, missing, made, madeLastFrame, evicted,
+    // mipBias, texels, atlasMb, tableMb} while the terrain draws from its virtual texture, else nil
+    vm.registerFunction("terrain", "virtualStats", [this](lua_State* L) {
+    const VirtualTexture* v = m_look ? m_look->virtualTex() : nullptr;
+    if (!v || !m_look->drawsVirtual()) {
+        lua_pushnil(L);
+        return 1;
+    }
+    const VirtualTexture::Stats st = v->stats();
+    lua_newtable(L);
+    const auto field = [L](const char* name, double value) {
+        lua_pushnumber(L, value);
+        lua_setfield(L, -2, name);
+    };
+    field("pages", st.resident);
+    field("capacity", st.capacity);
+    field("wanted", st.wanted);
+    field("missing", st.missing);
+    field("made", double(st.baked));
+    field("madeLastFrame", st.bakedLastFrame);
+    field("evicted", double(st.evicted));
+    field("mipBias", st.mipBias);
+    field("texels", st.texels);
+    field("atlasMb", double(st.atlasBytes) / 1048576.0);
+    field("tableMb", double(st.tableBytes) / 1048576.0);
+    return 1;
     });
     // terrain.hole(pos, radius [, cut = true]): take the ground away (false puts it back)
     vm.registerFunction("terrain", "hole", [this, mine, radiusArg](lua_State* L) {
