@@ -36,15 +36,37 @@ struct PlayBlock {
     // Animals: its AiWorld species ("sheep"), which its recipe adds it as
     // (playBlockRecipe: When put down -> Be a "sheep").
     std::string species;
+    // Stays where it is put in Play mode: never a loose body that tumbles,
+    // never made breakable by itself (a door swings on its hinge instead).
+    bool fixed = false;
 };
 
 // The Simple palette: a person, a bat, a crate, a barrel, a ball, a cone,
-// and farm animals (a sheep, a cow, a pig, a horse: Quaternius' CC0 Farm
+// a door (tap it: it opens, tap again: it shuts; playBlockRecipe), and farm animals (a sheep, a cow, a pig, a horse: Quaternius' CC0 Farm
 // Animals).
 // Asset names are from the Synty packs the project uses (POLYGON City
 // Characters / Fantasy Characters, POLYGON Prototype); anyone without
 // them simply doesn't see those blocks (see availableAssets).
 std::vector<PlayBlock> defaultPlayBlocks();
+
+// A door swinging on its hinge (the "door" block, play.open / play.close).
+// The hinge is the vertical edge at one end of the door's width (the wider
+// of its model x and z), in the middle of its thickness, so it works
+// whatever the model's own pivot is. Positive angles open it away from +z
+// (the side the model faces) for a door that is wide along x.
+struct DoorSwing {
+    float angle = 0.0f;          // degrees now
+    float target = 0.0f;         // where it is going: 0 shut, openDegrees open
+    float openDegrees = 90.0f;
+    float degreesPerSecond = 200.0f;
+    bool open() const { return target != 0.0f; }
+    void setOpen(bool open) { target = open ? openDegrees : 0.0f; }
+    // Moves toward the target; true while it is moving.
+    bool update(float dt);
+};
+// The model-space turn about the hinge for `angleDegrees`, given the
+// door's model bounds. Identity at 0.
+glm::mat4 doorHingeTransform(const glm::vec3& boundsMin, const glm::vec3& boundsMax, float angleDegrees);
 
 // The block's assets that `exists` says are on disk, in the block's order.
 std::vector<std::string> availableAssets(const PlayBlock& block, const std::function<bool(const std::string&)>& exists);

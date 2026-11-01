@@ -222,3 +222,35 @@ TEST(PlayBlocks, ShoulderButtonsStepThroughThePalette) {
     EXPECT_EQ(kke::stepPaletteCell(cells, { 268, 650 }, 1), 0) << "wraps";
     EXPECT_EQ(kke::stepPaletteCell(cells, { 100, 650 }, -1), 2);
 }
+
+TEST(PlayBlocks, ADoorStaysPutAndSwingsOnItsHinge) {
+    const auto blocks = kke::defaultPlayBlocks();
+    const auto door = std::find_if(blocks.begin(), blocks.end(), [](const kke::PlayBlock& b) { return b.id == "door"; });
+    ASSERT_NE(door, blocks.end());
+    EXPECT_TRUE(door->fixed) << "a door never tumbles as a loose body";
+    EXPECT_EQ(door->kind, kke::PlayBlockKind::Prop);
+
+    kke::DoorSwing s;
+    EXPECT_FALSE(s.update(0.1f)) << "shut and staying shut";
+    s.setOpen(true);
+    EXPECT_TRUE(s.open());
+    float t = 0.0f;
+    while (s.update(1.0f / 60.0f)) t += 1.0f / 60.0f;
+    EXPECT_EQ(s.angle, 90.0f);
+    EXPECT_NEAR(t, 90.0f / 200.0f, 0.05f) << "about half a second";
+    s.setOpen(false);
+    s.update(0.1f);
+    EXPECT_NEAR(s.angle, 70.0f, 1e-3f) << "shutting from where it was";
+
+    // A door 1 m wide along x, 0.1 thick: the hinge edge stays, the far
+    // edge swings round to where the door's back was.
+    const glm::vec3 mn(-0.5f, 0.0f, -0.05f), mx(0.5f, 2.0f, 0.05f);
+    EXPECT_EQ(kke::doorHingeTransform(mn, mx, 0.0f), glm::mat4(1.0f));
+    const glm::mat4 open = kke::doorHingeTransform(mn, mx, 90.0f);
+    const glm::vec3 hinge = glm::vec3(open * glm::vec4(-0.5f, 1.0f, 0.0f, 1.0f));
+    const glm::vec3 far = glm::vec3(open * glm::vec4(0.5f, 1.0f, 0.0f, 1.0f));
+    EXPECT_NEAR(glm::length(hinge - glm::vec3(-0.5f, 1.0f, 0.0f)), 0.0f, 1e-5f);
+    EXPECT_NEAR(far.x, -0.5f, 1e-5f);
+    EXPECT_NEAR(far.z, -1.0f, 1e-5f) << "opened 90 degrees, towards -z";
+    EXPECT_NEAR(far.y, 1.0f, 1e-5f);
+}

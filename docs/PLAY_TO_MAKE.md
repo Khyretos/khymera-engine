@@ -50,6 +50,9 @@ along the bottom and one line of hint text.
 - **Person, Box, Barrel, Ball, Cone:** press a picture and drag it into the
   world; let go where it should stand. (Or tap it, then click the spot.)
   People turn to face you; every person dragged out looks different.
+- **Door:** stands where it's put (it never tumbles or breaks). In Play,
+  tap it with the hand and it swings open on its hinge; tap again and it
+  shuts. Its recipe is *When tapped → If Is open → Shut, else Open*.
 - **Sheep, Cow, Pig, Horse:** animals, dragged out the same way. In Play
   they live their own lives on the AI core ([AI.md](AI.md)): sheep graze
   and stay together, cows wander, and a bat swing nearby is a noise they
@@ -241,7 +244,7 @@ Yes. Most of the hard parts already exist:
 
 - **Simple:** the sandbox already places assets, ragdolls, breaks things
   and saves levels; the Play palette and bat are a thin layer on top. What
-  is left is more blocks (a ball launcher, a trampoline, a door, a score),
+  is left is more blocks (a ball launcher, a trampoline, a score board),
   a "play my level" button that turns the scene into a game, and making the
   palette data-driven so new blocks are Lua recipes.
 - **Advanced:** Lua v2 has hooks, timers, physics, models, UI, scenes and
@@ -250,8 +253,9 @@ Yes. Most of the hard parts already exist:
   loading a hand-written script onto one placed thing.
 - **Intermediate** works in the sandbox (above), with sums, yes/no logic,
   words, remembering, "only the first time", "one after another", push,
-  put at, set the score, and your own blocks. Still to do: a door block,
-  and real touch hardware checking the feel (docs/HARDWARE_TESTS.md).
+  put at, set the score, a door that opens and shuts when tapped, and your
+  own blocks. Still to do: real touch hardware checking the feel
+  (docs/HARDWARE_TESTS.md).
 
 ## Next
 

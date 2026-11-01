@@ -69,6 +69,10 @@ std::vector<ApiFunction> playApiFunctions() {
            { param("thing", Thing, "What"), param("push", Vec, "Push", "Vec(0, 3, 0)") }),
         fn("moveTo", "Put at", "Things", "Moves a thing to a place at once (its bottom middle goes there)",
            { param("thing", Thing, "What"), param("pos", Vec, "Where", "Vec(0, 0, 0)") }),
+        fn("open", "Open", "Things", "Swings a door open (false for something that isn't a door)", { param("thing", Thing, "Door") }),
+        fn("close", "Shut", "Things", "Swings a door shut (false for something that isn't a door)", { param("thing", Thing, "Door") }),
+        fn("isOpen", "Is open", "Things", "Whether a door is open (or opening)", { param("thing", Thing, "Door") }, param("open", Bool, "Open"),
+           true),
         fn("position", "Where is", "Things", "Where a thing is (the bottom middle)", { param("thing", Thing, "What") },
            param("pos", Vec, "Where"), true),
         fn("blockOf", "What is", "Things", "Which block a thing is: \"person\", \"crate\", ...", { param("thing", Thing, "What") },
@@ -212,6 +216,17 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
                 if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z))
                     return luaL_error(L, "play.moveTo: the position must be real numbers");
                 lua_pushboolean(L, w->moveTo(thingArg(L, 1), pos));
+                return 1;
+            };
+        } else if (n == "open" || n == "close") {
+            const bool open = n == "open";
+            f = [w, open](lua_State* L) {
+                lua_pushboolean(L, w->setOpen(thingArg(L, 1), open));
+                return 1;
+            };
+        } else if (n == "isOpen") {
+            f = [w](lua_State* L) {
+                lua_pushboolean(L, w->isOpen(thingArg(L, 1)));
                 return 1;
             };
         } else if (n == "score") {

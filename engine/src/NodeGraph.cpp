@@ -1159,6 +1159,21 @@ NodeGraph playBlockRecipe(const std::string& blockId) {
             { hit, "point", bonk, "pos" },
         };
     }
+    if (blockId == "door") {
+        // When tapped -> If it is open: Shut it, else: Open it.
+        g.name = "Door";
+        const int tapped = g.add("event:Clicked", { 0.0f, 0.0f });
+        const int choose = g.add("flow:if", { 320.0f, 0.0f });
+        const int isOpen = g.add("call:play.isOpen", { 0.0f, 220.0f });
+        const int shut = g.add("call:play.close", { 640.0f, -60.0f });
+        const int open = g.add("call:play.open", { 640.0f, 160.0f });
+        g.links = {
+            { tapped, ">", choose, ">" },
+            { isOpen, "open", choose, "yes" },
+            { choose, "then", shut, ">" },
+            { choose, "else", open, ">" },
+        };
+    }
     // An animal is a thing that is that species on the AI core:
     // When put down -> Be a "sheep" (ai.add; its Who is `me`).
     for (const PlayBlock& b : defaultPlayBlocks()) {
