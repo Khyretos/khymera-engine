@@ -2,6 +2,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/VulkanCheck.h"
+#include "kke/rhi/VulkanCommandList.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -270,10 +271,10 @@ glm::mat4 LogoIntro::pieceTransform(const PieceGpu& piece, bool& visible) const 
     return m;
 }
 
-void LogoIntro::render(VkCommandBuffer cmd) {
+void LogoIntro::render(rhi::CommandList& list) {
     const float t = m_time;
     const float aspect = m_app.renderer().aspectRatio();
-    const VkShaderStageFlags stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    const uint32_t stages = rhi::kVertex | rhi::kFragment;
 
     // Backdrop: dark violet with a glow that swells when the needle settles.
     const float settle = entranceFor("needle_north").start + 0.95f;
@@ -281,9 +282,9 @@ void LogoIntro::render(VkCommandBuffer cmd) {
                        0.65f * easeOutCubic(progress(t, settle - 0.1f, 0.5f)) -
                        0.2f * easeInOutCubic(progress(t, settle + 0.4f, 1.0f));
     BackdropPush bg{ { t, aspect, glow, -0.08f * t }, { 0.0f, 0.0f, 0.0f, 0.0f } };
-    m_backdrop->bind(cmd);
-    vkCmdPushConstants(cmd, m_backdrop->layout(), stages, 0, sizeof(bg), &bg);
-    vkCmdDraw(cmd, 3, 1, 0, 0);
+    list.bindPipeline(*m_backdrop);
+    list.pushConstants(*m_backdrop, stages, 0, sizeof(bg), &bg);
+    list.draw(3, 1, 0, 0);
 
     // Camera and the whole emblem's motion: it arrives turned away and
     // pulled back, turns to face the viewer, then breathes gently.
@@ -302,7 +303,7 @@ void LogoIntro::render(VkCommandBuffer cmd) {
     const float sheen = -2.5f + 5.0f * easeInOutCubic(progress(t, settle + 0.15f, 0.9f));
     const float brightness = 0.35f + 0.65f * easeOutCubic(progress(t, 0.0f, 1.2f));
 
-    m_logo->bind(cmd);
+    list.bindPipeline(*m_logo);
     for (size_t i = 0; i < m_pieces.size(); ++i) {
         bool visible = false;
         const glm::mat4 model = group * pieceTransform(m_pieces[i], visible);
@@ -312,9 +313,9 @@ void LogoIntro::render(VkCommandBuffer cmd) {
         const glm::mat3 rot = glm::mat3(model);
         for (int r = 0; r < 3; ++r) push.normalRows[r] = glm::vec4(rot[0][r], rot[1][r], rot[2][r], 0.0f);
         push.params = { t, sheen, brightness, 0.0f };
-        vkCmdPushConstants(cmd, m_logo->layout(), stages, 0, sizeof(push), &push);
-        m_pieces[i].mesh->bind(cmd);
-        m_pieces[i].mesh->draw(cmd);
+        list.pushConstants(*m_logo, stages, 0, sizeof(push), &push);
+        m_pieces[i].mesh->bind(list);
+        m_pieces[i].mesh->draw(list);
     }
 
     // The name, fading in and rising slightly.
@@ -326,10 +327,10 @@ void LogoIntro::render(VkCommandBuffer cmd) {
             const float top = 0.45f + 0.06f * (1.0f - a);
             TextPush text{ { -widthNdc * 0.5f, top, widthNdc * 0.5f, top + heightNdc },
                            { a, m_titleSplit, -0.3f + 1.6f * progress(t, settle + 0.4f, 1.2f), 0.0f } };
-            m_text->bind(cmd);
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_text->layout(), 0, 1, &m_titleSet, 0, nullptr);
-            vkCmdPushConstants(cmd, m_text->layout(), stages, 0, sizeof(text), &text);
-            vkCmdDraw(cmd, 6, 1, 0, 0);
+            list.bindPipeline(*m_text);
+            list.bindGroups(*m_text, 0, rhi::VulkanCommandList::groups(&m_titleSet, 1));
+            list.pushConstants(*m_text, stages, 0, sizeof(text), &text);
+            list.draw(6, 1, 0, 0);
         }
     }
 
@@ -337,9 +338,9 @@ void LogoIntro::render(VkCommandBuffer cmd) {
     const float fade = 1.0f - easeOutCubic(progress(t, 0.0f, 0.7f));
     if (fade > 0.0f) {
         BackdropPush f{ { t, aspect, fade, 0.0f }, { 1.0f, 0.0f, 0.0f, 0.0f } };
-        m_fade->bind(cmd);
-        vkCmdPushConstants(cmd, m_fade->layout(), stages, 0, sizeof(f), &f);
-        vkCmdDraw(cmd, 3, 1, 0, 0);
+        list.bindPipeline(*m_fade);
+        list.pushConstants(*m_fade, stages, 0, sizeof(f), &f);
+        list.draw(3, 1, 0, 0);
     }
 }
 

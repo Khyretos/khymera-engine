@@ -686,7 +686,8 @@ void Application::playIntro() {
         // screen while the modules below load.
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
-            intro->render(m_renderer->currentCommandBuffer());
+            m_commandList.reset(m_renderer->currentCommandBuffer());
+            intro->render(m_commandList);
             m_renderer->endFrame();
         }
         if (m_frameRateLimit > 0.0f)
@@ -1816,7 +1817,7 @@ void Application::run() {
                 // ones may sit over it (picture-in-picture).
                 if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
                 if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
-                    m_skyRenderer->draw(cmd, d.view, d.proj, renderCtx.lightingDescriptorSet);
+                    m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, rhi::VulkanCommandList::group(renderCtx.lightingDescriptorSet));
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 }

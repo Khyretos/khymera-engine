@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/rhi/VulkanCommandList.h"
+
 #include <volk.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
@@ -9,9 +11,6 @@
 namespace kke {
 
 class Application;
-namespace rhi {
-class CommandList;
-}
 
 // Per-frame CPU-side timing handed to Module::update(). Use this for
 // anything that's fine drifting with frame rate: camera easing, UI
@@ -115,6 +114,12 @@ struct RenderContext {
     // With refraction and `reflections = kke / classic`: set 3 of the
     // refracting pass, the frame's ray scene (Application::refractionRayLayout()).
     VkDescriptorSet refractionRays = VK_NULL_HANDLE;
+
+    // Sets 0, 1 and 2 as the RHI's bind groups (docs/plans/rhi.md R1i): a module
+    // that draws through `list` binds these and names no Vulkan type.
+    rhi::BindGroup lighting() const { return rhi::VulkanCommandList::group(lightingDescriptorSet); }
+    rhi::BindGroup shadowMap() const { return rhi::VulkanCommandList::group(shadowMapDescriptorSet); }
+    rhi::BindGroup defaultMaterialTexture() const { return rhi::VulkanCommandList::group(defaultMaterialTextureDescriptorSet); }
 };
 
 // Passed to Module::renderShadow() — a real, separate, depth-only pass

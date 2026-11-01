@@ -483,15 +483,14 @@ bool ModelModule::unload(ModelId id) {
     return true;
 }
 
-void ModelModule::drawStandalone(VkCommandBuffer cmd, ModelId id, const glm::mat4& transform, VkDescriptorSet lighting, VkDescriptorSet shadowMap,
-                                 VkDescriptorSet defaultTexture) {
+void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::mat4& transform, rhi::BindGroup lighting, rhi::BindGroup shadowMap,
+                                 rhi::BindGroup defaultTexture) {
     auto it = m_models.find(id);
     if (it == m_models.end()) return;
     LoadedModel& lm = *it->second;
-    VkDescriptorSet sets[] = { lighting, shadowMap, m_defaultSurface, defaultTexture };
-    m_pipeline->bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->layout(), 0, 4, sets, 0, nullptr);
-    const VkShaderStageFlags pcStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    const rhi::BindGroup groups[] = { lighting, shadowMap, rhi::VulkanCommandList::group(m_defaultSurface), defaultTexture };
+    list.bindPipeline(*m_pipeline);
+    list.bindGroups(*m_pipeline, 0, groups);
     VkDescriptorSet bound = m_defaultSurface;
     for (GpuMesh& gm : lm.meshes) {
         if (!gm.mesh) {
@@ -520,14 +519,14 @@ void ModelModule::drawStandalone(VkCommandBuffer cmd, ModelId id, const glm::mat
         const GpuMaterial& mat = lm.materials[gm.material];
         VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
         if (tex != bound) {
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->layout(), 2, 1, &tex, 0, nullptr);
+            list.bindGroups(*m_pipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
             bound = tex;
         }
         PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f),
                           glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
-        vkCmdPushConstants(cmd, m_pipeline->layout(), pcStages, 0, sizeof(pc), &pc);
-        gm.mesh->bind(cmd);
-        gm.mesh->draw(cmd);
+        list.pushConstants(*m_pipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
+        gm.mesh->bind(list);
+        gm.mesh->draw(list);
     }
 }
 

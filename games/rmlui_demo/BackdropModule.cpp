@@ -66,28 +66,30 @@ glm::mat4 BackdropModule::blockMatrix(const Block& b) const {
 }
 
 void BackdropModule::render(const kke::RenderContext& ctx) {
-    m_pipeline->bind(ctx.cmd);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, ctx.defaultMaterialTextureDescriptorSet };
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->layout(), 0, 3, sets, 0, nullptr);
+    kke::rhi::CommandList& list = *ctx.list;
+    list.bindPipeline(*m_pipeline);
+    const kke::rhi::BindGroup groups[] = { ctx.lighting(), ctx.shadowMap(), ctx.defaultMaterialTexture() };
+    list.bindGroups(*m_pipeline, 0, groups);
     PushConstants floor{ glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0, -0.05f, 0)), glm::vec3(14.0f, 0.1f, 14.0f)), 0.0f, 0.85f };
-    vkCmdPushConstants(ctx.cmd, m_pipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(floor), &floor);
-    m_meshes[0]->bind(ctx.cmd);
-    m_meshes[0]->draw(ctx.cmd);
+    list.pushConstants(*m_pipeline, kke::rhi::kVertex, 0, sizeof(floor), &floor);
+    m_meshes[0]->bind(list);
+    m_meshes[0]->draw(list);
     for (size_t i = 0; i < m_blocks.size(); ++i) {
         PushConstants pc{ blockMatrix(m_blocks[i]), m_blocks[i].metallic, m_blocks[i].roughness };
-        vkCmdPushConstants(ctx.cmd, m_pipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
-        m_meshes[i + 1]->bind(ctx.cmd);
-        m_meshes[i + 1]->draw(ctx.cmd);
+        list.pushConstants(*m_pipeline, kke::rhi::kVertex, 0, sizeof(pc), &pc);
+        m_meshes[i + 1]->bind(list);
+        m_meshes[i + 1]->draw(list);
     }
 }
 
 void BackdropModule::renderShadow(const kke::ShadowRenderContext& ctx) {
-    m_shadowPipeline->bind(ctx.cmd);
+    kke::rhi::CommandList& list = *ctx.list;
+    list.bindPipeline(*m_shadowPipeline);
     for (size_t i = 0; i < m_blocks.size(); ++i) {
         ShadowPushConstants pc{ ctx.lightViewProj, blockMatrix(m_blocks[i]) };
-        vkCmdPushConstants(ctx.cmd, m_shadowPipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
-        m_meshes[i + 1]->bind(ctx.cmd);
-        m_meshes[i + 1]->draw(ctx.cmd);
+        list.pushConstants(*m_shadowPipeline, kke::rhi::kVertex, 0, sizeof(pc), &pc);
+        m_meshes[i + 1]->bind(list);
+        m_meshes[i + 1]->draw(list);
     }
 }
 

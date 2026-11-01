@@ -108,9 +108,9 @@ struct ScriptTwoD::Gpu {
         bool failed = false;
     };
     std::vector<AtlasGpu> atlases;
-    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> vertices{};
+    std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
-    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
+    std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
     std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
 
     explicit Gpu(Application& a) : app(a) {
@@ -119,17 +119,17 @@ struct ScriptTwoD::Gpu {
         const rhi::BindingLayout lb[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kFragment }, { 1, rhi::BindingType::StorageBuffer, rhi::kFragment } };
         lightLayout = app.gpu().createBindGroupLayout({ lb, 2 });
         for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
-            lights[i] = std::make_unique<Buffer>(app.device(), sizeof(LightsGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+            lights[i] = app.gpu().createBuffer({ sizeof(LightsGpu), rhi::kUniformBuffer, rhi::Memory::Upload });
             const LightsGpu none{};
             lights[i]->upload(&none, sizeof(none));
-            shadows[i] = std::make_unique<Buffer>(app.device(), kShadowBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+            shadows[i] = app.gpu().createBuffer({ kShadowBytes, rhi::kStorageBuffer, rhi::Memory::Upload });
             lightGroups[i] = app.gpu().createBindGroup(*lightLayout);
             rhi::BindingWrite w[2];
             w[0].binding = 0;
-            w[0].buffer = rhi::VulkanCommandList::buffer(lights[i]->handle());
+            w[0].buffer = lights[i]->ref();
             w[0].range = sizeof(LightsGpu);
             w[1].binding = 1;
-            w[1].buffer = rhi::VulkanCommandList::buffer(shadows[i]->handle());
+            w[1].buffer = shadows[i]->ref();
             w[1].range = kShadowBytes;
             app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { w, 2 });
         }
@@ -515,7 +515,7 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     if (!g.vertices[slot] || g.capacity[slot] < bytes) {
         if (g.vertices[slot]) m_app->renderer().retire(std::move(g.vertices[slot]));
         g.capacity[slot] = std::max<size_t>(bytes * 2, 64 * 1024);
-        g.vertices[slot] = std::make_unique<Buffer>(m_app->device(), g.capacity[slot], VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        g.vertices[slot] = m_app->gpu().createBuffer({ g.capacity[slot], rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     g.vertices[slot]->upload(verts.data(), bytes);
     // The lights: the nearest to the view when there are more than the shader takes.
@@ -569,24 +569,20 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     }
     const VkRenderPass pass = m_app->renderer().overlayRenderPass();
     g.ensurePipeline(pass);
-    VkCommandBuffer cmd = ctx.cmd;
-    g.pipeline->bind(cmd);
-    const VkViewport vp{ 0.0f, 0.0f, float(extent.width), float(extent.height), 0.0f, 1.0f };
-    const VkRect2D sc{ { 0, 0 }, extent };
-    vkCmdSetViewport(cmd, 0, 1, &vp);
-    vkCmdSetScissor(cmd, 0, 1, &sc);
+    rhi::CommandList& list = *ctx.list;
+    list.bindPipeline(*g.pipeline);
+    list.setViewport(0.0f, 0.0f, float(extent.width), float(extent.height));
+    list.setScissor(0, 0, extent.width, extent.height);
     const glm::mat4 vpm = viewProj(aspect);
-    vkCmdPushConstants(cmd, g.pipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(vpm), &vpm);
-    const VkBuffer vb = g.vertices[slot]->handle();
-    const VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &offset);
+    list.pushConstants(*g.pipeline, rhi::kVertex, 0, sizeof(vpm), &vpm);
+    list.bindVertexBuffer(0, g.vertices[slot]->ref(), 0);
     uint32_t first = 0;
     for (const auto& [atlas, count] : runs) {
         rhi::BindGroup group = g.whiteGroup;
         if (atlas >= 0 && size_t(atlas) < g.atlases.size() && g.atlases[size_t(atlas)].group.handle) group = g.atlases[size_t(atlas)].group;
-        const VkDescriptorSet sets[2] = { rhi::VulkanGpuDevice::set(group), rhi::VulkanGpuDevice::set(g.lightGroups[slot]) };
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline->layout(), 0, 2, sets, 0, nullptr);
-        vkCmdDraw(cmd, count, 1, first, 0);
+        const rhi::BindGroup groups[2] = { group, g.lightGroups[slot] };
+        list.bindGroups(*g.pipeline, 0, groups);
+        list.draw(count, 1, first, 0);
         first += count;
     }
 }

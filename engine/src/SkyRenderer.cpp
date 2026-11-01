@@ -6,6 +6,7 @@
 #include "kke/Texture.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
+#include "kke/rhi/VulkanDevice.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -18,32 +19,10 @@ struct SkyPush { glm::mat4 invViewProj; };
 } // namespace
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
-    VkDevice dev = app.device().device();
-    VkDescriptorSetLayoutBinding binding{};
-    binding.binding = 0;
-    binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    binding.descriptorCount = 1;
-    binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-    VkDescriptorSetLayoutCreateInfo layoutInfo{};
-    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    layoutInfo.bindingCount = 1;
-    layoutInfo.pBindings = &binding;
-    VK_CHECK(vkCreateDescriptorSetLayout(dev, &layoutInfo, nullptr, &m_setLayout));
-
-    VkDescriptorPoolSize poolSize{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 };
-    VkDescriptorPoolCreateInfo poolInfo{};
-    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.maxSets = 1;
-    poolInfo.poolSizeCount = 1;
-    poolInfo.pPoolSizes = &poolSize;
-    VK_CHECK(vkCreateDescriptorPool(dev, &poolInfo, nullptr, &m_pool));
-
-    VkDescriptorSetAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    allocInfo.descriptorPool = m_pool;
-    allocInfo.descriptorSetCount = 1;
-    allocInfo.pSetLayouts = &m_setLayout;
-    VK_CHECK(vkAllocateDescriptorSets(dev, &allocInfo, &m_set));
+    // Set 1: the sky image (R1i: a bind group the device makes).
+    const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
+    m_layout = app.gpu().createBindGroupLayout({ &binding, 1 });
+    m_group = app.gpu().createBindGroup(*m_layout);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
     m_placeholder = std::make_unique<Texture>(app.device(), black.data(), 1, 1, Texture::HalfFloatSky{});
@@ -55,30 +34,20 @@ SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     pc.depthTestEnable = true;  // at the far plane (LESS_OR_EQUAL): only where nothing was drawn
     pc.depthWriteEnable = false;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(SkyPush) };
-    pc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), m_setLayout };
+    pc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_layout) };
     m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/sky.vert.spv", "shaders/sky.frag.spv", pc);
 }
 
 SkyRenderer::~SkyRenderer() {
-    VkDevice dev = m_app.device().device();
     m_pipeline.reset();
-    if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
-    if (m_setLayout) vkDestroyDescriptorSetLayout(dev, m_setLayout, nullptr);
+    if (m_group.handle) m_app.gpu().releaseBindGroup(m_group);
 }
 
 void SkyRenderer::bindImage(const Texture& texture) {
-    VkDescriptorImageInfo info{};
-    info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    info.imageView = texture.imageView();
-    info.sampler = texture.sampler();
-    VkWriteDescriptorSet write{};
-    write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    write.dstSet = m_set;
-    write.dstBinding = 0;
-    write.descriptorCount = 1;
-    write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    write.pImageInfo = &info;
-    vkUpdateDescriptorSets(m_app.device().device(), 1, &write, 0, nullptr);
+    rhi::BindingWrite write;
+    write.binding = 0;
+    write.texture = texture.ref();
+    m_app.gpu().writeBindGroup(m_group, *m_layout, { &write, 1 });
 }
 
 const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
@@ -121,14 +90,14 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
     return env;
 }
 
-void SkyRenderer::draw(VkCommandBuffer cmd, const glm::mat4& view, const glm::mat4& proj, VkDescriptorSet lighting) {
+void SkyRenderer::draw(rhi::CommandList& list, const glm::mat4& view, const glm::mat4& proj, rhi::BindGroup lighting) {
     if (!m_env || m_env->kind == Sky::Kind::None) return;
-    m_pipeline->bind(cmd);
-    const std::array<VkDescriptorSet, 2> sets{ lighting, m_set };
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->layout(), 0, static_cast<uint32_t>(sets.size()), sets.data(), 0, nullptr);
+    list.bindPipeline(*m_pipeline);
+    const rhi::BindGroup groups[2] = { lighting, m_group };
+    list.bindGroups(*m_pipeline, 0, groups);
     SkyPush pc{ glm::inverse(proj * view) };
-    vkCmdPushConstants(cmd, m_pipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
-    vkCmdDraw(cmd, 3, 1, 0, 0);
+    list.pushConstants(*m_pipeline, rhi::kFragment, 0, sizeof(pc), &pc);
+    list.draw(3, 1, 0, 0);
 }
 
 } // namespace kke

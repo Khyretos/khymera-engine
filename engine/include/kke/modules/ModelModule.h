@@ -99,8 +99,8 @@ public:
     // (one compatible with the main pass): for thumbnails and previews.
     // Skinned parts draw in their bind pose. The three sets are the lit
     // pipeline's sets 0-2 (camera and lights, shadow map, default texture).
-    void drawStandalone(VkCommandBuffer cmd, ModelId model, const glm::mat4& transform, VkDescriptorSet lighting, VkDescriptorSet shadowMap,
-                        VkDescriptorSet defaultTexture);
+    void drawStandalone(rhi::CommandList& list, ModelId model, const glm::mat4& transform, rhi::BindGroup lighting, rhi::BindGroup shadowMap,
+                        rhi::BindGroup defaultTexture);
 
     InstanceId spawn(ModelId model, const glm::mat4& transform = glm::mat4(1.0f));
     void remove(InstanceId instance);

@@ -4,6 +4,7 @@
 #include "kke/Mesh.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
+#include "kke/rhi/CommandList.h"
 
 #include <volk.h>
 #include <glm/glm.hpp>
@@ -41,7 +42,7 @@ public:
     void setTime(float t) { m_time = t; }
 
     // Draws the whole screen (backdrop, logo, name) inside the scene render pass.
-    void render(VkCommandBuffer cmd);
+    void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
 private:
     struct PieceGpu {

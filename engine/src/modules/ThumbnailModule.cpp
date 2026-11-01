@@ -7,6 +7,7 @@
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/rhi/VulkanCommandList.h"
 
 #include <backends/imgui_impl_vulkan.h>
 #include <stb_image.h>
@@ -488,11 +489,11 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         rp.clearValueCount = m_samples > 1 ? 3u : 2u;
         rp.pClearValues = clears.data();
         vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
-        VkViewport viewport{ 0.0f, 0.0f, float(kTile), float(kTile), 0.0f, 1.0f };
-        VkRect2D scissor{ { 0, 0 }, { uint32_t(kTile), uint32_t(kTile) } };
-        vkCmdSetViewport(cmd, 0, 1, &viewport);
-        vkCmdSetScissor(cmd, 0, 1, &scissor);
-        m_models->drawStandalone(cmd, id, framing, m_lighting->descriptorSet(), app.shadowMapDescriptorSet(), app.defaultTextureDescriptorSet());
+        rhi::VulkanCommandList list(cmd);
+        list.setViewport(0.0f, 0.0f, float(kTile), float(kTile));
+        list.setScissor(0, 0, uint32_t(kTile), uint32_t(kTile));
+        m_models->drawStandalone(list, id, framing, rhi::VulkanCommandList::group(m_lighting->descriptorSet()),
+                                 rhi::VulkanCommandList::group(app.shadowMapDescriptorSet()), rhi::VulkanCommandList::group(app.defaultTextureDescriptorSet()));
         vkCmdEndRenderPass(cmd);
         m_models->unload(id); // its buffers are freed once this frame is done
 

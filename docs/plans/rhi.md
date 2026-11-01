@@ -87,6 +87,22 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   PhysicsModule, ParticleEffects' instanced path, DebugDraw, Grid, Ocean,
   the RmlUi and ImGui renderers. A module's render() takes a CommandList
   instead of a VkCommandBuffer. Compute passes keep a VkCommandBuffer.
+  *Done so far (1 Nov 2026, claude/rhi-r1i):* the 2D toolkit's sprites
+  (ScriptTwoD), the sky, models drawn standalone (thumbnails), the logo
+  intro and the rmlui demo's backdrop draw through the command list;
+  `RenderContext::lighting()`, `shadowMap()` and `defaultMaterialTexture()`
+  give sets 0-2 as bind groups, so a module names no Vulkan type. What
+  still records on the VkCommandBuffer is behind the "Vulkan only" door:
+  motion vectors (TAA, motion blur), GPU-culled indirect draws, GPU
+  skinning, particle and hair compute, the fluid surface.
+  *Decided while doing it:* the UI does not move behind the RHI. RmlUi and
+  Dear ImGui both ship a GL3 / GLES 3 / WebGL2 renderer of their own (MIT,
+  already in our dependencies: `RmlUi_Renderer_GL3`, `imgui_impl_opengl3`),
+  with layers, filters and clip masks; the GL tier uses those, and our
+  Vulkan renderers stay Vulkan. Likewise the Renderer's frame (swapchain,
+  scene target, MSAA resolve, tone map) is per backend: the GL tier gets a
+  small frame of its own (shadow pass, scene pass, overlay, tone map)
+  instead of an abstraction over every Vulkan barrier.
 - **R2, OpenGL ES 3.** One backend for desktop GL 3.3 core, GLES 3.0
   (Android without Vulkan) and WebGL2. Shaders: the same GLSL, compiled to
   SPIR-V as now, turned into GLSL ES 300 by SPIRV-Cross (Apache-2.0) at
