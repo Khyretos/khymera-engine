@@ -462,6 +462,27 @@ TEST(Terrain, ARiverStopsInAHollow) {
 }
 
 // ENG-F83: biomes.
+TEST(Terrain, AnOpenEndedBiomeBlendsOverTheLandNotOverItsNumbers) {
+    // A ramp 0..100 m. {75, 1e9}, as TERRAIN.md writes a snow line, blended
+    // over 15 % of a billion metres before: the snow covered the valley floor.
+    kke::Terrain t(200.0f, 101);
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, float(x));
+    kke::Terrain::Biomes b;
+    b.blend = 0.15f;
+    kke::Terrain::Biome snow;
+    snow.layer = 3;
+    snow.minHeight = 75.0f;
+    snow.maxHeight = 1e9f;
+    b.rules = { snow };
+    t.paintBiomes(b);
+    EXPECT_EQ(t.weights(90, 50)[3], 255) << "above the line: snow";
+    EXPECT_EQ(t.weights(30, 50)[3], 0) << "the valley: none";
+    EXPECT_EQ(t.weights(50, 50)[3], 0) << "15 m (15 % of the relief) below the line: none yet";
+    EXPECT_GT(t.weights(70, 50)[3], 0) << "just under it: blending in";
+    EXPECT_LT(t.weights(70, 50)[3], 255);
+}
+
 TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
     kke::Terrain t(200.0f, 101);
     // West half low and flat, east half a steep high ramp.

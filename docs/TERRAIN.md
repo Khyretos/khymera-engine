@@ -92,9 +92,15 @@ Calling it again from the same script replaces the terrain.
   metres), `slope` (degrees) and `moisture` (0 dry .. 1 wet: smooth noise
   `scale` metres across, a third of the terrain by default, wetter in
   hollows and along channels). Ranges blend over `blend` of their width
-  so biomes don't meet in hard lines; where nothing fits it is the first
+  (an open-ended range such as `{120, 1e9}` counts only the part the land
+  reaches, so 0.15 blends over 15 % of its relief) so biomes don't meet in
+  hard lines; where nothing fits it is the first
   layer. Scatter with `layer = ...` then puts each biome's trees and rocks
   in it. Run it after erosion and rivers: it reads the final shape.
+
+[games/biomes](../games/biomes/README.md) puts all of this together:
+a meadow forest, an alpine valley and a desert, each eroded, cut by a
+river, painted by biome and planted from Synty's NatureBiomes packs.
 
 ## Trees, rocks and bushes
 
