@@ -1,0 +1,57 @@
+#pragma once
+
+#include "kke/ModelAsset.h"
+
+#include <iosfwd>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+// Synty's MaterialList_*.txt (at the root of a POLYGON / NatureBiomes
+// pack): which material slot each mesh part uses in the pack's Unity
+// project, and the images that slot draws. The FBX files hold placeholder
+// materials ("lambert2058", no texture), so for foliage this list is the
+// only place that says leaves are leafPatch_04.tga and branches
+// Branches_01.tga (cut-out images), not the pack atlas. The format:
+//
+//   Prefab Name: SM_Env_Tree_Meadow_01
+//       Mesh Name: SM_Env_Tree_Meadow_01_LOD0
+//           Slot: Tree_Mat_03
+//               _Leaf_Texture: leafPatch_04.tga (_Leaf_Texture)
+//               _Trunk_Texture: PolygonNatureBiomes_Meadow_Texture_01.png (_Trunk_Texture)
+//
+// ("No textures assigned" for a slot with none; Windows line ends.)
+
+struct MaterialListSlot {
+    std::string name;
+    std::vector<std::pair<std::string, std::string>> textures; // ("_Leaf_Texture", "leafPatch_04.tga"), in file order
+};
+
+struct MaterialList {
+    // Lower-case mesh name -> its slots, in order. A mesh listed under
+    // several prefabs keeps its first entry.
+    std::unordered_map<std::string, std::vector<MaterialListSlot>> meshes;
+    size_t prefabs = 0;
+};
+
+// Adds what `in` lists to `into`.
+void parseMaterialList(std::istream& in, MaterialList& into);
+// The same from a file; false when it can't be read.
+bool readMaterialList(const std::string& path, MaterialList& into);
+
+// The image (file name, as listed) a slot draws on a part, or "" when it
+// draws none the engine can use: "Albedo" for plain materials; for
+// foliage the leaf image on leaves and the trunk image on the trunk
+// (Unknown: the leaves). Triplanar, water and other shader-specific maps
+// are left alone: they aren't mapped by the mesh's UVs.
+std::string materialListTexture(const MaterialListSlot& slot, FoliagePart part);
+
+// The slots of a mesh part, by its name; a part listed under its finest
+// authored LOD only ("..._LOD0") is found from any of its levels. Null
+// when the list doesn't have it.
+const std::vector<MaterialListSlot>* findMaterialListMesh(const MaterialList& list, const std::string& meshName);
+
+} // namespace kke

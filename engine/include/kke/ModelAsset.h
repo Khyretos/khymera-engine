@@ -64,8 +64,24 @@ struct ModelMorphTarget {
     std::vector<glm::vec3> normals;   // one per entry, or empty: the normals are then recomputed from the shape
 };
 
+// Which half of a tree part a mesh is (ModelLoadOptions::splitFoliage):
+// Synty's foliage shader draws one mesh with two textures, the leaves from
+// a cut-out leaf image and the trunk from the pack atlas, and tells them
+// apart by vertex colour (blue 1 = leaves, 0 = trunk).
+enum class FoliagePart : uint8_t { Unknown, Leaves, Trunk };
+
+// What ModelLoadOptions::textureForMesh gives a mesh part: its image, and
+// whether it is seen from both sides (leaf and branch cards: Synty's
+// foliage shader draws them with culling off). A two-sided part gets its
+// triangles again facing the other way, unless the file already has them.
+struct MeshTexture {
+    std::string image; // "" = keep the file's material
+    bool twoSided = false;
+};
+
 struct ModelMesh {
     std::string name;
+    FoliagePart foliage = FoliagePart::Unknown;
     std::vector<ModelVertex> vertices;
     std::vector<uint32_t> indices;  // triangle list
     uint32_t material = 0;          // index into ModelData::materials
@@ -133,6 +149,19 @@ struct ModelLoadOptions {
     // Asked first for a material that names no texture (by material name);
     // return "" for none. AssetCatalog::namedTexture fits here.
     std::function<std::string(const std::string& material)> textureForMaterial;
+    // Asked for every mesh part by its name ("SM_Env_Tree_01_LOD0") and
+    // half (FoliagePart); a non-empty image path gives that part a
+    // material of its own with that texture. Synty's MaterialList files
+    // (kke/MaterialList.h, AssetCatalog) fill this in for their packs.
+    std::function<MeshTexture(const std::string& mesh, FoliagePart part)> textureForMesh;
+    // Parts named "<name>_LOD<n>" (Synty, many asset stores) are the same
+    // part at several levels of detail, all in the file at once. True
+    // keeps only the finest of each (the lowest n); the engine makes its
+    // own coarser levels (kke/LodChain.h). False keeps them all.
+    bool finestAuthoredLod = true;
+    // Split a mesh whose vertex colours mark leaves (blue >= 0.5) and trunk
+    // (blue < 0.5) into its two halves (ModelMesh::foliage).
+    bool splitFoliage = false;
     bool loadAnimations = true;
     // True: a file with no meshes (an animation-only FBX) loads with none
     // instead of throwing.
@@ -153,6 +182,19 @@ struct ModelLoadOptions {
     // extractRootMotion, or a file meant as root motion).
     bool clipsInPlace = true;
 };
+
+// "SM_Env_Tree_01_LOD2" -> "SM_Env_Tree_01" and 2; -1 for a name with no
+// _LOD<n> suffix (any case), which is returned as it is.
+std::string authoredLodBase(const std::string& meshName, int* level = nullptr);
+
+// Adds the back of every triangle of `mesh` (its own vertices, normals
+// turned around), unless most already have one: a leaf card then shows
+// from both sides with back faces culled. Returns the triangles added.
+size_t makeTwoSided(ModelMesh& mesh);
+
+// Drops every authored LOD part but the finest of each (finestAuthoredLod).
+// Returns how many parts went.
+size_t keepFinestAuthoredLods(ModelData& model);
 
 // Throws std::runtime_error with the path and the reason on failure.
 ModelData loadModel(const std::string& path, const ModelLoadOptions& options = {});

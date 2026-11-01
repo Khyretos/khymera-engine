@@ -99,6 +99,13 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
         opts.atlasForUntextured = !pack->defaultTexture.empty();
         const CatalogAsset* a = &asset; // the catalog outlives the load
         opts.textureForMaterial = [&catalog, a](const std::string& m) { return catalog.namedTexture(*a, m); };
+        if (pack->materialList) {
+            // Synty's MaterialList: leaves and branches drawn with their own
+            // cut-out images, from both sides, trees split into leaves and
+            // trunk to do it.
+            opts.splitFoliage = true;
+            opts.textureForMesh = [&catalog, a](const std::string& mesh, FoliagePart part) { return catalog.meshTexture(*a, mesh, part); };
+        }
     }
     return opts;
 }

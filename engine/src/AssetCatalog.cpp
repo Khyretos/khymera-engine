@@ -1,6 +1,8 @@
 #include "kke/AssetCatalog.h"
 #include "kke/KnownPacks.h"
 #include "kke/Log.h"
+#include "kke/MaterialList.h"
+#include "kke/ModelAsset.h"
 
 #include <algorithm>
 #include <atomic>
@@ -250,12 +252,14 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
 
         std::map<std::string, fs::path> byStem; // lower-case stem -> chosen file
         std::vector<fs::path> images;
+        std::vector<fs::path> materialLists;
         walker.walk(dir, false, [&](const fs::path& p, bool isDir) {
             if (isDir) {
                 if (lower(p.filename().string()) == "textures") pack.textureDirs.push_back(p.string());
                 return true;
             }
             std::string ext = lower(p.extension().string());
+            if (ext == ".txt" && p.parent_path() == dir && lower(p.filename().string()).rfind("materiallist", 0) == 0) materialLists.push_back(p);
             if (ext == ".png" || ext == ".tga" || ext == ".jpg") images.push_back(p);
             if (!isModelFile(p)) return true;
             std::string key = lower(p.stem().string());
@@ -267,6 +271,13 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
         });
         std::sort(pack.textureDirs.begin(), pack.textureDirs.end());
         std::sort(images.begin(), images.end());
+        std::sort(materialLists.begin(), materialLists.end());
+        if (!materialLists.empty()) {
+            auto list = std::make_shared<MaterialList>();
+            for (const fs::path& file : materialLists) readMaterialList(file.string(), *list);
+            pack.materialList = std::move(list);
+            for (const fs::path& img : images) pack.images.try_emplace(lower(img.filename().string()), img.string());
+        }
         for (const fs::path& img : images) {
             std::string n = lower(img.stem().string());
             bool helper = n.find("emission") != std::string::npos || n.find("normal") != std::string::npos ||
@@ -523,6 +534,24 @@ std::vector<std::string> nameWords(const std::string& name) {
     return words;
 }
 } // namespace
+
+MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::string& mesh, FoliagePart part) const {
+    const CatalogPack* p = pack(asset.pack);
+    if (!p || !p->materialList) return {};
+    const std::vector<MaterialListSlot>* slots = findMaterialListMesh(*p->materialList, mesh);
+    // A part with several slots is split by material in the file, in an
+    // order the list doesn't give: leave those to the atlas.
+    if (!slots || slots->size() != 1) return {};
+    const std::string file = materialListTexture(slots->front(), part);
+    if (file.empty()) return {};
+    auto it = p->images.find(lower(file));
+    if (it == p->images.end()) return {};
+    MeshTexture out;
+    out.image = it->second;
+    out.twoSided = out.image != p->defaultTexture &&
+                   std::find(p->textureVariants.begin(), p->textureVariants.end(), out.image) == p->textureVariants.end();
+    return out;
+}
 
 std::string AssetCatalog::namedTexture(const CatalogAsset& asset, const std::string& material) const {
     const CatalogPack* p = pack(asset.pack);

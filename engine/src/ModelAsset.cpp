@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <stdexcept>
@@ -336,69 +337,80 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             for (size_t pi = 0; pi < mesh->material_parts.count; ++pi) {
                 const ufbx_mesh_part& part = mesh->material_parts.data[pi];
                 if (part.num_triangles == 0) continue;
-                ModelMesh out;
-                out.name = std::string(mesh->name.data, mesh->name.length);
-                if (out.name.empty() && mesh->instances.count) out.name = std::string(mesh->instances.data[0]->name.data, mesh->instances.data[0]->name.length);
-                out.skinned = skin != nullptr;
-                const ufbx_material* srcMat = part.index < mesh->materials.count ? mesh->materials.data[part.index] : nullptr;
-                auto matIt = srcMat ? materialIndex.find(srcMat) : materialIndex.end();
-                out.material = matIt != materialIndex.end() ? matIt->second : 0;
+                // Foliage (splitFoliage): the leaves, then the trunk, each a part of its own.
+                const bool byColour = options.splitFoliage && mesh->vertex_color.exists;
+                for (const FoliagePart half : { FoliagePart::Leaves, FoliagePart::Trunk }) {
+                    if (!byColour && half == FoliagePart::Trunk) break;
+                    ModelMesh out;
+                    out.foliage = byColour ? half : FoliagePart::Unknown;
+                    out.name = std::string(mesh->name.data, mesh->name.length);
+                    if (out.name.empty() && mesh->instances.count) out.name = std::string(mesh->instances.data[0]->name.data, mesh->instances.data[0]->name.length);
+                    out.skinned = skin != nullptr;
+                    const ufbx_material* srcMat = part.index < mesh->materials.count ? mesh->materials.data[part.index] : nullptr;
+                    auto matIt = srcMat ? materialIndex.find(srcMat) : materialIndex.end();
+                    out.material = matIt != materialIndex.end() ? matIt->second : 0;
 
-                std::unordered_map<CornerKey, uint32_t, CornerKeyHash> dedup;
-                for (size_t fi = 0; fi < part.face_indices.count; ++fi) {
-                    ufbx_face face = mesh->faces.data[part.face_indices.data[fi]];
-                    uint32_t numTris = ufbx_triangulate_face(triIndices.data(), triIndices.size(), mesh, face);
-                    for (uint32_t t = 0; t < numTris; ++t) {
-                        uint32_t tri[3] = { triIndices[t * 3], triIndices[t * 3 + 1], triIndices[t * 3 + 2] };
-                        if (flipWinding) std::swap(tri[1], tri[2]);
-                        for (uint32_t ix : tri) {
-                            CornerKey key{ mesh->vertex_position.indices.data[ix],
-                                           mesh->vertex_normal.exists ? mesh->vertex_normal.indices.data[ix] : 0u,
-                                           mesh->vertex_uv.exists ? mesh->vertex_uv.indices.data[ix] : 0u };
-                            auto [it, inserted] = dedup.try_emplace(key, static_cast<uint32_t>(out.vertices.size()));
-                            if (inserted) {
-                                ModelVertex v;
-                                ufbx_vec3 p = ufbx_get_vertex_vec3(&mesh->vertex_position, ix);
-                                v.position = glm::vec3(placement * glm::vec4(p.x, p.y, p.z, 1.0f));
-                                if (mesh->vertex_normal.exists) {
-                                    ufbx_vec3 n = ufbx_get_vertex_vec3(&mesh->vertex_normal, ix);
-                                    glm::vec3 nn = normalMatrix * glm::vec3(n.x, n.y, n.z);
-                                    float len = glm::length(nn);
-                                    v.normal = len > 1e-8f ? nn / len : glm::vec3(0, 1, 0);
-                                }
-                                if (mesh->vertex_uv.exists) {
-                                    ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, ix);
-                                    v.uv = glm::vec2(uv.x, 1.0f - uv.y); // FBX is bottom-left origin, Vulkan top-left
-                                }
-                                if (skin) {
-                                    const ufbx_skin_vertex& sv = skin->vertices.data[mesh->vertex_indices.data[ix]];
-                                    // Keep the 4 strongest influences (of any number), renormalized.
-                                    std::array<std::pair<float, int>, 4> top{}; // strongest first
-                                    for (uint32_t w = 0; w < sv.num_weights; ++w) {
-                                        const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + w];
-                                        int bone = sw.cluster_index < clusterToBone.size() ? clusterToBone[sw.cluster_index] : -1;
-                                        std::pair<float, int> cand{ bone >= 0 ? static_cast<float>(sw.weight) : 0.0f, std::max(bone, 0) };
-                                        if (cand.first <= top[3].first) continue;
-                                        size_t k = 3;
-                                        for (; k > 0 && top[k - 1].first < cand.first; --k) top[k] = top[k - 1];
-                                        top[k] = cand;
-                                    }
-                                    float total = 0.0f;
-                                    for (const auto& t : top) total += t.first;
-                                    for (uint32_t w = 0; w < 4; ++w) {
-                                        bool used = total > 0.0f;
-                                        v.joints[w] = used ? static_cast<uint32_t>(top[w].second) : 0u;
-                                        v.weights[w] = used ? top[w].first / total : 0.0f;
-                                    }
-                                    if (total <= 0.0f) v.weights[0] = 1.0f; // unweighted vertex: follow bone 0
-                                }
-                                out.vertices.push_back(v);
+                    std::unordered_map<CornerKey, uint32_t, CornerKeyHash> dedup;
+                    for (size_t fi = 0; fi < part.face_indices.count; ++fi) {
+                        ufbx_face face = mesh->faces.data[part.face_indices.data[fi]];
+                        uint32_t numTris = ufbx_triangulate_face(triIndices.data(), triIndices.size(), mesh, face);
+                        for (uint32_t t = 0; t < numTris; ++t) {
+                            uint32_t tri[3] = { triIndices[t * 3], triIndices[t * 3 + 1], triIndices[t * 3 + 2] };
+                            if (flipWinding) std::swap(tri[1], tri[2]);
+                            if (byColour) {
+                                float blue = 0.0f;
+                                for (uint32_t ix : tri) blue += static_cast<float>(ufbx_get_vertex_vec4(&mesh->vertex_color, ix).z);
+                                if ((blue >= 1.5f ? FoliagePart::Leaves : FoliagePart::Trunk) != half) continue;
                             }
-                            out.indices.push_back(it->second);
+                            for (uint32_t ix : tri) {
+                                CornerKey key{ mesh->vertex_position.indices.data[ix],
+                                               mesh->vertex_normal.exists ? mesh->vertex_normal.indices.data[ix] : 0u,
+                                               mesh->vertex_uv.exists ? mesh->vertex_uv.indices.data[ix] : 0u };
+                                auto [it, inserted] = dedup.try_emplace(key, static_cast<uint32_t>(out.vertices.size()));
+                                if (inserted) {
+                                    ModelVertex v;
+                                    ufbx_vec3 p = ufbx_get_vertex_vec3(&mesh->vertex_position, ix);
+                                    v.position = glm::vec3(placement * glm::vec4(p.x, p.y, p.z, 1.0f));
+                                    if (mesh->vertex_normal.exists) {
+                                        ufbx_vec3 n = ufbx_get_vertex_vec3(&mesh->vertex_normal, ix);
+                                        glm::vec3 nn = normalMatrix * glm::vec3(n.x, n.y, n.z);
+                                        float len = glm::length(nn);
+                                        v.normal = len > 1e-8f ? nn / len : glm::vec3(0, 1, 0);
+                                    }
+                                    if (mesh->vertex_uv.exists) {
+                                        ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, ix);
+                                        v.uv = glm::vec2(uv.x, 1.0f - uv.y); // FBX is bottom-left origin, Vulkan top-left
+                                    }
+                                    if (skin) {
+                                        const ufbx_skin_vertex& sv = skin->vertices.data[mesh->vertex_indices.data[ix]];
+                                        // Keep the 4 strongest influences (of any number), renormalized.
+                                        std::array<std::pair<float, int>, 4> top{}; // strongest first
+                                        for (uint32_t w = 0; w < sv.num_weights; ++w) {
+                                            const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + w];
+                                            int bone = sw.cluster_index < clusterToBone.size() ? clusterToBone[sw.cluster_index] : -1;
+                                            std::pair<float, int> cand{ bone >= 0 ? static_cast<float>(sw.weight) : 0.0f, std::max(bone, 0) };
+                                            if (cand.first <= top[3].first) continue;
+                                            size_t k = 3;
+                                            for (; k > 0 && top[k - 1].first < cand.first; --k) top[k] = top[k - 1];
+                                            top[k] = cand;
+                                        }
+                                        float total = 0.0f;
+                                        for (const auto& t : top) total += t.first;
+                                        for (uint32_t w = 0; w < 4; ++w) {
+                                            bool used = total > 0.0f;
+                                            v.joints[w] = used ? static_cast<uint32_t>(top[w].second) : 0u;
+                                            v.weights[w] = used ? top[w].first / total : 0.0f;
+                                        }
+                                        if (total <= 0.0f) v.weights[0] = 1.0f; // unweighted vertex: follow bone 0
+                                    }
+                                    out.vertices.push_back(v);
+                                }
+                                out.indices.push_back(it->second);
+                            }
                         }
                     }
+                    if (!out.indices.empty()) model.meshes.push_back(std::move(out));
                 }
-                if (!out.indices.empty()) model.meshes.push_back(std::move(out));
             }
         }
     }
@@ -452,11 +464,129 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
 
 } // namespace
 
+std::string authoredLodBase(const std::string& meshName, int* level) {
+    if (level) *level = -1;
+    // "<base>_LOD<digits>", any case.
+    size_t end = meshName.size();
+    size_t digits = end;
+    while (digits > 0 && std::isdigit(static_cast<unsigned char>(meshName[digits - 1]))) --digits;
+    if (digits == end || digits < 5 || end - digits > 3) return meshName;
+    if (toLower(meshName.substr(digits - 4, 4)) != "_lod") return meshName;
+    if (level) *level = std::atoi(meshName.c_str() + digits);
+    return meshName.substr(0, digits - 4);
+}
+
+size_t makeTwoSided(ModelMesh& mesh) {
+    // A triangle by its corners' positions, whichever corner comes first:
+    // the back of (a, b, c) is (a, c, b).
+    struct Key {
+        glm::vec3 a, b, c;
+        bool operator==(const Key& o) const { return a == o.a && b == o.b && c == o.c; }
+    };
+    struct KeyHash {
+        size_t operator()(const Key& k) const {
+            size_t h = 0;
+            for (const glm::vec3* v : { &k.a, &k.b, &k.c })
+                for (int i = 0; i < 3; ++i) h = h * 1000003u ^ std::hash<float>()((*v)[i]);
+            return h;
+        }
+    };
+    auto keyOf = [&](uint32_t i0, uint32_t i1, uint32_t i2) {
+        glm::vec3 p[3] = { mesh.vertices[i0].position, mesh.vertices[i1].position, mesh.vertices[i2].position };
+        // Rotate so the smallest corner (x, then y, then z) leads; the winding stays.
+        auto less = [](const glm::vec3& l, const glm::vec3& r) { return l.x != r.x ? l.x < r.x : l.y != r.y ? l.y < r.y : l.z < r.z; };
+        int first = less(p[1], p[0]) ? 1 : 0;
+        if (less(p[2], p[first])) first = 2;
+        return Key{ p[first], p[(first + 1) % 3], p[(first + 2) % 3] };
+    };
+    const size_t tris = mesh.indices.size() / 3;
+    if (tris == 0) return 0;
+    std::unordered_set<Key, KeyHash> faces;
+    for (size_t t = 0; t < tris; ++t) faces.insert(keyOf(mesh.indices[t * 3], mesh.indices[t * 3 + 1], mesh.indices[t * 3 + 2]));
+    size_t backed = 0;
+    for (size_t t = 0; t < tris; ++t)
+        if (faces.count(keyOf(mesh.indices[t * 3], mesh.indices[t * 3 + 2], mesh.indices[t * 3 + 1]))) ++backed;
+    if (backed * 2 > tris) return 0; // the file has the backs already
+    const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
+    mesh.vertices.reserve(mesh.vertices.size() * 2);
+    for (uint32_t v = 0; v < base; ++v) {
+        ModelVertex back = mesh.vertices[v];
+        back.normal = -back.normal;
+        mesh.vertices.push_back(back);
+    }
+    mesh.indices.reserve(mesh.indices.size() * 2);
+    for (size_t t = 0; t < tris; ++t) {
+        const uint32_t a = mesh.indices[t * 3], b = mesh.indices[t * 3 + 1], c = mesh.indices[t * 3 + 2];
+        mesh.indices.insert(mesh.indices.end(), { base + a, base + c, base + b });
+    }
+    return tris;
+}
+
+size_t keepFinestAuthoredLods(ModelData& model) {
+    std::unordered_map<std::string, int> finest; // base name -> lowest level in the file
+    for (const ModelMesh& m : model.meshes) {
+        int level = -1;
+        const std::string base = authoredLodBase(m.name, &level);
+        if (level < 0) continue;
+        auto [it, inserted] = finest.try_emplace(base, level);
+        if (!inserted) it->second = std::min(it->second, level);
+    }
+    if (finest.empty()) return 0;
+    const size_t before = model.meshes.size();
+    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(),
+                                      [&](const ModelMesh& m) {
+                                          int level = -1;
+                                          const std::string base = authoredLodBase(m.name, &level);
+                                          return level >= 0 && level != finest[base];
+                                      }),
+                       model.meshes.end());
+    return before - model.meshes.size();
+}
+
+namespace {
+
+// What the options do once the file's parts and materials are in: authored
+// LODs dropped, then parts the options name a texture for given a material
+// of their own (one per texture, shared by the parts that use it).
+void applyPartOptions(ModelData& model, const ModelLoadOptions& options) {
+    if (options.finestAuthoredLod && keepFinestAuthoredLods(model) > 0) {
+        model.boundsMin = model.boundsMax = glm::vec3(0.0f);
+        ModelLoadOptions boundsOnly;
+        boundsOnly.clipsInPlace = false;
+        detail::finishModel(model, boundsOnly); // bounds of what is left
+    }
+    if (!options.textureForMesh) return;
+    std::unordered_map<std::string, uint32_t> byTexture; // "<material>|<image>" -> material
+    for (ModelMesh& m : model.meshes) {
+        const MeshTexture look = options.textureForMesh(m.name, m.foliage);
+        const std::string& image = look.image;
+        if (image.empty()) continue;
+        if (look.twoSided && !m.skinned && m.morphs.empty()) makeTwoSided(m);
+        const uint32_t from = m.material < model.materials.size() ? m.material : 0;
+        auto [it, inserted] = byTexture.try_emplace(std::to_string(from) + "|" + image, static_cast<uint32_t>(model.materials.size()));
+        if (inserted) {
+            ModelMaterial mat = model.materials[from];
+            mat.name = fs::path(image).stem().string();
+            mat.albedoTexture = image;
+            mat.baseColor = glm::vec3(1.0f);
+            mat.normalTexture.clear(); // the file's own map (if any) was for its texture, not this one
+            model.materials.push_back(std::move(mat));
+        }
+        m.material = it->second;
+    }
+}
+
+} // namespace
+
 ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     {
         const std::string ext = toLower(fs::path(path).extension().string());
         // A VRM avatar is a glTF binary with its own extension.
-        if (ext == ".gltf" || ext == ".glb" || ext == ".vrm") return detail::loadGltfModel(path, options);
+        if (ext == ".gltf" || ext == ".glb" || ext == ".vrm") {
+            ModelData model = detail::loadGltfModel(path, options);
+            applyPartOptions(model, options);
+            return model;
+        }
         if (ext == ".bvh") return loadBvh(path); // motion capture: a skeleton and its clip (kke/Mocap.h)
     }
     // Through kke::cooked so cooked art (docs/COOKED_ART.md) loads too;
@@ -483,6 +613,7 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
         def.name = "default";
         model.materials.push_back(def);
     }
+    applyPartOptions(model, options);
     return model;
 }
 
