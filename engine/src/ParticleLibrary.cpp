@@ -631,7 +631,7 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
                 if (em.endsAt >= 0.0f) until = std::min(until, l.delay + length);
             }
             if (until <= from) continue;
-            em.owed[i] += l.rate * (until - from);
+            em.owed[i] += l.rate * std::max(0.0f, em.spot.rate) * (until - from);
             const int n = static_cast<int>(em.owed[i]);
             if (n > 0) {
                 em.owed[i] -= static_cast<float>(n);

@@ -1,5 +1,6 @@
 #pragma once
 // ScriptWeather: the weather.* Lua API over kke::Weather (docs/MOODS.md "Weather").
+#include "kke/Sky.h"
 #include "kke/Weather.h"
 
 #include <glm/glm.hpp>
@@ -27,10 +28,18 @@ class ScriptWeather {
 public:
     // The particles are the game's to start: `family` is "rain" or "snow", `effect` the effect that
     // should be playing for it ("rain", "downpour", "snow"; "" for none), `count` how many emitters
-    // of it, at `position` with the ground at `floor`. Called every update (it moves them).
-    std::function<void(const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor)> precipitation;
+    // of it, at `position` with the ground at `floor`, `density` times the effect's own rate (the game's
+    // weather.particles(x) times the player's setting). Called every update (it moves them).
+    std::function<void(const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor, float density)>
+        precipitation;
     std::function<void(const glm::vec3& wind)> wind; // for the particles that drift
     void attach(Lighting* lighting) { m_lighting = lighting; }
+    // The player's weather settings (Application::weatherQuality), on top of the game's own scales.
+    void setQuality(const WeatherQuality* quality) { m_quality = quality; }
+    // The game's own scales (weather.particles(x), weather.surfaces(x), weather.clouds(x)): 0 = off.
+    float particleScale() const { return m_particleScale; }
+    float surfaceScale() const { return m_surfaceScale; }
+    float cloudScale() const { return m_cloudScale; }
     void setFolder(std::string f) { m_folder = std::move(f); }
 
     void bind(ScriptVM& vm);
@@ -69,6 +78,8 @@ private:
     glm::vec3 m_lastWind{ 1.0e9f };
     glm::vec2 m_cloudOffset{ 0.0f }; // metres the clouds have drifted
     bool m_hourFromClock = true;
+    const WeatherQuality* m_quality = nullptr;
+    float m_particleScale = 1.0f, m_surfaceScale = 1.0f, m_cloudScale = 1.0f;
 };
 
 } // namespace kke

@@ -249,8 +249,13 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
 // in patches first. World-space noise, so it stays put as the camera moves.
 // Rain under a roof is not kept off yet (no occlusion map): a covered floor
 // gets wet too.
+// A shader can say how much snow settles on what it draws (model.frag: none on characters, Kees 1 Nov).
+#ifndef WEATHER_SNOW_SCALE
+#define WEATHER_SNOW_SCALE 1.0
+#endif
+
 void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec3 N) {
-    float wetness = lighting.weather.x, snowCover = lighting.weather.y;
+    float wetness = lighting.weather.x, snowCover = lighting.weather.y * WEATHER_SNOW_SCALE;
     if (wetness <= 0.0 && snowCover <= 0.0) return;
     float up = N.y;
     float metallic = clamp(metallicRoughness.x, 0.0, 1.0);

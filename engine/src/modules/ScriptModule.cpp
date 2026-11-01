@@ -179,12 +179,14 @@ void ScriptModule::init(Application& app) {
     m_timeline.bind(*m_vm);
     m_world.bind(*m_vm);
     m_weather.attach(&app.lighting());
-    m_weather.precipitation = [this](const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor) {
+    m_weather.setQuality(&app.weatherQuality());
+    m_weather.precipitation = [this](const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor, float density) {
         WeatherStream& st = m_weatherStreams[family];
         ParticleLibrary& lib = fxLibrary();
         ParticleLibrary::Spot spot;
         spot.position = position;
         spot.floor = floor;
+        spot.rate = density;
         if (st.effect != effect || static_cast<int>(st.ids.size()) != count) { // a different effect or amount: start over
             for (uint32_t id : st.ids) lib.stop(id);
             st.ids.clear();

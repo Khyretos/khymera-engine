@@ -92,6 +92,15 @@ struct WeatherLook {
     float cloudHeight = 1500.0f;    // metres above the camera
 };
 
+// How much of the weather the player wants to see (settings.json graphics.weatherParticles,
+// weatherSurfaces, weatherClouds; the Settings menu's WEATHER rows): each 0 (off) .. 1 (all of it).
+// Visual only: the weather itself (wetness, temperature, events) runs the same.
+struct WeatherQuality {
+    float particles = 1.0f; // rain and snow falling on screen: fewer drops, 0 none
+    float surfaces = 1.0f;  // wet, puddled and snowy ground: fainter, 0 none
+    float clouds = 1.0f;    // the cloud layer: thinner, 0 none
+};
+
 // The shader's weather maths on the CPU (shaders/pbr_common.glsl applyWeather,
 // shaders/sky.frag clouds), for tests and for games that ask "is it white here".
 // `noise` is the shader's 0..1 value noise at that spot; `up` the normal's y.

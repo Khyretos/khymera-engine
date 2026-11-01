@@ -57,9 +57,11 @@ void ScriptWeather::applyLighting() {
     write(*m_lighting, out);
     // Surfaces and clouds (ENG-F81): only the weather sets these, so no base to keep.
     WeatherLook& look = m_lighting->weather;
-    look.wetness = s.wetness;
-    look.snowCover = s.snowCover;
-    look.clouds = s.clouds;
+    // What is drawn is scaled by the game (weather.surfaces/clouds) and the player (Settings, WEATHER).
+    const float surfaces = m_surfaceScale * (m_quality ? m_quality->surfaces : 1.0f);
+    look.wetness = s.wetness * surfaces;
+    look.snowCover = s.snowCover * surfaces;
+    look.clouds = s.clouds * m_cloudScale * (m_quality ? m_quality->clouds : 1.0f);
     look.cloudOffset = m_cloudOffset;
     m_set = read(*m_lighting);
     m_haveSet = true;
@@ -82,8 +84,8 @@ void ScriptWeather::restoreLighting() {
 
 void ScriptWeather::stopParticles() {
     if (precipitation) {
-        precipitation("rain", "", 0, glm::vec3(0.0f), 0.0f);
-        precipitation("snow", "", 0, glm::vec3(0.0f), 0.0f);
+        precipitation("rain", "", 0, glm::vec3(0.0f), 0.0f, 0.0f);
+        precipitation("snow", "", 0, glm::vec3(0.0f), 0.0f, 0.0f);
     }
     if (wind) wind(glm::vec3(0.0f));
     m_lastWind = glm::vec3(1.0e9f);
@@ -138,10 +140,12 @@ void ScriptWeather::update(float dt, ScriptVM& vm, const glm::vec3& camera, floa
         });
     }
     const WeatherState& s = m_weather.state();
+    // How much falls on screen: the game's scale times the player's setting; none stops the emitters.
+    const float density = m_particleScale * (m_quality ? m_quality->particles : 1.0f);
     if (m_particles && precipitation) {
         std::string rainEffect, snowEffect;
         int rainCount = 0, snowCount = 0;
-        if (s.rainFall >= 0.02f) {
+        if (density > 0.0f && s.rainFall >= 0.02f) {
             if (s.rainFall >= 0.9f) {
                 rainEffect = "downpour";
                 rainCount = 1;
@@ -150,13 +154,13 @@ void ScriptWeather::update(float dt, ScriptVM& vm, const glm::vec3& camera, floa
                 rainCount = std::max(1, static_cast<int>(std::ceil(s.rainFall * 3.0f)));
             }
         }
-        if (s.snowFall >= 0.02f) {
+        if (density > 0.0f && s.snowFall >= 0.02f) {
             snowEffect = "snow";
             snowCount = std::max(1, static_cast<int>(std::ceil(s.snowFall * 3.0f)));
         }
         const float floor = camera.y - groundBelow;
-        precipitation("rain", rainEffect, rainCount, camera + glm::vec3(0.0f, rainHeight, 0.0f), floor);
-        precipitation("snow", snowEffect, snowCount, camera + glm::vec3(0.0f, snowHeight, 0.0f), floor);
+        precipitation("rain", rainEffect, rainCount, camera + glm::vec3(0.0f, rainHeight, 0.0f), floor, density);
+        precipitation("snow", snowEffect, snowCount, camera + glm::vec3(0.0f, snowHeight, 0.0f), floor, density);
     }
     if (wind && glm::length(s.windVector - m_lastWind) > 0.05f) {
         wind(s.windVector);
@@ -283,11 +287,31 @@ void ScriptWeather::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "changing");
         return 1;
     });
-    vm.registerFunction("weather", "particles", [this](lua_State* L) {
-        m_particles = lua_toboolean(L, 1) != 0;
+    // weather.particles(on | scale), weather.surfaces(on | scale), weather.clouds(on | scale): how much
+    // of each the game shows, 0 = none, 1 = as the weather says (rain and snow up to 2). The player's
+    // own settings scale them again. With no argument: the current scale.
+    auto scale = [](lua_State* L, float& value, float most, const char* what) {
+        if (lua_isnoneornil(L, 1)) {
+            lua_pushnumber(L, static_cast<double>(value));
+            return true;
+        }
+        if (lua_isboolean(L, 1)) {
+            value = lua_toboolean(L, 1) ? 1.0f : 0.0f;
+        } else {
+            const double v = luaL_checknumber(L, 1);
+            if (!std::isfinite(v) || v < 0.0 || v > static_cast<double>(most)) luaL_error(L, "weather.%s: a number from 0 to %g", what, static_cast<double>(most));
+            value = static_cast<float>(v);
+        }
+        return false;
+    };
+    vm.registerFunction("weather", "particles", [this, scale](lua_State* L) {
+        if (scale(L, m_particleScale, 2.0f, "particles")) return 1;
+        m_particles = m_particleScale > 0.0f;
         if (!m_particles) stopParticles();
         return 0;
     });
+    vm.registerFunction("weather", "surfaces", [this, scale](lua_State* L) { return scale(L, m_surfaceScale, 1.0f, "surfaces") ? 1 : 0; });
+    vm.registerFunction("weather", "clouds", [this, scale](lua_State* L) { return scale(L, m_cloudScale, 1.0f, "clouds") ? 1 : 0; });
     vm.registerFunction("weather", "lighting", [this](lua_State* L) {
         m_lightingOn = lua_toboolean(L, 1) != 0;
         if (!m_lightingOn) restoreLighting();

@@ -212,3 +212,21 @@ TEST(EngineSettings, CrashReportsAreNeverSentUnlessThePlayerSaysSo) {
     other.privacy.sendCrashReports = false;
     EXPECT_NE(other, s);
 }
+
+// ENG-F81: the player's weather settings, each 0 (off) .. 1, kept and clamped.
+TEST(EngineSettings, WeatherCanBeTurnedDownOrOff) {
+    EngineSettings s;
+    EXPECT_FLOAT_EQ(s.graphics.weatherParticles, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.weatherSurfaces, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.weatherClouds, 1.0f);
+    s.graphics.weatherParticles = 0.25f;
+    s.graphics.weatherSurfaces = 0.0f;
+    s.graphics.weatherClouds = 0.5f;
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_EQ(back, s);
+    EXPECT_FLOAT_EQ(back.graphics.weatherSurfaces, 0.0f);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"weatherParticles": 7, "weatherSurfaces": -1}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.weatherParticles, 1.0f);
+    EXPECT_FLOAT_EQ(wild.graphics.weatherSurfaces, 0.0f);
+}

@@ -27,6 +27,8 @@ layout(push_constant) uniform PushConstants {
     vec4 keep;
 } pc;
 
+// keep.z = 1: a character (anything with a skeleton), which snow never settles on.
+#define WEATHER_SNOW_SCALE (1.0 - pc.keep.z)
 #include "pbr_common.glsl"
 
 // Schueler's "Normal Mapping Without Precomputed Tangents".

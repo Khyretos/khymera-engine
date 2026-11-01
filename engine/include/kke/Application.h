@@ -500,6 +500,8 @@ public:
     // 0 (most) to 2 (none). KKE_UPSCALER=fsr1|bilinear wins.
     void setUpscaler(const std::string& name, float sharpness);
     bool contactShadows() const { return m_contactShadowsOn; }
+    // The player's weather settings (ENG-F81): how much rain, snow, wet ground and cloud is drawn.
+    WeatherQuality& weatherQuality() { return m_weatherQuality; }
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
     TaaSettings& taaSettings() { return m_taaSettings; }
     bool volumetricFog() const { return m_volumetricFogOn; }
@@ -739,6 +741,7 @@ private:
     uint64_t probeSceneSignature(bool withLights = true) const;
     void autoBakeLightProbes(float dt);
     bool m_contactShadowsOn = true;
+    WeatherQuality m_weatherQuality;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
