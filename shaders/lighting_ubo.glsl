@@ -65,6 +65,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 skyLife;           // a living sky (kke::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
     vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
+    vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds (binding 24), yz = 1 / the scene's size (px), w = history kept (0..1)
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -463,7 +464,7 @@ vec2 cloudCoverOf(float n) {
 // Not on the GL tier (KKE_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
 // the noise is made for Vulkan only): there the clouds stay the flat layer.
 #ifndef KKE_GL_TIER
-layout(set = 0, binding = 21) uniform sampler3D cloudShapeNoise;
+layout(set = 0, binding = 21) uniform sampler3D cloudShapeNoise; // read by the fragment shaders and clouds.comp
 layout(set = 0, binding = 22) uniform sampler3D cloudDetailNoise;
 #endif
 

@@ -56,6 +56,7 @@ class ShadowRayPass;
 class ContactShadowPass;
 class LightProbeTextures;
 class CloudNoiseTextures;
+class CloudPass;
 class VolumetricFogPass;
 class RefractionRays;
 struct ReflectionRays;
@@ -760,6 +761,9 @@ private:
     std::unique_ptr<CloudNoiseTextures> m_cloudNoise; // uploaded once its noise is made (prepareVolumetricClouds)
     struct CloudNoiseJob;
     std::unique_ptr<CloudNoiseJob> m_cloudNoiseJob;
+    std::unique_ptr<CloudPass> m_cloudPass; // volumetric clouds at half resolution, blended over frames
+    glm::mat4 m_cloudPrevViewProj{ 1.0f };
+    bool m_cloudsFullRes = false; // KKE_CLOUDS_FULL_RES=1: the sky marches them per pixel
     struct LightProbeBake;
     std::unique_ptr<LightProbeBake> m_lightProbeBake;
     struct LiveLightProbes;

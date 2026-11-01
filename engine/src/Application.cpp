@@ -12,6 +12,7 @@
 #include "ContactShadowPass.h"
 #include "LightProbeTextures.h"
 #include "CloudNoiseTextures.h"
+#include "CloudPass.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
@@ -269,6 +270,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         updateSceneDepthReadable(); // on by default: the march reads the depth
     }
     if (const char* env = dev::env("KKE_LIGHT_PROBES"); env && *env) m_lightProbesOn = env[0] != '0';
+    // Volumetric clouds marched by the sky at full resolution instead of the half-resolution cloud pass (to compare).
+    if (const char* env = dev::env("KKE_CLOUDS_FULL_RES"); env && env[0] == '1') m_cloudsFullRes = true;
     if (const char* env = dev::env("KKE_UPSCALER"); env && *env) {
         m_upscalerEnv = env;
         setUpscaler(env, 0.2f);
@@ -1570,6 +1573,7 @@ void Application::run() {
             const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
             // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
             const bool fogVolumeOn = m_volumetricFogOn && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
+            bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
             if (fogVolumeOn && !m_volumetricFog)
                 m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
                                                                       shadowMapSetLayout());
@@ -1687,6 +1691,21 @@ void Application::run() {
                 }
                 if (m_cloudNoise) drawViews[i].lighting->setCloudNoise(m_cloudNoise->shape(), m_cloudNoise->detail(), m_cloudNoise->sampler());
                 else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
+                // The cloud pass (one view): half the rays a side, blended over frames, for the sky to read.
+                if (i == 0) {
+                    cloudPassOn = viewCount == 1 && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && m_lighting.sky.kind == Sky::Kind::Gradient &&
+                                  m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f;
+                    if (cloudPassOn) {
+                        if (!m_cloudPass) m_cloudPass = std::make_unique<CloudPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout());
+                        m_cloudPass->beginFrame(glm::uvec2(sceneExtent.width, sceneExtent.height));
+                    }
+                }
+                if (i == 0 && cloudPassOn)
+                    drawViews[i].lighting->setCloudImage(m_cloudPass->image(), m_cloudPass->sampler(),
+                                                         glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
+                                                         m_cloudPass->history());
+                else
+                    drawViews[i].lighting->setCloudImage(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::vec2(1.0f), 0.0f);
                 if (m_lightProbeTextures && m_lightProbesOn)
                     drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2), m_lightProbeTextures->view(3) },
                                                           m_lightProbeTextures->sampler(), m_lightProbeGrid.min(), m_lightProbeGrid.cell(),
@@ -1820,6 +1839,12 @@ void Application::run() {
             if (decalsOn && viewCount == 1) {
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("decal cells"));
                 m_decalCells->record(cmd, m_renderer->currentFrameIndex(), view, proj);
+            }
+            if (cloudPassOn) {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric clouds"));
+                const glm::mat4 viewProj = proj * view;
+                m_cloudPass->record(cmd, drawViews[0].lighting->descriptorSet(), glm::inverse(viewProj), m_cloudPrevViewProj);
+                m_cloudPrevViewProj = viewProj;
             }
             if (fogVolumeOn) {
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric fog"));

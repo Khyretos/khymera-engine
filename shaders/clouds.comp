@@ -1,0 +1,54 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The volumetric clouds at half resolution (kke::CloudPass): each texel marches the view ray
+// through the 2x2 pixels it stands for (clouds_volume.glsl), starting a different fraction of
+// a step in each frame, and keeps cloudImage.w of what the last frames found along the same
+// direction (the clouds are kilometres off: a direction is enough to find them again after
+// the camera turns). The sky (sky.frag) reads the result with linear filtering.
+// Temporal accumulation as UE's and HDRP's volumetric clouds do it, here without the
+// per-frame sub-pixel pattern: half the rays, smooth by averaging the jittered frames.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+#include "lighting_ubo.glsl"
+#include "clouds_volume.glsl"
+
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D outClouds;
+layout(set = 1, binding = 1, rgba16f) uniform readonly image2D lastClouds;
+
+layout(push_constant) uniform Push {
+    mat4 invViewProj;  // this frame's camera
+    mat4 prevViewProj; // the last frame's: where a direction was on screen then
+} pc;
+
+vec4 lastAt(vec2 uv, ivec2 size) { // bilinear, by hand (a storage image has no sampler)
+    vec2 p = uv * vec2(size) - 0.5;
+    ivec2 i = ivec2(floor(p));
+    vec2 f = p - vec2(i);
+    ivec2 hi = size - 1;
+    vec4 a = imageLoad(lastClouds, clamp(i, ivec2(0), hi)), b = imageLoad(lastClouds, clamp(i + ivec2(1, 0), ivec2(0), hi));
+    vec4 c = imageLoad(lastClouds, clamp(i + ivec2(0, 1), ivec2(0), hi)), d = imageLoad(lastClouds, clamp(i + ivec2(1, 1), ivec2(0), hi));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+    ivec2 size = imageSize(outClouds);
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= size.x || p.y >= size.y) return;
+    vec2 uv = (vec2(p) + 0.5) / vec2(size);
+    vec2 ndc = uv * 2.0 - 1.0;
+    vec4 a = pc.invViewProj * vec4(ndc, 0.0, 1.0), b = pc.invViewProj * vec4(ndc, 1.0, 1.0);
+    vec3 dir = normalize(b.xyz / b.w - a.xyz / a.w);
+    // Jimenez's interleaved gradient noise moved on each frame: over a few frames each texel
+    // has started its march at many different depths, and the blend averages them.
+    float frame = mod(floor(lighting.cloudLife.w * 60.0), 64.0);
+    vec4 now = lighting.cloudLayer.w > 0.0 ? cloudVolume(dir, lighting.cloudLayer.w, vec2(p) + 5.588238 * frame) : vec4(0.0, 0.0, 0.0, 1.0);
+    float keep = clamp(lighting.cloudImage.w, 0.0, 0.98);
+    if (keep > 0.0) {
+        vec4 clip = pc.prevViewProj * vec4(dir, 0.0); // a direction: no translation, only where it pointed
+        if (clip.w > 1e-5) {
+            vec2 last = clip.xy / clip.w * 0.5 + 0.5;
+            if (all(greaterThanEqual(last, vec2(0.0))) && all(lessThanEqual(last, vec2(1.0)))) now = mix(now, lastAt(last, size), keep);
+        }
+    }
+    imageStore(outClouds, p, now);
+}

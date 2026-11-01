@@ -82,8 +82,9 @@ struct LightingUBOData {
     glm::vec4 skyLife;           // kke::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
     glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)
     glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
+    glm::vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds, yz = 1 / the scene's size, w = history kept
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 5 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 6 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -99,11 +100,13 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // textures (setDecals); 16: last frame's contact shadows (setContactShadows); 17-19: the
     // light probes' red, green and blue (setLightProbes); 20: texture streaming's feedback
     // (setTextureFeedback, ENG-F61); 21-22: the volumetric clouds' shape and detail noise
-    // (setCloudNoise); 23: the light probes' sun share (setLightProbes).
-    std::array<rhi::BindingLayout, 24> bindings;
+    // (setCloudNoise; also read by the cloud pass's compute); 23: the light probes' sun share
+    // (setLightProbes); 24: this frame's volumetric clouds from the cloud pass (setCloudImage).
+    std::array<rhi::BindingLayout, 25> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
-    for (uint32_t i = 1; i < 24; ++i)
-        bindings[i] = { i, (i >= 9 && i < 15) || i == 20 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture, rhi::kFragment };
+    for (uint32_t i = 1; i < 25; ++i)
+        bindings[i] = { i, (i >= 9 && i < 15) || i == 20 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture,
+                        i == 21 || i == 22 ? rhi::kFragment | rhi::kCompute : rhi::kFragment };
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
@@ -233,7 +236,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     const auto tex = [](VkSampler sampler, VkImageView view, bool written) {
         return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler), written };
     };
-    std::array<rhi::BindingWrite, 23> w;
+    std::array<rhi::BindingWrite, 24> w;
     w[0].texture = map.ref();
     w[1].texture = gi ? tex(m_giSampler, m_giLight, true) : m_placeholder->ref();
     w[2].texture = gi ? tex(m_giSampler, m_giDepth, true) : w[1].texture;
@@ -277,6 +280,9 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     w[20].texture = cloudNoise ? tex(m_cloudSampler, m_cloudShape, false) : tex(m_volumeSampler, m_volumeView, false);
     w[21].binding = 22;
     w[21].texture = cloudNoise ? tex(m_cloudSampler, m_cloudDetail, false) : tex(m_volumeSampler, m_volumeView, false);
+    // Without the cloud pass the 2D placeholder (never read: cloudImage.x = 0, the sky marches them itself).
+    w[23].binding = 24;
+    w[23].texture = m_cloudImage && m_cloudImageSampler ? tex(m_cloudImageSampler, m_cloudImage, true) : none;
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 
@@ -413,6 +419,7 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     // The volumetric clouds' amount, only once their noise is bound (composeShared leaves the flat layer).
     const bool cloudNoise = m_cloudShape && m_cloudDetail && m_cloudSampler;
     data.cloudLayer.w = cloudNoise ? std::clamp(m_skyLife.cloudVolume, 0.0f, 1.0f) : 0.0f;
+    data.cloudImage = m_cloudImage && cloudNoise ? glm::vec4(1.0f, 1.0f / m_cloudImageSize.x, 1.0f / m_cloudImageSize.y, m_cloudImageHistory) : glm::vec4(0.0f);
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,
                                              static_cast<float>(m_fogVolumeSettings.slices))
                                  : glm::vec4(0.0f);

@@ -164,6 +164,15 @@ public:
         m_probeCell = cell;
         m_probeDims = glm::vec3(dims);
     }
+    // This frame's volumetric clouds from the cloud pass (kke::CloudPass), or a null view: the sky
+    // marches them itself. `sceneSize`: the scene's size in pixels; `history`: how much of the last
+    // frames the pass kept (0 on its first frame), for the shaders that blend.
+    void setCloudImage(VkImageView image, VkSampler sampler, const glm::vec2& sceneSize, float history) {
+        m_cloudImage = image;
+        m_cloudImageSampler = sampler;
+        m_cloudImageSize = glm::max(sceneSize, glm::vec2(1.0f));
+        m_cloudImageHistory = history;
+    }
     // The volumetric clouds' noise (CloudNoiseTextures), or nulls: then the clouds stay the flat layer.
     void setCloudNoise(VkImageView shape, VkImageView detail, VkSampler sampler) {
         m_cloudShape = shape;
@@ -259,6 +268,10 @@ private:
     std::array<VkImageView, 4> m_probes{};
     VkImageView m_cloudShape = VK_NULL_HANDLE, m_cloudDetail = VK_NULL_HANDLE;
     VkSampler m_cloudSampler = VK_NULL_HANDLE;
+    VkImageView m_cloudImage = VK_NULL_HANDLE;
+    VkSampler m_cloudImageSampler = VK_NULL_HANDLE;
+    glm::vec2 m_cloudImageSize{ 1.0f };
+    float m_cloudImageHistory = 0.0f;
     VkSampler m_probeSampler = VK_NULL_HANDLE;
     glm::vec3 m_probeMin{0.0f}, m_probeCell{1.0f}, m_probeDims{1.0f};
     VkImageView m_fogVolume = VK_NULL_HANDLE;
