@@ -115,7 +115,7 @@ stay under ~500 MB resident. Benchmarks report `peak_rss_mb` for this.
 | GPU skinning | 2000s | Crowds of characters | ✅ done (ENG-G08, log #37) |
 | GPU-driven rendering / compute culling | 2020s | Large open worlds | later |
 | Lookup tables, branch-free math | 80s/90s | Only where a profiler says so | as needed |
-| Variable-rate shading (foveated, content-adaptive) | 2020s | Fragment-bound 3D passes on RDNA 2+/Turing+/Arc (ENG-F06) | built, numbers pending (HW-022) |
+| Variable-rate shading (foveated, content-adaptive) | 2020s | Fragment-bound 3D passes on RDNA 2+/Turing+/Arc (ENG-F06) | built; RX 9070 XT light scene: foveated 2.10 -> 2.00 GPU ms, adaptive cost more than it saved (analysis pass rewritten, re-measure HW-022 step 4) |
 
 ---
 

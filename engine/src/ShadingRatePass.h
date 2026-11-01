@@ -87,6 +87,7 @@ private:
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_layout = VK_NULL_HANDLE;
     VkPipeline m_pipeline = VK_NULL_HANDLE;
+    bool m_serial = false; // KKE_VRS_ANALYSIS=serial
     VkDescriptorPool m_pool = VK_NULL_HANDLE;
     VkDescriptorSet m_sets[Renderer::kMaxFramesInFlight] = {};
     Slot m_slots[Renderer::kMaxFramesInFlight];

@@ -1,5 +1,5 @@
 #version 450
-// Variable-rate shading (ENG-F06, kke::ShadingRatePass): one invocation per
+// Variable-rate shading (ENG-F06, kke::ShadingRatePass): one workgroup per
 // texel of the shading-rate image, i.e. per tile of texel.xy pixels. The
 // rules are kke::shadingrate (engine/src/ShadingRate.cpp, the tests'
 // reference): foveated rings round the gaze point of the view the tile is
@@ -43,7 +43,55 @@ uint foveated(vec2 pixel) {
     return encodeRate(2u, 2u);
 }
 
+// The tile's pixels are shared by its 64 invocations: each fetches up to
+// 2 x 2 of them once (tiles up to 16 x 16 pixels), takes its steps to the
+// left and upper neighbour, and the sums meet in a tree. Was one invocation
+// walking all of a tile's pixels: 0.33 ms at 3420 x 1384 on an RX 9070 XT.
+shared float luma[16][16];
+shared vec2 partial[64];
+
 uint adaptive(uvec2 tile) {
+    ivec2 last = textureSize(lastFrame, 0) - 1;
+    ivec2 origin = ivec2(tile * pc.size.zw);
+    ivec2 tileSize = ivec2(min(pc.size.zw, uvec2(16u)));
+    ivec2 local = ivec2(gl_LocalInvocationID.xy);
+    for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < 2; ++i) {
+            ivec2 q = local + 8 * ivec2(i, j), p = origin + q;
+            if (q.x < tileSize.x && q.y < tileSize.y && p.x <= last.x && p.y <= last.y)
+                luma[q.y][q.x] = perceivedLuma(texelFetch(lastFrame, p, 0).rgb * pc.adapt.y);
+        }
+    barrier();
+    vec2 s = vec2(0.0);
+    for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < 2; ++i) {
+            ivec2 q = local + 8 * ivec2(i, j), p = origin + q;
+            if (q.x >= tileSize.x || q.y >= tileSize.y || p.x > last.x || p.y > last.y) continue;
+            float v = luma[q.y][q.x];
+            if (q.x > 0) s.x += abs(v - luma[q.y][q.x - 1]);
+            if (q.y > 0) s.y += abs(v - luma[q.y - 1][q.x]);
+        }
+    uint li = gl_LocalInvocationIndex;
+    partial[li] = s;
+    barrier();
+    for (uint stride = 32u; stride > 0u; stride >>= 1u) {
+        if (li < stride) partial[li] += partial[li + stride];
+        barrier();
+    }
+    // Pairs inside the picture: the tile clipped to it.
+    ivec2 inside = max(min(tileSize, last + 1 - origin), ivec2(0));
+    int nx = max(inside.x - 1, 0) * inside.y, ny = inside.x * max(inside.y - 1, 0);
+    vec2 sum = partial[0];
+    float stepX = nx > 0 ? sum.x / float(nx) : 0.0, stepY = ny > 0 ? sum.y / float(ny) : 0.0;
+    float t = pc.adapt.x;
+    uint lw = stepX < t ? (pc.adapt.z > 0.5 && stepX < 0.25 * t ? 2u : 1u) : 0u;
+    uint lh = stepY < t ? (pc.adapt.z > 0.5 && stepY < 0.25 * t ? 2u : 1u) : 0u;
+    return encodeRate(lw, lh);
+}
+
+// The first way (KKE_VRS_ANALYSIS=serial, for comparing on hardware): one
+// invocation walks all of a tile's pixels; 8 x 8 tiles per workgroup.
+uint adaptiveSerial(uvec2 tile) {
     ivec2 last = textureSize(lastFrame, 0) - 1;
     ivec2 origin = ivec2(tile * pc.size.zw);
     int w = int(pc.size.z), h = int(pc.size.w);
@@ -69,16 +117,33 @@ uint adaptive(uvec2 tile) {
     return encodeRate(lw, lh);
 }
 
+// 0: a workgroup per tile (adaptive()), 1: an invocation per tile (adaptiveSerial()). Same rates either way.
+layout(constant_id = 0) const uint kSerial = 0u;
+
 void main() {
-    uvec2 tile = gl_GlobalInvocationID.xy;
-    if (any(greaterThanEqual(tile, pc.size.xy))) return;
+    if (kSerial != 0u) {
+        uvec2 t = gl_GlobalInvocationID.xy;
+        if (any(greaterThanEqual(t, pc.size.xy))) return;
+        uint r = (pc.flags.x & 1u) != 0u ? foveated((vec2(t) + 0.5) * vec2(pc.size.zw)) : 0u;
+        if ((pc.flags.x & 6u) == 6u) {
+            uint a = adaptiveSerial(t);
+            r = encodeRate(max(r >> 2, a >> 2), max(r & 3u, a & 3u));
+        }
+        imageStore(rates, ivec2(t), uvec4(r));
+        if ((pc.flags.x & 8u) != 0u) statRates[t.y * pc.size.x + t.x] = r;
+        return;
+    }
+    // One workgroup per tile: whatever the work, the rate goes in one texel.
+    uvec2 tile = gl_WorkGroupID.xy;
     vec2 centre = (vec2(tile) + 0.5) * vec2(pc.size.zw);
     uint rate = 0u;
-    if ((pc.flags.x & 1u) != 0u) rate = foveated(centre);
+    if ((pc.flags.x & 1u) != 0u && gl_LocalInvocationIndex == 0u) rate = foveated(centre);
+    // flags are push constants, the same for the whole dispatch: the barriers inside stay in uniform control flow.
     if ((pc.flags.x & 6u) == 6u) {
         uint a = adaptive(tile);
         rate = encodeRate(max(rate >> 2, a >> 2), max(rate & 3u, a & 3u));
     }
+    if (gl_LocalInvocationIndex != 0u) return;
     imageStore(rates, ivec2(tile), uvec4(rate));
     if ((pc.flags.x & 8u) != 0u) statRates[tile.y * pc.size.x + tile.x] = rate;
 }

@@ -13,6 +13,7 @@
 #include <glm/glm.hpp>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <string>
@@ -207,6 +208,11 @@ public:
     void setShadingRateStats(bool keep) { m_shadingRateKeepStats = keep; }
     void setShadingRateStatsForPanel(bool keep) { m_shadingRatePanelStats = keep; } // the Performance panel's, apart from the game's
     const ShadingRateStats& shadingRateStats() const { return m_shadingRateStats; }
+    // The shading tiles drawn over the picture by the Performance panel's
+    // module (dev builds), even with the panel hidden: Lua
+    // shading.rate{tiles=true}, the panel's checkbox, or KKE_VRS_TILES=1 at start.
+    void setShadingRateTiles(bool show) { m_shadingRateTiles = show; }
+    bool shadingRateTiles() const { return m_shadingRateTiles; }
     // A full-rate shading-rate image for offscreen framebuffers of passes
     // made with createSceneCompatiblePass (they have the attachment too, so
     // every scene pipeline works in them): add it as the last attachment.
@@ -487,6 +493,10 @@ private:
     std::string m_shadingRatePlayerMode = "game";
     float m_shadingRatePlayerStrength = 1.0f;
     bool m_shadingRateKeepStats = false, m_shadingRatePanelStats = false;
+    bool m_shadingRateTiles = [] {
+        const char* env = std::getenv("KKE_VRS_TILES");
+        return env && *env && *env != '0';
+    }();
     ShadingRateStats m_shadingRateStats;
     std::array<VkRect2D, 4> m_viewRects{}, m_lastViewRects{}; // beginView() this frame and last (foveated: a centre per view)
     uint32_t m_viewRectCount = 0, m_lastViewRectCount = 0;

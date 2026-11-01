@@ -38,7 +38,7 @@ private:
     std::deque<float> m_cpuFrameTimesMs;
     std::deque<float> m_gpuFrameTimesMs;
     void shadingRateUi();
-    bool m_showShadingRate = false; // ENG-F06: the shading tiles over the picture
+    void renderUiOverlay() override; // ENG-F06: the shading tiles over the picture (Renderer::shadingRateTiles)
     bool m_drawn = false; // the panel was drawn last frame: allocations are counted while it is
     float m_lastDt = 0.0f;
 

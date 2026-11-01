@@ -1865,6 +1865,7 @@ void Application::run() {
             if constexpr (dev::kEnabled) {
                 for (Module* m : m_initOrder) {
                     if (m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
+                    safeInvoke(m, "renderUiOverlay", [&] { m->renderUiOverlay(); });
                 }
             }
 

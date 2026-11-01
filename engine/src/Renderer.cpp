@@ -741,7 +741,7 @@ VkImageView Renderer::flatShadingRateView() { return m_device->shadingRateImage(
 // (ENG-F06): last frame's views and finished colour, this frame's settings.
 void Renderer::recordShadingRate(VkCommandBuffer cmd) {
     ShadingRatePass& pass = shadingRatePass();
-    const bool keepStats = m_shadingRateKeepStats || m_shadingRatePanelStats;
+    const bool keepStats = m_shadingRateKeepStats || m_shadingRatePanelStats || m_shadingRateTiles;
     if (keepStats) {
         // This slot's rates from two frames ago (its fence was waited for in beginFrame).
         const ShadingRatePass::Stats& st = pass.stats(m_currentFrame);

@@ -315,6 +315,10 @@ public:
     // Called once per frame, before the render pass begins, to build any
     // ImGui:: panels this module wants on screen (stats, debug toggles...).
     virtual void renderUi() {}
+    // Like renderUi(), but also while the module's panel is hidden
+    // (setUiVisible(false)): for things a developer asked to see over the
+    // picture with the panels away (screenshots). Dev builds only.
+    virtual void renderUiOverlay() {}
 
     // Called once, before the Renderer (and Vulkan device) is torn down.
     // Destroy GPU resources here rather than relying on your destructor
