@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/ai/Learning.h"
+#include "kke/ai/NavMesh.h"
 #include "kke/ai/Perception.h"
 #include "kke/ai/Steering.h"
 #include "kke/ai/Utility.h"
@@ -18,8 +19,6 @@
 #include <utility>
 
 namespace kke::ai {
-
-class NavMesh;
 
 // The AI core: animals, enemies, companions and soldiers all run on this
 // (docs/AI.md). One AiWorld holds every agent in a level and, each
@@ -89,6 +88,10 @@ struct Species {
     float acceleration = 8.0f;
     float turnRate = 360.0f; // degrees per second
     float radius = 0.4f;
+    // Crossing navmesh links (NavMeshSettings::Link): metres per second
+    // across a jump, and up or down a ladder.
+    float jumpSpeed = 4.0f;
+    float climbSpeed = 1.2f;
     Senses senses;
     Temperament temperament;
     // Species ids (or "*" for everything else).
@@ -178,7 +181,19 @@ struct Agent {
 
     // Internals (movement and timers); stable enough to show in debug views.
     std::vector<glm::vec3> path;
+    std::vector<size_t> pathLinks;                       // corners of `path` where a link starts (it ends at the next)
+    std::vector<NavMeshSettings::LinkKind> pathLinkKinds; // one per pathLinks
     size_t pathIndex = 0;
+    // On a link (a jump, a ladder, a drop): moved by the AI, off the
+    // navmesh, first the last steps from `approach` to the link's start
+    // `from` (approachTime seconds), then over it until it lands at `to`.
+    // anim is "jump", "climb" or "fall".
+    struct Crossing {
+        bool active = false;
+        NavMeshSettings::LinkKind kind = NavMeshSettings::LinkKind::Jump;
+        glm::vec3 approach{0.0f}, from{0.0f}, to{0.0f};
+        float time = 0.0f, approachTime = 0.0f, duration = 0.0f; // duration: the link alone
+    } crossing;
     glm::vec3 pathGoal{0.0f};
     float repathTimer = 0.0f;
     uint32_t pathRevision = 0; // NavMesh::revision() the path was found on (a moved obstacle: find it again)
@@ -207,12 +222,15 @@ struct AiEvent {
         Attack,        // who attacks other (in range, cooldown over): the game deals the damage
         Arrived,       // who reached its order's goal (other = the Interact target)
         ActionChanged, // who switched to `action`
+        Crossing,      // who set off over a navmesh link: `action` is "jump", "ladder" or "drop", from `from` to `position`
+        Landed,        // who reached the far end of the link (at `position`)
     };
     Kind kind = Kind::Spotted;
     AgentId who = 0;
     AgentId other = 0;
     glm::vec3 position{0.0f};
     std::string action;
+    glm::vec3 from{0.0f}; // Crossing: where the link starts
 };
 const char* eventKindName(AiEvent::Kind k);
 
@@ -332,6 +350,8 @@ private:
     void act(Agent& a, float dt);
     void move(Agent& a, const glm::vec3& steering, float speedLimit, float dt);
     glm::vec3 followPath(Agent& a, const glm::vec3& goal, float arriveRadius, float speed, float dt);
+    void startCrossing(Agent& a, size_t corner, NavMeshSettings::LinkKind kind);
+    void cross(Agent& a, float dt);
     bool pickFleeGoal(Agent& a, const glm::vec3& threat, glm::vec3& out);
     const Awareness* strongest(const Agent& a, Attitude kind, float* score = nullptr) const;
     const Place* nearestPlace(const Agent& a, const std::vector<std::string>& kinds, float maxDistance) const;

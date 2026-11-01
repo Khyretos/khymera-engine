@@ -48,14 +48,24 @@ for (const kke::ai::AiEvent& e : ai.takeEvents()) { /* Attack: deal damage; Hear
   `Agent::desiredVelocity` and write back with `setTransform`.
   `setEnabled(id, false)` pauses an agent (ragdolled, carried, asleep).
 - **`Agent::anim`** says what to play: `idle`, `walk`, `run`, `eat`,
-  `drink`, `rest`, `alert`, `sniff`, `attack`. `Agent::focus` is what it's
-  attending to (the thing it flees, chases, watches or guards against) and
-  `lookAt`/`hasLookAt` where to turn the head. Procedural animation reads
-  these.
+  `drink`, `rest`, `alert`, `sniff`, `attack`, and on a link `jump`,
+  `climb` or `fall`. `Agent::focus` is what it's attending to (the thing
+  it flees, chases, watches or guards against) and `lookAt`/`hasLookAt`
+  where to turn the head. Procedural animation reads these.
 - **Events** (`AiWorld::takeEvents`): `Spotted`, `Lost`, `Heard`, `Scared`,
   `Calmed`, `Attack` (in reach, cooldown over: *the game* deals damage),
   `Arrived` (an order's goal reached; for Interact, `other` is the thing),
-  `ActionChanged`.
+  `ActionChanged`, `Crossing` and `Landed` (a navmesh link, below).
+- **Links** (`NavMeshSettings::links`, ENG-F70): a path that runs over a
+  jump, a ladder or a drop takes it. The agent walks to the link's start,
+  then the AI moves it there by time, off the mesh (`Agent::crossing`):
+  a jump arcs over (`Species::jumpSpeed`, metres a second across), a
+  ladder is climbed straight up at its foot and stepped off at the top
+  (`Species::climbSpeed`; going down, onto the rungs first), a drop falls
+  faster as it goes. `anim` is `jump`, `climb` or `fall` meanwhile; it
+  keeps perceiving and thinking, and what it chose takes over on landing.
+  `setEnabled(false)` (a ragdoll) stops a crossing where it is. A game that
+  moves the body itself follows `position` while `crossing.active`.
 - **Noises:** `makeNoise({pos, loudness, source})`. Loudness is the range
   in metres: a bark is about 25, a shout 30, footsteps 2 walking and 5
   running. Footsteps of moving agents and actors are heard automatically
@@ -301,7 +311,8 @@ hook.Add("Arrived", "fetch", function(e) if e.thing then ai.follow(e.who, player
 
 Events: `Spotted {who, what}`, `LostSight {who, what}`, `Heard {who,
 where, by}`, `Scared {who, of}`, `Calmed {who}`, `Attacks {who, target}`,
-`Arrived {who, at, thing}`, `StartsDoing {who, action}`.
+`Arrived {who, at, thing}`, `StartsDoing {who, action}`, `Crosses {who,
+kind, from, to}`, `Lands {who, kind, at}`.
 
 ## The three play-to-make levels
 

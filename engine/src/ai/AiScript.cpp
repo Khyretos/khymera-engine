@@ -105,6 +105,10 @@ std::vector<ApiEvent> aiApiEvents() {
           { param("who", Thing, "Who"), param("at", Vec, "Where"), param("thing", Thing, "Thing") }, "who" },
         { "StartsDoing", "When it starts something", "It chose something new to do",
           { param("who", Thing, "Who"), param("action", Text, "Doing") }, "who" },
+        { "Crosses", "When it jumps or climbs", "It set off over a jump, a ladder or a drop on its way",
+          { param("who", Thing, "Who"), param("kind", Text, "How"), param("from", Vec, "From"), param("to", Vec, "To") }, "who" },
+        { "Lands", "When it lands", "It got to the other end of a jump, a ladder or a drop",
+          { param("who", Thing, "Who"), param("kind", Text, "How"), param("at", Vec, "Where") }, "who" },
     };
 }
 
@@ -404,6 +408,8 @@ void fireAiEvents(ScriptVM& vm, const std::vector<AiEvent>& events) {
         case AiEvent::Kind::Attack: name = "Attacks"; break;
         case AiEvent::Kind::Arrived: name = "Arrived"; break;
         case AiEvent::Kind::ActionChanged: name = "StartsDoing"; break;
+        case AiEvent::Kind::Crossing: name = "Crosses"; break;
+        case AiEvent::Kind::Landed: name = "Lands"; break;
         }
         if (!name || vm.hookCount(name) == 0) continue;
         vm.callHookWith(name, [&](lua_State* L) {
@@ -428,6 +434,20 @@ void fireAiEvents(ScriptVM& vm, const std::vector<AiEvent>& events) {
             case AiEvent::Kind::ActionChanged:
                 lua_pushstring(L, e.action.c_str());
                 lua_setfield(L, -2, "action");
+                break;
+            case AiEvent::Kind::Crossing:
+                lua_pushstring(L, e.action.c_str());
+                lua_setfield(L, -2, "kind");
+                ScriptVM::pushVec3(L, e.from);
+                lua_setfield(L, -2, "from");
+                ScriptVM::pushVec3(L, e.position);
+                lua_setfield(L, -2, "to");
+                break;
+            case AiEvent::Kind::Landed:
+                lua_pushstring(L, e.action.c_str());
+                lua_setfield(L, -2, "kind");
+                ScriptVM::pushVec3(L, e.position);
+                lua_setfield(L, -2, "at");
                 break;
             }
             return 1;

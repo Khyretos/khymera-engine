@@ -84,6 +84,8 @@ const char* eventKindName(AiEvent::Kind k) {
     case AiEvent::Kind::Attack: return "Attack";
     case AiEvent::Kind::Arrived: return "Arrived";
     case AiEvent::Kind::ActionChanged: return "ActionChanged";
+    case AiEvent::Kind::Crossing: return "Crossing";
+    case AiEvent::Kind::Landed: return "Landed";
     }
     return "Spotted";
 }
@@ -386,6 +388,8 @@ bool speciesFromJson(const nlohmann::json& j, Species& s, std::string* error) {
         get(j, "runSpeed", s.runSpeed);
         get(j, "acceleration", s.acceleration);
         get(j, "turnRate", s.turnRate);
+        get(j, "jumpSpeed", s.jumpSpeed);
+        get(j, "climbSpeed", s.climbSpeed);
         get(j, "radius", s.radius);
         if (auto it = j.find("senses"); it != j.end() && it->is_object()) {
             const nlohmann::json& se = *it;
@@ -481,6 +485,8 @@ nlohmann::json speciesToJson(const Species& s) {
     j["runSpeed"] = s.runSpeed;
     j["acceleration"] = s.acceleration;
     j["turnRate"] = s.turnRate;
+    j["jumpSpeed"] = s.jumpSpeed;
+    j["climbSpeed"] = s.climbSpeed;
     j["radius"] = s.radius;
     j["senses"] = { { "sightRange", s.senses.sightRange }, { "fov", s.senses.fovDegrees }, { "touchRange", s.senses.touchRange },
                     { "hearing", s.senses.hearing }, { "smell", s.senses.smell }, { "awarenessGain", s.senses.awarenessGain },

@@ -1470,7 +1470,7 @@ void ScriptModule::bindNav() {
                 }
             }
             lua_pop(L, 1);
-            // links = { {from =, to =, both = true, radius = 0.6}, ... }: jumps, ladders, drops
+            // links = { {from =, to =, both = true, radius = 0.6, kind = "jump"}, ... }: jumps, ladders, drops
             lua_getfield(L, 1, "links");
             if (lua_istable(L, -1)) {
                 const int list = lua_gettop(L);
@@ -1486,6 +1486,9 @@ void ScriptModule::bindNav() {
                     link.to = ScriptVM::fieldVec3(L, e, "to", glm::vec3(0.0f));
                     link.radius = std::clamp(ScriptVM::fieldNumber(L, e, "radius", 0.6f), 0.1f, 5.0f);
                     link.bothWays = ScriptVM::fieldBool(L, e, "both", true);
+                    const std::string kind = ScriptVM::fieldString(L, e, "kind", "jump");
+                    if (!ai::linkKindFromName(kind, link.kind))
+                        return luaL_error(L, "nav.build: link %d's kind is \"%s\"; it is \"jump\", \"ladder\" or \"drop\"", int(i), kind.c_str());
                     s.links.push_back(link);
                     lua_pop(L, 1);
                 }
@@ -2182,15 +2185,18 @@ void ScriptModule::stepCreatures(float dt) {
             auto clips = m_creatureClips.find(a.id);
             if (clips == m_creatureClips.end() || clips->second.playing == a.anim) continue;
             const auto& by = clips->second.byAnim;
+            // A missing clip falls back to the nearest one given: run to walk,
+            // fall to jump, climb to walk, anything else to idle.
             auto pick = [&](const std::string& anim) -> int {
-                for (const char* name : { anim.c_str(), anim == "run" ? "walk" : "idle", "idle" }) {
+                const char* near = anim == "run" || anim == "climb" ? "walk" : anim == "fall" ? "jump" : "idle";
+                for (const char* name : { anim.c_str(), near, anim == "fall" ? "walk" : "idle", "idle" }) {
                     auto it = by.find(name);
                     if (it != by.end()) return it->second;
                 }
                 return -1;
             };
             const int clip = pick(a.anim);
-            if (clip >= 0) models->playAnimation(a.id, clip, a.anim != "attack");
+            if (clip >= 0) models->playAnimation(a.id, clip, a.anim != "attack" && a.anim != "jump"); // a jump and a bite play once
             clips->second.playing = a.anim;
         }
     }

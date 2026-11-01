@@ -41,6 +41,8 @@ namespace kke::ai {
 //   "Attacks"     { who, target }        in reach: the game deals the damage
 //   "Arrived"     { who, at, thing }     reached where it was sent (thing: fetch target)
 //   "StartsDoing" { who, action }        "graze", "flee", "order_follow", ...
+//   "Crosses"     { who, kind, from, to } set off over a navmesh link: "jump", "ladder", "drop"
+//   "Lands"       { who, kind, at }      reached the link's far end
 std::vector<ApiFunction> aiApiFunctions();
 std::vector<ApiEvent> aiApiEvents();
 
