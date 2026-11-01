@@ -258,9 +258,10 @@ swapchain does). Needs three swapchain images and
 `shaderStorageImageReadWithoutFormat`; not with a headset.
 `KKE_FRAME_GENERATION_VIEW=generated` (developer builds) shows the generated
 picture in place of the real one, for screenshots. RX 9070 XT, showcase at
-render scale 0.75, uncapped: 206 rendered frames a second without it,
-170 rendered plus 170 generated (340 shown) with it; interpolation and
-optical flow cost about 1.7 ms of GPU. A fast camera swing: the generated
+render scale 0.75, uncapped, window pinned with KKE_WINDOW=1280x720
+(702x782 rendered): 215 rendered frames a second without it, 182 rendered
+plus 182 generated (364 shown) with it; interpolation and optical flow cost
+about 0.7 ms of GPU there (about 1.7 ms in a larger window). A fast camera swing: the generated
 picture differs from each neighbouring real frame by about 2.9 on average
 (0-255) against 4.8 between the two real frames, i.e. it lies between them.
 Three fixes to AMD's files are marked `kke:` (a descriptor pool that left
