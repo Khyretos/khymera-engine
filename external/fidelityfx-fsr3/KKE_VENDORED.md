@@ -36,6 +36,9 @@ Changes to AMD's files, each marked `kke:`:
   bytes (GCC's vector stores crashed on the misaligned structs).
 - `ffx_vk.cpp`: barriers on a depth+stencil image cover both aspects.
 - `ffx_vk.cpp`: no frame generation hook (its swapchain is left out).
+- `ffx_fsr3upscaler_callbacks_glsl.h`: the luma history is declared
+  `rgba16f`, the format the upscaler creates it in (the SDK said `rgba8`; the
+  validation layer reported the mismatch, whose stores are undefined).
 - `ffx_frameinterpolation_optical_flow_vector_field.h`: two reads of the
   optical flow confidence into an unused value removed (the SDK never binds
   that image; the validation layer reported the unbound read).
