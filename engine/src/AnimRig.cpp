@@ -36,13 +36,16 @@ glm::quat rotationBetween(glm::vec3 from, glm::vec3 to) {
     from /= lf;
     to /= lt;
     const float d = glm::clamp(glm::dot(from, to), -1.0f, 1.0f);
-    if (d > 0.99999f) return glm::quat(1, 0, 0, 0);
     if (d < -0.99999f) {
         glm::vec3 axis = glm::cross(glm::vec3(1, 0, 0), from);
         if (glm::length(axis) < 1e-4f) axis = glm::cross(glm::vec3(0, 1, 0), from);
         return glm::angleAxis(glm::pi<float>(), glm::normalize(axis));
     }
-    return glm::angleAxis(std::acos(d), glm::normalize(glm::cross(from, to)));
+    // The half-way quaternion: exact for small turns too. (acos of a dot
+    // near 1 loses them: a cut-off at 0.99999 left a two-bone chain up to
+    // a quarter of a degree short, 3 mm at the end of a leg.)
+    const glm::vec3 c = glm::cross(from, to);
+    return glm::normalize(glm::quat(1.0f + d, c.x, c.y, c.z));
 }
 
 // Turns bone `b` by the model-space rotation `worldDelta`, keeping the

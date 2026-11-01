@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/AnimRig.h"
 #include "kke/Animator.h"
 #include "kke/ModelAsset.h"
 
@@ -23,7 +24,8 @@ namespace kke {
 //
 // Capture is noisy: cleanAnimation() fixes quaternion flips, removes spikes,
 // smooths, trims, resamples, takes the root's travel out and crossfades the
-// end into the start so the clip loops. Unit-tested in tests/test_mocap.cpp.
+// end into the start so the clip loops, and locks planted feet so they do not
+// skate. Unit-tested in tests/test_mocap.cpp.
 
 enum class BvhChannel : uint8_t { Xposition, Yposition, Zposition, Xrotation, Yrotation, Zrotation };
 
@@ -80,16 +82,40 @@ struct MotionCleanOptions {
     float resampleRate = 0.0f;     // > 0: frames per second of the result
     int inPlaceBone = -1;          // takes this bone's horizontal travel out (the root); its height stays
     float loopBlendSeconds = 0.0f; // > 0: the end crossfades into the start (for a clip that returns to its pose); the clip gets shorter by this
+
+    // Foot contacts: a foot that is down and (nearly) still is planted, and a
+    // planted foot should not slide. Each leg in `feet` (thigh, calf, foot;
+    // footChains() finds a person's two) is found planted where its foot is
+    // within `footHeight` of the lowest any foot gets and moves slower than
+    // `footSpeed` across the ground, for at least `footMinContact` seconds.
+    // There the foot is held still where it stood on average, by two-bone IK
+    // on the leg (the knee keeps bending the way it did), its rotation kept,
+    // easing in and out over `footBlend` seconds either side. Needs the
+    // skeleton, and runs on the travelling motion, before `inPlaceBone`.
+    const ModelData* skeleton = nullptr;
+    std::vector<TwoBoneChain> feet;
+    float footHeight = 0.05f;      // metres above the floor
+    float footSpeed = 0.3f;        // metres a second
+    float footMinContact = 0.1f;   // seconds
+    float footBlend = 0.1f;        // seconds
 };
+
+// A person's legs (thigh, calf, foot, left then right) by canonical bone
+// name (Mixamo, UE, Synty, CMU and the other BVH names); the ones it finds.
+std::vector<TwoBoneChain> footChains(const ModelData& model);
 
 struct MotionCleanReport {
     size_t framesBefore = 0, framesAfter = 0;
     size_t spikesFixed = 0;
     glm::vec3 travel{ 0.0f };      // the in-place bone's horizontal travel, first frame to last, before it was removed
     float sampleRate = 0.0f;
+    size_t footContacts = 0;       // planted stretches found, all feet
+    size_t footFramesLocked = 0;   // frames a foot was held (fully) still, all feet
+    float footSlideBefore = 0.0f;  // the most a planted foot moved across the ground from where it stood, metres
+    float footSlideAfter = 0.0f;   // the same after the clean-up
 };
 
-// In order: trim, flips, spikes, smoothing, resampling, in place, loop.
+// In order: trim, flips, spikes, smoothing, resampling, foot contacts, in place, loop.
 std::vector<Pose> cleanMotion(const std::vector<Pose>& frames, float sampleRate, const MotionCleanOptions& options, MotionCleanReport* report = nullptr);
 // A model clip (matrices) cleaned; its rate and duration follow.
 ModelAnimation cleanAnimation(const ModelAnimation& clip, const MotionCleanOptions& options, MotionCleanReport* report = nullptr);

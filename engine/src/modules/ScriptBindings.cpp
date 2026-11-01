@@ -223,7 +223,7 @@ void ScriptModule::bindModels() {
     // models.retarget(target, source [, {inPlace=, smooth=, loop=}]) -> first new clip (1-based), count, bones matched:
     // the source model's clips (a BVH motion capture, another rig) made for the target's skeleton,
     // matched by bone name (docs/MOVEMENT.md "Motion capture"). Cleaned on the way: flips fixed,
-    // `smooth` seconds of smoothing, `inPlace` takes the root's travel out, `loop` seconds crossfade.
+    // `smooth` seconds of smoothing, `feet` holds planted feet still, `inPlace` takes the root's travel out, `loop` seconds crossfade.
     vm.registerFunction("models", "retarget", [models](lua_State* L) {
         const auto target = ModelModule::ModelId(checkId(L, 1, "models.retarget"));
         const auto source = ModelModule::ModelId(checkId(L, 2, "models.retarget"));
@@ -234,18 +234,26 @@ void ScriptModule::bindModels() {
         // Cleaned on the source, whose root is the model's own (a target's
         // pelvis may sit under a turned root bone, so "horizontal" there is not).
         MotionCleanOptions clean;
-        bool inPlace = false;
+        bool inPlace = false, feet = false;
         if (lua_istable(L, 3)) {
             clean.smoothSeconds = float(ScriptVM::fieldNumber(L, 3, "smooth", 0.0f));
             clean.loopBlendSeconds = float(ScriptVM::fieldNumber(L, 3, "loop", 0.0f));
             lua_getfield(L, 3, "inPlace");
             inPlace = lua_toboolean(L, -1);
             lua_pop(L, 1);
+            lua_getfield(L, 3, "feet");
+            feet = lua_toboolean(L, -1);
+            lua_pop(L, 1);
         }
         ModelData skeleton;
         skeleton.bones = src->bones;
         skeleton.boundsMin = src->boundsMin;
         skeleton.boundsMax = src->boundsMax;
+        if (feet) { // planted feet held still (Mocap.h "Foot contacts"), on the source's own legs
+            clean.skeleton = &skeleton;
+            clean.feet = footChains(skeleton);
+            if (clean.feet.empty()) return luaL_error(L, "models.retarget: feet = true, but model %d has no thigh, calf and foot bones", int(source));
+        }
         if (inPlace)
             for (size_t b = 0; b < skeleton.bones.size(); ++b)
                 if (canonicalBoneName(skeleton.bones[b].name) == "pelvis") clean.inPlaceBone = int(b);

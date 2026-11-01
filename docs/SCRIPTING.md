@@ -207,11 +207,12 @@ In developer builds, `editor.*` makes the editor's edits (docs/EDITOR.md "Edits 
 
 ## Motion capture and other rigs' clips
 
-`models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2}])` makes the source model's clips for
+`models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2, feet = true}])` makes the source model's clips for
 the target's skeleton, matched by bone name, and adds them to the target: it returns the first new clip's number (for
 `models.play`), how many, and how many bones matched. The source can be a motion capture (`models.load("mocap/walk.bvh")`,
 CMU and Mixamo names) or another character's rig. `inPlace` takes the hips' travel out, `smooth` smooths over that many
-seconds, `loop` crossfades the end into the start (docs/MOVEMENT.md "Motion capture").
+seconds, `loop` crossfades the end into the start, `feet` holds planted feet still so they don't skate (docs/MOVEMENT.md
+"Foot contacts").
 
 ```lua
 local hero = models.load("assets/animations/UAL1_Standard.fbx")

@@ -442,3 +442,189 @@ TEST(Bvh, CmuNamesMatchTheEnginesBones) {
     EXPECT_EQ(kke::canonicalBoneName("Spine1"), kke::canonicalBoneName("spine_02"));
     EXPECT_EQ(kke::canonicalBoneName("LeftToeBase"), kke::canonicalBoneName("ball_l"));
 }
+
+// ---- foot contacts ---------------------------------------------------------------------
+
+namespace {
+
+// A walker with CMU's leg names: hips, then thigh, calf and foot on each side
+// (legs 0.88 m, hips 0.8 m up), walking 1 m/s along +Z, each foot on the ground 60 % of a
+// one-second stride. While a foot is down the capture lets it skate 3 cm
+// forward and wobble a millimetre, as a noisy suit does.
+struct Walker {
+    static constexpr float kRate = 60.0f, kSpeed = 1.0f, kSeconds = 3.0f;
+    ModelData model;
+    std::vector<Pose> frames;
+    std::vector<TwoBoneChain> legs;
+
+    static float offset(size_t foot) { return foot == 0 ? 0.0f : 0.5f; }
+    // The stride phase (0-1) and whether the foot is down then.
+    static float phase(size_t foot, float t) {
+        const float c = t + offset(foot);
+        return c - std::floor(c);
+    }
+    static bool stance(size_t foot, float t) { return phase(foot, t) < 0.6f; }
+
+    Walker() {
+        auto add = [&](const char* name, int parent, glm::vec3 t) {
+            ModelBone b;
+            b.name = name;
+            b.parent = parent;
+            b.localRest = glm::translate(glm::mat4(1.0f), t);
+            model.bones.push_back(b);
+        };
+        add("Hips", -1, { 0.0f, 0.8f, 0.0f });
+        add("LeftUpLeg", 0, { 0.1f, 0.0f, 0.0f });
+        add("LeftLeg", 1, { 0.0f, -0.45f, 0.0f });
+        add("LeftFoot", 2, { 0.0f, -0.43f, 0.0f });
+        add("RightUpLeg", 0, { -0.1f, 0.0f, 0.0f });
+        add("RightLeg", 4, { 0.0f, -0.45f, 0.0f });
+        add("RightFoot", 5, { 0.0f, -0.43f, 0.0f });
+        legs = { { 1, 2, 3 }, { 4, 5, 6 } };
+        const size_t n = static_cast<size_t>(kSeconds * kRate) + 1;
+        for (size_t i = 0; i < n; ++i) {
+            const float t = static_cast<float>(i) / kRate;
+            Pose p(model.bones.size());
+            for (size_t b = 0; b < p.size(); ++b) p[b].t = glm::vec3(model.bones[b].localRest[3]);
+            p[0].t.z = kSpeed * t;
+            for (size_t k = 0; k < 2; ++k) {
+                const float c = t + offset(k), u = c - std::floor(c);
+                const float plant = kSpeed * (std::floor(c) - offset(k) + 0.3f); // under the hips mid-stance
+                glm::vec3 foot(k == 0 ? 0.1f : -0.1f, 0.05f, plant);
+                if (u < 0.6f) {
+                    foot.z += 0.03f * (u / 0.6f) - 0.015f;
+                    foot.x += 0.001f * std::sin(static_cast<float>(i) * 1.7f + static_cast<float>(k));
+                    foot.y += 0.001f * std::sin(static_cast<float>(i) * 2.3f);
+                } else {
+                    const float s0 = (u - 0.6f) / 0.4f, s = s0 * s0 * (3.0f - 2.0f * s0);
+                    foot.z = plant + 0.015f + (kSpeed - 0.03f) * s;
+                    foot.y += 0.12f * std::sin(3.14159265f * s0);
+                }
+                const glm::vec3 hip(p[0].t + p[legs[k].upper].t);
+                solveTwoBone(model, p, legs[k], foot, hip + glm::vec3(0.0f, -0.4f, 0.5f));
+            }
+            frames.push_back(std::move(p));
+        }
+    }
+    glm::vec3 footAt(const Pose& p, size_t k) const { return glm::vec3(poseToModel(model, p)[static_cast<size_t>(legs[k].end)][3]); }
+    glm::quat footTurn(const Pose& p, size_t k) const { return glm::quat_cast(glm::mat3(poseToModel(model, p)[static_cast<size_t>(legs[k].end)])); }
+    MotionCleanOptions options() const {
+        MotionCleanOptions o;
+        o.skeleton = &model;
+        o.feet = legs;
+        return o;
+    }
+};
+
+} // namespace
+
+TEST(MocapFeet, FootChainsFindAPersonsLegsByName) {
+    const Walker w;
+    const std::vector<TwoBoneChain> legs = footChains(w.model);
+    ASSERT_EQ(legs.size(), 2u);
+    EXPECT_EQ(legs[0].upper, 1);
+    EXPECT_EQ(legs[0].lower, 2);
+    EXPECT_EQ(legs[0].end, 3) << "left first";
+    EXPECT_EQ(legs[1].end, 6);
+    ModelData armless;
+    armless.bones.resize(1);
+    armless.bones[0].name = "Hips";
+    EXPECT_TRUE(footChains(armless).empty());
+}
+
+TEST(MocapFeet, PlantedFeetStopSkatingAndTheSwingIsLeftAlone) {
+    const Walker w;
+    MotionCleanReport rep;
+    const std::vector<Pose> out = cleanMotion(w.frames, Walker::kRate, w.options(), &rep);
+    ASSERT_EQ(out.size(), w.frames.size());
+    EXPECT_GE(rep.footContacts, 6u) << "three steps a foot in three seconds";
+    EXPECT_LE(rep.footContacts, 8u);
+    EXPECT_GT(rep.footSlideBefore, 0.012f) << "the capture skated about 1.5 cm either way";
+    EXPECT_LT(rep.footSlideAfter, 0.001f);
+    EXPECT_GT(rep.footFramesLocked, 150u);
+
+    for (size_t k = 0; k < 2; ++k) {
+        // each stance's middle: the foot stands on one spot (it skated 3 cm before)
+        for (float start = -Walker::offset(k); start < Walker::kSeconds; start += 1.0f) {
+            const float a = std::max(start + 0.15f, 0.15f), b = std::min(start + 0.45f, Walker::kSeconds - 0.1f);
+            if (b - a < 0.2f) continue;
+            float spreadBefore = 0.0f, spreadAfter = 0.0f;
+            const size_t i0 = static_cast<size_t>(a * Walker::kRate), i1 = static_cast<size_t>(b * Walker::kRate);
+            const glm::vec3 first = w.footAt(out[i0], k), firstBefore = w.footAt(w.frames[i0], k);
+            for (size_t i = i0; i <= i1; ++i) {
+                spreadAfter = std::max(spreadAfter, glm::length(w.footAt(out[i], k) - first));
+                spreadBefore = std::max(spreadBefore, glm::length(w.footAt(w.frames[i], k) - firstBefore));
+                // the foot keeps the way it was turned (IK turned the leg, not the foot)
+                EXPECT_GT(std::abs(glm::dot(w.footTurn(out[i], k), w.footTurn(w.frames[i], k))), 0.99999f) << "foot " << k << " frame " << i;
+            }
+            EXPECT_GT(spreadBefore, 0.01f) << "foot " << k << " stance at " << start;
+            EXPECT_LT(spreadAfter, 0.001f) << "foot " << k << " stance at " << start;
+        }
+        // mid-swing, away from any contact and its blend: untouched
+        for (size_t i = 0; i < out.size(); ++i) {
+            const float u = Walker::phase(k, static_cast<float>(i) / Walker::kRate);
+            if (u > 0.78f && u < 0.85f) {
+                EXPECT_LT(glm::length(w.footAt(out[i], k) - w.footAt(w.frames[i], k)), 1e-5f) << "foot " << k << " frame " << i;
+            }
+        }
+    }
+    // IK only turns bones: every bone keeps its length and the hips their path
+    for (size_t i = 0; i < out.size(); ++i)
+        for (size_t b = 0; b < out[i].size(); ++b) EXPECT_LT(glm::length(out[i][b].t - w.frames[i][b].t), 1e-6f) << i << " " << b;
+}
+
+TEST(MocapFeet, NothingHappensWithoutLegsOrASkeleton) {
+    const Walker w;
+    MotionCleanOptions noLegs = w.options();
+    noLegs.feet.clear();
+    MotionCleanOptions noSkeleton = w.options();
+    noSkeleton.skeleton = nullptr;
+    MotionCleanOptions wrongSkeleton = w.options();
+    ModelData small;
+    small.bones.resize(2);
+    small.bones[1].parent = 0;
+    wrongSkeleton.skeleton = &small; // its legs are out of range: ignored
+    for (const MotionCleanOptions& o : { noLegs, noSkeleton, wrongSkeleton }) {
+        MotionCleanReport rep;
+        const std::vector<Pose> out = cleanMotion(w.frames, Walker::kRate, o, &rep);
+        EXPECT_EQ(rep.footContacts, 0u);
+        for (size_t i = 0; i < out.size(); ++i)
+            for (size_t b = 0; b < out[i].size(); ++b) EXPECT_GT(std::abs(glm::dot(out[i][b].r, w.frames[i][b].r)), 0.999999f);
+    }
+    // a foot that never stops (all swing) is never held
+    MotionCleanOptions strict = w.options();
+    strict.footSpeed = 0.001f;
+    MotionCleanReport rep;
+    cleanMotion(w.frames, Walker::kRate, strict, &rep);
+    EXPECT_EQ(rep.footContacts, 0u);
+}
+
+TEST(MocapFeet, FeetLockOnTheWalkThenTheWalkComesOutInPlace) {
+    const Walker w;
+    // as a model clip, the way models.retarget{feet = true, inPlace = true} runs it
+    ModelAnimation clip;
+    clip.sampleRate = Walker::kRate;
+    clip.duration = Walker::kSeconds;
+    for (const Pose& p : w.frames) {
+        clip.frames.emplace_back();
+        poseToLocals(p, clip.frames.back());
+    }
+    MotionCleanOptions o = w.options();
+    o.inPlaceBone = 0;
+    MotionCleanReport rep;
+    const ModelAnimation out = cleanAnimation(clip, o, &rep);
+    EXPECT_LT(rep.footSlideAfter, 0.001f);
+    EXPECT_NEAR(rep.travel.z, Walker::kSpeed * Walker::kSeconds, 1e-3f);
+    // in place, a planted foot slides back under the body at exactly the walking speed
+    const size_t i0 = static_cast<size_t>(1.15f * Walker::kRate), i1 = static_cast<size_t>(1.45f * Walker::kRate); // foot 0's second stance
+    auto footZ = [&](size_t i) {
+        Pose p(out.frames[i].size());
+        for (size_t b = 0; b < p.size(); ++b) {
+            p[b].t = glm::vec3(out.frames[i][b][3]);
+            p[b].r = glm::quat_cast(glm::mat3(out.frames[i][b]));
+        }
+        return w.footAt(p, 0).z;
+    };
+    const float speed = (footZ(i0) - footZ(i1)) / (static_cast<float>(i1 - i0) / Walker::kRate);
+    EXPECT_NEAR(speed, Walker::kSpeed, 0.01f);
+}
