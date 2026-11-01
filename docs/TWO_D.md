@@ -244,11 +244,24 @@ every machine. `twod.gravity(x, y)` sets both.
 ## Lights
 
 `twod.ambient(r, g, b)` is the light everywhere (1, 1, 1 = as painted, no
-lighting); `twod.light{pos, color, intensity, radius}` → id adds a light
-that falls off smoothly to nothing at `radius`; `twod.lightAt(id, pos)`
-moves it. Lit at the corners of every tile and sprite (smooth over
-tile-sized pieces; cheap however many tiles). `unlit = true` sprites
-(a HUD, a glowing coin) ignore it.
+lighting); `twod.light{pos, color, intensity, radius, height = 1}` → id adds
+a light that falls off smoothly to nothing at `radius`; `twod.lightAt(id,
+pos)` moves it. Lit per pixel in the shader (`shaders/sprite2d.frag`), up
+to 64 lights on screen at once (with more, the 64 nearest the view).
+`unlit = true` sprites (a HUD, a glowing coin) ignore it.
+
+Normal maps: `twod.atlas(name, image, columns, rows, {normal =
+"image_n.png"})` gives an atlas a normal map laid out exactly as its image
+(tangent space, green up: the common "OpenGL" style that Laigter, SpriteIlluminator
+and most normal-map tools write). Its bumps then face the lights: brighter
+on the side towards a light, darker on the side away. A light's `height`
+says how far above the sprites it hangs: low lights rake across the bumps,
+high ones light them more evenly. Normal maps turn and flip with the
+sprite, and with Tiled's flipped and turned tiles. A Tiled tileset takes one
+from a `normal` property (a file beside its image). A flat normal lights
+exactly as a sprite without one, so a game can add normal maps to some
+atlases and not others. `kke::Light2D::lightAt` is the shader's mirror on
+the CPU (tests).
 
 ## Background and layers
 
@@ -258,5 +271,5 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Not yet
 
-Per-pixel lights and normal-mapped sprites, ceiling slopes, isometric and
-hexagonal Tiled maps, a 2D editor in the sandbox.
+Ceiling slopes, isometric and hexagonal Tiled maps, 2D shadows (lights
+pass through walls), a 2D editor in the sandbox.

@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -360,4 +362,94 @@ TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
     EXPECT_GT(slopeTicks, 15); // up the 45-degree ramp, then the gentle one
     EXPECT_NEAR(b.position.y - b.half.y, 2.8f, 0.01f); // on the gentle ramp, its centre at x = 11.6 on the line
     EXPECT_NEAR(b.position.x + b.half.x, 12.0f, 1e-3f); // against the wall
+}
+
+// Per-pixel lights on normal-mapped sprites: the CPU mirror of shaders/sprite2d.frag.
+TEST(TwoD, NormalMappedPixelsFaceTheLight) {
+    kke::Light2D lamp;
+    lamp.position = glm::vec2(0.0f);
+    lamp.radius = 6.0f;
+    lamp.height = 1.0f;
+    const glm::vec2 at(2.0f, 0.0f); // the lamp is to the left
+    const glm::vec3 flat = lamp.lightAt(at, glm::vec3(0.0f, 0.0f, 1.0f));
+    // A flat normal lights as a sprite without a normal map.
+    EXPECT_NEAR(flat.r, lamp.lightAt(at).r, 1e-5f);
+    // Leaning towards the lamp: brighter; away: darker; facing right away: dark.
+    const float s = std::sqrt(0.5f);
+    EXPECT_GT(lamp.lightAt(at, glm::vec3(-s, 0.0f, s)).r, flat.r * 1.5f);
+    EXPECT_LT(lamp.lightAt(at, glm::vec3(s, 0.0f, s)).r, flat.r * 0.5f);
+    EXPECT_EQ(lamp.lightAt(at, glm::vec3(1.0f, 0.0f, 0.0f)), glm::vec3(0.0f));
+    // Up or down doesn't matter for a lamp level with it.
+    EXPECT_NEAR(lamp.lightAt(at, glm::vec3(0.0f, s, s)).r, lamp.lightAt(at, glm::vec3(0.0f, -s, s)).r, 1e-6f);
+    // Beyond its radius, nothing.
+    EXPECT_EQ(lamp.lightAt(glm::vec2(7.0f, 0.0f), glm::vec3(-1.0f, 0.0f, 0.0f)), glm::vec3(0.0f));
+}
+
+// How the shader turns a normal map's right and up into the world: with the
+// sprite's turn, its flips and Tiled's diagonal flip.
+TEST(ScriptTwoD, NormalMapsTurnAndFlipWithTheSprite) {
+    using kke::ScriptTwoD;
+    const glm::vec2 cell[4] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
+    const glm::vec2 square[4] = { { 0.0f, 0.0f }, { 2.0f, 0.0f }, { 2.0f, 2.0f }, { 0.0f, 2.0f } };
+    auto near = [](const glm::vec4& a, const glm::vec4& b) { return glm::length(a - b) < 1e-5f; };
+    EXPECT_TRUE(near(ScriptTwoD::textureAxes(square, cell), glm::vec4(1, 0, 0, 1)));
+    // Flipped left-right: the image's right points left.
+    glm::vec2 flipped[4];
+    for (int k = 0; k < 4; ++k) flipped[k] = glm::vec2(1.0f - cell[k].x, cell[k].y);
+    EXPECT_TRUE(near(ScriptTwoD::textureAxes(square, flipped), glm::vec4(-1, 0, 0, 1)));
+    // Upside down.
+    for (int k = 0; k < 4; ++k) flipped[k] = glm::vec2(cell[k].x, 1.0f - cell[k].y);
+    EXPECT_TRUE(near(ScriptTwoD::textureAxes(square, flipped), glm::vec4(1, 0, 0, -1)));
+    // Over the diagonal (a and b swapped): right is down, up is left.
+    for (int k = 0; k < 4; ++k) flipped[k] = glm::vec2(cell[k].y, cell[k].x);
+    EXPECT_TRUE(near(ScriptTwoD::textureAxes(square, flipped), glm::vec4(0, -1, -1, 0)));
+    // Turned a quarter anticlockwise, and stretched: still unit directions.
+    const glm::vec2 turned[4] = { { 0.0f, 0.0f }, { 0.0f, 3.0f }, { -1.0f, 3.0f }, { -1.0f, 0.0f } };
+    EXPECT_TRUE(near(ScriptTwoD::textureAxes(turned, cell), glm::vec4(0, 1, -1, 0)));
+}
+
+TEST(ScriptTwoD, LuaNormalMapsAndLightHeights) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_two_d_normals";
+    std::filesystem::create_directories(dir);
+    for (const char* f : { "rock.png", "rock_n.png" }) std::ofstream(dir / f) << "png";
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.searchDirs = { dir };
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(twod.atlas("rock", "rock.png", 2, 2, { normal = "rock_n.png" }) == "rock")
+        local ok, why = twod.atlas("bad", "rock.png", 2, 2, { normal = "missing_n.png" })
+        assert(ok == nil and why:find("missing_n.png"))
+        assert(not pcall(twod.atlas, "worse", "rock.png", 2, 2, { normal = "../escape.png" }))
+        twod.sprite { atlas = "rock", pos = Vec(0, 0) }
+        twod.light { pos = Vec(1, 0), radius = 4, height = 0.5 }
+        twod.ambient(0.1, 0.1, 0.1)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    // The flat mirror: ambient plus the lamp's falloff, whatever its height.
+    const glm::vec3 lit = td.lightAt(glm::vec2(0.0f), true);
+    kke::Light2D lamp;
+    lamp.position = glm::vec2(1.0f, 0.0f);
+    lamp.radius = 4.0f;
+    EXPECT_NEAR(lit.r, 0.1f + lamp.lightAt(glm::vec2(0.0f)).r, 1e-5f);
+    EXPECT_EQ(td.lightAt(glm::vec2(0.0f), false), glm::vec3(1.0f));
+    std::filesystem::remove_all(dir);
+}
+
+TEST(ScriptTwoD, TheShaderGetsTheLightsNearestTheView) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    // 70 lights: 64 far to the right, 6 in view; the 6 must be among those drawn.
+    ASSERT_TRUE(vm.runString(R"(
+        twod.camera(0, 0, 10)
+        for i = 1, 64 do twod.light { pos = Vec(1000 + i * 10, 0), radius = 2 } end
+        for i = 1, 6 do twod.light { pos = Vec(i - 3, 0), radius = 2, color = Vec(0.5, 0, 0) } end
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    const std::vector<const kke::Light2D*> shown = td.lightsInView(1.0f, 64);
+    ASSERT_EQ(shown.size(), 64u);
+    int inView = 0;
+    for (const kke::Light2D* l : shown)
+        if (std::abs(l->position.x) < 10.0f) ++inView;
+    EXPECT_EQ(inView, 6);
+    EXPECT_EQ(td.lightsInView(1.0f, 100).size(), 70u);
 }

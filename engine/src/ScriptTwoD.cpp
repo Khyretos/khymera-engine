@@ -35,8 +35,17 @@ struct SpriteVertex {
     glm::vec2 pos;
     glm::vec2 uv;
     glm::vec4 color;
+    glm::vec4 axes;  // the texture's right (xy) and up (zw) in the world: normal maps turn and flip with the sprite
+    float mode = 0;  // 0 unlit, 1 lit, 2 lit with a normal map
 };
-static_assert(sizeof(SpriteVertex) == 32, "shaders/sprite2d.vert reads 32-byte vertices");
+static_assert(sizeof(SpriteVertex) == 52, "shaders/sprite2d.vert reads 52-byte vertices");
+
+// shaders/sprite2d.frag's light block.
+constexpr int kMaxLights2D = 64;
+struct LightsGpu {
+    glm::vec4 ambient; // w: how many lights
+    glm::vec4 lights[kMaxLights2D * 2];
+};
 
 bool plainPath(const std::string& p) {
     if (p.empty() || p.size() > 255 || p.find("..") != std::string::npos || p[0] == '/' || p[0] == '\\' || p.find(':') != std::string::npos) return false;
@@ -74,24 +83,39 @@ glm::vec4 colorField(lua_State* L, int t, const char* key, glm::vec4 fallback) {
 // ---- GPU side: one pipeline, one bind group per atlas, a vertex buffer per frame in flight.
 struct ScriptTwoD::Gpu {
     Application& app;
-    std::unique_ptr<rhi::BindGroupLayout> layout;
+    std::unique_ptr<rhi::BindGroupLayout> layout, lightLayout;
     std::unique_ptr<Pipeline> pipeline;
     VkRenderPass pipelinePass = VK_NULL_HANDLE;
     VkSampler nearest = VK_NULL_HANDLE, linear = VK_NULL_HANDLE;
-    std::unique_ptr<Texture> white;
+    std::unique_ptr<Texture> white, flatNormal;
     rhi::BindGroup whiteGroup{};
     struct AtlasGpu {
-        std::unique_ptr<Texture> texture;
+        std::unique_ptr<Texture> texture, normal;
         rhi::BindGroup group{};
         bool failed = false;
     };
     std::vector<AtlasGpu> atlases;
     std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
+    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> lights{};
+    std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
 
     explicit Gpu(Application& a) : app(a) {
-        const rhi::BindingLayout b{ 0, rhi::BindingType::Texture, rhi::kFragment };
-        layout = app.gpu().createBindGroupLayout({ &b, 1 });
+        const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
+        layout = app.gpu().createBindGroupLayout({ b, 2 });
+        const rhi::BindingLayout lb{ 0, rhi::BindingType::UniformBuffer, rhi::kFragment };
+        lightLayout = app.gpu().createBindGroupLayout({ &lb, 1 });
+        for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
+            lights[i] = std::make_unique<Buffer>(app.device(), sizeof(LightsGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+            const LightsGpu none{};
+            lights[i]->upload(&none, sizeof(none));
+            lightGroups[i] = app.gpu().createBindGroup(*lightLayout);
+            rhi::BindingWrite w;
+            w.binding = 0;
+            w.buffer = rhi::VulkanCommandList::buffer(lights[i]->handle());
+            w.range = sizeof(LightsGpu);
+            app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { &w, 1 });
+        }
         VkSamplerCreateInfo si{};
         si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
         si.magFilter = si.minFilter = VK_FILTER_NEAREST;
@@ -105,22 +129,29 @@ struct ScriptTwoD::Gpu {
         VK_CHECK(vkCreateSampler(app.device().device(), &si, nullptr, &linear));
         const uint8_t px[4] = { 255, 255, 255, 255 };
         white = std::make_unique<Texture>(app.device(), px, 1, 1);
-        whiteGroup = group(*white, nearest);
+        const uint8_t flat[4] = { 128, 128, 255, 255 };
+        flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+        whiteGroup = group(*white, nullptr, nearest);
     }
     ~Gpu() {
         vkDeviceWaitIdle(app.device().device());
         for (AtlasGpu& a : atlases)
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);
+        for (rhi::BindGroup& lg : lightGroups)
+            if (lg.handle) app.gpu().releaseBindGroup(lg);
         if (nearest) vkDestroySampler(app.device().device(), nearest, nullptr);
         if (linear) vkDestroySampler(app.device().device(), linear, nullptr);
     }
-    rhi::BindGroup group(const Texture& t, VkSampler sampler) {
+    // An atlas and its normal map (null: flat), sampled alike.
+    rhi::BindGroup group(const Texture& t, const Texture* normal, VkSampler sampler) {
         rhi::BindGroup g = app.gpu().createBindGroup(*layout);
-        rhi::BindingWrite w;
-        w.binding = 0;
-        w.texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
-        app.gpu().writeBindGroup(g, *layout, { &w, 1 });
+        rhi::BindingWrite w[2];
+        w[0].binding = 0;
+        w[0].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        w[1].binding = 1;
+        w[1].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle((normal ? *normal : *flatNormal).imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        app.gpu().writeBindGroup(g, *layout, { w, 2 });
         return g;
     }
     void ensurePipeline(VkRenderPass pass) {
@@ -128,13 +159,14 @@ struct ScriptTwoD::Gpu {
         PipelineConfig c;
         c.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(SpriteVertex), false } };
         c.customVertexAttributes = { rhi::VertexAttribute{ 0, 0, rhi::VertexFormat::Float2, 0 }, rhi::VertexAttribute{ 1, 0, rhi::VertexFormat::Float2, 8 },
-                                     rhi::VertexAttribute{ 2, 0, rhi::VertexFormat::Float4, 16 } };
+                                     rhi::VertexAttribute{ 2, 0, rhi::VertexFormat::Float4, 16 }, rhi::VertexAttribute{ 3, 0, rhi::VertexFormat::Float4, 32 },
+                                     rhi::VertexAttribute{ 4, 0, rhi::VertexFormat::Float, 48 } };
         c.cullMode = rhi::CullMode::None;
         c.depthTestEnable = false;
         c.depthWriteEnable = false;
         c.blendEnable = true;
         c.pushConstantRange = { rhi::kVertex, 0, sizeof(glm::mat4) };
-        c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout) };
+        c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout), rhi::VulkanBindGroupLayout::vk(*lightLayout) };
         c.fragmentConstants = { app.renderer().outputEncodesSrgb() ? 0u : 1u }; // as the UI: a UNORM target gets sRGB written
         pipeline = std::make_unique<Pipeline>(app.device(), pass, "shaders/sprite2d.vert.spv", "shaders/sprite2d.frag.spv", c);
         pipelinePass = pass;
@@ -259,8 +291,40 @@ glm::mat4 ScriptTwoD::viewProj(float aspect) const {
 glm::vec3 ScriptTwoD::lightAt(const glm::vec2& p, bool lit) const {
     if (!lit) return glm::vec3(1.0f);
     glm::vec3 c = m_ambient;
-    for (const Light& l : m_lights) c += l.light.lightAt(p);
+    for (const Light2D* l : lightsInView(1.0f, size_t(kMaxLights2D))) c += l->lightAt(p);
     return c;
+}
+
+std::vector<const Light2D*> ScriptTwoD::lightsInView(float aspect, size_t most) const {
+    std::vector<const Light2D*> out;
+    out.reserve(m_lights.size());
+    for (const Light& l : m_lights) out.push_back(&l.light);
+    if (out.size() <= most) return out;
+    // How far each light's reach is from the view's rectangle; ties keep their order.
+    const float halfH = m_viewHeight * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
+    auto gap = [&](const Light2D* l) {
+        const glm::vec2 d = glm::max(glm::abs(l->position - m_camera) - glm::vec2(halfW, halfH), glm::vec2(0.0f));
+        return glm::length(d) - l->radius;
+    };
+    std::stable_sort(out.begin(), out.end(), [&](const Light2D* a, const Light2D* b) { return gap(a) < gap(b); });
+    out.resize(most);
+    return out;
+}
+
+glm::vec4 ScriptTwoD::textureAxes(const glm::vec2 (&corners)[4], const glm::vec2 (&ab)[4]) {
+    // The quad maps (a, b) affinely: corners 1 and 3 from corner 0 give its two edges.
+    const glm::vec2 e1 = corners[1] - corners[0], e3 = corners[3] - corners[0];
+    const glm::vec2 d1 = ab[1] - ab[0], d3 = ab[3] - ab[0];
+    const float det = d1.x * d3.y - d3.x * d1.y;
+    if (std::abs(det) < 1e-8f) return glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+    // World per unit of a, and per unit of b (down the image).
+    const glm::vec2 perA = (e1 * d3.y - e3 * d1.y) / det, perB = (e3 * d1.x - e1 * d3.x) / det;
+    auto unit = [](const glm::vec2& v, const glm::vec2& fallback) {
+        const float len = glm::length(v);
+        return len > 1e-8f ? v / len : fallback;
+    };
+    const glm::vec2 right = unit(perA, glm::vec2(1.0f, 0.0f)), up = unit(-perB, glm::vec2(0.0f, 1.0f));
+    return glm::vec4(right, up);
 }
 
 void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
@@ -358,7 +422,7 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     std::vector<Quad> quads;
     buildQuads(aspect, quads);
     if (quads.empty()) return;
-    // Lit at its corners by the 2D lights (smooth over tile-sized quads), as two triangles each.
+    // Two triangles each, lit per pixel in the shader (normal maps turned with the sprite).
     std::vector<SpriteVertex> verts;
     verts.reserve(quads.size() * 6);
     std::vector<std::pair<int, uint32_t>> runs; // atlas, vertex count, in order
@@ -367,20 +431,20 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         // Corners lower-left, lower-right, upper-right, upper-left, in the cell's
         // own (a, b) with b down; flipped upside down, then left-right, then over
         // the diagonal (undoing Tiled's diagonal-then-horizontal-then-vertical).
-        glm::vec2 uvs[4];
+        glm::vec2 uvs[4], ab[4];
         const glm::vec2 cell[4] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
         for (int k = 0; k < 4; ++k) {
-            glm::vec2 ab = cell[k];
-            if (q.flip & 2) ab.y = 1.0f - ab.y;
-            if (q.flip & 1) ab.x = 1.0f - ab.x;
-            if (q.flip & 4) std::swap(ab.x, ab.y);
-            uvs[k] = glm::vec2(q.uv.x + (q.uv.z - q.uv.x) * ab.x, q.uv.y + (q.uv.w - q.uv.y) * ab.y);
+            ab[k] = cell[k];
+            if (q.flip & 2) ab[k].y = 1.0f - ab[k].y;
+            if (q.flip & 1) ab[k].x = 1.0f - ab[k].x;
+            if (q.flip & 4) std::swap(ab[k].x, ab[k].y);
+            uvs[k] = glm::vec2(q.uv.x + (q.uv.z - q.uv.x) * ab[k].x, q.uv.y + (q.uv.w - q.uv.y) * ab[k].y);
         }
+        const bool bumped = q.atlas >= 0 && size_t(q.atlas) < m_atlases.size() && !m_atlases[size_t(q.atlas)].normal.empty();
+        const float mode = !anyLights || !q.lit ? 0.0f : bumped ? 2.0f : 1.0f;
+        const glm::vec4 axes = mode == 2.0f ? textureAxes(q.corners, ab) : glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
         SpriteVertex v[4];
-        for (int k = 0; k < 4; ++k) {
-            const glm::vec3 light = anyLights ? lightAt(q.corners[k], q.lit) : glm::vec3(1.0f);
-            v[k] = { q.corners[k], uvs[k], glm::vec4(glm::vec3(q.color) * light, q.color.a) };
-        }
+        for (int k = 0; k < 4; ++k) v[k] = { q.corners[k], uvs[k], q.color, axes, mode };
         const int order[6] = { 0, 1, 2, 0, 2, 3 };
         for (int k : order) verts.push_back(v[k]);
         if (runs.empty() || runs.back().first != q.atlas) runs.emplace_back(q.atlas, 0u);
@@ -394,6 +458,17 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         g.vertices[slot] = std::make_unique<Buffer>(m_app->device(), g.capacity[slot], VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
     }
     g.vertices[slot]->upload(verts.data(), bytes);
+    // The lights: the nearest to the view when there are more than the shader takes.
+    LightsGpu lights{};
+    lights.ambient = glm::vec4(m_ambient, 0.0f);
+    const std::vector<const Light2D*> shown = lightsInView(aspect, size_t(kMaxLights2D));
+    for (size_t i = 0; i < shown.size(); ++i) {
+        const Light2D& l = *shown[i];
+        lights.lights[2 * i] = glm::vec4(l.position, l.radius, l.height);
+        lights.lights[2 * i + 1] = glm::vec4(l.color * l.intensity, 0.0f);
+    }
+    lights.ambient.w = float(shown.size());
+    g.lights[slot]->upload(&lights, sizeof(lights));
     // Atlases not loaded yet: load them now (a missing image draws as flat colour).
     g.atlases.resize(m_atlases.size());
     for (size_t i = 0; i < m_atlases.size(); ++i) {
@@ -401,7 +476,14 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         if (a.texture || a.failed) continue;
         try {
             a.texture = std::make_unique<Texture>(m_app->device(), m_atlases[i].path);
-            a.group = g.group(*a.texture, m_atlases[i].pixel ? g.nearest : g.linear);
+            if (!m_atlases[i].normal.empty()) {
+                try {
+                    a.normal = std::make_unique<Texture>(m_app->device(), m_atlases[i].normal, Texture::LinearData{});
+                } catch (const std::exception& e) {
+                    log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat: {}", m_atlases[i].name, m_atlases[i].normal, e.what());
+                }
+            }
+            a.group = g.group(*a.texture, a.normal.get(), m_atlases[i].pixel ? g.nearest : g.linear);
         } catch (const std::exception& e) {
             log::get("TwoD")->warn("twod: atlas '{}' ({}) can't be loaded: {}", m_atlases[i].name, m_atlases[i].path, e.what());
             a.failed = true;
@@ -424,8 +506,8 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     for (const auto& [atlas, count] : runs) {
         rhi::BindGroup group = g.whiteGroup;
         if (atlas >= 0 && size_t(atlas) < g.atlases.size() && g.atlases[size_t(atlas)].group.handle) group = g.atlases[size_t(atlas)].group;
-        const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline->layout(), 0, 1, &set, 0, nullptr);
+        const VkDescriptorSet sets[2] = { rhi::VulkanGpuDevice::set(group), rhi::VulkanGpuDevice::set(g.lightGroups[slot]) };
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline->layout(), 0, 2, sets, 0, nullptr);
         vkCmdDraw(cmd, count, 1, first, 0);
         first += count;
     }
@@ -524,6 +606,13 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
         a.columns = std::max(1, ts.columns > 0 ? ts.columns : (ts.imageWidth - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileWidth + ts.spacing));
         a.rows = std::max(1, ts.tileCount > 0 ? (ts.tileCount + a.columns - 1) / a.columns : (ts.imageHeight - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileHeight + ts.spacing));
         a.pixel = !(prop(ts.properties, "smooth") && prop(ts.properties, "smooth")->asBool());
+        if (const TiledProperty* normal = prop(ts.properties, "normal"); normal && !normal->value.empty()) {
+            // Relative to the tileset's image (beside it, as a normal map usually is); never outside the game's folders.
+            const std::filesystem::path n = ts.image.parent_path() / normal->value;
+            if (std::filesystem::path(normal->value).has_root_path()) return fail(file + ": tileset '" + ts.name + "' normal map '" + normal->value + "' must be a relative path");
+            if (!inGameFolder(n) || !std::filesystem::is_regular_file(n, ec)) return fail(file + ": tileset '" + ts.name + "' normal map '" + normal->value + "' is not in the game's folders");
+            a.normal = n.string();
+        }
         int found = -1;
         for (size_t k = 0; k < m_atlases.size(); ++k)
             if (m_atlases[k].name == a.name) found = int(k);
@@ -762,7 +851,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_active = true;
         return 0;
     });
-    // twod.atlas(name, image, columns, rows [, {smooth = true}]) -> atlas name: a sprite sheet or tileset in the game's folder
+    // twod.atlas(name, image, columns, rows [, {smooth = true, normal = "image_n.png"}]) -> atlas name: a sprite sheet or tileset in the game's folder
     vm.registerFunction("twod", "atlas", [this, src](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1), image = luaL_checkstring(L, 2);
         const int columns = std::max(1, int(luaL_checkinteger(L, 3))), rows = std::max(1, int(luaL_checkinteger(L, 4)));
@@ -779,10 +868,36 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             lua_pushfstring(L, "no image '%s' in the game's folders", image.c_str());
             return 2;
         }
-        Atlas a{ name, found.string(), src(), columns, rows, !(lua_istable(L, 5) && ScriptVM::fieldBool(L, 5, "smooth", false)) };
+        Atlas a;
+        a.name = name;
+        a.path = found.string();
+        a.source = src();
+        a.columns = columns;
+        a.rows = rows;
+        a.pixel = !(lua_istable(L, 5) && ScriptVM::fieldBool(L, 5, "smooth", false));
+        if (lua_istable(L, 5)) {
+            lua_getfield(L, 5, "normal");
+            if (lua_isstring(L, -1)) {
+                const std::string normal = lua_tostring(L, -1);
+                lua_pop(L, 1);
+                if (!plainPath(normal)) return luaL_error(L, "twod.atlas: normal map '%s' must be a relative path inside the game's folder", normal.c_str());
+                for (const std::filesystem::path& dir : searchDirs)
+                    if (std::filesystem::is_regular_file(dir / normal, ec)) {
+                        a.normal = (dir / normal).string();
+                        break;
+                    }
+                if (a.normal.empty()) {
+                    lua_pushnil(L);
+                    lua_pushfstring(L, "no normal map '%s' in the game's folders", normal.c_str());
+                    return 2;
+                }
+            } else {
+                lua_pop(L, 1);
+            }
+        }
         for (Atlas& old : m_atlases)
             if (old.name == name) {
-                const bool same = old.path == a.path;
+                const bool same = old.path == a.path && old.normal == a.normal;
                 old = a;
                 if (!same && m_gpu && size_t(&old - m_atlases.data()) < m_gpu->atlases.size()) {
                     auto& gpuAtlas = m_gpu->atlases[size_t(&old - m_atlases.data())];
@@ -1366,7 +1481,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         }
         return 1;
     });
-    // twod.light{pos, color, intensity, radius} -> id; twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
+    // twod.light{pos, color, intensity, radius, height = 1} -> id (height: how sideways it reaches normal-mapped bumps); twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
     vm.registerFunction("twod", "light", [this, src](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Light l;
@@ -1376,6 +1491,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         l.light.color = glm::vec3(colorField(L, 1, "color", glm::vec4(1.0f)));
         l.light.intensity = ScriptVM::fieldNumber(L, 1, "intensity", 1.0f);
         l.light.radius = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "radius", 6.0f));
+        l.light.height = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "height", 1.0f));
         m_lights.push_back(l);
         lua_pushinteger(L, l.id);
         return 1;

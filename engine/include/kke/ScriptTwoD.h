@@ -54,6 +54,13 @@ public:
     };
     void buildQuads(float aspect, std::vector<Quad>& out) const;
     glm::mat4 viewProj(float aspect) const;
+    // A quad's texture right (xy) and up (zw) as unit world directions, from its
+    // corners and their (a, b) in the cell (b down): how a normal map turns and flips.
+    static glm::vec4 textureAxes(const glm::vec2 (&corners)[4], const glm::vec2 (&ab)[4]);
+    // The 2D light reaching a point (ambient plus every light the shader takes), flat; the shader's mirror.
+    glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
+    // The lights the shader gets: all, or the `most` nearest the view.
+    std::vector<const Light2D*> lightsInView(float aspect, size_t most) const;
 
     World2D& world() { return m_world; }
     RigidWorld2D& rigid() { return m_rigid; }
@@ -67,6 +74,7 @@ private:
         bool pixel = true;
         int width = 0, height = 0;               // pixels, when known (Tiled tilesets)
         int tileW = 0, tileH = 0, margin = 0, spacing = 0; // pixels: cells with gaps between them (Tiled)
+        std::string normal; // a normal map laid out as the image (bumps the 2D lights pick out), or none
         glm::vec4 cellUv(int cell) const;
     };
     struct MapLayer {
@@ -130,7 +138,6 @@ private:
     std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     int tiled(lua_State* L, const std::string& source); // twod.tiled
     bool inGameFolder(const std::filesystem::path& p) const;
-    glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
 };
 
 } // namespace kke

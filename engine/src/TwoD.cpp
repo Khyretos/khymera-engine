@@ -668,4 +668,11 @@ glm::vec3 Light2D::lightAt(const glm::vec2& at) const {
     return color * intensity * w * w;
 }
 
+glm::vec3 Light2D::lightAt(const glm::vec2& at, const glm::vec3& normal) const {
+    const glm::vec3 dir = glm::normalize(glm::vec3(position - at, std::max(height, 1e-3f)));
+    const float len = glm::length(normal);
+    const glm::vec3 n = len > 1e-6f ? normal / len : glm::vec3(0.0f, 0.0f, 1.0f);
+    return lightAt(at) * (std::max(glm::dot(n, dir), 0.0f) / std::max(dir.z, 0.25f));
+}
+
 } // namespace kke

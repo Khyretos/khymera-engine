@@ -203,15 +203,20 @@ struct ParallaxLayer {
     glm::vec2 positionFor(const glm::vec2& camera) const { return offset + camera * (1.0f - factor); }
 };
 
-// A point light in 2D (lit sprites take it per pixel in TwoDModule's
-// shader): falls off smoothly to nothing at `radius`.
+// A point light in 2D (lit sprites take it per pixel in shaders/sprite2d.frag):
+// falls off smoothly to nothing at `radius`.
 struct Light2D {
     glm::vec2 position{0.0f};
     glm::vec3 color{1.0f};
     float intensity = 1.0f;
     float radius = 6.0f;
+    float height = 1.0f; // above the sprites: how sideways it reaches normal-mapped bumps
     // What it adds at `at` (the CPU mirror of the shader).
     glm::vec3 lightAt(const glm::vec2& at) const;
+    // On a normal-mapped pixel facing `normal` (world space, z out of the
+    // screen): brighter where the bump faces the light, darker facing away; a
+    // flat (0, 0, 1) normal as lightAt(at) (until the light is far and low).
+    glm::vec3 lightAt(const glm::vec2& at, const glm::vec3& normal) const;
 };
 
 } // namespace kke
