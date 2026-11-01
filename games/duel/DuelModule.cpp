@@ -684,7 +684,19 @@ void DuelModule::updateCamera(float dt) {
     m_camMid += (mid - m_camMid) * k;
     m_camDist += (dist - m_camDist) * k;
     kke::Camera& cam = m_app->camera();
-    const glm::vec3 wantPos = m_camMid + side * m_camDist + glm::vec3(0.0f, 0.75f, 0.0f);
+    glm::vec3 wantPos = m_camMid + side * m_camDist + glm::vec3(0.0f, 0.75f, 0.0f);
+    // Never outside the ropes (the fighters near them): kept inside the
+    // ring, and what that takes off the distance goes into height, so the
+    // camera looks down at both over less floor instead of through the ropes.
+    const float inside = kRing - 0.15f;
+    const glm::vec2 flatPos(wantPos.x, wantPos.z);
+    const glm::vec2 clamped = glm::clamp(flatPos, glm::vec2(-inside), glm::vec2(inside));
+    const float lost = glm::length(flatPos - clamped);
+    if (lost > 0.0f) {
+        wantPos.x = clamped.x;
+        wantPos.z = clamped.y;
+        wantPos.y += lost * 0.8f;
+    }
     cam.position = m_camInit ? cam.position + (wantPos - cam.position) * k : wantPos;
     cam.target = m_camMid;
     if (m_shake > 0.0f) {
