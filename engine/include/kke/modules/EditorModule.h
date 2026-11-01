@@ -12,17 +12,20 @@
 
 namespace kke {
 
-// The live editor (ED2/ED4, docs/EDITOR.md): opening a project is playing
-// it, and the editor opens on top of the running game. F2 (or
-// KKE_EDITOR=1) shows a menu bar (play, pause and step; panels; saved
-// layouts) and two dockable panels: an outliner of what the game is made
-// of right now (the camera and the look, lights, models, physics bodies,
-// light probes and portals, the modules) and an inspector of the one
-// picked there. Every control has an icon and a tooltip (kke/EditorUi.h).
-// Read-only apart from module panels and play state: writing edits back to
-// the scene and data files is ED3. Every game has it in developer builds
-// (Application adds it); shipping builds drop it with the other developer
-// panels (kke/DevTools.h).
+// The live editor (ED2 to ED4, docs/EDITOR.md): opening a project is
+// playing it, and the editor opens on top of the running game. F2 (or
+// KKE_EDITOR=1) shows a menu bar (undo, redo, save; play, pause and step;
+// panels; saved layouts) and two dockable panels: an outliner of what the
+// game is made of right now (the camera and the look, lights, models,
+// physics bodies, light probes and portals, the modules) and an inspector
+// of the one picked there. Every control has an icon and a tooltip
+// (kke/EditorUi.h). The inspector edits live, with undo: models scripts
+// placed (kept by Save in the scripts folder's editor_placed.json and used
+// again on the next run), lights, the camera's field of view and the
+// exposure (those three live only for now). Lua's editor.* does the same
+// from the console. Every game has it in developer builds (Application adds
+// it); shipping builds drop it with the other developer panels
+// (kke/DevTools.h).
 class EditorModule : public Module {
 public:
     const char* name() const override { return "Editor"; }
@@ -56,6 +59,9 @@ public:
     bool undo() { return m_undo.undo(); }
     bool redo() { return m_undo.redo(); }
     bool save(std::string* message = nullptr);
+    // Moves (tints, hides) a model a script placed, as the inspector does: live,
+    // one undo step, kept by save(). Returns its key ("" when no script placed it).
+    std::string placeModel(uint32_t instance, const PlacedOverride& after);
 
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
@@ -71,6 +77,8 @@ private:
     bool editModel(uint32_t instance);
     bool editLight(uint32_t slot);
     void shortcuts();
+    void bindLua();
+    void applyPlacement(const std::string& key, const PlacedOverride& p);
 
     Application* m_app = nullptr;
     bool m_open = false;

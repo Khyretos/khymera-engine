@@ -45,7 +45,9 @@ void UndoStack::clear() {
 
 namespace {
 
-nlohmann::json vec(const glm::vec3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
+// Rounded to 0.1 mm (and 0.0001 of a colour): the file stays readable and diffs stay small.
+double tidy(float v) { return std::round(double(v) * 10000.0) / 10000.0; }
+nlohmann::json vec(const glm::vec3& v) { return nlohmann::json::array({ tidy(v.x), tidy(v.y), tidy(v.z) }); }
 
 bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
     if (!j.contains(key)) return true;
@@ -98,7 +100,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     j["about"] = "Edits made in the live editor (F2) to models that scripts place, by script and spawn number. Applied when the script spawns them.";
     nlohmann::json ms = nlohmann::json::object();
     for (const auto& [key, p] : models)
-        ms[key] = { { "position", vec(p.position) }, { "yaw", p.yawDegrees }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
+        ms[key] = { { "position", vec(p.position) }, { "yaw", tidy(p.yawDegrees) }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
     j["models"] = ms;
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);

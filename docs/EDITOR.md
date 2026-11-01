@@ -29,9 +29,40 @@ What opens:
   - light probes and portals;
   - modules.
 - **Inspector** shows the live values of whatever you picked in the
-  outliner. Rest the mouse on a name to see what it means. The values
-  are read-only for now; editing them and saving them back to files is
-  the next step (ED3).
+  outliner, and edits them: drag a number, or double-click it to type.
+  Rest the mouse on a name to see what it means.
+
+## Edits and saving
+
+Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or
+Ctrl+Shift+Z) redoes, and the arrows in the menu bar do the same and say
+what they would undo. **Ctrl+S** (or the disk) saves; an orange dot means
+there is something unsaved.
+
+| What | Edits | Kept by Save |
+|---|---|---|
+| Models a script placed (`models.spawn`) | position, turn, scale, tint, visible | yes: `editor_placed.json` in the scripts folder |
+| Lights | colour, intensity, direction or position, range | not yet (live only) |
+| Camera | field of view | not yet (live only) |
+| Look | exposure | not yet (moods are next) |
+
+A placed model is known by its script and the how-manyth `models.spawn`
+of that script it is (`level.lua#3`). Scripts run the same way every
+time, so the next run finds the same model and puts it where you left it.
+That wins over the numbers in the script. The file sits next to the
+scripts, so a game's build copies it and a shipped game keeps your edits.
+Change a script so its models spawn in a different order and the edits
+follow the order; delete the line in `editor_placed.json` to let the
+script's numbers count again.
+
+The same from Lua (the console, or a test):
+
+```lua
+local key = editor.place(inst, { pos = Vec(0, 0, -3), yaw = 90, tint = Vec(1, 0.4, 0.2) })  -- "game.lua#2"
+editor.undo(); editor.redo(); editor.dirty()
+local ok, what = editor.save()
+editor.open(true)
+```
 
 ## Panels and layouts
 

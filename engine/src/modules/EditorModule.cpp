@@ -10,6 +10,7 @@
 #include "kke/Log.h"
 #include "kke/LightPortals.h"
 #include "kke/Mood.h"
+#include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -18,6 +19,8 @@
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <lauxlib.h>
+#include <lua.h>
 
 #include <algorithm>
 #include <cctype>
@@ -74,6 +77,83 @@ std::string lower(std::string s) {
 void EditorModule::init(Application& app) {
     m_app = &app;
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') setOpen(true);
+    if constexpr (dev::kEnabled) bindLua();
+}
+
+// editor.* in Lua (developer builds): the editor's edits from a script or the
+// console, the same steps the panels make (undo, save and all).
+void EditorModule::bindLua() {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!scripts) return;
+    ScriptVM& vm = scripts->vm();
+    // editor.open([on]) -> open
+    vm.registerFunction("editor", "open", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) setOpen(lua_toboolean(L, 1));
+        lua_pushboolean(L, m_open);
+        return 1;
+    });
+    // editor.place(instance, {pos=, yaw=, scale=, tint=, visible=}) -> its saved key; what is left out stays
+    vm.registerFunction("editor", "place", [this](lua_State* L) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        auto* models = m_app->getModule<ModelModule>();
+        if (!models) return luaL_error(L, "editor.place: no models in this game");
+        PlacedOverride p = decomposePlacement(models->transform(inst));
+        p.tint = models->instanceTint(inst);
+        p.visible = models->instanceVisible(inst);
+        p.position = ScriptVM::fieldVec3(L, 2, "pos", p.position);
+        p.yawDegrees = ScriptVM::fieldNumber(L, 2, "yaw", p.yawDegrees);
+        lua_getfield(L, 2, "scale");
+        if (lua_isnumber(L, -1)) p.scale = glm::vec3(float(lua_tonumber(L, -1)));
+        lua_pop(L, 1);
+        p.scale = ScriptVM::fieldVec3(L, 2, "scale", p.scale);
+        p.tint = ScriptVM::fieldVec3(L, 2, "tint", p.tint);
+        lua_getfield(L, 2, "visible");
+        if (lua_isboolean(L, -1)) p.visible = lua_toboolean(L, -1);
+        lua_pop(L, 1);
+        const std::string key = placeModel(inst, p);
+        if (key.empty()) return luaL_error(L, "editor.place: %d is not a model a script placed", int(inst));
+        lua_pushstring(L, key.c_str());
+        return 1;
+    });
+    vm.registerFunction("editor", "undo", [this](lua_State* L) { lua_pushboolean(L, undo()); return 1; });
+    vm.registerFunction("editor", "redo", [this](lua_State* L) { lua_pushboolean(L, redo()); return 1; });
+    vm.registerFunction("editor", "dirty", [this](lua_State* L) { lua_pushboolean(L, m_undo.dirty()); return 1; });
+    // editor.save() -> ok, what happened
+    vm.registerFunction("editor", "save", [this](lua_State* L) {
+        std::string message;
+        const bool ok = save(&message);
+        lua_pushboolean(L, ok);
+        lua_pushstring(L, message.c_str());
+        return 2;
+    });
+}
+
+void EditorModule::applyPlacement(const std::string& key, const PlacedOverride& p) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return;
+    // Whatever instance the key has now: the script may have reloaded since.
+    if (const ModelModule::InstanceId inst = scripts->placedInstance(key)) {
+        models->setTransform(inst, composePlacement(p));
+        models->setTint(inst, p.tint);
+        models->setVisible(inst, p.visible);
+    }
+    scripts->setPlacedOverride(key, p);
+}
+
+std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& after) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return {};
+    const std::string key = scripts->placedKey(instance);
+    if (key.empty()) return {};
+    PlacedOverride before = decomposePlacement(models->transform(instance));
+    before.tint = models->instanceTint(instance);
+    before.visible = models->instanceVisible(instance);
+    applyPlacement(key, after);
+    m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
+    return key;
 }
 
 void EditorModule::setOpen(bool open) {
@@ -544,22 +624,13 @@ bool EditorModule::editModel(uint32_t instance) {
     PlacedOverride now = decomposePlacement(models->transform(instance));
     now.tint = models->instanceTint(instance);
     now.visible = models->instanceVisible(instance);
-    ui::field("model", models->modelPath(models->instanceModel(instance)).c_str(), "The model file this instance draws.");
+    const std::string path = models->modelPath(models->instanceModel(instance));
+    ui::field("model", std::filesystem::path(path).filename().string().c_str(), path.c_str()); // the whole path in its tooltip
     if (key.empty()) {
         ImGui::TextDisabled("Placed by C++, not a script: shown, not editable.");
         return false;
     }
     ui::field("saved as", key.c_str(), "Its stable name for saved edits: the script and which of its models.spawn calls made it.");
-    // Applies a placement to whatever instance the key has now (the script may have reloaded since).
-    auto apply = [models, scripts, key](const PlacedOverride& p) {
-        const ModelModule::InstanceId inst = scripts->placedInstance(key);
-        if (inst) {
-            models->setTransform(inst, composePlacement(p));
-            models->setTint(inst, p.tint);
-            models->setVisible(inst, p.visible);
-        }
-        scripts->setPlacedOverride(key, p);
-    };
     PlacedOverride edit = now;
     bool changed = false, started = false, ended = false;
     auto track = [&](bool c) {
@@ -578,10 +649,10 @@ bool EditorModule::editModel(uint32_t instance) {
     label("visible", "Whether it is drawn.");
     track(ImGui::Checkbox("##visible", &edit.visible));
     if (started) m_placedBefore = now;
-    if (changed) apply(edit);
+    if (changed) applyPlacement(key, edit);
     if (ended) {
         const PlacedOverride before = m_placedBefore, after = edit;
-        m_undo.push({ "Edit " + key, [apply, before] { apply(before); }, [apply, after] { apply(after); } });
+        m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
     }
     const bool hasEdit = scripts->placedOverrides().models.count(key) != 0;
     ImGui::Spacing();
