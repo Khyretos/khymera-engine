@@ -66,6 +66,7 @@ void expectSameModel(const kke::ModelData& a, const kke::ModelData& b) {
         EXPECT_EQ(x.name, y.name);
         EXPECT_EQ(x.material, y.material);
         EXPECT_EQ(x.skinned, y.skinned);
+        EXPECT_EQ(x.foliage, y.foliage);
         EXPECT_EQ(x.indices, y.indices);
         ASSERT_EQ(x.vertices.size(), y.vertices.size());
         EXPECT_EQ(0, std::memcmp(x.vertices.data(), y.vertices.data(), x.vertices.size() * sizeof(kke::ModelVertex))) << "mesh " << i;
@@ -127,6 +128,7 @@ Baked sample() {
     mesh.name = "Body";
     mesh.material = 1;
     mesh.skinned = true;
+    mesh.foliage = kke::FoliagePart::Leaves;
     for (int i = 0; i < 4; ++i) {
         kke::ModelVertex v;
         v.position = { float(i), -float(i), 0.5f };

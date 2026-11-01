@@ -24,7 +24,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 1;
+constexpr uint32_t kVersion = 2; // 2: ModelMesh::foliage
 constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
@@ -125,6 +125,7 @@ std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& by
     key.pod(static_cast<uint8_t>(options.fixUnitMismatch));
     key.pod(options.tinyModel);
     key.pod(static_cast<uint8_t>(options.clipsInPlace));
+    key.pod(static_cast<uint8_t>(options.splitFoliage));
     const uint64_t h = hash64(bytes.data(), bytes.size(), hash64(key.b.data(), key.b.size()));
     char name[32];
     std::snprintf(name, sizeof name, "%016llx.kkm", static_cast<unsigned long long>(h));
@@ -158,6 +159,7 @@ std::vector<uint8_t> serialize(const Baked& baked) {
         w.array(mesh.indices);
         w.pod(mesh.material);
         w.pod(static_cast<uint8_t>(mesh.skinned));
+        w.pod(static_cast<uint8_t>(mesh.foliage));
         w.count(mesh.morphs.size());
         for (const ModelMorphTarget& t : mesh.morphs) {
             w.str(t.name);
@@ -209,9 +211,12 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
     if (!r.count(n, 8)) return false;
     m.meshes.resize(n);
     for (ModelMesh& mesh : m.meshes) {
-        uint8_t skinned = 0;
-        if (!(r.str(mesh.name) && r.array(mesh.vertices) && r.array(mesh.indices) && r.pod(mesh.material) && r.pod(skinned))) return false;
+        uint8_t skinned = 0, foliage = 0;
+        if (!(r.str(mesh.name) && r.array(mesh.vertices) && r.array(mesh.indices) && r.pod(mesh.material) && r.pod(skinned) && r.pod(foliage)))
+            return false;
+        if (foliage > static_cast<uint8_t>(FoliagePart::Trunk)) return false;
         mesh.skinned = skinned != 0;
+        mesh.foliage = static_cast<FoliagePart>(foliage);
         if (!r.count(n, 8)) return false;
         mesh.morphs.resize(n);
         for (ModelMorphTarget& t : mesh.morphs)

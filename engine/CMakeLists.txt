@@ -261,6 +261,7 @@ set(ENGINE_SOURCES
     src/Texture.cpp
     src/TextureCache.cpp
     src/ModelCache.cpp
+    src/MaterialList.cpp
     src/PipelineCache.cpp
     src/GpuCulling.cpp
     src/GpuCuller.cpp

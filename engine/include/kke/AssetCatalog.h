@@ -1,11 +1,18 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <map>
+#include <memory>
 #include <system_error>
 #include <string>
 #include <vector>
 
 namespace kke {
+
+struct MaterialList;
+struct MeshTexture;
+enum class FoliagePart : uint8_t;
 
 // Finds model files in a folder of asset packs, whatever their layout —
 // so "unzip your packs somewhere and point the engine at it" just works.
@@ -47,6 +54,12 @@ struct CatalogPack {
     // measuring grids), sorted.
     std::vector<std::string> overlayTextures;
     size_t assetCount = 0;
+    // Synty's MaterialList_*.txt at the pack root (kke/MaterialList.h),
+    // merged; null when the pack has none. With `images` (lower-case file
+    // name -> path, every image in the pack) it gives each mesh part the
+    // texture the pack's Unity project draws it with (meshTexture).
+    std::shared_ptr<const MaterialList> materialList;
+    std::map<std::string, std::string> images;
     // A game's own models folder (addOwnModels): no atlas guessing, and
     // its models load with their animations.
     bool own = false;
@@ -130,6 +143,11 @@ struct AssetCatalog {
     // Leaves_Generic_Texture, a pine's gets Leaves_Pine_Texture.
     // Empty when nothing matches (the atlas is then the right guess).
     std::string namedTexture(const CatalogAsset& asset, const std::string& material = {}) const;
+    // The image the pack's MaterialList draws a mesh part of the asset
+    // with (path on this machine; "" when the list doesn't say or the
+    // image isn't there), two-sided unless it is the pack's atlas (leaf
+    // and branch cards, cut-out images). Fits ModelLoadOptions::textureForMesh.
+    MeshTexture meshTexture(const CatalogAsset& asset, const std::string& mesh, FoliagePart part) const;
 };
 
 // Where the asset folder is on this machine. Checked in order:
