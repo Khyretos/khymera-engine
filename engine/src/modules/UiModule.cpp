@@ -406,6 +406,11 @@ void UiModule::init(Application& app) {
 
     Rml::SetSystemInterface(&m_systemInterface);
     Rml::SetRenderInterface(m_renderInterface.get());
+    // Text is shaped (HarfBuzz) so Devanagari, Thai and the other scripts that build
+    // syllables from several letters show right, and IME composition shows in the field.
+    m_fontEngine = ui::makeShapingFontEngine();
+    Rml::SetFontEngineInterface(m_fontEngine.get());
+    Rml::SetTextInputHandler(&m_composition);
 
     if (!Rml::Initialise()) {
         throw std::runtime_error("Rml::Initialise() failed");
@@ -540,6 +545,9 @@ void UiModule::onSettingsChanged(const EngineSettings& settings) {
 }
 
 void UiModule::loadLanguageFonts() {
+    // Chinese, Japanese, Korean, Thai and the Indian scripts (kke/WorldFonts.h): the CJK face
+    // follows the language, so a Japanese UI gets Japanese glyph shapes.
+    ui::loadWorldFonts(Localization::get().language(), m_worldFonts);
     for (const Localization::Language& l : Localization::get().languages())
         for (const std::string& font : l.fonts) {
             if (!m_languageFonts.insert(font).second) continue;
@@ -754,6 +762,9 @@ void UiModule::onEvent(const SDL_Event& event) {
         case SDL_EVENT_TEXT_INPUT:
             m_context->ProcessTextInput(Rml::String(event.text.text));
             break;
+        case SDL_EVENT_TEXT_EDITING:
+            m_composition.edit(event.edit.text ? event.edit.text : "", event.edit.start, event.edit.length);
+            break;
         default:
             break;
     }
@@ -780,6 +791,9 @@ void UiModule::shutdown() {
     }
     m_renderInterface.reset();
     m_prompts.reset();
+    m_fontEngine.reset();
+    m_worldFonts.clear();
+    m_languageFonts.clear();
 }
 
 } // namespace kke

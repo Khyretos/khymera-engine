@@ -3,6 +3,7 @@
 #include "kke/Module.h"
 #include "kke/Capabilities.h"
 #include "kke/RmlVulkanRenderInterface.h"
+#include "kke/UiText.h"
 
 #include <glm/glm.hpp>
 #include <RmlUi/Core/Element.h>
@@ -181,6 +182,9 @@ private:
     void loadLanguageFonts();
     void syncSubtitles();
     std::set<std::string> m_languageFonts; // font files already loaded as fallback faces
+    std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
+    std::unique_ptr<Rml::FontEngineInterface> m_fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
+    ui::TextComposition m_composition;     // IME: the text being composed, shown in the focused field
     int m_localeListener = 0;
     Rml::ElementDocument* m_subtitleDoc = nullptr;
     unsigned m_subtitleRevision = ~0u;

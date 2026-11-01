@@ -364,6 +364,32 @@ if(NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# HarfBuzz 11.2.1 — text shaping for the game UI (ENG-F84): Devanagari and the
+# other Indic scripts, Thai, combining marks. MIT ("Old MIT"); vendored in
+# external/harfbuzz (its src/ only, built as one unit: harfbuzz.cc), so CI
+# needs no new pull mirror. With FreeType, for hb-ft.
+add_library(kke_harfbuzz STATIC external/harfbuzz/src/harfbuzz.cc)
+target_include_directories(kke_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/harfbuzz/src)
+target_compile_definitions(kke_harfbuzz PRIVATE HAVE_FREETYPE=1)
+target_link_libraries(kke_harfbuzz PUBLIC Freetype::Freetype)
+set_target_properties(kke_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(NOT MSVC)
+    target_compile_options(kke_harfbuzz PRIVATE -w $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+endif()
+# RmlUi's HarfBuzz font engine (its sample, MIT), adapted in
+# external/rmlui-harfbuzz (KKE_VENDORED.md says what changed): shaping per
+# script run, marks placed where the fallback font puts them, RmlUi's
+# public headers only (RmlUi is a DLL on Windows).
+file(GLOB KKE_RMLUI_HB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-harfbuzz/*.cpp)
+add_library(kke_rmlui_harfbuzz STATIC ${KKE_RMLUI_HB_SOURCES})
+target_include_directories(kke_rmlui_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-harfbuzz)
+target_link_libraries(kke_rmlui_harfbuzz PUBLIC RmlUi::Core kke_harfbuzz Freetype::Freetype)
+set_target_properties(kke_rmlui_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT MSVC)
+    target_compile_options(kke_rmlui_harfbuzz PRIVATE -w)
+endif()
+
+# ---------------------------------------------------------------------------
 # astc-encoder — ASTC texture compression and decoding (kke/TextureCompress.h,
 # ENG-F60). Apache-2.0; vendored in external/astcenc (the codec library).
 # The portable SIMD path: SSE2 on x86-64 (every x86-64 CPU has it), NEON on
@@ -1100,6 +1126,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 include(cmake/skies.cmake)
+include(cmake/world_fonts.cmake)
 add_subdirectory(engine)
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was
