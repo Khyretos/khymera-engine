@@ -53,6 +53,8 @@ inline constexpr GLuint kInvalidIndex = 0xFFFFFFFFu;
 inline constexpr GLenum kFramebuffer = 0x8D40, kReadFramebuffer = 0x8CA8, kDrawFramebuffer = 0x8CA9, kRenderbuffer = 0x8D41,
                         kColorAttachment0 = 0x8CE0, kDepthAttachment = 0x8D00, kDepthStencilAttachment = 0x821A,
                         kFramebufferComplete = 0x8CD5;
+inline constexpr GLenum kNone = 0, kDepthComponent24 = 0x81A6, kTextureCompareMode = 0x884C, kTextureCompareFunc = 0x884D,
+                        kCompareRefToTexture = 0x884E;
 inline constexpr GLbitfield kColorBufferBit = 0x4000, kDepthBufferBit = 0x0100, kStencilBufferBit = 0x0400;
 inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBindings = 0x8A2F, kUniformBufferOffsetAlignment = 0x8A34;
 
@@ -132,6 +134,8 @@ inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBinding
     GL_FN(void, FramebufferTexture2D, (GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level)) \
     GL_FN(void, FramebufferRenderbuffer, (GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer)) \
     GL_FN(GLenum, CheckFramebufferStatus, (GLenum target))                                                               \
+    GL_FN(void, DrawBuffers, (GLsizei n, const GLenum* bufs))                                                            \
+    GL_FN(void, ReadBuffer, (GLenum src))                                                                                \
     GL_FN(void, GenRenderbuffers, (GLsizei n, GLuint * renderbuffers))                                                   \
     GL_FN(void, DeleteRenderbuffers, (GLsizei n, const GLuint* renderbuffers))                                           \
     GL_FN(void, BindRenderbuffer, (GLenum target, GLuint renderbuffer))                                                  \

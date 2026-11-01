@@ -60,12 +60,19 @@ public:
     // A colour (and depth-stencil) target the GL frame draws into. 0: the window.
     struct Target {
         uint32_t framebuffer = 0, color = 0, depth = 0;
+        uint32_t sampler = 0;       // how a later pass samples it (sampled())
+        bool depthTexture = false;  // a shadow target: `depth` is a texture, `color` none
         uint32_t width = 0, height = 0;
         TextureFormat format = TextureFormat::RGBA8Srgb;
     };
     // `format`: RGBA8Srgb, RGBA8 or RGBA16F. Throws when the GL can't render to it.
     Target createTarget(uint32_t width, uint32_t height, TextureFormat format, bool depth);
+    // A depth-only target whose depth a later pass reads through a sampler2DShadow
+    // (compare less-or-equal, linear: 2x2 PCF in hardware, as Vulkan's shadow sampler).
+    Target createShadowTarget(uint32_t width, uint32_t height);
     void destroyTarget(Target& target);
+    // The target's colour (or a shadow target's depth) as a texture for a later pass: linear, clamped.
+    TextureRef sampled(const Target& target) const;
     // Draws into `target` from here on, the whole of it cleared to `clear` (depth 1, stencil 0) when `clearIt`.
     void beginTarget(const Target& target, const float clear[4], bool clearIt = true);
     // The target's colour as RGBA8 (RGBA16F: converted), row 0 at the top, as Vulkan reads it back.

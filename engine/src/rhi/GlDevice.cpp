@@ -693,6 +693,11 @@ GlDevice::Target GlDevice::createTarget(uint32_t width, uint32_t height, Texture
     gl.GenFramebuffers(1, &t.framebuffer);
     gl.BindFramebuffer(kFramebuffer, t.framebuffer);
     gl.FramebufferTexture2D(kFramebuffer, kColorAttachment0, kTexture2d, t.color, 0);
+    gl.GenSamplers(1, &t.sampler);
+    gl.SamplerParameteri(t.sampler, kTextureMinFilter, kLinear);
+    gl.SamplerParameteri(t.sampler, kTextureMagFilter, kLinear);
+    gl.SamplerParameteri(t.sampler, kTextureWrapS, kClampToEdge);
+    gl.SamplerParameteri(t.sampler, kTextureWrapT, kClampToEdge);
     if (depth) {
         gl.GenRenderbuffers(1, &t.depth);
         gl.BindRenderbuffer(kRenderbuffer, t.depth);
@@ -706,8 +711,47 @@ GlDevice::Target GlDevice::createTarget(uint32_t width, uint32_t height, Texture
     return t;
 }
 
+GlDevice::Target GlDevice::createShadowTarget(uint32_t width, uint32_t height) {
+    const Api& gl = m->gl;
+    Target t;
+    t.width = width;
+    t.height = height;
+    t.depthTexture = true;
+    gl.GenTextures(1, &t.depth);
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTexture2d, t.depth);
+    gl.TexImage2D(kTexture2d, 0, static_cast<GLint>(kDepthComponent24), static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0, kDepthComponent,
+                  kUnsignedInt, nullptr);
+    gl.TexParameteri(kTexture2d, kTextureMaxLevel, 0);
+    gl.GenFramebuffers(1, &t.framebuffer);
+    gl.BindFramebuffer(kFramebuffer, t.framebuffer);
+    gl.FramebufferTexture2D(kFramebuffer, kDepthAttachment, kTexture2d, t.depth, 0);
+    const GLenum none = kNone;
+    gl.DrawBuffers(1, &none);
+    gl.ReadBuffer(kNone);
+    gl.GenSamplers(1, &t.sampler);
+    gl.SamplerParameteri(t.sampler, kTextureMinFilter, kLinear);
+    gl.SamplerParameteri(t.sampler, kTextureMagFilter, kLinear);
+    gl.SamplerParameteri(t.sampler, kTextureWrapS, kClampToEdge);
+    gl.SamplerParameteri(t.sampler, kTextureWrapT, kClampToEdge);
+    gl.SamplerParameteri(t.sampler, kTextureCompareMode, kCompareRefToTexture);
+    gl.SamplerParameteri(t.sampler, kTextureCompareFunc, kLequal);
+    if (gl.CheckFramebufferStatus(kFramebuffer) != kFramebufferComplete) {
+        destroyTarget(t);
+        throw std::runtime_error("GL shadow framebuffer incomplete");
+    }
+    return t;
+}
+
+TextureRef GlDevice::sampled(const Target& t) const { return TextureRef{ t.depthTexture ? t.depth : t.color, t.sampler, false }; }
+
 void GlDevice::destroyTarget(Target& t) {
     const Api& gl = m->gl;
+    if (t.sampler) gl.DeleteSamplers(1, &t.sampler);
+    if (t.depthTexture && t.depth) {
+        gl.DeleteTextures(1, &t.depth);
+        t.depth = 0;
+    }
     if (t.framebuffer) gl.DeleteFramebuffers(1, &t.framebuffer);
     if (t.depth) gl.DeleteRenderbuffers(1, &t.depth);
     if (t.color) gl.DeleteTextures(1, &t.color);
@@ -725,7 +769,8 @@ void GlDevice::beginTarget(const Target& t, const float clear[4], bool clearIt) 
         gl.StencilMask(0xFF);
         gl.ClearColor(clear[0], clear[1], clear[2], clear[3]);
         gl.ClearStencil(0);
-        gl.Clear(kColorBufferBit | (t.depth ? (kDepthBufferBit | kStencilBufferBit) : 0u));
+        if (t.depthTexture) gl.Clear(kDepthBufferBit);
+        else gl.Clear(kColorBufferBit | (t.depth ? (kDepthBufferBit | kStencilBufferBit) : 0u));
     }
     gl.Enable(kScissorTest);
     gl.Scissor(0, 0, static_cast<GLsizei>(t.width), static_cast<GLsizei>(t.height));

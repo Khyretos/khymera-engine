@@ -118,8 +118,16 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   shaders have `.gl` variants (KKE_GL_TIER): no storage buffers, none of the
   compute-made images, so they fit in GLES 3.0's 16 texture units. Tests
   draw on Mesa llvmpipe in both context kinds and read the pixels back.
-  Next: the GL frame (shadow pass, scene pass, tone map) and modules making
-  pipelines through `Application::gpu()`.
+  `tools/gl_view` (`kke_gl_view <model> [--mood m] [--es] [--shot out.png]`)
+  is the GL tier's frame end to end: a shadow pass, the sky and the lit model
+  into RGBA16F, the tone map into RGBA8. Its CPU side is the Vulkan frame's
+  (`LightingBuffer::compose`, `Mood::applyTo`, `SkyResolver`, ShadowMap's
+  light matrix, `makePostParams`), so the same body under clear_day comes out
+  within 0.32/255 of the Vulkan picture on average (0.5 % of pixels differ by
+  more than 8, at the edges). The volumetric clouds are off on GL (the flat
+  layer), as their noise is compute-made.
+  Next: modules making pipelines through `Application::gpu()`, then the
+  app's own GL frame (`KKE_RENDERER=gl`) and the UI's GL3 renderers.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

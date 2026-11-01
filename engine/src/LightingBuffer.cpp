@@ -280,10 +280,14 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 
-void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
-                            const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets,
-                            const glm::mat4* pointViewProjs, const glm::vec4* pointTiles) {
-    LightingUBOData data{};
+namespace {
+
+// What the frame's lighting block holds apart from the compute-made images and
+// buffers (those are LightingBuffer's own state; off here): the lights, the
+// sky, fog, shadow tiles, night, weather, the living sky and portals.
+void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                   const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
+                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime) {
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
         data.shadowTiles[c] = shadowTiles ? shadowTiles[c] : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
         data.cascadeScaleOffset[c] = cascadeScaleOffsets ? cascadeScaleOffsets[c] : glm::vec4(1.0f, 1.0f, 0.0f, 0.0f);
@@ -336,6 +340,50 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     if (f.enabled) data.fogColor.a = std::max(f.density, 0.0f);
     data.fogParams = glm::vec4(f.heightFalloff, f.height, std::clamp(f.maxOpacity, 0.0f, 1.0f), f.sunScatter);
 
+    data.moon = glm::vec4(lighting.night.towardsMoon, lighting.night.moonBrightness);
+    data.night = glm::vec4(lighting.night.stars, lighting.night.rotation, lighting.night.moonPhase,
+                           std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
+    const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
+    data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
+    data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, 0.0f);
+    // w: the volumetric clouds' amount; 0 (the flat layer) here, LightingBuffer::update sets it once their noise is bound.
+    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
+    data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);
+    data.cloudLife = glm::vec4(lighting.weather.cloudMorph, life.cloudLight, life.cloudShadows, skyTime);
+    data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, life.cloudMotion);
+    for (size_t i = 0; i < portals; ++i) {
+        const LightPortal& p = lighting.portals.portals[i];
+        // halfU x halfV must point into the room: the shader takes the normal from them.
+        const bool flip = glm::dot(glm::cross(p.halfU, p.halfV), p.normal) < 0.0f;
+        const glm::vec3 u = flip ? -p.halfU : p.halfU;
+        data.portals[i * 5 + 0] = glm::vec4(p.center, p.intensity);
+        data.portals[i * 5 + 1] = glm::vec4(u, p.tint.r);
+        data.portals[i * 5 + 2] = glm::vec4(p.halfV, p.tint.g);
+        data.portals[i * 5 + 3] = glm::vec4(p.roomMin, p.tint.b);
+        data.portals[i * 5 + 4] = glm::vec4(p.roomMax, 0.0f);
+    }
+}
+
+} // namespace
+
+std::vector<uint8_t> LightingBuffer::compose(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                                             const SkyEnvironment* sky, uint32_t envLevels, const SkyLife& life, float skyTime,
+                                             const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
+                                             const glm::vec4* pointTiles) {
+    LightingUBOData data{};
+    composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, life, skyTime);
+    data.envMap = glm::vec4(envLevels > 1 ? static_cast<float>(envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
+    std::vector<uint8_t> bytes(sizeof(data));
+    std::memcpy(bytes.data(), &data, sizeof(data));
+    return bytes;
+}
+
+void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                            const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets,
+                            const glm::mat4* pointViewProjs, const glm::vec4* pointTiles) {
+    LightingUBOData data{};
+    composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, m_skyLife,
+                  m_skyTime);
     data.envMap = glm::vec4(m_envMap && m_envLevels > 1 ? static_cast<float>(m_envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
     data.giViewProj = m_giViewProj;
     static const float view = [] {
@@ -357,34 +405,14 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.decalScreen = glm::vec4(m_decalScreen, 0.0f, 0.0f);
     data.shadowRayViewProj = m_shadowRayViewProj;
     data.shadowRays = glm::vec4(m_shadowRays ? 1.0f : 0.0f, m_shadowRaySize.x, m_shadowRaySize.y, m_shadowRaySlack);
-    data.moon = glm::vec4(lighting.night.towardsMoon, lighting.night.moonBrightness);
-    data.night = glm::vec4(lighting.night.stars, lighting.night.rotation, lighting.night.moonPhase,
-                           std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
     data.contactViewProj = m_contactViewProj;
     data.contactShadows = glm::vec4(m_contact ? 1.0f : 0.0f, m_contactSize.x, m_contactSize.y, m_contactSlack);
     data.probeMin = glm::vec4(m_probeMin, m_probes[0] ? 1.0f : 0.0f);
     data.probeCell = glm::vec4(m_probeCell, 1.0f);
     data.probeDims = glm::vec4(m_probeDims, 0.0f);
-    const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
-    data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
-    data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, 0.0f);
-    // w: the volumetric clouds' amount (0 = the flat layer), only once their noise is bound.
+    // The volumetric clouds' amount, only once their noise is bound (composeShared leaves the flat layer).
     const bool cloudNoise = m_cloudShape && m_cloudDetail && m_cloudSampler;
-    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, cloudNoise ? std::clamp(m_skyLife.cloudVolume, 0.0f, 1.0f) : 0.0f);
-    data.skyLife = glm::vec4(m_skyLife.twinkle, m_skyLife.starColors, m_skyLife.milkyWay, m_skyLife.meteors);
-    data.cloudLife = glm::vec4(lighting.weather.cloudMorph, m_skyLife.cloudLight, m_skyLife.cloudShadows, m_skyTime);
-    data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, m_skyLife.cloudMotion);
-    for (size_t i = 0; i < portals; ++i) {
-        const LightPortal& p = lighting.portals.portals[i];
-        // halfU x halfV must point into the room: the shader takes the normal from them.
-        const bool flip = glm::dot(glm::cross(p.halfU, p.halfV), p.normal) < 0.0f;
-        const glm::vec3 u = flip ? -p.halfU : p.halfU;
-        data.portals[i * 5 + 0] = glm::vec4(p.center, p.intensity);
-        data.portals[i * 5 + 1] = glm::vec4(u, p.tint.r);
-        data.portals[i * 5 + 2] = glm::vec4(p.halfV, p.tint.g);
-        data.portals[i * 5 + 3] = glm::vec4(p.roomMin, p.tint.b);
-        data.portals[i * 5 + 4] = glm::vec4(p.roomMax, 0.0f);
-    }
+    data.cloudLayer.w = cloudNoise ? std::clamp(m_skyLife.cloudVolume, 0.0f, 1.0f) : 0.0f;
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,
                                              static_cast<float>(m_fogVolumeSettings.slices))
                                  : glm::vec4(0.0f);
