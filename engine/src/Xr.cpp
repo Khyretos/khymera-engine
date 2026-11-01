@@ -225,6 +225,11 @@ struct XrSession::Impl {
     PFN_xrDestroyHandTrackerEXT destroyHandTracker = nullptr;
     PFN_xrLocateHandJointsEXT locateHandJoints = nullptr;
     std::array<xr::TrackedHand, 2> trackedHands{};
+
+    // Passthrough: the see-through blend mode the runtime offers (or opaque).
+    XrEnvironmentBlendMode seeThroughMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+    bool passthroughOn = false;
+    float eyeCoverage = 1.0f;
     void makeHandTrackers();
     void readTrackedHands();
 
@@ -456,6 +461,17 @@ bool XrSession::bind(VkInstance instance, VkPhysicalDevice physicalDevice, VkDev
     std::string actionError;
     if (!m->makeActions(&actionError)) log::get("XR")->warn("no controllers: {}", actionError);
     m->makeHandTrackers();
+
+    uint32_t nModes = 0;
+    xrEnumerateEnvironmentBlendModes(m->instance, m->system, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 0, &nModes, nullptr);
+    std::vector<XrEnvironmentBlendMode> modes(nModes);
+    xrEnumerateEnvironmentBlendModes(m->instance, m->system, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, nModes, &nModes, modes.data());
+    auto offers = [&](XrEnvironmentBlendMode mode) { return std::find(modes.begin(), modes.end(), mode) != modes.end(); };
+    if (offers(XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND)) m->seeThroughMode = XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND;
+    else if (offers(XR_ENVIRONMENT_BLEND_MODE_ADDITIVE)) m->seeThroughMode = XR_ENVIRONMENT_BLEND_MODE_ADDITIVE;
+    log::get("XR")->info("passthrough: {}", m->seeThroughMode == XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND ? "available (alpha blend)"
+                                            : m->seeThroughMode == XR_ENVIRONMENT_BLEND_MODE_ADDITIVE  ? "available (additive)"
+                                                                                                        : "this headset can't show the room");
     log::get("XR")->info("session made: eyes {}x{} in format {}", m->eyeExtent.width, m->eyeExtent.height, static_cast<int>(m->eyeFormat));
     return true;
 }
@@ -726,6 +742,14 @@ void XrSession::Impl::readTrackedHands() {
 }
 
 bool XrSession::handTrackingAvailable() const { return m->handSupported; }
+
+bool XrSession::setPassthrough(bool on) {
+    m->passthroughOn = on && m->seeThroughMode != XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+    return m->passthroughOn == on;
+}
+bool XrSession::passthroughAvailable() const { return m->seeThroughMode != XR_ENVIRONMENT_BLEND_MODE_OPAQUE; }
+bool XrSession::passthrough() const { return m->passthroughOn; }
+float XrSession::eyeCoverage() const { return m->eyeCoverage; }
 const xr::TrackedHand& XrSession::trackedHand(int i) const { return m->trackedHands[static_cast<size_t>(std::clamp(i, 0, 1))]; }
 
 bool XrSession::frameBegun() const { return m->frameBegun; }
@@ -969,12 +993,15 @@ void XrSession::endFrame() {
             pv[i].subImage.imageRect.extent = { static_cast<int32_t>(m->eyeExtent.width), static_cast<int32_t>(m->eyeExtent.height) };
         }
         layer.space = m->space;
+        // Passthrough with alpha: the eyes' alpha (premultiplied) says where the room shows.
+        if (m->passthroughOn && m->seeThroughMode == XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND)
+            layer.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
         layer.viewCount = 2;
         layer.views = pv.data();
     }
     XrFrameEndInfo fe = made<XrFrameEndInfo>(XR_TYPE_FRAME_END_INFO);
     fe.displayTime = m->frame.predictedDisplayTime;
-    fe.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+    fe.environmentBlendMode = m->passthroughOn ? m->seeThroughMode : XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
     fe.layerCount = show ? (showPanel ? 2 : 1) : 0;
     fe.layers = show ? layers : nullptr;
     const XrResult r = xrEndFrame(m->session, &fe);
@@ -1030,8 +1057,14 @@ bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>& means) {
         if (vkMapMemory(m->device, m->readMemory[eye], 0, m->readSize, 0, &data) != VK_SUCCESS) return false;
         const uint8_t* p = static_cast<const uint8_t*>(data);
         glm::dvec3 sum(0.0);
-        for (size_t i = 0; i < pixels; ++i) sum += glm::dvec3(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]);
+        double alpha = 0.0;
+        for (size_t i = 0; i < pixels; ++i) {
+            sum += glm::dvec3(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]);
+            alpha += p[i * 4 + 3];
+        }
         vkUnmapMemory(m->device, m->readMemory[eye]);
+        if (eye == 0) m->eyeCoverage = 0.0f;
+        m->eyeCoverage += static_cast<float>(alpha / (2.0 * 255.0 * static_cast<double>(std::max<size_t>(pixels, 1))));
         glm::vec3 mean = glm::vec3(sum / (255.0 * static_cast<double>(std::max<size_t>(pixels, 1))));
         if (isBgr(m->eyeFormat)) std::swap(mean.r, mean.b);
         means[eye] = mean;
@@ -1093,6 +1126,10 @@ void XrSession::requestEyeReadback() {}
 bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>&) { return false; }
 bool XrSession::panelMean(glm::vec4&) const { return false; }
 bool XrSession::handTrackingAvailable() const { return false; }
+bool XrSession::setPassthrough(bool on) { return !on; }
+bool XrSession::passthroughAvailable() const { return false; }
+bool XrSession::passthrough() const { return false; }
+float XrSession::eyeCoverage() const { return 1.0f; }
 const xr::TrackedHand& XrSession::trackedHand(int) const {
     static const xr::TrackedHand none{};
     return none;

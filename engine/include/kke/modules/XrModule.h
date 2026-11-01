@@ -38,6 +38,10 @@ public:
     xr::Pose handInWorld(int hand, bool aim = false) const;
     // The head (between the eyes) in the world.
     xr::Pose headInWorld() const;
+    // Passthrough (mixed reality): the room shows wherever the game drew
+    // nothing; the sky is left out. False when the headset can't show the
+    // room (it stays opaque). KKE_XR_PASSTHROUGH=1 turns it on at start.
+    bool setPassthrough(bool on);
     // A tracked bare hand's joint in the world (session()->trackedHand(hand).tracked first).
     xr::Pose handJointInWorld(int hand, xr::HandJoint joint) const;
 

@@ -165,6 +165,14 @@ public:
     // with its knuckles, Ultraleap, Monado). False when they don't: then
     // trackedHand() never says tracked. Controllers keep working either way.
     bool handTrackingAvailable() const;
+    // Passthrough: the real world behind the game (XrModule::setPassthrough
+    // also has the Renderer draw for it). Uses the runtime's alpha-blend
+    // mode (Quest through WiVRn or ALVR, Pico, Varjo) or, on see-through
+    // glasses, additive (black is see-through). False when it has neither:
+    // the headset stays opaque.
+    bool setPassthrough(bool on);
+    bool passthroughAvailable() const;
+    bool passthrough() const;
     const xr::TrackedHand& trackedHand(int i) const; // 0 = left, 1 = right
     // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
     void vibrate(int hand, float amplitude, float seconds);
@@ -187,6 +195,8 @@ public:
     // With takeEyeMeans(): the panel's mean (rgb premultiplied, a = how
     // much of it is covered), and whether it was read.
     bool panelMean(glm::vec4& mean) const;
+    // With takeEyeMeans(): how much of the eyes is opaque (alpha mean, 0..1).
+    float eyeCoverage() const;
 
 private:
     XrSession();

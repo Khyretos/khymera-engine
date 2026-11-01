@@ -564,7 +564,8 @@ void Renderer::beginView(const VkRect2D& rect, bool clear) {
     VkClearAttachment att[2]{};
     att[0].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     att[0].colorAttachment = 0;
-    att[0].clearValue.color = { { m_clearScene.r, m_clearScene.g, m_clearScene.b, 1.0f } };
+    const glm::vec3 background = m_seeThrough ? glm::vec3(0.0f) : m_clearScene;
+    att[0].clearValue.color = { { background.r, background.g, background.b, 1.0f } };
     att[1].aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
     att[1].clearValue.depthStencil = { 1.0f, 0 };
     VkClearRect cr{ rect, 0, 1 };
@@ -575,7 +576,8 @@ void Renderer::beginRenderPass(bool split) {
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
 
     std::array<VkClearValue, 3> clearValues{}; // [2]: MSAA resolve target, not cleared
-    clearValues[0].color = { { m_clearScene.r, m_clearScene.g, m_clearScene.b, 1.0f } };
+    const glm::vec3 background = m_seeThrough ? glm::vec3(0.0f) : m_clearScene;
+    clearValues[0].color = { { background.r, background.g, background.b, 1.0f } };
     clearValues[1].depthStencil = { 1.0f, 0 };
 
     ensureSceneTarget(m_currentFrame);
@@ -939,7 +941,7 @@ void Renderer::drawPostPass(VkCommandBuffer cmd) {
     post.lookPower.a = m_lutTexture ? static_cast<float>(m_lutTexture->size()) : 0.0f;
     post.tone.z = m_swapChain->encodesSrgb() ? 0.0f : 1.0f; // a UNORM (10-bit) swapchain: the shader encodes sRGB
     const bool fsr = m_upscaler != Upscaler::Bilinear && scaled() && !m_fsr2Ran; // FSR 2 already brought it up
-    PostPush push{ post, m_colorRows[0], m_colorRows[1], m_colorRows[2], glm::vec4(fsr ? 1.0f : 0.0f, m_upscaleSharpness, 0.0f, 0.0f) };
+    PostPush push{ post, m_colorRows[0], m_colorRows[1], m_colorRows[2], glm::vec4(fsr ? 1.0f : 0.0f, m_upscaleSharpness, m_seeThrough ? 1.0f : 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_postPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PostPush), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);
 }
