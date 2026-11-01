@@ -309,8 +309,12 @@ void TextureStreamer::frame(VkCommandBuffer cmd) {
             request(id, 0);
             continue;
         }
-        // The player's detail: 0.5 asks for half (a power of two still).
-        if (requested > 0 && m_detail < 1.0f) requested = std::max(1u, texstream::requestedResolution(static_cast<uint32_t>(static_cast<float>(requested) * m_detail)));
+        // The player's detail: 0.5 asks for half (a power of two still), of what the texture has at most: up
+        // close the screen asks for more than that, and half of more would still be all of it.
+        if (requested > 0 && m_detail < 1.0f) {
+            requested = std::min(requested, texstream::requestedResolution(std::max(e.width, e.height)));
+            requested = std::max(1u, texstream::requestedResolution(static_cast<uint32_t>(static_cast<float>(requested) * m_detail)));
+        }
         const texstream::Decision d = texstream::decide(e.width, e.height, e.levels, e.top, e.tail, requested, shortage, e.unloadDelay);
         e.unloadDelay = d.unloadDelay;
         if (d.top == e.top) continue;
