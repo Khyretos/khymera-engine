@@ -323,6 +323,10 @@ public:
     // (UiModule: RmlUi's menus and HUDs are laid out there). Shipping
     // builds (KKE_SHIPPING) call renderUi() only on these.
     virtual bool playerUi() const { return false; }
+    // Like renderUi(), but also while the module's panel is hidden
+    // (setUiVisible(false)): for things a developer asked to see over the
+    // picture with the panels away (screenshots). Dev builds only.
+    virtual void renderUiOverlay() {}
 
     // Called once, before the Renderer (and Vulkan device) is torn down.
     // Destroy GPU resources here rather than relying on your destructor

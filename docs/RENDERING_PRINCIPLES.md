@@ -745,10 +745,20 @@ Every knob is adjustable (the visual-effects rule): a game asks with
 `graphics.shadingRate` ("game", "off", "foveated", "adaptive", "both") and
 `graphics.shadingRateStrength` (0..2, scales the game's) in the Settings menu
 win. F1 > Performance shows the share of shading work left and colours the
-coarse tiles over the picture. `KKE_VRS=0` builds the 3D pass exactly as
+coarse tiles over the picture (`KKE_VRS_TILES=1` or `shading.rate{tiles=true}`
+draws them with the panel hidden, for pictures). `KKE_VRS=0` builds the 3D pass exactly as
 before (no attachment); `KKE_VRS_MODE` / `KKE_VRS_STRENGTH` stand in for the
 player's setting in benchmarks. Recipe: `docs/cookbook/recipes/shading_rate.lua`.
 Where the GPU lacks it (lavapipe, older GPUs, the GL tier) it is simply off.
+
+The analysis must cost less than it saves. The first version ran one
+invocation per tile that read its 64 pixels one after another: 0.33 ms at
+3420x1384 on the RX 9070 XT, more than the 0.15 ms it took off the 3D pass of
+a light scene. Now a workgroup takes a tile and each invocation reads one
+pixel (up to 2x2 on 16-pixel tiles); the steps meet in shared memory.
+`KKE_VRS_ANALYSIS=serial` keeps the first way to compare (HW-022 step 4).
+In light scenes foveated alone is the cheaper choice; adaptive pays where
+the fragment shaders are heavy.
 
 ### Where we don't follow them (or can't yet)
 

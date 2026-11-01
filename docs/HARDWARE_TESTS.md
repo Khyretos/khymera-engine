@@ -60,9 +60,15 @@ ls -t benchmark/*.txt | head -6
 # 3. The look: the recipe steps off, foveated, adaptive, both every 8 s and logs the share of shading left.
 mkdir -p /tmp/vrs && cp ../../docs/cookbook/recipes/shading_rate.lua /tmp/vrs/
 KKE_SCRIPTS_DIR=/tmp/vrs ./kke_demo 2>&1 | grep "shading:"
+# 4. The analysis pass alone ("gpu: shading rate" in the report), the new way against the first one.
+for a in group serial; do KKE_VRS_ANALYSIS=$a KKE_VRS_MODE=adaptive KKE_BENCHMARK=20 KKE_BENCH_SHOTS=0 ./kke_demo > /dev/null 2>&1; done
+ls -t benchmark/*.txt | head -2
+# 5. A picture of the tiles alone, without the panel.
+KKE_VRS_TILES=1 KKE_VRS_MODE=both KKE_BENCHMARK=10 KKE_BENCH_SHOTS=1 ./kke_demo > /dev/null 2>&1
 ```
 
-In step 3 press F1, open Performance and tick "Show shading tiles":
+In step 3 press F1, open Performance and tick "Show shading tiles"
+(or start with KKE_VRS_TILES=1; Lua `shading.rate{tiles=true}`):
 yellow tiles shade per 2 pixels, orange per 2x2, red per 4x4. Settings >
 Graphics has the player's rows ("Variable-rate shading", "Shading
 savings").
@@ -72,7 +78,14 @@ the six newest benchmark/*.txt reports from step 2 (oldest first: off, foveated,
 step 3, and screenshots of each mode with the tiles on and off (does
 anything look blocky where you look?).
 
-**Result:** pending. Feature marked done 2026-11-01 (Kees); his final look-OK, live once merged, is the last step.
+**Result 2026-11-01 (first run, steps 1 to 3):** on (8x8 tiles; 2x2 2x1 1x2 1x1), 0 VUIDs over 300 frames.
+GPU ms at 3420x1384 (window tiled, KKE_WINDOW ignored), of a 16.7 ms budget: off 2.10, KKE_VRS=0 2.07,
+foveated 2.00, adaptive 2.29, both 2.29, both at strength 2 2.29; frame about 2.9 ms in all. Shading left: off 100%,
+foveated 48%, adaptive 26%, both 25%. Pictures differ from off by 0.21 / 0.34 / 0.32 of 255 on average (not
+visible). The 3D pass went 0.510 -> 0.356 ms but the analysis pass took 0.331 ms (one invocation per tile walking
+64 pixels), so adaptive cost more than it saved in this light scene. Rewritten the same day: a workgroup per tile,
+each pixel read once (same rates, checked tile for tile on lavapipe); step 4 measures both. Feature marked done
+2026-11-01 (Kees); his final look-OK, live once merged, is the last step.
 
 ### HW-021 · MLS-MPM water on the GPU (dev box)
 

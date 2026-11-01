@@ -62,14 +62,23 @@ void StatsModule::shadingRateUi() {
     ImGui::Separator();
     const ShadingRateParams p = r.shadingRate();
     ImGui::Text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), p.strength);
-    ImGui::Checkbox("Show shading tiles", &m_showShadingRate);
+    bool tiles = r.shadingRateTiles();
+    if (ImGui::Checkbox("Show shading tiles", &tiles)) r.setShadingRateTiles(tiles);
     ui::tip("Over the picture: yellow tiles shade once per 2 pixels, orange per 2x2, red per 4x4 or more. Two frames late.");
     r.setShadingRateStatsForPanel(true); // the share below; off again when the panel closes (update())
     const Renderer::ShadingRateStats& st = r.shadingRateStats();
     if (p.mode == ShadingRateMode::Off || !st.valid) return;
     ImGui::Text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", st.shaded * 100.0f, st.full * 100.0f, st.half * 100.0f,
                 st.quarter * 100.0f);
-    if (!m_showShadingRate || st.tiles.width == 0) return;
+}
+
+// Drawn with the panel hidden too, so a picture can show them alone (KKE_VRS_TILES=1, shading.rate{tiles=true}).
+void StatsModule::renderUiOverlay() {
+    if (!m_app || m_app->glTier()) return;
+    Renderer& r = m_app->renderer();
+    if (!r.shadingRateAvailable() || !r.shadingRateTiles() || r.shadingRate().mode == ShadingRateMode::Off) return;
+    const Renderer::ShadingRateStats& st = r.shadingRateStats();
+    if (!st.valid || st.tiles.width == 0) return;
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     const VkExtent2D render = r.renderExtent();
     if (render.width == 0 || render.height == 0) return;

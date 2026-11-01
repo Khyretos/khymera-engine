@@ -1917,6 +1917,7 @@ void Application::run() {
             // and stays in them: without it a shipping build had no menus at all.
             for (Module* m : m_initOrder) {
                 if ((dev::kEnabled || m->playerUi()) && m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
+                if constexpr (dev::kEnabled) safeInvoke(m, "renderUiOverlay", [&] { m->renderUiOverlay(); });
             }
 
             VkCommandBuffer cmd = m_renderer->currentCommandBuffer();

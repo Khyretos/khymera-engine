@@ -1963,13 +1963,17 @@ void ScriptModule::bindWindow() {
             lua_getfield(L, 1, "stats");
             const bool setStats = !lua_isnil(L, -1), stats = lua_toboolean(L, -1) != 0;
             lua_pop(L, 1);
+            lua_getfield(L, 1, "tiles");
+            const bool setTiles = !lua_isnil(L, -1), tiles = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
             if (vulkan) {
                 m_app->renderer().setShadingRate(req);
                 if (setStats) m_app->renderer().setShadingRateStats(stats);
+                if (setTiles) m_app->renderer().setShadingRateTiles(tiles);
             }
         }
         const ShadingRateParams now = vulkan ? m_app->renderer().shadingRate() : ShadingRateParams{};
-        lua_createtable(L, 0, 9);
+        lua_createtable(L, 0, 10);
         lua_pushboolean(L, vulkan && m_app->renderer().shadingRateAvailable());
         lua_setfield(L, -2, "available");
         lua_pushstring(L, shadingRateModeName(now.mode));
@@ -1982,6 +1986,8 @@ void ScriptModule::bindWindow() {
         lua_pushnumber(L, now.gaze.y);
         lua_setfield(L, -2, "y");
         lua_setfield(L, -2, "gaze");
+        lua_pushboolean(L, vulkan && m_app->renderer().shadingRateTiles());
+        lua_setfield(L, -2, "tiles");
         if (vulkan && m_app->renderer().shadingRateStats().valid) {
             const Renderer::ShadingRateStats& st = m_app->renderer().shadingRateStats();
             lua_pushnumber(L, st.shaded);

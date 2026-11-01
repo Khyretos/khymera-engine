@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 
 namespace kke {
@@ -92,6 +93,14 @@ ShadingRatePass::ShadingRatePass(VulkanDevice& device) : m_device(device), m_tex
     cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
     cp.stage.module = comp;
     cp.stage.pName = "main";
+    // KKE_VRS_ANALYSIS=serial: the first way of filling the image (an invocation walking a whole tile), kept to compare
+    // GPU time on hardware (docs/HARDWARE_TESTS.md HW-022). Same rates.
+    const char* analysis = std::getenv("KKE_VRS_ANALYSIS");
+    m_serial = analysis && std::strcmp(analysis, "serial") == 0;
+    const uint32_t serial = m_serial ? 1u : 0u;
+    const VkSpecializationMapEntry entry{ 0, 0, sizeof(uint32_t) };
+    const VkSpecializationInfo spec{ 1, &entry, sizeof(serial), &serial };
+    cp.stage.pSpecializationInfo = &spec;
     cp.layout = m_layout;
     VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_pipeline));
     vkDestroyShaderModule(dev, comp, nullptr);
@@ -288,7 +297,10 @@ void ShadingRatePass::record(VkCommandBuffer cmd, uint32_t frame, const Frame& f
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-    vkCmdDispatch(cmd, (s.tiles.width + 7) / 8, (s.tiles.height + 7) / 8, 1);
+    if (m_serial)
+        vkCmdDispatch(cmd, (s.tiles.width + 7) / 8, (s.tiles.height + 7) / 8, 1);
+    else
+        vkCmdDispatch(cmd, s.tiles.width, s.tiles.height, 1); // a workgroup per tile (shading_rate.comp)
 
     imageBarrier(cmd, s.image, VK_IMAGE_LAYOUT_GENERAL, kRateLayout, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, kRateStage,
                  kRateRead);
