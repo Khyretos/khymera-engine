@@ -133,6 +133,7 @@ void RacingModule::init(kke::Application& app) {
         in.defineAction({ "race.again", "Race again", "Race", "game" });
         in.defineAction({ "race.again.over", "Race again (once the race is over)", "Race", "game" });
         in.defineAction({ "race.new", "Next track", "Race", "game" });
+        in.defineAction({ "race.send", "Send your time to the leaderboard", "Race", "game" });
         in.defineAction({ "menu", "Back to the menu (players, cars, track)", "Race", "game" });
         in.defineAction({ "help", "How to play", "Race", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
@@ -187,6 +188,8 @@ void RacingModule::init(kke::Application& app) {
         in.addBinding(IM::bind("race.again", IM::key(SDL_SCANCODE_R)));
         in.addBinding(IM::bind("race.new", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
         in.addBinding(IM::bind("race.new", IM::key(SDL_SCANCODE_N)));
+        in.addBinding(IM::bind("race.send", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+        in.addBinding(IM::bind("race.send", IM::key(SDL_SCANCODE_L)));
         // Select (and Esc) is the pause menu (kke::GameShellModule), whose
         // Main menu comes back here; M stays a keyboard shortcut.
         in.addBinding(IM::bind("menu", IM::key(SDL_SCANCODE_M)));
@@ -302,7 +305,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     const int players = m_input->players();
     m_shift.resize(static_cast<size_t>(players), 0);
     m_resetAsked.resize(static_cast<size_t>(players), 0);
-    bool again = false, againOver = false, fresh = false, menu = false, help = false, close = false;
+    bool again = false, againOver = false, fresh = false, menu = false, help = false, close = false, send = false;
     std::array<bool, 4> camera{};
     for (int p = 0; p < players; ++p) {
         kke::InputMap& in = m_input->map(p);
@@ -311,6 +314,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
         again = again || in.pressed("race.again");
         againOver = againOver || in.pressed("race.again.over");
         fresh = fresh || in.pressed("race.new");
+        send = send || in.pressed("race.send");
         menu = menu || in.pressed("menu");
         help = help || in.pressed("help");
         close = close || in.pressed("handbrake") || in.pressed("throttle");
@@ -367,6 +371,8 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     } else if (help) {
         showHowTo(true);
     }
+    m_runSender.update(static_cast<double>(m_app->frameTime()));
+    if (send && canSendTime()) sendTime();
     if (menu && m_lobby) {
         backToLobby();
         updateHud(dt);

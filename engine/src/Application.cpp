@@ -846,6 +846,13 @@ bool Application::saveReplay(const std::string& path) const {
     return ok;
 }
 
+std::string Application::replayText() const {
+    Replay r = m_replay->recording;
+    r.seed = sessionSeed();
+    r.game = m_title;
+    return r.serialize();
+}
+
 void Application::setRecordReplay(bool on) {
     m_replay->record = on;
     if (!on) {

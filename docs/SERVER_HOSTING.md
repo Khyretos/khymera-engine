@@ -186,7 +186,12 @@ kke/server/Leaderboard.h; a new upload number for each run, at most
 events past 60 a second; a run whose parts stop coming for 30 s is
 refused with how many went missing) and get a
 `RunResult` back: queued, then verified (score and place) or rejected
-(why). To send a saved replay by hand:
+(why). A game uses `kke::server::RunSender` (kke/server/RunSender.h): its own
+connection, so an offline game can send a time trial; `update()` each
+frame, `statusText()` for the player. Racing's "send your time" is the
+example (games/racing/README.md "Verified times"). A game must never
+send while a replay plays (`Application::replaying()`), or the server's
+own verify would send the run again. To send a saved replay by hand:
 
 ```sh
 kke_send_run localhost:27960 kompas-oval-3 run.kkereplay --name Kees --game racing

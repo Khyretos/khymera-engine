@@ -439,6 +439,9 @@ public:
     // frames with the recorded input, and the player takes over at the end.
     bool playReplay(const std::string& path, std::string* error = nullptr);
     bool saveReplay(const std::string& path) const;
+    // The session recorded so far, as a replay file's text (what
+    // saveReplay writes): to send to a verified board (kke/server/RunSender.h).
+    std::string replayText() const;
     void setRecordReplay(bool on);
     bool replaying() const;
     // An input tape (a replay, or KKE_INPUT_PLAYBACK) is playing / one is

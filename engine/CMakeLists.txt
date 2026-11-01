@@ -539,7 +539,7 @@ endif()
 
 if(KKE_ENABLE_NET)
     target_sources(kke_engine PRIVATE src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp
-        src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp)
+        src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1)
     target_link_libraries(kke_engine PUBLIC kke_enet)
     if(WIN32)

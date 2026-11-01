@@ -55,6 +55,7 @@ For demos and tests:
 | `KKE_RACE_FEMFX=0` | dents by hand even in a FEMFX build (for comparison) |
 | `KKE_RACE_LOBBY=0` | straight into a race, no start menu |
 | `KKE_RACE_QUIT=60` | quit after 60 s, printing where every car is every 5 s |
+| `KKE_RACE_BOARD_SERVER=host:port` | the leaderboard server for "send your time" (else `racing.leaderboard` in settings.json's `custom`) |
 | `KKE_ASSETS_DIR=...` | where the Synty packs are (docs/SCENES.md) |
 
 ## Controls
@@ -73,6 +74,7 @@ the keyboard, a flight stick or a wheel and pedals.
 | Camera (each player their own) | Y | C | button 2 |
 | Look round | right stick | hold the right mouse button and move | the hat |
 | Race again / next track | Start / D-pad right | R / N | trigger, once the race is over |
+| Send your time (race over, played here alone) | D-pad left | L | |
 | Pause menu (settings, controls, main menu, quit) | Start while driving, or Select | Esc |
 | Start menu (players, cars, track) | the pause menu's Main menu | M, or the pause menu |
 | How to play | D-pad down | H |
@@ -186,6 +188,20 @@ the tyres keep most of it when they slide, so the car goes round
 sideways), the verge is grass, and there are no walls: run wide and
 you're into the fields, the trees or a rock. Far off the road for a few
 seconds, or upside down, puts you back on it.
+
+### Verified times
+
+With a leaderboard server set (`"custom": { "racing.leaderboard": "host:port" }`
+in settings.json), a race played on this machine alone shows "send your
+time" once it is over. The game sends the session's replay to the
+server's board for that race, `<track>-<event>-<laps>` (for example
+`kompas-speedway-oval-race-3`), and the finish screen shows what the
+server said: verified with the place on the board, or why not. The
+server plays the run back before it takes the time (docs/SERVER_HOSTING.md
+"Verified runs"), so it needs boards with those names, each requiring
+the `race` claim the game makes at the green light
+(`oval-race/kompas-speedway/3/normal`: event, track, laps, damage).
+Online races can't be sent: the other machines' cars aren't in the replay.
 
 ### Online
 

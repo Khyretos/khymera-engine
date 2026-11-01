@@ -4,6 +4,7 @@
 #include "RacingModule.h"
 
 #include "kke/Application.h"
+#include "kke/modules/SettingsModule.h"
 #include "kke/DevTools.h"
 #include "kke/ImpactSynth.h"
 #include "kke/Log.h"
@@ -695,6 +696,39 @@ void RacingModule::updateRace(float dt) {
         if (m_autopilot && m_finishedFor > 10.0f && !netClient()) resetRace();
     }
     updateStandings();
+}
+
+std::string RacingModule::boardServer() const {
+    if (const char* dev = kke::dev::env("KKE_RACE_BOARD_SERVER"); dev && *dev) return dev;
+    if (auto* settings = m_app->getModule<kke::SettingsModule>()) {
+        const auto& custom = settings->settings().custom;
+        if (const auto it = custom.find("racing.leaderboard"); it != custom.end()) return it->second;
+    }
+    return {};
+}
+
+std::string RacingModule::raceBoard() const {
+    return kke::server::boardSlug({ m_track->desc().name, eventName(event()), std::to_string(m_laps) });
+}
+
+bool RacingModule::canSendTime() const {
+    // A replay playing (on the verifying server, too) never sends anything.
+    if (m_app->replaying() || netClient() || m_phase != Phase::Finished || m_boardRound == m_round || boardServer().empty()) return false;
+    if (std::any_of(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.remote; })) return false; // online cars aren't in the replay
+    return std::any_of(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.seat == 0 && c.finished && !c.falseStart; });
+}
+
+void RacingModule::sendTime() {
+    std::string name = "Player";
+    for (const Car& c : m_cars)
+        if (c.seat == 0) name = c.name;
+    std::string error;
+    if (!m_runSender.start(boardServer(), "racing", name, raceBoard(), m_app->replayText(), &error)) {
+        kke::log::get(this->name())->warn("leaderboard: {}", error);
+        return;
+    }
+    m_boardRound = m_round;
+    kke::log::get(this->name())->info("leaderboard: sending this run to {} for {}", boardServer(), raceBoard());
 }
 
 void RacingModule::crossLine(Car& c, int direction) {

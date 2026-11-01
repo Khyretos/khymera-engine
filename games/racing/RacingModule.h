@@ -8,6 +8,7 @@
 #include "kke/RigidWorld.h"
 #include "kke/Vehicle.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/server/RunSender.h"
 
 #include "Cars.h"
 #include "NetRace.h"
@@ -258,6 +259,12 @@ private:
     static glm::vec3 velocityBefore(const Car& c) { return c.pastVelocity[c.pastHead]; } // ~0.1 s ago
     static bool done(const Car& c) { return c.finished || c.totalled; }
     bool raceOverHere() const;
+    // Verified boards (docs/SERVER_HOSTING.md "Verified runs"): after a race
+    // played here alone, the run can go to the leaderboard server.
+    std::string boardServer() const;   // settings "racing.leaderboard" (host:port); KKE_RACE_BOARD_SERVER wins in dev builds
+    std::string raceBoard() const;     // "kompas-speedway-oval-race-3": track, event, laps
+    bool canSendTime() const;
+    void sendTime();
     static float carHalfWidthOf(const Car& c);
 
     // ---- the race (Race.cpp)
@@ -430,6 +437,8 @@ private:
     kke::LobbyModule* m_lobby = nullptr;
     kke::GameShellModule* m_shell = nullptr;
     kke::NetModule* m_net = nullptr;
+    kke::server::RunSender m_runSender;
+    uint32_t m_boardRound = UINT32_MAX; // the race whose run went (or is going) to the leaderboard
     kke::AudioModule* m_audio = nullptr;
 
     kke::AssetCatalog m_catalog;
