@@ -261,7 +261,7 @@ private:
     std::unique_ptr<vt::PageTable> m_table;
     std::unique_ptr<vt::PageCache> m_cache;
     uint32_t m_atlasSize = 0;
-    bool m_srgb = true;
+    [[maybe_unused]] bool m_srgb = true; // unused in the web build (no virtual texturing there)
     VirtualTextureOptions m_options;
     uint32_t m_levels = 1;     // atlas mips: 1, or 2 with atlasMips
     uint32_t m_targetSize = 0; // what the bake draws into, pixels a side
@@ -301,7 +301,8 @@ private:
 
     std::vector<uint32_t> m_wantedBits;   // last read feedback (with every wanted page's ancestors)
     std::vector<vt::PageId> m_wantedList;
-    bool m_ready = false, m_allStale = false;
+    bool m_ready = false;
+    [[maybe_unused]] bool m_allStale = false; // unused in the web build
     uint64_t m_frame = 0;
     int m_bias = 0, m_pressureFrames = 0, m_calmFrames = 0;
     uint32_t m_bakedLastFrame = 0, m_missing = 0;
