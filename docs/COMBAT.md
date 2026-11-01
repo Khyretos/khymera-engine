@@ -81,6 +81,13 @@ the attack's start:
 - `Cancel`: `attack()` may start the next attack before this one ends
   (combos). `canAttack()` says whether it would.
 
+## Where it lands
+
+A fighter with hurt boxes ([HITBOXES.md](HITBOXES.md)) takes a hit on
+the box it touched: `HitEvent::zone` and `part`, the zone's damage and
+poise scale, and a breakable part's health (`setParts`, `partBroken`).
+`AttackDesc::zones` limits an attack to some zones.
+
 ## Around it
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;

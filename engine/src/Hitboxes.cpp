@@ -123,13 +123,23 @@ void placeHitboxes(const HitboxSet& set, const glm::mat4& instance, const std::v
     const float scale = instanceScale(instance);
     for (size_t i = 0; i < set.capsules.size(); ++i) {
         const BoneCapsule& c = set.capsules[i];
-        if (!validBone(c.bone, boneModel)) continue;
+        if (c.off || !validBone(c.bone, boneModel)) continue;
         const glm::mat4 m = instance * boneModel[static_cast<size_t>(c.bone)];
         HurtBox h;
         h.shape = { glm::vec3(m * glm::vec4(c.a, 1.0f)), glm::vec3(m * glm::vec4(c.b, 1.0f)), c.radius * scale };
         h.zone = c.zone;
         h.part = static_cast<int>(i);
+        h.damageScale = c.damageScale;
+        h.poiseScale = c.poiseScale;
         out.push_back(h);
+    }
+}
+
+void applyZoneScales(HitboxSet& set, const ZoneScales& scales) {
+    for (BoneCapsule& c : set.capsules) {
+        const size_t z = std::min<size_t>(static_cast<size_t>(c.zone), 5);
+        c.damageScale = scales.damage[z];
+        c.poiseScale = scales.poise[z];
     }
 }
 

@@ -573,6 +573,8 @@ void DuelModule::onHit(const kke::HitEvent& e) {
     Fighter& attacker = fighter(e.attacker);
     Tally& t = m_tally[attacker.corner];
     target.lastHit = e.attack;
+    if (e.outcome == kke::HitOutcome::Hit || e.outcome == kke::HitOutcome::Knockdown || e.outcome == kke::HitOutcome::Killed)
+        ++t.zones[kke::toString(e.zone)];
     using O = kke::HitOutcome;
     switch (e.outcome) {
     case O::Hit: ++t.hits; target.push += e.push; break;
@@ -747,6 +749,9 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
                 std::string thrown;
                 for (const auto& [strike, n] : t.thrown) thrown += (thrown.empty() ? "" : ", ") + strike + " " + std::to_string(n);
                 if (!thrown.empty()) kke::log::get(name())->info("  {} threw: {}", m_fighters[i].name, thrown);
+                std::string zones;
+                for (const auto& [zone, n] : t.zones) zones += (zones.empty() ? "" : ", ") + zone + " " + std::to_string(n);
+                if (!zones.empty()) kke::log::get(name())->info("  {} landed on: {}", m_fighters[i].name, zones);
             }
         }
         if (m_clock >= m_quitAfter) {

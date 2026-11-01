@@ -124,7 +124,11 @@ void DuelModule::setupBody(Fighter& f) {
             const char* limb = n == "knee" ? "calf" : n == "kick" ? "foot" : "hand";
             const std::vector<int> bones = { kke::findRagdollBone(m_rigData, std::string(limb) + "_l"),
                                              kke::findRagdollBone(m_rigData, std::string(limb) + "_r") };
-            const kke::StrikeTiming t = kke::strikeTiming(s, clip, m_rigData, bones, kke::modelForward(m_rigData));
+            // An uppercut comes up under the chin: measured forward and up,
+            // or the wind-up's dip and lean would read as the punch.
+            glm::vec3 along = kke::modelForward(m_rigData);
+            if (n == "uppercut") along = glm::normalize(along * 0.5f + glm::vec3(0.0f, 1.0f, 0.0f));
+            const kke::StrikeTiming t = kke::strikeTiming(s, clip, m_rigData, bones, along);
             if (t.found) {
                 m_strikeTiming[attack] = t;
                 const kke::AttackDesc timedAttack = attackNamed(attack);
@@ -350,6 +354,14 @@ void DuelModule::updateHitboxes(Fighter& f) {
         // Once, for the mannequin: its body as BodyShape fitted it to the
         // mesh, and the fists, knees and feet from the first pose.
         m_hitboxes = kke::hitboxesFromBodyShape(f.ik->bodyShape());
+        // Boxing: a punch to the head hurts more and staggers more. The
+        // arms stay at full: they're up in the guard, so most punches land
+        // there (the tally says where), and less there would halve the fight.
+        kke::ZoneScales boxing;
+        for (int z = 0; z < 6; ++z) boxing.damage[z] = boxing.poise[z] = 1.0f;
+        boxing.damage[static_cast<int>(kke::BodyZone::Head)] = 1.3f;
+        boxing.poise[static_cast<int>(kke::BodyZone::Head)] = 1.5f;
+        kke::applyZoneScales(m_hitboxes, boxing);
         for (int s = 0; s < 2; ++s) {
             const char* side = s == 0 ? "_l" : "_r";
             auto bone = [&](const char* b) { return std::string(b) + side; };
