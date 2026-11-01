@@ -194,6 +194,22 @@ face.level(inst, 0.7); face.blink(inst); face.autoBlink(inst, false); face.clear
 Models switch to simpler meshes by themselves when small or far (docs/LOD.md): `models.lod(inst)` is the level now (0 = full
 detail), `models.autoLod([on])` reads or sets the switch, `models.lodStats()` returns the instances below full detail and the triangles saved last frame.
 
+A VRM avatar (`.vrm`, e.g. from VRoid) loads with `models.load` like a `.glb`, with its face's shapes.
+
+## Motion capture and other rigs' clips
+
+`models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2}])` makes the source model's clips for
+the target's skeleton, matched by bone name, and adds them to the target: it returns the first new clip's number (for
+`models.play`), how many, and how many bones matched. The source can be a motion capture (`models.load("mocap/walk.bvh")`,
+CMU and Mixamo names) or another character's rig. `inPlace` takes the hips' travel out, `smooth` smooths over that many
+seconds, `loop` crossfades the end into the start (docs/MOVEMENT.md "Motion capture").
+
+```lua
+local hero = models.load("assets/animations/UAL1_Standard.fbx")
+local first = models.retarget(hero, models.load("mocap/walk.bvh"), { inPlace = true })
+models.play(models.spawn(hero, { pos = Vec(0, 0, 0) }), first, true)
+```
+
 ## The API
 
 Events, like GMod's `hook`:

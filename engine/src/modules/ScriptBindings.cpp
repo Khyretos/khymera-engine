@@ -231,20 +231,28 @@ void ScriptModule::bindModels() {
         const ModelData* src = models->model(source);
         if (!t || !src) return luaL_error(L, "models.retarget: %d is not a loaded model", int(t ? source : target));
         if (src->animations.empty()) return luaL_error(L, "models.retarget: model %d has no clips to take", int(source));
+        // Cleaned on the source, whose root is the model's own (a target's
+        // pelvis may sit under a turned root bone, so "horizontal" there is not).
         MotionCleanOptions clean;
+        bool inPlace = false;
         if (lua_istable(L, 3)) {
             clean.smoothSeconds = float(ScriptVM::fieldNumber(L, 3, "smooth", 0.0f));
             clean.loopBlendSeconds = float(ScriptVM::fieldNumber(L, 3, "loop", 0.0f));
             lua_getfield(L, 3, "inPlace");
-            if (lua_toboolean(L, -1))
-                for (size_t b = 0; b < t->bones.size(); ++b)
-                    if (canonicalBoneName(t->bones[b].name) == "pelvis") clean.inPlaceBone = int(b);
+            inPlace = lua_toboolean(L, -1);
             lua_pop(L, 1);
         }
-        const BoneMatch match = matchBones(*src, *t);
+        ModelData skeleton;
+        skeleton.bones = src->bones;
+        skeleton.boundsMin = src->boundsMin;
+        skeleton.boundsMax = src->boundsMax;
+        if (inPlace)
+            for (size_t b = 0; b < skeleton.bones.size(); ++b)
+                if (canonicalBoneName(skeleton.bones[b].name) == "pelvis") clean.inPlaceBone = int(b);
+        for (const ModelAnimation& c : src->animations) skeleton.animations.push_back(cleanAnimation(c, clean));
+        const BoneMatch match = matchBones(skeleton, *t);
         if (match.matched == 0) return luaL_error(L, "models.retarget: no bone of model %d matches one of model %d by name", int(source), int(target));
-        std::vector<ModelAnimation> clips = retargetAnimations(*src, *t, match);
-        for (ModelAnimation& c : clips) c = cleanAnimation(c, clean);
+        std::vector<ModelAnimation> clips = retargetAnimations(skeleton, *t, match);
         const int count = static_cast<int>(clips.size());
         const int first = models->addAnimations(target, std::move(clips));
         lua_pushinteger(L, first + 1);

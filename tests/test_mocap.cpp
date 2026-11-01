@@ -430,3 +430,15 @@ TEST(MocapClean, ACleanedModelClipKeepsItsShape) {
     EXPECT_EQ(looped.frames.size(), 34u);
     EXPECT_NEAR(looped.duration, 34.0f / 30.0f, 1e-4f) << "a loop plays its last frame into its first";
 }
+
+// CMU-style BVH names (Mixamo's, without its prefix) match the engine's
+// skeletons, so a capture retargets onto UAL and Synty characters.
+TEST(Bvh, CmuNamesMatchTheEnginesBones) {
+    EXPECT_EQ(kke::canonicalBoneName("Hips"), kke::canonicalBoneName("pelvis"));
+    EXPECT_EQ(kke::canonicalBoneName("LeftUpLeg"), kke::canonicalBoneName("thigh_l"));
+    EXPECT_EQ(kke::canonicalBoneName("RightLeg"), kke::canonicalBoneName("calf_r"));
+    EXPECT_EQ(kke::canonicalBoneName("LeftForeArm"), kke::canonicalBoneName("lowerarm_l"));
+    EXPECT_EQ(kke::canonicalBoneName("RightArm"), kke::canonicalBoneName("upperarm_r"));
+    EXPECT_EQ(kke::canonicalBoneName("Spine1"), kke::canonicalBoneName("spine_02"));
+    EXPECT_EQ(kke::canonicalBoneName("LeftToeBase"), kke::canonicalBoneName("ball_l"));
+}

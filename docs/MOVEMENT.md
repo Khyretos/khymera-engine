@@ -423,6 +423,12 @@ auto clips = kke::retargetAnimations(mocap, hero, match);   // clips for the her
 - A bad file is refused with its line: `line 12: unknown channel 'Wrotation'`.
   Joints are limited to 512, frames to 200,000.
 
+From Lua, `models.retarget(target, source, {inPlace=, smooth=, loop=})` does this
+and the clean-up below in one call (SCRIPTING.md "Motion capture"). Files that
+keep the hip height in the root's position channels and leave its OFFSET at 0
+(CMU's) stand at their first frame's height in the rest pose, so a retarget
+moves the hips by the travel only.
+
 Capture is noisy. `cleanAnimation(clip, options)` (or `cleanMotion` on poses)
 works in this order, each step off until asked for:
 

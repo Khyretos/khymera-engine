@@ -248,7 +248,19 @@ ModelData bvhToModel(const BvhMotion& motion, const BvhImportOptions& options) {
         ModelBone b;
         b.name = j.name;
         b.parent = j.parent;
-        b.localRest = glm::translate(glm::mat4(1.0f), basis(j.offset * scale));
+        glm::vec3 restOffset = j.offset;
+        // A root with position channels (CMU and most captures leave its
+        // OFFSET at 0 and put the hip height in the motion): its rest is
+        // where the first frame stands, so a retarget moves the target's
+        // hips by the travel only, not lifted by the hip height again.
+        if (j.parent < 0 && motion.frameCount > 0)
+            for (size_t c = 0; c < j.channels.size(); ++c) {
+                const float v = motion.at(0, j.firstChannel + c);
+                if (j.channels[c] == BvhChannel::Xposition) restOffset.x += v;
+                if (j.channels[c] == BvhChannel::Yposition) restOffset.y += v;
+                if (j.channels[c] == BvhChannel::Zposition) restOffset.z += v;
+            }
+        b.localRest = glm::translate(glm::mat4(1.0f), basis(restOffset * scale));
         modelRest[i] = (j.parent >= 0 ? modelRest[static_cast<size_t>(j.parent)] : glm::mat4(1.0f)) * b.localRest;
         b.inverseBind = glm::inverse(modelRest[i]);
         model.bones.push_back(b);

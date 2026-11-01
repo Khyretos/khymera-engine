@@ -630,6 +630,12 @@ std::string canonicalBoneName(const std::string& name) {
     };
     for (const auto& [from, to] : kOlderSynty)
         if (n == from) return to;
+    // Mixamo's names without its "mixamorig:" prefix: what CMU's and most
+    // other motion capture BVH files use (Hips, LeftUpLeg, RightForeArm...).
+    // Only the sided names and Spine1/Spine2: a plain "Spine" or "Neck" is
+    // also Synty's, which keeps its own meaning.
+    if (n.rfind("left", 0) == 0 || n.rfind("right", 0) == 0 || n == "spine1" || n == "spine2")
+        if (const std::string m = mixamoBone(n); !m.empty()) return m;
     return n;
 }
 
