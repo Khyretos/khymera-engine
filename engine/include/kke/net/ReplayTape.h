@@ -1,0 +1,31 @@
+#pragma once
+
+// The replay's "net" stream as a TapeIo (kke/net/TapeTransport.h): while
+// a replay plays and holds that stream, a reader (play the recording, no
+// network); otherwise a writer (record this session). NetModule uses it,
+// and so does a game that runs its own connection (RollbackOnlineConfig::tape).
+// docs/DETERMINISM.md "Online games".
+
+#include "kke/Application.h"
+#include "kke/net/TapeTransport.h"
+
+#include <string>
+
+namespace kke::net {
+
+inline constexpr const char* kReplayNetStream = "net";
+
+inline TapeIo replayTapeIo(Application& app, const std::string& stream = kReplayNetStream) {
+    TapeIo io;
+    Application* a = &app;
+    if (app.replayHasData(stream)) {
+        io.next = [a, stream] { return a->replayData(stream); };
+        io.take = [a, stream] { a->takeReplayData(stream); };
+    } else {
+        io.recording = [a] { return a->recordingReplayData(); };
+        io.write = [a, stream](const std::string& line) { a->recordReplayData(stream, line); };
+    }
+    return io;
+}
+
+} // namespace kke::net

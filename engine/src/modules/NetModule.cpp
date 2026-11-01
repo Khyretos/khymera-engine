@@ -10,6 +10,8 @@
 #include "kke/server/ServerConfig.h"
 #include "kke/net/Relay.h"
 #include "kke/net/SecureTransport.h"
+#include "kke/net/ReplayTape.h"
+#include "kke/net/TapeTransport.h"
 #include "kke/net/LevelSight.h"
 #include "kke/net/LocomotionReplay.h"
 #include "kke/EditorIcons.h"
@@ -69,9 +71,28 @@ std::vector<ModuleDependency> NetModule::dependencies() const {
     };
 }
 
+// The session's clock is the frames' time, not the wall clock: the same
+// seconds in a replay of the session (docs/DETERMINISM.md "Online games").
 double NetModule::now() const {
+    if (m_app) return m_app->replayTime();
     using namespace std::chrono;
-    return duration<double>(steady_clock::now().time_since_epoch()).count();
+    return duration<double>(steady_clock::now().time_since_epoch()).count(); // no Application (tools)
+}
+
+namespace {
+constexpr const char* kNetStream = net::kReplayNetStream; // the replay's stream (Application::recordReplayData)
+}
+
+bool NetModule::playingTape() const { return m_app && m_app->replayHasData(kNetStream); }
+
+void NetModule::recordNet(const std::string& line) {
+    if (m_app && !playingTape()) m_app->recordReplayData(kNetStream, line);
+}
+
+std::unique_ptr<net::TapeTransport> NetModule::makeTape(net::ITransport* inner) {
+    net::TapeIo io = m_app ? net::replayTapeIo(*m_app) : net::TapeIo{};
+    if (inner) return std::make_unique<net::TapeTransport>(*inner, std::move(io));
+    return std::make_unique<net::TapeTransport>(std::move(io));
 }
 
 void NetModule::init(Application& app) {
@@ -117,6 +138,17 @@ void NetModule::frameStart(const UpdateContext&) {
         m_search->poll(ignored);
         if (now() > m_searchUntil + 5.0) m_search.reset();
     }
+    // Playing an online replay: KKE_NET is the recording's (on the frame it
+    // was acted on), never this run's.
+    if (playingTape()) {
+        m_envMode.clear();
+        if (const std::string* line = m_app->replayData(kNetStream); line && line->rfind("env ", 0) == 0) {
+            m_envMode = line->substr(4);
+            m_app->takeReplayData(kNetStream);
+        }
+    } else if (!m_envMode.empty()) {
+        recordNet("env " + m_envMode);
+    }
     if (m_envMode.empty()) return;
     const std::string m = std::move(m_envMode);
     m_envMode.clear();
@@ -151,19 +183,27 @@ bool NetModule::host(uint16_t port, std::string* error) {
     const uint16_t first = port ? port : kDefaultPort;
     const uint16_t last = port ? port : static_cast<uint16_t>(kDefaultPort + kPortRange - 1);
     std::string lastError;
+    const bool fromTape = playingTape(); // a replay: the recording answers, no socket
     for (uint32_t p = first; p <= last; ++p) {
-        auto enet = std::make_unique<net::EnetTransport>();
-        net::EnetTransport* raw = enet.get();
-        raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1)); // announce to VPN tunnels
-        auto transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
-        transport->conditions = simulated;
-        auto secure = std::make_unique<net::SecureTransport>(*transport); // a fresh key each time we host
+        std::unique_ptr<net::ConditionedTransport> transport;
+        std::unique_ptr<net::SecureTransport> secure;
+        net::EnetTransport* raw = nullptr;
+        if (!fromTape) {
+            auto enet = std::make_unique<net::EnetTransport>();
+            raw = enet.get();
+            raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1)); // announce to VPN tunnels
+            transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
+            transport->conditions = simulated;
+            secure = std::make_unique<net::SecureTransport>(*transport); // a fresh key each time we host
+        }
+        auto tape = makeTape(secure.get()); // what the server hears goes into the replay
         net::NetConfig config = m_config;
         config.inputReplay = inputReplay && m_rigid; // the players' movement runs in its world
-        auto server = std::make_unique<net::NetServer>(*secure, config);
+        auto server = std::make_unique<net::NetServer>(*tape, config);
         if (!server->start(static_cast<uint16_t>(p), playerName, playerCharacter, &lastError)) continue;
         m_transport = std::move(transport);
         m_secure = std::move(secure);
+        m_tape = std::move(tape);
         m_enet = raw;
         m_server = std::move(server);
         m_server->onEvent = [this](const net::GameEventMsg& e) { dispatchEvent(e); };
@@ -206,11 +246,11 @@ bool NetModule::host(uint16_t port, std::string* error) {
         for (const auto& [slot, g] : m_localGuests)
             if (!m_server->addLocalGuest(static_cast<uint8_t>(slot), g.name, g.character))
                 log::get(name())->warn("Local player {} ({}): no room in this game", slot + 1, g.name);
-        m_enet->setDiscoveryInfo(discoveryInfo());
+        if (m_enet) m_enet->setDiscoveryInfo(discoveryInfo());
         m_role = Role::Host;
         m_hostingReplay = config.inputReplay;
         m_status = "hosting on port " + std::to_string(p);
-        if (!relay.empty()) {
+        if (!relay.empty() && m_enet) { // (not in a replay: nobody can join that)
             // A join code: friends type it, nobody forwards a port.
             m_relayHost = std::make_unique<net::RelayHost>(*m_enet);
             m_relayHost->log = [this](const std::string& line) { log::get(name())->info("{}", line); };
@@ -229,7 +269,7 @@ bool NetModule::host(uint16_t port, std::string* error) {
             }
         }
         applyFollowers();
-        log::get(name())->info("Hosting '{}' on UDP port {} ({}{})", playerName, p, m_transport->backendName(),
+        log::get(name())->info("Hosting '{}' on UDP port {} ({}{})", playerName, p, m_transport ? m_transport->backendName() : m_tape->backendName(),
                                config.inputReplay ? ", input replay" : "");
         return true;
     }
@@ -278,16 +318,26 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     // The search's port goes to the connection: a host behind a firewall
     // has been announcing itself to it, so its firewall lets us in.
     m_search.reset();
-    auto enet = std::make_unique<net::EnetTransport>();
-    net::EnetTransport* raw = enet.get();
-    raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
-    auto transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
-    transport->conditions = simulated;
-    auto secure = std::make_unique<net::SecureTransport>(*transport);
-    auto client = std::make_unique<net::NetClient>(*secure, m_config);
+    const bool fromTape = playingTape(); // a replay: the recording answers, no socket
+    std::unique_ptr<net::ConditionedTransport> transport;
+    std::unique_ptr<net::SecureTransport> secure;
+    net::EnetTransport* raw = nullptr;
+    if (!fromTape) {
+        auto enet = std::make_unique<net::EnetTransport>();
+        raw = enet.get();
+        raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
+        transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
+        transport->conditions = simulated;
+        secure = std::make_unique<net::SecureTransport>(*transport);
+    }
+    auto tape = makeTape(secure.get()); // what the client hears goes into the replay
+    auto client = std::make_unique<net::NetClient>(*tape, m_config);
     std::string err;
     std::unique_ptr<net::RelayJoin> byCode;
-    if (net::looksLikeJoinCode(address)) {
+    bool awaitConnect = false;
+    if (fromTape && net::looksLikeJoinCode(address)) {
+        awaitConnect = true; // the relay was asked live; the replay connects where and when the recording did
+    } else if (net::looksLikeJoinCode(address)) {
         // A join code: ask the relay where it is first (updateRelayJoin connects).
         const auto target = net::parseJoinTarget(address, relay, &err);
         if (target && raw->open(&err)) {
@@ -306,8 +356,10 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     }
     m_transport = std::move(transport);
     m_secure = std::move(secure);
+    m_tape = std::move(tape);
     m_enet = raw;
     m_relayJoin = std::move(byCode);
+    m_tapeAwaitConnect = awaitConnect;
     if (m_relayJoin) m_enet->onRaw = [this](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) { if (m_relayJoin) m_relayJoin->onDatagram(h, p, d); };
     m_client = std::move(client);
     m_client->onEvent = [this](const net::GameEventMsg& e) {
@@ -339,8 +391,8 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     };
     m_role = Role::Client;
     applyFollowers();
-    m_status = m_relayJoin ? m_relayJoin->status() : "joining " + address + ":" + std::to_string(port);
-    if (m_relayJoin) log::get(name())->info("Joining {} as '{}'", address, playerName);
+    m_status = m_relayJoin || m_tapeAwaitConnect ? "asking the relay" : "joining " + address + ":" + std::to_string(port);
+    if (m_relayJoin || m_tapeAwaitConnect) log::get(name())->info("Joining {} as '{}'", address, playerName);
     else log::get(name())->info("Joining {}:{} as '{}'", address, port, playerName);
     return true;
 }
@@ -355,6 +407,7 @@ void NetModule::updateRelayJoin(double t) {
     if (!m_relayJoin->done()) return;
     if (m_relayJoin->state() == net::RelayJoin::State::Failed) {
         const std::string why = "can't join: " + m_relayJoin->error();
+        recordNet("relayfail " + why); // a replay leaves on the same frame
         log::get(name())->warn("{}", why);
         leave();
         m_status = why;
@@ -395,6 +448,7 @@ void NetModule::leave() {
         m_transport->poll(ignored);
         m_transport->close();
     }
+    m_tapeAwaitConnect = false;
     stopPredicting();
     while (!m_replayed.empty()) dropReplayed(m_replayed.begin()->first);
     m_replayClock = 0.0;
@@ -402,6 +456,7 @@ void NetModule::leave() {
     m_client.reset();
     m_serverMessage.clear();
     m_server.reset();
+    m_tape.reset();
     m_secure.reset();
     m_transport.reset();
     m_enet = nullptr;
@@ -908,6 +963,25 @@ void NetModule::update(const UpdateContext& ctx) {
     if (m_relayJoin) {
         updateRelayJoin(t);
         if (m_relayJoin) return; // still finding the server
+    }
+    if (m_tapeAwaitConnect) { // a replay of a join by code: the recording found the server (or didn't) here
+        const std::string* line = m_app->replayData(kNetStream);
+        if (line && line->rfind("relayfail ", 0) == 0) {
+            const std::string why = line->substr(10);
+            m_app->takeReplayData(kNetStream);
+            leave();
+            m_status = why;
+            return;
+        }
+        if (!line || line->rfind("c ", 0) != 0) return; // still finding the server
+        m_tapeAwaitConnect = false;
+        std::string err;
+        if (!m_client->connect("", 0, playerName, playerCharacter, &err)) {
+            leave();
+            m_status = "can't join: " + err;
+            return;
+        }
+        m_status = "connecting";
     }
     if (m_server) {
         m_server->setLocalProfile(0, playerName, playerCharacter); // a look picked after hosting reaches everyone

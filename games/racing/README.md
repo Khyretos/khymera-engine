@@ -201,7 +201,11 @@ server plays the run back before it takes the time (docs/SERVER_HOSTING.md
 "Verified runs"), so it needs boards with those names, each requiring
 the `race` claim the game makes at the green light
 (`oval-race/kompas-speedway/3/normal`: event, track, laps, damage).
-Online races can't be sent: the other machines' cars aren't in the replay.
+Online races are recorded too (the other machines' cars come from what
+arrived over the network, docs/DETERMINISM.md "Online games"), so an
+online race replays and verifies on its own. They still aren't sent to a
+board: those cars' moves come from the recording itself, which a server
+can't check against anything.
 
 ### Online
 

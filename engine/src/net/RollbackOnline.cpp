@@ -5,6 +5,8 @@
 #include "kke/net/SecureTransport.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <string>
 
 namespace kke::net {
 
@@ -12,16 +14,33 @@ RollbackOnline::RollbackOnline(RollbackGame game, const RollbackOnlineConfig& co
 
 RollbackOnline::~RollbackOnline() { leave(); }
 
+void RollbackOnline::note(const std::string& line) {
+    if (m_config.tape.write && !playingTape() && (!m_config.tape.recording || m_config.tape.recording())) m_config.tape.write(line);
+}
+
+const std::string* RollbackOnline::tapeLine(const char* prefix) {
+    const std::string* line = playingTape() ? m_config.tape.next() : nullptr;
+    return line && line->rfind(prefix, 0) == 0 ? line : nullptr;
+}
+
 bool RollbackOnline::openTransport(bool listen, uint16_t port, std::string* error) {
+    const size_t peers = static_cast<size_t>(std::max(1, m_config.link.rollback.players - 1 + m_config.link.maxSpectators));
+    if (playingTape()) { // a replay: the recording answers
+        auto tape = std::make_unique<TapeTransport>(m_config.tape);
+        if (listen && !tape->host(port, peers, error)) return false;
+        m_tape = std::move(tape);
+        return true;
+    }
     auto enet = std::make_unique<EnetTransport>();
     EnetTransport* raw = enet.get();
     auto conditioned = std::make_unique<ConditionedTransport>(std::move(enet));
     conditioned->conditions = m_config.simulated;
     auto secure = std::make_unique<SecureTransport>(*conditioned); // a fresh key for every match we host
-    const size_t peers = static_cast<size_t>(std::max(1, m_config.link.rollback.players - 1 + m_config.link.maxSpectators));
-    if (listen ? !secure->host(port, peers, error) : !raw->open(error)) return false;
+    auto tape = std::make_unique<TapeTransport>(*secure, m_config.tape); // what the match hears goes into the replay
+    if (listen ? !tape->host(port, peers, error) : !raw->open(error)) return false;
     m_transport = std::move(conditioned);
     m_secure = std::move(secure);
+    m_tape = std::move(tape);
     m_enet = raw;
     m_enet->onRaw = [this](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) {
         if (m_relayHost) m_relayHost->onDatagram(h, p, d);
@@ -34,8 +53,16 @@ bool RollbackOnline::openTransport(bool listen, uint16_t port, std::string* erro
 
 void RollbackOnline::startLink() {
     RollbackLinkConfig c = m_config.link;
-    if (c.seed == 0) seal::randomBytes(reinterpret_cast<uint8_t*>(&c.seed), sizeof c.seed); // the host's pick, shared with Start
-    m_link = std::make_unique<RollbackLink>(*m_secure, m_game, c);
+    if (c.seed == 0 && playingTape()) { // the recording's pick
+        if (const std::string* line = tapeLine("seed ")) {
+            c.seed = std::strtoull(line->c_str() + 5, nullptr, 10);
+            m_config.tape.take();
+        }
+    } else if (c.seed == 0) {
+        seal::randomBytes(reinterpret_cast<uint8_t*>(&c.seed), sizeof c.seed); // the host's pick, shared with Start
+        note("seed " + std::to_string(c.seed));
+    }
+    m_link = std::make_unique<RollbackLink>(*m_tape, m_game, c);
     m_link->closesTransport = false; // ours: a match that falls apart searches again on the same socket
 }
 
@@ -80,6 +107,12 @@ bool RollbackOnline::join(const std::string& typed, const std::string& name, boo
         m_status = "can't join: " + why;
         return false;
     };
+    if (looksLikeJoinCode(typed) && playingTape()) {
+        if (!openTransport(false, 0, &err)) return failed(err);
+        m_tapeJoin = true; // the relay was asked live; connect where and when the recording did
+        m_status = "asking the relay";
+        return true;
+    }
     if (looksLikeJoinCode(typed)) {
         const auto target = parseJoinTarget(typed, m_config.relay, &err);
         if (!target || !openTransport(false, 0, &err)) return failed(err);
@@ -117,6 +150,11 @@ bool RollbackOnline::findMatch(const std::string& name, int rating, std::string*
         m_status = "can't search: " + err;
         return false;
     }
+    if (playingTape()) {
+        m_tapeMatch = true;
+        m_status = "looking for a match";
+        return true;
+    }
     m_search = std::make_unique<MatchSearch>(*m_enet);
     MatchRequest r;
     r.relay = m_config.relay;
@@ -138,6 +176,7 @@ bool RollbackOnline::findMatch(const std::string& name, int rating, std::string*
 void RollbackOnline::connectJoined() {
     if (m_join->state() == RelayJoin::State::Failed) {
         const std::string why = m_join->error();
+        note("relayfail " + why);
         leave();
         m_status = "can't join: " + why;
         return;
@@ -155,10 +194,63 @@ void RollbackOnline::connectJoined() {
     m_join.reset();
 }
 
+// Playing a replay: the relay and the matchmaker's answers, as recorded.
+void RollbackOnline::updateFromTape() {
+    if (m_tapeMatch) {
+        if (tapeLine("mm host")) { // seat 0: we host
+            m_config.tape.take();
+            startLink();
+            m_link->listen(m_name);
+            m_matchHosting = true;
+        } else if (tapeLine("mm search")) { // the match fell apart: back to searching
+            m_config.tape.take();
+            m_link.reset();
+            m_matchHosting = false;
+        } else if (tapeLine("mm join")) {
+            m_config.tape.take();
+            m_tapeMatch = false;
+            m_tapeJoin = true;
+        } else if (tapeLine("mm stop")) {
+            m_config.tape.take();
+            m_tapeMatch = false;
+            m_status = "can't join the match";
+        } else if (const std::string* fail = tapeLine("mm fail ")) {
+            const std::string why = fail->substr(8);
+            m_config.tape.take();
+            leave();
+            m_status = why;
+            return;
+        }
+    }
+    if (m_tapeJoin) {
+        if (const std::string* fail = tapeLine("relayfail ")) {
+            const std::string why = fail->substr(10);
+            m_config.tape.take();
+            leave();
+            m_status = "can't join: " + why;
+            return;
+        }
+        if (tapeLine("c ")) {
+            m_tapeJoin = false;
+            startLink();
+            std::string err;
+            if (!m_link->join("", 0, m_name, m_spectate, &err)) {
+                leave();
+                m_status = "can't join: " + err;
+                return;
+            }
+            m_status = "connecting";
+        }
+    }
+    if (m_tapeMatch && m_link && m_link->phase() == RollbackLink::Phase::Playing) m_tapeMatch = false; // everyone is in
+}
+
 void RollbackOnline::update(double now) {
     m_now = now;
-    if (!m_transport) return;
-    if (!m_link) {
+    if (!m_tape) return;
+    if (playingTape()) updateFromTape();
+    if (!m_tape) return; // it left
+    if (!m_link && m_transport) {
         // nothing connected yet: service the socket so the relay's answers come in
         std::vector<NetEvent> ignored;
         m_transport->poll(ignored);
@@ -174,6 +266,7 @@ void RollbackOnline::update(double now) {
         switch (m_search->state()) {
         case MatchSearch::State::Matched:
             if (m_search->seat() == 0 && !m_link) { // we host this one
+                note("mm host");
                 startLink();
                 m_link->listen(m_name);
                 startRelayHost();
@@ -184,6 +277,7 @@ void RollbackOnline::update(double now) {
             break;
         case MatchSearch::State::Searching:
             if (m_matchHosting) { // the match fell apart before it started: back to searching
+                note("mm search");
                 m_relayHost.reset();
                 m_link.reset();
                 m_matchHosting = false;
@@ -196,18 +290,23 @@ void RollbackOnline::update(double now) {
             m_search.reset();
             std::string err;
             if (!target) {
+                note("mm stop");
                 m_status = "can't join the match";
                 break;
             }
             m_join = std::make_unique<RelayJoin>(*m_enet);
             if (!m_join->start(*target, m_config.link.game, now, &err)) {
+                note("mm stop");
                 m_join.reset();
                 m_status = "can't join the match: " + err;
+                break;
             }
+            note("mm join");
             break;
         }
         case MatchSearch::State::Failed: {
             const std::string why = m_search->status();
+            note("mm fail " + why);
             leave();
             m_status = why;
             return;
@@ -239,6 +338,8 @@ void RollbackOnline::leave() {
     m_join.reset();
     if (m_link) m_link->leave(); // closes the transport after its goodbyes
     m_link.reset();
+    m_tape.reset();
+    m_tapeJoin = m_tapeMatch = false;
     if (m_enet) {
         m_enet->onRaw = nullptr;
         m_enet->realAddress = nullptr;
@@ -257,6 +358,6 @@ void RollbackOnline::leave() {
 
 std::string RollbackOnline::joinCode() const { return m_relayHost && m_relayHost->registered() ? m_relayHost->joinText() : std::string(); }
 
-uint16_t RollbackOnline::port() const { return m_transport ? m_transport->port() : 0; }
+uint16_t RollbackOnline::port() const { return m_tape ? m_tape->port() : 0; }
 
 } // namespace kke::net

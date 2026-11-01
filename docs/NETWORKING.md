@@ -648,7 +648,8 @@ link.host(27980, "Kees");          // seat 0; or link.join("192.168.1.20", 27980
 - **Frame pacing**: when this machine runs ahead (`recommendedWait`), `tick` gives up
   a tick (`Skipped`) at most once every `skipCooldown` ticks.
 - **A recording**: `inputLog()` is every frame's inputs from frame 0 on every machine:
-  it replays to the same state (a replay of an online match, ENG-F54).
+  it replays to the same state (a replay of an online match, ENG-F54). The session's own
+  replay records the match too (`config.tape`, docs/DETERMINISM.md "Online games").
 - `hold()` keeps sending without a new frame (an end screen, a pause both agreed on).
 
 `kke/net/RollbackOnline.h` does it on a real socket: ENet, every packet encrypted

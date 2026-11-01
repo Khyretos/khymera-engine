@@ -714,7 +714,7 @@ std::string RacingModule::raceBoard() const {
 bool RacingModule::canSendTime() const {
     // A replay playing (on the verifying server, too) never sends anything.
     if (m_app->replaying() || netClient() || m_phase != Phase::Finished || m_boardRound == m_round || boardServer().empty()) return false;
-    if (std::any_of(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.remote; })) return false; // online cars aren't in the replay
+    if (std::any_of(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.remote; })) return false; // online cars come from the recording itself: nothing a board can check
     return std::any_of(m_cars.begin(), m_cars.end(), [](const Car& c) { return c.seat == 0 && c.finished && !c.falseStart; });
 }
 

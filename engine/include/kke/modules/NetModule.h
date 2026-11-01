@@ -21,7 +21,7 @@ namespace kke {
 class RigidBodyModule;
 class Locomotion;
 class PhysicsModule;
-namespace net { class EnetTransport; class ConditionedTransport; class SecureTransport; class RelayHost; class RelayJoin; class LocomotionReplay; }
+namespace net { class EnetTransport; class ConditionedTransport; class SecureTransport; class TapeTransport; class RelayHost; class RelayJoin; class LocomotionReplay; }
 namespace server { class DirectoryBrowser; }
 
 // Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the
@@ -85,6 +85,13 @@ namespace server { class DirectoryBrowser; }
 // require it). Feel a bad connection on a LAN: KKE_NET_LAG=ms,
 // KKE_NET_JITTER=ms, KKE_NET_LOSS=percent (also sliders in the panel).
 // KKE_NET_REPLAY=1 hosts with input replay.
+//
+// Replays (ENG-F54, docs/DETERMINISM.md "Online games"): everything the
+// session receives is recorded into the session's replay (a
+// net::TapeTransport over the encrypted connection), and so is KKE_NET.
+// Playing that replay, hosting and joining use the recording instead of
+// the network: the other players play as they did. The clock the session
+// runs on is the frames' time (Application::replayTime), so it replays too.
 class NetModule : public Module {
 public:
     enum class Role { Offline, Host, Client };
@@ -285,7 +292,13 @@ private:
     std::string m_serverMessage; // the last kEventServerMessage (a dedicated server's MOTD, "say")
     std::unique_ptr<net::ConditionedTransport> m_transport;
     net::EnetTransport* m_enet = nullptr; // inside m_transport
-    std::unique_ptr<net::SecureTransport> m_secure;   // over m_transport: what the server / client use
+    std::unique_ptr<net::SecureTransport> m_secure;   // over m_transport
+    std::unique_ptr<net::TapeTransport> m_tape;       // over m_secure (or alone, playing a replay): what the server / client use
+    // Replays: the connection is recorded / played from the replay.
+    bool playingTape() const;
+    std::unique_ptr<net::TapeTransport> makeTape(net::ITransport* inner); // nullptr inner: playing
+    void recordNet(const std::string& line);
+    bool m_tapeAwaitConnect = false;                  // playing: joined by code; the connection comes when the recording made it
     std::unique_ptr<net::RelayHost> m_relayHost;      // hosting: our join code
     std::unique_ptr<net::RelayJoin> m_relayJoin;      // joining by code, until we know where to connect
     void updateRelayJoin(double t);

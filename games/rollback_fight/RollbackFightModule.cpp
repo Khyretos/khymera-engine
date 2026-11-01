@@ -7,6 +7,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/net/RollbackLink.h"
+#include "kke/net/ReplayTape.h"
 #include "kke/net/RollbackOnline.h"
 #include "kke/net/Transport.h"
 
@@ -235,6 +236,8 @@ void RollbackFightModule::start(Mode mode, const std::string& address) {
     c.simulated.latencyMs = static_cast<float>(envInt("KKE_NET_LAG", 0));
     c.simulated.jitterMs = static_cast<float>(envInt("KKE_NET_JITTER", 0));
     c.simulated.lossPercent = static_cast<float>(envInt("KKE_NET_LOSS", 0));
+    // The match goes into the session's replay; playing one, it comes from there (no network).
+    if (m_app) c.tape = kke::net::replayTapeIo(*m_app);
     m_online = std::make_unique<kke::net::RollbackOnline>(game(m_state), c);
     std::string error;
     bool ok = false;

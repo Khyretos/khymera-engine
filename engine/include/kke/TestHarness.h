@@ -176,13 +176,25 @@ struct Replay {
     static constexpr size_t kMaxClaimValue = 200;
     static bool validClaimKey(const std::string& key);
     std::vector<Claim> claims; // in frame order
+
+    // What a session needs that is not input, recorded by the module that
+    // reads it (docs/DETERMINISM.md "Online games"): in an online game,
+    // everything that arrived over the network ("net"), so the replay plays
+    // back without the other players. One text line each, made on `frame`.
+    struct DataLine {
+        uint64_t frame = 0;
+        std::string stream; // 1-32 of a-z 0-9 _ - . (validClaimKey)
+        std::string text;   // one line
+        bool operator==(const DataLine&) const = default;
+    };
+    std::vector<DataLine> data; // in frame order
     harness::InputTape tape;
 
     // Text: "kke-replay 1", "seed", "game", run-length "dt <count> <seconds>"
-    // lines, "cut <tick>", "check <tick> <hash, hex> <module>" and
-    // "claim <frame> <key> <value>" lines,
-    // then "tape" and the tape's own lines. Older replays (no cut or check
-    // lines) still load.
+    // lines, "cut <tick>", "check <tick> <hash, hex> <module>",
+    // "claim <frame> <key> <value>" and "data <frame> <stream> <text>" lines,
+    // then "tape" and the tape's own lines. Older replays (no cut, check or
+    // data lines) still load.
     std::string serialize() const;
     bool parse(const std::string& text, std::string* error = nullptr);
     bool save(const std::string& path) const;

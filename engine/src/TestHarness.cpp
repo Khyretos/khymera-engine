@@ -442,6 +442,7 @@ std::string Replay::serialize() const {
         o << "\n";
     }
     for (const Claim& c : claims) o << "claim " << c.frame << ' ' << c.key << ' ' << c.value << "\n";
+    for (const DataLine& d : data) o << "data " << d.frame << ' ' << d.stream << ' ' << d.text << "\n";
     o << "tape\n" << tape.serialize();
     return o.str();
 }
@@ -503,6 +504,15 @@ bool Replay::parse(const std::string& text, std::string* error) {
                 return false;
             }
             r.claims.push_back(std::move(c));
+        } else if (key == "data") {
+            DataLine d;
+            if (!(l >> d.frame >> d.stream) || !validClaimKey(d.stream) || (!r.data.empty() && d.frame < r.data.back().frame)) {
+                if (error) *error = "bad data line: '" + line.substr(0, 80) + "'";
+                return false;
+            }
+            if (l.peek() == ' ') l.get(); // one space, then the text as it was (it may start with spaces)
+            std::getline(l, d.text);
+            r.data.push_back(std::move(d));
         } else if (key == "check") {
             StateCheck c;
             if (!(l >> c.tick >> std::hex >> c.hash >> std::dec) || (!r.checks.empty() && c.tick < r.checks.back().tick)) {
