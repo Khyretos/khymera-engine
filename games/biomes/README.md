@@ -24,7 +24,9 @@ It is the ENG-F87 showcase, and it puts the terrain features to work together
 6. `terrain.grass`: tufts bending in the wind near the camera's path
 7. a mood and weather per biome, then `camera.path`. The script fills the
    flight in every 6 m and keeps it at least 3 m over the ground within 8 m,
-   so the camera crosses ridges instead of going through them.
+   so the camera crosses ridges instead of going through them. The flight is
+   worked out before the trees go in: where it flies low, `scatter`'s `clear`
+   keeps a glade free of trees, so the camera doesn't go through the crowns.
 
 All of it is [scripts/biomes.lua](scripts/biomes.lua); the C++ is the list of
 modules. The script reloads while the game runs.

@@ -11,7 +11,7 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 # cloth/translucent_*: the see-through net and windscreens (drawTranslucent).
 foreach(shader cube.vert cube.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag impostor.vert impostor.frag
-               shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert model.frag rml_ui.vert rml_ui.frag
+               shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag rml_ui.vert rml_ui.frag
                rml_gradient.frag)
     engine_add_shader(tennis ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()

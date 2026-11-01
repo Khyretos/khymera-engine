@@ -563,11 +563,13 @@ void applyPartOptions(ModelData& model, const ModelLoadOptions& options) {
         if (image.empty()) continue;
         if (look.twoSided && !m.skinned && m.morphs.empty()) makeTwoSided(m);
         const uint32_t from = m.material < model.materials.size() ? m.material : 0;
-        auto [it, inserted] = byTexture.try_emplace(std::to_string(from) + "|" + image, static_cast<uint32_t>(model.materials.size()));
+        auto [it, inserted] = byTexture.try_emplace(std::to_string(from) + "|" + image + (look.twoSided ? "|card" : ""),
+                                                    static_cast<uint32_t>(model.materials.size()));
         if (inserted) {
             ModelMaterial mat = model.materials[from];
             mat.name = fs::path(image).stem().string();
             mat.albedoTexture = image;
+            mat.alphaTest = look.twoSided;
             mat.baseColor = glm::vec3(1.0f);
             mat.normalTexture.clear(); // the file's own map (if any) was for its texture, not this one
             model.materials.push_back(std::move(mat));
