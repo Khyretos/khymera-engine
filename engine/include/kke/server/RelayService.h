@@ -27,6 +27,7 @@
 
 #include "kke/net/Relay.h"
 #include "kke/server/Directory.h"
+#include "kke/server/Matchmaker.h"
 
 #include <cstdint>
 #include <functional>
@@ -52,7 +53,7 @@ public:
         double bytesPerSecond = 512.0 * 1024.0; // per slot and direction
     };
 
-    explicit RelayCore(Limits limits) : m_limits(limits), m_slots(limits.slots) {}
+    explicit RelayCore(Limits limits);
     RelayCore() : RelayCore(Limits{}) {}
 
     // A datagram arrived on socket `socket` (0 = the relay's port, 1..slots
@@ -71,6 +72,9 @@ public:
     size_t refused() const { return m_refused; }         // lookups over the limit, junk, strangers
     uint64_t bytesRelayed() const { return m_bytes; }
     const Limits& limits() const { return m_limits; }
+    // Players who queue for a match (kke/net/Matchmaking.h), on the relay's port.
+    Matchmaker& matchmaker() { return m_match; }
+    const Matchmaker& matchmaker() const { return m_match; }
 
 private:
     struct Server {
@@ -98,6 +102,7 @@ private:
     void endSession(Session& s);
 
     Limits m_limits;
+    Matchmaker m_match;
     std::map<std::string, Server> m_servers;                  // by code
     std::vector<Session> m_slots;                             // index = slot - 1
     std::map<std::pair<std::string, uint16_t>, size_t> m_byClient; // client address -> slot index

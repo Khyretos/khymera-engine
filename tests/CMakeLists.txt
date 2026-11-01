@@ -125,6 +125,8 @@ add_executable(kke_tests
     test_random.cpp
     test_server.cpp
     test_relay.cpp
+    test_rollback_link.cpp
+    test_matchmaking.cpp
     test_synced_tables.cpp
     test_voice.cpp
     test_storage.cpp

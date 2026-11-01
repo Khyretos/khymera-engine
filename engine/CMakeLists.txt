@@ -116,6 +116,8 @@ set(ENGINE_SOURCES
     src/net/ScriptSpawns.cpp
     src/net/SecureTransport.cpp
     src/net/Relay.cpp
+    src/net/RollbackLink.cpp
+    src/net/Matchmaking.cpp
     src/net/SyncedTables.cpp
     src/server/ServerConfig.cpp
     src/server/ServerFiles.cpp
@@ -531,7 +533,7 @@ endif()
 
 if(KKE_ENABLE_NET)
     target_sources(kke_engine PRIVATE src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp
-        src/server/DedicatedServer.cpp src/server/RelayService.cpp)
+        src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1)
     target_link_libraries(kke_engine PUBLIC kke_enet)
     if(WIN32)

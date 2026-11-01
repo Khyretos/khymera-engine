@@ -127,6 +127,12 @@ public:
     // from that player); -1 takes the first frame this machine has no input for from them.
     bool disconnectPlayer(int player, int fromFrame = -1);
     bool disconnected(int player) const;
+    // Every frame up to this one has `player`'s input (-1: none yet).
+    int contiguousFrame(int player) const;
+    // Called once for every input that becomes known (the local player's included), in no particular
+    // frame order: a recording of the match, or what to pass on to spectators (kke/net/RollbackLink.h).
+    // Inputs of a disconnected player from their disconnect frame on are zeros and are not reported.
+    std::function<void(int player, int frame, const Bytes& input)> onConfirmed;
 
     std::vector<RollbackEvent> takeEvents();
     const RollbackStats& stats() const { return m_stats; }
@@ -164,7 +170,6 @@ private:
     bool m_hasPending = false;
     std::vector<Player> m_players;
     std::map<int, uint64_t> m_checksums; // ours, by frame
-    int m_lastSentChecksum = -1;
     std::vector<RollbackEvent> m_events;
     RollbackStats m_stats;
     std::map<std::pair<int, int>, bool> m_reportedDesync;

@@ -122,6 +122,7 @@ void RollbackSession::confirm(int player, int frame, const Bytes& input) {
     if (p.disconnected && frame >= p.disconnectFrame) return;
     p.confirmed[frame] = input;
     while (p.confirmed.count(p.contiguous + 1)) ++p.contiguous;
+    if (onConfirmed) onConfirmed(player, frame, input);
     if (frame < m_frame) {
         const auto u = p.used.find(frame);
         if (u != p.used.end() && u->second.predicted && u->second.input != input) {
@@ -163,6 +164,11 @@ bool RollbackSession::disconnectPlayer(int player, int fromFrame) {
     e.frame = p.disconnectFrame;
     m_events.push_back(e);
     return true;
+}
+
+int RollbackSession::contiguousFrame(int player) const {
+    if (player < 0 || player >= m_config.players) return -1;
+    return m_players[static_cast<size_t>(player)].contiguous;
 }
 
 bool RollbackSession::disconnected(int player) const {
