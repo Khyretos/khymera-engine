@@ -5,7 +5,9 @@ newer, a 64-bit (arm64) CPU, and a GPU driver with Vulkan 1.0 or newer.
 That covers nearly every phone sold since 2019.
 
 The APK is **sideloaded**: you send people a link, they download it and
-install it. Google Play publishing isn't set up (yet).
+install it. A game can also be built as a Google Play bundle (.aab),
+ready to upload ("Store builds" below); uploading needs a paid Play
+developer account and isn't done by any script here.
 
 ## Getting the APK
 
@@ -175,6 +177,7 @@ A phone only installs an update over an app signed with the same key.
 
 - **Local builds** get a test key made once in the build folder
   (`build-android-arm64/apk/local-test.keystore`).
+- **Store bundles** sign with the upload key ("Store builds" above).
 - **CI and release builds** sign with the project key when the repository
   has the secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64) and
   `ANDROID_KEYSTORE_PASSWORD`. Without them each build gets a new key, so
@@ -187,6 +190,73 @@ nobody can update the installed app):
 keytool -genkeypair -keystore kke-release.keystore -alias kke -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kreative Kompas"
 base64 -w0 kke-release.keystore   # -> the ANDROID_KEYSTORE_BASE64 secret
 ```
+
+## Store builds
+
+A store build is one game as an **Android App Bundle** (`.aab`), the file
+Google Play takes. Nothing here uploads it: that is done by hand in the
+Play Console, with a paid developer account.
+
+What makes it store-ready:
+
+- **A shipping build**: the `android-arm64-store` preset is
+  `android-arm64` with `KKE_SHIPPING=ON`, so the developer tools (F1
+  panels, the Lua console, hot reload, debug switches) are compiled out
+  (docs/ANTI_CHEAT.md). `--store` refuses any other build.
+- **One game** that starts straight away (no list of demos), never paid
+  art (`--cooked` is refused).
+- **Target API 36** (Android 16): Play's floor for new apps and updates
+  since 31 August 2026. It goes up every August; `PLAY_TARGET_SDK` in
+  `android/build_apk.py` is the one place to raise it. The manifest says
+  `appCategory="game"`, so big screens keep the game's orientation.
+- **Native libraries uncompressed and 16 KB aligned** in the APKs Play
+  makes from the bundle (64-bit only: arm64-v8a).
+- **The base module under Play's 200 MB limit** (checked; bigger games
+  would need asset packs, not set up yet).
+- **Signed with the upload key** (below), never the local test key.
+
+Once, make the upload key (it never leaves your machine; back it up):
+
+```
+python3 android/upload_key.py          # makes it, prints its SHA-256 fingerprint
+python3 android/upload_key.py --check  # later: is it there and private?
+```
+
+It is kept in one place, outside the repository:
+
+| File | What |
+|---|---|
+| `~/.config/kk-engine/android/upload.keystore` | the upload key (PKCS12, alias `kke`), `chmod 600` |
+| `~/.config/kk-engine/android/upload.keystore.password` | its password, made at random, `chmod 600` |
+
+(`$XDG_CONFIG_HOME` instead of `~/.config` when set.) The password is
+never printed and never on a command line: the scripts give it to
+keytool, jarsigner and bundletool through the environment or a private
+file. `$KKE_ANDROID_KEYSTORE` and `$KKE_ANDROID_KEYSTORE_PASSWORD` (or
+`--keystore`) point at another key, for CI. Play keeps the key that signs
+what players install (Play App Signing); this is only the key that
+proves an upload is yours, and a lost one can be reset through Play
+support.
+
+Then build the bundle and try it on a phone plugged in over USB, the way
+Play would install it:
+
+```
+cmake --workflow --preset android-arm64-store
+python3 android/build_apk.py --build build-android-arm64-store --store --game tennis --out dist/android/tennis.aab
+python3 android/install_aab.py dist/android/tennis.aab
+```
+
+Bundles need **bundletool** 1.18.3 (Apache-2.0, a Java jar from
+github.com/google/bundletool/releases): put `bundletool-all-1.18.3.jar`
+in `~/.cache/kk-engine/` or point `$KKE_BUNDLETOOL` at it (the Docker
+image has it). The SDK needs `platforms;android-36` and
+`build-tools;36.0.0`.
+
+Before the first upload, decide the **package id** (default
+`com.kreativekompas.kke.<game>`, `--package`): Play never lets an app
+change it. The version code is the number of commits, so every later
+build is higher, as Play requires.
 
 ## How it works
 
@@ -247,7 +317,6 @@ real phone, not in the emulator.
 
 ## Not there yet
 
-- On-screen touch controls (virtual sticks and buttons).
 - Voice chat (it needs the microphone permission, asked at runtime).
 - A 32-bit (armeabi-v7a) build. An x86_64 one exists for the Android
   emulator only (`android-x86_64` preset, docs/VM_TESTS.md), not for phones.

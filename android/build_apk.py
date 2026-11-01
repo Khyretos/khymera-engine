@@ -17,8 +17,17 @@ downloaded: the whole APK is made with the SDK's own command-line tools
 
 Signing: --keystore (with KKE_ANDROID_KEYSTORE_PASSWORD in the environment)
 signs with your key, so an update installs over the previous version. With
-no keystore, a local key is made once in the build folder: fine for
-testing, but a phone only accepts an update signed by the same key.
+no keystore, a bundle (.aab) uses the upload key in its documented place
+when it exists (android/upload_key.py, docs/ANDROID.md "Store builds");
+otherwise a local key is made once in the build folder: fine for testing, but a phone only accepts
+an update signed by the same key. A password is never printed or put on a
+command line; the tools read it from the environment.
+
+Store builds: --store makes an Android App Bundle (.aab) for Google Play
+from one game of a shipping build (the android-arm64-store preset), with
+the target API level Play asks for and the upload key; it never uploads
+anything. --aab alone makes a bundle without the store checks. Bundles
+need bundletool (--bundletool or $KKE_BUNDLETOOL).
 """
 import argparse
 import json
@@ -33,7 +42,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).resolve().parent
 MIN_SDK = 28  # Android 9: the engine's Vulkan and API floor (CMakePresets.json)
-TARGET_SDK = 35
+TARGET_SDK = 35  # sideloaded APKs (docs/ANDROID.md)
+# Google Play: new apps and updates must target API 36 (Android 16) since
+# 31 August 2026 (developer.android.com/google/play/requirements/target-sdk).
+# Raise this when Play raises its floor (every August).
+PLAY_TARGET_SDK = 36
+PLAY_BASE_MODULE_LIMIT = 200 * 1024 * 1024  # Play's download limit for the base module, compressed
+BUNDLETOOL_VERSION = "1.18.3"  # the version docs/ANDROID.md and the Android Docker image use
 ABIS = ("arm64-v8a", "x86_64")  # phones; the emulator on a PC (docs/VM_TESTS.md)
 
 
@@ -158,6 +173,105 @@ def native_libraries(roots, build, readelf):
     return sorted(result.values(), key=lambda p: p.name)
 
 
+def config_home():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
+def default_upload_key():
+    """Where android/upload_key.py makes the upload key (docs/ANDROID.md
+    "Store builds"): outside the repository, never committed."""
+    return config_home() / "kk-engine" / "android" / "upload.keystore"
+
+
+def read_password_file(path):
+    """The keystore's password from the file next to it. Refused when other
+    users could read it. Its content is never printed."""
+    if os.name == "posix" and path.stat().st_mode & 0o077:
+        die(f"{path} can be read by other users: chmod 600 it")
+    password = path.read_text(encoding="utf-8").strip()
+    if not password:
+        die(f"{path} is empty")
+    return password
+
+
+def signing_key(args, build, store):
+    """(keystore, password, is_test_key). In order: --keystore, then
+    $KKE_ANDROID_KEYSTORE, then the upload key's documented place; the
+    password from $KKE_ANDROID_KEYSTORE_PASSWORD, else <keystore>.password."""
+    named = args.keystore or os.environ.get("KKE_ANDROID_KEYSTORE", "")
+    # Sideloaded APKs keep the local test key unless a key is named, so an
+    # APK already on a phone still updates; bundles look for the upload key.
+    keystore = Path(named).expanduser() if named else default_upload_key() if args.aab else None
+    if named and not keystore.is_file():
+        die(f"keystore {keystore} does not exist")
+    if keystore and keystore.is_file():
+        password = os.environ.get("KKE_ANDROID_KEYSTORE_PASSWORD", "")
+        password_file = Path(str(keystore) + ".password")
+        if not password and password_file.is_file():
+            password = read_password_file(password_file)
+        if not password:
+            die(f"no password for {keystore}: set $KKE_ANDROID_KEYSTORE_PASSWORD or put it in {password_file} (chmod 600)")
+        return keystore, password, False
+    if store:
+        die(f"a store build is signed with the upload key, and there is none at {default_upload_key()}: "
+            "make it once with python3 android/upload_key.py (docs/ANDROID.md \"Store builds\")")
+    keystore = build / "apk" / "local-test.keystore"
+    password = "REMOVED"
+    if not keystore.exists():
+        run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass", password, "-keypass", password, "-alias", args.key_alias,
+             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Kreative Kompas Engine local test"])
+    return keystore, password, True
+
+
+def cmake_cache(build, name):
+    try:
+        for line in (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith(name + ":"):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def find_bundletool(args):
+    named = args.bundletool or os.environ.get("KKE_BUNDLETOOL", "")
+    candidates = [Path(named).expanduser()] if named else [
+        Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kk-engine" / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
+        Path("/opt/bundletool") / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c
+    die(f"an .aab needs bundletool {BUNDLETOOL_VERSION} (Apache-2.0, github.com/google/bundletool/releases): "
+        f"put bundletool-all-{BUNDLETOOL_VERSION}.jar at {candidates[0]} or pass --bundletool")
+
+
+def write_bundle(work, proto_apk, libs, abi, strip, bundletool, out_unsigned):
+    """An App Bundle's base module from aapt2's proto-format APK: the
+    manifest under manifest/, the code under dex/, the rest as it is;
+    bundletool then turns the module into the .aab."""
+    base = work / "base.zip"
+    with zipfile.ZipFile(proto_apk) as src, zipfile.ZipFile(base, "w", compression=zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            name = item.filename
+            if name == "AndroidManifest.xml":
+                name = "manifest/AndroidManifest.xml"
+            dst.writestr(name, src.read(item))
+        dst.write(work / "dex" / "classes.dex", "dex/classes.dex")
+        for lib in libs:
+            stripped = work / "lib" / lib.name
+            run([strip, "--strip-unneeded", "-o", stripped, lib])
+            dst.write(stripped, f"lib/{abi}/{lib.name}")
+    # Native libraries stay uncompressed in the APKs Play makes, so they are
+    # loaded straight from the APK, 16 KB aligned.
+    config = work / "BundleConfig.json"
+    config.write_text(json.dumps({"optimizations": {"uncompressNativeLibraries": {"enabled": True},
+                                                    "uncompressDexFiles": {"enabled": True}}}), encoding="utf-8")
+    out_unsigned.unlink(missing_ok=True)
+    run(["java", "-jar", bundletool, "build-bundle", f"--modules={base}", f"--config={config}", f"--output={out_unsigned}"])
+    return base
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--build", required=True, help="the Android CMake build folder (build-android-arm64)")
@@ -169,12 +283,27 @@ def main():
     ap.add_argument("--package", default="", help="Android package id (default: com.kreativekompas.kke.<game> or .demos)")
     ap.add_argument("--version-name", default="", help="default: git describe")
     ap.add_argument("--version-code", type=int, default=0, help="default: the number of commits")
-    ap.add_argument("--keystore", default="", help="keystore to sign with (password in $KKE_ANDROID_KEYSTORE_PASSWORD)")
+    ap.add_argument("--keystore", default="",
+                    help="keystore to sign with (default: $KKE_ANDROID_KEYSTORE, else the upload key from android/upload_key.py if there is one); "
+                         "password in $KKE_ANDROID_KEYSTORE_PASSWORD or <keystore>.password")
+    ap.add_argument("--aab", action="store_true", help="write an Android App Bundle (.aab) instead of an APK (needs bundletool)")
+    ap.add_argument("--store", action="store_true",
+                    help="a Google Play bundle: implies --aab; one game, a shipping build (android-arm64-store preset), "
+                         f"target API {PLAY_TARGET_SDK}, signed with the upload key. Nothing is uploaded.")
+    ap.add_argument("--target-sdk", type=int, default=0, help=f"target API level (default {TARGET_SDK}, or {PLAY_TARGET_SDK} with --store)")
+    ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KKE_BUNDLETOOL or ~/.cache/kk-engine/)")
     ap.add_argument("--key-alias", default="kke", help="key alias in --keystore")
     ap.add_argument("--cooked", default="",
                     help="art cooked with kke_cook for this build's key (tools/bake --assets DIR --only android): "
                          "added under assets/; for PRIVATE builds only, never a public release")
     args = ap.parse_args()
+    if args.store:
+        args.aab = True
+    target_sdk = args.target_sdk or (PLAY_TARGET_SDK if args.store else TARGET_SDK)
+    if args.store and target_sdk < PLAY_TARGET_SDK:
+        die(f"Google Play needs target API {PLAY_TARGET_SDK} or newer")
+    if args.aab != args.out.endswith(".aab"):
+        die("--aab/--store write a .aab, an APK a .apk: check --out")
 
     build = Path(args.build).resolve()
     bin_dir = build / "bin"
@@ -196,10 +325,11 @@ def main():
     if not ndk.is_dir():
         die("set ANDROID_NDK_HOME to the Android NDK")
     tools = newest(sdk / "build-tools", "build-tools")
-    platform_dir = sdk / "platforms" / f"android-{TARGET_SDK}"
+    platform_dir = sdk / "platforms" / f"android-{target_sdk}"
     android_jar = platform_dir / "android.jar"
     if not android_jar.is_file():
-        die(f"{android_jar} is missing: sdkmanager 'platforms;android-{TARGET_SDK}'")
+        die(f"{android_jar} is missing: sdkmanager 'platforms;android-{target_sdk}'")
+    bundletool = find_bundletool(args) if args.aab else None
     llvm_bin = next(iter((ndk / "toolchains" / "llvm" / "prebuilt").glob("*/bin")), None)
     if not llvm_bin:
         die(f"no LLVM tools in {ndk}")
@@ -220,6 +350,15 @@ def main():
     if not games:
         die(f"no games in {lib_dir}")
     single = len(games) == 1 and not args.benchmark
+    if args.store:
+        # A store app is one game that starts straight away, without the
+        # developer tools (KKE_SHIPPING, docs/ANTI_CHEAT.md) or paid art.
+        if not single:
+            die("a store build holds one game: pass exactly one --game, and no --benchmark")
+        if cmake_cache(build, "KKE_SHIPPING").upper() not in ("ON", "TRUE", "1", "YES"):
+            die(f"{build} is not a shipping build: use the android-arm64-store preset (KKE_SHIPPING=ON)")
+        if args.cooked:
+            die("--cooked art is for private builds only, never a store")
 
     if args.benchmark:
         label, suffix = "KKE Benchmark", "benchmark"
@@ -246,6 +385,9 @@ def main():
         "VERSION_NAME": version_name,
         "LABEL": label.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;"),
         "DEFAULT_GAME": games[0],
+        # An APK's libraries are deflated, so they are unpacked at install;
+        # in a bundle bundletool stores them uncompressed and aligned.
+        "EXTRACT_NATIVE_LIBS": "false" if args.aab else "true",
     }
     for activity in ("launcher", "game", "benchmark"):
         values[f"{activity.upper()}_EXPORTED"] = "true" if activity == start else "false"
@@ -325,10 +467,36 @@ def main():
     (assets / "kke_games.txt").write_text("".join(f"{g}\t{game_title(bin_dir, g)}\n" for g in games), encoding="utf-8")
 
     # --- Link, then add the code and the native libraries ----------------
+    libs = native_libraries([lib_dir / f"lib{g}.so" for g in games], build, readelf)
+    keystore, password, test_key = signing_key(args, build, args.store)
+    out = Path(args.out).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, KKE_KS_PASS=password)
+    if args.aab:
+        proto = work / "proto.apk"
+        run([tools / "aapt2", "link", "--proto-format", "-o", proto, "-I", android_jar, "--manifest", work / "AndroidManifest.xml",
+             "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(target_sdk), "-A", assets, work / "res" / "res.zip"])
+        unsigned_aab = work / "unsigned.aab"
+        base = write_bundle(work, proto, libs, abi, strip, bundletool, unsigned_aab)
+        if args.store and base.stat().st_size > PLAY_BASE_MODULE_LIMIT:
+            die(f"the base module is {base.stat().st_size / 2**20:.0f} MB; Play takes at most {PLAY_BASE_MODULE_LIMIT // 2**20} MB "
+                "(bigger games need asset packs, not set up yet)")
+        # An .aab is signed like a .jar (apksigner is for APKs only).
+        run(["jarsigner", "-keystore", keystore, "-storepass:env", "KKE_KS_PASS", "-keypass:env", "KKE_KS_PASS",
+             "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-signedjar", out, unsigned_aab, args.key_alias], env=env)
+        verify = subprocess.run(["jarsigner", "-verify", str(out)], capture_output=True, text=True)
+        if verify.returncode != 0 or "jar verified" not in verify.stdout:
+            die(f"jarsigner could not verify {out}:\n{verify.stdout}{verify.stderr}")
+        if test_key:
+            print(f"note: signed with the local test key {keystore}; Play takes only bundles signed with the upload key")
+        size = out.stat().st_size / (1024 * 1024)
+        print(f"built {out} ({size:.1f} MB): {label} [{package} {version_name} ({version_code})], target API {target_sdk}, {abi}, "
+              f"{len(games)} game(s): {', '.join(games)}" + (" -- store bundle, not uploaded" if args.store else ""))
+        return
+
     unsigned = work / "unsigned.apk"
     run([tools / "aapt2", "link", "-o", unsigned, "-I", android_jar, "--manifest", work / "AndroidManifest.xml",
-         "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(TARGET_SDK), "-A", assets, work / "res" / "res.zip"])
-    libs = native_libraries([lib_dir / f"lib{g}.so" for g in games], build, readelf)
+         "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(target_sdk), "-A", assets, work / "res" / "res.zip"])
     with zipfile.ZipFile(unsigned, "a", compression=zipfile.ZIP_DEFLATED) as apk:
         apk.write(work / "dex" / "classes.dex", "classes.dex")
         for lib in libs:
@@ -339,21 +507,8 @@ def main():
     run([tools / "zipalign", "-P", "16", "-f", "4", unsigned, aligned])
 
     # --- Sign -----------------------------------------------------------
-    if args.keystore:
-        keystore = Path(args.keystore)
-        password = os.environ.get("KKE_ANDROID_KEYSTORE_PASSWORD", "")
-        if not password:
-            die("--keystore needs its password in $KKE_ANDROID_KEYSTORE_PASSWORD")
-    else:
-        keystore = build / "apk" / "local-test.keystore"
-        password = "REMOVED"
-        if not keystore.exists():
-            run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass", password, "-keypass", password, "-alias", args.key_alias,
-                 "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Kreative Kompas Engine local test"])
+    if test_key:
         print(f"note: signed with the local test key {keystore}; a phone only installs an update signed with the same key")
-    out = Path(args.out).resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, KKE_KS_PASS=password)
     run([tools / "apksigner", "sign", "--ks", keystore, "--ks-key-alias", args.key_alias, "--ks-pass", "env:KKE_KS_PASS",
          "--key-pass", "env:KKE_KS_PASS", "--out", out, aligned], env=env)
     run([tools / "apksigner", "verify", out])

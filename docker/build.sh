@@ -52,9 +52,9 @@ windows)
 	cp -r "$bld/bin/." "$out/"
 	;;
 android)
-	# The android-arm64 preset's settings (FEMFX off until its SIMDe port,
-	# docs/SCALING.md), then the APK (docs/ANDROID.md).
-	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_FEMFX=OFF \
+	# The android-arm64 preset's settings (FEMFX on NEON through SIMDe,
+	# external/simde), then the APK (docs/ANDROID.md).
+	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_FEMFX=ON \
 		-DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
 		-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
 		-DKKE_ENABLE_TESTS=OFF -DKKE_ENABLE_VALIDATION=OFF ${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"

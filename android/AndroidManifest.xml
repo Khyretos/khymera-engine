@@ -23,7 +23,8 @@
     <application android:label="@LABEL@"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
-        android:extractNativeLibs="true"
+        android:extractNativeLibs="@EXTRACT_NATIVE_LIBS@"
+        android:appCategory="game"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="true">

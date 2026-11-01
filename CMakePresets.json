@@ -91,6 +91,16 @@
       }
     },
     {
+      "name": "android-arm64-store",
+      "inherits": "android-arm64",
+      "displayName": "Hardware: Android store build (arm64-v8a, shipping)",
+      "description": "The android-arm64 build with KKE_SHIPPING on (no developer tools, docs/ANTI_CHEAT.md), for a Google Play bundle: android/build_apk.py --store --game NAME (docs/ANDROID.md \"Store builds\").",
+      "binaryDir": "${sourceDir}/build-android-arm64-store",
+      "cacheVariables": {
+        "KKE_SHIPPING": "ON"
+      }
+    },
+    {
       "name": "android-x86_64",
       "displayName": "Hardware: Android emulator (x86_64)",
       "description": "Every game as an x86_64 library for the Android emulator on a PC (docs/VM_TESTS.md): the same settings as android-arm64, only the ABI differs, so the emulator runs the games without ARM translation. Not for phones.",
@@ -136,6 +146,10 @@
     {
       "name": "android-arm64",
       "configurePreset": "android-arm64"
+    },
+    {
+      "name": "android-arm64-store",
+      "configurePreset": "android-arm64-store"
     },
     {
       "name": "android-x86_64",
@@ -231,6 +245,19 @@
         {
           "type": "build",
           "name": "android-arm64"
+        }
+      ]
+    },
+    {
+      "name": "android-arm64-store",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "android-arm64-store"
+        },
+        {
+          "type": "build",
+          "name": "android-arm64-store"
         }
       ]
     },

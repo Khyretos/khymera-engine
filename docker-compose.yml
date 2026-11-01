@@ -2,7 +2,7 @@
 #
 #   docker compose run --rm linux      # -> dist/linux    (+ runs the unit tests)
 #   docker compose run --rm windows    # -> dist/windows  (MinGW-w64 cross build, tests under Wine)
-#   docker compose run --rm android    # -> dist/android  (kke-demos.apk, kke-benchmark.apk; arm64-v8a, FEMFX off: docs/SCALING.md)
+#   docker compose run --rm android    # -> dist/android  (kke-demos.apk, kke-benchmark.apk; arm64-v8a, FEMFX on through SIMDe)
 #   docker compose run --rm appimage dist/<linux .tar.gz>  # -> the same download as one .AppImage file
 #
 # tools/bake runs all of them in a row: one command for every download

@@ -20,7 +20,12 @@ RUN curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandl
     && mkdir -p $ANDROID_HOME/cmdline-tools && unzip -q /tmp/clt.zip -d $ANDROID_HOME/cmdline-tools \
     && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest && rm /tmp/clt.zip \
     && yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null \
-    && $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+    && $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+# bundletool (Apache-2.0): Google Play bundles, android/build_apk.py --store.
+ARG BUNDLETOOL_VERSION=1.18.3
+RUN mkdir -p /opt/bundletool && curl -fsSL -o /opt/bundletool/bundletool-all-${BUNDLETOOL_VERSION}.jar \
+        https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar
 
 WORKDIR /src
 ENTRYPOINT ["/src/docker/build.sh"]
