@@ -816,6 +816,7 @@ void GameShellModule::buildPage() {
                 changed();
             };
             addRow(std::move(r));
+            lockLast();
         }
         // Virtual texturing (ENG-F09): where a game bakes its terrain into pages; off blends the layers live.
         {
@@ -825,6 +826,7 @@ void GameShellModule::buildPage() {
             r.b = [&s] { return &s.graphics.virtualTexturing; };
             r.onChange = changed;
             addRow(std::move(r));
+            lockLast(); // virtual textures are Vulkan only too (VirtualTexture::supported)
         }
         {
             static constexpr int kCacheMb[] = { 16, 32, 64, 128, 256 };
