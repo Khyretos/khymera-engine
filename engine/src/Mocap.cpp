@@ -8,7 +8,6 @@
 #include <glm/gtx/matrix_decompose.hpp>
 
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <filesystem>
 #include <stdexcept>
@@ -70,11 +69,33 @@ struct Lexer {
     }
 };
 
+// A decimal number ("-12.5", "3e-4"), whatever the locale: a decimal point is
+// a point. By hand: the Android NDK's libc++ has no floating-point
+// from_chars, and a stream per number is slow for a 200 000-frame capture.
 bool toFloat(std::string_view tok, float& out) {
+    size_t i = 0;
+    const size_t n = tok.size();
+    bool negative = false;
+    if (i < n && (tok[i] == '+' || tok[i] == '-')) negative = tok[i++] == '-';
     double v = 0.0;
-    const auto r = std::from_chars(tok.data(), tok.data() + tok.size(), v); // no locale: a decimal point is a point
-    if (r.ec != std::errc() || r.ptr != tok.data() + tok.size() || !std::isfinite(v)) return false;
-    out = static_cast<float>(v);
+    int digits = 0;
+    for (; i < n && tok[i] >= '0' && tok[i] <= '9'; ++i, ++digits) v = v * 10.0 + double(tok[i] - '0');
+    if (i < n && tok[i] == '.') {
+        double scale = 0.1;
+        for (++i; i < n && tok[i] >= '0' && tok[i] <= '9'; ++i, ++digits, scale *= 0.1) v += double(tok[i] - '0') * scale;
+    }
+    if (digits == 0) return false;
+    if (i < n && (tok[i] == 'e' || tok[i] == 'E')) {
+        ++i;
+        bool negExp = false;
+        if (i < n && (tok[i] == '+' || tok[i] == '-')) negExp = tok[i++] == '-';
+        int e = 0, expDigits = 0;
+        for (; i < n && tok[i] >= '0' && tok[i] <= '9'; ++i, ++expDigits) e = std::min(e * 10 + (tok[i] - '0'), 400);
+        if (expDigits == 0) return false;
+        v *= std::pow(10.0, negExp ? -e : e);
+    }
+    if (i != n || !std::isfinite(v)) return false;
+    out = static_cast<float>(negative ? -v : v);
     return true;
 }
 
