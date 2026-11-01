@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -45,6 +46,7 @@ public:
     struct Quad {
         glm::vec2 corners[4]; // lower-left, lower-right, upper-right, upper-left
         glm::vec4 uv;         // u0, v0, u1, v1 (v down)
+        uint8_t flip = 0;     // 1 left-right, 2 upside down, 4 over the diagonal (Tilemap::setFlip)
         glm::vec4 color;
         int atlas = -1;       // -1 = flat colour
         bool lit = true;      // the 2D lights and ambient reach it
@@ -59,7 +61,9 @@ private:
         std::string name, path, source;
         int columns = 1, rows = 1;
         bool pixel = true;
-        int width = 0, height = 0;
+        int width = 0, height = 0;               // pixels, when known (Tiled tilesets)
+        int tileW = 0, tileH = 0, margin = 0, spacing = 0; // pixels: cells with gaps between them (Tiled)
+        glm::vec4 cellUv(int cell) const;
     };
     struct MapLayer {
         int id = 0;
@@ -69,6 +73,7 @@ private:
         float z = 0.0f;
         float parallax = 1.0f; // 1 moves with the world
         bool collides = true;
+        bool visible = true; // hidden Tiled layers still collide
         glm::vec4 tint{1.0f};
     };
     struct Sprite {
@@ -101,6 +106,7 @@ private:
     std::vector<std::pair<int, std::string>> m_bodies; // body id, owner
     World2D m_world;
     glm::vec2 m_camera{0.0f};
+    float m_time = 0.0f;        // seconds, for animated tiles
     float m_viewHeight = 12.0f; // world units from the bottom of the screen to the top
     glm::vec3 m_ambient{1.0f};  // 1 = unlit (no 2D lights): sprites as painted
     glm::vec4 m_clear{0.0f};    // a = 0: draw over the 3D view
@@ -111,6 +117,8 @@ private:
     Sprite* sprite(int id);
     MapLayer* layer(int id);
     std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
+    int tiled(lua_State* L, const std::string& source); // twod.tiled
+    bool inGameFolder(const std::filesystem::path& p) const;
     glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
 };
 

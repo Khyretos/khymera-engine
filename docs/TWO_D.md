@@ -61,6 +61,75 @@ ground beside a ramp doesn't hold a body up, and a ramp's high side is a
 wall. Rays hit the line. `twod.state(id)` says `slope = true` and gives
 the ground's `normal` (for tilting a sprite or sliding down).
 
+### Animated tiles
+
+`twod.tileAnim(map, tile, {frames = {5, 6, 7}, fps = 8})` makes every
+`tile` of that map show the frames in turn (water, torches, conveyor
+belts); `seconds = {0.1, 0.3, 0.1}` instead of `fps` gives each frame its
+own time; `twod.tileAnim(map, tile)` stops it. Tile numbers here are the
+map's (1 is the legend's first character). Only the drawing changes: a
+tile collides as itself.
+
+## Tiled maps
+
+Levels can be drawn in [Tiled](https://www.mapeditor.org), the free 2D
+level editor, and loaded as they are:
+
+```lua
+local level = assert(twod.tiled("levels/cave.tmx", { tile = 1, origin = Vec(0, 0), z = 0 }))
+for _, o in ipairs(level.objects) do
+  if o.type == "spawn" then hero = twod.body { pos = o.pos, size = Vec(0.8, 0.9) } end
+end
+```
+
+`.tmx` (XML) and `.tmj` (JSON) maps, with tilesets inside them or in
+`.tsx`/`.tsj` files beside them, all inside the game's folder. Orthogonal
+maps with square tiles; tile layers as CSV or base64, uncompressed, zlib
+or gzip (not zstd: save the map with another compression), finite or
+infinite; group layers (their offsets, parallax, opacity, tint and
+visibility pass to the layers in them); flipped and turned tiles; tile
+animations; custom properties. One map tile is `tile` world units (1);
+`origin` is where the map's bottom-left corner goes.
+
+Each tile layer becomes a tilemap per tileset it uses (so `twod.tile`
+works on it), drawn from an atlas per tileset (gaps between cells, margin
+and spacing, are kept). Layers stack in Tiled's order from `z` up in
+steps of 0.01, all under the sprites (z = 1) unless a layer's `z` property
+says otherwise. Hidden layers are not drawn but still collide (a
+collision layer you hide in Tiled); a layer's parallax and opacity are
+used.
+
+**What collides**, from properties set in Tiled:
+
+- On a tile in the tileset: `solid` (bool), `oneway` (bool, a platform
+  you jump up through), `slope` (text `"0,1"`: the heights of its line at
+  the left and right edge, as in [Slopes](#slopes)). A tile with shapes
+  drawn in Tiled's collision editor is solid (as a full tile).
+- On a layer: `solid = true` makes every tile in it solid (unless the tile
+  says `solid = false`); `solid = false` makes none. Without it, a layer
+  collides when its tiles say how (the properties above), and only those
+  tiles do.
+
+`twod.tiled` returns a table, or nil and the reason:
+
+- `layers[name]` → `{maps = {ids}, z, props}`; `maps`: every tilemap id in
+  order.
+- `objects`: every object of every object layer: `{id, name, type, layer,
+  pos, size, rotation, point, ellipse, visible, polygon, polyline, props}`
+  in world units with y up (`pos` is the centre of rectangles, ellipses
+  and tile objects, the point of points; `polygon`/`polyline` are points
+  in the world; `rotation` in radians, counter-clockwise). Tile objects
+  also have `atlas`, `frame` and `flip`, ready for `twod.sprite`. Text
+  objects have `text`. `type` is Tiled's class.
+- `props` (the map's), `width`, `height`, `tile`, `origin`, and
+  `background` (`{r, g, b, a}`, when the map has a background colour:
+  `twod.background(table.unpack(level.background))`).
+
+Bool properties come as booleans, int and float as numbers, the rest as
+text. Image layers are not drawn (load the image as a sprite instead),
+nor are tilesets made of separate images; tiles bigger than the map's grid
+are drawn at the grid's size.
+
 ## Sprites and animation
 
 `twod.sprite{atlas, frame, pos = Vec(x, y), size = Vec(w, h), anchor =
@@ -108,5 +177,5 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Not yet
 
-Per-pixel lights and normal-mapped sprites, tile animation, ceiling slopes,
-Tiled (.tmx) import, a 2D editor in the sandbox.
+Per-pixel lights and normal-mapped sprites, ceiling slopes, isometric and
+hexagonal Tiled maps, a 2D editor in the sandbox.

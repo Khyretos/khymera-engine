@@ -68,6 +68,21 @@ public:
     // Changes whenever a tile or a tile's kind changes (to rebuild collision built from it).
     uint32_t version() const { return m_version; }
 
+    // Flipped tiles (as drawn): 1 mirrored left-right, 2 upside down, 4 over
+    // the diagonal (Tiled's three flip bits; with 1 and 2 that turns a tile).
+    void setFlip(int x, int y, uint8_t flip);
+    uint8_t flip(int x, int y) const;
+
+    // Animated tiles: a tile shows `frames[i]` for `seconds[i]` in turn
+    // (Tiled's tile animations; twod.tileAnim). shown() is the tile drawn at `time`.
+    struct Animation {
+        std::vector<uint16_t> frames;
+        std::vector<float> seconds;
+    };
+    void setAnimation(uint16_t tile, Animation animation); // no frames: stops it
+    uint16_t shown(uint16_t tile, float time) const;
+    bool animated() const { return !m_anims.empty(); }
+
     // The atlas cell of a tile (0-based) and its UV rectangle (u0, v0, u1, v1; v down).
     static glm::vec4 tileUv(uint16_t tile, int columns, int rows);
 
@@ -78,6 +93,8 @@ private:
     std::vector<uint16_t> m_cells;
     std::vector<uint8_t> m_flags; // per tile id: 1 solid, 2 one-way, 8 slope (default: solid when non-empty)
     std::vector<glm::vec2> m_slopes; // per tile id: left and right heights when a slope
+    std::vector<uint8_t> m_flips;    // per cell, empty until a tile is flipped
+    std::vector<std::pair<uint16_t, Animation>> m_anims;
     uint32_t m_version = 0;
     uint8_t flags(uint16_t tile) const;
 };

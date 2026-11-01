@@ -1,0 +1,267 @@
+// ENG-F19: Tiled maps (kke/TiledMap.h) and twod.tiled (kke::ScriptTwoD).
+
+#include "kke/ScriptTwoD.h"
+#include "kke/ScriptVM.h"
+#include "kke/TiledMap.h"
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <optional>
+#include <string>
+#include <system_error>
+#include <vector>
+
+namespace {
+
+// The same 4 x 3 map, three ways: a floor of tile 1, a ramp (2), a one-way
+// ledge (3) flipped left-right, an animated tile (4); the top row empty.
+const std::vector<uint32_t> kGids = { 0, 0, 0, 0, 0, 2, 3 | kke::kTiledFlipH, 4, 1, 1, 1, 1 };
+
+const char* kTsx = R"(<?xml version="1.0" encoding="UTF-8"?>
+<!-- made in Tiled 1.11 -->
+<tileset version="1.10" tiledversion="1.11.0" name="ground &amp; ramps" tilewidth="16" tileheight="16" spacing="1" margin="1" tilecount="8" columns="4">
+ <properties><property name="smooth" type="bool" value="false"/></properties>
+ <image source="tiles.png" width="69" height="35"/>
+ <tile id="0"><properties><property name="solid" type="bool" value="true"/></properties></tile>
+ <tile id="1"><properties><property name="slope" value="0,1"/></properties></tile>
+ <tile id="2"><properties><property name="oneway" type="bool" value="true"/></properties></tile>
+ <tile id="3"><animation><frame tileid="3" duration="100"/><frame tileid="4" duration="300"/></animation></tile>
+</tileset>
+)";
+
+const char* kTmxCsv = R"(<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="orthogonal" renderorder="right-down" width="4" height="3" tilewidth="16" tileheight="16" infinite="0" backgroundcolor="#203040">
+ <properties>
+  <property name="music" value="cave.ogg"/>
+  <property name="gravity" type="float" value="-25.5"/>
+ </properties>
+ <tileset firstgid="1" source="ground.tsx"/>
+ <group name="world" offsetx="16" offsety="0">
+  <layer id="1" name="ground" width="4" height="3">
+   <data encoding="csv">
+0,0,0,0,
+0,2,2147483651,4,
+1,1,1,1
+</data>
+  </layer>
+ </group>
+ <layer id="2" name="far hills" width="4" height="3" parallaxx="0.3" opacity="0.5" visible="0">
+  <data encoding="base64">AAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAwAAgAQAAAABAAAAAQAAAAEAAAABAAAA</data>
+ </layer>
+ <objectgroup id="3" name="things">
+  <object id="7" name="start" type="spawn" x="8" y="24"><point/></object>
+  <object id="8" name="door" class="exit" x="32" y="0" width="16" height="32"><properties><property name="to" value="level2"/><property name="locked" type="bool" value="true"/></properties></object>
+  <object id="9" name="lift" x="0" y="0"><polyline points="0,0 32,0 32,-16"/></object>
+  <object id="10" gid="2147483652" x="0" y="48" width="16" height="16"/>
+ </objectgroup>
+</map>
+)";
+
+std::string tmjBase64(const std::string& compression, const std::string& data) {
+    return R"({ "type": "map", "orientation": "orthogonal", "width": 4, "height": 3, "tilewidth": 16, "tileheight": 16, "infinite": false,
+  "tilesets": [ { "firstgid": 1, "source": "ground.tsx" } ],
+  "layers": [ { "type": "tilelayer", "name": "ground", "width": 4, "height": 3, "encoding": "base64", "compression": ")" +
+           compression + R"(", "data": ")" + data + R"(" } ] })";
+}
+
+const char* kTmjInfinite = R"({ "type": "map", "orientation": "orthogonal", "width": 4, "height": 3, "tilewidth": 16, "tileheight": 16, "infinite": true,
+  "properties": [ { "name": "boss", "type": "bool", "value": true }, { "name": "lives", "type": "int", "value": 3 } ],
+  "tilesets": [ { "firstgid": 1, "name": "inline", "image": "tiles.png", "imagewidth": 64, "imageheight": 32,
+                  "tilewidth": 16, "tileheight": 16, "tilecount": 8, "columns": 4,
+                  "tiles": [ { "id": 0, "properties": [ { "name": "solid", "type": "bool", "value": true } ] } ] } ],
+  "layers": [ { "type": "tilelayer", "name": "ground", "startx": -16, "starty": -16,
+                "chunks": [ { "x": -16, "y": 0, "width": 2, "height": 1, "data": [1, 1] },
+                            { "x": 0, "y": -16, "width": 1, "height": 2, "data": [1, 0] } ] },
+              { "type": "group", "name": "g", "layers": [ { "type": "objectgroup", "name": "o", "objects": [
+                  { "id": 1, "name": "p", "x": 0, "y": 0, "point": true } ] } ] } ] })";
+
+std::map<std::string, std::string> files() {
+    return { { "ground.tsx", kTsx }, { "level.tmx", kTmxCsv }, { "plain.tmj", tmjBase64("", "AAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAwAAgAQAAAABAAAAAQAAAAEAAAABAAAA") },
+             { "zlib.tmj", tmjBase64("zlib", "eJxjYMAETEDMzMDQwAKkGdEwAAuoAI4=") }, { "gzip.tmj", tmjBase64("gzip", "H4sIAAAAAAAC/2NgwARMQMzMwNDAAqQZ0TAAeCx4lDAAAAA=") },
+             { "zstd.tmj", tmjBase64("zstd", "KLUv") }, { "endless.tmj", kTmjInfinite } };
+}
+
+kke::TiledReader memory() {
+    return [](const std::filesystem::path& p) -> std::optional<std::string> {
+        const auto all = files();
+        const auto it = all.find(p.filename().string());
+        if (it == all.end()) return std::nullopt;
+        return it->second;
+    };
+}
+
+} // namespace
+
+TEST(TiledMap, ReadsTmxWithAnExternalTilesetCsvGroupsAndObjects) {
+    kke::TiledMap map;
+    std::string error;
+    ASSERT_TRUE(kke::loadTiledMap("game/level.tmx", memory(), map, error)) << error;
+    EXPECT_EQ(map.width, 4);
+    EXPECT_EQ(map.tileWidth, 16);
+    ASSERT_TRUE(map.background.has_value());
+    EXPECT_NEAR(map.background->g, 0x30 / 255.0f, 1e-6f);
+    EXPECT_EQ(map.properties.at("music").value, "cave.ogg");
+    EXPECT_DOUBLE_EQ(map.properties.at("gravity").asNumber(), -25.5);
+    ASSERT_EQ(map.tilesets.size(), 1u);
+    const kke::TiledTileset& ts = map.tilesets[0];
+    EXPECT_EQ(ts.name, "ground & ramps"); // entities decoded
+    EXPECT_EQ(ts.image, std::filesystem::path("game/tiles.png"));
+    EXPECT_EQ(ts.spacing, 1);
+    EXPECT_EQ(ts.margin, 1);
+    EXPECT_TRUE(ts.tiles.at(0).properties.at("solid").asBool());
+    EXPECT_EQ(ts.tiles.at(1).properties.at("slope").value, "0,1");
+    ASSERT_EQ(ts.tiles.at(3).animation.size(), 2u);
+    EXPECT_EQ(ts.tiles.at(3).animation[1].ms, 300);
+    ASSERT_EQ(map.layers.size(), 3u);
+    const kke::TiledLayer& ground = map.layers[0];
+    EXPECT_EQ(ground.name, "ground");
+    EXPECT_EQ(ground.gids, kGids);
+    EXPECT_EQ(ground.offset, glm::vec2(16.0f, 0.0f)); // from its group
+    const kke::TiledLayer& hills = map.layers[1];
+    EXPECT_EQ(hills.gids, kGids); // base64, no compression
+    EXPECT_FLOAT_EQ(hills.parallax.x, 0.3f);
+    EXPECT_FLOAT_EQ(hills.opacity, 0.5f);
+    EXPECT_FALSE(hills.visible);
+    const kke::TiledLayer& things = map.layers[2];
+    ASSERT_EQ(things.kind, kke::TiledLayer::Kind::Objects);
+    ASSERT_EQ(things.objects.size(), 4u);
+    EXPECT_TRUE(things.objects[0].point);
+    EXPECT_EQ(things.objects[0].type, "spawn");
+    EXPECT_EQ(things.objects[1].type, "exit"); // Tiled 1.9's "class"
+    EXPECT_TRUE(things.objects[1].properties.at("locked").asBool());
+    ASSERT_EQ(things.objects[2].polyline.size(), 3u);
+    EXPECT_EQ(things.objects[2].polyline[2], glm::vec2(32.0f, -16.0f));
+    EXPECT_EQ(things.objects[3].gid, 4u | kke::kTiledFlipH);
+    EXPECT_EQ(map.tilesetFor(things.objects[3].gid), &ts);
+}
+
+TEST(TiledMap, ReadsBase64ZlibAndGzipLayersAndSaysWhatItCant) {
+    for (const char* name : { "plain.tmj", "zlib.tmj", "gzip.tmj" }) {
+        kke::TiledMap map;
+        std::string error;
+        ASSERT_TRUE(kke::loadTiledMap(name, memory(), map, error)) << name << ": " << error;
+        ASSERT_EQ(map.layers.size(), 1u);
+        EXPECT_EQ(map.layers[0].gids, kGids) << name;
+        EXPECT_EQ(map.tilesets[0].name, "ground & ramps") << name; // an XML tileset under a JSON map
+    }
+    kke::TiledMap map;
+    std::string error;
+    EXPECT_FALSE(kke::loadTiledMap("zstd.tmj", memory(), map, error));
+    EXPECT_NE(error.find("zstd"), std::string::npos) << error;
+    EXPECT_FALSE(kke::loadTiledMap("missing.tmx", memory(), map, error));
+    const kke::TiledReader broken = [](const std::filesystem::path&) -> std::optional<std::string> { return std::string("<map><layer></map>"); };
+    EXPECT_FALSE(kke::loadTiledMap("broken.tmx", broken, map, error));
+    EXPECT_NE(error.find("line 1"), std::string::npos) << error;
+    const kke::TiledReader iso = [](const std::filesystem::path&) -> std::optional<std::string> {
+        return std::string(R"(<map orientation="isometric" width="1" height="1" tilewidth="16" tileheight="8"/>)");
+    };
+    EXPECT_FALSE(kke::loadTiledMap("iso.tmx", iso, map, error));
+    EXPECT_NE(error.find("orthogonal"), std::string::npos) << error;
+}
+
+TEST(TiledMap, InfiniteMapsJoinTheirChunks) {
+    kke::TiledMap map;
+    std::string error;
+    ASSERT_TRUE(kke::loadTiledMap("endless.tmj", memory(), map, error)) << error;
+    EXPECT_TRUE(map.infinite);
+    const kke::TiledLayer& l = map.layers[0];
+    EXPECT_EQ(l.x, -16);
+    EXPECT_EQ(l.y, -16);
+    EXPECT_EQ(l.width, 17);
+    EXPECT_EQ(l.height, 17);
+    EXPECT_EQ(l.gids[0 * 17 + 16], 1u);  // chunk 2 at (0, -16)
+    EXPECT_EQ(l.gids[16 * 17 + 0], 1u);  // chunk 1 at (-16, 0)
+    EXPECT_EQ(l.gids[16 * 17 + 1], 1u);
+    EXPECT_EQ(map.x, -16);
+    EXPECT_EQ(map.width, 17);
+    EXPECT_TRUE(map.properties.at("boss").asBool());
+    EXPECT_DOUBLE_EQ(map.properties.at("lives").asNumber(), 3.0);
+    ASSERT_EQ(map.layers.size(), 2u); // the group's object layer, flattened
+    EXPECT_TRUE(map.layers[1].objects[0].point);
+}
+
+// twod.tiled: a map on disk in the game's folder, without drawing.
+class TwoDTiled : public ::testing::Test {
+protected:
+    std::filesystem::path dir;
+    void SetUp() override {
+        dir = std::filesystem::temp_directory_path() / ("kke_tiled_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+                                                      ::testing::UnitTest::GetInstance()->current_test_info()->name());
+        std::filesystem::create_directories(dir);
+        for (const auto& [name, text] : files()) std::ofstream(dir / name, std::ios::binary) << text;
+        std::ofstream(dir / "tiles.png", std::ios::binary) << "not drawn in tests";
+    }
+    void TearDown() override {
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+    }
+};
+
+TEST_F(TwoDTiled, LuaLoadsTheMapItsCollisionAndItsObjects) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.searchDirs = { dir };
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        level, why = twod.tiled("level.tmx", { tile = 1 })
+        assert(level, why)
+        assert(level.width == 4 and level.height == 3 and level.tile == 1)
+        assert(level.props.music == "cave.ogg" and level.props.gravity == -25.5)
+        assert(#level.maps == 2, #level.maps)              -- ground, far hills
+        assert(#level.layers.ground.maps == 1)
+        assert(level.background[3] > 0.25)
+        local by = {}
+        for _, o in ipairs(level.objects) do by[o.name ~= "" and o.name or o.id] = o end
+        assert(by.start.point and by.start.type == "spawn")
+        -- start: (8, 24) px = (0.5, 1.5) tiles from the top-left; the map is 3 high
+        assert(math.abs(by.start.pos.x - 0.5) < 1e-5 and math.abs(by.start.pos.y - 1.5) < 1e-5)
+        -- door: 16 x 32 px at (32, 0): its centre (2.5, 2)
+        assert(math.abs(by.door.pos.x - 2.5) < 1e-5 and math.abs(by.door.pos.y - 2) < 1e-5, by.door.pos.y)
+        assert(by.door.props.locked == true and by.door.props.to == "level2" and by.door.type == "exit")
+        assert(math.abs(by.lift.polyline[3].y - 4) < 1e-5)  -- (32, -16) px: above the map's top
+        assert(by[10].frame == 3 and by[10].flip == true and by[10].atlas == "level.tmx:ground & ramps")
+        -- the tile object's bottom-left is (0, 48) px = the map's bottom-left corner
+        assert(math.abs(by[10].pos.x - 0.5) < 1e-5 and math.abs(by[10].pos.y - 0.5) < 1e-5)
+        hero = twod.body { pos = Vec(1.5, 2.5), size = Vec(0.8, 0.8) }
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    // The ground layer is shifted a tile right by its group; the floor is its bottom row.
+    for (int i = 0; i < 90; ++i) td.fixedUpdate(1.0f / 60.0f);
+    const kke::Body2D& b = *td.world().find(1);
+    EXPECT_TRUE(b.onGround);
+    EXPECT_NEAR(b.position.y - b.half.y, 1.0f, 1e-3f);
+    // What is drawn: the hidden layer isn't; the flipped ledge and the animation are.
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    td.buildQuads(1.0f, quads);
+    ASSERT_EQ(quads.size(), 7u); // 4 floor, the ramp, the ledge, the animated tile
+    int flipped = 0;
+    for (const auto& q : quads) flipped += q.flip == 1;
+    EXPECT_EQ(flipped, 1);
+    // Cells come out of an atlas with a 1 px margin and spacing: cell 0 is (1, 1)-(17, 17) of 69 x 35.
+    EXPECT_NEAR(quads[0].uv.x, 1.0f / 69.0f, 1e-6f);
+    EXPECT_NEAR(quads[0].uv.w, 17.0f / 35.0f, 1e-6f);
+    const glm::vec4 frameA = quads.back().uv;
+    td.update(0.15f); // past the first frame's 100 ms
+    td.buildQuads(1.0f, quads);
+    EXPECT_NE(quads.back().uv, frameA);
+    td.release("game.lua");
+    td.buildQuads(1.0f, quads);
+    EXPECT_TRUE(quads.empty());
+}
+
+TEST_F(TwoDTiled, MapsStayInsideTheGamesFolder) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.searchDirs = { dir };
+    td.bind(vm);
+    std::ofstream(dir / "escape.tmx") << R"(<map orientation="orthogonal" width="1" height="1" tilewidth="16" tileheight="16"><tileset firstgid="1" source="../../etc/passwd.tsx"/></map>)";
+    ASSERT_TRUE(vm.runString(R"(
+        local m, why = twod.tiled("escape.tmx")
+        assert(m == nil and why:find("can't read tileset"), why)
+        local n, why2 = twod.tiled("nope.tmx")
+        assert(n == nil and why2:find("no map"), why2)
+        assert(not pcall(twod.tiled, "../x.tmx"))
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}

@@ -84,6 +84,7 @@ add_executable(kke_tests
     test_contact_shadows.cpp
     test_audio_diffraction.cpp
     test_two_d.cpp
+    test_tiled_map.cpp
     test_editor_ui.cpp
     test_editor_edits.cpp
     test_light_portals.cpp

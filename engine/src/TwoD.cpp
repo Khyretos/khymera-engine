@@ -36,6 +36,7 @@ void Tilemap::fromText(const std::vector<std::string>& rows, const std::string& 
     m_w = int(width);
     m_h = int(rows.size());
     m_cells.assign(size_t(m_w) * size_t(m_h), 0);
+    m_flips.clear();
     ++m_version;
     for (int row = 0; row < m_h; ++row) {
         const std::string& r = rows[size_t(row)];
@@ -135,6 +136,44 @@ std::vector<Tilemap::Box> Tilemap::solidBoxes() const {
             out.push_back({ cellMin(x, y), cellMin(x1 + 1, y1 + 1), k == 2 });
         }
     return out;
+}
+
+void Tilemap::setFlip(int x, int y, uint8_t flip) {
+    if (x < 0 || y < 0 || x >= m_w || y >= m_h) return;
+    if (m_flips.empty()) {
+        if (!flip) return;
+        m_flips.assign(m_cells.size(), 0);
+    }
+    m_flips[size_t(y) * size_t(m_w) + size_t(x)] = uint8_t(flip & 7);
+}
+
+uint8_t Tilemap::flip(int x, int y) const {
+    if (m_flips.empty() || x < 0 || y < 0 || x >= m_w || y >= m_h) return 0;
+    return m_flips[size_t(y) * size_t(m_w) + size_t(x)];
+}
+
+void Tilemap::setAnimation(uint16_t tile, Animation animation) {
+    m_anims.erase(std::remove_if(m_anims.begin(), m_anims.end(), [tile](const auto& a) { return a.first == tile; }), m_anims.end());
+    animation.seconds.resize(animation.frames.size(), 0.1f);
+    float total = 0.0f;
+    for (float& s : animation.seconds) total += (s = std::max(s, 1e-3f));
+    if (tile == 0 || animation.frames.empty() || !(total > 0.0f)) return;
+    m_anims.emplace_back(tile, std::move(animation));
+}
+
+uint16_t Tilemap::shown(uint16_t tile, float time) const {
+    for (const auto& [t, a] : m_anims) {
+        if (t != tile) continue;
+        float total = 0.0f;
+        for (float s : a.seconds) total += s;
+        float at = std::fmod(std::max(time, 0.0f), total);
+        for (size_t i = 0; i < a.frames.size(); ++i) {
+            if (at < a.seconds[i]) return a.frames[i];
+            at -= a.seconds[i];
+        }
+        return a.frames.back();
+    }
+    return tile;
 }
 
 std::vector<Tilemap::Shape> Tilemap::solidShapes() const {

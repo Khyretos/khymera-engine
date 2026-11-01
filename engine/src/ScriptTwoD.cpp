@@ -6,6 +6,7 @@
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/ScriptVM.h"
+#include "kke/TiledMap.h"
 #include "kke/Texture.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -19,6 +20,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <fstream>
+#include <iterator>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -183,7 +187,16 @@ void ScriptTwoD::fixedUpdate(float dt) {
     m_world.step(dt, maps);
 }
 
+glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
+    if (tileW <= 0 || tileH <= 0 || width <= 0 || height <= 0) return Tilemap::tileUv(uint16_t(std::clamp(cell + 1, 0, 65535)), columns, rows);
+    if (cell < 0) return glm::vec4(0.0f);
+    const int cx = cell % columns, cy = (cell / columns) % rows;
+    const float x0 = float(margin + cx * (tileW + spacing)), y0 = float(margin + cy * (tileH + spacing));
+    return glm::vec4(x0 / float(width), y0 / float(height), (x0 + float(tileW)) / float(width), (y0 + float(tileH)) / float(height));
+}
+
 void ScriptTwoD::update(float dt) {
+    m_time += dt;
     for (Sprite& s : m_sprites) {
         if (s.animating) {
             s.animTime += dt;
@@ -231,6 +244,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
     for (const Item& it : items) {
         if (it.kind == 0) {
             const MapLayer& m = m_maps[it.index];
+            if (!m.visible) continue;
             const Atlas* atlas = m.atlas >= 0 && m.atlas < int(m_atlases.size()) ? &m_atlases[size_t(m.atlas)] : nullptr;
             // Parallax: the layer shifts with the camera by (1 - factor).
             const glm::vec2 shift = m_camera * (1.0f - m.parallax);
@@ -239,7 +253,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             const glm::ivec2 c0 = glm::max(m.map.cellAt(lo) - 1, glm::ivec2(0)), c1 = glm::min(m.map.cellAt(hi) + 1, glm::ivec2(m.map.width() - 1, m.map.height() - 1));
             for (int y = c0.y; y <= c1.y; ++y)
                 for (int x = c0.x; x <= c1.x; ++x) {
-                    const uint16_t t = m.map.at(x, y);
+                    const uint16_t t = m.map.shown(m.map.at(x, y), m_time);
                     if (!t) continue;
                     Quad q;
                     const glm::vec2 p = m.map.cellMin(x, y) + shift;
@@ -247,7 +261,8 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                     q.corners[1] = p + glm::vec2(ts, 0.0f);
                     q.corners[2] = p + glm::vec2(ts, ts);
                     q.corners[3] = p + glm::vec2(0.0f, ts);
-                    q.uv = atlas ? Tilemap::tileUv(t, atlas->columns, atlas->rows) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.flip = m.map.flip(x, y);
                     q.color = m.tint;
                     q.atlas = atlas ? m.atlas : -1;
                     out.push_back(q);
@@ -261,10 +276,8 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             const float c = std::cos(s.rotation), sn = std::sin(s.rotation);
             for (int k = 0; k < 4; ++k)
                 q.corners[k] = s.position + glm::vec2(local[k].x * c - local[k].y * sn, local[k].x * sn + local[k].y * c);
-            glm::vec4 uv = atlas ? Tilemap::tileUv(uint16_t(s.frame + 1), atlas->columns, atlas->rows) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
-            if (s.flipX) std::swap(uv.x, uv.z);
-            if (s.flipY) std::swap(uv.y, uv.w);
-            q.uv = uv;
+            q.uv = atlas ? atlas->cellUv(s.frame) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+            q.flip = uint8_t((s.flipX ? 1 : 0) | (s.flipY ? 2 : 0));
             q.color = s.color;
             q.lit = s.lit;
             q.atlas = atlas ? s.atlas : -1;
@@ -288,7 +301,18 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     std::vector<std::pair<int, uint32_t>> runs; // atlas, vertex count, in order
     const bool anyLights = !m_lights.empty() || m_ambient != glm::vec3(1.0f);
     for (const Quad& q : quads) {
-        const glm::vec2 uvs[4] = { { q.uv.x, q.uv.w }, { q.uv.z, q.uv.w }, { q.uv.z, q.uv.y }, { q.uv.x, q.uv.y } };
+        // Corners lower-left, lower-right, upper-right, upper-left, in the cell's
+        // own (a, b) with b down; flipped upside down, then left-right, then over
+        // the diagonal (undoing Tiled's diagonal-then-horizontal-then-vertical).
+        glm::vec2 uvs[4];
+        const glm::vec2 cell[4] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
+        for (int k = 0; k < 4; ++k) {
+            glm::vec2 ab = cell[k];
+            if (q.flip & 2) ab.y = 1.0f - ab.y;
+            if (q.flip & 1) ab.x = 1.0f - ab.x;
+            if (q.flip & 4) std::swap(ab.x, ab.y);
+            uvs[k] = glm::vec2(q.uv.x + (q.uv.z - q.uv.x) * ab.x, q.uv.y + (q.uv.w - q.uv.y) * ab.y);
+        }
         SpriteVertex v[4];
         for (int k = 0; k < 4; ++k) {
             const glm::vec3 light = anyLights ? lightAt(q.corners[k], q.lit) : glm::vec3(1.0f);
@@ -342,6 +366,318 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         vkCmdDraw(cmd, count, 1, first, 0);
         first += count;
     }
+}
+
+
+bool ScriptTwoD::inGameFolder(const std::filesystem::path& p) const {
+    std::error_code ec;
+    const std::filesystem::path full = std::filesystem::weakly_canonical(p, ec);
+    if (ec) return false;
+    for (const std::filesystem::path& dir : searchDirs) {
+        const std::filesystem::path root = std::filesystem::weakly_canonical(dir, ec);
+        if (ec) continue;
+        const std::filesystem::path rel = full.lexically_relative(root);
+        if (!rel.empty() && *rel.begin() != ".." && rel.is_relative()) return true;
+    }
+    return false;
+}
+
+namespace {
+
+void pushProperties(lua_State* L, const TiledProperties& props) {
+    lua_createtable(L, 0, int(props.size()));
+    for (const auto& [name, p] : props) {
+        if (p.type == "bool") lua_pushboolean(L, p.asBool());
+        else if (p.type == "int" || p.type == "float" || p.type == "object") lua_pushnumber(L, p.asNumber());
+        else lua_pushstring(L, p.value.c_str());
+        lua_setfield(L, -2, name.c_str());
+    }
+}
+
+const TiledProperty* prop(const TiledProperties& props, const char* name) {
+    const auto it = props.find(name);
+    return it == props.end() ? nullptr : &it->second;
+}
+
+} // namespace
+
+// twod.tiled(file [, {tile = 1, origin = Vec(0, 0), z = 0}]) -> map info, or nil and why
+int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
+    const std::string file = luaL_checkstring(L, 1);
+    const bool hasOpts = lua_istable(L, 2);
+    const float unit = hasOpts ? std::max(0.001f, ScriptVM::fieldNumber(L, 2, "tile", 1.0f)) : 1.0f;
+    const glm::vec2 origin = hasOpts ? vec2Field(L, 2, "origin", glm::vec2(0.0f)) : glm::vec2(0.0f);
+    const float baseZ = hasOpts ? ScriptVM::fieldNumber(L, 2, "z", 0.0f) : 0.0f;
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    if (!plainPath(file)) return luaL_error(L, "twod.tiled: '%s' must be a relative path inside the game's folder", file.c_str());
+    std::filesystem::path path;
+    std::error_code ec;
+    for (const std::filesystem::path& dir : searchDirs)
+        if (std::filesystem::is_regular_file(dir / file, ec)) {
+            path = dir / file;
+            break;
+        }
+    if (path.empty()) return fail("no map '" + file + "' in the game's folders");
+    // The map and its tilesets are read only from inside the game's folders.
+    const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
+        std::error_code e;
+        if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
+        std::ifstream in(p, std::ios::binary);
+        if (!in) return std::nullopt;
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    TiledMap map;
+    std::string error;
+    if (!loadTiledMap(path, read, map, error)) return fail(file + ": " + error);
+    if (map.tileWidth != map.tileHeight) return fail(file + ": tiles must be square (this map's are " + std::to_string(map.tileWidth) + "x" + std::to_string(map.tileHeight) + ")");
+    const float px = unit / float(map.tileWidth); // world units per pixel
+    const float top = float(map.y + map.height) * unit;
+    // Tiled's pixels (y down, from cell 0) to the world (y up, the map's bottom-left at origin).
+    auto world = [&](glm::vec2 p, const glm::vec2& offset) {
+        p += offset;
+        return origin + glm::vec2(p.x * px - float(map.x) * unit, top - p.y * px);
+    };
+
+    // An atlas per tileset (cells cut from its image, gaps and all).
+    std::vector<int> atlasOf(map.tilesets.size(), -1);
+    for (size_t i = 0; i < map.tilesets.size(); ++i) {
+        const TiledTileset& ts = map.tilesets[i];
+        if (ts.image.empty()) continue; // a collection of images: its tiles aren't drawn
+        if (!inGameFolder(ts.image) || !std::filesystem::is_regular_file(ts.image, ec)) return fail(file + ": tileset '" + ts.name + "' image '" + ts.image.filename().string() + "' is not in the game's folders");
+        Atlas a;
+        a.name = file + ":" + ts.name;
+        a.path = ts.image.string();
+        a.source = source;
+        a.tileW = ts.tileWidth;
+        a.tileH = ts.tileHeight;
+        a.margin = ts.margin;
+        a.spacing = ts.spacing;
+        a.width = ts.imageWidth;
+        a.height = ts.imageHeight;
+        a.columns = std::max(1, ts.columns > 0 ? ts.columns : (ts.imageWidth - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileWidth + ts.spacing));
+        a.rows = std::max(1, ts.tileCount > 0 ? (ts.tileCount + a.columns - 1) / a.columns : (ts.imageHeight - 2 * ts.margin + ts.spacing) / std::max(1, ts.tileHeight + ts.spacing));
+        a.pixel = !(prop(ts.properties, "smooth") && prop(ts.properties, "smooth")->asBool());
+        int found = -1;
+        for (size_t k = 0; k < m_atlases.size(); ++k)
+            if (m_atlases[k].name == a.name) found = int(k);
+        if (found < 0) {
+            m_atlases.push_back(a);
+            found = int(m_atlases.size()) - 1;
+        } else if (m_atlases[size_t(found)].path != a.path) {
+            m_atlases[size_t(found)] = a;
+            if (m_gpu && size_t(found) < m_gpu->atlases.size()) {
+                auto& g = m_gpu->atlases[size_t(found)];
+                if (g.texture) m_app->renderer().retire(std::move(g.texture));
+                g.failed = false;
+                g.group = {};
+            }
+        } else {
+            m_atlases[size_t(found)] = a;
+        }
+        atlasOf[i] = found;
+    }
+
+    lua_createtable(L, 0, 8);
+    const int result = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int layersT = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int mapsT = lua_gettop(L);
+    int mapCount = 0;
+    lua_createtable(L, 0, 0);
+    const int objectsT = lua_gettop(L);
+    int objectCount = 0;
+
+    for (size_t li = 0; li < map.layers.size(); ++li) {
+        const TiledLayer& l = map.layers[li];
+        const float z = prop(l.properties, "z") ? float(prop(l.properties, "z")->asNumber()) : baseZ + float(li) * 0.01f;
+        const glm::vec2 offset = l.offset;
+        if (l.kind == TiledLayer::Kind::Tiles) {
+            // One tilemap per tileset the layer uses (each draws from its own atlas).
+            const TiledProperty* layerSolid = prop(l.properties, "solid");
+            std::vector<int> ids;
+            for (size_t ti = 0; ti < map.tilesets.size(); ++ti) {
+                const TiledTileset& ts = map.tilesets[ti];
+                const uint32_t next = ti + 1 < map.tilesets.size() ? uint32_t(map.tilesets[ti + 1].firstGid) : 0xFFFFFFFFu;
+                MapLayer m;
+                m.id = m_next;
+                m.source = source;
+                m.atlas = atlasOf[ti];
+                const glm::vec2 corner = world(glm::vec2(float(l.x), float(l.y + l.height)) * float(map.tileWidth), offset);
+                m.map = Tilemap(l.width, l.height, unit, corner);
+                bool any = false, anyCollision = false;
+                std::vector<uint8_t> seen(size_t(std::max(ts.tileCount, 1)) + 1, 0);
+                for (int j = 0; j < l.height; ++j)
+                    for (int i = 0; i < l.width; ++i) {
+                        const uint32_t raw = l.gids[size_t(j) * size_t(l.width) + size_t(i)];
+                        const uint32_t gid = tiledGid(raw);
+                        if (gid < uint32_t(ts.firstGid) || gid >= next) continue;
+                        const uint32_t local = gid - uint32_t(ts.firstGid);
+                        if (local + 1 > 65535u) continue;
+                        const int y = l.height - 1 - j;
+                        m.map.set(i, y, uint16_t(local + 1));
+                        m.map.setFlip(i, y, uint8_t(((raw & kTiledFlipH) ? 1 : 0) | ((raw & kTiledFlipV) ? 2 : 0) | ((raw & kTiledFlipD) ? 4 : 0)));
+                        any = true;
+                        if (local < seen.size()) seen[local] = 1;
+                    }
+                if (!any) continue;
+                // What each tile is: tileset properties solid / oneway / slope = "left,right", collision shapes.
+                for (const auto& [local, tile] : ts.tiles) {
+                    if (local < 0 || local + 1 > 65535) continue;
+                    const uint16_t t = uint16_t(local + 1);
+                    const TiledProperty* slope = prop(tile.properties, "slope");
+                    const TiledProperty* solid = prop(tile.properties, "solid");
+                    const TiledProperty* oneway = prop(tile.properties, "oneway");
+                    if (slope) {
+                        const size_t comma = slope->value.find(',');
+                        if (comma != std::string::npos) {
+                            TiledProperty a{ "float", slope->value.substr(0, comma) }, b{ "float", slope->value.substr(comma + 1) };
+                            m.map.setSlope(t, float(a.asNumber()), float(b.asNumber()));
+                        }
+                    }
+                    if (oneway && oneway->asBool()) m.map.setOneWay(t, true);
+                    if (solid) m.map.setSolid(t, solid->asBool());
+                    if ((solid && solid->asBool()) || slope || (oneway && oneway->asBool()) || tile.collision) anyCollision = anyCollision || (size_t(local) < seen.size() && seen[size_t(local)]);
+                    if (!tile.animation.empty()) {
+                        Tilemap::Animation anim;
+                        for (const TiledTileset::Frame& f : tile.animation) {
+                            anim.frames.push_back(uint16_t(std::clamp(f.tile + 1, 1, 65535)));
+                            anim.seconds.push_back(float(f.ms) / 1000.0f);
+                        }
+                        m.map.setAnimation(t, std::move(anim));
+                    }
+                }
+                // Which tiles collide: a layer with solid = true, every tile (unless
+                // the tile says solid = false); one without the property, only tiles
+                // that say how they collide; solid = false, none.
+                if (layerSolid) {
+                    m.collides = layerSolid->asBool();
+                } else {
+                    m.collides = anyCollision && l.parallax == glm::vec2(1.0f);
+                    if (m.collides)
+                        for (uint32_t local = 0; local < seen.size(); ++local) {
+                            if (!seen[local]) continue;
+                            const auto it = ts.tiles.find(int(local));
+                            const bool says = it != ts.tiles.end() &&
+                                              (prop(it->second.properties, "solid") || prop(it->second.properties, "slope") || it->second.collision ||
+                                               (prop(it->second.properties, "oneway") && prop(it->second.properties, "oneway")->asBool()));
+                            if (!says) m.map.setSolid(uint16_t(local + 1), false);
+                        }
+                }
+                m.z = z;
+                m.parallax = l.parallax.x;
+                m.visible = l.visible;
+                m.tint = l.tint * glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
+                ++m_next;
+                ids.push_back(m.id);
+                m_maps.push_back(std::move(m));
+                m_active = true;
+            }
+            lua_createtable(L, 0, 3);
+            lua_createtable(L, int(ids.size()), 0);
+            for (size_t k = 0; k < ids.size(); ++k) {
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, -2, int(k + 1));
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, mapsT, ++mapCount);
+            }
+            lua_setfield(L, -2, "maps");
+            lua_pushnumber(L, z);
+            lua_setfield(L, -2, "z");
+            pushProperties(L, l.properties);
+            lua_setfield(L, -2, "props");
+            lua_setfield(L, layersT, l.name.c_str());
+        } else if (l.kind == TiledLayer::Kind::Objects) {
+            for (const TiledObject& o : l.objects) {
+                lua_createtable(L, 0, 12);
+                lua_pushinteger(L, o.id);
+                lua_setfield(L, -2, "id");
+                lua_pushstring(L, o.name.c_str());
+                lua_setfield(L, -2, "name");
+                lua_pushstring(L, o.type.c_str());
+                lua_setfield(L, -2, "type");
+                lua_pushstring(L, l.name.c_str());
+                lua_setfield(L, -2, "layer");
+                // Tiled turns an object clockwise about its x, y (top-left; a tile object's bottom-left).
+                const float rad = o.rotation * 3.14159265358979f / 180.0f, c = std::cos(rad), sn = std::sin(rad);
+                auto turned = [&](glm::vec2 local) { return glm::vec2(o.x, o.y) + glm::vec2(local.x * c - local.y * sn, local.x * sn + local.y * c); };
+                const glm::vec2 centre = o.point ? glm::vec2(o.x, o.y) : turned(glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f));
+                ScriptVM::pushVec3(L, glm::vec3(world(centre, offset), 0.0f));
+                lua_setfield(L, -2, "pos");
+                ScriptVM::pushVec3(L, glm::vec3(o.width * px, o.height * px, 0.0f));
+                lua_setfield(L, -2, "size");
+                lua_pushnumber(L, -rad);
+                lua_setfield(L, -2, "rotation");
+                lua_pushboolean(L, o.point);
+                lua_setfield(L, -2, "point");
+                lua_pushboolean(L, o.ellipse);
+                lua_setfield(L, -2, "ellipse");
+                lua_pushboolean(L, o.visible);
+                lua_setfield(L, -2, "visible");
+                for (const auto& [key, pts] : { std::pair<const char*, const std::vector<glm::vec2>*>{ "polygon", &o.polygon }, { "polyline", &o.polyline } }) {
+                    if (pts->empty()) continue;
+                    lua_createtable(L, int(pts->size()), 0);
+                    for (size_t k = 0; k < pts->size(); ++k) {
+                        ScriptVM::pushVec3(L, glm::vec3(world(turned((*pts)[k]), offset), 0.0f));
+                        lua_rawseti(L, -2, int(k + 1));
+                    }
+                    lua_setfield(L, -2, key);
+                }
+                if (o.gid) {
+                    if (const TiledTileset* ts = map.tilesetFor(o.gid)) {
+                        const size_t ti = size_t(ts - map.tilesets.data());
+                        if (atlasOf[ti] >= 0) {
+                            lua_pushstring(L, m_atlases[size_t(atlasOf[ti])].name.c_str());
+                            lua_setfield(L, -2, "atlas");
+                        }
+                        lua_pushinteger(L, lua_Integer(tiledGid(o.gid) - uint32_t(ts->firstGid)));
+                        lua_setfield(L, -2, "frame");
+                        lua_pushboolean(L, (o.gid & kTiledFlipH) != 0);
+                        lua_setfield(L, -2, "flip");
+                    }
+                }
+                if (!o.text.empty()) {
+                    lua_pushstring(L, o.text.c_str());
+                    lua_setfield(L, -2, "text");
+                }
+                pushProperties(L, o.properties);
+                lua_setfield(L, -2, "props");
+                lua_rawseti(L, objectsT, ++objectCount);
+            }
+        } else {
+            log::get("TwoD")->info("twod.tiled: {}: image layer '{}' is not drawn (use twod.sprite with its image)", file, l.name);
+        }
+    }
+    lua_pushvalue(L, layersT);
+    lua_setfield(L, result, "layers");
+    lua_pushvalue(L, mapsT);
+    lua_setfield(L, result, "maps");
+    lua_pushvalue(L, objectsT);
+    lua_setfield(L, result, "objects");
+    lua_settop(L, result);
+    pushProperties(L, map.properties);
+    lua_setfield(L, result, "props");
+    lua_pushnumber(L, float(map.width) * unit);
+    lua_setfield(L, result, "width");
+    lua_pushnumber(L, float(map.height) * unit);
+    lua_setfield(L, result, "height");
+    lua_pushnumber(L, unit);
+    lua_setfield(L, result, "tile");
+    ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
+    lua_setfield(L, result, "origin");
+    if (map.background) {
+        lua_createtable(L, 4, 0);
+        for (int k = 0; k < 4; ++k) {
+            lua_pushnumber(L, (*map.background)[k]);
+            lua_rawseti(L, -2, k + 1);
+        }
+        lua_setfield(L, result, "background");
+    }
+    return 1;
 }
 
 void ScriptTwoD::bind(ScriptVM& vm) {
@@ -542,6 +878,41 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [id](const Sprite& s) { return s.id == id; }), m_sprites.end());
         m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [id](const MapLayer& m) { return m.id == id; }), m_maps.end());
         m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [id](const Light& l) { return l.id == id; }), m_lights.end());
+        return 0;
+    });
+    // twod.tiled(file [, {tile = 1, origin, z}]) -> {layers, maps, objects, props, width, height, tile, origin, background}
+    vm.registerFunction("twod", "tiled", [this, src](lua_State* L) { return tiled(L, src()); });
+    // twod.tileAnim(map, tile, {frames = {..}, fps = 8} or {frames, seconds = {..}}) / twod.tileAnim(map, tile) to stop
+    vm.registerFunction("twod", "tileAnim", [this](lua_State* L) {
+        MapLayer* m = layer(int(luaL_checkinteger(L, 1)));
+        if (!m) return luaL_error(L, "twod.tileAnim: no tilemap %d", int(lua_tointeger(L, 1)));
+        const uint16_t tile = uint16_t(std::clamp(int(luaL_checkinteger(L, 2)), 0, 65535));
+        Tilemap::Animation a;
+        if (lua_istable(L, 3)) {
+            const float fps = std::max(0.01f, ScriptVM::fieldNumber(L, 3, "fps", 8.0f));
+            lua_getfield(L, 3, "frames");
+            if (lua_istable(L, -1))
+                for (int i = 1;; ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (!lua_isnumber(L, -1)) {
+                        lua_pop(L, 1);
+                        break;
+                    }
+                    a.frames.push_back(uint16_t(std::clamp(int(lua_tointeger(L, -1)), 0, 65535)));
+                    a.seconds.push_back(1.0f / fps);
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+            lua_getfield(L, 3, "seconds");
+            if (lua_istable(L, -1))
+                for (size_t i = 0; i < a.seconds.size(); ++i) {
+                    lua_rawgeti(L, -1, int(i + 1));
+                    if (lua_isnumber(L, -1)) a.seconds[i] = float(lua_tonumber(L, -1));
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+        }
+        m->map.setAnimation(tile, std::move(a));
         return 0;
     });
     // twod.tile(map, x, y [, tile]) -> the tile there (0 empty); with a tile, sets it (a block broken, a coin taken)

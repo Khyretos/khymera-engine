@@ -187,6 +187,7 @@ set(ENGINE_SOURCES
     src/ContactShadows.cpp
     src/AudioDiffraction.cpp
     src/TwoD.cpp
+    src/TiledMap.cpp
     src/ScriptTwoD.cpp
     src/LightPortals.cpp
     src/LightProbes.cpp
