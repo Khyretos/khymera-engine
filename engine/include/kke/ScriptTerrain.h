@@ -114,6 +114,11 @@ private:
     std::unique_ptr<TerrainLook> m_look;
     float m_lookHeightBlend = 0.5f, m_lookDetiling = 0.6f; // terrain.look, kept for a new TerrainLook
     bool m_lookTriplanar = true;
+    // terrain.look{virtual, texelsPerMetre, liveSteepness, bakesPerFrame} (ENG-F09)
+    bool m_lookVirtual = true;
+    float m_lookTexelsPerMetre = 64.0f, m_lookLiveSteepness = 0.45f;
+    int m_lookBakesPerFrame = 24;
+    void applyLook();
     // An image a layer names (relative): where it is, "" when nowhere.
     std::string findFile(const std::string& name) const;
     std::vector<std::unique_ptr<DynamicMeshRenderer>> m_meshes; // per chunk, made on first build

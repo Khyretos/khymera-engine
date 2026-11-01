@@ -61,6 +61,10 @@ struct EngineSettings {
         bool textureStreaming = true;
         float textureDetail = 1.0f;
         int textureMemoryMb = 0;
+        // Virtual texturing (ENG-F09, kke/VirtualTexture.h), where a game uses it (terrain.look{virtual = true}):
+        // off draws the old way; virtualTextureMb is the page cache (smaller: blurrier sooner, less video memory).
+        bool virtualTexturing = true;
+        int virtualTextureMb = 64;
         // Impostors (docs/LOD.md): far rigid models with a baked card (kke_impostor) draw as that card.
         bool impostors = true;
         // Ray-traced sun shadows (kke/ShadowRays.h): "off", "kke" (only past
