@@ -22,6 +22,9 @@
 #endif
 #define KKE_HAS_CPUID 1
 #endif
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 
 #ifndef KKE_BUILD_TYPE
 #define KKE_BUILD_TYPE "unknown"
@@ -71,6 +74,12 @@ std::string cpuModel() {
             if (colon != std::string::npos) return line.substr(colon + 2);
         }
     }
+#endif
+#if defined(__APPLE__)
+    // Apple Silicon has no CPUID: the kernel names the chip ("Apple M2").
+    char brand[256] = {};
+    size_t size = sizeof(brand) - 1;
+    if (sysctlbyname("machdep.cpu.brand_string", brand, &size, nullptr, 0) == 0 && brand[0]) return brand;
 #endif
     return "unknown";
 }

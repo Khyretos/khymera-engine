@@ -94,6 +94,8 @@ public:
     // Buffer device addresses (VK 1.2 bufferDeviceAddress) are on: buffers
     // made with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT have an address.
     bool bufferAddresses() const { return m_bufferAddresses; }
+    // A portability driver: MoltenVK on macOS and iOS (P3, docs/MACOS.md).
+    bool portabilitySubset() const { return m_portabilitySubset; }
     // Software ray tracing (ENG-F86) from the start: kke::RayScene builds
     // BVHs on the CPU and sun shadow rays are a compute shader, because the
     // device has no ray query (or KKE_SOFTWARE_RAYS=1 asked for it anyway).
@@ -172,6 +174,7 @@ private:
     bool m_softwareRasterizer = false;
     bool m_rayQuery = false;
     bool m_bufferAddresses = false;
+    bool m_portabilitySubset = false;
     bool m_softwareRays = false;
     bool m_drawIndirectFirstInstance = false;
     bool m_fragmentStores = false;

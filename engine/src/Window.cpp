@@ -1,5 +1,6 @@
 #include "kke/Window.h"
 #include "kke/DevTools.h"
+#include "kke/VulkanLibrary.h"
 #include "kke/VulkanCheck.h"
 
 #include <stb_image.h>
@@ -7,9 +8,11 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -56,6 +59,7 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }
+    loadVulkanLibrary();
 
     m_window = SDL_CreateWindow(
         title.c_str(),
@@ -67,6 +71,30 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
         throw std::runtime_error(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
     }
     setIconFromPng(kEngineIconPng, kEngineIconPngSize);
+}
+
+void Window::loadVulkanLibrary() {
+    // Before the window: SDL loads Vulkan when a Vulkan window is made, and
+    // takes the library loaded here instead of searching (P3). The log is
+    // not up yet: VulkanDevice reports what happened.
+    const char* base = SDL_GetBasePath();
+    const char* override = dev::env("KKE_VULKAN_LIBRARY");
+    for (const std::string& path : vulkanLibraryCandidates(base ? base : "", override ? override : "", vulkanLibraryPlatform())) {
+        std::error_code ec;
+        if (!std::filesystem::exists(std::filesystem::path(reinterpret_cast<const char8_t*>(path.c_str())), ec)) {
+            if (override) m_vulkanLibraryNotes.push_back("KKE_VULKAN_LIBRARY: no file " + path + "; using the system's Vulkan");
+            continue;
+        }
+        if (SDL_Vulkan_LoadLibrary(path.c_str())) {
+            m_vulkanLibrary = path;
+            return;
+        }
+        m_vulkanLibraryNotes.push_back("could not load Vulkan from " + path + ": " + SDL_GetError());
+    }
+}
+
+PFN_vkGetInstanceProcAddr Window::vulkanGetInstanceProcAddr() const {
+    return reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
 }
 
 bool Window::setIconFromPng(const unsigned char* png, size_t size) {

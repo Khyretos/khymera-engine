@@ -41,6 +41,15 @@ public:
 
     VkSurfaceKHR createSurface(VkInstance instance) const;
 
+    // The Vulkan library this window loaded itself (kke/VulkanLibrary.h:
+    // MoltenVK from a Mac bundle, or KKE_VULKAN_LIBRARY), empty when the
+    // system's loader is used; VulkanDevice then starts volk from its
+    // vkGetInstanceProcAddr instead of volk's own search.
+    const std::string& vulkanLibrary() const { return m_vulkanLibrary; }
+    PFN_vkGetInstanceProcAddr vulkanGetInstanceProcAddr() const;
+    // Candidates that failed, for the log (the window opens before it).
+    const std::vector<std::string>& vulkanLibraryNotes() const { return m_vulkanLibraryNotes; }
+
     // Pumps SDL events. Returns false once the user has requested to quit.
     // If set, onEvent is invoked with every raw SDL_Event before this class
     // interprets it — lets callers (e.g. a debug UI) see events without
@@ -95,7 +104,11 @@ public:
     bool setIconFromPng(const unsigned char* png, size_t size);
 
 private:
+    void loadVulkanLibrary();
+
     SDL_Window* m_window = nullptr;
+    std::string m_vulkanLibrary;
+    std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;
     bool m_quitOnEscape = true;
     bool m_resized = false;

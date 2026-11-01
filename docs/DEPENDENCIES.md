@@ -169,6 +169,13 @@ and public-domain parts) are linked statically into each `.exe`, so their
 notices go in `THIRD_PARTY_LICENSES.txt`; libstdc++ and libgcc are linked
 statically too, under the GCC Runtime Library Exception (no notice needed).
 
+On **macOS and iOS** there is no Vulkan in the OS: MoltenVK (Vulkan on
+Metal, Apache-2.0, KhronosGroup/MoltenVK) ships inside each game's bundle
+(`Contents/Frameworks` on a Mac, `Frameworks/` on iOS), taken from the
+LunarG Vulkan SDK or Homebrew's `molten-vk` when the bundle is made
+(`tools/packaging/macos_app.sh`, [MACOS.md](MACOS.md)). Its notice goes in
+`THIRD_PARTY_LICENSES.txt` (`tools/packaging/licenses/moltenvk.txt`).
+
 ## Build and test tools (never in a game)
 
 Used to compile, test or package. Their licences cover the tools, not what

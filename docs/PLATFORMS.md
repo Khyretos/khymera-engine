@@ -26,8 +26,8 @@ and what consoles take. Short version:
 | PC handhelds (ROG Ally, Legion Go, MSI Claw) | ✅ works (Windows or Linux) | Vulkan | `cmake --workflow --preset handheld-pc` |
 | Old / low-end PCs | ✅ works | Vulkan, or software (lavapipe) | `cmake --workflow --preset low-end-pc` |
 | Android (arm64) | 🟡 APK builds in CI; touch-only controls and FEMFX not yet (Jolt physics only) | Vulkan | `cmake --workflow --preset android-arm64` + `android/build_apk.py`, or `docker compose run --rm android` ([ANDROID.md](ANDROID.md)) |
-| iPhone / iPad | 🟡 planned, [#56](https://github.com/Khyretos/kk-engine/issues/56) | Vulkan via MoltenVK | needs a Mac or GitHub's macOS runners |
-| macOS | 🟡 planned, [#26](https://github.com/Khyretos/kk-engine/issues/26) | Vulkan via MoltenVK | GitHub's macOS runners |
+| iPhone / iPad | 🟡 builds as an .app with Xcode on a Mac (simulator first); not run yet ([MACOS.md](MACOS.md)) | Vulkan via MoltenVK | a Mac with Xcode: `cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS` |
+| macOS (Intel and Apple Silicon) | 🟡 builds and unit tests on the macOS CI job; games start on MoltenVK, `.app` per game ([MACOS.md](MACOS.md)); waiting for a run on a real Mac | Vulkan via MoltenVK | a Mac: `cmake -S . -B build -G Ninja && cmake --build build`, then `tools/packaging/macos_app.sh` |
 | Web browser | 🔴 needs a WebGPU renderer | — | [#26](https://github.com/Khyretos/kk-engine/issues/26) |
 | Nintendo Switch / Switch 2 | 🔒 licensed developers only | Vulkan is supported there | see [section 4](#4-consoles) |
 | Xbox Series X\|S | 🔒 licensed developers only | Direct3D 12 (needs a render backend) | see [section 4](#4-consoles) |

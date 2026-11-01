@@ -194,6 +194,7 @@ add_executable(kke_tests
     test_rhi_pipeline_state.cpp
     test_shadow_rays.cpp
     test_software_bvh.cpp
+    test_vulkan_library.cpp
     test_taa.cpp
     test_volumetric_fog.cpp
     test_sky.cpp
