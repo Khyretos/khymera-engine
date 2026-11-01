@@ -1,4 +1,5 @@
 #include "kke/RigidWorld.h"
+#include "kke/Platform.h"
 
 #include "ClothSystem.h"
 
@@ -263,7 +264,7 @@ RigidWorld::RigidWorld(const Settings& settings) : m(std::make_unique<Impl>()) {
     m->settings = settings;
     m->temp = std::make_unique<JPH::TempAllocatorImpl>(16 * 1024 * 1024);
     int threads = settings.threads;
-    if (threads < 0) threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+    if (threads < 0) threads = std::max(1, static_cast<int>(platform::usableCpuCount()) - 1);
     if (threads == 0) m->jobs = std::make_unique<JPH::JobSystemSingleThreaded>(JPH::cMaxPhysicsJobs);
     else m->jobs = std::make_unique<JPH::JobSystemThreadPool>(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, threads);
     m->system.Init(settings.maxBodies, 0, settings.maxBodies, settings.maxBodies / 4, m->broadLayers, m->objectVsBroad, m->objectPairs);

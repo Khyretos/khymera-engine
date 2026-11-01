@@ -1,4 +1,5 @@
 #include "kke/SceneLoader.h"
+#include "kke/Platform.h"
 
 #include "kke/Log.h"
 #include "kke/TaskPool.h"
@@ -210,7 +211,7 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
     // this thread, in scene order (place()).
     std::vector<PreparedScene::Model> parsed =
         parseModels(scene, catalog, [&models](const std::string& path) { return models.find(path) != 0; },
-                    static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 8u)));
+                    static_cast<int>(std::clamp(platform::usableCpuCount(), 1u, 8u)));
     if (parsed.size() < 2) parsed.clear(); // one file: models.load() in place(), as before
     return place(scene, catalog, models, world, origin, parsed);
 }

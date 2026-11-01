@@ -1,4 +1,5 @@
 #include "kke/TextureCompress.h"
+#include "kke/Platform.h"
 
 #include "kke/TextureMips.h"
 
@@ -40,7 +41,7 @@ std::vector<uint8_t> encodeBc7(const uint8_t* rgba, uint32_t width, uint32_t hei
     bc7enc_compress_block_params params;
     bc7enc_compress_block_params_init(&params);
     if (!perceptual) bc7enc_compress_block_params_init_linear_weights(&params);
-    if (threads == 0) threads = std::max(1u, std::thread::hardware_concurrency());
+    if (threads == 0) threads = std::max(1u, platform::usableCpuCount());
     threads = std::min<unsigned>(threads, bh);
     // Rows of blocks handed out one at a time: every core stays busy
     // whatever the image looks like.
@@ -107,7 +108,7 @@ std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t he
     astcenc_config config{};
     if (astcenc_config_init(srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, block, block, 1, std::clamp(quality, 0.0f, 100.0f), 0, &config) != ASTCENC_SUCCESS)
         return {};
-    const unsigned count = threads ? threads : std::max(1u, std::thread::hardware_concurrency());
+    const unsigned count = threads ? threads : std::max(1u, platform::usableCpuCount());
     astcenc_context* context = nullptr;
     if (astcenc_context_alloc(&config, count, &context) != ASTCENC_SUCCESS) return {};
     astcenc_image image{};

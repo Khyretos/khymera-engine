@@ -158,6 +158,14 @@ unsigned usableCpuCount() {
     cpu_set_t affinity;
     if (sched_getaffinity(0, sizeof(affinity), &affinity) == 0) n = static_cast<unsigned>(CPU_COUNT(&affinity));
 #endif
+#ifdef __EMSCRIPTEN__
+    // In a browser each thread is a Web Worker from a pool made with the page
+    // (cmake/web.cmake sizes it from KKE_WEB_CORES). A thread asked for when
+    // the pool is empty only starts once the main thread hands control back
+    // to the browser, so a main thread that waits for it never does: the page
+    // hangs. Every thread count in the engine comes from here, capped.
+    n = std::min(n, static_cast<unsigned>(KKE_WEB_CORES));
+#endif
     return std::max(1u, n);
 }
 

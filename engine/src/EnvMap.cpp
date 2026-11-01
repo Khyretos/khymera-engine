@@ -1,4 +1,5 @@
 #include "kke/EnvMap.h"
+#include "kke/Platform.h"
 #include "kke/Sky.h"
 
 #include <glm/gtc/packing.hpp>
@@ -136,7 +137,7 @@ EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radia
     auto work = [&] {
         for (size_t k = next++; k < rows.size(); k = next++) row(rows[k].first, rows[k].second);
     };
-    const unsigned threads = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+    const unsigned threads = std::clamp(platform::usableCpuCount(), 1u, 8u);
     std::vector<std::thread> pool;
     for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
     work();

@@ -1,4 +1,5 @@
 #include "kke/modules/ModelModule.h"
+#include "kke/Platform.h"
 
 #include "kke/DevTools.h"
 #include "kke/Impostor.h"
@@ -210,7 +211,7 @@ void ModelModule::init(Application& app) {
     {
         // Skinning threads: the governor's worker budget (which counts this
         // thread), never more than the machine has.
-        const int hw = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+        const int hw = static_cast<int>(std::max(1u, platform::usableCpuCount()));
         const int extra = std::min(app.resourceBudget().workerThreads, hw) - 1;
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }

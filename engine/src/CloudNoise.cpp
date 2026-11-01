@@ -1,4 +1,5 @@
 #include "kke/CloudNoise.h"
+#include "kke/Platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -81,7 +82,7 @@ std::vector<uint8_t> bake(int size, glm::vec4 (*at)(const glm::vec3&)) {
                     for (int c = 0; c < 4; ++c) out[i + static_cast<size_t>(c)] = static_cast<uint8_t>(std::lround(v[c] * 255.0f));
                 }
     };
-    const int threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, std::max(size, 1));
+    const int threads = std::clamp(static_cast<int>(platform::usableCpuCount()), 1, std::max(size, 1));
     std::vector<std::thread> pool;
     for (int t = 1; t < threads; ++t) pool.emplace_back(slab, size * t / threads, size * (t + 1) / threads);
     slab(0, size / threads);

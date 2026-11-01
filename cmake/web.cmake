@@ -36,10 +36,25 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "Shared libraries (always off on the web)" 
 # compiling, so a bad format string is still caught there.
 add_compile_definitions(FMT_CONSTEVAL=)
 
-# How many workers wait from the start (a thread made later costs a frame
-# while the browser starts the worker): the task pool's, the background
-# loaders' and the audio thread's.
-set(KKE_WEB_THREAD_POOL 8 CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE)")
+# Threads. Each is a Web Worker from a pool the page starts with; one asked
+# for when the pool is empty starts only after the main thread hands control
+# back to the browser, so a main thread waiting for it hangs the page (it did
+# on a 16-thread CPU with a pool of 8). So the engine counts at most
+# KKE_WEB_CORES cores in a browser (platform::usableCpuCount, which every
+# thread count comes from), and the pool holds what that many cores can ask
+# for at once: the task pool, Jolt's and the skinning workers (a core each),
+# a burst of loader threads (a core each), and the long-lived ones (logging,
+# background jobs, streaming, the sky's workers).
+set(KKE_WEB_CORES 4 CACHE STRING "Cores the engine uses in a browser (threads per pool)")
+# Empty: 4 x KKE_WEB_CORES + 8. (Named anew: build folders from before
+# kept KKE_WEB_THREAD_POOL=8 in their cache.)
+set(KKE_WEB_WORKER_POOL "" CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE); empty = 4 x KKE_WEB_CORES + 8")
+if(KKE_WEB_WORKER_POOL)
+    set(_kke_web_pool ${KKE_WEB_WORKER_POOL})
+else()
+    math(EXPR _kke_web_pool "4 * ${KKE_WEB_CORES} + 8")
+endif()
+add_compile_definitions(KKE_WEB_CORES=${KKE_WEB_CORES})
 # Memory. With threads, a memory that grows makes every JavaScript access to
 # it (WebGL uploads, audio, file reads) check whether it moved, unless the
 # browser has growable shared buffers (newer browsers only; Firefox from 154,
@@ -67,7 +82,10 @@ endif()
 set(KKE_WEB_LINK_OPTIONS
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
     ${_kke_web_memory}
-    -sPTHREAD_POOL_SIZE=${KKE_WEB_THREAD_POOL}
+    -sPTHREAD_POOL_SIZE=${_kke_web_pool}
+    # A thread past the pool stops the game with a message naming the
+    # problem, instead of a page that hangs without one.
+    -sPTHREAD_POOL_SIZE_STRICT=2
     # The main loop yields to the browser once a frame (Window::pollEvents,
     # engine/src/Window.cpp). Asyncify rewrites only the functions on the
     # stack at that moment (web_asyncify.json: main, Application::run,

@@ -50,7 +50,8 @@ def emscripten_root():
     root = os.environ.get('KKE_EMSCRIPTEN_ROOT')
     if root:
         return Path(root)
-    config = shutil.which('em-config')
+    # Arch's package keeps the tools in /usr/lib/emscripten, off PATH.
+    config = shutil.which('em-config') or shutil.which('em-config', path='/usr/lib/emscripten')
     if not config:
         die('em-config not found: run "source <emsdk>/emsdk_env.sh" first, or set KKE_EMSCRIPTEN_ROOT')
     out = subprocess.run([config, 'EMSCRIPTEN_ROOT'], capture_output=True, text=True, check=True).stdout.strip()

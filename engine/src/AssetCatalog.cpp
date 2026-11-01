@@ -1,4 +1,5 @@
 #include "kke/AssetCatalog.h"
+#include "kke/Platform.h"
 #include "kke/KnownPacks.h"
 #include "kke/Log.h"
 #include "kke/MaterialList.h"
@@ -331,7 +332,7 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
     auto work = [&] {
         for (size_t i = next++; i < scans.size(); i = next++) scanPack(i);
     };
-    const size_t threads = std::min<size_t>(scans.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u));
+    const size_t threads = std::min<size_t>(scans.size(), std::clamp(platform::usableCpuCount(), 1u, 8u));
     std::vector<std::thread> pool;
     for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
     work();

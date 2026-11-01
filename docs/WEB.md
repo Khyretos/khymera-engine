@@ -78,7 +78,7 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
 - **Flags for everything** (`cmake/web.cmake`): every library is compiled
   with `-pthread` and `-fexceptions`, no shared libraries, and each game
   links with WebGL2, a growing memory and a pool of workers started with
-  the page (`KKE_WEB_THREAD_POOL`, 8).
+  the page (`KKE_WEB_WORKER_POOL`, 4 x `KKE_WEB_CORES` + 8 = 24; the engine counts at most `KKE_WEB_CORES`, 4, cores in a browser).
 - **The renderer:** a web build always starts on the GL tier as GLES 3.0
   (`gpuBackendFromEnvironment`), which is WebGL2. The Vulkan code is
   compiled in but never started (volk finds no driver), the same as a
