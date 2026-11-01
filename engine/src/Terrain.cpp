@@ -1,10 +1,13 @@
 #include "kke/Terrain.h"
 
+#include "kke/RigidWorld.h"
+
 #include <stb_image.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -68,7 +71,129 @@ float speckle(int x, int z) {
     return float((h ^ (h >> 16)) & 1023u) / 1023.0f;
 }
 
+// Noise that repeats every `period` lattice cells (both ways), about 0..1,
+// for seamless ground patterns.
+class TileNoise {
+public:
+    TileNoise(uint32_t seed, int period) : m_seed(seed), m_period(std::max(1, period)) {}
+    float value(int x, int y) const {
+        x = ((x % m_period) + m_period) % m_period;
+        y = ((y % m_period) + m_period) % m_period;
+        uint64_t h = (uint64_t(m_seed) << 32) ^ (uint64_t(uint32_t(x)) * 0x9E3779B1ull) ^ (uint64_t(uint32_t(y)) * 0x85EBCA77ull << 20);
+        return float(mix(h) >> 40) / float(1ull << 24);
+    }
+    float operator()(float x, float y) const {
+        const float fx = std::floor(x), fy = std::floor(y);
+        const int xi = int(fx), yi = int(fy);
+        auto fade = [](float t) { return t * t * (3.0f - 2.0f * t); };
+        const float u = fade(x - fx), v = fade(y - fy);
+        const float a = value(xi, yi), b = value(xi + 1, yi), c = value(xi, yi + 1), d = value(xi + 1, yi + 1);
+        return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v;
+    }
+    // Octaves doubling in frequency (and period), halving by `gain`; about 0..1.
+    float fbm(float x, float y, int octaves, float gain = 0.5f) const {
+        float sum = 0.0f, amp = 1.0f, norm = 0.0f;
+        for (int o = 0; o < octaves; ++o) {
+            const TileNoise n(m_seed + uint32_t(o) * 7919u, m_period << o);
+            sum += amp * n(x * float(1 << o), y * float(1 << o));
+            norm += amp;
+            amp *= gain;
+        }
+        return sum / norm;
+    }
+    // Cells: distance to the nearest and second-nearest of one random point
+    // per lattice cell (Worley), in cells; repeats every period.
+    std::pair<float, float> cells(float x, float y) const {
+        const int xi = int(std::floor(x)), yi = int(std::floor(y));
+        float f1 = 9.0f, f2 = 9.0f;
+        for (int j = -1; j <= 1; ++j)
+            for (int i = -1; i <= 1; ++i) {
+                const TileNoise jx(m_seed ^ 0xA5A5u, m_period), jy(m_seed ^ 0x5A5Au, m_period);
+                const float px = float(xi + i) + jx.value(xi + i, yi + j), py = float(yi + j) + jy.value(xi + i, yi + j);
+                const float d = std::sqrt((px - x) * (px - x) + (py - y) * (py - y));
+                if (d < f1) {
+                    f2 = f1;
+                    f1 = d;
+                } else if (d < f2) f2 = d;
+            }
+        return {f1, f2};
+    }
+
+private:
+    uint32_t m_seed;
+    int m_period;
+};
+
 } // namespace
+
+std::vector<uint8_t> terrainGroundPattern(const std::string& kind, const glm::vec3& color, int size, uint32_t seed) {
+    size = std::clamp(size, 4, 2048);
+    std::vector<uint8_t> out(size_t(size) * size_t(size) * 4);
+    std::string k = kind;
+    for (char& ch : k) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    const glm::vec3 base = glm::clamp(color, glm::vec3(0.0f), glm::vec3(1.0f));
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x) {
+            const float u = (float(x) + 0.5f) / float(size), v = (float(y) + 0.5f) / float(size); // 0..1 over one repeat
+            glm::vec3 c = base;
+            float height = 0.5f;
+            if (k == "grass") {
+                // Fine blades over clumps, some patches drier (yellower).
+                const TileNoise fine(seed, 64), clump(seed + 11u, 8), dry(seed + 23u, 4);
+                const float blades = fine.fbm(u * 64.0f, v * 64.0f, 2, 0.6f);
+                const float clumps = clump.fbm(u * 8.0f, v * 8.0f, 3);
+                const float d = std::clamp((dry.fbm(u * 4.0f, v * 4.0f, 2) - 0.55f) * 3.0f, 0.0f, 1.0f);
+                c = glm::mix(base, base * glm::vec3(1.35f, 1.2f, 0.65f), d * 0.6f);
+                c *= 0.62f + 0.55f * blades * (0.7f + 0.6f * clumps);
+                height = 0.35f + 0.4f * blades * clumps;
+            } else if (k == "rock") {
+                // Plates split by cracks, with grain and strata.
+                // Cracks wander (the cell lookup is pushed about by noise) and fade in and out, so
+                // they read as weathered stone and not as paving.
+                const TileNoise plates(seed, 4), grain(seed + 5u, 32), strata(seed + 9u, 4), warp(seed + 13u, 8);
+                const float wu = (warp.fbm(u * 8.0f, v * 8.0f, 2) - 0.5f) * 0.6f, wv = (warp.fbm(u * 8.0f + 3.1f, v * 8.0f, 2) - 0.5f) * 0.6f;
+                const auto [f1, f2] = plates.cells(u * 4.0f + wu, v * 4.0f + wv);
+                const float g = grain.fbm(u * 32.0f, v * 32.0f, 3);
+                const float band = strata.fbm(u * 4.0f, v * 4.0f, 3);
+                const float crack = 1.0f - (1.0f - std::clamp((f2 - f1) / 0.07f, 0.0f, 1.0f)) * std::clamp(band * 2.0f - 0.4f, 0.0f, 1.0f);
+                c = base * (0.72f + 0.2f * crack + 0.35f * g) * (0.8f + 0.4f * band);
+                height = std::clamp(0.2f + 0.45f * crack * (0.5f + 0.5f * g) + 0.3f * band, 0.0f, 1.0f);
+            } else if (k == "dirt" || k == "sand") {
+                // Soil with pebbles (dirt) or fine ripples and grains (sand).
+                const bool sand = k == "sand";
+                const TileNoise soil(seed, 16), pebbles(seed + 3u, sand ? 48 : 20), fine(seed + 7u, 128);
+                const float s = soil.fbm(u * 16.0f, v * 16.0f, 3);
+                const float f = fine(u * 128.0f, v * 128.0f);
+                if (sand) {
+                    const float ripple = 0.5f + 0.5f * std::sin((v * 24.0f + s * 2.0f) * 6.2831853f);
+                    c = base * (0.85f + 0.12f * ripple + 0.12f * f);
+                    height = 0.4f + 0.2f * ripple;
+                } else {
+                    const float f1 = pebbles.cells(u * 20.0f, v * 20.0f).first;
+                    const float pebble = std::clamp(1.0f - f1 / 0.32f, 0.0f, 1.0f);
+                    c = base * (0.7f + 0.4f * s + 0.12f * f) * (1.0f + 0.35f * pebble);
+                    c = glm::mix(c, glm::vec3(glm::dot(c, glm::vec3(0.33f))) * 1.1f, pebble * 0.5f); // stones are greyer
+                    height = std::clamp(0.3f + 0.25f * s + 0.55f * pebble * pebble, 0.0f, 1.0f);
+                }
+            } else if (k == "snow") {
+                // Soft drifts, barely any contrast, a blue tint in the hollows.
+                const TileNoise drift(seed, 4), crust(seed + 2u, 64);
+                const float d = drift.fbm(u * 4.0f, v * 4.0f, 4);
+                const float cr = crust(u * 64.0f, v * 64.0f);
+                c = glm::mix(base * glm::vec3(0.86f, 0.9f, 1.0f), base, std::clamp(d * 1.4f - 0.1f, 0.0f, 1.0f)) * (0.97f + 0.05f * cr);
+                height = 0.45f + 0.3f * d;
+            } else {
+                const TileNoise mottle(seed, 8), fine(seed + 1u, 64);
+                const float m = mottle.fbm(u * 8.0f, v * 8.0f, 4), f = fine(u * 64.0f, v * 64.0f);
+                c = base * (0.75f + 0.4f * m + 0.1f * f);
+                height = 0.3f + 0.4f * m;
+            }
+            uint8_t* p = &out[(size_t(y) * size_t(size) + size_t(x)) * 4];
+            for (int i = 0; i < 3; ++i) p[i] = uint8_t(std::lround(std::clamp(c[i], 0.0f, 1.0f) * 255.0f));
+            p[3] = uint8_t(std::lround(std::clamp(height, 0.0f, 1.0f) * 255.0f));
+        }
+    return out;
+}
 
 void Terrain::Rect::add(const Rect& o) {
     if (o.empty()) return;
@@ -88,14 +213,22 @@ Terrain::Terrain(float size, int samples, const glm::vec3& centre)
     m_corner.y = centre.y;
     m_heights.assign(size_t(m_n) * size_t(m_n), 0.0f);
     m_weights.assign(m_heights.size(), {255, 0, 0, 0});
-    layers[0] = {"grass", {0.20f, 0.32f, 0.10f}};
-    layers[1] = {"rock", {0.30f, 0.28f, 0.26f}};
-    layers[2] = {"dirt", {0.33f, 0.24f, 0.15f}};
-    layers[3] = {"snow", {0.85f, 0.87f, 0.90f}};
+    m_holes.assign(m_heights.size(), 0);
+    const char* names[kLayers] = {"grass", "rock", "dirt", "snow"};
+    const glm::vec3 colors[kLayers] = {{0.20f, 0.32f, 0.10f}, {0.30f, 0.28f, 0.26f}, {0.33f, 0.24f, 0.15f}, {0.85f, 0.87f, 0.90f}};
+    for (int i = 0; i < kLayers; ++i) {
+        layers[size_t(i)].name = names[i];
+        layers[size_t(i)].color = colors[i];
+    }
+    layers[1].scale = 6.0f; // rock: bigger features
+    layers[1].roughness = 0.8f;
+    layers[3].roughness = 0.6f;
 }
 
 namespace {
-constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '1' };
+constexpr char kTerrainMagic1[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '1' };
+// 2 (ENG-F76): adds each layer's texture, scale, tint and roughness, and the holes.
+constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '2' };
 } // namespace
 
 bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
@@ -121,6 +254,15 @@ bool Terrain::save(const std::filesystem::path& file, std::string* error) const 
     }
     put(m_heights.data(), m_heights.size() * sizeof(float));
     put(m_weights.data(), m_weights.size() * sizeof(m_weights[0]));
+    for (const TerrainLayer& l : layers) {
+        const uint16_t len = static_cast<uint16_t>(std::min<size_t>(l.texture.size(), 4096));
+        put(&len, sizeof(len));
+        put(l.texture.data(), len);
+        put(&l.scale, sizeof(l.scale));
+        put(&l.tint, sizeof(l.tint));
+        put(&l.roughness, sizeof(l.roughness));
+    }
+    put(m_holes.data(), m_holes.size());
     if (!f && error) *error = "can't write " + file.string();
     return static_cast<bool>(f);
 }
@@ -134,7 +276,9 @@ std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::s
     if (!f) return fail("can't be opened");
     const auto get = [&](void* p, size_t n) { return static_cast<bool>(f.read(static_cast<char*>(p), static_cast<std::streamsize>(n))); };
     char magic[sizeof(kTerrainMagic)] = {};
-    if (!get(magic, sizeof(magic)) || std::memcmp(magic, kTerrainMagic, sizeof(magic)) != 0) return fail("not a saved terrain");
+    if (!get(magic, sizeof(magic))) return fail("not a saved terrain");
+    const bool v2 = std::memcmp(magic, kTerrainMagic, sizeof(magic)) == 0;
+    if (!v2 && std::memcmp(magic, kTerrainMagic1, sizeof(magic)) != 0) return fail("not a saved terrain");
     int32_t n = 0;
     float size = 0.0f, rockSlope = 0.0f;
     glm::vec3 corner(0.0f);
@@ -157,6 +301,24 @@ std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::s
         return fail("cut short");
     for (float h : t->m_heights)
         if (!std::isfinite(h)) return fail("damaged heights");
+    if (v2) {
+        for (TerrainLayer& l : t->layers) {
+            uint16_t len = 0;
+            if (!get(&len, sizeof(len)) || len > 4096) return fail("cut short");
+            l.texture.assign(len, '\0');
+            if ((len && !get(l.texture.data(), len)) || !get(&l.scale, sizeof(l.scale)) || !get(&l.tint, sizeof(l.tint)) ||
+                !get(&l.roughness, sizeof(l.roughness)))
+                return fail("cut short");
+            l.scale = std::isfinite(l.scale) ? std::clamp(l.scale, 0.05f, 1000.0f) : 4.0f;
+            l.roughness = std::isfinite(l.roughness) ? std::clamp(l.roughness, 0.0f, 1.0f) : 0.9f;
+            if (!std::isfinite(l.tint.x) || !std::isfinite(l.tint.y) || !std::isfinite(l.tint.z)) l.tint = glm::vec3(1.0f);
+        }
+        if (!get(t->m_holes.data(), t->m_holes.size())) return fail("cut short");
+        for (uint8_t& h : t->m_holes) {
+            h = h ? 1 : 0;
+            t->m_holeCount += h;
+        }
+    }
     ++t->m_version;
     ++t->m_paintVersion;
     return t;
@@ -671,17 +833,109 @@ std::array<uint8_t, Terrain::kLayers> Terrain::weights(int x, int z) const {
     return m_weights[size_t(z) * size_t(m_n) + size_t(x)];
 }
 
-glm::vec3 Terrain::colorAt(int x, int z) const {
+std::array<float, Terrain::kLayers> Terrain::shownWeights(int x, int z) const {
     const std::array<uint8_t, kLayers> w = weights(x, z);
-    glm::vec3 c(0.0f);
-    for (int i = 0; i < kLayers; ++i) c += layers[size_t(i)].color * (float(w[size_t(i)]) / 255.0f);
+    std::array<float, kLayers> f{};
+    for (int i = 0; i < kLayers; ++i) f[size_t(i)] = float(w[size_t(i)]) / 255.0f;
     if (autoRock) {
         const float s = spacing();
-        const float slope = slopeAt(m_corner.x + float(x) * s, m_corner.z + float(z) * s);
+        const float slope = slopeAt(m_corner.x + float(std::clamp(x, 0, m_n - 1)) * s, m_corner.z + float(std::clamp(z, 0, m_n - 1)) * s);
         const float k = std::clamp((slope - (rockSlope - 6.0f)) / 12.0f, 0.0f, 1.0f); // eases in over 12 degrees
-        c = glm::mix(c, layers[1].color, k);
+        for (float& v : f) v *= 1.0f - k;
+        f[1] += k;
     }
+    return f;
+}
+
+glm::vec3 Terrain::colorAt(int x, int z) const {
+    const std::array<float, kLayers> w = shownWeights(x, z);
+    glm::vec3 c(0.0f);
+    for (int i = 0; i < kLayers; ++i) c += layers[size_t(i)].color * w[size_t(i)];
     return c * (0.92f + 0.16f * speckle(x, z));
+}
+
+std::vector<uint8_t> Terrain::controlMap() const {
+    std::vector<uint8_t> out(m_heights.size() * 4);
+    for (int z = 0; z < m_n; ++z)
+        for (int x = 0; x < m_n; ++x) {
+            const std::array<float, kLayers> w = shownWeights(x, z);
+            uint8_t* p = &out[(size_t(z) * size_t(m_n) + size_t(x)) * 4];
+            for (int i = 0; i < kLayers; ++i) p[i] = uint8_t(std::lround(std::clamp(w[size_t(i)], 0.0f, 1.0f) * 255.0f));
+        }
+    return out;
+}
+
+Terrain::Rect Terrain::hole(const glm::vec3& at, float radius, bool cut) {
+    if (!(radius > 0.0f)) return {};
+    const Rect r = brushRect(at, radius);
+    const float s = spacing();
+    bool changed = false;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x) {
+            const float dx = m_corner.x + float(x) * s - at.x, dz = m_corner.z + float(z) * s - at.z;
+            if (dx * dx + dz * dz > radius * radius) continue;
+            if (holeSample(x, z) != cut) {
+                setHole(x, z, cut);
+                changed = true;
+            }
+        }
+    if (!changed) return {};
+    // The triangles around a sample reach one sample further.
+    Rect out = r;
+    out.x0 = std::max(0, out.x0 - 1);
+    out.z0 = std::max(0, out.z0 - 1);
+    out.x1 = std::min(m_n - 1, out.x1 + 1);
+    out.z1 = std::min(m_n - 1, out.z1 + 1);
+    return out;
+}
+
+void Terrain::setHole(int x, int z, bool hole) {
+    if (x < 0 || z < 0 || x >= m_n || z >= m_n) return;
+    uint8_t& h = m_holes[size_t(z) * size_t(m_n) + size_t(x)];
+    if (bool(h) == hole) return;
+    h = hole ? 1 : 0;
+    if (hole) ++m_holeCount;
+    else --m_holeCount;
+    ++m_version;
+}
+
+bool Terrain::holeSample(int x, int z) const {
+    if (x < 0 || z < 0 || x >= m_n || z >= m_n) return false;
+    return m_holes[size_t(z) * size_t(m_n) + size_t(x)] != 0;
+}
+
+bool Terrain::isHole(float worldX, float worldZ) const {
+    if (m_holeCount == 0 || !contains(worldX, worldZ)) return false;
+    const float s = spacing();
+    const float fx = std::clamp((worldX - m_corner.x) / s, 0.0f, float(m_n - 1));
+    const float fz = std::clamp((worldZ - m_corner.z) / s, 0.0f, float(m_n - 1));
+    const int x = std::min(int(fx), m_n - 2), z = std::min(int(fz), m_n - 2);
+    const float u = fx - float(x), v = fz - float(z);
+    // The triangle under the point (the split heightAt and Jolt use): gone if any corner is a hole.
+    if (holeSample(x, z) || holeSample(x + 1, z + 1)) return true;
+    return v >= u ? holeSample(x, z + 1) : holeSample(x + 1, z);
+}
+
+bool Terrain::holesIn(int x0, int z0, int x1, int z1) const {
+    if (m_holeCount == 0) return false;
+    x0 = std::clamp(x0, 0, m_n - 1);
+    z0 = std::clamp(z0, 0, m_n - 1);
+    x1 = std::clamp(x1, 0, m_n - 1);
+    z1 = std::clamp(z1, 0, m_n - 1);
+    for (int z = z0; z <= z1; ++z) {
+        const uint8_t* row = &m_holes[size_t(z) * size_t(m_n)];
+        for (int x = x0; x <= x1; ++x)
+            if (row[x]) return true;
+    }
+    return false;
+}
+
+std::vector<float> Terrain::collisionHeights() const {
+    std::vector<float> h = m_heights;
+    if (m_holeCount)
+        for (size_t i = 0; i < h.size(); ++i)
+            if (m_holes[i]) h[i] = RigidWorld::kHeightHole;
+    return h;
 }
 
 void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float skirt, std::vector<Vertex>& vertices,
@@ -692,6 +946,8 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
     cellsZ = std::clamp(cellsZ, 0, m_n - 1 - z0);
     if (cellsX == 0 || cellsZ == 0) return;
     step = std::max(1, step);
+    const bool holes = holesIn(x0, z0, x0 + cellsX, z0 + cellsZ);
+    if (holes) step = 1; // a coarser grid would grow or lose them
     while (step > 1 && (cellsX % step || cellsZ % step)) step /= 2;
     const int nx = cellsX / step + 1, nz = cellsZ / step + 1;
     const float s = spacing();
@@ -712,10 +968,22 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
         for (int i = 0; i + 1 < nx; ++i) {
             const uint32_t a = base + uint32_t(j * nx + i), b = a + 1, c = a + uint32_t(nx), d = c + 1;
             // (x,z) (x,z+1) (x+1,z+1) and (x,z) (x+1,z+1) (x+1,z): the collision's split, facing up.
+            if (holes) {
+                // As Jolt does: a triangle goes when any of its corners is a hole.
+                const int x = x0 + i, z = z0 + j;
+                const bool ha = holeSample(x, z), hb = holeSample(x + 1, z), hc = holeSample(x, z + 1), hd = holeSample(x + 1, z + 1);
+                if (!ha && !hc && !hd) indices.insert(indices.end(), {a, c, d});
+                if (!ha && !hd && !hb) indices.insert(indices.end(), {a, d, b});
+                continue;
+            }
             indices.insert(indices.end(), {a, c, d, a, d, b});
         }
     if (skirt <= 0.0f) return;
     // A curtain hanging from each edge, facing out.
+    auto holeAt = [&](uint32_t vertex) {
+        const int k = int(vertex - base);
+        return holes && holeSample(x0 + (k % nx) * step, z0 + (k / nx) * step);
+    };
     auto curtain = [&](int count, auto edgeIndex, bool flip) {
         const uint32_t first = uint32_t(vertices.size());
         for (int k = 0; k < count; ++k) {
@@ -725,6 +993,7 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
         }
         for (int k = 0; k + 1 < count; ++k) {
             const uint32_t top0 = edgeIndex(k), top1 = edgeIndex(k + 1), bot0 = first + uint32_t(k), bot1 = bot0 + 1;
+            if (holeAt(top0) || holeAt(top1)) continue; // no wall hanging in a hole
             if (flip) indices.insert(indices.end(), {top0, top1, bot1, top0, bot1, bot0});
             else indices.insert(indices.end(), {top0, bot1, top1, top0, bot0, bot1});
         }
@@ -768,6 +1037,7 @@ std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const 
             bool blocked = false;
             for (const glm::vec3& c : rule.keepClear) blocked = blocked || glm::length(glm::vec2(wx - c.x, wz - c.y)) < c.z;
             if (blocked) continue;
+            if (isHole(wx, wz)) continue;
             const float y = heightAt(wx, wz);
             if (y < rule.minHeight || y > rule.maxHeight) continue;
             if (slopeAt(wx, wz) > rule.maxSlope) continue;

@@ -72,6 +72,11 @@ public:
     // from the Fabric (kke/Cloth.h). Per vertex: color = sRGB albedo
     // (usually fabric.color), normal, uv = cloth coordinates in metres.
     void drawCloth(const RenderContext& ctx, const Fabric& fabric, const glm::mat4& model = glm::mat4(1.0f));
+    // Another lit material for these vertices (kke::TerrainLook): `pipeline`
+    // takes cube.vert's vertices and sets 0 and 1 as draw() binds them,
+    // `materialSet` as set 2, and `push` (pushSize bytes) as the push
+    // constants of `stages` (rhi::kVertex | rhi::kFragment bits).
+    void drawWith(const RenderContext& ctx, Pipeline& pipeline, VkDescriptorSet materialSet, const void* push, uint32_t pushSize, uint32_t stages);
 
     // What ray tracing sees of the mesh (ENG-F02): draw() and drawCloth()
     // add it to the frame's ray scene while ray-traced reflections are on

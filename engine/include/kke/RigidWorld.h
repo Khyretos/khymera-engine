@@ -34,6 +34,9 @@ public:
     using BodyId = uint32_t;
     using CharacterId = uint32_t;
     static constexpr BodyId kNoBody = 0xffffffffu;
+    // A HeightField sample that is not there (Jolt's cNoCollisionValue):
+    // every triangle touching it is taken away, a hole (kke::Terrain::hole).
+    static constexpr float kHeightHole = 3.40282347e+38f; // FLT_MAX
 
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
     enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField };
@@ -48,6 +51,7 @@ public:
         // HeightField (Static only; kke::Terrain): heightSamples^2 heights, row-major
         // (z * heightSamples + x), sample (x, z) at position + (x * heightSpacing, h, z * heightSpacing).
         // Each cell splits on the diagonal (x, z)-(x+1, z+1), as Terrain::heightAt does.
+        // kHeightHole samples make holes.
         std::vector<float> heights;
         uint32_t heightSamples = 0;
         float heightSpacing = 1.0f;
