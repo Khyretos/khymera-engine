@@ -456,6 +456,7 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
 
 VkImageView Fsr2Pass::output() const { return m->output[m->lastSlot].view; }
 VkImage Fsr2Pass::outputImage() const { return m->output[m->lastSlot].image; }
+const Fsr3Upscaler* Fsr2Pass::fsr3() const { return m->fsr3.get(); }
 
 #else // no FSR 2 in this build
 
@@ -467,6 +468,7 @@ glm::vec2 Fsr2Pass::jitter(uint32_t, VkExtent2D, VkExtent2D) { return glm::vec2(
 bool Fsr2Pass::record(VkCommandBuffer, uint32_t, const Frame&) { return false; }
 VkImageView Fsr2Pass::output() const { return VK_NULL_HANDLE; }
 VkImage Fsr2Pass::outputImage() const { return VK_NULL_HANDLE; }
+const Fsr3Upscaler* Fsr2Pass::fsr3() const { return nullptr; }
 
 #endif
 

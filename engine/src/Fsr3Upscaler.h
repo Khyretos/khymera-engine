@@ -42,6 +42,10 @@ public:
     };
     // Records FSR 3.1 into cmd; false when it failed.
     bool dispatch(VkCommandBuffer cmd, const Dispatch& d);
+    // The three images it shares with frame generation (Fsr3FrameGen), as the
+    // last dispatch left them in GENERAL: dilated depth, dilated motion,
+    // reconstructed previous depth, at render size. False before a context.
+    bool sharedImages(Image out[3]) const;
 
 private:
     struct Impl;

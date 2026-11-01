@@ -228,6 +228,7 @@ set(ENGINE_SOURCES
     src/ContactShadowPass.cpp
     src/Fsr2Pass.cpp
     src/Fsr3Upscaler.cpp
+    src/Fsr3FrameGen.cpp
     src/SmaaPass.cpp
     src/TaaPass.cpp
     src/RayScene.cpp

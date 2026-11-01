@@ -186,6 +186,12 @@ bool Fsr3Upscaler::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     return true;
 }
 
+bool Fsr3Upscaler::sharedImages(Image out[3]) const {
+    if (!m->haveContext) return false;
+    for (size_t i = 0; i < 3; ++i) out[i] = { m->shared[i].image, Impl::kSharedFormats[i], m->render, Impl::kSharedUsage };
+    return true;
+}
+
 #else // no FSR 3.1 in this build
 
 struct Fsr3Upscaler::Impl {};
@@ -195,6 +201,7 @@ Fsr3Upscaler::~Fsr3Upscaler() = default;
 void Fsr3Upscaler::release() {}
 bool Fsr3Upscaler::ensure(VkExtent2D, VkExtent2D) { return false; }
 bool Fsr3Upscaler::dispatch(VkCommandBuffer, const Dispatch&) { return false; }
+bool Fsr3Upscaler::sharedImages(Image[3]) const { return false; }
 
 #endif
 

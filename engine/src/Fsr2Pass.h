@@ -54,6 +54,8 @@ public:
     bool record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f);
     VkImageView output() const; // display size, GENERAL
     VkImage outputImage() const;
+    // FSR 3.1's upscaler when it ran (its images feed frame generation), else null.
+    const class Fsr3Upscaler* fsr3() const;
 
 private:
     static void finish(VkCommandBuffer cmd, VkImage depth, VkImageAspectFlags depthAspect, VkImage output);
