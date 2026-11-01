@@ -20,6 +20,7 @@
 // texture asks for a coarser mip (mipBias) instead of thrashing.
 //
 //   KKE_VIRTUAL_TEXTURE=0       off: owners draw the old way
+//   KKE_VIRTUAL_TEXTURE=1       on for the terrain even where the game didn't ask (comparisons)
 //   KKE_VIRTUAL_TEXTURE_LOG=N   logs stats() every N frames
 
 #include <volk.h>

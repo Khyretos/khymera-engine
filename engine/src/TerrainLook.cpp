@@ -16,6 +16,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace kke {
 
@@ -221,7 +223,12 @@ bool TerrainLook::drawsVirtual() const { return m_vt && m_vt->ready() && m_vtSet
 
 void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll) {
     const VirtualTextureQuality& q = m_app.virtualTextureQuality();
-    const bool want = virtualTexture && q.enabled && m_vtPipeline && ready();
+    // KKE_VIRTUAL_TEXTURE=1 turns it on whatever the game says (to compare a game both ways).
+    static const bool forced = [] {
+        const char* env = std::getenv("KKE_VIRTUAL_TEXTURE");
+        return env && std::strcmp(env, "1") == 0;
+    }();
+    const bool want = (virtualTexture || forced) && q.enabled && m_vtPipeline && ready();
     const uint32_t pages = vt::pagesFor(t.size(), std::clamp(texelsPerMetre, 1.0f, 4096.0f));
     const size_t cacheBytes = size_t(std::clamp(q.cacheMb, 8, 1024)) << 20;
     if (!want || (m_vt && (m_vt->layout().pages != pages || m_vtCacheBytes != cacheBytes))) {

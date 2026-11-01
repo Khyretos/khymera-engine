@@ -5,8 +5,9 @@
 // terrain_vt_bake.frag, so a pixel here reads one page (two for trilinear)
 // instead of every layer from up to three sides. The page table says where
 // in the atlas each page is, or which coarser page stands in until it is
-// made; one pixel in 16 writes which page it wanted. Steep ground, where a
-// texture seen from above smears, still blends its layers live (pc.options.w).
+// made; one pixel in 16 writes which page it wanted. From a chosen steepness
+// (pc.options.w, off by default) the layers blend live, for cliffs as sharp as
+// terrain.frag's; the pages are triplanar too, only a mip softer there.
 // Used with terrain.vert, in place of terrain.frag.
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 fragNormalWorld;
@@ -82,7 +83,10 @@ void main() {
         int here = pages >> m0;
         ivec2 at = clamp(ivec2(uv * float(here)), ivec2(0), ivec2(here - 1));
         uint bit = offset + uint(at.y * here + at.x);
-        atomicOr(feedback.wanted[bit >> 5], 1u << (bit & 31u));
+        // Most pixels want a page someone already asked for: a plain read first, so
+        // thousands of pixels don't queue up on the same word with atomics.
+        uint mask = 1u << (bit & 31u);
+        if ((feedback.wanted[bit >> 5] & mask) == 0u) atomicOr(feedback.wanted[bit >> 5], mask);
     }
 
     // Steep ground: the layers live, faded in over a short range.

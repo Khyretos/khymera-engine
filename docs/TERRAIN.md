@@ -225,7 +225,7 @@ uses for its terrain.
 
 ```lua
 terrain.look{ virtual = true }                 -- on (off by default: the live blend)
-terrain.look{ virtual = true, texelsPerMetre = 64, liveSteepness = 0.45, bakesPerFrame = 24 }
+terrain.look{ virtual = true, texelsPerMetre = 64, liveSteepness = 1, bakesPerFrame = 24 }
 local s = terrain.virtualStats()               -- nil while it isn't drawing from one
 print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
 ```
@@ -234,10 +234,12 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
   texture is up close; the whole terrain gets a power of two of pages at
   that sharpness, at most 1024 x 1024 pages (131072 texels a side). A
   512 m terrain at 64 is 256 x 256 pages.
-- `liveSteepness`: from this steepness (1 - normal.y; 0.45 is about 57
-  degrees) the layers blend live, as before. A texture seen from above
-  stretches down a cliff; the live blend's triplanar sides don't. 1 bakes
-  everything.
+- `liveSteepness`: from this steepness (1 - normal.y) the layers blend
+  live instead. Default 1: never. The pages are baked with the same
+  triplanar blend, so cliffs keep their side texture; only their sharpness
+  drops (a texel seen from above covers about twice the ground on a 60
+  degree slope, one mip). 0.45 (about 57 degrees) keeps cliffs as sharp as
+  the live blend, at the cost of both on those pixels.
 - `bakesPerFrame`: pages made a frame at most (1..63). Coarse pages come
   first, so a missing page shows a blurrier one for a frame or two, never
   a hole.
@@ -252,7 +254,8 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
   thrashing, and back up once there is room.
 - Needs a GPU whose fragment shaders can write buffers (as texture
   streaming does) and the Vulkan path; elsewhere, and with
-  `KKE_VIRTUAL_TEXTURE=0`, the live blend draws. `KKE_VIRTUAL_TEXTURE_LOG=N`
+  `KKE_VIRTUAL_TEXTURE=0`, the live blend draws; `KKE_VIRTUAL_TEXTURE=1` turns
+  it on for a game that didn't ask, to compare the two. `KKE_VIRTUAL_TEXTURE_LOG=N`
   logs the cache every N frames.
 - Shadows, ray tracing and anything that reads vertex colours are as
   before. A page holds colour and roughness (the layers have no normal

@@ -59,7 +59,7 @@ public:
     // (Application::virtualTextureQuality); otherwise the live blend, as before.
     bool virtualTexture = false;
     float texelsPerMetre = 64.0f; // the virtual texture's sharpness (capped at 131072 texels across)
-    float liveSteepness = 0.45f;  // 1 - normal.y from where the layers blend live; 1: never
+    float liveSteepness = 1.0f;   // 1 - normal.y from where the layers blend live; 1: never (the bake is triplanar already)
     uint32_t bakesPerFrame = 24;  // pages made a frame at most
     // The virtual texture in use now, or null (off, not supported, the player turned it off).
     const VirtualTexture* virtualTex() const { return m_vt.get(); }
