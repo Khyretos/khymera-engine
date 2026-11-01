@@ -392,6 +392,37 @@ TEST(Terrain, ErosionCutsValleysTheSameWayEveryTime) {
     EXPECT_LE(*std::max_element(a.heights().begin(), a.heights().end()), *std::max_element(before.begin(), before.end()) + 0.5f);
 }
 
+TEST(Terrain, ErosionOnSteepRidgesLeavesNoSpikes) {
+    // Ridged mountains 70 m high over 240 m (the biomes demo's alpine valley):
+    // drops that ran out of life with a full load used to pile it into the four
+    // samples round them, and 40 000 of them left thousands of 1 m spikes.
+    kke::Terrain t(240.0f, 257);
+    kke::Terrain::Noise n;
+    n.seed = 23;
+    n.height = 70.0f;
+    n.ridged = true;
+    n.feature = 120.0f;
+    n.roughness = 0.55f;
+    t.generate(n);
+    auto spikes = [&] {
+        int count = 0;
+        for (int z = 1; z + 1 < t.samples(); ++z)
+            for (int x = 1; x + 1 < t.samples(); ++x) {
+                const float around = 0.25f * (t.sample(x + 1, z) + t.sample(x - 1, z) + t.sample(x, z + 1) + t.sample(x, z - 1));
+                count += std::abs(t.sample(x, z) - around) > 1.0f;
+            }
+        return count;
+    };
+    const int before = spikes();
+    kke::Terrain::Erosion e;
+    e.seed = 23;
+    e.droplets = 40000;
+    t.erode(e);
+    const int after = spikes();
+    // 319 before, 844 after (wear cuts gullies); the old settling left 9156
+    EXPECT_LE(after, 3 * before) << "before " << before;
+}
+
 TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
     // A slope falling towards +x, with a little noise.
     kke::Terrain t(200.0f, 101);

@@ -188,6 +188,19 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
         gz = (h01 - h00) * (1.0f - u) + (h11 - h10) * u;
         return h00 * (1.0f - u) * (1.0f - v) + h10 * u * (1.0f - v) + h01 * (1.0f - u) * v + h11 * u * v;
     };
+    // Sediment laid over the wear brush round a sample (the part off the grid goes to the rest).
+    auto spread = [&](int cx, int cz, float amount) {
+        float inside = 0.0f;
+        for (size_t b = 0; b < brush.size(); ++b) {
+            const int bx = cx + brush[b].x, bz = cz + brush[b].y;
+            if (bx >= 0 && bz >= 0 && bx < n && bz < n) inside += brushW[b];
+        }
+        if (inside <= 0.0f) return;
+        for (size_t b = 0; b < brush.size(); ++b) {
+            const int bx = cx + brush[b].x, bz = cz + brush[b].y;
+            if (bx >= 0 && bz >= 0 && bx < n && bz < n) H(bx, bz) += amount * brushW[b] / inside;
+        }
+    };
     uint32_t rng = e.seed * 2654435761u + 1u;
     auto rand01 = [&] {
         rng ^= rng << 13;
@@ -223,10 +236,14 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
                 // Uphill: fill the hollow behind it; else drop what it can't carry. Onto the cell it left, bilinearly.
                 const float drop = dh > 0.0f ? std::min(dh, sediment) : (sediment - cap) * depositK;
                 sediment -= drop;
-                H(cx, cz) += drop * (1.0f - u) * (1.0f - v);
-                H(cx + 1, cz) += drop * u * (1.0f - v);
-                H(cx, cz + 1) += drop * (1.0f - u) * v;
-                H(cx + 1, cz + 1) += drop * u * v;
+                if (dh > 0.0f) { // a hollow filled to the brim, no higher
+                    H(cx, cz) += drop * (1.0f - u) * (1.0f - v);
+                    H(cx + 1, cz) += drop * u * (1.0f - v);
+                    H(cx, cz + 1) += drop * (1.0f - u) * v;
+                    H(cx + 1, cz + 1) += drop * u * v;
+                } else { // a load too heavy for the slope spreads like the wear does (four samples piled it into a spike)
+                    spread(cx, cz, drop);
+                }
             } else {
                 // Downhill and room to carry: wear the brush around where it was, never deeper than the drop.
                 const float take = std::min((cap - sediment) * erodeK, -dh);
@@ -246,15 +263,11 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
             speed = std::sqrt(std::max(0.0f, speed * speed + dh * -e.gravity));
             water *= 1.0f - evaporate;
         }
-        // What it still carries settles where it stopped (unless it ran off the edge).
-        if (sediment > 0.0f && px >= 0.0f && pz >= 0.0f && px < float(n - 1) && pz < float(n - 1)) {
-            const int cx = int(px), cz = int(pz);
-            const float u = px - float(cx), v = pz - float(cz);
-            H(cx, cz) += sediment * (1.0f - u) * (1.0f - v);
-            H(cx + 1, cz) += sediment * u * (1.0f - v);
-            H(cx, cz + 1) += sediment * (1.0f - u) * v;
-            H(cx + 1, cz + 1) += sediment * u * v;
-        }
+        // What it still carries settles where it stopped (unless it ran off the edge),
+        // spread over the wear brush. Into the four samples round the point, a drop
+        // that ran out of life on a steep slope with a full load left a spike there:
+        // tens of thousands of them made ridged land a bed of nails.
+        if (sediment > 0.0f && px >= 0.0f && pz >= 0.0f && px < float(n - 1) && pz < float(n - 1)) spread(int(std::round(px)), int(std::round(pz)), sediment);
     }
     if (!touched.empty()) ++m_version;
     return touched;
