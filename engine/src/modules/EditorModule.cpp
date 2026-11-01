@@ -77,14 +77,16 @@ std::string lower(std::string s) {
 void EditorModule::init(Application& app) {
     m_app = &app;
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') setOpen(true);
-    if constexpr (dev::kEnabled) bindLua();
 }
 
 // editor.* in Lua (developer builds): the editor's edits from a script or the
 // console, the same steps the panels make (undo, save and all).
 void EditorModule::bindLua() {
+    // Modules start in their own order: the scripts may not have their VM
+    // yet when this one starts, so the editor binds on its first frame.
     auto* scripts = m_app->getModule<ScriptModule>();
-    if (!scripts) return;
+    if (m_luaBound || !scripts || !scripts->hasVm()) return;
+    m_luaBound = true;
     ScriptVM& vm = scripts->vm();
     // editor.open([on]) -> open
     vm.registerFunction("editor", "open", [this](lua_State* L) {
@@ -867,6 +869,7 @@ bool EditorModule::save(std::string* message) {
 
 void EditorModule::renderUi() {
     if (!m_app) return;
+    if constexpr (dev::kEnabled) bindLua();
     if (!m_menuHooked) {
         m_app->debugUi().setMenuBar([this] { menuBar(); });
         m_menuHooked = true;

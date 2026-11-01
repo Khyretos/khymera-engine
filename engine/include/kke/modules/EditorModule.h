@@ -85,7 +85,7 @@ private:
     Application* m_app = nullptr;
     bool m_open = false;
     bool m_showOutliner = true, m_showInspector = true;
-    bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false;
+    bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false, m_luaBound = false;
     char m_layoutName[48] = {};
     int m_openFrames = 0;
     UndoStack m_undo;

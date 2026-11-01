@@ -118,6 +118,7 @@ public:
     void shutdown() override;
 
     ScriptVM& vm() { return *m_vm; }
+    bool hasVm() const { return m_vm != nullptr; } // false until init() has run
     const std::string& scriptsDir() const { return m_dir; }
     // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
     // the stable key of an instance ("" when no script placed it), the edits
