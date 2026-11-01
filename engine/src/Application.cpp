@@ -2310,16 +2310,18 @@ bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
 
 // What the rays see: the level's own meshes in their colours (kke/ProbeMeshScene.h) and the static physics world
 // (the collision of what has no model, with the colours scripts gave it). Whatever is nearer along a ray wins.
-void Application::probeGeometry(ProbeScene& scene, size_t* triangles) {
+void Application::probeGeometry(ProbeScene& scene, size_t* triangles, bool reuse) {
     auto* bodies = getModule<RigidBodyModule>();
     auto* models = getModule<ModelModule>();
     auto meshes = std::make_shared<ProbeMeshScene>();
+    if (reuse && m_probeMeshes) meshes->reuse(*m_probeMeshes);
     if (models)
         for (ModelModule::InstanceId id : models->instanceIds())
             if (models->instanceVisible(id))
                 if (const ModelData* d = models->model(models->instanceModel(id))) meshes->add(*d, models->transform(id));
     meshes->build();
     if (triangles) *triangles = meshes->triangles();
+    m_probeMeshes = meshes;
     // The static level only: what moves would bake into the light where it stood.
     const RigidWorld* world = bodies ? &bodies->world() : nullptr;
     auto albedo = std::make_shared<std::unordered_map<uint32_t, glm::vec3>>();
@@ -2367,8 +2369,10 @@ bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
     probeLights(bake->scene);
     bake->current = LightProbeGrid::layout(settings);
     bake->total = bake->current.probes().size() * static_cast<size_t>(std::max(settings.bounces, 1));
-    log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s); {} triangles of meshes, {} lamp(s)", bake->current.dims().x,
-                                  bake->current.dims().y, bake->current.dims().z, settings.rays, std::max(settings.bounces, 1), triangles,
+    log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s); {} triangles of meshes ({} copies of models with {} "
+                                  "triangles together), {} lamp(s)",
+                                  bake->current.dims().x, bake->current.dims().y, bake->current.dims().z, settings.rays, std::max(settings.bounces, 1),
+                                  triangles, m_probeMeshes ? m_probeMeshes->instances() : 0, m_probeMeshes ? m_probeMeshes->storedTriangles() : 0,
                                   bake->scene.lamps.size());
     m_lightProbeBake = std::move(bake);
     return true;
@@ -2493,6 +2497,7 @@ struct Application::LiveLightProbes {
         ProbeScene scene;
         size_t next = 0, done = 0;
         uint64_t sweeps = 0;
+        std::atomic<bool> stop{false}; // the frame wants the world back: finish this probe and go
     };
     std::unique_ptr<Slice> slice;
     std::future<void> job; // last: destroyed (waited for) before what it uses
@@ -2501,6 +2506,7 @@ struct Application::LiveLightProbes {
 void Application::joinLiveLightProbes() {
     if (!m_liveProbes || !m_liveProbes->job.valid()) return;
     LiveLightProbes& live = *m_liveProbes;
+    if (live.slice) live.slice->stop = true; // a probe's worth of waiting at most, never the whole slice
     live.job.get();
     std::unique_ptr<LiveLightProbes::Slice> slice = std::move(live.slice);
     // A new bake or a loaded grid while it ran: its light belongs to the old one.
@@ -2535,7 +2541,7 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
     live.settings = settings;
     live.keep = std::clamp(keep, 0.0f, 0.99f);
     live.budgetMs = std::clamp(budgetMs, 0.1f, 16.0f);
-    probeGeometry(live.scene);
+    probeGeometry(live.scene, nullptr, true); // the bake's models, just gathered
     live.geometry = live.seenGeometry = probeSceneSignature(false);
     // The relit light goes to the GPU inside the frame, before anything samples it.
     addFrameCompute(&live, [this](VkCommandBuffer cmd) {
@@ -2558,7 +2564,7 @@ void Application::stepLiveLightProbes(float dt) {
             live.seenGeometry = now;
             live.stillFor = 0.0f;
         } else if (now != live.geometry && (live.stillFor += 0.25f) >= 0.5f) {
-            probeGeometry(live.scene);
+            probeGeometry(live.scene, nullptr, true); // only the copies' BVH is built again
             live.geometry = now;
         }
     }
@@ -2569,8 +2575,9 @@ void Application::stepLiveLightProbes(float dt) {
     static const bool timed = dev::flag("KKE_PROBES_TIMED");
     const bool fixedCount = m_harness != nullptr && !timed;
     if (!fixedCount) {
-        // A worker relights a copy for about four times the budget while this thread goes on; a game's
-        // main thread pays only for the copy (the job ran during the last frame's rendering).
+        // A worker relights a copy, up to four times the budget, while this thread draws the frame; at
+        // the next frame's start it is told to stop after the probe it is on (the physics world its rays
+        // read is about to change), so a fast frame never waits for the whole slice.
         if (live.job.valid()) return; // still out (joined before the next physics step)
         auto slice = std::make_unique<LiveLightProbes::Slice>();
         slice->grid = m_lightProbeGrid;
@@ -2582,8 +2589,8 @@ void Application::stepLiveLightProbes(float dt) {
         const float keep = live.keep, budget = live.budgetMs * 4.0f;
         live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
             const Stopwatch watch;
-            while (job->done < total && watch.ms() < budget) {
-                const size_t n = std::min<size_t>(4, total - job->next);
+            while (job->done < total && watch.ms() < budget && !job->stop) {
+                const size_t n = 1;
                 job->grid.relightRange(job->scene, settings, job->next, n, keep);
                 job->done += n;
                 job->next += n;
