@@ -97,6 +97,7 @@ add_executable(kke_tests
     test_reverb_zones.cpp
     test_cooked_file.cpp
     test_viewports.cpp
+    test_xr.cpp
     test_lobby.cpp
     test_outfit.cpp
     test_game_shell.cpp

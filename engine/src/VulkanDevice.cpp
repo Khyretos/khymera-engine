@@ -72,7 +72,27 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     return VK_FALSE;
 }
 
+VulkanDeviceNeeds& needsStore() {
+    static VulkanDeviceNeeds needs;
+    return needs;
+}
+
+// Adds each wanted name the driver has and the list lacks; logs the rest.
+void addWanted(std::vector<const char*>& list, const std::vector<std::string>& wanted,
+               const std::vector<std::string>& available, const char* what) {
+    for (const std::string& name : wanted) {
+        if (std::find(available.begin(), available.end(), name) == available.end()) {
+            log::get("VulkanDevice")->warn("the headset wants {} extension {}, which this driver lacks", what, name);
+            continue;
+        }
+        if (std::none_of(list.begin(), list.end(), [&](const char* n) { return name == n; })) list.push_back(name.c_str());
+    }
+}
+
 } // namespace
+
+void setVulkanDeviceNeeds(VulkanDeviceNeeds needs) { needsStore() = std::move(needs); }
+const VulkanDeviceNeeds& vulkanDeviceNeeds() { return needsStore(); }
 
 VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     : m_window(window), m_validationEnabled(enableValidation) {
@@ -147,6 +167,15 @@ void VulkanDevice::createInstance(bool enableValidation) {
     auto extensions = m_window.getRequiredInstanceExtensions();
     if (enableValidation) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    }
+    if (!vulkanDeviceNeeds().instanceExtensions.empty()) {
+        uint32_t count = 0;
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> props(count);
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, props.data());
+        std::vector<std::string> available;
+        for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
+        addWanted(extensions, vulkanDeviceNeeds().instanceExtensions, available, "instance");
     }
 
 #if KKE_ENABLE_GPU_PROFILER
@@ -328,6 +357,13 @@ void VulkanDevice::pickPhysicalDevice() {
     std::vector<VkPhysicalDevice> devices(count);
     vkEnumeratePhysicalDevices(m_instance, &count, devices.data());
 
+    // A headset's runtime names the GPU it draws on: that one, when it can show the window too.
+    if (vulkanDeviceNeeds().physicalDevice) {
+        const VkPhysicalDevice wanted = vulkanDeviceNeeds().physicalDevice(m_instance);
+        if (wanted != VK_NULL_HANDLE && isDeviceSuitable(wanted)) devices.insert(devices.begin(), wanted);
+        else if (wanted != VK_NULL_HANDLE) log::get("VulkanDevice")->warn("the headset's GPU can't show the window; picking another");
+    }
+
     for (auto device : devices) {
         if (isDeviceSuitable(device)) {
             m_physicalDevice = device;
@@ -501,6 +537,16 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
             features2.pNext = &m_v11;
             m_featureChain = true;
         }
+    }
+
+    if (!vulkanDeviceNeeds().deviceExtensions.empty()) {
+        uint32_t count = 0;
+        vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> props(count);
+        vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &count, props.data());
+        std::vector<std::string> available;
+        for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
+        addWanted(extensions, vulkanDeviceNeeds().deviceExtensions, available, "device");
     }
 
     VkDeviceCreateInfo createInfo{};

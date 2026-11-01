@@ -1,0 +1,110 @@
+# VR headsets (OpenXR)
+
+Any KKE game can be played in a VR headset through OpenXR, the open
+standard every PC headset speaks: SteamVR (Valve Index, Vive, Bigscreen),
+Meta's PC runtime (Quest over Link or Air Link), WiVRn and ALVR (a Quest
+streamed to Linux), Monado (Linux, and its simulated headset for tests).
+The engine carries the Khronos OpenXR loader itself (external/openxr), so
+nothing else needs installing beyond the headset's own software.
+
+## Turning it on
+
+Nothing changes for a game until a headset is asked for:
+
+- the player starts the game with `KKE_XR=1`, or
+- the game calls `kke::xr::request();` before it makes its `Application`.
+
+`KKE_XR=0` turns it off again whatever the game asked. When no runtime is
+installed, no headset is connected, or the runtime can't draw with the
+window's GPU, the game runs in the window as usual and the log says why
+(`[XR] no headset: ...`).
+
+## What the game sees
+
+- **The camera is the player's head.** The headset's starting point is
+  placed at `camera().position`, turned to the camera's heading (only the
+  heading: the horizon stays level however the camera pitches). Move the
+  player by moving the camera, as in a flat game; the head's own movement
+  is added on top. Cutscene cameras work the same way.
+- **Two eyes, drawn as two views.** The frame is drawn once per eye, side
+  by side, with each eye's exact (lopsided) field of view. Modules see this
+  as split screen with two views (`RenderContext::viewIndex` 0 and 1), so
+  anything that already works in split screen works in the headset. Like
+  split screen, the one-view effects (TAA, FSR 2, screen-space GI and
+  reflections, ray-traced shadows and contact shadows) are off.
+- **The window mirrors both eyes**, and the halves are copied into the
+  headset after the frame is drawn.
+- **The headset sets the pace.** `xrWaitFrame` paces the loop to the
+  headset's refresh; the window's vsync is turned off.
+- **Controllers**, from C++:
+
+  ```cpp
+  #include "kke/modules/XrModule.h"
+
+  if (auto* xr = app.getModule<kke::XrModule>(); xr && xr->active()) {
+      const kke::XrSession::Hand& right = xr->session()->hand(1);
+      if (right.trigger > 0.5f) {
+          const kke::xr::Pose ray = xr->handInWorld(1, /*aim=*/true); // where it points from, in the world
+          shoot(ray.position, ray.orientation * glm::vec3(0, 0, -1));
+          xr->session()->vibrate(1, 0.6f, 0.05f);
+      }
+  }
+  ```
+
+  Each hand has its palm (`grip`) and pointing ray (`aim`), `trigger` and
+  `squeeze` (0 to 1), `stick` (thumbstick or trackpad), `primary` (A / X,
+  or the trackpad click) and `menu`. Bindings are suggested for the Khronos
+  simple controller, Meta Touch, Valve Index and HTC Vive controllers; the
+  runtime maps any other controller onto one of them.
+
+## Limits today
+
+- **The eyes render at the window's size**, each eye half the window,
+  scaled to the headset's eye size. A bigger window is a sharper headset;
+  rendering each eye straight at the headset's size is the next step.
+- **Menus and HUDs** drawn over the window (RmlUi, ImGui) land in the left
+  eye only. A menu on a panel in the world is still to come.
+- **Linux and Windows** only. Quest standalone (Android) needs the loader's
+  Android helpers and a manifest; macOS has no OpenXR runtimes.
+- No hand tracking, passthrough (AR), foveated rendering or depth
+  submission yet.
+
+## Testing without a headset
+
+Monado's simulated headset runs anywhere, even headless with a software
+GPU. On Ubuntu: `apt install monado-service libopenxr-loader1`; on Arch
+(CachyOS): `pacman -S monado`. Then:
+
+```sh
+export XRT_COMPOSITOR_NULL=1 SIMULATED_ENABLE=1      # no window for the compositor, the simulated headset
+export SIMULATED_ROTATE=1                            # optional: the head turns slowly
+export XR_RUNTIME_JSON=/usr/share/openxr/1/openxr_monado.json
+sleep 600 | monado-service &                         # stdin must stay open
+KKE_XR=1 KKE_XR_CHECK=300 ./farm_demo
+```
+
+`KKE_XR_CHECK=n` (developer builds) reads both eye images back after `n`
+frames in the headset, logs what they show and quits:
+
+```
+[XR] XR check: 301 frames in the headset, state 5, eyes 128x128,
+     left eye mean (0.327 0.444 0.372), right eye mean (0.381 0.508 0.444), eyes 0.063 m apart
+```
+
+State 5 is "focused" (the game has the headset); the eye means show both
+eyes got a picture, and 0.063 m is the simulated headset's distance
+between the eyes. The unit tests (`kke_tests --gtest_filter='Xr*'`) check
+the eye maths and that a missing runtime falls back to the window.
+
+## How it fits together
+
+- `kke::XrSession` (kke/Xr.h): the OpenXR instance, session, eye
+  swapchains, tracking space and controller actions. It starts before the
+  Vulkan device, because the runtime decides some of the device's
+  extensions and its GPU (`setVulkanDeviceNeeds` in kke/VulkanDevice.h).
+- `kke::XrModule` (kke/modules/XrModule.h): added by the Application when
+  a session started. Each frame it waits for and begins the headset's
+  frame (`frameStart`), hands the Application the two eyes
+  (`Application::setEyeViews`), copies the finished image's halves into the
+  eye images (`Renderer::setFrameTap`) and ends the headset's frame after
+  the submit (`frameEnd`).

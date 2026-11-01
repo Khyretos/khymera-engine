@@ -36,6 +36,7 @@ set(ENGINE_SOURCES
     src/KnownPacks.cpp
     src/SpriteCatalog.cpp
     src/Picking.cpp
+    src/Xr.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp
@@ -259,6 +260,7 @@ set(ENGINE_SOURCES
     src/CrashReporter.cpp
     src/HardwareCheck.cpp
     src/modules/GridModule.cpp
+    src/modules/XrModule.cpp
     src/modules/StatsModule.cpp
     src/modules/EditorModule.cpp
     src/modules/ParticleModule.cpp
@@ -569,6 +571,14 @@ if(KKE_ENABLE_POSTGRES)
 else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_POSTGRES=0)
 endif()
+# OpenXR headsets (ENG-F20, kke/Xr.h): without it XrSession says "no OpenXR in this build".
+if(KKE_ENABLE_XR)
+    target_link_libraries(kke_engine PRIVATE kke_openxr_loader)
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_XR=1)
+else()
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_XR=0)
+endif()
+
 if(KKE_ENABLE_STEAM_AUDIO)
     target_sources(kke_engine PRIVATE src/SteamAudioSpatializer.cpp)
     target_link_libraries(kke_engine PUBLIC kke_steamaudio)

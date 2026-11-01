@@ -1,4 +1,6 @@
 #include "kke/Application.h"
+#include "kke/Xr.h"
+#include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
 #include "kke/TestHarness.h"
 #include "kke/Random.h"
@@ -181,8 +183,17 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         if (const char* all = dev::env("KKE_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
         setResourceBudget(computeBudget(defaults, usableCpuCount()));
     }
+    // A VR headset (ENG-F20, kke/Xr.h): its runtime says what the Vulkan
+    // device needs, so it starts before the device is made.
+    std::unique_ptr<XrSession> headset;
+    if (xr::wanted()) {
+        std::string error;
+        headset = XrSession::start(title, &error);
+        if (!headset) log::get("XR")->warn("no headset: {}; the game runs flat", error);
+    }
     m_renderer = std::make_unique<Renderer>(m_window);
     m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
+    if (headset) addModule<XrModule>(std::move(headset));
     {
         // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
         // the automatic target moves to software-gpu (kke/HardwareTarget.h),
@@ -1297,9 +1308,16 @@ void Application::run() {
             }
             ++viewCount;
         };
-        if (m_views.empty()) addView(m_camera, ViewRect{});
+        std::array<EyeView, kMaxViews> eyes;
+        const uint32_t eyeCount = m_eyeViews ? std::min(m_eyeViews(m_camera, eyes.data(), kMaxViews), kMaxViews) : 0;
+        for (uint32_t i = 0; i < eyeCount; ++i) {
+            addView(eyes[i].camera, eyes[i].rect);
+            drawViews[i].view = eyes[i].view;
+            drawViews[i].proj = eyes[i].proj;
+        }
+        if (eyeCount == 0 && m_views.empty()) addView(m_camera, ViewRect{});
         for (const View& v : m_views)
-            if (viewCount < kMaxViews) addView(v.camera, v.rect);
+            if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect);
         // FSR 2 (ENG-F14): one view, jittered in FSR 2's own pattern; it replaces TAA.
         const bool fsr2On = m_renderer->fsr2Wanted() && viewCount == 1;
         if (fsr2On) {

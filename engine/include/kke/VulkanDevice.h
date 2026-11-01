@@ -6,6 +6,8 @@
 #include <vector>
 #include <optional>
 #include <cstdint>
+#include <functional>
+#include <string>
 
 #if KKE_ENABLE_GPU_PROFILER
 // VulkanProfiler's extension header (see docs/HISTORY.md "GPU profiler
@@ -18,6 +20,19 @@
 namespace kke {
 
 class Window;
+
+// What a VR headset's runtime needs of the Vulkan device (kke/Xr.h, ENG-F20):
+// its instance and device extensions, and the GPU the headset is plugged
+// into. Set before the Application (and so the device) is made; empty =
+// the usual device. Extensions the driver lacks are left out and logged.
+struct VulkanDeviceNeeds {
+    std::vector<std::string> instanceExtensions;
+    std::vector<std::string> deviceExtensions;
+    // Given the new instance, the GPU to use (VK_NULL_HANDLE = pick as usual).
+    std::function<VkPhysicalDevice(VkInstance)> physicalDevice;
+};
+void setVulkanDeviceNeeds(VulkanDeviceNeeds needs);
+const VulkanDeviceNeeds& vulkanDeviceNeeds();
 
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphics;

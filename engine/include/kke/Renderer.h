@@ -324,6 +324,13 @@ public:
     void enableCapture();
     bool canCapture() const;
     void requestCapture(uint64_t tag);
+    // Called by endFrame() after the frame's last pass and before the
+    // command buffer ends, with the finished image (PRESENT_SRC layout,
+    // which it must be left in): a VR headset copies its eyes out here
+    // (kke/modules/XrModule.h). Needs enableCapture() to read the image.
+    // One at a time; an empty function removes it.
+    using FrameTap = std::function<void(VkCommandBuffer cmd, VkImage image, VkFormat format, VkExtent2D extent)>;
+    void setFrameTap(FrameTap tap) { m_frameTap = std::move(tap); }
     std::vector<FrameCapture> takeCaptures();
 
 private:
@@ -416,6 +423,7 @@ private:
     };
     std::array<CaptureSlot, kMaxFramesInFlight> m_captureSlots;
     std::vector<uint64_t> m_captureRequests;
+    FrameTap m_frameTap;
     std::vector<FrameCapture> m_captured;
     void recordCapture(VkCommandBuffer cmd);
     void collectCapture(uint32_t frame);

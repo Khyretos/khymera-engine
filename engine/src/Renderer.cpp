@@ -932,6 +932,8 @@ void Renderer::endFrame() {
     // A frame with nothing drawn over the 3D image still needs it tone mapped.
     beginOverlayPass();
     vkCmdEndRenderPass(cmd);
+    if (m_frameTap && m_swapChain->readable())
+        m_frameTap(cmd, m_swapChain->image(m_currentImageIndex), m_swapChain->imageFormat(), m_swapChain->extent());
     if (!m_captureRequests.empty()) recordCapture(cmd);
     vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame], 1);
     VK_CHECK(vkEndCommandBuffer(cmd));
