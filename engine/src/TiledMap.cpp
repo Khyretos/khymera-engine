@@ -7,7 +7,10 @@
 #include <charconv>
 #include <climits>
 #include <cstring>
+#include <locale>
+#include <sstream>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
 namespace kke {
@@ -23,8 +26,18 @@ T number(const std::string& s, T fallback) {
     const char* e = b + s.size();
     while (b < e && (*b == ' ' || *b == '\t' || *b == '\n' || *b == '\r')) ++b;
     if (b < e && *b == '+') ++b;
-    const auto r = std::from_chars(b, e, v);
-    return r.ec == std::errc() ? v : fallback;
+#if !defined(__cpp_lib_to_chars)
+    // Android's libc++ (NDK r28) has no floating-point from_chars: the classic locale instead.
+    if constexpr (std::is_floating_point_v<T>) {
+        std::istringstream in(std::string(b, e));
+        in.imbue(std::locale::classic());
+        return in >> v ? v : fallback;
+    } else
+#endif
+    {
+        const auto r = std::from_chars(b, e, v);
+        return r.ec == std::errc() ? v : fallback;
+    }
 }
 
 // ---- A small XML reader: enough for what Tiled writes (elements, attributes,
