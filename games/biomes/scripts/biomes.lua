@@ -147,8 +147,12 @@ local function meadow()
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
              { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade })
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }, { layer = "grass", density = 2, sway = 0.3, seed = 3 })
-  scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Wildflowers_Patch_01", "SM_Env_Sunflower_01" },
+  scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Sunflower_01" },
              { layer = "flowers", density = 12, align = true, sway = 0.8, seed = 4 })
+  -- The pack's flower patch is a flat card cluster 18 m across: on a ridge it hung out over the slope (floating
+  -- flowers against the sky). Smaller, and only on gentle ground, it lies on the land.
+  scatterAll(MEADOW, { "SM_Env_Wildflowers_Patch_01" },
+             { layer = "flowers", density = 5, maxSlope = 8, scale = { 0.3, 0.45 }, align = true, sway = 0.8, seed = 7 })
   -- Boulders keep out of the glade too: the camera skims 3 m over the ground there.
   scatterAll(MEADOW, { "SM_Env_Rock_01", "SM_Env_Rock_02", "SM_Env_Rock_03", "SM_Env_Rock_Pile_01", "SM_Env_Rock_Pile_04" },
              { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5, clear = glade })
