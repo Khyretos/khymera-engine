@@ -128,7 +128,9 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
     else if (n == "cross") a.hitStop = 0.06f;
     a.name = n;
     // Timed to its clip: active where the limb is out (Body.cpp, kke::strikeTiming).
-    if (auto t = m_strikeTiming.find(n); t != m_strikeTiming.end())
+    // KKE_DUEL_FIXED_TIMING=1: the rules' own windows, to compare.
+    static const bool fixedTiming = envOn("KKE_DUEL_FIXED_TIMING");
+    if (auto t = m_strikeTiming.find(n); !fixedTiming && t != m_strikeTiming.end())
         a = kke::timeAttack(a, t->second.from, t->second.to, a.windup + a.active + a.recovery);
     // The jab and the cross flow into the next punch: the second half of
     // their recovery can be cut short by another strike.
@@ -187,7 +189,9 @@ void DuelModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
     m_debugDraw = app.getModule<kke::DebugDrawModule>();
-    m_hitboxView.setVisible(envOn("KKE_DUEL_HITBOXES"));
+    // The hitbox view starts on (F3 hides it; KKE_DUEL_HITBOXES=0 starts it off).
+    const char* hb = std::getenv("KKE_DUEL_HITBOXES");
+    m_hitboxView.setVisible(!hb || *hb != '0');
 
     m_allBots = envOn("KKE_DUEL_BOTS");
     m_quitAfter = envFloat("KKE_DUEL_QUIT", -1.0f);

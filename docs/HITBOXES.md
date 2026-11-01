@@ -132,7 +132,8 @@ this for every strike and logs where each one lands.
 - each sweep's path in yellow,
 - each hit as a red cross on the box it hit, fading over half a second.
 
-In the duel, F3 shows it (or `KKE_DUEL_HITBOXES=1`). While it's showing,
+In the duel it's on from the start and F3 hides or shows it
+(`KKE_DUEL_HITBOXES=0` starts it off). While it's showing,
 F4 pauses and F5 steps one frame.
 
 ## Cost
