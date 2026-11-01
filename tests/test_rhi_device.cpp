@@ -121,7 +121,9 @@ TEST(RhiDevice, ABackendKeepsTheBytesAndNamesEachBuffer) {
     const float x = 2.5f;
     vb->upload(&x, sizeof(x), 8);
     EXPECT_NE(ib->ref().handle, vb->ref().handle);
-    EXPECT_EQ(ib->size(), sizeof(indices));
+    // Through the MemoryBuffer, as below: a call through Buffer& lets GCC 16 speculatively devirtualize to
+    // the final VulkanBuffer and warn -Warray-bounds about that never-taken branch.
+    EXPECT_EQ(static_cast<MemoryBuffer&>(*ib).size(), sizeof(indices));
     EXPECT_EQ(std::memcmp(static_cast<MemoryBuffer&>(*ib).bytes.data(), indices, sizeof(indices)), 0);
     float back = 0.0f;
     std::memcpy(&back, static_cast<MemoryBuffer&>(*vb).bytes.data() + 8, sizeof(back));

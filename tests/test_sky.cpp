@@ -213,6 +213,7 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     ASSERT_TRUE(kke::saveMoodChanges(*m, to, &error)) << error;
     std::ifstream in(to);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close(); // Windows can't remove a file that is still open
     EXPECT_NE(text.find("# a comment that stays"), std::string::npos);
     EXPECT_NE(text.find("azimuth: 200   # from the south-east"), std::string::npos);
     EXPECT_NE(text.find("intensity: 2.4"), std::string::npos); // unchanged

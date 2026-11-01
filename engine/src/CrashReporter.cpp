@@ -476,6 +476,11 @@ void reportHere(const char* reason) {
 LONG WINAPI onException(EXCEPTION_POINTERS* pointers) {
     const EXCEPTION_RECORD* r = pointers ? pointers->ExceptionRecord : nullptr;
     const DWORD code = r ? r->ExceptionCode : 0;
+    // MinGW-w64 throws C++ exceptions as Windows exceptions ("GCC" codes). One nobody caught comes here
+    // first; the C runtime's filter hands it back to libgcc, which then calls std::terminate, and
+    // onTerminate reports it with the exception's message.
+    if (code == 0x20474343 || code == 0x21474343 || code == 0x22474343)
+        return g_oldFilter ? g_oldFilter(pointers) : EXCEPTION_CONTINUE_EXECUTION;
     char reason[160] = "";
     if (const char* name = exceptionName(code)) appendText(reason, sizeof(reason), name);
     else {
@@ -497,7 +502,10 @@ LONG WINAPI onException(EXCEPTION_POINTERS* pointers) {
 
 void onAbort(int) {
     reportHere("abort() (SIGABRT)");
-    signal(SIGABRT, SIG_DFL); // abort() then ends the process as it would have
+    // End it here with abort()'s exit code. Letting abort() go on means ExitProcess, which kills the other
+    // threads and then runs every DLL's detach code; a DLL's static destructors (spdlog's thread pool)
+    // then wait forever for a thread that is gone, and the process never ends.
+    TerminateProcess(GetCurrentProcess(), 3);
 }
 
 void onTerminate() {

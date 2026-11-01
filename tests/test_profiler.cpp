@@ -174,6 +174,7 @@ TEST(Profiler, ACaptureStopsAfterItsFramesAndWritesItsFile) {
     std::ifstream in(path);
     std::stringstream text;
     text << in.rdbuf();
+    in.close(); // Windows can't remove a file that is still open
     EXPECT_EQ(text.str(), p.traceJson());
     fs::remove(path);
     EXPECT_FALSE(p.stopCapture(&error)); // none running

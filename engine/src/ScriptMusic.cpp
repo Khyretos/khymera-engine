@@ -22,7 +22,7 @@ std::string inside(const std::string& folder, const std::string& relative) {
     namespace fs = std::filesystem;
     if (folder.empty() || relative.empty()) return {};
     const fs::path rel(relative);
-    if (rel.is_absolute()) return {};
+    if (rel.is_absolute() || rel.has_root_name() || rel.has_root_directory()) return {}; // Windows: "/etc" and "C:x" aren't absolute
     for (const auto& part : rel)
         if (part == "..") return {};
     return (fs::path(folder) / rel).string();

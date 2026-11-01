@@ -21,6 +21,9 @@
 #include <bcrypt.h>
 #include <malloc.h>
 #include <psapi.h>
+#ifndef RRF_SUBKEY_WOW6464KEY // winreg.h only defines it for _WIN32_WINNT >= 0x0A00 (MSYS2 defaults lower)
+#define RRF_SUBKEY_WOW6464KEY 0x00010000
+#endif
 #else
 #include <sys/resource.h>
 #include <sys/utsname.h>

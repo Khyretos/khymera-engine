@@ -14,10 +14,13 @@
 #include <codecvt>
 #include <locale> // std::wstring_convert (the backend includes only <codecvt>)
 #include <string>
+// Newer MinGW-w64 headers (MSYS2) already declare this template overload.
+#if !(defined(__MINGW32__) && defined(_CRT_SECURE_CPP_OVERLOAD_SECURE_NAMES) && _CRT_SECURE_CPP_OVERLOAD_SECURE_NAMES)
 template <size_t N>
 inline int wcscpy_s(wchar_t (&dest)[N], const wchar_t* src) {
     wcsncpy(dest, src, N - 1);
     dest[N - 1] = L'\0';
     return 0;
 }
+#endif
 #endif

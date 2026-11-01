@@ -16,6 +16,8 @@
 #include <cmath>  // the backend uses log2 and floor unqualified
 #include <cstdio>
 #include <string>
+// Newer MinGW-w64 headers (MSYS2) already declare these secure functions and their template overloads.
+#if !(defined(__MINGW32__) && defined(_CRT_SECURE_CPP_OVERLOAD_SECURE_NAMES) && _CRT_SECURE_CPP_OVERLOAD_SECURE_NAMES)
 template <size_t N>
 inline int wcscpy_s(wchar_t (&dest)[N], const wchar_t* src) {
     wcsncpy(dest, src, N - 1);
@@ -42,6 +44,7 @@ template <typename... A>
 inline int sprintf_s(char* dest, size_t n, const char* fmt, A... args) {
     return snprintf(dest, n, fmt, args...);
 }
+#endif
 #endif
 #include "kke_names.h"
 #include <FidelityFX/host/ffx_util.h> // FFX_UNUSED, which ffx_message.cpp uses without including
