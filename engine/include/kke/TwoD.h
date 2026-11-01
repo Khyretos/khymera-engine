@@ -128,6 +128,11 @@ struct Body2D {
     bool onGround = false, hitCeiling = false, hitWall = false;
     bool onSlope = false;              // standing on a slope tile
     glm::vec2 groundNormal{0.0f, 1.0f}; // of what it stands on
+    int groundObstacle = 0;            // the obstacle (a rigid body) it stands on, and rides
+    // Against rigid bodies (World2D::Obstacle): how hard it pushes what it walks
+    // into (a force, world units), and how heavy it is standing on one (a seesaw).
+    float pushForce = 40.0f;
+    float mass = 1.0f;
     int id = 0;
 };
 
@@ -135,6 +140,29 @@ class World2D {
 public:
     glm::vec2 gravity{0.0f, -30.0f};
     float maxFall = 25.0f;
+
+    // Something solid that is neither a tile nor a body: a convex outline in
+    // the world and how it moves (a rigid body's, kke::RigidWorld2D::obstacles).
+    // Bodies stop against obstacles, stand on them and ride them.
+    struct Obstacle {
+        std::vector<glm::vec2> points; // counter-clockwise
+        int id = 0;
+        glm::vec2 centre{0.0f}, velocity{0.0f}; // velocity of the centre
+        float spin = 0.0f;                      // radians per second about the centre
+        bool dynamic = false;                   // can be pushed
+        glm::vec2 velocityAt(const glm::vec2& p) const { return velocity + spin * glm::vec2(-(p.y - centre.y), p.x - centre.x); }
+    };
+    void setObstacles(std::vector<Obstacle> obstacles) { m_obstacles = std::move(obstacles); }
+    const std::vector<Obstacle>& obstacles() const { return m_obstacles; }
+    // What bodies did to dynamic obstacles in the last step: walked into one
+    // (a push sideways up to the speed it wanted) or stood on one (its weight).
+    struct Push {
+        int obstacle = 0, body = 0;
+        glm::vec2 point{0.0f}, force{0.0f};
+        float speed = 0.0f; // a push: no harder once the obstacle moves this fast its way
+        bool standing = false;
+    };
+    const std::vector<Push>& pushes() const { return m_pushes; }
 
     int add(const Body2D& body); // returns its id
     void remove(int id);
@@ -158,6 +186,8 @@ public:
 private:
     void moveAxis(Body2D& b, int axis, float amount, std::span<const Tilemap* const> maps, float stepUp);
     std::vector<Body2D> m_bodies;
+    std::vector<Obstacle> m_obstacles;
+    std::vector<Push> m_pushes;
     std::vector<std::pair<int, int>> m_overlaps;
     int m_next = 1;
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/RigidWorld2D.h"
 #include "kke/TwoD.h"
 
 #include <glm/glm.hpp>
@@ -55,6 +56,9 @@ public:
     glm::mat4 viewProj(float aspect) const;
 
     World2D& world() { return m_world; }
+    RigidWorld2D& rigid() { return m_rigid; }
+    // The 2D simulation (bodies and rigid bodies), bit for bit; 0 with nothing 2D (replays).
+    uint64_t stateHash() const;
 
 private:
     struct Atlas {
@@ -87,6 +91,7 @@ private:
         bool flipX = false, flipY = false, visible = true, lit = true;
         glm::vec4 color{1.0f};
         int body = 0;          // follows this body (World2D id)
+        int rigid = 0;         // follows this rigid body (RigidWorld2D id), turning with it
         SpriteAnim anim;
         float animTime = 0.0f;
         bool animating = false;
@@ -104,7 +109,13 @@ private:
     std::vector<Sprite> m_sprites;
     std::vector<Light> m_lights;
     std::vector<std::pair<int, std::string>> m_bodies; // body id, owner
+    std::vector<std::pair<int, std::string>> m_rigids; // rigid body id, owner
+    struct JointRef { int id = 0, joint = 0; std::string source; }; // our id, RigidWorld2D's, owner
+    std::vector<JointRef> m_joints;
+    std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
     World2D m_world;
+    RigidWorld2D m_rigid;
+    float m_fixedDt = 1.0f / 60.0f;
     glm::vec2 m_camera{0.0f};
     float m_time = 0.0f;        // seconds, for animated tiles
     float m_viewHeight = 12.0f; // world units from the bottom of the screen to the top

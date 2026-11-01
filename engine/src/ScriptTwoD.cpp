@@ -2,6 +2,7 @@
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
+#include "kke/Hash.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
@@ -169,6 +170,11 @@ void ScriptTwoD::clear() {
     m_lights.clear();
     for (const auto& b : m_bodies) m_world.remove(b.first);
     m_bodies.clear();
+    for (const JointRef& j : m_joints) m_rigid.removeJoint(j.joint);
+    m_joints.clear();
+    for (const auto& r : m_rigids) m_rigid.remove(r.first);
+    m_rigids.clear();
+    m_rigidColors.clear();
     m_active = false;
 }
 
@@ -180,11 +186,44 @@ void ScriptTwoD::release(const std::string& source) {
     for (const auto& b : m_bodies)
         if (mine(b.second)) m_world.remove(b.first);
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
+    for (const JointRef& j : m_joints)
+        if (mine(j.source)) m_rigid.removeJoint(j.joint);
+    m_joints.erase(std::remove_if(m_joints.begin(), m_joints.end(), [&](const JointRef& j) { return mine(j.source) || !m_rigid.jointExists(j.joint); }), m_joints.end());
+    for (const auto& r : m_rigids)
+        if (mine(r.second)) m_rigid.remove(r.first);
+    m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [&](const auto& r) { return mine(r.second); }), m_rigids.end());
+    m_rigidColors.erase(std::remove_if(m_rigidColors.begin(), m_rigidColors.end(), [this](const auto& c) { return !m_rigid.exists(c.first); }), m_rigidColors.end());
 }
 
 void ScriptTwoD::fixedUpdate(float dt) {
+    m_fixedDt = dt;
     const std::vector<const Tilemap*> maps = collisionMaps();
+    if (m_rigid.count() == 0) {
+        m_world.setObstacles({});
+        m_world.step(dt, maps);
+        return;
+    }
+    // Characters move against the rigid bodies where they are, push and weigh
+    // on them; then the rigid bodies move, with the characters as kinematic boxes.
+    std::vector<World2D::Obstacle> obstacles;
+    m_rigid.obstacles(obstacles);
+    m_world.setObstacles(std::move(obstacles));
     m_world.step(dt, maps);
+    m_rigid.applyPushes(m_world.pushes());
+    m_rigid.setTiles(maps);
+    m_rigid.syncCharacters(m_world, dt);
+    m_rigid.setGravity(m_world.gravity);
+    m_rigid.step(dt);
+}
+
+uint64_t ScriptTwoD::stateHash() const {
+    if (m_world.bodies().empty() && m_rigid.count() == 0) return 0;
+    uint64_t h = m_rigid.stateHash();
+    for (const Body2D& b : m_world.bodies()) {
+        const float values[4] = { b.position.x, b.position.y, b.velocity.x, b.velocity.y };
+        h = hash64(values, sizeof values, h ^ uint64_t(b.id));
+    }
+    return h;
 }
 
 glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
@@ -204,6 +243,10 @@ void ScriptTwoD::update(float dt) {
         }
         if (s.body)
             if (Body2D* b = m_world.find(s.body)) s.position = b->position;
+        if (s.rigid && m_rigid.exists(s.rigid)) {
+            s.position = m_rigid.position(s.rigid);
+            s.rotation = m_rigid.angle(s.rigid);
+        }
     }
 }
 
@@ -240,6 +283,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
     for (size_t i = 0; i < m_maps.size(); ++i) items.push_back({ m_maps[i].z, 0, i });
     for (size_t i = 0; i < m_sprites.size(); ++i)
         if (m_sprites[i].visible) items.push_back({ m_sprites[i].z, 1, i });
+    for (size_t i = 0; i < m_rigidColors.size(); ++i) items.push_back({ 1.0f, 2, i });
     std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.z < b.z; });
     for (const Item& it : items) {
         if (it.kind == 0) {
@@ -267,6 +311,25 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                     q.atlas = atlas ? m.atlas : -1;
                     out.push_back(q);
                 }
+        } else if (it.kind == 2) {
+            // A rigid body drawn as its shapes in a flat colour: a fan of triangles
+            // (each a quad with its last corner twice).
+            const auto& [id, color] = m_rigidColors[it.index];
+            for (const std::vector<glm::vec2>& outline : m_rigid.outlines(id)) {
+                if (outline.size() < 3) continue;
+                glm::vec2 centre(0.0f);
+                for (const glm::vec2& p : outline) centre += p;
+                centre /= float(outline.size());
+                for (size_t k = 0; k < outline.size(); ++k) {
+                    Quad q;
+                    q.corners[0] = centre;
+                    q.corners[1] = outline[k];
+                    q.corners[2] = q.corners[3] = outline[(k + 1) % outline.size()];
+                    q.uv = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                    q.color = color;
+                    out.push_back(q);
+                }
+            }
         } else {
             const Sprite& s = m_sprites[it.index];
             const Atlas* atlas = s.atlas >= 0 && s.atlas < int(m_atlases.size()) ? &m_atlases[size_t(s.atlas)] : nullptr;
@@ -821,6 +884,11 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         s.lit = !ScriptVM::fieldBool(L, 1, "unlit", false);
         s.color = colorField(L, 1, "color", glm::vec4(1.0f));
         s.body = int(ScriptVM::fieldNumber(L, 1, "body", 0.0f));
+        s.rigid = int(ScriptVM::fieldNumber(L, 1, "rigid", 0.0f));
+        if (s.rigid && m_rigid.exists(s.rigid)) {
+            s.position = m_rigid.position(s.rigid);
+            s.rotation = m_rigid.angle(s.rigid);
+        }
         m_sprites.push_back(s);
         m_active = true;
         lua_pushinteger(L, s.id);
@@ -878,6 +946,14 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [id](const Sprite& s) { return s.id == id; }), m_sprites.end());
         m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [id](const MapLayer& m) { return m.id == id; }), m_maps.end());
         m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [id](const Light& l) { return l.id == id; }), m_lights.end());
+        if (m_rigid.exists(id)) {
+            m_rigid.remove(id);
+            m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [id](const auto& r) { return r.first == id; }), m_rigids.end());
+            m_rigidColors.erase(std::remove_if(m_rigidColors.begin(), m_rigidColors.end(), [id](const auto& c) { return c.first == id; }), m_rigidColors.end());
+        }
+        for (const JointRef& j : m_joints)
+            if (j.id == id) m_rigid.removeJoint(j.joint);
+        m_joints.erase(std::remove_if(m_joints.begin(), m_joints.end(), [this](const JointRef& j) { return !m_rigid.jointExists(j.joint); }), m_joints.end());
         return 0;
     });
     // twod.tiled(file [, {tile = 1, origin, z}]) -> {layers, maps, objects, props, width, height, tile, origin, background}
@@ -990,9 +1066,12 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         }
         return 1;
     });
-    // twod.gravity(x, y)
+    // twod.gravity(x, y): for bodies and rigid bodies
     vm.registerFunction("twod", "gravity", [this](lua_State* L) {
-        if (lua_gettop(L) >= 2) m_world.gravity = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+        if (lua_gettop(L) >= 2) {
+            m_world.gravity = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+            m_rigid.setGravity(m_world.gravity);
+        }
         lua_pushnumber(L, m_world.gravity.x);
         lua_pushnumber(L, m_world.gravity.y);
         return 2;
@@ -1010,6 +1089,282 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         ScriptVM::pushVec3(L, glm::vec3(hit, 0.0f));
         lua_pushinteger(L, body);
         return 2;
+    });
+
+    // ---- Rigid bodies (kke::RigidWorld2D, Box2D)
+    // twod.rigid{pos, angle, shape = "box"|"circle"|"capsule"|"polygon", size, radius, points, offset,
+    //            density, friction, bounce, sensor, kind = "dynamic"|"static"|"kinematic", velocity, spin,
+    //            gravity, damping, angularDamping, fixedRotation, bullet, color} -> id
+    auto shapeFrom = [](lua_State* L, int t, const char* fn) {
+        RigidWorld2D::ShapeDef sh;
+        const std::string type = ScriptVM::fieldString(L, t, "shape", "box");
+        if (type == "box") sh.type = RigidWorld2D::ShapeDef::Type::Box;
+        else if (type == "circle") sh.type = RigidWorld2D::ShapeDef::Type::Circle;
+        else if (type == "capsule") sh.type = RigidWorld2D::ShapeDef::Type::Capsule;
+        else if (type == "polygon") sh.type = RigidWorld2D::ShapeDef::Type::Polygon;
+        else luaL_error(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
+        sh.size = vec2Field(L, t, "size", sh.size);
+        sh.radius = ScriptVM::fieldNumber(L, t, "radius", sh.radius);
+        sh.offset = vec2Field(L, t, "offset", sh.offset);
+        sh.angle = ScriptVM::fieldNumber(L, t, "turn", 0.0f);
+        sh.density = ScriptVM::fieldNumber(L, t, "density", sh.density);
+        sh.friction = ScriptVM::fieldNumber(L, t, "friction", sh.friction);
+        sh.restitution = ScriptVM::fieldNumber(L, t, "bounce", sh.restitution);
+        sh.sensor = ScriptVM::fieldBool(L, t, "sensor", false);
+        lua_getfield(L, t, "points");
+        if (lua_istable(L, -1))
+            for (int i = 1;; ++i) {
+                lua_rawgeti(L, -1, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                sh.points.push_back(glm::vec2(ScriptVM::toVec3(L, -1)));
+                lua_pop(L, 1);
+            }
+        lua_pop(L, 1);
+        return sh;
+    };
+    vm.registerFunction("twod", "rigid", [this, src, shapeFrom](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        RigidWorld2D::BodyDef b;
+        const std::string kind = ScriptVM::fieldString(L, 1, "kind", "dynamic");
+        if (kind == "dynamic") b.kind = RigidWorld2D::Kind::Dynamic;
+        else if (kind == "static") b.kind = RigidWorld2D::Kind::Static;
+        else if (kind == "kinematic") b.kind = RigidWorld2D::Kind::Kinematic;
+        else return luaL_error(L, "twod.rigid: kind '%s' is not dynamic, static or kinematic", kind.c_str());
+        b.position = vec2Field(L, 1, "pos", b.position);
+        b.angle = ScriptVM::fieldNumber(L, 1, "angle", 0.0f);
+        b.velocity = vec2Field(L, 1, "velocity", b.velocity);
+        b.spin = ScriptVM::fieldNumber(L, 1, "spin", 0.0f);
+        b.gravityScale = ScriptVM::fieldNumber(L, 1, "gravity", 1.0f);
+        b.linearDamping = ScriptVM::fieldNumber(L, 1, "damping", 0.0f);
+        b.angularDamping = ScriptVM::fieldNumber(L, 1, "angularDamping", 0.0f);
+        b.fixedRotation = ScriptVM::fieldBool(L, 1, "fixedRotation", false);
+        b.bullet = ScriptVM::fieldBool(L, 1, "bullet", false);
+        b.id = m_next;
+        const RigidWorld2D::ShapeDef sh = shapeFrom(L, 1, "twod.rigid");
+        if (!m_rigid.add(b, sh)) return luaL_error(L, "twod.rigid: that shape can't be made (a polygon needs 3 to 8 points that aren't in a line)");
+        ++m_next;
+        m_rigids.emplace_back(b.id, src());
+        lua_getfield(L, 1, "color");
+        const bool drawn = lua_istable(L, -1);
+        lua_pop(L, 1);
+        if (drawn) {
+            m_rigidColors.emplace_back(b.id, colorField(L, 1, "color", glm::vec4(1.0f)));
+            m_active = true;
+        }
+        lua_pushinteger(L, b.id);
+        return 1;
+    });
+    auto rigidArg = [this](lua_State* L, const char* fn) -> int {
+        const int id = int(luaL_checkinteger(L, 1));
+        if (!m_rigid.exists(id)) luaL_error(L, "%s: no rigid body %d", fn, id);
+        return id;
+    };
+    // twod.shape(id, {shape, size, radius, points, offset, turn, density, friction, bounce, sensor}): another shape on it
+    vm.registerFunction("twod", "shape", [this, rigidArg, shapeFrom](lua_State* L) {
+        const int id = rigidArg(L, "twod.shape");
+        luaL_checktype(L, 2, LUA_TTABLE);
+        if (!m_rigid.addShape(id, shapeFrom(L, 2, "twod.shape"))) return luaL_error(L, "twod.shape: that shape can't be made");
+        return 0;
+    });
+    // twod.where(id) -> pos, angle; twod.where(id, pos [, angle]): put it there (a teleport)
+    vm.registerFunction("twod", "where", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.where");
+        if (lua_gettop(L) >= 2) m_rigid.setTransform(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))));
+        ScriptVM::pushVec3(L, glm::vec3(m_rigid.position(id), 0.0f));
+        lua_pushnumber(L, m_rigid.angle(id));
+        return 2;
+    });
+    // twod.moveTo(id, pos [, angle]): a kinematic body (a lift, a moving platform) gets there by the next tick
+    vm.registerFunction("twod", "moveTo", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.moveTo");
+        m_rigid.moveTo(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))), m_fixedDt);
+        return 0;
+    });
+    // twod.speed(id [, Vec]) -> Vec: how fast it moves (units per second)
+    vm.registerFunction("twod", "speed", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.speed");
+        if (lua_gettop(L) >= 2) m_rigid.setVelocity(id, glm::vec2(ScriptVM::toVec3(L, 2)));
+        ScriptVM::pushVec3(L, glm::vec3(m_rigid.velocity(id), 0.0f));
+        return 1;
+    });
+    // twod.spin(id [, radians per second]) -> radians per second (counter-clockwise)
+    vm.registerFunction("twod", "spin", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.spin");
+        if (lua_gettop(L) >= 2) m_rigid.setSpin(id, float(luaL_checknumber(L, 2)));
+        lua_pushnumber(L, m_rigid.spin(id));
+        return 1;
+    });
+    // twod.push(id, Vec [, at]): an impulse (a kick, a blast); twod.force(id, Vec [, at]): a force for the next tick
+    vm.registerFunction("twod", "push", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.push");
+        const glm::vec2 j(ScriptVM::toVec3(L, 2));
+        if (lua_gettop(L) >= 3) m_rigid.impulseAt(id, j, glm::vec2(ScriptVM::toVec3(L, 3)));
+        else m_rigid.impulse(id, j);
+        return 0;
+    });
+    vm.registerFunction("twod", "force", [this, rigidArg](lua_State* L) {
+        const int id = rigidArg(L, "twod.force");
+        const glm::vec2 f(ScriptVM::toVec3(L, 2));
+        if (lua_gettop(L) >= 3) m_rigid.forceAt(id, f, glm::vec2(ScriptVM::toVec3(L, 3)));
+        else m_rigid.force(id, f);
+        return 0;
+    });
+    // twod.torque(id, t) / twod.twist(id, angular impulse)
+    vm.registerFunction("twod", "torque", [this, rigidArg](lua_State* L) {
+        m_rigid.torque(rigidArg(L, "twod.torque"), float(luaL_checknumber(L, 2)));
+        return 0;
+    });
+    vm.registerFunction("twod", "twist", [this, rigidArg](lua_State* L) {
+        m_rigid.angularImpulse(rigidArg(L, "twod.twist"), float(luaL_checknumber(L, 2)));
+        return 0;
+    });
+    // twod.mass(id) -> mass; twod.awake(id) -> bool
+    vm.registerFunction("twod", "mass", [this, rigidArg](lua_State* L) {
+        lua_pushnumber(L, m_rigid.mass(rigidArg(L, "twod.mass")));
+        return 1;
+    });
+    vm.registerFunction("twod", "awake", [this, rigidArg](lua_State* L) {
+        lua_pushboolean(L, m_rigid.awake(rigidArg(L, "twod.awake")));
+        return 1;
+    });
+    // twod.joint{type = "hinge"|"rope"|"spring"|"weld"|"slider"|"wheel", a, b (0 or nil: the world), anchor, anchorB,
+    //            axis, collide, limit = {lower, upper}, motor = {speed, max}, hertz, damping, length} -> id
+    vm.registerFunction("twod", "joint", [this, src](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        RigidWorld2D::JointDef d;
+        const std::string type = ScriptVM::fieldString(L, 1, "type", "hinge");
+        if (type == "hinge") d.type = RigidWorld2D::JointType::Hinge;
+        else if (type == "rope" || type == "spring" || type == "distance") d.type = RigidWorld2D::JointType::Distance;
+        else if (type == "weld") d.type = RigidWorld2D::JointType::Weld;
+        else if (type == "slider") d.type = RigidWorld2D::JointType::Slider;
+        else if (type == "wheel") d.type = RigidWorld2D::JointType::Wheel;
+        else return luaL_error(L, "twod.joint: type '%s' is not hinge, rope, spring, weld, slider or wheel", type.c_str());
+        d.a = int(ScriptVM::fieldNumber(L, 1, "a", 0.0f));
+        d.b = int(ScriptVM::fieldNumber(L, 1, "b", 0.0f));
+        // A hinge, weld, slider or wheel sits at b's centre unless told; a rope or spring runs from a's to b's.
+        const bool between = d.type == RigidWorld2D::JointType::Distance;
+        const glm::vec2 fallback = between ? (d.a ? m_rigid.position(d.a) : glm::vec2(0.0f)) : (d.b ? m_rigid.position(d.b) : m_rigid.position(d.a));
+        d.anchor = vec2Field(L, 1, "anchor", fallback);
+        d.anchorB = vec2Field(L, 1, "anchorB", d.b ? m_rigid.position(d.b) : d.anchor);
+        d.axis = vec2Field(L, 1, "axis", d.type == RigidWorld2D::JointType::Wheel ? glm::vec2(0.0f, 1.0f) : glm::vec2(1.0f, 0.0f));
+        d.collide = ScriptVM::fieldBool(L, 1, "collide", false);
+        d.hertz = ScriptVM::fieldNumber(L, 1, "hertz", type == "spring" ? 3.0f : 0.0f);
+        d.damping = ScriptVM::fieldNumber(L, 1, "damping", type == "spring" ? 0.3f : 0.0f);
+        d.length = ScriptVM::fieldNumber(L, 1, "length", -1.0f);
+        if (type == "rope") { // slack below its length, taut at it
+            d.limit = true;
+            d.lower = 0.0f;
+            d.upper = d.length >= 0.0f ? d.length : glm::length(d.anchorB - d.anchor);
+            d.hertz = 0.0f;
+            d.length = d.upper;
+        }
+        lua_getfield(L, 1, "limit");
+        if (lua_istable(L, -1)) {
+            d.limit = true;
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            d.lower = float(lua_tonumber(L, -2));
+            d.upper = float(lua_tonumber(L, -1));
+            lua_pop(L, 2);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "motor");
+        if (lua_istable(L, -1)) {
+            d.motor = true;
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            d.motorSpeed = float(lua_tonumber(L, -2));
+            d.maxMotor = lua_isnumber(L, -1) ? float(lua_tonumber(L, -1)) : 1000.0f;
+            lua_pop(L, 2);
+        }
+        lua_pop(L, 1);
+        const int joint = m_rigid.joint(d);
+        if (!joint) return luaL_error(L, "twod.joint: no rigid body %d or %d (0 is the world; a and b must differ)", d.a, d.b);
+        m_joints.push_back({ m_next++, joint, src() });
+        lua_pushinteger(L, m_joints.back().id);
+        return 1;
+    });
+    auto jointArg = [this](lua_State* L, const char* fn) -> int {
+        const int id = int(luaL_checkinteger(L, 1));
+        for (const JointRef& j : m_joints)
+            if (j.id == id && m_rigid.jointExists(j.joint)) return j.joint;
+        luaL_error(L, "%s: no joint %d", fn, id);
+        return 0;
+    };
+    // twod.motor(joint, speed [, max]): drive a hinge, slider, wheel or spring
+    vm.registerFunction("twod", "motor", [this, jointArg](lua_State* L) {
+        m_rigid.setMotor(jointArg(L, "twod.motor"), float(luaL_checknumber(L, 2)), float(luaL_optnumber(L, 3, -1.0)));
+        return 0;
+    });
+    // twod.jointAngle(joint) -> radians (a hinge), speed (radians or units per second)
+    vm.registerFunction("twod", "jointAngle", [this, jointArg](lua_State* L) {
+        const int j = jointArg(L, "twod.jointAngle");
+        lua_pushnumber(L, m_rigid.jointAngle(j));
+        lua_pushnumber(L, m_rigid.jointSpeed(j));
+        return 2;
+    });
+    // twod.contacts() -> {{a, b, point, normal, speed}}: rigid bodies that started touching this tick
+    // (0 a tile, -n the body n); twod.sensed() -> {{sensor, visitor, begin}}
+    vm.registerFunction("twod", "contacts", [this](lua_State* L) {
+        lua_createtable(L, int(m_rigid.contacts().size()), 0);
+        int i = 1;
+        for (const RigidWorld2D::Contact& c : m_rigid.contacts()) {
+            lua_createtable(L, 0, 5);
+            lua_pushinteger(L, c.a);
+            lua_setfield(L, -2, "a");
+            lua_pushinteger(L, c.b);
+            lua_setfield(L, -2, "b");
+            ScriptVM::pushVec3(L, glm::vec3(c.point, 0.0f));
+            lua_setfield(L, -2, "point");
+            ScriptVM::pushVec3(L, glm::vec3(c.normal, 0.0f));
+            lua_setfield(L, -2, "normal");
+            lua_pushnumber(L, c.speed);
+            lua_setfield(L, -2, "speed");
+            lua_rawseti(L, -2, i++);
+        }
+        return 1;
+    });
+    vm.registerFunction("twod", "sensed", [this](lua_State* L) {
+        lua_createtable(L, int(m_rigid.sensorHits().size()), 0);
+        int i = 1;
+        for (const RigidWorld2D::SensorHit& h : m_rigid.sensorHits()) {
+            lua_createtable(L, 0, 3);
+            lua_pushinteger(L, h.sensor);
+            lua_setfield(L, -2, "sensor");
+            lua_pushinteger(L, h.visitor);
+            lua_setfield(L, -2, "visitor");
+            lua_pushboolean(L, h.begin);
+            lua_setfield(L, -2, "begin");
+            lua_rawseti(L, -2, i++);
+        }
+        return 1;
+    });
+    // twod.hit(from, to) -> point, normal, id (a rigid body; 0 a tile), or nil
+    vm.registerFunction("twod", "hit", [this](lua_State* L) {
+        RigidWorld2D::RayHit hit;
+        const std::vector<const Tilemap*> maps = collisionMaps();
+        m_rigid.setTiles(maps);
+        if (!m_rigid.raycast(glm::vec2(ScriptVM::toVec3(L, 1)), glm::vec2(ScriptVM::toVec3(L, 2)), hit)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(hit.point, 0.0f));
+        ScriptVM::pushVec3(L, glm::vec3(hit.normal, 0.0f));
+        lua_pushinteger(L, hit.body);
+        return 3;
+    });
+    // twod.pick(Vec) -> {ids}: the rigid bodies under a point (a mouse, a finger)
+    vm.registerFunction("twod", "pick", [this](lua_State* L) {
+        const std::vector<int> ids = m_rigid.at(glm::vec2(ScriptVM::toVec3(L, 1)));
+        lua_createtable(L, int(ids.size()), 0);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            lua_pushinteger(L, ids[i]);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        return 1;
     });
     // twod.light{pos, color, intensity, radius} -> id; twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
     vm.registerFunction("twod", "light", [this, src](lua_State* L) {

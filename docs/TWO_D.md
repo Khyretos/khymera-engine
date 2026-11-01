@@ -147,7 +147,7 @@ true}` → id: a box that moves and slides against the solid tiles of every
 solid tilemap and the other solid bodies, one axis at a time and in steps smaller than a tile, so nothing
 passes through a wall however fast it goes. Kinematic by design:
 platformers want crisp, predictable movement, not a rigid-body
-simulation (Jolt does that in 3D). A sprite with `body = id` follows it.
+simulation (that is `twod.rigid`, below). A sprite with `body = id` follows it.
 
 - `twod.velocity(id [, vx, vy])`, `twod.position(id [, x, y])`.
 - `twod.state(id)` → `{ground, slope, normal, ceiling, wall}`: what it
@@ -158,7 +158,88 @@ simulation (Jolt does that in 3D). A sprite with `body = id` follows it.
 - `twod.ray(from, dir, length)` → hit point and body id (0 = a tile).
 
 Bodies step on the engine's fixed tick, before the scripts' `Tick` hook,
-so they replay exactly (docs/DETERMINISM.md).
+so they replay exactly (docs/DETERMINISM.md). For things that should
+tumble and roll instead, see [Rigid bodies](#rigid-bodies).
+
+## Rigid bodies
+
+Crates that tumble, balls that roll, seesaws, ropes, wheels and lifts:
+`twod.rigid` makes a body that Box2D (MIT) moves, with mass, friction,
+bounce and spin. It collides with the solid tilemaps (slopes and one-way
+platforms too), with the other rigid bodies and with the characters made
+by `twod.body`, which stand on rigid bodies, ride them when they move,
+push them by walking into them and weigh on them (a seesaw tips under a
+heavy character). Rigid bodies land on characters' heads.
+
+```lua
+crate = twod.rigid { pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = { 0.7, 0.5, 0.3 } }
+ball  = twod.rigid { shape = "circle", radius = 0.3, pos = Vec(8, 5), bounce = 0.6 }
+twod.sprite { atlas = "props", frame = 2, rigid = ball, size = Vec(0.6, 0.6) } -- turns with it
+lift  = twod.rigid { kind = "kinematic", pos = Vec(12, 2), size = Vec(2, 0.3), color = { 0.4, 0.4, 0.5 } }
+-- each tick: twod.moveTo(lift, Vec(12, 2 + math.sin(t)))
+```
+
+`twod.rigid{pos, angle, shape, size, radius, points, offset, turn,
+density = 1, friction = 0.6, bounce = 0, sensor, kind = "dynamic",
+velocity, spin, gravity = 1, damping, angularDamping, fixedRotation,
+bullet, color}` → id.
+
+- `shape`: `"box"` (`size`), `"circle"` (`radius`), `"capsule"` (`size`:
+  end to end, thickness) or `"polygon"` (`points`: 3 to 8 points around
+  the body's origin; their outline). `twod.shape(id, {...})` adds more
+  shapes to one body (an L-shaped piece, a cart with a cabin). `offset`
+  and `turn` place a shape on its body.
+- `kind`: `"dynamic"` (moved by forces), `"static"` (never moves),
+  `"kinematic"` (moves only as you say: lifts and moving platforms; move
+  it with `twod.moveTo(id, pos [, angle])` each tick and it pushes what is
+  in its way and carries what stands on it).
+- `color` draws the body as flat shapes in that colour (prototypes,
+  debris); for art, give a sprite `rigid = id` and it follows the body,
+  turning with it.
+- `sensor = true`: nothing collides with it; `twod.sensed()` lists
+  `{sensor, visitor, begin}` as things enter (`begin = true`) and leave.
+- `bullet = true` for small fast things (a cannon ball) that must not
+  pass through other bodies.
+
+Moving them: `twod.where(id [, pos, angle])` → pos, angle (with a pos it
+teleports); `twod.speed(id [, Vec])`, `twod.spin(id [, radians per
+second])`; `twod.push(id, Vec [, at])` (an impulse: a kick, a blast; at a
+point it also turns it), `twod.force(id, Vec [, at])` (for the next tick:
+call it every tick for a thruster), `twod.torque(id, t)`, `twod.twist(id,
+impulse)`; `twod.mass(id)`, `twod.awake(id)` (bodies at rest sleep).
+`twod.remove(id)` takes one away.
+
+Joints hold two rigid bodies together, or one to the world (`a` or `b`
+left out or 0): `twod.joint{type, a, b, anchor, anchorB, axis, collide,
+limit = {lower, upper}, motor = {speed, max}, hertz, damping, length}` →
+id.
+
+- `"hinge"` turns about `anchor` (default: b's centre): doors, wheels on
+  an axle, a seesaw, a ragdoll's knee. `limit` in radians.
+- `"rope"`: at most its length apart (`anchor` on a, `anchorB` on b;
+  default their centres); slack when closer. `"spring"`: pulls back to its
+  length (`hertz` 3, `damping` 0.3 unless given).
+- `"weld"`: glued (with `hertz`, it bends and springs back).
+- `"slider"`: moves only along `axis` (a piston, an elevator on rails),
+  `limit` in units.
+- `"wheel"`: turns freely and rides a spring along `axis` (default up): a
+  car's wheel on its suspension.
+- `motor = {speed, max}` drives a hinge, slider, wheel or spring;
+  `twod.motor(joint, speed [, max])` changes it; `twod.jointAngle(joint)`
+  → angle, speed.
+
+Asking the world: `twod.contacts()` lists `{a, b, point, normal, speed}`
+for rigid bodies that started touching this tick (`speed`: how hard they
+met, for a sound or damage; `0` is a tile, `-n` the `twod.body` n).
+`twod.hit(from, to)` → point, normal and id of the first rigid body or
+tile on the line (`twod.ray` still sees the `twod.body` bodies);
+`twod.pick(pos)` → the rigid bodies under a point (dragging with a mouse
+or a finger).
+
+Rigid bodies step with the characters on the engine's fixed tick, on one
+thread, and the 2D state is part of the replay checks
+(docs/DETERMINISM.md): the same inputs give the same pile of crates on
+every machine. `twod.gravity(x, y)` sets both.
 
 ## Lights
 

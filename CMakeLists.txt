@@ -1080,6 +1080,37 @@ if(KKE_ENABLE_JOLT)
     endif()
 endif()
 
+# ---------------------------------------------------------------------------
+# Box2D (MIT): 2D rigid bodies for the 2D toolkit (kke::RigidWorld2D,
+# twod.rigid; docs/TWO_D.md). Version 3, written in C17, single-threaded
+# here. AVX2 stays off on purpose: Box2D's solver width follows the SIMD
+# level, so every x86 build (and ARM's NEON, also 4 wide) steps the same
+# and 2D replays verify on any machine (docs/DETERMINISM.md).
+# ---------------------------------------------------------------------------
+set(BOX2D_SAMPLES OFF CACHE BOOL "" FORCE)
+set(BOX2D_BENCHMARKS OFF CACHE BOOL "" FORCE)
+set(BOX2D_DOCS OFF CACHE BOOL "" FORCE)
+set(BOX2D_PROFILE OFF CACHE BOOL "" FORCE)
+set(BOX2D_VALIDATE OFF CACHE BOOL "" FORCE)
+set(BOX2D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(BOX2D_AVX2 OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    box2d
+    GIT_REPOSITORY https://github.com/erincatto/box2d.git
+    GIT_TAG        v3.1.1
+    GIT_SHALLOW    TRUE
+)
+set(KKE_SAVED_SHARED ${BUILD_SHARED_LIBS})
+set(BUILD_SHARED_LIBS OFF)
+FetchContent_MakeAvailable(box2d)
+set(BUILD_SHARED_LIBS ${KKE_SAVED_SHARED})
+set_target_properties(box2d PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT MSVC)
+    target_compile_options(box2d PRIVATE -w) # third-party: its warnings are not ours to fix
+    # Optimized even in Debug, like Jolt: a dense solver.
+    target_compile_options(box2d PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+endif()
+
 # FEMFX (if enabled) must be added before engine/, since engine's own
 # CMakeLists.txt links against the femfx target — found by actually
 # hitting this ordering issue rather than assuming it, see docs/HISTORY.md

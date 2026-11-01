@@ -861,6 +861,8 @@ void ScriptModule::fixedUpdate(const FixedUpdateContext& ctx) {
     m_vm->callHook("Tick", ctx.fixedDt, ctx.tickIndex);
 }
 
+uint64_t ScriptModule::stateHash() const { return m_twod ? m_twod->stateHash() : 0; }
+
 void ScriptModule::update(const UpdateContext& ctx) {
     m_dt = ctx.dt;
     m_time = ctx.totalTime;

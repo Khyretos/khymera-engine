@@ -257,6 +257,57 @@ bool rayConvex(const glm::vec2& from, const glm::vec2& d, const std::vector<glm:
     return true;
 }
 
+// When a box (centre c, half size h) moving by `move` along one axis first
+// overlaps a convex polygon (separating axes; kept `skin` apart): the
+// fraction of the move in [0, 1] and the face's normal toward the box.
+// Overlapping already: t = 0 when moving in deeper, else no hit.
+bool sweepBox(const glm::vec2& c, const glm::vec2& h, const glm::vec2& move, const std::vector<glm::vec2>& poly, float skin, float& tHit, glm::vec2& normal) {
+    float t0 = -std::numeric_limits<float>::max(), t1 = std::numeric_limits<float>::max();
+    glm::vec2 n0(0.0f);
+    const size_t count = poly.size();
+    if (count < 3) return false;
+    for (size_t i = 0; i < count + 2; ++i) {
+        glm::vec2 n;
+        if (i == count) n = glm::vec2(1.0f, 0.0f);
+        else if (i == count + 1) n = glm::vec2(0.0f, 1.0f);
+        else {
+            const glm::vec2 e = poly[(i + 1) % count] - poly[i];
+            const float len = glm::length(e);
+            if (len < 1e-9f) continue;
+            n = glm::vec2(e.y, -e.x) / len;
+        }
+        float pmin = std::numeric_limits<float>::max(), pmax = -pmin;
+        for (const glm::vec2& p : poly) {
+            const float d = glm::dot(p, n);
+            pmin = std::min(pmin, d);
+            pmax = std::max(pmax, d);
+        }
+        const float r = std::abs(n.x) * h.x + std::abs(n.y) * h.y, p = glm::dot(c, n), k = glm::dot(move, n);
+        const float lo = pmin - r + skin, hi = pmax + r - skin;
+        if (std::abs(k) < 1e-12f) {
+            if (p <= lo || p >= hi) return false; // apart on this axis the whole way
+            continue;
+        }
+        float ta = (lo - p) / k, tb = (hi - p) / k;
+        if (ta > tb) std::swap(ta, tb);
+        if (ta > t0) {
+            t0 = ta;
+            n0 = k > 0.0f ? -n : n;
+        }
+        t1 = std::min(t1, tb);
+        if (t0 >= t1) return false;
+    }
+    if (t1 <= 0.0f || t0 > 1.0f) return false;
+    if (t0 < 0.0f) {
+        // Already inside it: hold it there if moving deeper, let it leave otherwise.
+        if (glm::dot(move, n0) >= 0.0f) return false;
+        t0 = 0.0f;
+    }
+    tHit = t0;
+    normal = n0;
+    return true;
+}
+
 glm::vec2 slopeNormal(const glm::vec2& lr) { return glm::normalize(glm::vec2(lr.x - lr.y, 1.0f)); }
 
 } // namespace
@@ -368,6 +419,34 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilema
                 if (axis == 1) landSlope = false, landNormal = glm::vec2(0.0f, 1.0f);
             }
         }
+        // Obstacles (rigid bodies): the first one the box would run into.
+        const World2D::Obstacle* hitObstacle = nullptr;
+        glm::vec2 obstacleNormal(0.0f, 1.0f);
+        float obstacleEdge = 0.0f;
+        if (b.solid) {
+            glm::vec2 move(0.0f);
+            move[axis] = d;
+            for (const World2D::Obstacle& o : m_obstacles) {
+                float t = 0.0f;
+                glm::vec2 n;
+                if (!sweepBox(b.position, b.half, move, o.points, kSkin, t, n)) continue;
+                const float contact = b.position[axis] + t * d + sign * b.half[axis];
+                if (!hitObstacle || (sign > 0.0f ? contact < obstacleEdge : contact > obstacleEdge)) {
+                    hitObstacle = &o;
+                    obstacleEdge = contact;
+                    obstacleNormal = n;
+                }
+            }
+            if (hitObstacle) {
+                if (!blocked || (sign > 0.0f ? obstacleEdge <= edge : obstacleEdge >= edge)) {
+                    edge = obstacleEdge;
+                    if (axis == 1 && sign < 0.0f) landSlope = false, landNormal = obstacleNormal;
+                } else {
+                    hitObstacle = nullptr; // a tile or body stops it first
+                }
+                blocked = true;
+            }
+        }
         if (!blocked && axis == 0) {
             const float rise = std::max(climb, stepTo) - bottom;
             if (rise > 0.0f) {
@@ -401,13 +480,30 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilema
             b.position = next;
             continue;
         }
+        const float wanted = b.velocity[axis];
         b.position[axis] = sign > 0.0f ? edge - b.half[axis] - kSkin : edge + b.half[axis] + kSkin;
         b.velocity[axis] = 0.0f;
+        if (hitObstacle && hitObstacle->dynamic) {
+            Push push;
+            push.obstacle = hitObstacle->id;
+            push.body = b.id;
+            push.point = b.position;
+            push.point[axis] = edge;
+            if (axis == 0) {
+                push.force = glm::vec2(sign * b.pushForce, 0.0f);
+                push.speed = std::abs(wanted);
+            } else if (sign < 0.0f) {
+                push.force = gravity * b.gravityScale * b.mass;
+                push.standing = true;
+            }
+            if (push.force != glm::vec2(0.0f)) m_pushes.push_back(push);
+        }
         if (axis == 1) {
             if (sign < 0.0f) {
                 b.onGround = true;
                 b.onSlope = landSlope;
                 b.groundNormal = landNormal;
+                b.groundObstacle = hitObstacle ? hitObstacle->id : 0;
             } else {
                 b.hitCeiling = true;
             }
@@ -425,19 +521,34 @@ void World2D::step(float dt, const Tilemap* map) {
 
 void World2D::step(float dt, std::span<const Tilemap* const> maps) {
     if (!(dt > 0.0f)) return;
+    m_pushes.clear();
     for (Body2D& b : m_bodies) {
         if (!b.movable) continue;
         const bool wasGround = b.onGround, wasSlope = b.onSlope;
+        // Standing on a moving obstacle (a platform, a log): carried along by it.
+        glm::vec2 carry(0.0f);
+        if (wasGround && b.groundObstacle)
+            for (const Obstacle& o : m_obstacles)
+                if (o.id == b.groundObstacle) carry = o.velocityAt(b.position - glm::vec2(0.0f, b.half.y));
         b.onGround = b.hitCeiling = b.hitWall = b.onSlope = false;
         b.groundNormal = glm::vec2(0.0f, 1.0f);
+        b.groundObstacle = 0;
         b.velocity += gravity * b.gravityScale * dt;
         b.velocity.y = std::max(b.velocity.y, -maxFall);
         // Horizontal first, then vertical: walking into a wall keeps falling down it.
         // On a slope, the tile at its top may be up to half the box's width higher.
         const float dx = b.velocity.x * dt;
-        moveAxis(b, 0, dx, maps, wasSlope ? b.half.x + 4.0f * kSkin : 0.0f);
+        moveAxis(b, 0, dx + carry.x * dt, maps, wasSlope ? b.half.x + 4.0f * kSkin : 0.0f);
         const bool climbed = b.onGround;
-        moveAxis(b, 1, b.velocity.y * dt, maps, 0.0f);
+        const float vy = b.velocity.y;
+        moveAxis(b, 1, (b.velocity.y + std::min(carry.y, 0.0f)) * dt, maps, 0.0f);
+        if (carry.y > 0.0f && b.velocity.y == 0.0f && vy <= 0.0f && b.onGround) {
+            // A rising platform lifts what stands on it.
+            Body2D lifted = b;
+            moveAxis(lifted, 1, carry.y * dt, maps, 0.0f);
+            b.position = lifted.position;
+            b.hitCeiling = lifted.hitCeiling;
+        }
         if (climbed && b.velocity.y <= 0.0f && !b.hitCeiling) b.onGround = true;
         // Walking down a slope: stay on it rather than hopping off in little falls.
         if (b.snap && wasGround && !b.onGround && b.velocity.y <= 0.0f && dx != 0.0f) {
