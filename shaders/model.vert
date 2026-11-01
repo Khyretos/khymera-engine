@@ -1,6 +1,6 @@
 #version 450
 // kke::ModelModule's vertex shader: cube.vert plus per-instance tint and
-// world-grid overlay parameters passed through push constants (96 bytes,
+// world-grid overlay parameters passed through push constants (112 bytes,
 // under the 128-byte guaranteed minimum).
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inColor;
@@ -15,11 +15,13 @@ layout(location = 4) out vec2 fragMetallicRoughness;
 layout(location = 5) out vec2 fragUV;
 layout(location = 6) out vec3 fragOverlayPos;    // metres, in the object's rest shape
 layout(location = 7) out vec3 fragOverlayNormal;
+layout(location = 8) flat out vec2 fragKeep;     // a LOD cross-fade's dither range (kke::lodFadeKeep)
 
 layout(push_constant) uniform PushConstants {
     mat4 model;
     vec4 material; // x metallic, y roughness, z overlay cell size in metres (0 = off), w overlay strength
     vec4 tint;     // rgb: material colour x instance tint (sRGB); w: overlay scale for pre-transformed (deformed) vertices, 0 = from the model matrix
+    vec4 keep;     // xy: a LOD cross-fade's dither range (docs/LOD.md); (0, 2) = every pixel
 } pc;
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
@@ -47,4 +49,5 @@ void main() {
     fragPosLightSpace = lighting.lightViewProj * worldPos;
     fragMetallicRoughness = pc.material.xy;
     fragUV = inUV;
+    fragKeep = pc.keep.xy;
 }

@@ -7,6 +7,9 @@
 
 #include <glm/glm.hpp>
 
+#include <filesystem>
+#include <set>
+
 #include <string>
 #include <vector>
 
@@ -32,6 +35,26 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
 LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,
                       const glm::vec3& origin = glm::vec3(0.0f));
 void unloadScene(LoadedScene& scene, ModelModule& models, RigidWorld* world);
+
+// Loading in the background (ENG-F64, docs/SCENES.md "Streaming"): the slow half of loadScene (reading the scene file
+// and parsing every model file it needs) on a worker thread, the rest (GPU upload, spawning, collision) on the main
+// thread, so a streamed world loads its cells while the game runs.
+struct PreparedScene {
+    struct Model {
+        std::string path;
+        ModelData data;
+        std::string error; // why it could not be parsed (then no data)
+    };
+    SceneFile file;
+    std::string error;          // the scene file itself could not be read
+    std::vector<Model> models;  // parsed, not yet in the ModelModule
+};
+// Any thread: reads `file` and parses every model it needs whose path is not in `have` (the ModelModule's models when
+// it started), on up to `threads` cores. Touches nothing shared but reads `catalog` (do not rescan the packs meanwhile).
+PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads = 1);
+// The main thread: the scene into the world, as loadScene does, from what prepareScene made (no file read, no parse).
+LoadedScene finishScene(PreparedScene& prepared, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,
+                        const glm::vec3& origin = glm::vec3(0.0f));
 // Collision only, no GPU (tools, tests, a dedicated server): loads each
 // model's geometry straight from the file.
 LoadedScene loadSceneCollision(const SceneFile& scene, const AssetCatalog& catalog, RigidWorld& world,

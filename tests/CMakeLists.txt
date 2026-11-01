@@ -12,6 +12,9 @@ add_executable(kke_tests
     test_morph.cpp
     test_face_rig.cpp
     test_lod_chain.cpp
+    test_background_jobs.cpp
+    test_terrain_stream.cpp
+    test_impostor.cpp
     test_model_asset.cpp
     test_gltf_asset.cpp
     test_ragdoll.cpp
@@ -205,7 +208,7 @@ add_executable(kke_tests
 )
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main)
 if(KKE_ENABLE_JOLT)
-    target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_joints.cpp test_cloth.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp)
+    target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_joints.cpp test_cloth.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp)
 endif()
 if(ENGINE_ENABLE_LUA)
     target_sources(kke_tests PRIVATE test_script_vm.cpp test_cookbook.cpp)

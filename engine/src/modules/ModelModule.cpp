@@ -1,6 +1,7 @@
 #include "kke/modules/ModelModule.h"
 
 #include "kke/DevTools.h"
+#include "kke/Impostor.h"
 #include "kke/LodChain.h"
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
@@ -43,7 +44,9 @@ namespace {
 // Matches model.vert/model.frag: material = (metallic, roughness, overlay
 // tile size in metres or 0, overlay strength); tint.rgb = the material's
 // base colour times the instance tint (sRGB).
-struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; };
+// keep: the dither range of a LOD cross-fade (kke::lodFadeKeep): model.frag
+// draws a pixel when keep.x <= its threshold < keep.y. 112 bytes in all.
+struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; };
 struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 
 // The vertex colour slot carries the *overlay position*: where the vertex
@@ -209,6 +212,7 @@ void ModelModule::init(Application& app) {
         std::vector<rhi::VertexAttribute> attrs(attrs0.begin(), attrs0.end());
         for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
         attrs.push_back({ 12, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
+        attrs.push_back({ 13, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
         PipelineConfig inst;
         inst.cullMode = rhi::CullMode::Back;
         inst.frontFace = rhi::FrontFace::CounterClockwise;
@@ -300,6 +304,13 @@ ModelModule::ModelId ModelModule::load(const std::string& path, const ModelLoadO
 ModelModule::ModelId ModelModule::find(const std::string& key) const {
     const auto it = m_modelByPath.find(key);
     return it == m_modelByPath.end() ? 0 : it->second;
+}
+
+std::vector<std::string> ModelModule::modelKeys() const {
+    std::vector<std::string> keys;
+    keys.reserve(m_modelByPath.size());
+    for (const auto& [key, id] : m_modelByPath) keys.push_back(key);
+    return keys;
 }
 
 ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& key, bool transient) {
@@ -459,6 +470,7 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
     if (it == m_models.end()) return 0;
     const LoadedModel& lm = *it->second;
     Instance inst;
+    inst.id = m_nextInstance; // the id it is stored under below
     inst.model = modelId;
     inst.transform = transform;
     inst.prevTransform = transform;
@@ -1016,6 +1028,7 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
 void ModelModule::update(const UpdateContext& ctx) {
     m_windPrevPush = windPush(); // what last frame's draw swayed with: the motion vectors' "before"
     m_windTime = std::fmod(m_windTime + ctx.dt, 3600.0f); // the waves' clock; wraps long before float precision suffers
+    advanceFades(ctx.dt);
     advanceClips(ctx);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
@@ -1503,7 +1516,9 @@ void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex) {
 // ---- Levels of detail (ENG-F62)
 
 const ModelModule::GpuLod* ModelModule::lodIndices(const GpuMesh& gm, int lod) {
-    if (lod <= 0 || static_cast<size_t>(lod) > gm.lodSlots.size()) return nullptr;
+    // Past the last mesh level (the impostor's, in a shadow pass): the coarsest mesh.
+    lod = std::min(lod, static_cast<int>(gm.lodSlots.size()));
+    if (lod <= 0) return nullptr;
     const int slot = gm.lodSlots[static_cast<size_t>(lod) - 1];
     return slot >= 0 ? &gm.lods[static_cast<size_t>(slot)] : nullptr;
 }
@@ -1526,6 +1541,28 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     m_autoLod = settings.graphics.autoLod && !(env && std::string(env) == "0");
     m_lodBias = settings.graphics.lodBias;
     m_gpuLayoutDirty = true; // levels on or off
+    // KKE_LOD_FADE=<seconds> (0: switch at once) wins over graphics.lodFade, for comparisons.
+    const char* fade = dev::env("KKE_LOD_FADE");
+    m_lodFade = fade ? std::clamp(static_cast<float>(std::atof(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
+    const char* impostors = dev::env("KKE_IMPOSTORS");
+    m_impostors = settings.graphics.impostors && !(impostors && std::string(impostors) == "0");
+}
+
+void ModelModule::advanceFades(float dt) {
+    size_t kept = 0;
+    for (InstanceId id : m_fading) {
+        const auto it = m_instances.find(id);
+        if (it == m_instances.end()) continue; // removed mid-fade
+        Instance& inst = it->second;
+        inst.fade = advanceLodFade(inst.fade, dt, m_lodFade);
+        if (inst.fade >= 1.0f || inst.fadeFrom < 0) {
+            inst.fadeFrom = -1;
+            inst.fade = 1.0f;
+            continue;
+        }
+        m_fading[kept++] = id;
+    }
+    m_fading.resize(kept);
 }
 
 int ModelModule::lodOf(InstanceId id) const {
@@ -1535,9 +1572,56 @@ int ModelModule::lodOf(InstanceId id) const {
 
 // Each part's simpler index lists, built once per model. Level i of the model is the coarsest list of the part
 // whose error the level allows; a part that is too small (or simplifies no further) draws in full there.
+bool ModelModule::hasImpostor(ModelId model) const {
+    const auto it = m_models.find(model);
+    return it != m_models.end() && it->second->impostor != nullptr;
+}
+
+void ModelModule::findImpostorFor(LoadedModel& lm) {
+    if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || !lm.data.bones.empty()) return;
+    for (const ModelMesh& m : lm.data.meshes)
+        if (m.skinned) return; // a card cannot move
+    const std::optional<ImpostorFiles> files = findImpostor(lm.data.sourcePath, m_impostorDirs);
+    if (!files) return;
+    if (!m_impostorPipeline) {
+        // Made with the first impostor, so a game without impostors needn't ship the shaders.
+        try {
+            Application& app = *m_app;
+            PipelineConfig config;
+            config.cullMode = rhi::CullMode::None; // a card: seen from either side
+            config.frontFace = rhi::FrontFace::CounterClockwise;
+            config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
+            config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
+                                            app.materialTextureSetLayout() };
+            config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
+            std::vector<rhi::VertexAttribute> attrs;
+            for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
+            attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
+            attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
+            config.customVertexAttributes = attrs;
+            m_impostorPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/impostor_card.vert.spv",
+                                                            "shaders/impostor_card.frag.spv", config);
+        } catch (const std::exception& e) {
+            log::get(name())->warn("impostors off: {} (the game needs shaders/impostor_card.vert and .frag)", e.what());
+            m_impostorPipelineFailed = true;
+            return;
+        }
+    }
+    auto imp = std::make_unique<LoadedModel::Impostor>();
+    imp->set = surfaceSetFor(files->albedo.string(), files->normal.string(), "", "");
+    imp->centre = files->centre;
+    imp->radius = files->radius;
+    imp->frames = files->frames;
+    lm.impostor = std::move(imp);
+    lm.lodSwitch = m_lodSwitch;
+    lm.lodSwitch.push_back(std::min(m_lodSwitch.empty() ? 1.0f : m_lodSwitch.back() * 0.9f, m_impostorSize));
+    lm.anyLod = true;
+}
+
 void ModelModule::ensureLods(LoadedModel& lm) {
     if (lm.lodsBuilt) return;
     lm.lodsBuilt = true;
+    findImpostorFor(lm);
     const size_t slots = m_lodSwitch.size();
     for (GpuMesh& gm : lm.meshes) {
         const std::vector<LodLevel> chain = modelcache::lodChain(lm.data.meshes[gm.meshIndex], m_lodSettings); // OPTIMIZATION.md #53
@@ -1571,16 +1655,41 @@ void ModelModule::updateLods(const RenderContext& ctx) {
             if (m_gpuCulling && (group.flags[gi] & kDrawGpu)) continue; // its level is picked on the GPU
             Instance& inst = *group.members[gi];
             if (!m_autoLod || !inst.visible || !inst.deformed.empty() || !inst.worldOverride.empty()) {
-                inst.lod = 0;
+                inst.lod = inst.mainLod = 0;
+                inst.fadeFrom = -1; // hidden or taken over: nothing to fade (advanceFades drops it)
                 continue;
             }
             const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
             const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-            inst.lod = selectLod(m_lodSwitch, lodScreenHeight(radius, glm::length(centre - ctx.cameraPos), tanHalf), inst.lod, m_lodBias);
+            const float height = lodScreenHeight(radius, glm::length(centre - ctx.cameraPos), tanHalf);
+            if (ctx.viewIndex == 0) {
+                // The first view keeps its own level and cross-fades a change (docs/LOD.md "Cross-fades"); another
+                // view (split screen) switches at once, from its last level.
+                const int next = selectLod(lm.impostor ? lm.lodSwitch : m_lodSwitch, height, inst.mainLod, m_lodBias);
+                if (next != inst.mainLod && m_lodFade > 0.0f && !inst.toon) {
+                    if (inst.fadeFrom < 0) m_fading.push_back(inst.id);
+                    // Changing again mid-fade: the level that had the most pixels is the one faded out of.
+                    inst.fadeFrom = inst.fadeFrom >= 0 && inst.fade < 0.5f ? inst.fadeFrom : inst.mainLod;
+                    inst.fade = 0.0f;
+                    if (inst.fadeFrom == next) {
+                        inst.fadeFrom = -1; // back where it came from before more than half had changed: no fade
+                        inst.fade = 1.0f;
+                    }
+                }
+                inst.mainLod = next;
+                inst.lod = next;
+            } else {
+                inst.lod = selectLod(lm.impostor ? lm.lodSwitch : m_lodSwitch, height, inst.lod, m_lodBias);
+            }
             if (inst.lod == 0) continue;
             ++m_lodInstances;
-            for (const GpuMesh& gm : lm.meshes)
-                if (const GpuLod* level = lodIndices(gm, inst.lod)) m_lodSaved += (lm.data.meshes[gm.meshIndex].indices.size() - level->count) / 3;
+            const bool card = lm.impostor && inst.lod == impostorLevel();
+            for (const GpuMesh& gm : lm.meshes) {
+                const size_t full = lm.data.meshes[gm.meshIndex].indices.size() / 3;
+                if (card) m_lodSaved += full;
+                else if (const GpuLod* level = lodIndices(gm, inst.lod)) m_lodSaved += full - level->count / 3;
+            }
+            if (card) m_lodSaved -= std::min<size_t>(m_lodSaved, 2); // the card's own two triangles
         }
     }
 }
@@ -1718,14 +1827,14 @@ bool ModelModule::mightBeVisible(const Instance& inst, const Frustum& f) const {
 // model, texture and overlay setting. Groups of 2+ are drawn instanced;
 // singles stay on the normal path (no instance buffer for one copy).
 void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::vector<InstanceGpu>& data, bool markDrawn,
-                               const glm::vec3* eye) {
+                               const glm::vec3* eye, bool fades) {
     out.clear();
     data.clear();
     if (!m_instancing) return;
     // The groups are kept between frames (m_drawGroups); this only picks each
     // group's instances this pass can see and splits them by level of detail.
     size_t used = 0;
-    const int lods = static_cast<int>(m_lodSwitch.size()) + 1;
+    const int lods = static_cast<int>(m_lodSwitch.size()) + 2; // the full mesh, its levels, the impostor
     m_drawGroups.collect(
         lods,
         // The same bounds mightBeVisible() tests for a rigid instance, read
@@ -1768,6 +1877,32 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
     } else {
         ++m_shadowStamp; // a shadow pass: its singles loop skips what is marked with this
     }
+    // Cross-fades (first view): an instance fading between levels is drawn
+    // again at the level it leaves, in the pixels the new level does not
+    // take yet, in a batch of its own per level it fades out of.
+    size_t fadeUsed = 0;
+    if (fades && !m_fading.empty()) {
+        for (BatchList* bl : kept)
+            for (Instance* inst : bl->items) {
+                if (inst->fadeFrom < 0) continue;
+                BatchList* into = nullptr;
+                for (size_t k = 0; k < fadeUsed && !into; ++k) {
+                    const Batch& x = m_fadeLists[k].batch;
+                    if (x.model == bl->batch.model && x.textureOverride == bl->batch.textureOverride && x.overlay == bl->batch.overlay && x.lod == inst->fadeFrom)
+                        into = &m_fadeLists[k];
+                }
+                if (!into) {
+                    if (fadeUsed == m_fadeLists.size()) m_fadeLists.emplace_back();
+                    into = &m_fadeLists[fadeUsed++];
+                    into->batch = bl->batch;
+                    into->batch.lod = inst->fadeFrom;
+                    into->batch.fadingOut = true;
+                    into->items.clear();
+                }
+                into->items.push_back(inst);
+            }
+    }
+    for (size_t k = 0; k < fadeUsed; ++k) kept.push_back(&m_fadeLists[k]);
     for (BatchList* bl : kept) {
         Batch b = bl->batch;
         b.first = static_cast<uint32_t>(data.size());
@@ -1775,7 +1910,8 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         const bool windy = glm::length(glm::vec2(m_wind.x, m_wind.z)) > 1e-4f;
         MotionBatch moving{ b.model, static_cast<uint32_t>(m_motionData.size()), 0 };
         for (Instance* inst : bl->items) {
-            data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway) }); // tint.a: the wind sway
+            const glm::vec2 keep = fades && inst->fadeFrom >= 0 ? lodFadeKeep(inst->fade, !b.fadingOut) : lodKeepAll();
+            data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(keep, 0.0f, 0.0f) }); // tint.a: the wind sway
             if (markDrawn) inst->batchedFrame = m_viewPass;
             else inst->shadowBatched = m_shadowStamp;
             // A camera view's copies that sway or moved: their motion vectors are drawn (recordMotionVectors).
@@ -1787,6 +1923,44 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         if (moving.count) m_motionBatches.push_back(moving);
         out.push_back(b);
     }
+}
+
+// Impostor cards (docs/LOD.md "Impostors"): the instanced batches at the card level (in this view's instance buffer)
+// and single instances' cards (m_cardData), six vertices each, lit by impostor_card.frag.
+void ModelModule::drawCards(const RenderContext& ctx, int pass, VkDescriptorSet* sets) {
+    if (m_cardDraws.empty() || !m_impostorPipeline) return;
+    if (!m_cardData.empty()) {
+        auto& buf = m_cardBuffers[pass][ctx.frameIndex];
+        size_t& cap = m_cardCapacity[pass][ctx.frameIndex];
+        if (!buf || cap < m_cardData.size()) {
+            cap = std::max<size_t>(64, m_cardData.size() * 2);
+            buf = m_app->gpu().createBuffer({ sizeof(InstanceGpu) * cap, rhi::kVertexBuffer, rhi::Memory::Upload });
+        }
+        buf->upload(m_cardData.data(), sizeof(InstanceGpu) * m_cardData.size());
+    }
+    m_impostorPipeline->bind(*ctx.list);
+    ctx.list->bindGroups(*m_impostorPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+    VkDescriptorSet bound = VK_NULL_HANDLE;
+    for (const CardDraw& d : m_cardDraws) {
+        const LoadedModel& lm = *m_models[d.model];
+        const LoadedModel::Impostor& imp = *lm.impostor;
+        if (imp.set != bound) {
+            VkDescriptorSet set = imp.set;
+            ctx.list->bindGroups(*m_impostorPipeline, 2, rhi::VulkanCommandList::groups(&set, 1));
+            bound = imp.set;
+        }
+        const GpuMaterial& mat = lm.materials.empty() ? GpuMaterial{ glm::vec3(1.0f), 0.0f, 0.8f } : lm.materials.front();
+        PushConstants pc{ glm::mat4(glm::vec4(imp.centre, imp.radius), glm::vec4(static_cast<float>(imp.frames), 0.0f, 0.0f, 0.0f), glm::vec4(0.0f),
+                                    glm::vec4(0.0f)),
+                          glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(1.0f) };
+        ctx.list->pushConstants(*m_impostorPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
+        const rhi::BufferRef buffer = (d.single ? m_cardBuffers[pass][ctx.frameIndex] : m_instanceBuffers[pass][ctx.frameIndex])->ref();
+        ctx.list->bindVertexBuffer(0, buffer, sizeof(InstanceGpu) * d.first);
+        ctx.list->draw(6, d.count, 0, 0);
+        ++m_drawCalls;
+        if (ctx.viewIndex == 0) m_impostorsDrawn += d.count;
+    }
+    m_cardDraws.clear();
 }
 
 void ModelModule::uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data) {
@@ -1898,15 +2072,22 @@ void ModelModule::render(const RenderContext& ctx) {
         // Instancing (docs/OPTIMIZATION.md #25): 2+ visible copies of the same
         // rigid model (same texture/overlay) are one draw per mesh part.
         // GPU culling: this view's copies were picked on the GPU (computeEveryFrame).
+        // Without it (or when it can't), the CPU builds the batches, with LOD
+        // cross-fades in the first view and impostor cards for the last level.
         if (m_gpuCulling) {
             m_instancedPipeline->bind(*ctx.list);
             ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
         }
         const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr);
+        const int cardLod = impostorLevel();
+        m_cardDraws.clear();
+        m_cardData.clear();
+        if (ctx.viewIndex == 0) m_impostorsDrawn = 0;
+        const bool fades = ctx.viewIndex == 0 && m_lodFade > 0.0f; // cross-fades in the first view
         if (gpu) {
             m_batches.clear();
         } else {
-            buildBatches(frustum, m_batches, m_instanceData, true, &ctx.cameraPos);
+            buildBatches(frustum, m_batches, m_instanceData, true, &ctx.cameraPos, fades);
             uploadInstances(pass, ctx.frameIndex, m_instanceData);
         }
         if (!m_batches.empty()) {
@@ -1916,6 +2097,11 @@ void ModelModule::render(const RenderContext& ctx) {
             VkDescriptorSet bound = m_defaultSurface;
             for (const Batch& b : m_batches) {
                 const LoadedModel& lm = *m_models[b.model];
+                if (lm.impostor && b.lod == cardLod) { // impostors: drawn as cards after the meshes
+                    m_cardDraws.push_back({ b.model, b.first, b.count, false });
+                    m_instancedCount += b.count;
+                    continue;
+                }
                 VkDeviceSize off = sizeof(InstanceGpu) * b.first;
                 ctx.list->bindVertexBuffer(1, ib, off);
                 for (const GpuMesh& gm : lm.meshes) {
@@ -1967,7 +2153,8 @@ void ModelModule::render(const RenderContext& ctx) {
             singlePos.push_back(glm::vec3(inst.transform[3]));
         }
         // outline > 0: the outline pass (model_outline.vert reads its width from material.z).
-        auto drawParts = [&](Instance& inst, Pipeline& pipe, float outline) {
+        // lod: the level to draw; keep: the cross-fade's pixels (kke::lodFadeKeep).
+        auto drawParts = [&](Instance& inst, Pipeline& pipe, float outline, int lod, glm::vec2 keep) {
             skinInstance(inst, ctx.frameIndex);
             uploadDeformed(inst, ctx.frameIndex);
             const LoadedModel& lm = *m_models[inst.model];
@@ -1991,7 +2178,7 @@ void ModelModule::render(const RenderContext& ctx) {
                 // space: overlayScale carries the object's scale for them.
                 PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
-                                  glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f) };
+                                  glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f), glm::vec4(keep, 0.0f, 0.0f) };
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
                 if (deformed) {
                     SkinnedBuffers& sb = inst.deformed[gm.meshIndex];
@@ -2002,17 +2189,36 @@ void ModelModule::render(const RenderContext& ctx) {
                     }
                 } else if (gm.skinned) {
                     SkinnedBuffers& sb = inst.skinned[si++];
-                    const GpuLod* lod = lodIndices(gm, inst.lod);
+                    const GpuLod* level = lodIndices(gm, lod);
                     ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                    ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
-                    ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, 1, 0, 0, 0);
+                    ctx.list->bindIndexBuffer((level ? level->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+                    ctx.list->drawIndexed(level ? level->count : sb.indexCount, 1, 0, 0, 0);
                 } else {
-                    drawStatic(*ctx.list, gm, inst.lod, 1);
+                    drawStatic(*ctx.list, gm, lod, 1);
                 }
                 ++m_drawCalls;
             }
         };
-        for (uint32_t idx : frontToBackOrder(singlePos, ctx.cameraPos)) drawParts(*m_singles[idx], *m_pipeline, 0.0f);
+        // A level of a single instance: its mesh now, or its impostor card later.
+        auto drawLevel = [&](Instance& inst, int lod, glm::vec2 keep) {
+            if (lod == cardLod && m_models[inst.model]->impostor) {
+                m_cardDraws.push_back({ inst.model, static_cast<uint32_t>(m_cardData.size()), 1, true });
+                m_cardData.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(keep, 0.0f, 0.0f) });
+                return;
+            }
+            drawParts(inst, *m_pipeline, 0.0f, lod, keep);
+        };
+        for (uint32_t idx : frontToBackOrder(singlePos, ctx.cameraPos)) {
+            Instance& inst = *m_singles[idx];
+            if (fades && inst.fadeFrom >= 0) {
+                // A cross-fade: the new level in its share of the pixels, the old one in the rest.
+                drawLevel(inst, inst.lod, lodFadeKeep(inst.fade, true));
+                drawLevel(inst, inst.fadeFrom, lodFadeKeep(inst.fade, false));
+            } else {
+                drawLevel(inst, inst.lod, lodKeepAll());
+            }
+        }
+        drawCards(ctx, pass, sets);
         // Toon instances (setToon): their shading, then their outline.
         for (Instance* inst : m_toons)
             for (Pipeline* pipe : { m_toonPipeline.get(), m_outlinePipeline.get() }) {
@@ -2020,7 +2226,7 @@ void ModelModule::render(const RenderContext& ctx) {
                 pipe->bind(*ctx.list);
                 ctx.list->bindGroups(*pipe, 0, rhi::VulkanCommandList::groups(sets, 4));
                 boundTexture = m_defaultSurface;
-                drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f);
+                drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, lodKeepAll());
             }
     }
 

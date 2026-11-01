@@ -50,9 +50,13 @@ struct EngineSettings {
         // Occlusion culling (Renderer::setOcclusionCulling): models hidden behind others aren't drawn.
         bool occlusionCulling = false;
         // Automatic levels of detail for models (kke::ModelModule, docs/LOD.md): simpler meshes for small, far objects.
-        // lodBias > 1 keeps detail to greater distances, < 1 drops it sooner.
+        // lodBias > 1 keeps detail to greater distances, < 1 drops it sooner. lodFade: seconds an object takes to
+        // cross-fade from one level to the next (0 = switch at once; 0..1).
         bool autoLod = true;
         float lodBias = 1.0f;
+        float lodFade = 0.25f;
+        // Impostors (docs/LOD.md): far rigid models with a baked card (kke_impostor) draw as that card.
+        bool impostors = true;
         // Ray-traced sun shadows (kke/ShadowRays.h): "off", "kke" (only past
         // the shadow map's reach) or "classic" (every pixel).
         std::string shadowRays = "off";

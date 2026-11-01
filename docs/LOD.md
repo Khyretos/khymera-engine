@@ -7,7 +7,9 @@ by default.
 ```
 KKE_LOD=0 ./my_game          # off, to compare (a developer's switch)
 ```
-`settings.json`: `graphics.autoLod` (true) and `graphics.lodBias` (1.0; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4).
+`settings.json`: `graphics.autoLod` (true), `graphics.lodBias` (1.0; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4),
+`graphics.lodFade` (0.25 seconds of cross-fade; 0 to 1, 0 switches at once) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`
+turn the last two off for comparisons.
 
 ## How it works
 
@@ -37,12 +39,47 @@ largest difference is 30): the pictures are the same. The numbers for a scene wi
 ```lua
 models.lod(instance)      -- the level now (0 = full detail)
 models.autoLod([on])      -- switch it, and say whether it is on
-models.lodStats()         -- instances below full detail, triangles saved (last frame)
+models.lodStats()         -- instances below full detail, triangles saved, impostor cards (last frame)
+models.lodFade([seconds]) -- the cross-fade between levels (0.25; 0 switches at once)
 ```
+
+## Cross-fades
+
+When an instance changes level it is drawn at both for `graphics.lodFade` seconds (0.25): the new level in a growing share of its
+pixels, the old one in the rest, chosen by a 4x4 ordered-dither pattern on the screen (`kke::lodFadeKeep`, `kke::lodDitherThreshold`,
+`model.frag`). No blending: no sorting, and both levels write depth as usual. At every moment each pixel is drawn by exactly one of the two
+(`LodChain.ACrossFadeDrawsEveryPixelExactlyOnce`), so nothing shows through and nothing is drawn twice. With TAA on the pattern averages
+out to a smooth dissolve; without it it is a fine screen for a quarter of a second.
+
+- Instanced batches and single draws alike; an instanced fading instance is drawn once more, in a batch of the level it leaves.
+- The first view only (split-screen views switch at once); the shadow passes switch at once (a shadow's pop is much less visible).
+- Changing again in the middle of a fade fades out of whichever level had most of the pixels, so an object on a line does not flicker.
+- `models.lodFade([seconds])` reads or sets it in a game; `ModelModule::lodFadingNow()` counts instances fading.
+
+## Impostors
+
+The last stage of a far rigid model can be one card showing a picture of it (Unreal's and Unity's impostors). The pictures are taken
+offline by `kke_impostor` (a CPU rasteriser in `kke/Impostor.h`: it runs anywhere, without a GPU, and makes the same files on every
+machine): 8 x 8 views over the upper half of a sphere around the model, laid out hemi-octahedrally, 128 pixels each, as colour + coverage
+and model-space normals.
+
+```
+kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a folder: every model under it
+```
+
+- A game's `impostors/` folder is searched by the model's file name (`SM_Env_Tree_01.impostor.json` next to `.impostor.png` and
+  `.impostor_normal.png`), then the model's own folder. A model with bones gets none (a card cannot move).
+- A model with an impostor switches to its card when it fills under 2% of the view's height (about 20 pixels at 1080p:
+  `ModelModule::setImpostorSize`), after its mesh levels, and cross-fades into it like any level. The card shows the view nearest the
+  camera's direction, turned with the instance, lit by the same PBR as the model from its baked normals, with its cut-out shape.
+- Shadows of a card-level instance come from its coarsest mesh level.
+- Cards start far away (a 6 m tree at about 300 m): raise the camera's draw distance (`camera.range(metres)` in Lua,
+  `Camera::farPlane` in C++, 100 m by default) or nothing gets far enough to need one.
+- `models.lod(instance)` says `ModelModule::impostorLevel()` (4) for an instance shown as a card; `models.lodStats()` counts cards too.
 
 ## Not done
 
-- A level for a part is chosen by size on screen only: no fade between levels, no cross-dissolve (dithered or not; the engine does not dither) and no
-  billboard or impostor level for the last, tiny stage.
+- No blending between the two or three nearest impostor views (the nearest is shown; at 8 x 8 views a far object turning shows a small
+  jump between views). Impostors are made per model file, offline; the engine does not bake missing ones at run time.
 - Terrain has its own distance LOD (docs/TERRAIN.md); models imported with several hundred parts are levelled part by part, not merged.
-- Levels are made at run time. A cook step that stores them (so the first sight costs nothing) is not there yet.
+- Mesh levels are made at run time (and cached on disk, docs/OPTIMIZATION.md #53).

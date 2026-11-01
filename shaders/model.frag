@@ -9,6 +9,7 @@ layout(location = 4) in vec2 fragMetallicRoughness;
 layout(location = 5) in vec2 fragUV;
 layout(location = 6) in vec3 fragOverlayPos;
 layout(location = 7) in vec3 fragOverlayNormal;
+layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
 
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
@@ -23,6 +24,7 @@ layout(push_constant) uniform PushConstants {
     mat4 model;
     vec4 material;
     vec4 tint;
+    vec4 keep;
 } pc;
 
 #include "pbr_common.glsl"
@@ -56,6 +58,14 @@ vec3 triplanarOverlay(vec3 pos, vec3 n, float cellSize) {
     return x * w.x + y * w.y + z * w.z;
 }
 
+// LOD cross-fades (docs/LOD.md, kke::lodDitherThreshold): the 4x4 Bayer
+// pattern; a level fading in or out keeps the pixels whose threshold falls
+// in its range, so the two levels share the screen without overlapping.
+float lodDitherThreshold(ivec2 p) {
+    const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+    return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
+}
+
 void main() {
     float specAA = specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
     vec4 texel = texture(albedoTexture, fragUV);
@@ -67,6 +77,8 @@ void main() {
     vec2 metallicRoughness = fragMetallicRoughness * vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
     // Cutout cards (leaves, ferns): transparent texels aren't there.
     if (texel.a < 0.5) discard;
+    float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
+    if (lodDither < fragKeep.x || lodDither >= fragKeep.y) discard;
     vec3 albedo = srgbToLinear(fragColor) * texel.rgb;
     float cellSize = pc.material.z;
     if (cellSize > 0.0) {

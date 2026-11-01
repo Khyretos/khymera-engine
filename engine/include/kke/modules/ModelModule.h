@@ -19,6 +19,8 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -83,6 +85,8 @@ public:
     ModelId add(ModelData data, const std::string& key, bool transient = false);
     // The model loaded or added under this path or key, 0 if none.
     ModelId find(const std::string& key) const;
+    // Every path or key a model is loaded under (what a background load need not parse again).
+    std::vector<std::string> modelKeys() const;
     const ModelData* model(ModelId id) const;
     // Frees a model nothing uses any more (its GPU buffers once the frames
     // in flight are done with them). False, and nothing freed, while an
@@ -208,6 +212,25 @@ public:
     bool autoLod() const { return m_autoLod; }
     void setLodBias(float bias) { m_lodBias = bias; }
     float lodBias() const { return m_lodBias; }
+    // Cross-fades (docs/LOD.md "Cross-fades"): an instance that changes level is drawn at both for this many seconds,
+    // the new level dithered in over the old (graphics.lodFade, 0.25 s; 0 switches at once). The first view only; the
+    // shadow passes switch at once.
+    void setLodFade(float seconds) { m_lodFade = std::max(0.0f, seconds); }
+    float lodFade() const { return m_lodFade; }
+    // Instances in the middle of a cross-fade now.
+    size_t lodFadingNow() const { return m_fading.size(); }
+    // Impostors (docs/LOD.md "Impostors", kke/Impostor.h): a rigid model with a baked impostor (kke_impostor) is drawn
+    // as one card once it fills less than impostorSize of the view's height (0.02: about 20 pixels on a 1080p
+    // screen), cross-fading into it like any level. Looked for by the model's file name in these folders, then beside
+    // the model. graphics.impostors (on) / KKE_IMPOSTORS=0 turn them off.
+    void addImpostorFolder(const std::filesystem::path& dir) { m_impostorDirs.push_back(dir); }
+    void setImpostors(bool on) { m_impostors = on; }
+    bool impostors() const { return m_impostors; }
+    void setImpostorSize(float fractionOfViewHeight) { m_impostorSize = std::clamp(fractionOfViewHeight, 0.001f, 0.2f); }
+    // The level number an impostor is drawn at (lodOf() says this for an instance shown as a card).
+    int impostorLevel() const { return static_cast<int>(m_lodSwitch.size()) + 1; }
+    bool hasImpostor(ModelId model) const;
+    size_t impostorsLastFrame() const { return m_impostorsDrawn; }
     // Last frame: instances drawn below full detail, and the triangles that saved.
     size_t lodInstancesLastFrame() const { return m_lodInstances; }
     size_t lodTrianglesSavedLastFrame() const { return m_lodSaved; }
@@ -282,7 +305,16 @@ private:
         std::vector<GpuMaterial> materials;
         std::vector<std::vector<AnimEvent>> clipEvents; // per clip (addClipEvent), seconds
         bool lodsBuilt = false; // ensureLods has run (the first time an instance was small enough to want a level)
-        bool anyLod = false;    // some part got a level
+        bool anyLod = false;    // some part got a level, or there is an impostor
+        // A baked impostor (ensureLods looks): its atlas as a set-2 surface (colour, normals), where it sits.
+        struct Impostor {
+            VkDescriptorSet set = VK_NULL_HANDLE;
+            glm::vec3 centre{ 0.0f };
+            float radius = 0.0f;
+            int frames = 0;
+        };
+        std::unique_ptr<Impostor> impostor;
+        std::vector<float> lodSwitch; // with an impostor: the model-wide switch sizes and the card's
     };
     struct SkinnedBuffers {
         std::unique_ptr<rhi::Buffer> vertices[Renderer::kMaxFramesInFlight];
@@ -317,6 +349,7 @@ private:
         ~GpuSkinState();
     };
     struct Instance {
+        InstanceId id = 0;
         ModelId model = 0;
         glm::mat4 transform{1.0f};
         glm::mat4 prevTransform{1.0f}; // where it was last frame (frameStart), for motion vectors (ENG-F14)
@@ -355,22 +388,27 @@ private:
         std::unique_ptr<FaceRig> face;
         unsigned faceVersion = ~0u;
         int lod = 0; // level of detail now (updateLods); 0 = full
+        int fadeFrom = -1;  // the level it is fading out of (first view), -1 when not fading
+        float fade = 1.0f;  // how far the fade has gone, 0..1
+        int mainLod = 0;    // its level in the first view (where fades happen)
         DrawSlot drawSlot;                // its place in m_drawGroups
         int32_t riggedSlot = -1;          // its place in m_rigged, -1 if not there
         uint64_t movedEpoch = ~0ull;      // m_moveEpoch when it was last put on m_moved
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
-    // Per-instance data for the instanced pipelines (binding 1).
-    struct InstanceGpu { glm::mat4 model; glm::vec4 tint; };
+    // Per-instance data for the instanced pipelines (binding 1). keep: the dither
+    // range of a cross-fade (kke::lodFadeKeep; x, y; z, w unused).
+    struct InstanceGpu { glm::mat4 model; glm::vec4 tint; glm::vec4 keep; };
     // A run of instances sharing model + texture + overlay: one draw per
     // mesh part. Built each frame after culling.
-    struct Batch { ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; };
+    struct Batch { ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; bool fadingOut = false; };
     // eye set (camera passes): instances in each batch and the batches
     // themselves come out nearest first (kke/DrawOrder.h).
     void recordInstancedMotion(const Renderer::ObjectMotionPass& pass);
+    // fades: also draw the levels cross-fading instances leave (the first view).
     void buildBatches(const struct Frustum& f, std::vector<Batch>& out, std::vector<InstanceGpu>& data, bool markDrawn,
-                      const glm::vec3* eye = nullptr);
+                      const glm::vec3* eye = nullptr, bool fades = false);
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
     std::vector<Instance*> m_singles; // render(): this view's non-instanced draws, reused
     // Instances by model, texture override and overlay, kept between frames
@@ -406,6 +444,7 @@ private:
     std::vector<std::vector<Instance*>> m_batchScratch;
     struct BatchList { Batch batch; std::vector<Instance*> items; };
     std::vector<BatchList> m_batchLists; // reused: no allocation once grown
+    std::vector<BatchList> m_fadeLists;  // the levels cross-fading instances leave (buildBatches), reused
     uint64_t m_shadowStamp = 0;          // one per renderShadow call
     // Instances with bones, skinned parts or a face: the only ones the
     // per-frame animation, face, pose and skinning passes look at, so a world
@@ -449,6 +488,23 @@ private:
     void drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod, uint32_t instances) const;
     bool m_autoLod = true;
     float m_lodBias = 1.0f;
+    float m_lodFade = 0.25f;
+    std::vector<InstanceId> m_fading; // instances in a cross-fade (advanced in update())
+    // Impostors: the card pipeline (made with the first impostor), the folders to look in, this view's cards.
+    bool m_impostors = true;
+    float m_impostorSize = 0.02f;
+    std::vector<std::filesystem::path> m_impostorDirs;
+    std::unique_ptr<Pipeline> m_impostorPipeline;
+    bool m_impostorPipelineFailed = false;
+    void findImpostorFor(LoadedModel& lm);
+    struct CardDraw { ModelId model; uint32_t first, count; bool single; };
+    void drawCards(const RenderContext& ctx, int pass, VkDescriptorSet* sets);
+    std::vector<CardDraw> m_cardDraws;          // render(): this view's impostor draws
+    std::vector<InstanceGpu> m_cardData;        // render(): cards of single instances, uploaded to m_cardBuffers
+    std::unique_ptr<rhi::Buffer> m_cardBuffers[kMaxViews][Renderer::kMaxFramesInFlight];
+    size_t m_cardCapacity[kMaxViews][Renderer::kMaxFramesInFlight] = {};
+    size_t m_impostorsDrawn = 0;
+    void advanceFades(float dt);
     LodSettings m_lodSettings;
     std::vector<float> m_lodSwitch; // the model-wide switch sizes, one per level
     size_t m_lodInstances = 0, m_lodSaved = 0;

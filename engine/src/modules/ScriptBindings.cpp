@@ -39,6 +39,7 @@
 #endif
 
 #include <chrono>
+#include <set>
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
@@ -361,10 +362,18 @@ void ScriptModule::bindModels() {
         lua_pushboolean(L, models->autoLod());
         return 1;
     });
+    // models.lodStats() -> instances below full detail, triangles saved, impostor cards drawn (last frame)
     vm.registerFunction("models", "lodStats", [models](lua_State* L) {
         lua_pushinteger(L, lua_Integer(models->lodInstancesLastFrame()));
         lua_pushinteger(L, lua_Integer(models->lodTrianglesSavedLastFrame()));
-        return 2;
+        lua_pushinteger(L, lua_Integer(models->impostorsLastFrame()));
+        return 3;
+    });
+    // models.lodFade([seconds]) -> the cross-fade between levels (docs/LOD.md "Cross-fades"; 0 = switch at once)
+    vm.registerFunction("models", "lodFade", [models](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) models->setLodFade(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.0f, 1.0f));
+        lua_pushnumber(L, models->lodFade());
+        return 1;
     });
     // ---- face.*: facial animation on a skinned model's blend shapes (docs/FACIAL_ANIMATION.md)
     // face.expressions(instance) -> {"happy", "blink", "aa", ...}: what this model can do.
@@ -857,19 +866,7 @@ void ScriptModule::bindScenes() {
         size_t mine = 0;
         for (const Scene& s : m_scenes) mine += s.source == src;
         if (mine >= maxScenesPerScript) return luaL_error(L, "scene.load: this script already has %d scenes loaded (maxScenesPerScript)", int(maxScenesPerScript));
-        // The first scenes folder that has it: the game's own, then the shared one.
-        std::filesystem::path file;
-        std::error_code ec;
-        for (const std::string& dir : sceneFolders()) {
-            file = datafile::resolve(std::filesystem::path(dir) / (name + ".scene.json"));
-            if (std::filesystem::is_regular_file(file, ec)) break;
-            file.clear();
-        }
-        if (file.empty()) {
-            lua_pushnil(L);
-            lua_pushfstring(L, "no scene '%s' in the scenes folder", name.c_str());
-            return 2;
-        }
+        const std::filesystem::path file = sceneFile(name);
         SceneFile sf;
         try {
             sf = SceneFile::load(file.string());
@@ -887,6 +884,69 @@ void ScriptModule::bindScenes() {
         lua_pushinteger(L, m_scenes.back().id);
         lua_pushinteger(L, lua_Integer(missing));
         return 2;
+    });
+    // scene.loadAsync(name, origin, fn(id, missingOrReason)) -> ticket: scene.load in the background (ENG-F64). The
+    // scene file and its models are read and parsed on a worker thread while the game runs; once they are, the scene
+    // goes into the world (between frames) and fn gets the scene id and how many assets were missing, or nil and why.
+    // scene.cancel(ticket) drops a load not handed over yet (fn is not called).
+    vm.registerFunction("scene", "loadAsync", [this, models](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (!safeRelativePath(name) || name.find('/') != std::string::npos)
+            return luaL_error(L, "scene.loadAsync: '%s' must be a scene name from scene.list()", name.c_str());
+        const glm::vec3 origin = ScriptVM::toVec3(L, 2);
+        if (!lua_isnoneornil(L, 3)) luaL_checktype(L, 3, LUA_TFUNCTION);
+        const std::string src = m_vm->currentSource();
+        size_t mine = 0;
+        for (const SceneLoad& l : m_sceneLoads) mine += l.source == src;
+        if (mine >= maxSceneLoadsPerScript)
+            return luaL_error(L, "scene.loadAsync: this script already has %d loads in flight (maxSceneLoadsPerScript)", int(maxSceneLoadsPerScript));
+        size_t loaded = 0;
+        for (const Scene& s : m_scenes) loaded += s.source == src;
+        if (loaded + mine >= maxScenesPerScript) { // refused now, not after the worker has read it all
+            lua_pushnil(L);
+            lua_pushfstring(L, "this script already has %d scenes loaded or loading (maxScenesPerScript)", int(maxScenesPerScript));
+            return 2;
+        }
+        const std::filesystem::path file = sceneFile(name);
+        if (file.empty()) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "no scene '%s' in the scenes folder", name.c_str());
+            return 2;
+        }
+        if (!m_loadJobs) m_loadJobs = std::make_unique<BackgroundJobs>(std::max(1, sceneLoadThreads));
+        SceneLoad load;
+        load.ticket = m_nextSceneLoad++;
+        load.name = name;
+        load.source = src;
+        load.origin = origin;
+        load.callback = lua_isfunction(L, 3) ? m_vm->ref(L, 3) : 0;
+        load.askedAt = m_sceneFrame;
+        const std::vector<std::string> keys = models->modelKeys();
+        const AssetCatalog* cat = &catalog();
+        load.job = m_loadJobs->submit([file, cat, have = std::set<std::string>(keys.begin(), keys.end())] { return prepareScene(file, *cat, have); });
+        m_sceneLoads.push_back(std::move(load));
+        lua_pushinteger(L, m_sceneLoads.back().ticket);
+        return 1;
+    });
+    vm.registerFunction("scene", "cancel", [this](lua_State* L) {
+        const int ticket = static_cast<int>(luaL_checkinteger(L, 1));
+        for (auto it = m_sceneLoads.begin(); it != m_sceneLoads.end(); ++it)
+            if (it->ticket == ticket && it->source == m_vm->currentSource()) {
+                it->job->cancel();
+                if (it->callback) m_vm->unref(it->callback);
+                m_sceneLoads.erase(it);
+                lua_pushboolean(L, 1);
+                return 1;
+            }
+        lua_pushboolean(L, 0);
+        return 1;
+    });
+    // scene.loading() -> how many scene.loadAsync loads of this script are not handed over yet
+    vm.registerFunction("scene", "loading", [this](lua_State* L) {
+        lua_Integer n = 0;
+        for (const SceneLoad& l : m_sceneLoads) n += l.source == m_vm->currentSource();
+        lua_pushinteger(L, n);
+        return 1;
     });
     auto owned = [this](lua_State* L, const char* what) -> Scene& {
         const int id = checkId(L, 1, what);
@@ -2294,6 +2354,12 @@ void ScriptModule::releaseScript(const std::string& source) {
             if (mine(s.source)) unloadScene(s.loaded, *models, rb ? &rb->world() : nullptr);
 #endif
     m_scenes.erase(std::remove_if(m_scenes.begin(), m_scenes.end(), [&](const Scene& s) { return mine(s.source); }), m_scenes.end());
+    for (SceneLoad& l : m_sceneLoads)
+        if (mine(l.source)) {
+            l.job->cancel();
+            if (l.callback) m_vm->unref(l.callback);
+        }
+    m_sceneLoads.erase(std::remove_if(m_sceneLoads.begin(), m_sceneLoads.end(), [&](const SceneLoad& l) { return mine(l.source); }), m_sceneLoads.end());
     m_lights.releaseAll(m_app->lighting(), source);
     {
         auto& placed = m_app->lighting().portals.portals;
@@ -2358,6 +2424,71 @@ void ScriptModule::releaseAll() {
     m_spawnCount.clear();
     m_fx.clear();
     if (m_fxLibrary) m_fxLibrary->stopAll();
+}
+
+std::filesystem::path ScriptModule::sceneFile(const std::string& name) const {
+    // The first scenes folder that has it: the game's own, then the shared one.
+    std::error_code ec;
+    for (const std::string& dir : sceneFolders()) {
+        std::filesystem::path file = datafile::resolve(std::filesystem::path(dir) / (name + ".scene.json"));
+        if (std::filesystem::is_regular_file(file, ec)) return file;
+    }
+    return {};
+}
+
+void ScriptModule::pumpSceneLoads() {
+    ++m_sceneFrame;
+#if KKE_ENABLE_JOLT
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || m_sceneLoads.empty()) return;
+    // Deterministic: every load whose frame has come, in the order asked, waiting if the worker is behind. Otherwise
+    // the oldest that is ready, one a frame (the GPU upload is the main thread's share of the work).
+    std::vector<SceneLoad> ready;
+    for (auto it = m_sceneLoads.begin(); it != m_sceneLoads.end();) {
+        const bool due = deterministicLoads ? m_sceneFrame >= it->askedAt + static_cast<uint64_t>(std::max(1, sceneLoadFrames))
+                                            : it->job->done() && m_sceneFrame > it->askedAt && ready.empty();
+        if (!due) {
+            ++it;
+            continue;
+        }
+        it->job->wait();
+        ready.push_back(std::move(*it));
+        it = m_sceneLoads.erase(it);
+    }
+    auto* rbm = m_app->getModule<RigidBodyModule>();
+    for (SceneLoad& l : ready) {
+        PreparedScene prepared = l.job->cancelled() ? PreparedScene{} : l.job->take();
+        if (l.job->cancelled()) prepared.error = "the load was stopped";
+        int id = 0;
+        size_t missing = 0;
+        if (prepared.error.empty()) {
+            size_t mine = 0;
+            for (const Scene& s : m_scenes) mine += s.source == l.source;
+            if (mine >= maxScenesPerScript) prepared.error = "this script already has " + std::to_string(maxScenesPerScript) + " scenes loaded (maxScenesPerScript)";
+        }
+        if (prepared.error.empty()) {
+            Scene s{ m_nextId++, finishScene(prepared, catalog(), *models, rbm ? &rbm->world() : nullptr, l.origin), l.source,
+                     l.origin + prepared.file.spawn, prepared.file.spawnYaw };
+            missing = s.loaded.missing.size();
+            id = s.id;
+            m_scenes.push_back(std::move(s));
+            if (missing) log(l.source, "scene '" + l.name + "': " + std::to_string(missing) + " asset(s) not installed, left out");
+        }
+        if (!l.callback) continue;
+        const int ref = l.callback;
+        m_vm->callRef(ref, l.source, [&](lua_State* L) {
+            if (id) {
+                lua_pushinteger(L, id);
+                lua_pushinteger(L, lua_Integer(missing));
+            } else {
+                lua_pushnil(L);
+                lua_pushstring(L, prepared.error.c_str());
+            }
+            return 2;
+        });
+        m_vm->unref(ref);
+    }
+#endif
 }
 
 } // namespace kke

@@ -2,6 +2,7 @@
 
 #include "kke/AssetCatalog.h"
 #include "kke/AudioMixer.h"
+#include "kke/BackgroundJobs.h"
 #include "kke/EditorEdits.h"
 #include "kke/Module.h"
 #include "kke/SceneLoader.h"
@@ -156,7 +157,16 @@ public:
     size_t maxJointsPerScript = 2000;
     size_t maxBreakablesPerScript = 64; // FEMFX bodies are expensive (docs/OPTIMIZATION.md)
     size_t maxDocumentsPerScript = 16;
-    size_t maxScenesPerScript = 4;
+    size_t maxScenesPerScript = 64; // loaded at once, counting loads in flight: a streamed world holds a ring of cells
+    // scene.loadAsync (ENG-F64): loads in flight per script, the worker threads they run on, and when a finished one is
+    // handed over. With deterministicLoads (on under KKE_FIXED_DT, as for replays and bot duels) a load is handed over
+    // exactly sceneLoadFrames frames after it was asked for, the main thread waiting for the worker if it must, so the
+    // world changes on the same frame in every run; otherwise as soon as it is ready, one per frame.
+    size_t maxSceneLoadsPerScript = 8;
+    int sceneLoadThreads = 2;
+    bool deterministicLoads = false;
+    int sceneLoadFrames = 2;
+    size_t sceneLoadsInFlight() const { return m_sceneLoads.size(); }
     size_t maxSoundsPerScript = 64; // playing at once (the mixer has 32 voices; the quietest give way)
     size_t maxNavObstaclesPerScript = 256;
 
@@ -267,6 +277,22 @@ private:
     std::vector<PendingDrop> m_pendingDrops; // ui.onDrop's handlers live in m_clickHandlers as "drop:<id>"
     std::unique_ptr<Rml::EventListener> m_clickListener;
     std::vector<Scene> m_scenes;
+    struct SceneLoad {
+        int ticket = 0;
+        std::string name, source;
+        glm::vec3 origin{ 0.0f };
+        int callback = 0; // Lua ref, 0 = none
+        uint64_t askedAt = 0;
+        std::shared_ptr<BackgroundJobs::TypedTicket<PreparedScene>> job;
+    };
+    std::vector<SceneLoad> m_sceneLoads;          // scene.loadAsync's, oldest first
+    std::unique_ptr<BackgroundJobs> m_loadJobs;   // made by the first scene.loadAsync
+    int m_nextSceneLoad = 1;
+    uint64_t m_sceneFrame = 0;                    // frames pumpSceneLoads has seen
+    // Hands finished background scene loads to the world and their scripts (each frame, in update()).
+    void pumpSceneLoads();
+    // A scene name from scene.list() to its file (empty when there is none).
+    std::filesystem::path sceneFile(const std::string& name) const;
     struct Sound { uint32_t voice; std::string source; };
     std::vector<Sound> m_sounds;                 // audio.play's voices, by script
     std::vector<std::pair<uint32_t, std::string>> m_reverbZones; // audio.reverbZone's, by script (ENG-F42)

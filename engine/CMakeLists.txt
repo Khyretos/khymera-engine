@@ -147,6 +147,9 @@ set(ENGINE_SOURCES
     src/Morph.cpp
     src/FaceRig.cpp
     src/LodChain.cpp
+    src/BackgroundJobs.cpp
+    src/TerrainStream.cpp
+    src/Impostor.cpp
     src/DevTools.cpp
     src/InputMap.cpp
     src/ButtonPrompts.cpp

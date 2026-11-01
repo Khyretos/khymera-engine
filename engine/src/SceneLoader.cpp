@@ -6,8 +6,9 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include <filesystem>
 #include <algorithm>
+#include <filesystem>
+#include <functional>
 #include <map>
 #include <set>
 #include <thread>
@@ -102,49 +103,29 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
     return opts;
 }
 
-LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin) {
+namespace {
+
+// What loadScene and finishScene share once the model files are parsed:
+// the models into the module (GPU upload) in scene order, then every
+// placement and its collision. `parsed` are models read beforehand
+// (an error instead of data for one that failed); anything else the scene
+// needs and the module lacks is loaded here.
+LoadedScene place(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin,
+                  std::vector<PreparedScene::Model>& parsed) {
     LoadedScene out;
     out.origin = origin;
     std::map<std::string, ModelModule::ModelId> loaded; // asset -> model (each file loads once)
     const glm::mat4 shift = glm::translate(glm::mat4(1.0f), origin);
     if (world) addGround(scene, origin, *world, out);
-
-    // Every file the scene needs and the module doesn't have yet, read and
-    // parsed on all cores (docs/OPTIMIZATION.md #54); the GPU upload stays on
-    // this thread, in scene order, below.
-    struct Pending {
-        const CatalogAsset* asset;
-        ModelData data;
-        std::string error;
-    };
-    std::vector<Pending> pending;
-    {
-        std::set<std::string> seen;
-        for (const SceneObject& o : scene.objects) {
-            const CatalogAsset* asset = findAsset(catalog, o, scene);
-            if (asset && !models.find(asset->path) && seen.insert(asset->path).second) pending.push_back({ asset, {}, {} });
-        }
-        const int threads = static_cast<int>(std::min<size_t>(pending.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u)));
-        if (threads > 1) {
-            TaskPool pool(threads);
-            pool.run(pending.size(), [&](size_t i) {
-                try {
-                    pending[i].data = loadModel(pending[i].asset->path, packLoadOptions(catalog, *pending[i].asset));
-                } catch (const std::exception& e) {
-                    pending[i].error = e.what();
-                }
-            });
-            for (Pending& p : pending) {
-                if (p.error.empty()) models.add(std::move(p.data), p.asset->path);
-                else log::get("Scene")->error("{}", p.error);
-            }
-        } else {
-            pending.clear(); // one file: models.load() below, as before
+    std::set<std::string> failed;
+    for (PreparedScene::Model& p : parsed) {
+        if (!p.error.empty()) {
+            log::get("Scene")->error("{}", p.error);
+            failed.insert(p.path);
+        } else if (!models.find(p.path)) {
+            models.add(std::move(p.data), p.path); // loaded meanwhile (another scene): the module keeps its first
         }
     }
-    std::set<std::string> failed;
-    for (const Pending& p : pending)
-        if (!p.error.empty()) failed.insert(p.asset->path);
 
     for (const SceneObject& o : scene.objects) {
         ModelModule::ModelId id = 0;
@@ -184,6 +165,63 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
                             out.collisionTriangles, out.missing.empty() ? "" : ", " + std::to_string(out.missing.size()) + " asset(s) missing");
     for (const std::string& m : out.missing) log::get("Scene")->warn("scene '{}': asset '{}' isn't in any installed pack", scene.name, m);
     return out;
+}
+
+// Every file the scene needs that is not in `have`, once each, parsed on up to `threads` cores.
+std::vector<PreparedScene::Model> parseModels(const SceneFile& scene, const AssetCatalog& catalog, const std::function<bool(const std::string&)>& have,
+                                              int threads) {
+    std::vector<const CatalogAsset*> assets;
+    std::set<std::string> seen;
+    for (const SceneObject& o : scene.objects) {
+        const CatalogAsset* asset = findAsset(catalog, o, scene);
+        if (asset && !have(asset->path) && seen.insert(asset->path).second) assets.push_back(asset);
+    }
+    std::vector<PreparedScene::Model> parsed(assets.size());
+    auto parseOne = [&](size_t i) {
+        parsed[i].path = assets[i]->path;
+        try {
+            parsed[i].data = loadModel(assets[i]->path, packLoadOptions(catalog, *assets[i]));
+        } catch (const std::exception& e) {
+            parsed[i].error = e.what();
+        }
+    };
+    const int n = static_cast<int>(std::min<size_t>(assets.size(), static_cast<size_t>(std::max(1, threads))));
+    if (n > 1) {
+        TaskPool pool(n);
+        pool.run(assets.size(), parseOne);
+    } else {
+        for (size_t i = 0; i < assets.size(); ++i) parseOne(i);
+    }
+    return parsed;
+}
+
+} // namespace
+
+LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin) {
+    // Every file the scene needs and the module doesn't have yet, read and
+    // parsed on all cores (docs/OPTIMIZATION.md #54); the GPU upload stays on
+    // this thread, in scene order (place()).
+    std::vector<PreparedScene::Model> parsed =
+        parseModels(scene, catalog, [&models](const std::string& path) { return models.find(path) != 0; },
+                    static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 8u)));
+    if (parsed.size() < 2) parsed.clear(); // one file: models.load() in place(), as before
+    return place(scene, catalog, models, world, origin, parsed);
+}
+
+PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads) {
+    PreparedScene out;
+    try {
+        out.file = SceneFile::load(file.string());
+    } catch (const std::exception& e) {
+        out.error = e.what();
+        return out;
+    }
+    out.models = parseModels(out.file, catalog, [&have](const std::string& path) { return have.count(path) != 0; }, threads);
+    return out;
+}
+
+LoadedScene finishScene(PreparedScene& prepared, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin) {
+    return place(prepared.file, catalog, models, world, origin, prepared.models);
 }
 
 LoadedScene loadSceneCollision(const SceneFile& scene, const AssetCatalog& catalog, RigidWorld& world, const glm::vec3& origin) {

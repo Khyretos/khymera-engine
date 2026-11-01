@@ -96,8 +96,12 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 void ScriptModule::init(Application& app) {
     m_app = &app;
     if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
+    // Fixed frame times (replays, bot duels, tests): background scene loads land on the same frame every run.
+    if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) deterministicLoads = true;
     // The game's own moods (<game>/moods) come before the engine's: the editor saves an edited mood there.
     setGameMoodFolder(std::filesystem::path(gameFolder()) / "moods");
+    // The game's baked impostors (kke_impostor, docs/LOD.md "Impostors"): found by model file name.
+    if (auto* models = app.getModule<ModelModule>()) models->addImpostorFolder(std::filesystem::path(gameFolder()) / "impostors");
     // The live editor's saved edits to placed models (developer builds; a shipped game has them baked in its scripts' files).
     if (std::string why; !m_placed.load(EditorOverrides::fileIn(m_dir), &why)) log::get(name())->warn("editor edits not used: {}", why);
     else if (!m_placed.models.empty() || !m_placed.lights.empty())
@@ -942,6 +946,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_vm->callHook("CameraDone");
     }
     m_vm->callHook("Think", ctx.dt);
+    pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
@@ -1117,6 +1122,7 @@ void ScriptModule::renderUi() {
 
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
+    m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
     if (m_app) {
         releaseAll();
         m_app->setCameraDirector({});

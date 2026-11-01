@@ -398,12 +398,20 @@ world.stream{
   loadRadius = 200, unloadRadius = 260, requiredRadius = 100,
   followCamera = true,                                                      -- or world.focus("player", pos) every frame
   load = function(cell)                                                     -- cell.name, cell.data, cell.minX .. cell.maxZ, cell.x, cell.z (the middle)
-    local s = scene.load("tiles/" .. cell.name, Vec(cell.x, 0, cell.z))
-    if not s then return false, "no such tile" end
-    tiles[cell.name] = s
-    -- return "pending" to take your time, then call world.done(cell.name) (or world.failed(cell.name, why))
+    -- read and parsed on a worker thread while the game runs (scene.load would stop the frame)
+    loads[cell.name] = scene.loadAsync(cell.name, Vec(cell.x, 0, cell.z), function(s, why)
+      loads[cell.name] = nil
+      if not s then world.failed(cell.name, why) return end
+      tiles[cell.name] = s
+      world.done(cell.name)
+    end)
+    if not loads[cell.name] then return false, "no such tile" end
+    return "pending"                                                        -- in when world.done is called
   end,
-  unload = function(cell) scene.unload(tiles[cell.name]) tiles[cell.name] = nil end,
+  unload = function(cell)
+    if loads[cell.name] then scene.cancel(loads[cell.name]) loads[cell.name] = nil end   -- left before it was in
+    if tiles[cell.name] then scene.unload(tiles[cell.name]) tiles[cell.name] = nil end
+  end,
 }
 
 hook.Add("CellLoaded", "streaming", function(e) print("in:", e.name) end)      -- CellUnloaded, CellFailed (e.reason)
@@ -427,9 +435,22 @@ under 3 km and recovers world positions to a centimetre.
 From C++: subclass `StreamBackend` (`begin`, `poll`, `activate`, `unload`) and give it to a
 `WorldStreamer`; `addGrid` or `addCell`, `setFocus`, `update(dt)` every frame, `takeEvents()`.
 
-Not done: loading on a worker thread (the backend decides; the streamer only asks), cell
-priority from the view direction (the player looking at a far cell should load it before one
-behind), and streaming of the terrain's own chunks (they have distance LOD already).
+**Loading in the background.** `scene.loadAsync(name, origin, fn)` is `scene.load` off the
+main thread (ENG-F64): a worker reads the scene file and parses every model it needs that is
+not loaded yet; between frames the scene then goes into the world (the GPU upload, the
+placements, the collision) and `fn(id, missing)` is called, or `fn(nil, why)`. It returns a
+ticket at once (or nil and why when there is no such scene, or the script already has 64
+scenes loaded or loading: `maxScenesPerScript`, for `scene.load` too); `scene.cancel(ticket)` drops a
+load that has not landed (its `fn` is not called) and `scene.loading()` counts this script's
+loads in flight (8 at most). Two worker threads; finished loads land one a frame, oldest first.
+Under `KKE_FIXED_DT` (replays, bot duels, tests) a load lands exactly two frames after it was
+asked for, the main thread waiting for the worker if it is behind, so the world changes on the
+same frame in every run (docs/DETERMINISM.md). C++: `kke::prepareScene` (any thread) and
+`kke::finishScene` (main thread), `kke/SceneLoader.h`, on a `kke::BackgroundJobs` pool.
+
+Not done: the collision shapes of new models are still built on the main thread as the scene
+lands, cell priority from the view direction (the player looking at a far cell should load it
+before one behind).
 
 Tests: `tests/test_world_stream.cpp`, `tests/test_script_world.cpp`.
 
