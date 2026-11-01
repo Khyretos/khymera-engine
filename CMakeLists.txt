@@ -1281,8 +1281,9 @@ if(KKE_ENABLE_NET)
 endif()
 # Party: a show of minigames (obstacle course, flaming jump rope, glass
 # bridge, ...) on jelly beans, split screen and online (games/party/README.md).
-# Jolt: the levels and the beans; networking: it always adds kke::NetModule.
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
+# Jolt: the levels and the beans; networking: it always adds kke::NetModule;
+# voice: proximity voice chat, its HUD and mutes are part of the game.
+if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
     add_subdirectory(games/party)
 endif()
 # Procedural animation: creatures with no clips, hit reactions on joint
