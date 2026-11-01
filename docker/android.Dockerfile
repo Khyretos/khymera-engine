@@ -25,7 +25,8 @@ RUN curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandl
 # bundletool (Apache-2.0): Google Play bundles, android/build_apk.py --store.
 ARG BUNDLETOOL_VERSION=1.18.3
 RUN mkdir -p /opt/bundletool && curl -fsSL -o /opt/bundletool/bundletool-all-${BUNDLETOOL_VERSION}.jar \
-        https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar
+        https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar \
+    && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  /opt/bundletool/bundletool-all-${BUNDLETOOL_VERSION}.jar" | sha256sum -c -
 
 WORKDIR /src
 ENTRYPOINT ["/src/docker/build.sh"]
