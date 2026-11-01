@@ -40,7 +40,8 @@ fs::path freshFolder(const char* name) {
     return dir;
 }
 
-std::string slurp(const fs::path& p) {
+// Only the Linux and Windows crash tests read files back.
+[[maybe_unused]] std::string slurp(const fs::path& p) {
     std::ifstream in(p, std::ios::binary);
     std::stringstream s;
     s << in.rdbuf();

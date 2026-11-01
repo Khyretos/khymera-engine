@@ -37,3 +37,10 @@ engine_copy_runtime_file(kke_demo ${CMAKE_SOURCE_DIR}/games/rmlui_demo/ui/theme.
 # Synty art around the stations: a scene placed on the course itself. It
 # names pack assets only; without the packs the course stays plain.
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/course_art.scene.json course/course_art.scene.json)
+# The shared scenes (Farm, Forest trail, Town block) next to the game, so a
+# packaged game or a macOS .app has them without the repository around it.
+file(GLOB kke_demo_scenes CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/scenes/*.scene.json)
+foreach(f ${kke_demo_scenes})
+    get_filename_component(name ${f} NAME)
+    engine_copy_runtime_file(kke_demo ${f} scenes/${name})
+endforeach()

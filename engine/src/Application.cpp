@@ -325,7 +325,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // check them (ENG-F02), so a driver's ray tracing is known good or not.
     if (const char* env = dev::env("KKE_RAY_SELFTEST"); env && env[0] == '1') {
         std::string report;
-        if (rayQuerySelfTest(m_renderer->device(), &report)) log::get("Application")->info("ray query self-test passed: {}", report);
+        // No ray query (MoltenVK, older GPUs) is not a failure: there is nothing to test.
+        if (!m_renderer->device().rayQuery()) log::get("Application")->info("ray query self-test skipped: no ray query on this device");
+        else if (rayQuerySelfTest(m_renderer->device(), &report)) log::get("Application")->info("ray query self-test passed: {}", report);
         else log::get("Application")->error("ray query self-test failed: {}", report);
         // Software ray tracing (ENG-F86) too, with or without ray query.
         if (m_renderer->device().bufferAddresses()) {
