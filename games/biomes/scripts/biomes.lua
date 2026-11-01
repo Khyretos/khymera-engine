@@ -147,7 +147,7 @@ local function alpine()
                   layers = { { name = "meadow", color = Vec(0.30, 0.42, 0.18) }, { name = "rock", color = Vec(0.45, 0.45, 0.47) },
                              { name = "scree", color = Vec(0.55, 0.53, 0.50) }, { name = "snow", color = Vec(0.93, 0.95, 0.98) } } }
   terrain.erode{ droplets = 50000, seed = 23, radius = 5 }
-  -- a lake in the lowest hollow near the middle: a bowl filled with the pack's water
+  -- a lake in the lowest hollow near the middle: a bowl filled with waving water
   local _, _, lake = heights(60)
   local lakeY = lake.y
   terrain.flatten(Vec(lake.x, lakeY - 3, lake.z), 26, lakeY - 3, 0.9)
@@ -167,7 +167,7 @@ local function alpine()
   scatterAll(ALPINE, { "SM_Env_Rock_Pebbles_01", "SM_Env_Rock_Pebbles_03", "SM_Env_Rock_Small_01" }, { layer = "scree", density = 6, align = true, seed = 4 })
   scatterAll(ALPINE, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_Flower_01", "SM_Env_Flowers_01" },
              { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = { { pos = lake, radius = 24 } } })
-  spawn(ALPINE, "SM_Env_Water_Plane_01", Vec(lake.x, lakeY - 1.2, lake.z), 0, 6)
+  water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
