@@ -54,6 +54,7 @@ public:
     // installs its own; speech(text, interrupt) must not block.
     using Announcer = std::function<void(const std::string& text, bool interrupt)>;
     void setAnnouncer(Announcer announcer);
+    bool hasAnnouncer() const;
     // Said aloud when `screenReader` is on and an announcer is set, and kept
     // in recent() either way. `interrupt` cuts off what is being said.
     // Returns true when it went to the announcer.
@@ -61,7 +62,9 @@ public:
     // The last announcements, newest last (at most 16).
     std::vector<std::string> recent() const;
     // The system's speech where there is one: spd-say (speech-dispatcher) on
-    // Linux, say on macOS. Empty (a null function) where there is none.
+    // Linux, say on macOS, SAPI (the Windows voices) on Windows. Empty (a null
+    // function) where there is none. The game UI (UiModule) installs it when
+    // no announcer is set.
     static Announcer systemSpeech();
 
     // Called after set() changes something. Returns an id.

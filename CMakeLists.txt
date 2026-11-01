@@ -1172,6 +1172,7 @@ endif()
 
 include(cmake/skies.cmake)
 include(cmake/world_fonts.cmake)
+include(cmake/accesskit.cmake)
 add_subdirectory(engine)
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was

@@ -9,6 +9,20 @@
 
 #include <algorithm>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <objbase.h>
+#include <sapi.h>
+
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
+#endif
+
 #if defined(__linux__) || defined(__APPLE__)
 #include <spawn.h>
 #include <sys/wait.h>
@@ -96,6 +110,11 @@ void Accessibility::setAnnouncer(Announcer announcer) {
     m_announcer = std::move(announcer);
 }
 
+bool Accessibility::hasAnnouncer() const {
+    std::lock_guard lock(m_mutex);
+    return static_cast<bool>(m_announcer);
+}
+
 bool Accessibility::announce(const std::string& text, bool interrupt) {
     if (text.empty()) return false;
     Announcer announcer;
@@ -154,6 +173,71 @@ Accessibility::Announcer Accessibility::systemSpeech() {
         run({ "--", text }, false);
 #endif
     };
+#elif defined(_WIN32)
+    // SAPI (part of Windows): one thread owns the voice, so the announcer can be called from any
+    // thread and never waits for speech.
+    struct Voice {
+        std::mutex mutex;
+        std::condition_variable wake;
+        std::deque<std::pair<std::wstring, bool>> queue;
+        bool ready = false, failed = false;
+        std::thread thread;
+
+        Voice() {
+            thread = std::thread([this] { run(); });
+            std::unique_lock lock(mutex);
+            wake.wait(lock, [this] { return ready || failed; });
+        }
+        void run() {
+            // {96749377-3391-11D2-9EE3-00C04F797396} and {6C44DF74-72B9-4992-A1EC-EF996E0422D4}: kept here so
+            // no SAPI import library is needed.
+            static const CLSID kSpVoice = { 0x96749377, 0x3391, 0x11D2, { 0x9E, 0xE3, 0x00, 0xC0, 0x4F, 0x79, 0x73, 0x96 } };
+            static const IID kISpVoice = { 0x6C44DF74, 0x72B9, 0x4992, { 0xA1, 0xEC, 0xEF, 0x99, 0x6E, 0x04, 0x22, 0xD4 } };
+            const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+            ISpVoice* voice = nullptr;
+            if (FAILED(CoCreateInstance(kSpVoice, nullptr, CLSCTX_ALL, kISpVoice, reinterpret_cast<void**>(&voice))) || !voice) {
+                std::lock_guard lock(mutex);
+                failed = true;
+                wake.notify_all();
+                if (SUCCEEDED(com)) CoUninitialize();
+                return;
+            }
+            {
+                std::lock_guard lock(mutex);
+                ready = true;
+            }
+            wake.notify_all();
+            for (;;) {
+                std::pair<std::wstring, bool> next;
+                {
+                    std::unique_lock lock(mutex);
+                    wake.wait(lock, [this] { return !queue.empty(); });
+                    next = std::move(queue.front());
+                    queue.pop_front();
+                }
+                DWORD flags = SPF_ASYNC | SPF_IS_NOT_XML;
+                if (next.second) flags |= SPF_PURGEBEFORESPEAK; // cut off what is being said
+                voice->Speak(next.first.c_str(), flags, nullptr);
+            }
+        }
+        void say(const std::string& text, bool interrupt) {
+            const int n = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+            std::wstring wide(static_cast<size_t>(n > 0 ? n : 0), L'\0');
+            if (n > 0) MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), n);
+            std::lock_guard lock(mutex);
+            if (interrupt) queue.clear();
+            queue.emplace_back(std::move(wide), interrupt);
+            wake.notify_all();
+        }
+    };
+    // Lives as long as the process: the thread waits for words and is ended with it.
+    static Voice* voice = [] {
+        auto* v = new Voice();
+        v->thread.detach();
+        return v;
+    }();
+    if (voice->failed) return {};
+    return [](const std::string& text, bool interrupt) { voice->say(text, interrupt); };
 #else
     return {};
 #endif

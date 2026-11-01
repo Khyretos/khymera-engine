@@ -13,7 +13,7 @@ the moment they change.
 | Colour-blind mode, strength | Protanopia, deuteranopia or tritanopia: colours shifted so the ones a person can't tell apart, can be. |
 | High contrast | Documents get the class `high-contrast`; a menu's RCSS says what that means (`.high-contrast .item { ... }`). |
 | Reduce motion | No screen shake (`camera.shake`), no motion blur. A game reads `accessibility.reduceMotion()` for its own sway, bob and flashes. |
-| Screen reader | Menu focus and captions are spoken (below). |
+| Screen reader | The UI is exposed to Orca, Narrator, NVDA and VoiceOver; without one, menu focus and captions are spoken (below). |
 
 Remapping every action and a controller, glyphs for the device in hand and
 the sound visualizer are in INPUT.md and AUDIO.md.
@@ -47,15 +47,48 @@ colour-blind player sees, test with a simulation tool.
 
 ## Screen reader
 
+The game UI is exposed to the platform's screen reader, so a blind player can
+use the menus with the tools they already know:
+
+- **The tree** (kke/UiAccess.h): every visible RmlUi document becomes a
+  node, and inside it the controls and text a screen reader needs: buttons,
+  links, tabs, check boxes and radio buttons (ticked or not), sliders (value,
+  range, step), text fields (their text, never a password's), lists (the
+  choice), headings (with level), images (`alt`), progress bars and plain
+  text, each with its name and place on screen, and the focused one marked.
+  Names come from `aria-label`, then `alt` / `title`, then the element's own
+  text, and for a field from its `<label for>` or the text just before it (a
+  settings row). An element with `data-event-click`, `onclick` or `tab-index:
+  auto` counts as a button. Markup can say more: `role="button"` (checkbox,
+  radio, slider, link, heading, tab, dialog, alert, img, group, label),
+  `aria-label`, `aria-hidden="true"`, `aria-checked`, `aria-valuenow`.
+- **The bridge** (kke/AccessKitBridge.h): AccessKit hands that tree to AT-SPI
+  on Linux (Orca), UI Automation on Windows (Narrator, NVDA, JAWS) and
+  NSAccessibility on macOS (VoiceOver). It is rebuilt when focus moves and
+  about six times a second otherwise, and only what changed is sent, and only
+  once a screen reader has asked. The screen reader can move focus, press
+  buttons, tick boxes, move sliders and type into fields; the engine does it
+  on the main thread. Announcements (`announce`, captions) go to a live
+  region, so the screen reader says them in its own voice. AccessKit is Rust:
+  it is built when cargo is installed (`KKE_ENABLE_ACCESSKIT`,
+  cmake/accesskit.cmake).
+- **Without a screen reader** (or without AccessKit in the build), with the
+  Screen reader switch on, the engine speaks itself: each focus change as
+  "Start game, button", "Music volume, slider, 80", "Subtitles, check box,
+  checked", and every caption. The voice is the system's: `spd-say`
+  (speech-dispatcher) on Linux, `say` on macOS, SAPI (the Windows voices) on
+  Windows. A game can install its own with `setAnnouncer`. The role words can
+  be translated with the keys `a11y.role.button`, `a11y.role.check_box`,
+  `a11y.role.checked`, `a11y.role.not_checked`, `a11y.role.unavailable`, and so
+  on.
+
 `Accessibility::announce(text, interrupt)` / `accessibility.announce(text)`
-speaks when the switch is on. The engine announces captions as they appear.
-Speech is a hook: a platform layer with a real screen reader (NVDA, VoiceOver,
-Orca) installs its own with `setAnnouncer`; otherwise the system's speech is
-used where there is one (`spd-say` from speech-dispatcher on Linux, `say` on
-macOS; the text is an argument, never a command line). **Not done:** Windows
-speech, announcing menu focus changes from `GameShellModule`, and exposing the
-UI tree to the platform's accessibility API (AT-SPI, UIA, NSAccessibility):
-each is a platform backend.
+says something without moving focus ("Saved", "Round 2").
+
+**Not done:** right-to-left text (Arabic, Hebrew) reaches the tree in display
+order, as it is drawn, and a screen reader may read it backwards; Android's
+accessibility API (AccessKit has an adapter, not wired in); the tree of an
+in-game world (only the UI is exposed).
 
 Tested in `tests/test_accessibility.cpp` (the matrices, the hook, the
 caption timing) and by screenshot (docs/LOCALIZATION.md shows the menus).

@@ -273,6 +273,8 @@ set(ENGINE_SOURCES
     src/CrashReporter.cpp
     src/WorldFonts.cpp
     src/UiText.cpp
+    src/UiAccess.cpp
+    src/AccessKitBridge.cpp
     src/HardwareCheck.cpp
     src/modules/GridModule.cpp
     src/modules/XrModule.cpp
@@ -659,6 +661,13 @@ if(KKE_ENABLE_FEMFX)
     target_compile_options(kke_engine PUBLIC ${KKE_AVX2_FLAGS})
 else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_FEMFX=0)
+endif()
+
+if(TARGET kke_accesskit)
+    target_link_libraries(kke_engine PRIVATE kke_accesskit)
+endif()
+if(WIN32)
+    target_link_libraries(kke_engine PRIVATE ole32) # SAPI speech (Accessibility::systemSpeech)
 endif()
 
 if(WIN32)
