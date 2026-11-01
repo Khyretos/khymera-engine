@@ -168,6 +168,12 @@ void ScriptMusic::bind(ScriptVM& vm) {
         lua_pushinteger(L, m_director.bar());
         return 1;
     });
+    // music.tempo() -> bpm, beatsPerBar where the music is now (they change inside a segment with a tempo map); 0, 0 when none plays
+    vm.registerFunction("music", "tempo", [this](lua_State* L) {
+        lua_pushnumber(L, static_cast<double>(m_director.bpm()));
+        lua_pushinteger(L, m_director.beatsPerBar());
+        return 2;
+    });
     vm.registerFunction("music", "position", [this](lua_State* L) {
         lua_pushnumber(L, m_director.position());
         return 1;
