@@ -103,6 +103,15 @@ if [ -n "$deps" ]; then
 	done
 fi
 
+# macOS and iOS packages carry MoltenVK (Vulkan on Metal) in the bundle
+# (tools/packaging/macos_app.sh, docs/MACOS.md).
+if [ "$platform" = macos ]; then
+	moltenvk="$repo/tools/packaging/licenses/moltenvk.txt"
+	[ -f "$moltenvk" ] || die "$moltenvk is missing (git pull?)"
+	banner "MoltenVK" "Apache-2.0"
+	cat "$moltenvk"
+fi
+
 # Windows builds link the MinGW-w64 runtime (CRT, winpthreads) statically
 # into every .exe/.dll (cmake/toolchains/mingw-w64-x86_64.cmake); its
 # licences ask for their notices to travel with the binaries. libstdc++

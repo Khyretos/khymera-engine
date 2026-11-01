@@ -22,9 +22,12 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/..")
     set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 elseif(APPLE)
-    # macOS: the same, with @executable_path for $ORIGIN (dylibs in bin/).
+    # macOS: the same, with @executable_path for $ORIGIN (dylibs in bin/),
+    # and the bundle's own Frameworks folder: Contents/Frameworks beside
+    # Contents/MacOS on a Mac, <Game>.app/Frameworks on iOS
+    # (tools/packaging/macos_app.sh, docs/MACOS.md).
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-    set(CMAKE_BUILD_RPATH "@executable_path;@executable_path/..")
+    set(CMAKE_BUILD_RPATH "@executable_path;@executable_path/..;@executable_path/../Frameworks;@executable_path/Frameworks")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -948,14 +951,24 @@ endfunction()
 # is a shared library that SDL's Java activity loads and calls main() in
 # (android/, docs/ANDROID.md), so every game uses this instead of
 # add_executable and builds for both without changes.
+#
+# On iOS and iPadOS (P3, docs/MACOS.md "iPhone and iPad") a game is an .app
+# bundle. SDL has to own main() there (UIKit starts the app and calls the
+# game back), so the game's own main() is renamed kke_game_main and a
+# generated entry file hands it to SDL; the game's files go into the bundle
+# after the build, and MoltenVK with them (KKE_IOS_MOLTENVK).
 function(kke_add_game TARGET)
     if(ANDROID)
         add_library(${TARGET} SHARED ${ARGN})
         set_target_properties(${TARGET} PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/android-libs/${ANDROID_ABI})
+    elseif(IOS)
+        kke_add_ios_game(${TARGET} ${ARGN})
     else()
         add_executable(${TARGET} ${ARGN})
     endif()
 endfunction()
+
+include(cmake/ios.cmake) # kke_add_ios_game
 
 # Shared GLSL included by several shaders (#include "pbr_common.glsl");
 # every shader rebuilds when one changes.

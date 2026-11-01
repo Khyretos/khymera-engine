@@ -2,13 +2,18 @@
 # Packages a built bin/ folder into a downloadable archive (docs/RELEASES.md).
 #
 #   tools/packaging/package.sh --bin build/bin --platform linux|windows|macos \
-#       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR]
+#       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR] \
+#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib]
+#
+# --arch: the CPU the build is for (x86_64 unless said; arm64 for Apple
+# Silicon). macOS packages carry MoltenVK, so no Vulkan SDK is needed to
+# play, and kke_demo as a double-clickable .app (tools/packaging/macos_app.sh).
 #
 # --cooked DIR: art cooked with kke_cook (docs/COOKED_ART.md) to add under
 # assets/ (DIR/synty -> assets/synty, ...). Such a package is private: only
 # the builds of the same bake (the same .kke-art.key and .kke-art.build) can read it.
 #
-# Output: <out>/kk-engine-<version>-<platform>-x86_64.{tar.gz|zip} plus a
+# Output: <out>/kk-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
 # .sha256 next to it. The archive holds one folder with the demos, their
 # shaders/fonts/manifests, README.txt, LICENSE and THIRD_PARTY_LICENSES.txt.
 #
@@ -21,7 +26,7 @@ die() {
 	exit 1
 }
 
-bin="" platform="" version="" out="" deps="" strip_tool="" cooked=""
+bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -52,6 +57,14 @@ while [ $# -gt 0 ]; do
 		cooked="$2"
 		shift 2
 		;;
+	--arch)
+		arch="$2"
+		shift 2
+		;;
+	--moltenvk)
+		moltenvk="$2"
+		shift 2
+		;;
 	*) die "unknown argument '$1'" ;;
 	esac
 done
@@ -64,9 +77,10 @@ windows) exe=".exe" ;;
 *) die "platform must be linux, windows or macos, got '$platform'" ;;
 esac
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || die "version '$version' may only hold letters, digits, '.', '_' and '-'"
+case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$arch'" ;; esac
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
-name="kk-engine-$version-$platform-x86_64"
+name="kk-engine-$version-$platform-$arch"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 stage="$out/$name"
@@ -109,6 +123,16 @@ leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' 
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 
+# --- macOS: MoltenVK next to the demos (engine/src/VulkanLibrary.cpp finds
+# it there), and kke_demo as an .app to double-click. ----------------------
+if [ "$platform" = macos ]; then
+	app_version="$(echo "$version" | sed -E 's/^v//; s/[^0-9.].*$//')"
+	[ -n "$app_version" ] || app_version="0.0.0"
+	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game kke_demo --out "$stage" --name "KK Engine Demo" \
+		--id com.kreativekompas.kke-demo --version "$app_version" ${moltenvk:+--moltenvk "$moltenvk"}
+	cp "$stage/KK Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/libMoltenVK.dylib"
+fi
+
 # --- Every demo must be there and executable. ---------------------------
 demos=()
 for d in kke_demo sandbox physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo synty_demo audio_demo \
@@ -146,7 +170,7 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 
 # --- README. -------------------------------------------------------------
 {
-	echo "Kreative Kompas Engine $version ($platform, x86_64)"
+	echo "Kreative Kompas Engine $version ($platform, $arch)"
 	echo "https://github.com/Khyretos/kk-engine"
 	echo
 	echo "Demos in this folder:"
@@ -157,18 +181,25 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 		echo "Windows SmartScreen may warn that the app is unrecognised: it is"
 		echo "not code-signed yet. Choose 'More info' then 'Run anyway'."
 	elif [ "$platform" = macos ]; then
-		echo "Run a demo from Terminal in this folder (./kke_demo). Built for Intel Macs"
-		echo "(x86_64) with macOS 14 or newer. It is not signed: if macOS refuses to"
-		echo "start it, run 'xattr -dr com.apple.quarantine .' in this folder once."
-		echo "Vulkan comes from MoltenVK: install LunarG's Vulkan SDK for macOS."
+		if [ "$arch" = arm64 ]; then echo "Built for Apple Silicon Macs (M1 or newer), macOS 11 or newer."; else echo "Built for Intel Macs (x86_64), macOS 11 or newer."; fi
+		echo "Double-click 'KK Engine Demo' to start the main demo, or run any demo"
+		echo "from Terminal in this folder (./kke_demo). Vulkan comes with it (MoltenVK,"
+		echo "libMoltenVK.dylib): nothing else to install. The demos are not signed by a"
+		echo "registered Apple developer: the first time, right-click the app and choose"
+		echo "Open, or run 'xattr -dr com.apple.quarantine .' in this folder once."
 	else
 		echo "Run a demo from a terminal (./kke_demo) or double-click it in your"
 		echo "file manager. Built on Ubuntu 24.04: needs glibc 2.39 or newer"
 		echo "(Ubuntu 24.04+, Debian 13+, Fedora 40+) and FreeType, X11 or Wayland."
 	fi
 	echo
-	echo "Requirements: a 64-bit CPU with AVX2 (Intel Haswell / AMD Zen or newer)"
-	echo "and a GPU driver with Vulkan 1.3 (any current NVIDIA, AMD or Intel driver)."
+	if [ "$platform" = macos ]; then
+		echo "Requirements: macOS 11 or newer; Apple Silicon or a recent discrete GPU"
+		echo "for the bigger demos."
+	else
+		echo "Requirements: a 64-bit CPU with AVX2 (Intel Haswell / AMD Zen or newer)"
+		echo "and a GPU driver with Vulkan 1.3 (any current NVIDIA, AMD or Intel driver)."
+	fi
 	echo
 	if [ -n "$cooked" ]; then
 		echo "This is a PRIVATE build with the demos' art baked in. Please don't"

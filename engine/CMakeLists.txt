@@ -1,6 +1,7 @@
 set(ENGINE_SOURCES
     src/vma_impl.cpp
     src/Window.cpp
+    src/VulkanLibrary.cpp
     src/VulkanDevice.cpp
     src/SwapChain.cpp
     src/Pipeline.cpp
@@ -656,6 +657,8 @@ if(WIN32)
     target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_WINDOWS=1)
 elseif(ANDROID)
     target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_ANDROID=1)
+elseif(IOS)
+    target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_IOS=1)
 elseif(APPLE)
     target_compile_definitions(kke_engine PUBLIC KKE_PLATFORM_MACOS=1)
 else()

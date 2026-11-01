@@ -7,6 +7,9 @@
 #if KKE_ENABLE_GPU_PROFILER
 #include <VkProfilerEXT.h>
 #endif
+// VK_KHR_portability_subset (MoltenVK) is still a provisional extension: its
+// features struct lives in the beta header, which vulkan.h leaves out.
+#include <vulkan/vulkan_beta.h>
 
 #include <cstdlib>
 #include <string>
@@ -39,6 +42,48 @@ const char* kGpuProfilerLayerName = "VK_LAYER_PROFILER_unified";
 const std::vector<const char*> kDeviceExtensions = {
     VK_KHR_SWAPCHAIN_EXTENSION_NAME
 };
+
+bool hasExtension(const std::vector<VkExtensionProperties>& available, const char* name) {
+    return std::any_of(available.begin(), available.end(), [&](const VkExtensionProperties& e) { return std::strcmp(e.extensionName, name) == 0; });
+}
+
+// What a portability driver (MoltenVK) leaves out of full Vulkan, by name,
+// for the log: the engine uses none of these today, so a new use shows up
+// here first when a Mac misdraws.
+std::string portabilityGaps(VkPhysicalDevice device) {
+    VkPhysicalDevicePortabilitySubsetFeaturesKHR p{};
+    // Its sType is declared only with VK_ENABLE_BETA_EXTENSIONS, which would
+    // have to come before volk; the value is fixed by the registry.
+    p.sType = static_cast<VkStructureType>(1000163000); // VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR
+    VkPhysicalDeviceFeatures2 f{};
+    f.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    f.pNext = &p;
+    vkGetPhysicalDeviceFeatures2(device, &f);
+    const std::pair<VkBool32, const char*> features[] = {
+        { p.constantAlphaColorBlendFactors, "constantAlphaColorBlendFactors" },
+        { p.events, "events" },
+        { p.imageViewFormatReinterpretation, "imageViewFormatReinterpretation" },
+        { p.imageViewFormatSwizzle, "imageViewFormatSwizzle" },
+        { p.imageView2DOn3DImage, "imageView2DOn3DImage" },
+        { p.multisampleArrayImage, "multisampleArrayImage" },
+        { p.mutableComparisonSamplers, "mutableComparisonSamplers" },
+        { p.pointPolygons, "pointPolygons" },
+        { p.samplerMipLodBias, "samplerMipLodBias" },
+        { p.separateStencilMaskRef, "separateStencilMaskRef" },
+        { p.shaderSampleRateInterpolationFunctions, "shaderSampleRateInterpolationFunctions" },
+        { p.tessellationIsolines, "tessellationIsolines" },
+        { p.tessellationPointMode, "tessellationPointMode" },
+        { p.triangleFans, "triangleFans" },
+        { p.vertexAttributeAccessBeyondStride, "vertexAttributeAccessBeyondStride" },
+    };
+    std::string out;
+    for (const auto& [on, name] : features) {
+        if (on) continue;
+        if (!out.empty()) out += ", ";
+        out += name;
+    }
+    return out.empty() ? "nothing" : out;
+}
 
 bool isInstanceLayerAvailable(const char* layerName) {
     uint32_t layerCount = 0;
@@ -96,7 +141,16 @@ const VulkanDeviceNeeds& vulkanDeviceNeeds() { return needsStore(); }
 
 VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     : m_window(window), m_validationEnabled(enableValidation) {
-    VK_CHECK(volkInitialize());
+    // The library the window loaded (MoltenVK in a Mac bundle, KKE_VULKAN_LIBRARY), else the system's loader.
+    for (const std::string& note : window.vulkanLibraryNotes()) log::get("VulkanDevice")->warn("{}", note);
+    if (!window.vulkanLibrary().empty()) {
+        log::get("VulkanDevice")->info("Vulkan from {}", window.vulkanLibrary());
+        const PFN_vkGetInstanceProcAddr getInstanceProcAddr = window.vulkanGetInstanceProcAddr();
+        if (!getInstanceProcAddr) throw std::runtime_error("no vkGetInstanceProcAddr in " + window.vulkanLibrary());
+        volkInitializeCustom(getInstanceProcAddr);
+    } else {
+        VK_CHECK(volkInitialize());
+    }
 
     createInstance(enableValidation);
     volkLoadInstance(m_instance);
@@ -211,6 +265,20 @@ void VulkanDevice::createInstance(bool enableValidation) {
 
     VkInstanceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    // Portability drivers (MoltenVK on macOS and iOS: Vulkan on Metal) are
+    // only listed to an instance that asks for them (P3, docs/MACOS.md);
+    // without this a Mac with the Vulkan SDK has no device at all.
+    {
+        uint32_t count = 0;
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> available(count);
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, available.data());
+        if (hasExtension(available, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
+            if (std::none_of(extensions.begin(), extensions.end(), [](const char* e) { return std::strcmp(e, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0; }))
+                extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+            createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+        }
+    }
     createInfo.pApplicationInfo = &appInfo;
     createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
     createInfo.ppEnabledExtensionNames = extensions.data();
@@ -557,6 +625,19 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
                                        : m_rayQuery ? "not needed (ray query)"
                                        : swOff      ? "off (KKE_SOFTWARE_RAYS=0)"
                                                     : "not available (no buffer device addresses)");
+    }
+
+    // A portability driver (MoltenVK) must be told the game knows it is one.
+    {
+        uint32_t count = 0;
+        vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> available(count);
+        vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &count, available.data());
+        m_portabilitySubset = hasExtension(available, VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+        if (m_portabilitySubset) {
+            extensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+            log::get("VulkanDevice")->info("portability driver (Vulkan on Metal or similar); it leaves out: {}", portabilityGaps(m_physicalDevice));
+        }
     }
 
     if (!vulkanDeviceNeeds().deviceExtensions.empty()) {
