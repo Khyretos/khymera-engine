@@ -14,7 +14,8 @@ lists the eight slowest, each with its average and worst case over the last
 reads per call, about 4 microseconds a frame for a 20-module game.
 
 From Lua: `profile.modules(8)` gives the same table, `profile.frame()` the
-average and worst frame time.
+average and worst frame time. The panel also shows GPU time per pass and
+allocations, below.
 
 ## A capture: a file for Perfetto
 
@@ -86,14 +87,81 @@ the game does, or two runs with the same inputs would differ
 (docs/DETERMINISM.md). Keeping every such reading behind `Stopwatch` means
 `tools/ci/check_determinism.py` only reports the clock reads that could.
 
-## What it does not do (yet)
+## GPU time per pass
 
-- **GPU time per pass.** The GPU track is the whole frame's time from the
-  renderer's timestamp queries. Per-pass timestamps need a query slot in every
-  pass; `KKE_ENABLE_GPU_PROFILER` with the VulkanProfiler layer gives
-  per-draw data meanwhile (docs/HISTORY.md).
-- **Allocation tracking.** Memory is the process total and the GPU heap in use,
-  not who allocated it.
+The renderer writes a timestamp pair around every engine pass (sun shadows,
+point shadows, light clusters, decals, volumetric fog, refraction copy,
+screen GI, reflections, shadow rays, contact shadows, post and overlay, the
+developer UI) and around every module call that records GPU work
+(`compute`, `computeEveryFrame`, `prepass`, `render`, `renderTranslucent`,
+`renderOverlay`). They read back two frames later, so they cost no wait.
+
+- The Performance panel has a **Passes, GPU** table: the slowest passes with
+  their average and worst over 120 frames.
+- A capture puts them on their own **GPU** track (category `gpu`), named
+  `gpu: sun shadows`, `gpu: Water.render`, and so on, placed on the CPU clock
+  from the moment the frame was submitted.
+- Lua: `profile.gpu(8)` returns `{ {name=, avg=, max=, last=}, ... }` in ms.
+
+Both timestamps of a zone are taken at the bottom of the pipe: a zone starts
+when the work before it is done and ends when its own is, so zones add up to
+the frame and a module that draws nothing shows about 0 ms. Module
+`renderShadow` calls are not timed one by one (they run once per cascade and
+light face); the shadow pass zones hold them. At most 384 zones a frame; past
+that they are skipped. A GPU without timestamp support (see
+`timestampPeriodNs`) shows none.
+
+## Allocations
+
+The engine replaces the global `operator new` and `operator delete`
+(engine/src/Profiler.cpp), so every C++ allocation in the program can be
+counted. Counting is on only while the Performance panel is open, a capture
+runs, or `KKE_ALLOC_STATS=1` is set; off, an allocation costs one relaxed
+atomic load more (measured: 200 000 new/delete pairs, about 2 ms off and 4 ms
+on, see the test `Profiler.CountingCostsLittle`).
+
+- The panel's **Allocations** section: allocations and KB a frame (all
+  threads), and the modules that allocate most on the main thread.
+- A capture adds the counters `allocations / frame` and
+  `allocated KB / frame`.
+- Lua: `profile.allocations(true)` turns counting on (`false` off, no
+  argument leaves it), and returns this frame's `{count=, bytes=, worst=}`
+  plus a table of modules `{ {name=, count=, bytes=}, ... }`.
+- C++: `kke::alloc::thisThread()` and `kke::alloc::total()` for your own
+  before/after checks.
+
+Only allocations are counted, not frees: a block made before counting began
+would make a "live bytes" number lie. The process memory counter shows what
+stays. Lua's own allocator, Vulkan memory (VMA) and C `malloc` calls in
+libraries are not C++ `new`, so they are not in these numbers; the GPU memory
+counter covers VMA.
+
+## Tracy: a live view (development builds)
+
+[Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in
+external/tracy, v0.11.1) is a second view of the same data while the game
+runs. Build with `-DKKE_ENABLE_TRACY=ON`, start the game, and connect Tracy's
+own viewer, version 0.11.1 (client and viewer must match), to localhost.
+
+What it gets:
+
+- every module call and every `KKE_PROFILE_SCOPE` / `profile.push` zone, on
+  the thread that ran it;
+- a frame mark every frame;
+- plots: `frame ms`, `allocations / frame` while counting is on, and one plot
+  per GPU pass (`gpu: sun shadows`, ...) from the renderer's timestamps.
+
+It is built with `TRACY_ON_DEMAND` (nothing is collected until a viewer
+connects) and `TRACY_ONLY_LOCALHOST`. The option is off by default, and the
+build stops if it is on together with `KKE_SHIPPING`: a shipped game never
+opens Tracy's port. Without the option the hooks are `if constexpr` branches
+that compile to nothing.
+
+Not sent to Tracy: its own GPU timeline (it needs a second query pool; the
+plots and our Perfetto GPU track cover it) and per-pointer memory events (our
+allocation counts are per frame, not per block).
 
 Tested in `tests/test_profiler.cpp` (nesting, valid JSON, threads, limits,
-the rolling window).
+the rolling window, the GPU track, allocation counting per thread, aligned
+and array allocations, the allocation counters in a capture, the cost of
+counting).

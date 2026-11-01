@@ -5,12 +5,20 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <new>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <system_error>
 #include <fstream>
 #include <thread>
+
+#if KKE_HAS_TRACY
+#include <deque>
+#include <mutex>
+#include <tracy/TracyC.h>
+#endif
 
 namespace kke {
 
@@ -145,6 +153,131 @@ void Profiler::counter(uint32_t id, double value) {
     push({ Event::Counter, id, 0, nowUs(), value });
 }
 
+Profiler::ThreadBuffer& Profiler::gpuTrack() {
+    std::lock_guard lock(m_buffersMutex);
+    if (!m_gpuTrack) {
+        m_gpuTrack = std::make_shared<ThreadBuffer>();
+        m_gpuTrack->thread = m_nextThread.fetch_add(1);
+        m_gpuTrack->name = "GPU";
+        m_buffers.push_back(m_gpuTrack);
+    }
+    return *m_gpuTrack;
+}
+
+void Profiler::gpuZone(uint32_t id, double startUs, double durUs) {
+    if (!capturing() || startUs < m_captureStartUs.load(std::memory_order_relaxed)) return;
+    if (m_eventCount.fetch_add(1, std::memory_order_relaxed) >= m_maxEvents.load(std::memory_order_relaxed)) {
+        m_dropped.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    ThreadBuffer& b = gpuTrack();
+    std::lock_guard lock(b.mutex);
+    b.events.push_back({ Event::GpuZone, id, b.thread, startUs, durUs });
+}
+
+#if KKE_HAS_TRACY
+namespace {
+// Tracy keeps pointers to a zone's source location and a plot's name, so they
+// live here for the whole run, one per interned name.
+std::mutex g_tracyMutex;
+std::deque<std::string> g_tracyNames;
+std::deque<___tracy_source_location_data> g_tracyLocations;
+std::vector<const ___tracy_source_location_data*> g_tracyById;
+
+const ___tracy_source_location_data* tracyLocation(const Profiler& p, uint32_t id) {
+    std::lock_guard lock(g_tracyMutex);
+    if (id < g_tracyById.size() && g_tracyById[id]) return g_tracyById[id];
+    if (id >= g_tracyById.size()) g_tracyById.resize(id + 1, nullptr);
+    const std::string& name = g_tracyNames.emplace_back(p.name(id));
+    g_tracyLocations.push_back({ name.c_str(), name.c_str(), "kke", 0, 0 });
+    g_tracyById[id] = &g_tracyLocations.back();
+    return g_tracyById[id];
+}
+} // namespace
+
+Profiler::TracyZone Profiler::tracyBegin(uint32_t id) {
+    if (this != &get()) return {};
+    const TracyCZoneCtx ctx = ___tracy_emit_zone_begin(tracyLocation(*this, id), 1);
+    return { ctx.id, ctx.active };
+}
+
+void Profiler::tracyEnd(TracyZone zone) {
+    if (zone.active) ___tracy_emit_zone_end(TracyCZoneCtx{ zone.id, zone.active });
+}
+#else
+Profiler::TracyZone Profiler::tracyBegin(uint32_t) { return {}; }
+void Profiler::tracyEnd(TracyZone) {}
+#endif
+
+void Profiler::addGpuTime(uint32_t id, double ms) { m_gpuRolling[id].frameTotal += ms; }
+
+std::vector<Profiler::ModuleStat> Profiler::gpuStats(size_t limit) const { return rollingStats(m_gpuRolling, limit); }
+
+void Profiler::setAllocationTracking(bool wanted) {
+    m_allocWanted = wanted;
+    updateAllocationTracking();
+}
+
+void Profiler::updateAllocationTracking() {
+    static const bool fromEnv = [] {
+        const char* v = std::getenv("KKE_ALLOC_STATS");
+        return v && *v && *v != '0';
+    }();
+    // Only the process-wide profiler drives the switch (tests make their own).
+    if (this == &get()) alloc::setTracking(m_allocWanted || capturing() || fromEnv);
+}
+
+void Profiler::addModuleAllocations(uint32_t id, uint64_t count, uint64_t bytes) {
+    m_allocCount[id].frameTotal += static_cast<double>(count);
+    m_allocBytes[id].frameTotal += static_cast<double>(bytes);
+}
+
+namespace {
+void roll(auto& r) {
+    r.ring[r.next] = r.frameTotal;
+    r.next = (r.next + 1) % Profiler::kWindow;
+    r.filled = std::min(r.filled + 1, Profiler::kWindow);
+    r.last = r.frameTotal;
+    r.frameTotal = 0.0;
+}
+double average(const auto& r) {
+    double sum = 0.0;
+    for (int i = 0; i < r.filled; ++i) sum += r.ring[i];
+    return r.filled ? sum / r.filled : 0.0;
+}
+double worst(const auto& r) {
+    double w = 0.0;
+    for (int i = 0; i < r.filled; ++i) w = std::max(w, r.ring[i]);
+    return w;
+}
+} // namespace
+
+Profiler::AllocationStat Profiler::frameAllocations() const {
+    AllocationStat a;
+    a.name = "frame";
+    a.avgCount = average(m_frameAllocCount);
+    a.avgBytes = average(m_frameAllocBytes);
+    a.maxCount = static_cast<uint64_t>(worst(m_frameAllocCount));
+    return a;
+}
+
+std::vector<Profiler::AllocationStat> Profiler::moduleAllocations(size_t limit) const {
+    std::vector<AllocationStat> out;
+    for (const auto& [id, r] : m_allocCount) {
+        if (r.filled == 0) continue;
+        AllocationStat a;
+        a.name = name(id);
+        a.avgCount = average(r);
+        a.maxCount = static_cast<uint64_t>(worst(r));
+        if (auto it = m_allocBytes.find(id); it != m_allocBytes.end()) a.avgBytes = average(it->second);
+        if (a.maxCount == 0) continue;
+        out.push_back(std::move(a));
+    }
+    std::sort(out.begin(), out.end(), [](const AllocationStat& a, const AllocationStat& b) { return a.avgCount > b.avgCount; });
+    if (out.size() > limit) out.resize(limit);
+    return out;
+}
+
 void Profiler::addModuleTime(uint32_t id, double ms) {
     m_rolling[id].frameTotal += ms;
     if (capturing()) {
@@ -154,13 +287,35 @@ void Profiler::addModuleTime(uint32_t id, double ms) {
 }
 
 void Profiler::endFrame(double frameMs) {
-    for (auto& [id, r] : m_rolling) {
-        r.ring[r.next] = r.frameTotal;
-        r.next = (r.next + 1) % kWindow;
-        r.filled = std::min(r.filled + 1, kWindow);
-        r.last = r.frameTotal;
-        r.frameTotal = 0.0;
+    for (auto& [id, r] : m_rolling) roll(r);
+    for (auto& [id, r] : m_gpuRolling) roll(r);
+    for (auto& [id, r] : m_allocCount) roll(r);
+    for (auto& [id, r] : m_allocBytes) roll(r);
+    {
+        const alloc::Counts now = alloc::total();
+        const bool on = alloc::tracking();
+        m_frameAllocCount.frameTotal = on ? static_cast<double>(now.count - m_lastAllocCount) : 0.0;
+        m_frameAllocBytes.frameTotal = on ? static_cast<double>(now.bytes - m_lastAllocBytes) : 0.0;
+        m_lastAllocCount = now.count;
+        m_lastAllocBytes = now.bytes;
+        if (on && capturing()) {
+            const uint32_t count = intern("allocations / frame"), kb = intern("allocated KB / frame"); // per profiler, not static
+            counter(count, m_frameAllocCount.frameTotal);
+            counter(kb, m_frameAllocBytes.frameTotal / 1024.0);
+        }
+        roll(m_frameAllocCount);
+        roll(m_frameAllocBytes);
     }
+#if KKE_HAS_TRACY
+    if (this == &get()) {
+        ___tracy_emit_frame_mark(nullptr);
+        ___tracy_emit_plot("frame ms", frameMs);
+        if (alloc::tracking()) ___tracy_emit_plot("allocations / frame", m_frameAllocCount.last);
+        // GPU time per pass as plots: Tracy's own GPU timeline needs its own
+        // query pool, so this reuses the renderer's timestamps instead.
+        for (const auto& [id, r] : m_gpuRolling) ___tracy_emit_plot(tracyLocation(*this, id)->name, r.last);
+    }
+#endif
     m_frameRing[m_frameNext] = frameMs;
     m_frameNext = (m_frameNext + 1) % kWindow;
     m_frameFilled = std::min(m_frameFilled + 1, kWindow);
@@ -187,18 +342,16 @@ void Profiler::endFrame(double frameMs) {
     }
 }
 
-std::vector<Profiler::ModuleStat> Profiler::moduleStats(size_t limit) const {
+std::vector<Profiler::ModuleStat> Profiler::moduleStats(size_t limit) const { return rollingStats(m_rolling, limit); }
+
+std::vector<Profiler::ModuleStat> Profiler::rollingStats(const std::unordered_map<uint32_t, Rolling>& rolling, size_t limit) const {
     std::vector<ModuleStat> out;
-    for (const auto& [id, r] : m_rolling) {
+    for (const auto& [id, r] : rolling) {
         if (r.filled == 0) continue;
         ModuleStat s;
         s.name = name(id);
-        double sum = 0.0;
-        for (int i = 0; i < r.filled; ++i) {
-            sum += r.ring[i];
-            s.maxMs = std::max(s.maxMs, r.ring[i]);
-        }
-        s.avgMs = sum / r.filled;
+        s.avgMs = average(r);
+        s.maxMs = worst(r);
         s.lastMs = r.last;
         out.push_back(std::move(s));
     }
@@ -240,6 +393,7 @@ bool Profiler::startCapture(const CaptureOptions& options, std::string* error) {
     m_capturedFrames = 0;
     m_captureStartUs = nowUs();
     m_capturing.store(true, std::memory_order_release);
+    updateAllocationTracking();
     return true;
 }
 
@@ -260,6 +414,7 @@ bool Profiler::stopCapture(std::string* error) {
         return false;
     }
     m_capturing.store(false, std::memory_order_release);
+    updateAllocationTracking();
     const double endUs = nowUs();
     std::vector<Event> events = collect();
     {
@@ -273,7 +428,7 @@ bool Profiler::stopCapture(std::string* error) {
     // The per-zone table.
     std::map<uint32_t, std::vector<double>> durations;
     for (const Event& e : events)
-        if (e.kind == Event::Zone) durations[e.id].push_back(e.durUs / 1000.0);
+        if (e.kind == Event::Zone || e.kind == Event::GpuZone) durations[e.id].push_back(e.durUs / 1000.0);
     m_lastZones.clear();
     for (auto& [id, d] : durations) {
         ZoneSummary z;
@@ -402,9 +557,11 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
         out += ",\n";
         switch (e->kind) {
         case Event::Zone:
+        case Event::GpuZone:
             out += "{\"name\":\"";
             appendEscaped(out, name(e->id));
-            out += "\",\"cat\":\"cpu\",\"ph\":\"X\",\"ts\":" + num(ts) + ",\"dur\":" + num(e->durUs) + ",\"pid\":1,\"tid\":" + std::to_string(e->thread) + "}";
+            out += e->kind == Event::GpuZone ? "\",\"cat\":\"gpu\"," : "\",\"cat\":\"cpu\",";
+            out += "\"ph\":\"X\",\"ts\":" + num(ts) + ",\"dur\":" + num(e->durUs) + ",\"pid\":1,\"tid\":" + std::to_string(e->thread) + "}";
             break;
         case Event::Counter: {
             std::string n = name(e->id);
@@ -438,3 +595,105 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
 }
 
 } // namespace kke
+
+// ---- allocation counting (kke/Profiler.h, kke::alloc)
+
+namespace kke::alloc {
+namespace {
+std::atomic<bool> g_tracking{ false };
+std::atomic<uint64_t> g_count{ 0 }, g_bytes{ 0 };
+thread_local Counts t_counts; // plain data: no allocation of its own
+} // namespace
+
+void setTracking(bool on) { g_tracking.store(on, std::memory_order_relaxed); }
+bool tracking() { return g_tracking.load(std::memory_order_relaxed); }
+Counts total() { return { g_count.load(std::memory_order_relaxed), g_bytes.load(std::memory_order_relaxed) }; }
+Counts thisThread() { return t_counts; }
+
+namespace {
+inline void counted(std::size_t n) {
+    if (!g_tracking.load(std::memory_order_relaxed)) return;
+    ++t_counts.count;
+    t_counts.bytes += n;
+    g_count.fetch_add(1, std::memory_order_relaxed);
+    g_bytes.fetch_add(n, std::memory_order_relaxed);
+}
+
+void* allocate(std::size_t n) {
+    void* p = std::malloc(n ? n : 1);
+    if (p) counted(n);
+    return p;
+}
+
+void* allocateAligned(std::size_t n, std::size_t align) {
+    if (align < sizeof(void*)) align = sizeof(void*);
+#if defined(_WIN32)
+    void* p = _aligned_malloc(n ? n : 1, align);
+#else
+    void* p = nullptr;
+    if (posix_memalign(&p, align, n ? n : 1) != 0) p = nullptr;
+#endif
+    if (p) counted(n);
+    return p;
+}
+
+// Not inlined: GCC would otherwise see free() on a pointer it knows came from operator new
+// (-Wmismatched-new-delete), which is right for this file, since new is malloc here.
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+void release(void* p) {
+    std::free(p);
+}
+
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+void releaseAligned(void* p) {
+#if defined(_WIN32)
+    _aligned_free(p);
+#else
+    std::free(p);
+#endif
+}
+} // namespace
+} // namespace kke::alloc
+
+// The replaceable global allocation functions ([new.delete]): every new and
+// delete in the program (and in shared libraries on Linux) comes here.
+void* operator new(std::size_t n) {
+    if (void* p = kke::alloc::allocate(n)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) {
+    if (void* p = kke::alloc::allocate(n)) return p;
+    throw std::bad_alloc();
+}
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return kke::alloc::allocate(n); }
+void* operator new[](std::size_t n, const std::nothrow_t&) noexcept { return kke::alloc::allocate(n); }
+void* operator new(std::size_t n, std::align_val_t a) {
+    if (void* p = kke::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n, std::align_val_t a) {
+    if (void* p = kke::alloc::allocateAligned(n, static_cast<std::size_t>(a))) return p;
+    throw std::bad_alloc();
+}
+void* operator new(std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
+    return kke::alloc::allocateAligned(n, static_cast<std::size_t>(a));
+}
+void* operator new[](std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
+    return kke::alloc::allocateAligned(n, static_cast<std::size_t>(a));
+}
+void operator delete(void* p) noexcept { kke::alloc::release(p); }
+void operator delete[](void* p) noexcept { kke::alloc::release(p); }
+void operator delete(void* p, std::size_t) noexcept { kke::alloc::release(p); }
+void operator delete[](void* p, std::size_t) noexcept { kke::alloc::release(p); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { kke::alloc::release(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { kke::alloc::release(p); }
+void operator delete(void* p, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept { kke::alloc::releaseAligned(p); }
+void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept { kke::alloc::releaseAligned(p); }

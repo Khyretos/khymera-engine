@@ -1100,6 +1100,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 include(cmake/skies.cmake)
+include(cmake/tracy.cmake) # KKE_ENABLE_TRACY: Tracy live profiler view (docs/PROFILING.md)
 add_subdirectory(engine)
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was

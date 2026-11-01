@@ -5,6 +5,8 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -25,6 +27,15 @@ void spin(double ms) {
     const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double, std::milli>(ms);
     while (std::chrono::steady_clock::now() < until) {
     }
+}
+
+// The compiler may drop a new/delete pair it can see through ([expr.new]); a pointer that
+// escapes to a volatile global is a real allocation.
+void* volatile g_sink = nullptr;
+template <typename T>
+T* kept(T* p) {
+    g_sink = p;
+    return p;
 }
 
 nlohmann::json parse(const std::string& text) {
@@ -319,4 +330,162 @@ TEST(Profiler, AStopwatchTimesLapsWithoutACapture) {
     // Laps split the time without overlapping: together no more than the whole.
     EXPECT_LE(first + second, total);
     EXPECT_GE(laps.ms(), 0.0);
+}
+
+// ---- GPU time per pass (F67)
+
+TEST(Profiler, GpuPassTimesRollLikeModuleTimes) {
+    Profiler p;
+    const uint32_t post = p.intern("gpu: post and overlay"), water = p.intern("gpu: Water.render");
+    for (int f = 0; f < 4; ++f) {
+        p.addGpuTime(post, 0.8);
+        p.addGpuTime(water, 2.0);
+        p.endFrame(16.0);
+    }
+    const auto stats = p.gpuStats();
+    ASSERT_EQ(stats.size(), 2u);
+    EXPECT_EQ(stats[0].name, "gpu: Water.render"); // slowest first
+    EXPECT_NEAR(stats[0].avgMs, 2.0, 1e-9);
+    EXPECT_NEAR(stats[1].avgMs, 0.8, 1e-9);
+    EXPECT_TRUE(p.moduleStats().empty()); // GPU times are not CPU module times
+    EXPECT_EQ(p.gpuStats(1).size(), 1u);
+}
+
+TEST(Profiler, GpuZonesGetTheirOwnTrackInTheTrace) {
+    Profiler p;
+    const uint32_t id = p.intern("gpu: sun shadows");
+    ASSERT_TRUE(p.startCapture({}));
+    const double start = p.nowUs();
+    p.gpuZone(id, start + 100.0, 1500.0);
+    p.endFrame(16.0);
+    ASSERT_TRUE(p.stopCapture());
+    const nlohmann::json trace = parse(p.traceJson());
+    int gpuTid = -1;
+    for (const auto& e : trace["traceEvents"])
+        if (e.value("ph", "") == "M" && e.value("name", "") == "thread_name" && e["args"].value("name", "") == "GPU") gpuTid = e.value("tid", -2);
+    ASSERT_GE(gpuTid, 0) << "no GPU track";
+    bool found = false;
+    for (const auto& e : trace["traceEvents"])
+        if (e.value("ph", "") == "X" && e.value("name", "") == "gpu: sun shadows") {
+            found = true;
+            EXPECT_EQ(e.value("tid", -1), gpuTid);
+            EXPECT_EQ(e.value("cat", ""), "gpu");
+            EXPECT_NEAR(e.value("dur", 0.0), 1500.0, 1.0);
+        }
+    EXPECT_TRUE(found);
+    const auto zones = p.summary();
+    ASSERT_EQ(zones.size(), 1u);
+    EXPECT_NEAR(zones[0].totalMs, 1.5, 1e-3);
+}
+
+// ---- allocations (F67)
+
+TEST(Profiler, AllocationsAreCountedOnlyWhileTracking) {
+    namespace alloc = kke::alloc;
+    const bool was = alloc::tracking();
+    alloc::setTracking(false);
+    const alloc::Counts off0 = alloc::thisThread();
+    { auto* v = kept(new std::vector<int>(100)); delete v; }
+    EXPECT_EQ(alloc::thisThread().count, off0.count); // off: nothing counted
+
+    alloc::setTracking(true);
+    const alloc::Counts a = alloc::thisThread();
+    const alloc::Counts t = alloc::total();
+    for (int i = 0; i < 10; ++i) {
+        auto* v = kept(new std::vector<int>(64)); // the vector and its buffer: 2 allocations
+        delete v;
+    }
+    const alloc::Counts b = alloc::thisThread();
+    EXPECT_EQ(b.count - a.count, 20u);
+    EXPECT_GE(b.bytes - a.bytes, 10u * 64u * sizeof(int));
+    EXPECT_GE(alloc::total().count - t.count, 20u);
+
+    // Another thread's allocations go to its own count and to the total, not to ours.
+    const alloc::Counts mine = alloc::thisThread();
+    uint64_t theirs = 0;
+    std::thread([&] {
+        const uint64_t before = alloc::thisThread().count;
+        for (int i = 0; i < 5; ++i) delete kept(new int(i));
+        theirs = alloc::thisThread().count - before;
+    }).join();
+    EXPECT_EQ(theirs, 5u);
+    (void)mine; // starting the thread allocates on ours, so ours is not compared
+    alloc::setTracking(was);
+}
+
+TEST(Profiler, AlignedAndArrayAllocationsAreCountedAndFreed) {
+    namespace alloc = kke::alloc;
+    const bool was = alloc::tracking();
+    alloc::setTracking(true);
+    const uint64_t before = alloc::thisThread().count;
+    struct alignas(64) Wide {
+        float v[16];
+    };
+    auto* one = kept(new Wide);
+    auto* many = kept(new Wide[4]);
+    auto* bytes = kept(new char[100]);
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(one) % 64, 0u);
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(many) % 64, 0u);
+    delete one;
+    delete[] many;
+    delete[] bytes;
+    EXPECT_EQ(alloc::thisThread().count - before, 3u);
+    alloc::setTracking(was);
+}
+
+TEST(Profiler, FrameAndModuleAllocationsRollOverTheWindow) {
+    Profiler p;
+    const uint32_t ai = p.moduleZone("Ai", "update"), audio = p.moduleZone("Audio", "update");
+    for (int f = 0; f < 4; ++f) {
+        p.addModuleAllocations(ai, 12, 3400);
+        p.addModuleAllocations(audio, 2, 100);
+        p.endFrame(16.0);
+    }
+    const auto modules = p.moduleAllocations();
+    ASSERT_EQ(modules.size(), 2u);
+    EXPECT_EQ(modules[0].name, "Ai.update"); // most first
+    EXPECT_NEAR(modules[0].avgCount, 12.0, 1e-9);
+    EXPECT_NEAR(modules[0].avgBytes, 3400.0, 1e-9);
+    EXPECT_EQ(modules[0].maxCount, 12u);
+    EXPECT_EQ(p.moduleAllocations(1).size(), 1u);
+}
+
+TEST(Profiler, ACaptureRecordsAllocationsPerFrame) {
+    // Only the process-wide profiler switches counting on; drive it the way the engine does.
+    Profiler& p = Profiler::get();
+    const bool was = kke::alloc::tracking();
+    ASSERT_TRUE(p.startCapture({}));
+    EXPECT_TRUE(kke::alloc::tracking());
+    p.endFrame(16.0); // a clean start
+    for (int i = 0; i < 50; ++i) delete kept(new int(i));
+    p.endFrame(16.0);
+    EXPECT_GE(p.frameAllocations().maxCount, 50u);
+    ASSERT_TRUE(p.stopCapture());
+    EXPECT_EQ(kke::alloc::tracking(), was);
+    bool counter = false;
+    const nlohmann::json trace = parse(p.traceJson()); // kept: a loop over a temporary's member dangles
+    for (const auto& e : trace["traceEvents"])
+        if (e.value("ph", "") == "C" && e.value("name", "") == "allocations / frame") counter = true;
+    EXPECT_TRUE(counter);
+}
+
+TEST(Profiler, CountingCostsLittle) {
+    // Not a benchmark: a guard that tracking does not make new/delete many times slower.
+    namespace alloc = kke::alloc;
+    const bool was = alloc::tracking();
+    auto run = [] {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < 200000; ++i) {
+            delete kept(new int(i));
+        }
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    };
+    alloc::setTracking(false);
+    run();
+    const double off = run();
+    alloc::setTracking(true);
+    const double on = run();
+    alloc::setTracking(was);
+    std::printf("200k new/delete: tracking off %.2f ms, on %.2f ms\n", off, on);
+    EXPECT_LT(on, off * 4.0 + 5.0);
 }

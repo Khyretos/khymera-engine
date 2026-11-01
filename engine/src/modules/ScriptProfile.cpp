@@ -96,6 +96,58 @@ void ScriptModule::bindProfile() {
         return 1;
     });
 
+    // profile.gpu([limit]): the slowest GPU passes over the last 120 frames, slowest first:
+    // { {name="post and overlay", avg=0.8, max=1.1, last=0.7}, {name="Water.render", ...} } (ms).
+    vm.registerFunction("profile", "gpu", [](lua_State* L) {
+        const int limit = static_cast<int>(luaL_optinteger(L, 1, 8));
+        const auto stats = Profiler::get().gpuStats(static_cast<size_t>(std::max(1, std::min(limit, 64))));
+        lua_createtable(L, static_cast<int>(stats.size()), 0);
+        int i = 1;
+        for (const Profiler::ModuleStat& s : stats) {
+            lua_createtable(L, 0, 4);
+            lua_pushstring(L, s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
+            lua_setfield(L, -2, "name");
+            lua_pushnumber(L, s.avgMs);
+            lua_setfield(L, -2, "avg");
+            lua_pushnumber(L, s.maxMs);
+            lua_setfield(L, -2, "max");
+            lua_pushnumber(L, s.lastMs);
+            lua_setfield(L, -2, "last");
+            lua_rawseti(L, -2, i++);
+        }
+        return 1;
+    });
+
+    // profile.allocations([on]): turns counting on or off when given, then returns this frame's
+    // average { count=, bytes=, worst= } and the modules that allocate most, as
+    // { {name="Ai.update", count=12, bytes=3400}, ... } (averages over 120 frames).
+    vm.registerFunction("profile", "allocations", [](lua_State* L) {
+        Profiler& p = Profiler::get();
+        if (lua_gettop(L) >= 1 && !lua_isnil(L, 1)) p.setAllocationTracking(lua_toboolean(L, 1) != 0);
+        const Profiler::AllocationStat frame = p.frameAllocations();
+        lua_createtable(L, 0, 3);
+        lua_pushnumber(L, frame.avgCount);
+        lua_setfield(L, -2, "count");
+        lua_pushnumber(L, frame.avgBytes);
+        lua_setfield(L, -2, "bytes");
+        lua_pushinteger(L, static_cast<lua_Integer>(frame.maxCount));
+        lua_setfield(L, -2, "worst");
+        const auto modules = p.moduleAllocations(16);
+        lua_createtable(L, static_cast<int>(modules.size()), 0);
+        int i = 1;
+        for (const Profiler::AllocationStat& a : modules) {
+            lua_createtable(L, 0, 3);
+            lua_pushstring(L, a.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushnumber(L, a.avgCount);
+            lua_setfield(L, -2, "count");
+            lua_pushnumber(L, a.avgBytes);
+            lua_setfield(L, -2, "bytes");
+            lua_rawseti(L, -2, i++);
+        }
+        return 2;
+    });
+
     // profile.frame(): the frame time over the last 120 frames, in ms:
     // avg, worst.
     vm.registerFunction("profile", "frame", [](lua_State* L) {

@@ -47,6 +47,7 @@
 #include <cctype>
 #include <cmath>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <optional>
 #include <fstream>
@@ -457,6 +458,24 @@ Application::~Application() {
 // choice: a module that has already misbehaved once is not a module
 // whose cleanup code should be trusted either. Everything ELSE keeps
 // running exactly as if this one module didn't exist.
+uint32_t Application::gpuZoneId(const char* pass) {
+    auto [it, added] = m_gpuPassIds.try_emplace(pass, 0u);
+    if (added) it->second = Profiler::get().intern(std::string("gpu: ") + pass);
+    return it->second;
+}
+
+namespace {
+// The module calls that record GPU commands into the frame.
+bool isGpuStage(const char* stage) {
+    // Not renderShadow: it runs once per cascade and per point face, and the "sun shadows" and
+    // "point shadows" pass zones already time it.
+    static constexpr const char* kStages[] = { "compute", "computeEveryFrame", "prepass", "render", "renderTranslucent", "renderOverlay" };
+    for (const char* s : kStages)
+        if (std::strcmp(s, stage) == 0) return true;
+    return false;
+}
+} // namespace
+
 void Application::safeInvoke(Module* m, const char* stage, const std::function<void()>& fn) {
     if (m_faultedModules.count(m)) return;
     const bool timed = m_bench && !m_benchModuleIndex.empty();
@@ -464,6 +483,19 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
     // table and a capture's zones come from this (kke/Profiler.h).
     const auto started = std::chrono::steady_clock::now();
     const size_t brokenBefore = m_brokenModuleInfos.size();
+    Profiler& profiler = Profiler::get();
+    const uint32_t zoneId = profiler.moduleZone(m->name(), stage);
+    // The calls that record GPU commands are timed on the GPU too ("gpu: Water.render").
+    int gpuZone = -1;
+    if (m_renderer && isGpuStage(stage)) {
+        auto [it, added] = m_gpuZoneIds.try_emplace(zoneId, 0u);
+        if (added) it->second = profiler.intern("gpu: " + profiler.name(zoneId));
+        gpuZone = m_renderer->beginGpuZone(it->second);
+    }
+    const bool countAllocs = alloc::tracking();
+    const alloc::Counts allocsBefore = countAllocs ? alloc::thisThread() : alloc::Counts{};
+    [[maybe_unused]] Profiler::TracyZone tracyZone{};
+    if constexpr (Profiler::kTracy) tracyZone = profiler.tracyBegin(zoneId);
 
     try {
         fn();
@@ -505,8 +537,14 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
         m_brokenModuleInfos.push_back({ m->name(), stage, message, message, ErrorSource::Unknown, "", 0 });
         log::get(m->name())->error("disabled for the rest of this session after throwing a non-standard exception during {}()", stage);
     }
+    if constexpr (Profiler::kTracy) profiler.tracyEnd(tracyZone);
+    if (gpuZone >= 0) m_renderer->endGpuZone(gpuZone);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-    Profiler::get().addModuleTime(Profiler::get().moduleZone(m->name(), stage), ms);
+    profiler.addModuleTime(zoneId, ms);
+    if (countAllocs) {
+        const alloc::Counts after = alloc::thisThread();
+        if (after.count != allocsBefore.count) profiler.addModuleAllocations(zoneId, after.count - allocsBefore.count, after.bytes - allocsBefore.bytes);
+    }
     if (timed) {
         if (auto it = m_benchModuleIndex.find(m); it != m_benchModuleIndex.end()) m_bench->addModule(it->second, stage, ms);
         if (m_brokenModuleInfos.size() > brokenBefore)
@@ -1608,7 +1646,10 @@ void Application::run() {
                 }
             }
             // Engine parts that step on the GPU before the 3D pass (addFrameCompute).
-            for (const auto& step : m_frameCompute) step.second(cmd);
+            {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("frame compute"));
+                for (const auto& step : m_frameCompute) step.second(cmd);
+            }
 
             // The shadow pass — a real, separate render pass, entirely
             // before the main color pass begins (see ShadowMap.h's own
@@ -1632,6 +1673,7 @@ void Application::run() {
             // there) and scene-only prepass work checks sceneCovered.
             const bool drawScene = !m_sceneCovered;
             if (drawScene) {
+                const int sunShadows = m_renderer->beginGpuZone(gpuZoneId("sun shadows"));
                 m_shadowMap->beginRenderPass(cmd);
                 for (uint32_t i = 0; i < viewCount; ++i) {
                     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
@@ -1647,8 +1689,10 @@ void Application::run() {
                     }
                 }
                 m_shadowMap->endRenderPass(cmd);
+                m_renderer->endGpuZone(sunShadows);
                 // The point map's pass runs every frame, even when no point light casts:
                 // it clears the map and leaves it readable for the shaders.
+                const int pointShadows = m_renderer->beginGpuZone(gpuZoneId("point shadows"));
                 m_pointShadowMap->beginRenderPass(cmd);
                 if (anyPointShadow) {
                     shadowCtx.renderPass = m_pointShadowMap->renderPass();
@@ -1669,11 +1713,21 @@ void Application::run() {
                     }
                 }
                 m_pointShadowMap->endRenderPass(cmd);
+                m_renderer->endGpuZone(pointShadows);
             }
 
-            if (manyOn && viewCount == 1 && !m_clustersOff) m_clusterLights->record(cmd, m_renderer->currentFrameIndex(), view, proj);
-            if (decalsOn && viewCount == 1) m_decalCells->record(cmd, m_renderer->currentFrameIndex(), view, proj);
-            if (fogVolumeOn) m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), m_shadowMapDescriptorSet, glm::inverse(proj * view));
+            if (manyOn && viewCount == 1 && !m_clustersOff) {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("light clusters"));
+                m_clusterLights->record(cmd, m_renderer->currentFrameIndex(), view, proj);
+            }
+            if (decalsOn && viewCount == 1) {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("decal cells"));
+                m_decalCells->record(cmd, m_renderer->currentFrameIndex(), view, proj);
+            }
+            if (fogVolumeOn) {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric fog"));
+                m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), m_shadowMapDescriptorSet, glm::inverse(proj * view));
+            }
             PrepassContext prepassCtx{ cmd, view, proj, drawViews[0].camera.position, sceneExtent, m_lightingBuffer->descriptorSet(),
                                        m_renderer->currentFrameIndex(), m_sceneCovered };
             for (Module* m : m_initOrder) {
@@ -1703,7 +1757,10 @@ void Application::run() {
                 if (refractOn) {
                     // What's drawn so far, readable by the see-through surfaces drawn next.
                     m_renderer->pauseScenePass();
-                    m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
+                    {
+                        const Renderer::GpuZone z(*m_renderer, gpuZoneId("refraction copy"));
+                        m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
+                    }
                     if (m_recordRays) {
                         // Rays for refraction: the ray scene from the opaque draws, built now (outside the pass).
                         buildRayScene(cmd, d.view, skyEnv, frameRays);
@@ -1724,6 +1781,7 @@ void Application::run() {
             // GI from this frame's scene, for the next frame's shading.
             if (giOn && drawScene) {
                 m_renderer->endScenePass();
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("screen GI"));
                 m_screenGi->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_screenGiSettings);
             } else if (m_screenGi) {
                 m_screenGi->invalidate();
@@ -1733,6 +1791,7 @@ void Application::run() {
                 // KKE ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
                 const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && m_renderer->device().rayQuery();
                 if (traced && !frameRays.built) buildRayScene(cmd, view, skyEnv, frameRays);
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("reflections"));
                 m_reflectionPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_reflectionSettings,
                                          traced ? &frameRays : nullptr);
             } else if (m_reflectionPass) {
@@ -1743,12 +1802,14 @@ void Application::run() {
                 if (!frameRays.built) buildRayScene(cmd, view, skyEnv, frameRays);
                 ReflectionRays shadowRays = frameRays;
                 shadowRays.classic = m_shadowRays == ShadowRays::Classic; // every pixel, or only past the shadow map
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("shadow rays"));
                 m_shadowRayPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, shadowRays, m_shadowRaySettings);
             } else if (m_shadowRayPass) {
                 m_shadowRayPass->invalidate();
             }
             if (contactOn && drawScene) {
                 m_renderer->endScenePass();
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("contact shadows"));
                 m_contactShadowPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, -contactSun.direction,
                                             m_contactShadowSettings);
             } else if (m_contactShadowPass) {
@@ -1761,11 +1822,16 @@ void Application::run() {
             renderCtx.aspectRatio = m_renderer->aspectRatio();
             renderCtx.lightingDescriptorSet = m_lightingBuffer->descriptorSet();
             renderCtx.viewIndex = 0;
-            m_renderer->beginOverlayPass();
-            for (Module* m : m_initOrder) {
-                safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
+            {
+                // The tone map / upscale to the screen and what is drawn over it.
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("post and overlay"));
+                m_renderer->beginOverlayPass();
+                for (Module* m : m_initOrder) {
+                    safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
+                }
+                const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
+                m_debugUi->render(cmd);
             }
-            m_debugUi->render(cmd);
 
             benchBeforeEnd = BenchClock::now();
             m_renderer->endFrame();

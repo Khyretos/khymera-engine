@@ -270,6 +270,27 @@ public:
     // frame has fully round-tripped.
     float lastGpuFrameTimeMs() const { return m_lastGpuFrameTimeMs; }
 
+    // GPU time per pass (docs/PROFILING.md "GPU time per pass"): timestamps
+    // round a stretch of this frame's commands, named by a Profiler id
+    // ("gpu: Water.render"). Read back when the frame slot comes round again
+    // (a few frames late) into Profiler::addGpuTime and, in a capture, the
+    // "GPU" track. Zones may nest. -1 (and a no-op end) outside a frame, past
+    // kMaxGpuZones in one frame, or when the GPU has no timestamps.
+    static constexpr uint32_t kMaxGpuZones = 384; // a zone per GPU-stage call of each module, plus the engine passes
+    int beginGpuZone(uint32_t profilerId);
+    void endGpuZone(int zone);
+    class GpuZone {
+    public:
+        GpuZone(Renderer& r, uint32_t profilerId) : m_r(r), m_zone(r.beginGpuZone(profilerId)) {}
+        ~GpuZone() { m_r.endGpuZone(m_zone); }
+        GpuZone(const GpuZone&) = delete;
+        GpuZone& operator=(const GpuZone&) = delete;
+
+    private:
+        Renderer& m_r;
+        int m_zone;
+    };
+
     // Frames the CPU may be ahead of the GPU. Anything a module writes
     // from the CPU every frame (a dynamic vertex buffer, say) needs this
     // many copies, indexed by currentFrameIndex(): by the time
@@ -397,6 +418,11 @@ private:
     std::vector<VkFence> m_inFlightFences;
     std::vector<VkQueryPool> m_timestampPools; // 2 timestamps per frame-in-flight: [0]=start, [1]=end
     std::vector<bool> m_timestampPoolHasData;
+    // GPU zones: queries 2 + 2i (begin) and 3 + 2i (end) of the frame's pool.
+    std::vector<std::vector<uint32_t>> m_gpuZoneIds; // per frame slot, the zones' profiler ids
+    std::vector<double> m_submitUs;                  // per frame slot, Profiler time at submit
+    bool m_recording = false;                        // between beginFrame() and endFrame()
+    void collectGpuZones(uint32_t slot);
 
     uint32_t m_currentFrame = 0;
     // Frames recorded so far (successful beginFrame() calls).
