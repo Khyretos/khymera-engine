@@ -11,6 +11,7 @@
 #include "kke/net/SecureTransport.h"
 #include "kke/server/DirectoryNet.h"
 #include "kke/server/Leaderboard.h"
+#include "kke/server/RunVerifier.h"
 #include "kke/server/ServerAccess.h"
 #include "kke/server/ServerConfig.h"
 #include "kke/storage/Store.h"
@@ -82,6 +83,7 @@ public:
     net::NetServer* game() { return m_net.get(); }
     ServerAccess& access() { return m_access; }
     Leaderboard& leaderboards() { return m_leaderboards; }
+    RunVerifier* verifier() { return m_verifier.get(); } // verified boards (config.verify), else null
     const DirectoryService* directory() const { return m_directory.get(); }
     size_t collisionBodies() const { return m_collisionBodies; }
 #if KKE_ENABLE_LUA
@@ -102,6 +104,9 @@ public:
 
 private:
     void onEvent(const net::GameEventMsg& e);
+    void onRunUpload(const net::GameEventMsg& e);
+    void collectVerifiedRuns();
+    std::string playerName(int id) const;
     std::string accessPath() const;
     std::string leaderboardPath() const;
     std::string backupDir() const;
@@ -133,6 +138,21 @@ private:
     std::unique_ptr<ServerScripts> m_scripts;
 #endif
     std::unique_ptr<net::Visibility> m_visibility; // fogOfWar
+    std::unique_ptr<RunVerifier> m_verifier;
+    struct RunInbox { // one player's run coming in, part by part
+        std::string name, board;
+        uint32_t upload = 0;
+        std::vector<std::string> parts;
+        size_t received = 0, bytes = 0;
+        double last = 0;
+    };
+    std::map<int, RunInbox> m_runInbox;
+    std::map<int, uint32_t> m_runRefused; // each player's last refused upload: its later parts are dropped
+    struct RunPending { // a player's run being verified: one at a time
+        std::string name;
+        uint32_t upload = 0;
+    };
+    std::map<uint32_t, std::pair<int, RunPending>> m_runPending; // by RunVerifier id
     size_t m_collisionBodies = 0;
     struct Present {
         std::string name;

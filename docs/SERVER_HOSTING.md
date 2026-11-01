@@ -126,7 +126,7 @@ settings; a server runs any mix.
 |---|---|---|
 | `players` | Joins, player states, snapshots, speed limits (docs/NETWORKING.md); passes each player's game events on to the others, as a host would; relays voice chat to whoever should hear it (nearby, team, everyone) | built |
 | `physics` | Owns the world: loads the scene's collision headlessly (`loadSceneCollision`) and refuses moves through walls and flights (`WorldMoveCheck`). With `"fogOfWar": true` each player is only sent the players they could see or hear, so a wallhack has nothing to draw (docs/ANTI_CHEAT.md). Simulating replicated bodies on the server is next | built (collision + move checks) |
-| `leaderboard` | Named boards: each player's best score, top 10 per reply, kept in the server's store ("Saves" below). Other servers using one leaderboard server is #46 | built |
+| `leaderboard` | Named boards: each player's best score, top 10 per reply, kept in the server's store ("Saves" below). Verified boards take only runs the server replayed itself ("Verified runs" below). Other servers using one leaderboard server is #46 | built |
 | `directory` | A server list: servers with `"public": true` register and send a heartbeat; games ask it for the list. Anyone can run one (a friend group, a modding community, a studio) | built (the game's Network panel lists its servers; see below) |
 | `scripts` | The game's server scripts (`sv_*.lua`, `sh_*.lua`) run headless: what they spawn shows up for every player, `net.send` works both ways, scores go on the leaderboards from the server's side | built (#43) |
 | `relay` | Join codes: servers register and get a short code; players type it; the relay introduces them for a hole punch and passes packets on when that fails. Anyone can run one | built (#44) |
@@ -135,6 +135,63 @@ settings; a server runs any mix.
 
 The `players`, `physics`, `leaderboard` and `scripts` roles share the
 game port; a server with only `directory` has no players at all.
+
+## Verified runs
+
+A verified board takes a time only when the server has played the run
+back itself and it came out the same (docs/DETERMINISM.md, "Verifying a
+run"). The player sends the replay; the server queues it, starts the
+game in verify mode on it, reads the verdict and, when it is verified,
+puts the score from the run's own claims on the board. A doctored time,
+an edited input or a run in another setup is rejected and kept in
+`<saveDir>/runs` for review.
+
+```json
+"roles": ["players", "leaderboard"],
+"verify": {
+  "command": ["/opt/game/racing"],
+  "env": { "KKE_SKIP_INTRO": "1" },
+  "jobs": 2,
+  "timeoutSeconds": 300,
+  "maxReplayKB": 2048,
+  "queue": 32,
+  "keepRuns": true,
+  "boards": [
+    { "board": "kompas-oval-3", "score": "finish.s0", "scale": 1000, "lowerIsBetter": true,
+      "require": { "race": "oval-race/kompas-speedway/3/normal" } }
+  ]
+}
+```
+
+- `command` is the game, the same build and data the players have (a
+  replay only plays back on its own build). The server adds `KKE_REPLAY`
+  and `KKE_REPLAY_VERIFY` to its environment. A server without a GPU
+  runs it on Mesa's software Vulkan (lavapipe: `VK_ICD_FILENAMES` in
+  `env`); verify mode draws one frame in 60.
+- `score` is the claim that holds the score, times `scale` (seconds to
+  milliseconds). `require` lists claims the run must have made before it,
+  with these values: racing claims `race` at the green light as
+  event/track/laps/damage, so a 1-lap sprint never lands on a 3-lap board.
+  When a run holds several races, the best one in the board's setup counts.
+- One run per player at a time; uploads past `maxReplayKB`, or with a
+  full `queue`, are refused at once. A verify that takes longer than
+  `timeoutSeconds` is killed and the run rejected.
+- A verified board takes no plain score submits, even with `clientScores`.
+- Verifying needs a Linux or macOS server for now.
+
+Games send a run as `kEventRunUpload` parts (`splitRun`,
+kke/server/Leaderboard.h; a new upload number for each run, at most
+`kRunPartsPerSecond` parts a second, since a server drops a player's
+events past 60 a second; a run whose parts stop coming for 30 s is
+refused with how many went missing) and get a
+`RunResult` back: queued, then verified (score and place) or rejected
+(why). To send a saved replay by hand:
+
+```sh
+kke_send_run localhost:27960 kompas-oval-3 run.kkereplay --name Kees --game racing
+# queued: the server is verifying the run
+# verified: 37683 on kompas-oval-3, place 1
+```
 
 ## Join codes
 
@@ -306,7 +363,8 @@ Designed in from the first piece; hardened as the parts grow.
 - **Scores**: players can't send scores unless the owner turns on
   `clientScores` (then a cheater can post any score under their own name,
   never someone else's). Games that care send scores from the server's
-  side, with a server script (`server.score`, "Scripts" above).
+  side, with a server script (`server.score`, "Scripts" above), or
+  use verified boards: the server replays the run ("Verified runs" above).
 - **Directories** list what servers say about themselves; a directory
   lists a server at the address its heartbeats come from (never one the
   packet names), keeps at most 8 servers per address and 4096 in all,

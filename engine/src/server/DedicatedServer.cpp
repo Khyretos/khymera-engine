@@ -146,6 +146,12 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         }
     }
     for (const std::string& p : fileProblems) warning(p);
+    if (m_config.hasRole("leaderboard") && !m_config.verify.boards.empty()) {
+        for (const VerifiedBoard& b : m_config.verify.boards) m_leaderboards.setLowerIsBetter(b.board, b.lowerIsBetter);
+        m_verifier = std::make_unique<RunVerifier>(m_config.verify, (std::filesystem::path(m_config.saveDir) / "runs").string());
+        info("verified runs: " + std::to_string(m_config.verify.boards.size()) + " board(s), runs kept in " +
+             (std::filesystem::path(m_config.saveDir) / "runs").string());
+    }
     m_backups = m_store && m_config.backups > 0 && m_store->canBackup();
     if (m_store && m_config.backups > 0 && !m_store->canBackup())
         info(std::string("backups: a ") + m_store->backendName() + " store is backed up with the database's own tools, not by the server");
@@ -390,6 +396,7 @@ void DedicatedServer::update(double now) {
         m_nextTrack = now + 1.0;
         trackPositions();
     }
+    if (m_verifier) collectVerifiedRuns();
     if (now >= m_nextSave) {
         m_nextSave = now + kAutosaveSeconds;
         std::string error;
@@ -483,7 +490,8 @@ void DedicatedServer::pruneBackups() {
 }
 
 void DedicatedServer::onEvent(const net::GameEventMsg& e) {
-    const bool board = e.kind == kEventLeaderboardSubmit || e.kind == kEventLeaderboardQuery || e.kind == kEventLeaderboardReply;
+    const bool board = e.kind == kEventLeaderboardSubmit || e.kind == kEventLeaderboardQuery || e.kind == kEventLeaderboardReply ||
+                       e.kind == kEventRunUpload || e.kind == kEventRunResult;
 #if KKE_ENABLE_LUA
     if (m_scripts && (e.kind == script_net::kScriptEvent || e.kind == script_net::kScriptCall || e.kind == net::kTableSubscribe ||
                       e.kind == net::kTableUnsubscribe)) {
@@ -515,6 +523,10 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
         return;
     }
     if (!m_config.hasRole("leaderboard")) return;
+    if (e.kind == kEventRunUpload) {
+        onRunUpload(e);
+        return;
+    }
     if (e.kind == kEventLeaderboardQuery) {
         const auto q = decodeLeaderboardQuery(e.payload);
         LeaderboardReply r;
@@ -530,7 +542,8 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
         if (!s) r.error = "damaged score";
         else {
             r.board = s->board;
-            if (!m_config.clientScores) r.error = "this server takes scores from the game, not from players";
+            if (m_config.verify.find(s->board)) r.error = "this board only takes verified runs: send the replay";
+            else if (!m_config.clientScores) r.error = "this server takes scores from the game, not from players";
             else if (!Leaderboard::validBoardName(s->board)) r.error = "no such board";
             else {
                 std::string name;
@@ -543,6 +556,107 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
         m_net->sendEventTo(e.fromPlayer, kEventLeaderboardReply, encode(r));
     }
     // A reply sent by a client: not a server's business; dropped.
+}
+
+std::string DedicatedServer::playerName(int id) const {
+    if (m_net)
+        for (const net::RemotePlayer& p : m_net->players(m_now))
+            if (p.id == id) return p.name;
+    return {};
+}
+
+void DedicatedServer::onRunUpload(const net::GameEventMsg& e) {
+    const auto u = decodeRunUpload(e.payload);
+    if (!u) return; // damaged: nothing to answer to
+    RunResult r;
+    r.board = u->board;
+    r.upload = u->upload;
+    // The rest of a run already refused: one answer is enough.
+    if (const auto it = m_runRefused.find(e.fromPlayer); it != m_runRefused.end() && it->second == u->upload) return;
+    auto refuse = [&](const std::string& why) {
+        r.status = RunResult::Status::Refused;
+        r.reason = why;
+        m_runInbox.erase(e.fromPlayer);
+        m_runRefused[e.fromPlayer] = u->upload;
+        m_net->sendEventTo(e.fromPlayer, kEventRunResult, encode(r));
+    };
+    if (!m_verifier || !m_config.verify.find(u->board)) return refuse("this server doesn't verify runs for '" + u->board + "'");
+    RunInbox& in = m_runInbox[e.fromPlayer];
+    if (u->part == 0 || in.upload != u->upload || in.board != u->board || in.parts.size() != u->parts) {
+        // A new run (or the start of one again): one at a time per player.
+        for (const auto& [id, pending] : m_runPending)
+            if (pending.first == e.fromPlayer) return refuse("your last run is still being verified");
+        if (static_cast<size_t>(u->parts) * kRunPartBytes > static_cast<size_t>(m_config.verify.maxReplayKB) * 1024 + kRunPartBytes)
+            return refuse("the run is bigger than this server takes (" + std::to_string(m_config.verify.maxReplayKB) + " KB)");
+        in = RunInbox{};
+        in.name = playerName(e.fromPlayer);
+        in.board = u->board;
+        in.upload = u->upload;
+        in.parts.assign(u->parts, std::string());
+    }
+    std::string& part = in.parts[u->part];
+    if (part.empty() && !u->bytes.empty()) ++in.received;
+    in.bytes += u->bytes.size() - part.size();
+    part.assign(u->bytes.begin(), u->bytes.end());
+    in.last = m_now;
+    if (in.received < in.parts.size() && !(in.parts.size() == 1 && u->bytes.empty())) return;
+    std::string text;
+    text.reserve(in.bytes);
+    for (const std::string& p : in.parts) text += p;
+    std::string why;
+    const uint32_t id = m_verifier->submit(e.fromPlayer, in.name, in.board, text, why);
+    const RunInbox done = std::move(in);
+    m_runInbox.erase(e.fromPlayer);
+    if (!id) return refuse(why);
+    m_runPending[id] = { e.fromPlayer, RunPending{ done.name, done.upload } };
+    info("verified runs: " + done.name + "'s run for " + done.board + " is queued (" + std::to_string(text.size() / 1024) + " KB, " +
+         std::to_string(m_verifier->waiting()) + " waiting)");
+    r.status = RunResult::Status::Queued;
+    m_net->sendEventTo(e.fromPlayer, kEventRunResult, encode(r));
+}
+
+void DedicatedServer::collectVerifiedRuns() {
+    // Parts of a run that stopped coming (the player left, or gave up).
+    for (auto it = m_runInbox.begin(); it != m_runInbox.end();) {
+        if (m_now - it->second.last <= 30.0) {
+            ++it;
+            continue;
+        }
+        // Say so, if they're still here: they can send it again.
+        if (m_net && playerName(it->first) == it->second.name) {
+            RunResult r;
+            r.board = it->second.board;
+            r.upload = it->second.upload;
+            r.status = RunResult::Status::Refused;
+            r.reason = std::to_string(it->second.parts.size() - it->second.received) + " part(s) of the run never came; send it again";
+            m_net->sendEventTo(it->first, kEventRunResult, encode(r));
+            m_runRefused[it->first] = it->second.upload;
+        }
+        it = m_runInbox.erase(it);
+    }
+    for (RunVerifier::Result& v : m_verifier->poll()) {
+        const auto pending = m_runPending.find(v.id);
+        const int player = pending != m_runPending.end() ? pending->second.first : v.player;
+        const uint32_t upload = pending != m_runPending.end() ? pending->second.second.upload : 0;
+        if (pending != m_runPending.end()) m_runPending.erase(pending);
+        RunResult r;
+        r.board = v.board;
+        r.upload = upload;
+        if (v.outcome == RunVerifier::Outcome::Verified) {
+            m_leaderboards.submit(v.board, v.playerName, v.score, unixTime());
+            r.status = RunResult::Status::Verified;
+            r.score = v.score;
+            r.rank = static_cast<uint16_t>(m_leaderboards.rank(v.board, v.playerName).value_or(0));
+            info("verified runs: " + v.playerName + " on " + v.board + ": verified, " + std::to_string(v.score) + " (" +
+                 std::to_string(static_cast<int>(v.seconds)) + " s to check)");
+        } else {
+            r.status = RunResult::Status::Rejected;
+            r.reason = v.reason;
+            warning("verified runs: " + v.playerName + " on " + v.board + ": rejected: " + v.reason + " (kept: " + v.replayPath + ")");
+        }
+        // Only to the same player: an id can belong to someone else after a leave and a join.
+        if (m_net && playerName(player) == v.playerName) m_net->sendEventTo(player, kEventRunResult, encode(r));
+    }
 }
 
 int DedicatedServer::findPlayer(const std::string& idOrName) const {
@@ -730,6 +844,10 @@ void DedicatedServer::stop(const std::string& reason) {
     if (m_scripts) m_scripts->shutdown(); // their Shutdown hook, while the players are still here
     m_scripts.reset();
 #endif
+    m_verifier.reset(); // kills verifies still running; their runs stay in <saveDir>/runs
+    m_runPending.clear();
+    m_runInbox.clear();
+    m_runRefused.clear();
     trackPositions();
     while (!m_present.empty()) savePlayer(m_present.begin()->first, true); // before the kicks: they may not report leaving
     if (m_relayHost) m_relayHost->stop(); // the code is free at once, not in 30 s
