@@ -30,6 +30,7 @@ namespace kke {
 class EditorModule : public Module {
 public:
     const char* name() const override { return "Editor"; }
+    std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void onEvent(const SDL_Event& event) override;
     void renderUi() override;

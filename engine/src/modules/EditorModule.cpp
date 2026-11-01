@@ -74,6 +74,11 @@ std::string lower(std::string s) {
 
 } // namespace
 
+// After the script module: editor.* is bound into its Lua VM, made in its init.
+std::vector<ModuleDependency> EditorModule::dependencies() const {
+    return { { std::type_index(typeid(ScriptModule)), false, "editor.* in Lua" } };
+}
+
 void EditorModule::init(Application& app) {
     m_app = &app;
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') setOpen(true);
