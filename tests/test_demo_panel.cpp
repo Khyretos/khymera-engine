@@ -31,3 +31,25 @@ TEST(DemoPanel, FormatsOneNumberInTheGamesText) {
     // Nothing a format string could do to snprintf.
     EXPECT_EQ(DemoPanelModule::formatValue("%s %n", 1.0f), "%s %n");
 }
+
+// A panel with nothing to show isn't drawn (tennis on a phone had an empty
+// "Settings" box over its scoreboard): sections that are off, and rows whose
+// value is gone, don't count.
+TEST(DemoPanel, HasContentOnlyWithARowToShow) {
+    DemoPanelModule panel;
+    EXPECT_FALSE(panel.hasContent());
+    bool online = false, muted = false, slotUsed = false;
+    panel.section("Voices nearby").sectionIf([&] { return online; }).toggle("Mute", [&]() -> bool* { return slotUsed ? &muted : nullptr; });
+    EXPECT_FALSE(panel.hasContent()); // the section is off
+    online = true;
+    EXPECT_FALSE(panel.hasContent()); // on, but its only row has no value
+    slotUsed = true;
+    EXPECT_TRUE(panel.hasContent());
+    online = false;
+    EXPECT_FALSE(panel.hasContent());
+    bool shown = false;
+    panel.section("Waves").text("Calm").showIf([&] { return shown; });
+    EXPECT_FALSE(panel.hasContent());
+    shown = true;
+    EXPECT_TRUE(panel.hasContent());
+}

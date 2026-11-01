@@ -197,6 +197,10 @@ are rebindable actions in the "Shots" and "Game" groups.
   ball: the hit, the flight and the landing, the ball and the strings
   squashing again. Any shot button skips it. Only in one match played at
   this screen: slowing the game down would slow every court with it.
+  The pause menu's **Watch the last shot slowly** shows the latest hit
+  the same way at a tenth of the speed, any time (the ball's squash up
+  close, also on a phone); it's there while Replays is on and the hit is
+  in the last five seconds kept.
 - **The CPU players** read your shot after a reaction time, run to where
   the ball can be met, pick a shot (lobs when you're at the net, drop
   shots when brave, slices, flats, topspin) and aim away from you. Their
@@ -481,7 +485,10 @@ players (and in the menu) it's the TV view: high behind one end, both
 baselines in sight. The HUD is RmlUi ([ui/tennis_hud.rml](ui/tennis_hud.rml),
 [Hud.cpp](Hud.cpp)): the scoreboard with who serves, the umpire's call,
 "Second serve" and "Tiebreak", and the controls for whoever is at this
-screen.
+screen. On a phone held upright the board is narrower; with the
+on-screen touch controls showing the board and the stamina bars move to
+the top left (the stick and pause have the other corners) and the hint
+sits between the stick and the shot buttons, or above them upright.
 
 ## Design decisions
 

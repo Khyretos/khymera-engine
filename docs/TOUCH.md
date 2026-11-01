@@ -14,7 +14,10 @@ alone. A game gets on-screen controls without writing any code:
 They appear once a finger touches the screen (from the start on phones)
 and hide again when the keyboard, the mouse or a controller is used,
 while a menu or the start menu has the screen, and while the game turns
-its own controls off.
+its own controls off. While they show, every RmlUi document's body has
+the class `kke-touch`: a HUD moves what it keeps in the bottom corners
+and the top-right corner out of their way (the tennis HUD does,
+`games/tennis/ui/tennis_hud.rml`).
 
 Players **move, resize and rebind** them: pause, **Controls**,
 **Touch controls**. The game stays frozen behind its controls; drag one

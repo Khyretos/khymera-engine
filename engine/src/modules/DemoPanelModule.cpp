@@ -376,9 +376,24 @@ std::vector<size_t> DemoPanelModule::order() const {
     return out;
 }
 
+bool DemoPanelModule::hasContent() const {
+    if (m_quitRow != SIZE_MAX) return true; // the panel is how this game quits
+    for (const Section& s : m_sections) {
+        if (s.m_visible && !s.m_visible()) continue;
+        for (size_t i : s.m_rows)
+            if (rowLive(i)) return true;
+    }
+    return false;
+}
+
 bool DemoPanelModule::rowVisible(size_t index) const {
+    return !m_rows[index].hidden && rowLive(index);
+}
+
+// A row shows unless its own condition or its value's source says no
+// (rowVisible adds its section's condition, kept in Row::hidden).
+bool DemoPanelModule::rowLive(size_t index) const {
     const Row& r = m_rows[index];
-    if (r.hidden) return false;
     if (r.visible && !r.visible()) return false;
     if (r.f && !r.f()) return false;
     if (r.i && !r.i()) return false;
@@ -719,7 +734,9 @@ void DemoPanelModule::frameStart(const UpdateContext& ctx) {
 }
 
 void DemoPanelModule::input(float dt) {
-    if (!m_input || !m_visible || !uiVisible()) return;
+    m_hasContent = hasContent();
+    if (!m_hasContent && m_state == State::Active) setState(State::Open);
+    if (!m_input || !m_visible || !uiVisible() || !m_hasContent) return;
     const InputMap& m = m_input->map(0);
     if (m.pressed("panel.toggle")) {
         setState(m_state == State::Active ? State::Open : State::Active);
@@ -754,7 +771,7 @@ void DemoPanelModule::input(float dt) {
 void DemoPanelModule::draw() {
     if (!m_doc) return;
     // KKE_HIDE_UI (clean screenshots) hides it like any module's panels.
-    const bool show = m_visible && uiVisible();
+    const bool show = m_visible && uiVisible() && m_hasContent;
     if (show != m_docShown) {
         m_docShown = show;
         m_doc->SetProperty("visibility", show ? "visible" : "hidden");

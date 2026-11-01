@@ -31,6 +31,25 @@
         .bar .fill { display: block; height: 7dp; border-radius: 3dp; }
         .stamina .fill { background-color: #5ad07a; }
         .power .fill { background-color: #f0b030; }
+
+        /* A phone held upright: about 600dp wide, so the board gets narrower. */
+        body.kke-portrait .row { padding: 0dp 8dp; }
+        body.kke-portrait .name { width: 124dp; font-size: 14dp; }
+        body.kke-portrait .sets { width: 60dp; font-size: 14dp; }
+        body.kke-portrait .points { width: 40dp; font-size: 14dp; }
+        body.kke-portrait #call .big { font-size: 44dp; }
+        body.kke-portrait #hint { left: 3%; width: 94%; }
+
+        /* On-screen touch controls (docs/TOUCH.md): the stick and the stamina
+           bars both wanted the bottom-left corner, pause sat on the score and
+           the hint ran under the shot buttons. The board and the bars go to
+           the top left, the hint between or above the controls. */
+        body.kke-touch #board { right: auto; left: 12dp; top: 12dp; }
+        body.kke-touch #meters { bottom: auto; top: 76dp; left: 12dp; }
+        body.kke-touch .meter { width: 200dp; }
+        body.kke-touch #banner { top: 92dp; }
+        body.kke-touch.kke-landscape #hint { left: 22%; width: 50%; bottom: 10dp; }
+        body.kke-touch.kke-portrait #hint { left: 3%; width: 94%; bottom: auto; top: 150dp; }
     </style>
 </head>
 <body data-model="tennis">

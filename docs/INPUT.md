@@ -250,7 +250,10 @@ fight a PC's (`kke/UiProfile.h`, `Application::uiProfile()`):
 - **Per-screen layouts.** Every document's body gets `kke-phone`,
   `kke-desktop` or `kke-console`, and `kke-portrait` or `kke-landscape`, so
   one RCSS file lays a menu out per screen:
-  `body.kke-phone.kke-portrait .btn { width: 22%; }`. Lua reads the
+  `body.kke-phone.kke-portrait .btn { width: 22%; }`. While the on-screen
+  touch controls show, the body also has `kke-touch`, so a HUD can keep
+  its corner panels clear of the stick, the buttons and pause
+  (`body.kke-touch #meters { bottom: auto; top: 76dp; }`). Lua reads the
   profile with `ui.profile()`.
 - **One menu at a time on small screens.** On a phone or console the
   marketplace's game list folds into a "Games" button instead of sharing

@@ -138,6 +138,11 @@ void TennisModule::defineControls() {
         shell->onMainMenu = [this] { leaveToMenu(); };
         shell->addPauseItem("Leave the court (a walkover)", [this] { leaveCenterMatch(0); },
                             [this] { return m_inCenter && !netClient() && inCenterMatch(0); });
+        shell->addPauseItem("Watch the last shot slowly", [this, shell] {
+                                shell->closeMenu();
+                                replayLastShot();
+                            },
+                            [this] { return lastShotMatch() != nullptr; });
     }
 }
 

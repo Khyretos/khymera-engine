@@ -136,6 +136,12 @@ public:
     bool active() const { return m_state == State::Active; }
     // Hide everything (a cutscene, a screenshot); the state is kept.
     void setVisible(bool visible);
+    // Whether the panel has anything to show right now: a row of a section
+    // that is shown (or the Quit row of an Esc panel). A panel with none,
+    // e.g. only "Voices nearby" while offline, isn't drawn, and the pause
+    // menu leaves out its "Demo settings" row: on a phone an empty panel
+    // was a box over the game's scoreboard.
+    bool hasContent() const;
     void setTitle(std::string title);
     void setWidth(float dp) { m_width = dp; m_dirty = true; }
     // A small crosshair in the middle of the screen while the player uses
@@ -199,6 +205,7 @@ private:
     void onClick(Rml::Element* target, float mouseX, bool down);
     std::vector<size_t> order() const; // every row, section by section
     bool rowVisible(size_t row) const;
+    bool rowLive(size_t row) const;
     std::string prompts(const std::string& text) const;
 
     Application* m_app = nullptr;
@@ -213,6 +220,7 @@ private:
     State m_state = State::Open;
     bool m_visible = true;
     bool m_docShown = true;
+    bool m_hasContent = true; // hasContent(), once a frame
     bool m_devPanelsKey = true;
     bool m_escapeMenu = true;
     bool m_crosshair = false, m_crosshairShown = false;

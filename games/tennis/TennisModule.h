@@ -315,6 +315,11 @@ private:
     void endReplay(Match& m);
     bool replayCamera(Match& m, float realDt, kke::Camera& cam);
     bool replaysOn(const Match& m) const;
+    // The pause menu's "Watch the last shot slowly": the latest hit again,
+    // at a tenth of the speed from the ball camera, to see the ball and the
+    // strings squash (on a phone there's no other way to get that close).
+    Match* lastShotMatch();
+    void replayLastShot();
     // The busiest case (Bench.cpp, KKE_TENNIS_BENCH).
     void setupBench();
     void seatBenchCrowd();

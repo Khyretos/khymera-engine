@@ -640,7 +640,7 @@ void GameShellModule::buildPage() {
         addRow(std::move(note));
         button("Resume", [this] { closeMenu(); });
         addGameRows(m_gameRows, m_pauseRows.m_rows);
-        if (m_panel) {
+        if (m_panel && m_panel->hasContent()) {
             // The demo's own panel, live: the game runs while it's used.
             button("Demo settings", [this] {
                 closeMenu();

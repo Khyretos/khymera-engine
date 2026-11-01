@@ -25,6 +25,8 @@ namespace {
 constexpr float kSlow = 0.25f;         // the replay's speed
 constexpr float kBefore = 0.7f;        // s before the hit it starts
 constexpr float kAfterBounce = 0.6f;   // s after the landing it ends
+constexpr float kSlowAsked = 0.1f;     // the pause menu's replay: slower, to see the squash
+constexpr float kAskedAfter = 1.5f;    // s after the hit it ends, if the ball hasn't landed by then
 } // namespace
 
 bool TennisModule::replaysOn(const Match& m) const {
@@ -70,6 +72,31 @@ void TennisModule::queueReplay(Match& m, int winningTeam) {
     r.from = std::max(oldest, hit > before ? hit - before : 0u);
     r.to = r.bounceTick > hit ? std::min(last, r.bounceTick + after) : last;
     r.pending = r.to > r.from;
+}
+
+TennisModule::Match* TennisModule::lastShotMatch() {
+    if (m_matches.size() != 1) return nullptr;
+    Match& m = *m_matches.front();
+    if (!replaysOn(m) || !m.replay || m.replay->playing || m.replay->hits.empty() || m.replay->tick < 2) return nullptr;
+    const Replay& r = *m.replay;
+    const uint32_t oldest = r.tick > Replay::kFrames ? r.tick - Replay::kFrames + 1 : 0;
+    return r.hits.back().tick >= oldest ? &m : nullptr; // still in the five seconds kept
+}
+
+void TennisModule::replayLastShot() {
+    Match* m = lastShotMatch();
+    if (!m) return;
+    Replay& r = *m->replay;
+    const uint32_t last = r.tick - 1;
+    const uint32_t oldest = r.tick > Replay::kFrames ? r.tick - Replay::kFrames + 1 : 0;
+    const uint32_t hit = r.hits.back().tick;
+    const uint32_t before = static_cast<uint32_t>(kBefore * 60.0f);
+    const uint32_t end = r.bounceTick > hit ? r.bounceTick + static_cast<uint32_t>(kAfterBounce * 60.0f) : hit + static_cast<uint32_t>(kAskedAfter * 60.0f);
+    r.from = std::max(oldest, hit > before ? hit - before : 0u);
+    r.to = std::min(last, end);
+    if (r.to <= r.from) return;
+    startReplay(*m);
+    m_app->setTimeScale(kSlowAsked);
 }
 
 void TennisModule::startReplay(Match& m) {

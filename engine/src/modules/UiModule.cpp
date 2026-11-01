@@ -520,6 +520,10 @@ void UiModule::renderUi() {
         const bool portrait = extent.height > extent.width;
         const bool rtl = Localization::get().rtl();
         const bool highContrast = Accessibility::get().highContrast();
+        // On-screen touch controls showing (docs/TOUCH.md): a HUD can move
+        // its corner panels clear of the stick, the buttons and pause.
+        auto* input = m_app->getModule<InputModule>();
+        const bool touch = input && input->touchShown();
         for (int i = 0; i < m_context->GetNumDocuments(); ++i) {
             Rml::ElementDocument* doc = m_context->GetDocument(i);
             doc->SetClass("kke-phone", profile == UiProfile::Phone);
@@ -527,6 +531,7 @@ void UiModule::renderUi() {
             doc->SetClass("kke-console", profile == UiProfile::Console);
             doc->SetClass("kke-portrait", portrait);
             doc->SetClass("kke-landscape", !portrait);
+            doc->SetClass("kke-touch", touch);
             // Menus can mirror themselves in a right-to-left language and thicken up for high
             // contrast (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md): `.rtl .row { flex-direction: row-reverse; }`.
             doc->SetClass("rtl", rtl);

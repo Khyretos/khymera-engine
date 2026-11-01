@@ -1,6 +1,8 @@
-// The HUD (RmlUi, ui/tennis_hud.rml): the scoreboard top left (who
+// The HUD (RmlUi, ui/tennis_hud.rml): the scoreboard top right (who
 // serves, sets and games, the game's points), the umpire's call in the
 // middle ("Out", "15-30", "Game Juno"), and the controls at the bottom.
+// With on-screen touch controls the board and the bars move to the top
+// left and the hint clear of the buttons (body.kke-touch in the RML).
 
 #include "TennisModule.h"
 
