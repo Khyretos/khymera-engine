@@ -596,7 +596,7 @@ void SandboxModule::updateDynamicProps() {
             // After Play mode has tried making it breakable: a prop that
             // breaks doesn't also roll.
             const bool decided = o.autoTried || !m_autoBreakables || !m_hasFemfx;
-            if (!o.bodyTried && decided && budget > 0 && o.id != m_movingId && !o.proxy && o.meltFrom.empty()) {
+            if (!o.bodyTried && decided && budget > 0 && o.id != m_movingId && !o.proxy && !o.fixed && o.meltFrom.empty()) {
                 makeDynamic(o);
                 --budget;
             }
@@ -971,6 +971,16 @@ void SandboxModule::updateToys(float dt) {
         if (o.downFor > kAnimalDownSeconds && o.burning <= 0.0f) standAnimalUp(o);
     }
     updateDynamicProps();
+    // Doors swing toward open or shut; in Build mode they are shut.
+    for (Object& o : m_objects) {
+        if (!o.fixed) continue;
+        if (m_mode != Mode::Play && (o.door.angle != 0.0f || o.door.open())) {
+            o.door = {};
+            applyTransform(o);
+        } else if (o.door.update(dt)) {
+            applyTransform(o); // the collider follows, so people bump into where it is now
+        }
+    }
     if (m_mode == Mode::Play) {
         // The tool in hand while the button is held (Fly mode: the mouse
         // over the world; Walk mode: useTool from updateWalker).

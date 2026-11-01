@@ -293,7 +293,10 @@ glm::mat4 SandboxModule::objectTransform(const kke::ModelData& d, const glm::vec
 
 glm::mat4 SandboxModule::objectTransform(const Object& o) const {
     const kke::ModelData* d = m_models->model(o.model);
-    return d ? objectTransform(*d, o.position, o.yawDegrees, o.scale) : glm::translate(glm::mat4(1.0f), o.position);
+    if (!d) return glm::translate(glm::mat4(1.0f), o.position);
+    const glm::mat4 placed = objectTransform(*d, o.position, o.yawDegrees, o.scale);
+    // A door turns about its hinge, in its own (model) space.
+    return o.door.angle != 0.0f ? placed * kke::doorHingeTransform(d->boundsMin, d->boundsMax, o.door.angle) : placed;
 }
 
 void SandboxModule::applyTransform(Object& o) {
@@ -352,6 +355,7 @@ SandboxModule::Object* SandboxModule::spawnObject(const std::string& asset, cons
     o.instance = m_models->spawn(model, objectTransform(*d, position, yawDegrees));
     const kke::PlayBlock* block = blockFor(asset);
     o.animal = block && block->kind == kke::PlayBlockKind::Animal;
+    o.fixed = block && block->fixed;
     if (block) o.scale = block->scale; // a loaded scene sets its own after this
     if (o.scale != 1.0f) m_models->setTransform(o.instance, objectTransform(*d, position, yawDegrees, o.scale));
     o.character = !o.animal && !d->bones.empty() && d->meshes.size() > 0 && resolve(asset, pack)->skinned;
@@ -1498,7 +1502,7 @@ void SandboxModule::updateAutoBreakables() {
     int budget = kAutoBreakablesPerFrame;
     for (Object& o : m_objects) {
         if (budget <= 0 || made >= kMaxAutoBreakables) break;
-        if (o.autoTried || o.proxy || o.character || o.animal || o.ragdoll || o.id == m_movingId) continue;
+        if (o.autoTried || o.proxy || o.character || o.animal || o.fixed || o.ragdoll || o.id == m_movingId) continue;
         o.autoTried = true;
         kke::BreakKind kind;
         if (!kke::guessBreakKind(o.asset, kind)) continue;

@@ -26,6 +26,7 @@ class ScriptVM;
 //   play.score() -> n                         play.position(thing) -> Vec
 //   play.setScore(n)                          play.push(thing, push) -> bool
 //   play.moveTo(thing, pos) -> bool
+//   play.open(door) / play.close(door) -> bool  play.isOpen(door) -> bool
 //   play.blockOf(thing) -> block              play.isDown(thing) -> bool
 //   play.stagger(thing [, push])              play.lookAt(thing [, at]) / play.lookAway(thing)
 //   play.blocks() -> { {id=, label=, kind=}, ... }
@@ -73,6 +74,9 @@ public:
     virtual bool push(uint32_t thing, const glm::vec3& push) { return stagger(thing, push); }
     // Straight to a place (its bottom middle). False when it can't be moved.
     virtual bool moveTo(uint32_t /*thing*/, const glm::vec3& /*position*/) { return false; }
+    // Doors (the "door" block): swing open or shut. False for anything else.
+    virtual bool setOpen(uint32_t /*thing*/, bool /*open*/) { return false; }
+    virtual bool isOpen(uint32_t /*thing*/) const { return false; }
     virtual glm::vec3 position(uint32_t thing) const = 0;
     virtual std::string blockOf(uint32_t thing) const = 0;
     // Everything spawned by `owner` (a script's source) goes.

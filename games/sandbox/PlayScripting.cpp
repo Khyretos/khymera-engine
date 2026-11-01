@@ -177,6 +177,16 @@ struct SandboxModule::PlayGraphs {
 #endif
             return false; // a wall, an animal (the AI moves those), or a prop that isn't loose (Build mode)
         }
+        bool setOpen(uint32_t id, bool open) override {
+            Object* o = thing(id);
+            if (!o || !o->fixed) return false;
+            o->door.setOpen(open);
+            return true;
+        }
+        bool isOpen(uint32_t id) const override {
+            const Object* o = thing(id);
+            return o && o->fixed && o->door.open();
+        }
         bool moveTo(uint32_t id, const glm::vec3& pos) override {
             Object* o = thing(id);
             if (!o || o->ragdoll || o->proxy || o->animal) return false; // in pieces, down, or walked by the AI

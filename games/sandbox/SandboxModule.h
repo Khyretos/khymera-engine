@@ -159,6 +159,11 @@ private:
         glm::vec3 bodyCenter{0.0f};           // the body's origin = the placed prop's centre
         float bodyMass = 0.0f;                // kg
         bool bodyTried = false;
+        // A "fixed" block (a door): no loose body, not made breakable in
+        // Play mode. A door swings on its hinge (play.open / play.close),
+        // and is shut again in Build mode.
+        bool fixed = false;
+        kke::DoorSwing door;
         float downFor = 0.0f;                 // seconds an animal has lain ragdolled (it gets up again)
         // Fire and heat (Toys.cpp): seconds left burning, how charred it
         // is, how melted (0..1), and the drawn vertices melting starts from.

@@ -59,6 +59,13 @@ public:
         pushes.emplace_back(t, p);
         return true;
     }
+    std::map<uint32_t, bool> doors; // open or not, for "door" things
+    bool setOpen(uint32_t t, bool open) override {
+        if (!things.count(t) || things[t].block != "door") return false;
+        doors[t] = open;
+        return true;
+    }
+    bool isOpen(uint32_t t) const override { return doors.count(t) && doors.at(t); }
     bool moveTo(uint32_t t, const glm::vec3& p) override {
         auto it = things.find(t);
         if (it == things.end()) return false;

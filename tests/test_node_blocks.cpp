@@ -4,6 +4,7 @@
 // blocks, all run as the Lua they compile to.
 
 #include "kke/NodeGraph.h"
+#include "kke/PlayBlocks.h"
 #include "kke/PlayScript.h"
 #if KKE_ENABLE_LUA
 #include "kke/ScriptVM.h"
@@ -308,6 +309,31 @@ TEST(NodeBlocksLua, OnceSequenceAndMemoryAreForEachThing) {
     EXPECT_EQ(r.world.said, (std::vector<std::string>{ "hello", "1", "2", "hello", "1", "3" }));
     EXPECT_EQ(r.world.points, 2.0) << "a's second and third taps";
     EXPECT_TRUE(r.vm.errors().empty()) << r.why();
+}
+
+TEST(NodeBlocksLua, TheDoorOpensAndShutsWhenTapped) {
+    GraphRun r;
+    const uint32_t door = r.world.add("door"), other = r.world.add("door"), crate = r.world.add("crate");
+    CompileOptions o = opts("graph:recipe:door");
+    o.block = "door";
+    r.load(playBlockRecipe("door"), o);
+    ASSERT_TRUE(r.compiled.ok()) << r.compiled.lua;
+    ASSERT_TRUE(r.ran) << r.why();
+    auto tap = [&](uint32_t t) { firePlayClicked(r.vm, t, glm::vec3(0.0f), r.world.blockOf(t)); };
+    tap(door);
+    EXPECT_TRUE(r.world.isOpen(door));
+    EXPECT_FALSE(r.world.isOpen(other)) << "only the one tapped";
+    tap(door);
+    EXPECT_FALSE(r.world.isOpen(door)) << "tapped again, it shuts";
+    tap(other);
+    tap(crate); // not a door: its recipe isn't this one
+    EXPECT_TRUE(r.world.isOpen(other));
+    EXPECT_TRUE(r.vm.errors().empty()) << r.why();
+    // In Lua too, and a crate isn't a door.
+    ASSERT_TRUE(r.vm.reloadString("play.say(tostring(play.open(3))) play.say(tostring(play.close(2))) play.say(tostring(play.isOpen(2)))",
+                                  "test"))
+        << r.why();
+    EXPECT_EQ(r.world.said, (std::vector<std::string>{ "false", "true", "false" }));
 }
 
 TEST(NodeBlocksLua, PushMoveAndSetTheScore) {

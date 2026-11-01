@@ -2,6 +2,8 @@
 
 #include "kke/Picking.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -19,12 +21,33 @@ std::vector<PlayBlock> defaultPlayBlocks() {
     blocks.push_back({ "barrel", "Barrel", PlayBlockKind::Prop, { "SM_Prop_Barrel_01" }, false, 1.0f, {} });
     blocks.push_back({ "ball", "Ball", PlayBlockKind::Prop, { "SM_Primitive_SoccerBall_01", "SM_Prop_Bowling_Ball_01" }, false, 1.0f, {} });
     blocks.push_back({ "cone", "Cone", PlayBlockKind::Prop, { "SM_Primitive_Cone_01" }, false, 1.0f, {} });
+    // POLYGON Prototype's door first (the same grid look as the cone), then City's.
+    blocks.push_back({ "door", "Door", PlayBlockKind::Prop, { "SM_Buildings_Door_01", "SM_Prop_Door_01" }, false, 1.0f, {}, true });
     // Quaternius' animals are a few metres tall as made; the scales make them life size.
     blocks.push_back({ "sheep", "Sheep", PlayBlockKind::Animal, { "Sheep" }, false, 0.23f, "sheep" });
     blocks.push_back({ "cow", "Cow", PlayBlockKind::Animal, { "Cow" }, false, 0.3f, "cow" });
     blocks.push_back({ "pig", "Pig", PlayBlockKind::Animal, { "Pig" }, false, 0.2f, "pig" });
     blocks.push_back({ "horse", "Horse", PlayBlockKind::Animal, { "Horse" }, false, 0.28f, "horse" });
     return blocks;
+}
+
+bool DoorSwing::update(float dt) {
+    if (angle == target) return false;
+    const float step = degreesPerSecond * std::max(dt, 0.0f);
+    angle = angle < target ? std::min(target, angle + step) : std::max(target, angle - step);
+    return true;
+}
+
+glm::mat4 doorHingeTransform(const glm::vec3& mn, const glm::vec3& mx, float angleDegrees) {
+    if (angleDegrees == 0.0f) return glm::mat4(1.0f);
+    const glm::vec3 size = mx - mn;
+    // Hinge on the -x end of a door wide along x, the -z end of one wide
+    // along z; in the middle of the other (the thickness).
+    const bool alongX = size.x >= size.z;
+    const glm::vec3 hinge = alongX ? glm::vec3(mn.x, 0.0f, (mn.z + mx.z) * 0.5f) : glm::vec3((mn.x + mx.x) * 0.5f, 0.0f, mn.z);
+    glm::mat4 t = glm::translate(glm::mat4(1.0f), hinge);
+    t = glm::rotate(t, glm::radians(alongX ? angleDegrees : -angleDegrees), glm::vec3(0.0f, 1.0f, 0.0f));
+    return glm::translate(t, -hinge);
 }
 
 std::vector<std::string> availableAssets(const PlayBlock& block, const std::function<bool(const std::string&)>& exists) {

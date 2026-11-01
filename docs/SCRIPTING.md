@@ -342,6 +342,7 @@ Things are numbers (ids), blocks are palette ids (`"person"`, `"bat"`,
 | `play.say(text)` | shows text on screen for a few seconds |
 | `play.addScore(points)` → score / `play.score()` / `play.setScore(points)` | points; `setScore(0)` starts again |
 | `play.push(thing, push)` | pushes it (m/s, at most 20): a loose prop slides and tumbles, a person staggers; false for what can't move (walls, animals, props in Build mode) |
+| `play.open(door)` / `play.close(door)` / `play.isOpen(door)` | swings a door (the Door block) open or shut on its hinge; false for anything that isn't a door. A door's own recipe does this when it is tapped |
 | `play.moveTo(thing, pos)` | puts it there at once (its bottom middle); false for a person who is down, something in pieces, or an animal (the AI walks those) |
 | `play.position(thing)` / `play.blockOf(thing)` / `play.blocks()` | where it is, what it is, every block id |
 
