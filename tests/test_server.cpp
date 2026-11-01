@@ -8,6 +8,9 @@
 #include "kke/server/ServerConfig.h"
 #include "kke/server/ServerFiles.h"
 #include "kke/server/RunVerifier.h"
+#if KKE_ENABLE_NET
+#include "kke/server/RunSender.h"
+#endif
 #include "kke/TestHarness.h"
 
 #if KKE_ENABLE_NET
@@ -276,6 +279,17 @@ TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
     EXPECT_FALSE(bad.validate(errors)); // no leaderboard role, no command, a bad board name
     EXPECT_GE(errors.size(), 3u);
 }
+
+#if KKE_ENABLE_NET
+TEST(VerifiedRuns, BoardNamesComeFromTheGamesOwnWords) {
+    EXPECT_EQ(boardSlug({ "Kompas Speedway", "Oval race", "3" }), "kompas-speedway-oval-race-3");
+    EXPECT_EQ(boardSlug({ "  Rally: Côte d'Azur!  ", "1" }), "rally-c-te-d-azur-1");
+    const std::string longName = boardSlug({ "A very long track name that goes on and on", "drift", "12" });
+    EXPECT_LE(longName.size(), Leaderboard::kMaxBoardName);
+    EXPECT_TRUE(Leaderboard::validBoardName(longName));
+    EXPECT_NE(longName.back(), '-');
+}
+#endif
 
 TEST(VerifiedRuns, AReplayIsSentInPartsThatFitAnEvent) {
     std::string text(1234, 'x');
