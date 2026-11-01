@@ -266,6 +266,29 @@ clip). Not yet: model-mesh colours (level meshes bounce the default
 albedo), lamps in the bake, re-baking by itself when the level changes,
 probes for moving things (they read the same box).
 
+**Live light probes (ENG-F01, 2026-11-01).** Real-time global illumination
+from what is off screen, the screen-space GI's missing half: after a bake
+(or a load), `probes.bake{..., live = true}`, `probes.live(true)` or
+`Application::setLightProbesLive` keeps the grid relighting itself, a
+slice of probes a frame (about 2 ms of one core, `budget`; a fixed 64
+probes a frame under the test harness so pictures repeat). Each probe
+traces its rays again through the scene as it is now and moves a step
+towards what it finds (`keep` 0.85: 85% of the old light stays, so a
+change settles in about 15 sweeps and noise never flickers). The light at
+the rays' hits comes from the grid itself, so every sweep adds a bounce,
+as DDGI does: a few sweeps reach what a 3-bounce bake gives. The sun, the
+lamps and the sky are read every frame; models and static bodies are
+gathered again once they have moved and then held still half a second.
+The new light is copied to the probe images inside the frame (a staging
+buffer per frame in flight, no wait). So the sun going down, a lamp
+switched on, a door opened or a wall knocked down light the room in a
+second or two, off screen too. Cost: the slice is CPU time; the GPU side is
+the same three 3D images. `probes.info()` says `live` and `sweeps`.
+Tests: `LightProbes.LiveProbesFollowTheSunAndGatherBounces`,
+`RelightingASliceLeavesTheRestAlone`. Not yet: a grid that follows the
+camera (one fixed box), probes traced on the GPU (ray query), lit by more
+than the sun, lamps and the sky (emissive surfaces).
+
 **Light portals (ENG-F17, 2026-10-31).** The live alternative to baking
 for interiors: `portal.add{pos, normal, width, height, room}` (Lua) or
 `Lighting::portals` marks a window or doorway and the box of the room it

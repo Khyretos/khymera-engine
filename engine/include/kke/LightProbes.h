@@ -83,6 +83,13 @@ public:
                    size_t count);
     // After the last range of a bounce: fills probes found inside geometry from their neighbours.
     void finishBounce();
+    // Live probes (ENG-F01, docs/RENDERING_PRINCIPLES.md "Live light probes"):
+    // traces probes [first, first + count) again with the scene as it is now
+    // and moves each a step towards what it found: keep 0.9 keeps 90% of the
+    // old light. The light at the rays' hits comes from this grid itself, so
+    // every sweep adds a bounce (as DDGI does). A probe now inside a solid
+    // takes its neighbours' average.
+    void relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep);
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
 
     // Trilinear between the eight nearest probes (clamped to the box):
@@ -98,6 +105,9 @@ public:
     static std::vector<glm::vec3> directions(int count);
 
 private:
+    // One probe's light from `dirs` (bakeRange's rays); `inside`: most rays start in a solid.
+    Coeffs traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs, int bounce,
+                      const LightProbeGrid* previous, bool& inside) const;
     size_t index(int x, int y, int z) const {
         return static_cast<size_t>(x) + static_cast<size_t>(m_dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(m_dims.y) * static_cast<size_t>(z));
     }

@@ -11,17 +11,27 @@
 
 namespace kke {
 
-LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGrid& grid) : m_device(device) {
-    VkDevice dev = device.device();
-    const glm::ivec3 dims = grid.dims();
+namespace {
+
+// The three images back to back, as a staging buffer holds them: red, green, blue.
+std::vector<uint16_t> packHalves(const LightProbeGrid& grid) {
     const size_t count = grid.probes().size();
-    // The three images back to back in one staging buffer: red, green, blue.
     std::vector<uint16_t> half(count * 4 * 3);
     for (size_t i = 0; i < count; ++i) {
         const LightProbeGrid::Coeffs& c = grid.probes()[i];
         for (int ch = 0; ch < 3; ++ch)
             for (int k = 0; k < 4; ++k) half[(static_cast<size_t>(ch) * count + i) * 4 + static_cast<size_t>(k)] = glm::packHalf1x16(c[static_cast<size_t>(k)][ch]);
     }
+    return half;
+}
+
+} // namespace
+
+LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGrid& grid) : m_device(device), m_dims(grid.dims()) {
+    VkDevice dev = device.device();
+    const glm::ivec3 dims = grid.dims();
+    const size_t count = grid.probes().size();
+    const std::vector<uint16_t> half = packHalves(grid);
     Buffer staging(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
     staging.upload(half.data(), half.size() * sizeof(uint16_t));
 
@@ -95,6 +105,42 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     si.magFilter = si.minFilter = VK_FILTER_LINEAR; // the eight nearest probes, blended
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     VK_CHECK(vkCreateSampler(dev, &si, nullptr, &m_sampler));
+}
+
+void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid, uint32_t frame) {
+    if (grid.dims() != m_dims) return;
+    const size_t count = grid.probes().size();
+    const std::vector<uint16_t> half = packHalves(grid);
+    if (m_staging.size() <= frame) m_staging.resize(frame + 1);
+    std::unique_ptr<Buffer>& staging = m_staging[frame];
+    if (!staging) staging = std::make_unique<Buffer>(m_device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    staging->upload(half.data(), half.size() * sizeof(uint16_t));
+    for (int ch = 0; ch < 3; ++ch) {
+        VkImageMemoryBarrier b{};
+        b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        b.image = m_images[static_cast<size_t>(ch)];
+        b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        // After every earlier frame's reads (the lit passes and compute that sample it).
+        b.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        b.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+        VkBufferImageCopy region{};
+        region.bufferOffset = static_cast<VkDeviceSize>(ch) * count * 4 * sizeof(uint16_t);
+        region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+        region.imageExtent = { static_cast<uint32_t>(m_dims.x), static_cast<uint32_t>(m_dims.y), static_cast<uint32_t>(m_dims.z) };
+        vkCmdCopyBufferToImage(cmd, staging->handle(), b.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr,
+                             0, nullptr, 1, &b);
+    }
 }
 
 LightProbeTextures::~LightProbeTextures() {

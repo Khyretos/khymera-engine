@@ -162,6 +162,64 @@ TEST(LightProbes, MoreBouncesLightAShadedRoomMore) {
     EXPECT_GT(b3, b1 * 1.05f);
 }
 
+// ENG-F01: live probes. The same room; the sun goes down after the bake.
+// Relighting sweeps move every probe towards the dark (keep 0.5: halfway a
+// sweep), and with the sun back they climb to what a 3-bounce bake gives.
+TEST(LightProbes, LiveProbesFollowTheSunAndGatherBounces) {
+    const std::vector<Box> room = {
+        { glm::vec3(-6, -1, -6), glm::vec3(6, 0, 6), glm::vec3(0.6f) },
+        { glm::vec3(-6, 3, -6), glm::vec3(6, 3.3f, 6), glm::vec3(0.6f) },
+        { glm::vec3(-6, 0, -6.3f), glm::vec3(6, 3, -6), glm::vec3(0.6f) },
+        { glm::vec3(-6.3f, 0, -6), glm::vec3(-6, 3, 6), glm::vec3(0.6f) },
+        { glm::vec3(6, 0, -6), glm::vec3(6.3f, 3, 6), glm::vec3(0.6f) },
+    };
+    ProbeBakeSettings s;
+    s.min = glm::vec3(-4, 1, -4);
+    s.max = glm::vec3(4, 2, 4);
+    s.spacing = 2.0f;
+    s.rays = 128;
+    const glm::vec3 at(0, 1.5f, 3), up(0, -1, 0); // near the open side, facing the sunlit floor
+    const ProbeScene day = sceneOf(room, glm::vec3(0.5f), glm::vec3(4.0f), glm::vec3(0.0f, 0.5f, 1.0f));
+    const ProbeScene night = sceneOf(room, glm::vec3(0.02f));
+    s.bounces = 1;
+    LightProbeGrid g = LightProbeGrid::bake(day, s);
+    const size_t n = g.probes().size();
+    const float lit = g.irradiance(at, up).g;
+    s.bounces = 3;
+    const float dark = LightProbeGrid::bake(night, s).irradiance(at, up).g;
+    const float day3 = LightProbeGrid::bake(day, s).irradiance(at, up).g;
+    ASSERT_GT(lit, dark * 4.0f);
+
+    g.relightRange(night, s, 0, n, 0.5f);
+    const float once = g.irradiance(at, up).g;
+    EXPECT_LT(once, lit * 0.75f); // a step of the way down, not all of it
+    EXPECT_GT(once, dark);
+    for (int sweep = 0; sweep < 20; ++sweep) g.relightRange(night, s, 0, n, 0.5f);
+    EXPECT_NEAR(g.irradiance(at, up).g, dark, dark * 0.25f + 1e-3f);
+
+    // Sun back: each sweep adds a bounce, so it ends near the 3-bounce bake (above the 1-bounce one it started from).
+    for (int sweep = 0; sweep < 30; ++sweep) g.relightRange(day, s, 0, n, 0.5f);
+    const float settled = g.irradiance(at, up).g;
+    EXPECT_GT(settled, lit * 1.03f);
+    EXPECT_NEAR(settled, day3, day3 * 0.1f);
+}
+
+// A slice of the grid relights only that slice.
+TEST(LightProbes, RelightingASliceLeavesTheRestAlone) {
+    ProbeBakeSettings s;
+    s.min = glm::vec3(0.0f);
+    s.max = glm::vec3(4.0f, 0.0f, 0.0f);
+    s.spacing = 1.0f;
+    s.rays = 64;
+    LightProbeGrid g = LightProbeGrid::bake(sceneOf({}, glm::vec3(1.0f)), s);
+    const LightProbeGrid before = g;
+    g.relightRange(sceneOf({}, glm::vec3(0.0f)), s, 1, 2, 0.0f);
+    EXPECT_FLOAT_EQ(g.at(0, 0, 0)[0].g, before.at(0, 0, 0)[0].g);
+    EXPECT_FLOAT_EQ(g.at(1, 0, 0)[0].g, 0.0f);
+    EXPECT_FLOAT_EQ(g.at(2, 0, 0)[0].g, 0.0f);
+    EXPECT_FLOAT_EQ(g.at(3, 0, 0)[0].g, before.at(3, 0, 0)[0].g);
+}
+
 TEST(LightProbes, TheGridKeepsUnderItsProbeLimit) {
     ProbeBakeSettings s;
     s.min = glm::vec3(-500.0f);

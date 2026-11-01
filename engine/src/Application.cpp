@@ -1485,6 +1485,7 @@ void Application::run() {
         m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
         autoBakeLightProbes(dt);
         stepLightProbeBake();
+        stepLiveLightProbes(dt);
 
         // ImGui's NewFrame() (inside beginFrame()) must only be called
         // for a frame that will also reach Render() — calling it here,
@@ -2119,26 +2120,23 @@ bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
     return any;
 }
 
-bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
+// What the rays see: the level's own meshes in their colours (kke/ProbeMeshScene.h) and the static physics world
+// (the collision of what has no model, with the colours scripts gave it). Whatever is nearer along a ray wins.
+void Application::probeGeometry(ProbeScene& scene, size_t* triangles) {
     auto* bodies = getModule<RigidBodyModule>();
     auto* models = getModule<ModelModule>();
-    if (!bodies && !models) return false;
-    auto bake = std::make_unique<LightProbeBake>();
-    bake->settings = settings;
-    // What the rays see: the level's own meshes in their colours (kke/ProbeMeshScene.h) and
-    // the static physics world (the collision of what has no model, with the colours
-    // scripts gave it). Whatever is nearer along a ray wins.
     auto meshes = std::make_shared<ProbeMeshScene>();
     if (models)
         for (ModelModule::InstanceId id : models->instanceIds())
             if (models->instanceVisible(id))
                 if (const ModelData* d = models->model(models->instanceModel(id))) meshes->add(*d, models->transform(id));
     meshes->build();
+    if (triangles) *triangles = meshes->triangles();
     // The static level only: what moves would bake into the light where it stood.
     const RigidWorld* world = bodies ? &bodies->world() : nullptr;
     auto albedo = std::make_shared<std::unordered_map<uint32_t, glm::vec3>>();
     for (const auto& source : m_probeAlbedoSources) source.second(*albedo);
-    bake->scene.trace = [world, albedo, meshes](const glm::vec3& o, const glm::vec3& d, float maxDistance) {
+    scene.trace = [world, albedo, meshes](const glm::vec3& o, const glm::vec3& d, float maxDistance) {
         ProbeHit p = meshes->trace(o, d, maxDistance);
         if (!world) return p;
         const float limit = p.hit ? p.distance + 0.05f : maxDistance; // a mesh and its own collider: the mesh's colour
@@ -2151,23 +2149,38 @@ bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
         if (auto it = albedo->find(h.body); it != albedo->end()) q.albedo = it->second;
         return q;
     };
-    // Lamps: every point light on now (the sun is lights[0], the mood's fill lights[1]).
+}
+
+// The light the rays bring back: every point light on now (the sun is lights[0], the mood's fill lights[1]), the sun and the sky.
+void Application::probeLights(ProbeScene& scene) const {
+    scene.lamps.clear();
     auto lamp = [&](const Light& l) {
-        if (l.enabled && !l.isDirectional && l.intensity > 0.0f) bake->scene.lamps.push_back({ l.position, l.color * l.intensity, l.range });
+        if (l.enabled && !l.isDirectional && l.intensity > 0.0f) scene.lamps.push_back({ l.position, l.color * l.intensity, l.range });
     };
     for (const Light& l : m_lighting.lights) lamp(l);
     for (const Light& l : m_lighting.manyLights) lamp(l);
     const SkySH sky = m_bakeSky;
-    bake->scene.sky = [sky](const glm::vec3& d) { return sky.irradiance(d); };
+    scene.sky = [sky](const glm::vec3& d) { return sky.irradiance(d); };
+    scene.toSun = glm::vec3(0.0f, 1.0f, 0.0f);
+    scene.sun = glm::vec3(0.0f);
     const Light& sun = m_lighting.lights[0];
     if (sun.enabled && sun.isDirectional) {
-        bake->scene.toSun = -glm::normalize(sun.direction);
-        bake->scene.sun = sun.color * sun.intensity;
+        scene.toSun = -glm::normalize(sun.direction);
+        scene.sun = sun.color * sun.intensity;
     }
+}
+
+bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
+    if (!getModule<RigidBodyModule>() && !getModule<ModelModule>()) return false;
+    auto bake = std::make_unique<LightProbeBake>();
+    bake->settings = settings;
+    size_t triangles = 0;
+    probeGeometry(bake->scene, &triangles);
+    probeLights(bake->scene);
     bake->current = LightProbeGrid::layout(settings);
     bake->total = bake->current.probes().size() * static_cast<size_t>(std::max(settings.bounces, 1));
     log::get("LightProbes")->info("baking {}x{}x{} light probes, {} rays, {} bounce(s); {} triangles of meshes, {} lamp(s)", bake->current.dims().x,
-                                  bake->current.dims().y, bake->current.dims().z, settings.rays, std::max(settings.bounces, 1), meshes->triangles(),
+                                  bake->current.dims().y, bake->current.dims().z, settings.rays, std::max(settings.bounces, 1), triangles,
                                   bake->scene.lamps.size());
     m_lightProbeBake = std::move(bake);
     return true;
@@ -2183,7 +2196,7 @@ void Application::setLightProbeAutoBake(bool on, const ProbeBakeSettings& settin
 // What the bake sees, as one number: every visible unskinned model's
 // placement, the sun, the lamps, the static bodies. Cheap enough for twice
 // a second.
-uint64_t Application::probeSceneSignature() const {
+uint64_t Application::probeSceneSignature(bool withLights) const {
     uint64_t h = hash64("kke.probes", 10);
     auto mix = [&h](const void* p, size_t n) { h = hash64(p, n, h); };
     if (auto* models = const_cast<Application*>(this)->getModule<ModelModule>())
@@ -2203,8 +2216,10 @@ uint64_t Application::probeSceneSignature() const {
         mix(&l.intensity, sizeof l.intensity);
         mix(&l.range, sizeof l.range);
     };
-    for (const Light& l : m_lighting.lights) light(l);
-    for (const Light& l : m_lighting.manyLights) light(l);
+    if (withLights) {
+        for (const Light& l : m_lighting.lights) light(l);
+        for (const Light& l : m_lighting.manyLights) light(l);
+    }
     if (auto* bodies = const_cast<Application*>(this)->getModule<RigidBodyModule>()) {
         const size_t n = bodies->world().bodyCount();
         mix(&n, sizeof n);
@@ -2265,6 +2280,74 @@ void Application::stepLightProbeBake() {
     LightProbeGrid done = std::move(b.current);
     m_lightProbeBake.reset();
     setLightProbes(std::move(done));
+}
+
+struct Application::LiveLightProbes {
+    ProbeBakeSettings settings;
+    float keep = 0.85f, budgetMs = 2.0f;
+    ProbeScene scene;
+    uint64_t geometry = 0, seenGeometry = 0; // probeSceneSignature(false) at the last gather / the last look
+    float lookIn = 0.0f, stillFor = 0.0f;
+    size_t next = 0;
+    uint64_t sweeps = 0;
+    bool upload = false; // relit probes not on the GPU yet
+};
+
+void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings, float keep, float budgetMs) {
+    if (!on) {
+        if (m_liveProbes) removeFrameCompute(m_liveProbes.get());
+        m_liveProbes.reset();
+        return;
+    }
+    if (!m_liveProbes) m_liveProbes = std::make_unique<LiveLightProbes>();
+    LiveLightProbes& live = *m_liveProbes;
+    live.settings = settings;
+    live.keep = std::clamp(keep, 0.0f, 0.99f);
+    live.budgetMs = std::clamp(budgetMs, 0.1f, 16.0f);
+    probeGeometry(live.scene);
+    live.geometry = live.seenGeometry = probeSceneSignature(false);
+    // The relit light goes to the GPU inside the frame, before anything samples it.
+    addFrameCompute(&live, [this](VkCommandBuffer cmd) {
+        if (!m_liveProbes || !m_liveProbes->upload || !m_lightProbeTextures) return;
+        m_lightProbeTextures->record(cmd, m_lightProbeGrid, m_renderer->currentFrameIndex());
+        m_liveProbes->upload = false;
+    });
+}
+
+uint64_t Application::liveProbeSweeps() const { return m_liveProbes ? m_liveProbes->sweeps : 0; }
+
+void Application::stepLiveLightProbes(float dt) {
+    if (!m_liveProbes || m_lightProbeBake || m_lightProbeGrid.empty()) return;
+    LiveLightProbes& live = *m_liveProbes;
+    // Models and static bodies: gathered again once they have moved and then held still half a second.
+    if ((live.lookIn -= dt) <= 0.0f) {
+        live.lookIn = 0.25f;
+        const uint64_t now = probeSceneSignature(false);
+        if (now != live.seenGeometry) {
+            live.seenGeometry = now;
+            live.stillFor = 0.0f;
+        } else if (now != live.geometry && (live.stillFor += 0.25f) >= 0.5f) {
+            probeGeometry(live.scene);
+            live.geometry = now;
+        }
+    }
+    probeLights(live.scene); // the sun, lamps and sky as they are this frame
+    const size_t total = m_lightProbeGrid.probes().size();
+    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run).
+    const bool fixedCount = m_harness != nullptr;
+    const Stopwatch watch;
+    size_t done = 0;
+    while (done < total && (fixedCount ? done < 64 : watch.ms() < live.budgetMs)) {
+        const size_t n = std::min<size_t>(4, total - live.next);
+        m_lightProbeGrid.relightRange(live.scene, live.settings, live.next, n, live.keep);
+        done += n;
+        live.next += n;
+        if (live.next >= total) {
+            live.next = 0;
+            ++live.sweeps;
+        }
+    }
+    if (done > 0) live.upload = true;
 }
 
 void Application::setLightProbes(LightProbeGrid grid) {

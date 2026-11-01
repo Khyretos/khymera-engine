@@ -431,6 +431,20 @@ public:
     bool lightProbeAutoBake() const { return m_probeAuto; }
     void setLightProbes(LightProbeGrid grid);
     const LightProbeGrid& lightProbes() const { return m_lightProbeGrid; }
+    // Live light probes (ENG-F01, docs/RENDERING_PRINCIPLES.md "Live light
+    // probes"): the grid keeps relighting itself, a slice of probes a frame
+    // (about `budgetMs` of one core; a fixed count under the test harness),
+    // each moving a step towards the light it sees now (`keep` of the old
+    // light stays: 0.85 settles in about 15 sweeps), with the bounce from the
+    // grid itself. The sun, lamps and sky are read every frame; models and
+    // static bodies are gathered again when they have moved and held still
+    // half a second. A sun going down, a lamp switched on, a door opened:
+    // the light off screen follows in a second or two. Needs a grid (bake or
+    // load one); settings as the bake's (rays, albedo; the box is the grid's).
+    void setLightProbesLive(bool on, const ProbeBakeSettings& settings = {}, float keep = 0.85f, float budgetMs = 2.0f);
+    bool lightProbesLive() const { return m_liveProbes != nullptr; }
+    // Full sweeps of the grid since live probes came on (0 when off).
+    uint64_t liveProbeSweeps() const;
     // 0..1 while a bake runs, -1 when none is.
     float lightProbeBakeProgress() const;
     // The static scene's box, for a bake without one: what the level's
@@ -709,6 +723,11 @@ private:
     std::unique_ptr<LightProbeTextures> m_lightProbeTextures;
     struct LightProbeBake;
     std::unique_ptr<LightProbeBake> m_lightProbeBake;
+    struct LiveLightProbes;
+    std::unique_ptr<LiveLightProbes> m_liveProbes;
+    void stepLiveLightProbes(float dt);
+    void probeGeometry(ProbeScene& scene, size_t* triangles = nullptr);
+    void probeLights(ProbeScene& scene) const;
     SkySH m_bakeSky; // the sky's ambient this frame, for bakes
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
     bool m_lightProbesOn = true;
@@ -717,7 +736,7 @@ private:
     uint64_t m_probeBakedScene = 0;  // the scene's signature when the last bake started
     uint64_t m_probeSeenScene = 0;   // and at the last look
     float m_probeLookIn = 0.0f, m_probeStillFor = 0.0f;
-    uint64_t probeSceneSignature() const;
+    uint64_t probeSceneSignature(bool withLights = true) const;
     void autoBakeLightProbes(float dt);
     bool m_contactShadowsOn = true;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS

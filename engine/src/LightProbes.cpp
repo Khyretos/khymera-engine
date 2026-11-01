@@ -50,61 +50,102 @@ LightProbeGrid LightProbeGrid::layout(const ProbeBakeSettings& s) {
     return g;
 }
 
+LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs,
+                                                  int bounce, const LightProbeGrid* previous, bool& insideSolid) const {
+    const float weight = 4.0f * kPi / static_cast<float>(dirs.size()); // each direction's share of the sphere
+    const float sunStrength = glm::dot(scene.sun, glm::vec3(1.0f));
+    const int x = static_cast<int>(i % static_cast<size_t>(m_dims.x));
+    const int y = static_cast<int>((i / static_cast<size_t>(m_dims.x)) % static_cast<size_t>(m_dims.y));
+    const int z = static_cast<int>(i / (static_cast<size_t>(m_dims.x) * static_cast<size_t>(m_dims.y)));
+    const glm::vec3 origin = probePosition(x, y, z);
+    glm::vec3 L[4] = { glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f) };
+    int inside = 0;
+    for (const glm::vec3& d : dirs) {
+        glm::vec3 radiance(0.0f);
+        const ProbeHit h = scene.trace ? scene.trace(origin, d, s.maxDistance) : ProbeHit{};
+        if (!h.hit) {
+            radiance = scene.sky ? scene.sky(d) : glm::vec3(0.0f);
+        } else if (h.distance < kInsideDistance) {
+            ++inside;
+        } else {
+            const glm::vec3 p = origin + d * h.distance;
+            const glm::vec3 n = glm::normalize(h.normal);
+            const glm::vec3 albedo = h.albedo.x < 0.0f ? glm::vec3(s.albedo) : h.albedo;
+            glm::vec3 light(0.0f); // what reaches the surface, over pi (SkySH's irradiance)
+            const float ndl = glm::dot(n, scene.toSun);
+            if (sunStrength > 0.0f && ndl > 0.0f && scene.trace && !scene.trace(p + n * 0.02f, scene.toSun, s.maxDistance).hit)
+                light += scene.sun * (ndl / kPi);
+            for (const ProbeScene::Lamp& lamp : scene.lamps) {
+                const glm::vec3 to = lamp.position - p;
+                const float dist = glm::length(to);
+                if (dist < 1e-4f || (lamp.range > 0.0f && dist >= lamp.range)) continue;
+                const glm::vec3 l = to / dist;
+                const float ndlLamp = glm::dot(n, l);
+                if (ndlLamp <= 0.0f) continue;
+                float falloff = 1.0f; // kke::Light::falloffAt, as the shaders light with it
+                if (lamp.range > 0.0f) {
+                    const float t = dist / lamp.range;
+                    const float w = std::clamp(1.0f - t * t * t * t, 0.0f, 1.0f);
+                    falloff = w * w;
+                }
+                if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
+                light += lamp.light * (falloff * ndlLamp / kPi);
+            }
+            if (bounce > 0 && previous && !previous->empty()) light += previous->irradiance(p + n * 0.05f, n);
+            radiance = albedo * light;
+        }
+        L[0] += radiance * (0.282095f * weight);
+        L[1] += radiance * (0.488603f * d.y * weight);
+        L[2] += radiance * (0.488603f * d.z * weight);
+        L[3] += radiance * (0.488603f * d.x * weight);
+    }
+    insideSolid = inside * 4 > static_cast<int>(dirs.size());
+    // Convolved with the clamped cosine and over pi, as SkySH::project.
+    return Coeffs{ L[0], L[1] * (2.0f / 3.0f), L[2] * (2.0f / 3.0f), L[3] * (2.0f / 3.0f) };
+}
+
 void LightProbeGrid::bakeRange(const ProbeScene& scene, const ProbeBakeSettings& s, int bounce, const LightProbeGrid* previous, size_t first,
                                size_t count) {
     const std::vector<glm::vec3> dirs = directions(s.rays);
-    const float weight = 4.0f * kPi / static_cast<float>(dirs.size()); // each direction's share of the sphere
-    const float sunStrength = glm::dot(scene.sun, glm::vec3(1.0f));
     const size_t last = std::min(first + count, m_probes.size());
     for (size_t i = first; i < last; ++i) {
+        bool inside = false;
+        m_probes[i] = traceProbe(i, scene, s, dirs, bounce, previous, inside);
+        m_inside[i] = inside ? 1 : 0;
+    }
+}
+
+void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettings& s, size_t first, size_t count, float keep) {
+    if (m_probes.empty()) return;
+    if (m_inside.size() != m_probes.size()) m_inside.assign(m_probes.size(), 0);
+    const std::vector<glm::vec3> dirs = directions(s.rays);
+    keep = std::clamp(keep, 0.0f, 0.99f);
+    const size_t last = std::min(first + count, m_probes.size());
+    for (size_t i = first; i < last; ++i) {
+        bool inside = false;
+        const Coeffs fresh = traceProbe(i, scene, s, dirs, 1, this, inside);
+        m_inside[i] = inside ? 1 : 0;
+        if (!inside) {
+            for (size_t k = 0; k < 4; ++k) m_probes[i][k] = glm::mix(fresh[k], m_probes[i][k], keep);
+            continue;
+        }
+        // In a solid: its neighbours' light as they are now (a closed door's far side, a wall moved onto it).
         const int x = static_cast<int>(i % static_cast<size_t>(m_dims.x));
         const int y = static_cast<int>((i / static_cast<size_t>(m_dims.x)) % static_cast<size_t>(m_dims.y));
         const int z = static_cast<int>(i / (static_cast<size_t>(m_dims.x) * static_cast<size_t>(m_dims.y)));
-        const glm::vec3 origin = probePosition(x, y, z);
-        glm::vec3 L[4] = { glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f) };
-        int inside = 0;
-        for (const glm::vec3& d : dirs) {
-            glm::vec3 radiance(0.0f);
-            const ProbeHit h = scene.trace ? scene.trace(origin, d, s.maxDistance) : ProbeHit{};
-            if (!h.hit) {
-                radiance = scene.sky ? scene.sky(d) : glm::vec3(0.0f);
-            } else if (h.distance < kInsideDistance) {
-                ++inside;
-            } else {
-                const glm::vec3 p = origin + d * h.distance;
-                const glm::vec3 n = glm::normalize(h.normal);
-                const glm::vec3 albedo = h.albedo.x < 0.0f ? glm::vec3(s.albedo) : h.albedo;
-                glm::vec3 light(0.0f); // what reaches the surface, over pi (SkySH's irradiance)
-                const float ndl = glm::dot(n, scene.toSun);
-                if (sunStrength > 0.0f && ndl > 0.0f && scene.trace && !scene.trace(p + n * 0.02f, scene.toSun, s.maxDistance).hit)
-                    light += scene.sun * (ndl / kPi);
-                for (const ProbeScene::Lamp& lamp : scene.lamps) {
-                    const glm::vec3 to = lamp.position - p;
-                    const float dist = glm::length(to);
-                    if (dist < 1e-4f || (lamp.range > 0.0f && dist >= lamp.range)) continue;
-                    const glm::vec3 l = to / dist;
-                    const float ndlLamp = glm::dot(n, l);
-                    if (ndlLamp <= 0.0f) continue;
-                    float falloff = 1.0f; // kke::Light::falloffAt, as the shaders light with it
-                    if (lamp.range > 0.0f) {
-                        const float t = dist / lamp.range;
-                        const float w = std::clamp(1.0f - t * t * t * t, 0.0f, 1.0f);
-                        falloff = w * w;
-                    }
-                    if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
-                    light += lamp.light * (falloff * ndlLamp / kPi);
-                }
-                if (bounce > 0 && previous && !previous->empty()) light += previous->irradiance(p + n * 0.05f, n);
-                radiance = albedo * light;
-            }
-            L[0] += radiance * (0.282095f * weight);
-            L[1] += radiance * (0.488603f * d.y * weight);
-            L[2] += radiance * (0.488603f * d.z * weight);
-            L[3] += radiance * (0.488603f * d.x * weight);
+        Coeffs sum{};
+        int n = 0;
+        const glm::ivec3 o[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+        for (const glm::ivec3& d : o) {
+            const glm::ivec3 q = glm::ivec3(x, y, z) + d;
+            if (q.x < 0 || q.y < 0 || q.z < 0 || q.x >= m_dims.x || q.y >= m_dims.y || q.z >= m_dims.z) continue;
+            const size_t j = index(q.x, q.y, q.z);
+            if (m_inside[j]) continue;
+            for (size_t k = 0; k < 4; ++k) sum[k] += m_probes[j][k];
+            ++n;
         }
-        // Convolved with the clamped cosine and over pi, as SkySH::project.
-        m_probes[i] = Coeffs{ L[0], L[1] * (2.0f / 3.0f), L[2] * (2.0f / 3.0f), L[3] * (2.0f / 3.0f) };
-        m_inside[i] = inside * 4 > static_cast<int>(dirs.size()) ? 1 : 0;
+        if (n > 0)
+            for (size_t k = 0; k < 4; ++k) m_probes[i][k] = sum[k] / static_cast<float>(n);
     }
 }
 
