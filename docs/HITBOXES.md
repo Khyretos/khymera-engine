@@ -89,8 +89,11 @@ that's `off` isn't placed any more, and the others keep their numbers.
 only the body. Boxes of other zones let the strike pass through to the
 one behind.
 
-In the duel the head takes 1.3x damage and 1.5x poise, and the tally
-says where punches landed. With the guard up most land on the arms.
+`stunScale` shortens or lengthens the hit stun the same way.
+
+In the duel the head takes 1.3x damage and 1.5x poise. A punch on the
+arms met the raised guard and counts as a partial block: 0.35x damage
+and poise, 0.4x stun. The tally says where punches landed.
 
 ## Blades that bounce off walls
 

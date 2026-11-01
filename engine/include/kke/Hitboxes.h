@@ -47,9 +47,9 @@ struct HurtBox {
     Capsule shape;
     BodyZone zone = BodyZone::Body;
     int part = -1; // index into HitboxSet::capsules, -1 = none (the upright fallback)
-    // What a clean hit here does, times the attack's damage and poise
-    // damage (BoneCapsule::damageScale, poiseScale).
-    float damageScale = 1.0f, poiseScale = 1.0f;
+    // What a clean hit here does, times the attack's damage, poise
+    // damage and hit stun (BoneCapsule::damageScale, poiseScale, stunScale).
+    float damageScale = 1.0f, poiseScale = 1.0f, stunScale = 1.0f;
 };
 
 // A capsule riding a bone: its ends in the bone's own space.
@@ -59,8 +59,8 @@ struct BoneCapsule {
     glm::vec3 a{0.0f}, b{0.0f};
     float radius = 0.05f; // model units
     BodyZone zone = BodyZone::Body;
-    // A head hit hurts more, a horn less (see applyZoneScales).
-    float damageScale = 1.0f, poiseScale = 1.0f;
+    // A head hit hurts more, a horn less, a guard arm stuns less (see applyZoneScales).
+    float damageScale = 1.0f, poiseScale = 1.0f, stunScale = 1.0f;
     // A part that breaks (a horn, a tail, a claw): the damage it takes
     // before it does. 0 = it doesn't. Combatant::setParts tracks it.
     float breakHealth = 0.0f;
@@ -81,8 +81,9 @@ struct HitboxSet {
 struct ZoneScales {
     float damage[6] = { 1.0f, 1.5f, 0.8f, 0.8f, 0.9f, 2.0f };
     float poise[6] = { 1.0f, 1.5f, 0.8f, 0.8f, 1.0f, 1.5f };
+    float stun[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
 };
-// Sets every capsule's damageScale and poiseScale from its zone.
+// Sets every capsule's damageScale, poiseScale and stunScale from its zone.
 void applyZoneScales(HitboxSet& set, const ZoneScales& scales = {});
 
 // A person's hurt boxes: the 16 capsules of its BodyShape (fitted to the

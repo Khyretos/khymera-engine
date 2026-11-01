@@ -363,7 +363,7 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
         enter(State::Knockdown);
     } else {
         e.outcome = HitOutcome::Hit;
-        stun(a.hitStun);
+        stun(a.hitStun * (box ? box->stunScale : 1.0f));
     }
     return e;
 }

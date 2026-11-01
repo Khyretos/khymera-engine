@@ -505,6 +505,23 @@ TEST(Hitboxes, ZoneScalesComeFromTheZone) {
     EXPECT_FLOAT_EQ(set.capsules[1].damageScale, 0.5f);
     EXPECT_FLOAT_EQ(set.capsules[2].damageScale, 2.0f);
     EXPECT_FLOAT_EQ(set.capsules[2].poiseScale, 1.5f);
+    EXPECT_FLOAT_EQ(set.capsules[1].stunScale, 1.0f);
+}
+
+TEST(Hitboxes, AHitOnTheGuardArmStunsLess) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    kke::HitboxSet set;
+    std::vector<kke::HurtBox> boxes = headAndBody(set);
+    boxes[0].zone = kke::BodyZone::Arm; // the front box is a raised forearm now
+    boxes[0].damageScale = boxes[0].poiseScale = 0.35f;
+    boxes[0].stunScale = 0.4f;
+    w.get(b).setHurtBoxes(boxes);
+    kke::AttackDesc jab = kke::AttackDesc::light();
+    std::vector<kke::HitEvent> e = punchThrough(w, a, jab);
+    ASSERT_EQ(e.size(), 1u);
+    EXPECT_EQ(e[0].zone, kke::BodyZone::Arm);
+    EXPECT_FLOAT_EQ(e[0].damage, jab.damage * 0.35f);
 }
 
 // A wall across the ring at z = -0.6, in front of b (at z = -1).
