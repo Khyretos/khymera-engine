@@ -127,11 +127,13 @@ larger UI; [PLATFORMS.md](PLATFORMS.md)) is picked on iPhones and iPads.
 
 ## Not done yet
 
-- **Run on a real Mac.** Everything above was written and checked on Linux:
-  the Vulkan lookup (unit tests, `KKE_VULKAN_LIBRARY` with Linux's loader),
-  the bundle layout and Info.plist, the iOS entry point (built and run with
-  SDL on Linux) and the bundle filler. The macOS CI job builds the code;
-  starting a game on MoltenVK and the iOS build in Xcode wait for a Mac.
+- **Tried on one Mac so far** (2026-11-01: a 2018 Intel MacBook Air, UHD 617,
+  macOS 14, Vulkan SDK 1.4.363): the build, the unit tests, `kke_demo` from
+  the build folder and as `KK Demo.app` with only its own MoltenVK (no SDK
+  settings). MoltenVK leaves out `pointPolygons, samplerMipLodBias,
+  tessellationIsolines, tessellationPointMode`; software rays are on and
+  their self-test passes; 0 validation errors. Apple Silicon and the
+  iPhone/iPad build in Xcode are still untried.
 - Signed and notarised downloads, TestFlight and the App Store: a paid Apple
   developer account.
 - Asset catalogs for iOS icons (the bundle has `AppIcon.png` only), a
