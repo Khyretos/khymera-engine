@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -180,6 +181,128 @@ TEST(TwoD, ParallaxAndLights) {
     EXPECT_GT(lamp.lightAt(glm::vec2(1.0f, 0.0f)).r, lamp.lightAt(glm::vec2(3.0f, 0.0f)).r);
 }
 
+// A hill: 45-degree ramps up to a one-tile top and down again.
+Tilemap hill() {
+    Tilemap m;
+    m.fromText({
+                   "#............#",
+                   "#............#",
+                   "#...../#\\....#",
+                   "#..../###\\...#",
+                   "##############",
+               },
+               "#/\\");
+    m.setSlope(2, 0.0f, 1.0f);
+    m.setSlope(3, 1.0f, 0.0f);
+    return m;
+}
+
+TEST(TwoD, SlopesAreSolidBelowTheirLine) {
+    const Tilemap m = hill();
+    glm::vec2 lr;
+    ASSERT_TRUE(m.slope(m.at(5, 1), &lr));
+    EXPECT_EQ(lr, glm::vec2(0.0f, 1.0f));
+    EXPECT_FLOAT_EQ(m.slopeSurface(5, 1, 5.25f), 1.25f);
+    EXPECT_FLOAT_EQ(m.slopeSurface(9, 1, 9.25f), 1.75f);
+    EXPECT_FLOAT_EQ(m.slopeSurface(5, 1, 99.0f), 2.0f); // clamped to the cell: its high side
+    // Boxes leave the ramps out; shapes add one triangle per ramp tile.
+    float boxArea = 0.0f, shapeArea = 0.0f;
+    for (const Tilemap::Box& b : m.solidBoxes()) boxArea += (b.max.x - b.min.x) * (b.max.y - b.min.y);
+    for (const Tilemap::Shape& sh : m.solidShapes()) {
+        for (size_t i = 0; i < sh.points.size(); ++i) {
+            const glm::vec2 a = sh.points[i], b = sh.points[(i + 1) % sh.points.size()];
+            shapeArea += 0.5f * (a.x * b.y - b.x * a.y); // counter-clockwise: positive
+        }
+    }
+    EXPECT_FLOAT_EQ(boxArea, 14.0f + 5.0f + 3.0f + 2.0f + 2.0f);
+    EXPECT_NEAR(shapeArea, boxArea + 4.0f * 0.5f, 1e-4f);
+}
+
+TEST(TwoD, BodiesWalkUpAndDownSlopesWithoutLeavingTheGround) {
+    const Tilemap m = hill();
+    World2D w;
+    Body2D b;
+    b.position = glm::vec2(2.5f, 1.5f);
+    const int id = w.add(b);
+    for (int i = 0; i < 10; ++i) w.step(1.0f / 60.0f, &m); // settle on the floor
+    ASSERT_TRUE(w.find(id)->onGround);
+    float top = 0.0f;
+    int airborne = 0, onSlope = 0;
+    for (int i = 0; i < 150; ++i) {
+        w.find(id)->velocity.x = 5.0f;
+        w.step(1.0f / 60.0f, &m);
+        const Body2D& p = *w.find(id);
+        airborne += !p.onGround;
+        onSlope += p.onSlope;
+        top = std::max(top, p.position.y - p.half.y);
+        // On a ramp, the box's centre stands on the line.
+        if (p.position.x > 5.05f && p.position.x < 6.95f) {
+            EXPECT_NEAR(p.position.y - p.half.y, p.position.x - 4.0f, 0.01f) << "x " << p.position.x;
+        }
+        if (p.position.x > 8.05f && p.position.x < 9.95f) {
+            EXPECT_NEAR(p.position.y - p.half.y, 11.0f - p.position.x, 0.01f) << "x " << p.position.x;
+        }
+    }
+    const Body2D& p = *w.find(id);
+    EXPECT_EQ(airborne, 0);       // up, over the top and down again, always on the ground
+    EXPECT_GT(onSlope, 30);
+    EXPECT_NEAR(top, 3.0f, 0.01f); // over the top tile
+    EXPECT_NEAR(p.position.x + p.half.x, 13.0f, 1e-3f); // walked on to the right wall
+    EXPECT_NEAR(p.position.y - p.half.y, 1.0f, 1e-3f);
+}
+
+TEST(TwoD, ASlopesHighSideIsAWallAndItsFaceIsAFloor) {
+    Tilemap m;
+    m.fromText({ "#.........#", "#.../.....#", "###########" }, "#/");
+    m.setSlope(2, 0.0f, 1.0f);
+    World2D w;
+    Body2D walker;
+    walker.position = glm::vec2(7.5f, 1.5f);
+    walker.velocity = glm::vec2(-6.0f, 0.0f);
+    const int a = w.add(walker);
+    Body2D dropped;
+    dropped.position = glm::vec2(1.5f, 2.5f);
+    const int c = w.add(dropped);
+    for (int i = 0; i < 60; ++i) {
+        w.find(a)->velocity.x = -6.0f;
+        if (i == 30) w.find(c)->position = glm::vec2(4.25f, 2.5f); // drop it onto the ramp
+        w.step(1.0f / 60.0f, &m);
+    }
+    EXPECT_TRUE(w.find(a)->hitWall);
+    EXPECT_NEAR(w.find(a)->position.x - w.find(a)->half.x, 5.0f, 1e-3f); // stopped at the ramp's high side
+    const Body2D& d = *w.find(c);
+    EXPECT_TRUE(d.onGround);
+    EXPECT_TRUE(d.onSlope);
+    EXPECT_NEAR(d.position.y - d.half.y, 1.25f, 1e-3f);
+    EXPECT_NEAR(d.groundNormal.x, -std::sqrt(0.5f), 1e-4f);
+    EXPECT_NEAR(d.groundNormal.y, std::sqrt(0.5f), 1e-4f);
+}
+
+TEST(TwoD, RaysHitTheSlopeLine) {
+    const Tilemap m = hill();
+    World2D w;
+    glm::vec2 hit;
+    ASSERT_TRUE(w.raycast(glm::vec2(5.25f, 4.0f), glm::vec2(0, -1), 10.0f, &m, hit));
+    EXPECT_NEAR(hit.y, 1.25f, 1e-4f);
+    ASSERT_TRUE(w.raycast(glm::vec2(2.0f, 1.5f), glm::vec2(1, 0), 10.0f, &m, hit));
+    EXPECT_NEAR(hit.x, 5.5f, 1e-4f); // across the ramp at height 0.5 above its foot
+}
+
+TEST(TwoD, SeveralMapsCollideTogether) {
+    Tilemap floor, wall;
+    floor.fromText({ "........", "########" }, "#");
+    wall.fromText({ "...#", "...#" }, "#");
+    World2D w;
+    Body2D b;
+    b.position = glm::vec2(1.5f, 1.5f);
+    b.velocity = glm::vec2(8.0f, 0.0f);
+    const int id = w.add(b);
+    const Tilemap* maps[] = { &floor, &wall };
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f, maps);
+    EXPECT_TRUE(w.find(id)->onGround);
+    EXPECT_NEAR(w.find(id)->position.x + w.find(id)->half.x, 3.0f, 1e-3f);
+}
+
 // The Lua side (kke::ScriptTwoD), without drawing: what it would draw.
 TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
     kke::ScriptVM vm;
@@ -214,4 +337,27 @@ TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
     td.buildQuads(16.0f / 9.0f, quads);
     EXPECT_EQ(quads.size(), 1u);
     EXPECT_FALSE(vm.runString("twod.sprite{atlas = 'nope'}", "game.lua"));
+}
+
+TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        map = twod.tilemap { legend = "#/ab", slopes = { a = { 0, 0.5 }, b = { 0.5, 1 } },
+                             rows = { "#...........#", "#.........ab#", "#.../########", "#############" } }
+        hero = twod.body { pos = Vec(1.5, 1.5), size = Vec(0.8, 0.9) }
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    int slopeTicks = 0;
+    for (int i = 0; i < 240; ++i) {
+        ASSERT_TRUE(vm.runString("twod.velocity(1, 5, select(2, twod.velocity(1))); assert(type(twod.state(1).slope) == 'boolean')",
+                                 "check.lua"))
+            << vm.errors().back().message;
+        td.fixedUpdate(1.0f / 60.0f);
+        slopeTicks += td.world().find(1)->onSlope;
+    }
+    const kke::Body2D& b = *td.world().find(1);
+    EXPECT_GT(slopeTicks, 15); // up the 45-degree ramp, then the gentle one
+    EXPECT_NEAR(b.position.y - b.half.y, 2.8f, 0.01f); // on the gentle ramp, its centre at x = 11.6 on the line
+    EXPECT_NEAR(b.position.x + b.half.x, 12.0f, 1e-3f); // against the wall
 }

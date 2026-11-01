@@ -110,7 +110,7 @@ private:
 
     Sprite* sprite(int id);
     MapLayer* layer(int id);
-    const Tilemap* collisionMap() const; // the first colliding tilemap
+    std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
 };
 

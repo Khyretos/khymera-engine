@@ -44,7 +44,22 @@ are not solid unless `solid = true`), `color` (a tint).
 a collected coin; 0 is empty).
 
 Collision merges the solid tiles into few rectangles
-(`Tilemap::solidBoxes`), the same for any physics engine or debug view.
+(`Tilemap::solidBoxes`), the same for any physics engine or debug view;
+`Tilemap::solidShapes` adds the slopes as polygons.
+
+### Slopes
+
+`/` and `\` in the legend are 45-degree ramps (up to the right, up to the
+left). Other slopes are named by the heights of their line at the tile's
+left and right edge, 0 to 1 of a tile: `slopes = {a = {0, 0.5}, b = {0.5,
+1}}` is a gentle ramp over two tiles. A slope is solid below its line.
+
+Bodies follow the line at their centre, walking up and down without
+leaving the ground (no little hops going down: `snap = false` on a body
+turns that off). The tile at the top of a ramp is stepped onto, the
+ground beside a ramp doesn't hold a body up, and a ramp's high side is a
+wall. Rays hit the line. `twod.state(id)` says `slope = true` and gives
+the ground's `normal` (for tilting a sprite or sliding down).
 
 ## Sprites and animation
 
@@ -58,16 +73,16 @@ stops. `twod.remove(id)` removes a sprite, map or light.
 
 ## 2D physics
 
-`twod.body{pos, size, gravity = 1, solid = true, static = false}` → id: a
-box that moves and slides against the solid tiles and the other solid
-bodies, one axis at a time and in steps smaller than a tile, so nothing
+`twod.body{pos, size, gravity = 1, solid = true, static = false, snap =
+true}` → id: a box that moves and slides against the solid tiles of every
+solid tilemap and the other solid bodies, one axis at a time and in steps smaller than a tile, so nothing
 passes through a wall however fast it goes. Kinematic by design:
 platformers want crisp, predictable movement, not a rigid-body
 simulation (Jolt does that in 3D). A sprite with `body = id` follows it.
 
 - `twod.velocity(id [, vx, vy])`, `twod.position(id [, x, y])`.
-- `twod.state(id)` → `{ground, ceiling, wall}`: what it touched last
-  step (jump only when `ground`).
+- `twod.state(id)` → `{ground, slope, normal, ceiling, wall}`: what it
+  touched last step (jump only when `ground`).
 - Bodies with `solid = false` are triggers (coins, doors):
   `twod.overlaps()` lists `{a, b}` pairs touching one this step.
 - `twod.gravity(x, y)` (0, -30 by default: units per second squared).
@@ -93,5 +108,5 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Not yet
 
-Per-pixel lights and normal-mapped sprites, tile animation, slopes in the
-tilemap, Tiled (.tmx) import, a 2D editor in the sandbox.
+Per-pixel lights and normal-mapped sprites, tile animation, ceiling slopes,
+Tiled (.tmx) import, a 2D editor in the sandbox.

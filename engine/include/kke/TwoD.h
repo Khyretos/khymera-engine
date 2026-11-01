@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,6 +42,15 @@ public:
     // Tiles one-way platforms: solid only from above (you jump up through them).
     void setOneWay(uint16_t tile, bool oneWay);
     bool oneWay(uint16_t tile) const;
+    // Slope tiles: solid below a straight line from `left` to `right`, the
+    // heights (0..1 of a tile) at the tile's left and right edges. A 45-degree
+    // ramp up to the right is (0, 1); a gentle one over two tiles is (0, 0.5)
+    // then (0.5, 1). Bodies walk up and down them; their high side is a wall.
+    void setSlope(uint16_t tile, float left, float right);
+    void clearSlope(uint16_t tile);
+    bool slope(uint16_t tile, glm::vec2* leftRight = nullptr) const;
+    // Height in world units of a slope cell's surface at world x (clamped to the cell).
+    float slopeSurface(int x, int y, float worldX) const;
 
     // World <-> cell.
     glm::ivec2 cellAt(const glm::vec2& world) const;
@@ -49,7 +59,14 @@ public:
     // The solid tiles merged into as few rectangles as possible (greedy rows
     // then down), for physics engines and debug drawing. One-way tiles apart.
     struct Box { glm::vec2 min, max; bool oneWay = false; };
-    std::vector<Box> solidBoxes() const;
+    std::vector<Box> solidBoxes() const; // slope tiles are left out (see solidShapes)
+    // Everything solid as convex polygons (counter-clockwise): the merged
+    // boxes, then one polygon per slope tile. What the rigid bodies collide with.
+    struct Shape { std::vector<glm::vec2> points; bool oneWay = false; };
+    std::vector<Shape> solidShapes() const;
+
+    // Changes whenever a tile or a tile's kind changes (to rebuild collision built from it).
+    uint32_t version() const { return m_version; }
 
     // The atlas cell of a tile (0-based) and its UV rectangle (u0, v0, u1, v1; v down).
     static glm::vec4 tileUv(uint16_t tile, int columns, int rows);
@@ -59,7 +76,9 @@ private:
     float m_tile = 1.0f;
     glm::vec2 m_origin{0.0f};
     std::vector<uint16_t> m_cells;
-    std::vector<uint8_t> m_flags; // per tile id: 1 solid, 2 one-way (default: solid when non-empty)
+    std::vector<uint8_t> m_flags; // per tile id: 1 solid, 2 one-way, 8 slope (default: solid when non-empty)
+    std::vector<glm::vec2> m_slopes; // per tile id: left and right heights when a slope
+    uint32_t m_version = 0;
     uint8_t flags(uint16_t tile) const;
 };
 
@@ -87,8 +106,11 @@ struct Body2D {
     float gravityScale = 1.0f;
     bool solid = true;   // other bodies stop at it (a crate); false: a trigger (a coin)
     bool movable = true; // static platforms that still move by script: false
+    bool snap = true;    // stays on the ground walking down slopes instead of hopping off them
     // Results of the last step.
     bool onGround = false, hitCeiling = false, hitWall = false;
+    bool onSlope = false;              // standing on a slope tile
+    glm::vec2 groundNormal{0.0f, 1.0f}; // of what it stands on
     int id = 0;
 };
 
@@ -106,14 +128,18 @@ public:
     // the solid bodies. Overlaps of a body with a non-solid one (triggers)
     // are listed in overlaps() after the step.
     void step(float dt, const Tilemap* map);
+    // Several tilemaps at once (a Tiled map's layers, a level plus a breakable wall).
+    void step(float dt, std::span<const Tilemap* const> maps);
     const std::vector<std::pair<int, int>>& overlaps() const { return m_overlaps; }
 
     // The first thing a ray from `from` along `dir` (up to `length`) hits: a
-    // solid tile or a solid body. False when nothing.
+    // solid tile (slopes too) or a solid body. False when nothing.
     bool raycast(const glm::vec2& from, const glm::vec2& dir, float length, const Tilemap* map, glm::vec2& hit, int* bodyId = nullptr) const;
+    bool raycast(const glm::vec2& from, const glm::vec2& dir, float length, std::span<const Tilemap* const> maps, glm::vec2& hit,
+                 int* bodyId = nullptr) const;
 
 private:
-    void moveAxis(Body2D& b, int axis, float amount, const Tilemap* map);
+    void moveAxis(Body2D& b, int axis, float amount, std::span<const Tilemap* const> maps, float stepUp);
     std::vector<Body2D> m_bodies;
     std::vector<std::pair<int, int>> m_overlaps;
     int m_next = 1;

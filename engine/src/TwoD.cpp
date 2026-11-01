@@ -8,7 +8,7 @@ namespace kke {
 
 namespace {
 constexpr float kSkin = 1e-4f; // how far apart touching boxes are kept
-constexpr uint8_t kSolid = 1, kOneWay = 2, kSet = 4;
+constexpr uint8_t kSolid = 1, kOneWay = 2, kSet = 4, kSlope = 8;
 } // namespace
 
 // ---- Tilemap
@@ -25,7 +25,9 @@ uint16_t Tilemap::at(int x, int y) const {
 
 void Tilemap::set(int x, int y, uint16_t tile) {
     if (x < 0 || y < 0 || x >= m_w || y >= m_h) return;
-    m_cells[size_t(y) * size_t(m_w) + size_t(x)] = tile;
+    uint16_t& c = m_cells[size_t(y) * size_t(m_w) + size_t(x)];
+    if (c != tile) ++m_version;
+    c = tile;
 }
 
 void Tilemap::fromText(const std::vector<std::string>& rows, const std::string& legend) {
@@ -34,6 +36,7 @@ void Tilemap::fromText(const std::vector<std::string>& rows, const std::string& 
     m_w = int(width);
     m_h = int(rows.size());
     m_cells.assign(size_t(m_w) * size_t(m_h), 0);
+    ++m_version;
     for (int row = 0; row < m_h; ++row) {
         const std::string& r = rows[size_t(row)];
         const int y = m_h - 1 - row; // the top row first, y up
@@ -56,6 +59,7 @@ void Tilemap::setSolid(uint16_t tile, bool solid) {
     if (m_flags.size() <= tile) m_flags.resize(size_t(tile) + 1, 0);
     uint8_t f = flags(tile) | kSet;
     m_flags[tile] = solid ? uint8_t(f | kSolid) : uint8_t(f & ~kSolid);
+    ++m_version;
 }
 
 bool Tilemap::solid(uint16_t tile) const { return (flags(tile) & kSolid) != 0; }
@@ -64,9 +68,39 @@ void Tilemap::setOneWay(uint16_t tile, bool oneWay) {
     if (m_flags.size() <= tile) m_flags.resize(size_t(tile) + 1, 0);
     uint8_t f = flags(tile) | kSet;
     m_flags[tile] = oneWay ? uint8_t(f | kOneWay) : uint8_t(f & ~kOneWay);
+    ++m_version;
 }
 
 bool Tilemap::oneWay(uint16_t tile) const { return (flags(tile) & kOneWay) != 0; }
+
+void Tilemap::setSlope(uint16_t tile, float left, float right) {
+    if (tile == 0) return;
+    if (m_flags.size() <= tile) m_flags.resize(size_t(tile) + 1, 0);
+    if (m_slopes.size() <= tile) m_slopes.resize(size_t(tile) + 1, glm::vec2(0.0f));
+    m_flags[tile] = uint8_t(flags(tile) | kSet | kSolid | kSlope);
+    m_slopes[tile] = glm::clamp(glm::vec2(left, right), glm::vec2(0.0f), glm::vec2(1.0f));
+    ++m_version;
+}
+
+void Tilemap::clearSlope(uint16_t tile) {
+    if (tile >= m_flags.size() || !(m_flags[tile] & kSlope)) return;
+    m_flags[tile] = uint8_t(m_flags[tile] & ~kSlope);
+    ++m_version;
+}
+
+bool Tilemap::slope(uint16_t tile, glm::vec2* leftRight) const {
+    if (!(flags(tile) & kSlope)) return false;
+    if (leftRight) *leftRight = m_slopes[tile];
+    return true;
+}
+
+float Tilemap::slopeSurface(int x, int y, float worldX) const {
+    glm::vec2 lr(1.0f);
+    slope(at(x, y), &lr);
+    const glm::vec2 c = cellMin(x, y);
+    const float u = std::clamp((worldX - c.x) / m_tile, 0.0f, 1.0f);
+    return c.y + (lr.x + (lr.y - lr.x) * u) * m_tile;
+}
 
 glm::ivec2 Tilemap::cellAt(const glm::vec2& world) const {
     const glm::vec2 c = (world - m_origin) / m_tile;
@@ -78,7 +112,7 @@ std::vector<Tilemap::Box> Tilemap::solidBoxes() const {
     std::vector<uint8_t> used(m_cells.size(), 0);
     auto kind = [&](int x, int y) -> int { // 0 none, 1 solid, 2 one-way
         const uint16_t t = at(x, y);
-        if (!solid(t)) return 0;
+        if (!solid(t) || slope(t)) return 0;
         return oneWay(t) ? 2 : 1;
     };
     for (int y = 0; y < m_h; ++y)
@@ -99,6 +133,26 @@ std::vector<Tilemap::Box> Tilemap::solidBoxes() const {
             for (int yi = y; yi <= y1; ++yi)
                 for (int xi = x; xi <= x1; ++xi) used[size_t(yi) * size_t(m_w) + size_t(xi)] = 1;
             out.push_back({ cellMin(x, y), cellMin(x1 + 1, y1 + 1), k == 2 });
+        }
+    return out;
+}
+
+std::vector<Tilemap::Shape> Tilemap::solidShapes() const {
+    std::vector<Shape> out;
+    for (const Box& b : solidBoxes()) out.push_back({ { b.min, { b.max.x, b.min.y }, b.max, { b.min.x, b.max.y } }, b.oneWay });
+    for (int y = 0; y < m_h; ++y)
+        for (int x = 0; x < m_w; ++x) {
+            const uint16_t t = at(x, y);
+            glm::vec2 lr;
+            if (!solid(t) || !slope(t, &lr) || (lr.x <= 0.0f && lr.y <= 0.0f)) continue;
+            const glm::vec2 c = cellMin(x, y);
+            Shape sh;
+            sh.oneWay = oneWay(t);
+            sh.points.push_back(c);
+            sh.points.push_back(c + glm::vec2(m_tile, 0.0f));
+            if (lr.y > 0.0f) sh.points.push_back(c + glm::vec2(m_tile, lr.y * m_tile));
+            if (lr.x > 0.0f) sh.points.push_back(c + glm::vec2(0.0f, lr.x * m_tile));
+            out.push_back(std::move(sh));
         }
     return out;
 }
@@ -141,29 +195,125 @@ Body2D* World2D::find(int id) {
     return nullptr;
 }
 
-void World2D::moveAxis(Body2D& b, int axis, float amount, const Tilemap* map) {
+namespace {
+
+// Where a ray (unit `d`) from `from` enters a convex counter-clockwise polygon, within [0, best].
+bool rayConvex(const glm::vec2& from, const glm::vec2& d, const std::vector<glm::vec2>& poly, float best, float& t) {
+    float t0 = 0.0f, t1 = best;
+    const size_t n = poly.size();
+    for (size_t i = 0; i < n; ++i) {
+        const glm::vec2 a = poly[i], b = poly[(i + 1) % n];
+        const glm::vec2 normal(b.y - a.y, a.x - b.x); // outward for counter-clockwise
+        const float denom = glm::dot(normal, d), dist = glm::dot(normal, a - from);
+        if (std::abs(denom) < 1e-12f) {
+            if (dist < 0.0f) return false; // parallel and outside
+            continue;
+        }
+        const float s = dist / denom;
+        if (denom < 0.0f) t0 = std::max(t0, s); // entering
+        else t1 = std::min(t1, s);              // leaving
+        if (t0 > t1) return false;
+    }
+    t = t0;
+    return true;
+}
+
+glm::vec2 slopeNormal(const glm::vec2& lr) { return glm::normalize(glm::vec2(lr.x - lr.y, 1.0f)); }
+
+} // namespace
+
+void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilemap* const> maps, float stepUp) {
     if (amount == 0.0f) return;
-    const float limit = std::max(0.05f, 0.45f * std::min({ b.half.x * 2.0f, b.half.y * 2.0f, map ? map->tileSize() : 1e9f }));
+    float smallest = 1e9f;
+    for (const Tilemap* m : maps) smallest = std::min(smallest, m->tileSize());
+    const float limit = std::max(0.05f, 0.45f * std::min({ b.half.x * 2.0f, b.half.y * 2.0f, smallest }));
     const int steps = std::max(1, int(std::ceil(std::abs(amount) / limit)));
     const float d = amount / float(steps);
     const float sign = d > 0.0f ? 1.0f : -1.0f;
+    const float lowest = -std::numeric_limits<float>::max();
     for (int s = 0; s < steps; ++s) {
         glm::vec2 next = b.position;
         next[axis] += d;
         const glm::vec2 lo = next - b.half, hi = next + b.half;
-        float edge = sign > 0.0f ? std::numeric_limits<float>::max() : -std::numeric_limits<float>::max();
+        const float bottom = lo.y, wasBottom = b.position.y - b.half.y;
+        float edge = sign > 0.0f ? std::numeric_limits<float>::max() : lowest;
         bool blocked = false;
-        if (map) {
+        float climb = lowest;     // x: the slope surface to rise onto (walking up a ramp)
+        float stepTo = lowest;    // x: a tile top low enough to step onto (the top of a ramp)
+        bool landSlope = false;   // y: what stops it going down is a slope
+        glm::vec2 landNormal(0.0f, 1.0f);
+        for (const Tilemap* map : maps) {
+            const float ts = map->tileSize();
             const glm::ivec2 c0 = map->cellAt(lo + kSkin), c1 = map->cellAt(hi - kSkin);
+            // The slope under the box's centre, if it stands on or over one: the
+            // tiles beside the ramp no more than half the box higher don't hold it
+            // up (the box follows the line at its centre, its corners overhang).
+            const int centreCol = map->cellAt(next).x;
+            float slopeUnder = lowest;
+            for (int y = map->cellAt(lo - glm::vec2(0.0f, ts)).y; y <= c1.y; ++y)
+                if (const uint16_t t = map->at(centreCol, y); map->solid(t) && map->slope(t))
+                    slopeUnder = std::max(slopeUnder, map->slopeSurface(centreCol, y, next.x));
+            if (bottom < slopeUnder - 0.25f * ts) slopeUnder = lowest; // under it, not on it
             for (int y = c0.y; y <= c1.y; ++y)
                 for (int x = c0.x; x <= c1.x; ++x) {
                     const uint16_t t = map->at(x, y);
                     if (!map->solid(t)) continue;
-                    const glm::vec2 tmin = map->cellMin(x, y), tmax = tmin + map->tileSize();
+                    const glm::vec2 tmin = map->cellMin(x, y), tmax = tmin + ts;
+                    const bool oneWay = map->oneWay(t);
+                    glm::vec2 lr;
+                    if (map->slope(t, &lr)) {
+                        // The box meets a slope at its centre column (clamped to the cell):
+                        // walking along it lifts the box, its high side is a wall.
+                        const float surface = map->slopeSurface(x, y, next.x);
+                        if (axis == 0) {
+                            if (oneWay) continue;
+                            if (x == centreCol) {
+                                // Walking along it: lifted onto the line after this step.
+                                const float tolerance = std::abs(d) * std::abs(lr.y - lr.x) * ts + 4.0f * kSkin;
+                                if (bottom >= surface - tolerance) {
+                                    climb = std::max(climb, surface);
+                                    continue;
+                                }
+                                b.velocity.x = 0.0f; // inside it from below: stop where it is
+                                b.hitWall = true;
+                                return;
+                            }
+                            // From beside it: only its side with height is a wall.
+                            const bool facing = sign > 0.0f ? (next.x < tmin.x && lr.x > 0.0f) : (next.x > tmax.x && lr.y > 0.0f);
+                            if (!facing || bottom >= surface - 4.0f * kSkin) continue;
+                            if (surface <= slopeUnder + b.half.x + 4.0f * kSkin) continue; // the ramp it is on goes on
+                            blocked = true;
+                            edge = sign > 0.0f ? std::min(edge, tmin.x) : std::max(edge, tmax.x);
+                        } else if (sign < 0.0f) {
+                            // Above it, or already below its line (from beside it: only from above).
+                            if (bottom >= surface || wasBottom < surface - (x == centreCol ? 0.25f * ts : 4.0f * kSkin)) continue;
+                            if (x != centreCol && (next.x > tmax.x ? lr.y : lr.x) <= 0.0f) continue; // its foot: nothing to stand on
+                            if (surface > edge) {
+                                edge = surface;
+                                landSlope = true;
+                                landNormal = slopeNormal(lr);
+                            }
+                            blocked = true;
+                        } else {
+                            if (oneWay || b.position.y + b.half.y > tmin.y + 10.0f * kSkin) continue; // only its underside blocks
+                            blocked = true;
+                            edge = std::min(edge, tmin.y);
+                        }
+                        continue;
+                    }
+                    if (x != centreCol && tmax.y > slopeUnder - kSkin && tmax.y <= slopeUnder + b.half.x + 4.0f * kSkin) continue; // beside the ramp
                     // One-way: only landing on its top, from at or above it.
-                    if (map->oneWay(t) && !(axis == 1 && sign < 0.0f && b.position.y - b.half.y >= tmax.y - kSkin * 10.0f)) continue;
+                    if (oneWay && !(axis == 1 && sign < 0.0f && wasBottom >= tmax.y - kSkin * 10.0f)) continue;
+                    if (axis == 0 && !oneWay && stepUp > 0.0f && tmax.y - bottom <= stepUp) {
+                        stepTo = std::max(stepTo, tmax.y);
+                        continue;
+                    }
                     blocked = true;
-                    edge = sign > 0.0f ? std::min(edge, tmin[axis]) : std::max(edge, tmax[axis]);
+                    if (sign > 0.0f) edge = std::min(edge, tmin[axis]);
+                    else if (tmax[axis] > edge) {
+                        edge = tmax[axis];
+                        if (axis == 1) landSlope = false, landNormal = glm::vec2(0.0f, 1.0f);
+                    }
                 }
         }
         for (const Body2D& o : m_bodies) {
@@ -173,7 +323,40 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, const Tilemap* map) {
             // Only what lies ahead along this axis (not what it already overlaps from behind).
             if (sign > 0.0f ? b.position[axis] + b.half[axis] > olo[axis] + kSkin : b.position[axis] - b.half[axis] < ohi[axis] - kSkin) continue;
             blocked = true;
-            edge = sign > 0.0f ? std::min(edge, olo[axis]) : std::max(edge, ohi[axis]);
+            if (sign > 0.0f) edge = std::min(edge, olo[axis]);
+            else if (ohi[axis] > edge) {
+                edge = ohi[axis];
+                if (axis == 1) landSlope = false, landNormal = glm::vec2(0.0f, 1.0f);
+            }
+        }
+        if (!blocked && axis == 0) {
+            const float rise = std::max(climb, stepTo) - bottom;
+            if (rise > 0.0f) {
+                // Lifted onto the ramp (or the step at its top), if there is room above.
+                glm::vec2 lifted = next;
+                lifted.y += rise + kSkin;
+                bool room = true;
+                const glm::vec2 llo = lifted - b.half, lhi = lifted + b.half;
+                for (const Tilemap* map : maps) {
+                    const glm::ivec2 c0 = map->cellAt(llo + kSkin), c1 = map->cellAt(lhi - kSkin);
+                    for (int y = c0.y; y <= c1.y && room; ++y)
+                        for (int x = c0.x; x <= c1.x && room; ++x) {
+                            const uint16_t t = map->at(x, y);
+                            // Only what starts above its feet is in the way (a ceiling, a wall
+                            // at head height); the ground beside the ramp is not.
+                            if (!map->solid(t) || map->oneWay(t) || map->slope(t)) continue;
+                            room = map->cellMin(x, y).y <= llo.y;
+                        }
+                }
+                if (!room) {
+                    b.velocity.x = 0.0f;
+                    b.hitWall = true;
+                    return;
+                }
+                next = lifted;
+                b.onGround = true;
+                b.onSlope = climb >= stepTo;
+            }
         }
         if (!blocked) {
             b.position = next;
@@ -181,22 +364,54 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, const Tilemap* map) {
         }
         b.position[axis] = sign > 0.0f ? edge - b.half[axis] - kSkin : edge + b.half[axis] + kSkin;
         b.velocity[axis] = 0.0f;
-        if (axis == 1) (sign < 0.0f ? b.onGround : b.hitCeiling) = true;
-        else b.hitWall = true;
+        if (axis == 1) {
+            if (sign < 0.0f) {
+                b.onGround = true;
+                b.onSlope = landSlope;
+                b.groundNormal = landNormal;
+            } else {
+                b.hitCeiling = true;
+            }
+        } else {
+            b.hitWall = true;
+        }
         return;
     }
 }
 
 void World2D::step(float dt, const Tilemap* map) {
+    if (map) step(dt, std::span<const Tilemap* const>(&map, 1));
+    else step(dt, std::span<const Tilemap* const>());
+}
+
+void World2D::step(float dt, std::span<const Tilemap* const> maps) {
     if (!(dt > 0.0f)) return;
     for (Body2D& b : m_bodies) {
         if (!b.movable) continue;
-        b.onGround = b.hitCeiling = b.hitWall = false;
+        const bool wasGround = b.onGround, wasSlope = b.onSlope;
+        b.onGround = b.hitCeiling = b.hitWall = b.onSlope = false;
+        b.groundNormal = glm::vec2(0.0f, 1.0f);
         b.velocity += gravity * b.gravityScale * dt;
         b.velocity.y = std::max(b.velocity.y, -maxFall);
         // Horizontal first, then vertical: walking into a wall keeps falling down it.
-        moveAxis(b, 0, b.velocity.x * dt, map);
-        moveAxis(b, 1, b.velocity.y * dt, map);
+        // On a slope, the tile at its top may be up to half the box's width higher.
+        const float dx = b.velocity.x * dt;
+        moveAxis(b, 0, dx, maps, wasSlope ? b.half.x + 4.0f * kSkin : 0.0f);
+        const bool climbed = b.onGround;
+        moveAxis(b, 1, b.velocity.y * dt, maps, 0.0f);
+        if (climbed && b.velocity.y <= 0.0f && !b.hitCeiling) b.onGround = true;
+        // Walking down a slope: stay on it rather than hopping off in little falls.
+        if (b.snap && wasGround && !b.onGround && b.velocity.y <= 0.0f && dx != 0.0f) {
+            Body2D probe = b;
+            moveAxis(probe, 1, -(std::abs(dx) + 8.0f * kSkin), maps, 0.0f);
+            if (probe.onGround) {
+                b.position = probe.position;
+                b.velocity.y = 0.0f;
+                b.onGround = true;
+                b.onSlope = probe.onSlope;
+                b.groundNormal = probe.groundNormal;
+            }
+        }
     }
     m_overlaps.clear();
     for (size_t i = 0; i < m_bodies.size(); ++i)
@@ -209,13 +424,18 @@ void World2D::step(float dt, const Tilemap* map) {
 }
 
 bool World2D::raycast(const glm::vec2& from, const glm::vec2& dir, float length, const Tilemap* map, glm::vec2& hit, int* bodyId) const {
+    if (map) return raycast(from, dir, length, std::span<const Tilemap* const>(&map, 1), hit, bodyId);
+    return raycast(from, dir, length, std::span<const Tilemap* const>(), hit, bodyId);
+}
+
+bool World2D::raycast(const glm::vec2& from, const glm::vec2& dir, float length, std::span<const Tilemap* const> maps, glm::vec2& hit, int* bodyId) const {
     const float len = glm::length(dir);
     if (len < 1e-8f || !(length > 0.0f)) return false;
     const glm::vec2 d = dir / len;
     float best = length;
     int bestBody = 0;
     bool found = false;
-    if (map) {
+    for (const Tilemap* map : maps) {
         // Grid walk (Amanatides & Woo).
         const float ts = map->tileSize();
         glm::vec2 p = (from - map->origin()) / ts;
@@ -234,10 +454,26 @@ bool World2D::raycast(const glm::vec2& from, const glm::vec2& dir, float length,
         float t = 0.0f;
         while (t <= best) {
             const uint16_t tile = map->at(cell.x, cell.y);
+            glm::vec2 lr;
             if (map->solid(tile) && !map->oneWay(tile)) {
-                best = t;
-                found = true;
-                break;
+                if (!map->slope(tile, &lr)) {
+                    best = t;
+                    found = true;
+                    bestBody = 0;
+                    break;
+                }
+                // A slope: where the ray meets its solid part, if it does in this cell.
+                const glm::vec2 c = map->cellMin(cell.x, cell.y);
+                std::vector<glm::vec2> poly{ c, c + glm::vec2(ts, 0.0f) };
+                if (lr.y > 0.0f) poly.push_back(c + glm::vec2(ts, lr.y * ts));
+                if (lr.x > 0.0f) poly.push_back(c + glm::vec2(0.0f, lr.x * ts));
+                float th = 0.0f;
+                if (poly.size() >= 3 && rayConvex(from, d, poly, best, th)) {
+                    best = th;
+                    found = true;
+                    bestBody = 0;
+                    break;
+                }
             }
             const int a = tMax.x < tMax.y ? 0 : 1;
             t = tMax[a];

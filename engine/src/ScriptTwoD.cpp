@@ -152,10 +152,11 @@ ScriptTwoD::MapLayer* ScriptTwoD::layer(int id) {
     return nullptr;
 }
 
-const Tilemap* ScriptTwoD::collisionMap() const {
+std::vector<const Tilemap*> ScriptTwoD::collisionMaps() const {
+    std::vector<const Tilemap*> out;
     for (const MapLayer& m : m_maps)
-        if (m.collides) return &m.map;
-    return nullptr;
+        if (m.collides) out.push_back(&m.map);
+    return out;
 }
 
 void ScriptTwoD::clear() {
@@ -177,7 +178,10 @@ void ScriptTwoD::release(const std::string& source) {
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
 }
 
-void ScriptTwoD::fixedUpdate(float dt) { m_world.step(dt, collisionMap()); }
+void ScriptTwoD::fixedUpdate(float dt) {
+    const std::vector<const Tilemap*> maps = collisionMaps();
+    m_world.step(dt, maps);
+}
 
 void ScriptTwoD::update(float dt) {
     for (Sprite& s : m_sprites) {
@@ -433,6 +437,28 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const std::string passable = ScriptVM::fieldString(L, 1, "passable", ""); // drawn, not solid (decoration)
         for (char ch : passable)
             if (const size_t i = legend.find(ch); i != std::string::npos) m.map.setSolid(uint16_t(i + 1), false);
+        // Slopes: '/' and '\\' are 45-degree ramps unless `slopes` says otherwise;
+        // slopes = {a = {0, 0.5}, b = {0.5, 1}} names others (heights at the left and right edge).
+        for (const char ch : { '/', '\\' })
+            if (const size_t i = legend.find(ch); i != std::string::npos) m.map.setSlope(uint16_t(i + 1), ch == '/' ? 0.0f : 1.0f, ch == '/' ? 1.0f : 0.0f);
+        lua_getfield(L, 1, "slopes");
+        if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            lua_pushnil(L);
+            while (lua_next(L, t)) {
+                if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
+                    const std::string key = lua_tostring(L, -2);
+                    const size_t i = key.size() == 1 ? legend.find(key[0]) : std::string::npos;
+                    if (i == std::string::npos) return luaL_error(L, "twod.tilemap: slope '%s' is not a character of the legend", key.c_str());
+                    lua_rawgeti(L, -1, 1);
+                    lua_rawgeti(L, -2, 2);
+                    m.map.setSlope(uint16_t(i + 1), float(luaL_checknumber(L, -2)), float(luaL_checknumber(L, -1)));
+                    lua_pop(L, 2);
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
         m.z = ScriptVM::fieldNumber(L, 1, "z", 0.0f);
         m.parallax = ScriptVM::fieldNumber(L, 1, "parallax", 1.0f);
         m.collides = ScriptVM::fieldBool(L, 1, "solid", m.parallax == 1.0f);
@@ -536,6 +562,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         b.gravityScale = ScriptVM::fieldNumber(L, 1, "gravity", 1.0f);
         b.solid = ScriptVM::fieldBool(L, 1, "solid", true);
         b.movable = !ScriptVM::fieldBool(L, 1, "static", false);
+        b.snap = ScriptVM::fieldBool(L, 1, "snap", true);
         const int id = m_world.add(b);
         m_bodies.emplace_back(id, src());
         lua_pushinteger(L, id);
@@ -562,12 +589,16 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_pushnumber(L, b.position.y);
         return 2;
     });
-    // twod.state(id) -> {ground, ceiling, wall}: what it touched last step
+    // twod.state(id) -> {ground, slope, normal, ceiling, wall}: what it touched last step
     vm.registerFunction("twod", "state", [bodyArg](lua_State* L) {
         Body2D& b = bodyArg(L, "twod.state");
-        lua_createtable(L, 0, 3);
+        lua_createtable(L, 0, 5);
         lua_pushboolean(L, b.onGround);
         lua_setfield(L, -2, "ground");
+        lua_pushboolean(L, b.onSlope);
+        lua_setfield(L, -2, "slope");
+        ScriptVM::pushVec3(L, glm::vec3(b.groundNormal, 0.0f));
+        lua_setfield(L, -2, "normal");
         lua_pushboolean(L, b.hitCeiling);
         lua_setfield(L, -2, "ceiling");
         lua_pushboolean(L, b.hitWall);
@@ -600,7 +631,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const glm::vec3 from = ScriptVM::toVec3(L, 1), dir = ScriptVM::toVec3(L, 2);
         glm::vec2 hit;
         int body = 0;
-        if (!m_world.raycast(glm::vec2(from), glm::vec2(dir), float(luaL_checknumber(L, 3)), collisionMap(), hit, &body)) {
+        const std::vector<const Tilemap*> maps = collisionMaps();
+        if (!m_world.raycast(glm::vec2(from), glm::vec2(dir), float(luaL_checknumber(L, 3)), maps, hit, &body)) {
             lua_pushnil(L);
             return 1;
         }
