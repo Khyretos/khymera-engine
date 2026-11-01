@@ -46,7 +46,7 @@ namespace {
 // base colour times the instance tint (sRGB).
 // keep: the dither range of a LOD cross-fade (kke::lodFadeKeep): model.frag
 // draws a pixel when keep.x <= its threshold < keep.y. 112 bytes in all.
-struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; };
+struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; }; // keep.z: 1 = a character (no snow)
 struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 
 // The vertex colour slot carries the *overlay position*: where the vertex
@@ -2198,7 +2198,8 @@ void ModelModule::render(const RenderContext& ctx) {
                 // space: overlayScale carries the object's scale for them.
                 PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
-                                  glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f), glm::vec4(keep, 0.0f, 0.0f) };
+                                  glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
+                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, 0.0f) }; // keep.z: a character, no snow on it
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
                 if (deformed) {
                     SkinnedBuffers& sb = inst.deformed[gm.meshIndex];

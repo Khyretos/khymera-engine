@@ -230,8 +230,20 @@ What it works out on top of the blend:
   distance / 343 s later: `Lightning {distance, bearing, delay}` then `Thunder {distance}`.
 - **Visibility** in metres, from the fog, rain and snow.
 
-What the player sees, applied by the engine (each can be turned off: `weather.particles(false)`,
-`weather.lighting(false)`):
+What the player sees, applied by the engine. Nothing is set in stone: each part is a number the game
+sets and the player's settings scale again (and `weather.lighting(false)` leaves the light alone):
+
+| Game (Lua) | Player (settings.json `graphics.`, Settings menu WEATHER) | What it scales |
+|---|---|---|
+| `weather.particles(0..2)` (or true/false) | `weatherParticles` 0..1, "Rain and snow" | how much rain and snow falls on screen; 0 stops the emitters |
+| `weather.surfaces(0..1)` | `weatherSurfaces` 0..1, "Wet and snowy ground" | how wet, puddled and snowy the ground looks; 0 = none |
+| `weather.clouds(0..1)` | `weatherClouds` 0..1, "Clouds" | the cloud layer; 0 = none |
+
+Each call without an argument gives the current value. They change only what is drawn: the weather
+itself (`weather.state()`: wetness, snow cover, temperature, lightning) runs the same, so a game can still
+make puddles splash. How strong a weather is lives in its type: `rain` from 0 (none) through
+`drizzle` (0.25), `rain` (0.6) to `storm` (1), and `weather.define{ name = "shower", rain = 0.35 }` makes
+any strength in between.
 
 - **Particles.** `rain` (one to three emitters by intensity), `downpour` for a cloudburst and `snow`,
   born above the camera and falling to a floor below it, moving with it (the effects are the
@@ -244,8 +256,8 @@ What the player sees, applied by the engine (each can be turned off: `weather.pa
   porous surfaces darken (to about half), everything turns glossier, walls less than floors; once the
   ground is soaked (wetness above about 0.45) puddles form on flat ground in the low spots, dark and
   mirror-smooth. Snow: lies on faces that point up (none on walls), in patches first where the cover
-  is thin, all over at full cover. The patches come from world-space noise, so they stay put as the
-  camera moves. `kke::snowAmount` and `kke::puddleAmount` (kke/Sky.h) give the same numbers on the CPU.
+  is thin, all over at full cover. Characters (models with a skeleton) get wet but never snowy. The
+  patches come from world-space noise, so they stay put as the camera moves. `kke::snowAmount` and `kke::puddleAmount` (kke/Sky.h) give the same numbers on the CPU.
 - **Clouds** over the gradient sky: a layer 1500 m up covering as much of the sky as the weather's
   cloud cover (a few at `partly_cloudy`, all of it at `overcast`), drifting downwind three times as fast
   as the wind at the ground. Thin edges are silver against the sun, thick ones darker; they take a

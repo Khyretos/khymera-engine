@@ -48,6 +48,7 @@ struct Fixture {
         int count = 0;
         glm::vec3 position{ 0.0f };
         float floor = 0.0f;
+        float density = 1.0f;
         int calls = 0;
     };
     std::map<std::string, Stream> streams;
@@ -59,8 +60,9 @@ struct Fixture {
         lighting.exposure = 1.0f;
         lighting.ambientColor = glm::vec3(0.2f, 0.3f, 0.4f);
         weather.attach(&lighting);
-        weather.precipitation = [this](const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor) {
+        weather.precipitation = [this](const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor, float density) {
             Stream& s = streams[family];
+            s.density = density;
             s.effect = effect;
             s.count = count;
             s.position = position;
@@ -395,4 +397,43 @@ TEST(ScriptWeather, TheCloudsDriftWithTheWind) {
     const float ground = f.weather.weather().state().windSpeed;
     EXPECT_LT(moved.x, -1.5f * ground) << "faster than the ground wind, downwind";
     EXPECT_NEAR(moved.y, 0.0f, std::abs(moved.x) * 0.5f);
+}
+
+// ENG-F81: nothing is set in stone. The game scales what is drawn (weather.particles/surfaces/clouds),
+// the player's settings scale it again, and 0 turns each off; the weather itself runs on.
+TEST(ScriptWeather, GameAndPlayerScaleWhatIsDrawn) {
+    Fixture f;
+    kke::WeatherQuality quality;
+    f.weather.setQuality(&quality);
+    ASSERT_TRUE(f.run("weather.set('storm', 0)")) << lastError(f.vm);
+    f.tick(600); // a minute of storm: the ground soaks
+    EXPECT_EQ(f.streams["rain"].effect, "downpour");
+    EXPECT_FLOAT_EQ(f.streams["rain"].density, 1.0f);
+    const float wet = f.lighting.weather.wetness, clouds = f.lighting.weather.clouds;
+    ASSERT_GT(wet, 0.3f);
+    ASSERT_GT(clouds, 0.5f);
+    // the game: half the rain, a quarter of the wetness, no clouds
+    ASSERT_TRUE(f.run("weather.particles(0.5) weather.surfaces(0.25) weather.clouds(false) p = weather.particles()")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "p"), 0.5);
+    f.tick();
+    EXPECT_FLOAT_EQ(f.streams["rain"].density, 0.5f);
+    EXPECT_NEAR(f.lighting.weather.wetness, f.weather.weather().state().wetness * 0.25f, 1e-5f);
+    EXPECT_FLOAT_EQ(f.lighting.weather.clouds, 0.0f);
+    // the player on top: half again, and the ground effects off
+    quality.particles = 0.5f;
+    quality.surfaces = 0.0f;
+    f.tick();
+    EXPECT_FLOAT_EQ(f.streams["rain"].density, 0.25f);
+    EXPECT_FLOAT_EQ(f.lighting.weather.wetness, 0.0f);
+    EXPECT_FLOAT_EQ(f.lighting.weather.snowCover, 0.0f);
+    EXPECT_GT(f.weather.weather().state().wetness, 0.3f) << "the weather itself still soaks the ground (games can read it)";
+    // rain and snow off: no emitters at all
+    quality.particles = 0.0f;
+    f.tick();
+    EXPECT_EQ(f.streams["rain"].count, 0);
+    EXPECT_EQ(f.streams["rain"].effect, "");
+    quality = kke::WeatherQuality{};
+    f.tick();
+    EXPECT_EQ(f.streams["rain"].effect, "downpour") << "and back";
+    EXPECT_FALSE(f.run("weather.surfaces(3)")) << "out of range is an error";
 }

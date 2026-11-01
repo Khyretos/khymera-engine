@@ -68,6 +68,10 @@ struct EngineSettings {
         std::string upscaler = "auto";
         float upscaleSharpness = 0.2f;
         float brightness = 1.0f;       // multiplies ambient light
+        // Weather (ENG-F81), each 0 (off) .. 1 (all): rain and snow on screen, wet and snowy ground, clouds.
+        float weatherParticles = 1.0f;
+        float weatherSurfaces = 1.0f;
+        float weatherClouds = 1.0f;
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
     } graphics;

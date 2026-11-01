@@ -722,6 +722,23 @@ void GameShellModule::buildPage() {
             r.onChange = changed;
             addRow(std::move(r));
         }
+        // ENG-F81: how much weather is drawn, for slower machines or taste (0 = off).
+        heading("WEATHER");
+        auto weatherRow = [&](const char* label, float* v) {
+            Row r;
+            r.kind = Row::Kind::SliderF;
+            r.label = label;
+            r.f = [v] { return v; };
+            r.min = 0.0f;
+            r.max = 1.0f;
+            r.step = 0.25f;
+            r.format = "%.2fx";
+            r.onChange = changed;
+            addRow(std::move(r));
+        };
+        weatherRow("Rain and snow", &s.graphics.weatherParticles);
+        weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
+        weatherRow("Clouds", &s.graphics.weatherClouds);
         heading("SOUND");
         auto volume = [&](const char* label, int* v) {
             Row r;

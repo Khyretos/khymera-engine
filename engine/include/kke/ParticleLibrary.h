@@ -42,6 +42,7 @@ public:
         glm::vec3 velocity{0.0f};            // of what it came from (a moving car's sparks, a running torch)
         float scale = 1.0f;                  // x speed, size and area: 2 = an effect twice as big
         float floor = 0.0f;                  // y of the ground: sparks bounce, flakes and chips land there
+        float rate = 1.0f;                   // x every stream's rate: 0.5 = half the rain (the player's weather setting)
     };
 
     // Adds the effects in a data file (a map of name -> effect, JSON or
