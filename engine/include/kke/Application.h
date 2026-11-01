@@ -520,6 +520,25 @@ public:
     // in a replay (docs/DETERMINISM.md). For effects that only need to look
     // alive (a camera shake, a blinking hint), use it instead of a clock.
     float frameTime() const { return m_now; }
+    // The same in double precision, for a clock a session keeps for hours
+    // (NetModule's): the sum of the frames' time steps so far.
+    double replayTime() const;
+    // Data a module needs to play a session again that isn't input
+    // (docs/DETERMINISM.md "Online games"): NetModule records what arrived
+    // over the network, so a replay of an online game plays back without
+    // the other players. `stream` is a key like a claim's ("net").
+    //   recordingReplayData()      a replay is being recorded
+    //   recordReplayData(s, line)  adds a line (no line breaks) at this frame
+    //   replayHasData(s)           the replay being played has lines of s
+    //   replayData(s)              its next line made on this frame or
+    //                              before, or nullptr (none due yet, or none left)
+    //   takeReplayData(s)          moves past it (and records it again
+    //                              when this session is recorded too)
+    bool recordingReplayData() const;
+    void recordReplayData(const std::string& stream, const std::string& line);
+    bool replayHasData(const std::string& stream) const;
+    const std::string* replayData(const std::string& stream) const;
+    void takeReplayData(const std::string& stream);
     // Where a replay being played first came out different from the
     // recording (a module's stateHash at a check tick), or null while it
     // matches. Logged once as an error when it happens.

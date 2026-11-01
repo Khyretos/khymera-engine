@@ -61,6 +61,7 @@
 #include <cstring>
 #include <filesystem>
 #include <optional>
+#include <map>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <system_error>
@@ -918,6 +919,30 @@ struct Application::ReplayRun {
         }
     }
 
+    // Data lines of the replay being played, per stream (indices into
+    // playback.data), and how far each stream has been taken.
+    std::map<std::string, std::vector<size_t>, std::less<>> dataIndex;
+    std::map<std::string, size_t, std::less<>> dataNext;
+    void indexData() {
+        dataIndex.clear();
+        dataNext.clear();
+        for (size_t i = 0; i < playback.data.size(); ++i) dataIndex[playback.data[i].stream].push_back(i);
+    }
+    const Replay::DataLine* dueData(const std::string& stream) const {
+        if (!playing) return nullptr;
+        const auto it = dataIndex.find(stream);
+        if (it == dataIndex.end()) return nullptr;
+        const auto next = dataNext.find(stream);
+        const size_t at = next == dataNext.end() ? 0 : next->second;
+        if (at >= it->second.size()) return nullptr;
+        const Replay::DataLine& d = playback.data[it->second[at]];
+        return d.frame <= frame ? &d : nullptr;
+    }
+    void recordData(const std::string& stream, const std::string& line) {
+        if (!record || !Replay::validClaimKey(stream) || line.find_first_of("\r\n") != std::string::npos) return;
+        recording.data.push_back({ frame, stream, line });
+    }
+
     void pushDue(SDL_Window* window) {
         if (!playing) return;
         const SDL_WindowID id = SDL_GetWindowID(window);
@@ -937,6 +962,7 @@ bool Application::playReplay(const std::string& path, std::string* error) {
     setSessionSeed(r.seed); // before the modules start: Lua and every Rng derive from it
     m_replay->playback = std::move(r);
     m_replay->check = ReplayCheck(m_replay->playback);
+    m_replay->indexData();
     m_replay->playing = true;
     log::get("Replay")->info("playing {}: {} frame(s), {:.1f} s, seed {}", path, m_replay->playback.dts.size(), m_replay->playback.seconds(),
                              m_replay->playback.seed);
@@ -967,8 +993,31 @@ void Application::setRecordReplay(bool on) {
         m_replay->recording.cutTicks.clear();
         m_replay->recording.checks.clear();
         m_replay->recording.claims.clear();
+        m_replay->recording.data.clear();
         m_replay->recording.tape = harness::InputTape{};
     }
+}
+
+double Application::replayTime() const { return m_replay->time; }
+
+bool Application::recordingReplayData() const { return m_replay->record; }
+
+void Application::recordReplayData(const std::string& stream, const std::string& line) { m_replay->recordData(stream, line); }
+
+bool Application::replayHasData(const std::string& stream) const {
+    return m_replay->playing && m_replay->dataIndex.find(stream) != m_replay->dataIndex.end();
+}
+
+const std::string* Application::replayData(const std::string& stream) const {
+    const Replay::DataLine* d = m_replay->dueData(stream);
+    return d ? &d->text : nullptr;
+}
+
+void Application::takeReplayData(const std::string& stream) {
+    const Replay::DataLine* d = m_replay->dueData(stream);
+    if (!d) return;
+    m_replay->recordData(stream, d->text);
+    ++m_replay->dataNext[stream];
 }
 
 const Application::ReplayDivergence* Application::replayDivergence() const {

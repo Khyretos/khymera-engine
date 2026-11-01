@@ -128,6 +128,7 @@ set(ENGINE_SOURCES
     src/net/SecureTransport.cpp
     src/net/Relay.cpp
     src/net/RollbackLink.cpp
+    src/net/TapeTransport.cpp
     src/net/Matchmaking.cpp
     src/net/SyncedTables.cpp
     src/server/ServerConfig.cpp

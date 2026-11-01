@@ -109,7 +109,8 @@ stick, so a HOTAS run plays back on a laptop. A stick resting still costs
 nothing; one moving costs a line per changed axis per frame.
 
 Limits: the same build and the same game data (a replay is input, not
-video); online games need state snapshots too (later).
+video). Online games record what arrives over the network too ("Online
+games" below).
 
 ## Session tapes: a replay that proves itself
 
@@ -207,6 +208,61 @@ Anything else lists its problems in the verdict, for example
 This is the engine side. The server side (a job queue that verifies
 uploaded runs, a leaderboard that only takes verified ones) is planned
 in docs/ANTI_CHEAT.md.
+
+## Online games
+
+Online, the other players' moves, the host's snapshots and every event come
+over the network, and they are not this machine's input. So an online
+session's replay also records everything the session received: between
+the game's networking and the encrypted connection sits a
+`kke::net::TapeTransport` (kke/net/TapeTransport.h) that writes down, as
+`data <frame> net ...` lines in the replay, what each poll of the
+connection gave (after decryption), who connected and left, and what
+hosting and connecting answered. Join codes and the matchmaker's choices
+are recorded the same way, and so is `KKE_NET`.
+
+Playing the replay, hosting and joining don't open a socket: the same
+transport answers from the recording, on the same polls, and what the
+game sends goes nowhere. The other players play exactly as they did, the
+state checks compare and the claims are made again, so a replay of an
+online race verifies like any other (`KKE_REPLAY_VERIFY`). Nobody else has
+to be online.
+
+```sh
+KKE_NET=join:192.168.1.20 KKE_REPLAY_SAVE=race.kkereplay ./racing   # race online, quit
+KKE_REPLAY=race.kkereplay KKE_REPLAY_VERIFY=verdict.json ./racing   # alone, no network
+```
+
+It works for both kinds of online game:
+
+- **NetModule** games (a host and guests: racing, the party games, Climb
+  Race): host or guest, the recording is made with no change to the game.
+- **Rollback** games (`kke::net::RollbackOnline`, games/rollback_fight):
+  set `config.tape = kke::net::replayTapeIo(app)` (kke/net/ReplayTape.h).
+  The host's match seed is recorded too.
+
+What makes it repeatable:
+
+- The network's clock is the frames' time (`Application::replayTime()`),
+  not the wall clock, so interpolation, snapshots and timeouts run the
+  same in the replay.
+- A replay holds no addresses: it may be shared, and the game never needs
+  them back.
+- A replay that asks for something the recording doesn't hold where it
+  asks (it hosts where the recording joined) logs `online replay: ...`
+  once; the state checks then name where it went wrong.
+
+Cost: what arrived, in base64. Measured: a guest in a four-car online
+race records about 80 KB a minute (the host's snapshots), the host about
+35 KB, a Rollback Fight match about 60 KB; a few MB an hour.
+
+Run a replay with the same game settings it was recorded with
+(`KKE_RACE_*`, `KKE_RBF*`), as for every replay; `KKE_NET` comes from the
+recording.
+
+Any module can record data of its own the same way:
+`app.recordReplayData(stream, line)` while recording, `app.replayData(stream)`
+/ `app.takeReplayData(stream)` while a replay plays.
 
 ## Finding leaks
 

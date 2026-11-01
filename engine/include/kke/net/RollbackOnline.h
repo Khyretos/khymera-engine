@@ -10,10 +10,17 @@
 //
 // Then each frame update(now), and each fixed tick link().tick(input).
 // Built with KKE_ENABLE_NET.
+//
+// Replays (ENG-F54, docs/DETERMINISM.md "Online games"): give config().tape
+// a writer and everything the match receives is recorded (a TapeTransport
+// over the encrypted connection), with the host's seed and the
+// matchmaker's choices; give it a reader instead and host, join and
+// findMatch play that recording back with no network.
 
 #include "kke/net/Matchmaking.h"
 #include "kke/net/Relay.h"
 #include "kke/net/RollbackLink.h"
+#include "kke/net/TapeTransport.h"
 #include "kke/net/Transport.h"
 
 #include <memory>
@@ -31,6 +38,7 @@ struct RollbackOnlineConfig {
     uint16_t firstPort = 27980;  // hosting takes the first free port from here
     uint16_t portRange = 16;
     LinkConditions simulated;  // lag, jitter and loss added to everything sent (testing)
+    TapeIo tape;               // replays: write = record the match, next/take = play one back (no network)
 };
 
 class RollbackOnline {
@@ -50,8 +58,9 @@ public:
     const std::string& status() const { return m_status; }
     std::string joinCode() const;     // hosting through a relay: what friends type ("K7M-Q2P@relay")
     uint16_t port() const;            // the UDP port in use
-    bool searching() const { return m_search != nullptr; }
-    bool busy() const { return m_link || m_search || m_join; } // anything going on
+    bool searching() const { return m_search != nullptr || m_tapeMatch; }
+    bool busy() const { return m_link || m_search || m_join || m_tapeJoin || m_tapeMatch; } // anything going on
+    bool playingTape() const { return static_cast<bool>(m_config.tape.next); }
 
     RollbackOnlineConfig& config() { return m_config; }
 
@@ -60,11 +69,17 @@ private:
     void startLink();
     void startRelayHost();
     void connectJoined();
+    void note(const std::string& line);              // recording: a line of the replay
+    const std::string* tapeLine(const char* prefix); // playing: the next line if it starts with prefix
+    void updateFromTape();
     RollbackGame m_game;
     RollbackOnlineConfig m_config;
     std::unique_ptr<ITransport> m_transport;   // ConditionedTransport over ENet
     EnetTransport* m_enet = nullptr;
     std::unique_ptr<SecureTransport> m_secure;
+    std::unique_ptr<TapeTransport> m_tape;     // over m_secure, or alone playing a replay: what the link uses
+    bool m_tapeJoin = false;                   // playing: joined by code, the connection comes when the recording made it
+    bool m_tapeMatch = false;                  // playing: the matchmaker's choices come from the recording
     std::unique_ptr<RollbackLink> m_link;
     std::unique_ptr<RelayHost> m_relayHost;
     std::unique_ptr<RelayJoin> m_join;
