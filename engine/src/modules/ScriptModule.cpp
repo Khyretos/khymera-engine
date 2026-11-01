@@ -23,6 +23,9 @@
 #if KKE_ENABLE_NET
 #include "kke/modules/NetModule.h"
 #endif
+#if KKE_ENABLE_FEMFX
+#include "kke/modules/PhysicsModule.h"
+#endif
 
 #include <RmlUi/Core/EventListener.h>
 #include <imgui.h>
