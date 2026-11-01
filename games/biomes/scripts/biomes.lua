@@ -149,8 +149,9 @@ local function meadow()
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }, { layer = "grass", density = 2, sway = 0.3, seed = 3 })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Wildflowers_Patch_01", "SM_Env_Sunflower_01" },
              { layer = "flowers", density = 12, align = true, sway = 0.8, seed = 4 })
+  -- Boulders keep out of the glade too: the camera skims 3 m over the ground there.
   scatterAll(MEADOW, { "SM_Env_Rock_01", "SM_Env_Rock_02", "SM_Env_Rock_03", "SM_Env_Rock_Pile_01", "SM_Env_Rock_Pile_04" },
-             { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5 })
+             { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5, clear = glade })
   scatterAll(MEADOW, { "SM_Prop_Mushroom_Group_02", "SM_Prop_Mushroom_Group_04", "SM_Env_Ground_Cover_01" },
              { layer = "grass", density = 1.5, align = true, seed = 6 })
   terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
