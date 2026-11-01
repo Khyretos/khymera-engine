@@ -344,6 +344,116 @@ float angleBetween(const glm::quat& a, const glm::quat& b) {
     return 2.0f * std::atan2(glm::length(glm::vec3(d.x, d.y, d.z)), std::abs(d.w)) * 57.29577951f;
 }
 
+// Rotation of a model-space matrix that may carry scale.
+glm::quat rotationOfMatrix(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int i = 0; i < 3; ++i) {
+        const float len = glm::length(r[i]);
+        if (len > 1e-8f) r[i] /= len;
+    }
+    return glm::normalize(glm::quat_cast(r));
+}
+
+float across(const glm::vec3& a, const glm::vec3& b) { return glm::length(glm::vec2(a.x - b.x, a.z - b.z)); }
+
+// Planted feet held still (MotionCleanOptions "Foot contacts").
+void lockFeet(std::vector<Pose>& f, float rate, const MotionCleanOptions& o, MotionCleanReport& rep) {
+    const ModelData& model = *o.skeleton;
+    const size_t n = f.size(), bones = model.bones.size();
+    std::vector<TwoBoneChain> legs;
+    for (const TwoBoneChain& c : o.feet)
+        if (c.valid() && static_cast<size_t>(std::max({ c.upper, c.lower, c.end })) < bones && model.bones[static_cast<size_t>(c.end)].parent >= 0) legs.push_back(c);
+    if (legs.empty() || n < 3 || bones == 0) return;
+    for (const Pose& p : f)
+        if (p.size() != bones) return; // a clip for another skeleton
+
+    // where every foot is, and how it is turned, frame by frame
+    std::vector<std::vector<glm::vec3>> at(legs.size(), std::vector<glm::vec3>(n));
+    std::vector<std::vector<glm::quat>> turn(legs.size(), std::vector<glm::quat>(n));
+    float floor = 1e30f; // lowered to the lowest foot below
+    for (size_t i = 0; i < n; ++i) {
+        const std::vector<glm::mat4> world = poseToModel(model, f[i]);
+        for (size_t k = 0; k < legs.size(); ++k) {
+            const glm::mat4& m = world[static_cast<size_t>(legs[k].end)];
+            at[k][i] = glm::vec3(m[3]);
+            turn[k][i] = rotationOfMatrix(m);
+            floor = std::min(floor, at[k][i].y);
+        }
+    }
+
+    const float dt = 1.0f / rate;
+    const size_t minRun = std::max<size_t>(2, static_cast<size_t>(std::lround(std::max(0.0f, o.footMinContact) * rate)));
+    const size_t blend = static_cast<size_t>(std::lround(std::max(0.0f, o.footBlend) * rate));
+    struct Hold {
+        float weight = 0.0f;
+        glm::vec3 target{ 0.0f };
+    };
+    std::vector<std::vector<Hold>> hold(legs.size(), std::vector<Hold>(n));
+    std::vector<std::vector<std::pair<size_t, size_t>>> runsOf(legs.size());
+    for (size_t k = 0; k < legs.size(); ++k) {
+        const std::vector<glm::vec3>& p = at[k];
+        std::vector<bool> down(n);
+        for (size_t i = 0; i < n; ++i) {
+            const size_t a = i > 0 ? i - 1 : i, b = i + 1 < n ? i + 1 : i;
+            const float speed = across(p[b], p[a]) / (static_cast<float>(b - a) * dt);
+            down[i] = p[i].y - floor <= o.footHeight && speed <= o.footSpeed;
+        }
+        for (size_t i = 0; i < n;) {
+            if (!down[i]) {
+                ++i;
+                continue;
+            }
+            size_t e = i;
+            while (e + 1 < n && down[e + 1]) ++e;
+            if (e - i + 1 >= minRun) runsOf[k].emplace_back(i, e);
+            i = e + 1;
+        }
+        for (const auto& [s, e] : runsOf[k]) {
+            glm::vec3 mean(0.0f);
+            for (size_t i = s; i <= e; ++i) mean += p[i];
+            mean /= static_cast<float>(e - s + 1);
+            ++rep.footContacts;
+            for (size_t i = s; i <= e; ++i) {
+                rep.footSlideBefore = std::max(rep.footSlideBefore, across(p[i], mean));
+                hold[k][i] = { 1.0f, mean };
+            }
+            // easing in before and out after: the foot comes down onto the spot and lifts off from it
+            for (size_t j = 1; j <= blend; ++j) {
+                const float w = 1.0f - static_cast<float>(j) / static_cast<float>(blend + 1);
+                if (s >= j && hold[k][s - j].weight < w) hold[k][s - j] = { w, mean };
+                if (e + j < n && hold[k][e + j].weight < w) hold[k][e + j] = { w, mean };
+            }
+        }
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        for (size_t k = 0; k < legs.size(); ++k) {
+            const Hold& h = hold[k][i];
+            if (h.weight <= 0.0f) continue;
+            const TwoBoneChain& leg = legs[k];
+            std::vector<glm::mat4> world = poseToModel(model, f[i]);
+            const glm::vec3 hip(world[static_cast<size_t>(leg.upper)][3]), knee(world[static_cast<size_t>(leg.lower)][3]);
+            // the knee keeps bending the way it does: the pole is out past it from the hip-foot line
+            const glm::vec3 pole = knee + (knee - 0.5f * (hip + at[k][i]));
+            solveTwoBone(model, f[i], leg, h.target, pole, h.weight);
+            world = poseToModel(model, f[i]);
+            const glm::quat parent = rotationOfMatrix(world[static_cast<size_t>(model.bones[static_cast<size_t>(leg.end)].parent)]);
+            f[i][static_cast<size_t>(leg.end)].r = glm::normalize(glm::inverse(parent) * turn[k][i]);
+            if (h.weight >= 1.0f) ++rep.footFramesLocked;
+        }
+    }
+
+    // how still the planted feet are now
+    for (size_t i = 0; i < n; ++i) {
+        bool any = false;
+        for (size_t k = 0; k < legs.size(); ++k) any = any || hold[k][i].weight >= 1.0f;
+        if (!any) continue;
+        const std::vector<glm::mat4> world = poseToModel(model, f[i]);
+        for (size_t k = 0; k < legs.size(); ++k)
+            if (hold[k][i].weight >= 1.0f) rep.footSlideAfter = std::max(rep.footSlideAfter, across(glm::vec3(world[static_cast<size_t>(legs[k].end)][3]), hold[k][i].target));
+    }
+}
+
 } // namespace
 
 std::vector<Pose> cleanMotion(const std::vector<Pose>& input, float rate, const MotionCleanOptions& o, MotionCleanReport* report) {
@@ -447,6 +557,9 @@ std::vector<Pose> cleanMotion(const std::vector<Pose>& input, float rate, const 
         outRate = o.resampleRate;
     }
 
+    // foot contacts, while the root still travels
+    if (o.skeleton && !o.feet.empty()) lockFeet(f, outRate, o, rep);
+
     // in place: the root's horizontal travel goes
     if (o.inPlaceBone >= 0 && static_cast<size_t>(o.inPlaceBone) < bones && !f.empty()) {
         const size_t b = static_cast<size_t>(o.inPlaceBone);
@@ -476,6 +589,21 @@ std::vector<Pose> cleanMotion(const std::vector<Pose>& input, float rate, const 
     rep.sampleRate = outRate;
     if (report) *report = rep;
     return f;
+}
+
+std::vector<TwoBoneChain> footChains(const ModelData& model) {
+    std::vector<TwoBoneChain> out;
+    for (const char* side : { "_l", "_r" }) {
+        TwoBoneChain c;
+        for (size_t b = 0; b < model.bones.size(); ++b) {
+            const std::string name = canonicalBoneName(model.bones[b].name);
+            if (name == std::string("thigh") + side) c.upper = static_cast<int>(b);
+            if (name == std::string("calf") + side) c.lower = static_cast<int>(b);
+            if (name == std::string("foot") + side) c.end = static_cast<int>(b);
+        }
+        if (c.valid()) out.push_back(c);
+    }
+    return out;
 }
 
 ModelAnimation cleanAnimation(const ModelAnimation& clip, const MotionCleanOptions& options, MotionCleanReport* report) {

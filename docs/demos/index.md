@@ -35,6 +35,7 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | An action game against crowds | [Goblin Horde](../../games/goblin_horde/README.md) | [melee combat](../COMBAT.md), [AI](../AI.md) |
 | A strategy or squad game | [Platoon](../../games/platoon/README.md) | [command kit](../../games/command_kit/README.md), [commands and orders](../COMMANDS.md) |
 | A pet, a companion, or animals that react to you | [Pet companion](../../games/pet_companion/README.md), [Farm](../../games/farm_demo/README.md) | [AI](../AI.md) |
+| Open landscapes: hills, mountains, deserts, forests, rivers | [Biomes](../../games/biomes/README.md) | [terrain](../TERRAIN.md), [moods and weather](../MOODS.md) |
 | Creatures that walk without animation clips | [Procedural animation](../../games/procedural_demo/README.md) | [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | Characters that run in any direction, play clips made for another skeleton, or reach with long chains | [Animation](../../games/anim_demo/README.md) | [movement](../MOVEMENT.md), [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | A third-person adventure, or anything using every system at once | [kke_demo showcase](../../games/showcase/README.md) | [the showcase guide](../SHOWCASE.md) |

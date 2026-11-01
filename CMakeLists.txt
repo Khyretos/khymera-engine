@@ -1333,6 +1333,8 @@ endif()
 # from it with tools/new_game, which lists them in games/my_games.cmake.
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(games/template)
+    # Biome showcase (games/biomes/README.md): Lua on the engine's terrain.
+    add_subdirectory(games/biomes)
     include(games/my_games.cmake)
     # The cookbook (docs/cookbook/): cameras, animation and IK recipes.
     add_subdirectory(games/cookbook)

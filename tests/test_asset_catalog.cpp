@@ -458,3 +458,29 @@ TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
     EXPECT_EQ(c.pack("POLYGON_Prototype")->overlayTextures.size(), 2u);
     fs::remove_all(root);
 }
+
+TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
+    fs::path root = fs::temp_directory_path() / "kke_catalog_qualified";
+    fs::remove_all(root);
+    touch(root / "POLYGON_NatureBiomes_AlpineMountain/FBX/SM_Env_Rock_01.fbx");
+    touch(root / "POLYGON_NatureBiomes_AridDesert_SourceFiles_v1/FBX/SM_Env_Rock_01.fbx");
+    touch(root / "POLYGON_NatureBiomes_AridDesert_SourceFiles_v1/FBX/SM_Env_Cactus_01.fbx");
+    auto c = kke::AssetCatalog::scan(root.string());
+    ASSERT_EQ(c.packs.size(), 2u);
+    const kke::CatalogAsset* desert = c.findQualified("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01");
+    ASSERT_NE(desert, nullptr);
+    EXPECT_NE(desert->path.find("AridDesert"), std::string::npos);
+    const kke::CatalogAsset* alpine = c.findQualified("POLYGON_NatureBiomes_AlpineMountain/SM_Env_Rock_01");
+    ASSERT_NE(alpine, nullptr);
+    EXPECT_NE(alpine->path.find("AlpineMountain"), std::string::npos);
+    EXPECT_NE(c.findQualified("PolygonNatureBiomesAridDesert/SM_Env_Cactus_01"), nullptr) << "pack names match as everywhere else";
+    EXPECT_EQ(c.findQualified("SM_Env_Cactus_01"), c.find("SM_Env_Cactus_01")) << "a plain name is any pack's";
+    std::string why;
+    EXPECT_EQ(c.findQualified("POLYGON_NatureBiomes_AlpineMountain/SM_Env_Cactus_01", &why), nullptr) << "not that pack's, even though another has it";
+    EXPECT_NE(why.find("pack 'POLYGON_NatureBiomes_AlpineMountain' has no 'SM_Env_Cactus_01'"), std::string::npos) << why;
+    why.clear();
+    EXPECT_EQ(c.findQualified("models/door", &why), nullptr);
+    EXPECT_TRUE(why.empty()) << "not a pack: maybe a file in the game's folder";
+    EXPECT_EQ(c.findQualified("POLYGON_NatureBiomes_AridDesert/FBX/SM_Env_Rock_01"), nullptr);
+    fs::remove_all(root);
+}

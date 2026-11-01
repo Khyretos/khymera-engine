@@ -249,6 +249,7 @@ the game says which pack it missed. With the packs:
 | duel | Universal Animation Library 2, Universal Animation Library (optional: the kick, dodges and body hits) |
 | goblin_horde | POLYGON_Goblin_War_Camp, POLYGON_Dungeon_Pack, POLYGON_Fantasy_Rivals, POLYGON_Fantasy_Characters, Universal Animation Library 2, Universal Animation Library (optional: kicks and spells) |
 | farm_demo | POLYGON_Farm, POLYGON_Dogs, Farm Animals Animated by Quaternius |
+| biomes | POLYGON_NatureBiomes_MeadowForest, POLYGON_NatureBiomes_AlpineMountain, POLYGON_NatureBiomes_AridDesert |
 | pet_companion | POLYGON_Dogs, POLYGON_Town, Farm Animals Animated by Quaternius (the pug) |
 | platoon | POLYGON_Prototype |
 | jiggle_demo | POLYGON_Prototype, POLYGON_City_Characters, POLYGON_Fantasy_Characters |

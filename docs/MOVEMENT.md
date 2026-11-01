@@ -439,13 +439,48 @@ works in this order, each step off until asked for:
 | `spikeDegrees`, `spikeMetres` | a value that jumps and straight back (a tracking glitch) is replaced by its neighbours' midpoint |
 | `smoothSeconds` | Gaussian smoothing with this sigma |
 | `resampleRate` | the clip at another frame rate |
+| `skeleton`, `feet` | foot contacts: planted feet held still (below) |
 | `inPlaceBone` | takes that bone's (the root's) horizontal travel out; its height stays; the report says how far it went |
 | `loopBlendSeconds` | the end crossfades into the start and the clip gets that much shorter, so a clip that returns to its pose loops without a pop (the root should be in place) |
 
 `MotionCleanReport` has the frame counts, how many spikes went and the travel.
 
-Not done: foot-contact clean-up (locking planted feet), and finger solving for
-hand-less markers.
+### Foot contacts
+
+A captured foot that should stand still skates: the suit drifts a centimetre
+or two while the actor's weight is on it. Give the clean-up the skeleton and
+the legs (`footChains(model)` finds a person's two, thigh, calf and foot, by
+canonical name: CMU, Mixamo, UE and Synty all work) and it finds where each
+foot is **planted** and holds it there:
+
+```cpp
+kke::MotionCleanOptions o;
+o.skeleton = &mocap;
+o.feet = kke::footChains(mocap);
+o.inPlaceBone = 0;                           // after the feet, as cleanMotion orders it
+kke::MotionCleanReport report;
+auto clip = kke::cleanAnimation(mocap.animations[0], o, &report);
+// report.footContacts, footFramesLocked, footSlideBefore / footSlideAfter (metres)
+```
+
+- Planted: the foot is within `footHeight` (5 cm) of the lowest any foot
+  gets and moves slower than `footSpeed` (0.3 m/s) across the ground, for at
+  least `footMinContact` (0.1 s).
+- Held: at the average of where it stood, by two-bone IK on the leg; the knee
+  keeps bending the way it did and the foot keeps its own rotation. It eases
+  on and off over `footBlend` (0.1 s) either side, so the foot comes down onto
+  its spot and lifts off from it.
+- It runs on the travelling motion, before `inPlaceBone` takes the travel out
+  (a planted foot of an in-place walk slides back at the walking speed, as it
+  should).
+- A spot the leg cannot reach (a capture whose hips go too far over one
+  planted foot) is reached as far as the leg goes.
+
+From Lua: `models.retarget(hero, mocap, {feet = true, inPlace = true})`.
+Tested on a synthetic walk that skates 3 cm a step: 1.5 cm of slide before,
+under 1 mm after (tests/test_mocap.cpp, `MocapFeet`).
+
+Not done: finger solving for hand-less markers.
 
 ## Not done yet (next)
 

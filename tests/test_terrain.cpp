@@ -410,6 +410,37 @@ TEST(Terrain, ErosionDigsNoPitsAtTheEdge) {
     EXPECT_GT(*std::min_element(t.heights().begin(), t.heights().end()), lowest - 5.0f);
 }
 
+TEST(Terrain, ErosionOnSteepRidgesLeavesNoSpikes) {
+    // Ridged mountains 70 m high over 240 m (the biomes demo's alpine valley):
+    // drops that ran out of life with a full load used to pile it into the four
+    // samples round them, and 40 000 of them left thousands of 1 m spikes.
+    kke::Terrain t(240.0f, 257);
+    kke::Terrain::Noise n;
+    n.seed = 23;
+    n.height = 70.0f;
+    n.ridged = true;
+    n.feature = 120.0f;
+    n.roughness = 0.55f;
+    t.generate(n);
+    auto spikes = [&] {
+        int count = 0;
+        for (int z = 1; z + 1 < t.samples(); ++z)
+            for (int x = 1; x + 1 < t.samples(); ++x) {
+                const float around = 0.25f * (t.sample(x + 1, z) + t.sample(x - 1, z) + t.sample(x, z + 1) + t.sample(x, z - 1));
+                count += std::abs(t.sample(x, z) - around) > 1.0f;
+            }
+        return count;
+    };
+    const int before = spikes();
+    kke::Terrain::Erosion e;
+    e.seed = 23;
+    e.droplets = 40000;
+    t.erode(e);
+    const int after = spikes();
+    // 319 before, 844 after (wear cuts gullies); the old settling left 9156
+    EXPECT_LE(after, 3 * before) << "before " << before;
+}
+
 TEST(Terrain, ARiverRunsDownhillToTheEdgeInAChannel) {
     // A slope falling towards +x, with a little noise.
     kke::Terrain t(200.0f, 101);
@@ -449,6 +480,27 @@ TEST(Terrain, ARiverStopsInAHollow) {
 }
 
 // ENG-F83: biomes.
+TEST(Terrain, AnOpenEndedBiomeBlendsOverTheLandNotOverItsNumbers) {
+    // A ramp 0..100 m. {75, 1e9}, as TERRAIN.md writes a snow line, blended
+    // over 15 % of a billion metres before: the snow covered the valley floor.
+    kke::Terrain t(200.0f, 101);
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, float(x));
+    kke::Terrain::Biomes b;
+    b.blend = 0.15f;
+    kke::Terrain::Biome snow;
+    snow.layer = 3;
+    snow.minHeight = 75.0f;
+    snow.maxHeight = 1e9f;
+    b.rules = { snow };
+    t.paintBiomes(b);
+    EXPECT_EQ(t.weights(90, 50)[3], 255) << "above the line: snow";
+    EXPECT_EQ(t.weights(30, 50)[3], 0) << "the valley: none";
+    EXPECT_EQ(t.weights(50, 50)[3], 0) << "15 m (15 % of the relief) below the line: none yet";
+    EXPECT_GT(t.weights(70, 50)[3], 0) << "just under it: blending in";
+    EXPECT_LT(t.weights(70, 50)[3], 255);
+}
+
 TEST(Terrain, BiomesPaintByHeightSlopeAndMoisture) {
     kke::Terrain t(200.0f, 101);
     // West half low and flat, east half a steep high ramp.
