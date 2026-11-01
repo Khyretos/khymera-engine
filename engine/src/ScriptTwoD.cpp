@@ -15,6 +15,9 @@
 #include "kke/VulkanDevice.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
+#include "kke/rhi/GlDevice.h"
+#include "kke/GlFrame.h"
+#include <glm/gtc/packing.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <lauxlib.h>
@@ -94,16 +97,23 @@ glm::vec4 srgbToLinear(const glm::vec4& c) {
 } // namespace
 
 // ---- GPU side: one pipeline, one bind group per atlas, a vertex buffer per frame in flight.
+// On the GL tier (docs/plans/rhi.md R2) the textures are the device's own
+// (their sampling in the texture: nearest for pixel art) and the shadow
+// distances an RGBA16F image (sprite2d.gl.frag: no storage buffers there).
 struct ScriptTwoD::Gpu {
+    static constexpr uint32_t kShadowRowTexels = uint32_t(ShadowMap2D::kBins) / 4;
     Application& app;
+    const bool gl;
     std::unique_ptr<rhi::BindGroupLayout> layout, lightLayout;
     std::unique_ptr<Pipeline> pipeline;
     VkRenderPass pipelinePass = VK_NULL_HANDLE;
     VkSampler nearest = VK_NULL_HANDLE, linear = VK_NULL_HANDLE;
     std::unique_ptr<Texture> white, flatNormal;
+    std::unique_ptr<rhi::Texture> glWhite, glFlatNormal;
     rhi::BindGroup whiteGroup{};
     struct AtlasGpu {
         std::unique_ptr<Texture> texture, normal;
+        std::unique_ptr<rhi::Texture> glTexture, glNormal;
         rhi::BindGroup group{};
         bool failed = false;
     };
@@ -111,27 +121,44 @@ struct ScriptTwoD::Gpu {
     std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
     std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
+    std::array<std::unique_ptr<rhi::Texture>, Renderer::kMaxFramesInFlight> shadowImages{};
     std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
 
-    explicit Gpu(Application& a) : app(a) {
+    explicit Gpu(Application& a) : app(a), gl(a.glTier()) {
         const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
         layout = app.gpu().createBindGroupLayout({ b, 2 });
-        const rhi::BindingLayout lb[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kFragment }, { 1, rhi::BindingType::StorageBuffer, rhi::kFragment } };
+        const rhi::BindingLayout lb[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kFragment },
+                                           { 1, gl ? rhi::BindingType::Texture : rhi::BindingType::StorageBuffer, rhi::kFragment } };
         lightLayout = app.gpu().createBindGroupLayout({ lb, 2 });
         for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
             lights[i] = app.gpu().createBuffer({ sizeof(LightsGpu), rhi::kUniformBuffer, rhi::Memory::Upload });
             const LightsGpu none{};
             lights[i]->upload(&none, sizeof(none));
-            shadows[i] = app.gpu().createBuffer({ kShadowBytes, rhi::kStorageBuffer, rhi::Memory::Upload });
             lightGroups[i] = app.gpu().createBindGroup(*lightLayout);
             rhi::BindingWrite w[2];
             w[0].binding = 0;
             w[0].buffer = lights[i]->ref();
             w[0].range = sizeof(LightsGpu);
             w[1].binding = 1;
-            w[1].buffer = shadows[i]->ref();
-            w[1].range = kShadowBytes;
+            if (gl) {
+                rhi::TextureDesc d{ kShadowRowTexels, uint32_t(kMaxLights2D), 1, rhi::TextureFormat::RGBA16F, rhi::Wrap::Clamp, false, false, true };
+                const std::vector<uint16_t> zero(size_t(kShadowRowTexels) * size_t(kMaxLights2D) * 4, 0);
+                shadowImages[i] = app.gpu().createTexture(d, zero.data());
+                w[1].texture = shadowImages[i]->ref();
+            } else {
+                shadows[i] = app.gpu().createBuffer({ kShadowBytes, rhi::kStorageBuffer, rhi::Memory::Upload });
+                w[1].buffer = shadows[i]->ref();
+                w[1].range = kShadowBytes;
+            }
             app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { w, 2 });
+        }
+        const uint8_t px[4] = { 255, 255, 255, 255 };
+        const uint8_t flat[4] = { 128, 128, 255, 255 };
+        if (gl) {
+            glWhite = makeDeviceTexture(app.gpu(), px, 1, 1, true, rhi::Wrap::Clamp, true);
+            glFlatNormal = makeDeviceTexture(app.gpu(), flat, 1, 1, false, rhi::Wrap::Clamp, true);
+            whiteGroup = group(glWhite->ref(), glFlatNormal->ref());
+            return;
         }
         VkSamplerCreateInfo si{};
         si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -144,14 +171,12 @@ struct ScriptTwoD::Gpu {
         si.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
         si.maxLod = VK_LOD_CLAMP_NONE;
         VK_CHECK(vkCreateSampler(app.device().device(), &si, nullptr, &linear));
-        const uint8_t px[4] = { 255, 255, 255, 255 };
         white = std::make_unique<Texture>(app.device(), px, 1, 1);
-        const uint8_t flat[4] = { 128, 128, 255, 255 };
         flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
         whiteGroup = group(*white, nullptr, nearest);
     }
     ~Gpu() {
-        vkDeviceWaitIdle(app.device().device());
+        if (!gl) vkDeviceWaitIdle(app.device().device());
         for (AtlasGpu& a : atlases)
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);
@@ -160,16 +185,28 @@ struct ScriptTwoD::Gpu {
         if (nearest) vkDestroySampler(app.device().device(), nearest, nullptr);
         if (linear) vkDestroySampler(app.device().device(), linear, nullptr);
     }
-    // An atlas and its normal map (null: flat), sampled alike.
-    rhi::BindGroup group(const Texture& t, const Texture* normal, VkSampler sampler) {
+    // An atlas and its normal map, as the device names them.
+    rhi::BindGroup group(rhi::TextureRef atlas, rhi::TextureRef normal) {
         rhi::BindGroup g = app.gpu().createBindGroup(*layout);
         rhi::BindingWrite w[2];
         w[0].binding = 0;
-        w[0].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        w[0].texture = atlas;
         w[1].binding = 1;
-        w[1].texture = rhi::TextureRef{ rhi::VulkanCommandList::toHandle((normal ? *normal : *flatNormal).imageView()), rhi::VulkanCommandList::toHandle(sampler), false };
+        w[1].texture = normal;
         app.gpu().writeBindGroup(g, *layout, { w, 2 });
         return g;
+    }
+    // An atlas and its normal map (null: flat), sampled alike.
+    rhi::BindGroup group(const Texture& t, const Texture* normal, VkSampler sampler) {
+        return group(rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false },
+                     rhi::TextureRef{ rhi::VulkanCommandList::toHandle((normal ? *normal : *flatNormal).imageView()), rhi::VulkanCommandList::toHandle(sampler), false });
+    }
+    // The shadow distances (floats, kBins per shadowed light) into this frame's image (GL).
+    void uploadShadowImage(uint32_t slot, const std::vector<float>& distances) {
+        std::vector<uint16_t> half(size_t(kShadowRowTexels) * size_t(kMaxLights2D) * 4, 0);
+        const size_t n = std::min(distances.size(), half.size());
+        for (size_t i = 0; i < n; ++i) half[i] = static_cast<uint16_t>(glm::packHalf1x16(std::min(distances[i], 65000.0f)));
+        static_cast<rhi::GlDevice&>(app.gpu()).updateTexture(*shadowImages[slot], half.data());
     }
     void ensurePipeline(VkRenderPass pass) {
         if (pipeline && pipelinePass == pass) return;
@@ -183,6 +220,14 @@ struct ScriptTwoD::Gpu {
         c.depthWriteEnable = false;
         c.blendEnable = true;
         c.pushConstantRange = { rhi::kVertex, 0, sizeof(glm::mat4) };
+        if (gl) {
+            // Over the tone-mapped 8-bit picture: written sRGB-encoded, as on a UNORM target.
+            c.bindGroupLayouts = { layout.get(), lightLayout.get() };
+            c.fragmentConstants = { 1u };
+            pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sprite2d.vert.spv", tierShader(true, "shaders/sprite2d.frag.spv"), c);
+            pipelinePass = pass;
+            return;
+        }
         c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout), rhi::VulkanBindGroupLayout::vk(*lightLayout) };
         c.fragmentConstants = { app.renderer().outputEncodesSrgb() ? 0u : 1u }; // as the UI: a UNORM target gets sRGB written
         pipeline = std::make_unique<Pipeline>(app.device(), pass, "shaders/sprite2d.vert.spv", "shaders/sprite2d.frag.spv", c);
@@ -475,11 +520,11 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
 
 void ScriptTwoD::render(const RenderContext& ctx) {
     if (!m_app || !m_active) return;
-    if (m_app->glTier()) return; // the 2D layer draws with Vulkan only for now (docs/plans/rhi.md R2)
     if (!m_gpu) m_gpu = std::make_unique<Gpu>(*m_app);
     Gpu& g = *m_gpu;
-    const VkExtent2D extent = m_app->renderer().extent();
-    const float aspect = extent.height ? float(extent.width) / float(extent.height) : 1.0f;
+    // GL: the window's shape (the tone-mapped picture's, which has the viewport set already).
+    const glm::uvec2 extent = g.gl ? m_app->frameSize() : glm::uvec2(m_app->renderer().extent().width, m_app->renderer().extent().height);
+    const float aspect = extent.y ? float(extent.x) / float(extent.y) : 1.0f;
     std::vector<Quad> quads;
     buildQuads(aspect, quads);
     if (quads.empty()) return;
@@ -511,10 +556,10 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         if (runs.empty() || runs.back().first != q.atlas) runs.emplace_back(q.atlas, 0u);
         runs.back().second += 6;
     }
-    const uint32_t slot = m_app->renderer().currentFrameIndex() % Renderer::kMaxFramesInFlight;
+    const uint32_t slot = m_app->frameSlot() % Renderer::kMaxFramesInFlight;
     const size_t bytes = verts.size() * sizeof(SpriteVertex);
     if (!g.vertices[slot] || g.capacity[slot] < bytes) {
-        if (g.vertices[slot]) m_app->renderer().retire(std::move(g.vertices[slot]));
+        if (g.vertices[slot]) m_app->retire(std::move(g.vertices[slot]));
         g.capacity[slot] = std::max<size_t>(bytes * 2, 64 * 1024);
         g.vertices[slot] = m_app->gpu().createBuffer({ g.capacity[slot], rhi::kVertexBuffer, rhi::Memory::Upload });
     }
@@ -541,16 +586,35 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     }
     lights.ambient.w = float(shown.size());
     g.lights[slot]->upload(&lights, sizeof(lights));
-    if (!shadowData.empty()) g.shadows[slot]->upload(shadowData.data(), shadowData.size() * sizeof(float));
+    if (!shadowData.empty()) {
+        if (g.gl) g.uploadShadowImage(slot, shadowData);
+        else g.shadows[slot]->upload(shadowData.data(), shadowData.size() * sizeof(float));
+    }
     // Atlases not loaded yet: load them now (a missing image draws as flat colour).
     g.atlases.resize(m_atlases.size());
     for (size_t i = 0; i < m_atlases.size(); ++i) {
         Gpu::AtlasGpu& a = g.atlases[i];
-        if (a.texture || a.failed) continue;
+        if (a.texture || a.glTexture || a.failed) continue;
         try {
             const Atlas& at = m_atlases[i];
             const uint32_t pw = uint32_t(std::max(at.width, 0)), ph = uint32_t(std::max(at.height, 0));
             const bool sized = pw > 0 && ph > 0;
+            if (g.gl) {
+                // The device's own textures, sampled as the atlas asks (nearest: pixel art).
+                rhi::Device& dev = m_app->gpu();
+                const bool px = at.pixel;
+                if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.glTexture = makeDeviceTexture(dev, at.pixels->data(), pw, ph, true, rhi::Wrap::Clamp, px);
+                else a.glTexture = loadDeviceTexture(dev, at.path, true, rhi::Wrap::Clamp, px);
+                if (!a.glTexture) throw std::runtime_error("can't read '" + at.path + "'");
+                if (at.normalPixels && sized && at.normalPixels->size() == size_t(pw) * size_t(ph) * 4) {
+                    a.glNormal = makeDeviceTexture(dev, at.normalPixels->data(), pw, ph, false, rhi::Wrap::Clamp, px);
+                } else if (!at.normal.empty()) {
+                    a.glNormal = loadDeviceTexture(dev, at.normal, false, rhi::Wrap::Clamp, px);
+                    if (!a.glNormal) log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat", at.name, at.normal);
+                }
+                a.group = g.group(a.glTexture->ref(), (a.glNormal ? *a.glNormal : *g.glFlatNormal).ref());
+                continue;
+            }
             if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.texture = std::make_unique<Texture>(m_app->device(), at.pixels->data(), pw, ph);
             else a.texture = std::make_unique<Texture>(m_app->device(), at.path);
             if (at.normalPixels && sized && at.normalPixels->size() == size_t(pw) * size_t(ph) * 4) {
@@ -568,12 +632,13 @@ void ScriptTwoD::render(const RenderContext& ctx) {
             a.failed = true;
         }
     }
-    const VkRenderPass pass = m_app->renderer().overlayRenderPass();
-    g.ensurePipeline(pass);
+    g.ensurePipeline(g.gl ? VK_NULL_HANDLE : m_app->renderer().overlayRenderPass());
     rhi::CommandList& list = *ctx.list;
     list.bindPipeline(*g.pipeline);
-    list.setViewport(0.0f, 0.0f, float(extent.width), float(extent.height));
-    list.setScissor(0, 0, extent.width, extent.height);
+    if (!g.gl) {
+        list.setViewport(0.0f, 0.0f, float(extent.x), float(extent.y));
+        list.setScissor(0, 0, extent.x, extent.y);
+    }
     const glm::mat4 vpm = viewProj(aspect);
     list.pushConstants(*g.pipeline, rhi::kVertex, 0, sizeof(vpm), &vpm);
     list.bindVertexBuffer(0, g.vertices[slot]->ref(), 0);
@@ -595,8 +660,10 @@ int ScriptTwoD::addAtlas(Atlas a) {
         // Another image (or normal map) under the same name: load it again.
         if ((m_atlases[k].path != a.path || m_atlases[k].normal != a.normal) && m_gpu && k < m_gpu->atlases.size()) {
             auto& g = m_gpu->atlases[k];
-            if (g.texture) m_app->renderer().retire(std::move(g.texture));
-            if (g.normal) m_app->renderer().retire(std::move(g.normal));
+            if (g.texture) m_app->retire(std::move(g.texture));
+            if (g.normal) m_app->retire(std::move(g.normal));
+            g.glTexture.reset(); // GL: the driver keeps what a queued draw still reads
+            g.glNormal.reset();
             g.failed = false;
             g.group = {}; // its old bind group stays until the device goes: rare (a level swapping tilesets)
         }

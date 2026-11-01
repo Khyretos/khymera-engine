@@ -46,7 +46,12 @@ std::string tierShader(bool glTier, const std::string& fragPath);
 // An 8-bit image file (or a glTF's embedded one) with its mips, made on the
 // CPU the way kke::Texture makes them (sRGB-correct for colour). Null when
 // it doesn't load.
-std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb);
+// `wrap` and `nearest` as rhi::TextureDesc's (a sprite atlas: Clamp, and nearest for pixel art).
+std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb, rhi::Wrap wrap = rhi::Wrap::Repeat,
+                                                bool nearest = false);
+// The same from RGBA8 pixels in memory (kke::Texture's mip chain, anisotropic).
+std::unique_ptr<rhi::Texture> makeDeviceTexture(rhi::Device& device, const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb,
+                                                rhi::Wrap wrap = rhi::Wrap::Repeat, bool nearest = false);
 
 class GlFrame {
 public:
@@ -85,10 +90,14 @@ public:
     rhi::CommandList& beginShadow(uint32_t cascade);
     // Starts the scene at `width` x `height` and draws the sky.
     rhi::CommandList& beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj);
-    // The tone map into the window's back buffer; the UI draws over it (GL's
+    // The tone map into the 8-bit picture (sRGB-encoded, `width()` x
+    // `height()`), left bound: what draws over the 3D view before the UI
+    // (Lua's 2D layer) draws on the returned list, as on Vulkan's targets.
+    rhi::CommandList& toneMap(const PostParams& post, const std::array<glm::vec4, 3>& colorRows);
+    // That picture into the window's back buffer; the UI draws over it (GL's
     // own conventions there: bottom row first), then swap() shows it
     // (`capture`: the window's picture read back first, top row first).
-    void present(const PostParams& post, const std::array<glm::vec4, 3>& colorRows);
+    void present();
     void swap(std::vector<uint8_t>* capture);
     uint32_t windowWidth() const { return m_windowWidth; }
     uint32_t windowHeight() const { return m_windowHeight; }

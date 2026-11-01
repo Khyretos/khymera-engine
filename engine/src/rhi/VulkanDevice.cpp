@@ -272,18 +272,18 @@ VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc,
 
     VkSamplerCreateInfo samplerInfo{};
     samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    samplerInfo.magFilter = VK_FILTER_LINEAR;
-    samplerInfo.minFilter = VK_FILTER_LINEAR;
-    samplerInfo.mipmapMode = desc.blendLevels ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
-    samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    samplerInfo.magFilter = desc.nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+    samplerInfo.minFilter = desc.nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+    samplerInfo.mipmapMode = desc.blendLevels && !desc.nearest ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    samplerInfo.addressModeU = desc.wrap == Wrap::Clamp ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
     samplerInfo.addressModeV = samplerInfo.addressModeW =
         desc.wrap == Wrap::Repeat ? VK_SAMPLER_ADDRESS_MODE_REPEAT : VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     // 8x anisotropy is near free on any GPU with the feature; 16x adds little more.
-    if (desc.anisotropic && m_device.maxSamplerAnisotropy() > 1.0f) {
+    if (desc.anisotropic && !desc.nearest && m_device.maxSamplerAnisotropy() > 1.0f) {
         samplerInfo.anisotropyEnable = VK_TRUE;
         samplerInfo.maxAnisotropy = std::min(8.0f, m_device.maxSamplerAnisotropy());
     }
-    samplerInfo.maxLod = static_cast<float>(desc.levels - 1);
+    samplerInfo.maxLod = desc.nearest ? 0.0f : static_cast<float>(desc.levels - 1);
     VK_CHECK(vkCreateSampler(m_device.device(), &samplerInfo, nullptr, &m_sampler));
 }
 

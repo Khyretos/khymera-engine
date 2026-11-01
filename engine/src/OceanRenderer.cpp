@@ -1,6 +1,7 @@
 #include "kke/OceanRenderer.h"
 
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
 #include "kke/rhi/VulkanCommandList.h"
 
 #include <algorithm>
@@ -43,13 +44,13 @@ OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float fa
             uint32_t a = z * (cells + 1) + x, b = a + 1, c = a + (cells + 1), d = c + 1;
             idx.insert(idx.end(), { a, c, b, b, c, d });
         }
-    m_grid = std::make_unique<Mesh>(app.device(), verts, idx);
+    m_grid = std::make_unique<Mesh>(app.gpu(), verts, idx);
 
     PipelineConfig oc;
     oc.cullMode = rhi::CullMode::None;
     oc.pushConstantRange = { rhi::kVertex, 0, sizeof(OceanPush) };
-    oc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
-    m_ocean = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/ocean.vert.spv", "shaders/ocean.frag.spv", oc);
+    oc.bindGroupLayouts = { &app.lightingLayout() };
+    m_ocean = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/ocean.vert.spv", tierShader(app.glTier(), "shaders/ocean.frag.spv"), oc);
 }
 
 void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos) {

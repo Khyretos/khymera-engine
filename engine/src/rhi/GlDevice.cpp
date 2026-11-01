@@ -43,6 +43,8 @@ struct GlBindGroupLayout final : BindGroupLayout {
 struct GlTexture final : Texture {
     const Api* api = nullptr;
     GLuint name = 0, sampler = 0;
+    uint32_t width = 0, height = 0;
+    GLenum format = 0, type = 0; // level 0's, for updateTexture (0: compressed)
     ~GlTexture() override {
         if (sampler) api->DeleteSamplers(1, &sampler);
         if (name) api->DeleteTextures(1, &name);
@@ -486,6 +488,12 @@ std::unique_ptr<Texture> GlDevice::createTexture(const TextureDesc& desc, const 
     }
     auto t = std::make_unique<GlTexture>();
     t->api = &gl;
+    t->width = desc.width;
+    t->height = desc.height;
+    if (!compressed) {
+        t->format = format;
+        t->type = type;
+    }
     gl.GenTextures(1, &t->name);
     gl.ActiveTexture(kTexture0);
     gl.BindTexture(kTexture2d, t->name);
@@ -500,13 +508,24 @@ std::unique_ptr<Texture> GlDevice::createTexture(const TextureDesc& desc, const 
     }
     gl.TexParameteri(kTexture2d, kTextureMaxLevel, static_cast<GLint>(levels - 1));
     gl.GenSamplers(1, &t->sampler);
-    gl.SamplerParameteri(t->sampler, kTextureWrapS, kRepeat);
+    gl.SamplerParameteri(t->sampler, kTextureWrapS, desc.wrap == Wrap::Clamp ? kClampToEdge : kRepeat);
     gl.SamplerParameteri(t->sampler, kTextureWrapT, desc.wrap == Wrap::Repeat ? kRepeat : kClampToEdge);
-    gl.SamplerParameteri(t->sampler, kTextureMagFilter, kLinear);
-    gl.SamplerParameteri(t->sampler, kTextureMinFilter, desc.blendLevels ? kLinearMipmapLinear : kLinearMipmapNearest);
-    if (desc.anisotropic && m->caps.maxAnisotropy > 1.0f) // 8x, as the Vulkan device
+    gl.SamplerParameteri(t->sampler, kTextureMagFilter, desc.nearest ? kNearest : kLinear);
+    gl.SamplerParameteri(t->sampler, kTextureMinFilter, desc.nearest ? kNearest : desc.blendLevels ? kLinearMipmapLinear : kLinearMipmapNearest);
+    if (desc.anisotropic && !desc.nearest && m->caps.maxAnisotropy > 1.0f) // 8x, as the Vulkan device
         gl.SamplerParameterf(t->sampler, kTextureMaxAnisotropy, std::min(8.0f, m->caps.maxAnisotropy));
     return t;
+}
+
+void GlDevice::updateTexture(const Texture& texture, const void* pixels) {
+    const auto& t = static_cast<const GlTexture&>(texture);
+    if (!t.format) throw std::runtime_error("GlDevice::updateTexture: a compressed texture");
+    const Api& gl = m->gl;
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTexture2d, t.name);
+    gl.PixelStorei(kUnpackAlignment, 1);
+    gl.TexSubImage2D(kTexture2d, 0, 0, 0, static_cast<GLsizei>(t.width), static_cast<GLsizei>(t.height), t.format, t.type, pixels);
+    m->list->forget();
 }
 
 std::unique_ptr<ShaderModule> GlDevice::createShaderModule(std::span<const uint32_t> spirv) {

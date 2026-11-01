@@ -19,7 +19,19 @@ layout(set = 1, binding = 0) uniform Lights {
 // Shadows (kke::ShadowMap2D): per shadowed light, the distance to the first
 // occluder in each of kBins directions around it.
 const int kBins = 512;
+#ifdef KKE_GL_TIER
+// GLES 3.0 has no storage buffers: the same floats in an RGBA16F image,
+// kBins / 4 texels a row, one row per shadowed light.
+layout(set = 1, binding = 1) uniform sampler2D shadowImage;
+float shadowAt(int map, int bin) {
+    return texelFetch(shadowImage, ivec2(bin / 4, map), 0)[bin % 4];
+}
+#else
 layout(std430, set = 1, binding = 1) readonly buffer Shadows { float shadowDistance[]; };
+float shadowAt(int map, int bin) {
+    return shadowDistance[map * kBins + bin];
+}
+#endif
 
 float visibility(int map, vec2 d, float dist, float depth) {
     float ang = atan(d.y, d.x);
@@ -27,8 +39,8 @@ float visibility(int map, vec2 d, float dist, float depth) {
     const float f = ang / 6.28318530718 * float(kBins) - 0.5;
     const float fl = floor(f);
     const int i0 = (int(fl) % kBins + kBins) % kBins, i1 = (i0 + 1) % kBins;
-    const float v0 = dist <= shadowDistance[map * kBins + i0] + depth ? 1.0 : 0.0;
-    const float v1 = dist <= shadowDistance[map * kBins + i1] + depth ? 1.0 : 0.0;
+    const float v0 = dist <= shadowAt(map, i0) + depth ? 1.0 : 0.0;
+    const float v1 = dist <= shadowAt(map, i1) + depth ? 1.0 : 0.0;
     return mix(v0, v1, f - fl);
 }
 // As the UI's (kke::RmlVulkanRenderInterface): a UNORM target is written sRGB-encoded.

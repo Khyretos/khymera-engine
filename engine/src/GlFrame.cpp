@@ -42,31 +42,24 @@ std::string tierShader(bool glTier, const std::string& fragPath) {
     return fragPath.substr(0, fragPath.size() - suffix.size()) + ".gl" + suffix;
 }
 
-std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb) {
+std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb, rhi::Wrap wrap, bool nearest) {
     // Through the asset reader: glTF-embedded images are in-memory files (kke/CookedFile.h).
     std::vector<uint8_t> file;
     if (!cooked::readAssetFile(path, file)) return nullptr;
     int w = 0, h = 0, n = 0;
     stbi_uc* pixels = stbi_load_from_memory(file.data(), static_cast<int>(file.size()), &w, &h, &n, 4);
     if (!pixels) return nullptr;
-    std::vector<uint8_t> all(pixels, pixels + static_cast<size_t>(w) * static_cast<size_t>(h) * 4);
+    std::unique_ptr<rhi::Texture> t = makeDeviceTexture(device, pixels, static_cast<uint32_t>(w), static_cast<uint32_t>(h), srgb, wrap, nearest);
     stbi_image_free(pixels);
-    uint32_t levels = 1, lw = static_cast<uint32_t>(w), lh = static_cast<uint32_t>(h);
-    size_t at = 0;
-    while (lw > 1 || lh > 1) {
-        const uint32_t nw = std::max(1u, lw / 2), nh = std::max(1u, lh / 2);
-        const size_t next = all.size();
-        all.resize(next + static_cast<size_t>(nw) * nh * 4);
-        if (srgb) downsampleRgba8Srgb(all.data() + at, lw, lh, all.data() + next, nw, nh);
-        else downsampleRgba8Linear(all.data() + at, lw, lh, all.data() + next, nw, nh);
-        at = next;
-        lw = nw;
-        lh = nh;
-        ++levels;
-    }
-    const rhi::TextureDesc desc{ static_cast<uint32_t>(w), static_cast<uint32_t>(h), levels, srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8,
-                                 rhi::Wrap::Repeat, true, true };
-    return device.createTexture(desc, all.data());
+    return t;
+}
+
+std::unique_ptr<rhi::Texture> makeDeviceTexture(rhi::Device& device, const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, rhi::Wrap wrap,
+                                                bool nearest) {
+    std::vector<uint8_t> chain;
+    const uint32_t levels = buildMipChainRgba8(rgba, width, height, srgb, chain);
+    const rhi::TextureDesc desc{ width, height, levels, srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8, wrap, true, true, nearest };
+    return device.createTexture(desc, chain.data());
 }
 
 namespace {
@@ -262,7 +255,7 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
     return list;
 }
 
-void GlFrame::present(const PostParams& post, const std::array<glm::vec4, 3>& colorRows) {
+rhi::CommandList& GlFrame::toneMap(const PostParams& post, const std::array<glm::vec4, 3>& colorRows) {
     const float clear[4] = { 0, 0, 0, 1 };
     m_device->beginTarget(m_targets->display, clear);
     rhi::CommandList& list = m_device->commandList();
@@ -276,6 +269,10 @@ void GlFrame::present(const PostParams& post, const std::array<glm::vec4, 3>& co
     push.post.lookPower.w = 0.0f; // no colour LUT
     list.pushConstants(*m_tonemap, rhi::kFragment, 0, sizeof push, &push);
     list.draw(3, 1, 0, 0);
+    return list;
+}
+
+void GlFrame::present() {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(m_window, &w, &h);
     m_windowWidth = static_cast<uint32_t>(w);

@@ -1,6 +1,7 @@
 #include "kke/TerrainLook.h"
 
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
@@ -49,25 +50,39 @@ TerrainLook::TerrainLook(Application& app) : m_app(app) {
     PipelineConfig config;
     config.cullMode = rhi::CullMode::None; // the skirts face out either way
     config.pushConstantRange = { rhi::kFragment, 0, sizeof(TerrainPush) };
-    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_layout.get() };
-    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/terrain.vert.spv", "shaders/terrain.frag.spv", config);
+    config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_layout.get() };
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/terrain.vert.spv", tierShader(app.glTier(), "shaders/terrain.frag.spv"), config);
 }
 
 TerrainLook::~TerrainLook() {
-    // A frame in flight may still sample these: let the renderer drop them once it is done.
-    Renderer& r = m_app.renderer();
+    // A frame in flight may still sample these: let the frame drop them once it is done.
     if (m_group) {
         rhi::Device* gpu = &m_app.gpu();
         const rhi::BindGroup group{ m_group };
-        r.retire(std::shared_ptr<void>(new int(0), [gpu, group](void* p) {
+        m_app.retire(std::shared_ptr<void>(new int(0), [gpu, group](void* p) {
             gpu->releaseBindGroup(group);
             delete static_cast<int*>(p);
         }));
     }
-    if (m_controlTexture) r.retire(std::shared_ptr<void>(m_controlTexture));
-    for (std::shared_ptr<Texture>& t : m_patterns)
-        if (t) r.retire(std::shared_ptr<void>(t));
-    if (m_pipeline) r.retire(std::move(m_pipeline));
+    if (m_controlTexture.keep) m_app.retire(std::move(m_controlTexture.keep));
+    for (Made& t : m_patterns)
+        if (t.keep) m_app.retire(std::move(t.keep));
+    if (m_pipeline) m_app.retire(std::move(m_pipeline));
+}
+
+TerrainLook::Made TerrainLook::make(const uint8_t* rgba, uint32_t width, uint32_t height, bool linearData) {
+    Made out;
+    if (m_app.glTier()) {
+        std::shared_ptr<rhi::Texture> t = makeDeviceTexture(m_app.gpu(), rgba, width, height, !linearData);
+        out.ref = t->ref();
+        out.keep = std::move(t);
+    } else {
+        std::shared_ptr<Texture> t = linearData ? std::make_shared<Texture>(m_app.device(), rgba, width, height, Texture::LinearData{})
+                                                : std::make_shared<Texture>(m_app.device(), rgba, width, height);
+        out.ref = rhi::VulkanGpuDevice::texture(*t);
+        out.keep = std::move(t);
+    }
+    return out;
 }
 
 void TerrainLook::markControl(const Terrain::Rect& r) {
@@ -92,20 +107,22 @@ void TerrainLook::sync(const Terrain& t, float dt) {
         const std::string key = l.texture + "\n" + kind + "\n" + colour;
         if (key == m_keys[size_t(i)]) continue;
         m_keys[size_t(i)] = key;
-        const Texture* image = nullptr;
+        rhi::TextureRef image{};
         if (!l.texture.empty()) {
             const std::string path = resolve ? resolve(l.texture) : l.texture;
-            if (!path.empty()) image = m_app.cachedTexture(path);
-            if (!image) log::get("terrain")->warn("layer {} ('{}'): image '{}' not found, showing a {} pattern", i + 1, l.name, l.texture, kind);
+            if (!path.empty()) image = m_app.materialTexture(path, false);
+            if (!image.view) log::get("terrain")->warn("layer {} ('{}'): image '{}' not found, showing a {} pattern", i + 1, l.name, l.texture, kind);
         }
-        if (m_patterns[size_t(i)]) m_app.renderer().retire(std::shared_ptr<void>(std::move(m_patterns[size_t(i)])));
-        if (image) {
+        if (m_patterns[size_t(i)].keep) m_app.retire(std::move(m_patterns[size_t(i)].keep));
+        m_patterns[size_t(i)] = {};
+        m_layerReady[size_t(i)] = true;
+        if (image.view) {
             m_layerTextures[size_t(i)] = image;
             m_sources[size_t(i)] = l.texture;
         } else {
             const std::vector<uint8_t> px = terrainGroundPattern(kind, l.color, 256, uint32_t(i + 1));
-            m_patterns[size_t(i)] = std::make_shared<Texture>(m_app.device(), px.data(), 256u, 256u);
-            m_layerTextures[size_t(i)] = m_patterns[size_t(i)].get();
+            m_patterns[size_t(i)] = make(px.data(), 256u, 256u, false);
+            m_layerTextures[size_t(i)] = m_patterns[size_t(i)].ref;
             m_sources[size_t(i)] = "pattern:" + kind;
         }
         changed = true;
@@ -128,8 +145,8 @@ void TerrainLook::sync(const Terrain& t, float dt) {
                     for (int i = 0; i < Terrain::kLayers; ++i) p[i] = uint8_t(std::lround(std::clamp(w[size_t(i)], 0.0f, 1.0f) * 255.0f));
                 }
         }
-        if (m_controlTexture) m_app.renderer().retire(std::shared_ptr<void>(std::move(m_controlTexture)));
-        m_controlTexture = std::make_shared<Texture>(m_app.device(), m_control.data(), uint32_t(n), uint32_t(n), Texture::LinearData{});
+        if (m_controlTexture.keep) m_app.retire(std::move(m_controlTexture.keep));
+        m_controlTexture = make(m_control.data(), uint32_t(n), uint32_t(n), true);
         m_controlAll = false;
         m_controlDirty = {};
         m_sinceControl = 0.0f;
@@ -140,9 +157,9 @@ void TerrainLook::sync(const Terrain& t, float dt) {
 }
 
 void TerrainLook::rebuildSet() {
-    if (!m_controlTexture) return;
-    for (const Texture* l : m_layerTextures)
-        if (!l) return;
+    if (!m_controlTexture.keep) return;
+    for (bool ready : m_layerReady)
+        if (!ready) return;
     rhi::Device& gpu = m_app.gpu();
     const rhi::BindGroup group = gpu.createBindGroup(*m_layout);
     if (!group.handle) {
@@ -150,13 +167,13 @@ void TerrainLook::rebuildSet() {
         return;
     }
     rhi::BindingWrite writes[1 + Terrain::kLayers];
-    writes[0] = { .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*m_controlTexture) };
-    for (uint32_t i = 0; i < uint32_t(Terrain::kLayers); ++i) writes[i + 1] = { .binding = i + 1, .texture = rhi::VulkanGpuDevice::texture(*m_layerTextures[i]) };
+    writes[0] = { .binding = 0, .texture = m_controlTexture.ref };
+    for (uint32_t i = 0; i < uint32_t(Terrain::kLayers); ++i) writes[i + 1] = { .binding = i + 1, .texture = m_layerTextures[i] };
     gpu.writeBindGroup(group, *m_layout, writes);
     if (m_group) {
         rhi::Device* g = &gpu;
         const rhi::BindGroup old{ m_group };
-        m_app.renderer().retire(std::shared_ptr<void>(new int(0), [g, old](void* p) {
+        m_app.retire(std::shared_ptr<void>(new int(0), [g, old](void* p) {
             g->releaseBindGroup(old);
             delete static_cast<int*>(p);
         }));

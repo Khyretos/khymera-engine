@@ -54,6 +54,9 @@ public:
     void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) override;
     void releaseBindGroup(BindGroup group) override;
     std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) override;
+    // New pixels for level 0 of an uncompressed texture this device made
+    // (data the CPU remakes each frame; GL orders it after earlier draws).
+    void updateTexture(const Texture& texture, const void* pixels);
     std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) override;
     std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
 

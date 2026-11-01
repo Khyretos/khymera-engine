@@ -69,8 +69,8 @@ struct BindingWrite {
 // GPU samples them (VulkanDevice::bc7Supported). ASTC (ENG-F60): 16-byte
 // blocks of 4x4 or 6x6, where the GPU samples them (astcSupported: phones).
 enum class TextureFormat : uint8_t { RGBA8Srgb, RGBA8, RGBA16F, BC7Srgb, BC7, ASTC4x4Srgb, ASTC4x4, ASTC6x6Srgb, ASTC6x6 };
-// How it repeats: Repeat both ways (a material), or around the horizon only (an equirectangular sky).
-enum class Wrap : uint8_t { Repeat, RepeatAroundOnly };
+// How it repeats: Repeat both ways (a material), around the horizon only (an equirectangular sky), or not at all (a sprite atlas).
+enum class Wrap : uint8_t { Repeat, RepeatAroundOnly, Clamp };
 
 struct TextureDesc {
     uint32_t width = 0, height = 0;
@@ -79,6 +79,7 @@ struct TextureDesc {
     Wrap wrap = Wrap::Repeat;
     bool blendLevels = true; // trilinear between mips (else the nearest one)
     bool anisotropic = false; // sharp at glancing angles, where the GPU can
+    bool nearest = false;     // the nearest texel of the full-size image, no mips (pixel art stays crisp)
 };
 
 // A texture made by the Device, with its sampler; a bind group names it by ref().

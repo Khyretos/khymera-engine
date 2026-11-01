@@ -1,6 +1,7 @@
 #pragma once
 // TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md).
 #include "kke/Terrain.h"
+#include "kke/rhi/Device.h"
 
 #include <volk.h>
 
@@ -72,9 +73,16 @@ private:
     Terrain::Rect m_controlDirty;
     bool m_controlAll = true;
     float m_sinceControl = 1e9f;
-    std::shared_ptr<Texture> m_controlTexture;
-    std::array<std::shared_ptr<Texture>, Terrain::kLayers> m_patterns; // made here (no image)
-    std::array<const Texture*, Terrain::kLayers> m_layerTextures{};    // what is bound per layer
+    // A texture made here (kke::Texture on Vulkan, rhi::Texture on GL) and how a bind group names it.
+    struct Made {
+        std::shared_ptr<void> keep;
+        rhi::TextureRef ref{};
+    };
+    Made make(const uint8_t* rgba, uint32_t width, uint32_t height, bool linearData);
+    Made m_controlTexture;
+    std::array<Made, Terrain::kLayers> m_patterns;                 // made here (no image)
+    std::array<rhi::TextureRef, Terrain::kLayers> m_layerTextures{}; // what is bound per layer
+    std::array<bool, Terrain::kLayers> m_layerReady{};
     std::array<std::string, Terrain::kLayers> m_keys, m_sources;
     size_t m_controlUploads = 0;
 };

@@ -100,6 +100,7 @@ inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBinding
     GL_FN(void, BindTexture, (GLenum target, GLuint texture))                                                            \
     GL_FN(void, ActiveTexture, (GLenum texture))                                                                         \
     GL_FN(void, TexImage2D, (GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void* pixels)) \
+    GL_FN(void, TexSubImage2D, (GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void* pixels)) \
     GL_FN(void, CompressedTexImage2D, (GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void* data)) \
     GL_FN(void, TexParameteri, (GLenum target, GLenum pname, GLint param))                                               \
     GL_FN(void, PixelStorei, (GLenum pname, GLint param))                                                               \

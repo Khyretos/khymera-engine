@@ -2874,7 +2874,10 @@ void Application::drawGlFrame(float time) {
     for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(renderCtx); });
     for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
 
-    m_glFrame->present(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows);
+    RenderContext displayCtx = renderCtx;
+    displayCtx.list = &m_glFrame->toneMap(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows);
+    for (Module* m : m_initOrder) safeInvoke(m, "renderOverDisplay", [&] { m->renderOverDisplay(displayCtx); });
+    m_glFrame->present();
     // Over the window: the game's UI (renderOverlay: RmlUi's GL3 renderer), then the developer panels.
     rhi::GlDevice& gl = m_glFrame->device();
     gl.beginWindowOverlay(m_glFrame->windowWidth(), m_glFrame->windowHeight());

@@ -460,7 +460,7 @@ foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_te
     engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
-foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag)
+foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag sprite2d.frag)
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)

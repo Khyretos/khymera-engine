@@ -299,6 +299,10 @@ public:
     // the 3D part smaller. Same pipelines work: the pass is compatible
     // with render()'s. Depth starts cleared.
     virtual void renderOverlay(const RenderContext& /*ctx*/) {}
+    // The GL tier only: over the tone-mapped 8-bit picture, before the
+    // window's UI (renderOverlay there draws with the UI's own GL renderers).
+    // What draws in renderOverlay with the RHI on Vulkan draws here on GL.
+    virtual void renderOverDisplay(const RenderContext& /*ctx*/) {}
 
     // Called before render() every frame (once per view in split screen): a real, separate,
     // depth-only pass (see ShadowRenderContext's own comment, and

@@ -1077,7 +1077,11 @@ ParticleLibrary& ScriptModule::fxLibrary() {
 }
 
 void ScriptModule::renderOverlay(const RenderContext& ctx) {
-    if (m_twod) m_twod->render(ctx); // the 2D layer (ENG-F19), over the 3D view and under the UI
+    if (m_twod && !m_app->glTier()) m_twod->render(ctx); // the 2D layer (ENG-F19), over the 3D view and under the UI
+}
+
+void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
+    if (m_twod) m_twod->render(ctx); // the GL tier's place for it: the same picture, before the UI
 }
 
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {

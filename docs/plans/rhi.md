@@ -143,7 +143,12 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   the game's PNGs through the cooked-art reader like the Vulkan one). The
   menu shell, physics (cloth pairs on the CPU), the starter's player and
   the stats panel run there too; the stats panel has no GPU timings on GL.
-  Next: terrain, ocean, particles and Lua's 2D layer.
+  Terrain (its splat look), the Lua lakes and Lua's 2D layer draw on GL too.
+  The 2D layer goes over the tone-mapped picture (`Module::renderOverDisplay`,
+  the GL tier's place for what Vulkan draws in the overlay pass with the
+  RHI), and its shadow distances live in an RGBA16F image there
+  (sprite2d.gl.frag). Textures say their own sampling (`TextureDesc::nearest`,
+  `Wrap::Clamp`). Next: particle effects (their records are storage buffers).
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site
