@@ -25,6 +25,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
 #include "kke/ProbeMeshScene.h"
+#include "kke/Hash.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/EngineSettings.h"
 #include "kke/LogoIntro.h"
@@ -1407,6 +1408,7 @@ void Application::run() {
         }
         if (m_skyRenderer) skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
         m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
+        autoBakeLightProbes(dt);
         stepLightProbeBake();
 
         // ImGui's NewFrame() (inside beginFrame()) must only be called
@@ -2065,6 +2067,62 @@ bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
                                   bake->scene.lamps.size());
     m_lightProbeBake = std::move(bake);
     return true;
+}
+
+void Application::setLightProbeAutoBake(bool on, const ProbeBakeSettings& settings) {
+    m_probeAuto = on;
+    m_probeAutoSettings = settings;
+    m_probeStillFor = 0.0f;
+    m_probeSeenScene = m_probeBakedScene = probeSceneSignature();
+}
+
+// What the bake sees, as one number: every visible unskinned model's
+// placement, the sun, the lamps, the static bodies. Cheap enough for twice
+// a second.
+uint64_t Application::probeSceneSignature() const {
+    uint64_t h = hash64("kke.probes", 10);
+    auto mix = [&h](const void* p, size_t n) { h = hash64(p, n, h); };
+    if (auto* models = const_cast<Application*>(this)->getModule<ModelModule>())
+        for (ModelModule::InstanceId id : models->instanceIds()) {
+            if (!models->instanceVisible(id)) continue;
+            const ModelData* d = models->model(models->instanceModel(id));
+            if (!d || std::all_of(d->meshes.begin(), d->meshes.end(), [](const ModelMesh& m) { return m.skinned; })) continue;
+            const glm::mat4 t = models->transform(id);
+            mix(&id, sizeof id);
+            mix(&t, sizeof t);
+        }
+    auto light = [&](const Light& l) {
+        if (!l.enabled) return;
+        mix(&l.isDirectional, sizeof l.isDirectional);
+        mix(l.isDirectional ? &l.direction : &l.position, sizeof(glm::vec3));
+        mix(&l.color, sizeof l.color);
+        mix(&l.intensity, sizeof l.intensity);
+        mix(&l.range, sizeof l.range);
+    };
+    for (const Light& l : m_lighting.lights) light(l);
+    for (const Light& l : m_lighting.manyLights) light(l);
+    if (auto* bodies = const_cast<Application*>(this)->getModule<RigidBodyModule>()) {
+        const size_t n = bodies->world().bodyCount();
+        mix(&n, sizeof n);
+    }
+    return h;
+}
+
+void Application::autoBakeLightProbes(float dt) {
+    if (!m_probeAuto || m_lightProbeBake) return;
+    if ((m_probeLookIn -= dt) > 0.0f) return;
+    m_probeLookIn = 0.5f;
+    const uint64_t now = probeSceneSignature();
+    if (now != m_probeSeenScene) { // still changing: wait until it holds still
+        m_probeSeenScene = now;
+        m_probeStillFor = 0.0f;
+        return;
+    }
+    m_probeStillFor += 0.5f;
+    if (now == m_probeBakedScene || m_probeStillFor < 1.0f) return;
+    log::get("LightProbes")->info("the scene changed: baking the light probes again");
+    m_probeBakedScene = now;
+    bakeLightProbes(m_probeAutoSettings);
 }
 
 void Application::setProbeAlbedoSource(const void* owner, ProbeAlbedoSource fill) {

@@ -397,6 +397,11 @@ public:
     // until it is done); setLightProbes uses a baked or loaded grid (an
     // empty one: none). KKE_LIGHT_PROBES=0 hides them.
     bool bakeLightProbes(const ProbeBakeSettings& settings);
+    // Bakes again by itself, with these settings, once what the probes see
+    // (models placed, the sun, lamps, static bodies) has changed and then
+    // held still for a second. Off: bake only when asked.
+    void setLightProbeAutoBake(bool on, const ProbeBakeSettings& settings = {});
+    bool lightProbeAutoBake() const { return m_probeAuto; }
     void setLightProbes(LightProbeGrid grid);
     const LightProbeGrid& lightProbes() const { return m_lightProbeGrid; }
     // 0..1 while a bake runs, -1 when none is.
@@ -673,6 +678,13 @@ private:
     SkySH m_bakeSky; // the sky's ambient this frame, for bakes
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
     bool m_lightProbesOn = true;
+    bool m_probeAuto = false;
+    ProbeBakeSettings m_probeAutoSettings;
+    uint64_t m_probeBakedScene = 0;  // the scene's signature when the last bake started
+    uint64_t m_probeSeenScene = 0;   // and at the last look
+    float m_probeLookIn = 0.0f, m_probeStillFor = 0.0f;
+    uint64_t probeSceneSignature() const;
+    void autoBakeLightProbes(float dt);
     bool m_contactShadowsOn = true;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER

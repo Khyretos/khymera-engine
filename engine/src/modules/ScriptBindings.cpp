@@ -1861,9 +1861,11 @@ void ScriptModule::bindWindow() {
         }
         if (!m_app->bakeLightProbes(s)) {
             lua_pushnil(L);
-            lua_pushstring(L, "light probes need the physics world (the RigidBodies module)");
+            lua_pushstring(L, "light probes need the physics world or models to bake through");
             return 2;
         }
+        // auto = true: baked again by itself when the scene changes (and holds still a second).
+        if (lua_istable(L, 1)) m_app->setLightProbeAutoBake(ScriptVM::fieldBool(L, 1, "auto", false), s);
         lua_pushboolean(L, 1);
         return 1;
     });
