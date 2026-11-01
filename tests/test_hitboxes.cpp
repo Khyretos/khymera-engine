@@ -505,4 +505,53 @@ TEST(Hitboxes, ZoneScalesComeFromTheZone) {
     EXPECT_FLOAT_EQ(set.capsules[2].poiseScale, 1.5f);
 }
 
+// A wall across the ring at z = -0.6, in front of b (at z = -1).
+kke::CombatWorld::WallTouch wallAt(const kke::Capsule& from, const kke::Capsule& to) {
+    kke::CombatWorld::WallTouch w;
+    // The strike's tip (b end) crossing z = -0.6, straight-line.
+    const float z0 = from.b.z, z1 = to.b.z;
+    if (z0 > -0.6f && z1 <= -0.6f) {
+        w.hit = true;
+        w.when = (z0 + 0.6f) / (z0 - z1);
+        w.point = glm::mix(from.b, to.b, w.when);
+        w.normal = { 0, 0, 1 };
+    }
+    return w;
+}
+
+TEST(Hitboxes, ABladeBouncesOffAWallBeforeTheFoeBehindIt) {
+    kke::CombatantId a, b;
+    kke::CombatWorld w = duelOf(a, b);
+    w.setWorldCheck(wallAt);
+    kke::AttackDesc slash = kke::AttackDesc::heavy();
+    slash.wallRecoil = true;
+    slash.hitStop = 0.1f;
+    kke::Combatant& c = w.get(a);
+    c.setStrikeVolumes({ { { 0, 1.3f, 0.0f }, { 0, 1.3f, -0.1f }, 0.05f } });
+    ASSERT_TRUE(c.attack(slash));
+    for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Active; ++i) w.step(kDt);
+    // One step thrusts it through the wall and into b.
+    c.setStrikeVolumes({ { { 0, 1.3f, -0.6f }, { 0, 1.3f, -1.1f }, 0.05f } });
+    EXPECT_TRUE(w.step(kDt).empty()); // b isn't hit
+    ASSERT_EQ(w.recoilsLastStep().size(), 1u);
+    EXPECT_EQ(w.recoilsLastStep()[0].attacker, a);
+    EXPECT_NEAR(w.recoilsLastStep()[0].point.z, -0.6f, 1e-4f);
+    EXPECT_EQ(c.state(), kke::Combatant::State::Stunned);
+    EXPECT_TRUE(c.held());
+    EXPECT_FLOAT_EQ(w.get(b).health(), 100.0f);
+    // The swing is over: later steps don't hit through.
+    for (int i = 0; i < 5; ++i) EXPECT_TRUE(w.step(kDt).empty());
+
+    // Without wallRecoil (a fist) the same thrust lands.
+    for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Idle; ++i) w.step(kDt);
+    slash.wallRecoil = false;
+    c.clearStrikeVolumes();
+    c.setStrikeVolumes({ { { 0, 1.3f, 0.0f }, { 0, 1.3f, -0.1f }, 0.05f } });
+    ASSERT_TRUE(c.attack(slash));
+    for (int i = 0; i < 200 && c.state() != kke::Combatant::State::Active; ++i) w.step(kDt);
+    c.setStrikeVolumes({ { { 0, 1.3f, -0.6f }, { 0, 1.3f, -1.1f }, 0.05f } });
+    EXPECT_EQ(w.step(kDt).size(), 1u);
+    EXPECT_TRUE(w.recoilsLastStep().empty());
+}
+
 } // namespace

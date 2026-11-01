@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -89,6 +90,12 @@ struct AttackDesc {
     // The zones it can land on (zoneBit): a low sweep only the legs, a
     // grab only the body. Hurt boxes of other zones let it pass through.
     ZoneMask zones = kAllZones;
+    // A blade that bounces off the level: when its strike volumes touch a
+    // wall (CombatWorld::setWorldCheck) before a fighter, the swing stops
+    // there, the attacker is stunned `recoilStun` s and the world reports
+    // a Recoil (sparks, a clang). A greatsword in a corridor; not a fist.
+    bool wallRecoil = false;
+    float recoilStun = 0.45f;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -310,6 +317,24 @@ public:
     };
     const std::vector<Sweep>& sweepsLastStep() const { return m_sweeps; }
 
+    // The level, for attacks with AttackDesc::wallRecoil: where a strike
+    // volume moving `from` -> `to` this step first touches it (`when` 0..1).
+    // With Jolt: RigidWorld::sweepCapsule over the static bodies.
+    struct WallTouch {
+        bool hit = false;
+        float when = 0.0f;
+        glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
+    };
+    using WorldCheck = std::function<WallTouch(const Capsule& from, const Capsule& to)>;
+    void setWorldCheck(WorldCheck check) { m_worldCheck = std::move(check); }
+    // The swings that hit the level last step, in order.
+    struct Recoil {
+        CombatantId attacker = 0;
+        std::string attack;
+        glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
+    };
+    const std::vector<Recoil>& recoilsLastStep() const { return m_recoils; }
+
 private:
     void rebuildGrid();
     long long cellKey(int x, int z) const { return (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(z); }
@@ -322,6 +347,8 @@ private:
     bool m_friendlyFire = false;
     size_t m_tests = 0, m_capsuleTests = 0;
     std::vector<Sweep> m_sweeps;
+    WorldCheck m_worldCheck;
+    std::vector<Recoil> m_recoils;
     struct Candidate {
         CombatantId target = 0;
         float when = 0.0f, distance = 0.0f;

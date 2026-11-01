@@ -102,6 +102,7 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.guardDamage = 24.0f;
         a.knockback = 2.0f;
         a.hitStop = 0.08f;
+        a.wallRecoil = true;
     } else if (n == "uppercut") {
         a = kke::AttackDesc::heavy();
         a.hitStop = 0.15f;
@@ -118,6 +119,7 @@ kke::AttackDesc DuelModule::attackNamed(const std::string& n) const {
         a.height = 1.0f;
         a.knockback = 3.5f;
         a.staminaCost = 16.0f;
+        a.wallRecoil = true;
         a.hitStop = 0.1f;
     }
     // Hit stop: both fighters hold still a moment on a hit (more for the
@@ -295,7 +297,7 @@ void DuelModule::buildArena() {
         d.motion = kke::RigidWorld::Motion::Static;
         d.position = c;
         d.halfExtents = h;
-        w.add(d);
+        return w.add(d);
     };
     // The gym floor, the raised ring (its canvas at y = 0) and its apron.
     appendBox({ 0.0f, -0.75f, 0.0f }, { 30.0f, 0.25f, 30.0f }, { 0.28f, 0.24f, 0.21f }, v, idx);
@@ -323,10 +325,21 @@ void DuelModule::buildArena() {
     }
     // The ropes stop fighters and ragdolls alike.
     const float e = kRing + 0.3f;
-    solid({ 0.0f, 0.8f, e }, { e, 0.8f, 0.05f });
-    solid({ 0.0f, 0.8f, -e }, { e, 0.8f, 0.05f });
-    solid({ e, 0.8f, 0.0f }, { 0.05f, 0.8f, e });
-    solid({ -e, 0.8f, 0.0f }, { 0.05f, 0.8f, e });
+    m_ropes = { solid({ 0.0f, 0.8f, e }, { e, 0.8f, 0.05f }), solid({ 0.0f, 0.8f, -e }, { e, 0.8f, 0.05f }),
+                solid({ e, 0.8f, 0.0f }, { 0.05f, 0.8f, e }), solid({ -e, 0.8f, 0.0f }, { 0.05f, 0.8f, e }) };
+    // A kick or a hook thrown into the ropes bounces off them (not off the
+    // canvas: a foot starts on it).
+    m_combat.setWorldCheck([this](const kke::Capsule& from, const kke::Capsule& to) {
+        kke::CombatWorld::WallTouch t;
+        const kke::RigidWorld::ShapeHit h = m_rigid->world().sweepCapsule(
+            from.a, from.b, to.a, to.b, to.radius, kke::sweepSteps(from, to, 0.05f),
+            [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return std::find(m_ropes.begin(), m_ropes.end(), b) != m_ropes.end(); });
+        t.hit = h.hit;
+        t.when = h.when;
+        t.point = h.point;
+        t.normal = h.normal;
+        return t;
+    });
     // Around the ring: benches and a back wall, so it reads as a gym.
     appendBox({ 0.0f, 3.0f, -12.0f }, { 14.0f, 3.5f, 0.2f }, { 0.36f, 0.33f, 0.3f }, v, idx);
     for (int i = -2; i <= 2; ++i) {
@@ -725,6 +738,13 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
     updateFighter(m_fighters[1], m_fighters[0], dt);
     const std::vector<kke::HitEvent>& hits = m_combat.step(dt);
     for (const kke::HitEvent& e : hits) onHit(e);
+    for (const kke::CombatWorld::Recoil& r : m_combat.recoilsLastStep()) {
+        // Into the ropes: the swing bounces back, a small jolt.
+        Fighter& f = fighter(r.attacker);
+        ++m_tally[f.corner].recoils;
+        m_shake = std::max(m_shake, 0.03f);
+        kke::log::get(name())->info("{}'s {} bounced off the ropes", f.name, r.attack);
+    }
     m_hitboxView.update(dt, hits);
     for (int i = 0; i < 2; ++i) {
         animateBody(m_fighters[i], m_fighters[1 - i], dt);
@@ -742,9 +762,9 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
                 const kke::Combatant& c = m_combat.get(m_fighters[i].id);
                 const Tally& t = m_tally[i];
                 kke::log::get(name())->info("t {:.0f} s: {} health {:.0f} stamina {:.0f} wins {}; landed {}, blocked {}, parried {}, guard breaks {}, "
-                                            "knockdowns {}{}{}",
+                                            "knockdowns {}, into the ropes {}{}{}",
                                             m_clock, m_fighters[i].name, c.health(), c.stamina(), m_fighters[i].wins, t.hits, t.blocks, t.parries,
-                                            t.guardBreaks, t.knockdowns, m_fighters[i].brain ? "; tactic " : "",
+                                            t.guardBreaks, t.knockdowns, t.recoils, m_fighters[i].brain ? "; tactic " : "",
                                             m_fighters[i].brain ? m_fighters[i].brain->tactic() : std::string());
                 std::string thrown;
                 for (const auto& [strike, n] : t.thrown) thrown += (thrown.empty() ? "" : ", ") + strike + " " + std::to_string(n);

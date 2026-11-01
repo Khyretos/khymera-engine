@@ -92,6 +92,28 @@ one behind.
 In the duel the head takes 1.3x damage and 1.5x poise, and the tally
 says where punches landed. With the guard up most land on the arms.
 
+## Blades that bounce off walls
+
+An attack with `AttackDesc::wallRecoil` stops where its strike volumes
+first touch the level. Give the world a check once:
+
+```cpp
+combat.setWorldCheck([&](const kke::Capsule& from, const kke::Capsule& to) {
+    kke::CombatWorld::WallTouch t;
+    auto h = rigid.sweepCapsule(from.a, from.b, to.a, to.b, to.radius, kke::sweepSteps(from, to, 0.05f),
+                                [](auto, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
+    t.hit = h.hit; t.when = h.when; t.point = h.point; t.normal = h.normal;
+    return t;
+});
+```
+
+`RigidWorld::sweepCapsule` tests a turning capsule against Jolt's bodies
+at enough poses along the step that a thin wall can't slip between two.
+A fighter the blade would reach after the wall isn't hit; the attacker
+is stunned `recoilStun` seconds (with the attack's hit stop), and
+`CombatWorld::recoilsLastStep()` says where, for sparks and a clang. In
+the duel a hook or a kick thrown into the ropes bounces off them.
+
 ## When it lands
 
 A sweep only matters while the attack is active, so the active window

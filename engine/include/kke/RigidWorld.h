@@ -316,6 +316,23 @@ public:
     // anything? For checking a vault's landing spot or a ledge's top.
     bool capsuleFits(const glm::vec3& feet, float height, float radius) const;
 
+    // A capsule (a blade from hilt to tip, a club) moving from a0..b0 to
+    // a1..b1 over one step, turning as it goes: where it first touches a
+    // body. Tested at `steps` + 1 poses along the way (choose enough that
+    // it can't pass through a thin wall between two, e.g.
+    // kke::sweepSteps). `accept` picks the bodies (e.g. only Static: the
+    // level, not the fighters' ragdolls); none = every body.
+    struct ShapeHit {
+        bool hit = false;
+        BodyId body = kNoBody;
+        float when = 0.0f;                   // 0..1 along the step
+        glm::vec3 point{0.0f};               // on the body's surface
+        glm::vec3 normal{0.0f, 1.0f, 0.0f};  // out of the body, towards the capsule
+        uint32_t material = 0;
+    };
+    ShapeHit sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps,
+                          const std::function<bool(BodyId, Motion)>& accept = {}) const;
+
     // Advances characters then bodies by dt (fixed step recommended).
     // Cloth (kke/Cloth.h, docs/CLOTH.md): Jolt soft bodies stepped with
     // everything else, plus the engine's clipping protection. Positions
