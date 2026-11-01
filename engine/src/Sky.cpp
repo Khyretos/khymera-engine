@@ -406,4 +406,30 @@ const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const
     return m_env;
 }
 
+// Mirrors applyWeather in shaders/pbr_common.glsl.
+float snowAmount(float snowCover, float up, float noise) {
+    const float slope = glm::smoothstep(0.35f, 0.8f, up); // steep faces shed it
+    const float c = std::clamp(snowCover, 0.0f, 1.0f) * slope;
+    if (c <= 0.0f) return 0.0f;
+    // Patches first where the noise is high, then everywhere: the edge moves down through the noise.
+    const float edge = 1.0f - c * 1.35f;
+    return glm::smoothstep(edge - 0.06f, edge + 0.06f, noise);
+}
+
+float puddleAmount(float wetness, float up, float noise) {
+    const float flat = glm::smoothstep(0.92f, 0.98f, up);
+    const float w = std::clamp(wetness, 0.0f, 1.0f);
+    // Puddles only once the ground is well soaked, in the low spots (low noise) first.
+    const float edge = (w - 0.45f) * 1.1f;
+    return flat * (1.0f - glm::smoothstep(edge - 0.05f, edge + 0.05f, noise));
+}
+
+// Mirrors the cloud layer in shaders/sky.frag.
+float cloudDensity(float clouds, float noise) {
+    const float c = std::clamp(clouds, 0.0f, 1.0f);
+    if (c <= 0.0f) return 0.0f;
+    const float edge = 1.0f - c * 1.3f; // full cover: all of it
+    return glm::smoothstep(edge, edge + 0.25f, noise);
+}
+
 } // namespace kke

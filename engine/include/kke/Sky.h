@@ -80,6 +80,25 @@ struct NightSky {
     bool keyIsMoon = false;               // lights[0] is the moon now: no sun disc there
 };
 
+// What the weather does to surfaces and the sky (ENG-F81), set by
+// kke::ScriptWeather from kke::WeatherState: wet ground darkens, turns glossy
+// and puddles where it is flat; snow lies on faces that point up; clouds cover
+// the gradient sky and drift with the wind. All zero: nothing changes.
+struct WeatherLook {
+    float wetness = 0.0f;           // 0 dry .. 1 soaked
+    float snowCover = 0.0f;         // 0 bare .. 1 white
+    float clouds = 0.0f;            // 0 clear .. 1 overcast
+    glm::vec2 cloudOffset{ 0.0f };  // metres the cloud layer has drifted (x, z)
+    float cloudHeight = 1500.0f;    // metres above the camera
+};
+
+// The shader's weather maths on the CPU (shaders/pbr_common.glsl applyWeather,
+// shaders/sky.frag clouds), for tests and for games that ask "is it white here".
+// `noise` is the shader's 0..1 value noise at that spot; `up` the normal's y.
+float snowAmount(float snowCover, float up, float noise);    // 0..1 snow on the surface
+float puddleAmount(float wetness, float up, float noise);    // 0..1 standing water
+float cloudDensity(float clouds, float noise);               // 0..1 cloud in front of the sky
+
 // Height fog: thicker near the ground, thinning out upward, towards the
 // sky's horizon colour (with a warm glow looking into the sun). Analytic
 // per pixel (Inigo Quilez, "Better Fog"): no noise, no temporal blending.

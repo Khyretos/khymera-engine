@@ -7,6 +7,7 @@
 #include <lauxlib.h>
 #include <lua.h>
 
+#include <cmath>
 #include <map>
 
 using namespace kke;
@@ -360,4 +361,38 @@ TEST(ScriptWeather, TheWeatherGoesWithTheScriptThatStartedIt) {
     EXPECT_FALSE(f.weather.active());
     EXPECT_NEAR(f.lighting.lights[0].intensity, 2.5f, 1e-5f) << "the lighting is back";
     EXPECT_EQ(f.streams["rain"].count, 0);
+}
+
+// ---- surfaces and clouds (ENG-F81 part 2: what the lit shader and the sky draw)
+
+TEST(ScriptWeather, TheGroundAndCloudsReachTheLighting) {
+    Fixture f;
+    f.tick(3);
+    EXPECT_EQ(f.lighting.weather.wetness, 0.0f) << "no weather, dry and clear";
+    EXPECT_EQ(f.lighting.weather.clouds, 0.0f);
+    ASSERT_TRUE(f.run("weather.set('overcast', 0) weather.ground(0.7, 0.4)")) << lastError(f.vm);
+    f.tick(1);
+    EXPECT_NEAR(f.lighting.weather.wetness, f.weather.weather().state().wetness, 1e-6f);
+    EXPECT_NEAR(f.lighting.weather.snowCover, f.weather.weather().state().snowCover, 1e-6f);
+    EXPECT_GT(f.lighting.weather.wetness, 0.6f);
+    EXPECT_GT(f.lighting.weather.snowCover, 0.3f);
+    EXPECT_NEAR(f.lighting.weather.clouds, f.weather.weather().state().clouds, 1e-6f);
+    EXPECT_GT(f.lighting.weather.clouds, 0.8f) << "overcast";
+    ASSERT_TRUE(f.run("weather.stop()"));
+    EXPECT_EQ(f.lighting.weather.wetness, 0.0f) << "stopping clears them";
+    EXPECT_EQ(f.lighting.weather.snowCover, 0.0f);
+    EXPECT_EQ(f.lighting.weather.clouds, 0.0f);
+}
+
+TEST(ScriptWeather, TheCloudsDriftWithTheWind) {
+    Fixture f;
+    ASSERT_TRUE(f.run("weather.set('partly_cloudy', 0) weather.wind(90)")) << lastError(f.vm); // towards +x
+    f.tick(1);
+    const glm::vec2 start = f.lighting.weather.cloudOffset;
+    f.tick(10, 0.1f); // a second
+    const glm::vec2 moved = f.lighting.weather.cloudOffset - start;
+    // A cloud at fixed noise coordinates sits at offset-less position minus the offset: the offset going -x moves it +x.
+    const float ground = f.weather.weather().state().windSpeed;
+    EXPECT_LT(moved.x, -1.5f * ground) << "faster than the ground wind, downwind";
+    EXPECT_NEAR(moved.y, 0.0f, std::abs(moved.x) * 0.5f);
 }

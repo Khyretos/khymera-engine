@@ -60,7 +60,21 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 probeDims;         // xyz = probes on each axis
     vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
+    vec4 weather;           // ENG-F81 (kke::WeatherLook): x = wetness, y = snow cover, z = cloud cover
+    vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m)
 } lighting;
+
+// 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
+float weatherHash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+float valueNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(weatherHash(i), weatherHash(i + vec2(1.0, 0.0)), u.x), mix(weatherHash(i + vec2(0.0, 1.0)), weatherHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
 
 // The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):
 // equirectangular, one mip per roughness level. A black 1x1 while there is none.

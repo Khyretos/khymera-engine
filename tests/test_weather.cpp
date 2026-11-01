@@ -1,4 +1,5 @@
 // Weather (kke/Weather.h, ENG-F81, docs/MOODS.md "Weather").
+#include "kke/Sky.h"
 #include "kke/Weather.h"
 
 #include <gtest/gtest.h>
@@ -526,4 +527,41 @@ TEST(Weather, EventsAreTakenOnce) {
     w.setWeather("rain", 5.0f);
     EXPECT_FALSE(w.takeEvents().empty());
     EXPECT_TRUE(w.takeEvents().empty());
+}
+
+// ---- what the shaders draw (kke/Sky.h, mirrors of pbr_common.glsl and sky.frag)
+
+TEST(WeatherLook, SnowLiesOnFacesThatPointUpAndSpreadsWithTheCover) {
+    EXPECT_EQ(snowAmount(0.0f, 1.0f, 0.9f), 0.0f) << "no cover, no snow";
+    EXPECT_EQ(snowAmount(1.0f, 0.0f, 0.9f), 0.0f) << "a wall stays bare";
+    EXPECT_EQ(snowAmount(1.0f, 1.0f, 0.0f), 1.0f) << "full cover: all of the ground";
+    // A thin cover shows in patches: where the noise is high, not where it is low.
+    EXPECT_GT(snowAmount(0.25f, 1.0f, 0.95f), 0.9f);
+    EXPECT_LT(snowAmount(0.25f, 1.0f, 0.3f), 0.1f);
+    // More cover, more of the noise range is white.
+    int prev = -1;
+    for (float cover : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
+        int white = 0;
+        for (int i = 0; i < 100; ++i) white += snowAmount(cover, 1.0f, i / 100.0f) > 0.5f;
+        EXPECT_GT(white, prev) << cover;
+        prev = white;
+    }
+}
+
+TEST(WeatherLook, PuddlesNeedSoakedFlatGround) {
+    EXPECT_EQ(puddleAmount(0.3f, 1.0f, 0.0f), 0.0f) << "damp ground has no puddles";
+    EXPECT_GT(puddleAmount(1.0f, 1.0f, 0.1f), 0.9f) << "soaked, in a low spot";
+    EXPECT_LT(puddleAmount(1.0f, 1.0f, 0.9f), 0.1f) << "but not on the high spots";
+    EXPECT_EQ(puddleAmount(1.0f, 0.7f, 0.1f), 0.0f) << "nor on a slope";
+}
+
+TEST(WeatherLook, CloudsCoverAsMuchSkyAsTheWeatherSays) {
+    auto covered = [](float clouds) {
+        int n = 0;
+        for (int i = 0; i < 1000; ++i) n += cloudDensity(clouds, i / 1000.0f) > 0.5f;
+        return n / 1000.0f;
+    };
+    EXPECT_EQ(covered(0.0f), 0.0f);
+    EXPECT_GT(covered(1.0f), 0.99f) << "overcast";
+    EXPECT_LT(covered(0.3f), covered(0.6f));
 }

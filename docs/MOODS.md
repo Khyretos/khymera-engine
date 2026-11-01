@@ -240,13 +240,24 @@ What the player sees, applied by the engine (each can be turned off: `weather.pa
   lightning's flash on top. It does this without fighting the day/night clock or a mood: it remembers
   what it wrote, field by field, and when something else changes a value that is the new base for it.
   `weather.stop()` puts back what is still its own.
+- **Wet and snowy surfaces** (every lit mesh, `applyWeather` in shaders/pbr_common.glsl). Wet: rough,
+  porous surfaces darken (to about half), everything turns glossier, walls less than floors; once the
+  ground is soaked (wetness above about 0.45) puddles form on flat ground in the low spots, dark and
+  mirror-smooth. Snow: lies on faces that point up (none on walls), in patches first where the cover
+  is thin, all over at full cover. The patches come from world-space noise, so they stay put as the
+  camera moves. `kke::snowAmount` and `kke::puddleAmount` (kke/Sky.h) give the same numbers on the CPU.
+- **Clouds** over the gradient sky: a layer 1500 m up covering as much of the sky as the weather's
+  cloud cover (a few at `partly_cloudy`, all of it at `overcast`), drifting downwind three times as fast
+  as the wind at the ground. Thin edges are silver against the sun, thick ones darker; they take a
+  little of the sky's colour (pink at sunset) and hide the stars and the moon. A sky *image* keeps its
+  own clouds and gets none added.
 
 A weather made by a script ends with it. Types and transitions also load from a JSON table
 (`weather.config`, `Weather::fromJson`), with errors that name the field.
 
-Not done: wet and snowy *surfaces* (the numbers are there for a game's own materials; the lit
-shader has no wetness or snow layer yet), a moon and stars (docs/GAPS.md ENG-F82), clouds you can see
-move, and a rainbow.
+Not done: keeping rain and snow off covered ground (a floor under a roof gets wet too; it needs a
+top-down occlusion map), snow that piles up in height, clouds with volume (they are a flat layer), and
+a rainbow. Moon and stars: ENG-F82.
 
 Tests: `tests/test_weather.cpp`, `tests/test_script_weather.cpp`.
 
@@ -293,5 +304,5 @@ The types are in `engine/include/kke/Sky.h` and `Mood.h`.
   colour and every surface brightens towards it at glancing angles.
   `ambientStrength` and `ambientSaturation` apply to it as to the fill.
   Only the sky is reflected, not the scene around it.
-- Not yet: clouds that move, and a physically simulated atmosphere for
-  skies at any time of day.
+- Clouds that drift: the weather's (above, "Weather"). Not yet: a
+  physically simulated atmosphere for skies at any time of day.

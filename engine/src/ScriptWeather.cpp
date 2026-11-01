@@ -55,6 +55,12 @@ void ScriptWeather::applyLighting() {
     out.fogEnabled = m_base.fogEnabled || s.fogDensity > 0.0005f;
     out.saturation = m_base.saturation * s.saturation;
     write(*m_lighting, out);
+    // Surfaces and clouds (ENG-F81): only the weather sets these, so no base to keep.
+    WeatherLook& look = m_lighting->weather;
+    look.wetness = s.wetness;
+    look.snowCover = s.snowCover;
+    look.clouds = s.clouds;
+    look.cloudOffset = m_cloudOffset;
     m_set = read(*m_lighting);
     m_haveSet = true;
 }
@@ -69,6 +75,7 @@ void ScriptWeather::restoreLighting() {
         if (now.fogDensity == m_set.fogDensity && now.fogEnabled == m_set.fogEnabled) out.fogDensity = m_base.fogDensity, out.fogEnabled = m_base.fogEnabled;
         if (now.saturation == m_set.saturation) out.saturation = m_base.saturation;
         write(*m_lighting, out);
+        m_lighting->weather = WeatherLook{};
     }
     m_haveSet = false;
 }
@@ -94,6 +101,9 @@ void ScriptWeather::update(float dt, ScriptVM& vm, const glm::vec3& camera, floa
     if (!m_active) return;
     if (m_hourFromClock && hour >= 0.0f) m_weather.setTimeOfDay(hour);
     m_weather.update(dt);
+    // The cloud layer drifts with the wind, faster up there than at the ground.
+    m_cloudOffset -= glm::vec2(m_weather.state().windVector.x, m_weather.state().windVector.z) * (3.0f * dt);
+    m_cloudOffset = glm::mod(m_cloudOffset + 1.0e5f, 2.0e5f) - 1.0e5f; // stays where floats are exact
     for (const WeatherEvent& e : m_weather.takeEvents()) {
         const char* hook = nullptr;
         switch (e.kind) {

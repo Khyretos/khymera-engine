@@ -161,6 +161,7 @@ struct Lighting {
     // scene, it replaces ambientColor as the fill light.
     Sky sky;
     NightSky night; // stars and moon (kke::DayNight sets it)
+    WeatherLook weather; // wet and snowy surfaces, clouds (kke::ScriptWeather sets it)
     // Light portals (ENG-F17, kke/LightPortals.h): windows that let the sky
     // into rooms; inside a portal's room box the sky's ambient comes only
     // through them. The first LightPortals::kMax are used.

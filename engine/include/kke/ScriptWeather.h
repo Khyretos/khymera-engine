@@ -67,6 +67,7 @@ private:
     bool m_haveSet = false;
     Applied m_base, m_set;
     glm::vec3 m_lastWind{ 1.0e9f };
+    glm::vec2 m_cloudOffset{ 0.0f }; // metres the clouds have drifted
     bool m_hourFromClock = true;
 };
 

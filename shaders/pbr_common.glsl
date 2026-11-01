@@ -243,9 +243,46 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
     }
 }
 
+// Weather on surfaces (ENG-F81, kke::WeatherLook; the maths is kke::snowAmount
+// and kke::puddleAmount): wet ground soaks darker and turns glossy, with
+// puddles on flat ground in the low spots; snow lies on faces that point up,
+// in patches first. World-space noise, so it stays put as the camera moves.
+// Rain under a roof is not kept off yet (no occlusion map): a covered floor
+// gets wet too.
+void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec3 N) {
+    float wetness = lighting.weather.x, snowCover = lighting.weather.y;
+    if (wetness <= 0.0 && snowCover <= 0.0) return;
+    float up = N.y;
+    float metallic = clamp(metallicRoughness.x, 0.0, 1.0);
+    if (wetness > 0.0) {
+        // Rough, porous things darken most; metal and glossy things barely.
+        float porous = (1.0 - metallic) * clamp(metallicRoughness.y * 1.4, 0.0, 1.0);
+        float soak = wetness * mix(0.6, 1.0, clamp(up * 0.5 + 0.5, 0.0, 1.0)); // walls shed water
+        albedo *= mix(1.0, 0.55, soak * porous);
+        metallicRoughness.y = mix(metallicRoughness.y, min(metallicRoughness.y, 0.25), soak);
+        float n = valueNoise(pos.xz * 0.45) * 0.7 + valueNoise(pos.xz * 2.1) * 0.3;
+        // kke::puddleAmount
+        float flatness = smoothstep(0.92, 0.98, up);
+        float edge = (wetness - 0.45) * 1.1;
+        float puddle = flatness * (1.0 - smoothstep(edge - 0.05, edge + 0.05, n));
+        albedo = mix(albedo, albedo * 0.35, puddle);
+        metallicRoughness.y = mix(metallicRoughness.y, 0.03, puddle);
+    }
+    if (snowCover > 0.0) {
+        float n = valueNoise(pos.xz * 1.3) * 0.6 + valueNoise(pos.xz * 6.0) * 0.4;
+        // kke::snowAmount
+        float c = snowCover * smoothstep(0.35, 0.8, up);
+        float edge = 1.0 - c * 1.35;
+        float snow = c > 0.0 ? smoothstep(edge - 0.06, edge + 0.06, n) : 0.0;
+        albedo = mix(albedo, vec3(0.86, 0.89, 0.93), snow);
+        metallicRoughness = mix(metallicRoughness, vec2(0.0, 0.75), snow);
+    }
+}
+
 vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 posWorld, vec4 posLightSpace, float specAAKernel) {
     vec2 fragMetallicRoughness = metallicRoughness;
     applyDecals(albedo, fragMetallicRoughness.y, posWorld, normalize(normalWorld));
+    applyWeather(albedo, fragMetallicRoughness, posWorld, normalize(normalWorld));
     vec3 fragNormalWorld = normalWorld;
     vec3 fragPosWorld = posWorld;
     vec4 fragPosLightSpace = posLightSpace;
