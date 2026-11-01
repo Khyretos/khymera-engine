@@ -122,6 +122,17 @@ that in the clip and `kke::timeAttack` moves the window there
 ([COMBAT.md](COMBAT.md), "Timing from the animation"). The duel does
 this for every strike and logs where each one lands.
 
+## Online play
+
+A client swings at what it draws, which is a little in the past. The
+host keeps `kke::HitboxHistory` (`kke/HitboxHistory.h`): every tick,
+after placing the hurt boxes, `record(tick, combat)`. When a swing comes
+in tagged with the tick the client was drawing (fractions too, for an
+interpolating client), `rewind(tick, combat, attacker)` puts everyone
+else back where they were, the host resolves the swing, and `restore`
+puts them back. It keeps 32 ticks by default (half a second at 60 Hz);
+older swings are judged where everyone is now.
+
 ## Seeing them
 
 `kke::HitboxView` draws everything through `DebugDrawModule`:

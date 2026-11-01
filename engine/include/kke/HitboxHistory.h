@@ -1,0 +1,64 @@
+#pragma once
+
+#include "kke/Combat.h"
+
+#include <cstdint>
+#include <vector>
+
+namespace kke {
+
+// Where every fighter's hurt boxes were over the last few ticks, so a
+// host can judge a swing where the attacker saw its target (lag
+// compensation, docs/HITBOXES.md "Online play"):
+//
+//   history.record(tick, combat);          // every tick, after placing the hurt boxes
+//   // a client says it swung at tick 412.5 (what it was drawing):
+//   if (history.rewind(412.5f, combat)) {  // everyone else back where they were
+//       ... resolve that swing (CombatWorld::step with only it active, or your own test) ...
+//       history.restore(combat);           // and back to now
+//   }
+//
+// Plain data: no clocks or threads, so it replays the same everywhere.
+class HitboxHistory {
+public:
+    explicit HitboxHistory(size_t ticks = 32);
+
+    // This tick's feet, facing and hurt boxes of every fighter. Ticks
+    // count up; one older than the newest kept is ignored.
+    void record(uint32_t tick, const CombatWorld& world);
+    // Puts every fighter recorded at `tick` where it was then: between two
+    // recorded ticks the capsules are blended (same boxes in both), so a
+    // client's interpolated view can be matched. Fighters `except` (the
+    // attacker: it swung from where it is) stay. Keeps the present for
+    // restore(). False (nothing moved) if the tick is no longer kept or
+    // not yet recorded.
+    bool rewind(float tick, CombatWorld& world, CombatantId except = 0);
+    // Everyone back to before rewind().
+    void restore(CombatWorld& world);
+
+    size_t capacity() const { return m_frames.size(); }
+    bool has(float tick) const;
+    uint32_t newest() const { return m_newest; }
+    uint32_t oldest() const;
+
+    struct Pose {
+        CombatantId id = 0;
+        glm::vec3 feet{0.0f}, facing{0.0f, 0.0f, -1.0f};
+        std::vector<HurtBox> boxes;
+    };
+
+private:
+    struct Frame {
+        uint32_t tick = 0;
+        bool used = false;
+        std::vector<Pose> poses; // by id order
+    };
+    const Frame* frame(uint32_t tick) const;
+
+    std::vector<Frame> m_frames; // ring, tick % size
+    uint32_t m_newest = 0;
+    bool m_any = false;
+    std::vector<Pose> m_saved; // the present, while rewound
+};
+
+} // namespace kke

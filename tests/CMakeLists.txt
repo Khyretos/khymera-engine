@@ -68,6 +68,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/flying_demo/Combat.cpp
     test_combat.cpp
     test_hitboxes.cpp
+    test_hitbox_history.cpp
     test_sidekick.cpp
     test_mesh_lod.cpp
     test_resource_governor.cpp
