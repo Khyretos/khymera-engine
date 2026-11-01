@@ -1,0 +1,60 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+// Software ray tracing (ENG-F86): new boxes for the refitted BVHs of
+// skinned meshes from their vertices as they are this frame. One dispatch
+// per tree depth, deepest first (kke::RayScene's software build): a leaf
+// boxes its triangles, an inner node its two children, done the dispatch
+// before. The CPU twin is kke::refitBvh (engine/src/SoftwareBvh.cpp).
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) buffer Nodes { vec4 nodes[]; };          // 2 per node, every mesh's
+layout(std430, set = 0, binding = 1) readonly buffer Prims { uint prims[]; };
+layout(std430, set = 0, binding = 2) readonly buffer Work { uvec2 work[]; };  // (node, record), by depth
+struct Record {
+    uvec4 info; // x: the mesh's first node, y: its first prim, z: vertex stride (bytes)
+    uvec4 addr; // xy: its vertices, zw: its indices
+};
+layout(std430, set = 0, binding = 3) readonly buffer Records { Record records[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer Floats { float f[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer Uints { uint u[]; };
+
+layout(push_constant) uniform Push {
+    uint first; // this depth's work items
+    uint count;
+} pc;
+
+uvec2 addressAt(uvec2 base, uint offset) {
+    uint carry;
+    uint lo = uaddCarry(base.x, offset, carry);
+    return uvec2(lo, base.y + carry);
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    uvec2 w = work[pc.first + i];
+    Record r = records[w.y];
+    uint n = w.x;
+    vec4 a = nodes[n * 2u], b = nodes[n * 2u + 1u];
+    uint leftFirst = floatBitsToUint(a.w), count = floatBitsToUint(b.w);
+    vec3 lo = vec3(1e30), hi = vec3(-1e30);
+    if (count > 0u) {
+        Uints indices = Uints(r.addr.zw);
+        for (uint t = 0u; t < count; ++t) {
+            uint tri = prims[r.info.y + leftFirst + t] * 3u;
+            for (uint k = 0u; k < 3u; ++k) {
+                Floats f = Floats(addressAt(r.addr.xy, indices.u[tri + k] * r.info.z));
+                vec3 p = vec3(f.f[0], f.f[1], f.f[2]);
+                lo = min(lo, p);
+                hi = max(hi, p);
+            }
+        }
+    } else {
+        uint l = (r.info.x + leftFirst) * 2u;
+        lo = min(nodes[l].xyz, nodes[l + 2u].xyz);
+        hi = max(nodes[l + 1u].xyz, nodes[l + 3u].xyz);
+    }
+    nodes[n * 2u] = vec4(lo, a.w);
+    nodes[n * 2u + 1u] = vec4(hi, b.w);
+}

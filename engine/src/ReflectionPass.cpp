@@ -241,7 +241,7 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer:
         return;
     }
     const bool ms = scene.depthSamples > 1;
-    const bool traced = rays && rays->scene && rays->materials && m_device.rayQuery();
+    const bool traced = rays && rays->scene && !rays->scene->software() && rays->materials && m_device.rayQuery();
     const uint32_t slotIndex = frame % Renderer::kMaxFramesInFlight;
     if (traced) createRayPath();
     const VkPipeline p = traced ? rayPipeline(ms) : pipeline(ms);

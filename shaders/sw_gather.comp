@@ -1,0 +1,37 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+// Software ray tracing (ENG-F86): copies a skinned mesh's positions and
+// indices, given by address, into a buffer the CPU reads, once, to build
+// the BVH that sw_refit.comp refits from then on (RayScene::addDynamic).
+layout(local_size_x = 64) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer Floats { float f[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer Uints { uint u[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer OutVec4s { vec4 v[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer OutUints { uint u[]; };
+
+layout(push_constant) uniform Push {
+    uvec2 vertices;   // stride bytes per vertex, the position (3 floats) first
+    uvec2 indices;
+    uvec2 positions;  // out: vec4 per vertex
+    uvec2 outIndices; // out: uint per index
+    uint stride;
+    uint vertexCount;
+    uint indexCount;
+} pc;
+
+uvec2 addressAt(uvec2 base, uint offset) {
+    uint carry;
+    uint lo = uaddCarry(base.x, offset, carry);
+    return uvec2(lo, base.y + carry);
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i < pc.vertexCount) {
+        Floats f = Floats(addressAt(pc.vertices, i * pc.stride));
+        OutVec4s(pc.positions).v[i] = vec4(f.f[0], f.f[1], f.f[2], 1.0);
+    }
+    if (i < pc.indexCount) OutUints(pc.outIndices).u[i] = Uints(pc.indices).u[i];
+}

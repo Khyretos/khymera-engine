@@ -7,6 +7,7 @@
 #include <glm/glm.hpp>
 #include <volk.h>
 
+#include <chrono>
 #include <memory>
 
 namespace kke {
@@ -19,10 +20,15 @@ class VulkanDevice;
 // from each pixel the setting traces, through the frame's kke::RayScene,
 // and writes how lit it is and its view depth. The next frame's lit shaders
 // read it (kke::LightingBuffer binding 8), reprojected; where they can't,
-// the shadow map answers. Ray-query devices only.
+// the shadow map answers. With ray query (shaders/shadow_rays.comp), or,
+// with `software`, through a software kke::RayScene's buffers
+// (shaders/shadow_rays_sw.comp, ENG-F86). KKE_SHADOW_RAY_TIMING=1 logs the
+// pass's GPU time every 120 frames.
 class ShadowRayPass {
 public:
-    explicit ShadowRayPass(VulkanDevice& device);
+    ShadowRayPass(VulkanDevice& device, bool software);
+    bool software() const { return m_software; }
+    float lastMs() const { return m_lastMs; } // KKE_SHADOW_RAY_TIMING=1: the last 120 frames' average GPU time
     ~ShadowRayPass();
     ShadowRayPass(const ShadowRayPass&) = delete;
     ShadowRayPass& operator=(const ShadowRayPass&) = delete;
@@ -55,7 +61,10 @@ private:
     void destroyImage();
     VkPipeline pipeline(bool multisampled);
 
+    void readTiming(uint32_t slot);
+
     VulkanDevice& m_device;
+    bool m_software = false;
     VkSampler m_nearest = VK_NULL_HANDLE;
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_layout = VK_NULL_HANDLE;
@@ -68,6 +77,14 @@ private:
     bool m_fresh = true;
     bool m_ready = false;
     glm::mat4 m_viewProj{1.0f};
+    // KKE_SHADOW_RAY_TIMING=1: two timestamps per slot round the dispatch.
+    VkQueryPool m_timing = VK_NULL_HANDLE;
+    float m_timestampPeriod = 1.0f; // ns per tick
+    bool m_timed[Renderer::kMaxFramesInFlight] = {};
+    double m_timingSum = 0.0;
+    uint32_t m_timingCount = 0;
+    std::chrono::steady_clock::time_point m_timingStart{};
+    float m_lastMs = 0.0f;
 };
 
 } // namespace kke

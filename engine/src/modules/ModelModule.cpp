@@ -473,10 +473,10 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
         // GPU skinning: skin.comp writes these (device memory); the CPU path
         // writes them from sb.cpu.
         if (!m_gpuSkinning) sb.cpu.resize(src.vertices.size());
-        // With ray query they're also what classic ray tracing traces (RayScene::addDynamic).
-        const VkBufferUsageFlags rays = m_app->device().rayQuery() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT |
-                                                                         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
-                                                                   : 0;
+        // They're also what classic ray tracing traces (RayScene::addDynamic): by address, with ray query or without (ENG-F86).
+        const VkBufferUsageFlags rays =
+            (m_app->device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
+            (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
         const rhi::BufferDesc desc{ sizeof(Vertex) * std::max<size_t>(1, src.vertices.size()),
                                     m_gpuSkinning ? rhi::kVertexBuffer | rhi::kStorageBuffer : rhi::kVertexBuffer,
                                     m_gpuSkinning ? rhi::Memory::Device : rhi::Memory::Upload };
@@ -2365,8 +2365,8 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
             parts[i].count = static_cast<uint32_t>(idx.size());
             parts[i].buffer = std::make_unique<Buffer>(Buffer::createDeviceLocal(
                 m_app->device(), idx.data(), idx.size() * sizeof(uint32_t),
-                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR |
-                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
+                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+                    (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0)));
         }
     }
     count = meshIndex < parts.size() ? parts[meshIndex].count : 0;
@@ -2374,15 +2374,15 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
 }
 
 void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& materials, const RaySceneContext& context) {
-    if (&scene != m_standInScene || context.classic != m_rayClassic) {
+    if (scene.id() != m_standInScene || context.classic != m_rayClassic) {
         // A new scene (its geometry was the old one's), or the other kind of ray tracing.
-        if (&scene == m_standInScene)
+        if (scene.id() == m_standInScene)
             for (const auto& [iid, parts] : m_skinnedRays)
                 for (const StandIn::Part& p : parts) scene.remove(p.geometry);
         m_standIns.clear();
         m_full.clear();
         m_skinnedRays.clear();
-        m_standInScene = &scene;
+        m_standInScene = scene.id();
         m_rayClassic = context.classic;
     }
     // Instances gone since last frame: their skinned geometry goes too.

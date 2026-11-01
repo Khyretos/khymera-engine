@@ -297,7 +297,8 @@ dispatch (`kke::ContactShadowSettings` holds the numbers;
 
 **Ray-traced shadows (ENG-F07, 2026-10-18).** The setting `shadowRays`
 (off by default; `KKE_SHADOW_RAYS`) is `kke` or `classic`, on GPUs with
-ray query. KKE keeps the argument above: the shadow maps stay, and a ray
+ray query (and `kke_software` / `classic_software` on any GPU: ENG-F86
+below). KKE keeps the argument above: the shadow maps stay, and a ray
 towards the sun is cast only where they don't reach (past 75 m, up to
 600 m), through the stand-ins, so a far grandstand or hill shades the land
 behind it again instead of everything past 80 m being lit. `classic`
@@ -310,6 +311,34 @@ something else last frame, the shadow map answers. Measured on the RX
 9070 XT, the racing demo at 1019 x 1384 with 4x MSAA: 0.716 ms off, 0.98
 kke (+0.26, mostly building the ray scene of moving cars every frame),
 1.16 classic (+0.44).
+
+**Software ray tracing (ENG-F86, 2026-11-01).** The same shadow rays
+on a GPU without ray query, or by choice: `shadowRays` also takes
+`kke_software` and `classic_software` (and Lua `rays.shadows`), and
+`KKE_SOFTWARE_RAYS=1` makes every ray scene software (`=0` never; left out,
+software only where there is no ray query and the GPU has buffer device
+addresses). The rays are cast by the same compute pass; only "is anything
+in the way" changes, from `rayQueryEXT` to a BVH walked in the shader
+(shaders/sw_rays.glsl). The trees come from tinybvh (MIT,
+external/tinybvh): a static mesh gets a compressed 8-wide BVH (CWBVH, 80
+bytes a node, triangles stored pre-transformed for a cheap hit test), built
+once on the CPU; a skinned or otherwise moving mesh gets a binary BVH whose
+boxes a compute shader refits every frame from the vertices, deepest level
+first (shaders/sw_refit.comp), so a walking person's shadow follows the
+pose. Instead of a TLAS, a 128 x 128 grid in the sun's view (as far as the
+shadow rays reach around the camera) lists the instances whose box crosses
+each cell; a ray looks only at its own cell's list and at the few
+instances big enough to be in every cell (the ground). A point is also
+skipped past casters wholly below it. The moon is the sun at night
+(DayNight makes it lights[0]), so moonlight casts the same rays. Checked:
+the CPU twins of both walks against every triangle (tests/test_software_bvh.cpp,
+0 of 7000 rays disagree), and on the GPU `KKE_RAY_SELFTEST=1` checks 4000
+points of a scene with a moved skinned sheet against brute force. Not in
+software mode yet: reflections and refraction (they stay ray query only,
+and are off when the scene is software). Moving meshes' boxes in the grid
+are padded by a quarter so a pose that leaves its rest box is still found.
+`KKE_SHADOW_RAY_TIMING=1` logs the shadow pass's GPU time every 2 seconds
+(timestamp queries; also `rays.info().ms`), to put the modes side by side.
 
 **Many lights without a deferred path (ENG-F08, 2026-10-18).** The gap
 asked for a deferred path; a deferred renderer pays for many lights with

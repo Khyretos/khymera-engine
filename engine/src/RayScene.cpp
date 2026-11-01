@@ -1,9 +1,12 @@
 #include "kke/RayScene.h"
 
+#include "SoftwareRayScene.h"
+#include "SubmitNow.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <stdexcept>
 
@@ -14,37 +17,19 @@ namespace {
 constexpr VkBufferUsageFlags kInput =
     VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
 
-// Records `record` into a one-time command buffer and waits for it (load time only).
-template <typename F>
-void submitNow(VulkanDevice& device, F&& record) {
-    VkCommandBufferAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    ai.commandPool = device.commandPool();
-    ai.commandBufferCount = 1;
-    VkCommandBuffer cmd;
-    VK_CHECK(vkAllocateCommandBuffers(device.device(), &ai, &cmd));
-    VkCommandBufferBeginInfo bi{};
-    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    VK_CHECK(vkBeginCommandBuffer(cmd, &bi));
-    record(cmd);
-    VK_CHECK(vkEndCommandBuffer(cmd));
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &cmd;
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
-    VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &si, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
-    vkFreeCommandBuffers(device.device(), device.commandPool(), 1, &cmd);
-}
 
 VkDeviceSize alignUp(VkDeviceSize v, VkDeviceSize a) { return (v + a - 1) / a * a; }
 
 } // namespace
 
-RayScene::RayScene(VulkanDevice& device) : m_device(device) {
+RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
+    static std::atomic<uint64_t> s_ids{ 0 };
+    m_id = ++s_ids;
+    if (mode == Mode::Software || (mode == Mode::Auto && device.softwareRays())) {
+        if (!device.bufferAddresses()) throw std::runtime_error("a software RayScene needs buffer device addresses (VulkanDevice::bufferAddresses)");
+        m_software = std::make_unique<SoftwareRayScene>(device);
+        return;
+    }
     if (!device.rayQuery()) throw std::runtime_error("RayScene needs a device with ray query (VulkanDevice::rayQuery)");
     VkPhysicalDeviceAccelerationStructurePropertiesKHR as{};
     as.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR;
@@ -85,6 +70,7 @@ void RayScene::destroy(Structure& s) {
 RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices,
                                           const std::vector<glm::vec3>* normals) {
     if (positions.empty() || indices.size() < 3) throw std::runtime_error("RayScene::addTriangles: no triangles");
+    if (m_software) return m_software->addTriangles(positions, indices); // shadows only: no normals kept
     const bool shaded = normals && normals->size() == positions.size();
     std::vector<glm::vec3> data; // positions, or position + normal per vertex
     if (shaded) {
@@ -188,6 +174,7 @@ VkAccelerationStructureGeometryKHR dynamicGeometry(VkDeviceAddress vertices, uin
 
 RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t stride, uint32_t vertexCount, VkDeviceAddress indices,
                                         uint32_t indexCount) {
+    if (m_software) return m_software->addDynamic(vertices, stride, vertexCount, indices, indexCount);
     VkAccelerationStructureGeometryKHR g = dynamicGeometry(vertices, stride, vertexCount, indices);
     VkAccelerationStructureBuildGeometryInfoKHR build{};
     build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
@@ -222,6 +209,7 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
 }
 
 void RayScene::refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices) {
+    if (m_software) return m_software->refit(geometry, vertices); // recorded in build(), every refit of the frame together
     if (geometry >= m_geometries.size()) return;
     Structure& s = m_geometries[geometry];
     if (!s.handle || !s.scratch || s.refitFrame == m_frame) return;
@@ -253,6 +241,7 @@ void RayScene::refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress ver
 }
 
 void RayScene::remove(Geometry geometry) {
+    if (m_software) return m_software->remove(geometry);
     if (geometry >= m_geometries.size() || !m_geometries[geometry].handle) return;
     // A frame in flight may still trace it.
     vkDeviceWaitIdle(m_device.device());
@@ -262,7 +251,27 @@ void RayScene::remove(Geometry geometry) {
     m_geometries[geometry].indexData.reset();
 }
 
+size_t RayScene::geometryCount() const { return m_software ? m_software->geometryCount() : m_geometries.size(); }
+
+void RayScene::clear() {
+    if (m_software) m_software->clear();
+    m_instances.clear();
+}
+
+size_t RayScene::instanceCount() const { return m_software ? m_software->instanceCount() : m_instances.size(); }
+
+void RayScene::setSunGrid(const glm::vec3& towardsSun, const glm::vec3& centre, float radius) {
+    if (m_software) m_software->setSunGrid(towardsSun, centre, radius);
+}
+
+void RayScene::setBounds(Geometry geometry, const glm::vec3& lo, const glm::vec3& hi) {
+    if (m_software) m_software->setBounds(geometry, lo, hi);
+}
+
+RayScene::SoftwareBuffers RayScene::softwareBuffers(uint32_t slot) const { return m_software ? m_software->buffers(slot) : SoftwareBuffers{}; }
+
 void RayScene::add(Geometry geometry, const glm::mat4& t, uint32_t custom, uint8_t mask) {
+    if (m_software) return m_software->add(geometry, t); // no materials: shadows only
     if (geometry >= m_geometries.size() || !m_geometries[geometry].handle) return;
     VkAccelerationStructureInstanceKHR inst{};
     for (int r = 0; r < 3; ++r)
@@ -312,6 +321,7 @@ void RayScene::growTop(Top& top, uint32_t count) {
 }
 
 void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
+    if (m_software) return m_software->build(cmd, slot);
     Top& top = m_top[slot % kSlots];
     const uint32_t count = static_cast<uint32_t>(m_instances.size());
     if (m_refitBarrier) {

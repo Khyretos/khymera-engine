@@ -525,6 +525,11 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
             m_v11.storageBuffer16BitAccess = s11.storageBuffer16BitAccess;
             m_v11.uniformAndStorageBuffer16BitAccess = s11.uniformAndStorageBuffer16BitAccess;
             v12.shaderFloat16 = s12.shaderFloat16;
+            // Buffer device addresses (core in 1.2): ray query needs them, and so
+            // does the compute tracer that stands in for it (ENG-F86), which reads
+            // skinned vertices by address. On wherever the device has them.
+            if (s12.bufferDeviceAddress) v12.bufferDeviceAddress = VK_TRUE;
+            m_bufferAddresses = m_rayQuery || s12.bufferDeviceAddress == VK_TRUE;
             const void* rest = m_rayQuery ? v12.pNext : nullptr; // ray query's structs, when on
             if (sizeControl) {
                 extensions.push_back(VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
@@ -541,6 +546,17 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
             features2.pNext = &m_v11;
             m_featureChain = true;
         }
+        // Software ray tracing (ENG-F86): the compute BVH tracer, where there's
+        // no ray query; KKE_SOFTWARE_RAYS=1 uses it even where there is (to
+        // compare the two on one GPU), =0 never.
+        const char* sw = std::getenv("KKE_SOFTWARE_RAYS");
+        const bool swForced = sw && sw[0] == '1', swOff = sw && sw[0] == '0';
+        m_softwareRays = m_bufferAddresses && !swOff && (!m_rayQuery || swForced);
+        log::get("VulkanDevice")->info("software ray tracing (compute BVH): {}",
+                                       m_softwareRays ? (m_rayQuery ? "on (KKE_SOFTWARE_RAYS=1, instead of ray query)" : "on")
+                                       : m_rayQuery ? "not needed (ray query)"
+                                       : swOff      ? "off (KKE_SOFTWARE_RAYS=0)"
+                                                    : "not available (no buffer device addresses)");
     }
 
     if (!vulkanDeviceNeeds().deviceExtensions.empty()) {
@@ -613,8 +629,8 @@ void VulkanDevice::createAllocator() {
         }
     }
 
-    // Acceleration structures are built from buffer device addresses.
-    if (m_rayQuery) allocatorInfo.flags |= VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
+    // Acceleration structures are built from buffer device addresses, and the software tracer reads by them.
+    if (m_bufferAddresses) allocatorInfo.flags |= VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
     VK_CHECK(vmaCreateAllocator(&allocatorInfo, &m_allocator));
 }
 

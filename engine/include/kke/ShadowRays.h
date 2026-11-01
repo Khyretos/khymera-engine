@@ -17,8 +17,12 @@ namespace kke {
 // frame's lit shaders (as GI and reflections are), reprojected; where the
 // reprojection fails the shadow map answers.
 enum class ShadowRays { Off, Kke, Classic };
-// "off", "kke", "classic"; anything else gives `fallback`.
+// "off", "kke", "classic"; anything else gives `fallback`. "kke_software"
+// and "classic_software" are KKE and classic through the compute BVH tracer
+// (ENG-F86) even on a GPU with ray query, to compare the two:
+// shadowRaysSoftwareFromName says which.
 ShadowRays shadowRaysFromName(const std::string& name, ShadowRays fallback);
+bool shadowRaysSoftwareFromName(const std::string& name);
 
 struct ShadowRaySettings {
     float kkeFrom = 75.0f;       // metres from the camera where KKE starts tracing (just inside the shadow distance)
