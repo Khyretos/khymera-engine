@@ -164,7 +164,6 @@ private:
     bool m_hasPending = false;
     std::vector<Player> m_players;
     std::map<int, uint64_t> m_checksums; // ours, by frame
-    int m_lastSentChecksum = -1;
     std::vector<RollbackEvent> m_events;
     RollbackStats m_stats;
     std::map<std::pair<int, int>, bool> m_reportedDesync;
