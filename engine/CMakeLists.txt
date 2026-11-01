@@ -82,6 +82,7 @@ set(ENGINE_SOURCES
     src/Climber.cpp
     src/Combat.cpp
     src/Hitboxes.cpp
+    src/HitboxHistory.cpp
     src/HitboxView.cpp
     src/Sidekick.cpp
     src/MeshLod.cpp
