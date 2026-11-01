@@ -1,0 +1,131 @@
+#include "kke/modules/XrModule.h"
+
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/Log.h"
+#include "kke/Viewports.h"
+
+#include <SDL3/SDL.h>
+
+#include <cstdlib>
+
+namespace kke {
+
+namespace {
+// Left eye on the left half of the image, right eye on the right.
+constexpr ViewRect kEyeRects[2] = { { 0.0f, 0.0f, 0.5f, 1.0f }, { 0.5f, 0.0f, 0.5f, 1.0f } };
+} // namespace
+
+XrModule::XrModule(std::unique_ptr<XrSession> session) : m_session(std::move(session)) {}
+XrModule::~XrModule() = default;
+
+void XrModule::init(Application& app) {
+    m_app = &app;
+    if (!m_session) return;
+    Renderer& renderer = app.renderer();
+    VulkanDevice& device = renderer.device();
+    std::string error;
+    if (!m_session->bind(device.instance(), device.physicalDevice(), device.device(), device.queueFamilies().graphics.value(), 0,
+                         renderer.overlayTarget().colorFormat, &error)) {
+        log::get("XR")->warn("no headset: {}; the game runs flat", error);
+        m_session.reset();
+        return;
+    }
+    // The headset paces the frames (xrWaitFrame); the window waiting for
+    // its own refresh as well would halve the rate.
+    renderer.setVSync(false);
+    // The finished image is read to copy the eyes out of it.
+    renderer.enableCapture();
+    renderer.setFrameTap([this](VkCommandBuffer cmd, VkImage image, VkFormat, VkExtent2D extent) {
+        if (!m_drawing) return;
+        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], extent), viewPixels(kEyeRects[1], extent) };
+        m_session->copyEyes(cmd, image, extent, rects);
+    });
+    app.setEyeViews([this](const Camera& player, Application::EyeView* eyes, uint32_t maxEyes) -> uint32_t {
+        if (!m_drawing || maxEyes < 2) return 0;
+        m_rig = xr::rigTransform(player.position, player.target);
+        for (size_t i = 0; i < 2; ++i) {
+            const XrSession::Eye& e = m_session->eyes()[i];
+            const xr::Pose world = xr::worldPose(m_rig, e.pose);
+            Application::EyeView& out = eyes[i];
+            out.view = xr::eyeViewMatrix(world);
+            out.proj = xr::eyeProjection(e.fov, player.nearPlane, player.farPlane);
+            out.rect = kEyeRects[i];
+            out.camera = player;
+            out.camera.position = world.position;
+            out.camera.target = world.position + world.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+            out.camera.up = world.orientation * glm::vec3(0.0f, 1.0f, 0.0f);
+            out.camera.fovDegrees = xr::coveringFovDegrees(e.fov);
+        }
+        return 2;
+    });
+    if (const char* check = dev::env("KKE_XR_CHECK"); check && *check) m_checkAt = std::strtoull(check, nullptr, 10);
+    log::get("XR")->info("headset ready: {} on {}", m_session->systemName(), m_session->runtimeName());
+}
+
+void XrModule::frameStart(const UpdateContext& /*ctx*/) {
+    if (!m_session) return;
+    m_drawing = m_session->beginFrame();
+    if (m_session->exitRequested() && !m_flatLogged) {
+        log::get("XR")->info("the headset ended the session; the game goes on in the window");
+        m_flatLogged = true;
+    }
+}
+
+void XrModule::frameEnd() {
+    if (!m_session) return;
+    m_session->endFrame();
+    m_drawing = false;
+    if (m_checkAt == 0) return;
+    if (!m_checkAsked && m_session->framesSubmitted() >= m_checkAt) {
+        m_session->requestEyeReadback();
+        m_checkAsked = true;
+        return;
+    }
+    std::array<glm::vec3, 2> means{};
+    if (m_checkAsked && m_session->takeEyeMeans(means)) {
+        const XrSession::Eye& l = m_session->eyes()[0];
+        const XrSession::Eye& r = m_session->eyes()[1];
+        log::get("XR")->info("XR check: {} frames in the headset, state {}, eyes {}x{}, left eye mean ({:.3f} {:.3f} {:.3f}), "
+                             "right eye mean ({:.3f} {:.3f} {:.3f}), eyes {:.3f} m apart",
+                             m_session->framesSubmitted(), m_session->state(), m_session->eyeExtent().width, m_session->eyeExtent().height,
+                             means[0].r, means[0].g, means[0].b, means[1].r, means[1].g, means[1].b,
+                             glm::length(l.pose.position - r.pose.position));
+        for (int h = 0; h < 2; ++h) {
+            const XrSession::Hand& hand = m_session->hand(h);
+            const xr::Pose w = handInWorld(h);
+            log::get("XR")->info("XR check: {} hand {}, in the world at ({:.2f} {:.2f} {:.2f}), trigger {:.2f}", h == 0 ? "left" : "right",
+                                 hand.active ? "tracked" : "not tracked", w.position.x, w.position.y, w.position.z, hand.trigger);
+        }
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        SDL_PushEvent(&quit);
+        m_checkAt = 0;
+    }
+}
+
+void XrModule::shutdown() {
+    if (!m_app) return;
+    m_app->setEyeViews({});
+    m_app->renderer().setFrameTap({});
+    m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
+}
+
+bool XrModule::active() const { return m_session && m_session->running(); }
+
+xr::Pose XrModule::handInWorld(int hand, bool aim) const {
+    if (!m_session) return {};
+    const XrSession::Hand& h = m_session->hand(hand);
+    return xr::worldPose(m_rig, aim ? h.aim : h.grip);
+}
+
+xr::Pose XrModule::headInWorld() const {
+    if (!m_session) return {};
+    const auto& e = m_session->eyes();
+    xr::Pose head;
+    head.position = (e[0].pose.position + e[1].pose.position) * 0.5f;
+    head.orientation = e[0].pose.orientation;
+    return xr::worldPose(m_rig, head);
+}
+
+} // namespace kke

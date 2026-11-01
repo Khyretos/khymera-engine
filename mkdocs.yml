@@ -155,6 +155,7 @@ nav:
       - Settings panel: DEMO_PANEL.md
       - Commands and orders: COMMANDS.md
       - Audio: AUDIO.md
+      - VR headsets: XR.md
       - Profiling: PROFILING.md
       - Languages and right to left: LOCALIZATION.md
       - Accessibility: ACCESSIBILITY.md

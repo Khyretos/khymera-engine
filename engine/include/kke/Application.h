@@ -301,6 +301,22 @@ public:
         ViewRect rect;
     };
     std::vector<View>& views() { return m_views; }
+    // A VR headset (kke/modules/XrModule.h) draws one view per eye from
+    // its own poses: each eye's exact view and projection (asymmetric),
+    // where in the image it goes, and a camera for what needs one (shadow
+    // cascades, the eye's position for lighting). The function gets the
+    // player's camera after this frame's updates (the headset adds the
+    // head's movement to it) and returns how many it filled, at most
+    // kMaxViews; 0 = draw views() or camera() as usual. While it returns
+    // eyes they replace views(). One at a time; an empty function removes it.
+    struct EyeView {
+        Camera camera;
+        ViewRect rect;
+        glm::mat4 view{1.0f};
+        glm::mat4 proj{1.0f}; // Vulkan's flipped Y, like engineProjection
+    };
+    using EyeViewsFn = std::function<uint32_t(const Camera& player, EyeView* eyes, uint32_t maxEyes)>;
+    void setEyeViews(EyeViewsFn fn) { m_eyeViews = std::move(fn); }
     Lighting& lighting() { return m_lighting; }
     // The modules in the order they started (dependencies first); empty before run().
     const std::vector<Module*>& modules() const { return m_initOrder; }
@@ -724,6 +740,7 @@ private:
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
     void addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_t frame);
     std::vector<View> m_views;
+    EyeViewsFn m_eyeViews;
     // Views after the first: each its own lighting block (camera position
     // and view-projection differ per view).
     std::vector<std::unique_ptr<LightingBuffer>> m_viewLighting;

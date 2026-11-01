@@ -1,0 +1,139 @@
+#pragma once
+
+#include <volk.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+
+// VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn,
+// Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. kke::XrSession
+// is the OpenXR side (instance, session, swapchains, poses, controllers);
+// kke::XrModule (kke/modules/XrModule.h) puts it into the frame: one view
+// per eye, the eyes copied into the headset after the frame is drawn.
+//
+// Nothing happens unless a headset is asked for: KKE_XR=1, or
+// xr::request() before the Application is made. Without a runtime or a
+// headset the game runs flat, as before, and says why in the log.
+
+namespace kke {
+
+namespace xr {
+
+// Ask for a headset (call before making the Application). KKE_XR=1 asks
+// too, KKE_XR=0 refuses whatever the game asked.
+void request(bool on = true);
+bool wanted();
+
+// A pose: where something is and which way it faces (OpenXR's axes, the
+// engine's too: +Y up, -Z forward, metres).
+struct Pose {
+    glm::vec3 position{0.0f};
+    glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
+// An eye's field of view: the four angles OpenXR gives, in radians
+// (left and down are negative).
+struct Fov {
+    float left = -0.785398f, right = 0.785398f, up = 0.785398f, down = -0.785398f;
+};
+
+// The projection of one eye (asymmetric), in the engine's convention:
+// the same as engineProjection() (glm's clip depth, Y flipped for Vulkan).
+glm::mat4 eyeProjection(const Fov& fov, float nearPlane, float farPlane);
+
+// Where the player stands in the world: the game's camera position, turned
+// to the camera's heading (yaw only, so the horizon stays level whatever
+// the camera pitches). Tracking space is placed there: the headset's
+// starting point is the camera.
+glm::mat4 rigTransform(const glm::vec3& cameraPosition, const glm::vec3& cameraTarget);
+
+// World-from-pose for something tracked (an eye, a hand) on that rig.
+Pose worldPose(const glm::mat4& rig, const Pose& tracked);
+
+// The view matrix of an eye at `world` (the inverse of its pose).
+glm::mat4 eyeViewMatrix(const Pose& world);
+
+// The narrowest symmetric vertical field of view (degrees) that holds
+// `fov`: what the engine's per-view camera uses (shadow cascades).
+float coveringFovDegrees(const Fov& fov);
+
+} // namespace xr
+
+class XrSession {
+public:
+    // One per hand: 0 = left, 1 = right.
+    struct Hand {
+        bool active = false;   // a controller is on and its pose tracked
+        xr::Pose grip;         // the palm, in tracking space
+        xr::Pose aim;          // the pointing ray, in tracking space
+        float trigger = 0.0f;  // 0..1
+        float squeeze = 0.0f;  // 0..1 (the grip button)
+        glm::vec2 stick{0.0f}; // thumbstick or trackpad, -1..1
+        bool primary = false;  // A / X, or the trackpad click
+        bool menu = false;
+    };
+    struct Eye {
+        xr::Pose pose; // in tracking space
+        xr::Fov fov;
+    };
+
+    // Makes the OpenXR instance and finds a headset, and tells the Vulkan
+    // device what the runtime needs (setVulkanDeviceNeeds). Null, with
+    // `error`, when there is no runtime or no headset.
+    static std::unique_ptr<XrSession> start(const std::string& appName, std::string* error);
+    ~XrSession();
+    XrSession(const XrSession&) = delete;
+    XrSession& operator=(const XrSession&) = delete;
+
+    // Once the device exists: the session, the eye swapchains, the
+    // tracking space and the controller actions. `windowFormat` is the
+    // window's swapchain format: the eyes get one that copies to it
+    // unchanged (sRGB stays sRGB).
+    bool bind(VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, uint32_t queueFamily, uint32_t queueIndex,
+              VkFormat windowFormat, std::string* error);
+
+    // The start of a frame: runtime events, then (while the session runs)
+    // xrWaitFrame, xrBeginFrame and this frame's eye and hand poses.
+    // Returns true when the frame should be drawn into the headset.
+    bool beginFrame();
+    bool frameBegun() const;
+    bool shouldRender() const;
+    // Copies `rects` (one per eye, in `image`) into this frame's eye images.
+    // `image` is in PRESENT_SRC_KHR and is left there.
+    void copyEyes(VkCommandBuffer cmd, VkImage image, VkExtent2D extent, const VkRect2D rects[2]);
+    // After the frame's command buffer was submitted: releases the eye
+    // images and ends the frame, with the eyes when they were copied.
+    void endFrame();
+
+    const std::array<Eye, 2>& eyes() const;
+    const Hand& hand(int i) const;
+    // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
+    void vibrate(int hand, float amplitude, float seconds);
+
+    std::string runtimeName() const;
+    std::string systemName() const;
+    VkExtent2D eyeExtent() const;
+    // OpenXR's session state (XrSessionState: 1 idle .. 5 focused, 6 stopping).
+    int state() const;
+    bool running() const;
+    // The runtime ended the session (the headset's "quit" or it was unplugged).
+    bool exitRequested() const;
+    uint64_t framesSubmitted() const;
+
+    // Tests: after the next copy, the mean colour (0..1, linear in what the
+    // image holds) of each eye's image as copied, read back once the frame's
+    // fence passed (call takeEyeMeans() a few frames later).
+    void requestEyeReadback();
+    bool takeEyeMeans(std::array<glm::vec3, 2>& means);
+
+private:
+    XrSession();
+    struct Impl;
+    std::unique_ptr<Impl> m;
+};
+
+} // namespace kke

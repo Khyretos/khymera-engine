@@ -364,6 +364,21 @@ if(NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# OpenXR — VR and AR headsets (kke/Xr.h, ENG-F20, docs/XR.md). The Khronos
+# loader (Apache-2.0 OR MIT), vendored in external/openxr. Linux and
+# Windows; nothing changes for a game until a headset is asked for
+# (KKE_XR=1 or kke::xr::request()).
+if(ANDROID OR APPLE)
+    set(_kke_xr_default OFF)
+else()
+    set(_kke_xr_default ON)
+endif()
+option(KKE_ENABLE_XR "OpenXR headsets (vendored Khronos loader)" ${_kke_xr_default})
+if(KKE_ENABLE_XR)
+    add_subdirectory(external/openxr)
+endif()
+
+# ---------------------------------------------------------------------------
 # astc-encoder — ASTC texture compression and decoding (kke/TextureCompress.h,
 # ENG-F60). Apache-2.0; vendored in external/astcenc (the codec library).
 # The portable SIMD path: SSE2 on x86-64 (every x86-64 CPU has it), NEON on
