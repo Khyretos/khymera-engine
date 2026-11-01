@@ -176,6 +176,7 @@ private:
         float meltFloor = 0.0f;
         // Node graphs (PlayScripting.cpp)
         kke::NodeGraph graph;                 // what this one thing does
+        std::string script;                   // its own Lua file (in scriptFolder()), run instead of the graph
         std::string owner;                    // the graph that brought it out ("" = placed by hand, saved)
     };
 
@@ -189,6 +190,7 @@ private:
         uint32_t fractureSeed;
         int breakMaterial;                    // -1: not breakable right now
         kke::NodeGraph graph;
+        std::string script;
     };
     using Snapshot = std::vector<ObjectState>;
 
@@ -333,6 +335,27 @@ private:
     // picking placed things up again, and the bat.
     void updatePalette();                       // Play mode's row of pictures (PlayPalette, RmlUi)
     void palettePressed(const std::string& id); // a picture was pressed
+    // "Play my level" (docs/PLAY_TO_MAKE.md): the level as a game. You walk
+    // about in it (when there is Jolt), its graphs start again from "When
+    // the game starts" with the score at 0, and the palette shows only Stop.
+    // Stop (or Esc) puts everything back as it was made.
+    void startPlaying();
+    void stopPlaying();
+    // Every graph runs again from the start (the level's and the things'),
+    // with the score at 0; what the recipes brought out goes.
+    void restartGraphs();
+    // Where a thing's own Lua files are: the game's scripts/ folder, else
+    // scripts/ next to the level file. scriptPath: one of them, refused
+    // (empty) when the name tries to leave that folder.
+    std::string scriptFolder() const;
+    std::string scriptPath(const std::string& name) const;
+    // Look's "Write Lua" on a thing: its graph as a Lua file, which it runs from then on.
+    void writeThingLua(uint32_t thing);
+    void updateThingScripts();       // loads, reloads and unloads things' own Lua files
+    bool m_scriptsDirty = true;
+    bool m_playing = false;
+    Snapshot m_playFrom;
+    View m_viewBeforePlay{};
     // Its thumbnail PNG once on disk; mark: what to show until then.
     std::string paletteImage(const kke::CatalogAsset* asset, std::string* mark = nullptr);
     void padCursorUi();
@@ -371,12 +394,23 @@ private:
     void queuePlaced(uint32_t thing, const glm::vec3& point);
     void queueFellOver(uint32_t thing);
     void queueStoodUp(uint32_t thing);
+    // `other` bumped into or landed on `thing` (kWalkerThing: you, walking).
+    void queueTouched(uint32_t thing, uint32_t other, const glm::vec3& point);
+    // Play mode: things whose boxes start to overlap (a ball on the
+    // trampoline, a person at the goal) fire "Touched" both ways, once
+    // until they part again.
+    void updateTouches();
+    std::vector<std::pair<uint32_t, uint32_t>> m_touching; // (low id, high id), sorted: touching last frame
+    // Blocks from files (docs/PLAY_TO_MAKE.md "Blocks from files"): every
+    // JSON/YAML file in `folder`, added to (or replacing) the palette's.
+    void loadBlockFiles(const std::string& folder);
     // Animals (PlayBlockKind::Animal) live on the AI core (kke::ai) once
     // their recipe adds them: in Play they move themselves, in Build they
     // stay where they are put. People are what they see.
     void updateAnimals(float dt);
     void animalNoise(const glm::vec3& at, float loudness); // the bat's whoosh: animals hear it
     const kke::PlayBlock* blockFor(const std::string& asset) const;
+    kke::NodeGraph builtInRecipe(const std::string& block) const; // its block file's, else the engine's
     // Swings the bat so its sweet spot passes through `target` (the foot of
     // whoever is there, or a spot on the ground).
     // `exact`: swing at that height through that spot (a click on a
@@ -542,6 +576,7 @@ private:
     bool m_recapture = false;              // the pause menu let the mouse go: take it back after
     int m_walkCell = 0;                    // Walk mode on a pad: the palette cell LB/RB point at
     static constexpr uint32_t kWalkerThing = 0xffffff00u; // you, to the animals' AI
+    static constexpr size_t kMaxTouchThings = 600;        // more and Touched stays quiet (pairs grow as n*n)
     struct Pickup { Tool tool; glm::vec3 position; kke::ModelModule::InstanceId instance = 0; };
     std::vector<Pickup> m_pickups;         // Walk mode: tools lying in the world
     std::vector<std::string> m_cellIds;    // the palette's cells, left to right (Walk mode's LB/RB)

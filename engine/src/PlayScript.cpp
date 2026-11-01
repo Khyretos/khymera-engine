@@ -79,8 +79,11 @@ std::vector<ApiFunction> playApiFunctions() {
            param("block", Block, "Block"), true),
         fn("isDown", "Is down", "People", "Whether a person has fallen over", { param("thing", Thing, "Who") },
            param("down", Bool, "Down"), true),
+        fn("facing", "Facing", "Things", "Which way a thing faces: a place one metre long, flat (times a number for a push that way)",
+           { param("thing", Thing, "What") }, param("dir", Vec, "Way"), true),
         // Lists aren't something a node can hold, so no label: Lua only.
         fn("blocks", "", "", "Every block in the palette: { {id=, label=, kind=}, ... }", {}),
+        fn("all", "", "", "Every thing of a block in the world now: { thing, ... } (play.all(\"ball\"))", { param("block", Block, "What") }),
     };
 }
 
@@ -99,6 +102,10 @@ std::vector<ApiEvent> playApiEvents() {
           { param("thing", Thing, "Who"), param("block", Block, "Block") }, "thing" },
         { "StoodUp", "When someone gets up", "A person stood up again",
           { param("thing", Thing, "Who"), param("block", Block, "Block") }, "thing" },
+        { "Touched", "When touched", "Something bumped into a thing, or landed on it (By is what did it; By what is \"you\" when it was you, walking about)",
+          { param("thing", Thing, "What"), param("other", Thing, "By"), param("with", Block, "By what"), param("point", Vec, "Where"),
+            param("block", Block, "Block") },
+          "thing" },
     };
 }
 
@@ -109,6 +116,13 @@ namespace {
 uint32_t thingArg(lua_State* L, int index) {
     const lua_Integer id = luaL_checkinteger(L, index);
     return id > 0 && id <= lua_Integer(UINT32_MAX) ? uint32_t(id) : 0;
+}
+
+// A whole score is a Lua integer, so "Score " .. score reads "Score 2",
+// not "Score 2.0"; half points stay a float.
+void pushScore(lua_State* L, double s) {
+    if (std::isfinite(s) && s == std::floor(s) && std::fabs(s) < 9.0e15) lua_pushinteger(L, static_cast<lua_Integer>(s));
+    else lua_pushnumber(L, s);
 }
 
 void pushThing(lua_State* L, uint32_t thing) {
@@ -192,7 +206,7 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
         } else if (n == "addScore") {
             f = [w](lua_State* L) {
                 const double p = luaL_optnumber(L, 1, 1.0);
-                lua_pushnumber(L, w->addScore(std::isfinite(p) ? p : 0.0));
+                pushScore(L, w->addScore(std::isfinite(p) ? p : 0.0));
                 return 1;
             };
         } else if (n == "setScore") {
@@ -230,7 +244,10 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
                 return 1;
             };
         } else if (n == "score") {
-            f = [w](lua_State* L) { lua_pushnumber(L, w->score()); return 1; };
+            f = [w](lua_State* L) {
+                pushScore(L, w->score());
+                return 1;
+            };
         } else if (n == "position") {
             f = [w](lua_State* L) {
                 const uint32_t t = thingArg(L, 1);
@@ -243,6 +260,23 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
                 const std::string b = w->blockOf(thingArg(L, 1));
                 if (b.empty()) lua_pushnil(L);
                 else lua_pushstring(L, b.c_str());
+                return 1;
+            };
+        } else if (n == "facing") {
+            f = [w](lua_State* L) {
+                const uint32_t t = thingArg(L, 1);
+                if (!w->exists(t)) { lua_pushnil(L); return 1; }
+                ScriptVM::pushVec3(L, w->facing(t));
+                return 1;
+            };
+        } else if (n == "all") {
+            f = [w](lua_State* L) {
+                const std::vector<uint32_t> list = w->all(luaL_checkstring(L, 1));
+                lua_createtable(L, int(list.size()), 0);
+                for (size_t i = 0; i < list.size(); ++i) {
+                    lua_pushinteger(L, lua_Integer(list[i]));
+                    lua_rawseti(L, -2, lua_Integer(i + 1));
+                }
                 return 1;
             };
         } else if (n == "isDown") {
@@ -338,6 +372,18 @@ void firePlayStoodUp(ScriptVM& vm, uint32_t thing, const std::string& block) {
         lua_createtable(L, 0, 2);
         setThing(L, "thing", thing);
         setString(L, "block", block);
+        return 1;
+    });
+}
+
+void firePlayTouched(ScriptVM& vm, const PlayTouch& touch) {
+    vm.callHookWith("Touched", [&](lua_State* L) {
+        lua_createtable(L, 0, 5);
+        setThing(L, "thing", touch.thing);
+        setThing(L, "other", touch.other);
+        setString(L, "with", touch.with);
+        setVec(L, "point", touch.point);
+        setString(L, "block", touch.block);
         return 1;
     });
 }

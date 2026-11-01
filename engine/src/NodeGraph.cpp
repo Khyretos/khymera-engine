@@ -980,16 +980,25 @@ private:
         scope.eventNode = n.id;
         scope.eventVar = "e" + std::to_string(n.id);
         m_reached.insert(n.id);
+        // In a block's recipe, "When the game starts" and "Every few
+        // seconds" run once for each thing of that block, as `me` (a
+        // spawner puts a ball out every 3 seconds, each one on its own).
+        const bool forEach = !m_opt.block.empty() && !m_opt.toolBlock && !m_opt.owner;
+        const int body = forEach ? 2 : 1;
         if (d.type == "flow:start") {
             const std::string fn = "start" + std::to_string(n.id);
             starts.push_back(fn);
             line(n.id, "local function " + fn + "() " + tr(n.id) + title);
-            emitChain(n, ">", scope, 1);
+            if (forEach) line(n.id, ind(1) + "for _, me in ipairs(play.all(" + luaString(m_opt.block) + ")) do");
+            emitChain(n, ">", scope, body);
+            if (forEach) line(n.id, ind(1) + "end");
             line(n.id, "end");
         } else if (d.type == "flow:every") {
             const std::string secs = input(n, *d.input("seconds"), &scope);
             line(n.id, "timer.Create(" + hookName(n.id) + ", math.max(0.1, " + secs + "), 0, function() " + tr(n.id) + title);
-            emitChain(n, ">", scope, 1);
+            if (forEach) line(n.id, ind(1) + "for _, me in ipairs(play.all(" + luaString(m_opt.block) + ")) do");
+            emitChain(n, ">", scope, body);
+            if (forEach) line(n.id, ind(1) + "end");
             line(n.id, "end)");
         } else {
             // Lit up after the filter: only when it's really this graph's event.
@@ -1185,6 +1194,17 @@ NodeGraph playBlockRecipe(const std::string& blockId) {
         g.links = { { placed, ">", be, ">" } };
     }
     return g;
+}
+
+NodeGraph playBlockRecipe(const PlayBlock& block) {
+    if (!block.recipe.empty()) {
+        try {
+            return NodeGraph::fromJson(block.recipe, block.id);
+        } catch (const std::exception&) {
+            // Checked when the block file was read; never half a recipe.
+        }
+    }
+    return playBlockRecipe(block.id);
 }
 
 } // namespace kke

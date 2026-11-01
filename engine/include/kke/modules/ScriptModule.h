@@ -17,6 +17,7 @@
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptWeather.h"
 #include "kke/ScriptWorld.h"
+#include "kke/RulesScript.h"
 #include "kke/ScriptVM.h"
 #include "kke/ai/AiWorld.h"
 #include "kke/ai/Crowd.h"
@@ -256,6 +257,9 @@ private:
     Document* document(int id);
 
     Application* m_app = nullptr;
+    // rules.*: the game's rules (kke/RulesScript.h). Before m_vm: the VM's
+    // unload hook still reaches them while it goes.
+    std::unique_ptr<ScriptRules> m_rules;
     std::unique_ptr<ScriptVM> m_vm;
     std::unique_ptr<ScriptCalls> m_calls;   // net.call / net.handle (after m_vm: they go first)
     std::unique_ptr<ScriptTables> m_tables; // net.table / net.watch

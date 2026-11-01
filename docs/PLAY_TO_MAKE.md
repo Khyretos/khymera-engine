@@ -53,6 +53,18 @@ along the bottom and one line of hint text.
 - **Door:** stands where it's put (it never tumbles or breaks). In Play,
   tap it with the hand and it swings open on its hinge; tap again and it
   shuts. Its recipe is *When tapped → If Is open → Shut, else Open*.
+- **Launcher, Bounce, Goal, Maker:** blocks that make a game out of the
+  toy box, and that are only files (below, "Blocks from files"). Tap the
+  Launcher and it shoots a ball the way it faces (turn it to aim; the ball
+  goes again after 8 seconds). Whatever lands on Bounce (a ball, a person,
+  you) is thrown up. A ball that hits the Goal scores a point and the score
+  shows at the top. A Maker puts a new ball on top of itself every three
+  seconds, each gone again after ten. All four stand where they are put.
+- **Play:** plays the level as a game. You walk about in it as a person
+  (when there is Jolt), its graphs start again from *When the game starts*
+  with the score at 0, and the palette shows only **Stop**. Stop (or Esc)
+  puts everything back exactly as it was made: people up, nothing burning,
+  things where they were put, what the game brought out gone.
 - **Sheep, Cow, Pig, Horse:** animals, dragged out the same way. In Play
   they live their own lives on the AI core ([AI.md](AI.md)): sheep graze
   and stay together, cows wander, and a bat swing nearby is a noise they
@@ -81,9 +93,43 @@ along the bottom and one line of hint text.
   starts in the editor.
 
 Only blocks whose assets are on disk appear. The asset names each block
-looks for are in `kke::defaultPlayBlocks()`: POLYGON City Characters or
-Fantasy Characters for people, POLYGON Prototype for the bat and props,
-and Quaternius' Farm Animals (CC0) for the animals.
+looks for are in `kke::defaultPlayBlocks()` and the block files:
+POLYGON City Characters or Fantasy Characters for people, POLYGON
+Prototype for the bat, the props, the launcher (a tube), Bounce (the
+boost pad), the Goal (the target) and the Maker (the question-mark
+crate), and Quaternius' Farm Animals (CC0) for the animals.
+
+### Blocks from files
+
+A new block is a file, not C++ (`kke::playBlocksFromText`,
+`kke/PlayBlocks.h`). The sandbox reads every JSON or YAML file in
+`play_blocks/` next to it (from `games/sandbox/blocks/`), then a game's
+own `blocks/` folder, and `KKE_SANDBOX_BLOCKS=<folder>`; a block with the
+same id as one already there replaces it. A block file says what the
+picture is called, which models can stand for it, and its recipe, the
+graph Look shows:
+
+```json
+{
+  "id": "trampoline", "label": "Bounce", "kind": "prop", "fixed": true,
+  "assets": ["SM_Prop_BoostPad_01"],
+  "recipe": {
+    "nodes": [
+      { "id": 1, "type": "event:Touched", "pos": [0, 0] },
+      { "id": 2, "type": "call:play.push", "pos": [320, 0], "values": { "push": "0, 9, 0" } }
+    ],
+    "links": [ { "from": [1, ">"], "to": [2, ">"] }, { "from": [1, "other"], "to": [2, "thing"] } ]
+  }
+}
+```
+
+`kind` is `character`, `prop` (the default), `tool` or `animal`;
+`random` picks one of the assets each time, `scale` and `species` (an
+animal's AI) as for the built-in ones. A file can hold one block or
+`{"blocks": [...]}`. A file with a mistake is skipped with a warning in
+the log, naming the file and what is wrong. The launcher, Bounce, Goal
+and Maker are such files (`games/sandbox/blocks/`), tested in
+`tests/test_play_block_files.cpp`.
 
 How the bat works (`kke::BatSwing`, tested in `tests/test_play_blocks.cpp`):
 a right-handed horizontal swing around a shoulder pivot, 0.26 s from the
@@ -218,6 +264,17 @@ How it works (`kke/NodeGraph.h`, `kke/PlayScript.h`):
 - **Errors land on blocks:** a missing input or a circle is shown on the
   block before it runs; a Lua error while it runs is mapped from its line
   back to the block that made that line.
+- **Rules:** the Rule blocks (Rule, Keep between, Set fact, Fact, Rules
+  kept?, Broken rule) make the game's rules, the same ones a server
+  checks (`rules.*`, [SCRIPTING.md](SCRIPTING.md) "Game rules"): *When the
+  game starts → Rule "flying needs fuel": when `flying == 1`, must
+  `fuel > 0`*, then *Set fact → If Rules kept? → ... else Say Broken rule*.
+- **Write Lua:** on one thing's own graph, turns it into a Lua file in the
+  level's `scripts/` folder (the Lua that Show Lua shows) and the thing runs
+  that file from then on, reloaded whenever it is saved. Build mode's "Lua
+  file" field picks a file for a thing, or empties it to go back to its
+  graph. That is the step from Intermediate to Advanced, on the very same
+  thing.
 - **Saved with the level:** graphs are part of `kke.scene` (per placed
   thing, the level's, and recipes that differ from the default; see
   `kke/SceneFile.h`).
@@ -244,18 +301,18 @@ Yes. Most of the hard parts already exist:
 
 - **Simple:** the sandbox already places assets, ragdolls, breaks things
   and saves levels; the Play palette and bat are a thin layer on top. What
-  is left is more blocks (a ball launcher, a trampoline, a score board),
-  a "play my level" button that turns the scene into a game, and making the
-  palette data-driven so new blocks are Lua recipes.
+  has a ball launcher, a trampoline, a goal with a score, a maker, a
+  "Play" button that turns the scene into a game, and a palette that is
+  data: new blocks are files with their recipes.
 - **Advanced:** Lua v2 has hooks, timers, physics, models, UI, scenes and
   networking, and the play blocks are bound (`play.*`, the `Hit`,
-  `Clicked`, `Placed`, `FellOver` and `StoodUp` events). Still to do:
-  loading a hand-written script onto one placed thing.
+  `Clicked`, `Placed`, `FellOver`, `StoodUp` and `Touched` events), and a
+  placed thing can run its own Lua file (Write Lua, or Build's Lua file).
 - **Intermediate** works in the sandbox (above), with sums, yes/no logic,
   words, remembering, "only the first time", "one after another", push,
-  put at, set the score, a door that opens and shuts when tapped, and your
-  own blocks. Still to do: real touch hardware checking the feel
-  (docs/HARDWARE_TESTS.md).
+  put at, set the score, a door that opens and shuts when tapped, the
+  game's rules, and your own blocks. Left to check by hand: the feel on a
+  real touch screen (docs/HARDWARE_TESTS.md HW-016).
 
 ## Next
 

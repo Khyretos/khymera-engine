@@ -191,7 +191,12 @@ facts are 0, true and false are 1 and 0, and NaN never passes). A
 condition compares a fact with a number or with another fact, so rare
 multipliers work: the game puts the real ceiling for that hit in
 `max_damage`. Rules are data (`toJson` / `loadJson`), so the Lua,
-node-graph and drag-and-drop tiers can make the same rules (#59). A
+node-graph and drag-and-drop tiers make the same rules (#59): `rules.*`
+in every game's scripts and on `kke_server`, a Rule block in the node
+graph, and `game_rules.json` in the scripts folder, which the server
+loads first ([SCRIPTING.md](SCRIPTING.md) "Game rules"). A server script
+checks a client's claim with `rules.check(facts)` in its `net.handle`
+handler and refuses it when a rule is broken. A
 broken rule is evidence, counted per rule; what happens next (refuse the
 event, correct the player, flag them for review) is the game's call.
 

@@ -39,7 +39,30 @@ struct PlayBlock {
     // Stays where it is put in Play mode: never a loose body that tumbles,
     // never made breakable by itself (a door swings on its hinge instead).
     bool fixed = false;
+    // Its recipe (the graph that makes it do things, kke::NodeGraph JSON),
+    // when it comes from a block file; empty: the built-in one, if any
+    // (playBlockRecipe in kke/NodeGraph.h).
+    std::string recipe;
 };
+
+// The palette as data (docs/PLAY_TO_MAKE.md "Blocks from files"): a new
+// block is a file, not C++. JSON or YAML (kke/DataFile.h):
+//
+//   { "blocks": [ { "id": "trampoline", "label": "Bounce", "kind": "prop",
+//                   "assets": ["SM_Prop_BoostPad_01"], "fixed": true,
+//                   "recipe": { "nodes": [...], "links": [...] } } ] }
+//
+// kind is "character", "prop" (the default), "tool" or "animal"; "random"
+// picks one of the assets each time; "scale" and "species" as above. A
+// single block may also be the whole file (no "blocks" list). False with
+// `error` (and `out` untouched) when anything is wrong: a missing id or
+// label, an unknown kind, no assets, a recipe that isn't a graph.
+bool playBlocksFromText(const std::string& text, std::vector<PlayBlock>& out, std::string* error = nullptr);
+std::string playBlocksToJson(const std::vector<PlayBlock>& blocks);
+// Adds `more` to `into`: a block with an id already there replaces it (a
+// game's own "ball"), new ones go at the end in their order.
+void mergePlayBlocks(std::vector<PlayBlock>& into, const std::vector<PlayBlock>& more);
+const char* playBlockKindName(PlayBlockKind kind);
 
 // The Simple palette: a person, a bat, a crate, a barrel, a ball, a cone,
 // a door (tap it: it opens, tap again: it shuts; playBlockRecipe), and farm animals (a sheep, a cow, a pig, a horse: Quaternius' CC0 Farm

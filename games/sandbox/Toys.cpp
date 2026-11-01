@@ -627,6 +627,53 @@ void SandboxModule::updateDynamicProps() {
     }
 }
 
+// ---------------------------------------------------------------- touching
+
+void SandboxModule::updateTouches() {
+    if (m_mode != Mode::Play || m_objects.size() > kMaxTouchThings) {
+        m_touching.clear();
+        return;
+    }
+    // Boxes where things are now; what can move (rolling props, people,
+    // animals, you) is what can start touching something.
+    struct Box { uint32_t id; glm::vec3 mn, mx; bool moves; };
+    std::vector<Box> boxes;
+    boxes.reserve(m_objects.size() + 1);
+    for (const Object& o : m_objects) {
+        Box b{ o.id, {}, {}, o.body != kke::RigidWorld::kNoBody || o.ragdoll || o.character || o.animal || o.id == m_movingId };
+        bodyBounds(o, b.mn, b.mx);
+        boxes.push_back(b);
+    }
+    if (m_walker.active()) {
+        const glm::vec3 f = m_walker.feet();
+        boxes.push_back({ kWalkerThing, f - glm::vec3(0.35f, 0.0f, 0.35f), f + glm::vec3(0.35f, 1.8f, 0.35f), true });
+    }
+    // Touching starts within 3 cm and ends past 15 cm, so a ball resting on
+    // the trampoline doesn't flicker in and out.
+    auto within = [](const Box& a, const Box& b, float margin) {
+        return a.mn.x - margin <= b.mx.x && b.mn.x - margin <= a.mx.x && a.mn.y - margin <= b.mx.y && b.mn.y - margin <= a.mx.y &&
+               a.mn.z - margin <= b.mx.z && b.mn.z - margin <= a.mx.z;
+    };
+    std::vector<std::pair<uint32_t, uint32_t>> now;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        for (size_t j = i + 1; j < boxes.size(); ++j) {
+            const Box& a = boxes[i];
+            const Box& b = boxes[j];
+            if (!a.moves && !b.moves) continue; // two things standing where they were put
+            const std::pair<uint32_t, uint32_t> key = std::minmax(a.id, b.id);
+            const bool was = std::binary_search(m_touching.begin(), m_touching.end(), key);
+            if (!within(a, b, was ? 0.15f : 0.03f)) continue;
+            now.push_back(key);
+            if (was) continue;
+            const glm::vec3 point = (glm::max(a.mn, b.mn) + glm::min(a.mx, b.mx)) * 0.5f;
+            if (a.id != kWalkerThing) queueTouched(a.id, b.id, point);
+            if (b.id != kWalkerThing) queueTouched(b.id, a.id, point);
+        }
+    }
+    std::sort(now.begin(), now.end());
+    m_touching = std::move(now);
+}
+
 // ---------------------------------------------------------------- the gun
 
 SandboxModule::ToolModel* SandboxModule::toolModel(Tool tool) {
@@ -1009,6 +1056,7 @@ void SandboxModule::updateToys(float dt) {
         }
         updateWalker(dt);
     }
+    updateTouches();
     updateFire(dt);
     updateMelt(dt);
     if (m_effects) m_effects->update(dt);
@@ -1040,7 +1088,7 @@ void SandboxModule::setCaptured(bool on) {
 }
 
 bool SandboxModule::escWouldCancel() const {
-    if (m_tool == Tool::Place || graphEditorOpen() || typingInUi()) return true;
+    if (m_tool == Tool::Place || graphEditorOpen() || typingInUi() || m_playing) return true; // playing your level: Esc stops
     return m_mode == Mode::Build && (!m_selection.empty() || m_tool == Tool::Shoot);
 }
 

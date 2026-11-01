@@ -79,6 +79,11 @@ bool ServerScripts::load(std::string* error) {
         return false;
     }
     std::sort(found.begin(), found.end());
+    // The game's rules first, so the scripts can add to them.
+    std::string why;
+    const int rules = loadGameRulesFile(m_rules, m_folder, &why);
+    if (rules < 0 && warn) warn("game rules not used: " + why);
+    else if (rules > 0 && log) log(std::to_string(rules) + " game rule(s) from game_rules");
     for (const std::string& path : found) {
         m_vm->runFile(path);
         m_files.push_back(path);
@@ -564,6 +569,7 @@ void ServerScripts::bind() {
     }, limits);
     m_tables->bind();
     bindPhysics();
+    bindGameRules(vm, m_rules);
     if (m_services.store) {
         m_store = std::make_unique<ScriptStore>(*m_services.store, m_services.game);
         m_store->bind(vm);

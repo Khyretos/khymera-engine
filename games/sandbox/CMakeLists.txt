@@ -8,3 +8,10 @@ foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.
 endforeach()
 # The palette, the node graph editor and the menus are RmlUi: its fonts.
 kke_use_ui(sandbox)
+# Blocks from files (docs/PLAY_TO_MAKE.md "Blocks from files"): the
+# launcher, trampoline, goal and maker are data, read at start.
+file(GLOB sandbox_block_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/blocks/*.json ${CMAKE_CURRENT_SOURCE_DIR}/blocks/*.yml)
+foreach(f ${sandbox_block_files})
+    get_filename_component(n ${f} NAME)
+    engine_copy_runtime_file(sandbox ${f} play_blocks/${n})
+endforeach()

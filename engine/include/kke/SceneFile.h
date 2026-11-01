@@ -72,6 +72,10 @@ struct SceneObject {
     std::string breakable;          // "" = static, else a break material name (see above)
     uint32_t fractureSeed = 0;      // 0 = let the game pick
     NodeGraph graph;                // what this thing does (empty = nothing of its own)
+    // Its own Lua file instead of the graph ("script": "bell.lua", in the
+    // game's scripts/ folder; the play-to-make Advanced tier): run with
+    // `me` = this thing. Empty = none.
+    std::string script;
 };
 
 struct SceneLight {

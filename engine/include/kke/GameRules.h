@@ -67,6 +67,8 @@ public:
     const std::vector<Rule>& rules() const { return m_rules; }
     size_t violations(const std::string& rule) const; // broken so far
     size_t checks() const { return m_checks; }
+    // Takes away the rule(s) with this name; false if there were none.
+    bool remove(const std::string& name);
     void clear();
 
     // {"rules": [{"name": "...", "when": ["flying == 1"], "require": ["fuel > 0"]}]}

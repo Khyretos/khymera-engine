@@ -79,7 +79,11 @@ public:
     // The block ids a "What" port can be set to, in palette order.
     void setBlockChoices(std::vector<std::string> blocks) { m_blocks = std::move(blocks); }
 
-    enum class Result { None, Changed, Moved, Closed };
+    // One thing's own graph can be turned into plain Lua ("Write Lua"):
+    // the button shows only when allowed, and update() says ToLua (and
+    // closes) when it is pressed.
+    void allowToLua(bool on) { m_allowToLua = on; }
+    enum class Result { None, Changed, Moved, Closed, ToLua };
     // Once a frame. `mouse`: the pointer in window points and whether the
     // (first) button is down; drags follow it even off the window.
     // Changed: recompile and reload. Moved: only positions changed (save,
@@ -177,6 +181,7 @@ private:
 
     std::vector<Wire> m_wires;
     bool m_changed = false, m_moved = false, m_closeAsked = false, m_needRebuild = false;
+    bool m_allowToLua = false, m_toLuaAsked = false;
 };
 
 } // namespace kke_sandbox

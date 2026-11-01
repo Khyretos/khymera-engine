@@ -1,0 +1,24 @@
+// A trampoline: whatever lands on it (a ball, a person, you) is thrown up.
+// A block file (docs/PLAY_TO_MAKE.md "Blocks from files"): Look shows this
+// recipe, and changing it there changes every trampoline.
+{
+  "id": "trampoline",
+  "label": "Bounce",
+  "kind": "prop",
+  "assets": ["SM_Prop_BoostPad_01"],
+  "fixed": true,
+  "recipe": {
+    "name": "Bounce",
+    "nodes": [
+      { "id": 1, "type": "event:Touched", "pos": [0, 0] },
+      { "id": 2, "type": "call:play.push", "pos": [320, 0], "values": { "push": "0, 9, 0" } },
+      { "id": 3, "type": "call:play.sound", "pos": [640, 0], "values": { "name": "rubber" } }
+    ],
+    "links": [
+      { "from": [1, ">"], "to": [2, ">"] },
+      { "from": [1, "other"], "to": [2, "thing"] },
+      { "from": [2, ">"], "to": [3, ">"] },
+      { "from": [1, "point"], "to": [3, "pos"] }
+    ]
+  }
+}

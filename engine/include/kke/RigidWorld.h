@@ -302,6 +302,10 @@ public:
     bool characterKinematic(CharacterId id) const;
     void moveCharacter(CharacterId id, const glm::vec3& feet); // keeps velocity
     void setCharacterVelocity(CharacterId id, const glm::vec3& velocity);
+    // Adds to how fast it moves at its next step, standing or not (a
+    // trampoline's bounce, a blast): unlike setCharacterVelocity, which
+    // the ground's own speed replaces while it stands.
+    void launchCharacter(CharacterId id, const glm::vec3& velocity);
     // Input replay (kke/net/InputReplay.h): a character stepped by its
     // owner, one input at a time, with stepCharacter() instead of by
     // step(), so it can be rewound (characterState) and replayed.

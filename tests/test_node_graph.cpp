@@ -322,7 +322,7 @@ TEST(NodeGraphLua, ThingGraphOnlyHearsItsOwnEvents) {
     EXPECT_EQ(world.ragdolls[0].first, me);
     EXPECT_EQ(world.points, 10.0);
     ASSERT_EQ(world.said.size(), 1u);
-    EXPECT_EQ(world.said[0], "10.0"); // Lua's own tostring of a float score
+    EXPECT_EQ(world.said[0], "10"); // a whole score reads as a whole number
 }
 
 TEST(NodeGraphLua, BlockRecipeAppliesToEveryThingOfThatBlock) {

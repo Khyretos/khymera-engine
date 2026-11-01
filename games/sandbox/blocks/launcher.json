@@ -1,0 +1,47 @@
+// A ball launcher: tap it and it shoots a ball the way it faces (turn it to
+// aim). The ball goes again after 8 seconds.
+{
+  "id": "launcher",
+  "label": "Launcher",
+  "kind": "prop",
+  "assets": ["SM_Primitive_Tube_01", "SM_Prop_Pipe_01"],
+  "fixed": true,
+  "recipe": {
+    "name": "Launcher",
+    "nodes": [
+      { "id": 1, "type": "event:Clicked", "pos": [0, 0] },
+      { "id": 2, "type": "call:play.position", "pos": [0, 220] },
+      { "id": 3, "type": "call:play.facing", "pos": [0, 380] },
+      { "id": 4, "type": "value:place", "pos": [0, 540], "values": { "x": "0", "y": "1", "z": "0" } },
+      { "id": 5, "type": "value:add", "pos": [260, 220] },
+      { "id": 6, "type": "value:add", "pos": [480, 220] },
+      { "id": 7, "type": "call:play.spawn", "pos": [700, 0], "values": { "block": "ball" } },
+      { "id": 8, "type": "value:multiply", "pos": [260, 400], "values": { "b": "12" } },
+      { "id": 9, "type": "value:place", "pos": [260, 560], "values": { "x": "0", "y": "5", "z": "0" } },
+      { "id": 10, "type": "value:add", "pos": [480, 400] },
+      { "id": 11, "type": "call:play.push", "pos": [1000, 0] },
+      { "id": 12, "type": "call:play.sound", "pos": [1300, 0], "values": { "name": "metal" } },
+      { "id": 13, "type": "flow:wait", "pos": [1600, 0], "values": { "seconds": "8" } },
+      { "id": 14, "type": "call:play.remove", "pos": [1900, 0] }
+    ],
+    "links": [
+      { "from": [1, ">"], "to": [7, ">"] },
+      { "from": [2, "pos"], "to": [5, "a"] },
+      { "from": [3, "dir"], "to": [5, "b"] },
+      { "from": [5, "sum"], "to": [6, "a"] },
+      { "from": [4, "pos"], "to": [6, "b"] },
+      { "from": [6, "sum"], "to": [7, "pos"] },
+      { "from": [3, "dir"], "to": [8, "a"] },
+      { "from": [8, "result"], "to": [10, "a"] },
+      { "from": [9, "pos"], "to": [10, "b"] },
+      { "from": [7, ">"], "to": [11, ">"] },
+      { "from": [7, "thing"], "to": [11, "thing"] },
+      { "from": [10, "sum"], "to": [11, "push"] },
+      { "from": [11, ">"], "to": [12, ">"] },
+      { "from": [6, "sum"], "to": [12, "pos"] },
+      { "from": [12, ">"], "to": [13, ">"] },
+      { "from": [13, ">"], "to": [14, ">"] },
+      { "from": [7, "thing"], "to": [14, "thing"] }
+    ]
+  }
+}

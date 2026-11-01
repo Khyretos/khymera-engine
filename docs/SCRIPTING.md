@@ -350,6 +350,8 @@ Things are numbers (ids), blocks are palette ids (`"person"`, `"bat"`,
 | `play.open(door)` / `play.close(door)` / `play.isOpen(door)` | swings a door (the Door block) open or shut on its hinge; false for anything that isn't a door. A door's own recipe does this when it is tapped |
 | `play.moveTo(thing, pos)` | puts it there at once (its bottom middle); false for a person who is down, something in pieces, or an animal (the AI walks those) |
 | `play.position(thing)` / `play.blockOf(thing)` / `play.blocks()` | where it is, what it is, every block id |
+| `play.facing(thing)` → Vec | the way it faces, flat and one metre long (times a number makes a push that way: the Launcher's shot) |
+| `play.all(block)` → { thing, ... } | every thing of that block in the world now |
 
 Events (each gets one table):
 
@@ -359,7 +361,56 @@ hook.Add("Clicked", "my.id", function(e) end)  -- e.thing, e.point, e.block (tap
 hook.Add("Placed", "my.id", function(e) end)   -- e.thing, e.point, e.block (put down in the world)
 hook.Add("FellOver", "my.id", function(e) end) -- e.thing, e.block
 hook.Add("StoodUp", "my.id", function(e) end)  -- e.thing, e.block
+hook.Add("Touched", "my.id", function(e) end)  -- e.thing, e.other (what bumped into it or landed on it),
+                                               -- e.with (its block, "you" for the player walking about), e.point, e.block
 ```
+
+"Touched" fires once when two things start to touch (their boxes come
+within 3 cm; they part again past 15 cm), for each of the two, in Play
+mode. One of them must be able to move: a rolling prop, a person, an
+animal, or you.
+
+In a block's recipe, "When the game starts" and "Every few seconds" run
+once for each thing of that block (as `me`): the Maker puts out a ball on
+top of every Maker every three seconds.
+
+### A thing's own Lua
+
+A placed thing can run its own Lua file instead of a graph: the sandbox's
+Build mode has a "Lua file" field for the selected thing, and Look on a
+thing has "Write Lua", which writes its graph as Lua (what Show Lua shows)
+into the level's `scripts/` folder and switches it over. The file runs
+with `me` = that thing; saving it reloads it within a second. In a scene
+file it is `"script": "bell_12.lua"` on the object (a file name in the
+game's `scripts/` folder; paths are refused).
+
+```lua
+hook.Add("Clicked", "ring", function(e)
+  if e.thing ~= me then return end
+  play.sound("metal", play.position(me))
+end)
+```
+
+### Game rules (`rules`)
+
+The game's rules ([ANTI_CHEAT.md](ANTI_CHEAT.md) "Game rules",
+`kke/RulesScript.h`), in every game's scripts, on the dedicated server,
+and as node-graph blocks (Rule, Keep between, Set fact, Fact, Rules
+kept?, Broken rule, Drop rule). A `game_rules.json` (or `.yml`) next to
+the scripts or in the game's folder is loaded first; it is what
+`rules.json()` writes.
+
+| Function | Does |
+|---|---|
+| `rules.add(name, when, need)` | a rule: `rules.add("flying needs fuel", "flying == 1", "in_plane == 1, fuel > 0")`; `when` and `need` are text with commas or lists of texts, `when` may be empty (always). The same name replaces the old rule; a bad condition is an error and changes nothing |
+| `rules.limit(name, fact, min, max)` | a fact must stay between min and max |
+| `rules.set(fact, value)` / `rules.fact(fact)` | the facts as they are now (true/false and "yes"/"no" are 1/0; unset facts are 0) |
+| `rules.ok()` → bool / `rules.broken()` → text | every rule holds for those facts / the first broken one and why ("" if none) |
+| `rules.check(facts)` → ok, { {rule=, detail=}, ... } | checks a table of facts (a client's claim in a `net.handle` handler: return false to refuse it) |
+| `rules.remove(name)` / `rules.clear()` / `rules.json()` / `rules.load(text)` | drop one, drop all, the rules as JSON, replace them from JSON or YAML |
+
+Rules a script adds go when it unloads or reloads, like what it spawns,
+so a graph edited while playing doesn't pile up old rules.
 
 Bindings registered with a `kke::ApiFunction` (label, doc, typed
 parameters; `kke/LuaApi.h`) and events described with `describeEvent`
