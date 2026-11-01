@@ -125,13 +125,13 @@ void loadVerify(const nlohmann::json& j, VerifySettings& out, std::vector<std::s
 } // namespace
 
 const std::vector<std::string>& ServerConfig::knownRoles() {
-    static const std::vector<std::string> roles{ "players", "physics", "leaderboard", "scripts", "directory", "relay" };
+    static const std::vector<std::string> roles{ "players", "physics", "leaderboard", "scripts", "directory", "relay", "crashes" };
     return roles;
 }
 
 bool ServerConfig::hasRole(const std::string& role) const { return std::find(roles.begin(), roles.end(), role) != roles.end(); }
 
-bool ServerConfig::hasGameSocket() const { return hasRole("players") || hasRole("physics") || hasRole("leaderboard") || hasRole("scripts"); }
+bool ServerConfig::hasGameSocket() const { return hasRole("players") || hasRole("physics") || hasRole("leaderboard") || hasRole("scripts") || hasRole("crashes"); }
 
 bool splitHostPort(const std::string& s, std::string& host, uint16_t& port) {
     const size_t colon = s.rfind(':');
@@ -203,7 +203,21 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         else errors.push_back("server.json \"fogOfWar\": expected true or false");
     }
     if (j.contains("verify")) loadVerify(j["verify"], verify, errors);
-    static const std::vector<std::string> keys{ "verify", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
+    if (j.contains("crashes")) {
+        const auto& c = j["crashes"];
+        if (!c.is_object()) errors.push_back("server.json \"crashes\": expected an object like {\"maxFileKB\": 4096, \"maxTotalMB\": 1024}");
+        else {
+            for (auto it = c.begin(); it != c.end(); ++it) {
+                size_t* to = it.key() == "maxFileKB" ? &crashes.maxFileKB : it.key() == "maxTotalMB" ? &crashes.maxTotalMB : nullptr;
+                if (!to) errors.push_back("server.json crashes \"" + it.key() + "\": not a setting (maxFileKB, maxTotalMB)");
+                else if (!it.value().is_number_integer() || it.value().get<long long>() < 1 || it.value().get<long long>() > 1048576)
+                    errors.push_back("server.json crashes \"" + it.key() + "\": expected a whole number from 1 to 1048576");
+                else
+                    *to = static_cast<size_t>(it.value().get<long long>());
+            }
+        }
+    }
+    static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
                                                 "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes" };
     for (auto it = j.begin(); it != j.end(); ++it)
@@ -409,6 +423,9 @@ std::string ServerConfig::describe() const {
                std::to_string(relayPort + relaySlots) + ")";
     if (!relay.empty()) out += "\n  join code from relay " + relay;
     if (isPublic) out += "\n  public, listed on: " + d;
+    if (hasRole("crashes"))
+        out += "\n  crash reports: kept in " + saveDir + "/crashes, " + std::to_string(crashes.maxFileKB) + " KB a file, " + std::to_string(crashes.maxTotalMB) +
+               " MB in all";
     if (hasRole("leaderboard")) out += std::string("\n  leaderboard: ") + (clientScores ? "players may send scores" : "scores from the server only");
     for (const VerifiedBoard& b : verify.boards)
         out += "\n  verified board " + b.board + ": " + b.score + (b.lowerIsBetter ? ", lower is better" : ", higher is better");
@@ -427,7 +444,7 @@ std::string ServerConfig::usage() {
            "  --max-players N       1 to 32 (default 16)\n"
            "  --password TEXT       required to join\n"
            "  --motd TEXT           message to each player who joins\n"
-           "  --roles a,b           players, physics, leaderboard, scripts, directory, relay\n"
+           "  --roles a,b           players, physics, leaderboard, scripts, directory, relay, crashes\n"
            "  --scene FILE          level collision for the physics role\n"
            "  --scripts DIR         the game's server scripts (sv_*.lua, sh_*.lua; default scripts)\n"
            "  --save-dir DIR        access list, leaderboards (default save)\n"

@@ -152,6 +152,13 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         info("verified runs: " + std::to_string(m_config.verify.boards.size()) + " board(s), runs kept in " +
              (std::filesystem::path(m_config.saveDir) / "runs").string());
     }
+    if (m_config.hasRole("crashes")) {
+        CrashInbox::Limits limits;
+        limits.maxFileKB = m_config.crashes.maxFileKB;
+        limits.maxTotalMB = m_config.crashes.maxTotalMB;
+        m_crashes = std::make_unique<CrashInbox>((std::filesystem::path(m_config.saveDir) / "crashes").string(), limits);
+        info("crash reports: kept in " + m_crashes->folder() + " (" + std::to_string(m_crashes->bytesStored() / 1024) + " KB there now)");
+    }
     m_backups = m_store && m_config.backups > 0 && m_store->canBackup();
     if (m_store && m_config.backups > 0 && !m_store->canBackup())
         info(std::string("backups: a ") + m_store->backendName() + " store is backed up with the database's own tools, not by the server");
@@ -232,6 +239,10 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
 #endif
             if (m_visibility && !joined) m_visibility->forget(id);
             if (!joined) m_net->voice.muted.erase(id); // the next player with this id starts unmuted
+            if (!joined) { // a half-sent crash report goes with them; the next player with this id starts clean
+                m_crashInbox.erase(id);
+                m_crashRefused.erase(id);
+            }
             if (joined) seePlayer(id);
             else savePlayer(id, true);
             info("player " + std::to_string(id) + (joined ? " joined from " + m_net->address(id) : " left") + " (" + std::to_string(m_net->clientCount()) +
@@ -397,6 +408,7 @@ void DedicatedServer::update(double now) {
         trackPositions();
     }
     if (m_verifier) collectVerifiedRuns();
+    if (m_crashes) dropStalledCrashUploads();
     if (now >= m_nextSave) {
         m_nextSave = now + kAutosaveSeconds;
         std::string error;
@@ -490,6 +502,11 @@ void DedicatedServer::pruneBackups() {
 }
 
 void DedicatedServer::onEvent(const net::GameEventMsg& e) {
+    if (e.kind == kEventCrashUpload || e.kind == kEventCrashResult) {
+        // For this server only, never passed on: a crash report can hold a player's file paths.
+        if (e.kind == kEventCrashUpload && m_crashes) onCrashUpload(e);
+        return;
+    }
     const bool board = e.kind == kEventLeaderboardSubmit || e.kind == kEventLeaderboardQuery || e.kind == kEventLeaderboardReply ||
                        e.kind == kEventRunUpload || e.kind == kEventRunResult;
 #if KKE_ENABLE_LUA
@@ -613,6 +630,65 @@ void DedicatedServer::onRunUpload(const net::GameEventMsg& e) {
          std::to_string(m_verifier->waiting()) + " waiting)");
     r.status = RunResult::Status::Queued;
     m_net->sendEventTo(e.fromPlayer, kEventRunResult, encode(r));
+}
+
+void DedicatedServer::onCrashUpload(const net::GameEventMsg& e) {
+    const auto u = decodeCrashUpload(e.payload);
+    if (!u) return;
+    CrashResult r;
+    r.upload = u->upload;
+    if (const auto it = m_crashRefused.find(e.fromPlayer); it != m_crashRefused.end() && it->second == u->upload) return;
+    auto refuse = [&](const std::string& why) {
+        r.status = CrashResult::Status::Refused;
+        r.reason = why;
+        m_crashInbox.erase(e.fromPlayer);
+        m_crashRefused[e.fromPlayer] = u->upload;
+        m_net->sendEventTo(e.fromPlayer, kEventCrashResult, encode(r));
+    };
+    CrashInboxFile& in = m_crashInbox[e.fromPlayer];
+    if (u->part == 0 || in.upload != u->upload || in.file != u->file || in.parts.size() != u->parts) {
+        // A new file (one at a time per player): checked before its parts are kept.
+        if (const auto no = m_crashes->refuse(u->file, static_cast<size_t>(u->parts - 1) * kCrashPartBytes)) return refuse(*no);
+        in = CrashInboxFile{};
+        in.name = playerName(e.fromPlayer);
+        in.file = u->file;
+        in.upload = u->upload;
+        in.parts.assign(u->parts, std::string());
+    }
+    std::string& part = in.parts[u->part];
+    if (part.empty() && !u->bytes.empty()) ++in.received;
+    in.bytes += u->bytes.size() - part.size();
+    part.assign(u->bytes.begin(), u->bytes.end());
+    in.last = m_now;
+    if (in.received < in.parts.size() && !(in.parts.size() == 1 && u->bytes.empty())) return;
+    std::string contents;
+    contents.reserve(in.bytes);
+    for (const std::string& p : in.parts) contents += p;
+    const CrashInboxFile done = std::move(in);
+    m_crashInbox.erase(e.fromPlayer);
+    std::string why;
+    const std::string path = m_crashes->store(done.name, done.file, contents, unixTime(), &why);
+    if (path.empty()) return refuse(why);
+    info("crash reports: " + done.file + " from " + done.name + " (" + std::to_string(contents.size() / 1024) + " KB) -> " + path);
+    r.status = CrashResult::Status::Stored;
+    m_net->sendEventTo(e.fromPlayer, kEventCrashResult, encode(r));
+}
+
+void DedicatedServer::dropStalledCrashUploads() {
+    for (auto it = m_crashInbox.begin(); it != m_crashInbox.end();) {
+        if (m_now - it->second.last <= 30.0) {
+            ++it;
+            continue;
+        }
+        if (m_net && playerName(it->first) == it->second.name) {
+            CrashResult r;
+            r.upload = it->second.upload;
+            r.reason = std::to_string(it->second.parts.size() - it->second.received) + " part(s) never came; send it again";
+            m_net->sendEventTo(it->first, kEventCrashResult, encode(r));
+            m_crashRefused[it->first] = it->second.upload;
+        }
+        it = m_crashInbox.erase(it);
+    }
 }
 
 void DedicatedServer::collectVerifiedRuns() {
@@ -848,6 +924,9 @@ void DedicatedServer::stop(const std::string& reason) {
     m_runPending.clear();
     m_runInbox.clear();
     m_runRefused.clear();
+    m_crashInbox.clear();
+    m_crashRefused.clear();
+    m_crashes.reset();
     trackPositions();
     while (!m_present.empty()) savePlayer(m_present.begin()->first, true); // before the kicks: they may not report leaving
     if (m_relayHost) m_relayHost->stop(); // the code is free at once, not in 30 s
