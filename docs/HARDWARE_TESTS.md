@@ -72,7 +72,7 @@ the six newest benchmark/*.txt reports from step 2 (oldest first: off, foveated,
 step 3, and screenshots of each mode with the tiles on and off (does
 anything look blocky where you look?).
 
-**Result:** pending.
+**Result:** pending. Feature marked done 2026-11-01 (Kees); his final look-OK, live once merged, is the last step.
 
 ### HW-021 · MLS-MPM water on the GPU (dev box)
 
