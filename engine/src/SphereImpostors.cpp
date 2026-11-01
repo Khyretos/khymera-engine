@@ -1,6 +1,7 @@
 #include "kke/SphereImpostors.h"
 
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
 #include "kke/rhi/VulkanDevice.h"
 
 #include <algorithm>
@@ -18,11 +19,11 @@ namespace {
 // pass: compiling them for each mesh took about 15 ms a mesh, so a scene
 // of twenty meshes hitched when it was built.
 template <typename Make>
-std::shared_ptr<Pipeline> sharedPipeline(Application& app, VkRenderPass pass, const char* what, Make make) {
+std::shared_ptr<Pipeline> sharedPipeline(Application& app, rhi::RenderPassRef pass, const char* what, Make make) {
     static std::mutex lock;
-    static std::map<std::tuple<Application*, VkRenderPass, std::string>, std::weak_ptr<Pipeline>> cache;
+    static std::map<std::tuple<Application*, uint64_t, std::string>, std::weak_ptr<Pipeline>> cache;
     const std::lock_guard<std::mutex> hold(lock);
-    std::weak_ptr<Pipeline>& slot = cache[{ &app, pass, what }];
+    std::weak_ptr<Pipeline>& slot = cache[{ &app, pass.handle, what }];
     if (std::shared_ptr<Pipeline> p = slot.lock()) return p;
     std::shared_ptr<Pipeline> p = make();
     slot = p;
@@ -34,7 +35,7 @@ std::shared_ptr<Pipeline> sharedPipeline(Application& app, VkRenderPass pass, co
 SphereImpostorRenderer::SphereImpostorRenderer(Application& app) : m_app(app) {
     PipelineConfig config;
     config.cullMode = rhi::CullMode::None;
-    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout() };
+    config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout() };
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
 }
 
@@ -67,17 +68,17 @@ struct ShadowPush { glm::mat4 lightViewProj; glm::mat4 model; };
 } // namespace
 
 DynamicMeshRenderer::DynamicMeshRenderer(Application& app) : m_app(app) {
-    m_pipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh", [&app] {
+    m_pipeline = sharedPipeline(app, app.scenePass(), "mesh", [&app] {
         PipelineConfig config;
         config.cullMode = rhi::CullMode::None; // generated surfaces: winding not guaranteed consistent
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
-        config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
-        return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/glow.frag.spv", config);
+        config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+        return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/glow.frag.spv"), config);
     });
-    m_shadowPipeline = sharedPipeline(app, app.shadowMap().renderPass(), "mesh shadow", [&app] {
+    m_shadowPipeline = sharedPipeline(app, app.shadowPass(), "mesh shadow", [&app] {
         PipelineConfig shadow = ShadowMap::casterConfig();
         shadow.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
-        return std::make_shared<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadow);
+        return std::make_shared<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadow);
     });
 }
 
@@ -131,18 +132,23 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     FrameBuffers& fb = m_frames[f];
     if (fb.version == m_version || m_indices.empty()) return;
     // The buffers are also what classic ray tracing traces, by address (with ray query or without, ENG-F86).
-    const VkBufferUsageFlags rays = (m_app.device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
-                                    (m_app.device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
+    // The GL tier has no rays: plain buffers there.
+    auto create = [this](const rhi::BufferDesc& desc) {
+        if (m_app.glTier()) return m_app.gpu().createBuffer(desc);
+        const VkBufferUsageFlags rays = (m_app.device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
+                                        (m_app.device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
+        return m_app.vulkanGpu().createBuffer(desc, nullptr, rays);
+    };
     // Room to grow, and all of it defined: rays may read a whole buffer (rayView's capacities).
     if (fb.vCap < m_vertices.size()) {
         fb.vCap = m_vertices.size() * 3 / 2 + 64;
-        fb.vertices = m_app.vulkanGpu().createBuffer({ fb.vCap * sizeof(Vertex), rhi::kVertexBuffer, rhi::Memory::Upload }, nullptr, rays);
+        fb.vertices = create({ fb.vCap * sizeof(Vertex), rhi::kVertexBuffer, rhi::Memory::Upload });
         const std::vector<Vertex> zero(fb.vCap - m_vertices.size(), Vertex{});
         fb.vertices->upload(zero.data(), zero.size() * sizeof(Vertex), m_vertices.size() * sizeof(Vertex));
     }
     if (fb.iCap < m_indices.size()) {
         fb.iCap = m_indices.size() * 3 / 2 + 192;
-        fb.indices = m_app.vulkanGpu().createBuffer({ fb.iCap * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Upload }, nullptr, rays);
+        fb.indices = create({ fb.iCap * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Upload });
         fb.iUsed = fb.iCap;
     }
     fb.vertices->upload(m_vertices.data(), m_vertices.size() * sizeof(Vertex));
@@ -177,22 +183,25 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
             c.blendEnable = true;
             c.customColorBlend = true;
             c.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
-            c.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
             c.srcColorBlendFactor = src;
             c.dstColorBlendFactor = dst;
             return c;
         };
-        m_absorbPipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh absorb", [&] {
+        m_absorbPipeline = sharedPipeline(app, app.scenePass(), "mesh absorb", [&] {
             // behind *= transmittance
-            return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/translucent_absorb.frag.spv",
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                              tierShader(app.glTier(), "shaders/translucent_absorb.frag.spv"),
                                               config(rhi::BlendFactor::Zero, rhi::BlendFactor::SrcColor));
         });
-        m_lightPipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh light", [&] {
+        m_lightPipeline = sharedPipeline(app, app.scenePass(), "mesh light", [&] {
             // behind += light from the surface
-            return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/translucent_light.frag.spv",
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                              tierShader(app.glTier(), "shaders/translucent_light.frag.spv"),
                                               config(rhi::BlendFactor::One, rhi::BlendFactor::One));
         });
-        m_refractPipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh refract", [&] {
+        // Refraction reads the scene behind (Vulkan's frame only: the GL tier has none).
+        if (!app.glTier()) m_refractPipeline = sharedPipeline(app, app.scenePass(), "mesh refract", [&] {
             // behind = the scene where the refracted ray leads x transmittance
             return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/translucent_refract.frag.spv",
                                               config(rhi::BlendFactor::One, rhi::BlendFactor::Zero));
@@ -200,7 +209,7 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
     }
     if (ctx.refractionRays && !m_refractRaysPipeline) {
         Application& app = m_app;
-        m_refractRaysPipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh refract rays", [&app] {
+        m_refractRaysPipeline = sharedPipeline(app, app.scenePass(), "mesh refract rays", [&app] {
             PipelineConfig c;
             c.cullMode = rhi::CullMode::Back;
             c.frontFace = rhi::FrontFace::CounterClockwise;
@@ -227,12 +236,12 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
     if (m_indices.empty()) return;
     if (!m_clothPipeline) {
         Application& app = m_app;
-        m_clothPipeline = sharedPipeline(app, app.renderer().renderPass(), "mesh cloth", [&app] {
+        m_clothPipeline = sharedPipeline(app, app.scenePass(), "mesh cloth", [&app] {
             PipelineConfig c;
             c.cullMode = rhi::CullMode::None; // both sides of a sheet are seen
             c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(ClothPush) };
-            c.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
-            return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/cloth.frag.spv", c);
+            c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/cloth.frag.spv"), c);
         });
     }
     ensureUploaded(ctx.frameIndex);

@@ -475,6 +475,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
 
 void ScriptTwoD::render(const RenderContext& ctx) {
     if (!m_app || !m_active) return;
+    if (m_app->glTier()) return; // the 2D layer draws with Vulkan only for now (docs/plans/rhi.md R2)
     if (!m_gpu) m_gpu = std::make_unique<Gpu>(*m_app);
     Gpu& g = *m_gpu;
     const VkExtent2D extent = m_app->renderer().extent();

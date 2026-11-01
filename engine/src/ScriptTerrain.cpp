@@ -117,7 +117,7 @@ public:
         if (m_owner.m_world && it->second.body != kNoBody) m_owner.m_world->remove(it->second.body);
 #endif
         if (m_owner.m_app) // frames in flight may still draw its meshes
-            m_owner.m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<std::unique_ptr<DynamicMeshRenderer>>>(std::move(it->second.meshes))));
+            m_owner.m_app->retire(std::shared_ptr<void>(std::make_shared<std::vector<std::unique_ptr<DynamicMeshRenderer>>>(std::move(it->second.meshes))));
         m_owner.m_tiles.erase(it);
     }
 
@@ -222,7 +222,7 @@ void ScriptTerrain::clear() {
     m_terrain.reset();
     m_chunks.reset();
     if (m_app && !m_meshes.empty()) // frames in flight may still draw them (a biome swapped for another)
-        m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<std::unique_ptr<DynamicMeshRenderer>>>(std::move(m_meshes))));
+        m_app->retire(std::shared_ptr<void>(std::make_shared<std::vector<std::unique_ptr<DynamicMeshRenderer>>>(std::move(m_meshes))));
     m_meshes.clear();
     m_meshIndices.clear();
     m_bounds.clear();

@@ -18,6 +18,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 struct SDL_Window;
@@ -37,6 +38,15 @@ enum class GpuBackend { Vulkan, Gl, Gles };
 GpuBackend gpuBackendFromEnvironment();
 // Sets SDL's GL attributes for `backend` (before the window is made).
 void prepareGlWindow(GpuBackend backend);
+
+// A lit fragment shader for the backend in use: "shaders/x.frag.spv" as it
+// is on Vulkan, "shaders/x.gl.frag.spv" (its KKE_GL_TIER variant) on GL.
+std::string tierShader(bool glTier, const std::string& fragPath);
+
+// An 8-bit image file (or a glTF's embedded one) with its mips, made on the
+// CPU the way kke::Texture makes them (sRGB-correct for colour). Null when
+// it doesn't load.
+std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb);
 
 class GlFrame {
 public:

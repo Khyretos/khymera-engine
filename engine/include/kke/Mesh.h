@@ -47,6 +47,8 @@ public:
     // (thumbnails, previews).
     enum class Memory { DeviceLocal, HostVisible };
     Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory);
+    // On any rhi::Device (docs/plans/rhi.md): the GL tier's meshes.
+    Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory = Memory::DeviceLocal);
 
     void bind(VkCommandBuffer cmd) const;
     void draw(VkCommandBuffer cmd) const;

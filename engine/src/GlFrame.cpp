@@ -1,13 +1,18 @@
 #include "kke/GlFrame.h"
 
 #include "kke/Application.h"
+#include "kke/CookedFile.h"
 #include "kke/DevTools.h"
 #include "kke/EnvMap.h"
 #include "kke/LightingBuffer.h"
 #include "kke/Pipeline.h"
+#include "kke/TextureMips.h"
 #include "kke/rhi/GlDevice.h"
 
 #include <SDL3/SDL.h>
+#include <stb_image.h>
+
+#include <algorithm>
 
 #include <stdexcept>
 #include <string>
@@ -29,6 +34,39 @@ void prepareGlWindow(GpuBackend backend) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 0 : 3);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+}
+
+std::string tierShader(bool glTier, const std::string& fragPath) {
+    const std::string suffix = ".frag.spv";
+    if (!glTier || fragPath.size() < suffix.size() || fragPath.compare(fragPath.size() - suffix.size(), suffix.size(), suffix) != 0) return fragPath;
+    return fragPath.substr(0, fragPath.size() - suffix.size()) + ".gl" + suffix;
+}
+
+std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::string& path, bool srgb) {
+    // Through the asset reader: glTF-embedded images are in-memory files (kke/CookedFile.h).
+    std::vector<uint8_t> file;
+    if (!cooked::readAssetFile(path, file)) return nullptr;
+    int w = 0, h = 0, n = 0;
+    stbi_uc* pixels = stbi_load_from_memory(file.data(), static_cast<int>(file.size()), &w, &h, &n, 4);
+    if (!pixels) return nullptr;
+    std::vector<uint8_t> all(pixels, pixels + static_cast<size_t>(w) * static_cast<size_t>(h) * 4);
+    stbi_image_free(pixels);
+    uint32_t levels = 1, lw = static_cast<uint32_t>(w), lh = static_cast<uint32_t>(h);
+    size_t at = 0;
+    while (lw > 1 || lh > 1) {
+        const uint32_t nw = std::max(1u, lw / 2), nh = std::max(1u, lh / 2);
+        const size_t next = all.size();
+        all.resize(next + static_cast<size_t>(nw) * nh * 4);
+        if (srgb) downsampleRgba8Srgb(all.data() + at, lw, lh, all.data() + next, nw, nh);
+        else downsampleRgba8Linear(all.data() + at, lw, lh, all.data() + next, nw, nh);
+        at = next;
+        lw = nw;
+        lh = nh;
+        ++levels;
+    }
+    const rhi::TextureDesc desc{ static_cast<uint32_t>(w), static_cast<uint32_t>(h), levels, srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8,
+                                 rhi::Wrap::Repeat, true, true };
+    return device.createTexture(desc, all.data());
 }
 
 namespace {

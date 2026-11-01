@@ -109,6 +109,7 @@ public:
     ~ScriptModule() override;
 
     const char* name() const override { return "Scripts"; }
+    bool drawsOnGlTier() const override { return true; } // Lua runs anywhere; its 2D layer waits for GL (ScriptTwoD)
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;

@@ -290,6 +290,14 @@ public:
     bool glTier() const { return m_glFrame != nullptr; }
     // The window's picture in pixels (the swapchain's on Vulkan).
     glm::uvec2 frameSize() const;
+    // Either backend: a texture from the shared cache ({} when it doesn't
+    // load), the 1x1 white one, the frame slot this frame records into, and
+    // a resource to free once no frame in flight reads it (now on GL).
+    rhi::TextureRef materialTexture(const std::string& path, bool linearData);
+    rhi::TextureRef whiteTexture();
+    uint32_t frameSlot() const;
+    void retire(std::shared_ptr<void> resource);
+    template <typename T> void retire(std::unique_ptr<T> resource) { retire(std::shared_ptr<void>(std::shared_ptr<T>(std::move(resource)))); }
     // The same on Vulkan, for buffers the Vulkan-only passes also use.
     rhi::VulkanGpuDevice& vulkanGpu() { return *m_gpu; }
     Camera& camera() { return m_camera; }
@@ -732,6 +740,9 @@ private:
     std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
     rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
     std::vector<uint64_t> m_glShots;      // the test harness's screenshots this frame (GL tier)
+    std::unordered_map<std::string, std::unique_ptr<rhi::Texture>> m_glTextures; // materialTexture() on GL ("linear:" keys for data maps)
+    std::unique_ptr<rhi::Texture> m_glWhite;
+    rhi::BindGroup m_glDefaultMaterial{}; // set 3's white texture on GL
     std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) }; // colour-blind correction
     std::unique_ptr<DebugUi> m_debugUi;
     FrameViews m_frameViews;

@@ -187,18 +187,25 @@ void ModelModule::init(Application& app) {
             m_lodSwitch.push_back(last);
         }
     }
-    m_device = app.device().device();
-    app.renderer().setObjectMotionWriter([this](const Renderer::ObjectMotionPass& pass) { recordMotionVectors(pass); });
+    // The GL tier (Application::glTier): no motion vectors, streaming, GPU skinning or GPU culling.
+    const bool gl = app.glTier();
+    if (!gl) {
+        m_device = app.device().device();
+        app.renderer().setObjectMotionWriter([this](const Renderer::ObjectMotionPass& pass) { recordMotionVectors(pass); });
+    }
     // ENG-G03: set 2 = albedo, normal, roughness and metallic maps (model.frag).
     rhi::BindingLayout bindings[4];
     for (uint32_t i = 0; i < 4; ++i) bindings[i] = { i, rhi::BindingType::Texture, rhi::kFragment };
     m_surfaceLayout = app.gpu().createBindGroupLayout(bindings);
     const uint8_t flat[4] = { 128, 128, 255, 0 };
-    m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+    if (gl) m_flatNormalGl = app.gpu().createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA8, rhi::Wrap::Repeat, false, false }, flat);
+    else m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
     m_defaultSurface = surfaceSetFor("", "", "", "");
-    // ENG-F61: streamed textures that change bring new sets.
-    app.textureStreamer().onReplaced.push_back([this](TextureStreamer::Id id) { textureReplaced(id); });
-    m_streamListener = app.textureStreamer().onReplaced.size();
+    if (!gl) {
+        // ENG-F61: streamed textures that change bring new sets.
+        app.textureStreamer().onReplaced.push_back([this](TextureStreamer::Id id) { textureReplaced(id); });
+        m_streamListener = app.textureStreamer().onReplaced.size();
+    }
     {
         // Skinning threads: the governor's worker budget (which counts this
         // thread), never more than the machine has.
@@ -212,7 +219,7 @@ void ModelModule::init(Application& app) {
         const char* cpuSkinning = std::getenv("KKE_CPU_SKINNING");
         // On only once the pipeline exists: other modules still load models
         // through a module whose init() threw, and must get the CPU path.
-        const bool gpuSkinning = !(cpuSkinning && std::string(cpuSkinning) == "1");
+        const bool gpuSkinning = !gl && !(cpuSkinning && std::string(cpuSkinning) == "1");
         if (gpuSkinning) createSkinPipeline();
         m_gpuSkinning = gpuSkinning;
     }
@@ -228,16 +235,19 @@ void ModelModule::init(Application& app) {
     config.frontFace = rhi::FrontFace::CounterClockwise;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
     // Set 2 = the material's maps (surfaceSetFor), set 3 = world overlay texture.
-    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+    config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
     // ENG-F61: with texture streaming the fragment shader also says which resolution it wanted.
-    const char* modelFrag = app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
+    // The GL tier: model.frag's variant without storage buffers or compute-made images.
+    const char* modelFrag = gl ? "shaders/model.gl.frag.spv"
+                               : app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", modelFrag, config);
 
     // Skeleton overlay: same shader, drawn on top of everything.
     config.cullMode = rhi::CullMode::None;
     config.depthTestEnable = false;
     config.depthWriteEnable = false;
-    m_bonePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", "shaders/model.frag.spv", config);
+    m_bonePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv",
+                                                gl ? "shaders/model.gl.frag.spv" : "shaders/model.frag.spv", config);
 
     PipelineConfig shadowConfig = ShadowMap::casterConfig();
     shadowConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPushConstants) };
@@ -260,7 +270,7 @@ void ModelModule::init(Application& app) {
         inst.customVertexBindings = { binding0, binding1 };
         inst.customVertexAttributes = attrs;
         inst.pushConstantRange = config.pushConstantRange;
-        inst.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+        inst.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
         m_instancedPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
                                                          modelFrag, inst);
         PipelineConfig instShadow = shadowConfig;
@@ -290,7 +300,7 @@ void ModelModule::init(Application& app) {
     // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
     // kGpuCullingFrom rigid copies.
     if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
-    if (m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
+    if (!gl && m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
 
     // A bone is drawn as a box from its parent's origin to its own:
     // unit length along +Y, thin in X/Z, scaled/rotated per bone.
@@ -307,7 +317,7 @@ void ModelModule::init(Application& app) {
         }
         idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
-    m_boneMesh = std::make_unique<Mesh>(app.device(), verts, idx);
+    m_boneMesh = std::make_unique<Mesh>(app.gpu(), verts, idx);
 }
 
 // Shared with every other module through Application's texture cache.
@@ -315,24 +325,35 @@ VkDescriptorSet ModelModule::textureSetFor(const std::string& path) { return m_a
 
 VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
                                           const std::string& metallic, bool stream) {
-    TextureStreamer& streamer = m_app->textureStreamer();
-    stream = stream && streamer.enabled();
+    const bool gl = m_app->glTier();
+    stream = stream && !gl && m_app->textureStreamer().enabled();
     const std::string key = (stream ? "stream\n" : "") + albedo + '\n' + normal + '\n' + roughness + '\n' + metallic;
     if (auto it = m_surfaceSets.find(key); it != m_surfaceSets.end()) return it->second;
 
-    const Texture& white = m_app->defaultWhiteTexture();
-    const Texture* maps[4] = { &white, m_flatNormal.get(), &white, &white };
     const std::string* paths[4] = { &albedo, &normal, &roughness, &metallic };
+    rhi::TextureRef refs[4];
     StreamSurface surface;
     surface.key = key;
-
-    for (uint32_t i = 0; i < 4; ++i) {
-        if (!paths[i]->empty()) {
-            // ENG-F61: the streamed copy (its small mips) where it streams, else the whole one.
-            if (stream) surface.ids[i] = streamer.open(*paths[i], i == 0);
-            if (const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : m_app->cachedTexture(*paths[i], i != 0)) maps[i] = t;
+    if (gl) {
+        // The GL tier: the shared cache's textures, nothing streams.
+        refs[0] = refs[2] = refs[3] = m_app->whiteTexture();
+        refs[1] = m_flatNormalGl->ref();
+        for (uint32_t i = 0; i < 4; ++i)
+            if (!paths[i]->empty())
+                if (const rhi::TextureRef t = m_app->materialTexture(*paths[i], i != 0); t.view) refs[i] = t;
+    } else {
+        TextureStreamer& streamer = m_app->textureStreamer();
+        const Texture& white = m_app->defaultWhiteTexture();
+        const Texture* maps[4] = { &white, m_flatNormal.get(), &white, &white };
+        for (uint32_t i = 0; i < 4; ++i) {
+            if (!paths[i]->empty()) {
+                // ENG-F61: the streamed copy (its small mips) where it streams, else the whole one.
+                if (stream) surface.ids[i] = streamer.open(*paths[i], i == 0);
+                if (const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : m_app->cachedTexture(*paths[i], i != 0)) maps[i] = t;
+            }
+            surface.fixed[i] = maps[i];
+            refs[i] = rhi::VulkanGpuDevice::texture(*maps[i]);
         }
-        surface.fixed[i] = maps[i];
     }
 
     const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
@@ -341,13 +362,14 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
         return m_defaultSurface;
     }
     rhi::BindingWrite writes[4];
-    for (uint32_t i = 0; i < 4; ++i) writes[i] = { .binding = i, .texture = rhi::VulkanGpuDevice::texture(*maps[i]) };
+    for (uint32_t i = 0; i < 4; ++i) writes[i] = { .binding = i, .texture = refs[i] };
     m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
+    // On GL a bit cast of its bind group, like every set this module keeps (RenderContext's too).
     const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
 
     m_surfaceSets[key] = set;
     if (stream) {
-        surface.feedback = streamer.feedbackSlot(surface.ids);
+        surface.feedback = m_app->textureStreamer().feedbackSlot(surface.ids);
         if (surface.feedback) {
             surface.set = set;
             m_feedbackBySet[set] = surface.feedback;
@@ -382,7 +404,7 @@ void ModelModule::textureReplaced(TextureStreamer::Id id) {
                 if (mat.textureSet == old) mat.textureSet = set;
         rhi::Device* gpu = &m_app->gpu();
         const rhi::BindGroup oldGroup = rhi::VulkanCommandList::group(old);
-        m_app->renderer().retire(std::shared_ptr<void>(gpu, [oldGroup](rhi::Device* d) { d->releaseBindGroup(oldGroup); }));
+        m_app->retire(std::shared_ptr<void>(gpu, [oldGroup](rhi::Device* d) { d->releaseBindGroup(oldGroup); }));
     }
 }
 
@@ -447,7 +469,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
             std::vector<Vertex> verts;
             verts.reserve(m.vertices.size());
             for (const ModelVertex& v : m.vertices) verts.push_back(toVertex(v));
-            gm.mesh = std::make_unique<Mesh>(m_app->device(), verts, m.indices, transient ? Mesh::Memory::HostVisible : Mesh::Memory::DeviceLocal);
+            gm.mesh = std::make_unique<Mesh>(m_app->gpu(), verts, m.indices, transient ? Mesh::Memory::HostVisible : Mesh::Memory::DeviceLocal);
         }
         if (m.skinned && m_gpuSkinning && !m.vertices.empty()) {
             // ENG-G08: the bind vertices skin.comp reads, uploaded once.
@@ -475,7 +497,7 @@ bool ModelModule::unload(ModelId id) {
     // A command buffer still in flight may draw these buffers: the
     // renderer frees them once those frames are done.
     for (GpuMesh& gm : it->second->meshes)
-        if (gm.mesh) m_app->renderer().retire(std::move(gm.mesh));
+        if (gm.mesh) m_app->retire(std::move(gm.mesh));
     for (auto p = m_modelByPath.begin(); p != m_modelByPath.end();) p = p->second == id ? m_modelByPath.erase(p) : std::next(p);
     m_models.erase(it);
     return true;
@@ -512,7 +534,7 @@ void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::
                 if (!skin.empty() && v.weights != glm::vec4(0.0f)) skinVertex(v, skin, posed.position, posed.normal);
                 verts.push_back(toVertex(posed));
             }
-            gm.mesh = std::make_unique<Mesh>(m_app->device(), verts, m.indices, Mesh::Memory::HostVisible);
+            gm.mesh = std::make_unique<Mesh>(m_app->gpu(), verts, m.indices, Mesh::Memory::HostVisible);
         }
         const GpuMaterial& mat = lm.materials[gm.material];
         VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
@@ -587,15 +609,20 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
         // writes them from sb.cpu.
         if (!m_gpuSkinning) sb.cpu.resize(src.vertices.size());
         // They're also what classic ray tracing traces (RayScene::addDynamic): by address, with ray query or without (ENG-F86).
-        const VkBufferUsageFlags rays =
-            (m_app->device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
-            (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
         const rhi::BufferDesc desc{ sizeof(Vertex) * std::max<size_t>(1, src.vertices.size()),
                                     m_gpuSkinning ? rhi::kVertexBuffer | rhi::kStorageBuffer : rhi::kVertexBuffer,
                                     m_gpuSkinning ? rhi::Memory::Device : rhi::Memory::Upload };
-        for (auto& vb : sb.vertices) vb = m_app->vulkanGpu().createBuffer(desc, nullptr, rays);
-        sb.indices = m_app->vulkanGpu().createBuffer({ src.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device },
-                                                     src.indices.data(), rays);
+        const rhi::BufferDesc indexDesc{ src.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device };
+        if (m_app->glTier()) { // no rays there
+            for (auto& vb : sb.vertices) vb = m_app->gpu().createBuffer(desc, nullptr);
+            sb.indices = m_app->gpu().createBuffer(indexDesc, src.indices.data());
+        } else {
+            const VkBufferUsageFlags rays =
+                (m_app->device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
+                (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
+            for (auto& vb : sb.vertices) vb = m_app->vulkanGpu().createBuffer(desc, nullptr, rays);
+            sb.indices = m_app->vulkanGpu().createBuffer(indexDesc, src.indices.data(), rays);
+        }
         sb.indexCount = static_cast<uint32_t>(src.indices.size());
         inst.skinned.push_back(std::move(sb));
     }
@@ -689,11 +716,11 @@ void ModelModule::remove(InstanceId id) {
     if (m_app && (!inst.skinned.empty() || !inst.deformed.empty())) {
         auto buffers = std::make_shared<std::vector<SkinnedBuffers>>(std::move(inst.skinned));
         for (SkinnedBuffers& b : inst.deformed) buffers->push_back(std::move(b));
-        m_app->renderer().retire(std::shared_ptr<void>(std::move(buffers)));
-        if (inst.gpuSkin) m_app->renderer().retire(std::shared_ptr<void>(std::move(inst.gpuSkin))); // its sets, same frames
+        m_app->retire(std::shared_ptr<void>(std::move(buffers)));
+        if (inst.gpuSkin) m_app->retire(std::shared_ptr<void>(std::move(inst.gpuSkin))); // its sets, same frames
     }
     if (m_app && !inst.morphParts.empty()) // the blend-shape bind buffers: frames in flight may still read them
-        m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<MorphPart>>(std::move(inst.morphParts))));
+        m_app->retire(std::shared_ptr<void>(std::make_shared<std::vector<MorphPart>>(std::move(inst.morphParts))));
     m_drawGroups.erase(&inst);
     if (inst.gpuSlot >= 0) {
         if (m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot)).info.y & kGpuCullDrawn) --m_gpuEligible;
@@ -1126,7 +1153,7 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
     auto& buf = m_motionInstances[slot];
     const size_t bytes = sizeof(MotionInstanceGpu) * m_motionData.size();
     if (!buf || buf->size() < bytes) {
-        if (buf) m_app->renderer().retire(std::move(buf)); // a frame in flight may still read it
+        if (buf) m_app->retire(std::move(buf)); // a frame in flight may still read it
         buf = m_app->gpu().createBuffer({ std::max<size_t>(bytes * 2, sizeof(MotionInstanceGpu) * 256), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     buf->upload(m_motionData.data(), bytes);
@@ -1261,7 +1288,7 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
         // Back to the model's own mesh: frames in flight may still draw the
         // deformed buffers, so they go once those frames are done.
         if (m_app && !inst.deformed.empty())
-            m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<SkinnedBuffers>>(std::move(inst.deformed))));
+            m_app->retire(std::shared_ptr<void>(std::make_shared<std::vector<SkinnedBuffers>>(std::move(inst.deformed))));
         inst.deformed.clear();
         inst.deformedInModelSpace = false;
         refreshDrawEntry(inst);
@@ -1561,7 +1588,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     lod.fadePass = m_gpuFadePass;
     lod.fadeStep = m_gpuFadeStep;
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
-    m_gpuCuller->record(cmd, m_app->renderer().currentFrameIndex(), m_gpuSlots, planes, lod);
+    m_gpuCuller->record(cmd, m_app->frameSlot(), m_gpuSlots, planes, lod);
 }
 
 bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj) {
@@ -1638,7 +1665,7 @@ void ModelModule::lodDumpCheck() {
         log::get(name())->info("KKE_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
         m_lodDumpAt = -1;
     };
-    const uint32_t frameSlot = m_app->renderer().currentFrameIndex();
+    const uint32_t frameSlot = m_app->frameSlot();
     std::vector<uint32_t> raw;
     if (m_gpuCuller && m_gpuCuller->takeLodDump(frameSlot, raw)) {
         std::vector<std::array<uint32_t, 3>> rows(raw.size() / 4);
@@ -1673,7 +1700,7 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     recordGpuCulling(cmd);
     if (!m_gpuSkinning || !m_showMeshes) return;
-    const uint32_t slot = m_app->renderer().currentFrameIndex();
+    const uint32_t slot = m_app->frameSlot();
     m_toSkin.clear();
     for (auto& [id, inst] : m_rigged)
         if (((inst->visible && !inst->leader) || (inst->isLeader && inst->followers)) && inst->gpuSkin && inst->deformed.empty()) m_toSkin.push_back(inst);
@@ -2444,7 +2471,7 @@ void ModelModule::render(const RenderContext& ctx) {
     // the view is neither skinned, uploaded nor drawn.
     const Frustum frustum = Frustum::fromViewProj(ctx.proj * ctx.view);
     // Occlusion culling (ENG-F13): the renderer's depth map, for the first view (null in split screen or when off).
-    m_occlusion = ctx.viewIndex == 0 ? m_app->renderer().occlusionMap() : nullptr;
+    m_occlusion = ctx.viewIndex == 0 && !m_app->glTier() ? m_app->renderer().occlusionMap() : nullptr;
     VkDescriptorSet overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialTextureDescriptorSet;
     VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, m_defaultSurface, overlay };
     const uint32_t pcStages = rhi::kVertex | rhi::kFragment;
@@ -2688,7 +2715,7 @@ void ModelModule::render(const RenderContext& ctx) {
 }
 
 void ModelModule::shutdown() {
-    if (m_app) m_app->renderer().setObjectMotionWriter({});
+    if (m_app && !m_app->glTier()) m_app->renderer().setObjectMotionWriter({});
     if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
     if (m_motionLayout) vkDestroyPipelineLayout(m_device, m_motionLayout, nullptr);
     m_motionPipeline = VK_NULL_HANDLE;
@@ -2719,11 +2746,12 @@ void ModelModule::shutdown() {
     m_surfaceSets.clear();
     m_streamSurfaces.clear();
     m_feedbackBySet.clear();
-    if (m_streamListener) m_app->textureStreamer().onReplaced[m_streamListener - 1] = nullptr;
+    if (m_streamListener) m_app->textureStreamer().onReplaced[m_streamListener - 1] = nullptr; // never set on GL
     m_streamListener = 0;
     m_defaultSurface = VK_NULL_HANDLE;
     m_surfaceLayout.reset();
     m_flatNormal.reset();
+    m_flatNormalGl.reset();
 }
 
 namespace {

@@ -61,6 +61,7 @@ public:
     ~ModelModule() override;
 
     const char* name() const override { return "Models"; }
+    bool drawsOnGlTier() const override { return true; } // CPU skinning, no GPU culling, no streaming there
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
     void frameStart(const UpdateContext& ctx) override; // last frame's transforms, for motion vectors
@@ -618,6 +619,7 @@ private:
     VkDescriptorSet m_overlaySet = VK_NULL_HANDLE;
     std::unique_ptr<rhi::BindGroupLayout> m_surfaceLayout; // set 2: albedo, normal, roughness, metallic (made by the RHI device)
     std::unique_ptr<Texture> m_flatNormal; // (128, 128, 255, 0): alpha 0 tells model.frag "no normal map"
+    std::unique_ptr<rhi::Texture> m_flatNormalGl; // the same on the GL tier
     std::unordered_map<std::string, VkDescriptorSet> m_surfaceSets;
     VkDescriptorSet m_defaultSurface = VK_NULL_HANDLE;
     float m_overlayTile = 0.0f, m_overlayStrength = 1.0f;

@@ -31,6 +31,13 @@ Mesh::Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std:
     m_indexBuffer = gpu.createBuffer({ sizeof(uint32_t) * indices.size(), rhi::kIndexBuffer, rhi::Memory::Upload }, indices.data());
 }
 
+Mesh::Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory)
+    : m_indexCount(static_cast<uint32_t>(indices.size())) {
+    const rhi::Memory where = memory == Memory::DeviceLocal ? rhi::Memory::Device : rhi::Memory::Upload;
+    m_vertexBuffer = device.createBuffer({ sizeof(Vertex) * vertices.size(), rhi::kVertexBuffer, where }, vertices.data());
+    m_indexBuffer = device.createBuffer({ sizeof(uint32_t) * indices.size(), rhi::kIndexBuffer, where }, indices.data());
+}
+
 void Mesh::bind(VkCommandBuffer cmd) const {
     VkBuffer buffers[] = { rhi::VulkanBuffer::handle(*m_vertexBuffer) };
     VkDeviceSize offsets[] = { 0 };

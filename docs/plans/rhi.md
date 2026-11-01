@@ -133,8 +133,11 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   tone map, screenshots through KKE_SHOTS) and the same update loop. Modules
   say whether they run there (`Module::drawsOnGlTier`); the rest are kept
   but never started, and the log names them.
-  Next: ModelModule on GL (skinning without compute), then terrain, ocean,
-  particles and the UI's GL3 renderers.
+  ModelModule, the Lua module and its mesh renderer run on GL too (CPU
+  skinning, no GPU culling, streaming or motion vectors there; textures
+  from `Application::materialTexture`). starter_game's body under clear_day
+  on GL is within 0.31/255 of the Vulkan frame on average.
+  Next: terrain, ocean, particles, Lua's 2D layer and the UI's GL3 renderers.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

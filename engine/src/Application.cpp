@@ -2670,6 +2670,31 @@ rhi::RenderPassRef Application::shadowPass() const {
     return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) };
 }
 
+rhi::TextureRef Application::materialTexture(const std::string& path, bool linearData) {
+    if (!m_glFrame) {
+        const Texture* t = cachedTexture(path, linearData);
+        return t ? rhi::VulkanGpuDevice::texture(*t) : rhi::TextureRef{};
+    }
+    const std::string key = (linearData ? "linear:" : "") + path;
+    auto it = m_glTextures.find(key);
+    if (it == m_glTextures.end()) {
+        it = m_glTextures.emplace(key, loadDeviceTexture(*m_device, path, !linearData)).first;
+        if (!it->second) log::get("Textures")->warn("texture '{}' failed to load; drawn without it", path);
+    }
+    return it->second ? it->second->ref() : rhi::TextureRef{};
+}
+
+rhi::TextureRef Application::whiteTexture() {
+    return m_glFrame ? m_glWhite->ref() : rhi::VulkanGpuDevice::texture(*m_defaultWhiteTexture);
+}
+
+uint32_t Application::frameSlot() const { return m_renderer ? m_renderer->currentFrameIndex() : 0; }
+
+void Application::retire(std::shared_ptr<void> resource) {
+    if (m_renderer) m_renderer->retire(std::move(resource));
+    // GL: the driver keeps what a queued draw still reads, so it goes now.
+}
+
 const rhi::BindGroupLayout& Application::lightingLayout() const {
     return m_glFrame ? m_glFrame->lightingLayout() : m_lightingBuffer->bindGroupLayout();
 }
@@ -2770,6 +2795,11 @@ void Application::startGlTier(bool es) {
     m_shadowMapLayout = nullptr; // set 1 is the frame's own
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
     m_materialTextureLayout = m_device->createBindGroupLayout({ &binding, 1 });
+    const uint8_t white[4] = { 255, 255, 255, 255 };
+    m_glWhite = m_device->createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA8Srgb, rhi::Wrap::Repeat, false, false }, white);
+    m_glDefaultMaterial = m_device->createBindGroup(*m_materialTextureLayout);
+    const rhi::BindingWrite write{ .binding = 0, .texture = m_glWhite->ref() };
+    m_device->writeBindGroup(m_glDefaultMaterial, *m_materialTextureLayout, { &write, 1 });
 }
 
 void Application::drawGlFrame(float time) {
@@ -2824,6 +2854,10 @@ void Application::drawGlFrame(float time) {
     rhi::CommandList& list = m_glFrame->beginScene(static_cast<uint32_t>(width), static_cast<uint32_t>(height), view, proj);
     RenderContext renderCtx{};
     renderCtx.list = &list;
+    // The sets as their GL bind groups (the context's handles are bit casts; modules turn them back with rhi::VulkanCommandList::group).
+    renderCtx.lightingDescriptorSet = rhi::VulkanGpuDevice::set(m_glFrame->lightingGroup());
+    renderCtx.shadowMapDescriptorSet = rhi::VulkanGpuDevice::set(m_glFrame->shadowGroup());
+    renderCtx.defaultMaterialTextureDescriptorSet = rhi::VulkanGpuDevice::set(m_glDefaultMaterial);
     renderCtx.view = view;
     renderCtx.proj = proj;
     renderCtx.cameraPos = c.position;
