@@ -2,6 +2,7 @@
 
 #include "SoftwareRayScene.h"
 #include "SubmitNow.h"
+#include "kke/Profiler.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
@@ -41,6 +42,7 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
 }
 
 RayScene::~RayScene() {
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(m_device.device());
     for (Structure& s : m_geometries) destroy(s);
     for (Top& t : m_top)
@@ -117,6 +119,7 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
     build.scratchData.deviceAddress = alignUp(scratch.deviceAddress(), m_scratchAlign);
     VkAccelerationStructureBuildRangeInfoKHR range{ triangles, 0, 0, 0 };
     const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     submitNow(m_device, [&](VkCommandBuffer cmd) { vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges); });
 
     if (shaded) {
@@ -199,6 +202,7 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     build.scratchData.deviceAddress = alignUp(s.scratch->deviceAddress(), m_scratchAlign);
     VkAccelerationStructureBuildRangeInfoKHR range{ triangles, 0, 0, 0 };
     const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     submitNow(m_device, [&](VkCommandBuffer cmd) { vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges); });
     VkAccelerationStructureDeviceAddressInfoKHR ai{};
     ai.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR;
@@ -244,6 +248,7 @@ void RayScene::remove(Geometry geometry) {
     if (m_software) return m_software->remove(geometry);
     if (geometry >= m_geometries.size() || !m_geometries[geometry].handle) return;
     // A frame in flight may still trace it.
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(m_device.device());
     destroy(m_geometries[geometry]);
     m_geometries[geometry].scratch.reset();
@@ -287,6 +292,7 @@ void RayScene::add(Geometry geometry, const glm::mat4& t, uint32_t custom, uint8
 void RayScene::growTop(Top& top, uint32_t count) {
     // Sized for at least `count` instances, doubling: a frame in flight may
     // still trace the old one, so wait for the GPU (rare: growth only).
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(m_device.device());
     if (top.handle) vkDestroyAccelerationStructureKHR(m_device.device(), top.handle, nullptr);
     top.capacity = std::max<uint32_t>(64, std::max(count, top.capacity * 2));

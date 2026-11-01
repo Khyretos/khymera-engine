@@ -106,6 +106,9 @@ DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const 
         v.vertices = rhi::VulkanBuffer::deviceAddress(*fb.vertices);
         v.indices = rhi::VulkanBuffer::deviceAddress(*fb.indices);
         v.vertexBuffer = fb.vertices.get();
+        v.indexBuffer = fb.indices.get();
+        v.vertexCapacity = static_cast<uint32_t>(fb.vCap);
+        v.indexCapacity = static_cast<uint32_t>(fb.iCap / 3 * 3);
     }
     v.vertexCount = static_cast<uint32_t>(m_vertices.size());
     v.indexCount = static_cast<uint32_t>(m_indices.size());
@@ -122,16 +125,26 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     // The buffers are also what classic ray tracing traces, by address (with ray query or without, ENG-F86).
     const VkBufferUsageFlags rays = (m_app.device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
                                     (m_app.device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
+    // Room to grow, and all of it defined: rays may read a whole buffer (rayView's capacities).
     if (fb.vCap < m_vertices.size()) {
         fb.vCap = m_vertices.size() * 3 / 2 + 64;
         fb.vertices = m_app.vulkanGpu().createBuffer({ fb.vCap * sizeof(Vertex), rhi::kVertexBuffer, rhi::Memory::Upload }, nullptr, rays);
+        const std::vector<Vertex> zero(fb.vCap - m_vertices.size(), Vertex{});
+        fb.vertices->upload(zero.data(), zero.size() * sizeof(Vertex), m_vertices.size() * sizeof(Vertex));
     }
     if (fb.iCap < m_indices.size()) {
         fb.iCap = m_indices.size() * 3 / 2 + 192;
         fb.indices = m_app.vulkanGpu().createBuffer({ fb.iCap * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Upload }, nullptr, rays);
+        fb.iUsed = fb.iCap;
     }
     fb.vertices->upload(m_vertices.data(), m_vertices.size() * sizeof(Vertex));
     fb.indices->upload(m_indices.data(), m_indices.size() * sizeof(uint32_t));
+    if (fb.iUsed > m_indices.size()) {
+        // A smaller mesh than before: its old triangles past the end become empty ones.
+        const std::vector<uint32_t> zero(fb.iUsed - m_indices.size(), 0u);
+        fb.indices->upload(zero.data(), zero.size() * sizeof(uint32_t), m_indices.size() * sizeof(uint32_t));
+    }
+    fb.iUsed = m_indices.size();
     fb.version = m_version;
 }
 

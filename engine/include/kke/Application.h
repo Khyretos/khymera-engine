@@ -820,8 +820,8 @@ private:
     struct RayDraw { DynamicMeshRenderer* mesh; glm::mat4 model; };
     std::vector<RayDraw> m_rayDraws; // this frame's (recordRayDraw)
     // Their geometry: KKE a box per mesh (by its upload version), classic per mesh and frame slot.
-    struct MeshRay { uint32_t geometry = 0; uint64_t version = 0; const void* buffer = nullptr; uint32_t vertexCount = 0, indexCount = 0; };
-    std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshBoxes;
+    struct MeshRay { uint32_t geometry = 0; uint64_t version = 0; const void* vertices = nullptr; const void* indices = nullptr; };
+    std::optional<uint32_t> m_meshBox; // one unit box in the ray scene, scaled to each big mesh
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
     void addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_t frame);
     std::vector<View> m_views;

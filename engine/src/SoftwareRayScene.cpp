@@ -1,6 +1,7 @@
 #include "SoftwareRayScene.h"
 
 #include "SubmitNow.h"
+#include "kke/Profiler.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -107,6 +108,7 @@ SoftwareRayScene::SoftwareRayScene(VulkanDevice& device) : m_device(device) {
 
 SoftwareRayScene::~SoftwareRayScene() {
     VkDevice dev = m_device.device();
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(dev);
     if (m_refitPipeline) vkDestroyPipeline(dev, m_refitPipeline, nullptr);
     if (m_gatherPipeline) vkDestroyPipeline(dev, m_gatherPipeline, nullptr);
@@ -135,6 +137,7 @@ void SoftwareRayScene::ensureHostBuffer(std::unique_ptr<Buffer>& buffer, VkDevic
     bytes = std::max<VkDeviceSize>(bytes, 16);
     if (buffer && buffer->size() >= bytes) return;
     // Growth only: a frame in flight may still read the old one.
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     if (buffer) vkDeviceWaitIdle(m_device.device());
     buffer = std::make_unique<Buffer>(m_device, bytes + bytes / 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
 }
@@ -174,6 +177,7 @@ RayScene::Geometry SoftwareRayScene::addDynamic(VkDeviceAddress vertices, uint32
         pc.stride = stride;
         pc.vertexCount = vertexCount;
         pc.indexCount = indexCount;
+        KKE_PROFILE_SCOPE("ray scene: GPU wait");
         submitNow(m_device, [&](VkCommandBuffer cmd) {
             computeBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                            VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
@@ -248,6 +252,7 @@ void SoftwareRayScene::setSunGrid(const glm::vec3& towardsSun, const glm::vec3& 
 
 void SoftwareRayScene::pack() {
     // Frames in flight may read the old buffers.
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     vkDeviceWaitIdle(m_device.device());
     // Four shared buffers; per buffer the pieces the GPU has (copied from
     // the old buffer) and those it hasn't (from a staging buffer).
@@ -292,6 +297,7 @@ void SoftwareRayScene::pack() {
             staging[i]->upload(t[i].staging.data(), t[i].staging.size());
         }
     }
+    KKE_PROFILE_SCOPE("ray scene: GPU wait");
     submitNow(m_device, [&](VkCommandBuffer cmd) {
         for (size_t i = 0; i < t.size(); ++i) {
             if (!t[i].fromOld.empty() && *t[i].buffer)

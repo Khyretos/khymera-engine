@@ -2073,7 +2073,6 @@ void Application::forgetRayDraws(DynamicMeshRenderer* mesh) {
             map.erase(it);
         }
     };
-    drop(m_meshBoxes);
     for (auto& slot : m_meshTriangles) drop(slot);
 }
 
@@ -2089,30 +2088,26 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
         // KKE takes small meshes as they are (a floor, a prop, a tentacle: a box round
         // those would cover the floor it stands on) and stands a box in for big ones.
         if (!classic && v.indexCount / 3 > kKkeMeshTriangles) {
-            // A box round the vertices in their average colour, remade when they change.
-            MeshRay& r = m_meshBoxes[d.mesh];
-            if (r.version != v.version || r.vertexCount == 0) {
-                if (r.vertexCount != 0) scene.remove(r.geometry);
-                r.geometry = scene.addBox(glm::max((v.hi - v.lo) * 0.5f, glm::vec3(0.01f)));
-                r.version = v.version;
-                r.vertexCount = v.vertexCount;
-            }
+            // A box round the vertices in their average colour: one unit box, scaled (nothing to rebuild when they change).
+            if (!m_meshBox) m_meshBox = scene.addBox(glm::vec3(1.0f));
             RayMaterial m;
             m.color = glm::vec4(v.color, 1.0f);
             m_rayMaterials.push_back(m);
-            scene.add(r.geometry, d.model * glm::translate(glm::mat4(1.0f), (v.hi + v.lo) * 0.5f), static_cast<uint32_t>(m_rayMaterials.size() - 1));
+            const glm::mat4 box = glm::translate(glm::mat4(1.0f), (v.hi + v.lo) * 0.5f) * glm::scale(glm::mat4(1.0f), glm::max((v.hi - v.lo) * 0.5f, glm::vec3(0.01f)));
+            scene.add(*m_meshBox, d.model * box, static_cast<uint32_t>(m_rayMaterials.size() - 1));
             continue;
         }
-        // Their triangles: this frame slot's buffers, refitted when the vertices change, rebuilt when their number or buffer does.
+        // Their triangles: this frame slot's buffers, all of them (the empty triangles past the mesh's end
+        // included), refitted when the vertices or their number change, rebuilt only when a buffer is remade:
+        // a rebuild waits for the GPU, a refit is recorded into the frame.
         if (!v.vertices) continue;
         MeshRay& r = m_meshTriangles[frame % 2][d.mesh];
-        if (r.buffer != v.vertexBuffer || r.vertexCount != v.vertexCount || r.indexCount != v.indexCount) {
-            if (r.buffer) scene.remove(r.geometry);
-            r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCount, v.indices, v.indexCount);
+        if (r.vertices != v.vertexBuffer || r.indices != v.indexBuffer) {
+            if (r.vertices) scene.remove(r.geometry);
+            r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity);
             scene.setBounds(r.geometry, v.lo, v.hi);
-            r.buffer = v.vertexBuffer;
-            r.vertexCount = v.vertexCount;
-            r.indexCount = v.indexCount;
+            r.vertices = v.vertexBuffer;
+            r.indices = v.indexBuffer;
             r.version = v.version;
         } else if (r.version != v.version) {
             scene.refit(cmd, r.geometry, v.vertices);
@@ -2133,13 +2128,21 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
 }
 
 void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
+    KKE_PROFILE_SCOPE("ray scene build");
+    const Renderer::GpuZone gpu(*m_renderer, gpuZoneId("ray scene build"));
     if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
     m_rayScene->clear();
     m_rayMaterials.clear();
     // Full meshes when either ray user is classic; stand-ins otherwise.
     RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic, cmd, m_renderer->currentFrameIndex() };
-    for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);
-    addMeshesToRayScene(context.classic, cmd, context.frame);
+    {
+        KKE_PROFILE_SCOPE("ray scene: contributors");
+        for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);
+    }
+    {
+        KKE_PROFILE_SCOPE("ray scene: meshes");
+        addMeshesToRayScene(context.classic, cmd, context.frame);
+    }
     rays.viewToWorld = glm::inverse(view);
     const Light& sun = m_lighting.lights[0];
     if (sun.enabled && sun.isDirectional) {
@@ -2148,7 +2151,10 @@ void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, cons
     }
     // Software rays (ENG-F86): this frame's instances sorted by where they stand seen from the sun, round the camera.
     m_rayScene->setSunGrid(rays.sunDirection, glm::vec3(rays.viewToWorld[3]), m_shadowRaySettings.maxDistance);
-    m_rayScene->build(cmd, context.frame);
+    {
+        KKE_PROFILE_SCOPE("ray scene: top level");
+        m_rayScene->build(cmd, context.frame);
+    }
     rays.scene = m_rayScene.get();
     rays.materials = &m_rayMaterials;
     rays.ambient = sky ? sky->ambientAverage : m_lighting.ambientColor;
@@ -2182,7 +2188,7 @@ void Application::resetRayScene() {
     vkDeviceWaitIdle(m_renderer->device().device());
     m_shadowRayPass.reset();
     m_rayScene.reset();
-    m_meshBoxes.clear();
+    m_meshBox.reset();
     for (auto& slot : m_meshTriangles) slot.clear();
 }
 

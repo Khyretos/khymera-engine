@@ -85,8 +85,13 @@ public:
     // 20000 triangles a box round the vertices, in their average colour.
     struct RayView {
         VkDeviceAddress vertices = 0, indices = 0;
-        const void* vertexBuffer = nullptr; // changes when the buffer is remade (a new geometry then)
+        const void* vertexBuffer = nullptr; // these change when a buffer is remade (a new geometry then)
+        const void* indexBuffer = nullptr;
         uint32_t vertexCount = 0, indexCount = 0;
+        // What the buffers hold: the indices past indexCount are 0 (empty triangles), the vertices past
+        // vertexCount zero. A ray geometry over all of it is refitted, never rebuilt, while the mesh
+        // grows and shrinks within them (rebuilding waits for the GPU).
+        uint32_t vertexCapacity = 0, indexCapacity = 0;
         uint64_t version = 0;     // changes with every upload()
         glm::vec3 lo{0.0f}, hi{0.0f}; // the vertices' bounds (model space)
         glm::vec3 color{1.0f};    // their average colour, linear
@@ -94,7 +99,7 @@ public:
     RayView rayView(uint32_t frame) const;
 
 private:
-    struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0; uint64_t version = 0; };
+    struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0; };
     void ensureUploaded(uint32_t frame);
     Application& m_app;
     // Shared by every DynamicMeshRenderer of the application (made once).
