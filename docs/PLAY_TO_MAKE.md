@@ -239,6 +239,21 @@ JavaScript, so its look and way of working are ported, not its code
   and every use changes. A block has one way in and one way on, and a
   *When* can't go inside one (a block starts when it is used). A value
   wired in is worked out when the block starts.
+- **A block from nothing:** **+ New block** (under *My blocks*) makes an
+  empty one and opens it. **+ In** on its *Start* and **+ Out** on its *End*
+  give it values in and out; each has a name field, a type button (Number,
+  Yes/no, Words, Place, Thing, Block, Sound, Anything) and an x. Changing a
+  type takes off the wires made for the old one.
+- **Variables:** **+ New variable** at the top of the list. Each one has a
+  name, a type, what it *Starts at*, and *Each thing* (every crate counts
+  its own hits) or *Shared* (one score for the whole level). Its two blocks
+  are in the list under it: the variable itself (a value) and *Set ...* (a
+  step). Renaming it renames its blocks; removing it removes them.
+- **Watching:** while the game runs, every wired input shows the last value
+  that went along its wire (`= 4`, `= Time: 4`), next to the yellow light
+  of what just ran.
+
+![A level graph running: variables on the left, values on the wires](images/node-editor-variables.png)
 
 | | Mouse | Finger | Gamepad |
 |---|---|---|---|
@@ -278,8 +293,13 @@ How it works (`kke/NodeGraph.h`, `kke/PlayScript.h`):
 - **Saved with the level:** graphs are part of `kke.scene` (per placed
   thing, the level's, and recipes that differ from the default; see
   `kke/SceneFile.h`).
-- `KKE_SANDBOX_LOOK=bat` (or `level`) starts with that graph open
-  (developer builds; screenshots).
+- **Variables and watching in Lua:** a graph's variables are a table in its
+  Lua (`getVar(me, "hits")` / `setVar(0, "score", ...)`, 0 for shared
+  ones); watching compiles every wired value as `graph.saw(node, "pin",
+  value)`, which hands the value on unchanged, on the same line, so errors
+  still map to the right block (`kke::CompileOptions::watch`).
+- `KKE_SANDBOX_LOOK=bat` (or `level`) starts with that graph open, after
+  `KKE_SANDBOX_LAYOUT` has loaded (developer builds; screenshots).
 
 ## What makes Simple mode simple
 

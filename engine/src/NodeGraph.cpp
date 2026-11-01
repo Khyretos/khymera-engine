@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
@@ -314,9 +315,245 @@ NodeDef useDef(const GraphBlock& b) {
     return d;
 }
 
+const char* const kVarGet = "var:get:";
+const char* const kVarSet = "var:set:";
+const char* const kVarCategory = "Variables";
+
+// The variable a "var:get:<name>" / "var:set:<name>" block is about ("" if neither).
+std::string varOf(const std::string& type, bool* set = nullptr) {
+    for (const char* prefix : { kVarGet, kVarSet })
+        if (type.rfind(prefix, 0) == 0) {
+            if (set) *set = prefix == kVarSet;
+            return type.substr(std::char_traits<char>::length(prefix));
+        }
+    return {};
+}
+
+bool variableType(const std::string& t) {
+    using namespace api_type;
+    for (const char* k : { Number, Bool, Text, Vec, Thing, Block, Sound })
+        if (t == k) return true;
+    return false;
+}
+
+// The Lua a variable starts as.
+std::string variableStartLua(const GraphVariable& v) {
+    using namespace api_type;
+    std::string lua;
+    if (!v.start.empty() && v.type != Thing && valueToLua(v.type, v.start, lua)) return lua;
+    if (v.type == Number) return "0";
+    if (v.type == Bool) return "false";
+    if (v.type == Vec) return "Vec(0, 0, 0)";
+    if (v.type == Thing) return "nil";
+    return "\"\"";
+}
+
+NodeDef variableGetDef(const GraphVariable& v) {
+    NodeDef d;
+    d.type = kVarGet + v.name;
+    d.title = v.name;
+    d.category = kVarCategory;
+    d.doc = v.shared ? "The graph's " + v.name + " (one for everything)" : "This thing's " + v.name + " (each thing has its own)";
+    d.kind = NodeDef::Kind::Value;
+    d.outputs = { pin("value", v.type, v.name) };
+    return d;
+}
+
+NodeDef variableSetDef(const GraphVariable& v) {
+    NodeDef d;
+    d.type = kVarSet + v.name;
+    d.title = "Set " + v.name;
+    d.category = kVarCategory;
+    d.doc = "Makes " + v.name + " this" + (v.shared ? "" : " (for this thing)");
+    d.kind = NodeDef::Kind::Action;
+    d.inputs = { flowPin(), pin("value", v.type, v.name, variableStartLua(v)) };
+    d.outputs = { flowPin() };
+    return d;
+}
+
+bool goodVariableName(const std::string& name, std::string* error) {
+    auto fail = [&](std::string why) {
+        if (error) *error = std::move(why);
+        return false;
+    };
+    if (name.empty() || name.size() > 32) return fail("A variable's name is 1 to 32 letters long");
+    if (name.front() == ' ' || name.back() == ' ') return fail("A variable's name can't start or end with a space");
+    for (unsigned char c : name)
+        if (!(std::isalnum(c) || c == ' ' || c == '_')) return fail("A variable's name is letters, numbers, spaces and _");
+    return true;
+}
+
+bool goodVariableValue(const GraphVariable& v, std::string* error) {
+    if (!variableType(v.type)) {
+        if (error) *error = "\"" + v.type + "\" isn't a kind of value a variable can hold";
+        return false;
+    }
+    std::string lua;
+    if (!v.start.empty() && (v.type == api_type::Thing || !valueToLua(v.type, v.start, lua))) {
+        if (error) *error = "\"" + v.start + "\" can't start a " + v.type + " variable";
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
+const GraphVariable* NodeGraph::variable(const std::string& name) const {
+    for (const GraphVariable& v : variables)
+        if (v.name == name) return &v;
+    return nullptr;
+}
+
+bool NodeGraph::addVariable(const GraphVariable& v, std::string* error) {
+    if (!goodVariableName(v.name, error) || !goodVariableValue(v, error)) return false;
+    if (variable(v.name)) {
+        if (error) *error = "There already is a variable called \"" + v.name + "\"";
+        return false;
+    }
+    variables.push_back(v);
+    return true;
+}
+
+bool NodeGraph::renameVariable(const std::string& from, const std::string& to, std::string* error) {
+    if (!variable(from)) {
+        if (error) *error = "There is no variable called \"" + from + "\"";
+        return false;
+    }
+    if (from == to) return true;
+    if (!goodVariableName(to, error)) return false;
+    if (variable(to)) {
+        if (error) *error = "There already is a variable called \"" + to + "\"";
+        return false;
+    }
+    for (GraphVariable& v : variables)
+        if (v.name == from) v.name = to;
+    for (GraphNode& n : nodes) {
+        bool set = false;
+        if (varOf(n.type, &set) == from) n.type = (set ? kVarSet : kVarGet) + to;
+    }
+    return true;
+}
+
+bool NodeGraph::changeVariable(const std::string& name, const GraphVariable& v, std::string* error) {
+    GraphVariable* mine = nullptr;
+    for (GraphVariable& x : variables)
+        if (x.name == name) mine = &x;
+    if (!mine) {
+        if (error) *error = "There is no variable called \"" + name + "\"";
+        return false;
+    }
+    GraphVariable next = v;
+    next.name = name;
+    if (!goodVariableValue(next, error)) return false;
+    const bool retyped = next.type != mine->type;
+    *mine = next;
+    if (retyped) {
+        // Wires into Set and out of Get were made for the old type.
+        std::erase_if(links, [&](const GraphLink& l) {
+            const GraphNode* a = find(l.fromNode);
+            const GraphNode* b = find(l.toNode);
+            return (a && varOf(a->type) == name && l.fromPin == "value") || (b && varOf(b->type) == name && l.toPin == "value");
+        });
+    }
+    return true;
+}
+
+void NodeGraph::removeVariable(const std::string& name) {
+    std::vector<int> gone;
+    for (const GraphNode& n : nodes)
+        if (varOf(n.type) == name) gone.push_back(n.id);
+    for (int id : gone) remove(id);
+    std::erase_if(variables, [&](const GraphVariable& v) { return v.name == name; });
+}
+
+std::vector<NodeDef> NodeGraph::variableDefs() const {
+    std::vector<NodeDef> out;
+    for (const GraphVariable& v : variables) {
+        out.push_back(variableGetDef(v));
+        out.push_back(variableSetDef(v));
+    }
+    return out;
+}
+
+int NodeGraph::newBlock(const std::string& title) {
+    GraphBlock b;
+    b.id = nextId++;
+    b.title = title.empty() ? "My block " + std::to_string(blocks.size() + 1) : title.substr(0, 40);
+    blocks.push_back(b);
+    const int start = add(kBlockStart, glm::vec2(0.0f, 0.0f));
+    const int end = add(kBlockEnd, glm::vec2(700.0f, 0.0f));
+    find(start)->inside = b.id;
+    find(end)->inside = b.id;
+    links.push_back({ start, ">", end, ">" });
+    return b.id;
+}
+
+std::string NodeGraph::addBlockPin(int id, bool input, const std::string& type, const std::string& label) {
+    GraphBlock* b = block(id);
+    if (!b || (type != "any" && !variableType(type))) return {};
+    std::vector<PinDef>& list = input ? b->inputs : b->outputs;
+    const std::string stem = input ? "in" : "out";
+    std::string name;
+    for (int i = 1;; ++i) {
+        name = stem + std::to_string(i);
+        bool taken = false;
+        for (const PinDef& p : list) taken = taken || p.name == name;
+        if (!taken) break;
+    }
+    list.push_back({ name, type, label.empty() ? (input ? "In " : "Out ") + name.substr(stem.size()) : label.substr(0, 32), {} });
+    return name;
+}
+
+bool NodeGraph::removeBlockPin(int id, bool input, const std::string& name) {
+    GraphBlock* b = block(id);
+    if (!b) return false;
+    std::vector<PinDef>& list = input ? b->inputs : b->outputs;
+    const size_t before = list.size();
+    std::erase_if(list, [&](const PinDef& p) { return p.name == name; });
+    if (list.size() == before) return false;
+    const std::string use = "my:" + std::to_string(id);
+    std::erase_if(links, [&](const GraphLink& l) {
+        const GraphNode* from = find(l.fromNode);
+        const GraphNode* to = find(l.toNode);
+        if (input) // into its uses, out of its Start
+            return (to && to->type == use && l.toPin == name) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == name);
+        return (from && from->type == use && l.fromPin == name) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == name);
+    });
+    for (GraphNode& n : nodes)
+        if ((input && n.type == use) || (!input && n.type == kBlockEnd && n.inside == id)) n.values.erase(name);
+    return true;
+}
+
+bool NodeGraph::setBlockPin(int id, bool input, const std::string& name, const std::string& type, const std::string& label) {
+    GraphBlock* b = block(id);
+    if (!b || (type != "any" && !variableType(type))) return false;
+    PinDef* pin = nullptr;
+    for (PinDef& p : input ? b->inputs : b->outputs)
+        if (p.name == name) pin = &p;
+    if (!pin) return false;
+    if (!label.empty()) pin->label = label.substr(0, 32);
+    if (pin->type == type) return true;
+    pin->type = type;
+    // Its wires were made for the old type: they come off (as a variable's do).
+    const std::string use = "my:" + std::to_string(id);
+    std::erase_if(links, [&](const GraphLink& l) {
+        const GraphNode* from = find(l.fromNode);
+        const GraphNode* to = find(l.toNode);
+        if (input) return (to && to->type == use && l.toPin == name) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == name);
+        return (from && from->type == use && l.fromPin == name) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == name);
+    });
+    return true;
+}
+
 const NodeDef* NodeGraph::nodeDef(const NodeLibrary& library, const GraphNode& node) const {
+    bool set = false;
+    if (const std::string var = varOf(node.type, &set); !var.empty()) {
+        const GraphVariable* v = variable(var);
+        if (!v) return nullptr;
+        NodeDef& slot = m_blockDefs[node.type];
+        slot = set ? variableSetDef(*v) : variableGetDef(*v);
+        return &slot;
+    }
     if (!isMine(node.type)) return library.find(node.type);
     NodeDef d;
     std::string key;
@@ -555,6 +792,15 @@ std::string NodeGraph::toJson() const {
         for (const GraphBlock& b : blocks)
             j["blocks"].push_back({ { "id", b.id }, { "title", b.title }, { "inputs", pins(b.inputs) }, { "outputs", pins(b.outputs) } });
     }
+    if (!variables.empty()) {
+        j["variables"] = nlohmann::ordered_json::array();
+        for (const GraphVariable& v : variables) {
+            nlohmann::ordered_json o = { { "name", v.name }, { "type", v.type } };
+            if (!v.start.empty()) o["start"] = v.start;
+            if (v.shared) o["shared"] = true;
+            j["variables"].push_back(std::move(o));
+        }
+    }
     return j.dump(2);
 }
 
@@ -609,6 +855,15 @@ NodeGraph NodeGraph::fromJson(const std::string& text, const std::string& source
             b.outputs = pins(o.value("outputs", nlohmann::json::array()));
             g.nextId = std::max(g.nextId, b.id + 1);
             g.blocks.push_back(std::move(b));
+        }
+        for (const nlohmann::json& o : j.value("variables", nlohmann::json::array())) {
+            GraphVariable v;
+            v.name = o.at("name").get<std::string>();
+            v.type = o.value("type", std::string(api_type::Number));
+            v.start = o.value("start", std::string());
+            v.shared = o.value("shared", false);
+            std::string why;
+            if (!g.addVariable(v, &why)) throw std::runtime_error("variable \"" + v.name + "\": " + why);
         }
         for (const GraphNode& n : g.nodes)
             if (n.inside && !g.block(n.inside)) throw std::runtime_error("node " + std::to_string(n.id) + " is inside a block that isn't there");
@@ -749,6 +1004,14 @@ public:
             line(0, "local function recall(who, name, otherwise) local m = remembered[who or 0] if m == nil or m[name] == nil then return otherwise end return m[name] end");
             line(0, "local function remember(who, name, value) local m = remembered[who or 0] or {} remembered[who or 0] = m m[name] = value end");
         }
+        if (!m_g.variables.empty()) {
+            std::string starts;
+            for (const GraphVariable& v : m_g.variables) starts += (starts.empty() ? "" : ", ") + std::string("[") + luaString(v.name) + "] = " + variableStartLua(v);
+            line(0, "local vars = {} -- this graph's variables, for each thing (0: shared)");
+            line(0, "local varStart = { " + starts + " }");
+            line(0, "local function getVar(who, name) local m = vars[who or 0] local v = m and m[name] if v == nil then return varStart[name] end return v end");
+            line(0, "local function setVar(who, name, value) local m = vars[who or 0] or {} vars[who or 0] = m m[name] = value end");
+        }
         emitBlocks();
         // Events in a stable order: top to bottom on the canvas.
         std::vector<const GraphNode*> events;
@@ -851,6 +1114,11 @@ private:
         m_out.issues.push_back(GraphIssue{ node, error, std::move(message) });
     }
 
+    const GraphVariable* variableOf(const GraphNode& n) const {
+        const std::string name = varOf(n.type);
+        return name.empty() ? nullptr : m_g.variable(name);
+    }
+
     // The trace call for a step, with a trailing space ("" when off).
     std::string tr(int node) const { return m_opt.trace.empty() ? std::string() : m_opt.trace + "(" + std::to_string(node) + ") "; }
 
@@ -912,6 +1180,8 @@ private:
             expr = v->second;
             if (useOf(src->type)) expr += "." + l.fromPin; // one of your own block's results
         }
+        // Watching: the value goes through saw() on its way in, unchanged.
+        if (!m_opt.watch.empty()) expr = m_opt.watch + "(" + std::to_string(into.id) + ", " + luaString(p.name) + ", " + expr + ")";
         // Text pins say anything: turn numbers and things into words.
         if (p.type == api_type::Text && out->type != api_type::Text && out->type != api_type::Block && out->type != api_type::Sound)
             expr = "tostring(" + expr + ")";
@@ -941,6 +1211,7 @@ private:
         if (d.type == "value:distance") return "(" + in("b") + " - " + in("a") + "):length()";
         if (d.type == "value:chance") return "(math.random() * 100 < " + in("percent") + ")";
         if (d.type == "value:recall") return "recall(me, " + in("name") + ", " + in("otherwise") + ")";
+        if (const GraphVariable* v = variableOf(n)) return "getVar(" + std::string(v->shared ? "0" : "me") + ", " + luaString(v->name) + ")";
         if (!d.function.empty()) {
             return d.function + "(" + args(n, d, scope, depth) + ")";
         }
@@ -1084,6 +1355,11 @@ private:
             line(n.id, pad + "do" + title);
             for (const char* step : { "first", "second", "third" }) emitChain(n, step, scope, depth + 1);
             line(n.id, lead + "end");
+            return;
+        }
+        if (const GraphVariable* v = variableOf(n)) {
+            line(n.id, pad + "setVar(" + (v->shared ? "0" : "me") + ", " + luaString(v->name) + ", " + input(n, *d.input("value"), &scope) + ")" + title);
+            emitChain(n, ">", scope, depth);
             return;
         }
         if (d.type == "my:end") {

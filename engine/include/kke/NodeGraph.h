@@ -99,6 +99,18 @@ struct GraphBlock {
     std::vector<PinDef> inputs, outputs; // values in and out (one way in and one way on are always there)
 };
 
+// A named variable of the graph (Blueprints' "Variables" list): one
+// "Get <name>" value block and one "Set <name>" step per variable, typed,
+// with a start value. Each placed thing keeps its own value (a crate's
+// "hits" is that crate's), unless `shared`: then the whole graph has one
+// (a level's "score"). Node types: "var:get:<name>", "var:set:<name>".
+struct GraphVariable {
+    std::string name;                     // "hits": letters, digits, spaces and _
+    std::string type = api_type::Number; // number, bool, text, vec, thing, block, sound
+    std::string start;                    // typed as a pin value ("0", "yes", "hello"); "" = the type's empty value
+    bool shared = false;
+};
+
 struct GraphLink {
     int fromNode = 0;
     std::string fromPin;
@@ -112,7 +124,36 @@ struct NodeGraph {
     std::vector<GraphNode> nodes;
     std::vector<GraphLink> links;
     std::vector<GraphBlock> blocks; // your own blocks; their nodes are in `nodes` with `inside` set
+    std::vector<GraphVariable> variables;
     int nextId = 1;                 // node and block ids come from the same count
+
+    // ---- variables
+    const GraphVariable* variable(const std::string& name) const;
+    // Adds one; false and why when the name is empty, taken or has odd
+    // characters, the type isn't one, or the start value isn't of that type.
+    bool addVariable(const GraphVariable& v, std::string* error = nullptr);
+    // Renames it and every Get/Set block of it.
+    bool renameVariable(const std::string& from, const std::string& to, std::string* error = nullptr);
+    // Changes its type, start value or sharing (the name stays); links that
+    // no longer fit are taken off. False and why for a bad type or value.
+    bool changeVariable(const std::string& name, const GraphVariable& v, std::string* error = nullptr);
+    // Removes it and its Get/Set blocks.
+    void removeVariable(const std::string& name);
+    // A Get and a Set definition for each variable (the editor's list).
+    std::vector<NodeDef> variableDefs() const;
+
+    // ---- your own blocks from nothing (Group makes one from picked blocks)
+    // An empty block with its Start and End inside: open it and build.
+    // Returns its id. Use it with add("my:<id>", ...).
+    int newBlock(const std::string& title);
+    // Gives a block one more value in (`input`) or out, named in1/out1...
+    // Returns the new pin's name, "" if the block or type isn't there.
+    std::string addBlockPin(int block, bool input, const std::string& type, const std::string& label);
+    // Takes a pin off a block, with every link to it (on its uses and on
+    // its Start/End). False if it isn't there.
+    bool removeBlockPin(int block, bool input, const std::string& name);
+    // Changes a pin's type and label; wires that no longer fit come off.
+    bool setBlockPin(int block, bool input, const std::string& name, const std::string& type, const std::string& label);
 
     GraphBlock* block(int id);
     const GraphBlock* block(int id) const;
@@ -150,7 +191,8 @@ struct NodeGraph {
     //       "values": { "name": "wood" } } ],
     //     "links": [ { "from": [1, "target"], "to": [2, "thing"] } ],
     //     "blocks": [ { "id": 9, "title": "Bonk", "inputs": [ { "name": "in1", "type": "thing", "label": "Who" } ],
-    //                   "outputs": [] } ] }
+    //                   "outputs": [] } ],
+    //     "variables": [ { "name": "hits", "type": "number", "start": "0", "shared": false } ] }
     // A node inside one of the graph's own blocks has "in": <block id>.
     // Unknown node types are kept (a graph from a newer build loses
     // nothing); compileGraph reports them.
@@ -179,6 +221,10 @@ struct CompileOptions {
     // happened. Lines are the same with and without it: "Show Lua" shows
     // the version without, errors map with either.
     std::string trace;
+    // With `trace`: when set ("graph.saw"), every linked value is passed
+    // through it on its way in, as saw(node, "pin", value) (it returns the
+    // value), so the editor can show what went along each wire. Same lines.
+    std::string watch;
 };
 
 struct GraphIssue {

@@ -378,7 +378,8 @@ private:
     void openThingGraph(uint32_t thing);       // 0 = the level's graph
     void openRecipe(const std::string& block);
     bool graphEditorOpen() const;
-    void closeGraphEditor();                   // keeps what was made
+    void closeGraphEditor();
+    void openLookFromEnv(); // KKE_SANDBOX_LOOK, after the level has loaded                   // keeps what was made
     bool graphEditorKey(SDL_Keycode key);      // Esc, Delete: true if the editor took it
     bool graphEditorPadButton(uint8_t button, bool down);
     bool graphEditorPadSticks(float dt, const glm::vec2& rightStick, float zoom); // true: the editor took them

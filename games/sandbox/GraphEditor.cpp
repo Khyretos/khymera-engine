@@ -150,6 +150,15 @@ scrollbarhorizontal { height: 8dp; }
 scrollbarhorizontal slidertrack { background-color: #00000000; }
 scrollbarhorizontal sliderbar { background-color: #4a5063; border-radius: 4dp; min-width: 24dp; }
 scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0; }
+.var { display: block; margin: 6dp 0dp 2dp 0dp; padding: 6dp; border-radius: 9dp; background-color: #ffffff; border: 1dp #e0e3ec; }
+.var input.text.wide { width: 110dp; }
+.var button { padding: 2dp 7dp; margin: 3dp 3dp 0dp 0dp; font-size: 12dp; border-radius: 7dp; }
+.var .label { font-size: 12dp; margin-left: 2dp; }
+.add.new { border-left-width: 1dp; background-color: #f2f7ff; color: #4e8cff; text-align: center; }
+.seen { display: inline-block; padding: 1dp 6dp; border-radius: 6dp; background-color: #fff3cf; color: #7a5600; font-size: 12dp; vertical-align: middle; }
+.seen.none { display: none; }
+.pinbtn { padding: 1dp 6dp; margin: 0dp 3dp; font-size: 11dp; border-radius: 6dp; }
+input.text.pinname { width: 80dp; }
 #problem { position: absolute; left: 212dp; top: 70dp; max-width: 60%; padding: 6dp 12dp; border-radius: 10dp;
            background-color: #fff0ee; color: #b3261e; font-size: 13dp; }
 </style>
@@ -206,6 +215,26 @@ std::string typeClass(const std::string& t) {
 }
 
 std::string esc(const std::string& s) { return kke::escapeRmlText(s); }
+
+// The kinds of value a variable or one of your own block's pins can be, in
+// the order the type button steps through them, and their names on it.
+const char* const kValueTypes[] = { "number", "bool", "text", "vec", "thing", "block", "sound" };
+const char* typeName(const std::string& t) {
+    if (t == "number") return "Number";
+    if (t == "bool") return "Yes/no";
+    if (t == "text") return "Words";
+    if (t == "vec") return "Place";
+    if (t == "thing") return "Thing";
+    if (t == "block") return "Block";
+    if (t == "sound") return "Sound";
+    return "Anything";
+}
+std::string nextType(const std::string& t, bool allowAny) {
+    const size_t n = std::size(kValueTypes);
+    for (size_t i = 0; i < n; ++i)
+        if (t == kValueTypes[i]) return i + 1 < n ? kValueTypes[i + 1] : allowAny ? "any" : kValueTypes[0];
+    return kValueTypes[0];
+}
 
 // The Start block's name field: not a pin, the block's title.
 const char* const kTitlePin = "__title";
@@ -424,6 +453,7 @@ void GraphEditor::open(kke::NodeGraph* graph, const kke::NodeLibrary* library, s
     m_errorNode = 0;
     m_runtimeError.clear();
     m_lit.clear();
+    m_seen.clear();
     m_drag = Drag::None;
     m_selectedNode = 0;
     m_selectedLink = -1;
@@ -445,16 +475,28 @@ void GraphEditor::rebuildList() {
         rml += "<div class=\"add " + std::string(kind) + "\" data-act=\"add\" data-type=\"" + esc(d.type) + "\" title=\"" + esc(d.doc) + "\">" +
                esc(d.title) + "</div>";
     };
+    // The graph's variables first: made here, used as Get / Set blocks.
+    rml += "<h1>Variables</h1>";
+    for (const kke::GraphVariable& v : m_graph->variables) {
+        const std::string at = " data-var=\"" + esc(v.name) + "\"";
+        rml += "<div class=\"var\"><input type=\"text\" class=\"text wide\" data-varfield=\"name\"" + at + " value=\"" + esc(v.name) + "\"/>";
+        rml += "<button data-act=\"vardel\" class=\"danger\"" + at + ">&#215;</button><br/>";
+        rml += "<button data-act=\"vartype\"" + at + ">" + std::string(typeName(v.type)) + "</button>";
+        rml += "<button data-act=\"varshared\"" + at + ">" + std::string(v.shared ? "Shared" : "Each thing") + "</button><br/>";
+        if (v.type != kke::api_type::Thing)
+            rml += "<span class=\"label\">Starts at</span><input type=\"text\" class=\"text\" data-varfield=\"start\"" + at + " value=\"" + esc(v.start) + "\"/>";
+        rml += "</div>";
+    }
+    for (const kke::NodeDef& d : m_graph->variableDefs()) entry(d, kindClass(d.kind));
+    rml += "<div class=\"add new\" data-act=\"newvar\">+ New variable</div>";
     for (const std::string& cat : m_library->categories()) {
         rml += "<h1>" + esc(cat) + "</h1>";
         for (const kke::NodeDef& d : m_library->nodes())
             if (d.category == cat) entry(d, kindClass(d.kind));
     }
-    const std::vector<kke::NodeDef> mine = m_graph->blockDefs();
-    if (!mine.empty()) {
-        rml += "<h1>My blocks</h1>";
-        for (const kke::NodeDef& d : mine) entry(d, "k-mine");
-    }
+    rml += "<h1>My blocks</h1>";
+    for (const kke::NodeDef& d : m_graph->blockDefs()) entry(d, "k-mine");
+    rml += "<div class=\"add new\" data-act=\"newblock\">+ New block</div>";
     m_doc->GetElementById("blocks")->SetInnerRML(rml);
     std::string title = "Inside: " + esc(m_title);
     if (const kke::GraphBlock* b = m_graph->block(m_view)) title += " &#8250; " + esc(b->title);
@@ -528,6 +570,18 @@ void GraphEditor::ran(int node) {
             return;
         }
     if (m_lit.size() < 64) m_lit.push_back({ node, 0.6f });
+}
+
+void GraphEditor::saw(int node, const std::string& pin, const std::string& text) {
+    std::string& was = m_seen[{ node, pin }];
+    if (was == text) return;
+    was = text;
+    if (!m_doc) return;
+    // Straight onto the block's input, without rebuilding the blocks.
+    if (Rml::Element* e = m_doc->GetElementById("s" + std::to_string(node) + "-" + pin)) {
+        e->SetInnerRML("= " + esc(text));
+        e->SetClass("none", false);
+    }
 }
 
 bool GraphEditor::contains(const glm::vec2& p) const {
@@ -688,6 +742,13 @@ void GraphEditor::onClick(Rml::Element* target) {
     const std::string pin = attr(e, "data-pin");
     if (act == "done") m_closeAsked = true;
     else if (act == "tolua" && m_allowToLua) m_toLuaAsked = true;
+    else if (act == "newvar" || act == "vartype" || act == "varshared" || act == "vardel") variableClick(act, attr(e, "data-var"));
+    else if (act == "addpin" || act == "pintype" || act == "delpin") blockPinClick(act, node, pin);
+    else if (act == "newblock") {
+        const int b = m_graph->newBlock("My block " + std::to_string(m_graph->blocks.size() + 1));
+        m_changed = true;
+        enter(b);
+    }
     else if (act == "group") {
         if (!m_picking) {
             m_picking = true;
@@ -771,9 +832,93 @@ void GraphEditor::onClick(Rml::Element* target) {
 
 void GraphEditor::onValue(Rml::Element* target, const std::string& value) {
     if (!isOpen()) return;
+    if (const std::string field = attr(target, "data-varfield"); !field.empty()) {
+        variableValue(attr(target, "data-var"), field, value);
+        return;
+    }
     const int node = nodeFromElement(target);
+    if (const std::string pin = attr(target, "data-pinlabel"); node && !pin.empty()) {
+        // A name for one of your own block's values, typed on its Start/End.
+        const kke::GraphNode* n = m_graph->find(node);
+        const kke::GraphBlock* b = n ? m_graph->block(n->inside) : nullptr;
+        if (!b || value.empty()) return;
+        const bool input = n->type == "my:start";
+        for (const kke::PinDef& p : input ? b->inputs : b->outputs)
+            if (p.name == pin && p.label != value) {
+                m_graph->setBlockPin(b->id, input, pin, p.type, value);
+                m_changed = m_needRebuild = true;
+            }
+        return;
+    }
     const std::string pin = attr(target, "data-pin");
     if (node && !pin.empty()) setValue(node, pin, value);
+}
+
+void GraphEditor::variableClick(const std::string& act, const std::string& name) {
+    if (act == "newvar") {
+        std::string fresh;
+        for (int i = 1; fresh.empty() || m_graph->variable(fresh); ++i) fresh = "variable " + std::to_string(i);
+        m_graph->addVariable({ fresh, kke::api_type::Number, "0", false });
+    } else {
+        const kke::GraphVariable* v = m_graph->variable(name);
+        if (!v) return;
+        if (act == "vardel") {
+            m_graph->removeVariable(name);
+        } else {
+            kke::GraphVariable next = *v;
+            if (act == "vartype") {
+                next.type = nextType(v->type, false);
+                next.start.clear(); // a start of the old type wouldn't fit
+            } else {
+                next.shared = !v->shared;
+            }
+            m_graph->changeVariable(name, next);
+        }
+    }
+    m_notice.clear();
+    m_changed = m_needRebuild = true;
+    rebuildList();
+}
+
+void GraphEditor::variableValue(const std::string& name, const std::string& field, const std::string& value) {
+    const kke::GraphVariable* v = m_graph->variable(name);
+    if (!v) return;
+    std::string why;
+    bool ok = true;
+    if (field == "name") {
+        if (value == name) return;
+        ok = m_graph->renameVariable(name, value, &why);
+    } else if (field == "start") {
+        if (value == v->start) return;
+        kke::GraphVariable next = *v;
+        next.start = value;
+        ok = m_graph->changeVariable(name, next, &why);
+    }
+    m_notice = ok ? std::string() : why;
+    if (ok) m_changed = true;
+    m_needRebuild = true;
+    rebuildList();
+}
+
+void GraphEditor::blockPinClick(const std::string& act, int node, const std::string& pin) {
+    const kke::GraphNode* n = m_graph->find(node);
+    if (!n || (n->type != "my:start" && n->type != "my:end")) return;
+    const kke::GraphBlock* b = m_graph->block(n->inside);
+    if (!b) return;
+    const bool input = n->type == "my:start"; // Start hands out the block's inputs; End takes its outputs
+    if (act == "addpin") {
+        m_graph->addBlockPin(b->id, input, kke::api_type::Number, "");
+    } else if (act == "delpin") {
+        m_graph->removeBlockPin(b->id, input, pin);
+    } else {
+        for (const kke::PinDef& p : input ? b->inputs : b->outputs)
+            if (p.name == pin) {
+                m_graph->setBlockPin(b->id, input, pin, nextType(p.type, true), "");
+                break;
+            }
+    }
+    m_changed = m_needRebuild = true;
+    rebuildList(); // its use block in the list changes too
 }
 
 void GraphEditor::onScroll(float delta, const glm::vec2& px) {
@@ -901,8 +1046,20 @@ void GraphEditor::rebuild() {
                 const bool linked = m_graph->linkInto(n.id, p.name) != nullptr;
                 rml << "<div class=\"row in\"><div class=\"port in " << typeClass(p.type) << (p.flow() ? " flowport" : "")
                     << (linked ? " linked" : "") << "\" data-port=\"" << esc(p.name) << "\" data-side=\"in\"></div>";
-                rml << "<span class=\"label\">" << esc(p.label) << "</span>";
-                if (!linked && !p.flow()) {
+                const bool endPin = n.type == "my:end" && !p.flow();
+                if (endPin)
+                    rml << "<input type=\"text\" class=\"text pinname\" data-pinlabel=\"" << esc(p.name) << "\" value=\"" << esc(p.label)
+                        << "\"/><button class=\"pinbtn\" data-act=\"pintype\" data-pin=\"" << esc(p.name) << "\">" << typeName(p.type)
+                        << "</button><button class=\"pinbtn danger\" data-act=\"delpin\" data-pin=\"" << esc(p.name) << "\">&#215;</button>";
+                else
+                    rml << "<span class=\"label\">" << esc(p.label) << "</span>";
+                if (linked && !p.flow()) {
+                    // What went along this wire last, while playing (saw()).
+                    const auto seen = m_seen.find({ n.id, p.name });
+                    rml << "<span class=\"seen" << (seen == m_seen.end() ? " none" : "") << "\" id=\"s" << n.id << "-" << esc(p.name) << "\">"
+                        << (seen == m_seen.end() ? std::string() : "= " + esc(seen->second)) << "</span>";
+                }
+                if (!linked && !p.flow() && !endPin) {
                     const std::string v = esc(shownValue(n, p));
                     const std::string at = " data-pin=\"" + esc(p.name) + "\"";
                     using namespace kke::api_type;
@@ -919,14 +1076,23 @@ void GraphEditor::rebuild() {
                 }
                 rml << "</div>";
             }
+            if (n.type == "my:end") rml << "<div class=\"row in\"><button data-act=\"addpin\">+ Out</button></div>";
             for (const kke::PinDef& p : d->outputs) {
                 if (p.flow() && p.name == ">") continue;
                 bool linked = false;
                 for (const kke::GraphLink& l : m_graph->links) linked = linked || (l.fromNode == n.id && l.fromPin == p.name);
-                rml << "<div class=\"row out\"><span class=\"label\">" << esc(p.label) << "</span><div class=\"port out " << typeClass(p.type)
+                rml << "<div class=\"row out\">";
+                if (n.type == "my:start")
+                    rml << "<button class=\"pinbtn danger\" data-act=\"delpin\" data-pin=\"" << esc(p.name) << "\">&#215;</button><button class=\"pinbtn\" data-act=\"pintype\" data-pin=\""
+                        << esc(p.name) << "\">" << typeName(p.type) << "</button><input type=\"text\" class=\"text pinname\" data-pinlabel=\"" << esc(p.name)
+                        << "\" value=\"" << esc(p.label) << "\"/>";
+                else
+                    rml << "<span class=\"label\">" << esc(p.label) << "</span>";
+                rml << "<div class=\"port out " << typeClass(p.type)
                     << (p.flow() ? " flowport" : "") << (linked ? " linked" : "") << "\" data-port=\"" << esc(p.name)
                     << "\" data-side=\"out\"></div></div>";
             }
+            if (n.type == "my:start") rml << "<div class=\"row out\"><button data-act=\"addpin\">+ In</button></div>";
         }
         if (n.id == m_selectedNode) rml << "<div class=\"x\" data-act=\"delnode\">&#215;</div>";
         rml << "</div>";
