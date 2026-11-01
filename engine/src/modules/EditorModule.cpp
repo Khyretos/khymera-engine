@@ -7,10 +7,12 @@
 #include "kke/EditorUi.h"
 #include "kke/ImGuiPlacement.h"
 #include "kke/LightProbes.h"
+#include "kke/Log.h"
 #include "kke/LightPortals.h"
 #include "kke/Mood.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <SDL3/SDL.h>
@@ -356,6 +358,23 @@ void EditorModule::menuBar() {
         ImGui::EndDisabled();
         ImGui::EndMenu();
     }
+    // Edits: undo, redo, save.
+    ImGui::Separator();
+    ImGui::BeginDisabled(!m_undo.canUndo());
+    if (ui::iconButton(fa::RotateLeft, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!m_undo.canRedo());
+    if (ui::iconButton(fa::RotateRight, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
+    ImGui::EndDisabled();
+    if (ui::iconButton(fa::FloppyDisk, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
+    if (m_undo.dirty()) {
+        ImGui::SameLine(0.0f, 0.0f);
+        ui::icon(fa::Circle, ui::colour(ui::Colour::Orange));
+        ui::tip("Unsaved edits.");
+    }
+    if (!m_status.empty() && float(ImGui::GetTime()) < m_statusUntil) {
+        ImGui::TextDisabled("%s", m_status.c_str());
+    }
     // Play controls in the middle of the bar.
     const float side = ImGui::GetFrameHeight();
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - side * 3.0f) * 0.5f));
@@ -436,7 +455,9 @@ void EditorModule::inspectorPanel() {
     } else {
         ui::heading(iconOf(m_selected), m_selected.label.c_str());
         ImGui::Separator();
-        if (ImGui::BeginTable("fields", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+        if (editFields(m_selected)) {
+            // drawn as editors
+        } else if (ImGui::BeginTable("fields", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
             ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed);
             ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
             for (const Field& f : inspect(m_selected)) {
@@ -458,12 +479,192 @@ void EditorModule::inspectorPanel() {
             if (ui::toggle(shown ? fa::Eye : fa::EyeSlash, shown ? "Panel shown" : "Panel hidden", &shown, "Show or hide this module's developer panel."))
                 m->setUiVisible(shown);
         }
-        ImGui::Spacing();
-        ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
-        ImGui::SameLine();
-        ImGui::TextDisabled("Live. Editing values comes next (ED3).");
     }
     ImGui::End();
+}
+
+namespace {
+
+// One drag-to-edit row of the inspector: the name (with its tooltip) and the widget.
+void label(const char* name, const char* tip) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", name);
+    ui::tip(tip);
+    ImGui::SameLine(ImGui::GetFontSize() * 7.0f);
+    ImGui::SetNextItemWidth(-1.0f);
+}
+
+} // namespace
+
+bool EditorModule::editFields(const Item& item) {
+    switch (item.kind) {
+    case Item::Kind::Model: return editModel(item.id);
+    case Item::Kind::Light: return editLight(item.id);
+    case Item::Kind::Camera: {
+        Camera& c = m_app->camera();
+        float fov = c.fovDegrees;
+        label("field of view", "How wide the camera sees, top to bottom, in degrees. Live only: the game's camera code may set it again.");
+        const bool changed = ImGui::DragFloat("##fov", &fov, 0.2f, 10.0f, 120.0f, "%.1f deg");
+        if (ImGui::IsItemActivated()) m_valueBefore.x = c.fovDegrees;
+        if (changed) c.fovDegrees = fov;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            Application* app = m_app;
+            const float before = m_valueBefore.x, after = c.fovDegrees;
+            m_undo.push({ "Camera field of view", [app, before] { app->camera().fovDegrees = before; }, [app, after] { app->camera().fovDegrees = after; } });
+        }
+        ui::field("position", (std::to_string(c.position.x) + ", " + std::to_string(c.position.y) + ", " + std::to_string(c.position.z)).c_str(),
+                  "Where the camera is: moved by the game, not edited here.");
+        return true;
+    }
+    case Item::Kind::Look: {
+        Lighting& l = m_app->lighting();
+        float exposure = l.exposure;
+        label("exposure", "Overall brightness before tone mapping. 1 is neutral. Live only for now: moods are saved next.");
+        const bool changed = ImGui::DragFloat("##exposure", &exposure, 0.01f, 0.05f, 8.0f, "%.2f");
+        if (ImGui::IsItemActivated()) m_valueBefore.x = l.exposure;
+        if (changed) l.exposure = exposure;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            Application* app = m_app;
+            const float before = m_valueBefore.x, after = l.exposure;
+            m_undo.push({ "Exposure", [app, before] { app->lighting().exposure = before; }, [app, after] { app->lighting().exposure = after; } });
+        }
+        for (const Field& f : inspect(item))
+            if (f.name != "exposure") ui::field(f.name.c_str(), f.value.c_str(), f.tip);
+        return true;
+    }
+    default: return false;
+    }
+}
+
+bool EditorModule::editModel(uint32_t instance) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models) return false;
+    const std::string key = scripts ? scripts->placedKey(instance) : std::string();
+    PlacedOverride now = decomposePlacement(models->transform(instance));
+    now.tint = models->instanceTint(instance);
+    now.visible = models->instanceVisible(instance);
+    ui::field("model", models->modelPath(models->instanceModel(instance)).c_str(), "The model file this instance draws.");
+    if (key.empty()) {
+        ImGui::TextDisabled("Placed by C++, not a script: shown, not editable.");
+        return false;
+    }
+    ui::field("saved as", key.c_str(), "Its stable name for saved edits: the script and which of its models.spawn calls made it.");
+    // Applies a placement to whatever instance the key has now (the script may have reloaded since).
+    auto apply = [models, scripts, key](const PlacedOverride& p) {
+        const ModelModule::InstanceId inst = scripts->placedInstance(key);
+        if (inst) {
+            models->setTransform(inst, composePlacement(p));
+            models->setTint(inst, p.tint);
+            models->setVisible(inst, p.visible);
+        }
+        scripts->setPlacedOverride(key, p);
+    };
+    PlacedOverride edit = now;
+    bool changed = false, started = false, ended = false;
+    auto track = [&](bool c) {
+        changed |= c;
+        started |= ImGui::IsItemActivated();
+        ended |= ImGui::IsItemDeactivatedAfterEdit();
+    };
+    label("position", "Where it stands, in metres (y is up). Drag, or double-click to type.");
+    track(ImGui::DragFloat3("##pos", &edit.position.x, 0.02f, 0.0f, 0.0f, "%.2f"));
+    label("turn", "How far it is turned about the up axis, in degrees.");
+    track(ImGui::DragFloat("##yaw", &edit.yawDegrees, 0.5f, -360.0f, 360.0f, "%.1f deg"));
+    label("scale", "How much bigger or smaller than the file it is drawn, per axis.");
+    track(ImGui::DragFloat3("##scale", &edit.scale.x, 0.01f, 0.01f, 100.0f, "%.2f"));
+    label("tint", "A colour the model's own colours are multiplied by.");
+    track(ImGui::ColorEdit3("##tint", &edit.tint.x, ImGuiColorEditFlags_Float));
+    label("visible", "Whether it is drawn.");
+    track(ImGui::Checkbox("##visible", &edit.visible));
+    if (started) m_placedBefore = now;
+    if (changed) apply(edit);
+    if (ended) {
+        const PlacedOverride before = m_placedBefore, after = edit;
+        m_undo.push({ "Edit " + key, [apply, before] { apply(before); }, [apply, after] { apply(after); } });
+    }
+    const bool hasEdit = scripts->placedOverrides().models.count(key) != 0;
+    ImGui::Spacing();
+    if (hasEdit) {
+        ui::icon(fa::FloppyDisk, ui::colour(ui::Colour::Muted));
+        ImGui::SameLine();
+        ImGui::TextDisabled(m_undo.dirty() ? "Edited: Save (Ctrl+S) keeps it." : "Edited and saved.");
+    }
+    return true;
+}
+
+bool EditorModule::editLight(uint32_t slot) {
+    Lighting& l = m_app->lighting();
+    if (slot >= uint32_t(Lighting::kMaxLights) && size_t(slot - Lighting::kMaxLights) >= l.manyLights.size()) return false;
+    Application* app = m_app;
+    auto lightOf = [slot](Lighting& lg) -> Light* {
+        if (slot < uint32_t(Lighting::kMaxLights)) return &lg.lights[slot];
+        const size_t i = slot - Lighting::kMaxLights;
+        return i < lg.manyLights.size() ? &lg.manyLights[i] : nullptr;
+    };
+    Light& li = *lightOf(l);
+    // Each value: drag it live, one undo step when let go.
+    auto value = [&](const char* name, const char* tip, int n, float* v, float speed, float lo, float hi, const char* format, int which) {
+        label(name, tip);
+        ImGui::PushID(which);
+        const glm::vec4 before(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
+        bool changed = false;
+        if (which == 1) changed = ImGui::ColorEdit3("##v", v, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+        else if (n == 3) changed = ImGui::DragFloat3("##v", v, speed, lo, hi, format);
+        else changed = ImGui::DragFloat("##v", v, speed, lo, hi, format);
+        if (ImGui::IsItemActivated()) m_valueBefore = before;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            const glm::vec4 was = m_valueBefore, now(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
+            auto set = [app, lightOf, which, n](const glm::vec4& x) {
+                Light* t = lightOf(app->lighting());
+                if (!t) return;
+                float* dst = which == 1 ? &t->color.x : which == 2 ? &t->intensity : which == 3 ? &t->direction.x : which == 4 ? &t->position.x : &t->range;
+                for (int i = 0; i < n; ++i) dst[i] = x[i];
+            };
+            m_undo.push({ std::string("Light ") + name, [set, was] { set(was); }, [set, now] { set(now); } });
+        }
+        ImGui::PopID();
+        (void)changed;
+    };
+    value("colour", "The light's colour, linear RGB (above 1 is brighter).", 3, &li.color.x, 0.01f, 0.0f, 0.0f, "%.2f", 1);
+    value("intensity", "How strong the light is.", 1, &li.intensity, 0.02f, 0.0f, 100.0f, "%.2f", 2);
+    if (li.isDirectional) value("direction", "Which way the light travels (it is normalised by the renderer).", 3, &li.direction.x, 0.01f, -1.0f, 1.0f, "%.2f", 3);
+    else {
+        value("position", "Where the light is, in world metres.", 3, &li.position.x, 0.02f, 0.0f, 0.0f, "%.2f", 4);
+        value("range", "How far a point light reaches before it fades out, in metres.", 1, &li.range, 0.05f, 0.1f, 500.0f, "%.1f m", 5);
+    }
+    ImGui::Spacing();
+    ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
+    ImGui::SameLine();
+    ImGui::TextDisabled("Live only: a mood or script may set it again. Saving lights is next.");
+    return true;
+}
+
+void EditorModule::shortcuts() {
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) undo();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiInputFlags_RouteGlobal) || ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
+        redo();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) save();
+}
+
+bool EditorModule::save(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    std::string where, error, msg;
+    bool ok = false;
+    if (!scripts) {
+        msg = "Nothing to save: this game runs no scripts.";
+    } else if (scripts->savePlacedOverrides(&where, &error)) {
+        ok = true;
+        m_undo.markSaved();
+        msg = "Saved " + std::to_string(scripts->placedOverrides().models.size()) + " placement(s) to " + where;
+    } else {
+        msg = "Not saved: " + error;
+    }
+    log::get(name())->info("{}", msg);
+    m_status = msg;
+    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+    if (message) *message = msg;
+    return ok;
 }
 
 void EditorModule::renderUi() {
@@ -473,6 +674,7 @@ void EditorModule::renderUi() {
         m_menuHooked = true;
     }
     if (!m_open) return;
+    shortcuts();
     const std::vector<Item> items = outline();
     // Screenshots and tests: KKE_EDITOR_SELECT=Sun picks the first row whose name has that in it.
     if (!m_hasSelection)

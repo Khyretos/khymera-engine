@@ -1,0 +1,77 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <string>
+
+namespace kke {
+
+// The live editor's edits (ED3, docs/EDITOR.md "Edits and saving"): what a
+// change in the inspector is, how it is undone, and how it outlives the run.
+
+// Undo and redo: each step carries both directions, already applied when
+// pushed. A new step after an undo drops what could have been redone.
+class UndoStack {
+public:
+    struct Step {
+        std::string label; // "Move crate.fbx #3"
+        std::function<void()> undo, redo;
+    };
+    explicit UndoStack(size_t limit = 256) : m_limit(limit) {}
+    void push(Step step);
+    bool undo();
+    bool redo();
+    bool canUndo() const { return m_next > 0; }
+    bool canRedo() const { return m_next < m_steps.size(); }
+    // What undo / redo would do next ("" when nothing).
+    std::string undoLabel() const { return canUndo() ? m_steps[m_next - 1].label : std::string(); }
+    std::string redoLabel() const { return canRedo() ? m_steps[m_next].label : std::string(); }
+    // Something changed since the last save (or since the start).
+    bool dirty() const { return m_next != m_savedAt; }
+    void markSaved() { m_savedAt = m_next; }
+    void clear();
+    size_t size() const { return m_steps.size(); }
+
+private:
+    std::deque<Step> m_steps;
+    size_t m_next = 0;    // steps [0, m_next) are applied
+    size_t m_savedAt = 0; // m_next at the last save (SIZE_MAX: that state is gone)
+    size_t m_limit;
+};
+
+// Where a placed thing stands, as the editor last left it.
+struct PlacedOverride {
+    glm::vec3 position{0.0f};
+    float yawDegrees = 0.0f; // about +y, as models.spawn's yaw
+    glm::vec3 scale{1.0f};
+    glm::vec3 tint{1.0f};
+    bool visible = true;
+};
+
+// The edits to things scripts placed, by a stable key: the script file and
+// the how-manyth models.spawn of that script it is ("level.lua#3"). Scripts
+// run the same way every time, so the key finds the same model again; a
+// script edited so its spawns come in another order moves the edits along
+// with the order (the editor says which keys it could not place).
+// Kept in the scripts folder as editor_placed.json.
+struct EditorOverrides {
+    std::map<std::string, PlacedOverride> models;
+
+    // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
+    static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }
+    // Missing file: empty and true. A damaged one: false and why.
+    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+};
+
+// A placement matrix (translate * rotate about y * scale) taken apart.
+PlacedOverride decomposePlacement(const glm::mat4& m);
+glm::mat4 composePlacement(const PlacedOverride& p);
+
+} // namespace kke

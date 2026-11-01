@@ -96,6 +96,9 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 void ScriptModule::init(Application& app) {
     m_app = &app;
     if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
+    // The live editor's saved edits to placed models (developer builds; a shipped game has them baked in its scripts' files).
+    if (std::string why; !m_placed.load(EditorOverrides::fileIn(m_dir), &why)) log::get(name())->warn("editor edits not used: {}", why);
+    else if (!m_placed.models.empty()) log::get(name())->info("{} editor edit(s) to placed models from {}", m_placed.models.size(), EditorOverrides::fileIn(m_dir).string());
     m_vm = std::make_unique<ScriptVM>();
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {

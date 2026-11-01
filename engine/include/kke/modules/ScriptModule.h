@@ -2,6 +2,7 @@
 
 #include "kke/AssetCatalog.h"
 #include "kke/AudioMixer.h"
+#include "kke/EditorEdits.h"
 #include "kke/Module.h"
 #include "kke/SceneLoader.h"
 #include "kke/ScriptBehavior.h"
@@ -23,6 +24,7 @@
 #include "kke/modules/ModelModule.h"
 
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -117,6 +119,16 @@ public:
 
     ScriptVM& vm() { return *m_vm; }
     const std::string& scriptsDir() const { return m_dir; }
+    // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
+    // the stable key of an instance ("" when no script placed it), the edits
+    // so far (applied when the script spawns it again), and saving them to
+    // editor_placed.json in the scripts folder.
+    std::string placedKey(ModelModule::InstanceId instance) const;
+    ModelModule::InstanceId placedInstance(const std::string& key) const; // 0: none now (its script not loaded)
+    void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
+    void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
+    const EditorOverrides& placedOverrides() const { return m_placed; }
+    bool savePlacedOverrides(std::string* where, std::string* error);
     // The game's packs (ENG-G14): their scripts run with the game's, a
     // pack's script replacing the game's of the same name. After a change
     // to mods().list, applyMods() saves it and loads and unloads scripts.
@@ -174,7 +186,8 @@ private:
     // netId: its NetModule spawn id when replicated (0 = local only).
     struct Body { uint32_t id; std::string source; bool sphere; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0;
                   uint8_t look = 0; float cloudy = 0.0f; }; // look: script_net::BodySpawn::Look
-    struct ModelInstance { ModelModule::InstanceId id; std::string source; };
+    // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (kke/EditorEdits.h).
+    struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
     struct Document { int id; Rml::ElementDocument* doc; std::string source; };
@@ -230,6 +243,8 @@ private:
     std::unique_ptr<ScriptStore> m_store;
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
+    EditorOverrides m_placed;                       // editor_placed.json
+    std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

@@ -14,6 +14,7 @@ set(ENGINE_SOURCES
     src/Renderer.cpp
     src/DebugUi.cpp
     src/EditorUi.cpp
+    src/EditorEdits.cpp
     src/ShaderUtils.cpp
     src/Application.cpp
     src/LogoMesh.cpp

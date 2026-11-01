@@ -276,7 +276,14 @@ void ScriptModule::bindModels() {
             if (lua_istable(L, -1)) models->setTint(inst, ScriptVM::toVec3(L, -1, glm::vec3(1.0f)));
             lua_pop(L, 1);
         }
-        m_models.push_back({inst, src});
+        // Its stable key for the editor: this script's how-manyth spawn. An edit saved for it wins over the script's numbers.
+        const std::string key = std::filesystem::path(src).filename().string() + "#" + std::to_string(++m_spawnCount[src]);
+        if (auto edit = m_placed.models.find(key); edit != m_placed.models.end()) {
+            models->setTransform(inst, composePlacement(edit->second));
+            models->setTint(inst, edit->second.tint);
+            models->setVisible(inst, edit->second.visible);
+        }
+        m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
         return 1;
     });
@@ -2190,7 +2197,26 @@ void ScriptModule::stepCreatures(float dt) {
     ai::fireAiEvents(*m_vm, m_ai->takeEvents());
 }
 
+std::string ScriptModule::placedKey(ModelModule::InstanceId instance) const {
+    for (const ModelInstance& m : m_models)
+        if (m.id == instance) return m.key;
+    return {};
+}
+
+ModelModule::InstanceId ScriptModule::placedInstance(const std::string& key) const {
+    for (const ModelInstance& m : m_models)
+        if (m.key == key) return m.id;
+    return 0;
+}
+
+bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
+    const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
+    if (where) *where = file.string();
+    return m_placed.save(file, error);
+}
+
 void ScriptModule::releaseScript(const std::string& source) {
+    m_spawnCount.erase(source); // run again, it counts its spawns from 1
     if (m_calls) m_calls->release(source);
     if (m_tables) m_tables->release(source);
     auto mine = [&](const std::string& s) { return s == source; };

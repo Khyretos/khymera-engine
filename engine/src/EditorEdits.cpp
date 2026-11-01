@@ -1,0 +1,138 @@
+#include "kke/EditorEdits.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <system_error>
+#include <utility>
+
+namespace kke {
+
+void UndoStack::push(Step step) {
+    while (m_steps.size() > m_next) m_steps.pop_back();
+    if (m_savedAt > m_next) m_savedAt = SIZE_MAX; // the saved state was undone past and is now unreachable
+    m_steps.push_back(std::move(step));
+    ++m_next;
+    if (m_steps.size() > m_limit) {
+        m_steps.pop_front();
+        --m_next;
+        m_savedAt = m_savedAt == 0 || m_savedAt == SIZE_MAX ? SIZE_MAX : m_savedAt - 1;
+    }
+}
+
+bool UndoStack::undo() {
+    if (!canUndo()) return false;
+    --m_next;
+    if (m_steps[m_next].undo) m_steps[m_next].undo();
+    return true;
+}
+
+bool UndoStack::redo() {
+    if (!canRedo()) return false;
+    if (m_steps[m_next].redo) m_steps[m_next].redo();
+    ++m_next;
+    return true;
+}
+
+void UndoStack::clear() {
+    m_steps.clear();
+    m_next = 0;
+    m_savedAt = 0;
+}
+
+namespace {
+
+nlohmann::json vec(const glm::vec3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
+
+bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
+    if (!j.contains(key)) return true;
+    const nlohmann::json& a = j[key];
+    if (!a.is_array() || a.size() != 3) return false;
+    for (int i = 0; i < 3; ++i) {
+        if (!a[size_t(i)].is_number()) return false;
+        out[i] = a[size_t(i)].get<float>();
+        if (!std::isfinite(out[i])) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
+    models.clear();
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return true;
+    std::ifstream in(file, std::ios::binary);
+    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    auto fail = [&](const std::string& why) {
+        if (error) *error = file.string() + ": " + why;
+        models.clear();
+        return false;
+    };
+    if (!j.is_object()) return fail("not a JSON object");
+    if (!j.contains("models")) return true;
+    if (!j["models"].is_object()) return fail("\"models\" is not an object");
+    for (const auto& [key, m] : j["models"].items()) {
+        if (!m.is_object()) return fail("models." + key + " is not an object");
+        PlacedOverride p;
+        if (!readVec(m, "position", p.position) || !readVec(m, "scale", p.scale) || !readVec(m, "tint", p.tint))
+            return fail("models." + key + ": position, scale and tint are [x, y, z]");
+        if (m.contains("yaw")) {
+            if (!m["yaw"].is_number()) return fail("models." + key + ".yaw is not a number");
+            p.yawDegrees = m["yaw"].get<float>();
+        }
+        if (m.contains("visible")) {
+            if (!m["visible"].is_boolean()) return fail("models." + key + ".visible is not true or false");
+            p.visible = m["visible"].get<bool>();
+        }
+        models[key] = p;
+    }
+    return true;
+}
+
+bool EditorOverrides::save(const std::filesystem::path& file, std::string* error) const {
+    nlohmann::json j = nlohmann::json::object();
+    j["about"] = "Edits made in the live editor (F2) to models that scripts place, by script and spawn number. Applied when the script spawns them.";
+    nlohmann::json ms = nlohmann::json::object();
+    for (const auto& [key, p] : models)
+        ms[key] = { { "position", vec(p.position) }, { "yaw", p.yawDegrees }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
+    j["models"] = ms;
+    std::error_code ec;
+    std::filesystem::create_directories(file.parent_path(), ec);
+    // Written next to it and moved over it: a crash mid-write leaves the old file whole.
+    const std::filesystem::path temp = file.string() + ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        out << j.dump(2) << '\n';
+        if (!out) {
+            if (error) *error = temp.string() + ": can't write";
+            return false;
+        }
+    }
+    std::filesystem::rename(temp, file, ec);
+    if (ec) {
+        if (error) *error = file.string() + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
+PlacedOverride decomposePlacement(const glm::mat4& m) {
+    PlacedOverride p;
+    p.position = glm::vec3(m[3]);
+    p.scale = glm::vec3(glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2])));
+    const glm::vec3 z = p.scale.z > 1e-6f ? glm::vec3(m[2]) / p.scale.z : glm::vec3(0, 0, 1);
+    p.yawDegrees = glm::degrees(std::atan2(z.x, z.z));
+    return p;
+}
+
+glm::mat4 composePlacement(const PlacedOverride& p) {
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), p.position);
+    m = glm::rotate(m, glm::radians(p.yawDegrees), glm::vec3(0, 1, 0));
+    return glm::scale(m, p.scale);
+}
+
+} // namespace kke

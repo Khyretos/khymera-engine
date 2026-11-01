@@ -1,0 +1,106 @@
+// ED3: the live editor's undo stack and its saved placements (kke/EditorEdits.h).
+
+#include "kke/EditorEdits.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+using kke::EditorOverrides;
+using kke::PlacedOverride;
+using kke::UndoStack;
+
+TEST(EditorEdits, UndoAndRedoWalkTheStepsAndANewStepDropsTheRedos) {
+    int value = 0;
+    UndoStack undo;
+    auto set = [&](int from, int to) { return UndoStack::Step{ "set " + std::to_string(to), [&value, from] { value = from; }, [&value, to] { value = to; } }; };
+    value = 1;
+    undo.push(set(0, 1));
+    value = 2;
+    undo.push(set(1, 2));
+    EXPECT_EQ(undo.undoLabel(), "set 2");
+    EXPECT_TRUE(undo.undo());
+    EXPECT_EQ(value, 1);
+    EXPECT_TRUE(undo.undo());
+    EXPECT_EQ(value, 0);
+    EXPECT_FALSE(undo.undo());
+    EXPECT_TRUE(undo.redo());
+    EXPECT_EQ(value, 1);
+    value = 5;
+    undo.push(set(1, 5)); // the old "set 2" can no longer be redone
+    EXPECT_FALSE(undo.canRedo());
+    EXPECT_TRUE(undo.undo());
+    EXPECT_EQ(value, 1);
+}
+
+TEST(EditorEdits, DirtyFollowsTheSavePointThroughUndoAndRedo) {
+    UndoStack undo;
+    EXPECT_FALSE(undo.dirty());
+    undo.push({ "a", nullptr, nullptr });
+    EXPECT_TRUE(undo.dirty());
+    undo.markSaved();
+    EXPECT_FALSE(undo.dirty());
+    undo.undo();
+    EXPECT_TRUE(undo.dirty());
+    undo.redo();
+    EXPECT_FALSE(undo.dirty());
+    undo.undo();
+    undo.push({ "b", nullptr, nullptr }); // the saved state can't come back now
+    EXPECT_TRUE(undo.dirty());
+    undo.undo();
+    EXPECT_TRUE(undo.dirty());
+}
+
+TEST(EditorEdits, TheStackKeepsItsLimit) {
+    UndoStack undo(3);
+    for (int i = 0; i < 10; ++i) undo.push({ std::to_string(i), nullptr, nullptr });
+    EXPECT_EQ(undo.size(), 3u);
+    EXPECT_EQ(undo.undoLabel(), "9");
+}
+
+TEST(EditorEdits, APlacementComesApartAndBackTogether) {
+    PlacedOverride p;
+    p.position = { 1.5f, 0.25f, -3.0f };
+    p.yawDegrees = 120.0f;
+    p.scale = { 2.0f, 1.0f, 0.5f };
+    const PlacedOverride q = kke::decomposePlacement(kke::composePlacement(p));
+    EXPECT_NEAR(q.position.x, 1.5f, 1e-5f);
+    EXPECT_NEAR(q.position.z, -3.0f, 1e-5f);
+    EXPECT_NEAR(q.yawDegrees, 120.0f, 1e-3f);
+    EXPECT_NEAR(q.scale.x, 2.0f, 1e-5f);
+    EXPECT_NEAR(q.scale.z, 0.5f, 1e-5f);
+}
+
+TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_edits_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides none;
+    EXPECT_TRUE(none.load(file)); // no file yet: no edits
+    EXPECT_TRUE(none.models.empty());
+    EditorOverrides out;
+    PlacedOverride p;
+    p.position = { 4.0f, 0.0f, 2.0f };
+    p.yawDegrees = 45.0f;
+    p.tint = { 1.0f, 0.5f, 0.25f };
+    p.visible = false;
+    out.models["level.lua#3"] = p;
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    ASSERT_EQ(in.models.count("level.lua#3"), 1u);
+    const PlacedOverride& r = in.models["level.lua#3"];
+    EXPECT_FLOAT_EQ(r.position.x, 4.0f);
+    EXPECT_FLOAT_EQ(r.yawDegrees, 45.0f);
+    EXPECT_FLOAT_EQ(r.tint.z, 0.25f);
+    EXPECT_FALSE(r.visible);
+    std::ofstream(file) << R"({"models": {"a.lua#1": {"position": [1, 2]}}})";
+    EXPECT_FALSE(in.load(file, &error));
+    EXPECT_NE(error.find("a.lua#1"), std::string::npos);
+    EXPECT_TRUE(in.models.empty());
+    std::filesystem::remove_all(dir);
+}

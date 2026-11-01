@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/EditorEdits.h"
 #include "kke/EditorUi.h"
 #include "kke/Module.h"
 
@@ -49,6 +50,13 @@ public:
     // Named panel layouts, kept in the user's settings folder
     // (KreativeKompas/editor-layouts/NAME.ini). Save takes the layout now
     // on screen; load applies at the start of the next frame.
+    // Undo and redo of the inspector's edits; save writes what can be saved
+    // (the placements of models scripts put down: editor_placed.json).
+    UndoStack& undoStack() { return m_undo; }
+    bool undo() { return m_undo.undo(); }
+    bool redo() { return m_undo.redo(); }
+    bool save(std::string* message = nullptr);
+
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
     bool loadLayout(const std::string& name);
@@ -59,6 +67,10 @@ private:
     void outlinerPanel(const std::vector<Item>& items);
     void inspectorPanel();
     void defaultLayout(unsigned dockId);
+    bool editFields(const Item& item); // the editable inspector: false when the item has no editors (yet)
+    bool editModel(uint32_t instance);
+    bool editLight(uint32_t slot);
+    void shortcuts();
 
     Application* m_app = nullptr;
     bool m_open = false;
@@ -66,6 +78,11 @@ private:
     bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false;
     char m_layoutName[48] = {};
     int m_openFrames = 0;
+    UndoStack m_undo;
+    PlacedOverride m_placedBefore;   // a model's placement when the field being dragged was grabbed
+    glm::vec4 m_valueBefore{0.0f};   // the same for a light's or the look's value
+    std::string m_status;            // the last save's result, shown in the menu bar
+    float m_statusUntil = 0.0f;
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};
