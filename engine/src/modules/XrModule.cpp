@@ -7,6 +7,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <cmath>
 #include <cstdlib>
 
 namespace kke {
@@ -42,6 +43,8 @@ void XrModule::init(Application& app) {
         if (!m_drawing) return;
         const VkRect2D rects[2] = { viewPixels(kEyeRects[0], images.extent), viewPixels(kEyeRects[1], images.extent) };
         m_session->copyEyes(cmd, images.image, images.extent, rects);
+        // Menus and HUDs: on a panel in front of the player, in both eyes.
+        if (images.overlay) m_session->copyPanel(cmd, images.overlay, images.overlayExtent);
     });
     app.setEyeViews([this](const Camera& player, Application::EyeView* eyes, uint32_t maxEyes) -> uint32_t {
         if (!m_drawing || maxEyes < 2) return 0;
@@ -93,6 +96,17 @@ void XrModule::frameEnd() {
                              m_session->framesSubmitted(), m_session->state(), m_session->eyeExtent().width, m_session->eyeExtent().height,
                              means[0].r, means[0].g, means[0].b, means[1].r, means[1].g, means[1].b,
                              glm::length(l.pose.position - r.pose.position));
+        if (glm::vec4 panel; m_session->panelMean(panel)) {
+            const xr::Pose p = m_session->panelPose();
+            const glm::vec3 look = l.pose.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+            const glm::vec3 facing = p.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+            log::get("XR")->info("XR check: HUD panel {:.0f}% covered, mean ({:.3f} {:.3f} {:.3f}), {:.2f} m from the head, "
+                                 "heading {:.0f} deg (the head's {:.0f} deg)",
+                                 panel.a * 100.0f, panel.r, panel.g, panel.b, glm::length(p.position - (l.pose.position + r.pose.position) * 0.5f),
+                                 glm::degrees(std::atan2(-facing.x, -facing.z)), glm::degrees(std::atan2(-look.x, -look.z)));
+        } else {
+            log::get("XR")->info("XR check: no HUD panel in the headset");
+        }
         for (int h = 0; h < 2; ++h) {
             const XrSession::Hand& hand = m_session->hand(h);
             const xr::Pose w = handInWorld(h);

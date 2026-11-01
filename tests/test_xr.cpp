@@ -2,6 +2,7 @@
 #include "kke/VulkanDevice.h"
 #include "kke/Xr.h"
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
@@ -122,4 +123,61 @@ TEST(Xr, NoRuntimeMeansFlatWithAReason) {
     EXPECT_TRUE(kke::vulkanDeviceNeeds().instanceExtensions.empty());
     EXPECT_FALSE(static_cast<bool>(kke::vulkanDeviceNeeds().physicalDevice));
     setEnv("XR_RUNTIME_JSON", saved);
+}
+
+namespace {
+kke::xr::Pose headTurned(float yawRadians, glm::vec3 position = glm::vec3(0.0f, 1.6f, 0.0f)) {
+    kke::xr::Pose p;
+    p.position = position;
+    p.orientation = glm::angleAxis(yawRadians, glm::vec3(0.0f, 1.0f, 0.0f));
+    return p;
+}
+} // namespace
+
+// The HUD panel starts level in front of the head, facing it.
+TEST(Xr, PanelStartsInFrontOfTheHead) {
+    kke::xr::PanelFollow f;
+    kke::xr::followHead(f, headTurned(0.0f));
+    const kke::xr::Pose p = kke::xr::panelPose(f, 1.5f);
+    EXPECT_NEAR(p.position.x, 0.0f, 1e-5f);
+    EXPECT_NEAR(p.position.y, 1.6f, 1e-5f);
+    EXPECT_NEAR(p.position.z, -1.5f, 1e-5f);
+    // An OpenXR quad shows its front along its +Z: back at the head.
+    const glm::vec3 front = p.orientation * glm::vec3(0.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(front.z, 1.0f, 1e-5f);
+}
+
+// A glance aside leaves it where it is; turning away brings it round,
+// smoothly, until it is in front again.
+TEST(Xr, PanelStaysForAGlanceAndFollowsATurn) {
+    kke::xr::PanelFollow f;
+    kke::xr::followHead(f, headTurned(0.0f));
+    for (int i = 0; i < 100; ++i) kke::xr::followHead(f, headTurned(0.4f));
+    EXPECT_NEAR(f.yaw, 0.0f, 1e-6f);
+    EXPECT_FALSE(f.moving);
+
+    kke::xr::followHead(f, headTurned(1.2f));
+    EXPECT_TRUE(f.moving);
+    EXPECT_GT(f.yaw, 0.0f);
+    EXPECT_LT(f.yaw, 1.2f); // a step, not a jump
+    for (int i = 0; i < 100; ++i) kke::xr::followHead(f, headTurned(1.2f));
+    EXPECT_NEAR(f.yaw, 1.2f, 0.02f);
+    EXPECT_FALSE(f.moving);
+}
+
+// Turning past behind goes the short way round, and walking off brings it along.
+TEST(Xr, PanelTakesTheShortWayAndComesAlong) {
+    kke::xr::PanelFollow f;
+    kke::xr::followHead(f, headTurned(3.0f));
+    for (int i = 0; i < 100; ++i) kke::xr::followHead(f, headTurned(-3.0f)); // 0.28 rad away through the back
+    EXPECT_NEAR(f.yaw, 3.0f, 1e-6f);
+    for (int i = 0; i < 100; ++i) kke::xr::followHead(f, headTurned(-2.0f)); // 1.28 rad: follows, via pi
+    EXPECT_NEAR(std::remainder(f.yaw - (-2.0f), 2.0f * glm::pi<float>()), 0.0f, 0.02f);
+
+    kke::xr::PanelFollow g;
+    kke::xr::followHead(g, headTurned(0.0f));
+    for (int i = 0; i < 100; ++i) kke::xr::followHead(g, headTurned(0.0f, glm::vec3(2.0f, 1.6f, 0.0f)));
+    const kke::xr::Pose p = kke::xr::panelPose(g, 1.5f);
+    EXPECT_NEAR(p.position.x, 2.0f, 0.03f);
+    EXPECT_NEAR(p.position.z, -1.5f, 0.03f);
 }
