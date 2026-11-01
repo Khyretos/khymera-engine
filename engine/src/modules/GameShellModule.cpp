@@ -809,6 +809,7 @@ void GameShellModule::buildPage() {
         weatherRow("Cloud shape and light", &s.graphics.cloudDetail);
         weatherRow("Cloud shadows", &s.graphics.cloudShadows);
         weatherRow("3D clouds", &s.graphics.cloudVolume);
+        weatherRow("Sunset glow on clouds", &s.graphics.cloudGlow);
         // Variable-rate shading (ENG-F06): only where the GPU has a shading-rate image.
         {
             static const char* const modes[] = { "game", "off", "foveated", "adaptive", "both" };

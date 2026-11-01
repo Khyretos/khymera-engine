@@ -83,8 +83,9 @@ struct LightingUBOData {
     glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)
     glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
     glm::vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds, yz = 1 / the scene's size, w = history kept
+    glm::vec4 cloudGlow;         // x = the sunset glow under the clouds
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 6 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -357,6 +358,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);
     data.cloudLife = glm::vec4(lighting.weather.cloudMorph, life.cloudLight, life.cloudShadows, skyTime);
     data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, life.cloudMotion);
+    data.cloudGlow = glm::vec4(std::isfinite(life.cloudGlow) ? std::clamp(life.cloudGlow, 0.0f, 2.0f) : 1.0f, 0.0f, 0.0f, 0.0f);
     for (size_t i = 0; i < portals; ++i) {
         const LightPortal& p = lighting.portals.portals[i];
         // halfU x halfV must point into the room: the shader takes the normal from them.

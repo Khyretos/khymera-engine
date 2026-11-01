@@ -467,6 +467,24 @@ TEST(ScriptWeather, SkyLifeIsAGameNumberEachAndAPlayerSetting) {
     EXPECT_FLOAT_EQ(d.cloudShadows, 0.5f);
 }
 
+// The sunset glow under the clouds: on by default, a game number (0..2) and a player setting (0..1) that multiply.
+TEST(ScriptWeather, SunsetGlowIsAGameNumberAndAPlayerSetting) {
+    Fixture f;
+    ASSERT_TRUE(f.run("g = sky.cloudGlow() sky.cloudGlow(1.5)")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "g"), 1.0) << "on by default";
+    EXPECT_FLOAT_EQ(f.lighting.life.cloudGlow, 1.5f);
+    EXPECT_FALSE(f.run("sky.cloudGlow(2.5)")) << "0..2";
+    ASSERT_TRUE(f.run("sky.cloudGlow(false)")) << lastError(f.vm);
+    EXPECT_FLOAT_EQ(f.lighting.life.cloudGlow, 0.0f);
+    kke::SkyLife game;
+    game.cloudGlow = 2.0f;
+    kke::SkyQuality player;
+    player.cloudGlow = 0.25f;
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudGlow, 0.5f);
+    player.cloudGlow = 0.0f;
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudGlow, 0.0f) << "the player can turn it off";
+}
+
 // Two ways to draw clouds side by side: the flat layer (the default, cheap) and the
 // volumetric one. The game picks; the player can step it down or back to flat.
 TEST(ScriptWeather, AGameChoosesFlatOrVolumetricCloudsAndThePlayerCanStepDown) {

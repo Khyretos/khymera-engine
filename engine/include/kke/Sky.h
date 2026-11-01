@@ -107,6 +107,7 @@ struct SkyLife {
     float cloudMotion = 1.0f;  // clouds change shape as they drift (faster in wind): 0 = fixed shapes
     float cloudLight = 1.0f;   // sun and moon light through the clouds: lit tops, dark bases, bright edges. 0 = flat
     float cloudShadows = 1.0f; // cloud shadows moving over the ground
+    float cloudGlow = 1.0f;    // around sunset the low sun lights the clouds' undersides warm orange to pink. 0 = off
     // How the clouds are drawn: 0 = the flat painted layer (cheap, the engine's look since ENG-F81),
     // up to 1 = volumetric: ray-marched through a real 3D layer, heaped cumulus that light
     // through, dark bases, tall storm towers, shadows cast by the same shapes. Between
@@ -114,7 +115,7 @@ struct SkyLife {
     float cloudVolume = 0.0f;
 };
 
-// The player's sky settings (settings.json graphics.skyTwinkle, cloudDetail, cloudShadows;
+// The player's sky settings (settings.json graphics.skyTwinkle, cloudDetail, cloudShadows, cloudVolume, cloudGlow;
 // the Settings menu's SKY rows), each 0 (off) .. 1 (all of it). For slower machines,
 // for taste, and for players who are bothered by flicker (twinkle 0 also stops meteors).
 struct SkyQuality {
@@ -122,6 +123,7 @@ struct SkyQuality {
     float cloudDetail = 1.0f;  // cloud shape changes and their light (steps marched through them): 0 = the flat layer
     float cloudShadows = 1.0f; // cloud shadows on the ground
     float cloudVolume = 1.0f;  // 3D clouds where the game uses them: fewer steps, 0 = the flat layer instead
+    float cloudGlow = 1.0f;    // the sunset glow under the clouds, 0 = none
 };
 
 // What the sky shader gets: the game's SkyLife times the player's SkyQuality.

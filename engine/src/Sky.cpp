@@ -441,6 +441,7 @@ SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player) {
     d.cloudMotion *= q(player.cloudDetail);
     d.cloudLight *= q(player.cloudDetail);
     d.cloudShadows *= q(player.cloudShadows);
+    d.cloudGlow *= q(player.cloudGlow);
     d.cloudVolume = q(game.cloudVolume) * q(player.cloudVolume);
     return d;
 }

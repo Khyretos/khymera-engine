@@ -66,6 +66,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
     vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
     vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds (binding 24), yz = 1 / the scene's size (px), w = history kept (0..1)
+    vec4 cloudGlow;         // x = the sunset glow under the clouds (kke::SkyLife::cloudGlow as drawn, 0 = none), yzw unused
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -400,6 +401,29 @@ vec3 skyGradient(vec3 d) {
 }
 
 vec3 sunDirection() { return normalize(-lighting.lights[0].directionOrPosition.xyz); }
+
+// The sunset glow (kke::SkyLife::cloudGlow): with the sun low or just set, its light comes in level
+// through the clear air at the horizon and catches the clouds from below: their undersides go warm
+// orange, then pink as the sun sinks, brightest towards the sun, while the tops above stay in the
+// dusk. `under` 0..1: how much of this spot faces down (1 = a cloud's base). 0 by day, at night
+// and with the glow off.
+vec3 cloudSunsetGlow(vec3 dir, float under) {
+    float amount = lighting.cloudGlow.x;
+    if (amount <= 0.0 || lighting.night.w < 0.0) return vec3(0.0);
+    vec3 l = sunDirection();
+    float low = smoothstep(-0.12, -0.01, l.y) * (1.0 - smoothstep(0.05, 0.22, l.y));
+    if (low <= 0.0) return vec3(0.0);
+    // Its colour: the sun's own (already warm when it is low), deeper and pinker once it has set.
+    vec3 sun = lighting.lights[0].colorIntensity.rgb;
+    vec3 hue = sun / max(max(sun.r, max(sun.g, sun.b)), 1e-4);
+    vec3 warm = mix(mix(vec3(1.0, 0.45, 0.18), hue, 0.35), vec3(0.95, 0.32, 0.38), smoothstep(0.02, -0.1, l.y));
+    // As bright as the sky near the horizon, so it sits in the picture at any exposure.
+    float sky = dot(lighting.skyHorizon.rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec2 flatDir = dir.xz, flatSun = l.xz;
+    float towards = length(flatDir) > 1e-4 && length(flatSun) > 1e-4 ? dot(normalize(flatDir), normalize(flatSun)) : 0.0;
+    float side = 0.3 + 0.7 * pow(0.5 + 0.5 * towards, 2.0);
+    return warm * (sky * 1.3 * amount * low * side * clamp(under, 0.0, 1.0));
+}
 
 // Henyey-Greenstein phase function: the standard single-lobe model of
 // light scattered forward by haze (the sun's halo).

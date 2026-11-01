@@ -278,6 +278,9 @@ vec3 cloudsOver(vec3 c, vec3 dir, vec2 cloud, vec2 at, float relief, float cirru
         lit = mix(plain, lit, min(light, 1.0));
         if (light > 1.0) lit *= mix(vec3(1.0), (direct + ambient) / max(plain, vec3(1e-4)), clamp(light - 1.0, 0.0, 1.0) * 0.5); // more contrast
     }
+    // At sunset the low sun catches the layer from below (what we see of it is its underside),
+    // thick cloud most, the thinnest wisps less.
+    lit += cloudSunsetGlow(dir, mix(1.0, 0.35, thick) * mix(1.0, 0.6, cover)); // the edges light up, deep cloud less
     // Lightning lights a storm from inside: brightest where the cloud is thick.
     float flash = lighting.cloudWind.z;
     if (flash > 0.0) lit += vec3(0.75, 0.8, 1.0) * flash * (0.4 + 2.2 * thick) * (0.6 + 0.8 * valueNoise(at / 4000.0));

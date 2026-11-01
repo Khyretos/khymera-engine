@@ -51,6 +51,8 @@ vec4 cloudVolume(vec3 dir, float amount, vec2 pixel) {
     vec3 ambientTop = tint * lum * 0.85, ambientBase = tint * lum * 0.22 + lighting.skyGround.rgb * 0.15;
     float sigma = kCloudSigma * (1.0 + 1.5 * smoothstep(0.6, 1.0, cover)); // storm clouds are dense
     float flash = lighting.cloudWind.z;
+    vec3 glow = cloudSunsetGlow(dir, 1.0); // the sunset light from below, on the bases (times (1 - h)^2 per step)
+    bool glowing = dot(glow, glow) > 0.0;
     int lightSamples = amount >= 0.5 ? 5 : 3;
     vec3 scatter = vec3(0.0);
     float trans = 1.0;
@@ -81,6 +83,9 @@ vec4 cloudVolume(vec3 dir, float amount, vec2 pixel) {
             float powder = mix(1.0, 1.0 - 0.65 * exp(-d * 10.0), 0.5 - 0.5 * cosL);
             vec3 light = key * sun * powder * 0.8 + mix(ambientBase, ambientTop, clamp(h, 0.0, 1.0));
             if (flash > 0.0) light += vec3(0.75, 0.8, 1.0) * flash * 3.0 * (1.0 - h);
+            // The sunset glow comes in level from the sun's side, through the same cloud as its direct light:
+            // lit edges and bases, dark cores, the shape kept.
+            if (glowing) { float u = 1.0 - clamp(h, 0.0, 1.0); light += glow * (0.35 + 0.65 * u * u) * exp(-tauL * 0.25); }
             float ext1 = d * sigma;
             float stepT = exp(-ext1 * dt);
             scatter += trans * light * (1.0 - stepT); // (S - S * T) / extinction, with scattering = extinction

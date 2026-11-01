@@ -276,6 +276,11 @@ TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
     const kke::EngineSettings flat = kke::settingsFromJson(kke::settingsToJson(s));
     EXPECT_FLOAT_EQ(flat.graphics.cloudVolume, 0.0f);
     EXPECT_FALSE(flat == back);
+    EXPECT_FLOAT_EQ(s.graphics.cloudGlow, 1.0f) << "the sunset glow is on by default";
+    s.graphics.cloudGlow = 0.0f;
+    const kke::EngineSettings noGlow = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_FLOAT_EQ(noGlow.graphics.cloudGlow, 0.0f);
+    EXPECT_FALSE(noGlow == flat);
 }
 
 TEST(EngineSettings, VirtualTexturesCanBeTurnedOffOrGivenLessMemory) {

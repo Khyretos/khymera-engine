@@ -320,6 +320,7 @@ is drawn.
 | `sky.cloudMotion(0..2)`, `sky.cloudLight(0..2)` | `cloudDetail` 0..1, "Cloud shape and light" (0 = the old flat layer, cheapest) |
 | `sky.cloudShadows(0..2)` | `cloudShadows` 0..1, "Cloud shadows" |
 | `sky.cloudVolume(0..1)` (0 = flat, 1 = volumetric) | `cloudVolume` 0..1, "3D clouds" (fewer steps; 0 = the flat layer even where a game uses 3D clouds) |
+| `sky.cloudGlow(0..2)` (the low sun lights the clouds' undersides warm orange, then pink once it has set; strongest towards the sun) | `cloudGlow` 0..1, "Sunset glow on clouds" |
 
 Each call without an argument gives the current value; true and false work as 1 and 0.
 `sky.life()` gives them all as a table and `sky.life{ twinkle = 0.5, meteors = 0 }` sets several.

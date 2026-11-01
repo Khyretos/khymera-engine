@@ -96,6 +96,7 @@ struct EngineSettings {
         // Strength 0..2 scales how much is saved (1 = as the game set it; 0 = off).
         std::string shadingRate = "game";
         float shadingRateStrength = 1.0f;
+        float cloudGlow = 1.0f;   // the warm sunset light under the clouds, 0 = none
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
     } graphics;
