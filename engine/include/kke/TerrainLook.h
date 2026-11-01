@@ -48,15 +48,15 @@ public:
     bool triplanar = true;    // textures cliffs from the side too
     float detiling = 0.6f;    // 0..1: how much a second, turned lookup hides the repeat
 
-    // Virtual texturing (ENG-F09, kke/VirtualTexture.h), a second mode beside the
-    // live blend: the layers are blended once into 128 px pages of one huge
+    // Virtual texturing (ENG-F09, kke/VirtualTexture.h), the default, with the live
+    // blend kept as the other mode: the layers are blended once into 128 px pages of one huge
     // texture over the whole terrain, made as the screen wants them, and each pixel
     // reads its page (two for trilinear) instead of every layer from up to three
     // sides. Painting, sculpting and layer changes make the touched pages again.
     // Steep ground keeps the live blend (a texture seen from above smears on cliffs).
     // Only where the GPU can (fragment shaders write buffers) and the player lets it
     // (Application::virtualTextureQuality); otherwise the live blend, as before.
-    bool virtualTexture = false;
+    bool virtualTexture = true; // the default; false: the live blend
     float texelsPerMetre = 64.0f; // the virtual texture's sharpness (capped at 131072 texels across)
     float liveSteepness = 0.45f;  // 1 - normal.y from where the layers blend live; 1: never
     uint32_t bakesPerFrame = 24;  // pages made a frame at most
