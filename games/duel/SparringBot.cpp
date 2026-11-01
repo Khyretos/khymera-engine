@@ -104,13 +104,26 @@ DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::Agent
     // The AI core says it's in reach and may throw: pick the punch.
     if (strike && !in.block && !in.dodge && self.canAttack() && m_cooldown <= 0.0f) {
         const bool open = foe.state() == S::Recovery || foe.state() == S::Stunned;
+        // Round the guard: the more of its punches the arms have caught,
+        // the more often it goes under them (an uppercut, a knee) or past
+        // them (a kick to the body).
+        const bool roundGuard = roll() < 0.15f + 0.45f * m_onGuard;
         if (m_foeBlocks >= 2 && foe.blocking()) in.kick = true;
         else if (foe.poise() < foe.stats().maxPoise * 0.45f || (open && foe.state() == S::Stunned && roll() < 0.5f)) in.heavy = true;
         else if (distance > 1.25f && roll() < 0.3f) in.kick = true; // at the edge of reach: a kick reaches further than a punch
-        else in.light = true;
+        else if (roundGuard) {
+            const float r = roll();
+            if (r < 0.45f) in.heavy = true;
+            else in.kick = true; // the knee up close, the kick at range (DuelModule picks)
+        } else in.light = true;
         m_cooldown = 0.2f + roll() * (1.0f - m_skill.aggression);
     }
     return in;
+}
+
+void SparringBot::landed(kke::BodyZone zone) {
+    // A running share: each hit counts a quarter, older ones fade.
+    m_onGuard += ((zone == kke::BodyZone::Arm ? 1.0f : 0.0f) - m_onGuard) * 0.25f;
 }
 
 } // namespace duel
