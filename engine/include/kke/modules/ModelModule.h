@@ -483,7 +483,7 @@ private:
     void refreshMorph(Instance& inst);
     // Levels of detail: builds a model's lists, and picks each instance's level for this view.
     void ensureLods(LoadedModel& lm);
-    void updateLods(const RenderContext& ctx);
+    void updateLods(const glm::vec3& eye, const glm::mat4& proj, bool firstView);
     static const GpuLod* lodIndices(const GpuMesh& gm, int lod);
     void drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod, uint32_t instances) const;
     bool m_autoLod = true;

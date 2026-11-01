@@ -1408,9 +1408,8 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     GpuCuller::Lod lod;
     lod.on = m_autoLod && !m_lodSwitch.empty();
     lod.eye = fv.eye[0];
-    lod.tanHalfFov = fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f;
-    lod.bias = m_lodBias;
-    lod.switchBelow = m_lodSwitch;
+    // updateLods' limits for the first view: the shader decides exactly as it would.
+    lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBias);
     m_gpuCuller->record(cmd, m_app->renderer().currentFrameIndex(), m_gpuSlots, planes, lod);
 }
 
@@ -1455,6 +1454,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
 }
 
 void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
+    if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) updateLods(fv.eye[0], fv.proj[0], true);
     recordGpuCulling(cmd);
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->renderer().currentFrameIndex();
@@ -1642,10 +1642,15 @@ void ModelModule::ensureLods(LoadedModel& lm) {
     }
 }
 
-// Each instance's level for this view, from how much of the view's height it fills.
-void ModelModule::updateLods(const RenderContext& ctx) {
-    if (ctx.viewIndex == 0) m_lodInstances = m_lodSaved = 0;
-    const float tanHalf = ctx.proj[1][1] != 0.0f ? 1.0f / std::fabs(ctx.proj[1][1]) : 0.0f;
+// Each instance's level for this view, from how much of the view's height it fills. The first view's runs in
+// computeEveryFrame, before the shadow passes, so shadows use this frame's level (as GPU culling's do); later
+// split-screen views pick theirs in render().
+void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool firstView) {
+    if (firstView) m_lodInstances = m_lodSaved = 0;
+    const float tanHalf = proj[1][1] != 0.0f ? 1.0f / std::fabs(proj[1][1]) : 0.0f;
+    // The exact form of selectLod (kke/LodChain.h), the one gpu_cull.comp uses: same levels either way.
+    const LodLimits limits = lodLimits(m_lodSwitch, tanHalf, m_lodBias);
+    std::unordered_map<uint32_t, LodLimits> impostorLimits; // per model with impostors: its own switch sizes
     // Group by group (kke/DrawGroups.h): a model without levels is skipped
     // whole, its instances never touched (their level is always 0).
     for (const auto& group : m_drawGroups.groups()) {
@@ -1659,13 +1664,27 @@ void ModelModule::updateLods(const RenderContext& ctx) {
                 inst.fadeFrom = -1; // hidden or taken over: nothing to fade (advanceFades drops it)
                 continue;
             }
-            const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
-            const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-            const float height = lodScreenHeight(radius, glm::length(centre - ctx.cameraPos), tanHalf);
-            if (ctx.viewIndex == 0) {
+            // A rigid copy's sphere as its GPU slot holds it (the same floats the shader reads).
+            glm::vec4 sphere;
+            if (inst.gpuSlot >= 0 && (m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot)).info.y & kGpuCullDrawn)) {
+                sphere = m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot)).sphere;
+            } else {
+                const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
+                sphere = glm::vec4(centre, 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform));
+            }
+            // A model with impostors has its own switch sizes (the card is its last level).
+            const LodLimits* own = &limits;
+            if (lm.impostor) {
+                auto it = impostorLimits.find(static_cast<uint32_t>(group.key.model));
+                if (it == impostorLimits.end())
+                    it = impostorLimits.emplace(static_cast<uint32_t>(group.key.model), lodLimits(lm.lodSwitch, tanHalf, m_lodBias)).first;
+                own = &it->second;
+            }
+            const LodLimits& use = *own;
+            if (firstView) {
                 // The first view keeps its own level and cross-fades a change (docs/LOD.md "Cross-fades"); another
                 // view (split screen) switches at once, from its last level.
-                const int next = selectLod(lm.impostor ? lm.lodSwitch : m_lodSwitch, height, inst.mainLod, m_lodBias);
+                const int next = selectLodExact(use, glm::vec3(sphere), sphere.w, eye, inst.mainLod, LodLimits::kMax);
                 if (next != inst.mainLod && m_lodFade > 0.0f && !inst.toon) {
                     if (inst.fadeFrom < 0) m_fading.push_back(inst.id);
                     // Changing again mid-fade: the level that had the most pixels is the one faded out of.
@@ -1679,7 +1698,7 @@ void ModelModule::updateLods(const RenderContext& ctx) {
                 inst.mainLod = next;
                 inst.lod = next;
             } else {
-                inst.lod = selectLod(lm.impostor ? lm.lodSwitch : m_lodSwitch, height, inst.lod, m_lodBias);
+                inst.lod = selectLodExact(use, glm::vec3(sphere), sphere.w, eye, inst.lod, LodLimits::kMax);
             }
             if (inst.lod == 0) continue;
             ++m_lodInstances;
@@ -2068,7 +2087,7 @@ void ModelModule::render(const RenderContext& ctx) {
     VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, m_defaultSurface, overlay };
     const uint32_t pcStages = rhi::kVertex | rhi::kFragment;
     if (m_showMeshes) {
-        updateLods(ctx);
+        if (ctx.viewIndex > 0) updateLods(ctx.cameraPos, ctx.proj, false); // the first view's: computeEveryFrame
         // Instancing (docs/OPTIMIZATION.md #25): 2+ visible copies of the same
         // rigid model (same texture/overlay) are one draw per mesh part.
         // GPU culling: this view's copies were picked on the GPU (computeEveryFrame).

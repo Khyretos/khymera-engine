@@ -16,9 +16,10 @@ constexpr uint32_t kBindings = 9;
 
 struct CullPush {
     uint32_t slotCount, levels, groupCount, capacity, drawCount, mode, lodOn, switchCount;
-    glm::vec4 eye;       // xyz camera, w tan(fov / 2)
-    glm::vec4 lodParams; // x bias, y hysteresis
-    glm::vec4 switchBelow[2];
+    glm::vec4 eye;     // xyz camera, w bias (LodLimits)
+    glm::vec4 coarser[2];
+    glm::vec4 finer[2];
+    glm::uvec4 fixed;  // x insideCoarser, y insideFiner, z flat
 };
 static_assert(sizeof(CullPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
@@ -253,10 +254,15 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     pc.capacity = m_layout.capacity;
     pc.drawCount = static_cast<uint32_t>(m_layout.draws.size());
     pc.lodOn = lod.on ? 1u : 0u;
-    pc.switchCount = static_cast<uint32_t>(std::min<size_t>(lod.switchBelow.size(), 8));
-    pc.eye = glm::vec4(lod.eye, lod.tanHalfFov);
-    pc.lodParams = glm::vec4(lod.bias, lod.hysteresis, 0.0f, 0.0f);
-    for (uint32_t i = 0; i < pc.switchCount; ++i) pc.switchBelow[i / 4][static_cast<int>(i % 4)] = lod.switchBelow[i];
+    static_assert(LodLimits::kMax == 8, "two vec4s of limits");
+    const LodLimits& l = lod.limits;
+    pc.switchCount = static_cast<uint32_t>(std::clamp(l.levels, 0, LodLimits::kMax));
+    pc.eye = glm::vec4(lod.eye, l.bias);
+    for (uint32_t i = 0; i < pc.switchCount; ++i) {
+        pc.coarser[i / 4][static_cast<int>(i % 4)] = l.coarser[i];
+        pc.finer[i / 4][static_cast<int>(i % 4)] = l.finer[i];
+    }
+    pc.fixed = glm::uvec4(l.insideCoarser, l.insideFiner, l.flat ? 1u : 0u, 0u);
     const uint32_t slotGroups = (slots.size() + 63) / 64;
     auto step = [&](uint32_t mode, uint32_t x, uint32_t y) {
         pc.mode = mode;

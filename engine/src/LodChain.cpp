@@ -67,4 +67,39 @@ float advanceLodFade(float t, float dt, float seconds) {
     return std::min(1.0f, t + std::max(dt, 0.0f) / seconds);
 }
 
+LodLimits lodLimits(const std::vector<float>& switchBelow, float tanHalfFov, float bias, float hysteresis) {
+    LodLimits l;
+    l.levels = static_cast<int>(std::min<size_t>(switchBelow.size(), LodLimits::kMax));
+    l.bias = std::max(bias, 1e-3f);
+    l.flat = tanHalfFov <= 0.0f;
+    // lodScreenHeight's sizes that need no distance: 1 (no field of view) or 10 (inside the object).
+    const float fixedSize = (l.flat ? 1.0f : 10.0f) * l.bias;
+    for (int i = 0; i < l.levels; ++i) {
+        const float down = switchBelow[static_cast<size_t>(i)] * (1.0f - hysteresis);
+        const float up = switchBelow[static_cast<size_t>(i)] * (1.0f + hysteresis);
+        const float c = down * tanHalfFov, f = up * tanHalfFov;
+        l.coarser[static_cast<size_t>(i)] = c * c;
+        l.finer[static_cast<size_t>(i)] = f * f;
+        if (fixedSize < down) l.insideCoarser |= 1u << i;
+        if (fixedSize > up) l.insideFiner |= 1u << i;
+    }
+    return l;
+}
+
+int selectLodExact(const LodLimits& l, const glm::vec3& centre, float radius, const glm::vec3& eye, int current, int levels) {
+    const int top = std::clamp(std::min(levels, l.levels), 0, LodLimits::kMax);
+    // gpu_cull.comp: the same operations in the same order (this file has contraction off).
+    const float dx = centre.x - eye.x, dy = centre.y - eye.y, dz = centre.z - eye.z;
+    const float xx = dx * dx, yy = dy * dy, zz = dz * dz;
+    const float xy = xx + yy;
+    const float d2 = xy + zz;
+    const float rb = radius * l.bias;
+    const float a = rb * rb;
+    const bool fixed = l.flat || d2 <= radius * radius;
+    int lod = std::clamp(current, 0, top);
+    while (lod < top && (fixed ? ((l.insideCoarser >> lod) & 1u) != 0 : a < l.coarser[static_cast<size_t>(lod)] * d2)) ++lod;
+    while (lod > 0 && (fixed ? ((l.insideFiner >> (lod - 1)) & 1u) != 0 : a > l.finer[static_cast<size_t>(lod) - 1] * d2)) --lod;
+    return lod;
+}
+
 } // namespace kke

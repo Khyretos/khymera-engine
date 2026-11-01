@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <random>
+#include <vector>
 
 using kke::LodSettings;
 using kke::ModelMesh;
@@ -28,6 +30,39 @@ ModelMesh grid(int n) {
             m.indices.insert(m.indices.end(), { a, c, b, b, c, d });
         }
     return m;
+}
+
+// The exact form (GPU culling's, kke/LodChain.h) picks what selectLod picks, apart from sizes within float
+// rounding of a line, through every case: far, near, inside the object, no field of view, hysteresis.
+TEST(LodChain, ExactSelectionAgreesWithSelectLod) {
+    const std::vector<float> switches{ 0.12f, 0.05f, 0.02f };
+    std::mt19937 rng(11);
+    std::uniform_real_distribution<float> pos(-300.0f, 300.0f), rad(0.05f, 4.0f), bias(0.25f, 3.0f);
+    int compared = 0, levelsSeen = 0;
+    for (float tanHalf : { 0.577f, 0.3f, 0.0f }) {
+        for (int i = 0; i < 20000; ++i) {
+            const glm::vec3 centre(pos(rng), pos(rng) * 0.1f, pos(rng)), eye(pos(rng) * 0.1f, 2.0f, pos(rng) * 0.1f);
+            const float r = (i % 50 == 0) ? 400.0f : rad(rng); // some with the camera inside
+            const float b = bias(rng);
+            const kke::LodLimits limits = kke::lodLimits(switches, tanHalf, b);
+            const float size = kke::lodScreenHeight(r, glm::length(centre - eye), tanHalf) * b;
+            bool nearLine = false;
+            for (float s : switches)
+                for (float f : { 0.85f, 1.15f }) nearLine = nearLine || std::fabs(size - s * f) <= 1e-4f * s;
+            if (nearLine) continue;
+            for (int current = 0; current <= 3; ++current) {
+                const int want = kke::selectLod(switches, size / b, current, b);
+                EXPECT_EQ(kke::selectLodExact(limits, centre, r, eye, current, 8), want) << "size " << size << " from " << current;
+                levelsSeen |= 1 << want;
+                ++compared;
+            }
+        }
+    }
+    EXPECT_GT(compared, 200000);
+    EXPECT_EQ(levelsSeen, 0xF) << "every level should come up";
+    // A model's own count caps it.
+    const kke::LodLimits limits = kke::lodLimits(switches, 0.577f, 1.0f);
+    EXPECT_EQ(kke::selectLodExact(limits, glm::vec3(0.0f, 0.0f, -1000.0f), 0.1f, glm::vec3(0.0f), 0, 1), 1);
 }
 
 } // namespace

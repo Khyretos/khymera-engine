@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -61,5 +62,27 @@ inline glm::vec2 lodKeepAll() { return { 0.0f, 2.0f }; }
 float lodDitherThreshold(int x, int y);
 // t after `dt` more seconds of a fade lasting `seconds` (0 or less: done at once).
 float advanceLodFade(float t, float dt, float seconds);
+// selectLod's decision in a form the CPU and shaders/gpu_cull.comp work out bit for bit the same
+// (docs/OPTIMIZATION.md #58), so a picture with GPU culling on matches one with it off. No division or square
+// root: "size < switch * (1 - hysteresis)" with size = r * bias / (d * tanHalf) becomes
+// (r * bias)^2 < (switch * (1 - hysteresis) * tanHalf)^2 * d^2, and the squared limits are made once a frame
+// (here, on the CPU). What is left are single multiplies, adds and compares, which IEEE and Vulkan both round
+// exactly; LodChain.cpp is built with floating-point contraction off so no FMA changes the CPU's result.
+struct LodLimits {
+    static constexpr int kMax = 8;
+    int levels = 0;                    // switch sizes used (at most kMax)
+    float bias = 1.0f;                 // max(bias, 1e-3)
+    std::array<float, kMax> coarser{}; // (switch * (1 - hysteresis) * tanHalf)^2: below it * d^2, one level coarser
+    std::array<float, kMax> finer{};   // (switch * (1 + hysteresis) * tanHalf)^2: above it * d^2, one level finer
+    // Sizes that do not depend on the distance (lodScreenHeight's 10 inside the object, 1 without a field of
+    // view), already compared: bit i = that size is below coarser[i] / above finer[i].
+    uint32_t insideCoarser = 0, insideFiner = 0;
+    bool flat = false; // tanHalf <= 0: every object counts as filling the view (size 1)
+};
+LodLimits lodLimits(const std::vector<float>& switchBelow, float tanHalfFov, float bias = 1.0f, float hysteresis = 0.15f);
+
+// The level, as selectLod(switchBelow, lodScreenHeight(radius, |centre - eye|, tanHalf), current, bias, hysteresis)
+// but exact (see above); `levels` caps it (a model's own count). gpu_cull.comp is the same steps.
+int selectLodExact(const LodLimits& limits, const glm::vec3& centre, float radius, const glm::vec3& eye, int current, int levels);
 
 } // namespace kke

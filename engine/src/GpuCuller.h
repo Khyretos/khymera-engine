@@ -8,6 +8,7 @@
 
 #include "kke/Buffer.h"
 #include "kke/GpuCulling.h"
+#include "kke/LodChain.h"
 #include "kke/Renderer.h"
 
 #include <glm/glm.hpp>
@@ -41,10 +42,7 @@ public:
     struct Lod {
         bool on = false;
         glm::vec3 eye{ 0.0f };
-        float tanHalfFov = 0.0f;
-        float bias = 1.0f;
-        float hysteresis = 0.15f;
-        std::vector<float> switchBelow; // at most 8
+        LodLimits limits; // kke::lodLimits: the CPU's own (exact) decision
     };
     static constexpr uint32_t kMaxPasses = 20; // kMaxViews x (1 + cascades)
 

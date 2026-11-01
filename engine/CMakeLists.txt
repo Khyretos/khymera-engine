@@ -756,6 +756,15 @@ if(KKE_PLATFORM_BACKEND_LIBRARIES)
     target_link_libraries(kke_engine PUBLIC ${KKE_PLATFORM_BACKEND_LIBRARIES})
 endif()
 
+# selectLodExact must round exactly as shaders/gpu_cull.comp does (GPU
+# culling pictures match the CPU path's): no fused multiply-adds there,
+# which -mfma (KKE_AVX2_FLAGS) would otherwise allow. kke/LodChain.h.
+if(MSVC)
+    set_source_files_properties(src/LodChain.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise")
+else()
+    set_source_files_properties(src/LodChain.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
+
 # Hot CPU loops stay optimized in Debug builds too (same reasoning as
 # FEMFX, BUGS.md BUG-029): texture mip generation, voxelization and
 # fracture setup are pure number crunching, 5-20x slower at -O0, and

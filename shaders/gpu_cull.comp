@@ -6,7 +6,7 @@
 //
 // One shader, four steps (pc.mode), each a dispatch:
 //   0 level of detail: per slot, from the first view's camera (the CPU's
-//     selectLod, with its hysteresis kept in lodState)
+//     selectLodExact, with its hysteresis kept in lodState)
 //   1 count: per slot and pass, how many of each group and level it sees
 //   2 write: per slot and pass, its matrix and tint into the instance list
 //   3 commands: per draw and pass, the instance count and where it starts
@@ -45,12 +45,14 @@ layout(push_constant) uniform Push {
     uint mode;
     uint lodOn;
     uint switchCount;
-    vec4 eye;        // xyz: the first view's camera; w: tan(fov / 2)
-    vec4 lodParams;  // x bias, y hysteresis
-    vec4 switchBelow[2]; // falling switch sizes, up to 8
+    vec4 eye;        // xyz: the first view's camera; w: bias (kke::LodLimits)
+    vec4 coarser[2]; // kke::LodLimits, up to 8 each
+    vec4 finer[2];
+    uvec4 fixedSize; // x insideCoarser, y insideFiner, z flat
 } pc;
 
-float switchSize(uint i) { return pc.switchBelow[i / 4u][i % 4u]; }
+float coarserAt(uint i) { return pc.coarser[i / 4u][i % 4u]; }
+float finerAt(uint i) { return pc.finer[i / 4u][i % 4u]; }
 
 // kke::Frustum::intersectsAabb
 bool inView(uint pass, vec3 lo, vec3 hi) {
@@ -92,20 +94,35 @@ void main() {
     }
     if (i >= pc.slotCount) return;
     Slot s = slots[i];
-    if ((s.info.y & 1u) == 0u) return;
+    if ((s.info.y & 1u) == 0u) {
+        // Not drawn (hidden): the CPU puts a hidden copy back to level 0, so
+        // shown again it starts there, hysteresis and all.
+        if (pc.mode == 0u) lodState[i] = s.info.z << 4;
+        return;
+    }
     uint g = s.info.x;
     if (pc.mode == 0u) {
-        // kke::lodScreenHeight + kke::selectLod
+        // kke::selectLodExact, step for step: `precise` keeps every multiply
+        // and add on its own, rounded exactly (Vulkan), as the CPU's are.
         uint levels = min(groups[g].y, pc.switchCount + 1u);
         uint level = 0u;
         if (pc.lodOn != 0u && levels > 1u) {
-            float d = distance(s.sphere.xyz, pc.eye.xyz);
-            float r = s.sphere.w;
-            float h = pc.eye.w <= 0.0 ? 1.0 : (d <= r ? 10.0 : r / (d * pc.eye.w));
-            float size = h * max(pc.lodParams.x, 1e-3);
-            level = min(levelOf(i), levels - 1u);
-            while (level < levels - 1u && size < switchSize(level) * (1.0 - pc.lodParams.y)) ++level;
-            while (level > 0u && size > switchSize(level - 1u) * (1.0 + pc.lodParams.y)) --level;
+            uint top = levels - 1u;
+            precise float dx = s.sphere.x - pc.eye.x;
+            precise float dy = s.sphere.y - pc.eye.y;
+            precise float dz = s.sphere.z - pc.eye.z;
+            precise float xx = dx * dx;
+            precise float yy = dy * dy;
+            precise float zz = dz * dz;
+            precise float xy = xx + yy;
+            precise float d2 = xy + zz;
+            precise float rb = s.sphere.w * pc.eye.w;
+            precise float a = rb * rb;
+            precise float r2 = s.sphere.w * s.sphere.w;
+            bool fixedSize = pc.fixedSize.z != 0u || d2 <= r2;
+            level = min(levelOf(i), top);
+            while (level < top && (fixedSize ? ((pc.fixedSize.x >> level) & 1u) != 0u : a < coarserAt(level) * d2)) ++level;
+            while (level > 0u && (fixedSize ? ((pc.fixedSize.y >> (level - 1u)) & 1u) != 0u : a > finerAt(level - 1u) * d2)) --level;
         }
         lodState[i] = (s.info.z << 4) | level;
         return;

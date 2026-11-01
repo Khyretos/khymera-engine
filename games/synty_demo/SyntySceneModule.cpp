@@ -496,9 +496,14 @@ void SyntySceneModule::buildPanel() {
            "{synty.ragdoll} ragdoll  {synty.stand} stand up  " + glass + "{synty.prev}{synty.next} who  " +
                "{synty.bones} bones  {camera.orbit} look  {camera.zoom} zoom");
     s.text([this] {
-        char buf[160];
-        std::snprintf(buf, sizeof(buf), "%zu props, %zu characters, %zu draw calls, %zu culled (%zu hidden)", m_propCount, m_characters.size(),
-                      m_models->drawCallsLastFrame(), m_models->culledLastFrame(), m_models->occludedLastFrame());
+        char buf[192];
+        // GPU culling (KKE_GPU_CULLING): the GPU picks what is drawn, so the CPU has no culled count to show.
+        if (m_models->gpuCullingActive())
+            std::snprintf(buf, sizeof(buf), "%zu props, %zu characters, %zu draw calls, GPU culling", m_propCount, m_characters.size(),
+                          m_models->drawCallsLastFrame());
+        else
+            std::snprintf(buf, sizeof(buf), "%zu props, %zu characters, %zu draw calls, %zu culled (%zu hidden), CPU culling", m_propCount,
+                          m_characters.size(), m_models->drawCallsLastFrame(), m_models->culledLastFrame(), m_models->occludedLastFrame());
         return std::string(buf);
     });
     s.toggle("Show bones", &m_showBones);
