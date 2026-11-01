@@ -10,6 +10,9 @@ set(ENGINE_SOURCES
     src/rhi/VulkanPipelineState.cpp
     src/rhi/VulkanPipeline.cpp
     src/rhi/VulkanGraphicsPipeline.cpp
+    src/rhi/GlApi.cpp
+    src/rhi/GlShaderCross.cpp
+    src/rhi/GlDevice.cpp
     src/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp
@@ -513,6 +516,7 @@ target_include_directories(kke_engine PUBLIC
 target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
 target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
+target_link_libraries(kke_engine PRIVATE kke_spirv_cross) # the GL backend's shaders (kke/rhi/GlDevice.h)
 target_link_libraries(kke_engine PRIVATE box2d) # kke/RigidWorld2D.h only (2D rigid bodies)
 # cgltf (MIT, one vendored header, external/cgltf/KKE_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.

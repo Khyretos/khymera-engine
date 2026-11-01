@@ -16,6 +16,7 @@ namespace kke {
 class VulkanDevice;
 namespace rhi {
 class CommandList;
+class Device;
 }
 
 // Every knob a graphics pipeline in this engine might need to flip.
@@ -81,6 +82,10 @@ public:
     Pipeline(VulkanDevice& device, VkRenderPass renderPass,
               const std::string& vertPath, const std::string& fragPath,
               const PipelineConfig& config = {});
+    // On any rhi::Device (the GL backend, docs/plans/rhi.md R2): `layouts` stand in for
+    // config.descriptorSetLayouts, which name Vulkan objects. Throws when the device can't make it.
+    Pipeline(rhi::Device& device, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config,
+             std::span<const rhi::BindGroupLayout* const> layouts);
     ~Pipeline();
 
     Pipeline(const Pipeline&) = delete;
@@ -89,6 +94,8 @@ public:
     void bind(VkCommandBuffer cmd) const;
     void bind(rhi::CommandList& list) const; // the RHI's way (docs/plans/rhi.md)
     VkPipelineLayout layout() const;
+    // The backend's pipeline, for the command lists.
+    const rhi::GraphicsPipeline& gpu() const { return *m_pipeline; }
 
     // `config` as the Device takes it (R1h): the fixed state, the vertex layout (kke::Vertex's when the
     // config names none and uses vertex input) and `layouts` as the bind group layouts. The shaders and

@@ -1,0 +1,3 @@
+SPIRV-Cross (Khronos Group), tag vulkan-sdk-1.4.304.0, commit ebe2aa0cd80f5eb5cd8a605da604cacf72205f3b.
+Only the GLSL back end and what it needs. Unchanged.
+Licence: Apache-2.0 (LICENSE); spirv.hpp and GLSL.std.450.h are MIT (LICENSES/MIT.txt).

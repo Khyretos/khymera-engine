@@ -9,6 +9,7 @@ add_executable(kke_tests
     test_marketplace_index.cpp
     test_engine_error.cpp
     test_engine_settings.cpp
+    test_gl_device.cpp
     test_morph.cpp
     test_face_rig.cpp
     test_lod_chain.cpp
@@ -223,6 +224,7 @@ if(ENGINE_ENABLE_LUA)
     endif()
 endif()
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders") # test_gl_device.cpp
 # Same seed, same run: physics and Lua (docs/DETERMINISM.md).
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     target_sources(kke_tests PRIVATE test_determinism.cpp)

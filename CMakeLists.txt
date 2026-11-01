@@ -407,6 +407,22 @@ if(NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# SPIRV-Cross — our SPIR-V shaders as GLSL 330 / GLSL ES 300 for the OpenGL
+# backend (kke/rhi/GlDevice.h, docs/plans/rhi.md R2). Apache-2.0 (spirv.hpp,
+# GLSL.std.450.h: MIT); vendored in external/spirv-cross, the GLSL path only.
+add_library(kke_spirv_cross STATIC
+    external/spirv-cross/spirv_cfg.cpp
+    external/spirv-cross/spirv_cross.cpp
+    external/spirv-cross/spirv_cross_parsed_ir.cpp
+    external/spirv-cross/spirv_parser.cpp
+    external/spirv-cross/spirv_glsl.cpp)
+target_include_directories(kke_spirv_cross SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/spirv-cross)
+set_target_properties(kke_spirv_cross PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT MSVC)
+    target_compile_options(kke_spirv_cross PRIVATE -w) # third-party warnings are not ours
+endif()
+
+# ---------------------------------------------------------------------------
 # astc-encoder — ASTC texture compression and decoding (kke/TextureCompress.h,
 # ENG-F60). Apache-2.0; vendored in external/astcenc (the codec library).
 # The portable SIMD path: SSE2 on x86-64 (every x86-64 CPU has it), NEON on

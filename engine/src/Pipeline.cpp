@@ -1,5 +1,6 @@
 #include "kke/Pipeline.h"
 #include "kke/rhi/CommandList.h"
+#include "kke/rhi/Device.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/VulkanDevice.h"
@@ -32,6 +33,17 @@ Pipeline::Pipeline(VulkanDevice& device, VkRenderPass renderPass, const std::str
     desc.samples = static_cast<uint32_t>(device.renderPassSamples(renderPass));
 
     m_pipeline = gpu.createGraphicsPipeline(desc);
+}
+
+Pipeline::Pipeline(rhi::Device& device, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config,
+                   std::span<const rhi::BindGroupLayout* const> layouts) {
+    auto vert = device.createShaderModule(loadSpirv(vertPath));
+    auto frag = device.createShaderModule(loadSpirv(fragPath));
+    rhi::GraphicsPipelineDesc desc = describe(config, layouts);
+    desc.vertex = vert.get();
+    desc.fragment = frag.get();
+    m_pipeline = device.createGraphicsPipeline(desc);
+    if (!m_pipeline) throw std::runtime_error("no pipeline for " + vertPath + " + " + fragPath);
 }
 
 rhi::GraphicsPipelineDesc Pipeline::describe(const PipelineConfig& config, std::span<const rhi::BindGroupLayout* const> layouts) {
