@@ -131,7 +131,8 @@ def hyprland_rules(workspace, window):
     """Hyprland: the game's window floats at `window`'s size on `workspace`
     and doesn't take the focus (a tiled window takes its tile's size).
     Hyprland configured in Lua (0.57 on) takes hl.window_rule; older ones
-    take windowrulev2 keywords."""
+    take windowrulev2 keywords. Returns what takes the rules away again
+    (they would otherwise keep shrinking every KKE Biomes window)."""
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sys.exit("compare_rendering: --workspace is for Hyprland (no HYPRLAND_INSTANCE_SIGNATURE here)")
     w, _, h = window.partition("x")
@@ -147,13 +148,26 @@ def hyprland_rules(workspace, window):
             said = hyprctl("keyword", "windowrulev2", f"{rule},title:{title}")
             if "error" in said.lower() or "unknown" in said.lower():
                 print(f"-- hyprctl did not take '{rule}': {said}")
-        return
+
+        def forget_keywords():
+            # Keyword rules can't be taken back one by one: only a config reload drops them.
+            print("-- the windowrulev2 rules for 'KKE Biomes' stay until Hyprland reloads its config (hyprctl reload)")
+        return forget_keywords
     # Lua config: the rule registers even though hyprctl answers "expected a dispatcher".
-    lua = (f'hl.window_rule({{ name = "kke-biomes-compare", match = {{ title = "{title}" }}, float = true, '
-           f'size = "{w} {h}", workspace = "{workspace} silent", no_initial_focus = true }})')
-    said = hyprctl("dispatch", lua)
+    def lua_rule(enabled):
+        return (f'hl.window_rule({{ name = "kke-biomes-compare", match = {{ title = "{title}" }}, float = true, '
+                f'size = "{w} {h}", workspace = "{workspace} silent", no_initial_focus = true, '
+                f'enabled = {"true" if enabled else "false"} }})')
+
+    said = hyprctl("dispatch", lua_rule(True))
     if said and "expected a dispatcher" not in said.lower() and said.lower() != "ok":
         print(f"-- hyprctl hl.window_rule: {said}")
+
+    def forget_lua():
+        said = hyprctl("dispatch", lua_rule(False))
+        if said and "expected a dispatcher" not in said.lower() and said.lower() != "ok":
+            print(f"-- hyprctl hl.window_rule (turning it off): {said}")
+    return forget_lua
 
 
 def table(rows):
@@ -213,12 +227,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     desktop = args.display == "desktop"
+    forget_rules = None
     xvfb = None
     if desktop:
         if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
             sys.exit("compare_rendering: --display desktop needs a desktop session (no WAYLAND_DISPLAY or DISPLAY here)")
         if args.workspace:
-            hyprland_rules(args.workspace, args.window)
+            forget_rules = hyprland_rules(args.workspace, args.window)
     else:
         xvfb = xdisplay.Xvfb()
         os.environ["DISPLAY"] = xvfb.name
@@ -236,6 +251,8 @@ def main():
     finally:
         if xvfb:
             xvfb.stop()
+        if forget_rules:
+            forget_rules()  # also after Ctrl+C or a crash: the rule must not outlive the runs
 
     pictures = sorted({r["picture"] for r in rows if r.get("picture")})
     meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "seconds": args.seconds, "window": args.window, "pictures": pictures,
