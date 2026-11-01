@@ -8,6 +8,10 @@
 #include "moods_data.h"
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -188,4 +192,37 @@ TEST(Mood, EveryShippedMoodParsesAndUsesAFetchedSky) {
             EXPECT_TRUE(skies.count(sky)) << m.file << " uses sky '" << sky << "', which cmake/skies.cmake doesn't fetch";
         }
     }
+}
+
+// ED3: the live editor saves a mood by changing only the edited values in a
+// copy of its file; comments, order and every other field stay.
+TEST(Mood, SavingChangesOnlyTheEditedValues) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "kke_mood_save_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const fs::path from = dir / "test_mood.yaml";
+    std::ofstream(from) << "# a comment that stays\ntitle: Test\nsky:\n  top: \"#203040\"\n  horizon: \"#8090a0\"\nsun:\n  azimuth: 140   # from the south-east\n  intensity: 2.4\nexposure: 0.95\n";
+    std::string error;
+    std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
+    ASSERT_TRUE(m) << error;
+    m->exposure = 1.4f;
+    m->sunAzimuthDegrees = 200.0f;
+    m->fillIntensity = 0.3f; // no fill: section added
+    const fs::path to = dir / "game" / "moods" / "test_mood.yaml";
+    ASSERT_TRUE(kke::saveMoodChanges(*m, to, &error)) << error;
+    std::ifstream in(to);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    EXPECT_NE(text.find("# a comment that stays"), std::string::npos);
+    EXPECT_NE(text.find("azimuth: 200   # from the south-east"), std::string::npos);
+    EXPECT_NE(text.find("intensity: 2.4"), std::string::npos); // unchanged
+    EXPECT_NE(text.find("exposure: 1.4"), std::string::npos);
+    EXPECT_NE(text.find("fill:\n  intensity: 0.3"), std::string::npos);
+    std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
+    ASSERT_TRUE(back) << error;
+    EXPECT_FLOAT_EQ(back->exposure, 1.4f);
+    EXPECT_FLOAT_EQ(back->sunAzimuthDegrees, 200.0f);
+    EXPECT_FLOAT_EQ(back->sunIntensity, 2.4f);
+    EXPECT_FLOAT_EQ(back->fillIntensity, 0.3f);
+    fs::remove_all(dir);
 }

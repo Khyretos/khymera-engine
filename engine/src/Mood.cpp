@@ -84,10 +84,79 @@ std::string resolveSkyImage(const std::string& name, const fs::path& baseDir) {
     return (fs::path("assets") / "skies" / file).generic_string(); // SkyResolver reports it missing
 }
 
-// Where moods are looked up by name: the game's own, then the engine's.
-const std::vector<fs::path>& moodFolders() {
-    static const std::vector<fs::path> dirs{ fs::path("moods"), fs::path("assets") / "moods" };
+fs::path& gameMoods() {
+    static fs::path dir;
+    return dir;
+}
+
+// Where moods are looked up by name: the game's own (its folder's moods,
+// then moods/ next to the executable), then the engine's.
+std::vector<fs::path> moodFolders() {
+    std::vector<fs::path> dirs;
+    if (!gameMoods().empty()) dirs.push_back(gameMoods());
+    dirs.push_back(fs::path("moods"));
+    dirs.push_back(fs::path("assets") / "moods");
     return dirs;
+}
+
+// "  key: value   # comment" -> its indent, key and comment; false when not a key line.
+bool splitYamlLine(const std::string& line, size_t& indent, std::string& key, std::string& comment) {
+    indent = line.find_first_not_of(' ');
+    if (indent == std::string::npos || line[indent] == '#' || line[indent] == '-') return false;
+    const size_t colon = line.find(':', indent);
+    if (colon == std::string::npos) return false;
+    key = line.substr(indent, colon - indent);
+    if (key.find_first_of(" \"'") != std::string::npos) return false;
+    size_t hash = line.find(" #", colon);
+    if (hash != std::string::npos)
+        while (hash > colon + 1 && line[hash - 1] == ' ') --hash; // the comment keeps its spacing
+    comment = hash == std::string::npos ? std::string() : line.substr(hash);
+    return true;
+}
+
+std::string number(float v) {
+    std::ostringstream o;
+    o << std::round(double(v) * 10000.0) / 10000.0;
+    return o.str();
+}
+
+// Sets `section.key` (or a top-level `key` when section is empty) in YAML lines, keeping comments.
+void setYaml(std::vector<std::string>& lines, const std::string& section, const std::string& key, const std::string& value) {
+    size_t indent = 0;
+    std::string k, comment;
+    if (section.empty()) {
+        for (std::string& line : lines)
+            if (splitYamlLine(line, indent, k, comment) && indent == 0 && k == key) {
+                line = key + ": " + value + comment;
+                return;
+            }
+        lines.push_back(key + ": " + value);
+        return;
+    }
+    for (size_t i = 0; i < lines.size(); ++i) {
+        if (!splitYamlLine(lines[i], indent, k, comment) || indent != 0 || k != section) continue;
+        size_t end = i + 1, childIndent = 2;
+        for (; end < lines.size(); ++end) {
+            size_t in = 0;
+            std::string ck, cc;
+            const bool keyLine = splitYamlLine(lines[end], in, ck, cc);
+            if (lines[end].find_first_not_of(' ') == std::string::npos) continue;
+            if (keyLine && in == 0) break;
+            if (!keyLine) {
+                if (lines[end].find_first_not_of(' ') == 0 && lines[end][0] != '#') break;
+                continue;
+            }
+            childIndent = in;
+            if (ck == key) {
+                lines[end] = std::string(in, ' ') + key + ": " + value + cc;
+                return;
+            }
+        }
+        lines.insert(lines.begin() + std::ptrdiff_t(i + 1), std::string(childIndent, ' ') + key + ": " + value);
+        return;
+    }
+    lines.push_back(section + ":");
+    lines.push_back("  " + key + ": " + value);
 }
 
 const std::set<std::string>& knownKeys() {
@@ -355,6 +424,48 @@ std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error) 
         return std::nullopt;
     }
     return m;
+}
+
+void setGameMoodFolder(const fs::path& folder) { gameMoods() = folder; }
+const fs::path& gameMoodFolder() { return gameMoods(); }
+
+bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    const std::string ext = edited.file.extension().string();
+    if (ext != ".yaml" && ext != ".yml") return fail("mood '" + edited.name + "': only YAML moods are saved (" + edited.file.string() + ")");
+    std::ifstream in(edited.file, std::ios::binary);
+    if (!in) return fail(edited.file.string() + ": can't read");
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        lines.push_back(line);
+    }
+    std::string err;
+    const std::optional<Mood> original = loadMood(edited.file.string(), &err);
+    if (!original) return fail(err);
+    auto differs = [](float a, float b) { return std::abs(a - b) > 1e-4f; };
+    if (differs(edited.exposure, original->exposure)) setYaml(lines, "", "exposure", number(edited.exposure));
+    if (differs(edited.sunAzimuthDegrees, original->sunAzimuthDegrees)) setYaml(lines, "sun", "azimuth", number(edited.sunAzimuthDegrees));
+    if (edited.sunElevationDegrees && (!original->sunElevationDegrees || differs(*edited.sunElevationDegrees, *original->sunElevationDegrees)))
+        setYaml(lines, "sun", "elevation", number(*edited.sunElevationDegrees));
+    if (differs(edited.sunIntensity, original->sunIntensity)) setYaml(lines, "sun", "intensity", number(edited.sunIntensity));
+    if (differs(edited.fillIntensity, original->fillIntensity)) setYaml(lines, "fill", "intensity", number(edited.fillIntensity));
+    if (edited.fog.enabled && (!original->fog.enabled || differs(edited.fog.density, original->fog.density)))
+        setYaml(lines, "fog", "density", number(edited.fog.density));
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    const fs::path temp = to.string() + ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        for (const std::string& line : lines) out << line << '\n';
+        if (!out) return fail(temp.string() + ": can't write");
+    }
+    fs::rename(temp, to, ec);
+    if (ec) return fail(to.string() + ": " + ec.message());
+    return true;
 }
 
 std::vector<std::string> listMoods() {

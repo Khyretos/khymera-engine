@@ -313,6 +313,9 @@ public:
     bool setMood(const std::string& nameOrPath, std::string* error = nullptr);
     // The mood last set (name empty before any), e.g. for AudioModule's ambience.
     const Mood& mood() const { return *m_mood; }
+    // Replaces the mood's values and puts them into the lighting at once (the
+    // live editor's look edits; the file is written only by saveMoodChanges).
+    void setMoodValues(const Mood& mood);
     LightingBuffer& lightingBuffer() { return *m_lightingBuffer; }
     // Screen-space global illumination (ENG-F01, kke/ScreenGi.h): light
     // bounced off what is on screen and shadow in corners and under things,

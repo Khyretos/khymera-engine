@@ -78,4 +78,16 @@ std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error =
 // The names loadMood() can find, sorted.
 std::vector<std::string> listMoods();
 
+// The running game's own moods folder (<game>/moods, set by ScriptModule):
+// looked in first by name, so a game's edited copy of an engine mood wins.
+void setGameMoodFolder(const std::filesystem::path& folder);
+const std::filesystem::path& gameMoodFolder();
+
+// Writes `edited` as a mood file at `to`, starting from the file it was
+// read from (edited.file: comments, layout and every other field kept) and
+// changing only the values the live editor edits that differ from that
+// file: exposure, sun azimuth / elevation / intensity, fill intensity, fog
+// density. YAML only. False with `error` when it can't.
+bool saveMoodChanges(const Mood& edited, const std::filesystem::path& to, std::string* error = nullptr);
+
 } // namespace kke

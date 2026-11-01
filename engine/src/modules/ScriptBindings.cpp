@@ -2212,6 +2212,8 @@ ModelModule::InstanceId ScriptModule::placedInstance(const std::string& key) con
 bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
+    std::error_code ec;
+    if (m_placed.models.empty() && !std::filesystem::exists(file, ec)) return true; // nothing placed, nothing to write
     return m_placed.save(file, error);
 }
 

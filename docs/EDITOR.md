@@ -44,7 +44,7 @@ there is something unsaved.
 | Models a script placed (`models.spawn`) | position, turn, scale, tint, visible | yes: `editor_placed.json` in the scripts folder |
 | Lights | colour, intensity, direction or position, range | not yet (live only) |
 | Camera | field of view | not yet (live only) |
-| Look | exposure | not yet (moods are next) |
+| Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog | yes: the mood, into the game's `moods/` folder |
 
 A placed model is known by its script and the how-manyth `models.spawn`
 of that script it is (`level.lua#3`). Scripts run the same way every
@@ -55,10 +55,17 @@ Change a script so its models spawn in a different order and the edits
 follow the order; delete the line in `editor_placed.json` to let the
 script's numbers count again.
 
+An edited mood is saved as the game's own copy, `<game>/moods/<name>.yaml`:
+the engine's file is copied with only the edited values changed (its
+comments and every other field stay), and a game's own mood is found
+before the engine's of the same name. The engine's moods are never
+written.
+
 The same from Lua (the console, or a test):
 
 ```lua
 local key = editor.place(inst, { pos = Vec(0, 0, -3), yaw = 90, tint = Vec(1, 0.4, 0.2) })  -- "game.lua#2"
+editor.look{ exposure = 1.2, sunFrom = 200, sunHeight = 30, sun = 3, fill = 0.2, fog = 0.002 }
 editor.undo(); editor.redo(); editor.dirty()
 local ok, what = editor.save()
 editor.open(true)

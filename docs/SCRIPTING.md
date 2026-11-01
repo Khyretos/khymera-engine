@@ -200,7 +200,8 @@ A VRM avatar (`.vrm`, e.g. from VRoid) loads with `models.load` like a `.glb`, w
 
 In developer builds, `editor.*` makes the editor's edits (docs/EDITOR.md "Edits and saving"): `editor.place(inst,
 {pos=, yaw=, scale=, tint=, visible=})` moves a model a script placed and returns its saved name (`"level.lua#3"`),
-`editor.undo()`, `editor.redo()`, `editor.dirty()`, `editor.save()` (true and what it wrote, or false and why),
+`editor.look{exposure=, sunFrom=, sunHeight=, sun=, fill=, fog=}` changes the mood (saved into the game's
+`moods/`), `editor.undo()`, `editor.redo()`, `editor.dirty()`, `editor.save()` (true and what it wrote, or false and why),
 `editor.open([on])`.
 
 ## Motion capture and other rigs' clips

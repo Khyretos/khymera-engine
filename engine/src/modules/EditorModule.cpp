@@ -116,6 +116,26 @@ void EditorModule::bindLua() {
         lua_pushstring(L, key.c_str());
         return 1;
     });
+    // editor.look{exposure=, sunFrom=, sunHeight=, sun=, fill=, fog=}: the mood's values, as the inspector edits them
+    vm.registerFunction("editor", "look", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        if (m_app->mood().name.empty()) return luaL_error(L, "editor.look: no mood is set");
+        const Mood before = m_app->mood();
+        Mood after = before;
+        after.exposure = ScriptVM::fieldNumber(L, 1, "exposure", after.exposure);
+        after.sunAzimuthDegrees = ScriptVM::fieldNumber(L, 1, "sunFrom", after.sunAzimuthDegrees);
+        lua_getfield(L, 1, "sunHeight");
+        if (lua_isnumber(L, -1)) after.sunElevationDegrees = float(lua_tonumber(L, -1));
+        lua_pop(L, 1);
+        after.sunIntensity = ScriptVM::fieldNumber(L, 1, "sun", after.sunIntensity);
+        after.fillIntensity = ScriptVM::fieldNumber(L, 1, "fill", after.fillIntensity);
+        after.fog.density = ScriptVM::fieldNumber(L, 1, "fog", after.fog.density);
+        m_app->setMoodValues(after);
+        m_moodEdited = true;
+        Application* app = m_app;
+        m_undo.push({ "Mood " + after.name, [app, before] { app->setMoodValues(before); }, [app, after] { app->setMoodValues(after); } });
+        return 0;
+    });
     vm.registerFunction("editor", "undo", [this](lua_State* L) { lua_pushboolean(L, undo()); return 1; });
     vm.registerFunction("editor", "redo", [this](lua_State* L) { lua_pushboolean(L, redo()); return 1; });
     vm.registerFunction("editor", "dirty", [this](lua_State* L) { lua_pushboolean(L, m_undo.dirty()); return 1; });
@@ -597,19 +617,48 @@ bool EditorModule::editFields(const Item& item) {
         return true;
     }
     case Item::Kind::Look: {
-        Lighting& l = m_app->lighting();
-        float exposure = l.exposure;
-        label("exposure", "Overall brightness before tone mapping. 1 is neutral. Live only for now: moods are saved next.");
-        const bool changed = ImGui::DragFloat("##exposure", &exposure, 0.01f, 0.05f, 8.0f, "%.2f");
-        if (ImGui::IsItemActivated()) m_valueBefore.x = l.exposure;
-        if (changed) l.exposure = exposure;
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-            Application* app = m_app;
-            const float before = m_valueBefore.x, after = l.exposure;
-            m_undo.push({ "Exposure", [app, before] { app->lighting().exposure = before; }, [app, after] { app->lighting().exposure = after; } });
+        if (m_app->mood().name.empty()) {
+            ImGui::TextDisabled("No mood set: the look comes from code.");
+            return false;
         }
-        for (const Field& f : inspect(item))
-            if (f.name != "exposure") ui::field(f.name.c_str(), f.value.c_str(), f.tip);
+        Mood edit = m_app->mood();
+        float elevation = edit.sunElevationDegrees.value_or(35.0f);
+        bool changed = false, started = false, ended = false;
+        auto track = [&](bool c) {
+            changed |= c;
+            started |= ImGui::IsItemActivated();
+            ended |= ImGui::IsItemDeactivatedAfterEdit();
+        };
+        ui::field("mood", edit.name.c_str(), edit.file.string().c_str());
+        label("exposure", "Overall brightness before tone mapping. 1 is neutral.");
+        track(ImGui::DragFloat("##exposure", &edit.exposure, 0.01f, 0.05f, 8.0f, "%.2f"));
+        label("sun from", "Where the sun stands around the horizon, in degrees from north (-z) towards east (+x).");
+        track(ImGui::DragFloat("##azimuth", &edit.sunAzimuthDegrees, 0.5f, -360.0f, 360.0f, "%.1f deg"));
+        label("sun height", "How high the sun stands above the horizon, in degrees.");
+        track(ImGui::DragFloat("##elevation", &elevation, 0.25f, -10.0f, 90.0f, "%.1f deg"));
+        label("sunlight", "How strong the sun is.");
+        track(ImGui::DragFloat("##sun", &edit.sunIntensity, 0.02f, 0.0f, 20.0f, "%.2f"));
+        label("fill light", "A soft light from the side away from the sun. 0 is off.");
+        track(ImGui::DragFloat("##fill", &edit.fillIntensity, 0.01f, 0.0f, 10.0f, "%.2f"));
+        if (edit.fog.enabled) {
+            label("fog", "How thick the fog is near the ground, per metre.");
+            track(ImGui::DragFloat("##fog", &edit.fog.density, 0.0001f, 0.0f, 0.2f, "%.4f"));
+        }
+        if (changed && (edit.sunElevationDegrees || std::abs(elevation - 35.0f) > 1e-4f)) edit.sunElevationDegrees = elevation;
+        if (started) m_moodBefore = m_app->mood();
+        if (changed) {
+            m_app->setMoodValues(edit);
+            m_moodEdited = true;
+        }
+        if (ended) {
+            Application* app = m_app;
+            const Mood before = m_moodBefore, after = m_app->mood();
+            m_undo.push({ "Mood " + after.name, [app, before] { app->setMoodValues(before); }, [app, after] { app->setMoodValues(after); } });
+        }
+        ImGui::Spacing();
+        ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
+        ImGui::SameLine();
+        ImGui::TextWrapped("Save writes this mood into the game's moods folder; the engine's own mood file is left alone.");
         return true;
     }
     default: return false;
@@ -726,8 +775,20 @@ bool EditorModule::save(std::string* message) {
         msg = "Nothing to save: this game runs no scripts.";
     } else if (scripts->savePlacedOverrides(&where, &error)) {
         ok = true;
-        m_undo.markSaved();
-        msg = "Saved " + std::to_string(scripts->placedOverrides().models.size()) + " placement(s) to " + where;
+        msg = scripts->placedOverrides().models.empty() ? std::string("Saved")
+                                                         : "Saved " + std::to_string(scripts->placedOverrides().models.size()) + " placement(s) to " + where;
+        if (m_moodEdited && !m_app->mood().name.empty() && !gameMoodFolder().empty()) {
+            const std::filesystem::path to = gameMoodFolder() / (m_app->mood().name + ".yaml");
+            std::string moodError;
+            if (saveMoodChanges(m_app->mood(), to, &moodError)) {
+                msg += "; mood to " + to.string();
+                m_moodEdited = false;
+            } else {
+                ok = false;
+                msg += "; mood not saved: " + moodError;
+            }
+        }
+        if (ok) m_undo.markSaved();
     } else {
         msg = "Not saved: " + error;
     }

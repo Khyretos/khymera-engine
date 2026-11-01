@@ -635,6 +635,11 @@ bool Application::setMood(const std::string& nameOrPath, std::string* error) {
     return true;
 }
 
+void Application::setMoodValues(const Mood& mood) {
+    *m_mood = mood;
+    m_mood->applyTo(m_lighting);
+}
+
 struct Application::BenchShots {
     std::vector<BenchRecorder::ShotRequest> requests; // index = capture tag
     // The newest picture of each kind, in the order kinds first appeared.
