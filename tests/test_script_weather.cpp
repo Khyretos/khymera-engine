@@ -437,3 +437,58 @@ TEST(ScriptWeather, GameAndPlayerScaleWhatIsDrawn) {
     EXPECT_EQ(f.streams["rain"].effect, "downpour") << "and back";
     EXPECT_FALSE(f.run("weather.surfaces(3)")) << "out of range is an error";
 }
+
+// A living sky: sky.* sets how alive the sky is drawn; the player's SkyQuality scales it again.
+TEST(ScriptWeather, SkyLifeIsAGameNumberEachAndAPlayerSetting) {
+    Fixture f;
+    ASSERT_TRUE(f.run("t = sky.twinkle() sky.twinkle(0.5) sky.meteors(false) sky.cloudShadows(2) after = sky.twinkle()")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "t"), 1.0) << "on by default";
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "after"), 0.5);
+    EXPECT_FLOAT_EQ(f.lighting.life.twinkle, 0.5f);
+    EXPECT_FLOAT_EQ(f.lighting.life.meteors, 0.0f);
+    EXPECT_FLOAT_EQ(f.lighting.life.cloudShadows, 2.0f);
+    ASSERT_TRUE(f.run("sky.life{ milkyWay = 0.25, cloudLight = 1.5 } l = sky.life() mw = l.milkyWay cl = l.cloudLight tw = l.twinkle")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "mw"), 0.25);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "cl"), 1.5);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "tw"), 0.5) << "what the table leaves out stays";
+    EXPECT_FALSE(f.run("sky.twinkle(3)")) << "out of range is an error";
+    EXPECT_FALSE(f.run("sky.life{ twinkle = 0, meteors = -1 }")) << "a bad value in the table";
+    EXPECT_FLOAT_EQ(f.lighting.life.twinkle, 0.5f) << "and then nothing in it is set";
+    // The player: twinkle 0 also stops the meteors (a flash across the sky); cloud detail scales motion and light.
+    kke::SkyLife game;
+    game.cloudShadows = 2.0f;
+    const kke::SkyLife d = kke::drawnSkyLife(game, kke::SkyQuality{ 0.0f, 0.5f, 0.25f });
+    EXPECT_FLOAT_EQ(d.twinkle, 0.0f);
+    EXPECT_FLOAT_EQ(d.meteors, 0.0f);
+    EXPECT_FLOAT_EQ(d.starColors, 1.0f) << "colours are not flicker: they stay";
+    EXPECT_FLOAT_EQ(d.milkyWay, 1.0f);
+    EXPECT_FLOAT_EQ(d.cloudMotion, 0.5f);
+    EXPECT_FLOAT_EQ(d.cloudLight, 0.5f);
+    EXPECT_FLOAT_EQ(d.cloudShadows, 0.5f);
+}
+
+TEST(ScriptWeather, CloudsChangeShapeFasterInWindAndHoldStillWhenAsked) {
+    Fixture f;
+    kke::SkyQuality player;
+    f.weather.setSkyQuality(&player);
+    ASSERT_TRUE(f.run("weather.set('clear', 0)")) << lastError(f.vm);
+    f.tick(100); // ten seconds
+    const float calm = f.lighting.weather.cloudMorph;
+    EXPECT_GT(calm, 0.0f) << "even on a calm day the clouds change";
+    ASSERT_TRUE(f.run("weather.set('dark_storm', 0)")) << lastError(f.vm);
+    f.tick(100);
+    const float stormy = f.lighting.weather.cloudMorph - calm;
+    EXPECT_GT(stormy, calm * 1.5f) << "a storm's wind rolls them on faster";
+    EXPECT_GT(glm::length(f.lighting.weather.wind), 1.0f) << "the sky gets the wind (the clouds stretch along it)";
+    player.cloudDetail = 0.0f;
+    const float before = f.lighting.weather.cloudMorph;
+    f.tick(100);
+    EXPECT_FLOAT_EQ(f.lighting.weather.cloudMorph, before) << "the player's cloud detail 0: fixed shapes";
+    player.cloudDetail = 1.0f;
+    ASSERT_TRUE(f.run("sky.cloudMotion(0)"));
+    f.tick(100);
+    EXPECT_FLOAT_EQ(f.lighting.weather.cloudMorph, before) << "and the game's";
+    ASSERT_TRUE(f.run("sky.cloudMotion(1)"));
+    f.tick(10);
+    EXPECT_GT(f.lighting.weather.cloudMorph, before);
+}

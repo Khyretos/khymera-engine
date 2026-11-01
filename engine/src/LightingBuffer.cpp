@@ -79,8 +79,11 @@ struct LightingUBOData {
     glm::vec4 portals[LightPortals::kMax * 5]; // center + intensity, halfU + tint.r, halfV + tint.g, roomMin + tint.b, roomMax
     glm::vec4 weather;           // ENG-F81: x = wetness, y = snow cover, z = cloud cover, w = 0
     glm::vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = 0
+    glm::vec4 skyLife;           // kke::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
+    glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)
+    glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 2 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 5 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -353,6 +356,9 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
     data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, 0.0f);
     data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
+    data.skyLife = glm::vec4(m_skyLife.twinkle, m_skyLife.starColors, m_skyLife.milkyWay, m_skyLife.meteors);
+    data.cloudLife = glm::vec4(lighting.weather.cloudMorph, m_skyLife.cloudLight, m_skyLife.cloudShadows, m_skyTime);
+    data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, m_skyLife.cloudMotion);
     for (size_t i = 0; i < portals; ++i) {
         const LightPortal& p = lighting.portals.portals[i];
         // halfU x halfV must point into the room: the shader takes the normal from them.

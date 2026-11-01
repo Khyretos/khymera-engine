@@ -72,6 +72,11 @@ struct EngineSettings {
         float weatherParticles = 1.0f;
         float weatherSurfaces = 1.0f;
         float weatherClouds = 1.0f;
+        // A living sky, each 0 (off) .. 1 (all): twinkling and shooting stars (0 for players bothered
+        // by flicker), clouds that change shape and catch the light, and their shadows on the ground.
+        float skyTwinkle = 1.0f;
+        float cloudDetail = 1.0f;
+        float cloudShadows = 1.0f;
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
     } graphics;

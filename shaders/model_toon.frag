@@ -43,7 +43,7 @@ void main() {
     float intensity = lighting.lights[0].colorIntensity.a;
     vec3 sun = intensity > 0.0 ? lighting.lights[0].colorIntensity.rgb * intensity : vec3(0.0);
     vec3 L = sunDirection();
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0) * cloudShadowAt(fragPosWorld);
     // The terminator a little past the side (shade shift), with a soft edge
     // a few degrees wide; cast shadows are banded the same way.
     // Cast shadows only half way: a full-strength nose or fringe shadow

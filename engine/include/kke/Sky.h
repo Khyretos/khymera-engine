@@ -90,7 +90,36 @@ struct WeatherLook {
     float clouds = 0.0f;            // 0 clear .. 1 overcast
     glm::vec2 cloudOffset{ 0.0f };  // metres the cloud layer has drifted (x, z)
     float cloudHeight = 1500.0f;    // metres above the camera
+    // The living sky: what the clouds are doing, not only where they are.
+    float cloudMorph = 0.0f;        // how far their shapes have changed (grows with time and wind, kke::ScriptWeather)
+    glm::vec2 wind{ 0.0f };         // the wind at the ground (m/s, x and z): clouds stretch and tear along it
+    float flash = 0.0f;             // 0..1 lightning right now: the clouds light up from inside
 };
+
+// How alive the sky is, as the game wants it (Lua sky.*, docs/MOODS.md "A living sky").
+// Each is a scale, 0 = off, 1 = the engine's look, up to 2 = more. Only what is drawn
+// changes. The player's kke::SkyQuality multiplies them again.
+struct SkyLife {
+    float twinkle = 1.0f;      // stars twinkle (more near the horizon, where there is more air)
+    float starColors = 1.0f;   // the spread of star colours (blue-white to red) and brightness: 0 = all alike
+    float milkyWay = 1.0f;     // the faint band of the galaxy across a clear night
+    float meteors = 1.0f;      // shooting stars: about two a minute at 1, a shower at 15
+    float cloudMotion = 1.0f;  // clouds change shape as they drift (faster in wind): 0 = fixed shapes
+    float cloudLight = 1.0f;   // sun and moon light through the clouds: lit tops, dark bases, bright edges. 0 = flat
+    float cloudShadows = 1.0f; // cloud shadows moving over the ground
+};
+
+// The player's sky settings (settings.json graphics.skyTwinkle, cloudDetail, cloudShadows;
+// the Settings menu's SKY rows), each 0 (off) .. 1 (all of it). For slower machines,
+// for taste, and for players who are bothered by flicker (twinkle 0 also stops meteors).
+struct SkyQuality {
+    float twinkle = 1.0f;      // twinkling stars and shooting stars
+    float cloudDetail = 1.0f;  // cloud shape changes and their light (steps marched through them): 0 = the flat layer
+    float cloudShadows = 1.0f; // cloud shadows on the ground
+};
+
+// What the sky shader gets: the game's SkyLife times the player's SkyQuality.
+SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player);
 
 // How much of the weather the player wants to see (settings.json graphics.weatherParticles,
 // weatherSurfaces, weatherClouds; the Settings menu's WEATHER rows): each 0 (off) .. 1 (all of it).
@@ -107,6 +136,9 @@ struct WeatherQuality {
 float snowAmount(float snowCover, float up, float noise);    // 0..1 snow on the surface
 float puddleAmount(float wetness, float up, float noise);    // 0..1 standing water
 float cloudDensity(float clouds, float noise);               // 0..1 cloud in front of the sky
+// How bright a star is right now (shaders/sky.frag starTwinkle): 1 = steady. `t` in seconds,
+// `seed` the star's own 0..1 number, `up` the direction's y (low stars twinkle more).
+float starTwinkle(float twinkle, float t, float seed, float up);
 
 // Height fog: thicker near the ground, thinning out upward, towards the
 // sky's horizon colour (with a warm glow looking into the sun). Analytic

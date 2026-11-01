@@ -62,6 +62,9 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
     vec4 weather;           // ENG-F81 (kke::WeatherLook): x = wetness, y = snow cover, z = cloud cover
     vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m)
+    vec4 skyLife;           // a living sky (kke::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
+    vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
+    vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -74,6 +77,19 @@ float valueNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(weatherHash(i), weatherHash(i + vec2(1.0, 0.0)), u.x), mix(weatherHash(i + vec2(0.0, 1.0)), weatherHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// The same in 3D: the third axis is time for clouds that change shape, or a direction for the sky.
+float weatherHash3(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+float valueNoise3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float a = mix(mix(weatherHash3(i), weatherHash3(i + vec3(1, 0, 0)), u.x), mix(weatherHash3(i + vec3(0, 1, 0)), weatherHash3(i + vec3(1, 1, 0)), u.x), u.y);
+    float b = mix(mix(weatherHash3(i + vec3(0, 0, 1)), weatherHash3(i + vec3(1, 0, 1)), u.x), mix(weatherHash3(i + vec3(0, 1, 1)), weatherHash3(i + vec3(1, 1, 1)), u.x), u.y);
+    return mix(a, b, u.z);
 }
 
 // The sky prefiltered for reflections (kke::EnvMap, kke::LightingBuffer::setEnvironmentMap):
@@ -342,6 +358,65 @@ vec3 sunDirection() { return normalize(-lighting.lights[0].directionOrPosition.x
 float phaseHG(float cosTheta, float g) {
     float g2 = g * g;
     return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4), 1.5));
+}
+
+// The cloud layer (ENG-F81; the living sky). One layer of cumulus `cloudLayer.z`
+// metres above the camera and kCloudThickness thick, fixed to the world (walk
+// under it and it passes over you), drifting with the wind. Its shapes roll and
+// change as cloudLife.x moves on (faster in wind), they stretch along the wind,
+// and a storm tears them. sky.frag draws it; lit surfaces take its shadow.
+const float kCloudThickness = 900.0;
+
+// The noise the layer is cut from at world (x, z), 0..1: 5 octaves for the sky,
+// fewer for light and shadow taps (the same big shapes, less fine detail).
+float cloudNoise(vec2 xz, int octaves) {
+    vec2 p = (xz + lighting.cloudLayer.xy) / 1100.0;
+    float phase = lighting.cloudLife.x;
+    // Longer along the wind than across it, more so the harder it blows.
+    vec2 w = lighting.cloudWind.xy;
+    float ws = length(w);
+    if (ws > 0.5) {
+        vec2 a = w / ws;
+        float along = dot(p, a);
+        p += a * along * (1.0 / (1.0 + min(ws, 25.0) * 0.03) - 1.0);
+    }
+    // Billows: a slow warp of the whole field that rolls on with the phase.
+    float warpAmount = 0.55 * clamp(lighting.cloudWind.w, 0.0, 1.0);
+    if (warpAmount > 0.0) {
+        vec2 q = p * 0.6;
+        p += (vec2(valueNoise3(vec3(q, phase * 0.35)), valueNoise3(vec3(q + 5.2, phase * 0.35 + 3.1))) - 0.5) * warpAmount;
+    }
+    float sum = 0.0, amp = 0.5, norm = 0.0, z = phase;
+    for (int i = 0; i < octaves; ++i) {
+        sum += amp * valueNoise3(vec3(p, z));
+        norm += amp;
+        p = p * 2.03 + vec2(17.1, 9.2);
+        z = z * 1.7 + 0.37; // small puffs change faster than the big shapes
+        amp *= 0.5;
+    }
+    return sum / norm;
+}
+
+// kke::cloudDensity: how much cloud the noise makes at this cover (x, 0..1), and how thick it is there (y).
+vec2 cloudCoverOf(float n) {
+    float cover = lighting.weather.z;
+    float edge = 1.0 - cover * 1.3;
+    return vec2(smoothstep(edge, edge + 0.25, n), clamp((n - edge) * 2.0, 0.0, 1.0));
+}
+
+// How much sun (or moon: lights[0]) reaches a surface past the clouds, 0..1.
+// Shadows move over the ground as the clouds drift. Weaker under full
+// overcast, where the weather has already dimmed the sun itself.
+float cloudShadowAt(vec3 worldPos) {
+    float cover = lighting.weather.z, strength = lighting.cloudLife.z;
+    if (cover <= 0.0 || strength <= 0.0 || lighting.lights[0].directionOrPosition.w > 0.5) return 1.0;
+    vec3 l = sunDirection();
+    if (l.y <= 0.02) return 1.0;
+    float planeY = lighting.cameraPos.y + lighting.cloudLayer.z + kCloudThickness * 0.4;
+    vec2 at = worldPos.xz + l.xz / l.y * max(planeY - worldPos.y, 0.0);
+    vec2 c = cloudCoverOf(cloudNoise(at, 4));
+    float dark = smoothstep(0.0, 0.6, c.x) * (0.6 + 0.3 * c.y) * (1.0 - 0.6 * cover * cover);
+    return clamp(1.0 - min(strength, 2.0) * dark * smoothstep(0.02, 0.2, l.y), 0.05, 1.0);
 }
 
 // Colour of the air looking along `rd`: the fog colour, glowing towards the sun.

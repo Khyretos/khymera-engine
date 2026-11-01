@@ -1660,6 +1660,9 @@ void Application::run() {
                     drawViews[i].lighting->setReflections(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
                                                           m_reflectionSettings.maxRoughness);
                 drawViews[i].lighting->setFrame(m_renderer->currentFrameIndex());
+                // The living sky: twinkle and meteors run on the frame clock (fixed under KKE_FIXED_DT and in
+                // replays), wrapped every hour so the shader's sines stay precise.
+                drawViews[i].lighting->setSky(drawnSkyLife(m_lighting.life, m_skyQuality), std::fmod(m_now, 3600.0f));
                 drawViews[i].lighting->setEnvironmentMap(m_skyRenderer ? m_skyRenderer->reflections() : nullptr,
                                                          m_skyRenderer ? m_skyRenderer->reflectionLevels() : 0);
                 drawViews[i].lighting->update(m_lighting, drawViews[i].camera.position, lightViewProjs[i],

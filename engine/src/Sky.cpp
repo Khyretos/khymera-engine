@@ -432,4 +432,28 @@ float cloudDensity(float clouds, float noise) {
     return glm::smoothstep(edge, edge + 0.25f, noise);
 }
 
+
+SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player) {
+    auto q = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 1.0f; };
+    SkyLife d = game;
+    d.twinkle *= q(player.twinkle);
+    d.meteors *= q(player.twinkle); // a flash across the sky: off with the twinkle for players bothered by flicker
+    d.cloudMotion *= q(player.cloudDetail);
+    d.cloudLight *= q(player.cloudDetail);
+    d.cloudShadows *= q(player.cloudShadows);
+    return d;
+}
+
+// Mirrors starTwinkle in shaders/sky.frag. Scintillation: the air bends a star's light
+// this way and that, so its brightness flickers a few times a second; through more air
+// (near the horizon) it flickers more. Two waves at unrelated rates never repeat in step.
+float starTwinkle(float twinkle, float t, float seed, float up) {
+    if (twinkle <= 0.0f) return 1.0f;
+    const float air = 1.0f - std::clamp(up, 0.0f, 1.0f);
+    const float amount = twinkle * (0.18f + 0.55f * air * air);
+    const float f = (2.3f + 4.1f * seed) * 6.2831853f;
+    const float w = std::sin(t * f + seed * 40.0f) * 0.6f + std::sin(t * f * 1.73f + seed * 91.0f) * 0.4f;
+    return std::max(0.0f, 1.0f + amount * w);
+}
+
 } // namespace kke

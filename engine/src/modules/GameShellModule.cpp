@@ -739,6 +739,11 @@ void GameShellModule::buildPage() {
         weatherRow("Rain and snow", &s.graphics.weatherParticles);
         weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
         weatherRow("Clouds", &s.graphics.weatherClouds);
+        // A living sky: the same sliders, 0 = off.
+        heading("SKY");
+        weatherRow("Twinkling and shooting stars", &s.graphics.skyTwinkle);
+        weatherRow("Cloud shape and light", &s.graphics.cloudDetail);
+        weatherRow("Cloud shadows", &s.graphics.cloudShadows);
         heading("SOUND");
         auto volume = [&](const char* label, int* v) {
             Row r;

@@ -103,6 +103,21 @@ runs.
 
 [Download rays.lua](recipes/rays.lua){ .md-button }
 
+## A living sky
+
+Twinkling stars of every brightness and colour, the Milky Way, a shooting
+star now and then, and clouds that roll and change shape, light up by sun
+and by moon and drop shadows that drift over the ground. The recipe walks
+through a fair day, a sunset, a clear night, moonlit clouds and a storm.
+`sky.twinkle`, `sky.cloudLight`, `sky.cloudShadows` and the other `sky.*`
+numbers turn each part down or off ([MOODS.md](../MOODS.md#a-living-sky)).
+
+```lua title="living_sky.lua"
+--8<-- "docs/cookbook/recipes/living_sky.lua"
+```
+
+[Download living_sky.lua](recipes/living_sky.lua){ .md-button }
+
 ## Effects
 
 Fire, smoke, sparks, explosions, rain and about twenty more are ready
