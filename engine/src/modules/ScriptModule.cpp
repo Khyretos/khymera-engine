@@ -940,8 +940,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
 #endif
     m_music.update(ctx.dt, *m_vm);                          // adaptive music: beats, bars, segments, stingers
-    m_world.update(ctx.dt, *m_vm, m_app->camera().position);   // streamed worlds: cells load and unload around the foci
-    m_weather.update(ctx.dt, *m_vm, m_app->camera().position, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning
+    // What the player sees (a held or directed camera too, not only the game's own) is what streams in
+    // and what the rain falls around.
+    const glm::vec3 seen = shownCamera().position;
+    m_world.update(ctx.dt, *m_vm, seen);   // streamed worlds: cells load and unload around the foci
+    m_weather.update(ctx.dt, *m_vm, seen, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning
     m_timeline.update(ctx.dt, *m_vm);                       // timelines: events, bound values, spans, clips
     // Per-script CPU time this frame, smoothed for the panel.
     for (const auto& [source, total] : m_vm->cpuTimes()) {
