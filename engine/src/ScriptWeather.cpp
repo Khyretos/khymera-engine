@@ -348,6 +348,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
                 if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) luaL_error(L, "sky.%s: a number from 0 to %g", k.name, static_cast<double>(k.most));
                 v = static_cast<float>(x);
             }
+            if (k.field == &SkyLife::cloudVolume && v > 0.0f && wantsCloudVolume) wantsCloudVolume();
             return 0;
         });
     }
@@ -368,6 +369,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
                 if (!lua_isnil(L, -1)) life.*(k.field) = lua_isboolean(L, -1) ? (lua_toboolean(L, -1) ? 1.0f : 0.0f) : static_cast<float>(lua_tonumber(L, -1));
                 lua_pop(L, 1);
             }
+            if (life.cloudVolume > 0.0f && wantsCloudVolume) wantsCloudVolume();
             return 0;
         }
         if (!lua_isnoneornil(L, 1)) luaL_error(L, "sky.life: a table like {twinkle = 0.5}, or nothing to read them");

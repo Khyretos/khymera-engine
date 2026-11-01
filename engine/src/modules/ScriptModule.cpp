@@ -181,6 +181,7 @@ void ScriptModule::init(Application& app) {
     m_weather.attach(&app.lighting());
     m_weather.setQuality(&app.weatherQuality());
     m_weather.setSkyQuality(&app.skyQuality());
+    m_weather.wantsCloudVolume = [&app] { app.prepareVolumetricClouds(); };
     m_weather.precipitation = [this](const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor, float density) {
         WeatherStream& st = m_weatherStreams[family];
         ParticleLibrary& lib = fxLibrary();

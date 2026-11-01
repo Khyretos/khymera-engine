@@ -6,7 +6,8 @@
 --   probes    shadow map, baked light probes (sky and sun bounced off the walls)
 --   rays      probes, shadows by hardware ray query (kke)
 --   software  probes, shadows by our compute rays (kke_software, no ray-tracing hardware needed)
--- Each step logs the shadow pass's GPU time and the frame rate ("natural light: result ...").
+-- Each step logs the shadow pass's GPU time and the frame rate ("natural light: result ..."). The GPU time needs
+-- KKE_SHADOW_RAY_TIMING=1 (timer queries are off otherwise) and is 0 in the modes without ray shadows.
 -- MODES = {...}, STEP = 6, WEATHER = "overcast", VOLUME = 0 (the flat cloud layer) as first lines change it.
 -- KKE_GI=1 adds screen-space GI on top of all of them.
 STEP = STEP or 12
@@ -46,8 +47,10 @@ hook.Add("Think", "natural_light.demo", function()
     if last >= 0 then
       local i = rays.info()
       local p = probes.info()
-      kke.log(string.format("natural light: result %s %s: shadow pass %.3f ms on the GPU, %.1f fps, probe sweeps %d", last >= #MODES and "moon" or "sun",
-        MODES[last % #MODES + 1], i.ms, frames / STEP, p and p.sweeps or 0))
+      local mode = MODES[last % #MODES + 1]
+      local ms = (mode == "rays" or mode == "software") and (i.ms > 0 and string.format("%.3f ms", i.ms) or "not timed (KKE_SHADOW_RAY_TIMING=1)") or "none"
+      kke.log(string.format("natural light: result %s %s: shadow pass %s on the GPU, %.1f fps, probe sweeps %d", last >= #MODES and "moon" or "sun",
+        mode, ms, frames / STEP, p and p.sweeps or 0))
     end
     if s == 2 * #MODES then last = s; return end
     if s >= #MODES then clock.set(1.5) else clock.set(15.5) end

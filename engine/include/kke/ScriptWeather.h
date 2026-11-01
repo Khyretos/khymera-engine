@@ -33,6 +33,8 @@ public:
     std::function<void(const std::string& family, const std::string& effect, int count, const glm::vec3& position, float floor, float density)>
         precipitation;
     std::function<void(const glm::vec3& wind)> wind; // for the particles that drift
+    // The game asked for volumetric clouds (sky.cloudVolume > 0): get their noise ready while it loads.
+    std::function<void()> wantsCloudVolume;
     void attach(Lighting* lighting) { m_lighting = lighting; }
     // The player's weather settings (Application::weatherQuality), on top of the game's own scales.
     void setQuality(const WeatherQuality* quality) { m_quality = quality; }
