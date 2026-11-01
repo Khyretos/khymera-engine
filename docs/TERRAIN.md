@@ -38,7 +38,7 @@ local steep = terrain.slope(10, 20)         -- degrees: 0 flat, 90 a wall
 | `ridged` | false | mountain ridges instead of rolling hills |
 | `image` | none | a greyscale picture next to the scripts or in the game's folder (8- or 16-bit PNG and the rest stb_image reads): black is the lowest point, white `height` metres up |
 | `flat` | false | no hills at all: sculpt it yourself |
-| `layers` | grass, rock, dirt, snow | `{ {name = "grass", color = Vec(0.2, 0.32, 0.1)}, ... }`, up to four |
+| `layers` | grass, rock, dirt, snow | `{ {name = "grass", color = Vec(0.2, 0.32, 0.1)}, ... }`, up to four; each may also give `texture`, `scale`, `tint`, `roughness` (see Textured layers) |
 | `rock`, `rockSlope` | true, 38 | slopes steeper than `rockSlope` degrees show layer 2 (rock), whatever was painted |
 
 It returns true, or nil and the reason (a picture that isn't there).
@@ -53,13 +53,24 @@ Calling it again from the same script replaces the terrain.
 - Sculpting shows at once. The collision follows a quarter of a second
   after the brush stops (and at least once a second while it goes on),
   so a script can sculpt every frame.
-- `terrain.layer(layer, {name, color})` renames or recolours a layer.
+- `terrain.layer(layer, {name, color, texture, scale, tint, roughness})`
+  renames, recolours or textures a layer (see Textured layers).
   `terrain.info()` gives `size`, `resolution`, `spacing`, `corner`,
-  `centre` and `owner`. `terrain.remove()` takes it away.
+  `centre`, `owner` and `holes` (how many hole samples). `terrain.remove()`
+  takes it away.
+- Holes (ENG-F76): `terrain.hole(pos, radius)` takes the ground away in a
+  circle, for a cave mouth, a tunnel, a well or a basement; drawn and
+  collided alike, so the player and anything else falls through.
+  `terrain.hole(pos, radius, false)` puts it back. It returns how many
+  hole samples there are. `terrain.isHole(x, z)` (or `(pos)`) says
+  whether a point is over one. A hole sample takes away every triangle
+  touching it (as Jolt's height field does), so the smallest hole is two
+  cells across; its edge follows the grid. The collision changes at once.
+  `height(x, z)` still answers inside a hole (the ground that was there).
 - Keep it with the level (ENG-F75): `terrain.save("island")` writes
   `terrain/island.kkterrain` (every height, every painted weight, the
   layers and the rock rule; a 257-sample terrain is ~330 KB) and returns
-  the path; `terrain.create{saved = "island"}` makes it again from that
+  the path, with the holes and the layers' textures; `terrain.create{saved = "island"}` makes it again from that
   file, the game's own `terrain/` folder first (ship it there), then the
   one beside the game. Everything sculpted and painted comes back; `rock`
   and `rockSlope` given to create still override what was saved.
@@ -156,12 +167,52 @@ move with them. The wind is the weather's when there is weather
 `ModelModule::setWind`. Sway only applies to instanced draws (two or more
 copies of a model), which is what scattering makes.
 
+## Textured layers (ENG-F76)
+
+Each layer is a picture repeated over the ground, blended per pixel, the
+way Terrain3D (MIT) does it: a control map holds every height sample's
+four layer weights (what was painted, with rock on steep slopes), and the
+terrain shader looks up the weights under each pixel and blends the
+layers there.
+
+- A layer without a `texture` shows a ground pattern made from its colour
+  and its name: blades and dry patches for grass, cracked and banded
+  stone for rock, pebbly soil for dirt, ripples for sand, drifts for snow,
+  a mottled ground for anything else. Nothing to download.
+- `texture = "textures/ground/grass.jpg"` (a path inside the game's
+  folder) shows that picture instead, repeated every `scale` metres
+  (default 4; rock 6) and multiplied by `tint` (default white).
+  `texture = false` goes back to the pattern. Free CC0 ground photos:
+  ambientCG (ambientcg.com, e.g. Grass001, Rock023, Ground054, Snow006;
+  take the `_Color` map) or Poly Haven. A picture that can't be found is
+  logged once and the pattern is shown.
+- `roughness` 0 (wet, shiny) .. 1 (dry, dull): grass and dirt 0.9, rock
+  0.8, snow 0.6.
+- Height blending: the pictures' alpha (the patterns have one) is a
+  height, so where two layers meet the higher one wins: stones poke out
+  of the grass round them instead of fading into it. A picture without
+  alpha blends by painted weight alone.
+- Steep ground is textured from the side as well (triplanar), so cliffs
+  don't smear; a second, larger lookup turned 37 degrees fades in and out
+  over the land to hide the repeat.
+- `terrain.look{textured = false}` draws the flat colours of before;
+  `heightBlend` (0 = by weight only, default 0.5), `triplanar` (true) and
+  `detiling` (0..1, default 0.6) tune the rest.
+- Painting and sculpting update the control map at most ten times a
+  second while the brush moves. The shadow pass, ray tracing and anything
+  else that reads vertex colours still sees the blended layer colours.
+
 ## From C++
 
 `kke::Terrain` (`kke/Terrain.h`) is the heightmap alone: `generate`,
 `loadImage`, `raise`, `smooth`, `flatten`, `paint`, `heightAt`,
-`normalAt`, `scatter` (the placements by rule), and `buildMesh` for a
-chunk's vertices. `kke::TerrainChunks`
+`normalAt`, `scatter` (the placements by rule), `hole`/`isHole`/
+`collisionHeights` (heights with `RigidWorld::kHeightHole` in the holes),
+`controlMap`, and `buildMesh` for a chunk's vertices.
+`kke::terrainGroundPattern` makes a layer's pattern; `kke::TerrainLook`
+(`kke/TerrainLook.h`) owns the control map, the layer textures and the
+terrain shader (`shaders/terrain.vert`, `terrain.frag`; a game that draws
+terrain lists both with its shaders, or gets the flat colours). `kke::TerrainChunks`
 decides which chunk is drawn at which detail. `RigidWorld::Shape::HeightField`
 collides with exactly the triangles `heightAt` uses (each cell split on
 the diagonal from (x, z) to (x+1, z+1), as Jolt does). `kke::ScriptTerrain`
@@ -179,17 +230,19 @@ a game's C++.
 - A sculpted chunk is rebuilt at once. Chunks that changed detail as the
   camera moved are rebuilt nearest first, eight a frame. A new terrain is
   built whole on its first frame.
-- Colour is per height sample: the painted layers blended, rock on steep
-  slopes, and a faint speckle so a field of one colour doesn't look like
-  plastic. Normals always come from the full-detail heights, so far
+- Textured (above), or with `textured = false` coloured per height
+  sample: the painted layers blended, rock on steep slopes, and a faint
+  speckle. Normals always come from the full-detail heights, so far
   chunks are lit like near ones.
+- A chunk with a hole in it is always built at full detail, so the hole
+  keeps its shape far away; no skirt hangs inside a hole.
 
 ## Not yet
 
-- Textured layers (grass and rock pictures blended per pixel). The layers
-  are colours today.
-- Holes (caves, tunnels), and several terrains side by side for very
-  large worlds (ENG-F64/F78 streaming).
+- Several terrains side by side for very large worlds (ENG-F64/F78
+  streaming).
+- Layer normal and roughness maps (the pictures give colour only), and
+  more than four layers.
 - Multiplayer sculpting: every machine makes the same land from the same
   seed (or the same saved file), but sculpting is local. Sculpt from an
   `sv_` script and every player's copy won't follow yet.

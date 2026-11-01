@@ -105,6 +105,38 @@ TEST(RigidWorld, TerrainHeightFieldMatchesTheTerrain) {
     EXPECT_EQ(w.add(d), kke::RigidWorld::kNoBody);
 }
 
+TEST(RigidWorld, ThingsFallThroughATerrainHole) {
+    kke::RigidWorld w(single());
+    kke::Terrain t(32.0f, 33); // flat at 0
+    t.hole(glm::vec3(5.0f, 0.0f, 5.0f), 2.0f);
+    kke::RigidWorld::BodyDesc d;
+    d.shape = kke::RigidWorld::Shape::HeightField;
+    d.motion = kke::RigidWorld::Motion::Static;
+    d.heights = t.collisionHeights();
+    d.heightSamples = uint32_t(t.samples());
+    d.heightSpacing = t.spacing();
+    d.position = t.corner();
+    ASSERT_NE(w.add(d), kke::RigidWorld::kNoBody);
+    // Rays miss where Terrain::isHole says there's no ground, and hit elsewhere.
+    // (Off the cells' diagonals, where the triangle either side would do.)
+    for (float x = 0.2f; x < 10.0f; x += 0.5f)
+        for (float z = 0.35f; z < 10.0f; z += 0.5f) {
+            const auto hit = w.raycast(glm::vec3(x, 5.0f, z), glm::vec3(0.0f, -1.0f, 0.0f), 10.0f);
+            EXPECT_EQ(hit.hit, !t.isHole(x, z)) << x << "," << z;
+        }
+    // A ball dropped over the hole falls through; one beside it stays up.
+    kke::RigidWorld::BodyDesc s;
+    s.shape = kke::RigidWorld::Shape::Sphere;
+    s.radius = 0.3f;
+    s.position = glm::vec3(5.0f, 3.0f, 5.0f);
+    const auto in = w.add(s);
+    s.position = glm::vec3(-8.0f, 3.0f, -8.0f);
+    const auto beside = w.add(s);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    EXPECT_LT(w.position(in).y, -2.0f);
+    EXPECT_NEAR(w.position(beside).y, 0.3f, 0.05f);
+}
+
 TEST(RigidWorld, CharacterWalksJumpsAndClimbsAStep) {
     kke::RigidWorld w(single());
     ground(w);

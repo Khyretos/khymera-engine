@@ -172,6 +172,7 @@ set(ENGINE_SOURCES
     src/SphereImpostors.cpp
     src/Terrain.cpp
     src/ScriptTerrain.cpp
+    src/TerrainLook.cpp
     src/DayNight.cpp
     src/ScriptClock.cpp
     src/ParticleSim.cpp

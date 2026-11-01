@@ -1,11 +1,13 @@
 #include "kke/ScriptTerrain.h"
 
 #include "kke/Application.h"
+#include "kke/Log.h"
 #include "kke/ModelAsset.h"
 #include "kke/Module.h"
 #include "kke/Picking.h"
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
+#include "kke/TerrainLook.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"
@@ -19,6 +21,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstddef>
+#include <exception>
 #include <string>
 #include <system_error>
 
@@ -52,11 +55,41 @@ int layerArg(lua_State* L, int idx, const Terrain& t, const char* what) {
     return 0;
 }
 
+// A layer's fields from the table at idx: name, color, and how it looks up
+// close: texture (a relative image path), scale (metres per repeat), tint, roughness.
+void readLayer(lua_State* L, int idx, TerrainLayer& l, const char* what) {
+    l.name = ScriptVM::fieldString(L, idx, "name", l.name);
+    l.color = ScriptVM::fieldVec3(L, idx, "color", l.color);
+    lua_getfield(L, idx, "texture");
+    if (lua_isstring(L, -1)) {
+        const std::string tex = lua_tostring(L, -1);
+        if (!tex.empty() && !safeRelative(tex)) luaL_error(L, "%s: texture '%s' must be a relative path inside the game's folder", what, tex.c_str());
+        l.texture = tex;
+    } else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
+        l.texture.clear(); // texture = false: back to the pattern
+    }
+    lua_pop(L, 1);
+    const float scale = ScriptVM::fieldNumber(L, idx, "scale", l.scale);
+    if (!(scale > 0.0f) || scale > 1000.0f) luaL_error(L, "%s: scale is metres per repeat (above 0), got %f", what, double(scale));
+    l.scale = scale;
+    l.tint = glm::max(ScriptVM::fieldVec3(L, idx, "tint", l.tint), glm::vec3(0.0f));
+    l.roughness = std::clamp(ScriptVM::fieldNumber(L, idx, "roughness", l.roughness), 0.0f, 1.0f);
+}
+
 } // namespace
 
 ScriptTerrain::ScriptTerrain(Application* app, RigidWorld* world) : m_app(app), m_world(world) {}
 
 ScriptTerrain::~ScriptTerrain() { clear(); }
+
+std::string ScriptTerrain::findFile(const std::string& name) const {
+    if (!safeRelative(name)) return {};
+    std::error_code ec;
+    for (const std::filesystem::path& dir : searchDirs)
+        if (std::filesystem::is_regular_file(dir / name, ec)) return (dir / name).string();
+    if (std::filesystem::is_regular_file(name, ec)) return name;
+    return {};
+}
 
 size_t ScriptTerrain::scatteredCount() const {
     size_t n = 0;
@@ -120,6 +153,7 @@ void ScriptTerrain::clear() {
     if (m_world && m_body != kNoBody) m_world->remove(m_body);
 #endif
     m_body = kNoBody;
+    m_look.reset();
     m_terrain.reset();
     m_chunks.reset();
     m_meshes.clear();
@@ -136,6 +170,7 @@ void ScriptTerrain::release(const std::string& source) {
 void ScriptTerrain::touched(const Terrain::Rect& r) {
     if (r.empty() || !m_chunks) return;
     m_chunks->touch(r);
+    if (m_look) m_look->markControl(r); // autoRock follows the slopes
     reground(r);
     m_collisionDirty = true;
     m_sinceEdit = 0.0f;
@@ -150,7 +185,7 @@ void ScriptTerrain::rebuildCollision() {
     RigidWorld::BodyDesc d;
     d.shape = RigidWorld::Shape::HeightField;
     d.motion = RigidWorld::Motion::Static;
-    d.heights = m_terrain->heights();
+    d.heights = m_terrain->collisionHeights(); // holes: no collision there
     d.heightSamples = uint32_t(m_terrain->samples());
     d.heightSpacing = m_terrain->spacing();
     d.position = m_terrain->corner();
@@ -168,6 +203,25 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         if (m_sinceEdit >= collisionDelay || m_dirtyFor >= collisionDelay * 4.0f) rebuildCollision();
     }
     if (!m_app) return;
+    if (textured && !m_look) {
+        try {
+            m_look = std::make_unique<TerrainLook>(*m_app);
+        } catch (const std::exception& e) {
+            // A game built without terrain.vert/.frag: the flat colours of before.
+            log::get("terrain")->warn("textured terrain unavailable ({}); drawing flat colours", e.what());
+            textured = false;
+            m_look.reset();
+        }
+    }
+    if (m_look && !m_look->resolve) {
+        m_look->resolve = [this](const std::string& name) { return findFile(name); };
+        m_look->heightBlend = m_lookHeightBlend;
+        m_look->triplanar = m_lookTriplanar;
+        m_look->detiling = m_lookDetiling;
+    } else if (!textured && m_look) {
+        m_look.reset();
+    }
+    if (m_look) m_look->sync(*m_terrain, dt);
     static std::vector<Vertex> v;
     static std::vector<uint32_t> idx;
     const float skirt = std::max(0.5f, m_terrain->spacing() * 4.0f);
@@ -200,7 +254,8 @@ void ScriptTerrain::render(const RenderContext& ctx) {
     m_drawnLastFrame = 0;
     for (size_t i = 0; i < m_meshes.size(); ++i)
         if (m_meshes[i] && m_meshIndices[i] && f.intersectsAabb(m_bounds[i].first, m_bounds[i].second)) {
-            m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+            if (m_look && m_look->ready()) m_look->draw(ctx, *m_meshes[i], *m_terrain);
+            else m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
             ++m_drawnLastFrame;
         }
 }
@@ -426,9 +481,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         for (int i = 0; i < Terrain::kLayers; ++i) {
             lua_rawgeti(L, -1, i + 1);
             if (lua_istable(L, -1)) {
-                const int at = lua_gettop(L);
-                t->layers[size_t(i)].name = ScriptVM::fieldString(L, at, "name", t->layers[size_t(i)].name);
-                t->layers[size_t(i)].color = ScriptVM::fieldVec3(L, at, "color", t->layers[size_t(i)].color);
+                readLayer(L, lua_gettop(L), t->layers[size_t(i)], "terrain.create");
             }
             lua_pop(L, 1);
         }
@@ -490,6 +543,8 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_setfield(L, -2, "centre");
     lua_pushstring(L, m_owner.c_str());
     lua_setfield(L, -2, "owner");
+    lua_pushinteger(L, lua_Integer(t.holeCount()));
+    lua_setfield(L, -2, "holes");
     return 1;
     });
     // terrain.height(x, z) or (pos) -> y, on (false past the edge: the edge's height)
@@ -634,17 +689,51 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     const int layer = layerArg(L, 3, t, "terrain.paint");
     const Terrain::Rect r = t.paint(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.paint"), layer, float(luaL_optnumber(L, 4, 1.0)));
     if (m_chunks) m_chunks->touch(r); // colour only: the collision stays
+    if (m_look) m_look->markControl(r);
     return 0;
     });
-    // terrain.layer(layer, {name, color}): rename or recolour one
+    // terrain.layer(layer, {name, color, texture, scale, tint, roughness}): rename,
+    // recolour or texture one (texture = an image in the game's folder, false = the pattern again)
     vm.registerFunction("terrain", "layer", [this, mine](lua_State* L) {
     Terrain& t = mine(L, "terrain.layer");
     const int layer = layerArg(L, 1, t, "terrain.layer");
     luaL_checktype(L, 2, LUA_TTABLE);
-    t.layers[size_t(layer)].name = ScriptVM::fieldString(L, 2, "name", t.layers[size_t(layer)].name);
-    t.layers[size_t(layer)].color = ScriptVM::fieldVec3(L, 2, "color", t.layers[size_t(layer)].color);
-    if (m_chunks) m_chunks->touchAll();
+    const glm::vec3 before = t.layers[size_t(layer)].color;
+    readLayer(L, 2, t.layers[size_t(layer)], "terrain.layer");
+    if (m_chunks && t.layers[size_t(layer)].color != before) m_chunks->touchAll(); // vertex colours (shadows, rays, untextured)
     return 0;
+    });
+    // terrain.look{textured, heightBlend, triplanar, detiling}: how the layers are drawn
+    vm.registerFunction("terrain", "look", [this](lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    textured = ScriptVM::fieldBool(L, 1, "textured", textured);
+    m_lookHeightBlend = std::clamp(ScriptVM::fieldNumber(L, 1, "heightBlend", m_lookHeightBlend), 0.0f, 4.0f);
+    m_lookTriplanar = ScriptVM::fieldBool(L, 1, "triplanar", m_lookTriplanar);
+    m_lookDetiling = std::clamp(ScriptVM::fieldNumber(L, 1, "detiling", m_lookDetiling), 0.0f, 1.0f);
+    if (m_look) {
+        m_look->heightBlend = m_lookHeightBlend;
+        m_look->triplanar = m_lookTriplanar;
+        m_look->detiling = m_lookDetiling;
+    }
+    return 0;
+    });
+    // terrain.hole(pos, radius [, cut = true]): take the ground away (false puts it back)
+    vm.registerFunction("terrain", "hole", [this, mine, radiusArg](lua_State* L) {
+    Terrain& t = mine(L, "terrain.hole");
+    const bool cut = lua_isnoneornil(L, 3) ? true : lua_toboolean(L, 3) != 0;
+    const Terrain::Rect r = t.hole(ScriptVM::toVec3(L, 1), radiusArg(L, 2, "terrain.hole"), cut);
+    if (!r.empty() && m_chunks) {
+        m_chunks->touch(r);
+        rebuildCollision(); // at once: whatever stands there falls in now
+    }
+    lua_pushinteger(L, lua_Integer(t.holeCount()));
+    return 1;
+    });
+    // terrain.isHole(x, z) or (pos) -> true over ground a hole took away
+    vm.registerFunction("terrain", "isHole", [need, xz](lua_State* L) {
+    const glm::vec2 p = xz(L, 1);
+    lua_pushboolean(L, need(L, "terrain.isHole").isHole(p.x, p.y));
+    return 1;
     });
     // terrain.scatter{model, layer, density, maxSlope, minHeight, maxHeight, scale,
     // align, seed, pos, radius, max, solid} -> group, count

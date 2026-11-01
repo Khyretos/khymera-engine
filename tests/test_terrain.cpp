@@ -1,3 +1,4 @@
+#include "kke/RigidWorld.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVM.h"
 #include "kke/Terrain.h"
@@ -499,4 +500,187 @@ TEST(Terrain, AnOpenRangeBlendsOnlyNearItsEdge) {
     EXPECT_EQ(t.weights(95, 50)[3], 255);  // 190 m: snow
     EXPECT_GT(t.weights(70, 50)[3], 0);    // 140 m: blending in near the line
     EXPECT_LT(t.weights(70, 50)[3], 255);
+}
+
+// ENG-F76: holes and textured layers.
+TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
+    kke::Terrain t(32.0f, 33); // 1 m spacing, corner at (-16, 0, -16)
+    EXPECT_EQ(t.holeCount(), 0u);
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    t.buildMesh(0, 0, 32, 32, 1, 0.0f, v, idx);
+    const size_t full = idx.size();
+    EXPECT_EQ(full, size_t(32 * 32 * 6));
+    // One sample: the six triangles touching it go (Jolt's rule), nothing else.
+    t.setHole(10, 10, true);
+    EXPECT_EQ(t.holeCount(), 1u);
+    EXPECT_TRUE(t.holeSample(10, 10));
+    EXPECT_FALSE(t.holeSample(-1, 0));
+    v.clear();
+    idx.clear();
+    t.buildMesh(0, 0, 32, 32, 1, 0.0f, v, idx);
+    EXPECT_EQ(idx.size(), full - 6 * 3);
+    // isHole agrees with the triangles: on each side of the sample, and not two cells away.
+    EXPECT_TRUE(t.isHole(-16.0f + 10.3f, -16.0f + 10.6f));
+    EXPECT_TRUE(t.isHole(-16.0f + 9.6f, -16.0f + 9.3f));
+    EXPECT_FALSE(t.isHole(-16.0f + 12.5f, -16.0f + 12.5f));
+    // A coarse step still draws a holed piece at full detail.
+    v.clear();
+    idx.clear();
+    t.buildMesh(0, 0, 16, 16, 4, 0.0f, v, idx);
+    EXPECT_EQ(idx.size(), size_t(16 * 16 * 6 - 18));
+    // A brush cuts a round hole and fills it back.
+    const kke::Terrain::Rect r = t.hole(glm::vec3(4.0f, 0.0f, 4.0f), 2.5f);
+    EXPECT_FALSE(r.empty());
+    EXPECT_GT(t.holeCount(), 15u);
+    EXPECT_TRUE(t.isHole(4.0f, 4.0f));
+    EXPECT_FALSE(t.isHole(9.0f, 4.0f));
+    const size_t withBrush = t.holeCount();
+    // The collision gets no-collision samples where the holes are.
+    const std::vector<float> h = t.collisionHeights();
+    EXPECT_EQ(size_t(std::count(h.begin(), h.end(), kke::RigidWorld::kHeightHole)), withBrush);
+    // Saved and loaded, with the layers' looks.
+    t.layers[2].texture = "textures/ground/mud.png";
+    t.layers[2].scale = 2.5f;
+    t.layers[2].tint = glm::vec3(0.9f, 0.8f, 0.7f);
+    t.layers[2].roughness = 0.4f;
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain_holes.kkterrain";
+    ASSERT_TRUE(t.save(file));
+    std::string error;
+    const std::unique_ptr<kke::Terrain> back = kke::Terrain::load(file, &error);
+    ASSERT_NE(back, nullptr) << error;
+    EXPECT_EQ(back->holeCount(), withBrush);
+    EXPECT_TRUE(back->holeSample(10, 10));
+    EXPECT_TRUE(back->isHole(4.0f, 4.0f));
+    EXPECT_EQ(back->layers[2].texture, "textures/ground/mud.png");
+    EXPECT_FLOAT_EQ(back->layers[2].scale, 2.5f);
+    EXPECT_EQ(back->layers[2].tint, glm::vec3(0.9f, 0.8f, 0.7f));
+    EXPECT_FLOAT_EQ(back->layers[2].roughness, 0.4f);
+    std::filesystem::remove(file);
+    EXPECT_FALSE(t.hole(glm::vec3(4.0f, 0.0f, 4.0f), 2.5f, false).empty());
+    EXPECT_EQ(t.holeCount(), 1u);
+}
+
+TEST(Terrain, FilesFromBeforeHolesStillLoad) {
+    // A version 1 file, written the way the first .kkterrain writer did.
+    const int32_t n = 9;
+    const float size = 8.0f, rockSlope = 40.0f;
+    const glm::vec3 corner(-4.0f, 1.0f, -4.0f);
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_test_terrain_v1.kkterrain";
+    {
+        std::ofstream f(file, std::ios::binary);
+        auto put = [&](const void* p, size_t bytes) { f.write(static_cast<const char*>(p), std::streamsize(bytes)); };
+        put("KKTERRN1", 8);
+        put(&n, 4);
+        put(&size, 4);
+        put(&corner, 12);
+        const uint8_t rock = 1;
+        put(&rock, 1);
+        put(&rockSlope, 4);
+        for (int i = 0; i < 4; ++i) {
+            const uint8_t len = 4;
+            put(&len, 1);
+            put("land", 4);
+            const glm::vec3 c(0.1f * float(i));
+            put(&c, 12);
+        }
+        const std::vector<float> heights(size_t(n * n), 2.0f);
+        put(heights.data(), heights.size() * 4);
+        const std::vector<uint8_t> weights(size_t(n * n) * 4, 0);
+        put(weights.data(), weights.size());
+    }
+    std::string error;
+    const std::unique_ptr<kke::Terrain> t = kke::Terrain::load(file, &error);
+    std::filesystem::remove(file);
+    ASSERT_NE(t, nullptr) << error;
+    EXPECT_EQ(t->samples(), 9);
+    EXPECT_FLOAT_EQ(t->heightAt(0.0f, 0.0f), 3.0f);
+    EXPECT_EQ(t->holeCount(), 0u);
+    EXPECT_TRUE(t->layers[0].texture.empty());
+    EXPECT_FLOAT_EQ(t->layers[0].scale, 4.0f);
+}
+
+TEST(Terrain, TheControlMapHoldsWhatIsShownWithSlopeRock) {
+    kke::Terrain t(64.0f, 65);
+    t.paint(glm::vec3(-20.0f, 0.0f, -20.0f), 6.0f, 2); // dirt
+    t.raise(glm::vec3(20.0f, 0.0f, 20.0f), 5.0f, 30.0f); // a steep spike: rock
+    const std::vector<uint8_t> m = t.controlMap();
+    ASSERT_EQ(m.size(), size_t(65 * 65 * 4));
+    auto at = [&](int x, int z) { return &m[(size_t(z) * 65 + size_t(x)) * 4]; };
+    for (int z = 0; z < 65; z += 3)
+        for (int x = 0; x < 65; x += 3) {
+            const uint8_t* p = at(x, z);
+            EXPECT_NEAR(int(p[0]) + p[1] + p[2] + p[3], 255, 3) << x << "," << z;
+        }
+    EXPECT_EQ(at(12, 12)[2], 255); // painted dirt, flat
+    EXPECT_EQ(at(0, 64)[0], 255);  // untouched grass
+    // On the spike's flank the rock layer shows, though nothing was painted there.
+    int rocky = 0;
+    for (int z = 46; z <= 58; ++z)
+        for (int x = 46; x <= 58; ++x) rocky += at(x, z)[1] > 200;
+    EXPECT_GT(rocky, 20);
+    t.autoRock = false;
+    EXPECT_EQ(t.controlMap()[(size_t(52) * 65 + 49) * 4 + 1], 0);
+}
+
+TEST(Terrain, GroundPatternsRepeatSeamlesslyAndKeepTheirColour) {
+    const glm::vec3 green(0.2f, 0.32f, 0.1f);
+    for (const char* kind : {"grass", "rock", "dirt", "sand", "snow", "moss"}) {
+        const int n = 128;
+        const std::vector<uint8_t> a = kke::terrainGroundPattern(kind, green, n, 3);
+        ASSERT_EQ(a.size(), size_t(n * n * 4)) << kind;
+        EXPECT_EQ(a, kke::terrainGroundPattern(kind, green, n, 3)) << kind; // the same every time
+        EXPECT_NE(a, kke::terrainGroundPattern(kind, green, n, 4)) << kind; // another seed differs
+        // Seamless: the jump across the wrap is no bigger than between neighbours inside.
+        auto px = [&](int x, int y, int c) { return float(a[(size_t(y) * size_t(n) + size_t(x)) * 4 + size_t(c)]); };
+        float inside = 0.0f, insideY = 0.0f, wrap = 0.0f, wrapY = 0.0f;
+        for (int y = 0; y < n; ++y)
+            for (int c = 0; c < 4; ++c) {
+                inside += std::abs(px(n / 2, y, c) - px(n / 2 - 1, y, c));
+                insideY += std::abs(px(y, n / 2, c) - px(y, n / 2 - 1, c));
+                wrap += std::abs(px(0, y, c) - px(n - 1, y, c));
+                wrapY += std::abs(px(y, 0, c) - px(y, n - 1, c));
+            }
+        EXPECT_LT(wrap, inside * 1.6f + float(n)) << kind;
+        EXPECT_LT(wrapY, insideY * 1.6f + float(n)) << kind;
+        // The average stays near the layer's colour (it's detail, not a new colour).
+        glm::vec3 mean(0.0f);
+        for (int i = 0; i < n * n; ++i) mean += glm::vec3(a[size_t(i) * 4], a[size_t(i) * 4 + 1], a[size_t(i) * 4 + 2]) / 255.0f;
+        mean /= float(n * n);
+        EXPECT_LT(glm::length(mean - green), 0.12f) << kind << " " << mean.x << "," << mean.y << "," << mean.z;
+        // Green stays green.
+        EXPECT_GT(mean.y, mean.x) << kind;
+        EXPECT_GT(mean.y, mean.z) << kind;
+    }
+}
+
+TEST(ScriptTerrain, LuaCutsHolesAndTexturesLayers) {
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(terrain.create{ size = 64, resolution = 65, flat = true,
+                               layers = { nil, nil, { name = "mud", texture = "textures/mud.png", scale = 3, roughness = 0.3 } } })
+        assert(terrain.hole(Vec(10, 0, 10), 3) > 20)
+        assert(terrain.isHole(10, 10) and terrain.isHole(Vec(11, 0, 9)))
+        assert(not terrain.isHole(-10, -10))
+        assert(terrain.info().holes > 20)
+        assert(terrain.hole(Vec(10, 0, 10), 3, false) == 0)
+        assert(not terrain.isHole(10, 10))
+        terrain.layer(1, { texture = "textures/grass.png", scale = 2, tint = Vec(1, 0.9, 0.8) })
+        terrain.layer("mud", { texture = false })
+        terrain.look{ heightBlend = 0.8, triplanar = false, detiling = 0.2 }
+    )", "world.lua")) << lastError(vm);
+    const kke::Terrain& t = *st.terrain();
+    EXPECT_EQ(t.layers[2].name, "mud");
+    EXPECT_TRUE(t.layers[2].texture.empty());
+    EXPECT_FLOAT_EQ(t.layers[2].scale, 3.0f);
+    EXPECT_FLOAT_EQ(t.layers[2].roughness, 0.3f);
+    EXPECT_EQ(t.layers[0].texture, "textures/grass.png");
+    EXPECT_FLOAT_EQ(t.layers[0].scale, 2.0f);
+    EXPECT_EQ(t.layers[0].tint, glm::vec3(1.0f, 0.9f, 0.8f));
+    EXPECT_FALSE(vm.runString("terrain.layer(1, { texture = '../x.png' })", "world.lua"));
+    EXPECT_NE(lastError(vm).find("relative path"), std::string::npos) << lastError(vm);
+    EXPECT_FALSE(vm.runString("terrain.layer(1, { scale = 0 })", "world.lua"));
+    EXPECT_FALSE(vm.runString("terrain.hole(Vec(0,0,0), 2)", "other.lua"));
 }

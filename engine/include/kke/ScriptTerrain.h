@@ -18,6 +18,7 @@ class DynamicMeshRenderer;
 class ModelModule;
 class RigidWorld;
 class ScriptVM;
+class TerrainLook;
 struct ModelData;
 struct RenderContext;
 struct ShadowRenderContext;
@@ -52,6 +53,11 @@ public:
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
     size_t chunkCount() const { return m_meshes.size(); }
     size_t drawnLastFrame() const { return m_drawnLastFrame; } // chunks in view last frame
+    // The textured look (ENG-F76; null before the first draw, without an
+    // app, or with terrain.look{textured = false}).
+    TerrainLook* look() { return m_look.get(); }
+    // Textured layers (terrain.look): off draws the flat vertex colours of before.
+    bool textured = true;
 
     // Where terrain.create{image = "..."} looks (relative names only), in order.
     std::vector<std::filesystem::path> searchDirs;
@@ -91,6 +97,11 @@ private:
     RigidWorld* m_world;
     std::unique_ptr<Terrain> m_terrain;
     std::unique_ptr<TerrainChunks> m_chunks;
+    std::unique_ptr<TerrainLook> m_look;
+    float m_lookHeightBlend = 0.5f, m_lookDetiling = 0.6f; // terrain.look, kept for a new TerrainLook
+    bool m_lookTriplanar = true;
+    // An image a layer names (relative): where it is, "" when nowhere.
+    std::string findFile(const std::string& name) const;
     std::vector<std::unique_ptr<DynamicMeshRenderer>> m_meshes; // per chunk, made on first build
     std::vector<size_t> m_meshIndices;                          // per chunk: indices uploaded (0 = nothing to draw)
     std::vector<std::pair<glm::vec3, glm::vec3>> m_bounds;      // per chunk: world bounds of its mesh

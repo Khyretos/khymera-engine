@@ -25,6 +25,14 @@ namespace kke {
 struct TerrainLayer {
     std::string name;
     glm::vec3 color{0.5f};   // linear, like physics.box colours
+    // How it looks up close (ENG-F76): an image (a path the game can load,
+    // e.g. a CC0 ground texture) repeated every `scale` metres and tinted
+    // by `tint`; with no image the renderer makes a ground pattern from
+    // `color`. `roughness` 0 (wet, shiny) .. 1 (dry, dull).
+    std::string texture;
+    float scale = 4.0f;
+    glm::vec3 tint{1.0f};
+    float roughness = 0.9f;
 };
 
 class Terrain {
@@ -154,7 +162,29 @@ public:
     Rect paint(const glm::vec3& at, float radius, int layer, float strength = 1.0f);
     // Weights 0..255 per layer at a sample (they add up to 255).
     std::array<uint8_t, kLayers> weights(int x, int z) const;
+    // What is shown at a sample: the painted weights with autoRock's slope
+    // rock blended in (0..1, adding up to 1).
+    std::array<float, kLayers> shownWeights(int x, int z) const;
     glm::vec3 colorAt(int x, int z) const; // what a vertex there is coloured
+    // shownWeights() of every sample as RGBA8 (layer 0 in red .. layer 3 in
+    // alpha), row-major like heights(): the control map the textured
+    // terrain shader blends its layers by (Terrain3D's approach).
+    std::vector<uint8_t> controlMap() const;
+
+    // ---- holes (ENG-F76): cave mouths, tunnels, wells, a basement. A hole
+    // sample takes away every triangle that touches it, from the mesh and
+    // from the collision alike (Jolt's no-collision samples), so things
+    // fall through where the ground isn't drawn.
+    Rect hole(const glm::vec3& at, float radius, bool cut = true); // cut = false fills holes back in
+    void setHole(int x, int z, bool hole);
+    bool holeSample(int x, int z) const; // false off the grid
+    // Over a triangle a hole took away (false off the terrain).
+    bool isHole(float worldX, float worldZ) const;
+    size_t holeCount() const { return m_holeCount; }
+    // Any hole sample in [x0, x1] x [z0, z1] (inclusive, clamped).
+    bool holesIn(int x0, int z0, int x1, int z1) const;
+    // heights() with every hole sample set to RigidWorld::kHeightHole, for the collision.
+    std::vector<float> collisionHeights() const;
 
     // ---- scattering things (trees, rocks, grass tufts: ENG-F79). Points on
     // a jittered grid, kept where the rule allows, the same for the same
@@ -183,8 +213,10 @@ public:
     std::vector<Placement> scatter(const ScatterRule& rule) const;
 
     // ---- keeping it with a level (ENG-F75): a small binary file
-    // (.kkterrain): size, samples, position, the layers and rock rule, every
-    // height and every painted weight, so sculpting and painting survive.
+    // (.kkterrain): size, samples, position, the layers (with their
+    // textures) and rock rule, every height, every painted weight and the
+    // holes, so sculpting, painting and cutting survive. Files from before
+    // holes and textures still load.
     bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     // Null (and why) when it can't be read or isn't one.
     static std::unique_ptr<Terrain> load(const std::filesystem::path& file, std::string* error = nullptr);
@@ -197,6 +229,8 @@ public:
     // samples (1 = full detail; halved until it divides both). With
     // `skirt` > 0, the edges get a curtain that deep, hiding cracks
     // between neighbours drawn at a different step. World positions.
+    // Holes: their triangles are left out, and a piece with holes is
+    // always drawn at full detail so they keep their shape far away.
     void buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float skirt, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices) const;
 
 private:
@@ -207,8 +241,19 @@ private:
     glm::vec3 m_corner{0.0f};
     std::vector<float> m_heights;
     std::vector<std::array<uint8_t, kLayers>> m_weights;
+    std::vector<uint8_t> m_holes; // 1 = hole, per sample
+    size_t m_holeCount = 0;
     uint64_t m_version = 1, m_paintVersion = 1;
 };
+
+// A ground pattern for a terrain layer with no image of its own (ENG-F76):
+// `size` x `size` RGBA8 pixels (sRGB) that repeat seamlessly, made from
+// `color` with detail picked by `kind` ("grass", "rock", "dirt", "sand",
+// "snow"; anything else gets a plain mottled ground). Alpha is a height
+// (0 low .. 255 high) the shader uses to blend layers by: stones stick out
+// of the grass round them instead of fading into it (Terrain3D's height
+// blending). The same seed gives the same pixels on every machine.
+std::vector<uint8_t> terrainGroundPattern(const std::string& kind, const glm::vec3& color, int size = 256, uint32_t seed = 1);
 
 // Which detail each chunk of a terrain is drawn at, by distance from the
 // camera. Chunks are `cells` x `cells` samples; the step doubles every

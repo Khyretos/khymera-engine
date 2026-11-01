@@ -229,6 +229,21 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
     if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, model);
 }
 
+void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline, VkDescriptorSet materialSet, const void* push, uint32_t pushSize,
+                                   uint32_t stages) {
+    if (m_indices.empty()) return;
+    ensureUploaded(ctx.frameIndex);
+    FrameBuffers& fb = m_frames[ctx.frameIndex];
+    pipeline.bind(*ctx.list);
+    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, materialSet };
+    ctx.list->bindGroups(pipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
+    if (push && pushSize) ctx.list->pushConstants(pipeline, stages, 0, pushSize, push);
+    ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);
+    ctx.list->bindIndexBuffer(fb.indices->ref(), 0, rhi::IndexType::U32);
+    ctx.list->drawIndexed(static_cast<uint32_t>(m_indices.size()), 1, 0, 0, 0);
+    if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, glm::mat4(1.0f));
+}
+
 void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeline, const glm::mat4& model, float metallic, float roughness,
                                       VkDescriptorSet raySet) {
     ensureUploaded(ctx.frameIndex);
