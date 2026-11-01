@@ -129,7 +129,8 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     const VkBufferUsageFlags dst = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     if (newPool) {
         m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, // KKE_LOD_DUMP reads it back
+                                         VMA_MEMORY_USAGE_GPU_ONLY);
     }
     m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
     m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);

@@ -230,7 +230,8 @@ void ModelModule::init(Application& app) {
                                                          "shaders/model.frag.spv", inst);
         PipelineConfig instShadow = shadowConfig;
         instShadow.customVertexBindings = inst.customVertexBindings;
-        instShadow.customVertexAttributes = attrs;
+        // Shadows don't cross-fade: the shadow shader reads no fade range (location 13).
+        instShadow.customVertexAttributes.assign(attrs.begin(), attrs.end() - 1);
         m_instancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_instanced.vert.spv",
                                                                "shaders/shadow.frag.spv", instShadow);
     }
