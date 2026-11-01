@@ -30,6 +30,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cmath>
 
 namespace kke {
@@ -343,6 +344,8 @@ void UiModule::frameStart(const UpdateContext& ctx) {
     if (!m_context || !m_app) return;
     Subtitles::get().update(ctx.dt);
     syncSubtitles();
+    doAccessActions();
+    syncAccessibility(false);
     InputModule* input = m_app->getModule<InputModule>();
     if (!input) return;
     if (!m_finderSet) {
@@ -454,6 +457,15 @@ void UiModule::init(Application& app) {
     m_earcons = std::make_unique<EarconListener>(app);
     for (const char* ev : {"focus", "click", "change"}) m_context->AddEventListener(ev, m_earcons.get(), true);
 
+    // Screen readers: speech for focus changes and captions when nothing else speaks, and the
+    // UI tree for the platform's screen reader where the build has AccessKit.
+    if (!Accessibility::get().hasAnnouncer())
+        if (Accessibility::Announcer speech = Accessibility::systemSpeech()) {
+            Accessibility::get().setAnnouncer(std::move(speech));
+            m_ownsAnnouncer = true;
+        }
+    if (ui::AccessKitBridge::available()) m_access.start(app.window().handle());
+
     // Languages bring their own fonts (Arabic, Hebrew...): loaded as fallback faces, so a name
     // in any of them shows in any UI. Games that load more languages later are picked up
     // when the language changes.
@@ -554,6 +566,87 @@ void UiModule::loadLanguageFonts() {
             if (!Rml::LoadFontFace(font, /*fallback_face=*/true))
                 log::get(name())->warn("font '{}' for language {} not found: its text will show as boxes", font, l.code);
         }
+}
+
+// The UI tree for screen readers: rebuilt when focus moves and a few times a second otherwise
+// (values and texts change without events), sent when a screen reader listens.
+void UiModule::syncAccessibility(bool force) {
+    if (!m_context) return;
+    Rml::Element* focus = m_context->GetFocusElement();
+    const bool focusMoved = reinterpret_cast<uint64_t>(focus) != m_spokenFocus;
+    if (!force && !focusMoved && !m_accessDirty && --m_accessCountdown > 0) return;
+    m_accessCountdown = 10;
+    m_accessDirty = false;
+    const char* title = m_systemInterface.window ? SDL_GetWindowTitle(m_systemInterface.window) : nullptr;
+    m_accessTree = ui::accessTree(*m_context, title ? title : "");
+    // Context pixels -> window pixels (the context starts at the safe area's corner).
+    for (ui::AccessNode& n : m_accessTree.nodes)
+        if (n.id != ui::kRootId) {
+            n.x += m_origin.x;
+            n.y += m_origin.y;
+        }
+    if (!m_accessTree.nodes.empty()) {
+        m_accessTree.nodes[0].width = m_frameSize.x;
+        m_accessTree.nodes[0].height = m_frameSize.y;
+    }
+    m_access.publish(m_accessTree);
+
+    // A screen reader that has the tree reads captions and announcements from its live region;
+    // otherwise they go to the system's speech.
+    const bool bridge = m_access.active();
+    // (A game that set its own announcer keeps it.)
+    if (bridge != m_announcerIsBridge && (m_ownsAnnouncer || !Accessibility::get().hasAnnouncer())) {
+        if (bridge) Accessibility::get().setAnnouncer([this](const std::string& text, bool interrupt) { m_access.announce(text, interrupt); });
+        else Accessibility::get().setAnnouncer(Accessibility::systemSpeech());
+        m_announcerIsBridge = bridge;
+        m_ownsAnnouncer = true;
+    }
+    if (focusMoved) {
+        m_spokenFocus = reinterpret_cast<uint64_t>(focus);
+        // The screen reader says the focused control itself; without one, the engine does.
+        if (!bridge && focus && m_accessTree.focus != ui::kRootId)
+            if (const ui::AccessNode* node = m_accessTree.find(m_accessTree.focus)) Accessibility::get().announce(ui::spoken(*node), true);
+    }
+}
+
+// What a screen reader asked for (move focus, press, change a value), on the main thread.
+void UiModule::doAccessActions() {
+    for (const ui::AccessKitBridge::Action& a : m_access.takeActions()) {
+        Rml::Element* e = m_context ? ui::elementFor(*m_context, a.target) : nullptr;
+        if (!e) continue;
+        auto* control = dynamic_cast<Rml::ElementFormControl*>(e);
+        switch (a.kind) {
+        case ui::AccessKitBridge::Action::Focus: e->Focus(true); break;
+        case ui::AccessKitBridge::Action::Click:
+            e->Focus(true);
+            e->Click();
+            break;
+        case ui::AccessKitBridge::Action::Increment:
+        case ui::AccessKitBridge::Action::Decrement:
+            if (control) {
+                const double lo = e->GetAttribute<double>("min", 0.0), hi = e->GetAttribute<double>("max", 100.0);
+                double step = e->GetAttribute<double>("step", 0.0);
+                if (step <= 0) step = (hi - lo) / 10.0;
+                double v = std::atof(control->GetValue().c_str()) + (a.kind == ui::AccessKitBridge::Action::Increment ? step : -step);
+                v = std::clamp(v, std::min(lo, hi), std::max(lo, hi));
+                char buf[32];
+                std::snprintf(buf, sizeof(buf), "%g", v);
+                control->SetValue(buf);
+            }
+            break;
+        case ui::AccessKitBridge::Action::SetValue:
+            if (control) {
+                if (a.hasNumber) {
+                    char buf[32];
+                    std::snprintf(buf, sizeof(buf), "%g", a.number);
+                    control->SetValue(buf);
+                } else
+                    control->SetValue(a.text);
+            }
+            break;
+        }
+        m_accessDirty = true;
+    }
 }
 
 // The lines on screen, when they change: speaker, then the words, newest at the bottom.
@@ -762,6 +855,11 @@ void UiModule::onEvent(const SDL_Event& event) {
         case SDL_EVENT_TEXT_INPUT:
             m_context->ProcessTextInput(Rml::String(event.text.text));
             break;
+        case SDL_EVENT_WINDOW_MOVED:
+        case SDL_EVENT_WINDOW_RESIZED:
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: m_access.windowChanged(m_systemInterface.window); break;
+        case SDL_EVENT_WINDOW_FOCUS_GAINED: m_access.windowFocus(true); break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST: m_access.windowFocus(false); break;
         case SDL_EVENT_TEXT_EDITING:
             m_composition.edit(event.edit.text ? event.edit.text : "", event.edit.start, event.edit.length);
             break;
@@ -771,6 +869,11 @@ void UiModule::onEvent(const SDL_Event& event) {
 }
 
 void UiModule::shutdown() {
+    m_access.stop();
+    if (m_ownsAnnouncer) Accessibility::get().setAnnouncer({});
+    m_ownsAnnouncer = m_announcerIsBridge = false;
+    m_accessTree = {};
+    m_spokenFocus = 0;
     if (m_localeListener) Localization::get().removeOnChange(m_localeListener);
     m_localeListener = 0;
     m_subtitleDoc = nullptr;

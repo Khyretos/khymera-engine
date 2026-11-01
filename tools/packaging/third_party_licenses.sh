@@ -83,6 +83,8 @@ fi
 add "AMD FEMFX" "$repo/external/FEMFX"
 add "bc7enc" "$repo/external/bc7enc"
 add "cgltf" "$repo/external/cgltf"
+add "HarfBuzz" "$repo/external/harfbuzz"
+add "RmlUi HarfBuzz font engine" "$repo/external/rmlui-harfbuzz"
 add "Noto fonts (assets/fonts)" "$repo/assets/fonts"
 add "Xelu's Free Controller & Key Prompts (assets/prompts/xelu, CC0)" "$repo/assets/prompts/xelu"
 for f in "$repo"/LICENSES/*.txt; do
@@ -97,7 +99,16 @@ if [ -n "$deps" ]; then
 		[ -d "$src" ] || continue
 		comp="$(basename "$src" -src)"
 		# Tests and build-time tools only, not shipped.
-		case "$comp" in googletest | wayland_scanner_src) continue ;; esac
+		case "$comp" in googletest | wayland_scanner_src | corrosion) continue ;; esac
+		if [ "$comp" = accesskit_c ]; then
+			# MIT (we take MIT of its MIT/Apache choice) and the Chromium notice; its COPYING.LIB
+			# covers only its Meson build files, which are not used.
+			for f in "$src/LICENSE-MIT" "$src/LICENSE.chromium"; do
+				banner "AccessKit" "$(basename "$f")"
+				cat "$f"
+			done
+			continue
+		fi
 		add "$comp" "$src"
 	done
 fi

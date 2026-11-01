@@ -4,6 +4,8 @@
 #include "kke/Capabilities.h"
 #include "kke/RmlVulkanRenderInterface.h"
 #include "kke/UiText.h"
+#include "kke/AccessKitBridge.h"
+#include "kke/UiAccess.h"
 
 #include <glm/glm.hpp>
 #include <RmlUi/Core/Element.h>
@@ -185,6 +187,18 @@ private:
     std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
     std::unique_ptr<Rml::FontEngineInterface> m_fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
     ui::TextComposition m_composition;     // IME: the text being composed, shown in the focused field
+    // Screen readers (docs/ACCESSIBILITY.md "Screen reader"): the UI's tree, sent to the platform
+    // through AccessKit when the build has it; without a screen reader attached, focus changes are
+    // spoken through Accessibility::announce.
+    void syncAccessibility(bool force);
+    void doAccessActions();
+    ui::AccessKitBridge m_access;
+    ui::AccessTree m_accessTree;
+    uint64_t m_spokenFocus = 0;
+    int m_accessCountdown = 0;
+    bool m_accessDirty = true;
+    bool m_announcerIsBridge = false;
+    bool m_ownsAnnouncer = false;
     int m_localeListener = 0;
     Rml::ElementDocument* m_subtitleDoc = nullptr;
     unsigned m_subtitleRevision = ~0u;
