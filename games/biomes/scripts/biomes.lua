@@ -130,7 +130,7 @@ local MEADOW = "POLYGON_NatureBiomes_MeadowForest"
 local function meadow()
   terrain.create{ size = SIZE, resolution = RES, height = 28, seed = 11, feature = 90, roughness = 0.45,
                   layers = { { name = "grass", color = Vec(0.24, 0.40, 0.12) }, { name = "rock", color = Vec(0.42, 0.40, 0.36) },
-                             { name = "dirt", color = Vec(0.36, 0.27, 0.16) }, { name = "flowers", color = Vec(0.34, 0.46, 0.14) } } }
+                             { name = "dirt", color = Vec(0.36, 0.27, 0.16) }, { name = "flowers", color = Vec(0.52, 0.40, 0.13) } } }
   terrain.erode{ droplets = 60000, seed = 11 }
   terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }
   terrain.biomes{ seed = 11, blend = 0.2,
@@ -154,8 +154,10 @@ local function meadow()
   -- on gentle ground, and 3-4.5 m ones, more of them, on the slopes up to 20 degrees, which keeps the carpet full.
   scatterAll(MEADOW, { "SM_Env_Wildflowers_Patch_01" },
              { layer = "flowers", density = 8, maxSlope = 8, scale = { 0.3, 0.45 }, align = true, sway = 0.8, seed = 7, max = 20000 })
+  -- The carpet's colour itself is painted into the ground (the "flowers" layer, a warm orange-green), which costs
+  -- nothing; these few small patches on the slopes only add depth to it (density 22 cost 3 ms of GPU, 6 about 1).
   scatterAll(MEADOW, { "SM_Env_Wildflowers_Patch_01" },
-             { layer = "flowers", density = 10, maxSlope = 20, scale = { 0.15, 0.25 }, align = true, sway = 0.8, seed = 8, max = 20000 })
+             { layer = "flowers", density = 6, maxSlope = 20, scale = { 0.15, 0.25 }, align = true, sway = 0.8, seed = 8, max = 20000 })
   -- Boulders keep out of the glade too: the camera skims 3 m over the ground there.
   scatterAll(MEADOW, { "SM_Env_Rock_01", "SM_Env_Rock_02", "SM_Env_Rock_03", "SM_Env_Rock_Pile_01", "SM_Env_Rock_Pile_04" },
              { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5, clear = glade })
