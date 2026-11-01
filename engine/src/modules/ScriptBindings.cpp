@@ -367,6 +367,28 @@ void ScriptModule::bindModels() {
         models->playAnimation(inst, clip, lua_isnoneornil(L, 3) ? true : bool(lua_toboolean(L, 3)), float(luaL_optnumber(L, 4, 1.0)));
         return 0;
     });
+    // models.share(instance [, on = true]) -> whether it is drawn from a shared pose now (ENG-F73: a crowd's
+    // looping clips skinned once per copy and drawn instanced; docs/AI.md "Crowds").
+    // models.stats() -> {draws, instanced, shared, copies}: last frame's draw calls, instances drawn instanced,
+    // instances drawn from shared poses, and the shared-pose copies alive.
+    vm.registerFunction("models", "stats", [models](lua_State* L) {
+        lua_createtable(L, 0, 4);
+        lua_pushinteger(L, lua_Integer(models->drawCallsLastFrame()));
+        lua_setfield(L, -2, "draws");
+        lua_pushinteger(L, lua_Integer(models->instancedLastFrame()));
+        lua_setfield(L, -2, "instanced");
+        lua_pushinteger(L, lua_Integer(models->sharedDrawnLastFrame()));
+        lua_setfield(L, -2, "shared");
+        lua_pushinteger(L, lua_Integer(models->poseCopies()));
+        lua_setfield(L, -2, "copies");
+        return 1;
+    });
+    vm.registerFunction("models", "share", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.share");
+        models->setSharedPose(inst, lua_isnoneornil(L, 2) ? true : bool(lua_toboolean(L, 2)));
+        lua_pushboolean(L, models->sharesPose(inst));
+        return 1;
+    });
     // models.lod(instance) -> level of detail now (0 = full). models.autoLod([on]) -> whether automatic levels of
     // detail are on (docs/LOD.md); models.lodStats() -> instances below full detail, triangles saved (last frame).
     vm.registerFunction("models", "lod", [models, owned](lua_State* L) {
@@ -1801,6 +1823,10 @@ void ScriptModule::bindCrowd() {
                 };
                 c.walk = clip("walk");
                 c.idle = clip("idle");
+                // Shared poses (ENG-F73): skinned once per clip copy, drawn instanced. share = false keeps its own.
+                lua_getfield(L, 2, "share");
+                c.shared = lua_isnil(L, -1) || lua_toboolean(L, -1);
+                lua_pop(L, 1);
             }
         }
         c.id = m_crowd->add(pos, p);
@@ -1810,13 +1836,16 @@ void ScriptModule::bindCrowd() {
             return 2;
         }
         c.source = m_vm->currentSource();
+        if (c.model && c.shared && models) models->setSharedPose(c.model, true);
         if (c.idle >= 0 && models) models->playAnimation(c.model, c.idle, true);
         m_crowdMembers.push_back(c);
         lua_pushinteger(L, lua_Integer(c.id));
         return 1;
     });
-    vm.registerFunction("crowd", "remove", [this, member](lua_State* L) {
-        const ai::Crowd::AgentId id = member(L, 1, "crowd.remove").id;
+    vm.registerFunction("crowd", "remove", [this, member, models](lua_State* L) {
+        const CrowdMember& gone = member(L, 1, "crowd.remove");
+        const ai::Crowd::AgentId id = gone.id;
+        if (gone.model && gone.shared && models) models->setSharedPose(gone.model, false); // the model plays on its own again
         m_crowd->remove(id);
         std::erase_if(m_crowdMembers, [&](const CrowdMember& c) { return c.id == id; });
         return 0;

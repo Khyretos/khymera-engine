@@ -310,6 +310,7 @@ private:
         uint32_t model = 0;    // a models.spawn instance it moves, 0 = none
         int walk = -1, idle = -1; // its clips
         bool walking = false;
+        bool shared = false; // its model draws from a shared pose (ModelModule::setSharedPose)
         float yaw = 0.0f;    // where it walks (radians, 0 = +Z)
         float facing = 0.0f; // where the model faces in its own space (modelForward): UAL's mannequin -Z, Synty +Z
     };

@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <unordered_set>
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
@@ -602,6 +603,9 @@ void ModelModule::remove(InstanceId id) {
         m_gpuSlots.release(static_cast<uint32_t>(inst.gpuSlot));
     }
     m_gpuLayoutDirty = true; // its group shrank
+    if (inst.leader)
+        if (auto l = m_instances.find(inst.leader); l != m_instances.end() && l->second.followers) --l->second.followers; // frameStart removes it once unfollowed
+    if (inst.isLeader) m_leaders.erase(inst.leaderKey);
     dropRigged(inst);
     m_instances.erase(it);
 }
@@ -671,6 +675,7 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
     it->second.toon = toon;
     it->second.outline = outline;
     refreshDrawEntry(it->second); // toon copies stay on the CPU path
+    reassignPose(id, it->second);
     if (!toon || m_toonPipeline) return;
     // Made on first use, so games without toon shading needn't ship its shaders.
     Application& app = *m_app;
@@ -708,6 +713,7 @@ void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed)
     if (inst.clip < 0) {
         for (size_t b = 0; b < data.bones.size(); ++b) inst.locals[b] = data.bones[b].localRest;
     }
+    reassignPose(id, inst);
 }
 
 void ModelModule::setSkinJiggle(InstanceId id, std::vector<SkinJiggleOffset> zones) {
@@ -719,13 +725,20 @@ void ModelModule::setSkinJiggle(InstanceId id, std::vector<SkinJiggleOffset> zon
 
 std::vector<glm::mat4>* ModelModule::boneLocals(InstanceId id) {
     auto it = m_instances.find(id);
-    return it == m_instances.end() || it->second.locals.empty() ? nullptr : &it->second.locals;
+    if (it == m_instances.end() || it->second.locals.empty()) return nullptr;
+    if (!it->second.ownPose) {
+        // Asked for to be edited: it plays on its own from now on.
+        it->second.ownPose = true;
+        reassignPose(id, it->second);
+    }
+    return &it->second.locals;
 }
 
 void ModelModule::setBoneWorldOverride(InstanceId id, std::vector<glm::mat4> world) {
     if (auto it = m_instances.find(id); it != m_instances.end()) {
         it->second.worldOverride = std::move(world);
         refreshDrawEntry(it->second);
+        reassignPose(id, it->second);
     }
 }
 
@@ -734,6 +747,7 @@ void ModelModule::setPoseModifier(InstanceId id, PoseModifier modifier) {
     if (it == m_instances.end()) return;
     it->second.modifier = std::move(modifier);
     it->second.modified.clear();
+    reassignPose(id, it->second);
 }
 
 std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const {
@@ -750,7 +764,8 @@ std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const
 
 std::vector<glm::mat4> ModelModule::boneWorld(InstanceId id) const {
     auto it = m_instances.find(id);
-    return it == m_instances.end() ? std::vector<glm::mat4>{} : currentBoneWorld(it->second);
+    if (it == m_instances.end()) return {};
+    return currentBoneWorld(it->second.leader ? m_instances.at(it->second.leader) : it->second); // a follower is posed as its leader
 }
 
 void ModelModule::setSway(InstanceId instance, float sway) {
@@ -775,6 +790,12 @@ void ModelModule::frameStart(const UpdateContext&) {
     ++m_moveEpoch;
     m_motionData.clear();
     m_motionBatches.clear();
+    // Shared-pose copies nobody follows any more (kept a frame, so a crowd
+    // switching between walk and idle doesn't make and drop them).
+    std::vector<uint32_t> unfollowed;
+    for (const auto& [key, leader] : m_leaders)
+        if (!m_instances.at(leader).followers) unfollowed.push_back(leader);
+    for (uint32_t leader : unfollowed) remove(leader);
 }
 
 namespace {
@@ -893,7 +914,7 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
         size_t si = 0;
         for (const GpuMesh& gm : lm.meshes) {
             if (gm.skinned) {
-                SkinnedBuffers& sb = inst->skinned[si++];
+                SkinnedBuffers& sb = drawnSkin(*inst, si++);
                 if (!sb.indexCount || !sb.vertices[slot]) continue;
                 // Last frame's skinned vertices where they were made, else this frame's (rigid motion only).
                 const rhi::Buffer& prev = sb.vertices[prevSlot] ? *sb.vertices[prevSlot] : *sb.vertices[slot];
@@ -1022,7 +1043,20 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
         const LoadedModel& lm = *m_models[b.model];
         const VkDeviceSize off = sizeof(MotionInstanceGpu) * b.first;
         vkCmdBindVertexBuffers(cmd, 1, 1, &ib, &off);
+        auto leader = b.leader ? m_instances.find(b.leader) : m_instances.end();
+        size_t si = 0;
         for (const GpuMesh& gm : lm.meshes) {
+            if (gm.skinned && leader != m_instances.end()) {
+                // Shared-pose followers: the leader's skinned vertices, each moved by its own matrices.
+                SkinnedBuffers& sb = leader->second.skinned[si++];
+                if (!sb.indexCount || !sb.vertices[slot]) continue;
+                const VkBuffer vb = rhi::VulkanBuffer::handle(*sb.vertices[slot]);
+                const VkDeviceSize zero = 0;
+                vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &zero);
+                vkCmdBindIndexBuffer(cmd, rhi::VulkanBuffer::handle(*sb.indices), 0, VK_INDEX_TYPE_UINT32);
+                vkCmdDrawIndexed(cmd, sb.indexCount, b.count, 0, 0, 0);
+                continue;
+            }
             if (gm.skinned || !gm.mesh) continue;
             gm.mesh->bind(cmd); // binding 0 and the indices (full detail: a far copy on a lower level differs by a hair)
             gm.mesh->drawInstanced(cmd, b.count);
@@ -1110,6 +1144,7 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
         inst.clipStarted = false;
         inst.clipTime += ctx.dt * inst.clipSpeed;
         if (inst.clipTime > anim.duration) inst.clipTime = inst.clipLoop && anim.duration > 0.0f ? std::fmod(inst.clipTime, anim.duration) : anim.duration;
+        if (inst.leader) continue; // posed by its leader: its events above, no pose of its own
         // Linear blend between the two nearest sampled frames.
         float f = inst.clipTime * anim.sampleRate;
         size_t f0 = std::min(static_cast<size_t>(f), anim.frames.size() - 1);
@@ -1134,6 +1169,7 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
         inst.deformed.clear();
         inst.deformedInModelSpace = false;
         refreshDrawEntry(inst);
+        reassignPose(id, inst);
         return;
     }
     inst.deformedInModelSpace = modelSpace;
@@ -1165,6 +1201,7 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
     }
     ++inst.deformVersion;
     refreshDrawEntry(inst);
+    reassignPose(id, inst);
 }
 
 void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vector<ModelVertex>>& parts) {
@@ -1197,6 +1234,7 @@ void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vect
     }
     ++inst.deformVersion;
     refreshDrawEntry(inst);
+    reassignPose(id, inst);
 }
 
 bool ModelModule::isDeformed(InstanceId id) const {
@@ -1537,7 +1575,7 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     const uint32_t slot = m_app->renderer().currentFrameIndex();
     m_toSkin.clear();
     for (auto& [id, inst] : m_rigged)
-        if (inst->visible && inst->gpuSkin && inst->deformed.empty()) m_toSkin.push_back(inst);
+        if (((inst->visible && !inst->leader) || (inst->isLeader && inst->followers)) && inst->gpuSkin && inst->deformed.empty()) m_toSkin.push_back(inst);
     if (m_toSkin.empty()) return;
     if (!m_skinWorkers || m_toSkin.size() < 4) {
         for (Instance* inst : m_toSkin) packSkin(*inst, slot);
@@ -1565,6 +1603,10 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
 }
 
 void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex) {
+    if (inst.leader) {
+        skinInstance(m_instances.at(inst.leader), frameIndex); // drawn from its leader's vertices
+        return;
+    }
     if (m_gpuSkinning || inst.skinnedFrame == m_frame || inst.skinned.empty()) return; // GPU skinning: computeEveryFrame did it
     inst.skinnedFrame = m_frame;
     const LoadedModel& lm = *m_models.at(inst.model); // no operator[]: this runs on several threads at once
@@ -1811,6 +1853,7 @@ void ModelModule::setMorphWeights(InstanceId id, const std::map<std::string, flo
     inst.morphByName = byName;
     ++inst.morphVersion;
     if (inst.morphParts.size() != inst.skinned.size()) inst.morphParts.resize(inst.skinned.size());
+    reassignPose(id, inst);
 }
 
 void ModelModule::setMorphWeight(InstanceId id, const std::string& name, float weight) {
@@ -1833,6 +1876,7 @@ FaceRig& ModelModule::face(InstanceId id) {
         addRigged(id, inst); // its face eases every frame
         inst.face = std::make_unique<FaceRig>();
         inst.face->bind(kke::morphNames(m_models.at(inst.model)->data));
+        reassignPose(id, inst);
     }
     return *inst.face;
 }
@@ -1883,11 +1927,113 @@ void ModelModule::uploadMorphBind(Instance& inst, uint32_t slot) {
     if (rewrite && inst.gpuSkin && inst.gpuSkin->data[slot]) writeSkinSets(inst, slot);
 }
 
+// ---- Crowds: shared poses (ENG-F73)
+
+void ModelModule::setSharedPose(InstanceId id, bool shared) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.isLeader || it->second.sharePose == shared) return;
+    it->second.sharePose = shared;
+    reassignPose(id, it->second);
+}
+
+bool ModelModule::sharesPose(InstanceId id) const {
+    const auto it = m_instances.find(id);
+    return it != m_instances.end() && it->second.leader != 0;
+}
+
+ModelModule::SkinnedBuffers& ModelModule::drawnSkin(Instance& inst, size_t part) {
+    return inst.leader ? m_instances.at(inst.leader).skinned[part] : inst.skinned[part];
+}
+
+// Which copy an instance follows now, if any: a looping clip, nothing that
+// needs a pose of its own.
+void ModelModule::reassignPose(InstanceId id, Instance& inst) {
+    if (inst.isLeader) return;
+    uint32_t want = 0;
+    if (inst.sharePose && !inst.ownPose && inst.clip >= 0 && inst.clipLoop && !inst.skinned.empty() && !inst.modifier && inst.worldOverride.empty() &&
+        inst.morphVersion == 0 && !inst.face && !inst.toon && inst.deformed.empty()) {
+        // Spread over the copies by id (a hash, so ids in a row aren't copies in a row).
+        const uint32_t mix = (id * 2654435761u) >> 16;
+        want = leaderFor(inst.model, inst.clip, inst.clipSpeed, static_cast<int>(mix % kPoseCopies));
+    }
+    if (want == inst.leader) return;
+    if (inst.leader)
+        if (auto l = m_instances.find(inst.leader); l != m_instances.end() && l->second.followers) --l->second.followers;
+    inst.leader = want;
+    if (!want) {
+        inst.skinnedFrame = ~0ull; // its own pose from the next frame: skinned again
+        return;
+    }
+    Instance& leader = m_instances.at(want);
+    ++leader.followers;
+    inst.clipTime = leader.clipTime; // events in step with what's drawn
+}
+
+uint32_t ModelModule::leaderFor(ModelId model, int clip, float speed, int copy) {
+    const std::array<int32_t, 4> key{ static_cast<int32_t>(model), clip, static_cast<int32_t>(std::lround(speed * 1000.0f)), copy };
+    if (auto it = m_leaders.find(key); it != m_leaders.end()) return it->second;
+    const InstanceId id = spawn(model, glm::mat4(1.0f));
+    if (!id) return 0;
+    Instance& leader = m_instances.at(id);
+    leader.isLeader = true;
+    leader.leaderKey = key;
+    leader.visible = false; // never drawn itself: only through its followers
+    refreshDrawEntry(leader);
+    const ModelAnimation& anim = m_models.at(model)->data.animations[static_cast<size_t>(clip)];
+    leader.clip = clip;
+    leader.clipLoop = true;
+    leader.clipSpeed = speed;
+    leader.clipTime = anim.duration * static_cast<float>(copy) / static_cast<float>(kPoseCopies);
+    m_leaders[key] = id;
+    return id;
+}
+
+// The followers this pass might see, grouped by leader, level of detail,
+// texture and overlay: one instanced draw per group and mesh part.
+void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out, std::vector<InstanceGpu>& data, bool cameraView) {
+    out.clear();
+    ++m_poseStamp;
+    if (m_leaders.empty() || !m_instancing) return;
+    m_poseScratch.clear();
+    for (auto& [id, ip] : m_rigged) {
+        Instance& inst = *ip;
+        if (!inst.leader || !inst.visible || !mightBeVisible(inst, f)) continue;
+        std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), 0, inst.overlay ? 1u : 0u };
+        std::memcpy(&key[2], &inst.textureOverride, sizeof(VkDescriptorSet));
+        m_poseScratch.emplace_back(key, &inst);
+    }
+    // Stable: the same followers in the same order every frame.
+    std::stable_sort(m_poseScratch.begin(), m_poseScratch.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (size_t i = 0; i < m_poseScratch.size();) {
+        size_t j = i;
+        while (j < m_poseScratch.size() && m_poseScratch[j].first == m_poseScratch[i].first) ++j;
+        const Instance& first = *m_poseScratch[i].second;
+        PoseBatch b{ first.leader, first.model, first.textureOverride, first.overlay, first.lod, static_cast<uint32_t>(data.size()),
+                     static_cast<uint32_t>(j - i) };
+        MotionBatch moving{ first.model, static_cast<uint32_t>(m_motionData.size()), 0, first.leader, first.lod };
+        for (size_t k = i; k < j; ++k) {
+            Instance& inst = *m_poseScratch[k].second;
+            data.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(lodKeepAll(), 0.0f, 0.0f) }); // no wind sway on people; no cross-fade
+            inst.poseDrawn = m_poseStamp;
+            if (cameraView) {
+                // Skinned: always its motion vectors (it moves rigidly; its limbs are the copy's).
+                m_motionData.push_back({ inst.transform, inst.prevTransform, glm::vec4(0.0f) });
+                ++moving.count;
+            }
+        }
+        if (moving.count) m_motionBatches.push_back(moving);
+        out.push_back(b);
+        i = j;
+    }
+}
+
 void ModelModule::skinVisible(const Frustum& f, uint32_t frameIndex) {
     if (m_gpuSkinning) return; // computeEveryFrame skinned every visible instance
     m_toSkin.clear();
     for (auto& [id, inst] : m_rigged)
-        if (inst->visible && !inst->skinned.empty() && inst->skinnedFrame != m_frame && mightBeVisible(*inst, f)) m_toSkin.push_back(inst);
+        if (!inst->skinned.empty() && inst->skinnedFrame != m_frame &&
+            ((inst->visible && !inst->leader && mightBeVisible(*inst, f)) || (inst->isLeader && inst->followers)))
+            m_toSkin.push_back(inst);
     if (!m_skinWorkers || m_toSkin.size() < 4) {
         for (Instance* inst : m_toSkin) skinInstance(*inst, frameIndex);
         return;
@@ -2091,10 +2237,16 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
                      drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
     if (gpu) m_shadowPipeline->bind(*ctx.list);
     // Instanced groups first; what they drew is skipped below.
-    if (m_showMeshes && !gpu) {
-        buildBatches(lightFrustum, m_batches, m_instanceData, false);
+    if (m_showMeshes) {
+        if (gpu) {
+            m_batches.clear();
+            m_instanceData.clear();
+        } else {
+            buildBatches(lightFrustum, m_batches, m_instanceData, false);
+        }
+        buildPoseBatches(lightFrustum, m_poseBatches, m_instanceData, false);
         uploadInstances(pass, ctx.frameIndex, m_instanceData);
-        if (!m_batches.empty()) {
+        if (!m_batches.empty() || !m_poseBatches.empty()) {
             m_instancedShadowPipeline->bind(*ctx.list);
             ShadowPushConstants pc{ ctx.lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
             ctx.list->pushConstants(*m_instancedShadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
@@ -2104,6 +2256,23 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
                 VkDeviceSize off = sizeof(InstanceGpu) * b.first;
                 ctx.list->bindVertexBuffer(1, ib, off);
                 for (const GpuMesh& gm : lm.meshes) drawStatic(*ctx.list, gm, b.lod, b.count);
+            }
+            for (const PoseBatch& b : m_poseBatches) {
+                const LoadedModel& lm = *m_models[b.model];
+                Instance& leader = m_instances.at(b.leader);
+                ctx.list->bindVertexBuffer(1, ib, sizeof(InstanceGpu) * b.first);
+                size_t si = 0;
+                for (const GpuMesh& gm : lm.meshes) {
+                    if (!gm.skinned) {
+                        drawStatic(*ctx.list, gm, b.lod, b.count);
+                        continue;
+                    }
+                    SkinnedBuffers& sb = leader.skinned[si++];
+                    const GpuLod* lod = lodIndices(gm, b.lod);
+                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                    ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+                    ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, b.count, 0, 0, 0);
+                }
             }
             m_shadowPipeline->bind(*ctx.list);
         }
@@ -2119,6 +2288,7 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
             if (!inst.visible) continue;
             if (!mightBeVisible(inst, lightFrustum)) continue;
             if (!gpu && !m_batches.empty() && inst.shadowBatched == m_shadowStamp) continue; // drawn instanced above
+            if (inst.leader && inst.poseDrawn == m_poseStamp) continue; // drawn with its shared pose above
             skinInstance(inst, ctx.frameIndex);
             if (!inst.deformed.empty()) {
                 uploadDeformed(inst, ctx.frameIndex);
@@ -2138,7 +2308,7 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
             size_t si = 0;
             for (const GpuMesh& gm : lm.meshes) {
                 if (gm.skinned) {
-                    SkinnedBuffers& sb = inst.skinned[si++];
+                    SkinnedBuffers& sb = drawnSkin(inst, si++);
                     const GpuLod* lod = lodIndices(gm, inst.lod);
                     ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
                     ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
@@ -2190,10 +2360,13 @@ void ModelModule::render(const RenderContext& ctx) {
         const bool fades = ctx.viewIndex == 0 && m_lodFade > 0.0f; // cross-fades in the first view
         if (gpu) {
             m_batches.clear();
+            m_instanceData.clear();
         } else {
             buildBatches(frustum, m_batches, m_instanceData, true, &ctx.cameraPos, fades);
-            uploadInstances(pass, ctx.frameIndex, m_instanceData);
         }
+        // Shared poses (ENG-F73): their copies after the rigid ones, in the same buffer.
+        buildPoseBatches(frustum, m_poseBatches, m_instanceData, true);
+        uploadInstances(pass, ctx.frameIndex, m_instanceData);
         if (!m_batches.empty()) {
             m_instancedPipeline->bind(*ctx.list);
             ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
@@ -2226,6 +2399,45 @@ void ModelModule::render(const RenderContext& ctx) {
                 m_instancedCount += b.count;
             }
         }
+        if (ctx.viewIndex == 0) m_sharedDrawn = 0;
+        if (!m_poseBatches.empty()) {
+            m_instancedPipeline->bind(*ctx.list);
+            ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+            const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
+            VkDescriptorSet bound = m_defaultSurface;
+            for (const PoseBatch& b : m_poseBatches) {
+                const LoadedModel& lm = *m_models[b.model];
+                Instance& leader = m_instances.at(b.leader);
+                ctx.list->bindVertexBuffer(1, ib, sizeof(InstanceGpu) * b.first);
+                size_t si = 0;
+                for (const GpuMesh& gm : lm.meshes) {
+                    const GpuMaterial& mat = lm.materials[gm.material];
+                    VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+                    if (b.textureOverride && mat.albedo) tex = b.textureOverride;
+                    if (tex != bound) {
+                        ctx.list->bindGroups(*m_instancedPipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
+                        bound = tex;
+                    }
+                    PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
+                                      glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
+                                      glm::vec4(mat.color, 0.0f) };
+                    ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
+                    if (gm.skinned) {
+                        // The leader's skinned vertices, every follower placed by its own matrix.
+                        SkinnedBuffers& sb = leader.skinned[si++];
+                        const GpuLod* lod = lodIndices(gm, b.lod);
+                        ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                        ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+                        ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, b.count, 0, 0, 0);
+                    } else {
+                        drawStatic(*ctx.list, gm, b.lod, b.count);
+                    }
+                    ++m_drawCalls;
+                }
+                m_instancedCount += b.count;
+                m_sharedDrawn += b.count;
+            }
+        }
         m_pipeline->bind(*ctx.list);
         ctx.list->bindGroups(*m_pipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
         VkDescriptorSet boundTexture = m_defaultSurface;
@@ -2249,6 +2461,7 @@ void ModelModule::render(const RenderContext& ctx) {
             m_countOccluded = false;
             if (!visible) { ++m_culled; continue; }
             if (inst.batchedFrame == m_viewPass) continue; // drawn instanced above
+            if (inst.leader && inst.poseDrawn == m_poseStamp) continue; // drawn with its shared pose above
             if (inst.toon && m_toonPipeline) {
                 m_toons.push_back(&inst);
                 continue;
@@ -2292,7 +2505,7 @@ void ModelModule::render(const RenderContext& ctx) {
                         ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
                     }
                 } else if (gm.skinned) {
-                    SkinnedBuffers& sb = inst.skinned[si++];
+                    SkinnedBuffers& sb = drawnSkin(inst, si++);
                     const GpuLod* level = lodIndices(gm, lod);
                     ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
                     ctx.list->bindIndexBuffer((level ? level->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
@@ -2491,6 +2704,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
         for (const StandIn::Part& p : it->second) scene.remove(p.geometry);
         it = m_skinnedRays.erase(it);
     }
+    std::unordered_set<InstanceId> refitted;
     for (auto& [iid, inst] : m_instances) {
         if (!inst.visible) continue;
         for (const StandIn::Part& part : rigidFor(inst.model, scene, context.classic).parts) {
@@ -2498,14 +2712,18 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             scene.add(part.geometry, inst.transform, static_cast<uint32_t>(materials.size() - 1));
         }
         // Skinned parts: their skinned vertices this frame (model space), refitted; KKE over a simplified index list.
+        // A shared-pose follower is its leader's geometry, refitted once however many follow it.
         if (inst.skinned.empty()) continue;
-        std::vector<StandIn::Part>& parts = m_skinnedRays[iid];
+        const InstanceId source = inst.leader ? inst.leader : iid;
+        Instance& posed = inst.leader ? m_instances.at(inst.leader) : inst;
+        const bool refit = refitted.insert(source).second;
+        std::vector<StandIn::Part>& parts = m_skinnedRays[source];
         const LoadedModel& lm = *m_models.at(inst.model);
         size_t si = 0;
         for (const GpuMesh& gm : lm.meshes) {
             if (!gm.skinned) continue;
-            if (si >= inst.skinned.size()) break;
-            SkinnedBuffers& sb = inst.skinned[si];
+            if (si >= posed.skinned.size()) break;
+            SkinnedBuffers& sb = posed.skinned[si];
             rhi::Buffer& vb = *sb.vertices[context.frame % Renderer::kMaxFramesInFlight];
             const uint32_t vertexCount = static_cast<uint32_t>(lm.data.meshes[gm.meshIndex].vertices.size());
             uint32_t indexCount = sb.indexCount;
@@ -2522,7 +2740,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             if (parts.size() <= si)
                 parts.push_back({ scene.addDynamic(rhi::VulkanBuffer::deviceAddress(vb), sizeof(Vertex), vertexCount, indices, indexCount),
                                   partColor(lm.data, lm.data.meshes[gm.meshIndex]) });
-            scene.refit(context.cmd, parts[si].geometry, rhi::VulkanBuffer::deviceAddress(vb));
+            if (refit) scene.refit(context.cmd, parts[si].geometry, rhi::VulkanBuffer::deviceAddress(vb));
             // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;
             m.color = parts[si].color * glm::vec4(inst.tint, 1.0f);

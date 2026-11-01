@@ -232,6 +232,37 @@ crossing a 60 m square through a 6 m gap take about 0.4 ms an update
 few centimetres. Lua: `crowd.*` (SCRIPTING.md "Crowds"), which also moves
 a model per agent and plays its walk and idle clips.
 
+Drawing them: shared poses (`ModelModule::setSharedPose`). Each agent's
+model would otherwise be posed, skinned and drawn on its own: 300 agents
+were 300 poses on the CPU, 300 skinning dispatches and 600 draws (two
+mesh parts). A model that shares its pose plays its looping clip as one of
+8 copies of that clip (`kPoseCopies`; which one comes from its id, so
+neighbours don't step together). Each copy is a hidden instance, posed and
+skinned once a frame. Every agent on that copy is drawn from the copy's
+skinned vertices in one instanced draw per mesh part, grouped by level of
+detail, texture and overlay. Shadows, motion vectors and ray tracing use
+the copy too. This is the idea behind Unreal's Animation Sharing plugin,
+done with our own instanced pipeline. The same 300 walkers in the cloud
+(lavapipe): about 40 draws and 10 to 16 skinning dispatches a frame, with no
+validation errors.
+
+What it gives up:
+- Agents on the same copy are in step.
+- Switching clips jumps to the copy's pose (no blend).
+- Limbs have no motion vectors of their own (only the agent's movement),
+  the same as single skinned models.
+
+An agent goes back to its own pose when it needs one: a pose modifier
+(look-at, foot placement), a world override (ragdoll), blend shapes, a
+face, toon shading, or a script editing its bones. Lua crowds share by
+default (`crowd.add{..., share = false}` keeps an agent's own pose);
+`models.share(inst)` does it for any model.
+
+Not done yet:
+- Vertex animation textures for the far levels of detail (no skinning at
+  all).
+- Followers still keep their own skinned vertex buffers.
+
 ## Behaviour trees
 
 `kke/ai/BehaviorTree.h` (ENG-F71) is the layer for scripted behaviour: a
