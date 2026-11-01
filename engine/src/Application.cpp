@@ -1452,6 +1452,7 @@ void Application::run() {
         // Rendering below always runs regardless of m_paused — only
         // simulation (fixedUpdate/update/compute) is gated here.
         bool advancingThisFrame = !m_paused || m_stepRequested;
+        joinLiveLightProbes(); // its rays read the physics world, which the steps below change
         {
             UpdateContext frameCtx{ dt, totalTime };
             for (Module* m : m_initOrder) safeInvoke(m, "frameStart", [&] { m->frameStart(frameCtx); });
@@ -2154,6 +2155,7 @@ void Application::run() {
         if (Profiler::get().stopCapture(&error)) log::get("Profiler")->info("capture saved to {}\n{}", Profiler::get().lastCapturePath(), Profiler::get().lastCaptureSummary());
         else log::get("Profiler")->warn("capture not saved: {}", error);
     }
+    joinLiveLightProbes(); // before the modules (and the physics world its rays read) shut down
     if (m_bench) writeBenchmarkReport();
     // Developer builds: KKE_REPLAY_SAVE=file keeps this session's replay, so a
     // script can record a run and play it back with KKE_REPLAY=file.
@@ -2497,8 +2499,15 @@ void Application::stepLightProbeBake() {
     // A slice a frame: probes until about 4 ms have gone (a whole bounce in a screenshot test, so it is the same every run).
     const bool allAtOnce = m_harness != nullptr;
     const Stopwatch watch;
+    double pumpedAt = 0.0;
     while (b.next < b.current.probes().size() && (allAtOnce || watch.ms() < 4.0)) {
-        const size_t n = allAtOnce ? b.current.probes().size() : 4;
+        // A whole bounce can take a minute: keep answering the desktop meanwhile (Hyprland and GNOME
+        // ask "not responding?" after a few seconds). Events wait in SDL's queue for the next frame.
+        if (allAtOnce && watch.ms() - pumpedAt > 100.0) {
+            SDL_PumpEvents();
+            pumpedAt = watch.ms();
+        }
+        const size_t n = allAtOnce ? 64 : 4;
         b.current.bakeRange(b.scene, b.settings, b.bounce, b.bounce > 0 ? &b.previous : nullptr, b.next, n);
         b.next = std::min(b.next + n, b.current.probes().size());
     }
@@ -2525,7 +2534,30 @@ struct Application::LiveLightProbes {
     size_t next = 0;
     uint64_t sweeps = 0;
     bool upload = false; // relit probes not on the GPU yet
+    // Off the main thread (players' frames): a copy of the grid relit on a worker from a copy of the
+    // scene, swapped in when done. Joined before the next frame's physics, which the rays read.
+    struct Slice {
+        LightProbeGrid grid;
+        ProbeScene scene;
+        size_t next = 0, done = 0;
+        uint64_t sweeps = 0;
+    };
+    std::unique_ptr<Slice> slice;
+    std::future<void> job; // last: destroyed (waited for) before what it uses
 };
+
+void Application::joinLiveLightProbes() {
+    if (!m_liveProbes || !m_liveProbes->job.valid()) return;
+    LiveLightProbes& live = *m_liveProbes;
+    live.job.get();
+    std::unique_ptr<LiveLightProbes::Slice> slice = std::move(live.slice);
+    // A new bake or a loaded grid while it ran: its light belongs to the old one.
+    if (!slice || slice->grid.dims() != m_lightProbeGrid.dims() || slice->grid.min() != m_lightProbeGrid.min()) return;
+    m_lightProbeGrid = std::move(slice->grid);
+    live.next = slice->next;
+    live.sweeps += slice->sweeps;
+    if (slice->done > 0) live.upload = true;
+}
 
 void Application::prepareVolumetricClouds() {
     if (m_cloudNoise || m_cloudNoiseJob) return;
@@ -2580,8 +2612,37 @@ void Application::stepLiveLightProbes(float dt) {
     }
     probeLights(live.scene); // the sun, lamps and sky as they are this frame
     const size_t total = m_lightProbeGrid.probes().size();
-    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run).
-    const bool fixedCount = m_harness != nullptr;
+    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run,
+    // unless KKE_PROBES_TIMED=1 keeps the budget there too: a benchmark measures what a player's frame costs).
+    static const bool timed = dev::flag("KKE_PROBES_TIMED");
+    const bool fixedCount = m_harness != nullptr && !timed;
+    if (!fixedCount) {
+        // A worker relights a copy for about four times the budget while this thread goes on; a game's
+        // main thread pays only for the copy (the job ran during the last frame's rendering).
+        if (live.job.valid()) return; // still out (joined before the next physics step)
+        auto slice = std::make_unique<LiveLightProbes::Slice>();
+        slice->grid = m_lightProbeGrid;
+        slice->scene = live.scene;
+        slice->next = live.next;
+        LiveLightProbes::Slice* job = slice.get();
+        live.slice = std::move(slice);
+        const ProbeBakeSettings settings = live.settings;
+        const float keep = live.keep, budget = live.budgetMs * 4.0f;
+        live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
+            const Stopwatch watch;
+            while (job->done < total && watch.ms() < budget) {
+                const size_t n = std::min<size_t>(4, total - job->next);
+                job->grid.relightRange(job->scene, settings, job->next, n, keep);
+                job->done += n;
+                job->next += n;
+                if (job->next >= total) {
+                    job->next = 0;
+                    ++job->sweeps;
+                }
+            }
+        });
+        return;
+    }
     const Stopwatch watch;
     size_t done = 0;
     while (done < total && (fixedCount ? done < 64 : watch.ms() < live.budgetMs)) {
@@ -2598,6 +2659,7 @@ void Application::stepLiveLightProbes(float dt) {
 }
 
 void Application::setLightProbes(LightProbeGrid grid) {
+    joinLiveLightProbes();
     if (m_lightProbeTextures) m_renderer->retire(std::move(m_lightProbeTextures)); // frames in flight may still read them
     m_lightProbeGrid = std::move(grid);
     if (!m_lightProbeGrid.empty()) m_lightProbeTextures = std::make_unique<LightProbeTextures>(m_renderer->device(), m_lightProbeGrid);

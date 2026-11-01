@@ -327,7 +327,9 @@ vec3 portalAmbient(vec3 p, vec3 n, vec3 sky) {
 // over pi: the baked probes inside their box (looked up a little off the
 // surface, so a wall's probe on its far side doesn't leak through), the
 // sky's ambient outside it, blended over probeCell.w cells at its edge.
-vec3 ambientAt(vec3 worldPos, vec3 n) {
+// `clouds` is cloudShadowAt(worldPos) when the caller has it already (it
+// costs a noise lookup), or < 0 to work it out here if a probe needs it.
+vec3 ambientAt(vec3 worldPos, vec3 n, float clouds) {
     vec3 sky = portalAmbient(worldPos, n, ambientIrradiance(n));
 #ifdef KKE_GL_TIER
     return sky;
@@ -343,10 +345,12 @@ vec3 ambientAt(vec3 worldPos, vec3 n) {
     vec4 basis = vec4(0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x);
     vec3 probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
     float sunShare = textureLod(probeSun, uvw, 0.0).r;
-    if (sunShare > 0.0) probe *= mix(1.0, cloudShadowAt(worldPos), clamp(sunShare, 0.0, 1.0));
+    if (sunShare > 0.0) probe *= mix(1.0, clouds >= 0.0 ? clouds : cloudShadowAt(worldPos), clamp(sunShare, 0.0, 1.0));
     return mix(sky, probe, fade);
 #endif
 }
+
+vec3 ambientAt(vec3 worldPos, vec3 n) { return ambientAt(worldPos, n, -1.0); }
 
 vec3 ambientIrradiance(vec3 n) {
     vec3 r = lighting.ambientSH[0].rgb * 0.282095;

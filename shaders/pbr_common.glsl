@@ -326,7 +326,8 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     // Ray-traced sun shadows (ENG-F07): last frame's ray where there is one.
     float rayShadow = lighting.ambient.a > 0.5 ? shadowRayAt(fragPosWorld) : -1.0;
     if (rayShadow >= 0.0) shadow = rayShadow;
-    shadow *= cloudShadowAt(fragPosWorld); // the clouds' shadows drifting over the ground (their own setting)
+    float clouds = cloudShadowAt(fragPosWorld); // once: the probes' sunlight below takes the same
+    shadow *= clouds; // the clouds' shadows drifting over the ground (their own setting)
     // Contact shadows (ENG-F16): the small ones the map is too coarse for, from last frame's depth;
     // they also ground things when the shadow map is off (their own switch).
     shadow *= contactShadowAt(fragPosWorld);
@@ -430,7 +431,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         reflected = mix(reflected, scene.rgb, scene.a * (1.0 - roughness / lighting.refl.w));
         if (lighting.gi.w > 1.5) return scene.rgb * scene.a; // KKE_GI_VIEW=2: smooth surfaces show what they reflect, alone
     }
-    vec3 ambient = (ambientAt(fragPosWorld, N) * gi.a + gi.rgb) * albedo * (vec3(1.0) - envSpecular) * (1.0 - metallic)
+    vec3 ambient = (ambientAt(fragPosWorld, N, clouds) * gi.a + gi.rgb) * albedo * (vec3(1.0) - envSpecular) * (1.0 - metallic)
                  + reflected * envSpecular;
     if (lighting.gi.w > 0.5) return vec3(gi.a); // KKE_GI_VIEW=1: the visibility alone (grey: no light to bounce)
 
