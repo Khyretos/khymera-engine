@@ -315,6 +315,10 @@ public:
     // Called once per frame, before the render pass begins, to build any
     // ImGui:: panels this module wants on screen (stats, debug toggles...).
     virtual void renderUi() {}
+    // True when renderUi() is the players' UI rather than developer panels
+    // (UiModule: RmlUi's menus and HUDs are laid out there). Shipping
+    // builds (KKE_SHIPPING) call renderUi() only on these.
+    virtual bool playerUi() const { return false; }
 
     // Called once, before the Renderer (and Vulkan device) is torn down.
     // Destroy GPU resources here rather than relying on your destructor

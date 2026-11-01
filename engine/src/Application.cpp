@@ -1862,10 +1862,10 @@ void Application::run() {
                 m_debugUi->beginFrame(uiSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height));
             }
             // Developer panels: compiled out of shipping builds (kke/DevTools.h).
-            if constexpr (dev::kEnabled) {
-                for (Module* m : m_initOrder) {
-                    if (m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
-                }
+            // The players' UI (UiModule's RmlUi menus and HUDs) runs here too
+            // and stays in them: without it a shipping build had no menus at all.
+            for (Module* m : m_initOrder) {
+                if ((dev::kEnabled || m->playerUi()) && m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
             }
 
             VkCommandBuffer cmd = m_renderer->currentCommandBuffer();

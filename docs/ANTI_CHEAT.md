@@ -72,7 +72,8 @@ cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_SHIPPING=ON
 `KKE_SHIPPING=ON` compiles out:
 
 - the ImGui developer panels (F1 in the sandbox and template; settings'
-  debug overlay), which can't be turned back on;
+  debug overlay), which can't be turned back on. The players' menus and
+  HUDs (RmlUi, `UiModule`, `Module::playerUi()`) stay;
 - the Lua console line in the Scripts panel, and script hot reload
   (a shipping build runs the scripts it started with);
 - the debug environment switches read through `kke::dev::env`:
