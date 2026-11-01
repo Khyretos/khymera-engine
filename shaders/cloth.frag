@@ -63,7 +63,7 @@ float hash12(vec2 p) {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-float valueNoise(vec2 p) {
+float clothNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y);
@@ -106,7 +106,7 @@ void main() {
     vec2 w = (kind == 4 || kind == 5 || scale <= 0.0) ? vec2(0.5, 0.5) : weavePattern(t, kind);
     float height = mix(0.5, w.x, fade);
     float warpTop = mix(0.5, w.y, fade);
-    float speck = mix(0.5, valueNoise(t * 0.37), fade); // slub: thicker and thinner threads
+    float speck = mix(0.5, clothNoise(t * 0.37), fade); // slub: thicker and thinner threads
 
     vec3 albedo = srgbToLinear(fragColor);
     // Grooves between threads are in shadow; denim's weft is white.
