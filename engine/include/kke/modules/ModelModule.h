@@ -16,10 +16,12 @@
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
+#include "kke/TextureStreaming.h"
 
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -280,7 +282,8 @@ public:
 private:
     // textureSet = this material's set 2 (surfaceSetFor); albedo = it has an
     // albedo texture (a texture override replaces only those).
-    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; };
+    // feedback: texture streaming's slot for its maps (ENG-F61; model.frag's keep.w), 0 = none.
+    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; uint32_t feedback = 0; };
     // skinBind: a skinned part's bind vertices for shaders/skin.comp
     // (packSkinBind), uploaded once; null on the CPU skinning path.
     // One level of detail of a part: a simpler index list over the part's own vertices.
@@ -461,8 +464,22 @@ private:
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic
     // maps (an empty path = that map's 1x1 default). One set per distinct
     // combination, shared by every material that uses it.
+    // `stream`: the maps stream (ENG-F61, models' own materials): the set is replaced
+    // when one of them does, so only lm.materials may keep it.
     VkDescriptorSet surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
-                                  const std::string& metallic);
+                                  const std::string& metallic, bool stream = false);
+    // ENG-F61: a streamed texture changed; every set that binds it is made again.
+    void textureReplaced(TextureStreamer::Id id);
+    struct StreamSurface {
+        std::string key;
+        VkDescriptorSet set = VK_NULL_HANDLE;
+        std::array<TextureStreamer::Id, 4> ids{};      // 0: not streamed
+        std::array<const Texture*, 4> fixed{};         // the maps that aren't
+        uint32_t feedback = 0;
+    };
+    std::vector<StreamSurface> m_streamSurfaces;
+    std::unordered_map<VkDescriptorSet, uint32_t> m_feedbackBySet; // a streamed set -> its feedback slot
+    size_t m_streamListener = 0; // its place in TextureStreamer::onReplaced, + 1
     void skinInstance(Instance& inst, uint32_t frameIndex);
     // Skins every visible skinned instance not yet skinned this frame, on
     // the worker threads (a crowd of characters is the CPU's biggest job

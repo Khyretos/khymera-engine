@@ -1,0 +1,106 @@
+// The body of model.frag and model_feedback.frag (ENG-F61: the same with texture
+// streaming's feedback). Included after #version and the include extension.
+layout(location = 0) in vec3 fragColor;
+layout(location = 1) in vec3 fragNormalWorld;
+layout(location = 2) in vec3 fragPosWorld;
+layout(location = 3) in vec4 fragPosLightSpace;
+layout(location = 4) in vec2 fragMetallicRoughness;
+layout(location = 5) in vec2 fragUV;
+layout(location = 6) in vec3 fragOverlayPos;
+layout(location = 7) in vec3 fragOverlayNormal;
+layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
+layout(location = 0) out vec4 outColor;
+
+layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
+layout(set = 2, binding = 1) uniform sampler2D normalTexture;    // tangent space, OpenGL (+Y up)
+layout(set = 2, binding = 2) uniform sampler2D roughnessTexture; // red channel
+layout(set = 2, binding = 3) uniform sampler2D metallicTexture;  // red channel
+// Set 3: optional object-space overlay (Synty POLYGON Prototype's
+// *_Grid_* textures). Bound to a 1x1 white texture when off.
+layout(set = 3, binding = 0) uniform sampler2D overlayTexture;
+
+layout(push_constant) uniform PushConstants {
+    mat4 model;
+    vec4 material;
+    vec4 tint;
+    vec4 keep;
+} pc;
+
+#include "pbr_common.glsl"
+
+// Schueler's "Normal Mapping Without Precomputed Tangents".
+vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) {
+    vec3 dp1 = dFdx(pos), dp2 = dFdy(pos);
+    vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
+    vec3 dp2perp = cross(dp2, N), dp1perp = cross(N, dp1);
+    vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
+    vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+    float lenSq = max(dot(T, T), dot(B, B));
+    if (lenSq < 1e-20) return N; // no UVs to take a frame from
+    float invMax = inversesqrt(lenSq);
+    return normalize(mat3(-T * invMax, B * invMax, N) * mapN);
+}
+
+// Triplanar projection: sample the overlay on the three planes of the
+// object's rest shape and blend by the normal, so a grid lies flat on
+// every face regardless of its UVs, measured in metres (1 cell = N m) like
+// Synty's own Prototype grid shader. Object space rather than world space
+// (which Synty uses for static level geometry) so the grid moves with the
+// object: a thrown or breaking crate doesn't slide through its own grid.
+vec3 triplanarOverlay(vec3 pos, vec3 n, float cellSize) {
+    vec3 w = pow(abs(n), vec3(4.0));
+    w /= (w.x + w.y + w.z);
+    vec3 p = pos / cellSize;
+    vec3 x = texture(overlayTexture, p.zy).rgb;
+    vec3 y = texture(overlayTexture, p.xz).rgb;
+    vec3 z = texture(overlayTexture, p.xy).rgb;
+    return x * w.x + y * w.y + z * w.z;
+}
+
+// LOD cross-fades (docs/LOD.md, kke::lodDitherThreshold): the 4x4 Bayer
+// pattern; a level fading in or out keeps the pixels whose threshold falls
+// in its range, so the two levels share the screen without overlapping.
+float lodDitherThreshold(ivec2 p) {
+    const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+    return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
+}
+
+#ifdef KKE_TEXTURE_FEEDBACK
+// Texture streaming (ENG-F61, after Wicked Engine's write_mipmap_feedback, MIT): which
+// resolution this pixel wants, a bit per power of two, ORed into the material's slot
+// (keep.w; 0 = none). One pixel in 16 writes (a 4x4 grid), so the atomics stay few.
+layout(std430, set = 0, binding = 20) buffer TextureFeedback { uint textureFeedback[]; };
+void writeTextureFeedback(vec2 uv) {
+    vec2 dx = dFdx(uv) * 65536.0, dy = dFdy(uv) * 65536.0; // derivatives first: uniform control flow
+    uint slot = uint(pc.keep.w + 0.5);
+    if (slot == 0u || (int(gl_FragCoord.x) & 3) != 0 || (int(gl_FragCoord.y) & 3) != 0) return;
+    float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-12));
+    uint level = uint(clamp(lod, 1.0, 15.0));
+    atomicOr(textureFeedback[slot], 65536u >> level);
+}
+#endif
+
+void main() {
+#ifdef KKE_TEXTURE_FEEDBACK
+    writeTextureFeedback(fragUV);
+#endif
+    float specAA = specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
+    vec4 texel = texture(albedoTexture, fragUV);
+    vec3 N = normalize(fragNormalWorld);
+    // Derivatives in uniform control flow: perturb always, then choose.
+    vec4 nTexel = texture(normalTexture, fragUV);
+    vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
+    if (nTexel.a > 0.5) N = mapped;
+    vec2 metallicRoughness = fragMetallicRoughness * vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
+    // Cutout cards (leaves, ferns): transparent texels aren't there.
+    if (texel.a < 0.5) discard;
+    float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
+    if (lodDither < fragKeep.x || lodDither >= fragKeep.y) discard;
+    vec3 albedo = srgbToLinear(fragColor) * texel.rgb;
+    float cellSize = pc.material.z;
+    if (cellSize > 0.0) {
+        vec3 overlay = triplanarOverlay(fragOverlayPos, normalize(fragOverlayNormal), cellSize);
+        albedo *= mix(vec3(1.0), overlay, pc.material.w);
+    }
+    outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
+}

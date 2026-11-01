@@ -92,11 +92,12 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // (setFogVolume); 8: last frame's ray-traced sun shadows (setShadowRays); 9-11: the many
     // lights and their per-cell lists (setManyLights); 12-14: the decals and theirs, 15 their
     // textures (setDecals); 16: last frame's contact shadows (setContactShadows); 17-19: the
-    // light probes' red, green and blue (setLightProbes).
-    std::array<rhi::BindingLayout, 20> bindings;
+    // light probes' red, green and blue (setLightProbes); 20: texture streaming's feedback
+    // (setTextureFeedback, ENG-F61).
+    std::array<rhi::BindingLayout, 21> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
-    for (uint32_t i = 1; i < 20; ++i)
-        bindings[i] = { i, i >= 9 && i < 15 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture, rhi::kFragment };
+    for (uint32_t i = 1; i < 21; ++i)
+        bindings[i] = { i, (i >= 9 && i < 15) || i == 20 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture, rhi::kFragment };
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
@@ -226,7 +227,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     const auto tex = [](VkSampler sampler, VkImageView view, bool written) {
         return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler), written };
     };
-    std::array<rhi::BindingWrite, 19> w;
+    std::array<rhi::BindingWrite, 20> w;
     w[0].texture = map.ref();
     w[1].texture = gi ? tex(m_giSampler, m_giLight, true) : m_placeholder->ref();
     w[2].texture = gi ? tex(m_giSampler, m_giDepth, true) : w[1].texture;
@@ -259,6 +260,9 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
         w[16 + c].binding = 17 + c;
         w[16 + c].texture = m_probes[c] && m_probeSampler ? tex(m_probeSampler, m_probes[c], false) : tex(m_volumeSampler, m_volumeView, false);
     }
+    // Without streaming the placeholder stands in (never written: keep.w is 0 then).
+    w[19].binding = 20;
+    w[19].buffer = rhi::VulkanCommandList::buffer(m_textureFeedback ? m_textureFeedback : placeholder);
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 

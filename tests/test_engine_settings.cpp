@@ -30,6 +30,9 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.graphics.lodBias = 1.75f;
     s.graphics.lodFade = 0.5f;
     s.graphics.impostors = false;
+    s.graphics.textureStreaming = false;
+    s.graphics.textureDetail = 0.5f;
+    s.graphics.textureMemoryMb = 2048;
     s.audio.master = 10;
     s.audio.music = 0;
     s.audio.effects = 100;
@@ -61,6 +64,21 @@ TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     fade.graphics.lodFade = -1.0f;
     fade.sanitize();
     EXPECT_FLOAT_EQ(fade.graphics.lodFade, 0.0f);
+}
+
+// ENG-F61: the player can turn texture detail down, cap its memory, or stream nothing.
+TEST(EngineSettings, TextureStreamingCanBeTurnedDownOrOff) {
+    EngineSettings s;
+    EXPECT_TRUE(s.graphics.textureStreaming);
+    EXPECT_FLOAT_EQ(s.graphics.textureDetail, 1.0f);
+    EXPECT_EQ(s.graphics.textureMemoryMb, 0);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"textureDetail": 0.01, "textureMemoryMb": -5}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.textureDetail, 0.25f);
+    EXPECT_EQ(wild.graphics.textureMemoryMb, 0);
+    wild.graphics.textureDetail = 7.0f;
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.textureDetail, 1.0f);
 }
 
 TEST(EngineSettings, MissingKeysKeepDefaults) {

@@ -42,6 +42,9 @@ void SettingsModule::apply() {
     m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off));
     m_app->setContactShadows(g.contactShadows);
     m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
+    m_app->textureStreamer().setEnabled(g.textureStreaming);
+    m_app->textureStreamer().setDetail(g.textureDetail);
+    m_app->textureStreamer().setMemoryBudget(static_cast<size_t>(g.textureMemoryMb) * 1024 * 1024);
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
     m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));

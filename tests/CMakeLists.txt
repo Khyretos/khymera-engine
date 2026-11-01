@@ -165,6 +165,7 @@ add_executable(kke_tests
     test_gpu_culling.cpp
     test_texture_compress.cpp
     test_texture_mips.cpp
+    test_texture_streaming.cpp
     test_shadow_projection.cpp
     test_lights.cpp
     test_draw_order.cpp

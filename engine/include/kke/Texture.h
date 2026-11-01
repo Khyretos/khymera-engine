@@ -10,6 +10,9 @@
 
 namespace kke {
 
+namespace ktx2 {
+struct Image;
+}
 class VulkanDevice;
 
 // A real, general-purpose 2D texture for the 3D rendering pipeline —
@@ -49,6 +52,13 @@ public:
     // VK_FORMAT_R8G8B8A8_UNORM, so the shader reads the stored numbers, and
     // mips averaged as stored (downsampleRgba8Linear), with no alpha-test
     // coverage fix.
+    // ENG-F61: levels `firstLevel` .. the last of a KTX2 image (texture streaming: the
+    // small ones first, more as the screen wants them), as colour (`srgb`) or data.
+    // Throws when the image's colour space isn't `srgb`'s.
+    Texture(VulkanDevice& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb);
+    // The KTX2 file `filePath` loads from when there is one (the cooked twin, else the
+    // texture cache's copy), "" when it decodes the image itself.
+    static std::string ktx2Source(VulkanDevice& device, const std::string& filePath, bool srgb);
     struct LinearData {};
     Texture(VulkanDevice& device, const std::string& filePath, LinearData);
     Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData);
@@ -70,10 +80,12 @@ public:
     static std::string compressedTwin(const std::string& filePath, bool astc = false);
 
 private:
+    explicit Texture(VulkanDevice& device) : m_device(device) {} // nothing on the GPU (ktx2Source's probe)
     void loadFile(const std::string& filePath, bool srgb);
     // False when the file isn't a KTX2 this colour space can use (the
     // caller falls back to the source image), with the reason.
     bool loadKtx2(const std::string& ktxPath, bool srgb, std::string& why);
+    void createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb);
     std::string cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const;
     void createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32_t height, bool srgb = true);
 
