@@ -77,6 +77,7 @@ struct EngineSettings {
         float skyTwinkle = 1.0f;
         float cloudDetail = 1.0f;
         float cloudShadows = 1.0f;
+        float cloudVolume = 1.0f; // 3D clouds (where a game uses them): fewer steps, 0 = flat
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
     } graphics;

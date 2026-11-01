@@ -42,7 +42,7 @@ void SettingsModule::apply() {
     m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
     m_app->setContactShadows(g.contactShadows);
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
-    m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows };
+    m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume };
     m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);

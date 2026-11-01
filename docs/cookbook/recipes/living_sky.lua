@@ -2,7 +2,9 @@
 -- take the sun's and the moon's light and drop shadows that drift over the ground.
 -- Every STEP seconds the next scene. SCENES = {...} as the first line picks your own list;
 -- the sky.* numbers (0 = off) and the player's Settings > SKY rows turn each part down.
+-- VOLUME = 1 as the first line draws the same skies with volumetric clouds instead of the flat layer.
 STEP = STEP or 15
+sky.cloudVolume(VOLUME or 0)
 SCENES = SCENES or {
   { name = "fair day, cloud shadows", hour = 11, weather = "partly_cloudy" },
   { name = "broken cloud at sunset", hour = 18.6, weather = "partly_cloudy" },
@@ -29,7 +31,7 @@ hook.Add("Think", "living_sky.demo", function()
     clock.set(scene.hour)
     weather.set(scene.weather, 0)
     local life = sky.life()
-    kke.log(string.format("living sky: %s (twinkle %.2f, meteors %.2f, cloud motion %.2f, light %.2f, shadows %.2f)",
-      scene.name, life.twinkle, life.meteors, life.cloudMotion, life.cloudLight, life.cloudShadows))
+    kke.log(string.format("living sky: %s (twinkle %.2f, meteors %.2f, cloud motion %.2f, light %.2f, shadows %.2f, volume %.2f)",
+      scene.name, life.twinkle, life.meteors, life.cloudMotion, life.cloudLight, life.cloudShadows, life.cloudVolume))
   end
 end)

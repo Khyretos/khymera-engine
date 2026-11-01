@@ -47,11 +47,12 @@ LightProbeGrid LightProbeGrid::layout(const ProbeBakeSettings& s) {
     for (int a = 0; a < 3; ++a) g.m_cell[a] = dims[a] > 1 ? size[a] / static_cast<float>(dims[a] - 1) : spacing;
     g.m_probes.assign(static_cast<size_t>(dims.x) * static_cast<size_t>(dims.y) * static_cast<size_t>(dims.z), Coeffs{});
     g.m_inside.assign(g.m_probes.size(), 0);
+    g.m_sunShare.assign(g.m_probes.size(), 0.0f);
     return g;
 }
 
 LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs,
-                                                  int bounce, const LightProbeGrid* previous, bool& insideSolid) const {
+                                                  int bounce, const LightProbeGrid* previous, bool& insideSolid, float& sunShare) const {
     const float weight = 4.0f * kPi / static_cast<float>(dirs.size()); // each direction's share of the sphere
     const float sunStrength = glm::dot(scene.sun, glm::vec3(1.0f));
     const int x = static_cast<int>(i % static_cast<size_t>(m_dims.x));
@@ -60,6 +61,8 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
     const glm::vec3 origin = probePosition(x, y, z);
     glm::vec3 L[4] = { glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f) };
     int inside = 0;
+    float sunPart = 0.0f; // the constant term's share that came from the key light, as luminance
+    const auto luma = [](const glm::vec3& v) { return v.r * 0.2126f + v.g * 0.7152f + v.b * 0.0722f; };
     for (const glm::vec3& d : dirs) {
         glm::vec3 radiance(0.0f);
         const ProbeHit h = scene.trace ? scene.trace(origin, d, s.maxDistance) : ProbeHit{};
@@ -72,9 +75,11 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
             const glm::vec3 n = glm::normalize(h.normal);
             const glm::vec3 albedo = h.albedo.x < 0.0f ? glm::vec3(s.albedo) : h.albedo;
             glm::vec3 light(0.0f); // what reaches the surface, over pi (SkySH's irradiance)
+            glm::vec3 sunLight(0.0f); // the part of it from the key light
             const float ndl = glm::dot(n, scene.toSun);
             if (sunStrength > 0.0f && ndl > 0.0f && scene.trace && !scene.trace(p + n * 0.02f, scene.toSun, s.maxDistance).hit)
-                light += scene.sun * (ndl / kPi);
+                sunLight += scene.sun * (ndl / kPi);
+            light += sunLight;
             for (const ProbeScene::Lamp& lamp : scene.lamps) {
                 const glm::vec3 to = lamp.position - p;
                 const float dist = glm::length(to);
@@ -91,8 +96,13 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
                 if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
                 light += lamp.light * (falloff * ndlLamp / kPi);
             }
-            if (bounce > 0 && previous && !previous->empty()) light += previous->irradiance(p + n * 0.05f, n);
+            if (bounce > 0 && previous && !previous->empty()) {
+                const glm::vec3 bounced = previous->irradiance(p + n * 0.05f, n);
+                light += bounced;
+                sunLight += bounced * previous->sunShareAt(p + n * 0.05f);
+            }
             radiance = albedo * light;
+            sunPart += luma(albedo * sunLight) * (0.282095f * weight);
         }
         L[0] += radiance * (0.282095f * weight);
         L[1] += radiance * (0.488603f * d.y * weight);
@@ -100,6 +110,8 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
         L[3] += radiance * (0.488603f * d.x * weight);
     }
     insideSolid = inside * 4 > static_cast<int>(dirs.size());
+    const float total = luma(L[0]);
+    sunShare = total > 1e-6f ? std::clamp(sunPart / total, 0.0f, 1.0f) : 0.0f;
     // Convolved with the clamped cosine and over pi, as SkySH::project.
     return Coeffs{ L[0], L[1] * (2.0f / 3.0f), L[2] * (2.0f / 3.0f), L[3] * (2.0f / 3.0f) };
 }
@@ -110,7 +122,9 @@ void LightProbeGrid::bakeRange(const ProbeScene& scene, const ProbeBakeSettings&
     const size_t last = std::min(first + count, m_probes.size());
     for (size_t i = first; i < last; ++i) {
         bool inside = false;
-        m_probes[i] = traceProbe(i, scene, s, dirs, bounce, previous, inside);
+        float share = 0.0f;
+        m_probes[i] = traceProbe(i, scene, s, dirs, bounce, previous, inside, share);
+        m_sunShare[i] = share;
         m_inside[i] = inside ? 1 : 0;
     }
 }
@@ -118,15 +132,18 @@ void LightProbeGrid::bakeRange(const ProbeScene& scene, const ProbeBakeSettings&
 void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettings& s, size_t first, size_t count, float keep) {
     if (m_probes.empty()) return;
     if (m_inside.size() != m_probes.size()) m_inside.assign(m_probes.size(), 0);
+    if (m_sunShare.size() != m_probes.size()) m_sunShare.assign(m_probes.size(), 0.0f);
     const std::vector<glm::vec3> dirs = directions(s.rays);
     keep = std::clamp(keep, 0.0f, 0.99f);
     const size_t last = std::min(first + count, m_probes.size());
     for (size_t i = first; i < last; ++i) {
         bool inside = false;
-        const Coeffs fresh = traceProbe(i, scene, s, dirs, 1, this, inside);
+        float share = 0.0f;
+        const Coeffs fresh = traceProbe(i, scene, s, dirs, 1, this, inside, share);
         m_inside[i] = inside ? 1 : 0;
         if (!inside) {
             for (size_t k = 0; k < 4; ++k) m_probes[i][k] = glm::mix(fresh[k], m_probes[i][k], keep);
+            m_sunShare[i] = glm::mix(share, m_sunShare[i], keep);
             continue;
         }
         // In a solid: its neighbours' light as they are now (a closed door's far side, a wall moved onto it).
@@ -134,6 +151,7 @@ void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettin
         const int y = static_cast<int>((i / static_cast<size_t>(m_dims.x)) % static_cast<size_t>(m_dims.y));
         const int z = static_cast<int>(i / (static_cast<size_t>(m_dims.x) * static_cast<size_t>(m_dims.y)));
         Coeffs sum{};
+        float shareSum = 0.0f;
         int n = 0;
         const glm::ivec3 o[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
         for (const glm::ivec3& d : o) {
@@ -142,10 +160,13 @@ void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettin
             const size_t j = index(q.x, q.y, q.z);
             if (m_inside[j]) continue;
             for (size_t k = 0; k < 4; ++k) sum[k] += m_probes[j][k];
+            shareSum += m_sunShare[j];
             ++n;
         }
-        if (n > 0)
+        if (n > 0) {
             for (size_t k = 0; k < 4; ++k) m_probes[i][k] = sum[k] / static_cast<float>(n);
+            m_sunShare[i] = shareSum / static_cast<float>(n);
+        }
     }
 }
 
@@ -165,6 +186,7 @@ void LightProbeGrid::finishBounce() {
                     const size_t i = index(x, y, z);
                     if (filled[i]) continue;
                     Coeffs sum{};
+                    float shareSum = 0.0f;
                     int n = 0;
                     const glm::ivec3 o[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
                     for (const glm::ivec3& d : o) {
@@ -173,10 +195,12 @@ void LightProbeGrid::finishBounce() {
                         const size_t j = index(q.x, q.y, q.z);
                         if (!filled[j]) continue;
                         for (int k = 0; k < 4; ++k) sum[static_cast<size_t>(k)] += m_probes[j][static_cast<size_t>(k)];
+                        shareSum += m_sunShare[j];
                         ++n;
                     }
                     if (n == 0) continue;
                     for (int k = 0; k < 4; ++k) m_probes[i][static_cast<size_t>(k)] = sum[static_cast<size_t>(k)] / static_cast<float>(n);
+                    m_sunShare[i] = shareSum / static_cast<float>(n);
                     next[i] = 1;
                     changed = true;
                 }
@@ -216,6 +240,21 @@ glm::vec3 LightProbeGrid::irradiance(const glm::vec3& position, const glm::vec3&
     return evaluate(c, normal);
 }
 
+float LightProbeGrid::sunShareAt(const glm::vec3& position) const {
+    if (m_probes.empty() || m_sunShare.size() != m_probes.size()) return 0.0f;
+    const glm::vec3 t = glm::clamp((position - m_min) / m_cell, glm::vec3(0.0f), glm::vec3(m_dims - 1));
+    const glm::ivec3 base = glm::min(glm::ivec3(glm::floor(t)), glm::max(m_dims - 2, glm::ivec3(0)));
+    const glm::vec3 f = glm::clamp(t - glm::vec3(base), glm::vec3(0.0f), glm::vec3(1.0f));
+    float s = 0.0f;
+    for (int k = 0; k < 8; ++k) {
+        const glm::ivec3 o(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+        const glm::ivec3 q = glm::min(base + o, m_dims - 1);
+        const float w = (o.x ? f.x : 1.0f - f.x) * (o.y ? f.y : 1.0f - f.y) * (o.z ? f.z : 1.0f - f.z);
+        s += m_sunShare[index(q.x, q.y, q.z)] * w;
+    }
+    return s;
+}
+
 bool LightProbeGrid::save(const std::string& path) const {
     std::ofstream f(path, std::ios::binary);
     if (!f || m_probes.empty()) return false;
@@ -225,6 +264,9 @@ bool LightProbeGrid::save(const std::string& path) const {
     f.write(reinterpret_cast<const char*>(dims), sizeof(dims));
     f.write(reinterpret_cast<const char*>(box), sizeof(box));
     f.write(reinterpret_cast<const char*>(m_probes.data()), static_cast<std::streamsize>(m_probes.size() * sizeof(Coeffs)));
+    // Since the living sky: each probe's sun share after them. Older readers stop before it.
+    if (m_sunShare.size() == m_probes.size())
+        f.write(reinterpret_cast<const char*>(m_sunShare.data()), static_cast<std::streamsize>(m_sunShare.size() * sizeof(float)));
     return static_cast<bool>(f);
 }
 
@@ -243,7 +285,12 @@ bool LightProbeGrid::load(const std::string& path) {
     m_dims = glm::ivec3(dims[0], dims[1], dims[2]);
     m_min = glm::vec3(box[0], box[1], box[2]);
     m_cell = glm::max(glm::vec3(box[3], box[4], box[5]), glm::vec3(1e-3f));
+    // The sun shares (files from before the living sky have none: 0, cloud shadows leave their light alone).
+    std::vector<float> shares(probes.size(), 0.0f);
+    if (!f.read(reinterpret_cast<char*>(shares.data()), static_cast<std::streamsize>(shares.size() * sizeof(float)))) shares.assign(probes.size(), 0.0f);
+    for (float& v : shares) v = std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f;
     m_probes = std::move(probes);
+    m_sunShare = std::move(shares);
     m_inside.assign(m_probes.size(), 0);
     m_invalid = 0;
     return true;

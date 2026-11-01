@@ -141,13 +141,19 @@ public:
         m_contactSize = size;
         m_contactSlack = slack;
     }
-    // Light probes (ENG-F15, LightProbeTextures): red, green and blue, or null views for none.
-    void setLightProbes(const std::array<VkImageView, 3>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims) {
+    // Light probes (ENG-F15, LightProbeTextures): red, green, blue and the sun share, or null views for none.
+    void setLightProbes(const std::array<VkImageView, 4>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims) {
         m_probes = views;
         m_probeSampler = sampler;
         m_probeMin = min;
         m_probeCell = cell;
         m_probeDims = glm::vec3(dims);
+    }
+    // The volumetric clouds' noise (CloudNoiseTextures), or nulls: then the clouds stay the flat layer.
+    void setCloudNoise(VkImageView shape, VkImageView detail, VkSampler sampler) {
+        m_cloudShape = shape;
+        m_cloudDetail = detail;
+        m_cloudSampler = sampler;
     }
     void setBehind(VkImageView image, VkSampler sampler, const glm::vec2& size) {
         m_behind = image;
@@ -233,7 +239,9 @@ private:
     glm::mat4 m_contactViewProj{1.0f};
     glm::vec2 m_contactSize{0.0f};
     float m_contactSlack = 0.03f;
-    std::array<VkImageView, 3> m_probes{};
+    std::array<VkImageView, 4> m_probes{};
+    VkImageView m_cloudShape = VK_NULL_HANDLE, m_cloudDetail = VK_NULL_HANDLE;
+    VkSampler m_cloudSampler = VK_NULL_HANDLE;
     VkSampler m_probeSampler = VK_NULL_HANDLE;
     glm::vec3 m_probeMin{0.0f}, m_probeCell{1.0f}, m_probeDims{1.0f};
     VkImageView m_fogVolume = VK_NULL_HANDLE;

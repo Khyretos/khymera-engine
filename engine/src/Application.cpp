@@ -11,6 +11,7 @@
 #include "ShadowRayPass.h"
 #include "ContactShadowPass.h"
 #include "LightProbeTextures.h"
+#include "CloudNoiseTextures.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
@@ -1645,8 +1646,14 @@ void Application::run() {
                 else
                     drawViews[i].lighting->setContactShadows(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
                                                              m_contactShadowSettings.reprojectSlack);
+                // Volumetric clouds (the living sky): their noise is made the first time a
+                // weather with clouds asks for them, and is kept from then on.
+                if (!m_cloudNoise && m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f)
+                    m_cloudNoise = std::make_unique<CloudNoiseTextures>(m_renderer->device());
+                if (m_cloudNoise) drawViews[i].lighting->setCloudNoise(m_cloudNoise->shape(), m_cloudNoise->detail(), m_cloudNoise->sampler());
+                else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
                 if (m_lightProbeTextures && m_lightProbesOn)
-                    drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2) },
+                    drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2), m_lightProbeTextures->view(3) },
                                                           m_lightProbeTextures->sampler(), m_lightProbeGrid.min(), m_lightProbeGrid.cell(),
                                                           m_lightProbeGrid.dims());
                 else

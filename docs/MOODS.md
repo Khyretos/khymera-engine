@@ -290,7 +290,18 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
 - **Clouds take the light** of the sun by day and the moon by night: bright where the light
   reaches them, darker in their thick middles and bases, glowing at the edges looking towards the
   light. A storm's lightning lights them from inside.
-- **Cloud shadows** drift over the ground.
+- **Cloud shadows** drift over the ground, and dim the bounce light of baked light probes too
+  (each probe knows how much of its light came from the sun or the moon).
+
+**Two ways to draw the clouds**, side by side; the game picks per scene with `sky.cloudVolume`:
+
+- **Flat** (0, the default): one painted layer, lit as above. The cheapest, and the look of every
+  game made before.
+- **Volumetric** (1): the same weather as a real 3D layer, marched step by step from base to top
+  (Schneider's Perlin-Worley clouds, after diharaw/volumetric-clouds, MIT). Heaped cumulus with flat
+  grey bases and sunlit domes, gaps you see blue sky through, clouds in front of clouds, tall
+  towers in a storm, the layer curving down to the horizon, and shadows cast by the same shapes.
+  Costs more GPU time (each sky pixel takes up to 72 steps); values between 0 and 1 take fewer.
 
 Each is a number for the game and a setting for the player; the two multiply. They change only what
 is drawn.
@@ -301,6 +312,7 @@ is drawn.
 | `sky.starColors(0..2)` (colour and brightness spread), `sky.milkyWay(0..2)` | |
 | `sky.cloudMotion(0..2)`, `sky.cloudLight(0..2)` | `cloudDetail` 0..1, "Cloud shape and light" (0 = the old flat layer, cheapest) |
 | `sky.cloudShadows(0..2)` | `cloudShadows` 0..1, "Cloud shadows" |
+| `sky.cloudVolume(0..1)` (0 = flat, 1 = volumetric) | `cloudVolume` 0..1, "3D clouds" (fewer steps; 0 = the flat layer even where a game uses 3D clouds) |
 
 Each call without an argument gives the current value; true and false work as 1 and 0.
 `sky.life()` gives them all as a table and `sky.life{ twinkle = 0.5, meteors = 0 }` sets several.

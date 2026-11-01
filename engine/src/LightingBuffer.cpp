@@ -78,7 +78,7 @@ struct LightingUBOData {
     glm::vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     glm::vec4 portals[LightPortals::kMax * 5]; // center + intensity, halfU + tint.r, halfV + tint.g, roomMin + tint.b, roomMax
     glm::vec4 weather;           // ENG-F81: x = wetness, y = snow cover, z = cloud cover, w = 0
-    glm::vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = 0
+    glm::vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = the volumetric clouds (0..1, 0 = the flat layer)
     glm::vec4 skyLife;           // kke::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
     glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)
     glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
@@ -97,10 +97,11 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // (setFogVolume); 8: last frame's ray-traced sun shadows (setShadowRays); 9-11: the many
     // lights and their per-cell lists (setManyLights); 12-14: the decals and theirs, 15 their
     // textures (setDecals); 16: last frame's contact shadows (setContactShadows); 17-19: the
-    // light probes' red, green and blue (setLightProbes).
-    std::array<rhi::BindingLayout, 20> bindings;
+    // light probes' red, green and blue, 20 their sun share (setLightProbes); 21-22: the volumetric
+    // clouds' shape and detail noise (setCloudNoise).
+    std::array<rhi::BindingLayout, 23> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
-    for (uint32_t i = 1; i < 20; ++i)
+    for (uint32_t i = 1; i < 23; ++i)
         bindings[i] = { i, i >= 9 && i < 15 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture, rhi::kFragment };
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
@@ -231,7 +232,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     const auto tex = [](VkSampler sampler, VkImageView view, bool written) {
         return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler), written };
     };
-    std::array<rhi::BindingWrite, 19> w;
+    std::array<rhi::BindingWrite, 22> w;
     w[0].texture = map.ref();
     w[1].texture = gi ? tex(m_giSampler, m_giLight, true) : m_placeholder->ref();
     w[2].texture = gi ? tex(m_giSampler, m_giDepth, true) : w[1].texture;
@@ -260,10 +261,17 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     w[15].binding = 16;
     w[15].texture = m_contact && m_contactSampler ? tex(m_contactSampler, m_contact, true) : none;
     // Without probes the fog volume's 1x1x1 placeholder stands in (never read: probeMin.w = 0).
-    for (uint32_t c = 0; c < 3; ++c) {
+    // Its r = 0 is also "no sun share": cloud shadows leave the probes' light alone.
+    for (uint32_t c = 0; c < 4; ++c) {
         w[16 + c].binding = 17 + c;
         w[16 + c].texture = m_probes[c] && m_probeSampler ? tex(m_probeSampler, m_probes[c], false) : tex(m_volumeSampler, m_volumeView, false);
     }
+    // Without the clouds' noise the same placeholder (never read: cloudLayer.w = 0, the flat layer).
+    const bool cloudNoise = m_cloudShape && m_cloudDetail && m_cloudSampler;
+    w[20].binding = 21;
+    w[20].texture = cloudNoise ? tex(m_cloudSampler, m_cloudShape, false) : tex(m_volumeSampler, m_volumeView, false);
+    w[21].binding = 22;
+    w[21].texture = cloudNoise ? tex(m_cloudSampler, m_cloudDetail, false) : tex(m_volumeSampler, m_volumeView, false);
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 
@@ -355,7 +363,9 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
     data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
     data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, 0.0f);
-    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
+    // w: the volumetric clouds' amount (0 = the flat layer), only once their noise is bound.
+    const bool cloudNoise = m_cloudShape && m_cloudDetail && m_cloudSampler;
+    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, cloudNoise ? std::clamp(m_skyLife.cloudVolume, 0.0f, 1.0f) : 0.0f);
     data.skyLife = glm::vec4(m_skyLife.twinkle, m_skyLife.starColors, m_skyLife.milkyWay, m_skyLife.meteors);
     data.cloudLife = glm::vec4(lighting.weather.cloudMorph, m_skyLife.cloudLight, m_skyLife.cloudShadows, m_skyTime);
     data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, m_skyLife.cloudMotion);

@@ -118,6 +118,25 @@ numbers turn each part down or off ([MOODS.md](../MOODS.md#a-living-sky)).
 
 [Download living_sky.lua](recipes/living_sky.lua){ .md-button }
 
+`VOLUME = 1` as its first line draws the same skies with volumetric clouds:
+heaped and lit in 3D, with shadows from the same shapes. The flat layer stays
+the default; a game picks with `sky.cloudVolume`.
+
+## Natural light, every way
+
+One courtyard under drifting volumetric clouds, lit each way the engine can:
+the sky's light alone, baked light probes (bounce light from the walls),
+then probes with hardware ray-traced shadows and with our software rays, all
+by day under the sun and again by night under the moon. Each step logs the
+shadow pass's GPU time and the frame rate. `probes.show(false)` turns the
+probes off without throwing the bake away, to compare the two.
+
+```lua title="natural_light.lua"
+--8<-- "docs/cookbook/recipes/natural_light.lua"
+```
+
+[Download natural_light.lua](recipes/natural_light.lua){ .md-button }
+
 ## Effects
 
 Fire, smoke, sparks, explosions, rain and about twenty more are ready

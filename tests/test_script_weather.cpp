@@ -467,6 +467,26 @@ TEST(ScriptWeather, SkyLifeIsAGameNumberEachAndAPlayerSetting) {
     EXPECT_FLOAT_EQ(d.cloudShadows, 0.5f);
 }
 
+// Two ways to draw clouds side by side: the flat layer (the default, cheap) and the
+// volumetric one. The game picks; the player can step it down or back to flat.
+TEST(ScriptWeather, AGameChoosesFlatOrVolumetricCloudsAndThePlayerCanStepDown) {
+    Fixture f;
+    ASSERT_TRUE(f.run("v = sky.cloudVolume()")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "v"), 0.0) << "flat unless the game asks";
+    ASSERT_TRUE(f.run("sky.cloudVolume(true) on = sky.life().cloudVolume")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "on"), 1.0);
+    EXPECT_FALSE(f.run("sky.cloudVolume(1.5)")) << "0..1";
+    kke::SkyLife game = f.lighting.life;
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, kke::SkyQuality{}).cloudVolume, 1.0f);
+    kke::SkyQuality player;
+    player.cloudVolume = 0.5f; // fewer steps
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudVolume, 0.5f);
+    player.cloudVolume = 0.0f; // the flat layer instead
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, player).cloudVolume, 0.0f);
+    game.cloudVolume = 0.0f;
+    EXPECT_FLOAT_EQ(kke::drawnSkyLife(game, kke::SkyQuality{}).cloudVolume, 0.0f) << "a flat-cloud game stays flat";
+}
+
 TEST(ScriptWeather, CloudsChangeShapeFasterInWindAndHoldStillWhenAsked) {
     Fixture f;
     kke::SkyQuality player;

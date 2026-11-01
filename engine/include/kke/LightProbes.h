@@ -68,6 +68,11 @@ public:
     glm::vec3 cell() const { return m_cell; } // metres between neighbouring probes on each axis
     glm::vec3 max() const { return m_min + m_cell * glm::vec3(glm::max(m_dims - 1, glm::ivec3(0))); }
     const std::vector<Coeffs>& probes() const { return m_probes; }
+    // How much of each probe's light came from the sun (or the moon: the key light), 0..1, directly
+    // on what its rays hit or bounced on from there. Lit shaders take that part away under a cloud's
+    // shadow (the living sky), so the bounce light dims with the sunlight it came from.
+    const std::vector<float>& sunShares() const { return m_sunShare; }
+    float sunShareAt(const glm::vec3& position) const; // trilinear, as irradiance()
     glm::vec3 probePosition(int x, int y, int z) const { return m_min + m_cell * glm::vec3(x, y, z); }
     const Coeffs& at(int x, int y, int z) const { return m_probes[index(x, y, z)]; }
     // Probes inside solid geometry (most of their rays start in it); their
@@ -107,13 +112,14 @@ public:
 private:
     // One probe's light from `dirs` (bakeRange's rays); `inside`: most rays start in a solid.
     Coeffs traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs, int bounce,
-                      const LightProbeGrid* previous, bool& inside) const;
+                      const LightProbeGrid* previous, bool& inside, float& sunShare) const;
     size_t index(int x, int y, int z) const {
         return static_cast<size_t>(x) + static_cast<size_t>(m_dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(m_dims.y) * static_cast<size_t>(z));
     }
     glm::ivec3 m_dims{0};
     glm::vec3 m_min{0.0f}, m_cell{1.0f};
     std::vector<Coeffs> m_probes;
+    std::vector<float> m_sunShare; // per probe, 0..1 (sunShares())
     std::vector<uint8_t> m_inside; // 1 = inside geometry this bounce
     int m_invalid = 0;
 };

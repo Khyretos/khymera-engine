@@ -323,6 +323,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
     vm.registerFunction("weather", "clouds", [this, scale](lua_State* L) { return scale(L, m_cloudScale, 1.0f, "clouds") ? 1 : 0; });
     // A living sky (kke::SkyLife, docs/MOODS.md "A living sky"): sky.twinkle, starColors, milkyWay,
     // meteors, cloudMotion, cloudLight, cloudShadows, each (on | scale) like the weather's, 0 = off,
+    // and sky.cloudVolume (0 = the flat cloud layer, the default; 1 = volumetric clouds),
     // 1 = the engine's look, more for more. sky.life() reads them all as a table; sky.life{twinkle = 0.5, ...}
     // sets several. The player's SKY settings scale them again. Only what is drawn changes.
     struct LifeKnob { const char* name; float SkyLife::*field; float most; };
@@ -330,7 +331,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
         { "twinkle", &SkyLife::twinkle, 2.0f },         { "starColors", &SkyLife::starColors, 2.0f },
         { "milkyWay", &SkyLife::milkyWay, 2.0f },       { "meteors", &SkyLife::meteors, 15.0f },
         { "cloudMotion", &SkyLife::cloudMotion, 2.0f }, { "cloudLight", &SkyLife::cloudLight, 2.0f },
-        { "cloudShadows", &SkyLife::cloudShadows, 2.0f },
+        { "cloudShadows", &SkyLife::cloudShadows, 2.0f }, { "cloudVolume", &SkyLife::cloudVolume, 1.0f },
     };
     for (const LifeKnob& k : kKnobs) {
         vm.registerFunction("sky", k.name, [this, k](lua_State* L) {
