@@ -558,8 +558,23 @@ void InputModule::updateTouch(double now) {
 }
 
 bool InputModule::claimTouch(const SDL_Event& e) {
+    // A finger the look drag took (anywhere free, not a stick or button)
+    // is a gesture too: a tap on the world while looking around is still
+    // a tap. Fingers on the sticks and buttons never are.
+    bool lookFinger = false;
+    if (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION || e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) {
+        const uint64_t id = e.tfinger.fingerID;
+        if (e.type == SDL_EVENT_FINGER_DOWN && m_app) {
+            const VkExtent2D x = m_app->renderer().extent();
+            const glm::vec2 px(e.tfinger.x * static_cast<float>(x.width), e.tfinger.y * static_cast<float>(x.height));
+            if (touchEnabled() && !m_touch.editing() && m_touch.controlAt(px) < 0) m_lookFingers.push_back(id);
+        }
+        lookFinger = std::find(m_lookFingers.begin(), m_lookFingers.end(), id) != m_lookFingers.end();
+        if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED)
+            m_lookFingers.erase(std::remove(m_lookFingers.begin(), m_lookFingers.end(), id), m_lookFingers.end());
+    }
     const bool claimed = claimTouchControls(e);
-    if (!claimed) feedGesture(e);
+    if (!claimed || lookFinger) feedGesture(e);
     return claimed;
 }
 
