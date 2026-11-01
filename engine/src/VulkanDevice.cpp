@@ -456,6 +456,75 @@ void VulkanDevice::pickPhysicalDevice() {
     log::get("VulkanDevice")->info("using device: {}", props.deviceName);
 }
 
+// VK_KHR_fragment_shading_rate with a shading-rate image the 3D pass can
+// take (ENG-F06): the extension, the attachment and pipeline rates, a
+// texel size of 8 to 16 pixels, and R8_UINT usable both as that image and
+// as a compute shader's storage image. KKE_VRS=0 leaves it all off (the
+// scene pass is then exactly as it was before ENG-F06).
+template <class Has>
+bool VulkanDevice::detectShadingRate(const Has& has) {
+    m_shadingRate = false;
+    const char* env = std::getenv("KKE_VRS");
+    auto log = log::get("VulkanDevice");
+    if (env && env[0] == '0') {
+        log->info("variable-rate shading: off (KKE_VRS=0)");
+        return false;
+    }
+    if (!has(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME) || !vkGetPhysicalDeviceFragmentShadingRatesKHR) {
+        log->info("variable-rate shading: not available (no VK_KHR_fragment_shading_rate)");
+        return false;
+    }
+    VkPhysicalDeviceFragmentShadingRateFeaturesKHR f{};
+    f.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR;
+    VkPhysicalDeviceFeatures2 query{};
+    query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    query.pNext = &f;
+    vkGetPhysicalDeviceFeatures2(m_physicalDevice, &query);
+    VkPhysicalDeviceFragmentShadingRatePropertiesKHR p{};
+    p.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR;
+    VkPhysicalDeviceProperties2 props{};
+    props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    props.pNext = &p;
+    vkGetPhysicalDeviceProperties2(m_physicalDevice, &props);
+    VkFormatProperties r8{};
+    vkGetPhysicalDeviceFormatProperties(m_physicalDevice, VK_FORMAT_R8_UINT, &r8);
+    const VkFormatFeatureFlags need = VK_FORMAT_FEATURE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR | VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+    // The smallest texel of 8 pixels or more the GPU takes (8 on RDNA, 16 on some others).
+    auto texel = [](uint32_t lo, uint32_t hi) {
+        uint32_t t = 8;
+        while (t < lo) t *= 2;
+        return t <= hi && t <= 16 ? t : 0u;
+    };
+    const uint32_t tw = texel(p.minFragmentShadingRateAttachmentTexelSize.width, p.maxFragmentShadingRateAttachmentTexelSize.width);
+    const uint32_t th = texel(p.minFragmentShadingRateAttachmentTexelSize.height, p.maxFragmentShadingRateAttachmentTexelSize.height);
+    const char* missing = !f.attachmentFragmentShadingRate ? "no shading-rate image"
+                        : !f.pipelineFragmentShadingRate   ? "no pipeline rate"
+                        : (r8.optimalTilingFeatures & need) != need ? "R8_UINT not usable as a rate and storage image"
+                        : tw == 0 || th == 0               ? "no texel size between 8 and 16"
+                                                           : nullptr;
+    if (missing) {
+        log->info("variable-rate shading: not available ({})", missing);
+        return false;
+    }
+    m_shadingRateTexel = { tw, th };
+    m_shadingRateFeatures = {};
+    m_shadingRateFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR;
+    m_shadingRateFeatures.pipelineFragmentShadingRate = VK_TRUE;
+    m_shadingRateFeatures.attachmentFragmentShadingRate = VK_TRUE;
+    // The rates the GPU has with one sample, for the log (the GPU picks the nearest it has itself).
+    uint32_t count = 0;
+    vkGetPhysicalDeviceFragmentShadingRatesKHR(m_physicalDevice, &count, nullptr);
+    std::vector<VkPhysicalDeviceFragmentShadingRateKHR> rates(count);
+    for (auto& r : rates) r.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_KHR;
+    vkGetPhysicalDeviceFragmentShadingRatesKHR(m_physicalDevice, &count, rates.data());
+    std::string list;
+    for (const auto& r : rates)
+        if (r.sampleCounts & VK_SAMPLE_COUNT_1_BIT) list += (list.empty() ? "" : " ") + std::to_string(r.fragmentSize.width) + "x" + std::to_string(r.fragmentSize.height);
+    log->info("variable-rate shading: on ({}x{} pixel tiles; rates {})", tw, th, list);
+    m_shadingRate = true;
+    return true;
+}
+
 void VulkanDevice::createLogicalDevice() {
     std::set<uint32_t> uniqueFamilies = {
         m_queueFamilies.graphics.value(),
@@ -615,6 +684,12 @@ void VulkanDevice::createLogicalDevice() {
                 v12.pNext = const_cast<void*>(rest);
             }
             m_v11.pNext = &v12;
+            // Variable-rate shading (ENG-F06, kke/ShadingRate.h): a shading-rate image in the 3D pass.
+            if (detectShadingRate(has)) {
+                extensions.push_back(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
+                m_shadingRateFeatures.pNext = m_v11.pNext;
+                m_v11.pNext = &m_shadingRateFeatures;
+            }
             features2.features = deviceFeatures;
             features2.pNext = &m_v11;
             m_featureChain = true;
@@ -670,6 +745,7 @@ void VulkanDevice::createLogicalDevice() {
     createInfo.enabledLayerCount = 0;
 
     VK_CHECK(vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device));
+    pipelinecache::setShadingRateImage(m_shadingRate);
 
     vkGetDeviceQueue(m_device, m_queueFamilies.graphics.value(), 0, &m_graphicsQueue);
     vkGetDeviceQueue(m_device, m_queueFamilies.present.value(), 0, &m_presentQueue);

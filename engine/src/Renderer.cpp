@@ -5,6 +5,7 @@
 #include "BloomPass.h"
 #include "ColorLutTexture.h"
 #include "DepthMapPass.h"
+#include "ShadingRatePass.h"
 #include "DofPass.h"
 #include "MotionBlurPass.h"
 #include "SmaaPass.h"
@@ -19,6 +20,7 @@
 #include "kke/VulkanCheck.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <stdexcept>
 #include <utility>
@@ -55,6 +57,7 @@ Renderer::~Renderer() {
     m_motionBlur.reset();
     m_depthMap.reset();
     for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) destroySceneTarget(i);
+    m_shadingRatePass.reset(); // after the framebuffers that hold its images
     destroyHeadsetOutput();
     destroyFrameGen();
     destroyPostPass();
@@ -493,6 +496,75 @@ VkRenderPass Renderer::createSceneCompatiblePass(VkImageLayout colorFinalLayout,
     dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
     dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 
+    if (m_device->shadingRateImage()) {
+        // Variable-rate shading (ENG-F06): the same pass, plus a shading-rate image as the last attachment
+        // (render pass 2 is the only way to give one). Every pass made here has it, so pipelines and
+        // framebuffers stay compatible; offscreen ones attach flatShadingRateView().
+        const uint32_t n = msaa ? 3u : 2u;
+        std::array<VkAttachmentDescription2, 4> a2{};
+        for (uint32_t i = 0; i < n; ++i) {
+            a2[i].sType = VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2;
+            a2[i].format = a[i].format;
+            a2[i].samples = a[i].samples;
+            a2[i].loadOp = a[i].loadOp;
+            a2[i].storeOp = a[i].storeOp;
+            a2[i].stencilLoadOp = a[i].stencilLoadOp;
+            a2[i].stencilStoreOp = a[i].stencilStoreOp;
+            a2[i].initialLayout = a[i].initialLayout;
+            a2[i].finalLayout = a[i].finalLayout;
+        }
+        VkAttachmentDescription2& rate = a2[n];
+        rate.sType = VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2;
+        rate.format = VK_FORMAT_R8_UINT;
+        rate.samples = VK_SAMPLE_COUNT_1_BIT;
+        rate.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+        rate.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // only read: the flat image is shared and must keep its zeros
+        rate.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        rate.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        rate.initialLayout = rate.finalLayout = VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR; // ShadingRatePass leaves it so
+        auto ref2 = [](const VkAttachmentReference& r) {
+            VkAttachmentReference2 o{};
+            o.sType = VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_2;
+            o.attachment = r.attachment;
+            o.layout = r.layout;
+            return o;
+        };
+        const VkAttachmentReference2 color2 = ref2(colorRef), depth2 = ref2(depthRef), resolve2 = ref2(resolveRef);
+        const VkAttachmentReference2 rate2 = ref2(VkAttachmentReference{ n, VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR });
+        VkFragmentShadingRateAttachmentInfoKHR rateInfo{};
+        rateInfo.sType = VK_STRUCTURE_TYPE_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR;
+        rateInfo.pFragmentShadingRateAttachment = &rate2;
+        rateInfo.shadingRateAttachmentTexelSize = m_device->shadingRateTexel();
+        VkSubpassDescription2 sub2{};
+        sub2.sType = VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_2;
+        sub2.pNext = &rateInfo;
+        sub2.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+        sub2.colorAttachmentCount = 1;
+        sub2.pColorAttachments = &color2;
+        sub2.pResolveAttachments = msaa ? &resolve2 : nullptr;
+        sub2.pDepthStencilAttachment = &depth2;
+        VkSubpassDependency2 dep2{};
+        dep2.sType = VK_STRUCTURE_TYPE_SUBPASS_DEPENDENCY_2;
+        dep2.srcSubpass = dependency.srcSubpass;
+        dep2.dstSubpass = dependency.dstSubpass;
+        dep2.srcStageMask = dependency.srcStageMask;
+        dep2.dstStageMask = dependency.dstStageMask;
+        dep2.srcAccessMask = dependency.srcAccessMask;
+        dep2.dstAccessMask = dependency.dstAccessMask;
+        VkRenderPassCreateInfo2 info2{};
+        info2.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO_2;
+        info2.attachmentCount = n + 1;
+        info2.pAttachments = a2.data();
+        info2.subpassCount = 1;
+        info2.pSubpasses = &sub2;
+        info2.dependencyCount = 1;
+        info2.pDependencies = &dep2;
+        VkRenderPass pass = VK_NULL_HANDLE;
+        VK_CHECK(vkCreateRenderPass2(m_device->device(), &info2, nullptr, &pass));
+        m_device->setRenderPassSamples(pass, samples);
+        return pass;
+    }
+
     VkRenderPassCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
     info.attachmentCount = msaa ? 3u : 2u;
@@ -535,6 +607,7 @@ void Renderer::createScenePass() {
 
 void Renderer::destroySceneTarget(uint32_t frame) {
     if (m_lastDepthFrame == static_cast<int>(frame)) m_lastDepthFrame = -1; // its depth goes with it
+    if (m_lastColorFrame == static_cast<int>(frame)) m_lastColorFrame = -1;
     SceneTarget& t = m_sceneTargets[frame];
     VkDevice dev = m_device->device();
     if (t.framebuffer) vkDestroyFramebuffer(dev, t.framebuffer, nullptr);
@@ -608,6 +681,7 @@ void Renderer::ensureSceneTarget(uint32_t frame) {
     } else {
         views = { t.colorView, t.depthView };
     }
+    if (m_device->shadingRateImage()) views.push_back(shadingRatePass().view(frame, e)); // the last attachment (ENG-F06)
     VkFramebufferCreateInfo fb{};
     fb.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
     fb.renderPass = m_scenePass;
@@ -628,6 +702,7 @@ static void setFullViewport(VkCommandBuffer cmd, VkExtent2D e) {
 
 void Renderer::beginView(const VkRect2D& rect, bool clear) {
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
+    if (m_viewRectCount < m_viewRects.size()) m_viewRects[m_viewRectCount++] = rect; // next frame's foveated centres (ENG-F06)
     VkViewport viewport{ static_cast<float>(rect.offset.x), static_cast<float>(rect.offset.y), static_cast<float>(rect.extent.width),
                          static_cast<float>(rect.extent.height), 0.0f, 1.0f };
     vkCmdSetViewport(cmd, 0, 1, &viewport);
@@ -644,6 +719,62 @@ void Renderer::beginView(const VkRect2D& rect, bool clear) {
     vkCmdClearAttachments(cmd, 2, att, 1, &cr);
 }
 
+ShadingRatePass& Renderer::shadingRatePass() {
+    if (!m_shadingRatePass) m_shadingRatePass = std::make_unique<ShadingRatePass>(*m_device);
+    return *m_shadingRatePass;
+}
+
+ShadingRateParams Renderer::shadingRate() const {
+    if (!m_device->shadingRateImage()) return ShadingRateParams{};
+    // KKE_VRS_MODE=off|foveated|adaptive|both and KKE_VRS_STRENGTH=0..2 stand in for the player's setting
+    // (benchmarks, docs/HARDWARE_TESTS.md HW-022).
+    static const char* envMode = std::getenv("KKE_VRS_MODE");
+    static const char* envStrength = std::getenv("KKE_VRS_STRENGTH");
+    const std::string mode = envMode && *envMode ? std::string(envMode) : m_shadingRatePlayerMode;
+    const float strength = envStrength && *envStrength ? std::strtof(envStrength, nullptr) : m_shadingRatePlayerStrength;
+    return effectiveShadingRate(m_shadingRateGame, mode, strength);
+}
+
+VkImageView Renderer::flatShadingRateView() { return m_device->shadingRateImage() ? shadingRatePass().flatView() : VK_NULL_HANDLE; }
+
+// Fills this frame slot's shading-rate image before the 3D pass reads it
+// (ENG-F06): last frame's views and finished colour, this frame's settings.
+void Renderer::recordShadingRate(VkCommandBuffer cmd) {
+    ShadingRatePass& pass = shadingRatePass();
+    const bool keepStats = m_shadingRateKeepStats || m_shadingRatePanelStats;
+    if (keepStats) {
+        // This slot's rates from two frames ago (its fence was waited for in beginFrame).
+        const ShadingRatePass::Stats& st = pass.stats(m_currentFrame);
+        m_shadingRateStats.valid = st.valid;
+        if (st.valid) {
+            m_shadingRateStats.shaded = st.shaded;
+            m_shadingRateStats.full = st.full;
+            m_shadingRateStats.half = st.half;
+            m_shadingRateStats.quarter = st.quarter;
+            m_shadingRateStats.tiles = st.tiles;
+            m_shadingRateStats.texel = m_device->shadingRateTexel();
+            m_shadingRateStats.rates = st.rates;
+        }
+    } else {
+        m_shadingRateStats.valid = false;
+    }
+    ShadingRatePass::Frame f;
+    f.params = shadingRate();
+    f.render = renderExtent();
+    if (m_lastColorFrame >= 0 && static_cast<uint32_t>(m_lastColorFrame) != m_currentFrame) {
+        const SceneTarget& last = m_sceneTargets[m_lastColorFrame];
+        f.lastFrame = last.colorView;
+        f.lastFrameExtent = last.extent;
+    }
+    f.views = m_lastViewRects;
+    f.viewCount = m_lastViewRectCount;
+    f.exposure = m_post.tone.y;
+    f.stats = keepStats;
+    static const uint32_t zoneId = Profiler::get().intern("gpu: shading rate");
+    const GpuZone zone(*this, zoneId);
+    pass.record(cmd, m_currentFrame, f);
+}
+
 void Renderer::beginRenderPass(bool split) {
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
 
@@ -653,6 +784,7 @@ void Renderer::beginRenderPass(bool split) {
     clearValues[1].depthStencil = { 1.0f, 0 };
 
     ensureSceneTarget(m_currentFrame);
+    if (m_device->shadingRateImage()) recordShadingRate(cmd);
     VkRenderPassBeginInfo renderPassInfo{};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = split ? m_scenePassSplit : m_scenePass;
@@ -695,6 +827,7 @@ const DepthMap* Renderer::occlusionMap() {
 void Renderer::endScenePass() {
     if (!m_inScenePass) return;
     m_inScenePass = false;
+    m_lastColorFrame = static_cast<int>(m_currentFrame); // read by the next frame's adaptive shading rate (ENG-F06)
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
     vkCmdEndRenderPass(cmd);
 
@@ -1028,6 +1161,10 @@ void Renderer::drawPostPass(VkCommandBuffer cmd) {
 
 void Renderer::endFrame() {
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
+    // This frame's views give the next frame's foveated centres (ENG-F06).
+    m_lastViewRects = m_viewRects;
+    m_lastViewRectCount = m_viewRectCount;
+    m_viewRectCount = 0;
     // A frame with nothing drawn over the 3D image still needs it tone mapped.
     beginOverlayPass();
     vkCmdEndRenderPass(cmd);

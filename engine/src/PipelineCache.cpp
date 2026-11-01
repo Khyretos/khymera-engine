@@ -32,6 +32,7 @@ size_t g_loaded = 0;
 std::atomic<uint32_t> g_built{ 0 };
 std::atomic<uint64_t> g_buildNs{ 0 };
 uint32_t g_savedAt = 0; // g_built at the last save (or at open)
+std::atomic<bool> g_shadingRate{ false }; // ENG-F06
 
 uint32_t readU32(const uint8_t* p) {
     uint32_t v;
@@ -157,8 +158,24 @@ VkPipelineCache handle(VkDevice device) {
     return device == g_device.load() ? g_cache.load() : VK_NULL_HANDLE;
 }
 
+void setShadingRateImage(bool on) { g_shadingRate = on; }
+bool shadingRateImage() { return g_shadingRate.load(); }
+
 VkResult createGraphics(VkDevice device, const VkGraphicsPipelineCreateInfo* info, VkPipeline* pipeline) {
-    return timed([&] { return vkCreateGraphicsPipelines(device, handle(device), 1, info, nullptr, pipeline); });
+    if (!g_shadingRate.load() || !info) return timed([&] { return vkCreateGraphicsPipelines(device, handle(device), 1, info, nullptr, pipeline); });
+    for (auto* p = static_cast<const VkBaseInStructure*>(info->pNext); p; p = p->pNext)
+        if (p->sType == VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR)
+            return timed([&] { return vkCreateGraphicsPipelines(device, handle(device), 1, info, nullptr, pipeline); });
+    // The shading-rate image decides (ENG-F06): pipeline 1x1, KEEP the primitive's (none), REPLACE with the image's.
+    VkPipelineFragmentShadingRateStateCreateInfoKHR rate{};
+    rate.sType = VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR;
+    rate.pNext = info->pNext;
+    rate.fragmentSize = { 1, 1 };
+    rate.combinerOps[0] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
+    rate.combinerOps[1] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_REPLACE_KHR;
+    VkGraphicsPipelineCreateInfo chained = *info;
+    chained.pNext = &rate;
+    return timed([&] { return vkCreateGraphicsPipelines(device, handle(device), 1, &chained, nullptr, pipeline); });
 }
 
 VkResult createCompute(VkDevice device, const VkComputePipelineCreateInfo* info, VkPipeline* pipeline) {

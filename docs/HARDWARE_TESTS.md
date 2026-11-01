@@ -40,6 +40,40 @@ them): a `.txt` to read and a `.json` for analysis, including your CPU,
 GPU, driver, RAM, OS and build type. Paste either file back instead of
 log lines.
 
+### HW-022 · Variable-rate shading on the RX 9070 XT (dev box)
+
+ENG-F06, RENDERING_PRINCIPLES.md §11. Lavapipe has no shading-rate image,
+so the sandbox only checked the off path and that the rate shader gives the
+CPU's rates. On the RX 9070 XT (RADV), with the validation layers on:
+
+```bash
+cd build/bin
+export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_WINDOW=2560x1440
+# 1. It turns on, and nothing in the log complains (validation layers on in Debug).
+KKE_QUIT_AT_FRAME=300 ./kke_demo 2>&1 | grep -iE "variable-rate|VUID|validation" | head
+# 2. Frame times per mode, same scene (each 20 s), against the 16.7 ms budget at 60 fps.
+#    Each run writes a report to benchmark/ (gpu_ms is the GPU frame time).
+for m in off foveated adaptive both; do KKE_VRS_MODE=$m KKE_BENCHMARK=20 KKE_BENCH_SHOTS=1 ./kke_demo > /dev/null 2>&1; done
+KKE_VRS=0 KKE_BENCHMARK=20 KKE_BENCH_SHOTS=0 ./kke_demo > /dev/null 2>&1   # no attachment at all
+KKE_VRS_MODE=both KKE_VRS_STRENGTH=2 KKE_BENCHMARK=20 KKE_BENCH_SHOTS=1 ./kke_demo > /dev/null 2>&1
+ls -t benchmark/*.txt | head -6
+# 3. The look: the recipe steps off, foveated, adaptive, both every 8 s and logs the share of shading left.
+mkdir -p /tmp/vrs && cp ../../docs/cookbook/recipes/shading_rate.lua /tmp/vrs/
+KKE_SCRIPTS_DIR=/tmp/vrs ./kke_demo 2>&1 | grep "shading:"
+```
+
+In step 3 press F1, open Performance and tick "Show shading tiles":
+yellow tiles shade per 2 pixels, orange per 2x2, red per 4x4. Settings >
+Graphics has the player's rows ("Variable-rate shading", "Shading
+savings").
+
+Send back: the `variable-rate shading: on (...)` line, any VUID lines,
+the six newest benchmark/*.txt reports from step 2 (oldest first: off, foveated, adaptive, both, KKE_VRS=0, both at strength 2), the `shading: result` lines of
+step 3, and screenshots of each mode with the tiles on and off (does
+anything look blocky where you look?).
+
+**Result:** pending. Feature marked done 2026-11-01 (Kees); his final look-OK, live once merged, is the last step.
+
 ### HW-021 · MLS-MPM water on the GPU (dev box)
 
 docs/OPTIMIZATION.md #46: games/water_demo runs its water (a dam break

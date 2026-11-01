@@ -2,6 +2,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Profiler.h"
+#include "kke/ShadingRate.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -24,6 +25,7 @@ void StatsModule::init(Application& app) {
 void StatsModule::update(const UpdateContext& ctx) {
     m_lastDt = ctx.dt;
     Profiler::get().setAllocationTracking(m_drawn);
+    if (!m_drawn && !m_app->glTier()) m_app->renderer().setShadingRateStatsForPanel(false); // ENG-F06: kept only while shown
     m_drawn = false;
 
     m_cpuFrameTimesMs.push_back(ctx.dt * 1000.0f);
@@ -52,6 +54,45 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
                       0, nullptr, 0.0f, maxV * 1.2f, ImVec2(280, 50));
 }
 } // namespace
+
+// Variable-rate shading (ENG-F06): what the 3D pass shades now, and the tiles drawn over the picture.
+void StatsModule::shadingRateUi() {
+    Renderer& r = m_app->renderer();
+    if (m_app->glTier() || !r.shadingRateAvailable()) return;
+    ImGui::Separator();
+    const ShadingRateParams p = r.shadingRate();
+    ImGui::Text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), p.strength);
+    ImGui::Checkbox("Show shading tiles", &m_showShadingRate);
+    ui::tip("Over the picture: yellow tiles shade once per 2 pixels, orange per 2x2, red per 4x4 or more. Two frames late.");
+    r.setShadingRateStatsForPanel(true); // the share below; off again when the panel closes (update())
+    const Renderer::ShadingRateStats& st = r.shadingRateStats();
+    if (p.mode == ShadingRateMode::Off || !st.valid) return;
+    ImGui::Text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", st.shaded * 100.0f, st.full * 100.0f, st.half * 100.0f,
+                st.quarter * 100.0f);
+    if (!m_showShadingRate || st.tiles.width == 0) return;
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const VkExtent2D render = r.renderExtent();
+    if (render.width == 0 || render.height == 0) return;
+    const float sx = display.x / float(render.width), sy = display.y / float(render.height);
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();
+    auto colour = [](uint8_t rate) -> ImU32 {
+        const uint32_t bits = shadingrate::log2Width(rate) + shadingrate::log2Height(rate);
+        return bits == 0 ? 0u : bits == 1 ? IM_COL32(255, 230, 0, 70) : bits == 2 ? IM_COL32(255, 140, 0, 80) : IM_COL32(255, 30, 30, 90);
+    };
+    // Runs of the same rate along each row: one rectangle each.
+    for (uint32_t y = 0; y < st.tiles.height; ++y) {
+        uint32_t x = 0;
+        while (x < st.tiles.width) {
+            const uint8_t rate = st.rates[size_t(y) * st.tiles.width + x];
+            uint32_t end = x + 1;
+            while (end < st.tiles.width && st.rates[size_t(y) * st.tiles.width + end] == rate) ++end;
+            if (const ImU32 c = colour(rate))
+                dl->AddRectFilled(ImVec2(float(x * st.texel.width) * sx, float(y * st.texel.height) * sy),
+                                  ImVec2(float(end * st.texel.width) * sx, float((y + 1) * st.texel.height) * sy), c);
+            x = end;
+        }
+    }
+}
 
 void StatsModule::renderUi() {
     placeNextDebugWindow(ImVec2(10, 10), ImVec2(320, 0));
@@ -94,6 +135,7 @@ void StatsModule::renderUi() {
             ImGui::TextUnformatted(s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
         }
     }
+    shadingRateUi();
     // Allocations (counted while this panel is open): a frame's, and the modules that make the most.
     m_drawn = true;
     if (alloc::tracking()) {

@@ -259,6 +259,7 @@ private:
     int m_languageIndex = 0;     // 0 = automatic, then m_languageCodes
     std::vector<std::string> m_languageCodes;
     int m_colorBlindIndex = 0;   // off, protanopia, deuteranopia, tritanopia
+    int m_shadingRateIndex = 0;  // game, off, foveated, adaptive, both (ENG-F06)
     int m_controlsDevice = 0;    // 0 keyboard and mouse, 1 controller
 
     Page m_page = Page::None;

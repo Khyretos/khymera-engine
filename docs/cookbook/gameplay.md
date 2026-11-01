@@ -103,6 +103,23 @@ runs.
 
 [Download rays.lua](recipes/rays.lua){ .md-button }
 
+## Shading less where nobody looks
+
+Variable-rate shading: on GPUs that have it (RDNA 2 and newer, Turing and
+newer, Arc) the 3D pass runs its pixel shaders once per 2x2 or 4x4 pixels
+where it won't be seen, and once per pixel everywhere else. `foveated` keeps
+the middle of each view sharp (or wherever `gaze` says the player looks),
+`adaptive` shades flat parts of the picture (sky, a plain wall, shadow)
+coarser, `both` does both. The recipe steps through the modes and logs how
+much shading work each one leaves. Players can turn it down or off in
+Settings; elsewhere it is simply off ([RENDERING_PRINCIPLES.md](../RENDERING_PRINCIPLES.md)).
+
+```lua title="shading_rate.lua"
+--8<-- "docs/cookbook/recipes/shading_rate.lua"
+```
+
+[Download shading_rate.lua](recipes/shading_rate.lua){ .md-button }
+
 ## A living sky
 
 Twinkling stars of every brightness and colour, the Milky Way, a shooting
