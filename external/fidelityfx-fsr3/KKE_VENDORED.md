@@ -23,7 +23,8 @@ headers with glslang (`tools/fsr3/gen_permutations.py`).
 
 Changes to AMD's files, each marked `kke:`:
 
-- `ffx_fsr3upscaler.h`: the context is twice the SDK default size.
+- `ffx_fsr3upscaler.h`, `ffx_frameinterpolation.h`, `ffx_opticalflow.h`:
+  the context is twice the SDK default size.
   `wchar_t` is 4 bytes on Linux, so the private context (full of wide
   resource names) doesn't fit the Windows-sized one.
 - `ffx_vk.cpp`, `findMemoryTypeIndex`: falls back to a device-local type
@@ -36,7 +37,10 @@ Changes to AMD's files, each marked `kke:`:
 - `ffx_vk.cpp`: barriers on a depth+stencil image cover both aspects.
 - `ffx_vk.cpp`: no frame generation hook (its swapchain is left out).
 
-Ours: `kke_compat.h` (force-included: the MSVC names AMD's sources use,
+Ours: `src/backends/shared/blob_accessors/ffx_frameinterpolation_shaderblobs.*`
+and `ffx_opticalflow_shaderblobs.*` (the SDK's own accessors for these two
+were not fetched; ours follow the upscaler's, over the headers
+tools/fsr3/gen_permutations.py writes), `kke_compat.h` (force-included: the MSVC names AMD's sources use,
 volk, `<cmath>`) and `kke_names.h` (renames the SDK backend's functions
 that FSR 2's backend also defines, so both link into one engine).
 

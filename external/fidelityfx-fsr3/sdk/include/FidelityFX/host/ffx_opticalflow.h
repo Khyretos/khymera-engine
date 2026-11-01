@@ -52,7 +52,9 @@
 /// The size of the context specified in 32bit size units.
 ///
 /// @ingroup ffxOpticalflow
-#define FFX_OPTICALFLOW_CONTEXT_SIZE (FFX_SDK_DEFAULT_CONTEXT_SIZE)
+// kke: twice the SDK default, as ffx_fsr3upscaler.h: wchar_t is 4 bytes on Linux, so the
+// private context (full of wide resource names) doesn't fit the Windows-sized one.
+#define FFX_OPTICALFLOW_CONTEXT_SIZE (FFX_SDK_DEFAULT_CONTEXT_SIZE * 2)
 
 #if defined(__cplusplus)
 extern "C" {

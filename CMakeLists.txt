@@ -472,7 +472,8 @@ endif()
 # ---------------------------------------------------------------------------
 # FidelityFX Super Resolution 3.1 upscaler (ENG-F14, kke/Upscale.h). MIT;
 # vendored in external/fidelityfx-fsr3 (from the FidelityFX SDK 1.1.4: the
-# upscaler, the shared Vulkan backend, no frame generation, no DX12, no
+# upscaler, frame interpolation and optical flow for frame generation, the
+# shared Vulkan backend; not AMD's frame generation swapchain, no DX12, no
 # tools). Same build-time shader step as FSR 2: tools/fsr3/gen_permutations.py.
 option(KKE_ENABLE_FSR3 "FSR 3.1 temporal upscaling (needs what FSR 2 needs)" ON)
 if(KKE_ENABLE_FSR3 AND NOT KKE_ENABLE_FSR2)
@@ -498,17 +499,42 @@ if(KKE_ENABLE_FSR3)
             ${KKE_FSR3_DIR}/src/backends/vk/shaders/fsr3upscaler ${KKE_FSR3_DIR}/include/FidelityFX/gpu ${KKE_FSR3_GEN}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr3/gen_permutations.py ${KKE_FSR3_SHADER_SOURCES}
         COMMENT "FSR 3.1 shader permutations (glslang)")
+    # Frame generation (ENG-F14): frame interpolation and optical flow, the same way.
+    foreach(effect frameinterpolation opticalflow)
+        file(GLOB KKE_FG_SOURCES ${KKE_FSR3_DIR}/src/backends/vk/shaders/${effect}/*.glsl ${KKE_FSR3_DIR}/include/FidelityFX/gpu/${effect}/*.h
+            ${KKE_FSR3_DIR}/include/FidelityFX/gpu/*.h)
+        set(KKE_FG_HEADERS)
+        foreach(glsl ${KKE_FG_SOURCES})
+            get_filename_component(pass ${glsl} NAME_WE)
+            if(glsl MATCHES "\\.glsl$")
+                foreach(variant "" _16bit _wave64 _wave64_16bit)
+                    list(APPEND KKE_FG_HEADERS ${KKE_FSR3_GEN}/${pass}${variant}_permutations.h)
+                endforeach()
+            endif()
+        endforeach()
+        add_custom_command(
+            OUTPUT ${KKE_FG_HEADERS}
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr3/gen_permutations.py ${KKE_FSR2_GLSLANG}
+                ${KKE_FSR3_DIR}/src/backends/vk/shaders/${effect} ${KKE_FSR3_DIR}/include/FidelityFX/gpu ${KKE_FSR3_GEN} ${effect}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/fsr3/gen_permutations.py ${KKE_FG_SOURCES}
+            COMMENT "FSR 3 frame generation shader permutations: ${effect} (glslang)")
+        list(APPEND KKE_FSR3_HEADERS ${KKE_FG_HEADERS})
+    endforeach()
     file(GLOB KKE_FSR3_SHARED ${KKE_FSR3_DIR}/src/shared/*.cpp)
     add_library(kke_fsr3 STATIC
         ${KKE_FSR3_DIR}/src/components/fsr3upscaler/ffx_fsr3upscaler.cpp
+        ${KKE_FSR3_DIR}/src/components/frameinterpolation/ffx_frameinterpolation.cpp
+        ${KKE_FSR3_DIR}/src/components/opticalflow/ffx_opticalflow.cpp
         ${KKE_FSR3_DIR}/src/backends/vk/ffx_vk.cpp
         ${KKE_FSR3_DIR}/src/backends/shared/ffx_shader_blobs.cpp
         ${KKE_FSR3_DIR}/src/backends/shared/blob_accessors/ffx_fsr3upscaler_shaderblobs.cpp
+        ${KKE_FSR3_DIR}/src/backends/shared/blob_accessors/ffx_frameinterpolation_shaderblobs.cpp
+        ${KKE_FSR3_DIR}/src/backends/shared/blob_accessors/ffx_opticalflow_shaderblobs.cpp
         ${KKE_FSR3_SHARED} ${KKE_FSR3_HEADERS})
     target_include_directories(kke_fsr3 SYSTEM PUBLIC ${KKE_FSR3_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3)
     target_include_directories(kke_fsr3 PRIVATE ${KKE_FSR3_GEN} ${KKE_FSR3_DIR}/src/shared ${KKE_FSR3_DIR}/src/components
         ${KKE_FSR3_DIR}/src/backends/shared ${Vulkan_INCLUDE_DIRS})
-    target_compile_definitions(kke_fsr3 PUBLIC KKE_HAS_FSR3=1 FFX_GCC=1 PRIVATE FFX_FSR3UPSCALER=1)
+    target_compile_definitions(kke_fsr3 PUBLIC KKE_HAS_FSR3=1 FFX_GCC=1 PRIVATE FFX_FSR3UPSCALER=1 FFX_FI=1 FFX_OF=1)
     target_link_libraries(kke_fsr3 PRIVATE volk)
     set_target_properties(kke_fsr3 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17) # std::wstring_convert
     if(NOT MSVC)
