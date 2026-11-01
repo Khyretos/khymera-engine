@@ -107,6 +107,8 @@ if [ -n "$deps" ]; then
 				banner "AccessKit" "$(basename "$f")"
 				cat "$f"
 			done
+			# The Rust crates it links in, from where cargo left them.
+			python3 "$repo/tools/packaging/rust_licenses.py" "$src/Cargo.lock" || die "Rust crate licences for AccessKit: see above"
 			continue
 		fi
 		add "$comp" "$src"
