@@ -675,4 +675,61 @@ glm::vec3 Light2D::lightAt(const glm::vec2& at, const glm::vec3& normal) const {
     return lightAt(at) * (std::max(glm::dot(n, dir), 0.0f) / std::max(dir.z, 0.25f));
 }
 
+// ---- ShadowMap2D
+
+namespace {
+constexpr float kTwoPi = 6.28318530717958647692f;
+}
+
+void ShadowMap2D::build(const Light2D& light, std::span<const glm::vec2> segments) {
+    distance.assign(size_t(kBins), light.radius);
+    const glm::vec2 o = light.position;
+    const float r = light.radius;
+    for (size_t k = 0; k + 1 < segments.size(); k += 2) {
+        const glm::vec2 a = segments[k] - o, b = segments[k + 1] - o;
+        // Too far to matter: the segment's nearest point is beyond the radius.
+        const glm::vec2 ab = b - a;
+        const float len2 = glm::dot(ab, ab);
+        const float t = len2 > 0.0f ? std::clamp(-glm::dot(a, ab) / len2, 0.0f, 1.0f) : 0.0f;
+        if (glm::length(a + ab * t) >= r) continue;
+        // The directions it spans (the shorter way round), as bins whose centres it covers.
+        float a0 = std::atan2(a.y, a.x), a1 = std::atan2(b.y, b.x);
+        float span = a1 - a0;
+        if (span > kTwoPi * 0.5f) span -= kTwoPi;
+        if (span < -kTwoPi * 0.5f) span += kTwoPi;
+        if (span < 0.0f) {
+            a0 = a0 + span;
+            span = -span;
+        }
+        const float binF = a0 / kTwoPi * float(kBins) - 0.5f;
+        const int first = int(std::ceil(binF)), last = int(std::floor(binF + span / kTwoPi * float(kBins)));
+        for (int i = first; i <= last; ++i) {
+            const int bin = ((i % kBins) + kBins) % kBins;
+            const float ang = (float(bin) + 0.5f) / float(kBins) * kTwoPi;
+            const glm::vec2 dir(std::cos(ang), std::sin(ang));
+            // Where the ray o + dir * s crosses the segment a + ab * u.
+            const float den = dir.x * ab.y - dir.y * ab.x;
+            if (std::abs(den) < 1e-9f) continue;
+            const float s = (a.x * ab.y - a.y * ab.x) / den;
+            const float u = (a.x * dir.y - a.y * dir.x) / den;
+            if (s < 0.0f || u < -1e-4f || u > 1.0f + 1e-4f) continue;
+            distance[size_t(bin)] = std::min(distance[size_t(bin)], s);
+        }
+    }
+}
+
+float ShadowMap2D::visibility(const Light2D& light, const glm::vec2& at) const {
+    const glm::vec2 d = at - light.position;
+    const float dist = glm::length(d);
+    float ang = std::atan2(d.y, d.x);
+    if (ang < 0.0f) ang += kTwoPi;
+    const float f = ang / kTwoPi * float(kBins) - 0.5f;
+    const float fl = std::floor(f);
+    const int i0 = ((int(fl) % kBins) + kBins) % kBins, i1 = (i0 + 1) % kBins;
+    const float frac = f - fl;
+    const float v0 = dist <= distance[size_t(i0)] + light.shadowDepth ? 1.0f : 0.0f;
+    const float v1 = dist <= distance[size_t(i1)] + light.shadowDepth ? 1.0f : 0.0f;
+    return v0 + (v1 - v0) * frac;
+}
+
 } // namespace kke

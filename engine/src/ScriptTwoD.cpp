@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/Buffer.h"
 #include "kke/Hash.h"
+#include "kke/LdtkMap.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
@@ -20,9 +21,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <system_error>
 #include <utility>
@@ -44,8 +48,9 @@ static_assert(sizeof(SpriteVertex) == 52, "shaders/sprite2d.vert reads 52-byte v
 constexpr int kMaxLights2D = 64;
 struct LightsGpu {
     glm::vec4 ambient; // w: how many lights
-    glm::vec4 lights[kMaxLights2D * 2];
+    glm::vec4 lights[kMaxLights2D * 3]; // position, radius, height; colour; shadow map + 1 (0: none), shadow depth
 };
+constexpr size_t kShadowBytes = sizeof(float) * size_t(kMaxLights2D) * size_t(ShadowMap2D::kBins);
 
 bool plainPath(const std::string& p) {
     if (p.empty() || p.size() > 255 || p.find("..") != std::string::npos || p[0] == '/' || p[0] == '\\' || p.find(':') != std::string::npos) return false;
@@ -78,6 +83,13 @@ glm::vec4 colorField(lua_State* L, int t, const char* key, glm::vec4 fallback) {
     return fallback;
 }
 
+// A colour picked in an editor (sRGB, as Tiled saves it) as the linear
+// light the shader multiplies by; alpha as it is.
+glm::vec4 srgbToLinear(const glm::vec4& c) {
+    auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+    return glm::vec4(f(c.r), f(c.g), f(c.b), c.a);
+}
+
 } // namespace
 
 // ---- GPU side: one pipeline, one bind group per atlas, a vertex buffer per frame in flight.
@@ -97,24 +109,28 @@ struct ScriptTwoD::Gpu {
     std::vector<AtlasGpu> atlases;
     std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
-    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> lights{};
+    std::array<std::unique_ptr<Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
     std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
 
     explicit Gpu(Application& a) : app(a) {
         const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
         layout = app.gpu().createBindGroupLayout({ b, 2 });
-        const rhi::BindingLayout lb{ 0, rhi::BindingType::UniformBuffer, rhi::kFragment };
-        lightLayout = app.gpu().createBindGroupLayout({ &lb, 1 });
+        const rhi::BindingLayout lb[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kFragment }, { 1, rhi::BindingType::StorageBuffer, rhi::kFragment } };
+        lightLayout = app.gpu().createBindGroupLayout({ lb, 2 });
         for (uint32_t i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
             lights[i] = std::make_unique<Buffer>(app.device(), sizeof(LightsGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
             const LightsGpu none{};
             lights[i]->upload(&none, sizeof(none));
+            shadows[i] = std::make_unique<Buffer>(app.device(), kShadowBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
             lightGroups[i] = app.gpu().createBindGroup(*lightLayout);
-            rhi::BindingWrite w;
-            w.binding = 0;
-            w.buffer = rhi::VulkanCommandList::buffer(lights[i]->handle());
-            w.range = sizeof(LightsGpu);
-            app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { &w, 1 });
+            rhi::BindingWrite w[2];
+            w[0].binding = 0;
+            w[0].buffer = rhi::VulkanCommandList::buffer(lights[i]->handle());
+            w[0].range = sizeof(LightsGpu);
+            w[1].binding = 1;
+            w[1].buffer = rhi::VulkanCommandList::buffer(shadows[i]->handle());
+            w[1].range = kShadowBytes;
+            app.gpu().writeBindGroup(lightGroups[i], *lightLayout, { w, 2 });
         }
         VkSamplerCreateInfo si{};
         si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -207,6 +223,7 @@ void ScriptTwoD::clear() {
     for (const auto& r : m_rigids) m_rigid.remove(r.first);
     m_rigids.clear();
     m_rigidColors.clear();
+    m_occluders.clear();
     m_active = false;
 }
 
@@ -215,6 +232,7 @@ void ScriptTwoD::release(const std::string& source) {
     m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [&](const MapLayer& m) { return mine(m.source); }), m_maps.end());
     m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [&](const Sprite& s) { return mine(s.source); }), m_sprites.end());
     m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [&](const Light& l) { return mine(l.source); }), m_lights.end());
+    m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [&](const Occluder& o) { return mine(o.source); }), m_occluders.end());
     for (const auto& b : m_bodies)
         if (mine(b.second)) m_world.remove(b.first);
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
@@ -291,8 +309,49 @@ glm::mat4 ScriptTwoD::viewProj(float aspect) const {
 glm::vec3 ScriptTwoD::lightAt(const glm::vec2& p, bool lit) const {
     if (!lit) return glm::vec3(1.0f);
     glm::vec3 c = m_ambient;
-    for (const Light2D* l : lightsInView(1.0f, size_t(kMaxLights2D))) c += l->lightAt(p);
+    std::vector<glm::vec2> edges;
+    ShadowMap2D shadowMap;
+    for (const Light2D* l : lightsInView(1.0f, size_t(kMaxLights2D))) {
+        float seen = 1.0f;
+        if (l->shadows) {
+            if (edges.empty()) shadowSegments(edges);
+            shadowMap.build(*l, edges);
+            seen = shadowMap.visibility(*l, p);
+        }
+        c += l->lightAt(p) * seen;
+    }
     return c;
+}
+
+void ScriptTwoD::shadowSegments(std::vector<glm::vec2>& out) const {
+    out.clear();
+    auto outline = [](std::vector<glm::vec2>& to, const std::vector<glm::vec2>& pts, bool closed) {
+        for (size_t i = 0; i + 1 < pts.size(); ++i) {
+            to.push_back(pts[i]);
+            to.push_back(pts[i + 1]);
+        }
+        if (closed && pts.size() > 2) {
+            to.push_back(pts.back());
+            to.push_back(pts.front());
+        }
+    };
+    // The tiles: rebuilt only when a colliding map changes.
+    const std::vector<const Tilemap*> maps = collisionMaps();
+    bool same = maps.size() == m_tileEdgeVersions.size();
+    for (size_t i = 0; same && i < maps.size(); ++i) same = m_tileEdgeVersions[i].first == maps[i] && m_tileEdgeVersions[i].second == maps[i]->version();
+    if (!same) {
+        m_tileEdges.clear();
+        m_tileEdgeVersions.clear();
+        for (const Tilemap* m : maps) {
+            for (const Tilemap::Shape& sh : m->solidShapes())
+                if (!sh.oneWay) outline(m_tileEdges, sh.points, true);
+            m_tileEdgeVersions.emplace_back(m, m->version());
+        }
+    }
+    out = m_tileEdges;
+    for (const auto& r : m_rigids)
+        for (const std::vector<glm::vec2>& poly : m_rigid.outlines(r.first)) outline(out, poly, true);
+    for (const Occluder& o : m_occluders) outline(out, o.points, o.closed);
 }
 
 std::vector<const Light2D*> ScriptTwoD::lightsInView(float aspect, size_t most) const {
@@ -462,13 +521,25 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     LightsGpu lights{};
     lights.ambient = glm::vec4(m_ambient, 0.0f);
     const std::vector<const Light2D*> shown = lightsInView(aspect, size_t(kMaxLights2D));
+    std::vector<glm::vec2> edges;
+    std::vector<float> shadowData;
+    ShadowMap2D shadowMap;
     for (size_t i = 0; i < shown.size(); ++i) {
         const Light2D& l = *shown[i];
-        lights.lights[2 * i] = glm::vec4(l.position, l.radius, l.height);
-        lights.lights[2 * i + 1] = glm::vec4(l.color * l.intensity, 0.0f);
+        float shadowSlot = 0.0f;
+        if (l.shadows) {
+            if (shadowData.empty()) shadowSegments(edges);
+            shadowMap.build(l, edges);
+            shadowSlot = float(shadowData.size() / size_t(ShadowMap2D::kBins) + 1);
+            shadowData.insert(shadowData.end(), shadowMap.distance.begin(), shadowMap.distance.end());
+        }
+        lights.lights[3 * i] = glm::vec4(l.position, l.radius, l.height);
+        lights.lights[3 * i + 1] = glm::vec4(l.color * l.intensity, 0.0f);
+        lights.lights[3 * i + 2] = glm::vec4(shadowSlot, l.shadowDepth, 0.0f, 0.0f);
     }
     lights.ambient.w = float(shown.size());
     g.lights[slot]->upload(&lights, sizeof(lights));
+    if (!shadowData.empty()) g.shadows[slot]->upload(shadowData.data(), shadowData.size() * sizeof(float));
     // Atlases not loaded yet: load them now (a missing image draws as flat colour).
     g.atlases.resize(m_atlases.size());
     for (size_t i = 0; i < m_atlases.size(); ++i) {
@@ -513,6 +584,24 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     }
 }
 
+
+int ScriptTwoD::addAtlas(Atlas a) {
+    for (size_t k = 0; k < m_atlases.size(); ++k) {
+        if (m_atlases[k].name != a.name) continue;
+        // Another image (or normal map) under the same name: load it again.
+        if ((m_atlases[k].path != a.path || m_atlases[k].normal != a.normal) && m_gpu && k < m_gpu->atlases.size()) {
+            auto& g = m_gpu->atlases[k];
+            if (g.texture) m_app->renderer().retire(std::move(g.texture));
+            if (g.normal) m_app->renderer().retire(std::move(g.normal));
+            g.failed = false;
+            g.group = {}; // its old bind group stays until the device goes: rare (a level swapping tilesets)
+        }
+        m_atlases[k] = std::move(a);
+        return int(k);
+    }
+    m_atlases.push_back(std::move(a));
+    return int(m_atlases.size()) - 1;
+}
 
 bool ScriptTwoD::inGameFolder(const std::filesystem::path& p) const {
     std::error_code ec;
@@ -613,24 +702,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
             if (!inGameFolder(n) || !std::filesystem::is_regular_file(n, ec)) return fail(file + ": tileset '" + ts.name + "' normal map '" + normal->value + "' is not in the game's folders");
             a.normal = n.string();
         }
-        int found = -1;
-        for (size_t k = 0; k < m_atlases.size(); ++k)
-            if (m_atlases[k].name == a.name) found = int(k);
-        if (found < 0) {
-            m_atlases.push_back(a);
-            found = int(m_atlases.size()) - 1;
-        } else if (m_atlases[size_t(found)].path != a.path) {
-            m_atlases[size_t(found)] = a;
-            if (m_gpu && size_t(found) < m_gpu->atlases.size()) {
-                auto& g = m_gpu->atlases[size_t(found)];
-                if (g.texture) m_app->renderer().retire(std::move(g.texture));
-                g.failed = false;
-                g.group = {};
-            }
-        } else {
-            m_atlases[size_t(found)] = a;
-        }
-        atlasOf[i] = found;
+        atlasOf[i] = addAtlas(std::move(a));
     }
 
     lua_createtable(L, 0, 8);
@@ -723,7 +795,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 m.z = z;
                 m.parallax = l.parallax.x;
                 m.visible = l.visible;
-                m.tint = l.tint * glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
+                m.tint = srgbToLinear(l.tint) * glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
                 ++m_next;
                 ids.push_back(m.id);
                 m_maps.push_back(std::move(m));
@@ -824,7 +896,302 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     if (map.background) {
         lua_createtable(L, 4, 0);
         for (int k = 0; k < 4; ++k) {
-            lua_pushnumber(L, (*map.background)[k]);
+            lua_pushnumber(L, srgbToLinear(*map.background)[k]);
+            lua_rawseti(L, -2, k + 1);
+        }
+        lua_setfield(L, result, "background");
+    }
+    return 1;
+}
+
+namespace {
+
+// An LDtk field as Lua: numbers, booleans, text, points as world positions, arrays as lists.
+void pushLdtkField(lua_State* L, const LdtkField& f, const std::function<glm::vec2(glm::ivec2)>& cell) {
+    if (f.null) {
+        lua_pushnil(L);
+    } else if (!f.items.empty() || f.type.rfind("Array<", 0) == 0) {
+        lua_createtable(L, int(f.items.size()), 0);
+        for (size_t i = 0; i < f.items.size(); ++i) {
+            pushLdtkField(L, f.items[i], cell);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+    } else if (f.point) {
+        ScriptVM::pushVec3(L, glm::vec3(cell(*f.point), 0.0f));
+    } else if (f.type == "Bool") {
+        lua_pushboolean(L, f.flag);
+    } else if (f.type == "Int" || f.type == "Float") {
+        lua_pushnumber(L, f.number);
+    } else {
+        lua_pushstring(L, f.text.c_str());
+    }
+}
+
+void pushLdtkFields(lua_State* L, const LdtkFields& fields, const std::function<glm::vec2(glm::ivec2)>& cell) {
+    lua_createtable(L, 0, int(fields.size()));
+    for (const auto& [name, f] : fields) {
+        pushLdtkField(L, f, cell);
+        lua_setfield(L, -2, name.c_str());
+    }
+}
+
+std::string lower(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+} // namespace
+
+// twod.ldtk(file [, {level = name or index, tile = 1, origin = Vec(0, 0), z = 0, passable = {names}}]) -> level info, or nil and why
+int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
+    const std::string file = luaL_checkstring(L, 1);
+    const bool hasOpts = lua_istable(L, 2);
+    const float unit = hasOpts ? std::max(0.001f, ScriptVM::fieldNumber(L, 2, "tile", 1.0f)) : 1.0f;
+    const glm::vec2 origin = hasOpts ? vec2Field(L, 2, "origin", glm::vec2(0.0f)) : glm::vec2(0.0f);
+    const float baseZ = hasOpts ? ScriptVM::fieldNumber(L, 2, "z", 0.0f) : 0.0f;
+    std::vector<std::string> passable;
+    std::string levelName;
+    int levelIndex = 1;
+    if (hasOpts) {
+        lua_getfield(L, 2, "passable");
+        if (lua_istable(L, -1))
+            for (int i = 1; i <= 256; ++i) {
+                lua_rawgeti(L, -1, i);
+                const bool more = lua_isstring(L, -1);
+                if (more) passable.push_back(lower(lua_tostring(L, -1)));
+                lua_pop(L, 1);
+                if (!more) break;
+            }
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "level");
+        if (lua_type(L, -1) == LUA_TSTRING) levelName = lua_tostring(L, -1);
+        else if (lua_isnumber(L, -1)) levelIndex = int(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+    }
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    if (!plainPath(file)) return luaL_error(L, "twod.ldtk: '%s' must be a relative path inside the game's folder", file.c_str());
+    std::filesystem::path path;
+    std::error_code ec;
+    for (const std::filesystem::path& dir : searchDirs)
+        if (std::filesystem::is_regular_file(dir / file, ec)) {
+            path = dir / file;
+            break;
+        }
+    if (path.empty()) return fail("no LDtk project '" + file + "' in the game's folders");
+    const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
+        std::error_code e;
+        if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
+        std::ifstream in(p, std::ios::binary);
+        if (!in) return std::nullopt;
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    LdtkProject project;
+    std::string error;
+    if (!loadLdtk(path, read, project, error)) return fail(file + ": " + error);
+    const LdtkLevel* level = nullptr;
+    if (!levelName.empty()) {
+        for (const LdtkLevel& lv : project.levels)
+            if (lv.identifier == levelName) level = &lv;
+        if (!level) return fail(file + ": no level '" + levelName + "'");
+    } else {
+        if (levelIndex < 1 || levelIndex > int(project.levels.size())) return fail(file + ": no level " + std::to_string(levelIndex) + " (it has " + std::to_string(project.levels.size()) + ")");
+        level = &project.levels[size_t(levelIndex - 1)];
+    }
+    const float px = unit / float(project.defaultGridSize); // world units per pixel
+    const float levelH = float(level->height);
+    auto world = [&](const glm::vec2& p) { return origin + glm::vec2(p.x * px, (levelH - p.y) * px); };
+    auto cellCentre = [&](glm::ivec2 c) { return world((glm::vec2(c) + 0.5f) * float(project.defaultGridSize)); };
+
+    // An atlas per tileset (only those a layer or an entity uses get drawn).
+    std::map<int, int> atlasOf;
+    for (const LdtkTileset& ts : project.tilesets) {
+        if (ts.image.empty()) continue;
+        if (!inGameFolder(ts.image) || !std::filesystem::is_regular_file(ts.image, ec)) continue; // reported when a layer needs it
+        Atlas a;
+        a.name = file + ":" + ts.identifier;
+        a.path = ts.image.string();
+        a.source = source;
+        a.tileW = a.tileH = ts.gridSize;
+        a.margin = ts.padding;
+        a.spacing = ts.spacing;
+        a.width = ts.width;
+        a.height = ts.height;
+        a.columns = ts.columns;
+        a.rows = ts.rows;
+        // A normal map beside the image, named as the image with _n (tiles.png: tiles_n.png).
+        const std::filesystem::path normal = ts.image.parent_path() / (ts.image.stem().string() + "_n" + ts.image.extension().string());
+        if (std::filesystem::is_regular_file(normal, ec) && inGameFolder(normal)) a.normal = normal.string();
+        atlasOf[ts.uid] = addAtlas(std::move(a));
+    }
+
+    // Every tile layer's tileset can be drawn, before anything is made.
+    for (const LdtkLayer& l : level->layers)
+        if (!l.tiles.empty() && !atlasOf.count(l.tilesetUid)) {
+            const LdtkTileset* set = project.tileset(l.tilesetUid);
+            return fail(file + ": layer '" + l.identifier + "' uses tileset '" + (set ? set->identifier : std::to_string(l.tilesetUid)) + "', whose image is not in the game's folders");
+        }
+
+    lua_createtable(L, 0, 12);
+    const int result = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int layersT = lua_gettop(L);
+    lua_createtable(L, 0, 0);
+    const int mapsT = lua_gettop(L);
+    int mapCount = 0;
+    lua_createtable(L, 0, 0);
+    const int objectsT = lua_gettop(L);
+    int objectCount = 0;
+
+    for (size_t li = 0; li < level->layers.size(); ++li) {
+        const LdtkLayer& l = level->layers[li];
+        const float z = baseZ + float(li) * 0.01f;
+        const float ts = float(l.gridSize) * px;
+        // The layer's bottom-left corner in the world (LDtk's offsets are pixels, y down).
+        const glm::vec2 corner = world(glm::vec2(l.offset) + glm::vec2(0.0f, float(l.rows * l.gridSize)));
+        std::vector<int> ids;
+        auto addMap = [&](MapLayer&& m) {
+            m.id = m_next++;
+            m.source = source;
+            m.z = z;
+            m.visible = l.visible;
+            m.tint = glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
+            ids.push_back(m.id);
+            m_maps.push_back(std::move(m));
+            m_active = true;
+        };
+        if (l.kind == LdtkLayer::Kind::IntGrid && l.columns > 0 && l.rows > 0) {
+            // What collides: every value, but for passable ones; "oneway"/"platform" are one-way,
+            // "ramp_up"/"ramp_down" 45-degree slopes. Not drawn (its auto-tiles are).
+            MapLayer m;
+            m.map = Tilemap(l.columns, l.rows, ts, corner);
+            bool any = false;
+            for (int j = 0; j < l.rows; ++j)
+                for (int i = 0; i < l.columns; ++i) {
+                    const int v = l.intGrid[size_t(j) * size_t(l.columns) + size_t(i)];
+                    if (v <= 0 || v > 65535) continue;
+                    m.map.set(i, l.rows - 1 - j, uint16_t(v));
+                    any = true;
+                }
+            for (const auto& [value, name] : l.intGridNames) {
+                if (value <= 0 || value > 65535) continue;
+                const std::string n = lower(name);
+                const uint16_t t = uint16_t(value);
+                if (std::find(passable.begin(), passable.end(), n) != passable.end()) m.map.setSolid(t, false);
+                if (n == "oneway" || n == "one_way" || n == "platform") m.map.setOneWay(t, true);
+                if (n == "ramp_up" || n == "slope_up") m.map.setSlope(t, 0.0f, 1.0f);
+                if (n == "ramp_down" || n == "slope_down") m.map.setSlope(t, 1.0f, 0.0f);
+            }
+            if (any) {
+                m.collides = true;
+                addMap(std::move(m));
+                m_maps.back().visible = false; // collision only
+            }
+        }
+        if (!l.tiles.empty()) {
+            const auto atlas = atlasOf.find(l.tilesetUid); // there: checked before anything was made
+            // Tiles stack where auto-layer rules overlap: one tilemap per depth.
+            std::vector<MapLayer> stack;
+            for (const LdtkTile& t : l.tiles) {
+                const int i = t.px.x / l.gridSize, j = t.px.y / l.gridSize;
+                if (i < 0 || j < 0 || i >= l.columns || j >= l.rows || t.id < 0 || t.id >= 65535) continue;
+                const int y = l.rows - 1 - j;
+                size_t d = 0;
+                while (d < stack.size() && stack[d].map.at(i, y) != 0) ++d;
+                if (d == stack.size()) {
+                    MapLayer m;
+                    m.map = Tilemap(l.columns, l.rows, ts, corner);
+                    m.atlas = atlas->second;
+                    m.collides = false; // art: the IntGrid values collide
+                    stack.push_back(std::move(m));
+                }
+                stack[d].map.set(i, y, uint16_t(t.id + 1));
+                stack[d].map.setFlip(i, y, t.flip);
+            }
+            for (MapLayer& m : stack) addMap(std::move(m));
+        }
+        for (const LdtkEntity& e : l.entities) {
+            lua_createtable(L, 0, 12);
+            lua_pushstring(L, e.iid.c_str());
+            lua_setfield(L, -2, "iid");
+            lua_pushstring(L, e.identifier.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, e.identifier.c_str());
+            lua_setfield(L, -2, "type");
+            lua_pushstring(L, l.identifier.c_str());
+            lua_setfield(L, -2, "layer");
+            const glm::vec2 size(float(e.width), float(e.height));
+            const glm::vec2 topLeft = glm::vec2(e.px + l.offset) - e.pivot * size;
+            ScriptVM::pushVec3(L, glm::vec3(world(topLeft + size * 0.5f), 0.0f));
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, glm::vec3(size * px, 0.0f));
+            lua_setfield(L, -2, "size");
+            lua_createtable(L, int(e.tags.size()), 0);
+            for (size_t k = 0; k < e.tags.size(); ++k) {
+                lua_pushstring(L, e.tags[k].c_str());
+                lua_rawseti(L, -2, int(k + 1));
+            }
+            lua_setfield(L, -2, "tags");
+            if (e.tileId >= 0)
+                if (const auto atlas = atlasOf.find(e.tilesetUid); atlas != atlasOf.end()) {
+                    lua_pushstring(L, m_atlases[size_t(atlas->second)].name.c_str());
+                    lua_setfield(L, -2, "atlas");
+                    lua_pushinteger(L, e.tileId);
+                    lua_setfield(L, -2, "frame");
+                }
+            pushLdtkFields(L, e.fields, cellCentre);
+            lua_setfield(L, -2, "props");
+            lua_rawseti(L, objectsT, ++objectCount);
+        }
+        if (l.kind != LdtkLayer::Kind::Entities) {
+            lua_createtable(L, 0, 2);
+            lua_createtable(L, int(ids.size()), 0);
+            for (size_t k = 0; k < ids.size(); ++k) {
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, -2, int(k + 1));
+                lua_pushinteger(L, ids[k]);
+                lua_rawseti(L, mapsT, ++mapCount);
+            }
+            lua_setfield(L, -2, "maps");
+            lua_pushnumber(L, z);
+            lua_setfield(L, -2, "z");
+            lua_setfield(L, layersT, l.identifier.c_str());
+        }
+    }
+    lua_pushvalue(L, layersT);
+    lua_setfield(L, result, "layers");
+    lua_pushvalue(L, mapsT);
+    lua_setfield(L, result, "maps");
+    lua_pushvalue(L, objectsT);
+    lua_setfield(L, result, "objects");
+    lua_settop(L, result);
+    pushLdtkFields(L, level->fields, cellCentre);
+    lua_setfield(L, result, "props");
+    lua_pushstring(L, level->identifier.c_str());
+    lua_setfield(L, result, "level");
+    lua_createtable(L, int(project.levels.size()), 0);
+    for (size_t k = 0; k < project.levels.size(); ++k) {
+        lua_pushstring(L, project.levels[k].identifier.c_str());
+        lua_rawseti(L, -2, int(k + 1));
+    }
+    lua_setfield(L, result, "levels");
+    ScriptVM::pushVec3(L, glm::vec3(float(level->worldX) * px, -float(level->worldY + level->height) * px, 0.0f));
+    lua_setfield(L, result, "worldPos");
+    lua_pushnumber(L, float(level->width) * px);
+    lua_setfield(L, result, "width");
+    lua_pushnumber(L, levelH * px);
+    lua_setfield(L, result, "height");
+    lua_pushnumber(L, unit);
+    lua_setfield(L, result, "tile");
+    ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
+    lua_setfield(L, result, "origin");
+    if (level->background) {
+        lua_createtable(L, 4, 0);
+        for (int k = 0; k < 4; ++k) {
+            lua_pushnumber(L, srgbToLinear(*level->background)[k]);
             lua_rawseti(L, -2, k + 1);
         }
         lua_setfield(L, result, "background");
@@ -895,20 +1262,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
                 lua_pop(L, 1);
             }
         }
-        for (Atlas& old : m_atlases)
-            if (old.name == name) {
-                const bool same = old.path == a.path && old.normal == a.normal;
-                old = a;
-                if (!same && m_gpu && size_t(&old - m_atlases.data()) < m_gpu->atlases.size()) {
-                    auto& gpuAtlas = m_gpu->atlases[size_t(&old - m_atlases.data())];
-                    if (gpuAtlas.texture) m_app->renderer().retire(std::move(gpuAtlas.texture));
-                    gpuAtlas.failed = false; // its old bind group leaks until the device goes: rare (a script swapping images)
-                    gpuAtlas.group = {};
-                }
-                lua_pushstring(L, name.c_str());
-                return 1;
-            }
-        m_atlases.push_back(a);
+        addAtlas(std::move(a));
         lua_pushstring(L, name.c_str());
         return 1;
     });
@@ -1061,6 +1415,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [id](const Sprite& s) { return s.id == id; }), m_sprites.end());
         m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [id](const MapLayer& m) { return m.id == id; }), m_maps.end());
         m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [id](const Light& l) { return l.id == id; }), m_lights.end());
+        m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [id](const Occluder& o) { return o.id == id; }), m_occluders.end());
         if (m_rigid.exists(id)) {
             m_rigid.remove(id);
             m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [id](const auto& r) { return r.first == id; }), m_rigids.end());
@@ -1073,6 +1428,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     // twod.tiled(file [, {tile = 1, origin, z}]) -> {layers, maps, objects, props, width, height, tile, origin, background}
     vm.registerFunction("twod", "tiled", [this, src](lua_State* L) { return tiled(L, src()); });
+    // twod.ldtk(file [, {level, tile = 1, origin, z, passable}]) -> {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background}
+    vm.registerFunction("twod", "ldtk", [this, src](lua_State* L) { return ldtk(L, src()); });
     // twod.tileAnim(map, tile, {frames = {..}, fps = 8} or {frames, seconds = {..}}) / twod.tileAnim(map, tile) to stop
     vm.registerFunction("twod", "tileAnim", [this](lua_State* L) {
         MapLayer* m = layer(int(luaL_checkinteger(L, 1)));
@@ -1481,7 +1838,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         }
         return 1;
     });
-    // twod.light{pos, color, intensity, radius, height = 1} -> id (height: how sideways it reaches normal-mapped bumps); twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
+    // twod.light{pos, color, intensity, radius, height = 1, shadows = false, shadowDepth = 0.4} -> id (height: how sideways it reaches normal-mapped bumps); twod.ambient(r, g, b): the light everywhere (1, 1, 1 = unlit)
     vm.registerFunction("twod", "light", [this, src](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Light l;
@@ -1492,8 +1849,38 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         l.light.intensity = ScriptVM::fieldNumber(L, 1, "intensity", 1.0f);
         l.light.radius = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "radius", 6.0f));
         l.light.height = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "height", 1.0f));
+        l.light.shadows = ScriptVM::fieldBool(L, 1, "shadows", false);
+        l.light.shadowDepth = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "shadowDepth", 0.4f));
         m_lights.push_back(l);
         lua_pushinteger(L, l.id);
+        return 1;
+    });
+    // twod.occluder{points = {Vec, ...}, closed = true} -> id: an outline that casts shadows (a pillar painted in the backdrop, a fence)
+    vm.registerFunction("twod", "occluder", [this, src](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        Occluder o;
+        o.id = m_next++;
+        o.source = src();
+        o.closed = ScriptVM::fieldBool(L, 1, "closed", true);
+        lua_getfield(L, 1, "points");
+        if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            for (int i = 1; i <= 4096; ++i) {
+                lua_rawgeti(L, t, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                const glm::vec2 p(ScriptVM::toVec3(L, lua_gettop(L)));
+                lua_pop(L, 1);
+                if (!std::isfinite(p.x) || !std::isfinite(p.y)) return luaL_error(L, "twod.occluder: point %d is not a number", i);
+                o.points.push_back(p);
+            }
+        }
+        lua_pop(L, 1);
+        if (o.points.size() < 2) return luaL_error(L, "twod.occluder: needs at least 2 points");
+        m_occluders.push_back(std::move(o));
+        lua_pushinteger(L, m_occluders.back().id);
         return 1;
     });
     // twod.lightAt(id, Vec(x, y)): move a light

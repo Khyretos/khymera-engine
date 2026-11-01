@@ -212,7 +212,8 @@ TEST_F(TwoDTiled, LuaLoadsTheMapItsCollisionAndItsObjects) {
         assert(level.props.music == "cave.ogg" and level.props.gravity == -25.5)
         assert(#level.maps == 2, #level.maps)              -- ground, far hills
         assert(#level.layers.ground.maps == 1)
-        assert(level.background[3] > 0.25)
+        -- #203040 is sRGB: blue 0x40 is 0.251 as written, 0.0513 as linear light
+        assert(math.abs(level.background[3] - 0.0513) < 1e-3, level.background[3])
         local by = {}
         for _, o in ipairs(level.objects) do by[o.name ~= "" and o.name or o.id] = o end
         assert(by.start.point and by.start.type == "spawn")

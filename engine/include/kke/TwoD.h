@@ -217,6 +217,27 @@ struct Light2D {
     // screen): brighter where the bump faces the light, darker facing away; a
     // flat (0, 0, 1) normal as lightAt(at) (until the light is far and low).
     glm::vec3 lightAt(const glm::vec2& at, const glm::vec3& normal) const;
+    // Walls, crates and occluders cast shadows from it (ShadowMap2D).
+    bool shadows = false;
+    // How far light reaches into what casts the shadow: the lit face of a wall
+    // or a crate (else the occluder's own art would be dark).
+    float shadowDepth = 0.4f;
+};
+
+// A 2D light's shadows, as Godot's 2D lights make them: one distance per
+// direction around the light (kBins of them) to the first occluder edge, or
+// the light's radius. A point is lit when it is no farther than that (plus
+// the light's shadowDepth), blended between the two nearest directions for
+// a soft edge. Occluders are line segments: the outlines of solid tiles,
+// rigid bodies and twod.occluder shapes. shaders/sprite2d.frag samples the
+// same table; visibility() is its CPU mirror.
+struct ShadowMap2D {
+    static constexpr int kBins = 512;
+    std::vector<float> distance = std::vector<float>(size_t(kBins), 0.0f);
+    // `segments`: pairs of points (each edge from [2k] to [2k + 1]).
+    void build(const Light2D& light, std::span<const glm::vec2> segments);
+    // 0 (in shadow) to 1 (lit).
+    float visibility(const Light2D& light, const glm::vec2& at) const;
 };
 
 } // namespace kke

@@ -122,13 +122,51 @@ used.
   also have `atlas`, `frame` and `flip`, ready for `twod.sprite`. Text
   objects have `text`. `type` is Tiled's class.
 - `props` (the map's), `width`, `height`, `tile`, `origin`, and
-  `background` (`{r, g, b, a}`, when the map has a background colour:
+  `background` (`{r, g, b, a}`, when the map has a background colour, as linear light like every `twod` colour: Tiled's sRGB colours and layer tints are converted):
   `twod.background(table.unpack(level.background))`).
 
 Bool properties come as booleans, int and float as numbers, the rest as
 text. Image layers are not drawn (load the image as a sprite instead),
 nor are tilesets made of separate images; tiles bigger than the map's grid
 are drawn at the grid's size.
+
+### LDtk levels
+
+Levels can also be made in [LDtk](https://ldtk.io), the other free 2D
+level editor (MIT), with its auto-tiling rules, and loaded as they are:
+
+```lua
+local level = assert(twod.ldtk("world.ldtk", { level = "Level_0", tile = 1, passable = { "water", "ladder" } }))
+twod.background(table.unpack(level.background))
+for _, e in ipairs(level.objects) do
+  if e.name == "Player" then hero = twod.body { pos = e.pos, size = e.size } end
+end
+```
+
+One level per call: `level` is its name or its number (1, the first, by
+default); `levels` lists them all, `worldPos` is where the level sits in
+LDtk's world view (to place neighbours side by side with `origin`).
+Projects that save levels in separate `.ldtkl` files load them too.
+`tile` world units are one cell of the project's default grid.
+
+- **IntGrid layers collide.** Every value is solid except those whose
+  name is in `passable`; values named `oneway` or `platform` are one-way
+  platforms, `ramp_up` and `ramp_down` 45-degree [slopes](#slopes). The
+  grid itself is not drawn: its auto-layer tiles are.
+- **Tile and auto layers are drawn** (not solid), each from an atlas per
+  tileset; where auto-layer rules stack tiles in one cell, they become
+  tilemaps on top of each other. Flips and layer opacity are kept. A
+  normal map beside a tileset's image, named like it with `_n`
+  (`cave.png`: `cave_n.png`), is used for [lights](#lights).
+- **Entities** come as `objects`: `{iid, name, type, layer, pos, size,
+  tags, props}` with `pos` their centre in the world, and `atlas` and
+  `frame` when the entity shows a tile, ready for `twod.sprite`. Fields
+  are `props`: numbers, booleans, text (enums, colours, file paths, an
+  entity reference's iid), points as world positions, arrays as lists.
+  The level's own fields are `level.props`.
+
+Layers stack from `z` up in steps of 0.01, as in LDtk. `layers[name]` →
+`{maps, z}`. Multi-world projects are not read yet (keep one world).
 
 ## Sprites and animation
 
@@ -263,6 +301,20 @@ exactly as a sprite without one, so a game can add normal maps to some
 atlases and not others. `kke::Light2D::lightAt` is the shader's mirror on
 the CPU (tests).
 
+Shadows: `shadows = true` on a light makes walls, crates and occluders
+cast shadows from it, as Godot's 2D lights do: around the light, the
+distance to the first edge in each of 512 directions
+(`kke::ShadowMap2D`), and a pixel farther than that is dark, blended
+between neighbouring directions for a soft edge. What casts them: the
+solid tiles of colliding tilemaps (not one-way platforms), every rigid
+body, and `twod.occluder{points = {Vec, ...}, closed = true}` → id for
+anything else (a pillar painted in the backdrop, a fence; `closed =
+false` for an open line). Light reaches `shadowDepth` (0.4) units into
+what casts the shadow, so the face of a wall or a crate towards the light
+is lit, not black. Characters (`twod.body`) don't cast shadows. Each
+shadowed light costs a little CPU every frame (its directions are worked
+out again as things move): a few dozen are fine.
+
 ## Background and layers
 
 `twod.background(r, g, b)` fills the screen first: a 2D game over no 3D
@@ -271,5 +323,5 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Not yet
 
-Ceiling slopes, isometric and hexagonal Tiled maps, 2D shadows (lights
-pass through walls), a 2D editor in the sandbox.
+Ceiling slopes, isometric and hexagonal Tiled maps, a 2D editor in the
+sandbox.

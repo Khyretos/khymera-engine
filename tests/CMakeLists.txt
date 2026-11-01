@@ -85,6 +85,7 @@ add_executable(kke_tests
     test_audio_diffraction.cpp
     test_two_d.cpp
     test_tiled_map.cpp
+    test_ldtk_map.cpp
     test_rigid_world_2d.cpp
     test_editor_ui.cpp
     test_editor_edits.cpp

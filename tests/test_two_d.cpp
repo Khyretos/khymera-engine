@@ -453,3 +453,92 @@ TEST(ScriptTwoD, TheShaderGetsTheLightsNearestTheView) {
     EXPECT_EQ(inView, 6);
     EXPECT_EQ(td.lightsInView(1.0f, 100).size(), 70u);
 }
+
+// 2D shadows: a wall between the lamp and a point darkens it; the wall's own face stays lit.
+TEST(TwoD, ShadowMapsHideWhatIsBehindAWall) {
+    kke::Light2D lamp;
+    lamp.position = glm::vec2(0.0f);
+    lamp.radius = 10.0f;
+    lamp.shadows = true;
+    lamp.shadowDepth = 0.4f;
+    // A box from x = 3 to 4, y = -1 to 1, as four edges.
+    const std::vector<glm::vec2> box = { { 3, -1 }, { 4, -1 }, { 4, -1 }, { 4, 1 }, { 4, 1 }, { 3, 1 }, { 3, 1 }, { 3, -1 } };
+    kke::ShadowMap2D map;
+    map.build(lamp, box);
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(2.0f, 0.0f)), 1.0f, 1e-6f); // in front
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(3.2f, 0.1f)), 1.0f, 1e-6f); // its lit face
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(6.0f, 0.2f)), 0.0f, 1e-6f); // behind
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(6.0f, 4.0f)), 1.0f, 1e-6f); // beside its shadow
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(-6.0f, 0.0f)), 1.0f, 1e-6f); // the other way
+    // Every direction the box doesn't cover reaches the radius.
+    EXPECT_EQ(*std::max_element(map.distance.begin(), map.distance.end()), 10.0f);
+    EXPECT_NEAR(*std::min_element(map.distance.begin(), map.distance.end()), 3.0f, 1e-4f);
+    // A box straddling the direction where angles wrap (pi to -pi) shadows both sides of it.
+    const std::vector<glm::vec2> left = { { -3, -1 }, { -3, 1 } };
+    map.build(lamp, left);
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(-6.0f, 0.01f)), 0.0f, 1e-6f);
+    EXPECT_NEAR(map.visibility(lamp, glm::vec2(-6.0f, -0.01f)), 0.0f, 1e-6f);
+    // Beyond the radius nothing counts.
+    const std::vector<glm::vec2> far = { { 20, -1 }, { 20, 1 } };
+    map.build(lamp, far);
+    EXPECT_EQ(*std::min_element(map.distance.begin(), map.distance.end()), 10.0f);
+}
+
+TEST(ScriptTwoD, LuaShadowsFromTilesRigidBodiesAndOccluders) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        twod.ambient(0, 0, 0)
+        twod.tilemap { legend = "#=", oneway = "=", rows = { "....#.......", "....#..===..", "....#.......", "############" } }
+        twod.light { pos = Vec(2, 2.5), radius = 12, shadows = true }
+        pillar = twod.occluder { points = { Vec(9, 1.5), Vec(9, 3.5) }, closed = false }
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    std::vector<glm::vec2> edges;
+    td.shadowSegments(edges);
+    EXPECT_FALSE(edges.empty());
+    EXPECT_EQ(edges.size() % 2, 0u);
+    // The column at x = 4..5 hides x = 6 from the lamp at x = 2; x = 3 sees it.
+    EXPECT_GT(td.lightAt(glm::vec2(3.0f, 2.5f), true).r, 0.1f);
+    EXPECT_EQ(td.lightAt(glm::vec2(6.0f, 2.5f), true).r, 0.0f);
+    // The one-way plank casts nothing: move the lamp past the column and look under the plank.
+    ASSERT_TRUE(vm.runString("twod.light { pos = Vec(8, 3.5), radius = 6, shadows = true }", "more.lua"));
+    EXPECT_GT(td.lightAt(glm::vec2(8.0f, 1.2f), true).r, 0.0f);
+    // The occluder hides x = 10.5 from that lamp; removing it lights it.
+    const float before = td.lightAt(glm::vec2(10.5f, 2.5f), true).r;
+    ASSERT_TRUE(vm.runString("twod.remove(pillar)", "game.lua"));
+    EXPECT_GT(td.lightAt(glm::vec2(10.5f, 2.5f), true).r, before + 0.05f);
+    // A rigid body casts a shadow too.
+    td.release("more.lua");
+    ASSERT_TRUE(vm.runString("crate = twod.rigid { pos = Vec(3, 1.5), size = Vec(0.6, 0.6), kind = 'static' }", "game.lua"));
+    EXPECT_EQ(td.lightAt(glm::vec2(3.8f, 0.6f), true).r, 0.0f); // below-right of the crate, seen from the lamp
+    EXPECT_FALSE(vm.runString("twod.occluder { points = { Vec(0, 0) } }", "game.lua"));
+}
+
+TEST(TwoD, BodiesWalkOverAWideHillTop) {
+    Tilemap m;
+    m.fromText({
+                   "#..............#",
+                   "#..............#",
+                   "#...../##\\.....#",
+                   "#..../####\\....#",
+                   "################",
+               },
+               "#/\\");
+    m.setSlope(2, 0.0f, 1.0f);
+    m.setSlope(3, 1.0f, 0.0f);
+    World2D w;
+    Body2D b;
+    b.position = glm::vec2(2.5f, 1.5f);
+    b.half = glm::vec2(0.3f, 0.45f);
+    const int id = w.add(b);
+    float maxX = 0.0f, maxY = 0.0f;
+    for (int i = 0; i < 600; ++i) {
+        w.find(id)->velocity.x = 4.0f;
+        w.step(1.0f / 60.0f, &m);
+        maxX = std::max(maxX, w.find(id)->position.x);
+        maxY = std::max(maxY, w.find(id)->position.y);
+    }
+    EXPECT_GT(maxY, 3.4f);  // went over the top (its feet at 3)
+    EXPECT_GT(maxX, 13.0f); // and down the far side to the wall
+}

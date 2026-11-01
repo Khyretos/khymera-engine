@@ -188,6 +188,7 @@ set(ENGINE_SOURCES
     src/AudioDiffraction.cpp
     src/TwoD.cpp
     src/TiledMap.cpp
+    src/LdtkMap.cpp
     src/RigidWorld2D.cpp
     src/ScriptTwoD.cpp
     src/LightPortals.cpp

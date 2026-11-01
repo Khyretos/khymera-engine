@@ -61,6 +61,9 @@ public:
     glm::vec3 lightAt(const glm::vec2& p, bool lit) const;
     // The lights the shader gets: all, or the `most` nearest the view.
     std::vector<const Light2D*> lightsInView(float aspect, size_t most) const;
+    // What casts 2D shadows, as edges (pairs of points): solid tiles of the
+    // colliding tilemaps (not one-way ones), rigid bodies and twod.occluder shapes.
+    void shadowSegments(std::vector<glm::vec2>& out) const;
 
     World2D& world() { return m_world; }
     RigidWorld2D& rigid() { return m_rigid; }
@@ -109,6 +112,12 @@ private:
         std::string source;
         Light2D light;
     };
+    struct Occluder {
+        int id = 0;
+        std::string source;
+        std::vector<glm::vec2> points;
+        bool closed = true;
+    };
     struct Gpu;
 
     Application* m_app;
@@ -121,6 +130,10 @@ private:
     struct JointRef { int id = 0, joint = 0; std::string source; }; // our id, RigidWorld2D's, owner
     std::vector<JointRef> m_joints;
     std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
+    std::vector<Occluder> m_occluders;
+    // The tiles' shadow edges, kept until a colliding map changes.
+    mutable std::vector<glm::vec2> m_tileEdges;
+    mutable std::vector<std::pair<const Tilemap*, uint32_t>> m_tileEdgeVersions;
     World2D m_world;
     RigidWorld2D m_rigid;
     float m_fixedDt = 1.0f / 60.0f;
@@ -137,6 +150,8 @@ private:
     MapLayer* layer(int id);
     std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     int tiled(lua_State* L, const std::string& source); // twod.tiled
+    int ldtk(lua_State* L, const std::string& source);  // twod.ldtk
+    int addAtlas(Atlas a); // by name: replaces one of the same name; its index
     bool inGameFolder(const std::filesystem::path& p) const;
 };
 
