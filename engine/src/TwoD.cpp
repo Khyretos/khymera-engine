@@ -206,8 +206,30 @@ glm::vec4 Tilemap::tileUv(uint16_t tile, int columns, int rows) {
 
 // ---- SpriteAnim
 
+float SpriteAnim::length() const {
+    if (frames.empty()) return 0.0f;
+    if (seconds.size() == frames.size()) {
+        float total = 0.0f;
+        for (float s : seconds) total += std::max(s, 0.0f);
+        return total;
+    }
+    return fps <= 0.0f ? 0.0f : float(frames.size()) / fps;
+}
+
 int SpriteAnim::frameAt(float time) const {
     if (frames.empty()) return 0;
+    if (seconds.size() == frames.size()) {
+        const float total = length();
+        if (total <= 0.0f) return frames.front();
+        float at = std::max(time, 0.0f);
+        if (!loop && at >= total) return frames.back();
+        at = std::fmod(at, total);
+        for (size_t i = 0; i < frames.size(); ++i) {
+            if (at < std::max(seconds[i], 0.0f)) return frames[i];
+            at -= std::max(seconds[i], 0.0f);
+        }
+        return frames.back();
+    }
     if (fps <= 0.0f) return frames.front();
     int i = int(std::floor(std::max(time, 0.0f) * fps));
     const int n = int(frames.size());

@@ -1,6 +1,7 @@
 #include "kke/ScriptTwoD.h"
 
 #include "kke/Application.h"
+#include "kke/AsepriteFile.h"
 #include "kke/Buffer.h"
 #include "kke/Hash.h"
 #include "kke/LdtkMap.h"
@@ -546,10 +547,16 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         Gpu::AtlasGpu& a = g.atlases[i];
         if (a.texture || a.failed) continue;
         try {
-            a.texture = std::make_unique<Texture>(m_app->device(), m_atlases[i].path);
-            if (!m_atlases[i].normal.empty()) {
+            const Atlas& at = m_atlases[i];
+            const uint32_t pw = uint32_t(std::max(at.width, 0)), ph = uint32_t(std::max(at.height, 0));
+            const bool sized = pw > 0 && ph > 0;
+            if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.texture = std::make_unique<Texture>(m_app->device(), at.pixels->data(), pw, ph);
+            else a.texture = std::make_unique<Texture>(m_app->device(), at.path);
+            if (at.normalPixels && sized && at.normalPixels->size() == size_t(pw) * size_t(ph) * 4) {
+                a.normal = std::make_unique<Texture>(m_app->device(), at.normalPixels->data(), pw, ph, Texture::LinearData{});
+            } else if (!at.normal.empty()) {
                 try {
-                    a.normal = std::make_unique<Texture>(m_app->device(), m_atlases[i].normal, Texture::LinearData{});
+                    a.normal = std::make_unique<Texture>(m_app->device(), at.normal, Texture::LinearData{});
                 } catch (const std::exception& e) {
                     log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat: {}", m_atlases[i].name, m_atlases[i].normal, e.what());
                 }
@@ -1199,6 +1206,121 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
     return 1;
 }
 
+namespace {
+
+// A file inside the game's folders, whole; nothing when it can't be read or is too big.
+std::optional<std::vector<uint8_t>> readBytes(const std::filesystem::path& p, size_t most) {
+    std::error_code e;
+    if (!std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > most) return std::nullopt;
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return std::nullopt;
+    return std::vector<uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+} // namespace
+
+// twod.aseprite(name, file [, {smooth = false, normal = "hero_n.aseprite" or ".png"}]) -> {atlas, frames, width, height, seconds, tags}, or nil and why
+int ScriptTwoD::aseprite(lua_State* L, const std::string& source) {
+    const std::string name = luaL_checkstring(L, 1), file = luaL_checkstring(L, 2);
+    if (!plainPath(file)) return luaL_error(L, "twod.aseprite: '%s' must be a relative path inside the game's folder", file.c_str());
+    const bool hasOpts = lua_istable(L, 3);
+    const std::string normalFile = hasOpts ? ScriptVM::fieldString(L, 3, "normal", "") : std::string();
+    if (!normalFile.empty() && !plainPath(normalFile)) return luaL_error(L, "twod.aseprite: normal map '%s' must be a relative path inside the game's folder", normalFile.c_str());
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    auto find = [this](const std::string& f) {
+        std::error_code ec;
+        for (const std::filesystem::path& dir : searchDirs)
+            if (std::filesystem::is_regular_file(dir / f, ec)) return dir / f;
+        return std::filesystem::path();
+    };
+    const std::filesystem::path path = find(file);
+    if (path.empty()) return fail("no sprite '" + file + "' in the game's folders");
+    const std::optional<std::vector<uint8_t>> bytes = readBytes(path, size_t(64) << 20);
+    if (!bytes) return fail(file + ": can't read it (or it is over 64 MB)");
+    AsepriteFile ase;
+    std::string error;
+    if (!readAseprite(*bytes, ase, error)) return fail(file + ": " + error);
+    // Frames side by side, as many across as fit in 4096 pixels.
+    const int columns = std::max(1, std::min(int(ase.frames.size()), 4096 / std::max(ase.width, 1)));
+    int sheetW = 0, sheetH = 0;
+    auto sheet = std::make_shared<std::vector<uint8_t>>(asepriteSheet(ase, columns, sheetW, sheetH));
+    Atlas a;
+    a.name = name;
+    a.path = path.string();
+    a.source = source;
+    a.columns = columns;
+    a.rows = std::max(1, (int(ase.frames.size()) + columns - 1) / columns);
+    a.width = sheetW;
+    a.height = sheetH;
+    a.tileW = ase.width;
+    a.tileH = ase.height;
+    a.pixel = !(hasOpts && ScriptVM::fieldBool(L, 3, "smooth", false));
+    a.pixels = sheet;
+    if (!normalFile.empty()) {
+        const std::filesystem::path np = find(normalFile);
+        if (np.empty()) return fail("no normal map '" + normalFile + "' in the game's folders");
+        const std::string ext = np.extension().string();
+        if (ext == ".aseprite" || ext == ".ase") {
+            const std::optional<std::vector<uint8_t>> nb = readBytes(np, size_t(64) << 20);
+            AsepriteFile n;
+            if (!nb || !readAseprite(*nb, n, error)) return fail(normalFile + ": " + (nb ? error : std::string("can't read it")));
+            if (n.width != ase.width || n.height != ase.height || n.frames.size() != ase.frames.size())
+                return fail(normalFile + ": its frames must match " + file + "'s (size and count)");
+            int nw = 0, nh = 0;
+            a.normalPixels = std::make_shared<std::vector<uint8_t>>(asepriteSheet(n, columns, nw, nh));
+            a.normal = np.string();
+        } else {
+            a.normal = np.string(); // an image laid out as the sheet
+        }
+    }
+    addAtlas(std::move(a));
+
+    lua_createtable(L, 0, 8);
+    lua_pushstring(L, name.c_str());
+    lua_setfield(L, -2, "atlas");
+    lua_pushinteger(L, lua_Integer(ase.frames.size()));
+    lua_setfield(L, -2, "frames");
+    lua_pushinteger(L, ase.width);
+    lua_setfield(L, -2, "width");
+    lua_pushinteger(L, ase.height);
+    lua_setfield(L, -2, "height");
+    lua_pushinteger(L, columns);
+    lua_setfield(L, -2, "columns");
+    lua_createtable(L, int(ase.frames.size()), 0);
+    for (size_t i = 0; i < ase.frames.size(); ++i) {
+        lua_pushnumber(L, double(ase.frames[i].ms) / 1000.0);
+        lua_rawseti(L, -2, int(i + 1));
+    }
+    lua_setfield(L, -2, "seconds");
+    // tags[name] = {frames, seconds, loop}: ready for twod.animate.
+    lua_createtable(L, 0, int(ase.tags.size()));
+    for (const AsepriteFile::Tag& tag : ase.tags) {
+        const std::vector<int> seq = tag.sequence();
+        lua_createtable(L, 0, 3);
+        lua_createtable(L, int(seq.size()), 0);
+        for (size_t i = 0; i < seq.size(); ++i) {
+            lua_pushinteger(L, seq[i]);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        lua_setfield(L, -2, "frames");
+        lua_createtable(L, int(seq.size()), 0);
+        for (size_t i = 0; i < seq.size(); ++i) {
+            lua_pushnumber(L, double(ase.frames[size_t(seq[i])].ms) / 1000.0);
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        lua_setfield(L, -2, "seconds");
+        lua_pushboolean(L, tag.repeat == 0);
+        lua_setfield(L, -2, "loop");
+        lua_setfield(L, -2, tag.name.c_str());
+    }
+    lua_setfield(L, -2, "tags");
+    return 1;
+}
+
 void ScriptTwoD::bind(ScriptVM& vm) {
     auto src = [&vm] { return vm.currentSource(); };
     // twod.camera(x, y [, height]): what the view looks at, `height` world units tall (12)
@@ -1402,10 +1524,20 @@ void ScriptTwoD::bind(ScriptVM& vm) {
                 lua_pop(L, 1);
             }
         lua_pop(L, 1);
+        lua_getfield(L, 2, "seconds");
+        if (lua_istable(L, -1))
+            for (int i = 1; i <= int(a.frames.size()); ++i) {
+                lua_rawgeti(L, -1, i);
+                const float sec = float(lua_tonumber(L, -1));
+                lua_pop(L, 1);
+                a.seconds.push_back(std::isfinite(sec) ? std::max(sec, 0.0f) : 0.0f);
+            }
+        lua_pop(L, 1);
+        if (a.seconds.size() != a.frames.size()) a.seconds.clear();
         a.fps = ScriptVM::fieldNumber(L, 2, "fps", a.fps);
         a.loop = ScriptVM::fieldBool(L, 2, "loop", a.loop);
         // The same animation again keeps playing (call it every frame from a state machine).
-        if (!(s.animating && s.anim.frames == a.frames && s.anim.fps == a.fps)) s.animTime = 0.0f;
+        if (!(s.animating && s.anim.frames == a.frames && s.anim.fps == a.fps && s.anim.seconds == a.seconds)) s.animTime = 0.0f;
         s.anim = a;
         s.animating = !a.frames.empty();
         return 0;
@@ -1430,6 +1562,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     vm.registerFunction("twod", "tiled", [this, src](lua_State* L) { return tiled(L, src()); });
     // twod.ldtk(file [, {level, tile = 1, origin, z, passable}]) -> {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background}
     vm.registerFunction("twod", "ldtk", [this, src](lua_State* L) { return ldtk(L, src()); });
+    // twod.aseprite(name, file [, {smooth, normal}]) -> {atlas, frames, width, height, columns, seconds, tags = {name = {frames, seconds, loop}}}
+    vm.registerFunction("twod", "aseprite", [this, src](lua_State* L) { return aseprite(L, src()); });
     // twod.tileAnim(map, tile, {frames = {..}, fps = 8} or {frames, seconds = {..}}) / twod.tileAnim(map, tile) to stop
     vm.registerFunction("twod", "tileAnim", [this](lua_State* L) {
         MapLayer* m = layer(int(luaL_checkinteger(L, 1)));

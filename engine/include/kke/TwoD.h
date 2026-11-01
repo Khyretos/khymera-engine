@@ -104,10 +104,11 @@ struct SpriteAnim {
     std::vector<int> frames; // atlas cells
     float fps = 10.0f;
     bool loop = true;
+    std::vector<float> seconds{}; // how long each frame shows (Aseprite's per-frame timing); empty: 1 / fps each
 
     // The atlas cell at `time` seconds since it started.
     int frameAt(float time) const;
-    float length() const { return frames.empty() || fps <= 0.0f ? 0.0f : float(frames.size()) / fps; }
+    float length() const;
     bool finished(float time) const { return !loop && time >= length(); }
 };
 

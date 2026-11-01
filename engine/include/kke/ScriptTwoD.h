@@ -78,6 +78,8 @@ private:
         int width = 0, height = 0;               // pixels, when known (Tiled tilesets)
         int tileW = 0, tileH = 0, margin = 0, spacing = 0; // pixels: cells with gaps between them (Tiled)
         std::string normal; // a normal map laid out as the image (bumps the 2D lights pick out), or none
+        // Pixels made in memory (an Aseprite sheet) instead of read from `path`; width * height RGBA.
+        std::shared_ptr<const std::vector<uint8_t>> pixels, normalPixels;
         glm::vec4 cellUv(int cell) const;
     };
     struct MapLayer {
@@ -151,6 +153,7 @@ private:
     std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     int tiled(lua_State* L, const std::string& source); // twod.tiled
     int ldtk(lua_State* L, const std::string& source);  // twod.ldtk
+    int aseprite(lua_State* L, const std::string& source); // twod.aseprite
     int addAtlas(Atlas a); // by name: replaces one of the same name; its index
     bool inGameFolder(const std::filesystem::path& p) const;
 };

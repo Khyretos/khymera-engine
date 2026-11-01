@@ -189,6 +189,7 @@ set(ENGINE_SOURCES
     src/TwoD.cpp
     src/TiledMap.cpp
     src/LdtkMap.cpp
+    src/AsepriteFile.cpp
     src/RigidWorld2D.cpp
     src/ScriptTwoD.cpp
     src/LightPortals.cpp

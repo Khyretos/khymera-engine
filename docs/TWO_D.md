@@ -178,6 +178,33 @@ true})` plays cells (calling it again with the same animation keeps it
 playing, so a state machine can call it every tick); `twod.animate(id)`
 stops. `twod.remove(id)` removes a sprite, map or light.
 
+### Aseprite sprites
+
+Sprites drawn in [Aseprite](https://www.aseprite.org) or the free
+[LibreSprite](https://libresprite.github.io) load as they are saved, no
+export to a sheet first:
+
+```lua
+local knight = assert(twod.aseprite("knight", "art/knight.aseprite", { normal = "art/knight_n.aseprite" }))
+hero = twod.sprite { atlas = "knight", size = Vec(1, 1) }
+twod.animate(hero, knight.tags.walk) -- the tag's frames, with each frame's own duration
+```
+
+`twod.aseprite(name, file [, {smooth, normal}])` makes an atlas of the
+file's frames (each frame the visible layers blended, with layer and cel
+opacity; hidden layers, hidden groups and reference layers left out) and
+returns `{atlas, frames, width, height, columns, seconds, tags}`:
+`width`/`height` are a frame's pixels, `seconds` each frame's duration,
+and `tags[name]` is `{frames, seconds, loop}` ready for `twod.animate`
+(reverse and ping-pong tags play in their order; a tag with a repeat
+count doesn't loop). `twod.animate` takes `seconds = {...}` for any
+animation with uneven frames. `normal` is a normal map drawn as a second
+Aseprite file with the same frames (or a sheet image). RGBA, grayscale
+and indexed sprites; tilemap layers and blend modes other than normal are
+not read (merge them down). The reader (`kke/AsepriteFile.h`) is the
+engine's own, from the published file format, and refuses broken files
+instead of reading past them.
+
 ## 2D physics
 
 `twod.body{pos, size, gravity = 1, solid = true, static = false, snap =
