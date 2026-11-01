@@ -220,6 +220,42 @@ skipped; `--force` cooks them again.
 - BC7, ASTC (4x4, 6x6) and plain RGBA8 KTX2 files load (no Basis
   supercompression yet).
 
+## Texture streaming
+
+Models' textures stream (ENG-F61, after Wicked Engine's, MIT): a texture
+with a KTX2 copy (a `kke_texcook` twin, or the texture cache's copy from
+an earlier start) loads only its small mips at first, the ones that fit
+64 KB. While drawing, the model shader notes which resolution each
+material needed on screen (one pixel in sixteen writes a bit into a
+small buffer). The engine reads that a frame later and loads the finer
+mips on a background thread; the upload happens on the frame, at most
+32 MB a frame. Mips nothing has wanted for 255 frames are dropped again,
+after 4 frames when video memory runs short (past 80% of the GPU's
+budget, or past the player's cap).
+
+A far-away crate keeps a 128 px texture instead of its 2048 px one:
+21 KB on the GPU instead of 5.3 MB.
+
+Player settings (Settings > TEXTURES, `settings.json` `graphics.*`):
+
+| Setting | What it does |
+|---|---|
+| Stream textures (`textureStreaming`, on) | Off loads every texture whole, as before |
+| Texture detail (`textureDetail`, 0.25..1) | Scales what the screen asks for: 0.5 keeps textures at half the resolution, a quarter of the memory |
+| Texture memory (`textureMemoryMb`, 0 = auto) | A cap on what streamed textures hold; past it, nothing loads finer and unwanted mips go fast |
+
+- `KKE_TEXTURE_STREAMING=0` turns it off (to compare);
+  `KKE_TEXTURE_STREAMING_LOG=60` logs every 60 frames how much is on the
+  GPU against what every texture whole would take.
+- What streams: the albedo, normal, roughness and metallic maps of
+  models' own materials. Texture variants (`textureOverride`), impostor
+  cards, terrain, sprites and UI images load whole.
+- An image with no KTX2 copy yet loads whole the first time (and the
+  texture cache cooks one); from the next start it streams. Cook with
+  `kke_texcook` to stream from the first start.
+- GPUs whose fragment shaders can't write buffers (rare) load everything
+  whole.
+
 ## Sprites in menus and HUDs
 
 Any RmlUi document (menus, HUDs, the settings panel) shows a sprite by

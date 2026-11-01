@@ -251,6 +251,7 @@ private:
 
     EngineSettings m_settings;
     std::string m_settingsPath = "settings.json";
+    int m_textureMemory = 0; // the "Texture memory" choice's index
     int m_frameCap = 0;          // index into frameCaps()
     int m_display = 0;           // index into Window::displays()
     std::unique_ptr<bool[]> m_modOn; // the Mods page's toggles, one per pack found (ENG-G14)

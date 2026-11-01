@@ -435,6 +435,9 @@ void VulkanDevice::createLogicalDevice() {
     // instance the culling pass wrote. Without it the CPU path draws.
     deviceFeatures.drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance;
     m_drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance == VK_TRUE;
+    // Texture streaming (ENG-F61): model.frag writes which resolution it wanted into a buffer.
+    deviceFeatures.fragmentStoresAndAtomics = supportedFeatures.fragmentStoresAndAtomics;
+    m_fragmentStores = supportedFeatures.fragmentStoresAndAtomics == VK_TRUE;
     // FSR 3.1 (ENG-F14): its FP16 shaders use 16-bit ints, and it writes its
     // output through an image declared without a format; frame generation's
     // passes also read images declared so.

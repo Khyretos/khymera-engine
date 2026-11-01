@@ -739,6 +739,44 @@ void GameShellModule::buildPage() {
         weatherRow("Rain and snow", &s.graphics.weatherParticles);
         weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
         weatherRow("Clouds", &s.graphics.weatherClouds);
+        // Texture streaming (ENG-F61): lower detail or a memory cap for slower cards; off loads every texture whole.
+        heading("TEXTURES");
+        {
+            Row r;
+            r.kind = Row::Kind::Toggle;
+            r.label = "Stream textures";
+            r.b = [&s] { return &s.graphics.textureStreaming; };
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
+        {
+            Row r;
+            r.kind = Row::Kind::SliderF;
+            r.label = "Texture detail";
+            r.f = [&s] { return &s.graphics.textureDetail; };
+            r.min = 0.25f;
+            r.max = 1.0f;
+            r.step = 0.25f;
+            r.format = "%.2fx";
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
+        {
+            static constexpr int kMemoryMb[] = { 0, 512, 1024, 2048, 4096, 8192 };
+            m_textureMemory = 0;
+            for (int i = 0; i < 6; ++i)
+                if (kMemoryMb[i] == s.graphics.textureMemoryMb) m_textureMemory = i;
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Texture memory";
+            for (int mb : kMemoryMb) r.options.push_back(mb == 0 ? "Auto" : std::to_string(mb) + " MB");
+            r.i = [this] { return &m_textureMemory; };
+            r.onChange = [this, &s, changed] {
+                s.graphics.textureMemoryMb = kMemoryMb[std::clamp(m_textureMemory, 0, 5)];
+                changed();
+            };
+            addRow(std::move(r));
+        }
         heading("SOUND");
         auto volume = [&](const char* label, int* v) {
             Row r;

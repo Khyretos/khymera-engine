@@ -55,6 +55,12 @@ struct EngineSettings {
         bool autoLod = true;
         float lodBias = 1.0f;
         float lodFade = 0.25f;
+        // Texture streaming (kke/TextureStreaming.h, docs/ASSETS.md): models' textures load only the mips the
+        // screen needs. textureDetail scales the resolution asked for (0.25..1; 0.5 = half as sharp, a quarter
+        // of the memory). textureMemoryMb: what streamed textures may hold (0 = what the GPU's budget allows).
+        bool textureStreaming = true;
+        float textureDetail = 1.0f;
+        int textureMemoryMb = 0;
         // Impostors (docs/LOD.md): far rigid models with a baked card (kke_impostor) draw as that card.
         bool impostors = true;
         // Ray-traced sun shadows (kke/ShadowRays.h): "off", "kke" (only past

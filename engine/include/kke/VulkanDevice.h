@@ -101,6 +101,8 @@ public:
     bool softwareRays() const { return m_softwareRays; }
     // Indirect draws may start at any instance (GPU culling needs it).
     bool drawIndirectFirstInstance() const { return m_drawIndirectFirstInstance; }
+    // Fragment shaders may write storage buffers (texture streaming's feedback, ENG-F61).
+    bool fragmentStores() const { return m_fragmentStores; }
     // Sample count of the attachments in a render pass, so kke::Pipeline
     // can match it without every caller passing it along. Passes never
     // registered are single-sampled (shadow, UI, offscreen passes).
@@ -172,6 +174,7 @@ private:
     bool m_bufferAddresses = false;
     bool m_softwareRays = false;
     bool m_drawIndirectFirstInstance = false;
+    bool m_fragmentStores = false;
     std::unordered_map<VkRenderPass, VkSampleCountFlagBits> m_passSamples;
 
     bool m_validationEnabled = false;

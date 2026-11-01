@@ -53,12 +53,20 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
         why = srgb ? "cooked as data (kke_texcook --linear), used as colour" : "cooked as colour, used as data (normal, roughness or metallic map)";
         return false;
     }
+    createFromKtx2(image, 0, srgb);
+    return true;
+}
+
+void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb) {
     // Sampled through a full chain or none: the GPU wants every level down
     // to 1x1 for trilinear filtering, as createFromPixels makes.
+    // Streaming (ENG-F61) starts at a smaller level: that one is the top of this texture.
+    const uint32_t count = static_cast<uint32_t>(image.levels.size());
+    if (firstLevel >= count) firstLevel = count ? count - 1 : 0;
     rhi::TextureDesc desc;
-    desc.width = image.width;
-    desc.height = image.height;
-    desc.levels = static_cast<uint32_t>(image.levels.size());
+    desc.width = std::max(1u, image.width >> firstLevel);
+    desc.height = std::max(1u, image.height >> firstLevel);
+    desc.levels = count - firstLevel;
     desc.anisotropic = true;
     const bool bc7 = image.vkFormat == ktx2::kBc7Srgb || image.vkFormat == ktx2::kBc7Unorm;
     const uint32_t astc = ktx2::astcBlock(image.vkFormat);
@@ -79,19 +87,27 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
     std::vector<uint8_t> data;
     if (bc7 && m_device.bc7Supported()) {
         desc.format = srgb ? rhi::TextureFormat::BC7Srgb : rhi::TextureFormat::BC7;
-        for (const std::vector<uint8_t>& level : image.levels) data.insert(data.end(), level.begin(), level.end());
+        for (uint32_t l = firstLevel; l < count; ++l) data.insert(data.end(), image.levels[l].begin(), image.levels[l].end());
     } else if (astc && m_device.astcSupported()) {
         desc.format = astc == 6 ? (srgb ? rhi::TextureFormat::ASTC6x6Srgb : rhi::TextureFormat::ASTC6x6)
                                 : (srgb ? rhi::TextureFormat::ASTC4x4Srgb : rhi::TextureFormat::ASTC4x4);
-        for (const std::vector<uint8_t>& level : image.levels) data.insert(data.end(), level.begin(), level.end());
+        for (uint32_t l = firstLevel; l < count; ++l) data.insert(data.end(), image.levels[l].begin(), image.levels[l].end());
     } else {
         // No BC on this GPU (most phones): decoded once here, so the game
         // still runs, at RGBA8's memory cost.
         desc.format = srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8;
-        data = toRgba8Chain(image);
+        if (firstLevel == 0) {
+            data = toRgba8Chain(image);
+        } else {
+            ktx2::Image tail;
+            tail.vkFormat = image.vkFormat;
+            tail.width = desc.width;
+            tail.height = desc.height;
+            tail.levels.assign(image.levels.begin() + firstLevel, image.levels.end());
+            data = toRgba8Chain(tail);
+        }
     }
     m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, data.data());
-    return true;
 }
 
 void Texture::loadFile(const std::string& filePath, bool srgb) {
@@ -149,6 +165,22 @@ std::string Texture::cachePath(const std::string& filePath, const std::vector<ui
 }
 
 Texture::Texture(VulkanDevice& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
+
+Texture::Texture(VulkanDevice& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb) : m_device(device) {
+    if (ktx2::isSrgb(image.vkFormat) != srgb) throw std::runtime_error("kke::Texture: a KTX2 image cooked as the other colour space");
+    createFromKtx2(image, firstLevel, srgb);
+}
+
+// The same choice loadFile makes, without loading: the cooked twin, else the cache's copy.
+std::string Texture::ktx2Source(VulkanDevice& device, const std::string& filePath, bool srgb) {
+    if (std::string twin = compressedTwin(filePath, device.astcSupported()); !twin.empty()) return twin;
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(filePath, bytes, nullptr)) return {};
+    Texture probe(device);
+    const std::string cached = probe.cachePath(filePath, bytes, srgb);
+    std::error_code ec;
+    return !cached.empty() && std::filesystem::is_regular_file(cached, ec) ? cached : std::string();
+}
 
 Texture::Texture(VulkanDevice& device, const std::string& filePath, LinearData) : m_device(device) { loadFile(filePath, false); }
 

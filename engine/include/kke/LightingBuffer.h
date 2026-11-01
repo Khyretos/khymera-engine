@@ -140,6 +140,9 @@ public:
         m_contactSize = size;
         m_contactSlack = slack;
     }
+    // Texture streaming's feedback (ENG-F61, kke::TextureStreamer): binding 20, which
+    // model_feedback.frag writes; VK_NULL_HANDLE: a placeholder nothing writes.
+    void setTextureFeedback(VkBuffer buffer) { m_textureFeedback = buffer; }
     // Light probes (ENG-F15, LightProbeTextures): red, green and blue, or null views for none.
     void setLightProbes(const std::array<VkImageView, 3>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims) {
         m_probes = views;
@@ -222,6 +225,7 @@ private:
     glm::vec2 m_shadowRaySize{0.0f};
     float m_shadowRaySlack = 0.03f;
     VkImageView m_contact = VK_NULL_HANDLE;
+    VkBuffer m_textureFeedback = VK_NULL_HANDLE;
     VkSampler m_contactSampler = VK_NULL_HANDLE;
     glm::mat4 m_contactViewProj{1.0f};
     glm::vec2 m_contactSize{0.0f};

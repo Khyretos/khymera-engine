@@ -164,6 +164,9 @@ void ModelModule::init(Application& app) {
     const uint8_t flat[4] = { 128, 128, 255, 0 };
     m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
     m_defaultSurface = surfaceSetFor("", "", "", "");
+    // ENG-F61: streamed textures that change bring new sets.
+    app.textureStreamer().onReplaced.push_back([this](TextureStreamer::Id id) { textureReplaced(id); });
+    m_streamListener = app.textureStreamer().onReplaced.size();
     {
         // Skinning threads: the governor's worker budget (which counts this
         // thread), never more than the machine has.
@@ -195,7 +198,9 @@ void ModelModule::init(Application& app) {
     // Set 2 = the material's maps (surfaceSetFor), set 3 = world overlay texture.
     config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
                                     app.materialTextureSetLayout() };
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model.vert.spv", "shaders/model.frag.spv", config);
+    // ENG-F61: with texture streaming the fragment shader also says which resolution it wanted.
+    const char* modelFrag = app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
+    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model.vert.spv", modelFrag, config);
 
     // Skeleton overlay: same shader, drawn on top of everything.
     config.cullMode = rhi::CullMode::None;
@@ -227,7 +232,7 @@ void ModelModule::init(Application& app) {
         inst.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
                                       app.materialTextureSetLayout() };
         m_instancedPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model_instanced.vert.spv",
-                                                         "shaders/model.frag.spv", inst);
+                                                         modelFrag, inst);
         PipelineConfig instShadow = shadowConfig;
         instShadow.customVertexBindings = inst.customVertexBindings;
         // Shadows don't cross-fade: the shadow shader reads no fade range (location 13).
@@ -263,18 +268,25 @@ void ModelModule::init(Application& app) {
 VkDescriptorSet ModelModule::textureSetFor(const std::string& path) { return m_app->textureSet(path); }
 
 VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
-                                          const std::string& metallic) {
-    const std::string key = albedo + '\n' + normal + '\n' + roughness + '\n' + metallic;
+                                          const std::string& metallic, bool stream) {
+    TextureStreamer& streamer = m_app->textureStreamer();
+    stream = stream && streamer.enabled();
+    const std::string key = (stream ? "stream\n" : "") + albedo + '\n' + normal + '\n' + roughness + '\n' + metallic;
     if (auto it = m_surfaceSets.find(key); it != m_surfaceSets.end()) return it->second;
 
     const Texture& white = m_app->defaultWhiteTexture();
     const Texture* maps[4] = { &white, m_flatNormal.get(), &white, &white };
     const std::string* paths[4] = { &albedo, &normal, &roughness, &metallic };
+    StreamSurface surface;
+    surface.key = key;
 
     for (uint32_t i = 0; i < 4; ++i) {
         if (!paths[i]->empty()) {
-            if (const Texture* t = m_app->cachedTexture(*paths[i], i != 0)) maps[i] = t;
+            // ENG-F61: the streamed copy (its small mips) where it streams, else the whole one.
+            if (stream) surface.ids[i] = streamer.open(*paths[i], i == 0);
+            if (const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : m_app->cachedTexture(*paths[i], i != 0)) maps[i] = t;
         }
+        surface.fixed[i] = maps[i];
     }
 
     const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
@@ -288,7 +300,44 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
     const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
 
     m_surfaceSets[key] = set;
+    if (stream) {
+        surface.feedback = streamer.feedbackSlot(surface.ids);
+        if (surface.feedback) {
+            surface.set = set;
+            m_feedbackBySet[set] = surface.feedback;
+            m_streamSurfaces.push_back(std::move(surface));
+        }
+    }
     return set;
+}
+
+// ENG-F61: a streamed texture is new: each set that binds it is made again (the old one
+// may still be in frames in flight, so it goes once they are done), and the materials
+// that hold it take the new one.
+void ModelModule::textureReplaced(TextureStreamer::Id id) {
+    TextureStreamer& streamer = m_app->textureStreamer();
+    for (StreamSurface& surface : m_streamSurfaces) {
+        if (std::find(surface.ids.begin(), surface.ids.end(), id) == surface.ids.end()) continue;
+        const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
+        if (!group.handle) continue; // keeps the old one
+        rhi::BindingWrite writes[4];
+        for (uint32_t i = 0; i < 4; ++i) {
+            const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : surface.fixed[i];
+            writes[i] = { .binding = i, .texture = rhi::VulkanGpuDevice::texture(*t) };
+        }
+        m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
+        const VkDescriptorSet old = surface.set, set = rhi::VulkanGpuDevice::set(group);
+        surface.set = set;
+        m_surfaceSets[surface.key] = set;
+        m_feedbackBySet.erase(old);
+        m_feedbackBySet[set] = surface.feedback;
+        for (auto& [modelId, lm] : m_models)
+            for (GpuMaterial& mat : lm->materials)
+                if (mat.textureSet == old) mat.textureSet = set;
+        rhi::Device* gpu = &m_app->gpu();
+        const rhi::BindGroup oldGroup = rhi::VulkanCommandList::group(old);
+        m_app->renderer().retire(std::shared_ptr<void>(gpu, [oldGroup](rhi::Device* d) { d->releaseBindGroup(oldGroup); }));
+    }
 }
 
 ModelModule::ModelId ModelModule::load(const std::string& path, const ModelLoadOptions& options) {
@@ -331,8 +380,9 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
     const ModelData& data = loaded->data;
     for (const ModelMaterial& mat : data.materials) {
         GpuMaterial gm{ mat.baseColor, mat.metallic, mat.roughness,
-                        surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture),
+                        surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true),
                         !mat.albedoTexture.empty() };
+        if (auto f = m_feedbackBySet.find(gm.textureSet); f != m_feedbackBySet.end()) gm.feedback = f->second;
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
             log::get(name())->warn("'{}': material '{}' texture '{}' not found — add its folder to ModelLoadOptions::textureSearchPaths",
                                    path, mat.name, mat.albedoTextureOriginal);
@@ -425,7 +475,8 @@ void ModelModule::drawStandalone(VkCommandBuffer cmd, ModelId id, const glm::mat
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->layout(), 2, 1, &tex, 0, nullptr);
             bound = tex;
         }
-        PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f) };
+        PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f),
+                          glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
         vkCmdPushConstants(cmd, m_pipeline->layout(), pcStages, 0, sizeof(pc), &pc);
         gm.mesh->bind(cmd);
         gm.mesh->draw(cmd);
@@ -1494,7 +1545,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
             }
             PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                               glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                              glm::vec4(mat.color, 0.0f) };
+                              glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
             list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
             ++m_drawCalls;
         }
@@ -2392,7 +2443,7 @@ void ModelModule::render(const RenderContext& ctx) {
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                                       glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                                      glm::vec4(mat.color, 0.0f) };
+                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     drawStatic(*ctx.list, gm, b.lod, b.count);
                     ++m_drawCalls;
@@ -2497,7 +2548,7 @@ void ModelModule::render(const RenderContext& ctx) {
                 PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
                                   glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
-                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, 0.0f) }; // keep.z: a character, no snow on it
+                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) }; // keep.z: a character (no snow); keep.w: streaming's slot
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
                 if (deformed) {
                     SkinnedBuffers& sb = inst.deformed[gm.meshIndex];
@@ -2609,6 +2660,10 @@ void ModelModule::shutdown() {
     m_models.clear();
     for (const auto& [key, set] : m_surfaceSets) m_app->gpu().releaseBindGroup(rhi::VulkanCommandList::group(set));
     m_surfaceSets.clear();
+    m_streamSurfaces.clear();
+    m_feedbackBySet.clear();
+    if (m_streamListener) m_app->textureStreamer().onReplaced[m_streamListener - 1] = nullptr;
+    m_streamListener = 0;
     m_defaultSurface = VK_NULL_HANDLE;
     m_surfaceLayout.reset();
     m_flatNormal.reset();

@@ -26,6 +26,7 @@
 #include "kke/ScreenGi.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
+#include "kke/TextureStreaming.h"
 
 #include <glm/glm.hpp>
 #include <algorithm>
@@ -512,6 +513,9 @@ public:
     bool contactShadows() const { return m_contactShadowsOn; }
     // The player's weather settings (ENG-F81): how much rain, snow, wet ground and cloud is drawn.
     WeatherQuality& weatherQuality() { return m_weatherQuality; }
+    // Texture streaming (ENG-F61): models' textures load their small mips first and the
+    // rest as the screen wants them (kke/TextureStreaming.h).
+    TextureStreamer& textureStreamer() { return *m_textureStreamer; }
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
     TaaSettings& taaSettings() { return m_taaSettings; }
     bool volumetricFog() const { return m_volumetricFogOn; }
@@ -829,6 +833,7 @@ private:
     VkDescriptorSet m_defaultTextureDescriptorSet = VK_NULL_HANDLE;
     struct CachedTexture { std::unique_ptr<Texture> texture; VkDescriptorSet set = VK_NULL_HANDLE; };
     std::unordered_map<std::string, CachedTexture> m_textureCache;
+    std::unique_ptr<TextureStreamer> m_textureStreamer;
     float m_fixedDt;
     uint32_t m_maxFixedStepsPerFrame = 2;
     uint32_t m_fixedStepsLastFrame = 0;

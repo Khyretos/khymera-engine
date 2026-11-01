@@ -237,6 +237,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
     }
     m_lightingBuffer = std::make_unique<LightingBuffer>(m_renderer->device());
+    m_textureStreamer = std::make_unique<TextureStreamer>(*this);
+    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedbackBuffer());
+    addFrameCompute(m_textureStreamer.get(), [this](VkCommandBuffer cmd) { m_textureStreamer->frame(cmd); });
     // KKE_REFLECTIONS=off|screen|kke|classic: that, whatever the settings say.
     if (const char* env = dev::env("KKE_REFLECTIONS"); env && *env) {
         m_reflectionsEnv = reflectionsFromName(env, Reflections::Off);
@@ -451,6 +454,8 @@ Application::~Application() {
     // guarantees nothing is still using it on the GPU by this point.
     if (m_renderer) {
         m_shadowMapLayout.reset();
+        removeFrameCompute(m_textureStreamer.get());
+        m_textureStreamer.reset();
         m_textureCache.clear();
         m_materialTextureLayout.reset();
     }
@@ -1369,7 +1374,10 @@ void Application::run() {
             if (viewCount == 0) {
                 d.lighting = m_lightingBuffer.get();
             } else {
-                while (m_viewLighting.size() < viewCount) m_viewLighting.push_back(std::make_unique<LightingBuffer>(m_renderer->device()));
+                while (m_viewLighting.size() < viewCount) {
+                    m_viewLighting.push_back(std::make_unique<LightingBuffer>(m_renderer->device()));
+                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedbackBuffer());
+                }
                 d.lighting = m_viewLighting[viewCount - 1].get();
             }
             ++viewCount;
