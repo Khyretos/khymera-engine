@@ -27,13 +27,21 @@ window's GPU, the game runs in the window as usual and the log says why
   player by moving the camera, as in a flat game; the head's own movement
   is added on top. Cutscene cameras work the same way.
 - **Two eyes, drawn as two views.** The frame is drawn once per eye, side
-  by side, with each eye's exact (lopsided) field of view. Modules see this
+  by side, each at the headset's own eye size (whatever the window's
+  size), with each eye's exact (lopsided) field of view. Modules see this
   as split screen with two views (`RenderContext::viewIndex` 0 and 1), so
   anything that already works in split screen works in the headset. Like
   split screen, the one-view effects (TAA, FSR 2, screen-space GI and
   reflections, ray-traced shadows and contact shadows) are off.
-- **The window mirrors both eyes**, and the halves are copied into the
-  headset after the frame is drawn.
+- **The window mirrors both eyes**, fitted in with black bars where the
+  shapes differ. Menus and HUDs (RmlUi, ImGui) are drawn at the window's
+  own size into an image of their own and shown over the eyes there.
+- **Menus and HUDs in the headset** hang on a flat panel 1.5 m in front of
+  the player, 1.2 m wide, in both eyes (an OpenXR quad layer, so text stays
+  sharp). It stays put while the player glances around and swings back
+  smoothly once they turn more than about 35 degrees away or walk off.
+  `xr->session()->setPanel(true, distance, width)` moves or resizes it;
+  `setPanel(false)` turns it off for a game that puts its HUD in the world.
 - **The headset sets the pace.** `xrWaitFrame` paces the loop to the
   headset's refresh; the window's vsync is turned off.
 - **Controllers**, from C++:
@@ -57,17 +65,37 @@ window's GPU, the game runs in the window as usual and the log says why
   simple controller, Meta Touch, Valve Index and HTC Vive controllers; the
   runtime maps any other controller onto one of them.
 
+- **Bare hands**, when the headset tracks them (Quest over Link, WiVRn or
+  ALVR; Index with its controllers; Ultraleap; Pico):
+
+  ```cpp
+  if (xr->session()->handTrackingAvailable()) {
+      const kke::xr::TrackedHand& left = xr->session()->trackedHand(0);
+      if (left.tracked && left.pinch > 0.8f) {
+          const kke::xr::Pose tip = xr->handJointInWorld(0, kke::xr::HandJoint::IndexTip);
+          grab(tip.position);
+      }
+  }
+  ```
+
+  Each hand has all 26 OpenXR joints (`joint(HandJoint::...)`, with a
+  radius each) and `pinch`, 0 to 1 from the gap between the thumb and index
+  tips. The log says at start whether the headset offers it
+  (`[XR] hand tracking: on`). Controllers keep working alongside.
+
 ## Limits today
 
-- **The eyes render at the window's size**, each eye half the window,
-  scaled to the headset's eye size. A bigger window is a sharper headset;
-  rendering each eye straight at the headset's size is the next step.
-- **Menus and HUDs** drawn over the window (RmlUi, ImGui) land in the left
-  eye only. A menu on a panel in the world is still to come.
+- **Menus on the panel** are worked with the mouse, keyboard or gamepad;
+  pointing at them with a controller is not there yet.
+- The render scale (`Renderer::setRenderScale`) applies to the eye size
+  too: 0.75 draws each eye at three quarters and upscales it.
 - **Linux and Windows** only. Quest standalone (Android) needs the loader's
   Android helpers and a manifest; macOS has no OpenXR runtimes.
-- No hand tracking, passthrough (AR), foveated rendering or depth
-  submission yet.
+- Hand tracking is checked against Monado (which offers the extension but
+  whose simulated headset tracks no bare hands, so the "not tracked" path
+  is what runs there) and unit tests; joints from a real hand need a
+  headset that tracks them.
+- No passthrough (AR), foveated rendering or depth submission yet.
 
 ## Testing without a headset
 
@@ -88,12 +116,14 @@ frames in the headset, logs what they show and quits:
 
 ```
 [XR] XR check: 301 frames in the headset, state 5, eyes 128x128,
-     left eye mean (0.327 0.444 0.372), right eye mean (0.381 0.508 0.444), eyes 0.063 m apart
+     left eye mean (0.381 0.508 0.447), right eye mean (0.381 0.508 0.447), eyes 0.063 m apart
+[XR] XR check: HUD panel 8% covered, mean (0.009 0.011 0.016), 1.51 m from the head, heading 0 deg (the head's 0 deg)
 ```
 
 State 5 is "focused" (the game has the headset); the eye means show both
 eyes got a picture, and 0.063 m is the simulated headset's distance
-between the eyes. The unit tests (`kke_tests --gtest_filter='Xr*'`) check
+between the eyes. The panel line says how much of the HUD panel has
+something on it (farm_demo's help panel: 8%) and where it hangs. The unit tests (`kke_tests --gtest_filter='Xr*'`) check
 the eye maths and that a missing runtime falls back to the window.
 
 ## How it fits together
@@ -105,6 +135,7 @@ the eye maths and that a missing runtime falls back to the window.
 - `kke::XrModule` (kke/modules/XrModule.h): added by the Application when
   a session started. Each frame it waits for and begins the headset's
   frame (`frameStart`), hands the Application the two eyes
-  (`Application::setEyeViews`), copies the finished image's halves into the
-  eye images (`Renderer::setFrameTap`) and ends the headset's frame after
+  (`Application::setEyeViews`), has the Renderer draw at the eyes' size
+  (`Renderer::setHeadsetOutput`), copies the halves into the eye images
+  (`Renderer::setFrameTap`) and ends the headset's frame after
   the submit (`frameEnd`).

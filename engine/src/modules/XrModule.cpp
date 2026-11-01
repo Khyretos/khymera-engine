@@ -7,6 +7,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <cmath>
 #include <cstdlib>
 
 namespace kke {
@@ -34,12 +35,16 @@ void XrModule::init(Application& app) {
     // The headset paces the frames (xrWaitFrame); the window waiting for
     // its own refresh as well would halve the rate.
     renderer.setVSync(false);
-    // The finished image is read to copy the eyes out of it.
-    renderer.enableCapture();
-    renderer.setFrameTap([this](VkCommandBuffer cmd, VkImage image, VkFormat, VkExtent2D extent) {
+    // Both eyes side by side, each at the headset's own size: the scene
+    // is drawn at that size, not the window's (Renderer::setHeadsetOutput).
+    const VkExtent2D eye = m_session->eyeExtent();
+    renderer.setHeadsetOutput({ 2 * eye.width, eye.height });
+    renderer.setFrameTap([this](VkCommandBuffer cmd, const Renderer::TapImages& images) {
         if (!m_drawing) return;
-        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], extent), viewPixels(kEyeRects[1], extent) };
-        m_session->copyEyes(cmd, image, extent, rects);
+        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], images.extent), viewPixels(kEyeRects[1], images.extent) };
+        m_session->copyEyes(cmd, images.image, images.extent, rects);
+        // Menus and HUDs: on a panel in front of the player, in both eyes.
+        if (images.overlay) m_session->copyPanel(cmd, images.overlay, images.overlayExtent);
     });
     app.setEyeViews([this](const Camera& player, Application::EyeView* eyes, uint32_t maxEyes) -> uint32_t {
         if (!m_drawing || maxEyes < 2) return 0;
@@ -91,11 +96,30 @@ void XrModule::frameEnd() {
                              m_session->framesSubmitted(), m_session->state(), m_session->eyeExtent().width, m_session->eyeExtent().height,
                              means[0].r, means[0].g, means[0].b, means[1].r, means[1].g, means[1].b,
                              glm::length(l.pose.position - r.pose.position));
+        if (glm::vec4 panel; m_session->panelMean(panel)) {
+            const xr::Pose p = m_session->panelPose();
+            const glm::vec3 look = l.pose.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+            const glm::vec3 facing = p.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+            log::get("XR")->info("XR check: HUD panel {:.0f}% covered, mean ({:.3f} {:.3f} {:.3f}), {:.2f} m from the head, "
+                                 "heading {:.0f} deg (the head's {:.0f} deg)",
+                                 panel.a * 100.0f, panel.r, panel.g, panel.b, glm::length(p.position - (l.pose.position + r.pose.position) * 0.5f),
+                                 glm::degrees(std::atan2(-facing.x, -facing.z)), glm::degrees(std::atan2(-look.x, -look.z)));
+        } else {
+            log::get("XR")->info("XR check: no HUD panel in the headset");
+        }
         for (int h = 0; h < 2; ++h) {
             const XrSession::Hand& hand = m_session->hand(h);
             const xr::Pose w = handInWorld(h);
             log::get("XR")->info("XR check: {} hand {}, in the world at ({:.2f} {:.2f} {:.2f}), trigger {:.2f}", h == 0 ? "left" : "right",
                                  hand.active ? "tracked" : "not tracked", w.position.x, w.position.y, w.position.z, hand.trigger);
+        }
+        if (!m_session->handTrackingAvailable()) log::get("XR")->info("XR check: no bare hand tracking");
+        for (int h = 0; h < 2 && m_session->handTrackingAvailable(); ++h) {
+            const xr::TrackedHand& t = m_session->trackedHand(h);
+            const xr::Pose tip = handJointInWorld(h, xr::HandJoint::IndexTip);
+            log::get("XR")->info("XR check: {} bare hand {}, index tip in the world at ({:.2f} {:.2f} {:.2f}), pinch {:.2f}",
+                                 h == 0 ? "left" : "right", t.tracked ? "tracked" : "not tracked", tip.position.x, tip.position.y,
+                                 tip.position.z, t.pinch);
         }
         SDL_Event quit{};
         quit.type = SDL_EVENT_QUIT;
@@ -108,6 +132,7 @@ void XrModule::shutdown() {
     if (!m_app) return;
     m_app->setEyeViews({});
     m_app->renderer().setFrameTap({});
+    m_app->renderer().setHeadsetOutput({}); // back to the window's size
     m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
 }
 
@@ -117,6 +142,11 @@ xr::Pose XrModule::handInWorld(int hand, bool aim) const {
     if (!m_session) return {};
     const XrSession::Hand& h = m_session->hand(hand);
     return xr::worldPose(m_rig, aim ? h.aim : h.grip);
+}
+
+xr::Pose XrModule::handJointInWorld(int hand, xr::HandJoint joint) const {
+    if (!m_session) return {};
+    return xr::worldPose(m_rig, m_session->trackedHand(hand).joint(joint));
 }
 
 xr::Pose XrModule::headInWorld() const {

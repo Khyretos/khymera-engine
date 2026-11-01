@@ -52,6 +52,7 @@ Renderer::~Renderer() {
     m_motionBlur.reset();
     m_depthMap.reset();
     for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) destroySceneTarget(i);
+    destroyHeadsetOutput();
     destroyPostPass();
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
@@ -123,6 +124,18 @@ bool Renderer::canCapture() const { return m_swapChain->readable() && capturable
 
 OverlayTarget Renderer::overlayTarget() const {
     OverlayTarget t;
+    if (headsetOutput()) {
+        // The overlay has an image of its own (setHeadsetOutput).
+        const OutputTarget& o = m_overlayTargets[m_currentFrame];
+        t.image = o.color;
+        t.framebuffer = o.framebuffer;
+        t.resumePass = m_swapChain->overlayPass();
+        t.colorFormat = m_swapChain->imageFormat();
+        t.depthFormat = m_swapChain->depthFormat();
+        t.extent = m_swapChain->extent();
+        t.readable = true;
+        return t;
+    }
     t.image = m_swapChain->image(m_currentImageIndex);
     t.framebuffer = m_swapChain->framebuffer(m_currentImageIndex);
     t.resumePass = m_swapChain->overlayPass();
@@ -318,7 +331,7 @@ void Renderer::setRenderScale(float scale) {
 }
 
 VkExtent2D Renderer::renderExtent() const {
-    VkExtent2D e = m_swapChain->extent();
+    VkExtent2D e = headsetOutput() ? m_headsetExtent : m_swapChain->extent();
     if (!scaled()) return e;
     return { std::max(1u, static_cast<uint32_t>(std::lround(e.width * m_renderScale))),
              std::max(1u, static_cast<uint32_t>(std::lround(e.height * m_renderScale))) };
@@ -693,7 +706,7 @@ void Renderer::setColorLut(std::shared_ptr<const ColorLut> lut) {
 void Renderer::beginOverlayPass() {
     if (!m_inScenePass && m_overlayOpen) {
         // Same pass continues: only undo a split-screen view's viewport.
-        setFullViewport(m_commandBuffers[m_currentFrame], m_swapChain->extent());
+        setFullViewport(m_commandBuffers[m_currentFrame], m_swapChain->extent()); // the overlay is window-sized, headset or not
         return;
     }
     endScenePass();
@@ -800,6 +813,10 @@ void Renderer::beginOverlayPass() {
         m_bloomSource = m_bloom->output();
     }
 
+    if (headsetOutput()) {
+        beginHeadsetOverlay(cmd);
+        return;
+    }
     // The swapchain's own pass: it clears the image (the acquire semaphore
     // is waited on at COLOR_ATTACHMENT_OUTPUT, which its dependency chains
     // after), and the tone map covers every pixel before the UI draws.
@@ -932,8 +949,24 @@ void Renderer::endFrame() {
     // A frame with nothing drawn over the 3D image still needs it tone mapped.
     beginOverlayPass();
     vkCmdEndRenderPass(cmd);
-    if (m_frameTap && m_swapChain->readable())
-        m_frameTap(cmd, m_swapChain->image(m_currentImageIndex), m_swapChain->imageFormat(), m_swapChain->extent());
+    if (headsetOutput()) {
+        if (m_frameTap) {
+            TapImages images;
+            images.image = m_eyeTargets[m_currentFrame].color;
+            images.format = m_eyeTargets[m_currentFrame].format;
+            images.extent = m_eyeTargets[m_currentFrame].extent;
+            images.overlay = m_overlayTargets[m_currentFrame].color;
+            images.overlayExtent = m_overlayTargets[m_currentFrame].extent;
+            m_frameTap(cmd, images);
+        }
+        drawHeadsetMirror(cmd); // the window: the eyes with the overlay over them
+    } else if (m_frameTap && m_swapChain->readable()) {
+        TapImages images;
+        images.image = m_swapChain->image(m_currentImageIndex);
+        images.format = m_swapChain->imageFormat();
+        images.extent = m_swapChain->extent();
+        m_frameTap(cmd, images);
+    }
     if (!m_captureRequests.empty()) recordCapture(cmd);
     vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame], 1);
     VK_CHECK(vkEndCommandBuffer(cmd));

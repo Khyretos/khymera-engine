@@ -38,6 +38,8 @@ public:
     xr::Pose handInWorld(int hand, bool aim = false) const;
     // The head (between the eyes) in the world.
     xr::Pose headInWorld() const;
+    // A tracked bare hand's joint in the world (session()->trackedHand(hand).tracked first).
+    xr::Pose handJointInWorld(int hand, xr::HandJoint joint) const;
 
 private:
     Application* m_app = nullptr;

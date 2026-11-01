@@ -61,6 +61,44 @@ glm::mat4 eyeViewMatrix(const Pose& world);
 // `fov`: what the engine's per-view camera uses (shadow cascades).
 float coveringFovDegrees(const Fov& fov);
 
+// Where the HUD panel hangs (XrSession::setPanel): level, in front of the
+// head, turned to its heading. It stays put while the head looks around,
+// and swings back smoothly once the head turned more than `lag` radians
+// away or walked more than half a metre, so a menu can be read without it
+// chasing every glance.
+struct PanelFollow {
+    bool placed = false;
+    bool moving = false;
+    float yaw = 0.0f;       // the panel's heading (0 = -Z)
+    glm::vec3 head{0.0f};   // the head position it is placed from
+};
+void followHead(PanelFollow& follow, const Pose& head, float lag = 0.6f, float rate = 0.15f);
+Pose panelPose(const PanelFollow& follow, float distance);
+
+// Hand tracking (XR_EXT_hand_tracking): the 26 joints of a hand, in
+// OpenXR's order. Tips are the fingertips; Palm is the palm's centre.
+enum class HandJoint : int {
+    Palm, Wrist,
+    ThumbMetacarpal, ThumbProximal, ThumbDistal, ThumbTip,
+    IndexMetacarpal, IndexProximal, IndexIntermediate, IndexDistal, IndexTip,
+    MiddleMetacarpal, MiddleProximal, MiddleIntermediate, MiddleDistal, MiddleTip,
+    RingMetacarpal, RingProximal, RingIntermediate, RingDistal, RingTip,
+    LittleMetacarpal, LittleProximal, LittleIntermediate, LittleDistal, LittleTip,
+};
+constexpr int kHandJoints = 26;
+
+struct TrackedHand {
+    bool tracked = false;                 // the runtime sees this hand now
+    std::array<Pose, kHandJoints> joints; // in tracking space
+    std::array<float, kHandJoints> radius{}; // metres
+    float pinch = 0.0f;                   // thumb and index together: 0 apart .. 1 touching (pinchStrength)
+    const Pose& joint(HandJoint j) const { return joints[static_cast<size_t>(j)]; }
+};
+
+// How closed a pinch is, from the thumb and index tips: 1 touching (the
+// skin gap 1 cm or less), 0 at 4 cm apart and more.
+float pinchStrength(const TrackedHand& hand);
+
 } // namespace xr
 
 class XrSession {
@@ -105,12 +143,29 @@ public:
     // Copies `rects` (one per eye, in `image`) into this frame's eye images.
     // `image` is in PRESENT_SRC_KHR and is left there.
     void copyEyes(VkCommandBuffer cmd, VkImage image, VkExtent2D extent, const VkRect2D rects[2]);
+    // The HUD panel: what is drawn over the frame (menus, HUDs: the
+    // Renderer's overlay) shown in the headset on a flat panel
+    // `widthMetres` wide, `distanceMetres` in front of the player
+    // (xr::followHead). On by default; a game drawing its HUD in the world
+    // itself turns it off.
+    void setPanel(bool on, float distanceMetres = 1.5f, float widthMetres = 1.2f);
+    bool panelOn() const;
+    // Copies `image` (PRESENT_SRC_KHR, left there; premultiplied alpha, the
+    // window's format) into this frame's panel image.
+    void copyPanel(VkCommandBuffer cmd, VkImage image, VkExtent2D extent);
+    xr::Pose panelPose() const; // in tracking space
     // After the frame's command buffer was submitted: releases the eye
-    // images and ends the frame, with the eyes when they were copied.
+    // images and ends the frame, with the eyes when they were copied (and
+    // the panel over them when it was).
     void endFrame();
 
     const std::array<Eye, 2>& eyes() const;
     const Hand& hand(int i) const;
+    // Bare hands, when the runtime and headset track them (Quest, Index
+    // with its knuckles, Ultraleap, Monado). False when they don't: then
+    // trackedHand() never says tracked. Controllers keep working either way.
+    bool handTrackingAvailable() const;
+    const xr::TrackedHand& trackedHand(int i) const; // 0 = left, 1 = right
     // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
     void vibrate(int hand, float amplitude, float seconds);
 
@@ -129,6 +184,9 @@ public:
     // fence passed (call takeEyeMeans() a few frames later).
     void requestEyeReadback();
     bool takeEyeMeans(std::array<glm::vec3, 2>& means);
+    // With takeEyeMeans(): the panel's mean (rgb premultiplied, a = how
+    // much of it is covered), and whether it was read.
+    bool panelMean(glm::vec4& mean) const;
 
 private:
     XrSession();

@@ -3,6 +3,7 @@
 #include "kke/Log.h"
 #include "kke/VulkanDevice.h"
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -65,6 +66,38 @@ glm::mat4 eyeViewMatrix(const Pose& world) {
 float coveringFovDegrees(const Fov& fov) {
     const float half = std::max(std::fabs(fov.up), std::fabs(fov.down));
     return glm::degrees(2.0f * half);
+}
+
+float pinchStrength(const TrackedHand& h) {
+    if (!h.tracked) return 0.0f;
+    const size_t thumb = static_cast<size_t>(HandJoint::ThumbTip), index = static_cast<size_t>(HandJoint::IndexTip);
+    const float gap = glm::length(h.joints[thumb].position - h.joints[index].position) - h.radius[thumb] - h.radius[index];
+    return std::clamp((0.04f - gap) / 0.03f, 0.0f, 1.0f);
+}
+
+void followHead(PanelFollow& f, const Pose& head, float lag, float rate) {
+    glm::vec3 forward = head.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
+    forward.y = 0.0f;
+    // Straight up or down has no heading: keep the panel's.
+    const float yaw = glm::dot(forward, forward) > 1e-6f ? std::atan2(-forward.x, -forward.z) : f.yaw;
+    if (!f.placed) {
+        f = PanelFollow{ true, false, yaw, head.position };
+        return;
+    }
+    float delta = std::remainder(yaw - f.yaw, 2.0f * glm::pi<float>()); // the short way round
+    if (std::fabs(delta) > lag || glm::length(head.position - f.head) > 0.5f) f.moving = true;
+    if (!f.moving) return;
+    f.yaw += delta * rate;
+    f.head += (head.position - f.head) * rate;
+    delta = std::remainder(yaw - f.yaw, 2.0f * glm::pi<float>());
+    if (std::fabs(delta) < 0.02f && glm::length(head.position - f.head) < 0.02f) f.moving = false;
+}
+
+Pose panelPose(const PanelFollow& f, float distance) {
+    Pose p;
+    p.orientation = glm::angleAxis(f.yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+    p.position = f.head + p.orientation * glm::vec3(0.0f, 0.0f, -distance);
+    return p;
 }
 
 } // namespace xr
@@ -158,6 +191,15 @@ struct XrSession::Impl {
         bool holding = false;
     };
     std::array<EyeChain, 2> chains;
+    // The HUD panel (setPanel): a quad layer, its own swapchain.
+    EyeChain panel;
+    VkExtent2D panelExtent{};
+    bool panelReadable = false;
+    bool panelWanted = true;
+    bool panelCopied = false;
+    float panelDistance = 1.5f, panelWidth = 1.2f;
+    xr::PanelFollow follow;
+    uint32_t maxSwapchainWidth = 4096, maxSwapchainHeight = 4096;
     VkFormat eyeFormat = VK_FORMAT_UNDEFINED;
     VkExtent2D eyeExtent{};
     bool eyesReadable = false;
@@ -177,24 +219,43 @@ struct XrSession::Impl {
     std::array<XrSpace, 2> gripSpaces{}, aimSpaces{};
     std::array<Hand, 2> hands{};
 
+    // Bare hands (XR_EXT_hand_tracking).
+    bool handExtension = false, handSupported = false;
+    std::array<XrHandTrackerEXT, 2> handTrackers{};
+    PFN_xrDestroyHandTrackerEXT destroyHandTracker = nullptr;
+    PFN_xrLocateHandJointsEXT locateHandJoints = nullptr;
+    std::array<xr::TrackedHand, 2> trackedHands{};
+    void makeHandTrackers();
+    void readTrackedHands();
+
     // Test readback.
     bool readbackWanted = false, readbackRecorded = false, readbackSubmitted = false;
     std::array<VkBuffer, 2> readBuffers{};
     std::array<VkDeviceMemory, 2> readMemory{};
     VkDeviceSize readSize = 0;
+    bool panelReadWanted = false, panelReadRecorded = false, panelRead = false;
+    VkBuffer panelBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory panelMemory = VK_NULL_HANDLE;
+    VkDeviceSize panelReadSize = 0;
+    glm::vec4 panelMean{0.0f};
 
     ~Impl() {
         for (int i = 0; i < 2; ++i) {
             if (readBuffers[i]) vkDestroyBuffer(device, readBuffers[i], nullptr);
             if (readMemory[i]) vkFreeMemory(device, readMemory[i], nullptr);
         }
+        if (panelBuffer) vkDestroyBuffer(device, panelBuffer, nullptr);
+        if (panelMemory) vkFreeMemory(device, panelMemory, nullptr);
         for (int i = 0; i < 2; ++i) {
             if (gripSpaces[i]) xrDestroySpace(gripSpaces[i]);
             if (aimSpaces[i]) xrDestroySpace(aimSpaces[i]);
         }
+        for (XrHandTrackerEXT t : handTrackers)
+            if (t && destroyHandTracker) destroyHandTracker(t);
         if (actionSet) xrDestroyActionSet(actionSet);
         for (EyeChain& c : chains)
             if (c.swapchain) xrDestroySwapchain(c.swapchain);
+        if (panel.swapchain) xrDestroySwapchain(panel.swapchain);
         if (space) xrDestroySpace(space);
         if (session) {
             if (running) xrEndSession(session);
@@ -219,6 +280,11 @@ struct XrSession::Impl {
     void pollEvents();
     void readHands();
     bool makeReadback();
+    bool hostBuffer(VkDeviceSize size, VkBuffer& buffer, VkDeviceMemory& memory);
+    bool makeChain(EyeChain& c, VkExtent2D extent, bool& readable, std::string* error);
+    // Copies `rect` of `src` (in TRANSFER_SRC) into `c`'s next image, all of
+    // `extent`; with `readback`, also into that buffer. False when no image.
+    bool blitInto(VkCommandBuffer cmd, VkImage src, const VkRect2D& rect, EyeChain& c, VkExtent2D extent, VkBuffer readback);
 };
 
 XrSession::XrSession() : m(std::make_unique<Impl>()) {}
@@ -241,15 +307,20 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
 
     std::unique_ptr<XrSession> s(new XrSession());
     Impl& m = *s->m;
-    const char* enabled[] = { XR_KHR_VULKAN_ENABLE_EXTENSION_NAME };
+    auto offered = [&](const char* name) {
+        return std::any_of(exts.begin(), exts.end(), [name](const XrExtensionProperties& e) { return std::strcmp(e.extensionName, name) == 0; });
+    };
+    std::vector<const char*> enabled = { XR_KHR_VULKAN_ENABLE_EXTENSION_NAME };
+    m.handExtension = offered(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
+    if (m.handExtension) enabled.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     XrInstanceCreateInfo ci = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
     std::strncpy(ci.applicationInfo.applicationName, appName.empty() ? "kke game" : appName.c_str(), XR_MAX_APPLICATION_NAME_SIZE - 1);
     std::strncpy(ci.applicationInfo.engineName, "Kreative Kompas Engine", XR_MAX_ENGINE_NAME_SIZE - 1);
     ci.applicationInfo.applicationVersion = 1;
     ci.applicationInfo.engineVersion = 1;
     ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0); // every 1.x runtime takes it; nothing here needs 1.1
-    ci.enabledExtensionCount = 1;
-    ci.enabledExtensionNames = enabled;
+    ci.enabledExtensionCount = static_cast<uint32_t>(enabled.size());
+    ci.enabledExtensionNames = enabled.data();
     r = xrCreateInstance(&ci, &m.instance);
     if (XR_FAILED(r)) return fail(failed("xrCreateInstance", r));
     XrInstanceProperties ip = made<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES);
@@ -260,7 +331,14 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
     r = xrGetSystem(m.instance, &gi, &m.system);
     if (XR_FAILED(r)) return fail(failed("xrGetSystem (a headset)", r));
     XrSystemProperties sp = made<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES);
-    if (XR_SUCCEEDED(xrGetSystemProperties(m.instance, m.system, &sp))) m.systemName = sp.systemName;
+    XrSystemHandTrackingPropertiesEXT handProps = made<XrSystemHandTrackingPropertiesEXT>(XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT);
+    if (m.handExtension) sp.next = &handProps;
+    if (XR_SUCCEEDED(xrGetSystemProperties(m.instance, m.system, &sp))) {
+        m.handSupported = m.handExtension && handProps.supportsHandTracking == XR_TRUE;
+        m.systemName = sp.systemName;
+        if (sp.graphicsProperties.maxSwapchainImageWidth > 0) m.maxSwapchainWidth = sp.graphicsProperties.maxSwapchainImageWidth;
+        if (sp.graphicsProperties.maxSwapchainImageHeight > 0) m.maxSwapchainHeight = sp.graphicsProperties.maxSwapchainImageHeight;
+    }
 
     uint32_t viewCount = 0;
     r = xrEnumerateViewConfigurationViews(m.instance, m.system, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 0, &viewCount, nullptr);
@@ -370,31 +448,14 @@ bool XrSession::bind(VkInstance instance, VkPhysicalDevice physicalDevice, VkDev
             }
     if (m->eyeFormat == VK_FORMAT_UNDEFINED) return fail("the runtime offers no eye image format the window can be copied into");
 
-    for (int eye = 0; eye < 2; ++eye) {
-        Impl::EyeChain& c = m->chains[static_cast<size_t>(eye)];
-        XrSwapchainCreateInfo sc = made<XrSwapchainCreateInfo>(XR_TYPE_SWAPCHAIN_CREATE_INFO);
-        sc.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_SRC_BIT;
-        sc.format = m->eyeFormat;
-        sc.sampleCount = 1;
-        sc.width = m->eyeExtent.width;
-        sc.height = m->eyeExtent.height;
-        sc.faceCount = 1;
-        sc.arraySize = 1;
-        sc.mipCount = 1;
-        r = xrCreateSwapchain(m->session, &sc, &c.swapchain);
-        m->eyesReadable = XR_SUCCEEDED(r) && (eye == 0 || m->eyesReadable);
-        if (XR_FAILED(r)) { // no reading back (tests only): copy in, no more
-            sc.usageFlags &= ~static_cast<XrSwapchainUsageFlags>(XR_SWAPCHAIN_USAGE_TRANSFER_SRC_BIT);
-            r = xrCreateSwapchain(m->session, &sc, &c.swapchain);
-        }
-        if (XR_FAILED(r)) return fail(failed("xrCreateSwapchain", r));
-        uint32_t n = 0;
-        xrEnumerateSwapchainImages(c.swapchain, 0, &n, nullptr);
-        c.images.assign(n, made<XrSwapchainImageVulkanKHR>(XR_TYPE_SWAPCHAIN_IMAGE_VULKAN_KHR));
-        xrEnumerateSwapchainImages(c.swapchain, n, &n, reinterpret_cast<XrSwapchainImageBaseHeader*>(c.images.data()));
+    for (size_t eye = 0; eye < 2; ++eye) {
+        bool readable = false;
+        if (!m->makeChain(m->chains[eye], m->eyeExtent, readable, error)) return false;
+        m->eyesReadable = readable && (eye == 0 || m->eyesReadable);
     }
     std::string actionError;
     if (!m->makeActions(&actionError)) log::get("XR")->warn("no controllers: {}", actionError);
+    m->makeHandTrackers();
     log::get("XR")->info("session made: eyes {}x{} in format {}", m->eyeExtent.width, m->eyeExtent.height, static_cast<int>(m->eyeFormat));
     return true;
 }
@@ -604,120 +665,261 @@ bool XrSession::beginFrame() {
         const XrFovf& f = m->views[i].fov;
         m->eyes[i].fov = { f.angleLeft, f.angleRight, f.angleUp, f.angleDown };
     }
+    xr::Pose head;
+    head.position = (m->eyes[0].pose.position + m->eyes[1].pose.position) * 0.5f;
+    head.orientation = m->eyes[0].pose.orientation;
+    xr::followHead(m->follow, head);
     m->readHands();
+    m->readTrackedHands();
     return true;
 }
+
+void XrSession::Impl::makeHandTrackers() {
+    if (!handSupported) {
+        log::get("XR")->info("hand tracking: {}", handExtension ? "this headset doesn't track bare hands" : "the runtime has none");
+        return;
+    }
+    PFN_xrCreateHandTrackerEXT create = nullptr;
+    if (!proc("xrCreateHandTrackerEXT", create) || !proc("xrDestroyHandTrackerEXT", destroyHandTracker) ||
+        !proc("xrLocateHandJointsEXT", locateHandJoints)) {
+        handSupported = false;
+        return;
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        XrHandTrackerCreateInfoEXT ci = made<XrHandTrackerCreateInfoEXT>(XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT);
+        ci.hand = i == 0 ? XR_HAND_LEFT_EXT : XR_HAND_RIGHT_EXT;
+        ci.handJointSet = XR_HAND_JOINT_SET_DEFAULT_EXT;
+        const XrResult r = create(session, &ci, &handTrackers[i]);
+        if (XR_FAILED(r)) {
+            log::get("XR")->warn("hand tracking: {}", failed("xrCreateHandTrackerEXT", r));
+            handSupported = false;
+            return;
+        }
+    }
+    log::get("XR")->info("hand tracking: on");
+}
+
+void XrSession::Impl::readTrackedHands() {
+    static_assert(xr::kHandJoints == XR_HAND_JOINT_COUNT_EXT, "xr::HandJoint follows OpenXR's joint order");
+    for (size_t i = 0; i < 2; ++i) {
+        xr::TrackedHand& out = trackedHands[i];
+        out.tracked = false;
+        out.pinch = 0.0f;
+        if (!handSupported || !handTrackers[i]) continue;
+        std::array<XrHandJointLocationEXT, XR_HAND_JOINT_COUNT_EXT> joints{};
+        XrHandJointLocationsEXT locations = made<XrHandJointLocationsEXT>(XR_TYPE_HAND_JOINT_LOCATIONS_EXT);
+        locations.jointCount = XR_HAND_JOINT_COUNT_EXT;
+        locations.jointLocations = joints.data();
+        XrHandJointsLocateInfoEXT li = made<XrHandJointsLocateInfoEXT>(XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT);
+        li.baseSpace = space;
+        li.time = frame.predictedDisplayTime;
+        if (XR_FAILED(locateHandJoints(handTrackers[i], &li, &locations)) || !locations.isActive) continue;
+        const XrSpaceLocationFlags valid = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+        if ((joints[XR_HAND_JOINT_PALM_EXT].locationFlags & valid) != valid) continue;
+        for (size_t j = 0; j < joints.size(); ++j) {
+            out.joints[j] = toPose(joints[j].pose);
+            out.radius[j] = joints[j].radius;
+        }
+        out.tracked = true;
+        out.pinch = xr::pinchStrength(out);
+    }
+}
+
+bool XrSession::handTrackingAvailable() const { return m->handSupported; }
+const xr::TrackedHand& XrSession::trackedHand(int i) const { return m->trackedHands[static_cast<size_t>(std::clamp(i, 0, 1))]; }
 
 bool XrSession::frameBegun() const { return m->frameBegun; }
 bool XrSession::shouldRender() const { return m->frameBegun && m->frame.shouldRender; }
 
-bool XrSession::Impl::makeReadback() {
-    readSize = VkDeviceSize(eyeExtent.width) * eyeExtent.height * 4;
-    VkPhysicalDeviceMemoryProperties mp{};
-    vkGetPhysicalDeviceMemoryProperties(physicalDevice, &mp);
-    for (size_t i = 0; i < 2; ++i) {
-        VkBufferCreateInfo bi = vkMade<VkBufferCreateInfo>(VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO);
-        bi.size = readSize;
-        bi.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        if (vkCreateBuffer(device, &bi, nullptr, &readBuffers[i]) != VK_SUCCESS) return false;
-        VkMemoryRequirements req{};
-        vkGetBufferMemoryRequirements(device, readBuffers[i], &req);
-        const VkMemoryPropertyFlags want = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-        uint32_t type = UINT32_MAX;
-        for (uint32_t t = 0; t < mp.memoryTypeCount; ++t)
-            if ((req.memoryTypeBits & (1u << t)) && (mp.memoryTypes[t].propertyFlags & want) == want) {
-                type = t;
-                break;
-            }
-        if (type == UINT32_MAX) return false;
-        VkMemoryAllocateInfo ai = vkMade<VkMemoryAllocateInfo>(VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
-        ai.allocationSize = req.size;
-        ai.memoryTypeIndex = type;
-        if (vkAllocateMemory(device, &ai, nullptr, &readMemory[i]) != VK_SUCCESS) return false;
-        vkBindBufferMemory(device, readBuffers[i], readMemory[i], 0);
+bool XrSession::Impl::makeChain(EyeChain& c, VkExtent2D extent, bool& readable, std::string* error) {
+    XrSwapchainCreateInfo sc = made<XrSwapchainCreateInfo>(XR_TYPE_SWAPCHAIN_CREATE_INFO);
+    sc.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_SRC_BIT;
+    sc.format = eyeFormat;
+    sc.sampleCount = 1;
+    sc.width = extent.width;
+    sc.height = extent.height;
+    sc.faceCount = 1;
+    sc.arraySize = 1;
+    sc.mipCount = 1;
+    XrResult r = xrCreateSwapchain(session, &sc, &c.swapchain);
+    readable = XR_SUCCEEDED(r);
+    if (XR_FAILED(r)) { // no reading back (tests only): copy in, no more
+        sc.usageFlags &= ~static_cast<XrSwapchainUsageFlags>(XR_SWAPCHAIN_USAGE_TRANSFER_SRC_BIT);
+        r = xrCreateSwapchain(session, &sc, &c.swapchain);
     }
+    if (XR_FAILED(r)) {
+        if (error) *error = failed("xrCreateSwapchain", r);
+        c.swapchain = XR_NULL_HANDLE;
+        return false;
+    }
+    uint32_t n = 0;
+    xrEnumerateSwapchainImages(c.swapchain, 0, &n, nullptr);
+    c.images.assign(n, made<XrSwapchainImageVulkanKHR>(XR_TYPE_SWAPCHAIN_IMAGE_VULKAN_KHR));
+    xrEnumerateSwapchainImages(c.swapchain, n, &n, reinterpret_cast<XrSwapchainImageBaseHeader*>(c.images.data()));
     return true;
 }
 
-void XrSession::copyEyes(VkCommandBuffer cmd, VkImage image, VkExtent2D /*extent*/, const VkRect2D rects[2]) {
-    if (!shouldRender() || m->copied) return;
-    const bool readback = m->readbackWanted && m->eyesReadable && (m->readBuffers[0] || m->makeReadback());
-    VkImageMemoryBarrier src = vkMade<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
-    src.srcQueueFamilyIndex = src.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    src.image = image;
-    src.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-    src.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-    src.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    src.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    src.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &src);
-
-    for (size_t eye = 0; eye < 2; ++eye) {
-        Impl::EyeChain& c = m->chains[eye];
-        XrSwapchainImageAcquireInfo acq = made<XrSwapchainImageAcquireInfo>(XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO);
-        if (XR_FAILED(xrAcquireSwapchainImage(c.swapchain, &acq, &c.acquired))) continue;
-        c.holding = true;
-        XrSwapchainImageWaitInfo wait = made<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO);
-        wait.timeout = 1000000000; // 1 s in nanoseconds
-        if (XR_FAILED(xrWaitSwapchainImage(c.swapchain, &wait))) continue;
-        const VkImage dst = c.images[c.acquired].image;
-
-        VkImageMemoryBarrier b = vkMade<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
-        b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        b.image = dst;
-        b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-        b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // all of it is overwritten
-        b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        b.srcAccessMask = 0;
-        b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
-
-        const VkRect2D& r = rects[eye];
-        VkImageBlit blit{};
-        blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-        blit.srcOffsets[0] = { r.offset.x, r.offset.y, 0 };
-        blit.srcOffsets[1] = { r.offset.x + static_cast<int32_t>(r.extent.width), r.offset.y + static_cast<int32_t>(r.extent.height), 1 };
-        blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-        blit.dstOffsets[1] = { static_cast<int32_t>(m->eyeExtent.width), static_cast<int32_t>(m->eyeExtent.height), 1 };
-        vkCmdBlitImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-
-        VkImageLayout last = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        VkAccessFlags lastAccess = VK_ACCESS_TRANSFER_WRITE_BIT;
-        if (readback) {
-            b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            b.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
-            VkBufferImageCopy copy{};
-            copy.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-            copy.imageExtent = { m->eyeExtent.width, m->eyeExtent.height, 1 };
-            vkCmdCopyImageToBuffer(cmd, dst, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m->readBuffers[eye], 1, &copy);
-            last = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            lastAccess = VK_ACCESS_TRANSFER_READ_BIT;
+bool XrSession::Impl::hostBuffer(VkDeviceSize size, VkBuffer& buffer, VkDeviceMemory& memory) {
+    VkPhysicalDeviceMemoryProperties mp{};
+    vkGetPhysicalDeviceMemoryProperties(physicalDevice, &mp);
+    VkBufferCreateInfo bi = vkMade<VkBufferCreateInfo>(VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO);
+    bi.size = size;
+    bi.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    if (vkCreateBuffer(device, &bi, nullptr, &buffer) != VK_SUCCESS) return false;
+    VkMemoryRequirements req{};
+    vkGetBufferMemoryRequirements(device, buffer, &req);
+    const VkMemoryPropertyFlags want = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    uint32_t type = UINT32_MAX;
+    for (uint32_t t = 0; t < mp.memoryTypeCount; ++t)
+        if ((req.memoryTypeBits & (1u << t)) && (mp.memoryTypes[t].propertyFlags & want) == want) {
+            type = t;
+            break;
         }
-        // The runtime takes the image back as a colour attachment (the OpenXR Vulkan rule).
-        b.oldLayout = last;
-        b.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        b.srcAccessMask = lastAccess;
-        b.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
-    }
+    if (type == UINT32_MAX) return false;
+    VkMemoryAllocateInfo ai = vkMade<VkMemoryAllocateInfo>(VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
+    ai.allocationSize = req.size;
+    ai.memoryTypeIndex = type;
+    if (vkAllocateMemory(device, &ai, nullptr, &memory) != VK_SUCCESS) return false;
+    vkBindBufferMemory(device, buffer, memory, 0);
+    return true;
+}
+
+bool XrSession::Impl::makeReadback() {
+    readSize = VkDeviceSize(eyeExtent.width) * eyeExtent.height * 4;
+    for (size_t i = 0; i < 2; ++i)
+        if (!hostBuffer(readSize, readBuffers[i], readMemory[i])) return false;
+    return true;
+}
+
+bool XrSession::Impl::blitInto(VkCommandBuffer cmd, VkImage src, const VkRect2D& r, EyeChain& c, VkExtent2D extent, VkBuffer readback) {
+    XrSwapchainImageAcquireInfo acq = made<XrSwapchainImageAcquireInfo>(XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO);
+    if (XR_FAILED(xrAcquireSwapchainImage(c.swapchain, &acq, &c.acquired))) return false;
+    c.holding = true;
+    XrSwapchainImageWaitInfo wait = made<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO);
+    wait.timeout = 1000000000; // 1 s in nanoseconds
+    if (XR_FAILED(xrWaitSwapchainImage(c.swapchain, &wait))) return false;
+    const VkImage dst = c.images[c.acquired].image;
+
+    VkImageMemoryBarrier b = vkMade<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = dst;
+    b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // all of it is overwritten
+    b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    b.srcAccessMask = 0;
+    b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+
+    VkImageBlit blit{};
+    blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+    blit.srcOffsets[0] = { r.offset.x, r.offset.y, 0 };
+    blit.srcOffsets[1] = { r.offset.x + static_cast<int32_t>(r.extent.width), r.offset.y + static_cast<int32_t>(r.extent.height), 1 };
+    blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+    blit.dstOffsets[1] = { static_cast<int32_t>(extent.width), static_cast<int32_t>(extent.height), 1 };
+    vkCmdBlitImage(cmd, src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+
+    VkImageLayout last = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    VkAccessFlags lastAccess = VK_ACCESS_TRANSFER_WRITE_BIT;
     if (readback) {
+        b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        b.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+        VkBufferImageCopy copy{};
+        copy.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+        copy.imageExtent = { extent.width, extent.height, 1 };
+        vkCmdCopyImageToBuffer(cmd, dst, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback, 1, &copy);
+        last = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        lastAccess = VK_ACCESS_TRANSFER_READ_BIT;
         VkMemoryBarrier hb = vkMade<VkMemoryBarrier>(VK_STRUCTURE_TYPE_MEMORY_BARRIER);
         hb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         hb.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &hb, 0, nullptr, 0, nullptr);
+    }
+    // The runtime takes the image back as a colour attachment (the OpenXR Vulkan rule).
+    b.oldLayout = last;
+    b.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    b.srcAccessMask = lastAccess;
+    b.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+    return true;
+}
+
+namespace {
+// `image` from PRESENT_SRC to TRANSFER_SRC (or back).
+void transferSource(VkCommandBuffer cmd, VkImage image, bool back) {
+    VkImageMemoryBarrier src = vkMade<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
+    src.srcQueueFamilyIndex = src.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    src.image = image;
+    src.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    src.oldLayout = back ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    src.newLayout = back ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    src.srcAccessMask = back ? VK_ACCESS_TRANSFER_READ_BIT : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    src.dstAccessMask = back ? 0 : VK_ACCESS_TRANSFER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, back ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                         back ? VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &src);
+}
+} // namespace
+
+void XrSession::copyEyes(VkCommandBuffer cmd, VkImage image, VkExtent2D /*extent*/, const VkRect2D rects[2]) {
+    if (!shouldRender() || m->copied) return;
+    const bool readback = m->readbackWanted && m->eyesReadable && (m->readBuffers[0] || m->makeReadback());
+    transferSource(cmd, image, false);
+    bool both = true;
+    for (size_t eye = 0; eye < 2; ++eye)
+        both = m->blitInto(cmd, image, rects[eye], m->chains[eye], m->eyeExtent, readback ? m->readBuffers[eye] : VK_NULL_HANDLE) && both;
+    if (readback) {
         m->readbackWanted = false;
         m->readbackRecorded = true;
     }
+    transferSource(cmd, image, true);
+    m->copied = both;
+}
 
-    src.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    src.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-    src.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    src.dstAccessMask = 0;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &src);
-    m->copied = m->chains[0].holding && m->chains[1].holding;
+void XrSession::setPanel(bool on, float distanceMetres, float widthMetres) {
+    m->panelWanted = on;
+    m->panelDistance = std::max(0.1f, distanceMetres);
+    m->panelWidth = std::max(0.01f, widthMetres);
+}
+
+bool XrSession::panelOn() const { return m->panelWanted; }
+
+xr::Pose XrSession::panelPose() const { return xr::panelPose(m->follow, m->panelDistance); }
+
+void XrSession::copyPanel(VkCommandBuffer cmd, VkImage image, VkExtent2D extent) {
+    if (!m->panelWanted || !shouldRender() || m->panelCopied || !image || extent.width == 0 || extent.height == 0) return;
+    // The panel keeps the window's shape, as large as the runtime allows.
+    const float fit = std::min({ 1.0f, static_cast<float>(m->maxSwapchainWidth) / static_cast<float>(extent.width),
+                                 static_cast<float>(m->maxSwapchainHeight) / static_cast<float>(extent.height) });
+    const VkExtent2D size{ std::max(1u, static_cast<uint32_t>(static_cast<float>(extent.width) * fit)),
+                           std::max(1u, static_cast<uint32_t>(static_cast<float>(extent.height) * fit)) };
+    if (!m->panel.swapchain || m->panelExtent.width != size.width || m->panelExtent.height != size.height) {
+        if (m->panel.holding) return;
+        if (m->panel.swapchain) xrDestroySwapchain(m->panel.swapchain); // the window was resized
+        m->panel = Impl::EyeChain{};
+        if (m->panelBuffer) vkDestroyBuffer(m->device, m->panelBuffer, nullptr);
+        if (m->panelMemory) vkFreeMemory(m->device, m->panelMemory, nullptr);
+        m->panelBuffer = VK_NULL_HANDLE;
+        m->panelMemory = VK_NULL_HANDLE;
+        std::string error;
+        if (!m->makeChain(m->panel, size, m->panelReadable, &error)) {
+            log::get("XR")->warn("no HUD panel in the headset: {}", error);
+            m->panelWanted = false;
+            return;
+        }
+        m->panelExtent = size;
+    }
+    const bool readback = m->panelReadWanted && m->panelReadable &&
+                          (m->panelBuffer || m->hostBuffer(VkDeviceSize(size.width) * size.height * 4, m->panelBuffer, m->panelMemory));
+    transferSource(cmd, image, false);
+    m->panelCopied = m->blitInto(cmd, image, VkRect2D{ { 0, 0 }, extent }, m->panel, size, readback ? m->panelBuffer : VK_NULL_HANDLE);
+    if (readback) {
+        m->panelReadWanted = false;
+        m->panelReadRecorded = true;
+        m->panelReadSize = VkDeviceSize(size.width) * size.height * 4;
+    }
+    transferSource(cmd, image, true);
 }
 
 void XrSession::endFrame() {
@@ -730,12 +932,34 @@ void XrSession::endFrame() {
         c.holding = false;
         held = true;
     }
+    const bool panelHeld = m->panel.holding;
+    if (m->panel.holding) {
+        XrSwapchainImageReleaseInfo rel = made<XrSwapchainImageReleaseInfo>(XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO);
+        xrReleaseSwapchainImage(m->panel.swapchain, &rel);
+        m->panel.holding = false;
+    }
     if (m->readbackRecorded) m->readbackSubmitted = true;
 
     std::array<XrCompositionLayerProjectionView, 2> pv{};
     XrCompositionLayerProjection layer = made<XrCompositionLayerProjection>(XR_TYPE_COMPOSITION_LAYER_PROJECTION);
-    const XrCompositionLayerBaseHeader* layers[] = { reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer) };
+    XrCompositionLayerQuad quad = made<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
+    const XrCompositionLayerBaseHeader* layers[] = { reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer),
+                                                     reinterpret_cast<const XrCompositionLayerBaseHeader*>(&quad) };
     const bool show = held && m->copied && m->frame.shouldRender;
+    const bool showPanel = show && panelHeld && m->panelCopied;
+    if (showPanel) {
+        // Over the eyes, with the overlay's own (premultiplied) alpha.
+        const xr::Pose p = xr::panelPose(m->follow, m->panelDistance);
+        quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+        quad.space = m->space;
+        quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+        quad.subImage.swapchain = m->panel.swapchain;
+        quad.subImage.imageRect.extent = { static_cast<int32_t>(m->panelExtent.width), static_cast<int32_t>(m->panelExtent.height) };
+        quad.pose.orientation = { p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w };
+        quad.pose.position = { p.position.x, p.position.y, p.position.z };
+        quad.size = { m->panelWidth, m->panelWidth * static_cast<float>(m->panelExtent.height) / static_cast<float>(m->panelExtent.width) };
+        if (m->panelReadRecorded) m->panelRead = true;
+    }
     if (show) {
         for (size_t i = 0; i < 2; ++i) {
             pv[i] = made<XrCompositionLayerProjectionView>(XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW);
@@ -751,11 +975,12 @@ void XrSession::endFrame() {
     XrFrameEndInfo fe = made<XrFrameEndInfo>(XR_TYPE_FRAME_END_INFO);
     fe.displayTime = m->frame.predictedDisplayTime;
     fe.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
-    fe.layerCount = show ? 1 : 0;
+    fe.layerCount = show ? (showPanel ? 2 : 1) : 0;
     fe.layers = show ? layers : nullptr;
     const XrResult r = xrEndFrame(m->session, &fe);
     m->frameBegun = false;
     m->copied = false;
+    m->panelCopied = false;
     if (XR_FAILED(r)) log::get("XR")->error("{}", failed("xrEndFrame", r));
     else if (show) ++m->submitted;
 }
@@ -786,6 +1011,14 @@ uint64_t XrSession::framesSubmitted() const { return m->submitted; }
 void XrSession::requestEyeReadback() {
     m->readbackWanted = true;
     m->readbackRecorded = m->readbackSubmitted = false;
+    m->panelReadWanted = true;
+    m->panelReadRecorded = m->panelRead = false;
+}
+
+bool XrSession::panelMean(glm::vec4& mean) const {
+    if (!m->panelRead) return false;
+    mean = m->panelMean;
+    return true;
 }
 
 bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>& means) {
@@ -802,6 +1035,20 @@ bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>& means) {
         glm::vec3 mean = glm::vec3(sum / (255.0 * static_cast<double>(std::max<size_t>(pixels, 1))));
         if (isBgr(m->eyeFormat)) std::swap(mean.r, mean.b);
         means[eye] = mean;
+    }
+    if (m->panelRead) {
+        void* data = nullptr;
+        if (vkMapMemory(m->device, m->panelMemory, 0, m->panelReadSize, 0, &data) == VK_SUCCESS) {
+            const uint8_t* p = static_cast<const uint8_t*>(data);
+            const size_t n = static_cast<size_t>(m->panelReadSize / 4);
+            glm::dvec4 sum(0.0);
+            for (size_t i = 0; i < n; ++i) sum += glm::dvec4(p[i * 4], p[i * 4 + 1], p[i * 4 + 2], p[i * 4 + 3]);
+            vkUnmapMemory(m->device, m->panelMemory);
+            m->panelMean = glm::vec4(sum / (255.0 * static_cast<double>(std::max<size_t>(n, 1))));
+            if (isBgr(m->eyeFormat)) std::swap(m->panelMean.r, m->panelMean.b);
+        } else {
+            m->panelRead = false;
+        }
     }
     m->readbackSubmitted = m->readbackRecorded = false;
     return true;
@@ -821,6 +1068,10 @@ bool XrSession::beginFrame() { return false; }
 bool XrSession::frameBegun() const { return false; }
 bool XrSession::shouldRender() const { return false; }
 void XrSession::copyEyes(VkCommandBuffer, VkImage, VkExtent2D, const VkRect2D[2]) {}
+void XrSession::setPanel(bool, float, float) {}
+bool XrSession::panelOn() const { return false; }
+void XrSession::copyPanel(VkCommandBuffer, VkImage, VkExtent2D) {}
+xr::Pose XrSession::panelPose() const { return {}; }
 void XrSession::endFrame() {}
 const std::array<XrSession::Eye, 2>& XrSession::eyes() const {
     static const std::array<Eye, 2> none{};
@@ -840,6 +1091,12 @@ bool XrSession::exitRequested() const { return false; }
 uint64_t XrSession::framesSubmitted() const { return 0; }
 void XrSession::requestEyeReadback() {}
 bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>&) { return false; }
+bool XrSession::panelMean(glm::vec4&) const { return false; }
+bool XrSession::handTrackingAvailable() const { return false; }
+const xr::TrackedHand& XrSession::trackedHand(int) const {
+    static const xr::TrackedHand none{};
+    return none;
+}
 
 #endif
 
