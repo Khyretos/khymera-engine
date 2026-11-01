@@ -77,7 +77,7 @@ struct AnimeRenderer::Shared {
         PipelineConfig s = ShadowMap::casterConfig();
         s.cullMode = rhi::CullMode::None;
         s.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
-        shadow = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", s);
+        shadow = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", s);
         const uint8_t flat[4] = { 128, 128, 255, 255 };
         flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
         const uint8_t none[4] = { 0, 0, 0, 255 };

@@ -17,6 +17,7 @@
 
 #include <array>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -157,7 +158,7 @@ TEST_P(GlDraw, LogoQuadsLandWhereVulkanPutsThem) {
     config.cullMode = kke::rhi::CullMode::Back;
     config.frontFace = kke::rhi::FrontFace::Clockwise;
     config.pushConstantRange = { kke::rhi::kVertex | kke::rhi::kFragment, 0, sizeof(LogoPush) };
-    kke::Pipeline pipeline(device, shader("logo.vert"), shader("logo.frag"), config, {});
+    kke::Pipeline pipeline(device, {}, shader("logo.vert"), shader("logo.frag"), config);
 
     // Red over the top half (Vulkan clip y -1..0) near, green over everything further away
     // (hidden behind the red, shown below it), blue in front of the near plane (clipped by
@@ -217,7 +218,8 @@ TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     config.blendEnable = true;
     config.premultipliedAlpha = true;
     config.pushConstantRange = { kke::rhi::kVertex | kke::rhi::kFragment, 0, 32 };
-    kke::Pipeline pipeline(device, shader("logo_text.vert"), shader("logo_text.frag"), config, layouts);
+    config.bindGroupLayouts.assign(std::begin(layouts), std::end(layouts));
+    kke::Pipeline pipeline(device, {}, shader("logo_text.vert"), shader("logo_text.frag"), config);
 
     // 8x1: covered on the left half, empty on the right (wide enough that filtering stays inside each half).
     uint8_t texels[32] = {};
@@ -263,7 +265,7 @@ TEST_P(GlDraw, GlTierLitShadersLinkWithinSixteenTextureUnits) {
     for (const auto& [vs, fs] : programs) {
         kke::PipelineConfig config;
         config.pushConstantRange = { kke::rhi::kVertex | kke::rhi::kFragment, 0, 128 };
-        EXPECT_NO_THROW(kke::Pipeline(*gl.device, shader(vs), shader(fs), config, {})) << vs << " + " << fs;
+        EXPECT_NO_THROW(kke::Pipeline(*gl.device, {}, shader(vs), shader(fs), config)) << vs << " + " << fs;
         const auto p = kke::rhi::gl::crossCompile(kke::loadSpirv(shader(vs)), kke::loadSpirv(shader(fs)), {}, { es, false });
         size_t textures = 0;
         for (const CrossResource& r : p.resources) textures += r.kind == CrossResource::Kind::Texture;

@@ -21,9 +21,13 @@ Pipeline::Pipeline(VulkanDevice& device, VkRenderPass renderPass, const std::str
 
     std::vector<std::unique_ptr<rhi::VulkanBindGroupLayout>> owned;
     std::vector<const rhi::BindGroupLayout*> layouts;
-    for (auto l : config.descriptorSetLayouts) {
-        owned.push_back(rhi::VulkanBindGroupLayout::borrowed(l));
-        layouts.push_back(owned.back().get());
+    if (!config.bindGroupLayouts.empty()) {
+        layouts = config.bindGroupLayouts;
+    } else {
+        for (auto l : config.descriptorSetLayouts) {
+            owned.push_back(rhi::VulkanBindGroupLayout::borrowed(l));
+            layouts.push_back(owned.back().get());
+        }
     }
 
     rhi::GraphicsPipelineDesc desc = describe(config, layouts);
@@ -35,13 +39,23 @@ Pipeline::Pipeline(VulkanDevice& device, VkRenderPass renderPass, const std::str
     m_pipeline = gpu.createGraphicsPipeline(desc);
 }
 
-Pipeline::Pipeline(rhi::Device& device, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config,
-                   std::span<const rhi::BindGroupLayout* const> layouts) {
+Pipeline::Pipeline(rhi::Device& device, rhi::RenderPassRef pass, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config) {
     auto vert = device.createShaderModule(loadSpirv(vertPath));
     auto frag = device.createShaderModule(loadSpirv(fragPath));
+    // Until every module names its sets as bind group layouts: Vulkan set layouts, borrowed.
+    std::vector<std::unique_ptr<rhi::VulkanBindGroupLayout>> owned;
+    std::vector<const rhi::BindGroupLayout*> layouts = config.bindGroupLayouts;
+    if (layouts.empty()) {
+        for (auto l : config.descriptorSetLayouts) {
+            owned.push_back(rhi::VulkanBindGroupLayout::borrowed(l));
+            layouts.push_back(owned.back().get());
+        }
+    }
     rhi::GraphicsPipelineDesc desc = describe(config, layouts);
     desc.vertex = vert.get();
     desc.fragment = frag.get();
+    desc.pass = pass;
+    desc.samples = device.passSamples(pass);
     m_pipeline = device.createGraphicsPipeline(desc);
     if (!m_pipeline) throw std::runtime_error("no pipeline for " + vertPath + " + " + fragPath);
 }

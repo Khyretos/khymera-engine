@@ -34,8 +34,8 @@ SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     pc.depthTestEnable = true;  // at the far plane (LESS_OR_EQUAL): only where nothing was drawn
     pc.depthWriteEnable = false;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(SkyPush) };
-    pc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_layout) };
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/sky.vert.spv", "shaders/sky.frag.spv", pc);
+    pc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), m_layout.get() };
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/sky.frag.spv", pc);
 }
 
 SkyRenderer::~SkyRenderer() {

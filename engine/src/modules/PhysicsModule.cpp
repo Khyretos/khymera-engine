@@ -454,7 +454,7 @@ void PhysicsModule::init(Application& app) {
         config.frontFace = rhi::FrontFace::CounterClockwise;
         config.cullMode = rhi::CullMode::Back;
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(PhysicsPushConstants) };
-        config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout() };
+        config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
         m_pipeline = std::make_unique<Pipeline>(
             app.device(), app.renderer().renderPass(),
             "shaders/cube.vert.spv", "shaders/cube.frag.spv", config);

@@ -120,7 +120,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     pc.cullMode = rhi::CullMode::None;
     pc.colorAttachmentCount = 2;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
-    pc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout() };
+    pc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
     m_particlePipeline = std::make_unique<Pipeline>(app.device(), m_pass, "shaders/impostor.vert.spv", "shaders/fluid_depth.frag.spv", pc);
 
     PipelineConfig cc;
@@ -128,7 +128,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     cc.cullMode = rhi::CullMode::None;
     cc.pushConstantRange = { rhi::kFragment, 0, sizeof(CompositePush) };
     cc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), m_sampleLayout };
-    m_compositePipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/sky.vert.spv",
+    m_compositePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv",
                                                      "shaders/fluid_composite.frag.spv", cc);
 
     // Clear water: thickness pass (RG16F, every sphere added, no depth
@@ -164,13 +164,13 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     tc.srcColorBlendFactor = rhi::BlendFactor::One;
     tc.dstColorBlendFactor = rhi::BlendFactor::One;
     tc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
-    tc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout() };
+    tc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
     m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/impostor.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
     PipelineConfig wc = cc;
     wc.blendEnable = true;
     wc.premultipliedAlpha = true;
     wc.pushConstantRange = { rhi::kFragment, 0, sizeof(WaterPush) };
-    m_waterPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
+    m_waterPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
 }
 
 FluidSurfaceRenderer::~FluidSurfaceRenderer() {

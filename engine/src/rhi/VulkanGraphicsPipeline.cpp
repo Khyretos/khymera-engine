@@ -13,6 +13,10 @@ VulkanGraphicsPipeline::~VulkanGraphicsPipeline() {
     if (m_layout) vkDestroyPipelineLayout(m_device, m_layout, nullptr);
 }
 
+uint32_t VulkanGpuDevice::passSamples(RenderPassRef pass) const {
+    return pass.handle ? static_cast<uint32_t>(m_device.renderPassSamples(VulkanCommandList::fromHandle<VkRenderPass>(pass.handle))) : 1u;
+}
+
 std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const GraphicsPipelineDesc& desc) {
     VkShaderModule vertModule = VulkanShaderModule::vk(*desc.vertex);
     VkShaderModule fragModule = VulkanShaderModule::vk(*desc.fragment);

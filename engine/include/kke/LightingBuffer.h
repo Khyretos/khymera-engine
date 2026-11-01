@@ -198,6 +198,7 @@ public:
     void setSky(const SkyLife& drawn, float time) { m_skyLife = drawn; m_skyTime = time; }
 
     VkDescriptorSetLayout descriptorSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_layout); }
+    const rhi::BindGroupLayout& bindGroupLayout() const { return *m_layout; }
     VkDescriptorSet descriptorSet() const { return m_descriptorSets[m_slot]; }
 
 private:

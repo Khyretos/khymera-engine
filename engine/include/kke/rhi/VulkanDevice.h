@@ -128,6 +128,7 @@ public:
     std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) override;
     std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) override;
     std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
+    uint32_t passSamples(RenderPassRef pass) const override;
     // A texture as a binding sees it.
     static TextureRef texture(const kke::Texture& texture);
     static VkDescriptorSet set(BindGroup group) { return VulkanCommandList::fromHandle<VkDescriptorSet>(group.handle); }

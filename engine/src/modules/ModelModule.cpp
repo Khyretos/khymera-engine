@@ -228,21 +228,20 @@ void ModelModule::init(Application& app) {
     config.frontFace = rhi::FrontFace::CounterClockwise;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
     // Set 2 = the material's maps (surfaceSetFor), set 3 = world overlay texture.
-    config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
-                                    app.materialTextureSetLayout() };
+    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
     // ENG-F61: with texture streaming the fragment shader also says which resolution it wanted.
     const char* modelFrag = app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model.vert.spv", modelFrag, config);
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", modelFrag, config);
 
     // Skeleton overlay: same shader, drawn on top of everything.
     config.cullMode = rhi::CullMode::None;
     config.depthTestEnable = false;
     config.depthWriteEnable = false;
-    m_bonePipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model.vert.spv", "shaders/model.frag.spv", config);
+    m_bonePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", "shaders/model.frag.spv", config);
 
     PipelineConfig shadowConfig = ShadowMap::casterConfig();
     shadowConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPushConstants) };
-    m_shadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
+    m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
     // Instanced variants (docs/OPTIMIZATION.md #25): kke::Vertex at binding 0,
     // InstanceGpu (model matrix, tint, fade range) per instance at binding 1; GPU culling writes the same records.
@@ -261,26 +260,25 @@ void ModelModule::init(Application& app) {
         inst.customVertexBindings = { binding0, binding1 };
         inst.customVertexAttributes = attrs;
         inst.pushConstantRange = config.pushConstantRange;
-        inst.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
-                                      app.materialTextureSetLayout() };
-        m_instancedPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model_instanced.vert.spv",
+        inst.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+        m_instancedPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
                                                          modelFrag, inst);
         PipelineConfig instShadow = shadowConfig;
         instShadow.customVertexBindings = inst.customVertexBindings;
         // Shadows don't cross-fade: the shadow shader reads no fade range (location 13).
         instShadow.customVertexAttributes.assign(attrs.begin(), attrs.end() - 1);
-        m_instancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_instanced.vert.spv",
+        m_instancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_instanced.vert.spv",
                                                                "shaders/shadow.frag.spv", instShadow);
         // Cut-out casters (leaves): the same with the material's maps at set 0. Optional: a game whose shader
         // list predates them still runs, its leaves casting solid shadows.
         try {
             PipelineConfig cut = shadowConfig;
-            cut.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout) };
-            m_cutoutShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_cutout.vert.spv",
+            cut.bindGroupLayouts = { m_surfaceLayout.get() };
+            m_cutoutShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_cutout.vert.spv",
                                                                 "shaders/shadow_cutout.frag.spv", cut);
             PipelineConfig cutInst = instShadow;
-            cutInst.descriptorSetLayouts = cut.descriptorSetLayouts;
-            m_cutoutInstancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(),
+            cutInst.bindGroupLayouts = cut.bindGroupLayouts;
+            m_cutoutInstancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(),
                                                                          "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv", cutInst);
         } catch (const std::exception& e) {
             m_cutoutShadowPipeline.reset();
@@ -782,13 +780,12 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
     config.cullMode = rhi::CullMode::Back;
     config.frontFace = rhi::FrontFace::CounterClockwise;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
-    config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
-                                    app.materialTextureSetLayout() };
-    m_toonPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model.vert.spv", "shaders/model_toon.frag.spv", config);
+    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+    m_toonPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", "shaders/model_toon.frag.spv", config);
     // The inverted hull: the mesh pushed out along its normals, only its
     // back faces drawn, so it shows as a rim round the silhouette and creases.
     config.cullMode = rhi::CullMode::Front;
-    m_outlinePipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/model_outline.vert.spv",
+    m_outlinePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_outline.vert.spv",
                                                    "shaders/model_outline.frag.spv", config);
 }
 
@@ -1814,15 +1811,14 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             config.cullMode = rhi::CullMode::None; // a card: seen from either side
             config.frontFace = rhi::FrontFace::CounterClockwise;
             config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
-            config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_surfaceLayout),
-                                            app.materialTextureSetLayout() };
+            config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
             config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
             std::vector<rhi::VertexAttribute> attrs;
             for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
             attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
             attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
             config.customVertexAttributes = attrs;
-            m_impostorPipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/impostor_card.vert.spv",
+            m_impostorPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor_card.vert.spv",
                                                             "shaders/impostor_card.frag.spv", config);
         } catch (const std::exception& e) {
             log::get(name())->warn("impostors off: {} (the game needs shaders/impostor_card.vert and .frag)", e.what());

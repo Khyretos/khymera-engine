@@ -33,8 +33,8 @@ std::shared_ptr<Pipeline> sharedPipeline(Application& app, VkRenderPass pass, co
 SphereImpostorRenderer::SphereImpostorRenderer(Application& app) : m_app(app) {
     PipelineConfig config;
     config.cullMode = rhi::CullMode::None;
-    config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout() };
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
+    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout() };
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
 }
 
 void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sphere>& spheres) {
@@ -70,7 +70,7 @@ DynamicMeshRenderer::DynamicMeshRenderer(Application& app) : m_app(app) {
         PipelineConfig config;
         config.cullMode = rhi::CullMode::None; // generated surfaces: winding not guaranteed consistent
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
-        config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout() };
+        config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
         return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/glow.frag.spv", config);
     });
     m_shadowPipeline = sharedPipeline(app, app.shadowMap().renderPass(), "mesh shadow", [&app] {
@@ -156,7 +156,7 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
             c.blendEnable = true;
             c.customColorBlend = true;
             c.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
-            c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout() };
+            c.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
             c.srcColorBlendFactor = src;
             c.dstColorBlendFactor = dst;
             return c;
@@ -210,7 +210,7 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
             PipelineConfig c;
             c.cullMode = rhi::CullMode::None; // both sides of a sheet are seen
             c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(ClothPush) };
-            c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout() };
+            c.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
             return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/cloth.frag.spv", c);
         });
     }

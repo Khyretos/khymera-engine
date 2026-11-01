@@ -13,9 +13,9 @@ void DebugDrawModule::init(Application& app) {
     config.cullMode = rhi::CullMode::None;
     config.pushConstantRange = { rhi::kVertex, 0, sizeof(glm::mat4) };
     config.depthWriteEnable = false;
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/debug.vert.spv", "shaders/debug.frag.spv", config);
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/debug.vert.spv", "shaders/debug.frag.spv", config);
     config.depthTestEnable = false;
-    m_pipelineOnTop = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/debug.vert.spv", "shaders/debug.frag.spv", config);
+    m_pipelineOnTop = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/debug.vert.spv", "shaders/debug.frag.spv", config);
 }
 
 void DebugDrawModule::update(const UpdateContext&) {

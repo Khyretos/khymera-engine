@@ -299,17 +299,17 @@ int run(const Options& o) {
         PipelineConfig casterConfig = ShadowMap::casterConfig();
         casterConfig.colorAttachmentCount = 0;
         casterConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
-        Pipeline casters(device, "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", casterConfig, {});
+        Pipeline casters(device, {}, "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", casterConfig);
         PipelineConfig litConfig;
         litConfig.cullMode = rhi::CullMode::None; // the ground and double-sided parts
         litConfig.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(ModelPush) };
-        Pipeline lit(device, "shaders/model.vert.spv", "shaders/model.gl.frag.spv", litConfig, {});
+        Pipeline lit(device, {}, "shaders/model.vert.spv", "shaders/model.gl.frag.spv", litConfig);
         PipelineConfig skyConfig;
         skyConfig.useVertexInput = false;
         skyConfig.cullMode = rhi::CullMode::None;
         skyConfig.depthWriteEnable = false;
         skyConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::mat4) };
-        Pipeline sky(device, "shaders/sky.vert.spv", "shaders/sky.gl.frag.spv", skyConfig, {});
+        Pipeline sky(device, {}, "shaders/sky.vert.spv", "shaders/sky.gl.frag.spv", skyConfig);
         const rhi::BindingLayout postBindings[3] = { { 0, rhi::BindingType::Texture, rhi::kFragment },
                                                      { 1, rhi::BindingType::Texture, rhi::kFragment },
                                                      { 2, rhi::BindingType::Texture, rhi::kFragment } };
@@ -320,7 +320,7 @@ int run(const Options& o) {
         postConfig.depthTestEnable = false;
         postConfig.depthWriteEnable = false;
         postConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(PostPush) };
-        Pipeline tonemap(device, "shaders/rml_fullscreen.vert.spv", "shaders/tonemap_post.frag.spv", postConfig, {});
+        Pipeline tonemap(device, {}, "shaders/rml_fullscreen.vert.spv", "shaders/tonemap_post.frag.spv", postConfig);
 
         rhi::GlDevice::Target scene = device.createTarget(o.width, o.height, rhi::TextureFormat::RGBA16F, true);
         rhi::GlDevice::Target display = device.createTarget(o.width, o.height, rhi::TextureFormat::RGBA8, false);

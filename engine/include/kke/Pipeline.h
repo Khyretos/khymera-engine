@@ -15,6 +15,7 @@ namespace kke {
 
 class VulkanDevice;
 namespace rhi {
+class BindGroupLayout;
 class CommandList;
 class Device;
 }
@@ -67,6 +68,10 @@ struct PipelineConfig {
     uint32_t colorAttachmentCount = 1;
     rhi::PushRange pushConstantRange{}; // size == 0 => pipeline has no push constants
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts; // empty => no descriptor sets
+    // The same in the RHI's words (docs/plans/rhi.md R2): set 0, 1, ... as bind group
+    // layouts. Used instead of descriptorSetLayouts when not empty; the only kind a
+    // pipeline on another backend (GL) can take.
+    std::vector<const rhi::BindGroupLayout*> bindGroupLayouts;
     // The fragment shader's specialization constants (constant_id 0, 1, ...,
     // 32-bit each; a bool is 0 or 1): e.g. the UI shaders' "the target is
     // UNORM, write sRGB-encoded colour" switch (ENG-G17).
@@ -82,10 +87,10 @@ public:
     Pipeline(VulkanDevice& device, VkRenderPass renderPass,
               const std::string& vertPath, const std::string& fragPath,
               const PipelineConfig& config = {});
-    // On any rhi::Device (the GL backend, docs/plans/rhi.md R2): `layouts` stand in for
-    // config.descriptorSetLayouts, which name Vulkan objects. Throws when the device can't make it.
-    Pipeline(rhi::Device& device, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config,
-             std::span<const rhi::BindGroupLayout* const> layouts);
+    // On any rhi::Device (docs/plans/rhi.md R2): drawn in `pass` (Application::scenePass(),
+    // shadowPass(); {} on GL), the sets from config.bindGroupLayouts. Throws when the device
+    // can't make it.
+    Pipeline(rhi::Device& device, rhi::RenderPassRef pass, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config);
     ~Pipeline();
 
     Pipeline(const Pipeline&) = delete;

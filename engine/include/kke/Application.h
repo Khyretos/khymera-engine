@@ -545,6 +545,11 @@ public:
     // declare a compatible set 1 whether or not that module's own
     // geometry casts a shadow.
     VkDescriptorSetLayout shadowMapSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_shadowMapLayout); }
+    const rhi::BindGroupLayout& shadowMapLayout() const { return *m_shadowMapLayout; }
+    // The passes a module's pipelines draw in, as the RHI names them (docs/plans/rhi.md R2):
+    // the scene (lit geometry) and the shadow map's.
+    rhi::RenderPassRef scenePass() const;
+    rhi::RenderPassRef shadowPass() const;
     // The ShadowMap instance itself — needed by real shadow-casting
     // modules (see CubeModule) at pipeline-creation time, to get its
     // render pass (shadowMap().renderPass()) for their own shadow

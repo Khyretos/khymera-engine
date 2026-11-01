@@ -49,8 +49,8 @@ TerrainLook::TerrainLook(Application& app) : m_app(app) {
     PipelineConfig config;
     config.cullMode = rhi::CullMode::None; // the skirts face out either way
     config.pushConstantRange = { rhi::kFragment, 0, sizeof(TerrainPush) };
-    config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), rhi::VulkanBindGroupLayout::vk(*m_layout) };
-    m_pipeline = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/terrain.vert.spv", "shaders/terrain.frag.spv", config);
+    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_layout.get() };
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/terrain.vert.spv", "shaders/terrain.frag.spv", config);
 }
 
 TerrainLook::~TerrainLook() {

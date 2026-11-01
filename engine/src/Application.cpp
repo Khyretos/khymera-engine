@@ -2552,6 +2552,9 @@ void Application::setResourceBudget(const ResourceBudget& budget) {
                                budget.useEverything ? " (use everything)" : "");
 }
 
+rhi::RenderPassRef Application::scenePass() const { return { rhi::VulkanCommandList::toHandle(m_renderer->renderPass()) }; }
+rhi::RenderPassRef Application::shadowPass() const { return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) }; }
+
 VkDescriptorSet Application::textureSet(const std::string& path) {
     if (path.empty()) return VK_NULL_HANDLE;
     if (auto it = m_textureCache.find(path); it != m_textureCache.end()) return it->second.set;

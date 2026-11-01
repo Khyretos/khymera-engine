@@ -108,6 +108,8 @@ public:
     virtual std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) = 0;
     // A pipeline of the two shaders, the state and the bind group layouts in `desc`; null when none can be made.
     virtual std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0;
+    // How many samples the pass's colour target has (MSAA); 1 where the backend has no passes (GL).
+    virtual uint32_t passSamples(RenderPassRef /*pass*/) const { return 1; }
 };
 
 } // namespace kke::rhi

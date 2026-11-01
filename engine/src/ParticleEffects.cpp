@@ -46,7 +46,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
         { 3, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(GpuInstance, velocity)) },
         { 5, 0, rhi::VertexFormat::Float2, static_cast<uint32_t>(offsetof(GpuInstance, extra)) },
     };
-    config.descriptorSetLayouts = { m_app.lightingBuffer().descriptorSetLayout(), m_app.shadowMapSetLayout() };
+    config.bindGroupLayouts = { &m_app.lightingBuffer().bindGroupLayout(), &m_app.shadowMapLayout() };
     const bool light = kind == Kind::Spark || kind == Kind::Glow || kind == Kind::Ring;
     if (light) {
         config.customColorBlend = true; // light added onto the image
@@ -58,7 +58,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
     static const char* const kFragments[kKindCount] = { "shaders/effect_smoke.frag.spv", "shaders/effect_spark.frag.spv",
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
-    made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect.vert.spv", kFragments[static_cast<int>(kind)],
+    made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect.vert.spv", kFragments[static_cast<int>(kind)],
                                       config);
     return *made;
 }
@@ -164,7 +164,7 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
     static const char* const kFragments[kKindCount] = { "shaders/effect_smoke.frag.spv", "shaders/effect_spark.frag.spv",
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
-    made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect_gpu.vert.spv",
+    made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_gpu.vert.spv",
                                       kFragments[static_cast<int>(kind)], config);
     return *made;
 }
@@ -261,7 +261,7 @@ Pipeline& ParticleEffects::trailPipeline(Kind kind, bool gpu) {
         config.descriptorSetLayouts = { m_app.lightingBuffer().descriptorSetLayout(), m_app.shadowMapSetLayout(),
                                         rhi::VulkanBindGroupLayout::vk(*m_gpuSetLayout) };
         config.pushConstantRange = { rhi::kVertex, 0, 2 * sizeof(glm::vec4) };
-        made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect_trail_gpu.vert.spv",
+        made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_trail_gpu.vert.spv",
                                           "shaders/effect_trail.frag.spv", config);
     } else {
         config.customVertexBindings = { { 0, sizeof(TrailPiece), true } };
@@ -274,8 +274,8 @@ Pipeline& ParticleEffects::trailPipeline(Kind kind, bool gpu) {
             { 5, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, colorB)) },
             { 6, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, widths)) },
         };
-        config.descriptorSetLayouts = { m_app.lightingBuffer().descriptorSetLayout(), m_app.shadowMapSetLayout() };
-        made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect_trail.vert.spv",
+        config.bindGroupLayouts = { &m_app.lightingBuffer().bindGroupLayout(), &m_app.shadowMapLayout() };
+        made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_trail.vert.spv",
                                           "shaders/effect_trail.frag.spv", config);
     }
     return *made;

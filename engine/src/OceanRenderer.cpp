@@ -48,8 +48,8 @@ OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float fa
     PipelineConfig oc;
     oc.cullMode = rhi::CullMode::None;
     oc.pushConstantRange = { rhi::kVertex, 0, sizeof(OceanPush) };
-    oc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout() };
-    m_ocean = std::make_unique<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/ocean.vert.spv", "shaders/ocean.frag.spv", oc);
+    oc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
+    m_ocean = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/ocean.vert.spv", "shaders/ocean.frag.spv", oc);
 }
 
 void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos) {
