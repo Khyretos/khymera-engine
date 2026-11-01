@@ -97,14 +97,18 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window)
         if m := RESULT.search(line):
             row.update(json.loads(m[1]))
     row["notes"] = notes(text, mode)
+    # A mode that asked for rays the device can't give falls back: say so, its numbers are another mode's.
+    if mode.startswith("hw_") and row.get("ray_query") is False:
+        row["notes"].append("no ray query on this device: no hardware rays drawn")
+    if mode.startswith("sw_") and row.get("software_rays") is False:
+        row["notes"].append("software rays did not run")
     return row
 
 
 def notes(text, mode):
     """What the log says about this run that changes how to read it."""
     said = []
-    for pattern, note in ((r"software ray", None), (r"not installed", "packs missing: stand-in land only"),
-                          (r"no light probes \((.*)\)", "no light probes"), (r"(?i)ray query.*(not|unavailable|without)", None)):
+    for pattern, note in ((r"not installed", "packs missing: stand-in land only"), (r"no light probes \((.*)\)", "no light probes")):
         for m in re.finditer(pattern, text):
             line = text[text.rfind("\n", 0, m.start()) + 1:text.find("\n", m.end())]
             said.append(note or re.sub(r"^\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]\[[a-z]+\]: ", "", line).strip())

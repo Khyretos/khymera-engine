@@ -317,10 +317,11 @@ local function compareReport()
   local parts = {}
   for i = 1, math.min(10, #passes) do parts[#parts + 1] = string.format("%q:%.3f", passes[i].name, passes[i].ms) end
   local info = probes and probes.info()
-  kke.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,' ..
+  local ray = rays and rays.info() or {}
+  kke.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,"ray_query":%s,"software_rays":%s,' ..
     '"cpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},' ..
     '"gpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},"probes":%d,"scattered":%d,"passes":{%s}}',
-    OPTION.compare, biomes[current][1], #cpu, at(cpu, 0.5), at(cpu, 0.95), mean(cpu), cpu[#cpu] or 0,
+    OPTION.compare, biomes[current][1], #cpu, tostring(ray.rayQuery == true), tostring(ray.software == true), at(cpu, 0.5), at(cpu, 0.95), mean(cpu), cpu[#cpu] or 0,
     at(gpu, 0.5), at(gpu, 0.95), mean(gpu), gpu[#gpu] or 0, info and info.count or 0, terrain.scattered(), table.concat(parts, ",")))
 end
 
