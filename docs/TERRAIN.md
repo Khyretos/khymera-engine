@@ -213,8 +213,8 @@ layers there.
 
 ## Virtual texture (ENG-F09)
 
-The default way to draw the textured layers where the GPU can (the live
-blend above is the fallback, and `virtual = false` picks it): the layers are blended **once** into 128 px pages of
+A second way to draw the textured layers, beside the live blend above,
+for big terrains: the layers are blended **once** into 128 px pages of
 one huge texture that covers the whole terrain, and each pixel then reads
 its page (two, for a smooth step between sharpnesses) instead of every
 layer from up to three sides with detiling. Pages are made on the GPU as
@@ -224,7 +224,7 @@ idea is Sean Barrett's sparse virtual textures, as Wicked Engine (MIT)
 uses for its terrain.
 
 ```lua
-terrain.look{ virtual = false }                -- the live blend instead (the virtual texture is the default)
+terrain.look{ virtual = true }                 -- on (off by default: the live blend)
 terrain.look{ virtual = true, texelsPerMetre = 64, liveSteepness = 0.45, bakesPerFrame = 24 }
 local s = terrain.virtualStats()               -- nil while it isn't drawing from one
 print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
