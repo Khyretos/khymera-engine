@@ -354,13 +354,16 @@ void DuelModule::updateHitboxes(Fighter& f) {
         // Once, for the mannequin: its body as BodyShape fitted it to the
         // mesh, and the fists, knees and feet from the first pose.
         m_hitboxes = kke::hitboxesFromBodyShape(f.ik->bodyShape());
-        // Boxing: a punch to the head hurts more and staggers more. The
-        // arms stay at full: they're up in the guard, so most punches land
-        // there (the tally says where), and less there would halve the fight.
+        // Boxing: a punch to the head hurts more and staggers more. One on
+        // the arms met the raised guard: a partial block, a third of the
+        // damage and a short stun, so punches have to get round the guard.
         kke::ZoneScales boxing;
         for (int z = 0; z < 6; ++z) boxing.damage[z] = boxing.poise[z] = 1.0f;
         boxing.damage[static_cast<int>(kke::BodyZone::Head)] = 1.3f;
         boxing.poise[static_cast<int>(kke::BodyZone::Head)] = 1.5f;
+        boxing.damage[static_cast<int>(kke::BodyZone::Arm)] = 0.35f;
+        boxing.poise[static_cast<int>(kke::BodyZone::Arm)] = 0.35f;
+        boxing.stun[static_cast<int>(kke::BodyZone::Arm)] = 0.4f;
         kke::applyZoneScales(m_hitboxes, boxing);
         for (int s = 0; s < 2; ++s) {
             const char* side = s == 0 ? "_l" : "_r";

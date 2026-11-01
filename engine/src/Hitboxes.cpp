@@ -131,6 +131,7 @@ void placeHitboxes(const HitboxSet& set, const glm::mat4& instance, const std::v
         h.part = static_cast<int>(i);
         h.damageScale = c.damageScale;
         h.poiseScale = c.poiseScale;
+        h.stunScale = c.stunScale;
         out.push_back(h);
     }
 }
@@ -140,6 +141,7 @@ void applyZoneScales(HitboxSet& set, const ZoneScales& scales) {
         const size_t z = std::min<size_t>(static_cast<size_t>(c.zone), 5);
         c.damageScale = scales.damage[z];
         c.poiseScale = scales.poise[z];
+        c.stunScale = scales.stun[z];
     }
 }
 
