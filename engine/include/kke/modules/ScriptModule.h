@@ -194,6 +194,9 @@ public:
 
     // Whether a script file runs on this machine right now (realms above).
     static bool runsHere(const std::string& path, bool authority);
+    // kke.option(name): the text of KKE_OPTION_<NAME> (developer builds) or nil, so a
+    // test or comparison run can steer a game's scripts (docs/TEST_HARNESS.md).
+    static void bindOptions(ScriptVM& vm);
 
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);

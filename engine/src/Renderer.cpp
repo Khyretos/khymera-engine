@@ -329,6 +329,7 @@ bool Renderer::beginFrame() {
         if (qr == VK_SUCCESS) {
             double periodNs = m_device->timestampPeriodNs();
             m_lastGpuFrameTimeMs = static_cast<float>((timestamps[1] - timestamps[0]) * periodNs / 1'000'000.0);
+            Profiler::get().setGpuFrameMs(m_lastGpuFrameTimeMs);
         }
         collectGpuZones(m_currentFrame);
         m_timestampPoolHasData[m_currentFrame] = false; // read once, even if this frame goes no further

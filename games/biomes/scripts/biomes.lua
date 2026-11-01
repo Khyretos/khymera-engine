@@ -119,8 +119,22 @@ local function corridor(shots, canopy, radius)
   return out
 end
 
+-- A run's own switches (kke.option, KKE_OPTION_<NAME>; tools/compare_rendering.py
+-- sets them): BIOME=1..3 starts there and stays, SECONDS sets every flight's
+-- length, HOUR runs the sky's clock at that hour (11 the sun, 23 the moon),
+-- WEATHER replaces each biome's own, PROBES=1 bakes live light probes over
+-- the land, and COMPARE=<name> times the flight and logs one line of numbers.
+local OPTION = {
+  biome = tonumber(kke.option("biome") or ""),
+  seconds = tonumber(kke.option("seconds") or ""),
+  hour = tonumber(kke.option("hour") or ""),
+  weather = kke.option("weather"),
+  probes = kke.option("probes") == "1",
+  compare = kke.option("compare"),
+}
+
 local function flight(shots, seconds)
-  camera.path(shots, { seconds = seconds, blend = 1.5 })
+  camera.path(shots, { seconds = OPTION.seconds or seconds, blend = 1.5 })
 end
 
 -- ---- the meadow forest: rolling hills, a river, birches and fruit trees --------------
@@ -246,12 +260,77 @@ local biomes = { { "Meadow forest", meadow }, { "Alpine valley", alpine }, { "Ar
 local current = 0
 local holding = false
 
+-- ---- the comparison (OPTION above) ------------------------------------------------------
+
+-- Every frame of the flight after its first second: the frame's own time and
+-- the GPU's, and every two seconds the GPU passes (profile.*, docs/PROFILING.md).
+local timing = nil
+
+local function compareSetup()
+  if OPTION.hour and clock then
+    clock.start{ hour = OPTION.hour, dayLength = 1e6 } -- the sun or the moon where the hour puts it
+    clock.pause()
+  end
+  if OPTION.weather and weather then weather.set(OPTION.weather, 0) end
+  if OPTION.probes and probes then
+    local lo, hi = heights()
+    local ok, why = probes.bake{ min = Vec(-SIZE / 2, lo - 1, -SIZE / 2), max = Vec(SIZE / 2, hi + 24, SIZE / 2),
+                                 spacing = 8, rays = 128, bounces = 2, live = true }
+    if not ok then kke.log("biomes: no light probes (" .. tostring(why) .. ")") end
+  end
+  if OPTION.compare then timing = { frame = 0, cpu = {}, gpu = {}, passes = {}, windows = 0 } end
+end
+
+local function sorted(list)
+  local c = {}
+  for i, v in ipairs(list) do c[i] = v end
+  table.sort(c)
+  return c
+end
+local function at(c, q) return #c > 0 and c[math.max(1, math.ceil(#c * q))] or 0 end
+local function mean(c)
+  local t = 0
+  for _, v in ipairs(c) do t = t + v end
+  return #c > 0 and t / #c or 0
+end
+
+local function compareFrame()
+  if not timing or timing.finished then return end
+  timing.frame = timing.frame + 1
+  if timing.frame <= 60 then return end -- the first second: pipelines and first uploads
+  local _, _, cpu, gpu = profile.frame()
+  timing.cpu[#timing.cpu + 1] = cpu
+  if gpu then timing.gpu[#timing.gpu + 1] = gpu end
+  if timing.frame % 120 == 0 then
+    timing.windows = timing.windows + 1
+    for _, p in ipairs(profile.gpu(16)) do timing.passes[p.name] = (timing.passes[p.name] or 0) + p.avg end
+  end
+end
+
+local function compareReport()
+  if not timing or timing.finished then return end
+  timing.finished = true
+  local cpu, gpu = sorted(timing.cpu), sorted(timing.gpu)
+  local passes = {}
+  for name, total in pairs(timing.passes) do passes[#passes + 1] = { name = name, ms = total / math.max(1, timing.windows) } end
+  table.sort(passes, function(a, b) return a.ms > b.ms end)
+  local parts = {}
+  for i = 1, math.min(10, #passes) do parts[#parts + 1] = string.format("%q:%.3f", passes[i].name, passes[i].ms) end
+  local info = probes and probes.info()
+  kke.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,' ..
+    '"cpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},' ..
+    '"gpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},"probes":%d,"scattered":%d,"passes":{%s}}',
+    OPTION.compare, biomes[current][1], #cpu, at(cpu, 0.5), at(cpu, 0.95), mean(cpu), cpu[#cpu] or 0,
+    at(gpu, 0.5), at(gpu, 0.95), mean(gpu), gpu[#gpu] or 0, info and info.count or 0, terrain.scattered(), table.concat(parts, ",")))
+end
+
 local function show(i)
   current = (i - 1) % #biomes + 1
   for _, inst in ipairs(spawned) do models.remove(inst) end
   spawned = {}
   if terrain.exists() then terrain.remove() end
   biomes[current][2]()
+  compareSetup()
   kke.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
 end
 
@@ -260,9 +339,13 @@ input.define("biomes.alpine", "Alpine valley", "2")
 input.define("biomes.desert", "Arid desert", "3")
 input.define("biomes.hold", "Hold this biome", "Space")
 
-hook.Add("Init", "biomes.start", function() show(1) end)
+hook.Add("Init", "biomes.start", function()
+  holding = OPTION.biome ~= nil
+  show(OPTION.biome or 1)
+end)
 
 hook.Add("Think", "biomes.keys", function()
+  compareFrame()
   for i, id in ipairs({ "biomes.meadow", "biomes.alpine", "biomes.desert" }) do
     if input.pressed(id) then show(i) end
   end
@@ -273,7 +356,9 @@ hook.Add("Think", "biomes.keys", function()
 end)
 
 hook.Add("CameraDone", "biomes.next", function()
-  if holding then
+  if timing then
+    compareReport() -- and stay: the run quits at its last frame
+  elseif holding then
     show(current) -- fly through it again
   else
     show(current + 1)

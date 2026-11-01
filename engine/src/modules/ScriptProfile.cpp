@@ -149,11 +149,16 @@ void ScriptModule::bindProfile() {
     });
 
     // profile.frame(): the frame time over the last 120 frames, in ms:
-    // avg, worst.
+    // avg, worst, then the latest frame's, then the latest GPU frame's (a
+    // few frames late; nil until the GPU has timed one).
     vm.registerFunction("profile", "frame", [](lua_State* L) {
-        lua_pushnumber(L, Profiler::get().averageFrameMs());
-        lua_pushnumber(L, Profiler::get().worstFrameMs());
-        return 2;
+        const Profiler& p = Profiler::get();
+        lua_pushnumber(L, p.averageFrameMs());
+        lua_pushnumber(L, p.worstFrameMs());
+        lua_pushnumber(L, p.lastFrameMs());
+        if (p.gpuFrameMs() >= 0.0) lua_pushnumber(L, p.gpuFrameMs());
+        else lua_pushnil(L);
+        return 4;
     });
 }
 

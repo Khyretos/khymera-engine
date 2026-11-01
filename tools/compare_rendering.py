@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""The rendering modes side by side in the biome scenes (ENG-F87, ENG-F01).
+
+Flies the same camera path through each biome once per rendering mode, by
+day (the sun at 11:00) and by night (the moon at 23:00), with the living
+sky's clouds and their shadows, and keeps for every run three pictures and
+the frame times: the frame's own time and the GPU's (median, p95, mean,
+worst) and the slowest GPU passes. Every run is its own process at a fixed
+1/60 s a frame, so the pictures of one moment match across the modes.
+
+    tools/compare_rendering.py                      # everything, on this machine's GPU
+    tools/compare_rendering.py --quick              # meadow only, 8 s flights
+    tools/compare_rendering.py --biomes 1 --modes shadow_map,hw_kke --light sun
+    tools/compare_rendering.py --lavapipe           # software Vulkan (no hardware rays)
+
+Writes OUT/results.json, OUT/results.md and OUT/shots/*.png (OUT is
+compare-out/ unless --out says). The game runs inside its own Xvfb, so no
+window opens on the desktop; without --lavapipe it still draws on the real
+GPU. Build first: cmake --build build --target biomes. Owners of the
+NatureBiomes packs set KKE_ASSETS_DIR first; without them the land, its
+paint and the grass are still compared, and the results say so.
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "tools" / "runner"))
+import xdisplay  # noqa: E402  (tools/runner/xdisplay.py)
+
+BIOMES = {1: "meadow", 2: "alpine", 3: "desert"}
+LIGHTS = {"sun": 11.0, "moon": 23.0}
+
+# name: (what it is, environment). Every mode names every switch, so the
+# game's saved settings don't change what a mode means.
+MODES = {
+    "shadow_map": ("Shadow map only (the cheapest: no rays, no GI)",
+                   {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen"}),
+    "probes_gi": ("Shadow map + live light probes + screen-space GI",
+                  {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1"}),
+    "hw_kke": ("Hardware rays, KKE: shadow rays past the shadow map's reach, ray-traced reflections",
+               {"KKE_SHADOW_RAYS": "kke", "KKE_REFLECTIONS": "kke"}),
+    "hw_classic": ("Hardware rays, classic: a shadow ray for every pixel, ray-traced reflections",
+                   {"KKE_SHADOW_RAYS": "classic", "KKE_REFLECTIONS": "classic"}),
+    "sw_kke": ("Software rays (compute BVH), KKE shadows; reflections stay screen-space",
+               {"KKE_SHADOW_RAYS": "kke_software", "KKE_REFLECTIONS": "screen"}),
+    "sw_classic": ("Software rays (compute BVH), classic shadows; reflections stay screen-space",
+                   {"KKE_SHADOW_RAYS": "classic_software", "KKE_REFLECTIONS": "screen"}),
+}
+
+RESULT = re.compile(r"biomes compare: (\{.*\})\s*$")
+BUDGET_MS = 1000.0 / 60.0
+
+
+def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window):
+    frames = int(seconds * 60)
+    shots = [(int(frames * f), tag) for f, tag in ((0.25, "a"), (0.55, "b"), (0.85, "c"))]
+    name = f"{BIOMES[biome]}-{light}-{mode}"
+    shot_dir = out / "shots"
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_HIDE_UI="1",
+               SDL_VIDEODRIVER="x11", KKE_WINDOW=window, KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME=str(frames + 150),
+               # Uncapped (no vsync, no frame cap) like every benchmark; its own report and best/worst pictures are not needed.
+               KKE_BENCHMARK="3600", KKE_BENCH_SHOTS="0", KKE_BENCH_DIR=str(out / "bench"), KKE_BENCH_NAME=name,
+               KKE_OPTION_BIOME=str(biome), KKE_OPTION_SECONDS=str(seconds), KKE_OPTION_HOUR=str(LIGHTS[light]),
+               KKE_OPTION_WEATHER="partly_cloudy", KKE_OPTION_COMPARE=name,
+               KKE_SHOTS=",".join(f"{f}:{shot_dir / f'{name}-{tag}.png'}" for f, tag in shots))
+    for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES"):
+        env.pop(k, None)
+    env.update(MODES[mode][1])
+    if lavapipe:
+        env.update(xdisplay.headless_env())
+    logs = out / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    log_path = logs / f"{name}.log"
+    started = time.monotonic()
+    with open(log_path, "w") as log:
+        proc = subprocess.Popen([str(binary)], cwd=binary.parent, env=env, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            code = proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            code = "timeout"
+    text = log_path.read_text(errors="replace")
+    row = {"run": name, "biome": BIOMES[biome], "light": light, "mode": mode, "exit": code,
+           "wall_s": round(time.monotonic() - started, 1), "device": xdisplay.device_used(text),
+           "shots": [f"shots/{name}-{tag}.png" for _, tag in shots if (shot_dir / f"{name}-{tag}.png").exists()]}
+    for line in text.splitlines():
+        if m := RESULT.search(line):
+            row.update(json.loads(m[1]))
+    row["notes"] = notes(text, mode)
+    return row
+
+
+def notes(text, mode):
+    """What the log says about this run that changes how to read it."""
+    said = []
+    for pattern, note in ((r"software ray", None), (r"not installed", "packs missing: stand-in land only"),
+                          (r"no light probes \((.*)\)", "no light probes"), (r"(?i)ray query.*(not|unavailable|without)", None)):
+        for m in re.finditer(pattern, text):
+            line = text[text.rfind("\n", 0, m.start()) + 1:text.find("\n", m.end())]
+            said.append(note or re.sub(r"^\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]\[[a-z]+\]: ", "", line).strip())
+            break
+    if re.search(r"\[(error|critical)\]", text):
+        said.append("errors in the log: " + "; ".join(re.findall(r"\[(?:error|critical)\]: (.*)", text)[:3]))
+    return sorted(set(said))
+
+
+def table(rows):
+    lines = []
+    for biome in dict.fromkeys(r["biome"] for r in rows):
+        for light in dict.fromkeys(r["light"] for r in rows if r["biome"] == biome):
+            lines += [f"### {biome}, {light}", "",
+                      "| Mode | GPU median | GPU p95 | Frame median | Frame p95 | vs 16.7 ms budget (GPU) | Slowest GPU passes |",
+                      "|---|---|---|---|---|---|---|"]
+            base = next((r for r in rows if r["biome"] == biome and r["light"] == light and r["mode"] == "shadow_map" and "gpu_ms" in r), None)
+            for r in rows:
+                if r["biome"] != biome or r["light"] != light:
+                    continue
+                if "gpu_ms" not in r:
+                    lines.append(f"| {r['mode']} | no numbers (exit {r['exit']}) | | | | | {'; '.join(r['notes'])} |")
+                    continue
+                g, c = r["gpu_ms"], r["cpu_ms"]
+                share = f"{100.0 * g['median'] / BUDGET_MS:.0f}%"
+                if base and r is not base and base["gpu_ms"]["median"] > 0:
+                    share += f", {g['median'] - base['gpu_ms']['median']:+.2f} ms vs shadow map"
+                passes = ", ".join(f"{n} {ms:.2f}" for n, ms in list(r.get("passes", {}).items())[:4])
+                lines.append(f"| {r['mode']} | {g['median']:.2f} | {g['p95']:.2f} | {c['median']:.2f} | {c['p95']:.2f} | {share} | {passes} |")
+            lines.append("")
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--bin", default=str(ROOT / "build" / "bin"), help="where the built games are")
+    ap.add_argument("--out", default="compare-out", help="the results folder (default compare-out)")
+    ap.add_argument("--biomes", default="1,2,3", help="which: 1 meadow, 2 alpine, 3 desert (default all)")
+    ap.add_argument("--light", default="sun,moon", help="sun, moon or both (default both)")
+    ap.add_argument("--modes", default=",".join(MODES), help="which modes (default all: " + ", ".join(MODES) + ")")
+    ap.add_argument("--seconds", type=float, default=24, help="each flight's length (default 24)")
+    ap.add_argument("--quick", action="store_true", help="the meadow only, 8 s flights")
+    ap.add_argument("--lavapipe", action="store_true", help="software Vulkan instead of the GPU (no hardware rays)")
+    ap.add_argument("--window", default="1280x720", help="the game's size (KKE_WINDOW; it sets the render resolution)")
+    ap.add_argument("--timeout", type=float, default=900, help="seconds before a run counts as hung (default 900)")
+    args = ap.parse_args()
+    if args.quick:
+        args.biomes, args.seconds = "1", 8
+    binary = pathlib.Path(args.bin) / "biomes"
+    if not binary.exists():
+        sys.exit(f"compare_rendering: {binary} not found; build it first: cmake --build build --target biomes")
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    unknown = [m for m in modes if m not in MODES]
+    if unknown:
+        sys.exit(f"compare_rendering: no mode {', '.join(unknown)} (there are: {', '.join(MODES)})")
+    lights = [l.strip() for l in args.light.split(",") if l.strip()]
+    if any(l not in LIGHTS for l in lights):
+        sys.exit("compare_rendering: --light is sun, moon or sun,moon")
+    biomes = [int(b) for b in args.biomes.split(",") if b.strip()]
+    out = pathlib.Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    xvfb = xdisplay.Xvfb()  # always: no window on the desktop
+    os.environ["DISPLAY"] = xvfb.name
+    rows = []
+    total = len(biomes) * len(lights) * len(modes)
+    try:
+        for biome in biomes:
+            for light in lights:
+                for mode in modes:
+                    rows.append(run_one(binary, biome, light, mode, args.seconds, out, args.lavapipe, args.timeout, args.window))
+                    r = rows[-1]
+                    got = f"GPU median {r['gpu_ms']['median']:.2f} ms, frame median {r['cpu_ms']['median']:.2f} ms" if "gpu_ms" in r else f"no numbers (exit {r['exit']})"
+                    print(f"[{len(rows)}/{total}] {r['run']}: {got}, {len(r['shots'])} pictures, {r['wall_s']} s" +
+                          (f" ({'; '.join(r['notes'])})" if r["notes"] else ""), flush=True)
+    finally:
+        xvfb.stop()
+
+    meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "seconds": args.seconds, "window": args.window,
+            "lavapipe": args.lavapipe, "budget_ms": round(BUDGET_MS, 2),
+            "commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(),
+            "modes": {k: v[0] for k, v in MODES.items() if k in modes}}
+    (out / "results.json").write_text(json.dumps({"meta": meta, "runs": rows}, indent=1))
+    devices = sorted({r["device"] for r in rows})
+    md = [f"# Rendering modes in the biome scenes ({meta['date']}, {meta['commit']})", "",
+          f"Device: {', '.join(devices)}. Window {args.window}, {args.seconds:g} s flights at a fixed 1/60 s a frame, "
+          f"uncapped; numbers from the second second of the flight on. Times in ms; the 60 fps budget is {BUDGET_MS:.1f} ms.", ""]
+    md += [f"- **{k}**: {v}" for k, v in meta["modes"].items()] + ["", table(rows)]
+    (out / "results.md").write_text("\n".join(md))
+    print(f"-- {out / 'results.md'}")
+    failed = [r["run"] for r in rows if "gpu_ms" not in r]
+    if failed:
+        print(f"-- FAILED: no numbers from {', '.join(failed)}")
+        return 1
+    print("-- OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
