@@ -212,6 +212,24 @@ template <typename Stream> void serialize(Stream& s, LeaderboardReply& m) {
     }
 }
 
+template <typename Stream> void serialize(Stream& s, RunUpload& m) {
+    s.string(m.board, Leaderboard::kMaxBoardName);
+    s.bits(m.upload, 32);
+    s.integer(m.parts, 1, kMaxRunParts);
+    s.integer(m.part, 0, kMaxRunParts - 1);
+    s.bytes(m.bytes, kRunPartBytes);
+}
+template <typename Stream> void serialize(Stream& s, RunResult& m) {
+    s.string(m.board, Leaderboard::kMaxBoardName);
+    s.bits(m.upload, 32);
+    uint8_t status = static_cast<uint8_t>(m.status);
+    s.integer(status, 0, 3);
+    m.status = static_cast<RunResult::Status>(status);
+    score(s, m.score);
+    s.integer(m.rank, 0, Leaderboard::kMaxEntries);
+    s.string(m.reason, kMaxRunReason);
+}
+
 template <typename T> std::vector<uint8_t> write(T m) {
     std::vector<uint8_t> out;
     {
@@ -240,5 +258,34 @@ std::vector<uint8_t> encode(const LeaderboardReply& m) {
 std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload) { return read<LeaderboardSubmit>(payload); }
 std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload) { return read<LeaderboardQuery>(payload); }
 std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload) { return read<LeaderboardReply>(payload); }
+
+std::vector<RunUpload> splitRun(const std::string& board, uint32_t upload, const std::string& replayText) {
+    std::vector<RunUpload> out;
+    const size_t parts = std::max<size_t>(1, (replayText.size() + kRunPartBytes - 1) / kRunPartBytes);
+    if (parts > kMaxRunParts) return out; // far past any server's limit
+    for (size_t i = 0; i < parts; ++i) {
+        RunUpload u;
+        u.board = board;
+        u.upload = upload;
+        u.part = static_cast<uint16_t>(i);
+        u.parts = static_cast<uint16_t>(parts);
+        const size_t from = i * kRunPartBytes, n = std::min(kRunPartBytes, replayText.size() - std::min(from, replayText.size()));
+        u.bytes.assign(replayText.begin() + static_cast<std::ptrdiff_t>(from), replayText.begin() + static_cast<std::ptrdiff_t>(from + n));
+        out.push_back(std::move(u));
+    }
+    return out;
+}
+std::vector<uint8_t> encode(const RunUpload& m) { return write(m); }
+std::vector<uint8_t> encode(const RunResult& m) {
+    RunResult capped = m;
+    if (capped.reason.size() > kMaxRunReason) capped.reason.resize(kMaxRunReason);
+    return write(capped);
+}
+std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload) {
+    std::optional<RunUpload> m = read<RunUpload>(payload);
+    if (m && m->part >= m->parts) return std::nullopt;
+    return m;
+}
+std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload) { return read<RunResult>(payload); }
 
 } // namespace kke::server

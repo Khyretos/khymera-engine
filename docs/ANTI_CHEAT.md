@@ -264,7 +264,8 @@ docs/DETERMINISM.md, "Verifying a run"). The run counts only if the
 replay reaches its end, every state hash matches and every claimed result
 comes out the same. A doctored time or an edited input fails. A run made
 with a cheat that only changes inputs (a bot, a macro) still verifies,
-which is what the input checks above are for.
+which is what the input checks above are for. kke_server does this
+for boards listed under `"verify"` (docs/SERVER_HOSTING.md, "Verified runs").
 
 ## What's next
 

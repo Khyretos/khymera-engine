@@ -87,11 +87,45 @@ struct LeaderboardReply {
     std::string error; // "" = fine; otherwise why there are no entries
 };
 
+// Verified runs (kke/server/RunVerifier.h): a client sends its replay in
+// parts; the server answers with RunResult, once when the run is queued
+// (or refused) and once more when it is verified or rejected.
+constexpr uint16_t kEventRunUpload = 0xFE13; // client -> server: one part of a replay
+constexpr uint16_t kEventRunResult = 0xFE14; // server -> that client
+constexpr size_t kRunPartBytes = 400;        // a part's bytes: with its header it fits in one event
+constexpr size_t kMaxRunParts = 0xFFFF;
+constexpr size_t kMaxRunReason = 120;
+// Parts to send a second at most: a server drops a player's events past
+// NetConfig::maxEventsPerSecond (60), and the game needs some of those.
+constexpr double kRunPartsPerSecond = 40.0;
+
+struct RunUpload {
+    std::string board;
+    uint32_t upload = 0; // the client's number for this run; parts of another one start over
+    uint16_t part = 0, parts = 1;
+    std::vector<uint8_t> bytes;
+};
+struct RunResult {
+    enum class Status : uint8_t { Queued, Verified, Rejected, Refused };
+    std::string board;
+    uint32_t upload = 0;
+    Status status = Status::Refused;
+    int32_t score = 0;   // Verified: the score that went on the board
+    uint16_t rank = 0;   // Verified: the player's place on it now (0: not in the top kMaxEntries)
+    std::string reason;  // Rejected or Refused: why
+};
+// A replay's text, cut into the parts to send (in order, a few a frame).
+std::vector<RunUpload> splitRun(const std::string& board, uint32_t upload, const std::string& replayText);
+
 std::vector<uint8_t> encode(const LeaderboardSubmit& m);
 std::vector<uint8_t> encode(const LeaderboardQuery& m);
 std::vector<uint8_t> encode(const LeaderboardReply& m);
 std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload);
 std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload);
 std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload);
+std::vector<uint8_t> encode(const RunUpload& m);
+std::vector<uint8_t> encode(const RunResult& m);
+std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload);
+std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload);
 
 } // namespace kke::server

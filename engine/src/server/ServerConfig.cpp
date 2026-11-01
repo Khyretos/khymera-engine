@@ -1,12 +1,15 @@
 #include "kke/server/ServerConfig.h"
 
 #include "kke/DataFile.h"
+#include "kke/TestHarness.h"
+#include "kke/server/Leaderboard.h"
 #include "kke/net/Protocol.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <sstream>
+#include <type_traits>
 
 namespace kke::server {
 
@@ -36,6 +39,87 @@ bool parseBool(const std::string& s, bool& out) {
     if (s == "1" || s == "true" || s == "yes" || s == "on") { out = true; return true; }
     if (s == "0" || s == "false" || s == "no" || s == "off" || s.empty()) { out = false; return true; }
     return false;
+}
+
+// server.json "verify": { "command": [...], "env": {...}, "jobs": 1,
+// "timeoutSeconds": 300, "maxReplayKB": 2048, "queue": 32, "keepRuns": true,
+// "boards": [ { "board": "kompas-oval", "score": "finish.s0", "scale": 1000,
+//               "lowerIsBetter": true, "require": { "race": "..." } } ] }
+void loadVerify(const nlohmann::json& j, VerifySettings& out, std::vector<std::string>& errors) {
+    const std::string where = "server.json \"verify\"";
+    if (!j.is_object()) {
+        errors.push_back(where + ": expected an object");
+        return;
+    }
+    auto texts = [&](const char* key, std::vector<std::string>& to) {
+        if (!j.contains(key)) return;
+        const auto& v = j[key];
+        if (v.is_string()) to = { v.get<std::string>() };
+        else if (v.is_array() && !v.empty() && std::all_of(v.begin(), v.end(), [](const nlohmann::json& e) { return e.is_string(); })) {
+            to.clear();
+            for (const auto& e : v) to.push_back(e.get<std::string>());
+        } else
+            errors.push_back(where + " \"" + key + "\": expected the program and its arguments, like [\"./racing\"]");
+    };
+    auto num = [&](const char* key, auto& to, long long lo, long long hi) {
+        if (!j.contains(key)) return;
+        const auto& v = j[key];
+        if (!v.is_number_integer() || v.get<long long>() < lo || v.get<long long>() > hi)
+            errors.push_back(where + " \"" + key + "\": expected a whole number from " + std::to_string(lo) + " to " + std::to_string(hi));
+        else
+            to = static_cast<std::remove_reference_t<decltype(to)>>(v.get<long long>());
+    };
+    texts("command", out.command);
+    if (j.contains("env")) {
+        if (!j["env"].is_object()) errors.push_back(where + " \"env\": expected an object of NAME: value");
+        else
+            for (auto it = j["env"].begin(); it != j["env"].end(); ++it) {
+                if (it.value().is_string()) out.env[it.key()] = it.value().get<std::string>();
+                else if (it.value().is_number()) out.env[it.key()] = it.value().dump();
+                else errors.push_back(where + " \"env\" \"" + it.key() + "\": expected text");
+            }
+    }
+    num("jobs", out.jobs, 1, 64);
+    num("timeoutSeconds", out.timeoutSeconds, 5, 3600);
+    num("maxReplayKB", out.maxReplayKB, 1, 65536);
+    num("queue", out.queue, 1, 10000);
+    if (j.contains("keepRuns")) {
+        if (j["keepRuns"].is_boolean()) out.keepRuns = j["keepRuns"].get<bool>();
+        else errors.push_back(where + " \"keepRuns\": expected true or false");
+    }
+    if (j.contains("boards")) {
+        if (!j["boards"].is_array()) errors.push_back(where + " \"boards\": expected a list");
+        else {
+            out.boards.clear();
+            for (const auto& b : j["boards"]) {
+                if (!b.is_object() || !b.contains("board") || !b["board"].is_string() || !b.contains("score") || !b["score"].is_string()) {
+                    errors.push_back(where + " \"boards\": each needs \"board\" and \"score\" (the claim with the score)");
+                    continue;
+                }
+                VerifiedBoard vb;
+                vb.board = b["board"].get<std::string>();
+                vb.score = b["score"].get<std::string>();
+                if (b.contains("scale")) {
+                    if (b["scale"].is_number() && b["scale"].get<double>() > 0.0) vb.scale = b["scale"].get<double>();
+                    else errors.push_back(where + " board " + vb.board + " \"scale\": expected a number above 0");
+                }
+                if (b.contains("lowerIsBetter")) {
+                    if (b["lowerIsBetter"].is_boolean()) vb.lowerIsBetter = b["lowerIsBetter"].get<bool>();
+                    else errors.push_back(where + " board " + vb.board + " \"lowerIsBetter\": expected true or false");
+                }
+                if (b.contains("require")) {
+                    if (!b["require"].is_object()) errors.push_back(where + " board " + vb.board + " \"require\": expected an object of claim: value");
+                    else
+                        for (auto it = b["require"].begin(); it != b["require"].end(); ++it)
+                            vb.require[it.key()] = it.value().is_string() ? it.value().get<std::string>() : it.value().dump();
+                }
+                out.boards.push_back(std::move(vb));
+            }
+        }
+    }
+    static const std::vector<std::string> keys{ "command", "env", "jobs", "timeoutSeconds", "maxReplayKB", "queue", "keepRuns", "boards" };
+    for (auto it = j.begin(); it != j.end(); ++it)
+        if (std::find(keys.begin(), keys.end(), it.key()) == keys.end()) errors.push_back(where + " \"" + it.key() + "\": not a setting (a typo?)");
 }
 
 } // namespace
@@ -118,7 +202,8 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         if (j["fogOfWar"].is_boolean()) fogOfWar = j["fogOfWar"].get<bool>();
         else errors.push_back("server.json \"fogOfWar\": expected true or false");
     }
-    static const std::vector<std::string> keys{ "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
+    if (j.contains("verify")) loadVerify(j["verify"], verify, errors);
+    static const std::vector<std::string> keys{ "verify", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
                                                 "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes" };
     for (auto it = j.begin(); it != j.end(); ++it)
@@ -283,6 +368,16 @@ bool ServerConfig::validate(std::vector<std::string>& errors) const {
         if (!splitHostPort(d, h, p)) errors.push_back("directories: '" + d + "' isn't host:port");
     }
     if (saveDir.empty()) errors.push_back("saveDir: a folder is needed (access list, leaderboards)");
+    if (!verify.boards.empty()) {
+        if (!hasRole("leaderboard")) errors.push_back("verify: verified boards need the leaderboard role");
+        if (verify.command.empty()) errors.push_back("verify: boards to verify, but no \"command\" (the game that verifies runs)");
+        for (const VerifiedBoard& b : verify.boards) {
+            if (!Leaderboard::validBoardName(b.board)) errors.push_back("verify: board '" + b.board + "': 1-32 of a-z 0-9 _ - .");
+            if (!Replay::validClaimKey(b.score)) errors.push_back("verify: board '" + b.board + "' score '" + b.score + "' isn't a claim name");
+            for (const auto& [key, value] : b.require)
+                if (!Replay::validClaimKey(key)) errors.push_back("verify: board '" + b.board + "' requires '" + key + "', which isn't a claim name");
+        }
+    }
     return errors.size() == before;
 }
 
@@ -315,6 +410,11 @@ std::string ServerConfig::describe() const {
     if (!relay.empty()) out += "\n  join code from relay " + relay;
     if (isPublic) out += "\n  public, listed on: " + d;
     if (hasRole("leaderboard")) out += std::string("\n  leaderboard: ") + (clientScores ? "players may send scores" : "scores from the server only");
+    for (const VerifiedBoard& b : verify.boards)
+        out += "\n  verified board " + b.board + ": " + b.score + (b.lowerIsBetter ? ", lower is better" : ", higher is better");
+    if (!verify.boards.empty())
+        out += "\n  verifying with " + verify.command.front() + ", " + std::to_string(verify.jobs) + " at once, " + std::to_string(verify.timeoutSeconds) +
+               " s each at most";
     return out;
 }
 

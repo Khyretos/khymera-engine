@@ -7,6 +7,8 @@
 #include "kke/server/ServerAccess.h"
 #include "kke/server/ServerConfig.h"
 #include "kke/server/ServerFiles.h"
+#include "kke/server/RunVerifier.h"
+#include "kke/TestHarness.h"
 
 #if KKE_ENABLE_NET
 #include "kke/net/NetSession.h"
@@ -210,6 +212,91 @@ TEST(Leaderboard, MessagesRoundTripAndFitInOneEvent) {
     ASSERT_TRUE(s);
     EXPECT_EQ(s->score, -7);
     EXPECT_FALSE(decodeLeaderboardQuery({ 0xFF }));
+}
+
+// ---------------------------------------------------------------- verified runs
+
+namespace {
+
+std::vector<VerdictClaim> confirmed(std::vector<std::pair<std::string, std::string>> kv) {
+    std::vector<VerdictClaim> out;
+    uint64_t frame = 10;
+    for (auto& [k, v] : kv) out.push_back({ frame += 10, k, v, true });
+    return out;
+}
+
+} // namespace
+
+TEST(VerifiedRuns, TheScoreComesFromAClaimMadeInTheBoardsSetup) {
+    VerifiedBoard b;
+    b.board = "kompas-oval";
+    b.score = "finish.s0";
+    b.require = { { "race", "oval/kompas/3" } };
+    std::string why;
+    // Two races in one run: only the one on this board's track and laps counts.
+    auto s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/1" }, { "finish.s0", "20.000" }, { "race", "oval/kompas/3" }, { "finish.s0", "61.402" } }), why);
+    ASSERT_TRUE(s.has_value()) << why;
+    EXPECT_EQ(*s, 61402);
+    // The best of two that fit.
+    s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/3" }, { "finish.s0", "61.4" }, { "finish.s0", "60.9" } }), why);
+    EXPECT_EQ(s.value_or(0), 60900);
+    EXPECT_FALSE(scoreOnBoard(b, confirmed({ { "race", "oval/kompas/1" }, { "finish.s0", "20.0" } }), why).has_value());
+    EXPECT_NE(why.find("oval/kompas/3"), std::string::npos) << why;
+    EXPECT_FALSE(scoreOnBoard(b, confirmed({ { "race", "oval/kompas/3" } }), why).has_value());
+    EXPECT_NE(why.find("never claimed finish.s0"), std::string::npos) << why;
+    EXPECT_FALSE(scoreOnBoard(b, confirmed({ { "race", "oval/kompas/3" }, { "finish.s0", "fast" } }), why).has_value());
+    // A claim the replay didn't earn again never counts.
+    auto unearned = confirmed({ { "race", "oval/kompas/3" }, { "finish.s0", "1.0" } });
+    unearned[1].confirmed = false;
+    EXPECT_FALSE(scoreOnBoard(b, unearned, why).has_value());
+}
+
+TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
+    const auto v = parseVerdict(R"({"verified": true, "claims": [{"frame": 5, "key": "score", "value": "12", "confirmed": true}], "problems": []})");
+    ASSERT_TRUE(v.has_value());
+    EXPECT_TRUE(v->verified);
+    ASSERT_EQ(v->claims.size(), 1u);
+    EXPECT_EQ(v->claims[0].value, "12");
+    EXPECT_FALSE(parseVerdict("{}").has_value());
+    EXPECT_FALSE(parseVerdict("not json").has_value());
+
+    ServerConfig c;
+    std::vector<std::string> errors;
+    EXPECT_TRUE(c.loadJson(R"({"roles": ["players", "leaderboard"], "verify": {"command": ["./racing"], "env": {"KKE_MAIN_MENU": "0"}, "jobs": 2,
+        "boards": [{"board": "kompas-oval", "score": "finish.s0", "require": {"race": "oval/kompas/3"}}]}})", errors))
+        << (errors.empty() ? "" : errors.front());
+    ASSERT_EQ(c.verify.boards.size(), 1u);
+    EXPECT_EQ(c.verify.boards[0].require.at("race"), "oval/kompas/3");
+    EXPECT_EQ(c.verify.jobs, 2);
+    EXPECT_TRUE(c.validate(errors)) << (errors.empty() ? "" : errors.front());
+    ServerConfig bad;
+    errors.clear();
+    EXPECT_FALSE(bad.loadJson(R"({"verify": {"comand": "x", "boards": [{"board": "Bad Name", "score": "x"}]}})", errors)); // the typo
+    errors.clear();
+    EXPECT_FALSE(bad.validate(errors)); // no leaderboard role, no command, a bad board name
+    EXPECT_GE(errors.size(), 3u);
+}
+
+TEST(VerifiedRuns, AReplayIsSentInPartsThatFitAnEvent) {
+    std::string text(1234, 'x');
+    const auto parts = splitRun("kompas-oval", 7, text);
+    ASSERT_EQ(parts.size(), 4u);
+    std::string back;
+    for (const RunUpload& p : parts) {
+        const std::vector<uint8_t> bytes = encode(p);
+        EXPECT_LE(bytes.size(), 512u); // kMaxEventBytes
+        const auto d = decodeRunUpload(bytes);
+        ASSERT_TRUE(d.has_value());
+        EXPECT_EQ(d->parts, 4);
+        back.append(d->bytes.begin(), d->bytes.end());
+    }
+    EXPECT_EQ(back, text);
+    RunResult r{ "kompas-oval", 7, RunResult::Status::Verified, 61402, 3, "" };
+    const auto rr = decodeRunResult(encode(r));
+    ASSERT_TRUE(rr.has_value());
+    EXPECT_EQ(rr->status, RunResult::Status::Verified);
+    EXPECT_EQ(rr->score, 61402);
+    EXPECT_EQ(rr->rank, 3);
 }
 
 // ---------------------------------------------------------------- directory
@@ -476,6 +563,110 @@ TEST(DedicatedServer, LeaderboardAnswersQueriesAndGuardsScores) {
     ASSERT_TRUE(saved.load(*store, errors));
     EXPECT_EQ(saved.top("race", 1).size(), 1u);
 }
+
+#if !defined(_WIN32)
+namespace {
+
+// Stands in for the game in verify mode: every claim confirmed, unless the
+// run holds a "cheat" claim (as if a state check differed).
+std::string fakeVerifier(const std::string& dir) {
+    const std::string path = dir + "/fake_verify.sh";
+    std::ofstream f(path);
+    f << "#!/bin/sh\n"
+         "if grep -q '^claim [0-9]* cheat ' \"$KKE_REPLAY\"; then\n"
+         "  echo '{\"verified\": false, \"claims\": [], \"problems\": [\"differs from tick 120 in RigidBodies\"]}' > \"$KKE_REPLAY_VERIFY\"; exit 0\n"
+         "fi\n"
+         "awk 'BEGIN { printf \"{\\\"verified\\\": true, \\\"claims\\\": [\" }\n"
+         "     /^claim / { if (n++) printf \",\"; printf \"{\\\"frame\\\": %s, \\\"key\\\": \\\"%s\\\", \\\"value\\\": \\\"%s\\\", \\\"confirmed\\\": true}\", $2, $3, $4 }\n"
+         "     END { print \"], \\\"problems\\\": []}\" }' \"$KKE_REPLAY\" > \"$KKE_REPLAY_VERIFY\"\n";
+    f.close();
+    std::filesystem::permissions(path, std::filesystem::perms::owner_all);
+    return path;
+}
+
+std::string runText(std::vector<kke::Replay::Claim> claims) {
+    kke::Replay r;
+    r.dts.assign(120, 1.0f / 60.0f);
+    r.checks = { { 60, "RigidBodies", 11 }, { 120, "RigidBodies", 21 } };
+    r.claims = std::move(claims);
+    return r.serialize();
+}
+
+} // namespace
+
+TEST(DedicatedServer, VerifiedBoardsOnlyTakeRunsTheGameEarnsAgain) {
+    ServerConfig c = testConfig("dedicated_verified");
+    c.roles = { "players", "leaderboard" };
+    c.clientScores = true; // even then: a verified board takes no plain scores
+    c.verify.command = { fakeVerifier(c.saveDir) };
+    c.verify.boards = { VerifiedBoard{ "kompas-oval", "finish.s0", 1000.0, true, { { "race", "oval/kompas/3" } } } };
+    World w(c);
+    ASSERT_NE(w.server->verifier(), nullptr);
+    NetClient& ann = w.join("Ann");
+    NetClient& bob = w.join("Bob");
+    w.run(0.5);
+    auto results = [&](size_t client) {
+        std::vector<RunResult> out;
+        for (const GameEventMsg& e : w.events[client])
+            if (e.kind == kEventRunResult)
+                if (auto r = decodeRunResult(e.payload)) out.push_back(*r);
+        return out;
+    };
+    auto send = [&](NetClient& who, uint32_t upload, const std::string& text, const std::string& board = "kompas-oval") {
+        for (const RunUpload& p : splitRun(board, upload, text)) who.sendEvent(kEventRunUpload, encode(p));
+    };
+    auto waitFor = [&](size_t client, size_t count) {
+        for (int i = 0; i < 400 && results(client).size() < count; ++i) {
+            w.run(0.05);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    };
+
+    ann.sendEvent(kEventLeaderboardSubmit, encode(LeaderboardSubmit{ "kompas-oval", 1 }));
+    // An honest run, long enough to need many parts.
+    std::vector<kke::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
+    for (uint64_t f = 6; f < 100; ++f) honest.push_back({ f, "lap.s0", std::to_string(f) + ".5" });
+    honest.push_back({ 110, "finish.s0", "61.402" });
+    const std::string annRun = runText(honest);
+    ASSERT_GT(annRun.size(), 3 * kRunPartBytes);
+    send(ann, 1, annRun);
+    // A doctored one, and one from a 1-lap race.
+    send(bob, 1, runText({ { 5, "race", "oval/kompas/3" }, { 50, "cheat", "1" }, { 110, "finish.s0", "12.000" } }));
+    waitFor(1, 2);
+    send(bob, 2, runText({ { 5, "race", "oval/kompas/1" }, { 110, "finish.s0", "20.000" } }));
+    waitFor(0, 2);
+    waitFor(1, 4);
+
+    const auto a = results(0), b = results(1);
+    ASSERT_EQ(a.size(), 2u);
+    EXPECT_EQ(a[0].status, RunResult::Status::Queued);
+    EXPECT_EQ(a[1].status, RunResult::Status::Verified) << a[1].reason;
+    EXPECT_EQ(a[1].score, 61402);
+    EXPECT_EQ(a[1].rank, 1);
+    ASSERT_EQ(b.size(), 4u);
+    EXPECT_EQ(b[1].status, RunResult::Status::Rejected);
+    EXPECT_NE(b[1].reason.find("differs"), std::string::npos) << b[1].reason;
+    EXPECT_EQ(b[3].status, RunResult::Status::Rejected);
+    EXPECT_NE(b[3].reason.find("oval/kompas/3"), std::string::npos) << b[3].reason;
+    // The board: Ann's verified time only, and nothing from the plain submit.
+    const auto top = w.server->leaderboards().top("kompas-oval", 10);
+    ASSERT_EQ(top.size(), 1u);
+    EXPECT_EQ(top[0].name, "Ann");
+    EXPECT_EQ(top[0].score, 61402);
+    // A board that isn't verified here, and junk, are refused at once.
+    send(ann, 9, "not a replay");
+    send(ann, 10, annRun, "other");
+    waitFor(0, 4);
+    const auto refused = results(0);
+    ASSERT_EQ(refused.size(), 4u);
+    EXPECT_EQ(refused[2].status, RunResult::Status::Refused);
+    EXPECT_EQ(refused[3].status, RunResult::Status::Refused);
+    // Rejected runs are kept for review.
+    size_t kept = 0;
+    for (const auto& f : std::filesystem::directory_iterator(c.saveDir + "/runs")) kept += f.path().extension() == ".kkereplay";
+    EXPECT_EQ(kept, 3u);
+}
+#endif
 
 TEST(DedicatedServer, ImportsAnOldLeaderboardFileOnce) {
     ServerConfig c = testConfig("dedicated_board_import");

@@ -15,6 +15,7 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
+#include <cctype>
 #include <SDL3/SDL.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -644,6 +645,20 @@ void RacingModule::updateRace(float dt) {
             m_raceClock = 0.0f;
             for (Car& c : m_cars) c.lapStart = c.releaseAt;
             tone(static_cast<int>(kke::Earcon::Activate), 0.8f);
+            // The setup on the replay, so a verified board can tell a 1-lap
+            // sprint from its 3-lap race: "oval-race/kompas-speedway/3/normal".
+            auto slug = [](const std::string& text) {
+                std::string out;
+                for (char ch : text) {
+                    const char c = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out += c;
+                    else if (!out.empty() && out.back() != '-') out += '-';
+                }
+                while (!out.empty() && out.back() == '-') out.pop_back();
+                return out;
+            };
+            m_app->claimReplay("race", slug(eventName(event())) + "/" + slug(m_track->desc().name) + "/" + std::to_string(m_laps) + "/" +
+                                           (m_damage == 0 ? "off" : m_damage == 1 ? "normal" : "brutal"));
         }
     }
     if (m_phase == Phase::Racing && !stopped) {

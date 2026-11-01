@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/server/RunVerifier.h"
+
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -34,6 +36,9 @@ struct ServerConfig {
     bool fogOfWar = false;             // physics: each player is only sent the players they could see or hear (docs/ANTI_CHEAT.md)
     uint16_t backups = 5;              // copies of the store kept in <saveDir>/backups (0 = none); the oldest goes
     uint16_t backupMinutes = 60;       // how often one is made (and one on stop)
+    // leaderboard: boards that only take verified runs, and the game that
+    // verifies them (server.json "verify"; docs/SERVER_HOSTING.md "Verified runs").
+    VerifySettings verify;
 
     bool hasRole(const std::string& role) const;
     // Players join (UDP `port`) when any of players, physics, leaderboard
