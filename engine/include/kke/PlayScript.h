@@ -24,6 +24,8 @@ class ScriptVM;
 //   play.swing(thing)                         play.sound(name [, pos])
 //   play.say(text)                            play.addScore(n) -> score
 //   play.score() -> n                         play.position(thing) -> Vec
+//   play.setScore(n)                          play.push(thing, push) -> bool
+//   play.moveTo(thing, pos) -> bool
 //   play.blockOf(thing) -> block              play.isDown(thing) -> bool
 //   play.stagger(thing [, push])              play.lookAt(thing [, at]) / play.lookAway(thing)
 //   play.blocks() -> { {id=, label=, kind=}, ... }
@@ -65,6 +67,12 @@ public:
     virtual void say(const std::string& text) = 0;
     virtual double addScore(double points) = 0; // returns the new score
     virtual double score() const = 0;
+    virtual void setScore(double points) { addScore(points - score()); }
+    // A shove for anything (metres per second): props that move slide and
+    // tumble, people stagger. False when it can't be moved.
+    virtual bool push(uint32_t thing, const glm::vec3& push) { return stagger(thing, push); }
+    // Straight to a place (its bottom middle). False when it can't be moved.
+    virtual bool moveTo(uint32_t /*thing*/, const glm::vec3& /*position*/) { return false; }
     virtual glm::vec3 position(uint32_t thing) const = 0;
     virtual std::string blockOf(uint32_t thing) const = 0;
     // Everything spawned by `owner` (a script's source) goes.

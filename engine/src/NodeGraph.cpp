@@ -107,6 +107,80 @@ std::vector<NodeDef> builtinNodes() {
         d.inputs = { pin("a", Number, "A", "0"), pin("b", Number, "B", "0") };
         d.outputs = { pin("yes", Bool, "More?") };
     }
+    // More blocks (ENG-F51): the rest of the sums, yes/no logic, words,
+    // distance and chance, and remembering things between events.
+    {
+        NodeDef& d = def("value:less", "Is less than", "Values", K::Value, "Yes if A is smaller than B");
+        d.inputs = { pin("a", Number, "A", "0"), pin("b", Number, "B", "0") };
+        d.outputs = { pin("yes", Bool, "Less?") };
+    }
+    {
+        NodeDef& d = def("value:subtract", "Take away", "Values", K::Value, "A take away B, or the way from one place to another");
+        d.inputs = { pin("a", "any", "A", "0"), pin("b", "any", "B", "0") };
+        d.outputs = { pin("result", "any", "Left") };
+    }
+    {
+        NodeDef& d = def("value:multiply", "Times", "Values", K::Value, "A times B (a place times a number makes it longer)");
+        d.inputs = { pin("a", "any", "A", "1"), pin("b", Number, "B", "2") };
+        d.outputs = { pin("result", "any", "Result") };
+    }
+    {
+        NodeDef& d = def("value:divide", "Divide", "Values", K::Value, "A shared out into B parts");
+        d.inputs = { pin("a", "any", "A", "1"), pin("b", Number, "B", "2") };
+        d.outputs = { pin("result", "any", "Each") };
+    }
+    {
+        NodeDef& d = def("value:and", "Both", "Values", K::Value, "Yes if A and B are both yes");
+        d.inputs = { pin("a", Bool, "A", "true"), pin("b", Bool, "B", "true") };
+        d.outputs = { pin("yes", Bool, "Both?") };
+    }
+    {
+        NodeDef& d = def("value:or", "Either", "Values", K::Value, "Yes if A or B (or both) is yes");
+        d.inputs = { pin("a", Bool, "A", "false"), pin("b", Bool, "B", "false") };
+        d.outputs = { pin("yes", Bool, "Either?") };
+    }
+    {
+        NodeDef& d = def("value:not", "Not", "Values", K::Value, "Yes becomes no, no becomes yes");
+        d.inputs = { pin("a", Bool, "Is it so?", "true") };
+        d.outputs = { pin("yes", Bool, "Not so?") };
+    }
+    {
+        NodeDef& d = def("value:join", "Join words", "Values", K::Value, "Puts B's words after A's: \"Score: \" and 3 make \"Score: 3\"");
+        d.inputs = { pin("a", Text, "A", "\"\""), pin("b", Text, "B", "\"\"") };
+        d.outputs = { pin("text", Text, "Words") };
+    }
+    {
+        NodeDef& d = def("value:distance", "How far", "Values", K::Value, "How many metres from one place to another");
+        d.inputs = { pin("a", Vec, "From", "Vec(0, 0, 0)"), pin("b", Vec, "To", "Vec(0, 0, 0)") };
+        d.outputs = { pin("metres", Number, "Metres") };
+    }
+    {
+        NodeDef& d = def("value:chance", "Chance", "Values", K::Value, "Yes this many times in a hundred");
+        d.inputs = { pin("percent", Number, "In 100", "50") };
+        d.outputs = { pin("yes", Bool, "Yes?") };
+    }
+    {
+        NodeDef& d = def("value:recall", "Remembered", "Remember", K::Value,
+                         "What was remembered under this name (for this thing), or Else when nothing was");
+        d.inputs = { pin("name", Text, "Name", "\"count\""), pin("otherwise", "any", "Else", "0") };
+        d.outputs = { pin("value", "any", "Value") };
+    }
+    {
+        NodeDef& d = def("flow:remember", "Remember", "Remember", K::Action,
+                         "Keeps a value under a name until it changes (for each thing on its own)");
+        d.inputs = { flowPin(), pin("name", Text, "Name", "\"count\""), pin("value", "any", "Value", "0") };
+        d.outputs = { flowPin() };
+    }
+    {
+        NodeDef& d = def("flow:once", "Only the first time", "Then", K::Flow, "Goes First the first time (for each thing), Later after that");
+        d.inputs = { flowPin() };
+        d.outputs = { flowPin("first", "First"), flowPin("later", "Later") };
+    }
+    {
+        NodeDef& d = def("flow:sequence", "One after another", "Then", K::Flow, "Does 1, then 2, then 3");
+        d.inputs = { flowPin() };
+        d.outputs = { flowPin("first", "1"), flowPin("second", "2"), flowPin("third", "3") };
+    }
     return n;
 }
 
@@ -198,6 +272,227 @@ int NodeGraph::add(const std::string& type, glm::vec2 pos) {
     return nodes.back().id;
 }
 
+GraphBlock* NodeGraph::block(int id) {
+    for (GraphBlock& b : blocks)
+        if (b.id == id) return &b;
+    return nullptr;
+}
+
+const GraphBlock* NodeGraph::block(int id) const {
+    for (const GraphBlock& b : blocks)
+        if (b.id == id) return &b;
+    return nullptr;
+}
+
+namespace {
+
+const char* const kBlockStart = "my:start";
+const char* const kBlockEnd = "my:end";
+const char* const kMyCategory = "My blocks";
+
+bool isMine(const std::string& type) { return type.rfind("my:", 0) == 0; }
+
+// The block id in "my:12", 0 when it isn't one.
+int useOf(const std::string& type) {
+    if (!isMine(type) || type == kBlockStart || type == kBlockEnd) return 0;
+    int id = 0;
+    auto r = std::from_chars(type.data() + 3, type.data() + type.size(), id);
+    return r.ec == std::errc() && r.ptr == type.data() + type.size() && id > 0 ? id : 0;
+}
+
+NodeDef useDef(const GraphBlock& b) {
+    NodeDef d;
+    d.type = "my:" + std::to_string(b.id);
+    d.title = b.title.empty() ? "My block" : b.title;
+    d.category = kMyCategory;
+    d.doc = "Your own block: Open it to see or change what it does";
+    d.kind = NodeDef::Kind::Action;
+    d.inputs.push_back(flowPin());
+    d.inputs.insert(d.inputs.end(), b.inputs.begin(), b.inputs.end());
+    d.outputs.push_back(flowPin());
+    d.outputs.insert(d.outputs.end(), b.outputs.begin(), b.outputs.end());
+    return d;
+}
+
+} // namespace
+
+const NodeDef* NodeGraph::nodeDef(const NodeLibrary& library, const GraphNode& node) const {
+    if (!isMine(node.type)) return library.find(node.type);
+    NodeDef d;
+    std::string key;
+    if (node.type == kBlockStart || node.type == kBlockEnd) {
+        const GraphBlock* b = block(node.inside);
+        if (!b) return nullptr;
+        const bool start = node.type == kBlockStart;
+        d.type = node.type;
+        d.title = start ? "Start" : "End";
+        d.category = kMyCategory;
+        d.doc = start ? "Where " + b->title + " starts: what was wired into it comes out here"
+                      : "Where " + b->title + " ends: what goes in here comes out of it";
+        d.kind = start ? NodeDef::Kind::Event : NodeDef::Kind::Action;
+        if (start) {
+            d.outputs.push_back(flowPin());
+            d.outputs.insert(d.outputs.end(), b->inputs.begin(), b->inputs.end());
+        } else {
+            d.inputs.push_back(flowPin());
+            d.inputs.insert(d.inputs.end(), b->outputs.begin(), b->outputs.end());
+        }
+        key = node.type + "#" + std::to_string(b->id);
+    } else {
+        const GraphBlock* b = block(useOf(node.type));
+        if (!b) return nullptr;
+        d = useDef(*b);
+        key = d.type;
+    }
+    NodeDef& slot = m_blockDefs[key]; // kept in place: earlier answers stay valid
+    slot = std::move(d);
+    return &slot;
+}
+
+std::vector<NodeDef> NodeGraph::blockDefs() const {
+    std::vector<NodeDef> out;
+    for (const GraphBlock& b : blocks) out.push_back(useDef(b));
+    return out;
+}
+
+NodeGraph::MadeBlock NodeGraph::makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title) {
+    MadeBlock r;
+    std::set<int> picked(nodeIds.begin(), nodeIds.end());
+    if (picked.empty()) {
+        r.error = "Pick the blocks to put inside it first";
+        return r;
+    }
+    int level = -1;
+    bool doesSomething = false;
+    glm::vec2 lo(1e9f), hi(-1e9f);
+    for (int id : picked) {
+        const GraphNode* n = find(id);
+        if (!n) {
+            r.error = "A picked block isn't there any more";
+            return r;
+        }
+        const NodeDef* d = nodeDef(library, *n);
+        if (!d) {
+            r.error = "\"" + n->type + "\" isn't a block this version knows";
+            return r;
+        }
+        if (d->kind == NodeDef::Kind::Event || n->type == kBlockStart || n->type == kBlockEnd) {
+            r.error = "\"" + d->title + "\" can't go inside a block: a block starts when it is used";
+            return r;
+        }
+        if (level >= 0 && n->inside != level) {
+            r.error = "The picked blocks are in different places";
+            return r;
+        }
+        level = n->inside;
+        doesSomething = doesSomething || d->kind != NodeDef::Kind::Value;
+        lo = glm::min(lo, n->pos);
+        hi = glm::max(hi, n->pos);
+    }
+    if (!doesSomething) {
+        r.error = "Pick at least one block that does something (values alone are worked out where they're used)";
+        return r;
+    }
+    // The pin of a link's far end, to name and type what crosses the edge.
+    auto outPin = [&](int node, const std::string& name) -> const PinDef* {
+        const GraphNode* n = find(node);
+        const NodeDef* d = n ? nodeDef(library, *n) : nullptr;
+        return d ? d->output(name) : nullptr;
+    };
+    auto inPin = [&](int node, const std::string& name) -> const PinDef* {
+        const GraphNode* n = find(node);
+        const NodeDef* d = n ? nodeDef(library, *n) : nullptr;
+        return d ? d->input(name) : nullptr;
+    };
+    using End = std::pair<int, std::string>;
+    std::vector<End> flowInto, flowOnTo;    // inside ends of arrows in; outside ends of arrows out
+    std::vector<End> valuesIn, valuesOut;   // outside sources used inside; inside sources used outside
+    for (const GraphLink& l : links) {
+        const bool from = picked.count(l.fromNode) > 0, to = picked.count(l.toNode) > 0;
+        if (from == to) continue;
+        const PinDef* p = to ? inPin(l.toNode, l.toPin) : outPin(l.fromNode, l.fromPin);
+        const bool flow = p && p->flow();
+        auto add = [](std::vector<End>& list, End e) {
+            if (std::find(list.begin(), list.end(), e) == list.end()) list.push_back(std::move(e));
+        };
+        if (to && flow) add(flowInto, { l.toNode, l.toPin });
+        else if (to) add(valuesIn, { l.fromNode, l.fromPin });
+        else if (flow) add(flowOnTo, { l.toNode, l.toPin });
+        else add(valuesOut, { l.fromNode, l.fromPin });
+    }
+    if (flowInto.size() > 1) {
+        r.error = "A block has one way in: the arrows from outside go into different blocks";
+        return r;
+    }
+    if (flowOnTo.size() > 1) {
+        r.error = "A block has one way on: the arrows out of it go to different blocks";
+        return r;
+    }
+    GraphBlock b;
+    b.id = nextId++;
+    b.title = title.empty() ? "My block " + std::to_string(blocks.size() + 1) : title;
+    for (size_t i = 0; i < valuesIn.size(); ++i) {
+        // Typed as the first pin it goes into; labelled as where it comes from.
+        const PinDef* src = outPin(valuesIn[i].first, valuesIn[i].second);
+        std::string type = "any";
+        for (const GraphLink& l : links)
+            if (l.fromNode == valuesIn[i].first && l.fromPin == valuesIn[i].second && picked.count(l.toNode))
+                if (const PinDef* p = inPin(l.toNode, l.toPin)) {
+                    type = p->type;
+                    break;
+                }
+        b.inputs.push_back({ "in" + std::to_string(i + 1), type, src ? src->label : "In " + std::to_string(i + 1), {} });
+    }
+    for (size_t i = 0; i < valuesOut.size(); ++i) {
+        const PinDef* src = outPin(valuesOut[i].first, valuesOut[i].second);
+        b.outputs.push_back({ "out" + std::to_string(i + 1), src ? src->type : "any", src ? src->label : "Out " + std::to_string(i + 1), {} });
+    }
+    blocks.push_back(b);
+    const int use = add("my:" + std::to_string(b.id), glm::round((lo + hi) * 0.5f));
+    find(use)->inside = level;
+    const int start = add(kBlockStart, glm::vec2(lo.x - 300.0f, (lo.y + hi.y) * 0.5f));
+    const int end = add(kBlockEnd, glm::vec2(hi.x + 300.0f, (lo.y + hi.y) * 0.5f));
+    find(start)->inside = b.id;
+    find(end)->inside = b.id;
+    for (GraphNode& n : nodes)
+        if (picked.count(n.id)) n.inside = b.id;
+    // Rewire what crossed the edge through the new block's pins.
+    std::vector<GraphLink> rewired;
+    auto keep = [&](GraphLink l) {
+        if (std::find(rewired.begin(), rewired.end(), l) == rewired.end()) rewired.push_back(std::move(l));
+    };
+    for (const GraphLink& l : links) {
+        const bool from = picked.count(l.fromNode) > 0, to = picked.count(l.toNode) > 0;
+        if (from == to) {
+            keep(l);
+            continue;
+        }
+        const PinDef* p = to ? inPin(l.toNode, l.toPin) : outPin(l.fromNode, l.fromPin);
+        const bool flow = p && p->flow();
+        if (to && flow) {
+            keep({ l.fromNode, l.fromPin, use, ">" });
+            keep({ start, ">", l.toNode, l.toPin });
+        } else if (to) {
+            const auto i = size_t(std::find(valuesIn.begin(), valuesIn.end(), End{ l.fromNode, l.fromPin }) - valuesIn.begin());
+            const std::string name = "in" + std::to_string(i + 1);
+            keep({ l.fromNode, l.fromPin, use, name });
+            keep({ start, name, l.toNode, l.toPin });
+        } else if (flow) {
+            keep({ l.fromNode, l.fromPin, end, ">" });
+            keep({ use, ">", l.toNode, l.toPin });
+        } else {
+            const auto i = size_t(std::find(valuesOut.begin(), valuesOut.end(), End{ l.fromNode, l.fromPin }) - valuesOut.begin());
+            const std::string name = "out" + std::to_string(i + 1);
+            keep({ l.fromNode, l.fromPin, end, name });
+            keep({ use, name, l.toNode, l.toPin });
+        }
+    }
+    links = std::move(rewired);
+    r.block = b.id;
+    r.use = use;
+    return r;
+}
+
 void NodeGraph::remove(int nodeId) {
     std::erase_if(nodes, [&](const GraphNode& n) { return n.id == nodeId; });
     std::erase_if(links, [&](const GraphLink& l) { return l.fromNode == nodeId || l.toNode == nodeId; });
@@ -214,8 +509,9 @@ bool NodeGraph::connect(const NodeLibrary& library, const GraphLink& link) {
     const GraphNode* a = find(link.fromNode);
     const GraphNode* b = find(link.toNode);
     if (!a || !b) return false;
-    const NodeDef* da = library.find(a->type);
-    const NodeDef* db = library.find(b->type);
+    if (a->inside != b->inside) return false; // one inside a block, one outside: never
+    const NodeDef* da = nodeDef(library, *a);
+    const NodeDef* db = nodeDef(library, *b);
     if (!da || !db) return false;
     const PinDef* out = da->output(link.fromPin);
     const PinDef* in = db->input(link.toPin);
@@ -244,10 +540,21 @@ std::string NodeGraph::toJson() const {
         o["type"] = n.type;
         o["pos"] = { std::round(n.pos.x), std::round(n.pos.y) };
         if (!n.values.empty()) o["values"] = n.values;
+        if (n.inside) o["in"] = n.inside;
         j["nodes"].push_back(std::move(o));
     }
     j["links"] = nlohmann::ordered_json::array();
     for (const GraphLink& l : links) j["links"].push_back({ { "from", { l.fromNode, l.fromPin } }, { "to", { l.toNode, l.toPin } } });
+    if (!blocks.empty()) {
+        auto pins = [](const std::vector<PinDef>& list) {
+            nlohmann::ordered_json a = nlohmann::ordered_json::array();
+            for (const PinDef& p : list) a.push_back({ { "name", p.name }, { "type", p.type }, { "label", p.label } });
+            return a;
+        };
+        j["blocks"] = nlohmann::ordered_json::array();
+        for (const GraphBlock& b : blocks)
+            j["blocks"].push_back({ { "id", b.id }, { "title", b.title }, { "inputs", pins(b.inputs) }, { "outputs", pins(b.outputs) } });
+    }
     return j.dump(2);
 }
 
@@ -272,6 +579,7 @@ NodeGraph NodeGraph::fromJson(const std::string& text, const std::string& source
             if (auto v = o.find("values"); v != o.end() && v->is_object())
                 for (auto it = v->begin(); it != v->end(); ++it)
                     if (it->is_string()) n.values[it.key()] = it->get<std::string>();
+            n.inside = o.value("in", 0);
             g.nextId = std::max(g.nextId, n.id + 1);
             g.nodes.push_back(std::move(n));
         }
@@ -282,6 +590,28 @@ NodeGraph NodeGraph::fromJson(const std::string& text, const std::string& source
             if (!ids.count(l.fromNode) || !ids.count(l.toNode)) throw std::runtime_error("a link to a node that isn't there");
             g.links.push_back(std::move(l));
         }
+        auto pins = [](const nlohmann::json& a) {
+            std::vector<PinDef> out;
+            for (const nlohmann::json& p : a) {
+                PinDef d{ p.at("name").get<std::string>(), p.value("type", std::string("any")), p.value("label", std::string()), {} };
+                if (d.type == "flow") throw std::runtime_error("a block's value pin can't be a flow");
+                if (d.label.empty()) d.label = d.name;
+                out.push_back(std::move(d));
+            }
+            return out;
+        };
+        for (const nlohmann::json& o : j.value("blocks", nlohmann::json::array())) {
+            GraphBlock b;
+            b.id = o.at("id").get<int>();
+            if (b.id <= 0 || !ids.insert(b.id).second) throw std::runtime_error("block id " + std::to_string(b.id) + " is not a new positive number");
+            b.title = o.value("title", std::string());
+            b.inputs = pins(o.value("inputs", nlohmann::json::array()));
+            b.outputs = pins(o.value("outputs", nlohmann::json::array()));
+            g.nextId = std::max(g.nextId, b.id + 1);
+            g.blocks.push_back(std::move(b));
+        }
+        for (const GraphNode& n : g.nodes)
+            if (n.inside && !g.block(n.inside)) throw std::runtime_error("node " + std::to_string(n.id) + " is inside a block that isn't there");
     } catch (const std::runtime_error& e) {
         throw std::runtime_error(sourceName + ": " + e.what());
     } catch (const std::exception& e) {
@@ -410,12 +740,26 @@ public:
         else line(0, "local me = nil");
         // Every node must be one the library knows.
         for (const GraphNode& n : m_g.nodes)
-            if (!m_lib.find(n.type)) issue(n.id, true, "Unknown block '" + n.type + "' (made with a newer version?)");
+            if (!def(n)) issue(n.id, true, "Unknown block '" + n.type + "' (made with a newer version?)");
+        // Remembering (and "Only the first time"): what this graph keeps, per thing.
+        bool remembers = false;
+        for (const GraphNode& n : m_g.nodes) remembers = remembers || n.type == "value:recall" || n.type == "flow:remember" || n.type == "flow:once";
+        if (remembers) {
+            line(0, "local remembered = {} -- what this graph remembers, for each thing");
+            line(0, "local function recall(who, name, otherwise) local m = remembered[who or 0] if m == nil or m[name] == nil then return otherwise end return m[name] end");
+            line(0, "local function remember(who, name, value) local m = remembered[who or 0] or {} remembered[who or 0] = m m[name] = value end");
+        }
+        emitBlocks();
         // Events in a stable order: top to bottom on the canvas.
         std::vector<const GraphNode*> events;
         for (const GraphNode& n : m_g.nodes) {
-            const NodeDef* d = m_lib.find(n.type);
-            if (d && d->kind == NodeDef::Kind::Event) events.push_back(&n);
+            const NodeDef* d = def(n);
+            if (!d || d->kind != NodeDef::Kind::Event || n.type == "my:start") continue;
+            if (n.inside) {
+                issue(n.id, true, "A \"When\" can't go inside your own block: the block starts when it is used");
+                continue;
+            }
+            events.push_back(&n);
         }
         std::stable_sort(events.begin(), events.end(), [](const GraphNode* a, const GraphNode* b) { return a->pos.y < b->pos.y; });
         std::vector<std::string> starts;
@@ -427,9 +771,10 @@ public:
         }
         // Nodes that do something but that no "When" reaches.
         for (const GraphNode& n : m_g.nodes) {
-            const NodeDef* d = m_lib.find(n.type);
+            const NodeDef* d = def(n);
             if (!d || d->kind == NodeDef::Kind::Event || d->kind == NodeDef::Kind::Value) continue;
-            if (!m_reached.count(n.id)) issue(n.id, false, "Not connected to a \"When\" yet, so it never runs");
+            if (!m_reached.count(n.id))
+                issue(n.id, false, n.inside ? "Not connected to the block's Start yet, so it never runs" : "Not connected to a \"When\" yet, so it never runs");
         }
         m_out.lua = m_text.str();
         return std::move(m_out);
@@ -443,6 +788,50 @@ private:
         std::map<int, std::string> vars;   // node -> Lua variable holding its result
         std::vector<int> path;         // flow nodes on the way here (loops)
     };
+
+    const NodeDef* def(const GraphNode& n) const { return m_g.nodeDef(m_lib, n); }
+    static std::string blockVar(int id) { return "block" + std::to_string(id); }
+
+    // The graph's own blocks, as local functions every event can call:
+    // blockN(p, me), with p holding what was wired in; End returns a table
+    // of what goes out.
+    void emitBlocks() {
+        if (m_g.blocks.empty()) return;
+        // Blocks that use themselves (directly or through another) never end.
+        std::map<int, std::set<int>> uses;
+        for (const GraphNode& n : m_g.nodes)
+            if (n.inside && useOf(n.type)) uses[n.inside].insert(useOf(n.type));
+        for (const GraphBlock& b : m_g.blocks) {
+            std::set<int> seen;
+            std::vector<int> todo(uses[b.id].begin(), uses[b.id].end());
+            bool loops = false;
+            while (!todo.empty() && !loops) {
+                const int k = todo.back();
+                todo.pop_back();
+                loops = k == b.id;
+                if (seen.insert(k).second) todo.insert(todo.end(), uses[k].begin(), uses[k].end());
+            }
+            if (loops) m_loopingBlocks.insert(b.id);
+        }
+        std::string names;
+        for (const GraphBlock& b : m_g.blocks) names += (names.empty() ? "" : ", ") + blockVar(b.id);
+        line(0, "local " + names);
+        for (const GraphBlock& b : m_g.blocks) {
+            const GraphNode* start = nullptr;
+            for (const GraphNode& n : m_g.nodes)
+                if (n.inside == b.id && n.type == "my:start") start = &n;
+            line(0, blockVar(b.id) + " = function(p, me) -- " + sanitize(b.title));
+            if (start) {
+                Scope scope;
+                scope.eventNode = start->id;
+                scope.eventVar = "p";
+                m_reached.insert(start->id);
+                if (!tr(start->id).empty()) line(start->id, ind(1) + tr(start->id));
+                emitChain(*start, ">", scope, 1);
+            }
+            line(0, "end");
+        }
+    }
 
     static std::string sanitize(const std::string& s) {
         std::string o;
@@ -486,10 +875,14 @@ private:
 
     std::string linked(const GraphLink& l, const GraphNode& into, const PinDef& p, const Scope* scope, int depth) {
         const GraphNode* src = m_g.find(l.fromNode);
-        const NodeDef* sd = src ? m_lib.find(src->type) : nullptr;
+        const NodeDef* sd = src ? def(*src) : nullptr;
         const PinDef* out = sd ? sd->output(l.fromPin) : nullptr;
         if (!src || !sd || !out) {
             issue(into.id, true, p.label + " is connected to something that isn't there");
+            return "nil";
+        }
+        if (src->inside != into.inside) {
+            issue(into.id, true, p.label + " is connected to something on the other side of a block's edge");
             return "nil";
         }
         if (!NodeLibrary::compatible(out->type, p.type)) {
@@ -517,6 +910,7 @@ private:
                 return "nil";
             }
             expr = v->second;
+            if (useOf(src->type)) expr += "." + l.fromPin; // one of your own block's results
         }
         // Text pins say anything: turn numbers and things into words.
         if (p.type == api_type::Text && out->type != api_type::Text && out->type != api_type::Block && out->type != api_type::Sound)
@@ -536,6 +930,17 @@ private:
         if (d.type == "value:add") return "(" + in("a") + " + " + in("b") + ")";
         if (d.type == "value:same") return "(" + in("a") + " == " + in("b") + ")";
         if (d.type == "value:more") return "(" + in("a") + " > " + in("b") + ")";
+        if (d.type == "value:less") return "(" + in("a") + " < " + in("b") + ")";
+        if (d.type == "value:subtract") return "(" + in("a") + " - " + in("b") + ")";
+        if (d.type == "value:multiply") return "(" + in("a") + " * " + in("b") + ")";
+        if (d.type == "value:divide") return "(" + in("a") + " / " + in("b") + ")";
+        if (d.type == "value:and") return "(" + in("a") + " and " + in("b") + ")";
+        if (d.type == "value:or") return "(" + in("a") + " or " + in("b") + ")";
+        if (d.type == "value:not") return "(not " + in("a") + ")";
+        if (d.type == "value:join") return "(" + in("a") + " .. " + in("b") + ")";
+        if (d.type == "value:distance") return "(" + in("b") + " - " + in("a") + "):length()";
+        if (d.type == "value:chance") return "(math.random() * 100 < " + in("percent") + ")";
+        if (d.type == "value:recall") return "recall(me, " + in("name") + ", " + in("otherwise") + ")";
         if (!d.function.empty()) {
             return d.function + "(" + args(n, d, scope, depth) + ")";
         }
@@ -569,7 +974,7 @@ private:
     }
 
     void emitEvent(const GraphNode& n, std::vector<std::string>& starts) {
-        const NodeDef& d = *m_lib.find(n.type);
+        const NodeDef& d = *def(n);
         const std::string title = "-- " + d.title;
         Scope scope;
         scope.eventNode = n.id;
@@ -603,7 +1008,7 @@ private:
         for (const GraphLink& l : m_g.links) {
             if (l.fromNode != from.id || l.fromPin != pin) continue;
             const GraphNode* t = m_g.find(l.toNode);
-            const NodeDef* td = t ? m_lib.find(t->type) : nullptr;
+            const NodeDef* td = t ? def(*t) : nullptr;
             if (!t || !td) continue;
             const PinDef* in = td->input(l.toPin);
             if (in && in->flow()) next.push_back(t);
@@ -613,7 +1018,7 @@ private:
     }
 
     void emitNode(const GraphNode& n, Scope& scope, int depth) {
-        const NodeDef& d = *m_lib.find(n.type);
+        const NodeDef& d = *def(n);
         if (std::find(scope.path.begin(), scope.path.end(), n.id) != scope.path.end()) {
             issue(n.id, true, "The arrows go round in a circle here; that would never stop");
             return;
@@ -651,6 +1056,59 @@ private:
             emitChain(n, "done", scope, depth);
             return;
         }
+        if (d.type == "flow:remember") {
+            line(n.id, pad + "remember(me, " + input(n, *d.input("name"), &scope) + ", " + input(n, *d.input("value"), &scope) + ")" + title);
+            emitChain(n, ">", scope, depth);
+            return;
+        }
+        if (d.type == "flow:once") {
+            const std::string key = luaString("#once" + std::to_string(n.id));
+            line(n.id, pad + "if not recall(me, " + key + ", false) then" + title);
+            line(n.id, lead + "  remember(me, " + key + ", true)");
+            emitChain(n, "first", scope, depth + 1);
+            line(n.id, lead + "else");
+            emitChain(n, "later", scope, depth + 1);
+            line(n.id, lead + "end");
+            return;
+        }
+        if (d.type == "flow:sequence") {
+            line(n.id, pad + "do" + title);
+            for (const char* step : { "first", "second", "third" }) emitChain(n, step, scope, depth + 1);
+            line(n.id, lead + "end");
+            return;
+        }
+        if (d.type == "my:end") {
+            std::string results;
+            for (const PinDef& p : d.inputs) {
+                if (p.flow()) continue;
+                results += (results.empty() ? "" : ", ") + p.name + " = " + input(n, p, &scope);
+            }
+            line(n.id, pad + "do return {" + (results.empty() ? "" : " " + results + " ") + "} end" + title);
+            return;
+        }
+        if (const int used = useOf(n.type)) {
+            if (m_loopingBlocks.count(used)) issue(n.id, true, "\"" + d.title + "\" uses itself, so it would never end");
+            bool hasStart = false;
+            for (const GraphNode& s : m_g.nodes) hasStart = hasStart || (s.inside == used && s.type == "my:start");
+            if (!hasStart) issue(n.id, true, "\"" + d.title + "\" has lost its Start block");
+            std::string in;
+            for (const PinDef& p : d.inputs) {
+                if (p.flow()) continue;
+                in += (in.empty() ? "" : ", ") + p.name + " = " + input(n, p, &scope);
+            }
+            const std::string call = blockVar(used) + "({" + (in.empty() ? "" : " " + in + " ") + "}, me)";
+            bool hasResult = false;
+            for (const PinDef& p : d.outputs) hasResult = hasResult || !p.flow();
+            if (hasResult) {
+                const std::string var = "n" + std::to_string(n.id);
+                line(n.id, pad + "local " + var + " = " + call + title);
+                scope.vars[n.id] = var;
+            } else {
+                line(n.id, pad + call + title);
+            }
+            emitChain(n, ">", scope, depth);
+            return;
+        }
         if (!d.function.empty()) {
             const std::string call = d.function + "(" + args(n, d, &scope) + ")";
             bool hasResult = false;
@@ -674,6 +1132,7 @@ private:
     CompiledGraph m_out;
     std::ostringstream m_text;
     std::set<int> m_reached;
+    std::set<int> m_loopingBlocks;
 };
 
 } // namespace

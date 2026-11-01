@@ -22,6 +22,7 @@ add_executable(kke_tests
     test_play_blocks.cpp
     test_orders.cpp
     test_node_graph.cpp
+    test_node_blocks.cpp
     test_ai.cpp
     test_terrain.cpp
     test_day_night.cpp

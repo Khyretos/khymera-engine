@@ -340,7 +340,9 @@ Things are numbers (ids), blocks are palette ids (`"person"`, `"bat"`,
 | `play.lookAt(thing [, at])` / `play.lookAway(thing)` | a person keeps turning their head toward `at` (a thing, a `Vec` place, or you when left out), on top of whatever they play; `lookAway` stops |
 | `play.sound(name [, pos])` | plays a sound, at a place if given |
 | `play.say(text)` | shows text on screen for a few seconds |
-| `play.addScore(points)` → score / `play.score()` | points |
+| `play.addScore(points)` → score / `play.score()` / `play.setScore(points)` | points; `setScore(0)` starts again |
+| `play.push(thing, push)` | pushes it (m/s, at most 20): a loose prop slides and tumbles, a person staggers; false for what can't move (walls, animals, props in Build mode) |
+| `play.moveTo(thing, pos)` | puts it there at once (its bottom middle); false for a person who is down, something in pieces, or an animal (the AI walks those) |
 | `play.position(thing)` / `play.blockOf(thing)` / `play.blocks()` | where it is, what it is, every block id |
 
 Events (each gets one table):
