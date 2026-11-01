@@ -102,7 +102,7 @@ void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std:
 DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const {
     RayView v;
     const FrameBuffers& fb = m_frames[frame % Renderer::kMaxFramesInFlight];
-    if (fb.vertices && fb.indices && m_app.device().rayQuery()) {
+    if (fb.vertices && fb.indices && m_app.device().bufferAddresses()) {
         v.vertices = rhi::VulkanBuffer::deviceAddress(*fb.vertices);
         v.indices = rhi::VulkanBuffer::deviceAddress(*fb.indices);
         v.vertexBuffer = fb.vertices.get();
@@ -119,10 +119,9 @@ DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const 
 void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     FrameBuffers& fb = m_frames[f];
     if (fb.version == m_version || m_indices.empty()) return;
-    // With ray query the buffers are also what classic ray tracing traces.
-    const VkBufferUsageFlags rays = m_app.device().rayQuery()
-                                        ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
-                                        : 0;
+    // The buffers are also what classic ray tracing traces, by address (with ray query or without, ENG-F86).
+    const VkBufferUsageFlags rays = (m_app.device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
+                                    (m_app.device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
     if (fb.vCap < m_vertices.size()) {
         fb.vCap = m_vertices.size() * 3 / 2 + 64;
         fb.vertices = m_app.vulkanGpu().createBuffer({ fb.vCap * sizeof(Vertex), rhi::kVertexBuffer, rhi::Memory::Upload }, nullptr, rays);

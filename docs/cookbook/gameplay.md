@@ -85,6 +85,24 @@ switches the ring.
 
 `light.set` changes any of colour, intensity, range and shadows later, `on = false` switches a lamp off but keeps it, and everything a script placed goes away when the script is reloaded or stops.
 
+## Ray-traced shadows, side by side
+
+Shadows of the sun and the moon in every mode, one after another on the
+same scene: the shadow maps alone, then rays with the GPU's ray query
+(`classic`, `kke`) and with the engine's own BVH in a compute shader
+(`classic_software`, `kke_software`, which also runs on GPUs without ray
+query). With `KKE_SHADOW_RAY_TIMING=1` each step logs what the shadow pass
+cost on the GPU. `rays.shadows(name)` switches, `rays.info()` says what
+runs.
+
+![Software ray-traced shadows by sun and by moon](media/rays.jpg)
+
+```lua title="rays.lua"
+--8<-- "docs/cookbook/recipes/rays.lua"
+```
+
+[Download rays.lua](recipes/rays.lua){ .md-button }
+
 ## Effects
 
 Fire, smoke, sparks, explosions, rain and about twenty more are ready

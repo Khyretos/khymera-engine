@@ -409,8 +409,15 @@ public:
     // Ray-traced sun shadows (ENG-F07, kke/ShadowRays.h): Kke traces only
     // past the shadow map's reach, Classic every pixel; ray-query devices,
     // one view. The graphics setting "shadowRays" or KKE_SHADOW_RAYS.
-    void setShadowRays(ShadowRays mode);
+    // `software`: through the compute BVH tracer (ENG-F86) even where the
+    // GPU has ray query (to compare them). Without ray query it always is.
+    // Software rays trace sun shadows only: reflections and refraction
+    // aren't traced while they're on.
+    void setShadowRays(ShadowRays mode, bool software = false);
     ShadowRays shadowRays() const { return m_shadowRays; }
+    bool softwareRays() const { return m_raysSoftware; }
+    // KKE_SHADOW_RAY_TIMING=1's last average, ms (0 before the first 120 traced frames).
+    float shadowRayMs() const;
     ShadowRaySettings& shadowRaySettings() { return m_shadowRaySettings; }
     // Contact shadows (ENG-F16, kke/ContactShadows.h): short sun shadows from
     // the frame's depth where things touch; any GPU, one view. On by default:
@@ -759,6 +766,9 @@ private:
     bool m_clustersOff = false;                         // KKE_CLUSTERS=0
     ShadowRays m_shadowRays = ShadowRays::Off;
     std::optional<ShadowRays> m_shadowRaysEnv; // KKE_SHADOW_RAYS
+    std::optional<bool> m_shadowRaysSoftwareEnv;  // KKE_SHADOW_RAYS=kke_software / classic_software
+    bool m_raysSoftware = false;                  // RayScene and ShadowRayPass are the software kind (ENG-F86)
+    void resetRayScene();
     ShadowRaySettings m_shadowRaySettings;
     bool m_taaOn = false;
     TaaSettings m_taaSettings;

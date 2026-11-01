@@ -2,7 +2,8 @@
 // after the frame, a ray towards the sun from each surface the setting
 // traces, through the frame's kke::RayScene. Writes how lit it is and its
 // view depth, for the next frame's lit shaders (lighting_ubo.glsl
-// shadowRayAt). #include after #version, DEPTH_MS and the extensions.
+// shadowRayAt). #include after #version, DEPTH_MS, SOFTWARE_RAYS (no ray
+// query: the compute BVH tracer of ENG-F86) and the extensions.
 layout(local_size_x = 8, local_size_y = 8) in;
 
 #ifdef DEPTH_MS
@@ -14,11 +15,34 @@ float depthAt(ivec2 p) { return texelFetch(sceneDepth, p, 0).r; }
 #endif
 layout(set = 0, binding = 1, rg16f) uniform writeonly image2D shadowOut; // r = lit 0..1, g = view depth (m), 0 = not traced
 
+#ifdef SOFTWARE_RAYS
+// No ray query (ENG-F86): the same rays through RayScene's software buffers (shaders/sw_rays.glsl).
+layout(set = 0, binding = 2) uniform Rays {
+    mat4 viewToWorld;  // inverse view
+    vec4 sunDirection; // xyz = towards the sun
+    vec4 sunColor;
+    vec4 ambient;      // w = 1: classic ray tracing
+} rays;
+#define SW_SET 0
+#define SW_NODES 3
+#define SW_TRIS 4
+#define SW_DYN_NODES 5
+#define SW_DYN_PRIMS 6
+#define SW_INSTANCES 7
+#define SW_GRID 8
+#include "sw_rays.glsl"
+// As ray_trace.glsl's: from just off the surface (0.02 m) to 200 m.
+bool sunBlocked(vec3 p) {
+    vec3 d = gridS.xyz;
+    return swOccluded(p + d * 0.02, d, 200.0);
+}
+#else
 #define RAY_SET 0
 #define RAY_TLAS 2
 #define RAY_MATERIALS 3
 #define RAY_PARAMS 4
 #include "ray_trace.glsl"
+#endif
 
 layout(push_constant) uniform Push {
     mat4 invProj; // inverse of the frame's projection (Vulkan's flipped Y)

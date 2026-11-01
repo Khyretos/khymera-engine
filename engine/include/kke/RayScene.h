@@ -29,18 +29,29 @@ struct RayMaterial {
 };
 static_assert(sizeof(RayMaterial) == 48, "matches shaders/reflect.glsl's RayMaterial");
 
+class SoftwareRayScene;
+
 // What inline ray queries trace against (ENG-F02, VK_KHR_ray_query): triangle
 // geometry as bottom-level acceleration structures, built once, and each
 // frame's instances of them in a top-level structure. The engine has no
 // scene graph, so whoever draws adds what rays should see: full meshes
 // (classic ray tracing) or simple stand-ins for them (KKE ray tracing).
-// Needs VulkanDevice::rayQuery().
+//
+// Software (ENG-F86, VulkanDevice::softwareRays): the same calls build
+// BVHs on the CPU instead (kke/SoftwareBvh.h), and skinned geometry is
+// refitted by a compute shader; shaders/sw_rays.glsl traces them. Only sun
+// shadows are traced that way (each frame's instances are sorted into a
+// grid seen from the sun, setSunGrid), and hits carry no material.
 class RayScene {
 public:
     static constexpr uint32_t kSlots = 2; // one top-level structure per frame in flight (Renderer::kMaxFramesInFlight)
     using Geometry = uint32_t;
+    enum class Mode { Auto, Hardware, Software }; // Auto: software when VulkanDevice::softwareRays()
 
-    explicit RayScene(VulkanDevice& device);
+    explicit RayScene(VulkanDevice& device, Mode mode = Mode::Auto);
+    bool software() const { return m_software != nullptr; }
+    // Different for every RayScene made (a new one may sit where an old one was).
+    uint64_t id() const { return m_id; }
     ~RayScene();
     RayScene(const RayScene&) = delete;
     RayScene& operator=(const RayScene&) = delete;
@@ -67,14 +78,14 @@ public:
     void refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices);
     // Frees a geometry (when what it stood for is gone); its id is not reused.
     void remove(Geometry geometry);
-    size_t geometryCount() const { return m_geometries.size(); }
+    size_t geometryCount() const;
 
     // This frame's instances: clear(), add() each, then build().
-    void clear() { m_instances.clear(); }
+    void clear();
     // `custom` comes back from the ray query (rayQueryGetIntersectionInstanceCustomIndexEXT,
     // 24 bits): an index into the caller's own table (material, colour).
     void add(Geometry geometry, const glm::mat4& transform, uint32_t custom, uint8_t mask = 0xff);
-    size_t instanceCount() const { return m_instances.size(); }
+    size_t instanceCount() const;
 
     // Builds the top-level structure of slot `slot` from the instances,
     // recorded into cmd (outside a render pass), and makes it readable by
@@ -82,6 +93,20 @@ public:
     // previous frame must be done with it (after Renderer::beginFrame).
     void build(VkCommandBuffer cmd, uint32_t slot);
     VkAccelerationStructureKHR topLevel(uint32_t slot) const { return m_top[slot % kSlots].handle; }
+
+    // Software only. Where the sun is and what the shadow rays will see this
+    // frame (before build()): rays start within `radius` of `centre`.
+    void setSunGrid(const glm::vec3& towardsSun, const glm::vec3& centre, float radius);
+    // The object-space box a dynamic geometry's vertices stay within, when
+    // the caller knows it; otherwise the box it was built with, grown by a
+    // quarter of its size each way, is what the grid places it by.
+    void setBounds(Geometry geometry, const glm::vec3& lo, const glm::vec3& hi);
+    // What sw_rays.glsl binds (SW_NODES ... SW_GRID), for slot `slot`.
+    struct SoftwareBuffers {
+        VkBuffer nodes = VK_NULL_HANDLE, tris = VK_NULL_HANDLE, dynNodes = VK_NULL_HANDLE, dynPrims = VK_NULL_HANDLE;
+        VkBuffer instances = VK_NULL_HANDLE, grid = VK_NULL_HANDLE;
+    };
+    SoftwareBuffers softwareBuffers(uint32_t slot) const;
 
 private:
     struct Structure {
@@ -105,6 +130,8 @@ private:
     void growTop(Top& top, uint32_t count);
 
     VulkanDevice& m_device;
+    std::unique_ptr<SoftwareRayScene> m_software; // software mode: everything goes there
+    uint64_t m_id = 0;
     VkDeviceSize m_scratchAlign = 1;
     std::vector<Structure> m_geometries;
     std::vector<VkDeviceAddress> m_geometryAddress;
@@ -121,5 +148,10 @@ private:
 // game starts with KKE_RAY_SELFTEST=1. False (and why, in `report`) on a
 // mismatch or without ray query.
 bool rayQuerySelfTest(VulkanDevice& device, std::string* report);
+// The same scene in a software RayScene (ENG-F86), points checked for the
+// sun's shadow with shaders/sw_rays.glsl against every triangle on the
+// CPU. Runs with KKE_RAY_SELFTEST=1 wherever buffer device addresses are
+// (with or without ray query).
+bool softwareRaySelfTest(VulkanDevice& device, std::string* report);
 
 } // namespace kke

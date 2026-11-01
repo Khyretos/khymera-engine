@@ -577,7 +577,7 @@ private:
     // Each instance's skinned parts, refitted every frame.
     std::unordered_map<InstanceId, std::vector<StandIn::Part>> m_skinnedRays;
     bool m_rayClassic = false;
-    RayScene* m_standInScene = nullptr; // the scene m_standIns' geometry lives in
+    uint64_t m_standInScene = 0; // RayScene::id() of the scene m_standIns' geometry lives in
     void advanceClips(const UpdateContext& ctx);
     std::vector<ClipEventHit> m_clipEvents;
     std::vector<const AnimEvent*> m_passedEvents;

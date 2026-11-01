@@ -39,7 +39,7 @@ void SettingsModule::apply() {
     m_app->setDepthOfField(g.depthOfField);
     m_app->setMotionBlur(g.motionBlur);
     m_app->setOcclusionCulling(g.occlusionCulling);
-    m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off));
+    m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
     m_app->setContactShadows(g.contactShadows);
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->setUpscaler(g.upscaler, g.upscaleSharpness);

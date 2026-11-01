@@ -86,6 +86,7 @@ add "cgltf" "$repo/external/cgltf"
 add "HarfBuzz" "$repo/external/harfbuzz"
 add "RmlUi HarfBuzz font engine" "$repo/external/rmlui-harfbuzz"
 # external/tracy is not listed: KKE_ENABLE_TRACY cannot be on in a shipping build (cmake/tracy.cmake).
+add "tinybvh" "$repo/external/tinybvh"
 add "Noto fonts (assets/fonts)" "$repo/assets/fonts"
 add "Xelu's Free Controller & Key Prompts (assets/prompts/xelu, CC0)" "$repo/assets/prompts/xelu"
 for f in "$repo"/LICENSES/*.txt; do

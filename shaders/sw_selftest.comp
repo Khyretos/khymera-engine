@@ -1,0 +1,26 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// kke::softwareRaySelfTest (ENG-F86): is each point in the sun's shadow,
+// through a small software kke::RayScene? Compared with the same question
+// asked of every triangle on the CPU.
+layout(local_size_x = 64) in;
+
+#define SW_SET 0
+#define SW_NODES 0
+#define SW_TRIS 1
+#define SW_DYN_NODES 2
+#define SW_DYN_PRIMS 3
+#define SW_INSTANCES 4
+#define SW_GRID 5
+#include "sw_rays.glsl"
+
+layout(std430, set = 0, binding = 6) readonly buffer Points { vec4 points[]; }; // xyz, w = tMax
+layout(std430, set = 0, binding = 7) writeonly buffer Results { uint blocked[]; };
+
+layout(push_constant) uniform Push { uint count; } pc;
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    blocked[i] = swOccluded(points[i].xyz, gridS.xyz, points[i].w) ? 1u : 0u;
+}

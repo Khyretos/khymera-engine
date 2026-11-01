@@ -249,10 +249,13 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(std::atof(env)), 0.01f, 1.0f);
     // KKE_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
     if (const char* env = dev::env("KKE_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
-    // KKE_SHADOW_RAYS=off|kke|classic: that, whatever the settings say.
+    // Software rays (ENG-F86) where there's no ray query, or KKE_SOFTWARE_RAYS=1.
+    m_raysSoftware = m_renderer->device().softwareRays();
+    // KKE_SHADOW_RAYS=off|kke|classic|kke_software|classic_software: that, whatever the settings say.
     if (const char* env = dev::env("KKE_SHADOW_RAYS"); env && *env) {
         m_shadowRaysEnv = shadowRaysFromName(env, ShadowRays::Off);
-        setShadowRays(*m_shadowRaysEnv);
+        m_shadowRaysSoftwareEnv = shadowRaysSoftwareFromName(env);
+        setShadowRays(*m_shadowRaysEnv, *m_shadowRaysSoftwareEnv);
     }
     if (const char* env = dev::env("KKE_CONTACT_SHADOWS"); env && *env) {
         m_contactShadowsEnv = env[0] == '1';
@@ -304,6 +307,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         std::string report;
         if (rayQuerySelfTest(m_renderer->device(), &report)) log::get("Application")->info("ray query self-test passed: {}", report);
         else log::get("Application")->error("ray query self-test failed: {}", report);
+        // Software ray tracing (ENG-F86) too, with or without ray query.
+        if (m_renderer->device().bufferAddresses()) {
+            if (softwareRaySelfTest(m_renderer->device(), &report)) log::get("Application")->info("software ray self-test passed: {}", report);
+            else log::get("Application")->error("software ray self-test failed: {}", report);
+        }
     }
     m_mood = std::make_unique<Mood>();
     if (const char* env = dev::env("KKE_MOOD"); env && *env) m_moodOverride = env;
@@ -1551,9 +1559,11 @@ void Application::run() {
             // Meshes record themselves for rays while they draw (recordRayDraw).
             m_rayDraws.clear();
             // Ray-traced sun shadows (ENG-F07): last frame's rays for this frame's shading, cast again after it.
-            const bool shadowRaysOn = m_shadowRays != ShadowRays::Off && viewCount == 1 && m_renderer->device().rayQuery() && !m_sceneCovered;
+            // Through ray query, or the compute BVH tracer where there's none (ENG-F86).
+            const bool hardwareRays = m_renderer->device().rayQuery() && !m_raysSoftware;
+            const bool shadowRaysOn = m_shadowRays != ShadowRays::Off && viewCount == 1 && (hardwareRays || m_raysSoftware) && !m_sceneCovered;
             if (shadowRaysOn) {
-                if (!m_shadowRayPass) m_shadowRayPass = std::make_unique<ShadowRayPass>(m_renderer->device());
+                if (!m_shadowRayPass) m_shadowRayPass = std::make_unique<ShadowRayPass>(m_renderer->device(), m_raysSoftware);
                 m_shadowRayPass->prepare(sceneExtent);
             }
             const bool shadowRaysReady = shadowRaysOn && m_shadowRayPass->ready();
@@ -1597,7 +1607,7 @@ void Application::run() {
                 m_decalCells->upload(frameSlot, spheres);
             }
             m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) &&
-                                            m_renderer->device().rayQuery());
+                                            hardwareRays);
             for (uint32_t i = 0; i < viewCount; ++i) {
                 if (i == 0 && giReady)
                     drawViews[i].lighting->setScreenGi(m_screenGi->light(), m_screenGi->depth(), m_screenGi->sampler(), m_screenGi->viewProj(),
@@ -1804,7 +1814,7 @@ void Application::run() {
                         const Renderer::GpuZone z(*m_renderer, gpuZoneId("refraction copy"));
                         m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
                     }
-                    if (m_recordRays) {
+                    if (m_recordRays && hardwareRays) {
                         // Rays for refraction: the ray scene from the opaque draws, built now (outside the pass).
                         buildRayScene(cmd, d.view, skyEnv, frameRays);
                         if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
@@ -1832,7 +1842,7 @@ void Application::run() {
             if (reflOn && drawScene) {
                 m_renderer->endScenePass();
                 // KKE ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
-                const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && m_renderer->device().rayQuery();
+                const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && hardwareRays;
                 if (traced && !frameRays.built) buildRayScene(cmd, view, skyEnv, frameRays);
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("reflections"));
                 m_reflectionPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_reflectionSettings,
@@ -2029,12 +2039,14 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
         if (r.buffer != v.vertexBuffer || r.vertexCount != v.vertexCount || r.indexCount != v.indexCount) {
             if (r.buffer) scene.remove(r.geometry);
             r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCount, v.indices, v.indexCount);
+            scene.setBounds(r.geometry, v.lo, v.hi);
             r.buffer = v.vertexBuffer;
             r.vertexCount = v.vertexCount;
             r.indexCount = v.indexCount;
             r.version = v.version;
         } else if (r.version != v.version) {
             scene.refit(cmd, r.geometry, v.vertices);
+            scene.setBounds(r.geometry, v.lo, v.hi);
             r.version = v.version;
         }
         RayMaterial m;
@@ -2051,22 +2063,24 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
 }
 
 void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
-    if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device());
+    if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
     m_rayScene->clear();
     m_rayMaterials.clear();
     // Full meshes when either ray user is classic; stand-ins otherwise.
     RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic, cmd, m_renderer->currentFrameIndex() };
     for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);
     addMeshesToRayScene(context.classic, cmd, context.frame);
-    m_rayScene->build(cmd, context.frame);
-    rays.scene = m_rayScene.get();
-    rays.materials = &m_rayMaterials;
     rays.viewToWorld = glm::inverse(view);
     const Light& sun = m_lighting.lights[0];
     if (sun.enabled && sun.isDirectional) {
         rays.sunDirection = -sun.direction;
         rays.sunColor = sun.color * sun.intensity;
     }
+    // Software rays (ENG-F86): this frame's instances sorted by where they stand seen from the sun, round the camera.
+    m_rayScene->setSunGrid(rays.sunDirection, glm::vec3(rays.viewToWorld[3]), m_shadowRaySettings.maxDistance);
+    m_rayScene->build(cmd, context.frame);
+    rays.scene = m_rayScene.get();
+    rays.materials = &m_rayMaterials;
     rays.ambient = sky ? sky->ambientAverage : m_lighting.ambientColor;
     rays.classic = context.classic;
     rays.budget = context.classic ? ~0u : m_reflectionSettings.rayBudget; // classic: every smooth pixel
@@ -2080,11 +2094,29 @@ VkDescriptorSetLayout Application::refractionRayLayout() {
 
 void Application::setSmaa(bool on) { m_renderer->setSmaa(m_smaaEnv ? *m_smaaEnv : on); }
 
-void Application::setShadowRays(ShadowRays mode) {
+void Application::setShadowRays(ShadowRays mode, bool software) {
     m_shadowRays = m_shadowRaysEnv ? *m_shadowRaysEnv : mode;
+    const VulkanDevice& device = m_renderer->device();
+    const bool wanted = device.softwareRays() || ((m_shadowRaysSoftwareEnv ? *m_shadowRaysSoftwareEnv : software) && device.bufferAddresses());
+    if (wanted != m_raysSoftware) {
+        m_raysSoftware = wanted;
+        resetRayScene();
+    }
     updateSceneDepthReadable();
     if (m_shadowRays == ShadowRays::Off && m_shadowRayPass) m_shadowRayPass->invalidate();
 }
+
+void Application::resetRayScene() {
+    // Ray query and software build different scenes: the next frame that traces makes the other kind.
+    if (!m_rayScene && !m_shadowRayPass) return;
+    vkDeviceWaitIdle(m_renderer->device().device());
+    m_shadowRayPass.reset();
+    m_rayScene.reset();
+    m_meshBoxes.clear();
+    for (auto& slot : m_meshTriangles) slot.clear();
+}
+
+float Application::shadowRayMs() const { return m_shadowRayPass ? m_shadowRayPass->lastMs() : 0.0f; }
 
 void Application::setContactShadows(bool on) {
     m_contactShadowsOn = m_contactShadowsEnv ? *m_contactShadowsEnv : on;

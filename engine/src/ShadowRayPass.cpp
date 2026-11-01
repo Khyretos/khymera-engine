@@ -1,6 +1,7 @@
 #include "ShadowRayPass.h"
 
 #include "ReflectionPass.h"
+#include "kke/Log.h"
 #include "kke/PipelineCache.h"
 #include "kke/RayScene.h"
 #include "kke/ShaderUtils.h"
@@ -9,6 +10,9 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdlib>
+#include <vector>
 
 namespace kke {
 
@@ -30,7 +34,7 @@ struct RayParams {
 
 } // namespace
 
-ShadowRayPass::ShadowRayPass(VulkanDevice& device) : m_device(device) {
+ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(device), m_software(software) {
     VkDevice dev = device.device();
     VkSamplerCreateInfo si{};
     si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -38,11 +42,17 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device) : m_device(device) {
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     VK_CHECK(vkCreateSampler(dev, &si, nullptr, &m_nearest));
 
-    const std::array<VkDescriptorType, 5> types{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-                                                 VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                                 VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
-    std::array<VkDescriptorSetLayoutBinding, 5> b{};
-    for (uint32_t i = 0; i < 5; ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    // Ray query: depth, out, the top level, materials, params. Software: depth, out, params, then sw_rays.glsl's six buffers.
+    std::vector<VkDescriptorType> types;
+    if (software) {
+        types = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
+        types.insert(types.end(), 6, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+    } else {
+        types = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+                  VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
+    }
+    std::vector<VkDescriptorSetLayoutBinding> b(types.size());
+    for (uint32_t i = 0; i < b.size(); ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
     VkDescriptorSetLayoutCreateInfo li{};
     li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     li.bindingCount = static_cast<uint32_t>(b.size());
@@ -59,11 +69,8 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device) : m_device(device) {
     VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_layout));
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
-    const std::array<VkDescriptorPoolSize, 5> sizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, n },
-                                                      { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, n },
-                                                      { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, n },
-                                                      { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, n },
-                                                      { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, n } } };
+    std::vector<VkDescriptorPoolSize> sizes;
+    for (VkDescriptorType t : types) sizes.push_back({ t, n });
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = n;
@@ -80,6 +87,16 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device) : m_device(device) {
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets));
     for (Slot& slot : m_slots)
         slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    if (const char* timing = std::getenv("KKE_SHADOW_RAY_TIMING"); timing && timing[0] == '1') {
+        VkPhysicalDeviceProperties props{};
+        vkGetPhysicalDeviceProperties(device.physicalDevice(), &props);
+        m_timestampPeriod = props.limits.timestampPeriod;
+        VkQueryPoolCreateInfo qi{};
+        qi.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        qi.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        qi.queryCount = 2 * n;
+        VK_CHECK(vkCreateQueryPool(dev, &qi, nullptr, &m_timing));
+    }
 }
 
 ShadowRayPass::~ShadowRayPass() {
@@ -89,6 +106,7 @@ ShadowRayPass::~ShadowRayPass() {
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
+    if (m_timing) vkDestroyQueryPool(dev, m_timing, nullptr);
     if (m_layout) vkDestroyPipelineLayout(dev, m_layout, nullptr);
     if (m_setLayout) vkDestroyDescriptorSetLayout(dev, m_setLayout, nullptr);
     if (m_nearest) vkDestroySampler(dev, m_nearest, nullptr);
@@ -97,7 +115,9 @@ ShadowRayPass::~ShadowRayPass() {
 VkPipeline ShadowRayPass::pipeline(bool multisampled) {
     VkPipeline& p = m_pipelines[multisampled ? 1 : 0];
     if (p) return p;
-    VkShaderModule comp = loadShaderModule(m_device, multisampled ? "shaders/shadow_rays_ms.comp.spv" : "shaders/shadow_rays.comp.spv");
+    const char* name = m_software ? (multisampled ? "shaders/shadow_rays_sw_ms.comp.spv" : "shaders/shadow_rays_sw.comp.spv")
+                                  : (multisampled ? "shaders/shadow_rays_ms.comp.spv" : "shaders/shadow_rays.comp.spv");
+    VkShaderModule comp = loadShaderModule(m_device, name);
     VkComputePipelineCreateInfo cp{};
     cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -152,7 +172,7 @@ void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
 void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::SceneImages& scene, const glm::mat4& view, const glm::mat4& proj,
                            const ReflectionRays& rays, const ShadowRaySettings& settings) {
     if (!scene.depth || !rays.scene || !rays.materials || !m_image.image || scene.extent.width != m_extent.width ||
-        scene.extent.height != m_extent.height) {
+        scene.extent.height != m_extent.height || rays.scene->software() != m_software) {
         m_ready = false;
         return;
     }
@@ -173,29 +193,42 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::
     const VkDescriptorSet set = m_sets[s];
     const VkDescriptorImageInfo depth{ m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
     const VkDescriptorImageInfo out{ VK_NULL_HANDLE, m_image.view, VK_IMAGE_LAYOUT_GENERAL };
-    const VkAccelerationStructureKHR tlas = rays.scene->topLevel(s);
+    const VkDescriptorBufferInfo pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };
+    std::vector<VkWriteDescriptorSet> w;
+    auto write = [&](uint32_t binding, VkDescriptorType type) -> VkWriteDescriptorSet& {
+        VkWriteDescriptorSet& x = w.emplace_back();
+        x.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        x.dstSet = set;
+        x.dstBinding = binding;
+        x.descriptorCount = 1;
+        x.descriptorType = type;
+        return x;
+    };
+    w.reserve(9);
+    write(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo = &depth;
+    write(1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE).pImageInfo = &out;
     VkWriteDescriptorSetAccelerationStructureKHR asw{};
-    asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
-    asw.accelerationStructureCount = 1;
-    asw.pAccelerationStructures = &tlas;
-    const VkDescriptorBufferInfo mb{ slot.materials->handle(), 0, VK_WHOLE_SIZE }, pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };
-    std::array<VkWriteDescriptorSet, 5> w{};
-    for (uint32_t i = 0; i < 5; ++i) {
-        w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[i].dstSet = set;
-        w[i].dstBinding = i;
-        w[i].descriptorCount = 1;
+    VkAccelerationStructureKHR tlas = VK_NULL_HANDLE;
+    std::array<VkDescriptorBufferInfo, 6> sw{};
+    const VkDescriptorBufferInfo mb{ slot.materials->handle(), 0, VK_WHOLE_SIZE };
+    if (m_software) {
+        // sw_rays.glsl's buffers, bindings 3 to 8 (shadow_rays.glsl SW_NODES ... SW_GRID).
+        const RayScene::SoftwareBuffers sb = rays.scene->softwareBuffers(s);
+        const std::array<VkBuffer, 6> buffers{ sb.nodes, sb.tris, sb.dynNodes, sb.dynPrims, sb.instances, sb.grid };
+        write(2, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo = &pb;
+        for (uint32_t i = 0; i < 6; ++i) {
+            sw[i] = { buffers[i], 0, VK_WHOLE_SIZE };
+            write(3 + i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &sw[i];
+        }
+    } else {
+        tlas = rays.scene->topLevel(s);
+        asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
+        asw.accelerationStructureCount = 1;
+        asw.pAccelerationStructures = &tlas;
+        write(2, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR).pNext = &asw;
+        write(3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &mb;
+        write(4, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo = &pb;
     }
-    w[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    w[0].pImageInfo = &depth;
-    w[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-    w[1].pImageInfo = &out;
-    w[2].descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
-    w[2].pNext = &asw;
-    w[3].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    w[3].pBufferInfo = &mb;
-    w[4].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    w[4].pBufferInfo = &pb;
     vkUpdateDescriptorSets(m_device.device(), static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
 
     // Before writing: the last frame's lit shaders have finished reading it.
@@ -216,7 +249,16 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::
     const ShadowRayPush push{ glm::inverse(proj),
                               glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.kkeFrom, settings.maxDistance) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
+    if (m_timing) {
+        readTiming(s); // this slot's last measurement: its frame is done
+        vkCmdResetQueryPool(cmd, m_timing, 2 * s, 2);
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, m_timing, 2 * s);
+    }
     vkCmdDispatch(cmd, (m_extent.width + 7) / 8, (m_extent.height + 7) / 8, 1);
+    if (m_timing) {
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, m_timing, 2 * s + 1);
+        m_timed[s] = true;
+    }
     // Written before the next frame's lit shaders read it.
     b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
     b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
@@ -224,6 +266,25 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
     m_viewProj = proj * view;
     m_ready = true;
+}
+
+void ShadowRayPass::readTiming(uint32_t slot) {
+    if (!m_timed[slot]) return;
+    m_timed[slot] = false;
+    uint64_t ticks[2] = {};
+    if (vkGetQueryPoolResults(m_device.device(), m_timing, 2 * slot, 2, sizeof(ticks), ticks, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+        return;
+    m_timingSum += static_cast<double>(ticks[1] - ticks[0]) * m_timestampPeriod * 1e-6;
+    ++m_timingCount;
+    m_lastMs = static_cast<float>(m_timingSum / m_timingCount); // the average so far in this window: rays.info() has a number from the first frame
+    // Log every 120 frames, or every 2 seconds when the game runs slower than 60 fps.
+    const auto now = std::chrono::steady_clock::now();
+    if (m_timingCount == 1) m_timingStart = now;
+    if (m_timingCount < 120 && now - m_timingStart < std::chrono::seconds(2)) return;
+    log::get("ShadowRays")->info("shadow rays ({}): {:.3f} ms on the GPU, average of {} frames at {}x{}", m_software ? "software, compute BVH" : "ray query",
+                 m_timingSum / m_timingCount, m_timingCount, m_extent.width, m_extent.height);
+    m_timingSum = 0.0;
+    m_timingCount = 0;
 }
 
 } // namespace kke

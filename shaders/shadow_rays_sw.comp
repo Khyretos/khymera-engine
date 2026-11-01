@@ -1,0 +1,5 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Ray-traced sun shadows without ray query (ENG-F86), single-sampled depth (shaders/shadow_rays.glsl).
+#define SOFTWARE_RAYS
+#include "shadow_rays.glsl"

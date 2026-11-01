@@ -91,6 +91,14 @@ public:
     // when the device has them all (RADV, lavapipe, NVIDIA, Intel Arc).
     // KKE_RAY_QUERY=0 leaves them off, to test the fallback.
     bool rayQuery() const { return m_rayQuery; }
+    // Buffer device addresses (VK 1.2 bufferDeviceAddress) are on: buffers
+    // made with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT have an address.
+    bool bufferAddresses() const { return m_bufferAddresses; }
+    // Software ray tracing (ENG-F86) from the start: kke::RayScene builds
+    // BVHs on the CPU and sun shadow rays are a compute shader, because the
+    // device has no ray query (or KKE_SOFTWARE_RAYS=1 asked for it anyway).
+    // Application::setShadowRays can switch to it later too.
+    bool softwareRays() const { return m_softwareRays; }
     // Indirect draws may start at any instance (GPU culling needs it).
     bool drawIndirectFirstInstance() const { return m_drawIndirectFirstInstance; }
     // Sample count of the attachments in a render pass, so kke::Pipeline
@@ -161,6 +169,8 @@ private:
     VkSampleCountFlagBits m_maxSampleCount = VK_SAMPLE_COUNT_1_BIT;
     bool m_softwareRasterizer = false;
     bool m_rayQuery = false;
+    bool m_bufferAddresses = false;
+    bool m_softwareRays = false;
     bool m_drawIndirectFirstInstance = false;
     std::unordered_map<VkRenderPass, VkSampleCountFlagBits> m_passSamples;
 

@@ -1902,6 +1902,33 @@ void ScriptModule::bindCrowd() {
 // ---------------------------------------------------------------- window.* (ENG-F46)
 void ScriptModule::bindWindow() {
     ScriptVM& vm = *m_vm;
+    // rays.shadows([mode]) -> mode: ray-traced sun shadows (ENG-F07), "off", "kke", "classic", or "kke_software" /
+    // "classic_software" through the compute BVH tracer even with ray query (ENG-F86), to compare them in one run.
+    vm.registerFunction("rays", "shadows", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) {
+            const std::string name = luaL_checkstring(L, 1);
+            if (shadowRaysFromName(name, ShadowRays(-1)) == ShadowRays(-1))
+                return luaL_error(L, "rays.shadows: unknown mode '%s' (off, kke, classic, kke_software, classic_software)", name.c_str());
+            m_app->setShadowRays(shadowRaysFromName(name, ShadowRays::Off), shadowRaysSoftwareFromName(name));
+        }
+        const ShadowRays mode = m_app->shadowRays();
+        std::string name = mode == ShadowRays::Off ? "off" : mode == ShadowRays::Kke ? "kke" : "classic";
+        if (mode != ShadowRays::Off && m_app->softwareRays()) name += "_software";
+        lua_pushstring(L, name.c_str());
+        return 1;
+    });
+    // rays.info() -> {rayQuery, software, ms}: whether the GPU has ray query, whether rays are the software kind now,
+    // and the shadow rays' GPU time (ms, with KKE_SHADOW_RAY_TIMING=1; averaged over up to the last 2 seconds).
+    vm.registerFunction("rays", "info", [this](lua_State* L) {
+        lua_createtable(L, 0, 3);
+        lua_pushboolean(L, m_app->device().rayQuery());
+        lua_setfield(L, -2, "rayQuery");
+        lua_pushboolean(L, m_app->softwareRays());
+        lua_setfield(L, -2, "software");
+        lua_pushnumber(L, m_app->shadowRayMs());
+        lua_setfield(L, -2, "ms");
+        return 1;
+    });
     // window.displays() -> { {name, width, height, refresh, scale, primary}, ... }
     vm.registerFunction("window", "displays", [this](lua_State* L) {
         const std::vector<Window::DisplayInfo> list = m_app->window().displays();
