@@ -126,8 +126,15 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   within 0.32/255 of the Vulkan picture on average (0.5 % of pixels differ by
   more than 8, at the edges). The volumetric clouds are off on GL (the flat
   layer), as their noise is compute-made.
-  Next: modules making pipelines through `Application::gpu()`, then the
-  app's own GL frame (`KKE_RENDERER=gl`) and the UI's GL3 renderers.
+  Modules make their pipelines through `Application::gpu()` with bind group
+  layouts (Vulkan pixel-identical). `KKE_RENDERER=gl` (or `gles`) starts the
+  game itself on GL: a GL window, `kke::GlFrame` (kke/GlFrame.h: the key
+  light's four cascades in a 2x2 atlas, the sky, the scene into RGBA16F, the
+  tone map, screenshots through KKE_SHOTS) and the same update loop. Modules
+  say whether they run there (`Module::drawsOnGlTier`); the rest are kept
+  but never started, and the log names them.
+  Next: ModelModule on GL (skinning without compute), then terrain, ocean,
+  particles and the UI's GL3 renderers.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`
   writes `index.html`, the `.wasm` and a data file: it plays from our site

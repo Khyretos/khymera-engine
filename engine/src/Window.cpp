@@ -1,4 +1,5 @@
 #include "kke/Window.h"
+#include "kke/GlFrame.h"
 #include "kke/DevTools.h"
 #include "kke/VulkanLibrary.h"
 #include "kke/VulkanCheck.h"
@@ -59,13 +60,21 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }
-    loadVulkanLibrary();
+    // The GL tier (KKE_RENDERER=gl or gles, kke/GlFrame.h) draws in a GL window; Vulkan otherwise.
+    const GpuBackend backend = gpuBackendFromEnvironment();
+    SDL_WindowFlags api = SDL_WINDOW_VULKAN;
+    if (backend == GpuBackend::Vulkan) {
+        loadVulkanLibrary();
+    } else {
+        prepareGlWindow(backend);
+        api = SDL_WINDOW_OPENGL;
+    }
 
     m_window = SDL_CreateWindow(
         title.c_str(),
         static_cast<int>(width),
         static_cast<int>(height),
-        SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+        api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
 
     if (!m_window) {
         throw std::runtime_error(std::string("SDL_CreateWindow failed: ") + SDL_GetError());

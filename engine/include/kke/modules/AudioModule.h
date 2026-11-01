@@ -76,6 +76,7 @@ public:
     ~AudioModule() override;
 
     const char* name() const override { return "Audio"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
     void onEvent(const SDL_Event& event) override;

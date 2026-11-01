@@ -13,6 +13,7 @@ set(ENGINE_SOURCES
     src/rhi/GlApi.cpp
     src/rhi/GlShaderCross.cpp
     src/rhi/GlDevice.cpp
+    src/GlFrame.cpp
     src/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp
@@ -325,6 +326,7 @@ set(ENGINE_HEADERS
     include/kke/VulkanDevice.h
     include/kke/SwapChain.h
     include/kke/Pipeline.h
+    include/kke/GlFrame.h
     include/kke/Buffer.h
     include/kke/Mesh.h
     include/kke/Renderer.h

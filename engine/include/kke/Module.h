@@ -219,6 +219,10 @@ public:
     // render pass) exists — this is where you create pipelines, buffers,
     // and any other GPU resources this module owns. Called in dependency
     // order (dependencies first).
+    // The GL tier (KKE_RENDERER=gl, Application::glTier()): a module that
+    // runs there says so; the others are left out of the game, with a line in
+    // the log, because they make Vulkan objects or record Vulkan commands.
+    virtual bool drawsOnGlTier() const { return false; }
     virtual void init(Application& /*app*/) {}
 
     // Every frame, right after that frame's events and before anything

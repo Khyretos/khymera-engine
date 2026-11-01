@@ -26,33 +26,38 @@ void SettingsModule::apply() {
     const auto& g = m_settings.graphics;
     m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
     if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
-    m_app->renderer().setVSync(g.vsync);
+    if (!m_app->glTier()) m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // sets the frame cap too
     m_app->camera().fovDegrees = g.fieldOfView;
     m_app->lighting().shadowsEnabled = g.shadows;
-    m_app->setScreenGi(g.globalIllumination);
-    m_app->setReflections(reflectionsFromName(g.reflections, Reflections::Off));
-    m_app->setVolumetricFog(g.volumetricFog);
-    m_app->setSmaa(g.smaa);
-    m_app->setTaa(g.taa);
-    m_app->setBloom(g.bloom);
-    m_app->setDepthOfField(g.depthOfField);
-    m_app->setMotionBlur(g.motionBlur);
-    m_app->setOcclusionCulling(g.occlusionCulling);
-    m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
-    m_app->setContactShadows(g.contactShadows);
+    // The Vulkan frame's passes; the GL tier has none of them (docs/plans/rhi.md R4 greys them out).
+    if (!m_app->glTier()) {
+        m_app->setScreenGi(g.globalIllumination);
+        m_app->setReflections(reflectionsFromName(g.reflections, Reflections::Off));
+        m_app->setVolumetricFog(g.volumetricFog);
+        m_app->setSmaa(g.smaa);
+        m_app->setTaa(g.taa);
+        m_app->setBloom(g.bloom);
+        m_app->setDepthOfField(g.depthOfField);
+        m_app->setMotionBlur(g.motionBlur);
+        m_app->setOcclusionCulling(g.occlusionCulling);
+        m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
+        m_app->setContactShadows(g.contactShadows);
+    }
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume };
-    m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
-    m_app->setFrameGeneration(g.frameGeneration);
-    m_app->textureStreamer().setEnabled(g.textureStreaming);
-    m_app->textureStreamer().setDetail(g.textureDetail);
-    m_app->textureStreamer().setMemoryBudget(static_cast<size_t>(g.textureMemoryMb) * 1024 * 1024);
+    if (!m_app->glTier()) {
+        m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
+        m_app->setFrameGeneration(g.frameGeneration);
+        m_app->textureStreamer().setEnabled(g.textureStreaming);
+        m_app->textureStreamer().setDetail(g.textureDetail);
+        m_app->textureStreamer().setMemoryBudget(static_cast<size_t>(g.textureMemoryMb) * 1024 * 1024);
+    }
     if (auto* input = m_app->getModule<InputModule>())
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
-    m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));
+    if (!m_app->glTier()) m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));
     m_app->lighting().ambientColor = m_baseAmbient * g.brightness;
-    m_app->debugUi().setVisible(g.showDebugOverlay);
+    if (!m_app->glTier()) m_app->debugUi().setVisible(g.showDebugOverlay);
     m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(m_settings.gameplay.maxPhysicsStepsPerFrame));
     applyTextAndAccessibility(m_settings);
     crash::setOptIn(m_settings.privacy.sendCrashReports);

@@ -37,6 +37,7 @@ class InputModule : public Module {
 public:
     explicit InputModule(std::string path = "input.json", int players = 1);
     const char* name() const override { return "Input"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void frameEnd() override;

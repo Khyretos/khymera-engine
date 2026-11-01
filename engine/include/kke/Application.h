@@ -47,6 +47,7 @@ namespace kke {
 class BenchRecorder;
 struct BenchOptions;
 class SkyRenderer;
+class GlFrame;
 class ScreenGiPass;
 class ReflectionPass;
 class BehindPass;
@@ -283,7 +284,12 @@ public:
     Renderer& renderer() { return *m_renderer; }
     VulkanDevice& device() { return m_renderer->device(); }
     // The RHI device: GPU buffers for drawing (docs/plans/rhi.md, R1c).
-    rhi::Device& gpu() { return *m_gpu; }
+    rhi::Device& gpu() { return *m_device; }
+    // The GL tier (KKE_RENDERER=gl or gles, kke/GlFrame.h): no Renderer, no Vulkan device;
+    // only modules that draw there (Module::drawsOnGlTier) run.
+    bool glTier() const { return m_glFrame != nullptr; }
+    // The window's picture in pixels (the swapchain's on Vulkan).
+    glm::uvec2 frameSize() const;
     // The same on Vulkan, for buffers the Vulkan-only passes also use.
     rhi::VulkanGpuDevice& vulkanGpu() { return *m_gpu; }
     Camera& camera() { return m_camera; }
@@ -348,6 +354,8 @@ public:
     // live editor's look edits; the file is written only by saveMoodChanges).
     void setMoodValues(const Mood& mood);
     LightingBuffer& lightingBuffer() { return *m_lightingBuffer; }
+    // Set 0 of every lit pipeline, on either backend.
+    const rhi::BindGroupLayout& lightingLayout() const;
     // Screen-space global illumination (ENG-F01, kke/ScreenGi.h): light
     // bounced off what is on screen and shadow in corners and under things,
     // one frame late. Off by default (a compute pass, and the depth kept);
@@ -707,6 +715,8 @@ private:
     std::vector<std::pair<int, EventClaim>> m_eventClaims;
     int m_nextEventClaim = 1;
     void resolveInitOrder();
+    void startGlTier(bool es); // the constructor's GL branch (kke/GlFrame.h)
+    void drawGlFrame(float time);
     // Points the shadow map's descriptor set at its image (again after
     // ShadowMap::setTiles recreated it).
     void writeShadowMapDescriptor();
@@ -719,6 +729,10 @@ private:
 
     Window m_window;
     std::unique_ptr<Renderer> m_renderer; // created after window, needs it for the surface
+    std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
+    rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
+    std::vector<uint64_t> m_glShots;      // the test harness's screenshots this frame (GL tier)
+    std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) }; // colour-blind correction
     std::unique_ptr<DebugUi> m_debugUi;
     FrameViews m_frameViews;
     Camera m_camera;
@@ -867,6 +881,7 @@ private:
     float m_fixedAlpha = 1.0f;
 
     std::vector<std::unique_ptr<Module>> m_modules;
+    std::vector<std::unique_ptr<Module>> m_glLeftOut; // the GL tier: modules that draw only with Vulkan, never started
     std::vector<Module*> m_initOrder; // m_modules reordered so dependencies come first
     std::unordered_map<std::type_index, Module*> m_moduleByType;
 

@@ -1,0 +1,105 @@
+#pragma once
+
+// The GL tier's frame (docs/plans/rhi.md R2): what Application draws with
+// when KKE_RENDERER=gl or gles. A small frame of its own rather than the
+// Vulkan Renderer behind an abstraction: the key light's shadow cascades,
+// the scene into RGBA16F (the sky first), then the tone map into 8-bit
+// colour, shown in the window or read back for a screenshot. The CPU side
+// is the Vulkan frame's: LightingBuffer::compose, SkyResolver, ShadowMap's
+// cascades, makePostParams. What needs compute (GI, rays, volumetric fog,
+// the cloud noise, GPU culling) is off on this tier.
+
+#include "kke/Sky.h"
+#include "kke/ToneMap.h"
+#include "kke/rhi/Device.h"
+
+#include <glm/glm.hpp>
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+struct SDL_Window;
+
+namespace kke {
+
+struct Lighting;
+class Pipeline;
+namespace rhi {
+class GlDevice;
+class CommandList;
+}
+
+// Which GPU API the game draws with: KKE_RENDERER=gl (desktop GL 3.3 core),
+// gles (GLES 3.0), anything else or unset: Vulkan.
+enum class GpuBackend { Vulkan, Gl, Gles };
+GpuBackend gpuBackendFromEnvironment();
+// Sets SDL's GL attributes for `backend` (before the window is made).
+void prepareGlWindow(GpuBackend backend);
+
+class GlFrame {
+public:
+    static constexpr uint32_t kCascades = 4; // ShadowMap::kCascades, in a 2x2 atlas
+
+    // `window` was made with SDL_WINDOW_OPENGL after prepareGlWindow().
+    GlFrame(SDL_Window* window, bool es);
+    ~GlFrame();
+    GlFrame(const GlFrame&) = delete;
+    GlFrame& operator=(const GlFrame&) = delete;
+
+    rhi::GlDevice& device() { return *m_device; }
+
+    // Set 0 (the lighting block, the sky's reflections) and set 1 (the
+    // shadow map twice: cascades, point shadows) of every lit pipeline.
+    const rhi::BindGroupLayout& lightingLayout() const { return *m_lightingLayout; }
+    const rhi::BindGroupLayout& shadowLayout() const { return *m_shadowLayout; }
+    rhi::BindGroup lightingGroup() const { return m_lightingGroup; }
+    rhi::BindGroup shadowGroup() const { return m_shadowGroup; }
+
+    // The shadow atlas: one tile per cascade, `tileResolution()` texels a side.
+    uint32_t tileResolution() const { return m_tileResolution; }
+    glm::vec4 tileRect(uint32_t cascade) const; // x, y (top left), width, height in 0..1
+
+    // The sky for this frame: resolved on the CPU (SkyResolver), uploaded
+    // when it changed. Off async, every frame waits for the reflections
+    // (screenshots).
+    const SkyEnvironment& prepareSky(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
+    void setSkyAsync(bool on);
+
+    // The lighting block for this frame (LightingBuffer::compose).
+    void updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                        const glm::vec4* cascadeScaleOffsets, float skyTime);
+
+    // Starts drawing cascade `cascade` of the shadow atlas (the first clears it all).
+    rhi::CommandList& beginShadow(uint32_t cascade);
+    // Starts the scene at `width` x `height` and draws the sky.
+    rhi::CommandList& beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj);
+    // The tone map, then the window (`capture`: the picture read back first, top row first).
+    void finish(const PostParams& post, const std::array<glm::vec4, 3>& colorRows, std::vector<uint8_t>* capture);
+
+    uint32_t width() const { return m_width; }
+    uint32_t height() const { return m_height; }
+
+private:
+    struct Targets;
+
+    SDL_Window* m_window;
+    void* m_context = nullptr;
+    std::unique_ptr<rhi::GlDevice> m_device;
+    std::unique_ptr<Targets> m_targets;
+    uint32_t m_width = 0, m_height = 0, m_tileResolution = 2048;
+
+    std::unique_ptr<rhi::BindGroupLayout> m_lightingLayout, m_shadowLayout, m_oneTextureLayout, m_postLayout;
+    rhi::BindGroup m_lightingGroup{}, m_shadowGroup{}, m_skyGroup{}, m_postGroup{};
+    std::unique_ptr<rhi::Buffer> m_lightingBuffer;
+    std::unique_ptr<rhi::Texture> m_blackSky, m_skyImage, m_skyReflections;
+    uint32_t m_reflectionLevels = 0;
+    std::shared_ptr<const SkyImage> m_skyImageSource;
+    std::shared_ptr<const EnvMap> m_reflectionsSource;
+    SkyResolver m_resolver;
+    const SkyEnvironment* m_env = nullptr;
+    std::unique_ptr<Pipeline> m_sky, m_tonemap;
+};
+
+} // namespace kke

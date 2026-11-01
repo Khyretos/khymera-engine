@@ -530,8 +530,8 @@ void InputModule::updateTouch(double now) {
     const float dt = m_touchApplied < 0.0 ? 0.0f : static_cast<float>(now - m_touchApplied);
     m_touchApplied = now;
     if (m_app) {
-        const VkExtent2D e = m_app->renderer().extent();
-        m_touch.setScreen({ static_cast<float>(e.width), static_cast<float>(e.height) }, m_app->uiSafeRect());
+        const glm::uvec2 e = m_app->frameSize();
+        m_touch.setScreen({ static_cast<float>(e.x), static_cast<float>(e.y) }, m_app->uiSafeRect());
     }
     // Guess the layout from the actions (again when a script adds some),
     // then put the player's own back over it.
@@ -565,8 +565,8 @@ bool InputModule::claimTouch(const SDL_Event& e) {
     if (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION || e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) {
         const uint64_t id = e.tfinger.fingerID;
         if (e.type == SDL_EVENT_FINGER_DOWN && m_app) {
-            const VkExtent2D x = m_app->renderer().extent();
-            const glm::vec2 px(e.tfinger.x * static_cast<float>(x.width), e.tfinger.y * static_cast<float>(x.height));
+            const glm::uvec2 x = m_app->frameSize();
+            const glm::vec2 px(e.tfinger.x * static_cast<float>(x.x), e.tfinger.y * static_cast<float>(x.y));
             if (touchEnabled() && !m_touch.editing() && m_touch.controlAt(px) < 0) m_lookFingers.push_back(id);
         }
         lookFinger = std::find(m_lookFingers.begin(), m_lookFingers.end(), id) != m_lookFingers.end();
@@ -582,8 +582,8 @@ void InputModule::feedGesture(const SDL_Event& e) {
     if (e.type != SDL_EVENT_FINGER_DOWN && e.type != SDL_EVENT_FINGER_MOTION && e.type != SDL_EVENT_FINGER_UP && e.type != SDL_EVENT_FINGER_CANCELED) return;
     glm::vec2 frame(1.0f);
     if (m_app) {
-        const VkExtent2D x = m_app->renderer().extent();
-        frame = glm::vec2(static_cast<float>(x.width), static_cast<float>(x.height));
+        const glm::uvec2 x = m_app->frameSize();
+        frame = glm::vec2(static_cast<float>(x.x), static_cast<float>(x.y));
     }
     const glm::vec2 n(e.tfinger.x, e.tfinger.y);
     switch (e.type) {
@@ -614,8 +614,8 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
     if (!touchEnabled()) return false;
     const glm::vec2 frame = [&] {
         if (!m_app) return glm::vec2(0.0f);
-        const VkExtent2D x = m_app->renderer().extent();
-        return glm::vec2(static_cast<float>(x.width), static_cast<float>(x.height));
+        const glm::uvec2 x = m_app->frameSize();
+        return glm::vec2(static_cast<float>(x.x), static_cast<float>(x.y));
     }();
     // Window points (mouse events) to 0..1.
     auto normalized = [](SDL_WindowID id, float x, float y, glm::vec2& out) {

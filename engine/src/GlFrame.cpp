@@ -1,0 +1,248 @@
+#include "kke/GlFrame.h"
+
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EnvMap.h"
+#include "kke/LightingBuffer.h"
+#include "kke/Pipeline.h"
+#include "kke/rhi/GlDevice.h"
+
+#include <SDL3/SDL.h>
+
+#include <stdexcept>
+#include <string>
+
+namespace kke {
+
+GpuBackend gpuBackendFromEnvironment() {
+    const char* env = dev::env("KKE_RENDERER");
+    if (!env) return GpuBackend::Vulkan;
+    const std::string v = env;
+    if (v == "gl") return GpuBackend::Gl;
+    if (v == "gles") return GpuBackend::Gles;
+    return GpuBackend::Vulkan;
+}
+
+void prepareGlWindow(GpuBackend backend) {
+    const bool es = backend == GpuBackend::Gles;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 0 : 3);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+}
+
+namespace {
+
+// tonemap_post.frag's push constants (Renderer's PostPush).
+struct PostPush {
+    PostParams post;
+    glm::vec4 colorRow0, colorRow1, colorRow2;
+    glm::vec4 upscale;
+};
+static_assert(sizeof(PostPush) == 128);
+
+} // namespace
+
+struct GlFrame::Targets {
+    rhi::GlDevice& device;
+    rhi::GlDevice::Target shadow, scene, display;
+    explicit Targets(rhi::GlDevice& d) : device(d) {}
+    ~Targets() {
+        device.destroyTarget(display);
+        device.destroyTarget(scene);
+        device.destroyTarget(shadow);
+    }
+};
+
+GlFrame::GlFrame(SDL_Window* window, bool es) : m_window(window) {
+    SDL_GLContext context = SDL_GL_CreateContext(window);
+    if (!context) throw std::runtime_error(std::string("GL context: ") + SDL_GetError());
+    m_context = context;
+    m_device = std::make_unique<rhi::GlDevice>([](const char* name) { return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)); }, es);
+    SDL_GL_SetSwapInterval(0);
+    if (es) m_tileResolution = 1024; // a 2048 atlas: every GLES 3.0 device has one
+    m_targets = std::make_unique<Targets>(*m_device);
+    m_targets->shadow = m_device->createShadowTarget(m_tileResolution * 2, m_tileResolution * 2);
+
+    const uint16_t blackHalf[4] = { 0, 0, 0, 0x3C00 };
+    m_blackSky = m_device->createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA16F, rhi::Wrap::Repeat, false, false }, blackHalf);
+
+    // Set 0: the lighting block and the sky's reflections.
+    const std::vector<uint8_t> block = LightingBuffer::compose(Lighting{}, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
+    m_lightingBuffer = m_device->createBuffer({ block.size(), rhi::kUniformBuffer, rhi::Memory::Upload }, block.data());
+    const rhi::BindingLayout lighting[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment },
+                                             { 1, rhi::BindingType::Texture, rhi::kFragment } };
+    m_lightingLayout = m_device->createBindGroupLayout(lighting);
+    m_lightingGroup = m_device->createBindGroup(*m_lightingLayout);
+    // Set 1: the shadow atlas (and again where point shadows would be: never read, no slots).
+    const rhi::BindingLayout shadow[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
+    m_shadowLayout = m_device->createBindGroupLayout(shadow);
+    m_shadowGroup = m_device->createBindGroup(*m_shadowLayout);
+    {
+        rhi::BindingWrite w[2];
+        w[0].binding = 0;
+        w[0].texture = m_device->sampled(m_targets->shadow);
+        w[1].binding = 1;
+        w[1].texture = m_device->sampled(m_targets->shadow);
+        m_device->writeBindGroup(m_shadowGroup, *m_shadowLayout, w);
+    }
+    const rhi::BindingLayout oneTexture{ 0, rhi::BindingType::Texture, rhi::kFragment };
+    m_oneTextureLayout = m_device->createBindGroupLayout({ &oneTexture, 1 });
+    m_skyGroup = m_device->createBindGroup(*m_oneTextureLayout);
+    const rhi::BindingLayout post[3] = { { 0, rhi::BindingType::Texture, rhi::kFragment },
+                                         { 1, rhi::BindingType::Texture, rhi::kFragment },
+                                         { 2, rhi::BindingType::Texture, rhi::kFragment } };
+    m_postLayout = m_device->createBindGroupLayout(post);
+    m_postGroup = m_device->createBindGroup(*m_postLayout);
+
+    // The engine's sky and tone map shaders, the sky in its GL-tier variant.
+    PipelineConfig skyConfig;
+    skyConfig.useVertexInput = false;
+    skyConfig.cullMode = rhi::CullMode::None;
+    skyConfig.depthWriteEnable = false;
+    skyConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::mat4) };
+    skyConfig.bindGroupLayouts = { m_lightingLayout.get(), m_oneTextureLayout.get() };
+    m_sky = std::make_unique<Pipeline>(*m_device, rhi::RenderPassRef{}, "shaders/sky.vert.spv", "shaders/sky.gl.frag.spv", skyConfig);
+    PipelineConfig postConfig;
+    postConfig.useVertexInput = false;
+    postConfig.cullMode = rhi::CullMode::None;
+    postConfig.depthTestEnable = false;
+    postConfig.depthWriteEnable = false;
+    postConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(PostPush) };
+    postConfig.bindGroupLayouts = { m_postLayout.get() };
+    m_tonemap = std::make_unique<Pipeline>(*m_device, rhi::RenderPassRef{}, "shaders/rml_fullscreen.vert.spv", "shaders/tonemap_post.frag.spv", postConfig);
+}
+
+GlFrame::~GlFrame() {
+    // Everything GL goes while the context still exists.
+    m_sky.reset();
+    m_tonemap.reset();
+    m_targets.reset();
+    m_skyImage.reset();
+    m_skyReflections.reset();
+    m_blackSky.reset();
+    m_lightingBuffer.reset();
+    m_lightingLayout.reset();
+    m_shadowLayout.reset();
+    m_oneTextureLayout.reset();
+    m_postLayout.reset();
+    m_device.reset();
+    SDL_GL_DestroyContext(static_cast<SDL_GLContext>(m_context));
+}
+
+glm::vec4 GlFrame::tileRect(uint32_t cascade) const {
+    return glm::vec4(static_cast<float>(cascade % 2) * 0.5f, static_cast<float>(cascade / 2) * 0.5f, 0.5f, 0.5f);
+}
+
+void GlFrame::setSkyAsync(bool on) { m_resolver.setAsync(on); }
+
+const SkyEnvironment& GlFrame::prepareSky(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
+    const SkyEnvironment& env = m_resolver.resolve(sky, fog, flatAmbient);
+    m_env = &env;
+    // GL keeps a texture alive while it's bound, so no wait: the old one goes now.
+    const std::shared_ptr<const SkyImage> image = env.kind == Sky::Kind::Image ? env.image : nullptr;
+    if (image != m_skyImageSource) {
+        m_skyImage.reset();
+        if (image) {
+            const std::vector<uint16_t> half = image->toHalfRgba(1.0f);
+            m_skyImage = m_device->createTexture(
+                { image->width(), image->fullHeight(), 1, rhi::TextureFormat::RGBA16F, rhi::Wrap::RepeatAroundOnly, true, false }, half.data());
+        }
+        rhi::BindingWrite w;
+        w.texture = m_skyImage ? m_skyImage->ref() : m_blackSky->ref();
+        m_device->writeBindGroup(m_skyGroup, *m_oneTextureLayout, { &w, 1 });
+        m_skyImageSource = image;
+    }
+    if (env.reflections != m_reflectionsSource || !m_reflectionsSource) {
+        m_skyReflections.reset();
+        m_reflectionLevels = 0;
+        if (env.reflections) {
+            const std::vector<uint16_t> half = env.reflections->toHalfRgba();
+            const uint32_t w = static_cast<uint32_t>(env.reflections->levelWidth(0));
+            m_reflectionLevels = static_cast<uint32_t>(env.reflections->levelCount());
+            m_skyReflections = m_device->createTexture({ w, w / 2, m_reflectionLevels, rhi::TextureFormat::RGBA16F, rhi::Wrap::RepeatAroundOnly, true, false },
+                                                       half.data());
+        }
+        rhi::BindingWrite w[2];
+        w[0].binding = 0;
+        w[0].buffer = m_lightingBuffer->ref();
+        w[1].binding = 1;
+        w[1].texture = m_skyReflections ? m_skyReflections->ref() : m_blackSky->ref();
+        m_device->writeBindGroup(m_lightingGroup, *m_lightingLayout, w);
+        m_reflectionsSource = env.reflections;
+    }
+    return env;
+}
+
+void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                             const glm::vec4* cascadeScaleOffsets, float skyTime) {
+    glm::vec4 tiles[kCascades];
+    for (uint32_t c = 0; c < kCascades; ++c) tiles[c] = tileRect(c);
+    const std::vector<uint8_t> block = LightingBuffer::compose(lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels, SkyLife{},
+                                                               skyTime, tiles, cascadeScaleOffsets);
+    m_lightingBuffer->upload(block.data(), block.size());
+}
+
+rhi::CommandList& GlFrame::beginShadow(uint32_t cascade) {
+    const float clear[4] = { 0, 0, 0, 1 };
+    m_device->beginTarget(m_targets->shadow, clear, cascade == 0);
+    rhi::CommandList& list = m_device->commandList();
+    const glm::vec4 r = tileRect(cascade) * static_cast<float>(m_tileResolution * 2);
+    list.setViewport(r.x, r.y, r.z, r.w);
+    list.setScissor(static_cast<int32_t>(r.x), static_cast<int32_t>(r.y), static_cast<uint32_t>(r.z), static_cast<uint32_t>(r.w));
+    return list;
+}
+
+rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj) {
+    if (width != m_width || height != m_height) {
+        m_device->destroyTarget(m_targets->display);
+        m_device->destroyTarget(m_targets->scene);
+        m_targets->scene = m_device->createTarget(width, height, rhi::TextureFormat::RGBA16F, true);
+        m_targets->display = m_device->createTarget(width, height, rhi::TextureFormat::RGBA8, false);
+        rhi::BindingWrite w[3];
+        for (uint32_t i = 0; i < 3; ++i) {
+            w[i].binding = i;
+            w[i].texture = m_device->sampled(m_targets->scene); // no bloom (its share 0), no LUT (size 0)
+        }
+        m_device->writeBindGroup(m_postGroup, *m_postLayout, w);
+        m_width = width;
+        m_height = height;
+    }
+    const float clear[4] = { 0, 0, 0, 1 };
+    m_device->beginTarget(m_targets->scene, clear);
+    rhi::CommandList& list = m_device->commandList();
+    list.setViewport(0, 0, static_cast<float>(width), static_cast<float>(height));
+    list.setScissor(0, 0, width, height);
+    if (m_env && m_env->kind != Sky::Kind::None) {
+        m_sky->bind(list);
+        const rhi::BindGroup groups[2] = { m_lightingGroup, m_skyGroup };
+        list.bindGroups(*m_sky, 0, groups);
+        const glm::mat4 inv = glm::inverse(proj * view);
+        list.pushConstants(*m_sky, rhi::kFragment, 0, sizeof inv, &inv);
+        list.draw(3, 1, 0, 0);
+    }
+    return list;
+}
+
+void GlFrame::finish(const PostParams& post, const std::array<glm::vec4, 3>& colorRows, std::vector<uint8_t>* capture) {
+    const float clear[4] = { 0, 0, 0, 1 };
+    m_device->beginTarget(m_targets->display, clear);
+    rhi::CommandList& list = m_device->commandList();
+    list.setViewport(0, 0, static_cast<float>(m_width), static_cast<float>(m_height));
+    list.setScissor(0, 0, m_width, m_height);
+    m_tonemap->bind(list);
+    list.bindGroups(*m_tonemap, 0, { &m_postGroup, 1 });
+    PostPush push{ post, colorRows[0], colorRows[1], colorRows[2], glm::vec4(0.0f) };
+    push.post.tone.z = 1.0f; // an RGBA8 target: the shader encodes sRGB
+    push.post.tone.w = 0.0f; // no bloom
+    push.post.lookPower.w = 0.0f; // no colour LUT
+    list.pushConstants(*m_tonemap, rhi::kFragment, 0, sizeof push, &push);
+    list.draw(3, 1, 0, 0);
+    if (capture) *capture = m_device->readPixels(m_targets->display);
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(m_window, &w, &h);
+    m_device->presentToWindow(m_targets->display, static_cast<uint32_t>(w), static_cast<uint32_t>(h));
+    SDL_GL_SwapWindow(m_window);
+}
+
+} // namespace kke

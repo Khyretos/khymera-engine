@@ -24,6 +24,7 @@ public:
     explicit SettingsModule(std::string path = "settings.json") : m_path(std::move(path)) {}
 
     const char* name() const override { return "Settings"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
 
     EngineSettings& settings() { return m_settings; }

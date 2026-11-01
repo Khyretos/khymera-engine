@@ -1,4 +1,6 @@
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
+#include "kke/rhi/GlDevice.h"
 #include "kke/Xr.h"
 #include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
@@ -203,8 +205,13 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         headset = XrSession::start(title, &error);
         if (!headset) log::get("XR")->warn("no headset: {}; the game runs flat", error);
     }
+    if (const GpuBackend backend = gpuBackendFromEnvironment(); backend != GpuBackend::Vulkan) {
+        startGlTier(backend == GpuBackend::Gles);
+        return;
+    }
     m_renderer = std::make_unique<Renderer>(m_window);
     m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
+    m_device = m_gpu.get();
     if (headset) addModule<XrModule>(std::move(headset));
     {
         // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
@@ -604,6 +611,36 @@ void Application::writeShadowMapDescriptor() {
 }
 
 void Application::resolveInitOrder() {
+    if (m_glFrame) {
+        // The GL tier runs the modules that draw there, and those whose
+        // required modules all stay; the rest are kept (the game may hold
+        // them) but never started or called.
+        std::string leftOut;
+        for (bool changed = true; changed;) {
+            changed = false;
+            for (auto it = m_modules.begin(); it != m_modules.end();) {
+                bool keep = (*it)->drawsOnGlTier();
+                for (const auto& dep : (*it)->dependencies()) {
+                    if (!keep || !dep.required) continue;
+                    bool present = false;
+                    for (const auto& other : m_modules) {
+                        const Module& o = *other;
+                        present = present || std::type_index(typeid(o)) == dep.type;
+                    }
+                    keep = present;
+                }
+                if (keep) {
+                    ++it;
+                    continue;
+                }
+                leftOut += (leftOut.empty() ? "" : ", ") + std::string((*it)->name());
+                m_glLeftOut.push_back(std::move(*it));
+                it = m_modules.erase(it);
+                changed = true;
+            }
+        }
+        if (!leftOut.empty()) log::get("Application")->info("GL tier: left out {}", leftOut);
+    }
     m_moduleByType.clear();
     for (auto& m : m_modules) {
         // typeid(*m) resolves through the vtable to the concrete type, so
@@ -1052,16 +1089,20 @@ void Application::run() {
     // file:frames starts one now (600 frames unless it says).
     Profiler::get().nameThisThread("main");
     {
-        VkPhysicalDeviceProperties gpu{};
-        vkGetPhysicalDeviceProperties(device().physicalDevice(), &gpu);
-        crash::setContext("gpu", gpu.deviceName);
+        if (m_glFrame) {
+            crash::setContext("gpu", m_glFrame->device().caps().renderer + " (" + m_glFrame->device().caps().version + ")");
+        } else {
+            VkPhysicalDeviceProperties gpu{};
+            vkGetPhysicalDeviceProperties(device().physicalDevice(), &gpu);
+            crash::setContext("gpu", gpu.deviceName);
+        }
         crash::setContext("hardware tier", m_target.target->name);
         crash::setContext("backend", platform::backendName());
         std::string names;
         for (Module* m : m_initOrder) names += (names.empty() ? "" : ", ") + std::string(m->name());
         crash::setContext("modules", names);
     }
-    Profiler::get().setCounterSource([this](Profiler& p) {
+    if (!m_glFrame) Profiler::get().setCounterSource([this](Profiler& p) {
         const uint32_t gpu = p.intern("GPU frame ms"), rss = p.intern("Process memory MB"), vram = p.intern("GPU memory MB");
         if (const float g = m_renderer->lastGpuFrameTimeMs(); g >= 0.0f) p.counter(gpu, g);
         if (const double r = platform::residentMemoryMb(); r > 0.0) p.counter(rss, r);
@@ -1086,7 +1127,9 @@ void Application::run() {
             strength = 1.0f;
         }
         const auto rows = Accessibility::colorMatrixRows(mode, strength);
-        m_renderer->setColorRows({ rows[0], rows[1], rows[2] });
+        m_colorRows = { rows[0], rows[1], rows[2] };
+        if (!m_renderer) return; // the GL tier: read by its tone map, no motion blur
+        m_renderer->setColorRows(m_colorRows);
         setMotionBlur(m_motionBlurRequested);
     };
     const char* crashTest = dev::env("KKE_TEST_CRASH");
@@ -1110,7 +1153,7 @@ void Application::run() {
     // A benchmark measures the game, not the logo.
     if (!m_bench)
         if (auto options = BenchRecorder::fromEnvironment()) startBenchmark(*options);
-    if (m_introEnabled && !m_bench) playIntro();
+    if (m_introEnabled && !m_bench && !m_glFrame) playIntro();
     using BenchClock = std::chrono::steady_clock;
     auto msSince = [](BenchClock::time_point a, BenchClock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     std::vector<double> initMs;
@@ -1140,7 +1183,7 @@ void Application::run() {
         b.frameRateLimit = 0.0f;
         b.backgroundFrameRate = 0.0f;
         setResourceBudget(b);
-        m_renderer->setVSync(false);
+        if (m_renderer) m_renderer->setVSync(false);
         log::get("Replay")->info("verifying {}: {} frame(s), verdict to {}", m_replay->playbackPath, m_replay->playback.dts.size(), m_replay->verdictPath);
     }
     // What loading built, kept for the next start (docs/OPTIMIZATION.md #57).
@@ -1168,7 +1211,7 @@ void Application::run() {
             b.frameRateLimit = 0.0f;
             b.backgroundFrameRate = 0.0f;
             setResourceBudget(b);
-            m_renderer->setVSync(false);
+            if (m_renderer) m_renderer->setVSync(false);
         }
     }
     // After init(): a game that picks its mood while starting up is overridden.
@@ -1186,7 +1229,10 @@ void Application::run() {
 
     m_harness = Harness::fromEnvironment();
     if (m_harness) {
-        if (!m_harness->shots.empty()) m_renderer->enableCapture();
+        if (!m_harness->shots.empty()) {
+            if (m_renderer) m_renderer->enableCapture();
+            else m_glFrame->setSkyAsync(false); // the reflections in the first picture
+        }
         m_harness->pushDue(m_window.handle());
     }
     harness::setLiveInputBlocked(inputTapePlaying());
@@ -1206,6 +1252,74 @@ void Application::run() {
     BenchClock::time_point benchFrameStart{}, benchIdleEnd{}, benchLastRss{};
     bool benchCopyThisFrame = false;
     bool benchFrameOpen = false;
+    // The end of every frame, after either backend drew it: modules' frameEnd,
+    // the frame-rate cap, the benchmark's stages, the replay and test harness.
+    struct FrameEnd {
+        std::chrono::high_resolution_clock::time_point now;
+        uint32_t stepCap;
+        BenchClock::time_point benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd;
+        float gpuMs;
+    };
+    auto finishFrame = [&](const FrameEnd& f) {
+        for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
+
+        // In the background the governor's cap wins (a paused game in
+        // another window shouldn't keep a core and the GPU busy).
+        float limit = m_frameRateLimit;
+        const SDL_WindowFlags flags = SDL_GetWindowFlags(m_window.handle());
+        const bool background = !(flags & SDL_WINDOW_INPUT_FOCUS) || (flags & SDL_WINDOW_MINIMIZED);
+        if (background && m_budget.backgroundFrameRate > 0.0f)
+            limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
+        m_effectiveLimit = limit;
+        if (limit > 0.0f) {
+            auto frameEnd = lastFrameTime + std::chrono::duration<double>(1.0 / limit);
+            std::this_thread::sleep_until(frameEnd);
+        }
+        if (m_bench) {
+            benchIdleEnd = BenchClock::now();
+            m_bench->addStage(BenchRecorder::GpuWait, msSince(f.benchBeforeBegin, f.benchAfterBegin));
+            m_bench->addStage(BenchRecorder::Record, msSince(f.benchAfterUpdate, f.benchBeforeBegin) + msSince(f.benchAfterBegin, f.benchBeforeEnd));
+            m_bench->addStage(BenchRecorder::Present, msSince(f.benchBeforeEnd, f.benchAfterEnd));
+            m_bench->addStage(BenchRecorder::Idle, msSince(f.benchAfterEnd, benchIdleEnd));
+            m_bench->setFrameInfo(f.gpuMs, static_cast<int>(m_fixedStepsLastFrame), static_cast<int>(f.stepCap));
+        }
+        Profiler::get().endFrame(std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - f.now).count());
+        // KKE_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
+        if (crashTest && ++crashTestFrames == 20) {
+            const std::string how = crashTest;
+            if (how == "abort") std::abort();
+            if (how == "throw") throw std::runtime_error("KKE_TEST_CRASH: a test exception nobody catches");
+            *static_cast<volatile int*>(nullptr) = 1;
+        }
+        ++m_replay->frame;
+        if (m_replay->playing && m_replay->frame >= m_replay->playback.dts.size() && m_replay->playback.tape.finished()) {
+            m_replay->playing = false; // the player takes over
+            m_replay->reachedEnd = true;
+            m_replay->check.ended();
+            log::get("Replay")->info("replay finished after {} frame(s)", m_replay->frame);
+        }
+        // Verifying: done at the end, or at the first difference (the rest can't count).
+        if (m_replay->verifying && (m_replay->reachedEnd || m_replay->divergence) && !m_replay->quitPushed) {
+            m_replay->quitPushed = true;
+            SDL_Event quit{};
+            quit.type = SDL_EVENT_QUIT;
+            SDL_PushEvent(&quit);
+        }
+        harness::setLiveInputBlocked(inputTapePlaying()); // a replay or test tape plays: only its events count
+        m_replay->pushDue(m_window.handle());
+        if (m_harness) {
+            ++m_harness->frame;
+            m_harness->pushDue(m_window.handle());
+            // Quit once the frame count is reached and the last screenshot has come back from the GPU.
+            const bool shotsDone = m_harness->savedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
+            if (m_harness->quitAt && m_harness->frame >= m_harness->quitAt && shotsDone) {
+                SDL_Event quit{};
+                quit.type = SDL_EVENT_QUIT;
+                SDL_PushEvent(&quit);
+                m_harness->quitAt = 0;
+            }
+        }
+    };
     while (m_window.pollEvents([this](const SDL_Event& e) {
         if (m_harness && m_harness->recording) m_harness->tape.record(m_harness->frame, e);
         if (m_replay->record) m_replay->recording.tape.record(m_replay->frame, e);
@@ -1218,7 +1332,7 @@ void Application::run() {
         }
         for (const auto& [id, claim] : m_eventClaims)
             if (claim(e)) return;
-        m_debugUi->processEvent(e);
+        if (m_debugUi) m_debugUi->processEvent(e);
         for (Module* m : m_initOrder) {
             safeInvoke(m, "onEvent", [&] { m->onEvent(e); });
         }
@@ -1251,7 +1365,7 @@ void Application::run() {
                     benchLastRss = benchNow;
                 }
                 m_bench->endFrame(msSince(benchFrameStart, benchNow), rss);
-                if (m_benchShots) {
+                if (m_benchShots && m_renderer) {
                     for (BenchRecorder::ShotRequest& r : m_bench->takeShotRequests()) {
                         m_renderer->requestCapture(m_benchShots->requests.size());
                         m_benchShots->requests.push_back(std::move(r));
@@ -1277,10 +1391,14 @@ void Application::run() {
 
         if (m_harness) {
             Harness& h = *m_harness;
-            if (h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame && !m_renderer->canCapture())
-                log::get("TestHarness")->warn("this swapchain can't be read back: no screenshots");
-            for (; h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame; ++h.nextShot)
-                if (m_renderer->canCapture()) m_renderer->requestCapture(Harness::kTag | h.nextShot);
+            if (m_glFrame) { // read back at the end of this frame
+                for (; h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame; ++h.nextShot) m_glShots.push_back(Harness::kTag | h.nextShot);
+            } else {
+                if (h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame && !m_renderer->canCapture())
+                    log::get("TestHarness")->warn("this swapchain can't be read back: no screenshots");
+                for (; h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame; ++h.nextShot)
+                    if (m_renderer->canCapture()) m_renderer->requestCapture(Harness::kTag | h.nextShot);
+            }
         }
 
         // --- Pause/step: see Application.h for the full reasoning.
@@ -1362,6 +1480,14 @@ void Application::run() {
         if (m_bench) {
             m_bench->addStage(BenchRecorder::Simulate, msSince(benchNow, benchAfterSimulate));
             m_bench->addStage(BenchRecorder::Update, msSince(benchAfterSimulate, benchAfterUpdate));
+        }
+
+        if (m_glFrame) {
+            const auto benchBeforeDraw = BenchClock::now();
+            drawGlFrame(totalTime);
+            const auto benchAfterDraw = BenchClock::now();
+            finishFrame({ now, stepCap, benchAfterUpdate, benchBeforeDraw, benchBeforeDraw, benchBeforeDraw, benchAfterDraw, -1.0f });
+            continue;
         }
 
         // The views drawn this frame: split screen / picture-in-picture
@@ -1961,64 +2087,7 @@ void Application::run() {
             benchAfterEnd = BenchClock::now();
         }
 
-        for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
-
-        // In the background the governor's cap wins (a paused game in
-        // another window shouldn't keep a core and the GPU busy).
-        float limit = m_frameRateLimit;
-        const SDL_WindowFlags flags = SDL_GetWindowFlags(m_window.handle());
-        const bool background = !(flags & SDL_WINDOW_INPUT_FOCUS) || (flags & SDL_WINDOW_MINIMIZED);
-        if (background && m_budget.backgroundFrameRate > 0.0f)
-            limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
-        m_effectiveLimit = limit;
-        if (limit > 0.0f) {
-            auto frameEnd = lastFrameTime + std::chrono::duration<double>(1.0 / limit);
-            std::this_thread::sleep_until(frameEnd);
-        }
-        if (m_bench) {
-            benchIdleEnd = BenchClock::now();
-            m_bench->addStage(BenchRecorder::GpuWait, msSince(benchBeforeBegin, benchAfterBegin));
-            m_bench->addStage(BenchRecorder::Record, msSince(benchAfterUpdate, benchBeforeBegin) + msSince(benchAfterBegin, benchBeforeEnd));
-            m_bench->addStage(BenchRecorder::Present, msSince(benchBeforeEnd, benchAfterEnd));
-            m_bench->addStage(BenchRecorder::Idle, msSince(benchAfterEnd, benchIdleEnd));
-            m_bench->setFrameInfo(m_renderer->lastGpuFrameTimeMs(), static_cast<int>(m_fixedStepsLastFrame), static_cast<int>(stepCap));
-        }
-        Profiler::get().endFrame(std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - now).count());
-        // KKE_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
-        if (crashTest && ++crashTestFrames == 20) {
-            const std::string how = crashTest;
-            if (how == "abort") std::abort();
-            if (how == "throw") throw std::runtime_error("KKE_TEST_CRASH: a test exception nobody catches");
-            *static_cast<volatile int*>(nullptr) = 1;
-        }
-        ++m_replay->frame;
-        if (m_replay->playing && m_replay->frame >= m_replay->playback.dts.size() && m_replay->playback.tape.finished()) {
-            m_replay->playing = false; // the player takes over
-            m_replay->reachedEnd = true;
-            m_replay->check.ended();
-            log::get("Replay")->info("replay finished after {} frame(s)", m_replay->frame);
-        }
-        // Verifying: done at the end, or at the first difference (the rest can't count).
-        if (m_replay->verifying && (m_replay->reachedEnd || m_replay->divergence) && !m_replay->quitPushed) {
-            m_replay->quitPushed = true;
-            SDL_Event quit{};
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
-        }
-        harness::setLiveInputBlocked(inputTapePlaying()); // a replay or test tape plays: only its events count
-        m_replay->pushDue(m_window.handle());
-        if (m_harness) {
-            ++m_harness->frame;
-            m_harness->pushDue(m_window.handle());
-            // Quit once the frame count is reached and the last screenshot has come back from the GPU.
-            const bool shotsDone = m_harness->savedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
-            if (m_harness->quitAt && m_harness->frame >= m_harness->quitAt && shotsDone) {
-                SDL_Event quit{};
-                quit.type = SDL_EVENT_QUIT;
-                SDL_PushEvent(&quit);
-                m_harness->quitAt = 0;
-            }
-        }
+        finishFrame({ now, stepCap, benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd, m_renderer->lastGpuFrameTimeMs() });
     }
     Accessibility::get().removeOnChange(accessibilityListener);
     if (m_harness) {
@@ -2583,8 +2652,18 @@ void Application::setResourceBudget(const ResourceBudget& budget) {
                                budget.useEverything ? " (use everything)" : "");
 }
 
-rhi::RenderPassRef Application::scenePass() const { return { rhi::VulkanCommandList::toHandle(m_renderer->renderPass()) }; }
-rhi::RenderPassRef Application::shadowPass() const { return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) }; }
+rhi::RenderPassRef Application::scenePass() const {
+    if (m_glFrame) return {}; // GL has no passes
+    return { rhi::VulkanCommandList::toHandle(m_renderer->renderPass()) };
+}
+rhi::RenderPassRef Application::shadowPass() const {
+    if (m_glFrame) return {};
+    return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) };
+}
+
+const rhi::BindGroupLayout& Application::lightingLayout() const {
+    return m_glFrame ? m_glFrame->lightingLayout() : m_lightingBuffer->bindGroupLayout();
+}
 
 VkDescriptorSet Application::textureSet(const std::string& path) {
     if (path.empty()) return VK_NULL_HANDLE;
@@ -2639,9 +2718,16 @@ void Application::removeEventClaim(int id) {
     std::erase_if(m_eventClaims, [id](const auto& c) { return c.first == id; });
 }
 
+glm::uvec2 Application::frameSize() const {
+    if (m_renderer) return { m_renderer->extent().width, m_renderer->extent().height };
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(m_window.handle(), &w, &h);
+    return { static_cast<uint32_t>(std::max(w, 0)), static_cast<uint32_t>(std::max(h, 0)) };
+}
+
 ScreenRect Application::uiSafeRect() const {
-    const VkExtent2D extent = m_renderer->extent();
-    const float width = static_cast<float>(extent.width), height = static_cast<float>(extent.height);
+    const glm::uvec2 extent = frameSize();
+    const float width = static_cast<float>(extent.x), height = static_cast<float>(extent.y);
     ScreenRect system;
     int windowW = 0, windowH = 0;
     SDL_Rect safe{};
@@ -2654,6 +2740,101 @@ ScreenRect Application::uiSafeRect() const {
     }
     const float margin = std::round(uiMarginFraction(m_uiProfile) * std::min(width, height));
     return safeScreenRect(width, height, system, margin);
+}
+
+// The GL tier (KKE_RENDERER=gl or gles, docs/plans/rhi.md R2): a GL context
+// and kke/GlFrame instead of the Vulkan Renderer. What the constructor makes
+// for Vulkan after this point (the lighting buffers, shadow maps, texture
+// streaming, the developer UI) is not made; the layouts every lit pipeline
+// names are.
+void Application::startGlTier(bool es) {
+    m_glFrame = std::make_unique<GlFrame>(m_window.handle(), es);
+    m_device = &m_glFrame->device();
+    const rhi::GlDevice::Caps& caps = m_glFrame->device().caps();
+    log::get("Application")->info("GL tier: {} on {}; modules that draw only with Vulkan are left out", caps.version, caps.renderer);
+    if (const char* env = dev::env("KKE_TONEMAP"); env && *env) {
+        m_toneMapperOverride = parseToneMapper(env);
+        if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
+    }
+    m_mood = std::make_unique<Mood>();
+    if (const char* env = dev::env("KKE_MOOD"); env && *env) m_moodOverride = env;
+    m_shadowMapLayout = nullptr; // set 1 is the frame's own
+    const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
+    m_materialTextureLayout = m_device->createBindGroupLayout({ &binding, 1 });
+}
+
+void Application::drawGlFrame(float time) {
+    int width = 0, height = 0;
+    SDL_GetWindowSizeInPixels(m_window.handle(), &width, &height);
+    if (width <= 0 || height <= 0) return; // minimised
+    const Camera& c = m_camera;
+    const float aspect = static_cast<float>(width) / static_cast<float>(height);
+    const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
+    const glm::mat4 proj = engineProjection(c.fovDegrees, aspect, c.nearPlane, c.farPlane);
+    if (m_toneMapperOverride) m_lighting.toneMapper = *m_toneMapperOverride;
+
+    // The key light's cascades, as the Vulkan frame makes them (one view).
+    constexpr float kShadowDistance = 80.0f;
+    const glm::vec3 lightDir = m_lighting.lights[0].direction;
+    glm::vec3 forward = c.target - c.position;
+    if (glm::dot(forward, forward) < 1e-12f) forward = glm::vec3(0.0f, 0.0f, -1.0f);
+    const auto spheres = ShadowMap::cascadeSpheres(c.position, forward, 1.0f / std::abs(proj[1][1]), std::abs(proj[1][1] / proj[0][0]),
+                                                   std::max(0.01f, c.nearPlane), std::min(c.farPlane, kShadowDistance));
+    const glm::vec4& far = spheres[ShadowMap::kCascades - 1];
+    const uint32_t tileRes = m_glFrame->tileResolution();
+    const glm::mat4 lightViewProj = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
+    std::array<glm::vec4, ShadowMap::kCascades> scaleOffsets;
+    std::array<glm::mat4, ShadowMap::kCascades> cascades;
+    for (uint32_t i = 0; i < ShadowMap::kCascades; ++i) {
+        scaleOffsets[i] = i + 1 == ShadowMap::kCascades
+            ? glm::vec4(1.0f, 1.0f, 0.0f, 0.0f)
+            : ShadowMap::cascadeScaleOffset(lightViewProj, lightDir, far.w, glm::vec3(spheres[i]), spheres[i].w, tileRes);
+        cascades[i] = ShadowMap::cascadeViewProj(lightViewProj, scaleOffsets[i]);
+    }
+    m_frameViews.count = 1;
+    m_frameViews.viewProj[0] = proj * view;
+    m_frameViews.proj[0] = proj;
+    m_frameViews.eye[0] = c.position;
+    m_frameViews.cascades[0] = cascades;
+
+    m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
+    m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);
+
+    if (m_lighting.shadowsEnabled) {
+        ShadowRenderContext shadowCtx{};
+        for (uint32_t i = 0; i < ShadowMap::kCascades; ++i) {
+            rhi::CommandList& list = m_glFrame->beginShadow(i);
+            shadowCtx.list = &list;
+            shadowCtx.lightViewProj = cascades[i];
+            shadowCtx.cascade = i;
+            shadowCtx.tile = i;
+            for (Module* m : m_initOrder) safeInvoke(m, "renderShadow", [&] { m->renderShadow(shadowCtx); });
+        }
+    }
+
+    rhi::CommandList& list = m_glFrame->beginScene(static_cast<uint32_t>(width), static_cast<uint32_t>(height), view, proj);
+    RenderContext renderCtx{};
+    renderCtx.list = &list;
+    renderCtx.view = view;
+    renderCtx.proj = proj;
+    renderCtx.cameraPos = c.position;
+    renderCtx.aspectRatio = aspect;
+    for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(renderCtx); });
+    for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
+
+    std::vector<uint8_t> pixels;
+    const bool capture = !m_glShots.empty();
+    m_glFrame->finish(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows, capture ? &pixels : nullptr);
+    for (uint64_t tag : m_glShots) {
+        if (!m_harness || !(tag & Harness::kTag)) continue;
+        Renderer::FrameCapture shot;
+        shot.tag = tag;
+        shot.width = m_glFrame->width();
+        shot.height = m_glFrame->height();
+        shot.rgba = pixels;
+        m_harness->save(shot);
+    }
+    m_glShots.clear();
 }
 
 } // namespace kke
