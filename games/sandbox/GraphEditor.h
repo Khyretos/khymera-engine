@@ -4,6 +4,8 @@
 
 #include <glm/glm.hpp>
 
+#include <map>
+
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,6 +53,12 @@ class GraphWires;
 // - Group, then tap blocks, then Make a block: they become your own block
 //   (kke::NodeGraph::makeBlock), listed under My blocks. Open on it shows
 //   inside, where its Start has its name; Back goes out again.
+// - New block makes an empty one of your own to build from nothing; its
+//   Start and End have "+ In" / "+ Out" to give it values in and out, each
+//   with a type button and an x.
+// - Variables (the list's top): + New variable, then each one has a name,
+//   a type, a start value, "Each thing" or "Shared", and a Get and a Set
+//   block to add.
 class GraphEditor {
 public:
     GraphEditor();
@@ -76,6 +84,9 @@ public:
     void setRuntimeError(int node, const std::string& message);
     // `node` just ran: it and the wires into it light up for a moment.
     void ran(int node);
+    // A value just went along the wire into `pin` of `node` (CompileOptions::
+    // watch): shown on that input as "= 7" while the game plays.
+    void saw(int node, const std::string& pin, const std::string& text);
     // The block ids a "What" port can be set to, in palette order.
     void setBlockChoices(std::vector<std::string> blocks) { m_blocks = std::move(blocks); }
 
@@ -130,6 +141,9 @@ private:
     void setValue(int node, const std::string& pin, const std::string& value);
     int hitWire(const glm::vec2& world) const;
     void openFitsMenu(const PinRef& from, const glm::vec2& world);
+    void variableClick(const std::string& act, const std::string& name);
+    void variableValue(const std::string& name, const std::string& field, const std::string& value);
+    void blockPinClick(const std::string& act, int node, const std::string& pin);
 
     Rml::Context* m_context = nullptr;
     Rml::ElementDocument* m_doc = nullptr;
@@ -178,6 +192,7 @@ private:
     bool m_showLua = false;
     struct Lit { int node; float left; };
     std::vector<Lit> m_lit;       // nodes that just ran, and for how much longer
+    std::map<std::pair<int, std::string>, std::string> m_seen; // the last value into each wired input
 
     std::vector<Wire> m_wires;
     bool m_changed = false, m_moved = false, m_closeAsked = false, m_needRebuild = false;

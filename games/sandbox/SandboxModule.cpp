@@ -189,6 +189,7 @@ void SandboxModule::init(kke::Application& app) {
     // (with KKE_SANDBOX_LAYOUT: converts an old layout, and the automated
     // round-trip check in tests/sandbox_roundtrip.sh).
     if (const char* save = std::getenv("KKE_SANDBOX_SAVE")) saveLayout(save);
+    openLookFromEnv();
     if (auto* ui = app.getModule<kke::UiModule>(); ui && ui->context()) {
         m_palette.attach(ui->context(), *ui);
         m_palette.onPress = [this](const std::string& id) {

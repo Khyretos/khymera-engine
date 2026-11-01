@@ -25,6 +25,7 @@
 #include "kke/ScriptVM.h"
 #include "kke/ai/AiScript.h"
 
+#include <lauxlib.h>
 #include <lua.h>
 #endif
 
@@ -282,6 +283,9 @@ struct SandboxModule::PlayGraphs {
     double score = 0.0;
     bool scored = false;
     std::vector<std::pair<std::string, int>> ran;
+    // Values that went along the wires of the graph being edited (graph.saw).
+    struct Seen { int node; std::string pin, text; };
+    std::vector<Seen> seen;
 
     // Animals and the people they see (ai.add from the animal recipes).
     kke::ai::AiWorld ai{ 2026 };
@@ -354,6 +358,21 @@ void SandboxModule::initGraphs() {
         if (m_graphs->ran.size() < 512) m_graphs->ran.emplace_back(m_graphs->vm->currentSource(), int(lua_tointeger(L, 1)));
         return 0;
     });
+    // What went along a wire (kke::CompileOptions::watch): only for the
+    // graph open in the editor, and passed on unchanged.
+    g.vm->registerFunction("graph", "saw", [this](lua_State* L) {
+        lua_settop(L, 3);
+        if (m_graphs->seen.size() < 512 && m_graphs->editor.isOpen() && m_graphs->vm->currentSource() == m_graphs->editingSource) {
+            size_t len = 0;
+            const char* text = luaL_tolstring(L, 3, &len);
+            std::string shown(text, std::min<size_t>(len, 24));
+            if (len > 24) shown += "...";
+            const char* pin = lua_tostring(L, 2);
+            m_graphs->seen.push_back({ int(lua_tointeger(L, 1)), pin ? pin : "", std::move(shown) });
+            lua_pop(L, 1);
+        }
+        return 1;
+    });
     g.vm->printSink = [this](const std::string& source, const std::string& text) { kke::log::get(name())->info("{}: {}", source, text); };
     g.library = kke::NodeLibrary::fromApi(g.vm->apiFunctions(), g.vm->apiEvents());
     if (auto* ui = m_app->getModule<kke::UiModule>(); ui && ui->context())
@@ -362,8 +381,12 @@ void SandboxModule::initGraphs() {
         kke::log::get(name())->info("no RmlUi context: the node graph editor (Look) is off");
 #endif
     m_graphsDirty = true;
+}
+
+void SandboxModule::openLookFromEnv() {
     // KKE_SANDBOX_LOOK=<block id>|level: start with that graph open
-    // (screenshots, trying the editor headless).
+    // (screenshots, trying the editor headless). After the level loads,
+    // which closes any open graph.
     if (const char* look = kke::dev::env("KKE_SANDBOX_LOOK"); look && *look && lookAvailable()) {
         if (std::strcmp(look, "level") == 0) openThingGraph(0);
         else openRecipe(look);
@@ -736,6 +759,7 @@ void SandboxModule::updateGraphs(float dt) {
         }
         for (Want& w : want) {
             w.options.trace = "graph.ran";
+            w.options.watch = "graph.saw";
             kke::CompiledGraph c = kke::compileGraph(w.graph, g.library, w.options);
             const bool editing = w.source == g.editingSource;
             auto it = g.loaded.find(w.source);
@@ -747,6 +771,7 @@ void SandboxModule::updateGraphs(float dt) {
             if (editing && (!same || it == g.loaded.end())) {
                 kke::CompileOptions plain = w.options;
                 plain.trace.clear();
+                plain.watch.clear();
                 g.editor.setCompiled(c, kke::compileGraph(w.graph, g.library, plain).lua);
             }
             g.loaded[w.source].compiled = std::move(c);
@@ -802,6 +827,8 @@ void SandboxModule::updateGraphs(float dt) {
     for (const auto& [source, node] : g.ran)
         if (source == g.editingSource) g.editor.ran(node);
     g.ran.clear();
+    for (const PlayGraphs::Seen& v : g.seen) g.editor.saw(v.node, v.pin, v.text);
+    g.seen.clear();
 #endif
 }
 
