@@ -13,6 +13,7 @@
 #include "kke/Mesh.h"
 #include "kke/ModelAsset.h"
 #include "kke/Pipeline.h"
+#include "kke/RayScene.h"
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
@@ -583,6 +584,7 @@ private:
         struct Part {
             uint32_t geometry = 0;  // RayScene::Geometry
             glm::vec4 color{1.0f};  // linear albedo
+            RayMaterial material{}; // rigid parts: RayScene::material of it, made once (its colour times the tint per instance)
         };
         std::vector<Part> parts;
     };

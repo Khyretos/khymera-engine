@@ -18,6 +18,7 @@
 #include "kke/Occlusion.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
+#include "kke/Profiler.h"
 #include "kke/RayScene.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -2800,7 +2801,8 @@ const ModelModule::StandIn& ModelModule::rigidFor(ModelId id, RayScene& scene, b
             positions.push_back(v.position);
             normals.push_back(v.normal);
         }
-        out.parts.push_back({ scene.addTriangles(positions, indices, &normals), partColor(data, m) });
+        const uint32_t geometry = scene.addTriangles(positions, indices, &normals);
+        out.parts.push_back({ geometry, partColor(data, m), scene.material(geometry, glm::vec4(1.0f)) });
     }
     return out;
 }
@@ -2853,11 +2855,16 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
         it = m_skinnedRays.erase(it);
     }
     std::unordered_set<InstanceId> refitted;
+    uint32_t shown = 0, rigidParts = 0, skinnedParts = 0;
     for (auto& [iid, inst] : m_instances) {
         if (!inst.visible) continue;
+        ++shown;
         for (const StandIn::Part& part : rigidFor(inst.model, scene, context.classic).parts) {
-            materials.push_back(scene.material(part.geometry, part.color * glm::vec4(inst.tint, 1.0f)));
+            RayMaterial m = part.material;
+            m.color = part.color * glm::vec4(inst.tint, 1.0f);
+            materials.push_back(m);
             scene.add(part.geometry, inst.transform, static_cast<uint32_t>(materials.size() - 1));
+            ++rigidParts;
         }
         // Skinned parts: their skinned vertices this frame (model space), refitted; KKE over a simplified index list.
         // A shared-pose follower is its leader's geometry, refitted once however many follow it.
@@ -2914,9 +2921,17 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             m.normalOffset = offsetof(Vertex, normal);
             materials.push_back(m);
             scene.add(parts[si].geometry, inst.transform, static_cast<uint32_t>(materials.size() - 1));
+            ++skinnedParts;
             ++si;
         }
     }
+    // What the walk did, for a capture (KKE_PROFILE): the instances shown and the parts each kind added.
+    Profiler& profiler = Profiler::get();
+    static const uint32_t shownId = profiler.intern("rays: model instances"), rigidId = profiler.intern("rays: rigid parts"),
+                          skinnedId = profiler.intern("rays: skinned parts");
+    profiler.counter(shownId, shown);
+    profiler.counter(rigidId, rigidParts);
+    profiler.counter(skinnedId, skinnedParts);
 }
 
 } // namespace kke
