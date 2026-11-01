@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <limits>
@@ -464,6 +465,61 @@ void Terrain::generate(const Noise& noise) {
     ++m_version;
 }
 
+namespace {
+
+// One octave stack of generate()'s noise at a point, and the largest it can be (the sum of the octaves' amplitudes).
+float fbm(const GradientNoise& gn, const Terrain::Noise& noise, double x, double z, float feature, float* range) {
+    const int octaves = std::clamp(noise.octaves, 1, 10);
+    const float rough = std::clamp(noise.roughness, 0.05f, 0.95f);
+    double freq = 1.0 / feature;
+    float amp = 1.0f, sum = 0.0f, total = 0.0f;
+    for (int o = 0; o < octaves; ++o) {
+        // Wrapped to the noise's 256-cell period first, so far from the origin the float keeps its precision.
+        const double px = std::fmod(x * freq, 256.0) + 17.3 * o, pz = std::fmod(z * freq, 256.0) - 9.1 * o;
+        const float n = gn(static_cast<float>(px), static_cast<float>(pz));
+        sum += amp * (noise.ridged ? 1.0f - std::abs(n) : n);
+        total += amp;
+        freq *= 2.0;
+        amp *= rough;
+    }
+    if (range) *range = total;
+    return sum;
+}
+
+float tileFeature(const Terrain::Noise& noise) { return noise.feature > 0.0f ? noise.feature : 256.0f; }
+
+} // namespace
+
+float Terrain::tileNoiseHeight(const Noise& noise, int64_t gx, int64_t gz, float spacing) {
+    const GradientNoise gn(noise.seed);
+    float range = 1.0f;
+    const float sum = fbm(gn, noise, static_cast<double>(gx) * spacing, static_cast<double>(gz) * spacing, tileFeature(noise), &range);
+    // Fixed scaling: plain noise is about -range..range, ridged 0..range (it is rarely near either end).
+    const float t = noise.ridged ? sum / range : 0.5f + 0.5f * sum / range;
+    return std::max(0.0f, noise.height) * t;
+}
+
+void Terrain::generateTile(const Noise& noise, int64_t x0, int64_t z0) {
+    const GradientNoise gn(noise.seed);
+    const float s = spacing(), feature = tileFeature(noise), height = std::max(0.0f, noise.height);
+    for (int z = 0; z < m_n; ++z)
+        for (int x = 0; x < m_n; ++x) {
+            float range = 1.0f;
+            const float sum = fbm(gn, noise, static_cast<double>(x0 + x) * s, static_cast<double>(z0 + z) * s, feature, &range);
+            m_heights[size_t(z) * size_t(m_n) + size_t(x)] = height * (noise.ridged ? sum / range : 0.5f + 0.5f * sum / range);
+        }
+    m_tiled = true;
+    m_tileNoise = noise;
+    m_tileX0 = x0;
+    m_tileZ0 = z0;
+    ++m_version;
+}
+
+float Terrain::edgeSample(int x, int z) const {
+    if (!m_tiled || (x >= 0 && z >= 0 && x < m_n && z < m_n)) return sample(x, z);
+    return tileNoiseHeight(m_tileNoise, m_tileX0 + x, m_tileZ0 + z, spacing());
+}
+
 bool Terrain::loadImage(const std::filesystem::path& file, float height, std::string* error) {
     int w = 0, h = 0, channels = 0;
     std::unique_ptr<stbi_us, void (*)(void*)> px(stbi_load_16(file.string().c_str(), &w, &h, &channels, 1), stbi_image_free);
@@ -623,7 +679,8 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
         Vertex v;
         v.position = m_corner + glm::vec3(float(x) * s, sample(x, z), float(z) * s);
         // Normals from the full-detail samples, so distant chunks shade like near ones.
-        v.normal = glm::normalize(glm::vec3(sample(x - 1, z) - sample(x + 1, z), 2.0f * s, sample(x, z - 1) - sample(x, z + 1)));
+        // A streamed tile (generateTile) looks past its edge, so neighbouring tiles shade alike there.
+        v.normal = glm::normalize(glm::vec3(edgeSample(x - 1, z) - edgeSample(x + 1, z), 2.0f * s, edgeSample(x, z - 1) - edgeSample(x, z + 1)));
         v.color = colorAt(x, z);
         v.uv = glm::vec2(0.0f); // DynamicMeshRenderer: uv.x is glow
         return v;

@@ -4,7 +4,7 @@
 // with the model matrix and tint per instance (binding 1) instead of in
 // push constants, so N copies of a mesh part are one draw call. Original:
 // kke::ModelModule's vertex shader: cube.vert plus per-instance tint and
-// world-grid overlay parameters passed through push constants (96 bytes,
+// world-grid overlay parameters passed through push constants (112 bytes,
 // under the 128-byte guaranteed minimum).
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inColor;
@@ -16,6 +16,7 @@ layout(location = 9) in vec4 inModel1;
 layout(location = 10) in vec4 inModel2;
 layout(location = 11) in vec4 inModel3;
 layout(location = 12) in vec4 inTint;
+layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (kke::lodFadeKeep)
 
 layout(location = 0) out vec3 fragColor;
 layout(location = 1) out vec3 fragNormalWorld;
@@ -25,11 +26,13 @@ layout(location = 4) out vec2 fragMetallicRoughness;
 layout(location = 5) out vec2 fragUV;
 layout(location = 6) out vec3 fragOverlayPos;    // metres, in the object's rest shape
 layout(location = 7) out vec3 fragOverlayNormal;
+layout(location = 8) flat out vec2 fragKeep;
 
 layout(push_constant) uniform PushConstants {
     mat4 model;    // unused here, but model[0] = the wind (ENG-F79): xz direction, m/s, seconds
     vec4 material; // x metallic, y roughness, z overlay cell size in metres (0 = off), w overlay strength
     vec4 tint;     // rgb: material colour x instance tint (sRGB); w: overlay scale for pre-transformed (deformed) vertices, 0 = from the model matrix
+    vec4 keep;     // unused here: per instance (inKeep)
 } pc;
 
 struct GPULight { vec4 directionOrPosition; vec4 colorIntensity; vec4 params; };
@@ -60,4 +63,5 @@ void main() {
     fragPosLightSpace = lighting.lightViewProj * worldPos;
     fragMetallicRoughness = pc.material.xy;
     fragUV = inUV;
+    fragKeep = inKeep.xy;
 }

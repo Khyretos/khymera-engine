@@ -1,7 +1,7 @@
 kke_add_game(jiggle_demo main.cpp JiggleDemoModule.cpp)
 target_link_libraries(jiggle_demo PRIVATE kke_engine)
 engine_copy_runtime_file(jiggle_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/jiggle_demo/game.json)
-foreach(shader model.vert model_instanced.vert shadow_instanced.vert model.frag cube.vert cube.frag glow.frag translucent_absorb.frag translucent_light.frag impostor.vert impostor.frag shadow.vert shadow.frag hair.vert hair.frag hair_shadow.vert hair_points.comp)
+foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert model.frag cube.vert cube.frag glow.frag translucent_absorb.frag translucent_light.frag impostor.vert impostor.frag shadow.vert shadow.frag hair.vert hair.frag hair_shadow.vert hair_points.comp)
     engine_add_shader(jiggle_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 # The body: our CC0 Vitruvian woman, copied next to the executable with its licence note

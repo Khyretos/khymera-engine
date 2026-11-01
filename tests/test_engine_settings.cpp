@@ -28,6 +28,8 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.graphics.showDebugOverlay = false;
     s.graphics.autoLod = false;
     s.graphics.lodBias = 1.75f;
+    s.graphics.lodFade = 0.5f;
+    s.graphics.impostors = false;
     s.audio.master = 10;
     s.audio.music = 0;
     s.audio.effects = 100;
@@ -52,6 +54,13 @@ TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     wild.graphics.lodBias = 0.0f;
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 0.25f);
+    EXPECT_FLOAT_EQ(s.graphics.lodFade, 0.25f);
+    EngineSettings fade = kke::settingsFromJson(R"({"graphics": {"lodFade": 5}})");
+    fade.sanitize();
+    EXPECT_FLOAT_EQ(fade.graphics.lodFade, 1.0f);
+    fade.graphics.lodFade = -1.0f;
+    fade.sanitize();
+    EXPECT_FLOAT_EQ(fade.graphics.lodFade, 0.0f);
 }
 
 TEST(EngineSettings, MissingKeysKeepDefaults) {

@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <stdexcept>
 
@@ -41,6 +42,7 @@ void EngineSettings::sanitize() {
     graphics.upscaleSharpness = std::clamp(graphics.upscaleSharpness, 0.0f, 2.0f);
     graphics.uiScale = std::clamp(graphics.uiScale, 0.5f, 2.5f);
     graphics.lodBias = std::clamp(graphics.lodBias, 0.25f, 4.0f);
+    graphics.lodFade = std::isfinite(graphics.lodFade) ? std::clamp(graphics.lodFade, 0.0f, 1.0f) : 0.25f;
     graphics.msaa = graphics.msaa >= 8 ? 8 : graphics.msaa >= 4 ? 4 : graphics.msaa >= 2 ? 2 : 1;
     graphics.shadowResolution = graphics.shadowResolution >= 2048 ? 2048 : 1024;
     audio.master = std::clamp(audio.master, 0, 100);
@@ -70,7 +72,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
-           graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.brightness == o.graphics.brightness &&
+           graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodFade == o.graphics.lodFade && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.brightness == o.graphics.brightness &&
            graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
            audio.master == o.audio.master && audio.music == o.audio.music && audio.effects == o.audio.effects &&
            audio.muteWhenUnfocused == o.audio.muteWhenUnfocused &&
@@ -95,7 +97,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["graphics"] = {
         {"fullscreen", s.graphics.fullscreen}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
-        {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"brightness", s.graphics.brightness},
+        {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"brightness", s.graphics.brightness},
         {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
     };
     j["audio"] = {
@@ -155,6 +157,8 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "occlusionCulling", s.graphics.occlusionCulling);
     readIfPresent(g, "autoLod", s.graphics.autoLod);
     readIfPresent(g, "lodBias", s.graphics.lodBias);
+    readIfPresent(g, "lodFade", s.graphics.lodFade);
+    readIfPresent(g, "impostors", s.graphics.impostors);
     readIfPresent(g, "shadowRays", s.graphics.shadowRays);
     readIfPresent(g, "contactShadows", s.graphics.contactShadows);
     readIfPresent(g, "upscaler", s.graphics.upscaler);

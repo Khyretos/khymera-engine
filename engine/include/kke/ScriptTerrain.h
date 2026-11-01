@@ -1,9 +1,11 @@
 #pragma once
 // ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md).
 #include "kke/Terrain.h"
+#include "kke/TerrainStream.h"
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -52,6 +54,11 @@ public:
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
     size_t chunkCount() const { return m_meshes.size(); }
     size_t drawnLastFrame() const { return m_drawnLastFrame; } // chunks in view last frame
+    // terrain.stream (ENG-F78): the streamed tiles, null when not streaming.
+    TerrainStream* stream() { return m_stream.get(); }
+    size_t streamedTiles() const { return m_tiles.size(); }
+    // The largest streamed world a script may describe (tiles in all).
+    size_t maxStreamTiles = 65536;
 
     // Where terrain.create{image = "..."} looks (relative names only), in order.
     std::vector<std::filesystem::path> searchDirs;
@@ -101,6 +108,21 @@ private:
     float m_sinceEdit = 0.0f, m_dirtyFor = 0.0f;
     size_t m_chunksBuilt = 0;
     size_t m_freshAt = 0; // m_chunksBuilt when the terrain was made
+
+    // terrain.stream: the tiles' meshes and collision, by tile (TerrainStream::Sink).
+    class StreamSink;
+    struct StreamedTile {
+        std::vector<std::unique_ptr<DynamicMeshRenderer>> meshes;
+        std::vector<size_t> indexCounts;
+        std::vector<std::pair<glm::vec3, glm::vec3>> bounds;
+        uint32_t body = 0xffffffffu;
+    };
+    void streamMesh(StreamedTile& tile, size_t chunk, TerrainStream::ChunkMesh& mesh);
+    std::unique_ptr<StreamSink> m_sink;
+    std::unique_ptr<TerrainStream> m_stream;
+    std::map<std::string, StreamedTile> m_tiles;
+    std::string m_streamOwner;
+    void stopStream();
 };
 
 } // namespace kke

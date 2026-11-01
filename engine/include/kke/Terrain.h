@@ -75,6 +75,14 @@ public:
     // with `error` when it can't be read.
     bool loadImage(const std::filesystem::path& file, float height, std::string* error = nullptr);
     void fill(float h);
+    // One tile of a world without edges (ENG-F78, kke::TerrainStream): the same noise as generate(), but read at world
+    // positions and scaled by a fixed rule instead of to this tile's own lowest and highest point, so neighbouring tiles
+    // meet exactly. Sample (x, z) is global sample (x0 + x, z0 + z) of a grid with this terrain's spacing whose sample
+    // (0, 0) is at world (0, 0). Heights run from 0 to `height` (about) above corner().y. The edges' normals are taken
+    // from the noise beyond the tile, so tiles shade without a seam.
+    void generateTile(const Noise& noise, int64_t x0, int64_t z0);
+    // The height generateTile gives global sample (gx, gz) at `spacing` metres.
+    static float tileNoiseHeight(const Noise& noise, int64_t gx, int64_t gz, float spacing);
 
     // ---- sculpting. Brushes fall off smoothly to nothing at `radius`
     // (metres, around a world position; only x and z count). Each returns
@@ -207,6 +215,11 @@ private:
     glm::vec3 m_corner{0.0f};
     std::vector<float> m_heights;
     std::vector<std::array<uint8_t, kLayers>> m_weights;
+    // generateTile: the noise and where the tile sits, for heights just past its edges (normals).
+    bool m_tiled = false;
+    Noise m_tileNoise;
+    int64_t m_tileX0 = 0, m_tileZ0 = 0;
+    float edgeSample(int x, int z) const; // sample(), or the noise past the edge of a tile
     uint64_t m_version = 1, m_paintVersion = 1;
 };
 

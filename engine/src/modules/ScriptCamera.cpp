@@ -12,6 +12,7 @@ namespace kke {
 
 namespace {
 constexpr size_t kMaxShots = 256;
+constexpr lua_Number kMinRange = 10.0, kMaxRange = 20000.0; // camera.range
 
 // {pos=..., look=..., fov=..., t=...}; `timed` is set when it has a t.
 CameraDirector::Shot readShot(lua_State* L, int table, bool& timed) {
@@ -49,6 +50,17 @@ void ScriptModule::bindCamera() {
         return 1;
     });
     vm.registerFunction("camera", "fov", [this](lua_State* L) { lua_pushnumber(L, shownCamera().fovDegrees); return 1; });
+    // camera.range([metres]) -> metres: how far the camera draws (its far plane, 100 by default). Streamed
+    // terrain and impostor forests need more; the depth buffer gets coarser the further it reaches.
+    vm.registerFunction("camera", "range", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) {
+            const lua_Number metres = luaL_checknumber(L, 1);
+            if (!(metres >= kMinRange && metres <= kMaxRange)) luaL_error(L, "camera.range: %f is outside %d..%d metres", metres, int(kMinRange), int(kMaxRange));
+            m_app->camera().farPlane = static_cast<float>(metres);
+        }
+        lua_pushnumber(L, m_app->camera().farPlane);
+        return 1;
+    });
 
     // camera.path({ {pos=, look=, fov=, t=}, ... }, {loop, hold, blend, blendOut, seconds}) -> seconds long
     vm.registerFunction("camera", "path", [this](lua_State* L) {

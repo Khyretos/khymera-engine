@@ -1,6 +1,7 @@
 #include "kke/ScriptTerrain.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/ModelAsset.h"
 #include "kke/Module.h"
 #include "kke/Picking.h"
@@ -54,9 +55,73 @@ int layerArg(lua_State* L, int idx, const Terrain& t, const char* what) {
 
 } // namespace
 
-ScriptTerrain::ScriptTerrain(Application* app, RigidWorld* world) : m_app(app), m_world(world) {}
+// terrain.stream's tiles into the world: meshes for the GPU, a height field each for physics (main thread).
+class ScriptTerrain::StreamSink : public TerrainStream::Sink {
+public:
+    explicit StreamSink(ScriptTerrain& owner) : m_owner(owner) {}
+    void tileIn(const std::string& name, const Terrain& terrain, std::vector<TerrainStream::ChunkMesh>& chunks) override {
+        StreamedTile& tile = m_owner.m_tiles[name];
+        tile.meshes.resize(chunks.size());
+        tile.indexCounts.assign(chunks.size(), 0);
+        tile.bounds.assign(chunks.size(), { glm::vec3(0.0f), glm::vec3(0.0f) });
+        for (size_t i = 0; i < chunks.size(); ++i) m_owner.streamMesh(tile, i, chunks[i]);
+#if KKE_ENABLE_JOLT
+        if (m_owner.m_world) {
+            RigidWorld::BodyDesc d;
+            d.shape = RigidWorld::Shape::HeightField;
+            d.motion = RigidWorld::Motion::Static;
+            d.heights = terrain.heights();
+            d.heightSamples = uint32_t(terrain.samples());
+            d.heightSpacing = terrain.spacing();
+            d.position = terrain.corner();
+            d.friction = 0.8f;
+            d.restitution = 0.05f;
+            tile.body = m_owner.m_world->add(d);
+        }
+#else
+        (void)terrain;
+#endif
+    }
+    void chunkChanged(const std::string& name, size_t chunk, TerrainStream::ChunkMesh& mesh) override {
+        const auto it = m_owner.m_tiles.find(name);
+        if (it != m_owner.m_tiles.end() && chunk < it->second.meshes.size()) m_owner.streamMesh(it->second, chunk, mesh);
+    }
+    void tileOut(const std::string& name) override {
+        const auto it = m_owner.m_tiles.find(name);
+        if (it == m_owner.m_tiles.end()) return;
+#if KKE_ENABLE_JOLT
+        if (m_owner.m_world && it->second.body != kNoBody) m_owner.m_world->remove(it->second.body);
+#endif
+        if (m_owner.m_app) // frames in flight may still draw its meshes
+            m_owner.m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<std::unique_ptr<DynamicMeshRenderer>>>(std::move(it->second.meshes))));
+        m_owner.m_tiles.erase(it);
+    }
 
-ScriptTerrain::~ScriptTerrain() { clear(); }
+private:
+    ScriptTerrain& m_owner;
+};
+
+ScriptTerrain::ScriptTerrain(Application* app, RigidWorld* world) : m_app(app), m_world(world), m_sink(std::make_unique<StreamSink>(*this)) {}
+
+ScriptTerrain::~ScriptTerrain() {
+    stopStream();
+    clear();
+}
+
+void ScriptTerrain::streamMesh(StreamedTile& tile, size_t chunk, TerrainStream::ChunkMesh& mesh) {
+    tile.indexCounts[chunk] = mesh.indices.size();
+    tile.bounds[chunk] = { mesh.lo, mesh.hi };
+    if (!m_app || mesh.indices.empty()) return;
+    if (!tile.meshes[chunk]) tile.meshes[chunk] = std::make_unique<DynamicMeshRenderer>(*m_app);
+    tile.meshes[chunk]->upload(mesh.vertices, mesh.indices);
+}
+
+void ScriptTerrain::stopStream() {
+    if (m_stream) m_stream->clear(); // every tile out through the sink
+    m_stream.reset();
+    m_tiles.clear();
+    m_streamOwner.clear();
+}
 
 size_t ScriptTerrain::scatteredCount() const {
     size_t n = 0;
@@ -131,6 +196,7 @@ void ScriptTerrain::clear() {
 
 void ScriptTerrain::release(const std::string& source) {
     if (m_terrain && m_owner == source) clear();
+    if (m_stream && m_streamOwner == source) stopStream();
 }
 
 void ScriptTerrain::touched(const Terrain::Rect& r) {
@@ -161,6 +227,10 @@ void ScriptTerrain::rebuildCollision() {
 }
 
 void ScriptTerrain::update(float dt, const glm::vec3& camera) {
+    if (m_stream) {
+        m_stream->setFocus("camera", camera);
+        m_stream->update(dt, camera);
+    }
     if (!m_terrain) return;
     if (m_collisionDirty) {
         m_sinceEdit += dt;
@@ -198,6 +268,12 @@ void ScriptTerrain::render(const RenderContext& ctx) {
     // Only the chunks the camera can see.
     const Frustum f = Frustum::fromViewProj(ctx.proj * ctx.view);
     m_drawnLastFrame = 0;
+    for (const auto& [name, tile] : m_tiles)
+        for (size_t i = 0; i < tile.meshes.size(); ++i)
+            if (tile.meshes[i] && tile.indexCounts[i] && f.intersectsAabb(tile.bounds[i].first, tile.bounds[i].second)) {
+                tile.meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+                ++m_drawnLastFrame;
+            }
     for (size_t i = 0; i < m_meshes.size(); ++i)
         if (m_meshes[i] && m_meshIndices[i] && f.intersectsAabb(m_bounds[i].first, m_bounds[i].second)) {
             m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
@@ -207,6 +283,9 @@ void ScriptTerrain::render(const RenderContext& ctx) {
 
 void ScriptTerrain::renderShadow(const ShadowRenderContext& ctx) {
     const Frustum f = Frustum::fromViewProj(ctx.lightViewProj);
+    for (const auto& [name, tile] : m_tiles)
+        for (size_t i = 0; i < tile.meshes.size(); ++i)
+            if (tile.meshes[i] && tile.indexCounts[i] && f.intersectsAabb(tile.bounds[i].first, tile.bounds[i].second)) tile.meshes[i]->drawShadow(ctx, glm::mat4(1.0f));
     for (size_t i = 0; i < m_meshes.size(); ++i)
         if (m_meshes[i] && m_meshIndices[i] && f.intersectsAabb(m_bounds[i].first, m_bounds[i].second)) m_meshes[i]->drawShadow(ctx, glm::mat4(1.0f));
 }
@@ -370,6 +449,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     luaL_checktype(L, 1, LUA_TTABLE);
     const std::string src = vm.currentSource();
     if (m_terrain && m_owner != src) return luaL_error(L, "terrain.create: %s already made the terrain", m_owner.c_str());
+    if (m_stream) return luaL_error(L, "terrain.create: the terrain is streamed (terrain.stream); terrain.streamStop() first");
     const float size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 256.0f), 4.0f, 16384.0f);
     const int samples = std::clamp(int(ScriptVM::fieldNumber(L, 1, "resolution", 257.0f)), Terrain::kMinSamples, std::min(maxSamples, Terrain::kMaxSamples));
     auto t = std::make_unique<Terrain>(size, samples, ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)));
@@ -470,6 +550,95 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         lua_pushstring(L, path.c_str());
         return 1;
     });
+    // terrain.stream{tile, resolution, base, seed, height, feature, octaves, roughness, ridged, files, x = {a, b},
+    // z = {a, b}, loadRadius, unloadRadius, requiredRadius} -> true, or false + why (ENG-F78, docs/TERRAIN.md
+    // "Streaming"): a world of terrain tiles that load around the camera on worker threads.
+    vm.registerFunction("terrain", "stream", [this, &vm](lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    auto fail = [L](const std::string& why) {
+        lua_pushboolean(L, 0);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    const std::string src = vm.currentSource();
+    if (m_stream && m_streamOwner != src) return fail("the streamed terrain belongs to " + m_streamOwner);
+    if (m_terrain) return fail("there is a terrain made with terrain.create already (one or the other)");
+    TerrainStreamConfig c;
+    c.tileSize = float(ScriptVM::fieldNumber(L, 1, "tile", c.tileSize));
+    c.samples = int(ScriptVM::fieldNumber(L, 1, "resolution", float(c.samples)));
+    c.baseHeight = float(ScriptVM::fieldNumber(L, 1, "base", c.baseHeight));
+    c.noise.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(c.noise.seed)));
+    c.noise.height = float(ScriptVM::fieldNumber(L, 1, "height", c.noise.height));
+    c.noise.feature = float(ScriptVM::fieldNumber(L, 1, "feature", 256.0f));
+    c.noise.octaves = int(ScriptVM::fieldNumber(L, 1, "octaves", float(c.noise.octaves)));
+    c.noise.roughness = float(ScriptVM::fieldNumber(L, 1, "roughness", c.noise.roughness));
+    lua_getfield(L, 1, "ridged");
+    c.noise.ridged = lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    c.stream.loadRadius = float(ScriptVM::fieldNumber(L, 1, "loadRadius", c.stream.loadRadius));
+    c.stream.unloadRadius = std::max(c.stream.loadRadius, float(ScriptVM::fieldNumber(L, 1, "unloadRadius", c.stream.loadRadius * 1.25f)));
+    c.stream.requiredRadius = float(ScriptVM::fieldNumber(L, 1, "requiredRadius", c.stream.requiredRadius));
+    if (!(c.tileSize >= 8.0f && c.tileSize <= 8192.0f)) return fail("tile is the metres per side of a tile, 8 to 8192");
+    if (c.samples < Terrain::kMinSamples || c.samples > maxSamples) return fail("resolution is " + std::to_string(Terrain::kMinSamples) + " to " + std::to_string(maxSamples));
+    if (!(c.stream.loadRadius > 0.0f) || !std::isfinite(c.stream.unloadRadius)) return fail("loadRadius is metres above 0");
+    for (const char* axis : { "x", "z" }) {
+        lua_getfield(L, 1, axis);
+        if (lua_istable(L, -1)) {
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            const int a = int(luaL_optinteger(L, -2, 0)), b = int(luaL_optinteger(L, -1, 0));
+            lua_pop(L, 2);
+            (axis[0] == 'x' ? c.x0 : c.z0) = std::min(a, b);
+            (axis[0] == 'x' ? c.x1 : c.z1) = std::max(a, b);
+        }
+        lua_pop(L, 1);
+    }
+    if (int64_t(c.x1 - c.x0 + 1) * int64_t(c.z1 - c.z0 + 1) > int64_t(maxStreamTiles)) return fail("too many tiles (" + std::to_string(maxStreamTiles) + " at most)");
+    lua_getfield(L, 1, "files");
+    if (lua_isstring(L, -1)) {
+        const std::string files = lua_tostring(L, -1);
+        lua_pop(L, 1);
+        if (!safeRelative(files)) return fail("files must be a relative path in the game's folder");
+        c.files = searchDirs.empty() ? std::filesystem::path(files) : searchDirs.front() / files;
+    } else {
+        lua_pop(L, 1);
+    }
+    // Fixed frame times (replays, bot duels): tiles land on the same frame every run.
+    if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) c.deterministic = true;
+    stopStream();
+    m_stream = std::make_unique<TerrainStream>(c, m_sink.get());
+    m_streamOwner = src;
+    lua_pushboolean(L, 1);
+    return 1;
+    });
+    // terrain.streamInfo() -> {loaded, loading, progress, ready, tiles = {names}} or nil when not streaming
+    vm.registerFunction("terrain", "streamInfo", [this](lua_State* L) {
+    if (!m_stream) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_newtable(L);
+    lua_pushinteger(L, lua_Integer(m_stream->tilesLoaded()));
+    lua_setfield(L, -2, "loaded");
+    lua_pushinteger(L, lua_Integer(m_stream->tilesLoading()));
+    lua_setfield(L, -2, "loading");
+    lua_pushnumber(L, m_stream->progress());
+    lua_setfield(L, -2, "progress");
+    lua_pushboolean(L, m_stream->ready());
+    lua_setfield(L, -2, "ready");
+    lua_newtable(L);
+    int k = 1;
+    for (const std::string& n : m_stream->loaded()) {
+        lua_pushstring(L, n.c_str());
+        lua_rawseti(L, -2, k++);
+    }
+    lua_setfield(L, -2, "tiles");
+    return 1;
+    });
+    vm.registerFunction("terrain", "streamStop", [this, &vm](lua_State*) {
+    if (m_stream && m_streamOwner == vm.currentSource()) stopStream();
+    return 0;
+    });
     vm.registerFunction("terrain", "exists", [this](lua_State* L) {
     lua_pushboolean(L, m_terrain != nullptr);
     return 1;
@@ -493,15 +662,32 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     return 1;
     });
     // terrain.height(x, z) or (pos) -> y, on (false past the edge: the edge's height)
-    vm.registerFunction("terrain", "height", [need, xz](lua_State* L) {
-    const Terrain& t = need(L, "terrain.height");
+    vm.registerFunction("terrain", "height", [this, need, xz](lua_State* L) {
     const glm::vec2 p = xz(L, 1);
+    if (!m_terrain && m_stream) { // streamed: the loaded tile there, or nil when none is in yet
+        float h = 0.0f;
+        if (!m_stream->heightAt(p.x, p.y, h)) {
+            lua_pushnil(L);
+            lua_pushboolean(L, 0);
+            return 2;
+        }
+        lua_pushnumber(L, h);
+        lua_pushboolean(L, 1);
+        return 2;
+    }
+    const Terrain& t = need(L, "terrain.height");
     lua_pushnumber(L, t.heightAt(p.x, p.y));
     lua_pushboolean(L, t.contains(p.x, p.y));
     return 2;
     });
-    vm.registerFunction("terrain", "normal", [need, xz](lua_State* L) {
+    vm.registerFunction("terrain", "normal", [this, need, xz](lua_State* L) {
     const glm::vec2 p = xz(L, 1);
+    glm::vec3 n(0.0f, 1.0f, 0.0f);
+    if (!m_terrain && m_stream) {
+        if (!m_stream->normalAt(p.x, p.y, n)) lua_pushnil(L);
+        else ScriptVM::pushVec3(L, n);
+        return 1;
+    }
     ScriptVM::pushVec3(L, need(L, "terrain.normal").normalAt(p.x, p.y));
     return 1;
     });
@@ -511,8 +697,13 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     return 1;
     });
     // terrain.ground(pos) -> pos with y on the ground (for placing things)
-    vm.registerFunction("terrain", "ground", [need](lua_State* L) {
+    vm.registerFunction("terrain", "ground", [this, need](lua_State* L) {
     glm::vec3 p = ScriptVM::toVec3(L, 1);
+    if (!m_terrain && m_stream) { // streamed: unchanged where no tile is in yet
+        m_stream->heightAt(p.x, p.z, p.y);
+        ScriptVM::pushVec3(L, p);
+        return 1;
+    }
     p.y = need(L, "terrain.ground").heightAt(p.x, p.z);
     ScriptVM::pushVec3(L, p);
     return 1;

@@ -2,6 +2,8 @@
 
 #include "kke/ModelAsset.h"
 
+#include <glm/glm.hpp>
+
 #include <cstdint>
 #include <vector>
 
@@ -44,5 +46,20 @@ float lodScreenHeight(float radius, float distance, float tanHalfFov);
 // `hysteresis` (a fraction of each switch size, 0.15 = 15%) stops an object on the line from flickering between
 // two levels: going coarser needs the size to fall that far below the line, going finer that far above it.
 int selectLod(const std::vector<float>& switchBelow, float screenHeight, int current, float bias = 1.0f, float hysteresis = 0.15f);
+
+// Cross-fades between levels (docs/LOD.md "Cross-fades"). When an object changes level it is drawn at both for a
+// moment: the new level in a growing share of its pixels, the old one in the rest, chosen by a 4x4 ordered-dither
+// pattern on the screen (no blending, so no sorting and both levels write depth). `t` runs 0 -> 1 over the fade.
+// Every pixel is drawn by exactly one of the two levels at every moment, so nothing shows through and nothing is drawn
+// twice. model.frag keeps a pixel when keep.x <= lodDitherThreshold(pixel) < keep.y.
+//
+// The share of pixels kept for the incoming level (in) or the outgoing one (!in) at time t.
+glm::vec2 lodFadeKeep(float t, bool incoming);
+// What a draw that is not fading keeps: every pixel.
+inline glm::vec2 lodKeepAll() { return { 0.0f, 2.0f }; }
+// The pattern model.frag uses, at a pixel (window coordinates): 0..1 in 16 even steps (1/32 .. 31/32).
+float lodDitherThreshold(int x, int y);
+// t after `dt` more seconds of a fade lasting `seconds` (0 or less: done at once).
+float advanceLodFade(float t, float dt, float seconds);
 
 } // namespace kke

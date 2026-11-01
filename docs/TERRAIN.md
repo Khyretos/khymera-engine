@@ -184,12 +184,55 @@ a game's C++.
   plastic. Normals always come from the full-detail heights, so far
   chunks are lit like near ones.
 
+## Streaming a world without edges
+
+`terrain.stream{...}` (ENG-F78) makes the ground out of tiles that load
+around the camera and unload behind it, so a world can be far larger than
+one heightmap (one tile is at most 2049 heights a side). Everything slow
+happens on two worker threads: a tile's heights (from noise, or its
+`.kkterrain` file) and every chunk mesh, including the ones re-cut when
+the camera comes closer. The main thread only uploads finished meshes and
+adds one height field per tile to the physics world.
+
+```lua
+terrain.stream{
+  tile = 256, resolution = 129,           -- metres and heights per side of a tile
+  seed = 4, height = 80, feature = 600,   -- the same noise options as terrain.create
+  octaves = 5, roughness = 0.5, ridged = false, base = 0,
+  files = "terrain/tile_{x}_{z}.kkterrain", -- optional: a sculpted, painted tile wins over the noise
+  x = { -64, 63 }, z = { -64, 63 },       -- which tiles exist (32 x 32 km here)
+  loadRadius = 300, unloadRadius = 380, requiredRadius = 150,
+}
+camera.range(1500)                       -- draw that far (the camera draws 100 m by default)
+local info = terrain.streamInfo()        -- {loaded, loading, progress, ready, tiles = {...}}
+local y = terrain.height(x, z)           -- nil where no tile is in yet
+terrain.streamStop()
+```
+
+- Tiles from noise meet exactly: the noise is read at world positions with
+  a fixed scale (not stretched to each tile's own lowest and highest point,
+  as `terrain.create` does), so two tiles share their edge row of heights,
+  and the normals along an edge look into the next tile: no seam in the
+  light either. Tile (x, z) covers x * tile .. (x + 1) * tile metres.
+- Far from the origin the noise stays smooth (it wraps its 256-cell period
+  in double precision first; tested at 256 km out). Use
+  `kke::OriginShifter` (docs/SCENES.md) for the rest of the world.
+- `terrain.height`, `terrain.normal` and `terrain.ground` read the
+  streamed tiles; sculpting, painting, erosion and scattering are for
+  `terrain.create`'s single terrain (one or the other).
+- Under `KKE_FIXED_DT` tiles land on the same frame every run (the main
+  thread waits for a worker that is behind), so replays stay exact.
+- C++: `kke::TerrainStream` (`kke/TerrainStream.h`) over a
+  `kke::WorldStreamer`, with a `Sink` for the GPU and physics side;
+  `Terrain::generateTile` makes one tile. Tests:
+  `tests/test_terrain_stream.cpp`.
+
 ## Not yet
 
 - Textured layers (grass and rock pictures blended per pixel). The layers
   are colours today.
-- Holes (caves, tunnels), and several terrains side by side for very
-  large worlds (ENG-F64/F78 streaming).
+- Holes (caves, tunnels). Streamed tiles cannot be sculpted in the game
+  yet (sculpt a tile with `terrain.create` and save it as its file).
 - Multiplayer sculpting: every machine makes the same land from the same
   seed (or the same saved file), but sculpting is local. Sculpt from an
   `sv_` script and every player's copy won't follow yet.

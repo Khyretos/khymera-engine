@@ -133,3 +133,45 @@ TEST(LodChain, EveryLevelStaysWithinItsErrorOfTheOriginalSurface) {
         EXPECT_LE(worst, level.error * extent * 1.5f) << "level at " << level.ratio * 100 << "% triangles";
     }
 }
+
+// Cross-fades: at every moment of a fade every pixel of the 4x4 pattern is drawn by exactly one of the two levels,
+// and the incoming level's share grows from none to all.
+TEST(LodChain, ACrossFadeDrawsEveryPixelExactlyOnce) {
+    for (int step = 0; step <= 40; ++step) {
+        const float t = static_cast<float>(step) / 40.0f;
+        const glm::vec2 in = kke::lodFadeKeep(t, true), out = kke::lodFadeKeep(t, false);
+        int inPixels = 0;
+        for (int y = 0; y < 4; ++y)
+            for (int x = 0; x < 4; ++x) {
+                const float d = kke::lodDitherThreshold(x, y);
+                const bool a = in.x <= d && d < in.y, b = out.x <= d && d < out.y;
+                EXPECT_NE(a, b) << "t " << t << " pixel " << x << "," << y;
+                inPixels += a;
+            }
+        EXPECT_NEAR(static_cast<float>(inPixels) / 16.0f, t, 1.0f / 16.0f + 1e-6f) << t;
+    }
+    EXPECT_EQ(kke::lodFadeKeep(1.0f, true), kke::lodKeepAll());
+}
+
+TEST(LodChain, TheDitherPatternUsesEveryThresholdOnceAndRepeats) {
+    std::vector<float> seen;
+    for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x) {
+            seen.push_back(kke::lodDitherThreshold(x, y));
+            EXPECT_EQ(kke::lodDitherThreshold(x + 4, y + 8), seen.back());
+        }
+    std::sort(seen.begin(), seen.end());
+    for (size_t i = 0; i < seen.size(); ++i) EXPECT_FLOAT_EQ(seen[i], (static_cast<float>(i) + 0.5f) / 16.0f);
+}
+
+TEST(LodChain, AFadeRunsForItsTimeAndAZeroTimeFadeIsDoneAtOnce) {
+    float t = 0.0f;
+    int frames = 0;
+    while (t < 1.0f && frames < 1000) {
+        t = kke::advanceLodFade(t, 1.0f / 60.0f, 0.25f);
+        ++frames;
+    }
+    EXPECT_NEAR(frames, 15, 1); // 0.25 s at 60 frames a second
+    EXPECT_FLOAT_EQ(kke::advanceLodFade(0.0f, 0.016f, 0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(kke::advanceLodFade(0.5f, -1.0f, 0.25f), 0.5f); // time does not run backwards
+}

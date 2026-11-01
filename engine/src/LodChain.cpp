@@ -49,4 +49,22 @@ int selectLod(const std::vector<float>& switchBelow, float screenHeight, int cur
     return lod;
 }
 
+glm::vec2 lodFadeKeep(float t, bool incoming) {
+    const float f = std::clamp(t, 0.0f, 1.0f);
+    if (f >= 1.0f) return incoming ? lodKeepAll() : glm::vec2(2.0f, 2.0f); // done: the old level draws nothing
+    return incoming ? glm::vec2(0.0f, f) : glm::vec2(f, 2.0f);
+}
+
+float lodDitherThreshold(int x, int y) {
+    // The 4x4 Bayer matrix: neighbouring thresholds are as far apart as can be, so a part-faded level is an even
+    // screen of pixels rather than clumps. Same table as model.frag's.
+    static constexpr int kBayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    return (static_cast<float>(kBayer[(y & 3) * 4 + (x & 3)]) + 0.5f) / 16.0f;
+}
+
+float advanceLodFade(float t, float dt, float seconds) {
+    if (seconds <= 0.0f) return 1.0f;
+    return std::min(1.0f, t + std::max(dt, 0.0f) / seconds);
+}
+
 } // namespace kke
