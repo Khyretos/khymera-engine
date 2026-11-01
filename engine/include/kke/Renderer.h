@@ -324,12 +324,29 @@ public:
     void enableCapture();
     bool canCapture() const;
     void requestCapture(uint64_t tag);
+    // VR (kke/modules/XrModule.h): with a size set, the frame is no longer
+    // drawn at the window's size. The 3D scene and its tone map go into an
+    // image of `extent` (both eyes side by side, at the headset's own
+    // resolution), the overlay (HUDs, menus, panels) into a transparent
+    // window-sized image of its own, and the window shows both: the eyes
+    // fitted in, the overlay on top. {0, 0} goes back to the window.
+    void setHeadsetOutput(VkExtent2D extent);
+    bool headsetOutput() const { return m_headsetExtent.width > 0; }
+    // What setFrameTap's function gets. Every image is in PRESENT_SRC_KHR
+    // and must be left there. Without a headset output, `image` is the
+    // window's (enableCapture() makes it readable) and `overlay` is null.
+    struct TapImages {
+        VkImage image = VK_NULL_HANDLE; // the tone-mapped frame (with a headset output: the eyes, no overlay)
+        VkFormat format = VK_FORMAT_UNDEFINED;
+        VkExtent2D extent{};
+        VkImage overlay = VK_NULL_HANDLE; // the overlay alone on transparent, premultiplied alpha
+        VkExtent2D overlayExtent{};
+    };
     // Called by endFrame() after the frame's last pass and before the
-    // command buffer ends, with the finished image (PRESENT_SRC layout,
-    // which it must be left in): a VR headset copies its eyes out here
-    // (kke/modules/XrModule.h). Needs enableCapture() to read the image.
-    // One at a time; an empty function removes it.
-    using FrameTap = std::function<void(VkCommandBuffer cmd, VkImage image, VkFormat format, VkExtent2D extent)>;
+    // command buffer ends: a VR headset copies its eyes and its overlay
+    // panel out here (kke/modules/XrModule.h). One at a time; an empty
+    // function removes it.
+    using FrameTap = std::function<void(VkCommandBuffer cmd, const TapImages& images)>;
     void setFrameTap(FrameTap tap) { m_frameTap = std::move(tap); }
     std::vector<FrameCapture> takeCaptures();
 
@@ -424,6 +441,28 @@ private:
     std::array<CaptureSlot, kMaxFramesInFlight> m_captureSlots;
     std::vector<uint64_t> m_captureRequests;
     FrameTap m_frameTap;
+    // setHeadsetOutput(): per frame slot, the eyes' image and the overlay's,
+    // each with its own depth, drawn with the swapchain's passes.
+    struct OutputTarget {
+        VkExtent2D extent{};
+        VkFormat format = VK_FORMAT_UNDEFINED;
+        VkImage color = VK_NULL_HANDLE, depth = VK_NULL_HANDLE;
+        VmaAllocation colorAlloc = VK_NULL_HANDLE, depthAlloc = VK_NULL_HANDLE;
+        VkImageView colorView = VK_NULL_HANDLE, depthView = VK_NULL_HANDLE;
+        VkFramebuffer framebuffer = VK_NULL_HANDLE;
+    };
+    VkExtent2D m_headsetExtent{};
+    OutputTarget m_eyeTargets[kMaxFramesInFlight], m_overlayTargets[kMaxFramesInFlight];
+    std::unique_ptr<Pipeline> m_mirrorPipeline;
+    VkFormat m_mirrorFormat = VK_FORMAT_UNDEFINED;
+    VkDescriptorSetLayout m_mirrorSetLayout = VK_NULL_HANDLE;
+    VkDescriptorPool m_mirrorPool = VK_NULL_HANDLE;
+    VkDescriptorSet m_mirrorSets[kMaxFramesInFlight][2] = {};
+    void ensureOutputTarget(OutputTarget& t, VkExtent2D extent);
+    void destroyOutputTarget(OutputTarget& t);
+    void destroyHeadsetOutput();
+    void beginHeadsetOverlay(VkCommandBuffer cmd);
+    void drawHeadsetMirror(VkCommandBuffer cmd);
     std::vector<FrameCapture> m_captured;
     void recordCapture(VkCommandBuffer cmd);
     void collectCapture(uint32_t frame);

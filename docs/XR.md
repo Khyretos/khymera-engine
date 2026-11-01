@@ -27,13 +27,15 @@ window's GPU, the game runs in the window as usual and the log says why
   player by moving the camera, as in a flat game; the head's own movement
   is added on top. Cutscene cameras work the same way.
 - **Two eyes, drawn as two views.** The frame is drawn once per eye, side
-  by side, with each eye's exact (lopsided) field of view. Modules see this
+  by side, each at the headset's own eye size (whatever the window's
+  size), with each eye's exact (lopsided) field of view. Modules see this
   as split screen with two views (`RenderContext::viewIndex` 0 and 1), so
   anything that already works in split screen works in the headset. Like
   split screen, the one-view effects (TAA, FSR 2, screen-space GI and
   reflections, ray-traced shadows and contact shadows) are off.
-- **The window mirrors both eyes**, and the halves are copied into the
-  headset after the frame is drawn.
+- **The window mirrors both eyes**, fitted in with black bars where the
+  shapes differ. Menus and HUDs (RmlUi, ImGui) are drawn at the window's
+  own size into an image of their own and shown over the eyes there.
 - **The headset sets the pace.** `xrWaitFrame` paces the loop to the
   headset's refresh; the window's vsync is turned off.
 - **Controllers**, from C++:
@@ -59,11 +61,10 @@ window's GPU, the game runs in the window as usual and the log says why
 
 ## Limits today
 
-- **The eyes render at the window's size**, each eye half the window,
-  scaled to the headset's eye size. A bigger window is a sharper headset;
-  rendering each eye straight at the headset's size is the next step.
-- **Menus and HUDs** drawn over the window (RmlUi, ImGui) land in the left
-  eye only. A menu on a panel in the world is still to come.
+- **Menus and HUDs** show in the window only; showing them in the
+  headset on a panel in front of the player is the next step.
+- The render scale (`Renderer::setRenderScale`) applies to the eye size
+  too: 0.75 draws each eye at three quarters and upscales it.
 - **Linux and Windows** only. Quest standalone (Android) needs the loader's
   Android helpers and a manifest; macOS has no OpenXR runtimes.
 - No hand tracking, passthrough (AR), foveated rendering or depth
@@ -105,6 +106,7 @@ the eye maths and that a missing runtime falls back to the window.
 - `kke::XrModule` (kke/modules/XrModule.h): added by the Application when
   a session started. Each frame it waits for and begins the headset's
   frame (`frameStart`), hands the Application the two eyes
-  (`Application::setEyeViews`), copies the finished image's halves into the
-  eye images (`Renderer::setFrameTap`) and ends the headset's frame after
+  (`Application::setEyeViews`), has the Renderer draw at the eyes' size
+  (`Renderer::setHeadsetOutput`), copies the halves into the eye images
+  (`Renderer::setFrameTap`) and ends the headset's frame after
   the submit (`frameEnd`).

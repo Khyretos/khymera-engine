@@ -34,12 +34,14 @@ void XrModule::init(Application& app) {
     // The headset paces the frames (xrWaitFrame); the window waiting for
     // its own refresh as well would halve the rate.
     renderer.setVSync(false);
-    // The finished image is read to copy the eyes out of it.
-    renderer.enableCapture();
-    renderer.setFrameTap([this](VkCommandBuffer cmd, VkImage image, VkFormat, VkExtent2D extent) {
+    // Both eyes side by side, each at the headset's own size: the scene
+    // is drawn at that size, not the window's (Renderer::setHeadsetOutput).
+    const VkExtent2D eye = m_session->eyeExtent();
+    renderer.setHeadsetOutput({ 2 * eye.width, eye.height });
+    renderer.setFrameTap([this](VkCommandBuffer cmd, const Renderer::TapImages& images) {
         if (!m_drawing) return;
-        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], extent), viewPixels(kEyeRects[1], extent) };
-        m_session->copyEyes(cmd, image, extent, rects);
+        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], images.extent), viewPixels(kEyeRects[1], images.extent) };
+        m_session->copyEyes(cmd, images.image, images.extent, rects);
     });
     app.setEyeViews([this](const Camera& player, Application::EyeView* eyes, uint32_t maxEyes) -> uint32_t {
         if (!m_drawing || maxEyes < 2) return 0;
@@ -108,6 +110,7 @@ void XrModule::shutdown() {
     if (!m_app) return;
     m_app->setEyeViews({});
     m_app->renderer().setFrameTap({});
+    m_app->renderer().setHeadsetOutput({}); // back to the window's size
     m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
 }
 
