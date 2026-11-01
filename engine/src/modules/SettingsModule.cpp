@@ -42,6 +42,7 @@ void SettingsModule::apply() {
     m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
     m_app->setContactShadows(g.contactShadows);
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
+    m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows };
     m_app->setUpscaler(g.upscaler, g.upscaleSharpness);
     m_app->setFrameGeneration(g.frameGeneration);
     m_app->textureStreamer().setEnabled(g.textureStreaming);

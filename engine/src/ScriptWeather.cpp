@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <iterator>
 
 namespace kke {
 
@@ -63,6 +64,9 @@ void ScriptWeather::applyLighting() {
     look.snowCover = s.snowCover * surfaces;
     look.clouds = s.clouds * m_cloudScale * (m_quality ? m_quality->clouds : 1.0f);
     look.cloudOffset = m_cloudOffset;
+    look.cloudMorph = m_cloudMorph;
+    look.wind = glm::vec2(s.windVector.x, s.windVector.z);
+    look.flash = s.flash;
     m_set = read(*m_lighting);
     m_haveSet = true;
 }
@@ -106,6 +110,11 @@ void ScriptWeather::update(float dt, ScriptVM& vm, const glm::vec3& camera, floa
     // The cloud layer drifts with the wind, faster up there than at the ground.
     m_cloudOffset -= glm::vec2(m_weather.state().windVector.x, m_weather.state().windVector.z) * (3.0f * dt);
     m_cloudOffset = glm::mod(m_cloudOffset + 1.0e5f, 2.0e5f) - 1.0e5f; // stays where floats are exact
+    // Their shapes roll on too: slowly on a calm day, faster in wind, fastest in a storm.
+    // Scaled by the game's sky.cloudMotion and the player's cloud detail; 0 holds them still.
+    const float motion = m_lighting ? drawnSkyLife(m_lighting->life, m_skyQuality ? *m_skyQuality : SkyQuality{}).cloudMotion : 1.0f;
+    m_cloudMorph += dt * motion * (0.015f + 0.004f * m_weather.state().windSpeed + 0.03f * m_weather.state().lightning);
+    m_cloudMorph = std::fmod(m_cloudMorph, 4096.0f); // a jump once in many hours, where floats would start to lose it
     for (const WeatherEvent& e : m_weather.takeEvents()) {
         const char* hook = nullptr;
         switch (e.kind) {
@@ -312,6 +321,62 @@ void ScriptWeather::bind(ScriptVM& vm) {
     });
     vm.registerFunction("weather", "surfaces", [this, scale](lua_State* L) { return scale(L, m_surfaceScale, 1.0f, "surfaces") ? 1 : 0; });
     vm.registerFunction("weather", "clouds", [this, scale](lua_State* L) { return scale(L, m_cloudScale, 1.0f, "clouds") ? 1 : 0; });
+    // A living sky (kke::SkyLife, docs/MOODS.md "A living sky"): sky.twinkle, starColors, milkyWay,
+    // meteors, cloudMotion, cloudLight, cloudShadows, each (on | scale) like the weather's, 0 = off,
+    // 1 = the engine's look, more for more. sky.life() reads them all as a table; sky.life{twinkle = 0.5, ...}
+    // sets several. The player's SKY settings scale them again. Only what is drawn changes.
+    struct LifeKnob { const char* name; float SkyLife::*field; float most; };
+    static constexpr LifeKnob kKnobs[] = {
+        { "twinkle", &SkyLife::twinkle, 2.0f },         { "starColors", &SkyLife::starColors, 2.0f },
+        { "milkyWay", &SkyLife::milkyWay, 2.0f },       { "meteors", &SkyLife::meteors, 15.0f },
+        { "cloudMotion", &SkyLife::cloudMotion, 2.0f }, { "cloudLight", &SkyLife::cloudLight, 2.0f },
+        { "cloudShadows", &SkyLife::cloudShadows, 2.0f },
+    };
+    for (const LifeKnob& k : kKnobs) {
+        vm.registerFunction("sky", k.name, [this, k](lua_State* L) {
+            float dummy = 1.0f;
+            float& v = m_lighting ? m_lighting->life.*(k.field) : dummy;
+            if (lua_isnoneornil(L, 1)) {
+                lua_pushnumber(L, static_cast<double>(v));
+                return 1;
+            }
+            if (lua_isboolean(L, 1)) {
+                v = lua_toboolean(L, 1) ? 1.0f : 0.0f;
+            } else {
+                const double x = luaL_checknumber(L, 1);
+                if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) luaL_error(L, "sky.%s: a number from 0 to %g", k.name, static_cast<double>(k.most));
+                v = static_cast<float>(x);
+            }
+            return 0;
+        });
+    }
+    vm.registerFunction("sky", "life", [this](lua_State* L) {
+        SkyLife none;
+        SkyLife& life = m_lighting ? m_lighting->life : none;
+        if (lua_istable(L, 1)) {
+            for (const LifeKnob& k : kKnobs) { // check them all before setting any
+                lua_getfield(L, 1, k.name);
+                if (!lua_isnil(L, -1)) {
+                    const double x = lua_isboolean(L, -1) ? (lua_toboolean(L, -1) ? 1.0 : 0.0) : luaL_checknumber(L, -1);
+                    if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) luaL_error(L, "sky.life: %s is a number from 0 to %g", k.name, static_cast<double>(k.most));
+                }
+                lua_pop(L, 1);
+            }
+            for (const LifeKnob& k : kKnobs) {
+                lua_getfield(L, 1, k.name);
+                if (!lua_isnil(L, -1)) life.*(k.field) = lua_isboolean(L, -1) ? (lua_toboolean(L, -1) ? 1.0f : 0.0f) : static_cast<float>(lua_tonumber(L, -1));
+                lua_pop(L, 1);
+            }
+            return 0;
+        }
+        if (!lua_isnoneornil(L, 1)) luaL_error(L, "sky.life: a table like {twinkle = 0.5}, or nothing to read them");
+        lua_createtable(L, 0, static_cast<int>(std::size(kKnobs)));
+        for (const LifeKnob& k : kKnobs) {
+            lua_pushnumber(L, static_cast<double>(life.*(k.field)));
+            lua_setfield(L, -2, k.name);
+        }
+        return 1;
+    });
     vm.registerFunction("weather", "lighting", [this](lua_State* L) {
         m_lightingOn = lua_toboolean(L, 1) != 0;
         if (!m_lightingOn) restoreLighting();

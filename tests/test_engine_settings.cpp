@@ -257,3 +257,19 @@ TEST(EngineSettings, WeatherCanBeTurnedDownOrOff) {
     EXPECT_FLOAT_EQ(wild.graphics.weatherParticles, 1.0f);
     EXPECT_FLOAT_EQ(wild.graphics.weatherSurfaces, 0.0f);
 }
+
+TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
+    kke::EngineSettings s;
+    EXPECT_FLOAT_EQ(s.graphics.skyTwinkle, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.cloudDetail, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.cloudShadows, 1.0f);
+    s.graphics.skyTwinkle = 0.0f; // bothered by flicker
+    s.graphics.cloudDetail = 0.5f;
+    s.graphics.cloudShadows = 7.0f;
+    s.sanitize();
+    EXPECT_FLOAT_EQ(s.graphics.cloudShadows, 1.0f) << "0..1";
+    const kke::EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_FLOAT_EQ(back.graphics.skyTwinkle, 0.0f);
+    EXPECT_FLOAT_EQ(back.graphics.cloudDetail, 0.5f);
+    EXPECT_TRUE(back == s);
+}

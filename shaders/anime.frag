@@ -50,7 +50,7 @@ void main() {
     float intensity = lighting.lights[0].colorIntensity.a;
     vec3 sun = intensity > 0.0 ? lighting.lights[0].colorIntensity.rgb * intensity : vec3(0.0);
     vec3 L = sunDirection();
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0) * cloudShadowAt(fragPosWorld);
     // The face takes no cast shadows from its own nose or fringe: in this
     // style those read as dirt. Everything else takes them half way.
     float receive = (kind == KIND_FACE || kind == KIND_FACE_PART || kind == KIND_EYE) ? 0.0 : toon.params.y * 0.6;

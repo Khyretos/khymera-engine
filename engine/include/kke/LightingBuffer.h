@@ -4,6 +4,7 @@
 #include "kke/VolumetricFog.h"
 #include "kke/ClusteredLights.h"
 #include "kke/LightPortals.h"
+#include "kke/Sky.h"
 #include "kke/rhi/VulkanDevice.h"
 
 #include <volk.h>
@@ -173,6 +174,10 @@ public:
     // wait (Renderer::beginFrame). Standalone users can leave it at 0.
     static constexpr uint32_t kSlotCount = 2; // Renderer::kMaxFramesInFlight (checked in LightingBuffer.cpp)
     void setFrame(uint32_t frame) { m_slot = frame % kSlotCount; }
+    // The living sky (kke::SkyLife, already times the player's kke::SkyQuality) and the
+    // seconds it has run, for twinkling stars and meteors. Kept apart from Lighting so a
+    // game's lighting reset doesn't undo the player's settings.
+    void setSky(const SkyLife& drawn, float time) { m_skyLife = drawn; m_skyTime = time; }
 
     VkDescriptorSetLayout descriptorSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_layout); }
     VkDescriptorSet descriptorSet() const { return m_descriptorSets[m_slot]; }
@@ -184,6 +189,8 @@ private:
     VkDescriptorSet m_descriptorSets[kSlotCount] = {};
     std::unique_ptr<Buffer> m_buffers[kSlotCount];
     uint32_t m_slot = 0;
+    SkyLife m_skyLife;
+    float m_skyTime = 0.0f;
 
     void writeEnvironment(uint32_t slot); // bindings 1-8 of that slot: m_envMap, the GI, reflection, behind, fog and shadow-ray images, or placeholders
     void createVolumePlaceholder();

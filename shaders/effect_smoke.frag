@@ -36,7 +36,7 @@ void main() {
     vec3 up = cross(toCam, right);
     vec3 N = normalize(right * fragUV.x + up * fragUV.y + toCam * sqrt(max(1.0 - r * r, 0.0)));
     vec3 albedo = srgbToLinear(fragColor);
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(lighting.lightViewProj * vec4(fragWorld, 1.0)) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(lighting.lightViewProj * vec4(fragWorld, 1.0)) : 1.0) * cloudShadowAt(fragWorld);
     vec3 sun = lighting.lights[0].colorIntensity.rgb * max(lighting.lights[0].colorIntensity.a, 0.0);
     // Haze scatters: light wraps round it (half-Lambert), a little always gets through.
     float wrap = dot(N, sunDirection()) * 0.5 + 0.5;

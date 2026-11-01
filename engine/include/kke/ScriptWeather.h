@@ -36,6 +36,8 @@ public:
     void attach(Lighting* lighting) { m_lighting = lighting; }
     // The player's weather settings (Application::weatherQuality), on top of the game's own scales.
     void setQuality(const WeatherQuality* quality) { m_quality = quality; }
+    // The player's sky settings: cloud detail 0 stops the clouds changing shape (kke/Sky.h).
+    void setSkyQuality(const SkyQuality* quality) { m_skyQuality = quality; }
     // The game's own scales (weather.particles(x), weather.surfaces(x), weather.clouds(x)): 0 = off.
     float particleScale() const { return m_particleScale; }
     float surfaceScale() const { return m_surfaceScale; }
@@ -79,6 +81,8 @@ private:
     glm::vec2 m_cloudOffset{ 0.0f }; // metres the clouds have drifted
     bool m_hourFromClock = true;
     const WeatherQuality* m_quality = nullptr;
+    const SkyQuality* m_skyQuality = nullptr;
+    float m_cloudMorph = 0.0f; // how far the clouds' shapes have changed (kke::WeatherLook::cloudMorph)
     float m_particleScale = 1.0f, m_surfaceScale = 1.0f, m_cloudScale = 1.0f;
 };
 

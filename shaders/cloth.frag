@@ -120,7 +120,7 @@ void main() {
 
     vec3 sunL = lighting.lights[0].directionOrPosition.w > 0.5 ? normalize(lighting.lights[0].directionOrPosition.xyz - fragPosWorld)
                                                                : normalize(-lighting.lights[0].directionOrPosition.xyz);
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(shadowPosNormalOffset(fragPosWorld, N, sunL)) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(shadowPosNormalOffset(fragPosWorld, N, sunL)) : 1.0) * cloudShadowAt(fragPosWorld);
     float NdotV = max(dot(N, V), 1e-3);
     vec3 F0 = vec3(0.04);
     vec3 Lo = vec3(0.0);

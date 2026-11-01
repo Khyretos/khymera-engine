@@ -26,7 +26,7 @@ void main() {
     // What doesn't pass straight through is scattered (coloured by the
     // body) or absorbed; milkier bodies scatter more of it back out.
     float scatter = (1.0 - (T.r + T.g + T.b) / 3.0) * mix(0.35, 0.9, milkiness);
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0) * cloudShadowAt(fragPosWorld);
 
     vec3 body = lighting.ambient.rgb * tint * scatter;
     vec3 spec = vec3(0.0);

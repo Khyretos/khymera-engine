@@ -273,6 +273,39 @@ a rainbow. Moon and stars: ENG-F82.
 
 Tests: `tests/test_weather.cpp`, `tests/test_script_weather.cpp`.
 
+### A living sky
+
+Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) the sky moves:
+
+- **Stars twinkle.** Each star flickers a few times a second, out of step with the others, more
+  and with a little colour near the horizon where its light crosses more air. Stars differ in
+  brightness (a few bright ones, many faint) and colour, from hot blue-white to cool orange-red.
+  The brightest have a soft halo.
+- **The Milky Way** is a faint band across a clear night, brighter towards its core, with dark
+  dust lanes and more faint stars inside it. It turns with the stars.
+- **Shooting stars**, about two a minute, each under a second.
+- **Clouds change shape** as they drift: they roll on slowly on a calm day, faster in wind, and
+  stretch along the wind. High wisps (cirrus) streak a fair sky. The layer is fixed to the world,
+  so walking under it it passes over you.
+- **Clouds take the light** of the sun by day and the moon by night: bright where the light
+  reaches them, darker in their thick middles and bases, glowing at the edges looking towards the
+  light. A storm's lightning lights them from inside.
+- **Cloud shadows** drift over the ground.
+
+Each is a number for the game and a setting for the player; the two multiply. They change only what
+is drawn.
+
+| Game (Lua), each 0 = off, 1 = the engine's look | Player (settings.json `graphics.`, Settings menu SKY) |
+|---|---|
+| `sky.twinkle(0..2)`, `sky.meteors(0..15)` (15: a meteor shower) | `skyTwinkle` 0..1, "Twinkling and shooting stars" (0 also for players bothered by flicker) |
+| `sky.starColors(0..2)` (colour and brightness spread), `sky.milkyWay(0..2)` | |
+| `sky.cloudMotion(0..2)`, `sky.cloudLight(0..2)` | `cloudDetail` 0..1, "Cloud shape and light" (0 = the old flat layer, cheapest) |
+| `sky.cloudShadows(0..2)` | `cloudShadows` 0..1, "Cloud shadows" |
+
+Each call without an argument gives the current value; true and false work as 1 and 0.
+`sky.life()` gives them all as a table and `sky.life{ twinkle = 0.5, meteors = 0 }` sets several.
+How much cloud there is stays the weather's (`weather.clouds`, `weatherClouds`).
+
 ## In C++
 
 `app.setMood(name)` loads and applies a mood; `app.mood()` is the last one

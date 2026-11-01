@@ -35,7 +35,7 @@ void main() {
     // (squashed) mostly the sky. A glint where it faces the light (glass, snow).
     vec3 toCam = normalize(lighting.cameraPos.xyz - fragWorld);
     vec3 albedo = srgbToLinear(fragColor);
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(lighting.lightViewProj * vec4(fragWorld, 1.0)) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(lighting.lightViewProj * vec4(fragWorld, 1.0)) : 1.0) * cloudShadowAt(fragWorld);
     vec3 sun = lighting.lights[0].colorIntensity.rgb * max(lighting.lights[0].colorIntensity.a, 0.0);
     float face = fragExtra.x;
     float lambert = 0.35 + 0.65 * abs(dot(toCam, sunDirection())) * face;

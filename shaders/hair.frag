@@ -42,7 +42,7 @@ void main() {
     float e1 = mix(400.0, 20.0, rough), e2 = e1 * 0.25;
     vec3 T1 = normalize(T + N * shift), T2 = normalize(T - N * (shift * 1.5));
 
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
+    float shadow = (lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0) * cloudShadowAt(fragPosWorld);
     vec3 Lo = vec3(0.0);
     for (int i = 0; i < MAX_LIGHTS; ++i) {
         float intensity = lighting.lights[i].colorIntensity.a;

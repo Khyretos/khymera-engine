@@ -7,6 +7,7 @@
 
 #include "moods_data.h"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -226,4 +227,40 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     EXPECT_FLOAT_EQ(back->sunIntensity, 2.4f);
     EXPECT_FLOAT_EQ(back->fillIntensity, 0.3f);
     fs::remove_all(dir);
+}
+
+// A living sky (shaders/sky.frag starTwinkle): stars flicker a few times a second, more through
+// the thick air near the horizon, and hold steady when twinkle is off.
+TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
+    auto spread = [](float twinkle, float up) { // mean and standard deviation over ten seconds at 60 frames a second
+        double sum = 0.0, sum2 = 0.0;
+        const int n = 600;
+        for (int i = 0; i < n; ++i) {
+            const double b = kke::starTwinkle(twinkle, static_cast<float>(i) / 60.0f, 0.37f, up);
+            sum += b;
+            sum2 += b * b;
+        }
+        const double mean = sum / n;
+        return std::make_pair(mean, std::sqrt(std::max(0.0, sum2 / n - mean * mean)));
+    };
+    const auto zenith = spread(1.0f, 1.0f), horizon = spread(1.0f, 0.05f);
+    EXPECT_NEAR(zenith.first, 1.0, 0.05) << "on average as bright as a steady star";
+    EXPECT_GT(zenith.second, 0.05) << "but it flickers";
+    EXPECT_GT(horizon.second, zenith.second * 2.5) << "much more low in the sky";
+    EXPECT_EQ(spread(0.0f, 0.05f).second, 0.0) << "twinkle 0: steady";
+    // Not in step: two stars (two seeds) are not at the same brightness at the same moment.
+    int differ = 0;
+    for (int i = 0; i < 60; ++i)
+        if (std::abs(kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.2f, 0.5f) - kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.8f, 0.5f)) > 0.02f) ++differ;
+    EXPECT_GT(differ, 40);
+    // Flickers a few times a second: not a slow pulse, not noise on every frame.
+    int crossings = 0;
+    float last = kke::starTwinkle(1.0f, 0.0f, 0.37f, 0.5f) - 1.0f;
+    for (int i = 1; i <= 600; ++i) {
+        const float b = kke::starTwinkle(1.0f, static_cast<float>(i) / 60.0f, 0.37f, 0.5f) - 1.0f;
+        if (b * last < 0.0f) ++crossings;
+        last = b;
+    }
+    EXPECT_GT(crossings, 20 * 2) << "more than twice a second over ten seconds";
+    EXPECT_LT(crossings, 300) << "smooth from frame to frame";
 }

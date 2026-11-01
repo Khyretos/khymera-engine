@@ -163,6 +163,7 @@ struct Lighting {
     Sky sky;
     NightSky night; // stars and moon (kke::DayNight sets it)
     WeatherLook weather; // wet and snowy surfaces, clouds (kke::ScriptWeather sets it)
+    SkyLife life;        // how alive the sky is: twinkling stars, clouds that change shape (Lua sky.*)
     // Light portals (ENG-F17, kke/LightPortals.h): windows that let the sky
     // into rooms; inside a portal's room box the sky's ambient comes only
     // through them. The first LightPortals::kMax are used.
@@ -516,6 +517,8 @@ public:
     // Texture streaming (ENG-F61): models' textures load their small mips first and the
     // rest as the screen wants them (kke/TextureStreaming.h).
     TextureStreamer& textureStreamer() { return *m_textureStreamer; }
+    // The player's sky settings: star twinkle, cloud detail, cloud shadows (kke/Sky.h SkyQuality).
+    SkyQuality& skyQuality() { return m_skyQuality; }
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
     TaaSettings& taaSettings() { return m_taaSettings; }
     bool volumetricFog() const { return m_volumetricFogOn; }
@@ -757,6 +760,7 @@ private:
     void autoBakeLightProbes(float dt);
     bool m_contactShadowsOn = true;
     WeatherQuality m_weatherQuality;
+    SkyQuality m_skyQuality;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
