@@ -236,8 +236,35 @@ GPU has it); where it can't start it falls back to FSR 2. FSR 2 and the SDK
 ship Vulkan helpers with the same names, so kke's FSR 3.1 build renames its
 copies (external/fidelityfx-fsr3/kke_names.h). Six small fixes to AMD's
 files for Linux and for drivers without a hidden VRAM heap are marked
-`kke:` (KKE_VENDORED.md). Frame generation (FSR 3's other half) is left
-out: it needs its own swapchain and is a separate feature.
+`kke:` (KKE_VENDORED.md). Frame generation, FSR 3's other half, is below.
+
+**Frame generation (ENG-F14, 2026-11-01).** While FSR 3.1 upscales (render
+scale below 1, no MSAA), the setting `frameGeneration` (or
+`KKE_FRAME_GENERATION=1`) also makes a picture halfway between the last
+frame and this one and shows it first, so twice the pictures reach the
+screen for one rendered frame. AMD's frame interpolation and optical flow
+(FidelityFX SDK 1.1.4, the same tag as the upscaler) run on the finished,
+tone-mapped picture without the HUD and on the upscaler's own dilated depth,
+dilated motion and reconstructed previous depth (engine/src/Fsr3FrameGen.cpp).
+AMD's frame generation swapchain is Win32-only, so kke presents the
+generated picture itself (engine/src/RendererFrameGen.cpp): the frame is
+tone-mapped into an image of its own and the HUD into another (the headset
+path's images), both pictures get the HUD in a swapchain image each (so the
+HUD stays sharp and never smears), one submit signals both, and the
+generated one is presented first. With vsync each present takes its own
+refresh, so the two are evenly spaced at the display's rate; without vsync
+they arrive close together (a present thread would space them, as AMD's
+swapchain does). Needs three swapchain images and
+`shaderStorageImageReadWithoutFormat`; not with a headset.
+`KKE_FRAME_GENERATION_VIEW=generated` (developer builds) shows the generated
+picture in place of the real one, for screenshots. RX 9070 XT, showcase at
+render scale 0.75, uncapped: 206 rendered frames a second without it,
+170 rendered plus 170 generated (340 shown) with it; interpolation and
+optical flow cost about 1.7 ms of GPU. A fast camera swing: the generated
+picture differs from each neighbouring real frame by about 2.9 on average
+(0-255) against 4.8 between the two real frames, i.e. it lies between them.
+Three fixes to AMD's files are marked `kke:` (a descriptor pool that left
+out storage buffers, the contexts' size on Linux, a never-bound read).
 
 FSR 4 is not FOSS-compatible yet (closed, DirectX 12 only): revisit
 when AMD releases it under an open licence and for Vulkan.

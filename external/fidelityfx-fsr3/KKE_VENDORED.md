@@ -36,6 +36,9 @@ Changes to AMD's files, each marked `kke:`:
   bytes (GCC's vector stores crashed on the misaligned structs).
 - `ffx_vk.cpp`: barriers on a depth+stencil image cover both aspects.
 - `ffx_vk.cpp`: no frame generation hook (its swapchain is left out).
+- `ffx_frameinterpolation_optical_flow_vector_field.h`: two reads of the
+  optical flow confidence into an unused value removed (the SDK never binds
+  that image; the validation layer reported the unbound read).
 - `ffx_vk.cpp`: the descriptor pool gets all six of its sizes (the SDK
   passed 5, leaving out storage buffers, which frame generation binds).
 

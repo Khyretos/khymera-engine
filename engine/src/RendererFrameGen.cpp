@@ -11,12 +11,13 @@
 #include "Fsr3FrameGen.h"
 #include "Fsr3Upscaler.h"
 
+#include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/VulkanCheck.h"
 
 #include <algorithm>
 #include <chrono>
-#include <thread>
+#include <string>
 
 namespace kke {
 
@@ -73,6 +74,7 @@ void Renderer::ensureGenImage(GenImage& g, VkExtent2D extent, VkFormat format) {
 }
 
 void Renderer::destroyFrameGen() {
+    if (m_generatedFrames > 0) log::get("FSR3")->info("frame generation: {} pictures generated and shown", m_generatedFrames);
     m_frameGen.reset();
     for (GenImage& g : m_genImages) {
         if (g.view) vkDestroyImageView(m_device->device(), g.view, nullptr);
@@ -144,27 +146,36 @@ void Renderer::recordFrameGeneration(VkCommandBuffer cmd) {
             const GenImage& out = m_genImages[m_currentFrame];
             drawMirror(cmd, m_swapChain->framebuffer(m_genImageIndex), 2, out.view, VK_IMAGE_LAYOUT_GENERAL, out.extent);
             m_genAcquired = true;
-            ++m_generatedFrames;
+            if (m_generatedFrames++ == 0) log::get("FSR3")->info("frame generation: the first generated picture is on its way to the screen");
         }
     }
-    // This frame's own picture.
-    drawMirror(cmd, m_swapChain->framebuffer(m_currentImageIndex), 0, picture.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, picture.extent);
+    // This frame's own picture. KKE_FRAME_GENERATION_VIEW=generated (developer builds) puts the generated one
+    // there too, so screenshots and the frame tap see what interpolation made.
+    static const bool showGenerated = [] {
+        const char* v = dev::env("KKE_FRAME_GENERATION_VIEW");
+        return v && std::string(v) == "generated";
+    }();
+    if (showGenerated && generated) {
+        const GenImage& out = m_genImages[m_currentFrame];
+        drawMirror(cmd, m_swapChain->framebuffer(m_currentImageIndex), 0, out.view, VK_IMAGE_LAYOUT_GENERAL, out.extent);
+    } else {
+        drawMirror(cmd, m_swapChain->framebuffer(m_currentImageIndex), 0, picture.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, picture.extent);
+    }
     imageBarrier(cmd, picture.color, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_SHADER_READ_BIT, 0,
                  VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
     imageBarrier(cmd, overlay.color, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_SHADER_READ_BIT, 0,
                  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
 }
 
-// Between the generated picture's present and this frame's. With vsync each
-// present waits for its own refresh, so they pace themselves; without it the
-// real frame waits half a frame, so the two are shown evenly.
+// Between the generated picture's present and this frame's: nothing to wait
+// for. With vsync each present takes its own refresh, so the two pictures
+// are shown evenly at the display's rate; a wait here would hold up the next
+// frame by as long (it can only be hidden by presenting from a thread of its
+// own, as AMD's swapchain does). Without vsync the two arrive close together.
 void Renderer::pacePresent() {
     const double now = nowMs();
     if (m_lastPresentMs > 0.0) m_presentIntervalMs = m_presentIntervalMs * 0.9 + (now - m_lastPresentMs) * 0.1;
     m_lastPresentMs = now;
-    if (vsync()) return;
-    const double half = std::clamp(m_presentIntervalMs * 0.5, 0.0, 25.0);
-    if (half > 0.2) std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(half));
 }
 
 } // namespace kke

@@ -76,7 +76,8 @@ void computeOpticalFlowVectorField(FfxInt32x2 iPxPos)
             FfxInt32x2 samplePos = iPxPos + FfxInt32x2(x, y);
 
             FfxFloat32x2 vs = LoadOpticalFlow(samplePos);
-            FfxFloat32   fConfidenceFactor = ffxMax(FFX_FRAMEINTERPOLATION_EPSILON, LoadOpticalFlowConfidence(samplePos));
+            // kke: the SDK read the optical flow confidence here into a value nothing uses; the read is gone,
+            // as the host never binds that image (ffx_frameinterpolation.cpp sets it to null).
 
 
             FfxFloat32 len        = length(vs * InterpolationRectSize());
@@ -100,7 +101,6 @@ void computeOpticalFlowVectorField(FfxInt32x2 iPxPos)
 
             FfxFloat32x2 vs = LoadOpticalFlow(samplePos);
 
-            FfxFloat32 fConfidenceFactor = ffxMax(FFX_FRAMEINTERPOLATION_EPSILON, LoadOpticalFlowConfidence(samplePos));
             FfxFloat32 len               = length(vs * InterpolationRectSize());
             FfxFloat32 len_factor        = ffxMax(0.0f, 512.0f - len) * FfxFloat32(len > 1.0f);
 

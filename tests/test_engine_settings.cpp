@@ -30,6 +30,7 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.graphics.lodBias = 1.75f;
     s.graphics.lodFade = 0.5f;
     s.graphics.impostors = false;
+    s.graphics.frameGeneration = true;
     s.audio.master = 10;
     s.audio.music = 0;
     s.audio.effects = 100;
@@ -42,6 +43,14 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.gameplay.showDamageNumbers = false;
     s.custom["favoriteColor"] = "teal";
     EXPECT_EQ(kke::settingsFromJson(kke::settingsToJson(s)), s);
+}
+
+// FSR 3 frame generation (ENG-F14): off unless the player turns it on.
+TEST(EngineSettings, FrameGenerationIsOffByDefaultAndKept) {
+    EXPECT_FALSE(EngineSettings{}.graphics.frameGeneration);
+    EngineSettings s;
+    s.graphics.frameGeneration = true;
+    EXPECT_TRUE(kke::settingsFromJson(kke::settingsToJson(s)).graphics.frameGeneration);
 }
 
 TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
