@@ -240,6 +240,15 @@ public:
     // Holes: their triangles are left out, and a piece with holes is
     // always drawn at full detail so they keep their shape far away.
     void buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float skirt, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices) const;
+    // The step buildMesh really uses for that piece (halved until it
+    // divides both sizes; 1 where it has holes).
+    int meshStep(int x0, int z0, int cellsX, int cellsZ, int step) const;
+    // The height of the surface buildMesh draws for the piece starting at
+    // sample (x0, z0) with `step` (from meshStep): heightAt on that coarser
+    // grid, same diagonal. Far away the drawn ground is coarser than the
+    // true ground; things standing on it are put on this one (ScriptTerrain),
+    // so they don't float over a hollow or sink into a bump.
+    float drawnHeightAt(float worldX, float worldZ, int x0, int z0, int step) const;
 
 private:
     Rect brushRect(const glm::vec3& at, float radius) const;

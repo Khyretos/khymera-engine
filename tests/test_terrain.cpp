@@ -162,6 +162,39 @@ TEST(Terrain, MeshFacesUpMatchesHeightsAndSkirtsFaceOut) {
     EXPECT_EQ(v.size(), 16u); // step 2: 4 x 4
 }
 
+// Far chunks are drawn every 2nd, 4th or 8th sample: what stands on them
+// has to stand on that coarser surface, or it floats over hollows.
+TEST(Terrain, DrawnHeightIsTheCoarseMeshesOwnSurface) {
+    Terrain t(64.0f, 65);
+    Terrain::Noise n;
+    n.height = 12.0f;
+    n.feature = 10.0f; // rough: the coarse mesh is well off the true ground
+    t.generate(n);
+    for (int step : { 1, 2, 4, 8 }) {
+        std::vector<kke::Vertex> v;
+        std::vector<uint32_t> idx;
+        t.buildMesh(16, 32, 32, 32, step, 0.0f, v, idx);
+        ASSERT_EQ(t.meshStep(16, 32, 32, 32, step), step);
+        float worst = 0.0f;
+        // Every triangle: points inside it are at the drawn height.
+        for (size_t tri = 0; tri < idx.size() / 3; ++tri) {
+            const glm::vec3 a = v[idx[tri * 3]].position, b = v[idx[tri * 3 + 1]].position, c = v[idx[tri * 3 + 2]].position;
+            for (glm::vec3 w : { glm::vec3(0.2f, 0.3f, 0.5f), glm::vec3(0.6f, 0.2f, 0.2f), glm::vec3(0.1f, 0.1f, 0.8f) }) {
+                const glm::vec3 p = a * w.x + b * w.y + c * w.z;
+                EXPECT_NEAR(t.drawnHeightAt(p.x, p.z, 16, 32, step), p.y, 1e-3f) << "step " << step << " triangle " << tri;
+                worst = std::max(worst, std::fabs(t.heightAt(p.x, p.z) - p.y));
+            }
+        }
+        if (step == 1) {
+            EXPECT_LT(worst, 1e-3f);
+        } else if (step == 8) {
+            EXPECT_GT(worst, 0.3f); // the reason for drawnHeightAt
+        }
+    }
+    // A piece that doesn't divide is drawn finer; meshStep says so.
+    EXPECT_EQ(t.meshStep(0, 0, 6, 6, 4), 2);
+}
+
 TEST(Terrain, LoadsAGreyscaleImage) {
     const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_terrain_test.png";
     // A left-to-right ramp, black to white.

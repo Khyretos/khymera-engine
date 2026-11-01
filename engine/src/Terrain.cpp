@@ -938,6 +938,31 @@ std::vector<float> Terrain::collisionHeights() const {
     return h;
 }
 
+int Terrain::meshStep(int x0, int z0, int cellsX, int cellsZ, int step) const {
+    x0 = std::clamp(x0, 0, m_n - 1);
+    z0 = std::clamp(z0, 0, m_n - 1);
+    cellsX = std::clamp(cellsX, 0, m_n - 1 - x0);
+    cellsZ = std::clamp(cellsZ, 0, m_n - 1 - z0);
+    step = std::max(1, step);
+    if (holesIn(x0, z0, x0 + cellsX, z0 + cellsZ)) return 1; // a coarser grid would grow or lose them
+    while (step > 1 && (cellsX % step || cellsZ % step)) step /= 2;
+    return step;
+}
+
+float Terrain::drawnHeightAt(float worldX, float worldZ, int x0, int z0, int step) const {
+    if (step <= 1) return heightAt(worldX, worldZ);
+    const float s = spacing();
+    const float fx = std::clamp((worldX - m_corner.x) / s, 0.0f, float(m_n - 1));
+    const float fz = std::clamp((worldZ - m_corner.z) / s, 0.0f, float(m_n - 1));
+    // The coarse cell: on the piece's grid (x0 + k * step), never past the last sample.
+    const int gx = std::clamp(x0 + int(std::floor((fx - float(x0)) / float(step))) * step, 0, std::max(0, m_n - 1 - step));
+    const int gz = std::clamp(z0 + int(std::floor((fz - float(z0)) / float(step))) * step, 0, std::max(0, m_n - 1 - step));
+    const float u = std::clamp((fx - float(gx)) / float(step), 0.0f, 1.0f), v = std::clamp((fz - float(gz)) / float(step), 0.0f, 1.0f);
+    const float h00 = sample(gx, gz), h10 = sample(gx + step, gz), h01 = sample(gx, gz + step), h11 = sample(gx + step, gz + step);
+    const float h = v >= u ? h00 + v * (h01 - h00) + u * (h11 - h01) : h00 + u * (h10 - h00) + v * (h11 - h10);
+    return m_corner.y + h;
+}
+
 void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float skirt, std::vector<Vertex>& vertices,
                         std::vector<uint32_t>& indices) const {
     x0 = std::clamp(x0, 0, m_n - 1);
@@ -945,10 +970,8 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
     cellsX = std::clamp(cellsX, 0, m_n - 1 - x0);
     cellsZ = std::clamp(cellsZ, 0, m_n - 1 - z0);
     if (cellsX == 0 || cellsZ == 0) return;
-    step = std::max(1, step);
     const bool holes = holesIn(x0, z0, x0 + cellsX, z0 + cellsZ);
-    if (holes) step = 1; // a coarser grid would grow or lose them
-    while (step > 1 && (cellsX % step || cellsZ % step)) step /= 2;
+    step = meshStep(x0, z0, cellsX, cellsZ, step);
     const int nx = cellsX / step + 1, nz = cellsZ / step + 1;
     const float s = spacing();
     const uint32_t base = uint32_t(vertices.size());

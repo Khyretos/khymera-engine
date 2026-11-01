@@ -97,6 +97,13 @@ private:
     int scatterLua(lua_State* L, Terrain& t, uint32_t model, const ModelData* data, float defaultSway, float tintSpread);
     void addBody(ScatterGroup& g, const Terrain::Placement& p);
     void reground(const Terrain::Rect& r);
+    // Puts what was scattered on the chunks rebuilt this frame onto the ground
+    // as those chunks draw it (Terrain::drawnHeightAt). Bodies stay on the true ground.
+    void settle(const std::vector<size_t>& rebuilt);
+    // One group onto the chunks with a step in stepOf (index = chunk; 0 = leave
+    // alone); `move` = its instances too (false: not spawned yet).
+    void settle(ScatterGroup& g, const std::vector<int>& stepOf, bool move);
+    std::vector<int> drawnSteps() const; // every built chunk's step as buildMesh drew it
     ModelModule* m_models = nullptr;
     std::vector<ScatterGroup> m_groups;
     int m_nextGroup = 1;

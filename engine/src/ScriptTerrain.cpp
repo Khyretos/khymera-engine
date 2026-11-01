@@ -299,7 +299,9 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     const float skirt = std::max(0.5f, m_terrain->spacing() * 4.0f);
     // The first frame builds every chunk, so a new terrain never shows holes.
     const bool fresh = m_chunksBuilt == m_freshAt;
+    std::vector<size_t> rebuilt;
     for (size_t i : m_chunks->update(camera, fresh ? m_chunks->chunks().size() : chunkBuildsPerFrame)) {
+        rebuilt.push_back(i);
         TerrainChunks::Chunk& c = m_chunks->chunks()[i];
         const int step = m_chunks->stepFor(c, camera);
         v.clear();
@@ -317,6 +319,50 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         m_bounds[i] = {lo, hi};
         m_chunks->built(i, step);
         ++m_chunksBuilt;
+    }
+    settle(rebuilt);
+}
+
+void ScriptTerrain::settle(const std::vector<size_t>& rebuilt) {
+    if (rebuilt.empty() || m_groups.empty() || !m_chunks || !m_terrain) return;
+    std::vector<int> stepOf(m_chunks->chunks().size(), 0); // 0 = leave alone
+    for (size_t i : rebuilt) {
+        const TerrainChunks::Chunk& c = m_chunks->chunks()[i];
+        stepOf[i] = m_terrain->meshStep(c.x0, c.z0, m_chunks->cells(), m_chunks->cells(), std::max(1, c.step));
+    }
+    for (ScatterGroup& g : m_groups) settle(g, stepOf, true);
+}
+
+std::vector<int> ScriptTerrain::drawnSteps() const {
+    std::vector<int> stepOf;
+    if (!m_chunks || !m_terrain) return stepOf;
+    stepOf.assign(m_chunks->chunks().size(), 0);
+    for (size_t i = 0; i < stepOf.size(); ++i) {
+        const TerrainChunks::Chunk& c = m_chunks->chunks()[i];
+        if (c.step > 0) stepOf[i] = m_terrain->meshStep(c.x0, c.z0, m_chunks->cells(), m_chunks->cells(), c.step);
+    }
+    return stepOf;
+}
+
+void ScriptTerrain::settle(ScatterGroup& g, const std::vector<int>& stepOf, bool move) {
+    if (stepOf.empty() || !m_chunks || !m_terrain) return;
+    const int cells = m_chunks->cells(), last = m_terrain->samples() - 1;
+    const int perRow = (last + cells - 1) / cells;
+    const float s = m_terrain->spacing();
+    const glm::vec3 corner = m_terrain->corner();
+    for (size_t k = 0; k < g.placed.size(); ++k) {
+        Terrain::Placement& p = g.placed[k];
+        const int sx = std::clamp(int(std::floor((p.position.x - corner.x) / s)), 0, last - 1);
+        const int sz = std::clamp(int(std::floor((p.position.z - corner.z) / s)), 0, last - 1);
+        const size_t chunk = size_t((sz / cells) * perRow + sx / cells);
+        if (chunk >= stepOf.size() || stepOf[chunk] == 0) continue;
+        const TerrainChunks::Chunk& c = m_chunks->chunks()[chunk];
+        // On the ground as drawn (coarser far away), not as sampled: no
+        // flower floats over a hollow the distant mesh fills in.
+        const float y = m_terrain->drawnHeightAt(p.position.x, p.position.z, c.x0, c.z0, stepOf[chunk]);
+        if (std::fabs(y - p.position.y) < 1e-3f) continue;
+        p.position.y = y;
+        if (move && m_models && k < g.instances.size()) m_models->setTransform(g.instances[k], p.transform());
     }
 }
 
@@ -464,6 +510,7 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
         g.solidHalfHeight = std::max(solid, (data->boundsMax.y - std::min(0.0f, data->boundsMin.y)) * 0.5f);
     }
     g.placed = t.scatter(rule);
+    if (&t == m_terrain.get()) settle(g, drawnSteps(), false); // on chunks already drawn coarser: their ground
     const float sway = std::clamp(ScriptVM::fieldNumber(L, 1, "sway", defaultSway), 0.0f, 4.0f);
     uint32_t shade = rule.seed * 2654435761u + 1u;
     for (const Terrain::Placement& p : g.placed) {
