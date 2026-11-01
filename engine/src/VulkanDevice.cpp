@@ -108,7 +108,7 @@ VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     m_surface = m_window.createSurface(m_instance);
 
     pickPhysicalDevice();
-    createLogicalDevice(enableValidation);
+    createLogicalDevice();
     volkLoadDevice(m_device);
 
     createAllocator();
@@ -388,7 +388,7 @@ void VulkanDevice::pickPhysicalDevice() {
     log::get("VulkanDevice")->info("using device: {}", props.deviceName);
 }
 
-void VulkanDevice::createLogicalDevice(bool enableValidation) {
+void VulkanDevice::createLogicalDevice() {
     std::set<uint32_t> uniqueFamilies = {
         m_queueFamilies.graphics.value(),
         m_queueFamilies.present.value()
@@ -563,12 +563,9 @@ void VulkanDevice::createLogicalDevice(bool enableValidation) {
     createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
     createInfo.ppEnabledExtensionNames = extensions.data();
 
-    if (enableValidation) {
-        createInfo.enabledLayerCount = static_cast<uint32_t>(kValidationLayers.size());
-        createInfo.ppEnabledLayerNames = kValidationLayers.data();
-    } else {
-        createInfo.enabledLayerCount = 0;
-    }
+    // Device layers are deprecated: the instance's validation layer covers the device
+    // (VUID-VkDeviceCreateInfo-enabledLayerCount-12384).
+    createInfo.enabledLayerCount = 0;
 
     VK_CHECK(vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device));
 

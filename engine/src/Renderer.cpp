@@ -58,9 +58,9 @@ Renderer::~Renderer() {
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
     if (m_scenePassResume) vkDestroyRenderPass(m_device->device(), m_scenePassResume, nullptr);
+    for (VkSemaphore s : m_renderFinished) vkDestroySemaphore(m_device->device(), s, nullptr);
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
         vkDestroySemaphore(m_device->device(), m_imageAvailable[i], nullptr);
-        vkDestroySemaphore(m_device->device(), m_renderFinished[i], nullptr);
         vkDestroyFence(m_device->device(), m_inFlightFences[i], nullptr);
         vkDestroyQueryPool(m_device->device(), m_timestampPools[i], nullptr);
     }
@@ -80,7 +80,6 @@ void Renderer::createCommandBuffers() {
 
 void Renderer::createSyncObjects() {
     m_imageAvailable.resize(kMaxFramesInFlight);
-    m_renderFinished.resize(kMaxFramesInFlight);
     m_inFlightFences.resize(kMaxFramesInFlight);
 
     VkSemaphoreCreateInfo semInfo{};
@@ -92,7 +91,6 @@ void Renderer::createSyncObjects() {
 
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
         VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &m_imageAvailable[i]));
-        VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &m_renderFinished[i]));
         VK_CHECK(vkCreateFence(m_device->device(), &fenceInfo, nullptr, &m_inFlightFences[i]));
     }
 }
@@ -159,6 +157,21 @@ void Renderer::createQueryPools() {
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
         VK_CHECK(vkCreateQueryPool(m_device->device(), &poolInfo, nullptr, &m_timestampPools[i]));
     }
+}
+
+// One "rendering done" semaphore per swapchain image, not per frame in flight: the
+// presentation that waits on it may still hold it when the next frame comes round,
+// but the image it presents can't be acquired again until that presentation is done
+// (VUID-vkQueueSubmit-pSignalSemaphores-00067). Made as images first show up.
+VkSemaphore Renderer::renderFinished(uint32_t image) {
+    while (m_renderFinished.size() <= image) {
+        VkSemaphoreCreateInfo semInfo{};
+        semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        VkSemaphore s = VK_NULL_HANDLE;
+        VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &s));
+        m_renderFinished.push_back(s);
+    }
+    return m_renderFinished[image];
 }
 
 void Renderer::recreateSwapChain() {
@@ -1032,7 +1045,7 @@ void Renderer::endFrame() {
 
     VkSemaphore waitSemaphores[] = { m_imageAvailable[m_currentFrame] };
     VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
-    VkSemaphore signalSemaphores[] = { m_renderFinished[m_currentFrame] };
+    VkSemaphore signalSemaphores[] = { renderFinished(m_currentImageIndex) };
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;

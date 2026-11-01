@@ -400,6 +400,7 @@ private:
     void createCommandBuffers();
     void createQueryPools();
     void recreateSwapChain();
+    VkSemaphore renderFinished(uint32_t image);
     bool scaled() const { return m_renderScale < 1.0f; }
     void createScenePass();
     // The tone-map pass: its pipeline (against the swapchain's pass,
@@ -444,7 +445,7 @@ private:
 
     std::vector<VkCommandBuffer> m_commandBuffers;
     std::vector<VkSemaphore> m_imageAvailable;
-    std::vector<VkSemaphore> m_renderFinished;
+    std::vector<VkSemaphore> m_renderFinished; // per swapchain image (renderFinished())
     std::vector<VkFence> m_inFlightFences;
     std::vector<VkQueryPool> m_timestampPools; // 2 timestamps per frame-in-flight: [0]=start, [1]=end
     std::vector<bool> m_timestampPoolHasData;

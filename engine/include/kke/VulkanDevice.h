@@ -129,7 +129,7 @@ private:
     void createInstance(bool enableValidation);
     void setupDebugMessenger();
     void pickPhysicalDevice();
-    void createLogicalDevice(bool enableValidation);
+    void createLogicalDevice();
     void createAllocator();
     void createCommandPool();
     void loadGpuProfilerFunctions(); // no-op if m_gpuProfilerEnabled is false
