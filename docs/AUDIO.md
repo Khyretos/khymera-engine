@@ -175,7 +175,7 @@ Unreal's MetaSounds music do, as data, with Lua as `music.*`.
 
 | Part | Is |
 |---|---|
-| **Segment** | a piece of music with a `bpm`, `beatsPerBar` and a length in `bars` (0 takes the stems' length), made of layers that play in sync and loop together. A segment with `loop = false` plays once, then goes to its `next` |
+| **Segment** | a piece of music with a `bpm`, `beatsPerBar` and a length in `bars` (0 takes the stems' length), made of layers that play in sync and loop together. A segment with `loop = false` plays once, then goes to its `next`. Its tempo and metre may change part way: `tempo` (below) |
 | **Layer** | a stem (a sound file) with a *parameter band*: it is silent below `from`, rises to full at `full` (no `full`: it switches on at `from`), and falls to silence between `fadeFrom` and `to`. `parameter` says which value drives it (default `"intensity"`); `gain` and `fade` (seconds a change takes) tune it. Every layer always plays, silent ones at gain 0, so a layer that fades in is already in time |
 | **Transition** | how to get from one segment to another: `when` = `immediate`, `next_beat`, `next_bar` (the default), `grid` (every `gridBars` bars) or `end` (when the segment ends); `fadeOut` and `fadeIn`; `via` names a bridge segment played in between (explore, then a sting, then combat). Rules match `from` and `to` (`"*"` for any); the first match wins |
 | **Stinger** | a one-shot on the next beat or bar (or at once), over the music |
@@ -223,6 +223,39 @@ playing cancels it.
 | `music.stinger(name)` | a one-shot on its beat or bar |
 | `music.intensity([v])`, `music.param(name [, v])` | the numbers the layers follow |
 | `music.current()`, `music.pending()`, `music.playing()`, `music.beat()`, `music.bar()`, `music.position()` | where it is |
+| `music.tempo()` | the tempo and beats per bar now: `bpm, beatsPerBar` (0, 0 with no music) |
+
+### Tempo changes inside a segment
+
+A piece that speeds up into its chorus, or drops to 3/4 for a bridge, is still
+one segment: its stems were recorded that way, and `tempo` tells the director
+where the beats and bars fall, so beat and bar events, transitions and
+stingers stay on them.
+
+```lua
+{ name = "chase", bpm = 120, bars = 16, layers = { ... },
+  tempo = {
+    { bar = 4, bpm = 150, ramp = true },   -- bars 0-3 speed up evenly to 150, reached at bar 4
+    { bar = 8, beatsPerBar = 3 },          -- 3/4 from bar 8, still 150
+    { bar = 12, bpm = 100 } } }            -- a jump to 100 at bar 12
+```
+
+- A change is at the start of bar `bar` (1 or later, counted from 0, before
+  the segment's last bar); `bpm` and `beatsPerBar` left out keep what was
+  there. Bars go up.
+- `ramp = true` glides the tempo from the one before, evenly per beat (an
+  accelerando or ritardando), instead of jumping. Beat times on a ramp are
+  worked out exactly (a logarithm), not added up frame by frame.
+- `next_bar` lands on the bar lines of whatever metre is playing, `grid`
+  counts bars whatever their length, and `bars` is the length in those bars.
+  Hooks report the beat inside the bar it is in (0-2 in 3/4).
+- Mistakes are named: `segments[0]: segment 'chase' tempo change 2: bars must
+  go up (bar 4 after bar 8)`.
+
+C++: `MusicSegmentDef::tempo` (`MusicTempoChange`), and
+`MusicDirector::tempoMap(name)` gives a `MusicTempoMap` (seconds at a beat,
+beat at a time, bars, the tempo at a beat). Tested in tests/test_music.cpp
+(`MusicTempoMap`, `BeatsBarsTransitionsAndStingersFollowTheTempoMap`).
 
 Hooks: `MusicBeat {segment, beat, bar}`, `MusicBar {segment, bar}`,
 `MusicSegment {segment}` (one began), `MusicEnded {segment}`, `MusicStinger {name}`.
@@ -234,8 +267,7 @@ mixer; the tests use one with a clock), and `AudioMixer::playScheduled(descs,
 {reference, atSeconds, fadeOut, fadeOutSeconds})` and `voiceSeconds(id)` for your
 own scheduling.
 
-Not done: tempo changes inside a segment, a transition that lands in the middle of
-the new segment (it always starts at its beginning), and ducking the music under a
+Not done: a transition that lands in the middle of the new segment (it always starts at its beginning), and ducking the music under a
 stinger (the Music bus can be ducked by category: "Buses, ducking and snapshots").
 
 ## How it works

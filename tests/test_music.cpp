@@ -757,6 +757,165 @@ TEST(MusicDirector, LoadsFromJsonAndSaysWhereItIsWrong) {
     EXPECT_TRUE(MusicDirector().fromJson(json::parse(R"({ "segments": {}, "transitions": {}, "stingers": {} })"), &error)) << error;
 }
 
+// ---- tempo changes inside a segment ---------------------------------------------------
+
+TEST(MusicTempoMap, AStepChangeOfTempoAndMetreMovesTheBeatsAndBars) {
+    MusicSegmentDef s;
+    s.name = "shift";
+    s.bpm = 120.0f; // 4/4: a beat every 0.5 s, a bar every 2 s
+    s.tempo = { { 2, 90.0f, 3, false } }; // from bar 2: 90 bpm in 3/4
+    const MusicTempoMap m(s);
+    EXPECT_NEAR(m.secondsAtBeat(4.0), 2.0, 1e-12);
+    EXPECT_NEAR(m.beatOfBar(2), 8.0, 1e-12);
+    EXPECT_NEAR(m.secondsAtBar(2), 4.0, 1e-12);
+    EXPECT_NEAR(m.secondsAtBar(3), 6.0, 1e-12) << "three beats of 2/3 s";
+    EXPECT_NEAR(m.beatAt(5.0), 9.5, 1e-12);
+    double inBar = -1.0;
+    EXPECT_EQ(m.barAt(10.0, &inBar), 2);
+    EXPECT_NEAR(inBar, 2.0, 1e-12) << "the third beat of a 3/4 bar";
+    EXPECT_EQ(m.barAt(11.0), 3);
+    EXPECT_EQ(m.barAt(7.99), 1);
+    EXPECT_FLOAT_EQ(m.bpmAt(7.9), 120.0f);
+    EXPECT_FLOAT_EQ(m.bpmAt(8.0), 90.0f);
+    EXPECT_EQ(m.beatsPerBarAt(8.0), 3);
+    for (double t : { 0.0, 1.3, 3.999, 4.0, 4.5, 9.0, 60.0 }) EXPECT_NEAR(m.secondsAtBeat(m.beatAt(t)), t, 1e-9) << t;
+}
+
+TEST(MusicTempoMap, ARampGlidesTheTempoEvenlyPerBeat) {
+    MusicSegmentDef s;
+    s.bpm = 60.0f;
+    s.tempo = { { 1, 120.0f, 0, true } }; // bar 0 speeds up from 60 to 120 bpm, then 120 stays
+    const MusicTempoMap m(s);
+    // the time of a beat at tempo 60 + 15 b: integral of 60 / bpm = 4 ln(2) over the bar
+    EXPECT_NEAR(m.secondsAtBar(1), 4.0 * std::log(2.0), 1e-9);
+    EXPECT_NEAR(m.secondsAtBar(2), 4.0 * std::log(2.0) + 2.0, 1e-9) << "then a 2 s bar at 120";
+    EXPECT_NEAR(m.bpmAt(2.0), 90.0f, 1e-4f) << "halfway through the ramp by the beat";
+    // the tempo is what the beats actually do: d(beat)/dt x 60
+    for (double b : { 0.5, 1.0, 2.0, 3.5 }) {
+        const double t = m.secondsAtBeat(b), h = 1e-5;
+        const double measured = (m.beatAt(t + h) - m.beatAt(t - h)) / (2.0 * h) * 60.0;
+        EXPECT_NEAR(measured, m.bpmAt(b), 1e-3) << "beat " << b;
+    }
+    for (double t : { 0.0, 0.7, 2.5, 2.77, 3.0, 9.0 }) EXPECT_NEAR(m.secondsAtBeat(m.beatAt(t)), t, 1e-9) << t;
+    // a ritardando the same way down
+    s.bpm = 120.0f;
+    s.tempo = { { 2, 60.0f, 0, true } };
+    const MusicTempoMap slow(s);
+    EXPECT_NEAR(slow.secondsAtBar(2), 8.0 * std::log(2.0), 1e-9);
+    EXPECT_GT(slow.secondsAtBar(2), 4.0) << "slower than 120 all the way";
+    EXPECT_LT(slow.secondsAtBar(2), 8.0) << "faster than 60 all the way";
+}
+
+namespace {
+MusicSegmentDef shifting() { // 120 bpm 4/4 for two bars, then 60 bpm 3/4 for two: bars at 0, 2, 4, 7; it ends at 10 s
+    MusicSegmentDef s = explore();
+    s.name = "shift";
+    s.bars = 4;
+    s.tempo = { { 2, 60.0f, 3, false } };
+    return s;
+}
+} // namespace
+
+TEST(MusicDirector, BeatsBarsTransitionsAndStingersFollowTheTempoMap) {
+    Rig r;
+    for (const char* sound : { "pad", "drums", "strings" }) r.backend.lengths[sound] = 10.0;
+    ASSERT_TRUE(r.director.defineSegment(shifting()));
+    ASSERT_TRUE(r.director.play("shift"));
+    r.director.update(0.0f);
+    EXPECT_FLOAT_EQ(r.director.bpm(), 120.0f);
+    EXPECT_EQ(r.director.beatsPerBar(), 4);
+    std::vector<std::pair<int, int>> beats; // beat in bar, bar
+    std::vector<int> bars;
+    auto collect = [&] {
+        for (const auto& e : r.director.takeEvents()) {
+            if (e.kind == MusicDirector::Event::Kind::Beat) beats.emplace_back(e.beat, e.bar);
+            if (e.kind == MusicDirector::Event::Kind::Bar) bars.push_back(e.bar);
+        }
+    };
+    collect();
+    r.run(4.51, 0.01); // 4.51 s: the first beat of the slow part
+    collect();
+    EXPECT_FLOAT_EQ(r.director.bpm(), 60.0f);
+    EXPECT_EQ(r.director.beatsPerBar(), 3);
+    EXPECT_EQ(r.director.bar(), 2);
+    ASSERT_EQ(beats.size(), 9u) << "eight beats at 120, the ninth at 4 s";
+    EXPECT_EQ(beats[8], (std::pair<int, int>{ 0, 2 }));
+    // a stinger on the next beat: 5 s (a beat is now a second); a transition on the next bar: 7 s
+    MusicStingerDef hit;
+    hit.name = "hit";
+    hit.sound = "hit_sound";
+    hit.when = MusicWhen::NextBeat;
+    ASSERT_TRUE(r.director.defineStinger(hit));
+    ASSERT_TRUE(r.director.stinger("hit"));
+    EXPECT_NEAR(r.backend.startTime(r.backend.next - 1), 5.0, 1e-9);
+    ASSERT_TRUE(r.director.play("combat"));
+    const uint32_t first = r.backend.next - 3;
+    EXPECT_NEAR(r.backend.startTime(first), 7.0, 1e-9) << "the 3/4 bar line, not the 4/4 one at 6 s";
+    r.run(2.0, 0.01); // 6.51
+    collect();
+    EXPECT_EQ(r.director.current(), "shift");
+    EXPECT_EQ(beats.back(), (std::pair<int, int>{ 2, 2 })) << "three beats to the bar now";
+    EXPECT_EQ(bars, (std::vector<int>{ 0, 1, 2 }));
+    // a transition at the end of the segment is at its tempo-mapped length, 10 s
+    Rig e;
+    for (const char* sound : { "pad", "drums", "strings" }) e.backend.lengths[sound] = 60.0; // stems longer than the bars
+    ASSERT_TRUE(e.director.defineSegment(shifting()));
+    MusicTransitionDef atEnd;
+    atEnd.when = MusicWhen::EndOfSegment;
+    ASSERT_TRUE(e.director.defineTransition(atEnd));
+    ASSERT_TRUE(e.director.play("shift"));
+    e.run(1.0);
+    ASSERT_TRUE(e.director.play("combat"));
+    EXPECT_NEAR(e.backend.startTime(e.backend.next - 3), 10.0, 1e-9);
+    // a grid of two bars counts bars, whatever their length: bar 2 (4 s), then bar 4 (10 s)
+    Rig g;
+    for (const char* sound : { "pad", "drums", "strings" }) g.backend.lengths[sound] = 10.0;
+    ASSERT_TRUE(g.director.defineSegment(shifting()));
+    MusicTransitionDef grid;
+    grid.when = MusicWhen::Grid;
+    grid.gridBars = 2;
+    ASSERT_TRUE(g.director.defineTransition(grid));
+    ASSERT_TRUE(g.director.play("shift"));
+    g.run(4.5);
+    ASSERT_TRUE(g.director.play("combat"));
+    EXPECT_NEAR(g.backend.startTime(g.backend.next - 3), 10.0, 1e-9);
+}
+
+TEST(MusicDirector, TempoChangesLoadFromJsonAndMistakesAreNamed) {
+    MusicDirector d;
+    std::string error;
+    ASSERT_TRUE(d.fromJson(json::parse(R"({ "segments": [ { "name": "song", "bpm": 100, "bars": 16, "layers": [ { "sound": "a.ogg" } ],
+        "tempo": [ { "bar": 4, "bpm": 140, "ramp": true }, { "bar": 8, "beatsPerBar": 7 }, { "bar": 12, "bpm": 90, "beatsPerBar": 4 } ] } ] })"), &error)) << error;
+    const MusicSegmentDef* s = d.segment("song");
+    ASSERT_EQ(s->tempo.size(), 3u);
+    EXPECT_TRUE(s->tempo[0].ramp);
+    EXPECT_EQ(s->tempo[1].beatsPerBar, 7);
+    EXPECT_FLOAT_EQ(s->tempo[1].bpm, 0.0f) << "keeps 140";
+    const MusicTempoMap* m = d.tempoMap("song");
+    ASSERT_NE(m, nullptr);
+    EXPECT_FLOAT_EQ(m->bpmAt(m->beatOfBar(9)), 140.0f);
+    EXPECT_EQ(m->beatsPerBarAt(m->beatOfBar(9)), 7);
+    EXPECT_NEAR(m->beatOfBar(12), 4 * 4 + 4 * 4 + 4 * 7, 1e-12);
+    EXPECT_EQ(d.tempoMap("nothing"), nullptr);
+    auto bad = [&](const char* tempo, const std::string& expect) {
+        MusicDirector x;
+        const std::string text = std::string(R"({ "segments": [ { "name": "x", "bars": 8, "layers": [ { "sound": "a" } ], "tempo": )") + tempo + " } ] }";
+        EXPECT_FALSE(x.fromJson(json::parse(text), &error)) << tempo;
+        EXPECT_NE(error.find(expect), std::string::npos) << "'" << error << "' should say '" << expect << "'";
+    };
+    bad("5", "tempo is a list");
+    bad(R"([ { "bpm": 90 } ])", "tempo[0] needs a bar");
+    bad(R"([ { "bar": 0, "bpm": 90 } ])", "bar is 1 to 4096");
+    bad(R"([ { "bar": 2.5, "bpm": 90 } ])", "whole numbers");
+    bad(R"([ { "bar": 4, "bpm": 90 }, { "bar": 4, "bpm": 100 } ])", "tempo change 2: bars must go up");
+    bad(R"([ { "bar": 8, "bpm": 90 } ])", "past the segment's 8 bars");
+    bad(R"([ { "bar": 2, "bpm": 900 } ])", "bpm is 20 to 400");
+    bad(R"([ { "bar": 2, "beatsPerBar": 17 } ])", "beatsPerBar is 1 to 16");
+    bad(R"([ { "bar": 2, "beatsPerBar": 3, "ramp": true } ])", "a ramp needs the bpm");
+    bad(R"([ { "bar": 2, "bpm": 90, "ramp": "yes" } ])", "ramp is true or false");
+    bad(R"([ { "bar": 2 } ])", "changes nothing");
+}
+
 TEST(MusicDirector, ClearStopsAndForgets) {
     Rig r;
     ASSERT_TRUE(r.director.play("explore"));

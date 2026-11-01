@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace kke {
 
@@ -76,6 +77,81 @@ void MixerMusicBackend::stop(uint32_t voice, float fadeSeconds) {
     else m_mixer.stop(voice);
 }
 
+// ---- tempo map ----------------------------------------------------------------------
+
+MusicTempoMap::MusicTempoMap(const MusicSegmentDef& s) {
+    Section cur;
+    cur.bpm0 = cur.bpm1 = static_cast<double>(s.bpm);
+    cur.beatsPerBar = s.beatsPerBar;
+    for (const MusicTempoChange& c : s.tempo) {
+        if (c.bar <= cur.bar) continue; // checked by defineSegment; a map made directly skips it
+        cur.beats = static_cast<double>(c.bar - cur.bar) * cur.beatsPerBar;
+        if (c.ramp && c.bpm > 0.0f) cur.bpm1 = static_cast<double>(c.bpm);
+        m_sections.push_back(cur);
+        Section next;
+        next.beat = cur.beat + cur.beats;
+        next.seconds = cur.seconds + (cur.bpm1 == cur.bpm0 ? 60.0 * cur.beats / cur.bpm0
+                                                           : 60.0 * cur.beats * std::log(cur.bpm1 / cur.bpm0) / (cur.bpm1 - cur.bpm0));
+        next.bar = c.bar;
+        next.bpm0 = next.bpm1 = c.bpm > 0.0f ? static_cast<double>(c.bpm) : cur.bpm1;
+        next.beatsPerBar = c.beatsPerBar > 0 ? c.beatsPerBar : cur.beatsPerBar;
+        cur = next;
+    }
+    cur.beats = std::numeric_limits<double>::infinity();
+    m_sections.push_back(cur);
+}
+
+const MusicTempoMap::Section& MusicTempoMap::sectionAtBeat(double beat) const {
+    size_t i = 0;
+    while (i + 1 < m_sections.size() && beat >= m_sections[i + 1].beat) ++i;
+    return m_sections[i];
+}
+
+double MusicTempoMap::secondsAtBeat(double beat) const {
+    beat = std::max(beat, 0.0);
+    const Section& x = sectionAtBeat(beat);
+    const double b = beat - x.beat;
+    if (x.bpm1 == x.bpm0) return x.seconds + 60.0 * b / x.bpm0;
+    const double k = (x.bpm1 - x.bpm0) / x.beats; // bpm gained per beat
+    return x.seconds + 60.0 / k * std::log((x.bpm0 + k * b) / x.bpm0);
+}
+
+double MusicTempoMap::beatAt(double seconds) const {
+    seconds = std::max(seconds, 0.0);
+    size_t i = 0;
+    while (i + 1 < m_sections.size() && seconds >= m_sections[i + 1].seconds) ++i;
+    const Section& x = m_sections[i];
+    const double t = seconds - x.seconds;
+    if (x.bpm1 == x.bpm0) return x.beat + t * x.bpm0 / 60.0;
+    const double k = (x.bpm1 - x.bpm0) / x.beats;
+    return x.beat + x.bpm0 / k * (std::exp(k * t / 60.0) - 1.0);
+}
+
+double MusicTempoMap::beatOfBar(int bar) const {
+    bar = std::max(bar, 0);
+    size_t i = 0;
+    while (i + 1 < m_sections.size() && bar >= m_sections[i + 1].bar) ++i;
+    const Section& x = m_sections[i];
+    return x.beat + static_cast<double>(bar - x.bar) * x.beatsPerBar;
+}
+
+int MusicTempoMap::barAt(double beat, double* beatInBar) const {
+    beat = std::max(beat, 0.0);
+    const Section& x = sectionAtBeat(beat);
+    const double in = beat - x.beat;
+    const int bars = static_cast<int>(std::floor(in / x.beatsPerBar + 1e-9));
+    if (beatInBar) *beatInBar = std::max(0.0, in - static_cast<double>(bars) * x.beatsPerBar);
+    return x.bar + bars;
+}
+
+float MusicTempoMap::bpmAt(double beat) const {
+    const Section& x = sectionAtBeat(std::max(beat, 0.0));
+    if (x.bpm1 == x.bpm0) return static_cast<float>(x.bpm0);
+    return static_cast<float>(x.bpm0 + (x.bpm1 - x.bpm0) * std::clamp((beat - x.beat) / x.beats, 0.0, 1.0));
+}
+
+int MusicTempoMap::beatsPerBarAt(double beat) const { return sectionAtBeat(std::max(beat, 0.0)).beatsPerBar; }
+
 // ---- definitions ---------------------------------------------------------------------
 
 namespace {
@@ -102,8 +178,21 @@ bool MusicDirector::defineSegment(const MusicSegmentDef& s, std::string* error) 
             if (!std::isfinite(v)) return fail(error, where + ": numbers must be finite");
         if (l.gain < 0.0f || l.fade < 0.0f) return fail(error, where + ": gain and fade must be 0 or more");
     }
+    if (s.tempo.size() > kMaxTempoChanges) return fail(error, "segment '" + s.name + "': at most " + std::to_string(kMaxTempoChanges) + " tempo changes");
+    for (size_t i = 0; i < s.tempo.size(); ++i) {
+        const MusicTempoChange& c = s.tempo[i];
+        const std::string where = "segment '" + s.name + "' tempo change " + std::to_string(i + 1);
+        if (c.bar < 1 || c.bar > 4096) return fail(error, where + ": bar is 1 to 4096 (bar 0 is the segment's own bpm)");
+        if (i > 0 && c.bar <= s.tempo[i - 1].bar) return fail(error, where + ": bars must go up (bar " + std::to_string(c.bar) + " after bar " + std::to_string(s.tempo[i - 1].bar) + ")");
+        if (s.bars > 0 && c.bar >= s.bars) return fail(error, where + ": bar " + std::to_string(c.bar) + " is past the segment's " + std::to_string(s.bars) + " bars");
+        if (!std::isfinite(c.bpm) || (c.bpm != 0.0f && (c.bpm < 20.0f || c.bpm > 400.0f))) return fail(error, where + ": bpm is 20 to 400 (0 keeps it)");
+        if (c.beatsPerBar < 0 || c.beatsPerBar > 16) return fail(error, where + ": beatsPerBar is 1 to 16 (0 keeps it)");
+        if (c.ramp && c.bpm <= 0.0f) return fail(error, where + ": a ramp needs the bpm it goes to");
+        if (c.bpm == 0.0f && c.beatsPerBar == 0) return fail(error, where + ": changes nothing (give a bpm or beatsPerBar)");
+    }
     if (m_segments.count(s.name) == 0 && m_segments.size() >= kMaxSegments) return fail(error, "more than " + std::to_string(kMaxSegments) + " segments");
     m_segments[s.name] = s;
+    m_tempo.insert_or_assign(s.name, MusicTempoMap(s));
     return true;
 }
 
@@ -177,6 +266,26 @@ bool MusicDirector::fromJson(const json& j, std::string* error) {
                     s.layers.push_back(std::move(l));
                 }
             }
+            if (const auto tm = sj.find("tempo"); tm != sj.end() && !(tm->is_object() && tm->empty())) {
+                if (!tm->is_array()) return fail(error, path + ": tempo is a list of changes {bar, bpm, beatsPerBar, ramp}");
+                for (size_t k = 0; k < tm->size(); ++k) {
+                    const json& cj = (*tm)[k];
+                    const std::string cp = path + ".tempo[" + std::to_string(k) + "]";
+                    if (!cj.is_object()) return fail(error, cp + " is an object");
+                    if (!cj.contains("bar")) return fail(error, cp + " needs a bar");
+                    MusicTempoChange c;
+                    float bar = 0.0f, cbpb = 0.0f;
+                    if (!number(cj, "bar", bar, cp) || !number(cj, "bpm", c.bpm, cp) || !number(cj, "beatsPerBar", cbpb, cp)) return false;
+                    if (bar != std::floor(bar) || cbpb != std::floor(cbpb)) return fail(error, cp + ": bar and beatsPerBar are whole numbers");
+                    c.bar = static_cast<int>(bar);
+                    c.beatsPerBar = static_cast<int>(cbpb);
+                    if (const auto rp = cj.find("ramp"); rp != cj.end()) {
+                        if (!rp->is_boolean()) return fail(error, cp + ": ramp is true or false");
+                        c.ramp = rp->get<bool>();
+                    }
+                    s.tempo.push_back(c);
+                }
+            }
             std::string why;
             if (!defineSegment(s, &why)) return fail(error, path + ": " + why);
         }
@@ -220,6 +329,7 @@ const MusicSegmentDef* MusicDirector::segment(const std::string& name) const {
 void MusicDirector::clear() {
     stop(0.0f);
     m_segments.clear();
+    m_tempo.clear();
     m_transitions.clear();
     m_stingers.clear();
     m_params.clear();
@@ -269,7 +379,7 @@ const MusicTransitionDef* MusicDirector::findTransition(const std::string& from,
 }
 
 double MusicDirector::segmentLength(const MusicSegmentDef& s, uint32_t voice) const {
-    if (s.bars > 0) return static_cast<double>(s.bars) * s.beatsPerBar * 60.0 / static_cast<double>(s.bpm);
+    if (s.bars > 0) return m_tempo.at(s.name).secondsAtBar(s.bars);
     return m_backend ? m_backend->length(voice) : 0.0;
 }
 
@@ -277,20 +387,22 @@ double MusicDirector::position() const { return m_backend && !m_voices.empty() ?
 
 // The next moment of `when` after `pos`, in seconds into the segment.
 double MusicDirector::boundary(const MusicSegmentDef& s, MusicWhen when, int gridBars, double pos, double length) const {
-    const double beat = 60.0 / static_cast<double>(s.bpm);
-    const double bar = beat * s.beatsPerBar;
-    double unit = bar;
-    switch (when) {
-    case MusicWhen::Immediate: return pos;
-    case MusicWhen::EndOfSegment: return length;
-    case MusicWhen::NextBeat: unit = beat; break;
-    case MusicWhen::NextBar: unit = bar; break;
-    case MusicWhen::Grid: unit = bar * std::max(1, gridBars); break;
-    }
-    double at = (std::floor(pos / unit + 1e-9) + 1.0) * unit;
-    if (at - pos < static_cast<double>(minLead)) at += unit;
-    if (length > 0.0 && at > length) at = length; // a grid longer than the segment: its end
-    return at;
+    if (when == MusicWhen::Immediate) return pos;
+    if (when == MusicWhen::EndOfSegment) return length;
+    const MusicTempoMap& map = m_tempo.at(s.name);
+    // The next beat or bar line after `pos` (one exactly on a line is past it),
+    // skipping one that is too near to catch.
+    const double beatNow = map.beatAt(pos) + 1e-9;
+    auto at = [&](int step) {
+        if (when == MusicWhen::NextBeat) return map.secondsAtBeat(std::floor(beatNow) + step);
+        const int unit = when == MusicWhen::Grid ? std::max(1, gridBars) : 1;
+        const int bar = map.barAt(beatNow);
+        return map.secondsAtBar((bar / unit + step) * unit);
+    };
+    double t = at(1);
+    if (t - pos < static_cast<double>(minLead)) t = at(2);
+    if (length > 0.0 && t > length) t = length; // a grid longer than the segment: its end
+    return t;
 }
 
 void MusicDirector::push(Event e) {
@@ -473,15 +585,16 @@ void MusicDirector::update(float) {
         return;
     }
     // beats and bars
-    const double beatLength = 60.0 / static_cast<double>(def.bpm);
-    const double beats = m_backend->position(m_voices[0]) / beatLength;
+    const MusicTempoMap& map = m_tempo.at(m_current);
+    const double beats = map.beatAt(m_backend->position(m_voices[0]));
     m_beat = static_cast<float>(beats);
     const int index = static_cast<int>(std::floor(beats));
     if (index != m_beatIndex) {
         m_beatIndex = index;
         Event e;
-        e.beat = index % def.beatsPerBar;
-        e.bar = index / def.beatsPerBar;
+        double inBar = 0.0;
+        e.bar = map.barAt(static_cast<double>(index), &inBar);
+        e.beat = static_cast<int>(std::lround(inBar));
         m_bar = e.bar;
         e.name = m_current;
         e.kind = Event::Kind::Beat;
@@ -500,6 +613,21 @@ void MusicDirector::update(float) {
             m_sentGain[i] = target;
         }
     }
+}
+
+float MusicDirector::bpm() const {
+    if (m_current.empty()) return 0.0f;
+    return m_tempo.at(m_current).bpmAt(static_cast<double>(m_beat));
+}
+
+int MusicDirector::beatsPerBar() const {
+    if (m_current.empty()) return 0;
+    return m_tempo.at(m_current).beatsPerBarAt(static_cast<double>(m_beat));
+}
+
+const MusicTempoMap* MusicDirector::tempoMap(const std::string& name) const {
+    const auto it = m_tempo.find(name);
+    return it == m_tempo.end() ? nullptr : &it->second;
 }
 
 std::vector<MusicDirector::Event> MusicDirector::takeEvents() {

@@ -16,7 +16,8 @@ namespace kke {
 // FMOD's music systems and Unreal's MetaSounds music do, as data.
 //
 //   segment     a piece of music with a tempo and a length in bars, made of
-//               layers (stems) that play in sync and loop together
+//               layers (stems) that play in sync and loop together; its
+//               tempo and metre may change part way (a tempo map)
 //   layers      each has a sound and a parameter band: "drums" come in as
 //               intensity rises from 0.3 to 0.6, "strings" fade out above 0.9.
 //               All layers always play, silent ones at gain 0, so one that
@@ -48,15 +49,56 @@ struct MusicLayerDef {
     float fade = 1.0f; // seconds a change of gain takes
 };
 
+// A change of tempo or metre inside a segment, at the start of bar `bar`
+// (0-based, 1 or later). The stems are recorded with it; this tells the
+// director where the beats and bars fall so events, transitions and
+// stingers stay on them. `ramp` glides the tempo there from the one before,
+// evenly by the beat (an accelerando or ritardando), instead of a jump.
+struct MusicTempoChange {
+    int bar = 1;
+    float bpm = 0.0f;     // 0: keeps the tempo
+    int beatsPerBar = 0;  // 0: keeps the metre
+    bool ramp = false;    // needs a bpm
+};
+
 struct MusicSegmentDef {
     std::string name;
-    float bpm = 120.0f;
-    int beatsPerBar = 4;
+    float bpm = 120.0f;   // at its start
+    int beatsPerBar = 4;  // at its start
     int bars = 0;        // its length; 0 takes the layers' sound length
     bool loop = true;
     float gain = 1.0f;
     std::string next;    // after a segment that does not loop ends
     std::vector<MusicLayerDef> layers;
+    std::vector<MusicTempoChange> tempo; // by bar, in order
+};
+
+// Where the beats and bars of a segment fall in time, with its tempo changes.
+// A ramp's tempo grows evenly per beat, so its time is a logarithm and its
+// beat an exponential (both exact, nothing summed frame by frame).
+class MusicTempoMap {
+public:
+    MusicTempoMap() : MusicTempoMap(MusicSegmentDef{}) {}
+    explicit MusicTempoMap(const MusicSegmentDef& segment);
+    double secondsAtBeat(double beat) const;
+    double beatAt(double seconds) const;   // fractional beats from the start
+    double beatOfBar(int bar) const;       // the beat a bar starts on
+    double secondsAtBar(int bar) const { return secondsAtBeat(beatOfBar(bar)); }
+    // The bar a beat is in, and (optionally) the beat inside it, both 0-based.
+    int barAt(double beat, double* beatInBar = nullptr) const;
+    float bpmAt(double beat) const;
+    int beatsPerBarAt(double beat) const;
+
+private:
+    struct Section {
+        double beat = 0.0, seconds = 0.0; // where it starts
+        int bar = 0;
+        int beatsPerBar = 4;
+        double bpm0 = 120.0, bpm1 = 120.0; // at its start and end (the same unless it ramps)
+        double beats = 0.0;                // its length; the last one never ends
+    };
+    const Section& sectionAtBeat(double beat) const;
+    std::vector<Section> m_sections;
 };
 
 struct MusicTransitionDef {
@@ -120,7 +162,7 @@ public:
     explicit MusicDirector(MusicBackend* backend = nullptr) : m_backend(backend) {}
     void setBackend(MusicBackend* b) { m_backend = b; }
 
-    static constexpr size_t kMaxSegments = 256, kMaxLayers = 16, kMaxTransitions = 1024, kMaxStingers = 256;
+    static constexpr size_t kMaxSegments = 256, kMaxLayers = 16, kMaxTempoChanges = 256, kMaxTransitions = 1024, kMaxStingers = 256;
     // Seconds before a boundary that is too near to catch (the mixer works a block at a time).
     float minLead = 0.06f;
 
@@ -161,6 +203,11 @@ public:
     // Where the current segment is: the beat from its start (fractional), and the bar.
     float beat() const { return m_beat; }
     int bar() const { return m_bar; }
+    // The current tempo and metre (they change inside a segment with a tempo map).
+    float bpm() const;
+    int beatsPerBar() const;
+    // A segment's beats and bars in time (nullptr for an unknown name).
+    const MusicTempoMap* tempoMap(const std::string& segment) const;
     // Seconds into the current segment's loop.
     double position() const;
     float layerGain(size_t layer) const { return layer < m_layerGain.size() ? m_layerGain[layer] : 0.0f; }
@@ -191,6 +238,7 @@ private:
 
     MusicBackend* m_backend;
     std::map<std::string, MusicSegmentDef> m_segments;
+    std::map<std::string, MusicTempoMap> m_tempo;
     std::vector<MusicTransitionDef> m_transitions;
     std::map<std::string, MusicStingerDef> m_stingers;
     std::map<std::string, float> m_params;
