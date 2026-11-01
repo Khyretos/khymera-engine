@@ -1253,6 +1253,11 @@ endif()
 if(KKE_ENABLE_JOLT)
     add_subdirectory(games/duel)
 endif()
+# Rollback Fight: one on one online with rollback netcode (games/rollback_fight/README.md).
+# Networking: ENet, the relay's join codes and matchmaking.
+if(KKE_ENABLE_NET)
+    add_subdirectory(games/rollback_fight)
+endif()
 # Goblin Horde: waves of goblins on the AI core and kke::Combat
 # (games/goblin_horde/README.md). Jolt: the ruins, the king and ragdolls.
 if(KKE_ENABLE_JOLT)

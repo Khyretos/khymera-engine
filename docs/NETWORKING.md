@@ -616,11 +616,55 @@ machines end with exactly the state of a sequential run, no false desync is
 reported, a machine whose game disagrees is caught within the checksum interval,
 and garbage and damaged packets (thousands, at random) never crash it.
 
-Not here yet: a peer-to-peer unreliable transport. `NetModule`'s events are reliable
-and relayed by the host (fine on a LAN, with head-of-line delay under loss), so a
-rollback game today sends `makePacket()` through its own UDP socket or through
-`sendEvent`. Also not done: spectators, and a deterministic physics (Jolt is not
-guaranteed bit-for-bit across machines; a fighting game's own fixed-point logic is).
+### Over a connection: RollbackLink, spectators
+
+`kke/net/RollbackLink.h` puts the session on any `ITransport`, so a rollback game
+plays over the internet with nothing else to write:
+
+```cpp
+kke::net::RollbackLinkConfig c;
+c.rollback = cfg;                  // players, input size, delay: the host's are used by everyone
+c.game = "local.my_fighter";       // only the same game and version may join
+kke::net::RollbackLink link(transport, game, c);
+link.host(27980, "Kees");          // seat 0; or link.join("192.168.1.20", 27980, "Mayi"[, spectate])
+// every frame: link.update();  every fixed tick: link.tick(myInputBytes);
+```
+
+- **Seats**: the host is seat 0 and the match starts when every seat is taken (the
+  host sends a `Start` with the seed and the names). A guest of another game or
+  another version is refused with the reason.
+- **A star, not a mesh**: the host passes each guest's packets on to the other
+  guests, so one forwarded port or one join code is enough for up to 8 players.
+  The rollback packets go unreliable; the lobby and spectator messages reliable.
+  A packet whose sender isn't the peer's seat is dropped.
+- **Spectators** (`join(..., spectate = true)`, or anyone who joins a full or running
+  match, up to `maxSpectators`) get every input once all players' input for a
+  frame is known, from frame 0: they run the same game on them, never guess, never
+  roll back, keep `spectatorDelay` frames in hand against bursts, and a late one runs
+  through what it missed at up to `spectatorCatchUp` frames a tick.
+- **Leaving**: when a guest drops, the host picks the frame from which its input is
+  zeros and tells everyone (`Left`), so every machine, spectators too, stays the same.
+  A guest who loses the host gets `HostLost`.
+- **Frame pacing**: when this machine runs ahead (`recommendedWait`), `tick` gives up
+  a tick (`Skipped`) at most once every `skipCooldown` ticks.
+- **A recording**: `inputLog()` is every frame's inputs from frame 0 on every machine:
+  it replays to the same state (a replay of an online match, ENG-F54).
+- `hold()` keeps sending without a new frame (an end screen, a pause both agreed on).
+
+`kke/net/RollbackOnline.h` does it on a real socket: ENet, every packet encrypted
+(`SecureTransport`), simulated lag if asked, and the relay for join codes and
+matchmaking: `host(name)`, `join("K7M-Q2P@relay" or an address)`, `findMatch(name,
+rating)`. games/rollback_fight is a whole game on it.
+
+Tested in `tests/test_rollback_link.cpp` on the loopback network with 40 ms, jitter
+and 10% loss (two players, four players through the host, early and late spectators,
+a player leaving, the host leaving, refusals, garbage from a stranger, frame pacing),
+and `tests/test_matchmaking.cpp` over this machine's UDP with a real relay: by
+address, by join code with a spectator, and by Find a match.
+
+Not done: a deterministic physics (Jolt is not guaranteed bit-for-bit across
+machines; a fighting game's own fixed-point logic is), and moving the host (when it
+leaves, the match ends).
 
 ## Not yet
 

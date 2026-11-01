@@ -31,6 +31,7 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | A party game of many short minigames (Fall Guys, Mario Party, Squid Game style) | [Party](../../games/party/README.md) | [Climb Race](../../games/climb_race/README.md), the [start menu](../LOBBY.md), [networking](../NETWORKING.md) |
 | A sports game, or anything with a soft ball | [Tennis](../../games/tennis/README.md) | [physics (FEMFX)](../../games/physics_demo/README.md), the [start menu](../LOBBY.md) |
 | A fighting game | [Duel](../../games/duel/README.md) | [melee combat](../COMBAT.md) |
+| A fighting game played online (rollback netcode), or any versus game that must feel instant over the internet | [Rollback Fight](../../games/rollback_fight/README.md) | [networking: rollback](../NETWORKING.md), [matchmaking](../SERVER_HOSTING.md) |
 | An action game against crowds | [Goblin Horde](../../games/goblin_horde/README.md) | [melee combat](../COMBAT.md), [AI](../AI.md) |
 | A strategy or squad game | [Platoon](../../games/platoon/README.md) | [command kit](../../games/command_kit/README.md), [commands and orders](../COMMANDS.md) |
 | A pet, a companion, or animals that react to you | [Pet companion](../../games/pet_companion/README.md), [Farm](../../games/farm_demo/README.md) | [AI](../AI.md) |
