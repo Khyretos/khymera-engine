@@ -1,0 +1,247 @@
+-- biomes.lua: three landscapes from Synty's NatureBiomes packs on the
+-- engine's terrain (ENG-F87, games/biomes/README.md, docs/TERRAIN.md).
+--
+-- Each biome is made the same way, in the order TERRAIN.md asks for:
+--   1. terrain.create   the land from a seed
+--   2. terrain.erode    rain wears valleys in and leaves fans of sediment
+--   3. terrain.river    a channel down from a spring (meadow, alpine)
+--   4. terrain.biomes   every height sample painted by height, slope and moisture
+--   5. terrain.scatter  each biome's trees, rocks and flowers on its own layer
+--   6. terrain.grass    tufts that bend in the wind near the camera's path
+-- then a mood and weather, and the camera flies through it. When the flight
+-- ends the next biome is built. Keys 1, 2 and 3 jump to one; Space holds.
+--
+-- Without the packs the land, its paint and the grass are still there and
+-- the log says which pack is missing.
+
+local SIZE, RES = 240, 257
+
+-- A pack's model by name, or nil (once per missing pack, a line in the log).
+local missing = {}
+local function load(pack, name)
+  local id, why = models.load(pack .. "/" .. name)
+  if not id and not missing[pack] then
+    missing[pack] = true
+    kke.log("biomes: " .. pack .. " not installed (" .. tostring(why) .. "): its models are left out")
+  end
+  return id
+end
+
+-- Scatters every model of a list that loaded, sharing the density between them.
+local function scatterAll(pack, names, rule)
+  local loaded = {}
+  for _, n in ipairs(names) do
+    local id = load(pack, n)
+    if id then loaded[#loaded + 1] = id end
+  end
+  local placed = 0
+  for i, id in ipairs(loaded) do
+    local r = {}
+    for k, v in pairs(rule) do r[k] = v end
+    r.model = id
+    r.density = (rule.density or 1) / #loaded
+    r.seed = (rule.seed or 1) * 100 + i
+    local _, n = terrain.scatter(r)
+    placed = placed + (n or 0)
+  end
+  return placed
+end
+
+local spawned = {}
+local function spawn(pack, name, pos, yaw, scale)
+  local id = load(pack, name)
+  if not id then return end
+  spawned[#spawned + 1] = models.spawn(id, { pos = pos, yaw = yaw or 0, scale = scale or 1 })
+end
+
+-- The lowest and highest ground (every 4 m), for snow lines and tree lines
+-- that follow the land as erosion left it.
+-- Also where the lowest point inside `inner` metres of the middle is (a lake).
+local function heights(inner)
+  local lo, hi, low, lowAt = 1e9, -1e9, 1e9, Vec(0, 0, 0)
+  for x = -SIZE / 2, SIZE / 2, 4 do
+    for z = -SIZE / 2, SIZE / 2, 4 do
+      local h = terrain.height(x, z)
+      lo, hi = math.min(lo, h), math.max(hi, h)
+      if inner and math.abs(x) < inner and math.abs(z) < inner and h < low then low, lowAt = h, Vec(x, h, z) end
+    end
+  end
+  return lo, hi, lowAt
+end
+
+local function ground(x, z, above)
+  return Vec(x, terrain.height(x, z) + (above or 0), z)
+end
+
+-- A flight through control points {x, z, metres above ground, look x, z,
+-- look above ground [, fov]}. Between them it is filled in every few metres
+-- and never lower than 3 m over the ground within 8 m, so the camera
+-- crosses ridges instead of going through them.
+local function clearance(x, z)
+  local top = terrain.height(x, z)
+  for _, d in ipairs({ { 8, 0 }, { -8, 0 }, { 0, 8 }, { 0, -8 }, { 6, 6 }, { -6, 6 }, { 6, -6 }, { -6, -6 } }) do
+    local h = terrain.height(x + d[1], z + d[2]) -- false past the edge
+    if h then top = math.max(top, h) end
+  end
+  return top + 3
+end
+
+local function flight(points, seconds)
+  local shots = {}
+  for i = 1, #points - 1 do
+    local a, b = points[i], points[i + 1]
+    local ya, yb = terrain.height(a[1], a[2]) + a[3], terrain.height(b[1], b[2]) + b[3]
+    local la, lb = ground(a[4], a[5], a[6]), ground(b[4], b[5], b[6])
+    local steps = math.max(1, math.floor(math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2) / 6))
+    for k = 0, steps - 1 do
+      local t = k / steps
+      local x, z = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+      local y = math.max(ya + (yb - ya) * t, clearance(x, z))
+      shots[#shots + 1] = { pos = Vec(x, y, z), look = la + (lb - la) * t, fov = (t < 0.5) and a[7] or b[7] }
+    end
+  end
+  local last = points[#points]
+  shots[#shots + 1] = { pos = Vec(last[1], math.max(terrain.height(last[1], last[2]) + last[3], clearance(last[1], last[2])), last[2]),
+                        look = ground(last[4], last[5], last[6]), fov = last[7] }
+  camera.path(shots, { seconds = seconds, blend = 1.5 })
+end
+
+-- ---- the meadow forest: rolling hills, a river, birches and fruit trees --------------
+
+local MEADOW = "POLYGON_NatureBiomes_MeadowForest"
+
+local function meadow()
+  terrain.create{ size = SIZE, resolution = RES, height = 28, seed = 11, feature = 90, roughness = 0.45,
+                  layers = { { name = "grass", color = Vec(0.24, 0.40, 0.12) }, { name = "rock", color = Vec(0.42, 0.40, 0.36) },
+                             { name = "dirt", color = Vec(0.36, 0.27, 0.16) }, { name = "flowers", color = Vec(0.34, 0.46, 0.14) } } }
+  terrain.erode{ droplets = 60000, seed = 11 }
+  terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }
+  terrain.biomes{ seed = 11, blend = 0.2,
+                  { layer = "rock", slope = { 32, 90 } },
+                  { layer = "flowers", moisture = { 0.0, 0.35 } },
+                  { layer = "grass" } }
+  scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
+             { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1 })
+  scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
+             { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2 })
+  scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }, { layer = "grass", density = 2, sway = 0.3, seed = 3 })
+  scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Wildflowers_Patch_01", "SM_Env_Sunflower_01" },
+             { layer = "flowers", density = 12, align = true, sway = 0.8, seed = 4 })
+  scatterAll(MEADOW, { "SM_Env_Rock_01", "SM_Env_Rock_02", "SM_Env_Rock_03", "SM_Env_Rock_Pile_01", "SM_Env_Rock_Pile_04" },
+             { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5 })
+  scatterAll(MEADOW, { "SM_Prop_Mushroom_Group_02", "SM_Prop_Mushroom_Group_04", "SM_Env_Ground_Cover_01" },
+             { layer = "grass", density = 1.5, align = true, seed = 6 })
+  terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
+  mood.set("golden_hour")
+  if weather then weather.set("partly_cloudy", 0) end
+  flight({ { -100, -100, 40, 0, 0, 0 }, { -60, -20, 22, 20, 20, 2 }, { -10, 30, 6, 40, 60, 3 },
+           { 40, 50, 4, 80, 40, 2, 50 }, { 90, 0, 18, 0, 0, 0 } }, 26)
+end
+
+-- ---- the alpine valley: ridges, snow on the tops, pines, a lake ----------------------
+
+local ALPINE = "POLYGON_NatureBiomes_AlpineMountain"
+
+local function alpine()
+  terrain.create{ size = SIZE, resolution = RES, height = 55, seed = 23, ridged = true, feature = 150, roughness = 0.45,
+                  layers = { { name = "meadow", color = Vec(0.30, 0.42, 0.18) }, { name = "rock", color = Vec(0.45, 0.45, 0.47) },
+                             { name = "scree", color = Vec(0.55, 0.53, 0.50) }, { name = "snow", color = Vec(0.93, 0.95, 0.98) } } }
+  terrain.erode{ droplets = 50000, seed = 23, radius = 5 }
+  -- a lake in the lowest hollow near the middle: a bowl filled with the pack's water
+  local _, _, lake = heights(60)
+  local lakeY = lake.y
+  terrain.flatten(Vec(lake.x, lakeY - 3, lake.z), 26, lakeY - 3, 0.9)
+  terrain.river{ source = Vec(-80, 0, -90), width = 5, depth = 1.2, layer = "scree" }
+  local lo, hi = heights()
+  local snowLine, treeLine = lo + 0.75 * (hi - lo), lo + 0.55 * (hi - lo)
+  terrain.biomes{ seed = 23, blend = 0.18,
+                  { layer = "snow", height = { snowLine, 1e9 } },
+                  { layer = "rock", slope = { 36, 90 } },
+                  { layer = "scree", height = { treeLine, snowLine } },
+                  { layer = "meadow" } }
+  scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
+             { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1 })
+  scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
+  scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
+             { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })
+  scatterAll(ALPINE, { "SM_Env_Rock_Pebbles_01", "SM_Env_Rock_Pebbles_03", "SM_Env_Rock_Small_01" }, { layer = "scree", density = 6, align = true, seed = 4 })
+  scatterAll(ALPINE, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_Flower_01", "SM_Env_Flowers_01" },
+             { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = { { pos = lake, radius = 24 } } })
+  spawn(ALPINE, "SM_Env_Water_Plane_01", Vec(lake.x, lakeY - 1.2, lake.z), 0, 6)
+  terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
+  mood.set("misty_morning")
+  if weather then weather.set("clear", 0) end
+  flight({ { -110, 100, 60, lake.x, lake.z, 0 }, { -40, 80, 25, lake.x, lake.z, 0 }, { 0, 70, 6, lake.x, lake.z, 0 },
+           { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } }, 28)
+end
+
+-- ---- the arid desert: canyons, cliffs, cacti, a sulphur spring -----------------------
+
+local DESERT = "POLYGON_NatureBiomes_AridDesert"
+
+local function desert()
+  terrain.create{ size = SIZE, resolution = RES, height = 45, seed = 37, ridged = true, feature = 70, roughness = 0.6,
+                  layers = { { name = "sand", color = Vec(0.78, 0.60, 0.38) }, { name = "rock", color = Vec(0.62, 0.36, 0.22) },
+                             { name = "hardpan", color = Vec(0.70, 0.55, 0.40) }, { name = "sulphur", color = Vec(0.80, 0.74, 0.30) } } }
+  terrain.erode{ droplets = 70000, seed = 37, radius = 5, erosion = 0.4, evaporation = 0.02 }
+  local lowest = heights()
+  terrain.biomes{ seed = 37, blend = 0.12, scale = 60,
+                  { layer = "rock", slope = { 28, 90 } },
+                  { layer = "sulphur", moisture = { 0.85, 1 }, height = { lowest, lowest + 8 } },
+                  { layer = "hardpan", moisture = { 0.55, 1 } },
+                  { layer = "sand" } }
+  scatterAll(DESERT, { "SM_Env_Cactus_01", "SM_Env_Cactus_02", "SM_Env_Cactus_03" },
+             { layer = "sand", density = 0.6, maxSlope = 18, scale = { 0.7, 1.3 }, solid = 0.3, seed = 1 })
+  scatterAll(DESERT, { "SM_Env_Tree_Dead_01", "SM_Env_Tree_Dead_02" }, { layer = "hardpan", density = 0.25, maxSlope = 15, seed = 2 })
+  scatterAll(DESERT, { "SM_Env_Bush_Bramble_01", "SM_Env_Bush_Bramble_02", "SM_Env_Grass_01" },
+             { layer = "hardpan", density = 3, align = true, sway = 0.3, seed = 3 })
+  scatterAll(DESERT, { "SM_Env_Rock_02", "SM_Env_Rock_06", "SM_Env_Rock_10", "SM_Env_Rocks_Spikey_01", "SM_Env_Rocks_Spikey_04" },
+             { layer = "rock", density = 2.5, align = true, scale = { 0.8, 2.2 }, seed = 4 })
+  scatterAll(DESERT, { "SM_Env_Rock_Pebbles_02", "SM_Env_Rock_Small_03", "SM_Env_GroundCover_01" }, { layer = "sand", density = 3, align = true, seed = 5 })
+  scatterAll(DESERT, { "SM_Env_Sulphur_Ground_01" }, { layer = "sulphur", density = 0.8, align = true, seed = 6 })
+  spawn(DESERT, "SM_Env_Rock_Arch_01", ground(-20, 10, -1), 40, 1.5)
+  mood.set("noon")
+  if weather then weather.set("heat", 0) end
+  flight({ { 100, 100, 35, -20, 10, 4 }, { 40, 40, 8, -20, 10, 6 }, { -10, 25, 4, -40, -10, 4, 50 },
+           { -60, -30, 12, 0, -80, 0 }, { -100, -100, 45, 0, 0, 0 } }, 26)
+end
+
+-- ---- the tour ------------------------------------------------------------------------
+
+local biomes = { { "Meadow forest", meadow }, { "Alpine valley", alpine }, { "Arid desert", desert } }
+local current = 0
+local holding = false
+
+local function show(i)
+  current = (i - 1) % #biomes + 1
+  for _, inst in ipairs(spawned) do models.remove(inst) end
+  spawned = {}
+  if terrain.exists() then terrain.remove() end
+  biomes[current][2]()
+  kke.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
+end
+
+input.define("biomes.meadow", "Meadow forest", "1")
+input.define("biomes.alpine", "Alpine valley", "2")
+input.define("biomes.desert", "Arid desert", "3")
+input.define("biomes.hold", "Hold this biome", "Space")
+
+hook.Add("Init", "biomes.start", function() show(1) end)
+
+hook.Add("Think", "biomes.keys", function()
+  for i, id in ipairs({ "biomes.meadow", "biomes.alpine", "biomes.desert" }) do
+    if input.pressed(id) then show(i) end
+  end
+  if input.pressed("biomes.hold") then
+    holding = not holding
+    kke.log(holding and "biomes: holding this one" or "biomes: touring again")
+  end
+end)
+
+hook.Add("CameraDone", "biomes.next", function()
+  if holding then
+    show(current) -- fly through it again
+  else
+    show(current + 1)
+  end
+end)
