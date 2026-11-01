@@ -358,6 +358,7 @@ private:
     struct Batch { ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; };
     // eye set (camera passes): instances in each batch and the batches
     // themselves come out nearest first (kke/DrawOrder.h).
+    void recordInstancedMotion(const Renderer::ObjectMotionPass& pass);
     void buildBatches(const struct Frustum& f, std::vector<Batch>& out, std::vector<InstanceGpu>& data, bool markDrawn,
                       const glm::vec3* eye = nullptr);
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
@@ -473,6 +474,17 @@ private:
     uint64_t m_frame = 0;
     // Per-object motion vectors for FSR 2 (ENG-F14, Renderer::setObjectMotionWriter).
     void recordMotionVectors(const Renderer::ObjectMotionPass& pass);
+    // Instanced copies with motion (wind sway, moved): their now and last-frame
+    // matrices for motion_instanced.vert, filled by the main view's buildBatches.
+    struct MotionInstanceGpu { glm::mat4 now, prev; glm::vec4 sway; };
+    struct MotionBatch { ModelId model; uint32_t first, count; };
+    std::vector<MotionInstanceGpu> m_motionData;
+    std::vector<MotionBatch> m_motionBatches;
+    std::unique_ptr<rhi::Buffer> m_motionInstances[Renderer::kMaxFramesInFlight];
+    glm::vec4 m_windPrevPush{ 0.0f }; // windPush() as last frame's draw used it
+    VkPipeline m_motionInstancedPipeline = VK_NULL_HANDLE;
+    VkPipelineLayout m_motionInstancedLayout = VK_NULL_HANDLE;
+    VkRenderPass m_motionInstancedRenderPass = VK_NULL_HANDLE;
     VkPipeline m_motionPipeline = VK_NULL_HANDLE;
     VkPipelineLayout m_motionLayout = VK_NULL_HANDLE;
     VkRenderPass m_motionRenderPass = VK_NULL_HANDLE; // the one m_motionPipeline was made for
