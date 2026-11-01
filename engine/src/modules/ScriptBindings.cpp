@@ -2054,6 +2054,13 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "sweeps");
         return 1;
     });
+    // probes.show([on]) -> shown: lit surfaces use the probes, or the sky's ambient as if there
+    // were none (to compare the two; the probes stay baked and live).
+    vm.registerFunction("probes", "show", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) m_app->setLightProbesShown(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, m_app->lightProbesShown());
+        return 1;
+    });
     vm.registerFunction("probes", "clear", [this](lua_State*) {
         m_app->setLightProbes(LightProbeGrid{});
         return 0;

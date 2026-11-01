@@ -39,7 +39,7 @@ void EngineSettings::sanitize() {
     if (graphics.frameRateLimit > 0.0f && graphics.frameRateLimit < 15.0f) graphics.frameRateLimit = 15.0f;
     graphics.fieldOfView = std::clamp(graphics.fieldOfView, 30.0f, 120.0f);
     graphics.brightness = std::clamp(graphics.brightness, 0.0f, 3.0f);
-    for (float* w : { &graphics.weatherParticles, &graphics.weatherSurfaces, &graphics.weatherClouds, &graphics.skyTwinkle, &graphics.cloudDetail, &graphics.cloudShadows })
+    for (float* w : { &graphics.weatherParticles, &graphics.weatherSurfaces, &graphics.weatherClouds, &graphics.skyTwinkle, &graphics.cloudDetail, &graphics.cloudShadows, &graphics.cloudVolume })
         *w = std::isfinite(*w) ? std::clamp(*w, 0.0f, 1.0f) : 1.0f;
     if (graphics.upscaler != "auto" && graphics.upscaler != "fsr3" && graphics.upscaler != "fsr2" && graphics.upscaler != "fsr1" && graphics.upscaler != "bilinear") graphics.upscaler = "auto";
     graphics.upscaleSharpness = std::clamp(graphics.upscaleSharpness, 0.0f, 2.0f);
@@ -80,7 +80,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodFade == o.graphics.lodFade && graphics.textureStreaming == o.graphics.textureStreaming && graphics.textureDetail == o.graphics.textureDetail && graphics.textureMemoryMb == o.graphics.textureMemoryMb && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.frameGeneration == o.graphics.frameGeneration && graphics.brightness == o.graphics.brightness &&
            graphics.weatherParticles == o.graphics.weatherParticles && graphics.weatherSurfaces == o.graphics.weatherSurfaces &&
            graphics.weatherClouds == o.graphics.weatherClouds &&
-           graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows &&
+           graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows && graphics.cloudVolume == o.graphics.cloudVolume &&
            graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
            audio.master == o.audio.master && audio.music == o.audio.music && audio.effects == o.audio.effects &&
            audio.muteWhenUnfocused == o.audio.muteWhenUnfocused &&
@@ -107,7 +107,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
         {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"textureStreaming", s.graphics.textureStreaming}, {"textureDetail", s.graphics.textureDetail}, {"textureMemoryMb", s.graphics.textureMemoryMb}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds},
-        {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows},
+        {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows}, {"cloudVolume", s.graphics.cloudVolume},
         {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
     };
     j["audio"] = {
@@ -184,6 +184,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "skyTwinkle", s.graphics.skyTwinkle);
     readIfPresent(g, "cloudDetail", s.graphics.cloudDetail);
     readIfPresent(g, "cloudShadows", s.graphics.cloudShadows);
+    readIfPresent(g, "cloudVolume", s.graphics.cloudVolume);
     readIfPresent(g, "uiScale", s.graphics.uiScale);
     readIfPresent(g, "showDebugOverlay", s.graphics.showDebugOverlay);
     const auto& a = section(j, "audio");

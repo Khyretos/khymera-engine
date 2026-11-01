@@ -55,6 +55,7 @@ class DecalTextures;
 class ShadowRayPass;
 class ContactShadowPass;
 class LightProbeTextures;
+class CloudNoiseTextures;
 class VolumetricFogPass;
 class RefractionRays;
 struct ReflectionRays;
@@ -454,6 +455,10 @@ public:
     // the light off screen follows in a second or two. Needs a grid (bake or
     // load one); settings as the bake's (rays, albedo; the box is the grid's).
     void setLightProbesLive(bool on, const ProbeBakeSettings& settings = {}, float keep = 0.85f, float budgetMs = 2.0f);
+    // Lit shaders use the probes (true, the default; KKE_LIGHT_PROBES=0 starts with false) or the sky's
+    // ambient as if there were none: to compare the two on one scene. The probes stay baked.
+    void setLightProbesShown(bool on) { m_lightProbesOn = on; }
+    bool lightProbesShown() const { return m_lightProbesOn; }
     bool lightProbesLive() const { return m_liveProbes != nullptr; }
     // Full sweeps of the grid since live probes came on (0 when off).
     uint64_t liveProbeSweeps() const;
@@ -741,6 +746,7 @@ private:
     void stepLightProbeBake();
     LightProbeGrid m_lightProbeGrid;
     std::unique_ptr<LightProbeTextures> m_lightProbeTextures;
+    std::unique_ptr<CloudNoiseTextures> m_cloudNoise; // made the first time volumetric clouds are drawn
     struct LightProbeBake;
     std::unique_ptr<LightProbeBake> m_lightProbeBake;
     struct LiveLightProbes;

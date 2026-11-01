@@ -294,6 +294,17 @@ clip). Not yet: model-mesh colours (level meshes bounce the default
 albedo), lamps in the bake, re-baking by itself when the level changes,
 probes for moving things (they read the same box).
 
+**Probes under cloud shadows (the living sky, 2026-11-01).** Each probe
+also keeps its sun share: how much of its light came from the sun (or the
+moon, the key light at night), on what its rays hit directly and through the
+earlier bounces. It goes up as a fourth 3D image (r) and is saved after the
+probes in `.kkprobes` (older files load with none). Where a cloud's shadow
+falls (`cloudShadowAt`, the same clouds the sky draws), lit shaders take that
+share of the probe's light away with the direct sunlight, so a courtyard's
+bounce light dims as a cloud passes over and comes back after it.
+`probes.show(false)` draws the sky's ambient as if there were no probes,
+to compare the two on one scene (`natural_light.lua`).
+
 **Live light probes (ENG-F01, 2026-11-01).** Real-time global illumination
 from what is off screen, the screen-space GI's missing half: after a bake
 (or a load), `probes.bake{..., live = true}`, `probes.live(true)` or

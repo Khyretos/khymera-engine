@@ -272,4 +272,8 @@ TEST(EngineSettings, TheSkyCanBeCalmedOrTurnedOff) {
     EXPECT_FLOAT_EQ(back.graphics.skyTwinkle, 0.0f);
     EXPECT_FLOAT_EQ(back.graphics.cloudDetail, 0.5f);
     EXPECT_TRUE(back == s);
+    s.graphics.cloudVolume = 0.0f; // flat clouds, even where a game uses 3D ones
+    const kke::EngineSettings flat = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_FLOAT_EQ(flat.graphics.cloudVolume, 0.0f);
+    EXPECT_FALSE(flat == back);
 }

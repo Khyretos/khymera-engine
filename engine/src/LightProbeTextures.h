@@ -15,7 +15,8 @@ class Buffer;
 class VulkanDevice;
 
 // A kke::LightProbeGrid on the GPU (ENG-F15): three 3D images (RGBA16F, one
-// per colour; xyzw = the probe's four coefficients of that colour) the lit
+// per colour; xyzw = the probe's four coefficients of that colour), and a
+// fourth whose r is the probe's sun share (LightProbeGrid::sunShares), the lit
 // shaders sample with linear filtering, so the hardware blends the eight
 // nearest probes. Made once per bake (the call waits for the upload);
 // live probes (ENG-F01) send their new light with record(), inside a frame.
@@ -36,9 +37,9 @@ public:
 
 private:
     VulkanDevice& m_device;
-    std::array<VkImage, 3> m_images{};
-    std::array<VmaAllocation, 3> m_allocs{};
-    std::array<VkImageView, 3> m_views{};
+    std::array<VkImage, 4> m_images{};
+    std::array<VmaAllocation, 4> m_allocs{};
+    std::array<VkImageView, 4> m_views{};
     VkSampler m_sampler = VK_NULL_HANDLE;
     glm::ivec3 m_dims{0};
     std::vector<std::unique_ptr<Buffer>> m_staging; // record(): one per frame in flight

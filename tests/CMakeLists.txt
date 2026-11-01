@@ -198,6 +198,7 @@ add_executable(kke_tests
     test_taa.cpp
     test_volumetric_fog.cpp
     test_sky.cpp
+    test_cloud_noise.cpp
     test_envmap.cpp
     test_gpu_skin.cpp
     test_jiggle.cpp

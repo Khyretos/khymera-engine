@@ -13,14 +13,16 @@ namespace kke {
 
 namespace {
 
-// The three images back to back, as a staging buffer holds them: red, green, blue.
+// The four images back to back, as a staging buffer holds them: red, green, blue, then the sun share (in r).
 std::vector<uint16_t> packHalves(const LightProbeGrid& grid) {
     const size_t count = grid.probes().size();
-    std::vector<uint16_t> half(count * 4 * 3);
+    std::vector<uint16_t> half(count * 4 * 4, glm::packHalf1x16(0.0f));
+    const std::vector<float>& shares = grid.sunShares();
     for (size_t i = 0; i < count; ++i) {
         const LightProbeGrid::Coeffs& c = grid.probes()[i];
         for (int ch = 0; ch < 3; ++ch)
             for (int k = 0; k < 4; ++k) half[(static_cast<size_t>(ch) * count + i) * 4 + static_cast<size_t>(k)] = glm::packHalf1x16(c[static_cast<size_t>(k)][ch]);
+        half[(3 * count + i) * 4] = glm::packHalf1x16(i < shares.size() ? shares[i] : 0.0f);
     }
     return half;
 }
@@ -48,7 +50,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
     ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
-    for (int ch = 0; ch < 3; ++ch) VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_images[static_cast<size_t>(ch)], &m_allocs[static_cast<size_t>(ch)], nullptr));
+    for (int ch = 0; ch < 4; ++ch) VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_images[static_cast<size_t>(ch)], &m_allocs[static_cast<size_t>(ch)], nullptr));
 
     VkCommandBufferAllocateInfo cai{};
     cai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -61,7 +63,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     VK_CHECK(vkBeginCommandBuffer(cmd, &bi));
-    for (int ch = 0; ch < 3; ++ch) {
+    for (int ch = 0; ch < 4; ++ch) {
         VkImageMemoryBarrier b{};
         b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
         b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -91,7 +93,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
     vkFreeCommandBuffers(dev, device.commandPool(), 1, &cmd);
 
-    for (int ch = 0; ch < 3; ++ch) {
+    for (int ch = 0; ch < 4; ++ch) {
         VkImageViewCreateInfo vi{};
         vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         vi.image = m_images[static_cast<size_t>(ch)];
@@ -115,7 +117,7 @@ void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid,
     std::unique_ptr<Buffer>& staging = m_staging[frame];
     if (!staging) staging = std::make_unique<Buffer>(m_device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
     staging->upload(half.data(), half.size() * sizeof(uint16_t));
-    for (int ch = 0; ch < 3; ++ch) {
+    for (int ch = 0; ch < 4; ++ch) {
         VkImageMemoryBarrier b{};
         b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
         b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -146,7 +148,7 @@ void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid,
 LightProbeTextures::~LightProbeTextures() {
     VkDevice dev = m_device.device();
     if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
-    for (int ch = 0; ch < 3; ++ch) {
+    for (int ch = 0; ch < 4; ++ch) {
         if (m_views[static_cast<size_t>(ch)]) vkDestroyImageView(dev, m_views[static_cast<size_t>(ch)], nullptr);
         if (m_images[static_cast<size_t>(ch)]) vmaDestroyImage(m_device.allocator(), m_images[static_cast<size_t>(ch)], m_allocs[static_cast<size_t>(ch)]);
     }

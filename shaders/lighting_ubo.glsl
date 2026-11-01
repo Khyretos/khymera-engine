@@ -61,7 +61,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
     vec4 weather;           // ENG-F81 (kke::WeatherLook): x = wetness, y = snow cover, z = cloud cover
-    vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m)
+    vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = volumetric (0 = the flat layer)
     vec4 skyLife;           // a living sky (kke::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
     vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
@@ -242,8 +242,12 @@ vec4 screenGiAt(vec3 worldPos) {
 layout(set = 0, binding = 17) uniform sampler3D probeRed;
 layout(set = 0, binding = 18) uniform sampler3D probeGreen;
 layout(set = 0, binding = 19) uniform sampler3D probeBlue;
+// r = how much of the probe's light came from the sun or the moon (kke::LightProbeGrid::sunShares):
+// that part dims under a cloud's shadow, as the sunlit ground it bounced from does.
+layout(set = 0, binding = 23) uniform sampler3D probeSun;
 
 vec3 ambientIrradiance(vec3 n);
+float cloudShadowAt(vec3 worldPos);
 
 // Light portals (ENG-F17, kke/LightPortals.h): inside a portal's room the
 // sky comes in only through its portals (plus portalInfo.y of it), each a
@@ -296,6 +300,8 @@ vec3 ambientAt(vec3 worldPos, vec3 n) {
     vec4 r = textureLod(probeRed, uvw, 0.0), g = textureLod(probeGreen, uvw, 0.0), b = textureLod(probeBlue, uvw, 0.0);
     vec4 basis = vec4(0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x);
     vec3 probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
+    float sunShare = textureLod(probeSun, uvw, 0.0).r;
+    if (sunShare > 0.0) probe *= mix(1.0, cloudShadowAt(worldPos), clamp(sunShare, 0.0, 1.0));
     return mix(sky, probe, fade);
 }
 
@@ -404,6 +410,86 @@ vec2 cloudCoverOf(float n) {
     return vec2(smoothstep(edge, edge + 0.25, n), clamp((n - edge) * 2.0, 0.0, 1.0));
 }
 
+// Volumetric clouds (kke::SkyLife::cloudVolume > 0, cloudLayer.w): the same layer as
+// a real 3D volume, ray-marched by sky.frag. The density is Andrew Schneider's
+// (GPU Pro 7, "Real-time volumetric cloudscapes", Guerrilla's Nubis) as written by
+// diharaw/volumetric-clouds (MIT, Dihara Wijetunga; src/shader/clouds_fs.glsl
+// sample_cloud_density): low-frequency Perlin-Worley dilated by Worley FBM for the
+// heaps, cut back by the coverage, then eroded by high-frequency Worley, wispy at
+// the base and billowy on top. kke::CloudNoise makes both textures. Ours: the
+// coverage map is a slow slice of the shape noise, the tops lean with the wind,
+// the shapes boil upwards as cloudLife.x moves on, storms build tall towers.
+layout(set = 0, binding = 21) uniform sampler3D cloudShapeNoise;
+layout(set = 0, binding = 22) uniform sampler3D cloudDetailNoise;
+
+const float kPlanetRadius = 6360000.0;
+const float kCloudSigma = 0.035; // extinction per metre at density 1
+
+// From the base to the top: taller in heavy weather (cumulonimbus).
+float cloudVolumeThickness() { return mix(1200.0, 3600.0, smoothstep(0.5, 1.0, lighting.weather.z)); }
+
+// Height above the camera's ground, the planet's curve included (so the layer comes down to the horizon).
+float cloudAltitude(vec3 p) {
+    vec2 d = p.xz - lighting.cameraPos.xz;
+    return p.y - lighting.cameraPos.y + dot(d, d) / (2.0 * kPlanetRadius);
+}
+
+float cloudRemap(float x, float a, float b, float c, float d) { return c + (x - a) / max(b - a, 1e-5) * (d - c); }
+
+// Where clouds may be at world (x, z), 0..1 (Schneider's weather map): the cover, broken into
+// fields and gaps tens of kilometres across.
+float cloudCoverageAt(vec2 xz) {
+    float cover = lighting.weather.z;
+    vec2 p = (xz + lighting.cloudLayer.xy) / 24000.0;
+    vec4 n = textureLod(cloudShapeNoise, vec3(p, lighting.cloudLife.x * 0.015), 1.0);
+    float m = clamp(((n.r * 0.6 + n.g * 0.4) - 0.5) / 0.4, 0.0, 1.0); // its 5th..95th percentiles to 0..1
+    return clamp(cover * 0.85 + cover * cover * 0.15 + (m - 0.5) * 1.2 * (1.0 - cover * cover), 0.0, 1.0);
+}
+
+// Cloud density at world p, h = its height in the layer 0..1; `detail`: erode with the fine noise.
+float cloudVolumeDensity(vec3 p, float h, bool detail) {
+    if (h <= 0.0 || h >= 1.0) return 0.0;
+    float cov = cloudCoverageAt(p.xz);
+    if (cov <= 0.0) return 0.0;
+    vec2 w = lighting.cloudWind.xy;
+    float ws = length(w);
+    vec3 q = p;
+    q.xz += lighting.cloudLayer.xy;
+    if (ws > 0.5) q.xz += w / ws * (h * min(ws, 25.0) * 40.0); // the tops lean downwind
+    q.y -= lighting.cloudLife.x * 900.0; // boiling: the shapes rise through the layer as the phase moves on
+    vec4 lf = textureLod(cloudShapeNoise, q / 6500.0, 0.0);
+    float fbm = lf.g * 0.625 + lf.b * 0.25 + lf.a * 0.125;
+    float base = cloudRemap(lf.r, fbm - 1.0, 1.0, 0.0, 1.0);
+    base = clamp((base - 0.68) / 0.25, 0.0, 1.0); // kke::CloudNoise's spread (5th..95th percentile) to 0..1
+    // Cumulus: a flat base, domed tops (less density higher up, so the coverage cut rounds them).
+    float profile = smoothstep(0.0, 0.07, h) * smoothstep(1.0, 0.5, h);
+    base = cloudRemap(base * profile, 1.0 - cov, 1.0, 0.0, 1.0) * cov;
+    if (base <= 0.0) return 0.0;
+    if (detail) {
+        vec3 hf = textureLod(cloudDetailNoise, q / 800.0, 0.0).rgb;
+        float hfbm = clamp((hf.r * 0.625 + hf.g * 0.25 + hf.b * 0.125 - 0.52) / 0.33, 0.0, 1.0);
+        float erode = mix(hfbm, 1.0 - hfbm, clamp(h * 8.0, 0.0, 1.0)); // wisps below, billows above
+        base = cloudRemap(base, erode * 0.45 * cov, 1.0, 0.0, 1.0);
+    } else {
+        base = cloudRemap(base, 0.35 * cov, 1.0, 0.0, 1.0); // the erosion on average, so coarse samples see the same amount of cloud
+    }
+    return clamp(base, 0.0, 1.0);
+}
+
+// How much cloud the light crosses on its way down to worldPos (optical depth): four
+// samples through the layer along l, the big shapes only. The same clouds the sky draws.
+float cloudVolumeDepth(vec3 worldPos, vec3 l) {
+    float thick = cloudVolumeThickness(), base = lighting.cloudLayer.z;
+    float tau = 0.0;
+    for (int i = 0; i < 4; ++i) {
+        float h = (float(i) + 0.5) / 4.0;
+        float y = lighting.cameraPos.y + base + h * thick;
+        vec3 p = worldPos + l * (max(y - worldPos.y, 0.0) / l.y);
+        tau += cloudVolumeDensity(p, (cloudAltitude(p) - base) / thick, false);
+    }
+    return tau * (thick / 4.0) / l.y * kCloudSigma;
+}
+
 // How much sun (or moon: lights[0]) reaches a surface past the clouds, 0..1.
 // Shadows move over the ground as the clouds drift. Weaker under full
 // overcast, where the weather has already dimmed the sun itself.
@@ -412,10 +498,16 @@ float cloudShadowAt(vec3 worldPos) {
     if (cover <= 0.0 || strength <= 0.0 || lighting.lights[0].directionOrPosition.w > 0.5) return 1.0;
     vec3 l = sunDirection();
     if (l.y <= 0.02) return 1.0;
-    float planeY = lighting.cameraPos.y + lighting.cloudLayer.z + kCloudThickness * 0.4;
-    vec2 at = worldPos.xz + l.xz / l.y * max(planeY - worldPos.y, 0.0);
-    vec2 c = cloudCoverOf(cloudNoise(at, 4));
-    float dark = smoothstep(0.0, 0.6, c.x) * (0.6 + 0.3 * c.y) * (1.0 - 0.6 * cover * cover);
+    float dark;
+    if (lighting.cloudLayer.w > 0.0) {
+        // Volumetric: soft (light scatters on through a cloud's thin edge), dark under the heaps.
+        dark = (1.0 - exp(-cloudVolumeDepth(worldPos, l) * 0.35)) * (1.0 - 0.6 * cover * cover);
+    } else {
+        float planeY = lighting.cameraPos.y + lighting.cloudLayer.z + kCloudThickness * 0.4;
+        vec2 at = worldPos.xz + l.xz / l.y * max(planeY - worldPos.y, 0.0);
+        vec2 c = cloudCoverOf(cloudNoise(at, 4));
+        dark = smoothstep(0.0, 0.6, c.x) * (0.6 + 0.3 * c.y) * (1.0 - 0.6 * cover * cover);
+    }
     return clamp(1.0 - min(strength, 2.0) * dark * smoothstep(0.02, 0.2, l.y), 0.05, 1.0);
 }
 

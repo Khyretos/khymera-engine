@@ -299,3 +299,40 @@ TEST(LightProbes, AMeshSceneBouncesItsOwnColour) {
     const glm::vec3 down = g.irradiance(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0, -1, 0));
     EXPECT_GT(down.r, down.g * 3.0f);
 }
+
+// The living sky: each probe knows how much of its light came from the sun, so
+// a cloud's shadow can take that part away (lighting_ubo.glsl ambientAt).
+TEST(LightProbes, AProbeKnowsHowMuchOfItsLightIsTheSuns) {
+    const std::vector<Box> floor = { { glm::vec3(-500, -1, -500), glm::vec3(500, 0, 500), glm::vec3(0.6f) } };
+    // A dim sky over a sunlit floor: most of what the probe sees is the floor's sunlight.
+    const LightProbeGrid sunny = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.02f), glm::vec3(4.0f), glm::vec3(0.3f, 1.0f, 0.2f)), one(glm::vec3(0, 1, 0)));
+    // The same floor without the sun: all sky.
+    const LightProbeGrid skyOnly = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.5f)), one(glm::vec3(0, 1, 0)));
+    ASSERT_EQ(sunny.sunShares().size(), 1u);
+    EXPECT_GT(sunny.sunShareAt(glm::vec3(0, 1, 0)), 0.6f);
+    EXPECT_LE(sunny.sunShareAt(glm::vec3(0, 1, 0)), 1.0f);
+    EXPECT_FLOAT_EQ(skyOnly.sunShareAt(glm::vec3(0, 1, 0)), 0.0f);
+}
+
+TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
+    ProbeBakeSettings s;
+    s.min = glm::vec3(0.0f);
+    s.max = glm::vec3(2.0f, 2.0f, 2.0f);
+    s.rays = 64;
+    const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.5f) } };
+    const LightProbeGrid g = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.1f), glm::vec3(3.0f), glm::vec3(0, 1, 0)), s);
+    const std::string path = (std::filesystem::temp_directory_path() / "kke_test_probe_shares.kkprobes").string();
+    ASSERT_TRUE(g.save(path));
+    LightProbeGrid back;
+    ASSERT_TRUE(back.load(path));
+    EXPECT_EQ(back.sunShares(), g.sunShares());
+    EXPECT_GT(back.sunShareAt(glm::vec3(1.0f)), 0.3f);
+    // A file from before (no shares after the probes) still loads, with no sun share.
+    std::filesystem::resize_file(path, std::filesystem::file_size(path) - g.sunShares().size() * sizeof(float));
+    LightProbeGrid old;
+    ASSERT_TRUE(old.load(path));
+    std::filesystem::remove(path);
+    EXPECT_EQ(old.dims(), g.dims());
+    EXPECT_FLOAT_EQ(old.sunShareAt(glm::vec3(1.0f)), 0.0f);
+    EXPECT_EQ(old.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)), g.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)));
+}
