@@ -130,10 +130,11 @@ settings; a server runs any mix.
 | `directory` | A server list: servers with `"public": true` register and send a heartbeat; games ask it for the list. Anyone can run one (a friend group, a modding community, a studio) | built (the game's Network panel lists its servers; see below) |
 | `scripts` | The game's server scripts (`sv_*.lua`, `sh_*.lua`) run headless: what they spawn shows up for every player, `net.send` works both ways, scores go on the leaderboards from the server's side | built (#43) |
 | `relay` | Join codes: servers register and get a short code; players type it; the relay introduces them for a hole punch and passes packets on when that fails. Anyone can run one | built (#44) |
+| `crashes` | Keeps the crash reports (and Windows minidumps) games send when their players opted in, in `saveDir/crashes/<day>/<player>/`; limits per file and in all (`"crashes": {"maxFileKB", "maxTotalMB"}`). Never passed on to other players (docs/CRASH_REPORTS.md "A server for them") | built |
 | `rollback` / `lockstep` | Input relay and checksums for rollback (fighting) and lockstep (RTS) games | planned (#28) |
 | `persistence` | Players and leaderboards in the store, backups on a schedule: every server does it ("Saves" below). World saves | next (#45) |
 
-The `players`, `physics`, `leaderboard` and `scripts` roles share the
+The `players`, `physics`, `leaderboard`, `scripts` and `crashes` roles share the
 game port; a server with only `directory` has no players at all.
 
 ## Verified runs

@@ -7,10 +7,18 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #if defined(__linux__)
 #include <sys/wait.h>
 #include <unistd.h>
@@ -108,12 +116,56 @@ TEST(CrashReporter, ReportsAreListedAndSentOnlyWithTheOptInAndAServer) {
     fs::remove_all(dir);
 }
 
+TEST(CrashReporter, AMinidumpGoesWithItsReportAndInTheBackground) {
+    const fs::path dir = freshFolder("kke_crash_dump");
+    std::ofstream(dir / "crash-100-1.txt") << "report";
+    std::ofstream(dir / "crash-100-1.dmp", std::ios::binary) << std::string("MDMP\0\1", 6);
+    std::ofstream(dir / "crash-200-2.txt") << "no dump";
+    EXPECT_EQ(kke::crash::dumpFor((dir / "crash-100-1.txt").string()), (dir / "crash-100-1.dmp").string());
+    EXPECT_EQ(kke::crash::dumpFor((dir / "crash-200-2.txt").string()), "");
+    EXPECT_EQ(kke::crash::reports(dir.string()).size(), 2u); // the .dmp isn't a report of its own
+
+    std::mutex m;
+    std::vector<std::pair<std::string, std::string>> received;
+    bool takeDumps = false;
+    kke::crash::setUploader([&](const std::string& path, const std::string& bytes) {
+        std::lock_guard lock(m);
+        received.push_back({ fs::path(path).filename().string(), bytes });
+        return takeDumps || fs::path(path).extension() != ".dmp";
+    });
+    kke::crash::setOptIn(true);
+    // A server that took the text but not the dump: the report stays pending, so the dump goes again next time.
+    EXPECT_EQ(kke::crash::sendPending(dir.string()), 1);
+    EXPECT_EQ(kke::crash::pending(dir.string()).size(), 1u);
+    takeDumps = true;
+    received.clear();
+    ASSERT_TRUE(kke::crash::sendPendingInBackground(dir.string()));
+    for (int i = 0; i < 500 && kke::crash::sending(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    EXPECT_FALSE(kke::crash::sending());
+    {
+        std::lock_guard lock(m);
+        ASSERT_EQ(received.size(), 2u);
+        EXPECT_EQ(received[0].first, "crash-100-1.txt");
+        EXPECT_EQ(received[1].first, "crash-100-1.dmp");
+        EXPECT_EQ(received[1].second.size(), 6u); // binary, whole
+    }
+    EXPECT_TRUE(kke::crash::pending(dir.string()).empty());
+    kke::crash::setOptIn(false);
+    EXPECT_FALSE(kke::crash::sendPendingInBackground(dir.string())); // nothing starts without the player's yes
+    kke::crash::setUploader({});
+    fs::remove_all(dir);
+}
+
 TEST(CrashReporter, InstallNeedsAFolderItCanMake) {
+    // A folder under a plain file can't be made, on every platform.
+    const fs::path dir = freshFolder("kke_crash_nofolder");
+    std::ofstream(dir / "a-file") << "x";
     kke::crash::Options o;
-    o.folder = "/proc/definitely/not/writable/here";
+    o.folder = (dir / "a-file" / "crashes").string();
     o.app = "test";
     EXPECT_FALSE(kke::crash::install(o));
     EXPECT_FALSE(kke::crash::installed());
+    fs::remove_all(dir);
 }
 
 #if defined(__linux__)
@@ -190,6 +242,98 @@ TEST(CrashReporter, AnAbortAndAnUncaughtExceptionAreReportedWithTheirReason) {
     const auto files = kke::crash::reports(throwDir.string());
     ASSERT_GE(files.size(), 1u);
     EXPECT_NE(slurp(files[0]).find("uncaught exception: level file is broken"), std::string::npos);
+    fs::remove_all(throwDir);
+}
+
+#endif
+
+#if defined(_WIN32)
+
+// Windows: no fork, so the test runs itself again with --gtest_filter on the one test below and
+// KKE_CRASH_CHILD saying how to die, then reads what the child left.
+TEST(CrashReporter, WindowsChild) {
+    const char* how = std::getenv("KKE_CRASH_CHILD");
+    const char* dir = std::getenv("KKE_CRASH_CHILD_DIR");
+    if (!how || !dir) GTEST_SKIP() << "only run as a child of the Windows crash tests";
+    kke::log::init("crash-test");
+    kke::log::get("CrashTest")->info("before the crash {}", 777);
+    kke::log::get("CrashTest")->flush();
+    for (int i = 0; i < 200 && !logHas("before the crash 777"); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    kke::crash::Options o;
+    o.folder = dir;
+    o.app = "Crash Test Game";
+    o.version = "kke test";
+    if (!kke::crash::install(o)) std::_Exit(90);
+    kke::crash::setContext("scene", "level 4");
+    const std::string h = how;
+    if (h == "segv") {
+        volatile int* p = nullptr;
+        *p = 1;
+    } else if (h == "abort") {
+        std::abort();
+    } else if (h == "throw") {
+        std::thread t([] { throw std::runtime_error("level file is broken"); });
+        t.join();
+    }
+    std::_Exit(91);
+}
+
+namespace {
+
+DWORD crashWindowsChild(const fs::path& dir, const char* how) {
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    SetEnvironmentVariableA("KKE_CRASH_CHILD", how);
+    SetEnvironmentVariableW(L"KKE_CRASH_CHILD_DIR", dir.wstring().c_str());
+    std::wstring cmd = std::wstring(L"\"") + self + L"\" --gtest_filter=CrashReporter.WindowsChild";
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    DWORD code = 0;
+    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+        WaitForSingleObject(pi.hProcess, 120000);
+        GetExitCodeProcess(pi.hProcess, &code);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+    SetEnvironmentVariableA("KKE_CRASH_CHILD", nullptr);
+    SetEnvironmentVariableA("KKE_CRASH_CHILD_DIR", nullptr);
+    return code;
+}
+
+} // namespace
+
+TEST(CrashReporter, OnWindowsABadPointerLeavesAReportAndAMinidump) {
+    const fs::path dir = freshFolder("kke_crash_win_segv");
+    EXPECT_EQ(crashWindowsChild(dir, "segv"), 0xC0000005u) << "the child must still die of the access violation";
+    const auto files = kke::crash::reports(dir.string());
+    ASSERT_EQ(files.size(), 1u);
+    const std::string text = slurp(files[0]);
+    EXPECT_NE(text.find("app: Crash Test Game"), std::string::npos);
+    EXPECT_NE(text.find("reason: EXCEPTION_ACCESS_VIOLATION (invalid memory access), writing at 0x0"), std::string::npos) << text;
+    EXPECT_NE(text.find("scene: level 4"), std::string::npos);
+    EXPECT_NE(text.find("kke_tests.exe+0x"), std::string::npos) << "the backtrace names the module";
+    EXPECT_NE(text.find("before the crash 777"), std::string::npos);
+    const std::string dump = kke::crash::dumpFor(files[0]);
+    ASSERT_FALSE(dump.empty());
+    const std::string bytes = slurp(dump);
+    ASSERT_GT(bytes.size(), 1000u);
+    EXPECT_EQ(bytes.substr(0, 4), "MDMP");
+    fs::remove_all(dir);
+}
+
+TEST(CrashReporter, OnWindowsAnAbortAndAnUncaughtExceptionAreReported) {
+    const fs::path abortDir = freshFolder("kke_crash_win_abort");
+    EXPECT_EQ(crashWindowsChild(abortDir, "abort"), 3u); // abort()'s exit code
+    ASSERT_EQ(kke::crash::reports(abortDir.string()).size(), 1u);
+    EXPECT_NE(slurp(kke::crash::reports(abortDir.string())[0]).find("reason: abort() (SIGABRT)"), std::string::npos);
+    EXPECT_FALSE(kke::crash::dumpFor(kke::crash::reports(abortDir.string())[0]).empty());
+    fs::remove_all(abortDir);
+
+    const fs::path throwDir = freshFolder("kke_crash_win_throw");
+    crashWindowsChild(throwDir, "throw");
+    ASSERT_EQ(kke::crash::reports(throwDir.string()).size(), 1u);
+    EXPECT_NE(slurp(kke::crash::reports(throwDir.string())[0]).find("uncaught exception: level file is broken"), std::string::npos);
     fs::remove_all(throwDir);
 }
 

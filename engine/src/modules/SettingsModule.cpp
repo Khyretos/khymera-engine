@@ -50,7 +50,7 @@ void SettingsModule::apply() {
     m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(m_settings.gameplay.maxPhysicsStepsPerFrame));
     applyTextAndAccessibility(m_settings);
     crash::setOptIn(m_settings.privacy.sendCrashReports);
-    crash::sendPending(crash::defaultFolder()); // only does anything with the player's yes and a game's uploader
+    crash::sendPendingInBackground(crash::defaultFolder()); // only does anything with the player's yes and a game's uploader
     for (ISettingsListener* listener : m_app->findCapability<ISettingsListener>()) {
         listener->onSettingsChanged(m_settings);
     }

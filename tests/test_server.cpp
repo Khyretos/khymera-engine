@@ -2,6 +2,8 @@
 // leaderboards, the directory, and the dedicated server over a loopback
 // network.
 
+#include "kke/server/CrashInbox.h"
+#include "kke/server/CrashUploader.h"
 #include "kke/server/Directory.h"
 #include "kke/server/Leaderboard.h"
 #include "kke/server/ServerAccess.h"
@@ -11,6 +13,7 @@
 #include "kke/TestHarness.h"
 
 #if KKE_ENABLE_NET
+#include "kke/net/EnetTransport.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/SecureTransport.h"
 #include "kke/net/Transport.h"
@@ -21,10 +24,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <thread>
 
@@ -406,6 +411,70 @@ TEST(ServerFiles, AtomicWriteReplacesWhole) {
     EXPECT_FALSE(exists);
 }
 
+
+// ---------------------------------------------------------------- crash reports (the crashes role)
+
+TEST(CrashInbox, TakesOnlyReportNamesAndKeepsThemByDayAndPlayer) {
+    EXPECT_TRUE(CrashInbox::validFileName("crash-1793498810-328.txt"));
+    EXPECT_TRUE(CrashInbox::validFileName("crash-1793498810-328.dmp"));
+    for (const char* bad : { "crash-.txt", "crash-1-2.exe", "../crash-1-2.txt", "crash-1-2.txt/../../x", "crash-1-x.txt", "notes.txt", "crash-1-2.TXT" })
+        EXPECT_FALSE(CrashInbox::validFileName(bad)) << bad;
+
+    const std::string dir = tempDir("crash_inbox");
+    CrashInbox::Limits limits;
+    limits.maxFileKB = 2;
+    limits.maxTotalMB = 1;
+    CrashInbox inbox(dir, limits);
+    std::string why;
+    // 2026-11-01 01:00 UTC; a player name that tries to climb out stays in its folder.
+    const std::string path = inbox.store("../../Ann Lee", "crash-5-6.txt", "kke crash report\n", 1793494800, &why);
+    ASSERT_FALSE(path.empty()) << why;
+    EXPECT_EQ(std::filesystem::path(path).lexically_relative(dir).generic_string(), "2026-11-01/ann_lee/crash-5-6.txt");
+    EXPECT_EQ(inbox.bytesStored(), 17u);
+    EXPECT_TRUE(inbox.store("Ann", "crash-5-6.txt", std::string(3000, 'x'), 1793494800, &why).empty());
+    EXPECT_NE(why.find("bigger"), std::string::npos) << why;
+    EXPECT_TRUE(inbox.store("Ann", "evil.sh", "x", 1793494800, &why).empty());
+    EXPECT_NE(why.find("name"), std::string::npos) << why;
+    // A fresh inbox on the same folder counts what is there.
+    EXPECT_EQ(CrashInbox(dir, limits).bytesStored(), 17u);
+    // Full: past maxTotalMB nothing new is taken.
+    CrashInbox::Limits tiny;
+    tiny.maxTotalMB = 1;
+    tiny.maxFileKB = 2048;
+    CrashInbox full(dir, tiny);
+    EXPECT_TRUE(full.store("Ann", "crash-7-8.dmp", std::string(1024 * 1024, 'x'), 1793494800, &why).empty());
+    EXPECT_NE(why.find("full"), std::string::npos) << why;
+}
+
+TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
+    const std::string dump(kCrashPartBytes * 3 + 17, '\x7f');
+    const auto parts = splitCrash("crash-1-2.dmp", 9, dump);
+    ASSERT_EQ(parts.size(), 4u);
+    std::string joined;
+    for (const CrashUpload& p : parts) {
+        const auto wire = encode(p);
+        EXPECT_LE(wire.size(), 480u);
+        const auto back = decodeCrashUpload(wire);
+        ASSERT_TRUE(back);
+        EXPECT_EQ(back->file, "crash-1-2.dmp");
+        EXPECT_EQ(back->upload, 9u);
+        EXPECT_EQ(back->parts, 4);
+        joined.append(back->bytes.begin(), back->bytes.end());
+    }
+    EXPECT_EQ(joined, dump);
+    const auto r = decodeCrashResult(encode(CrashResult{ 9, CrashResult::Status::Refused, "full" }));
+    ASSERT_TRUE(r);
+    EXPECT_EQ(r->reason, "full");
+    std::vector<std::string> errors;
+    ServerConfig c;
+    EXPECT_TRUE(c.loadJson(R"({"roles": ["crashes"], "crashes": {"maxFileKB": 900, "maxTotalMB": 50}})", errors)) << (errors.empty() ? "" : errors[0]);
+    EXPECT_EQ(c.crashes.maxFileKB, 900u);
+    EXPECT_EQ(c.crashes.maxTotalMB, 50u);
+    EXPECT_TRUE(c.hasGameSocket());
+    errors.clear();
+    EXPECT_FALSE(c.loadJson(R"({"crashes": {"maxFileKb": 1}})", errors));
+}
+
 #if KKE_ENABLE_NET
 
 // ---------------------------------------------------------------- dedicated server
@@ -667,6 +736,91 @@ TEST(DedicatedServer, VerifiedBoardsOnlyTakeRunsTheGameEarnsAgain) {
     EXPECT_EQ(kept, 3u);
 }
 #endif
+
+
+TEST(DedicatedServer, TheCrashesRoleStoresReportsPlayersSend) {
+    ServerConfig c = testConfig("dedicated_crashes");
+    c.roles = { "crashes" };
+    c.crashes.maxFileKB = 64;
+    World w(c);
+    NetClient& ann = w.join("Ann");
+    w.run(0.5);
+    CrashSender sender(ann);
+    sender.hook();
+    const std::string report = "kke crash report\napp: Test\nreason: EXCEPTION_ACCESS_VIOLATION\n";
+    std::string dump = "MDMP";
+    for (int i = 0; dump.size() < 9000; ++i) dump += static_cast<char>(i * 7);
+    sender.queue("crash-1793494800-42.txt", report);
+    sender.queue("crash-1793494800-42.dmp", dump);
+    sender.queue("crash-1793494800-43.dmp", std::string(65 * 1024 + 1, 'x')); // past maxFileKB
+    sender.queue("../../etc/passwd", "no");
+    for (int i = 0; i < 2000 && !sender.idle(); ++i) {
+        w.run(1.0 / 60.0);
+        sender.update(w.now);
+    }
+    EXPECT_TRUE(sender.idle());
+    EXPECT_EQ(sender.stored(), 2);
+    EXPECT_EQ(sender.refused(), 2);
+    size_t files = 0;
+    std::string gotDump;
+    for (const auto& f : std::filesystem::recursive_directory_iterator(c.saveDir + "/crashes"))
+        if (f.is_regular_file()) {
+            ++files;
+            EXPECT_EQ(f.path().parent_path().filename().string(), "ann");
+            if (f.path().extension() == ".dmp") {
+                std::ifstream in(f.path(), std::ios::binary);
+                gotDump.assign(std::istreambuf_iterator<char>(in), {});
+            }
+        }
+    EXPECT_EQ(files, 2u);
+    EXPECT_EQ(gotDump, dump);
+    // Never passed on to other players: a report can hold a player's file paths.
+    NetClient& bob = w.join("Bob");
+    w.run(0.5);
+    for (const CrashUpload& p : splitCrash("crash-1-1.txt", 77, "hi")) ann.sendEvent(kEventCrashUpload, encode(p));
+    w.run(0.5);
+    for (const GameEventMsg& e : w.events[1]) EXPECT_NE(e.kind, kEventCrashUpload);
+    (void)bob;
+}
+
+
+TEST(DedicatedServer, CrashReportsReachARealServerOverUdp) {
+    // Real sockets on this machine: the uploader a game sets with crash::setUploader, a server with the crashes role.
+    ServerConfig c = testConfig("dedicated_crashes_udp");
+    c.roles = { "crashes" };
+    c.game = "crashgame";
+    EnetTransport udp;
+    std::unique_ptr<DedicatedServer> server;
+    for (uint16_t port = 47310; port < 47330 && !server; ++port) {
+        c.port = port;
+        auto s = std::make_unique<DedicatedServer>(c, udp);
+        std::vector<std::string> errors;
+        if (s->start(errors)) server = std::move(s);
+    }
+    ASSERT_TRUE(server) << "no free UDP port";
+    std::atomic<bool> stop{ false };
+    std::thread run([&] {
+        const auto t0 = std::chrono::steady_clock::now();
+        while (!stop) {
+            server->update(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    });
+    const std::string address = "127.0.0.1:" + std::to_string(c.port);
+    std::string dump(6000, '\0');
+    for (size_t i = 0; i < dump.size(); ++i) dump[i] = static_cast<char>(i * 31);
+    const auto upload = crashServerUploader(address, "crashgame", "", 30.0);
+    EXPECT_TRUE(upload("/somewhere/crash-1793494800-7.txt", "kke crash report\n"));
+    EXPECT_TRUE(upload("C:\\Users\\me\\crash-1793494800-7.dmp", dump));
+    EXPECT_FALSE(upload("/somewhere/secrets.txt", "no")); // refused by name
+    EXPECT_FALSE(crashServerUploader(address, "othergame", "", 10.0)("/x/crash-1-1.txt", "x")); // another game's server turns it away
+    stop = true;
+    run.join();
+    server->stop();
+    size_t files = 0;
+    for (const auto& f : std::filesystem::recursive_directory_iterator(c.saveDir + "/crashes")) files += f.is_regular_file();
+    EXPECT_EQ(files, 2u);
+}
 
 TEST(DedicatedServer, ImportsAnOldLeaderboardFileOnce) {
     ServerConfig c = testConfig("dedicated_board_import");

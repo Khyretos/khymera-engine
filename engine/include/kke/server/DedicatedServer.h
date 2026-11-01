@@ -9,6 +9,7 @@
 #include "kke/net/NetSession.h"
 #include "kke/net/Relay.h"
 #include "kke/net/SecureTransport.h"
+#include "kke/server/CrashInbox.h"
 #include "kke/server/DirectoryNet.h"
 #include "kke/server/Leaderboard.h"
 #include "kke/server/RunVerifier.h"
@@ -106,6 +107,8 @@ private:
     void onEvent(const net::GameEventMsg& e);
     void onRunUpload(const net::GameEventMsg& e);
     void collectVerifiedRuns();
+    void onCrashUpload(const net::GameEventMsg& e);
+    void dropStalledCrashUploads();
     std::string playerName(int id) const;
     std::string accessPath() const;
     std::string leaderboardPath() const;
@@ -153,6 +156,16 @@ private:
         uint32_t upload = 0;
     };
     std::map<uint32_t, std::pair<int, RunPending>> m_runPending; // by RunVerifier id
+    std::unique_ptr<CrashInbox> m_crashes; // the crashes role: reports players' games send
+    struct CrashInboxFile { // one player's report file coming in, part by part
+        std::string name, file;
+        uint32_t upload = 0;
+        std::vector<std::string> parts;
+        size_t received = 0, bytes = 0;
+        double last = 0;
+    };
+    std::map<int, CrashInboxFile> m_crashInbox;
+    std::map<int, uint32_t> m_crashRefused;
     size_t m_collisionBodies = 0;
     struct Present {
         std::string name;

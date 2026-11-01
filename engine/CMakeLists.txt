@@ -121,6 +121,8 @@ set(ENGINE_SOURCES
     src/server/ServerFiles.cpp
     src/server/ServerAccess.cpp
     src/server/Leaderboard.cpp
+    src/server/CrashInbox.cpp
+    src/server/CrashUploader.cpp
     src/server/RunVerifier.cpp
     src/server/Directory.cpp
     src/voice/JitterBuffer.cpp

@@ -18,6 +18,7 @@
 #include "kke/Capabilities.h"
 #include "kke/Accessibility.h"
 #include "kke/CrashReporter.h"
+#include "kke/server/CrashUploader.h"
 #include "kke/AssetCatalog.h"
 #include "kke/Localization.h"
 #include "kke/Profiler.h"
@@ -166,6 +167,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
             if (crash::install(crashOptions)) log::get("Application")->info("crash reports go to {}", crashOptions.folder);
             crash::setContext("language", Localization::get().language());
             Localization::get().onChange([] { crash::setContext("language", Localization::get().language()); });
+            // KKE_CRASH_SERVER=host:port (development builds): send to a kke_server with the crashes role, as a game that
+            // calls crash::setUploader(server::crashServerUploader(...)) does. Still only with the player's yes.
+            if (const char* server = dev::env("KKE_CRASH_SERVER"); server && *server)
+                crash::setUploader(server::crashServerUploader(server, dev::env("KKE_CRASH_GAME") ? dev::env("KKE_CRASH_GAME") : "kke"));
         }
     }
     m_target = detectHardwareTarget();

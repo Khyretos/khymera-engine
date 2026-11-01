@@ -39,10 +39,15 @@ struct ServerConfig {
     // leaderboard: boards that only take verified runs, and the game that
     // verifies them (server.json "verify"; docs/SERVER_HOSTING.md "Verified runs").
     VerifySettings verify;
+    // crashes role: crash reports players' games send (server.json "crashes"; docs/CRASH_REPORTS.md).
+    struct CrashSettings {
+        size_t maxFileKB = 4096;  // one report or minidump
+        size_t maxTotalMB = 1024; // all of <saveDir>/crashes: past it, new ones are refused
+    } crashes;
 
     bool hasRole(const std::string& role) const;
     // Players join (UDP `port`) when any of players, physics, leaderboard
-    // or scripts is on; a directory or a relay alone has no players.
+    // scripts or crashes is on; a directory or a relay alone has no players.
     bool hasGameSocket() const;
 
     // Each returns false and appends "where: what" lines to `errors` for
