@@ -113,6 +113,14 @@ void XrModule::frameEnd() {
             log::get("XR")->info("XR check: {} hand {}, in the world at ({:.2f} {:.2f} {:.2f}), trigger {:.2f}", h == 0 ? "left" : "right",
                                  hand.active ? "tracked" : "not tracked", w.position.x, w.position.y, w.position.z, hand.trigger);
         }
+        if (!m_session->handTrackingAvailable()) log::get("XR")->info("XR check: no bare hand tracking");
+        for (int h = 0; h < 2 && m_session->handTrackingAvailable(); ++h) {
+            const xr::TrackedHand& t = m_session->trackedHand(h);
+            const xr::Pose tip = handJointInWorld(h, xr::HandJoint::IndexTip);
+            log::get("XR")->info("XR check: {} bare hand {}, index tip in the world at ({:.2f} {:.2f} {:.2f}), pinch {:.2f}",
+                                 h == 0 ? "left" : "right", t.tracked ? "tracked" : "not tracked", tip.position.x, tip.position.y,
+                                 tip.position.z, t.pinch);
+        }
         SDL_Event quit{};
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
@@ -134,6 +142,11 @@ xr::Pose XrModule::handInWorld(int hand, bool aim) const {
     if (!m_session) return {};
     const XrSession::Hand& h = m_session->hand(hand);
     return xr::worldPose(m_rig, aim ? h.aim : h.grip);
+}
+
+xr::Pose XrModule::handJointInWorld(int hand, xr::HandJoint joint) const {
+    if (!m_session) return {};
+    return xr::worldPose(m_rig, m_session->trackedHand(hand).joint(joint));
 }
 
 xr::Pose XrModule::headInWorld() const {

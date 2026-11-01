@@ -68,6 +68,13 @@ float coveringFovDegrees(const Fov& fov) {
     return glm::degrees(2.0f * half);
 }
 
+float pinchStrength(const TrackedHand& h) {
+    if (!h.tracked) return 0.0f;
+    const size_t thumb = static_cast<size_t>(HandJoint::ThumbTip), index = static_cast<size_t>(HandJoint::IndexTip);
+    const float gap = glm::length(h.joints[thumb].position - h.joints[index].position) - h.radius[thumb] - h.radius[index];
+    return std::clamp((0.04f - gap) / 0.03f, 0.0f, 1.0f);
+}
+
 void followHead(PanelFollow& f, const Pose& head, float lag, float rate) {
     glm::vec3 forward = head.orientation * glm::vec3(0.0f, 0.0f, -1.0f);
     forward.y = 0.0f;
@@ -212,6 +219,15 @@ struct XrSession::Impl {
     std::array<XrSpace, 2> gripSpaces{}, aimSpaces{};
     std::array<Hand, 2> hands{};
 
+    // Bare hands (XR_EXT_hand_tracking).
+    bool handExtension = false, handSupported = false;
+    std::array<XrHandTrackerEXT, 2> handTrackers{};
+    PFN_xrDestroyHandTrackerEXT destroyHandTracker = nullptr;
+    PFN_xrLocateHandJointsEXT locateHandJoints = nullptr;
+    std::array<xr::TrackedHand, 2> trackedHands{};
+    void makeHandTrackers();
+    void readTrackedHands();
+
     // Test readback.
     bool readbackWanted = false, readbackRecorded = false, readbackSubmitted = false;
     std::array<VkBuffer, 2> readBuffers{};
@@ -234,6 +250,8 @@ struct XrSession::Impl {
             if (gripSpaces[i]) xrDestroySpace(gripSpaces[i]);
             if (aimSpaces[i]) xrDestroySpace(aimSpaces[i]);
         }
+        for (XrHandTrackerEXT t : handTrackers)
+            if (t && destroyHandTracker) destroyHandTracker(t);
         if (actionSet) xrDestroyActionSet(actionSet);
         for (EyeChain& c : chains)
             if (c.swapchain) xrDestroySwapchain(c.swapchain);
@@ -289,15 +307,20 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
 
     std::unique_ptr<XrSession> s(new XrSession());
     Impl& m = *s->m;
-    const char* enabled[] = { XR_KHR_VULKAN_ENABLE_EXTENSION_NAME };
+    auto offered = [&](const char* name) {
+        return std::any_of(exts.begin(), exts.end(), [name](const XrExtensionProperties& e) { return std::strcmp(e.extensionName, name) == 0; });
+    };
+    std::vector<const char*> enabled = { XR_KHR_VULKAN_ENABLE_EXTENSION_NAME };
+    m.handExtension = offered(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
+    if (m.handExtension) enabled.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     XrInstanceCreateInfo ci = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
     std::strncpy(ci.applicationInfo.applicationName, appName.empty() ? "kke game" : appName.c_str(), XR_MAX_APPLICATION_NAME_SIZE - 1);
     std::strncpy(ci.applicationInfo.engineName, "Kreative Kompas Engine", XR_MAX_ENGINE_NAME_SIZE - 1);
     ci.applicationInfo.applicationVersion = 1;
     ci.applicationInfo.engineVersion = 1;
     ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0); // every 1.x runtime takes it; nothing here needs 1.1
-    ci.enabledExtensionCount = 1;
-    ci.enabledExtensionNames = enabled;
+    ci.enabledExtensionCount = static_cast<uint32_t>(enabled.size());
+    ci.enabledExtensionNames = enabled.data();
     r = xrCreateInstance(&ci, &m.instance);
     if (XR_FAILED(r)) return fail(failed("xrCreateInstance", r));
     XrInstanceProperties ip = made<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES);
@@ -308,7 +331,10 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
     r = xrGetSystem(m.instance, &gi, &m.system);
     if (XR_FAILED(r)) return fail(failed("xrGetSystem (a headset)", r));
     XrSystemProperties sp = made<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES);
+    XrSystemHandTrackingPropertiesEXT handProps = made<XrSystemHandTrackingPropertiesEXT>(XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT);
+    if (m.handExtension) sp.next = &handProps;
     if (XR_SUCCEEDED(xrGetSystemProperties(m.instance, m.system, &sp))) {
+        m.handSupported = m.handExtension && handProps.supportsHandTracking == XR_TRUE;
         m.systemName = sp.systemName;
         if (sp.graphicsProperties.maxSwapchainImageWidth > 0) m.maxSwapchainWidth = sp.graphicsProperties.maxSwapchainImageWidth;
         if (sp.graphicsProperties.maxSwapchainImageHeight > 0) m.maxSwapchainHeight = sp.graphicsProperties.maxSwapchainImageHeight;
@@ -429,6 +455,7 @@ bool XrSession::bind(VkInstance instance, VkPhysicalDevice physicalDevice, VkDev
     }
     std::string actionError;
     if (!m->makeActions(&actionError)) log::get("XR")->warn("no controllers: {}", actionError);
+    m->makeHandTrackers();
     log::get("XR")->info("session made: eyes {}x{} in format {}", m->eyeExtent.width, m->eyeExtent.height, static_cast<int>(m->eyeFormat));
     return true;
 }
@@ -643,8 +670,63 @@ bool XrSession::beginFrame() {
     head.orientation = m->eyes[0].pose.orientation;
     xr::followHead(m->follow, head);
     m->readHands();
+    m->readTrackedHands();
     return true;
 }
+
+void XrSession::Impl::makeHandTrackers() {
+    if (!handSupported) {
+        log::get("XR")->info("hand tracking: {}", handExtension ? "this headset doesn't track bare hands" : "the runtime has none");
+        return;
+    }
+    PFN_xrCreateHandTrackerEXT create = nullptr;
+    if (!proc("xrCreateHandTrackerEXT", create) || !proc("xrDestroyHandTrackerEXT", destroyHandTracker) ||
+        !proc("xrLocateHandJointsEXT", locateHandJoints)) {
+        handSupported = false;
+        return;
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        XrHandTrackerCreateInfoEXT ci = made<XrHandTrackerCreateInfoEXT>(XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT);
+        ci.hand = i == 0 ? XR_HAND_LEFT_EXT : XR_HAND_RIGHT_EXT;
+        ci.handJointSet = XR_HAND_JOINT_SET_DEFAULT_EXT;
+        const XrResult r = create(session, &ci, &handTrackers[i]);
+        if (XR_FAILED(r)) {
+            log::get("XR")->warn("hand tracking: {}", failed("xrCreateHandTrackerEXT", r));
+            handSupported = false;
+            return;
+        }
+    }
+    log::get("XR")->info("hand tracking: on");
+}
+
+void XrSession::Impl::readTrackedHands() {
+    static_assert(xr::kHandJoints == XR_HAND_JOINT_COUNT_EXT, "xr::HandJoint follows OpenXR's joint order");
+    for (size_t i = 0; i < 2; ++i) {
+        xr::TrackedHand& out = trackedHands[i];
+        out.tracked = false;
+        out.pinch = 0.0f;
+        if (!handSupported || !handTrackers[i]) continue;
+        std::array<XrHandJointLocationEXT, XR_HAND_JOINT_COUNT_EXT> joints{};
+        XrHandJointLocationsEXT locations = made<XrHandJointLocationsEXT>(XR_TYPE_HAND_JOINT_LOCATIONS_EXT);
+        locations.jointCount = XR_HAND_JOINT_COUNT_EXT;
+        locations.jointLocations = joints.data();
+        XrHandJointsLocateInfoEXT li = made<XrHandJointsLocateInfoEXT>(XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT);
+        li.baseSpace = space;
+        li.time = frame.predictedDisplayTime;
+        if (XR_FAILED(locateHandJoints(handTrackers[i], &li, &locations)) || !locations.isActive) continue;
+        const XrSpaceLocationFlags valid = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+        if ((joints[XR_HAND_JOINT_PALM_EXT].locationFlags & valid) != valid) continue;
+        for (size_t j = 0; j < joints.size(); ++j) {
+            out.joints[j] = toPose(joints[j].pose);
+            out.radius[j] = joints[j].radius;
+        }
+        out.tracked = true;
+        out.pinch = xr::pinchStrength(out);
+    }
+}
+
+bool XrSession::handTrackingAvailable() const { return m->handSupported; }
+const xr::TrackedHand& XrSession::trackedHand(int i) const { return m->trackedHands[static_cast<size_t>(std::clamp(i, 0, 1))]; }
 
 bool XrSession::frameBegun() const { return m->frameBegun; }
 bool XrSession::shouldRender() const { return m->frameBegun && m->frame.shouldRender; }
@@ -1010,6 +1092,11 @@ uint64_t XrSession::framesSubmitted() const { return 0; }
 void XrSession::requestEyeReadback() {}
 bool XrSession::takeEyeMeans(std::array<glm::vec3, 2>&) { return false; }
 bool XrSession::panelMean(glm::vec4&) const { return false; }
+bool XrSession::handTrackingAvailable() const { return false; }
+const xr::TrackedHand& XrSession::trackedHand(int) const {
+    static const xr::TrackedHand none{};
+    return none;
+}
 
 #endif
 

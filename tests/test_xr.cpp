@@ -181,3 +181,27 @@ TEST(Xr, PanelTakesTheShortWayAndComesAlong) {
     EXPECT_NEAR(p.position.x, 2.0f, 0.03f);
     EXPECT_NEAR(p.position.z, -1.5f, 0.03f);
 }
+
+// A pinch from the thumb and index tips, skin to skin: touching is 1,
+// 4 cm apart is 0, and a hand the runtime lost never pinches.
+TEST(Xr, PinchFollowsTheGapBetweenThumbAndIndex) {
+    kke::xr::TrackedHand h;
+    h.tracked = true;
+    const auto thumb = static_cast<size_t>(kke::xr::HandJoint::ThumbTip);
+    const auto index = static_cast<size_t>(kke::xr::HandJoint::IndexTip);
+    h.radius[thumb] = h.radius[index] = 0.008f;
+    auto gap = [&](float metres) {
+        h.joints[thumb].position = glm::vec3(0.0f);
+        h.joints[index].position = glm::vec3(metres + 0.016f, 0.0f, 0.0f);
+        return kke::xr::pinchStrength(h);
+    };
+    EXPECT_FLOAT_EQ(gap(0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(gap(0.01f), 1.0f);
+    EXPECT_NEAR(gap(0.025f), 0.5f, 1e-4f);
+    EXPECT_FLOAT_EQ(gap(0.04f), 0.0f);
+    EXPECT_FLOAT_EQ(gap(0.2f), 0.0f);
+    gap(0.0f);
+    h.tracked = false;
+    EXPECT_FLOAT_EQ(kke::xr::pinchStrength(h), 0.0f);
+    EXPECT_EQ(&h.joint(kke::xr::HandJoint::IndexTip), &h.joints[10]); // OpenXR's order
+}

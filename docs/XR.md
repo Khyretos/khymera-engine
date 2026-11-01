@@ -65,6 +65,24 @@ window's GPU, the game runs in the window as usual and the log says why
   simple controller, Meta Touch, Valve Index and HTC Vive controllers; the
   runtime maps any other controller onto one of them.
 
+- **Bare hands**, when the headset tracks them (Quest over Link, WiVRn or
+  ALVR; Index with its controllers; Ultraleap; Pico):
+
+  ```cpp
+  if (xr->session()->handTrackingAvailable()) {
+      const kke::xr::TrackedHand& left = xr->session()->trackedHand(0);
+      if (left.tracked && left.pinch > 0.8f) {
+          const kke::xr::Pose tip = xr->handJointInWorld(0, kke::xr::HandJoint::IndexTip);
+          grab(tip.position);
+      }
+  }
+  ```
+
+  Each hand has all 26 OpenXR joints (`joint(HandJoint::...)`, with a
+  radius each) and `pinch`, 0 to 1 from the gap between the thumb and index
+  tips. The log says at start whether the headset offers it
+  (`[XR] hand tracking: on`). Controllers keep working alongside.
+
 ## Limits today
 
 - **Menus on the panel** are worked with the mouse, keyboard or gamepad;
@@ -73,8 +91,11 @@ window's GPU, the game runs in the window as usual and the log says why
   too: 0.75 draws each eye at three quarters and upscales it.
 - **Linux and Windows** only. Quest standalone (Android) needs the loader's
   Android helpers and a manifest; macOS has no OpenXR runtimes.
-- No hand tracking, passthrough (AR), foveated rendering or depth
-  submission yet.
+- Hand tracking is checked against Monado (which offers the extension but
+  whose simulated headset tracks no bare hands, so the "not tracked" path
+  is what runs there) and unit tests; joints from a real hand need a
+  headset that tracks them.
+- No passthrough (AR), foveated rendering or depth submission yet.
 
 ## Testing without a headset
 

@@ -75,6 +75,30 @@ struct PanelFollow {
 void followHead(PanelFollow& follow, const Pose& head, float lag = 0.6f, float rate = 0.15f);
 Pose panelPose(const PanelFollow& follow, float distance);
 
+// Hand tracking (XR_EXT_hand_tracking): the 26 joints of a hand, in
+// OpenXR's order. Tips are the fingertips; Palm is the palm's centre.
+enum class HandJoint : int {
+    Palm, Wrist,
+    ThumbMetacarpal, ThumbProximal, ThumbDistal, ThumbTip,
+    IndexMetacarpal, IndexProximal, IndexIntermediate, IndexDistal, IndexTip,
+    MiddleMetacarpal, MiddleProximal, MiddleIntermediate, MiddleDistal, MiddleTip,
+    RingMetacarpal, RingProximal, RingIntermediate, RingDistal, RingTip,
+    LittleMetacarpal, LittleProximal, LittleIntermediate, LittleDistal, LittleTip,
+};
+constexpr int kHandJoints = 26;
+
+struct TrackedHand {
+    bool tracked = false;                 // the runtime sees this hand now
+    std::array<Pose, kHandJoints> joints; // in tracking space
+    std::array<float, kHandJoints> radius{}; // metres
+    float pinch = 0.0f;                   // thumb and index together: 0 apart .. 1 touching (pinchStrength)
+    const Pose& joint(HandJoint j) const { return joints[static_cast<size_t>(j)]; }
+};
+
+// How closed a pinch is, from the thumb and index tips: 1 touching (the
+// skin gap 1 cm or less), 0 at 4 cm apart and more.
+float pinchStrength(const TrackedHand& hand);
+
 } // namespace xr
 
 class XrSession {
@@ -137,6 +161,11 @@ public:
 
     const std::array<Eye, 2>& eyes() const;
     const Hand& hand(int i) const;
+    // Bare hands, when the runtime and headset track them (Quest, Index
+    // with its knuckles, Ultraleap, Monado). False when they don't: then
+    // trackedHand() never says tracked. Controllers keep working either way.
+    bool handTrackingAvailable() const;
+    const xr::TrackedHand& trackedHand(int i) const; // 0 = left, 1 = right
     // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
     void vibrate(int hand, float amplitude, float seconds);
 
