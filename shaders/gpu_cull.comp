@@ -1,0 +1,124 @@
+#version 450
+// GPU culling (docs/OPTIMIZATION.md #58, kke::GpuCuller): which copies of
+// each rigid model every view and shadow cascade can see, written as the
+// instance list and draw counts that ModelModule's instanced draws read
+// with vkCmdDrawIndexedIndirect. The CPU never looks at an instance.
+//
+// One shader, four steps (pc.mode), each a dispatch:
+//   0 level of detail: per slot, from the first view's camera (the CPU's
+//     selectLod, with its hysteresis kept in lodState)
+//   1 count: per slot and pass, how many of each group and level it sees
+//   2 write: per slot and pass, its matrix and tint into the instance list
+//   3 commands: per draw and pass, the instance count and where it starts
+// A group's instances for one pass sit at pass * capacity + its base, its
+// levels one after another (level l starts after the counts of 0..l-1).
+layout(local_size_x = 64) in;
+
+struct Slot {
+    mat4 model;
+    vec4 tint;   // rgb tint, a: wind sway
+    vec4 lo;     // world bounds
+    vec4 hi;
+    vec4 sphere; // world centre, radius (levels of detail)
+    uvec4 info;  // x group, y flags (1: drawn here), z serial
+};
+struct Instance { mat4 model; vec4 tint; };
+struct Command { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
+struct View { vec4 planes[6]; };
+
+layout(std430, set = 0, binding = 0) readonly buffer Slots { Slot slots[]; };
+layout(std430, set = 0, binding = 1) readonly buffer Groups { uvec2 groups[]; }; // x base, y levels
+layout(std430, set = 0, binding = 2) readonly buffer Views { View views[]; };
+layout(std430, set = 0, binding = 3) buffer Counts { uint counts[]; };
+layout(std430, set = 0, binding = 4) buffer Cursors { uint cursors[]; };
+layout(std430, set = 0, binding = 5) buffer Lods { uint lodState[]; }; // serial << 4 | level
+layout(std430, set = 0, binding = 6) writeonly buffer Out { Instance instances[]; };
+layout(std430, set = 0, binding = 7) readonly buffer DrawInfo { uvec4 drawInfo[]; }; // x group * levels + level, y indexCount, z firstIndex, w vertexOffset
+layout(std430, set = 0, binding = 8) writeonly buffer Commands { Command commands[]; };
+
+layout(push_constant) uniform Push {
+    uint slotCount;
+    uint levels;    // L: levels per group in the counts (the most any model has)
+    uint groupCount;
+    uint capacity;  // instances per pass
+    uint drawCount;
+    uint mode;
+    uint lodOn;
+    uint switchCount;
+    vec4 eye;        // xyz: the first view's camera; w: tan(fov / 2)
+    vec4 lodParams;  // x bias, y hysteresis
+    vec4 switchBelow[2]; // falling switch sizes, up to 8
+} pc;
+
+float switchSize(uint i) { return pc.switchBelow[i / 4u][i % 4u]; }
+
+// kke::Frustum::intersectsAabb
+bool inView(uint pass, vec3 lo, vec3 hi) {
+    for (int i = 0; i < 6; ++i) {
+        vec4 p = views[pass].planes[i];
+        vec3 v = vec3(p.x >= 0.0 ? hi.x : lo.x, p.y >= 0.0 ? hi.y : lo.y, p.z >= 0.0 ? hi.z : lo.z);
+        if (dot(p.xyz, v) + p.w < 0.0) return false;
+    }
+    return true;
+}
+
+uint levelOf(uint s) {
+    uint st = lodState[s];
+    return (st >> 4) == slots[s].info.z ? (st & 15u) : 0u;
+}
+
+uint startOf(uint pass, uint g, uint level) {
+    uint at = pass * pc.capacity + groups[g].x;
+    uint row = pass * pc.groupCount * pc.levels + g * pc.levels;
+    for (uint k = 0u; k < level; ++k) at += counts[row + k];
+    return at;
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    uint pass = gl_GlobalInvocationID.y;
+    if (pc.mode == 3u) {
+        if (i >= pc.drawCount) return;
+        uvec4 d = drawInfo[i];
+        uint g = d.x / pc.levels, level = d.x % pc.levels;
+        Command c;
+        c.indexCount = d.y;
+        c.instanceCount = counts[pass * pc.groupCount * pc.levels + d.x];
+        c.firstIndex = d.z;
+        c.vertexOffset = int(d.w);
+        c.firstInstance = startOf(pass, g, level);
+        commands[pass * pc.drawCount + i] = c;
+        return;
+    }
+    if (i >= pc.slotCount) return;
+    Slot s = slots[i];
+    if ((s.info.y & 1u) == 0u) return;
+    uint g = s.info.x;
+    if (pc.mode == 0u) {
+        // kke::lodScreenHeight + kke::selectLod
+        uint levels = min(groups[g].y, pc.switchCount + 1u);
+        uint level = 0u;
+        if (pc.lodOn != 0u && levels > 1u) {
+            float d = distance(s.sphere.xyz, pc.eye.xyz);
+            float r = s.sphere.w;
+            float h = pc.eye.w <= 0.0 ? 1.0 : (d <= r ? 10.0 : r / (d * pc.eye.w));
+            float size = h * max(pc.lodParams.x, 1e-3);
+            level = min(levelOf(i), levels - 1u);
+            while (level < levels - 1u && size < switchSize(level) * (1.0 - pc.lodParams.y)) ++level;
+            while (level > 0u && size > switchSize(level - 1u) * (1.0 + pc.lodParams.y)) --level;
+        }
+        lodState[i] = (s.info.z << 4) | level;
+        return;
+    }
+    if (!inView(pass, s.lo.xyz, s.hi.xyz)) return;
+    uint level = levelOf(i);
+    uint gl = g * pc.levels + level;
+    uint row = pass * pc.groupCount * pc.levels;
+    if (pc.mode == 1u) {
+        atomicAdd(counts[row + gl], 1u);
+        return;
+    }
+    uint at = startOf(pass, g, level) + atomicAdd(cursors[row + gl], 1u);
+    instances[at].model = s.model;
+    instances[at].tint = s.tint;
+}

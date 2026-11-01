@@ -4,6 +4,7 @@
 #include "kke/AnimEvents.h"
 #include "kke/Capabilities.h"
 #include "kke/FaceRig.h"
+#include "kke/GpuCulling.h"
 #include "kke/LodChain.h"
 #include "kke/Module.h"
 #include "kke/Buffer.h"
@@ -45,6 +46,7 @@ namespace kke {
 //   ModelId tree = models.load("assets/synty/.../SM_Tree.fbx");
 //   models.spawn(tree, glm::translate(glm::mat4(1), {3, 0, 0}));
 class SkinWorkers;
+class GpuCuller;
 
 class ModelModule : public Module, public IRayContributor, public ISettingsListener {
 public:
@@ -232,6 +234,13 @@ public:
     void addToRayScene(RayScene& scene, std::vector<RayMaterial>& materials, const RaySceneContext& context) override;
 
     void setInstancingEnabled(bool on) { m_instancing = on; }
+    // GPU culling (docs/OPTIMIZATION.md #58): the GPU tests every rigid copy
+    // against each view and shadow cascade and picks its level of detail;
+    // the CPU only sends one indirect draw per model part. -1 (default, or
+    // KKE_GPU_CULLING unset): on from kGpuCullingFrom such copies; 0 off; 1 on.
+    static constexpr uint32_t kGpuCullingFrom = 4096;
+    void setGpuCulling(int mode) { m_gpuCullMode = mode; }
+    bool gpuCullingActive() const { return m_gpuCulling; }
     bool instancingEnabled() const { return m_instancing; }
 
 private:
@@ -339,6 +348,7 @@ private:
         int32_t riggedSlot = -1;          // its place in m_rigged, -1 if not there
         uint64_t movedEpoch = ~0ull;      // m_moveEpoch when it was last put on m_moved
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
+        int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
     // Per-instance data for the instanced pipelines (binding 1).
     struct InstanceGpu { glm::mat4 model; glm::vec4 tint; };
@@ -358,8 +368,27 @@ private:
     // What the draw groups keep for an instance: its world bounds, whether it
     // is shown, and whether those bounds can't be trusted (skinned, deformed
     // or ragdolled: mightBeVisible() decides those in full).
-    enum DrawFlag : uint8_t { kDrawShown = 1, kDrawLoose = 2 };
+    // kDrawGpu: a rigid copy the GPU culling path draws when it is on.
+    enum DrawFlag : uint8_t { kDrawShown = 1, kDrawLoose = 2, kDrawGpu = 4 };
     void refreshDrawEntry(Instance& inst);
+    // GPU culling (docs/OPTIMIZATION.md #58): every instance's slot, kept up
+    // to date by refreshDrawEntry and the setters; the culler's groups and
+    // draws, made again when a group changes size or a model gets levels.
+    void syncGpuSlot(Instance& inst);
+    void rebuildGpuLayout();
+    void recordGpuCulling(VkCommandBuffer cmd);
+    // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
+    // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
+    bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj);
+    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; };
+    std::unique_ptr<GpuCuller> m_gpuCuller;
+    GpuCullSlots m_gpuSlots;
+    std::vector<GpuDrawRef> m_gpuDraws; // the culler's draws, in its order
+    int m_gpuCullMode = -1;
+    bool m_gpuCulling = false;      // this frame's views were culled on the GPU
+    bool m_gpuLayoutDirty = true;
+    uint32_t m_gpuEligible = 0;     // copies with kDrawGpu
+    uint32_t m_gpuLevels = 1;
     // The draw groups' bounds test: true when `f` might see it.
     static bool drawCandidate(const struct Frustum& f, const glm::vec3& lo, const glm::vec3& hi, uint8_t flags);
     std::vector<std::vector<Instance*>> m_batchScratch;

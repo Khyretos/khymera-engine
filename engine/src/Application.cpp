@@ -1333,6 +1333,13 @@ void Application::run() {
             }
         }
         const glm::mat4& lightViewProj = lightViewProjs[0];
+        m_frameViews.count = viewCount;
+        for (uint32_t i = 0; i < viewCount; ++i) {
+            m_frameViews.viewProj[i] = drawViews[i].proj * drawViews[i].view;
+            m_frameViews.proj[i] = drawViews[i].proj;
+            m_frameViews.eye[i] = drawViews[i].camera.position;
+            m_frameViews.cascades[i] = cascadeViewProjs[i];
+        }
 
         // Point-light shadows: the first ShadowMap::kMaxPointShadows point lights that cast shadows
         // (Lighting::pointShadowSlots) get six faces each, in their slot's tiles of the point map:

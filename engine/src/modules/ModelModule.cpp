@@ -9,6 +9,7 @@
 #include "kke/modules/SettingsModule.h"
 #include "kke/DrawOrder.h"
 
+#include "../GpuCuller.h"
 #include "kke/Application.h"
 #include "kke/GpuSkin.h"
 #include "kke/InteriorColor.h"
@@ -224,6 +225,11 @@ void ModelModule::init(Application& app) {
         m_instancedShadowPipeline = std::make_unique<Pipeline>(app.device(), app.shadowMap().renderPass(), "shaders/shadow_instanced.vert.spv",
                                                                "shaders/shadow.frag.spv", instShadow);
     }
+    // GPU culling (docs/OPTIMIZATION.md #58): needs indirect draws that start
+    // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
+    // kGpuCullingFrom rigid copies.
+    if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
+    if (m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
 
     // A bone is drawn as a box from its parent's origin to its own:
     // unit length along +Y, thin in X/Z, scaled/rotated per bone.
@@ -449,6 +455,7 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
     InstanceId id = m_nextInstance++;
     Instance& placed = m_instances[id] = std::move(inst);
     m_drawGroups.insert(&placed, drawKey(placed), glm::vec3(0.0f), glm::vec3(0.0f));
+    m_gpuLayoutDirty = true; // its group grew
     refreshDrawEntry(placed);
     if (!placed.locals.empty() || !placed.skinned.empty()) addRigged(id, placed);
     return id;
@@ -471,12 +478,45 @@ void ModelModule::dropRigged(Instance& inst) {
 
 void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
-    m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0)));
-    if (loose) return;
+    // What buildBatches' accept() takes: a shown, rigid, not toon copy.
+    const bool gpu = inst.visible && !loose && !inst.toon;
+    m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
+    if (!loose) {
+        const ModelData& d = m_models.at(inst.model)->data;
+        glm::vec3 lo, hi;
+        transformAabb(d.boundsMin, d.boundsMax, inst.transform, lo, hi);
+        m_drawGroups.setBounds(&inst, lo, hi);
+    }
+    syncGpuSlot(inst);
+}
+
+void ModelModule::syncGpuSlot(Instance& inst) {
+    if (inst.gpuSlot < 0) inst.gpuSlot = static_cast<int32_t>(m_gpuSlots.allocate());
+    const uint32_t slot = static_cast<uint32_t>(inst.gpuSlot);
+    GpuCullSlot& s = m_gpuSlots.at(slot);
+    const auto& group = m_drawGroups.groups();
+    const bool wasDrawn = (s.info.y & kGpuCullDrawn) != 0;
+    const bool drawn = inst.drawSlot.group >= 0 &&
+                       (group[static_cast<size_t>(inst.drawSlot.group)].flags[inst.drawSlot.index] & kDrawGpu) != 0;
+    if (drawn != wasDrawn) {
+        m_gpuEligible = drawn ? m_gpuEligible + 1 : m_gpuEligible - 1;
+        // The draws only exist for groups that have a copy the GPU draws.
+        m_gpuLayoutDirty = true;
+    }
+    s.info.y = drawn ? kGpuCullDrawn : 0u;
+    m_gpuSlots.markDirty(slot);
+    if (!drawn) return;
+    if (s.info.x != static_cast<uint32_t>(inst.drawSlot.group)) m_gpuLayoutDirty = true;
+    s.info.x = static_cast<uint32_t>(inst.drawSlot.group);
+    s.model = inst.transform;
+    s.tint = glm::vec4(inst.tint, inst.sway); // as InstanceGpu: tint.a is the wind sway
+    const auto& g = group[static_cast<size_t>(inst.drawSlot.group)];
+    s.lo = glm::vec4(g.lo[inst.drawSlot.index], 0.0f);
+    s.hi = glm::vec4(g.hi[inst.drawSlot.index], 0.0f);
+    // updateLods' sphere.
     const ModelData& d = m_models.at(inst.model)->data;
-    glm::vec3 lo, hi;
-    transformAabb(d.boundsMin, d.boundsMax, inst.transform, lo, hi);
-    m_drawGroups.setBounds(&inst, lo, hi);
+    const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (d.boundsMin + d.boundsMax), 1.0f));
+    s.sphere = glm::vec4(centre, 0.5f * glm::length(d.boundsMax - d.boundsMin) * instanceScale(inst.transform));
 }
 
 bool ModelModule::drawCandidate(const Frustum& f, const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) {
@@ -506,6 +546,11 @@ void ModelModule::remove(InstanceId id) {
     if (m_app && !inst.morphParts.empty()) // the blend-shape bind buffers: frames in flight may still read them
         m_app->renderer().retire(std::shared_ptr<void>(std::make_shared<std::vector<MorphPart>>(std::move(inst.morphParts))));
     m_drawGroups.erase(&inst);
+    if (inst.gpuSlot >= 0) {
+        if (m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot)).info.y & kGpuCullDrawn) --m_gpuEligible;
+        m_gpuSlots.release(static_cast<uint32_t>(inst.gpuSlot));
+    }
+    m_gpuLayoutDirty = true; // its group shrank
     dropRigged(inst);
     m_instances.erase(it);
 }
@@ -545,6 +590,8 @@ void ModelModule::setTextureOverride(InstanceId id, const std::string& texturePa
     it->second.textureOverride = texturePath.empty() ? VK_NULL_HANDLE : surfaceSetFor(texturePath, "", "", "");
     it->second.textureOverridePath = texturePath;
     m_drawGroups.rekey(&it->second, drawKey(it->second));
+    m_gpuLayoutDirty = true;
+    syncGpuSlot(it->second);
 }
 
 std::string ModelModule::textureOverride(InstanceId id) const {
@@ -562,6 +609,8 @@ void ModelModule::setOverlayEnabled(InstanceId id, bool enabled) {
     if (auto it = m_instances.find(id); it != m_instances.end()) {
         it->second.overlay = enabled;
         m_drawGroups.rekey(&it->second, drawKey(it->second));
+        m_gpuLayoutDirty = true;
+        syncGpuSlot(it->second);
     }
 }
 
@@ -570,6 +619,7 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
     if (it == m_instances.end()) return;
     it->second.toon = toon;
     it->second.outline = outline;
+    refreshDrawEntry(it->second); // toon copies stay on the CPU path
     if (!toon || m_toonPipeline) return;
     // Made on first use, so games without toon shading needn't ship its shaders.
     Application& app = *m_app;
@@ -588,7 +638,10 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
 }
 
 void ModelModule::setTint(InstanceId id, const glm::vec3& tint) {
-    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.tint = tint;
+    if (auto it = m_instances.find(id); it != m_instances.end()) {
+        it->second.tint = tint;
+        syncGpuSlot(it->second);
+    }
 }
 
 void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed) {
@@ -650,7 +703,10 @@ std::vector<glm::mat4> ModelModule::boneWorld(InstanceId id) const {
 }
 
 void ModelModule::setSway(InstanceId instance, float sway) {
-    if (auto it = m_instances.find(instance); it != m_instances.end()) it->second.sway = std::clamp(sway, 0.0f, 4.0f);
+    if (auto it = m_instances.find(instance); it != m_instances.end()) {
+        it->second.sway = std::clamp(sway, 0.0f, 4.0f);
+        syncGpuSlot(it->second);
+    }
 }
 
 glm::vec4 ModelModule::windPush() const {
@@ -1106,7 +1162,126 @@ void ModelModule::recordSkin(VkCommandBuffer cmd, Instance& inst, uint32_t slot)
 // the pose being drawn): the bone matrices of every visible skinned
 // instance on the skinning threads, then one dispatch per part. No frustum
 // test: the views' frustums aren't known yet and the GPU's share is small.
+// The GPU's groups and draws: one draw per group, level and model part, for
+// groups with a copy the GPU draws. A group's copies of one pass start at its
+// base; room for every member (a copy is in one level at a time).
+void ModelModule::rebuildGpuLayout() {
+    m_gpuLayoutDirty = false;
+    m_gpuDraws.clear();
+    if (!m_gpuCuller) return;
+    m_gpuLevels = m_autoLod ? static_cast<uint32_t>(m_lodSwitch.size()) + 1 : 1;
+    GpuCuller::Layout layout;
+    layout.levels = m_gpuLevels;
+    const auto& groups = m_drawGroups.groups();
+    layout.groups.resize(groups.size());
+    std::vector<uint8_t> used(groups.size(), 0);
+    for (uint32_t s = 0; s < m_gpuSlots.size(); ++s) {
+        const GpuCullSlot& slot = m_gpuSlots.at(s);
+        if ((slot.info.y & kGpuCullDrawn) && slot.info.x < used.size()) used[slot.info.x] = 1;
+    }
+    uint32_t base = 0;
+    for (uint32_t g = 0; g < groups.size(); ++g) {
+        const auto& group = groups[g];
+        const LoadedModel& lm = *m_models.at(group.key.model);
+        const uint32_t levels = lm.anyLod ? m_gpuLevels : 1;
+        layout.groups[g] = glm::uvec2(base, levels);
+        base += static_cast<uint32_t>(group.members.size());
+        if (!used[g]) continue;
+        VkDescriptorSet texture = VK_NULL_HANDLE;
+        std::memcpy(&texture, &group.key.texture, sizeof(VkDescriptorSet));
+        for (uint32_t l = 0; l < levels; ++l) {
+            for (uint32_t part = 0; part < lm.meshes.size(); ++part) {
+                const GpuMesh& gm = lm.meshes[part];
+                const GpuLod* level = lodIndices(gm, static_cast<int>(l));
+                GpuCuller::Draw d;
+                d.groupLevel = g * m_gpuLevels + l;
+                d.indexCount = level ? level->count : gm.mesh->indexCount();
+                layout.draws.push_back(d);
+                m_gpuDraws.push_back({ static_cast<ModelId>(group.key.model), part, static_cast<int>(l), texture, group.key.overlay });
+            }
+        }
+    }
+    layout.capacity = base;
+    m_gpuCuller->setLayout(std::move(layout));
+}
+
+void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
+    const Application::FrameViews& fv = m_app->frameViews();
+    const bool wanted = m_gpuCullMode == 1 || (m_gpuCullMode < 0 && m_gpuEligible >= kGpuCullingFrom);
+    const bool was = m_gpuCulling;
+    m_gpuCulling = m_gpuCuller && wanted && m_instancing && m_showMeshes && fv.count > 0 && m_gpuEligible > 0;
+    if (m_gpuCulling != was) log::get(name())->info("GPU culling {} ({} rigid copies)", m_gpuCulling ? "on" : "off", m_gpuEligible);
+    if (!m_gpuCulling) return;
+    if (m_gpuLayoutDirty) rebuildGpuLayout();
+    if (m_gpuDraws.empty()) {
+        m_gpuCulling = false;
+        return;
+    }
+    // Each view, then its cascades: pass = view * (1 + cascades) + 0 or 1 + c.
+    std::vector<std::array<glm::vec4, 6>> planes;
+    planes.reserve(fv.count * (1 + ShadowMap::kCascades));
+    auto add = [&](const glm::mat4& viewProj) {
+        const Frustum f = Frustum::fromViewProj(viewProj);
+        std::array<glm::vec4, 6> p;
+        for (int i = 0; i < 6; ++i) p[static_cast<size_t>(i)] = f.planes[i];
+        planes.push_back(p);
+    };
+    for (uint32_t v = 0; v < fv.count; ++v) {
+        add(fv.viewProj[v]);
+        for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) add(fv.cascades[v][c]);
+    }
+    // updateLods' choice, made on the GPU from the first view's camera.
+    GpuCuller::Lod lod;
+    lod.on = m_autoLod && !m_lodSwitch.empty();
+    lod.eye = fv.eye[0];
+    lod.tanHalfFov = fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f;
+    lod.bias = m_lodBias;
+    lod.switchBelow = m_lodSwitch;
+    m_gpuCuller->record(cmd, m_app->renderer().currentFrameIndex(), m_gpuSlots, planes, lod);
+}
+
+bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj) {
+    if (!m_gpuCulling || m_gpuDraws.empty()) return false;
+    Pipeline& pipe = shadow ? *m_instancedShadowPipeline : *m_instancedPipeline;
+    pipe.bind(list);
+    list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
+    VkDescriptorSet bound = m_defaultSurface;
+    const VkBuffer commands = m_gpuCuller->commands();
+    if (shadow) {
+        ShadowPushConstants pc{ *lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
+        list.pushConstants(pipe, rhi::kVertex, 0, sizeof(pc), &pc);
+    }
+    for (uint32_t i = 0; i < m_gpuDraws.size(); ++i) {
+        const GpuDrawRef& d = m_gpuDraws[i];
+        const LoadedModel& lm = *m_models.at(d.model);
+        const GpuMesh& gm = lm.meshes[d.part];
+        if (!shadow) {
+            const GpuMaterial& mat = lm.materials[gm.material];
+            VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+            if (d.textureOverride && mat.albedo) tex = d.textureOverride;
+            if (tex != bound) {
+                list.bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&tex, 1));
+                bound = tex;
+            }
+            PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
+                              glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
+                              glm::vec4(mat.color, 0.0f) };
+            list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
+            ++m_drawCalls;
+        }
+        if (const GpuLod* level = lodIndices(gm, d.lod)) {
+            list.bindVertexBuffer(0, gm.mesh->vertexBuffer().ref(), 0);
+            list.bindIndexBuffer(level->indices->ref(), 0, rhi::IndexType::U32);
+        } else {
+            gm.mesh->bind(list);
+        }
+        vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
+    }
+    return true;
+}
+
 void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
+    recordGpuCulling(cmd);
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->renderer().currentFrameIndex();
     m_toSkin.clear();
@@ -1189,6 +1364,7 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     const char* env = dev::env("KKE_LOD");
     m_autoLod = settings.graphics.autoLod && !(env && std::string(env) == "0");
     m_lodBias = settings.graphics.lodBias;
+    m_gpuLayoutDirty = true; // levels on or off
 }
 
 int ModelModule::lodOf(InstanceId id) const {
@@ -1217,6 +1393,7 @@ void ModelModule::ensureLods(LoadedModel& lm) {
             for (size_t k = 0; k < chain.size(); ++k)
                 if (chain[k].error <= m_lodSettings.errors[i] + 1e-6f) gm.lodSlots[i] = static_cast<int>(k);
         lm.anyLod = true;
+        m_gpuLayoutDirty = true; // its groups' draws get levels
     }
 }
 
@@ -1229,8 +1406,9 @@ void ModelModule::updateLods(const RenderContext& ctx) {
     for (const auto& group : m_drawGroups.groups()) {
         const LoadedModel& lm = *m_models.at(group.key.model);
         if (!lm.anyLod) continue;
-        for (Instance* member : group.members) {
-            Instance& inst = *member;
+        for (size_t gi = 0; gi < group.members.size(); ++gi) {
+            if (m_gpuCulling && (group.flags[gi] & kDrawGpu)) continue; // its level is picked on the GPU
+            Instance& inst = *group.members[gi];
             if (!m_autoLod || !inst.visible || !inst.deformed.empty() || !inst.worldOverride.empty()) {
                 inst.lod = 0;
                 continue;
@@ -1462,8 +1640,13 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
     // shadows into view, things outside the shadow map can't.
     const Frustum lightFrustum = Frustum::fromViewProj(ctx.lightViewProj);
     if (m_showMeshes) skinVisible(lightFrustum, ctx.frameIndex);
+    // GPU culling: this cascade's copies were picked on the GPU; the loop
+    // below skips them. Point lights stay on the CPU path.
+    const bool gpu = m_showMeshes && ctx.pointLight < 0 &&
+                     drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
+    if (gpu) m_shadowPipeline->bind(*ctx.list);
     // Instanced groups first; what they drew is skipped below.
-    if (m_showMeshes) {
+    if (m_showMeshes && !gpu) {
         buildBatches(lightFrustum, m_batches, m_instanceData, false);
         uploadInstances(pass, ctx.frameIndex, m_instanceData);
         if (!m_batches.empty()) {
@@ -1485,11 +1668,12 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
     if (!m_showMeshes) return;
     for (const auto& group : m_drawGroups.groups()) {
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
+            if (gpu && (group.flags[gi] & kDrawGpu)) continue; // drawn on the GPU's list above
             if (!drawCandidate(lightFrustum, group.lo[gi], group.hi[gi], group.flags[gi])) continue;
             Instance& inst = *group.members[gi];
             if (!inst.visible) continue;
             if (!mightBeVisible(inst, lightFrustum)) continue;
-            if (!m_batches.empty() && inst.shadowBatched == m_shadowStamp) continue; // drawn instanced above
+            if (!gpu && !m_batches.empty() && inst.shadowBatched == m_shadowStamp) continue; // drawn instanced above
             skinInstance(inst, ctx.frameIndex);
             if (!inst.deformed.empty()) {
                 uploadDeformed(inst, ctx.frameIndex);
@@ -1544,8 +1728,18 @@ void ModelModule::render(const RenderContext& ctx) {
         updateLods(ctx);
         // Instancing (docs/OPTIMIZATION.md #25): 2+ visible copies of the same
         // rigid model (same texture/overlay) are one draw per mesh part.
-        buildBatches(frustum, m_batches, m_instanceData, true, &ctx.cameraPos);
-        uploadInstances(pass, ctx.frameIndex, m_instanceData);
+        // GPU culling: this view's copies were picked on the GPU (computeEveryFrame).
+        if (m_gpuCulling) {
+            m_instancedPipeline->bind(*ctx.list);
+            ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+        }
+        const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr);
+        if (gpu) {
+            m_batches.clear();
+        } else {
+            buildBatches(frustum, m_batches, m_instanceData, true, &ctx.cameraPos);
+            uploadInstances(pass, ctx.frameIndex, m_instanceData);
+        }
         if (!m_batches.empty()) {
             m_instancedPipeline->bind(*ctx.list);
             ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
@@ -1587,6 +1781,7 @@ void ModelModule::render(const RenderContext& ctx) {
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
             // The stored bounds first: what the view can't see is never touched (kke/DrawGroups.h).
             if (!(group.flags[gi] & kDrawShown)) continue;
+            if (gpu && (group.flags[gi] & kDrawGpu)) continue; // drawn from the GPU's list above
             if (!drawCandidate(frustum, group.lo[gi], group.hi[gi], group.flags[gi])) { ++m_culled; continue; }
             Instance& inst = *group.members[gi];
             if (!inst.visible) continue;
@@ -1698,6 +1893,11 @@ void ModelModule::shutdown() {
     m_motionLayout = VK_NULL_HANDLE;
     m_skinWorkers.reset();
     m_drawGroups.clear();
+    m_gpuCuller.reset();
+    m_gpuSlots = GpuCullSlots{};
+    m_gpuDraws.clear();
+    m_gpuEligible = 0;
+    m_gpuCulling = false;
     m_rigged.clear();
     m_moved.clear();
     m_instances.clear();
