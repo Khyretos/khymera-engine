@@ -14,9 +14,12 @@ worst) and the slowest GPU passes. Every run is its own process at a fixed
     tools/compare_rendering.py --lavapipe           # software Vulkan (no hardware rays)
 
 Writes OUT/results.json, OUT/results.md and OUT/shots/*.png (OUT is
-compare-out/ unless --out says). The game runs inside its own Xvfb, so no
-window opens on the desktop; without --lavapipe it still draws on the real
-GPU. Build first: cmake --build build --target biomes. Owners of the
+compare-out/ unless --out says). By default the game runs inside its own
+Xvfb, so no window opens on the desktop, but a GPU driver that can't
+present to Xvfb (RADV) falls back to software there: on a desktop use
+--display desktop, and on Hyprland --workspace 7 too, which floats the
+game's window at --window's size on that workspace without focusing it.
+Every run records the picture size it really drew at. Build first: cmake --build build --target biomes. Owners of the
 NatureBiomes packs set KKE_ASSETS_DIR first; without them the land, its
 paint and the grass are still compared, and the results say so.
 """
@@ -59,14 +62,14 @@ RESULT = re.compile(r"biomes compare: (\{.*\})\s*$")
 BUDGET_MS = 1000.0 / 60.0
 
 
-def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window):
+def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window, desktop):
     frames = int(seconds * 60)
     shots = [(int(frames * f), tag) for f, tag in ((0.25, "a"), (0.55, "b"), (0.85, "c"))]
     name = f"{BIOMES[biome]}-{light}-{mode}"
     shot_dir = out / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_HIDE_UI="1",
-               SDL_VIDEODRIVER="x11", KKE_WINDOW=window, KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME=str(frames + 150),
+               KKE_WINDOW=window, KKE_FIXED_DT="60", KKE_QUIT_AT_FRAME=str(frames + 150),
                # Uncapped (no vsync, no frame cap) like every benchmark; its own report and best/worst pictures are not needed.
                KKE_BENCHMARK="3600", KKE_BENCH_SHOTS="0", KKE_BENCH_DIR=str(out / "bench"), KKE_BENCH_NAME=name,
                KKE_OPTION_BIOME=str(biome), KKE_OPTION_SECONDS=str(seconds), KKE_OPTION_HOUR=str(LIGHTS[light]),
@@ -75,6 +78,8 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window)
     for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES"):
         env.pop(k, None)
     env.update(MODES[mode][1])
+    if not desktop:
+        env["SDL_VIDEODRIVER"] = "x11"
     if lavapipe:
         env.update(xdisplay.headless_env())
     logs = out / "logs"
@@ -96,7 +101,11 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window)
     for line in text.splitlines():
         if m := RESULT.search(line):
             row.update(json.loads(m[1]))
+    sizes = re.findall(r"screenshot .* \((\d+)x(\d+)\)", text)
+    row["picture"] = f"{sizes[0][0]}x{sizes[0][1]}" if sizes else None
     row["notes"] = notes(text, mode)
+    if row["picture"] and row["picture"] != window:
+        row["notes"].append(f"drew at {row['picture']}, not {window}")
     # A mode that asked for rays the device can't give falls back: say so, its numbers are another mode's.
     if mode.startswith("hw_") and row.get("ray_query") is False:
         row["notes"].append("no ray query on this device: no hardware rays drawn")
@@ -116,6 +125,19 @@ def notes(text, mode):
     if re.search(r"\[(error|critical)\]", text):
         said.append("errors in the log: " + "; ".join(re.findall(r"\[(?:error|critical)\]: (.*)", text)[:3]))
     return sorted(set(said))
+
+
+def hyprland_rules(workspace, window):
+    """Hyprland: the game's window floats at `window`'s size on `workspace`
+    and doesn't take the focus (a tiled window takes its tile's size)."""
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        sys.exit("compare_rendering: --workspace is for Hyprland (no HYPRLAND_INSTANCE_SIGNATURE here)")
+    w, _, h = window.partition("x")
+    title = "title:^(KKE Biomes)$"
+    for rule in (f"workspace {workspace} silent", "float", f"size {w} {h}", "noinitialfocus"):
+        r = subprocess.run(["hyprctl", "keyword", "windowrulev2", f"{rule},{title}"], capture_output=True, text=True)
+        if r.returncode != 0 or "error" in (r.stdout + r.stderr).lower():
+            print(f"-- hyprctl did not take '{rule}': {(r.stdout + r.stderr).strip()}")
 
 
 def table(rows):
@@ -153,6 +175,9 @@ def main():
     ap.add_argument("--quick", action="store_true", help="the meadow only, 8 s flights")
     ap.add_argument("--lavapipe", action="store_true", help="software Vulkan instead of the GPU (no hardware rays)")
     ap.add_argument("--window", default="1280x720", help="the game's size (KKE_WINDOW; it sets the render resolution)")
+    ap.add_argument("--display", choices=("xvfb", "desktop"), default="xvfb",
+                    help="xvfb (default: its own, no window on the desktop) or desktop (this session's own display, for GPUs that can't present to Xvfb)")
+    ap.add_argument("--workspace", help="Hyprland: open the game's window floating on this workspace, unfocused (with --display desktop)")
     ap.add_argument("--timeout", type=float, default=900, help="seconds before a run counts as hung (default 900)")
     args = ap.parse_args()
     if args.quick:
@@ -171,30 +196,41 @@ def main():
     out = pathlib.Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    xvfb = xdisplay.Xvfb()  # always: no window on the desktop
-    os.environ["DISPLAY"] = xvfb.name
+    desktop = args.display == "desktop"
+    xvfb = None
+    if desktop:
+        if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+            sys.exit("compare_rendering: --display desktop needs a desktop session (no WAYLAND_DISPLAY or DISPLAY here)")
+        if args.workspace:
+            hyprland_rules(args.workspace, args.window)
+    else:
+        xvfb = xdisplay.Xvfb()
+        os.environ["DISPLAY"] = xvfb.name
     rows = []
     total = len(biomes) * len(lights) * len(modes)
     try:
         for biome in biomes:
             for light in lights:
                 for mode in modes:
-                    rows.append(run_one(binary, biome, light, mode, args.seconds, out, args.lavapipe, args.timeout, args.window))
+                    rows.append(run_one(binary, biome, light, mode, args.seconds, out, args.lavapipe, args.timeout, args.window, desktop))
                     r = rows[-1]
                     got = f"GPU median {r['gpu_ms']['median']:.2f} ms, frame median {r['cpu_ms']['median']:.2f} ms" if "gpu_ms" in r else f"no numbers (exit {r['exit']})"
                     print(f"[{len(rows)}/{total}] {r['run']}: {got}, {len(r['shots'])} pictures, {r['wall_s']} s" +
                           (f" ({'; '.join(r['notes'])})" if r["notes"] else ""), flush=True)
     finally:
-        xvfb.stop()
+        if xvfb:
+            xvfb.stop()
 
-    meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "seconds": args.seconds, "window": args.window,
+    pictures = sorted({r["picture"] for r in rows if r.get("picture")})
+    meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "seconds": args.seconds, "window": args.window, "pictures": pictures,
+            "display": args.display,
             "lavapipe": args.lavapipe, "budget_ms": round(BUDGET_MS, 2),
             "commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(),
             "modes": {k: v[0] for k, v in MODES.items() if k in modes}}
     (out / "results.json").write_text(json.dumps({"meta": meta, "runs": rows}, indent=1))
     devices = sorted({r["device"] for r in rows})
     md = [f"# Rendering modes in the biome scenes ({meta['date']}, {meta['commit']})", "",
-          f"Device: {', '.join(devices)}. Window {args.window}, {args.seconds:g} s flights at a fixed 1/60 s a frame, "
+          f"Device: {', '.join(devices)}. Drawn at {', '.join(pictures) or 'unknown'} (asked {args.window}, {args.display}), {args.seconds:g} s flights at a fixed 1/60 s a frame, "
           f"uncapped; numbers from the second second of the flight on. Times in ms; the 60 fps budget is {BUDGET_MS:.1f} ms.", ""]
     md += [f"- **{k}**: {v}" for k, v in meta["modes"].items()] + ["", table(rows)]
     (out / "results.md").write_text("\n".join(md))
