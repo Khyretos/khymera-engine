@@ -60,6 +60,8 @@ std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::st
 // A code (with or without a relay) rather than an address: for one box
 // that takes either.
 bool looksLikeJoinCode(const std::string& text);
+// "relay.example.org" or "relay.example.org:27970" -> host and port (kDefaultRelayPort when none).
+bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& port);
 
 // ---- the game socket's side door
 
@@ -83,7 +85,11 @@ namespace relay {
 using Token = std::array<uint8_t, 16>;
 using Key = std::array<uint8_t, 32>;
 
-enum class Type : uint8_t { Register = 1, Registered, Lookup, Found, Refused, Introduce, Punch, Open, Bye };
+enum class Type : uint8_t {
+    Register = 1, Registered, Lookup, Found, Refused, Introduce, Punch, Open, Bye,
+    // matchmaking (kke/net/Matchmaking.h): a relay pairs players who queue, then the first one hosts
+    Queue, Queued, Matched, Leave,
+};
 
 // A Lookup is padded to this, and every answer to it is smaller: a
 // spoofed Lookup can't turn a relay into a traffic amplifier.
@@ -128,6 +134,31 @@ struct Open {
 struct Bye {
     Token secret{};
 };
+// Matchmaking. A player sends Queue every second while searching (padded to
+// kLookupSize like a Lookup); the relay answers with where the search stands.
+struct Queue {
+    std::string game, mode;  // only tickets of the same game, mode and size are matched
+    Token ticket{};          // this search (random); only the address that started it may use it
+    uint8_t players = 2;     // the size of the match (2 to 8)
+    uint16_t rating = 1000;  // skill: close ratings first, the window widens the longer they wait
+    std::string name;
+    std::string hostCode;    // seat 0, once its join code is known: handed to the others
+};
+struct Queued {
+    Token ticket{};
+    uint16_t searching = 0;  // tickets in this queue, this one included
+    uint16_t waited = 0;     // seconds
+};
+struct Matched {
+    Token ticket{};
+    Token match{};
+    uint8_t seat = 0;        // 0 hosts (and registers for a code); the others join that code
+    std::vector<std::string> names; // by seat
+    std::string code;        // seat 0's join code ("" until it has one)
+};
+struct Leave {
+    Token ticket{};
+};
 
 bool isRelayDatagram(const uint8_t* data, size_t size);
 std::optional<Type> typeOf(const std::vector<uint8_t>& d);
@@ -141,6 +172,10 @@ std::vector<uint8_t> encode(const Introduce& m);
 std::vector<uint8_t> encode(const Punch& m);
 std::vector<uint8_t> encode(const Open& m);
 std::vector<uint8_t> encode(const Bye& m);
+std::vector<uint8_t> encode(const Queue& m);
+std::vector<uint8_t> encode(const Queued& m);
+std::vector<uint8_t> encode(const Matched& m);
+std::vector<uint8_t> encode(const Leave& m);
 // nullopt: not that message, damaged, or out of range (it came off the network).
 std::optional<Register> decodeRegister(const std::vector<uint8_t>& d);
 std::optional<Registered> decodeRegistered(const std::vector<uint8_t>& d);
@@ -151,6 +186,10 @@ std::optional<Introduce> decodeIntroduce(const std::vector<uint8_t>& d);
 std::optional<Punch> decodePunch(const std::vector<uint8_t>& d);
 std::optional<Open> decodeOpen(const std::vector<uint8_t>& d);
 std::optional<Bye> decodeBye(const std::vector<uint8_t>& d);
+std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d);
+std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d);
+std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d);
+std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
 
 } // namespace relay
 

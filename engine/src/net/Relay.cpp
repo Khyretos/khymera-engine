@@ -142,6 +142,8 @@ std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::st
     return t;
 }
 
+bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& port) { return splitHostPort(text, kDefaultRelayPort, host, port); }
+
 bool looksLikeJoinCode(const std::string& text) { return normalizeJoinCode(text.substr(0, text.find('@'))).has_value(); }
 
 // ------------------------------------------------------------------ datagrams
@@ -151,7 +153,7 @@ namespace relay {
 bool isRelayDatagram(const uint8_t* data, size_t size) { return size >= 6 && std::memcmp(data, kMagic, 4) == 0 && data[4] == kVersion; }
 
 std::optional<Type> typeOf(const std::vector<uint8_t>& d) {
-    if (!isRelayDatagram(d.data(), d.size()) || d[5] < uint8_t(Type::Register) || d[5] > uint8_t(Type::Bye)) return std::nullopt;
+    if (!isRelayDatagram(d.data(), d.size()) || d[5] < uint8_t(Type::Register) || d[5] > uint8_t(Type::Leave)) return std::nullopt;
     return static_cast<Type>(d[5]);
 }
 
@@ -290,6 +292,92 @@ std::optional<Bye> decodeBye(const std::vector<uint8_t>& d) {
     Reader r(d, Type::Bye);
     Bye m;
     r.raw(m.secret);
+    if (!r.end()) return std::nullopt;
+    return m;
+}
+
+
+constexpr size_t kMaxMode = 32, kMaxName = 32;
+
+std::vector<uint8_t> encode(const Queue& m) {
+    Writer w(Type::Queue);
+    w.str(m.game, kMaxGame);
+    w.str(m.mode, kMaxMode);
+    w.raw(m.ticket);
+    w.u8(m.players);
+    w.u16(m.rating);
+    w.str(m.name, kMaxName);
+    w.str(m.hostCode, kJoinCodeLength);
+    if (w.out.size() < kLookupSize) w.out.resize(kLookupSize, 0);
+    return w.out;
+}
+std::vector<uint8_t> encode(const Queued& m) {
+    Writer w(Type::Queued);
+    w.raw(m.ticket);
+    w.u16(m.searching);
+    w.u16(m.waited);
+    return w.out;
+}
+std::vector<uint8_t> encode(const Matched& m) {
+    Writer w(Type::Matched);
+    w.raw(m.ticket);
+    w.raw(m.match);
+    w.u8(m.seat);
+    w.u8(static_cast<uint8_t>(std::min<size_t>(m.names.size(), 8)));
+    for (size_t i = 0; i < m.names.size() && i < 8; ++i) w.str(m.names[i], kMaxName);
+    w.str(m.code, kJoinCodeLength);
+    return w.out;
+}
+std::vector<uint8_t> encode(const Leave& m) {
+    Writer w(Type::Leave);
+    w.raw(m.ticket);
+    return w.out;
+}
+
+std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d) {
+    if (d.size() < kLookupSize) return std::nullopt; // unpadded: could amplify
+    Reader r(d, Type::Queue);
+    Queue m;
+    m.game = r.str(kMaxGame);
+    m.mode = r.str(kMaxMode);
+    r.raw(m.ticket);
+    m.players = r.u8();
+    m.rating = r.u16();
+    m.name = r.str(kMaxName);
+    m.hostCode = r.str(kJoinCodeLength);
+    if (!r.end(true) || m.game.empty() || !printable(m.game) || !printable(m.mode) || !printable(m.name) || m.players < 2 || m.players > 8 ||
+        (!m.hostCode.empty() && !validCode(m.hostCode)))
+        return std::nullopt;
+    return m;
+}
+std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d) {
+    Reader r(d, Type::Queued);
+    Queued m;
+    r.raw(m.ticket);
+    m.searching = r.u16();
+    m.waited = r.u16();
+    if (!r.end()) return std::nullopt;
+    return m;
+}
+std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d) {
+    Reader r(d, Type::Matched);
+    Matched m;
+    r.raw(m.ticket);
+    r.raw(m.match);
+    m.seat = r.u8();
+    const size_t n = r.u8();
+    if (n < 2 || n > 8) return std::nullopt;
+    for (size_t i = 0; i < n; ++i) m.names.push_back(r.str(kMaxName));
+    m.code = r.str(kJoinCodeLength);
+    if (!r.end() || m.seat >= n || (!m.code.empty() && !validCode(m.code)) ||
+        !std::all_of(m.names.begin(), m.names.end(), [](const std::string& s) { return printable(s); }))
+        return std::nullopt;
+    return m;
+}
+std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d) {
+    Reader r(d, Type::Leave);
+    Leave m;
+    r.raw(m.ticket);
     if (!r.end()) return std::nullopt;
     return m;
 }

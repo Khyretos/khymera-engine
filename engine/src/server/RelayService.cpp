@@ -60,6 +60,15 @@ void RelayCore::receive(size_t socket, const std::string& host, uint16_t port, c
     else if (socket <= m_slots.size()) onSlot(socket - 1, host, port, data, size, now);
 }
 
+RelayCore::RelayCore(Limits limits) : m_limits(limits), m_slots(limits.slots) {
+    m_match.send = [this](const std::string& host, uint16_t port, const std::vector<uint8_t>& data) {
+        if (send) send(0, host, port, data);
+    };
+    m_match.log = [this](const std::string& line) {
+        if (log) log(line);
+    };
+}
+
 void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* data, size_t size, double now) {
     if (!relay::isRelayDatagram(data, size)) {
         // A relayed player's game packet: on to their server, from their slot.
@@ -126,6 +135,19 @@ void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* da
         s.lastSeen = now;
         if (fresh && log) log("relay: server registered as " + formatJoinCode(code) + " (" + m->game + ", " + host + ")");
         if (send) send(0, host, port, relay::encode(relay::Registered{ code, host, port }));
+        return;
+    }
+    case relay::Type::Queue: {
+        const auto m = relay::decodeQueue(d);
+        if (!m) {
+            ++m_refused;
+            return;
+        }
+        m_match.onQueue(host, port, *m, now);
+        return;
+    }
+    case relay::Type::Leave: {
+        if (const auto m = relay::decodeLeave(d)) m_match.onLeave(host, port, *m, now);
         return;
     }
     case relay::Type::Bye: {
@@ -233,6 +255,7 @@ void RelayCore::onSlot(size_t slot, const std::string& host, uint16_t port, cons
 }
 
 void RelayCore::update(double now) {
+    m_match.update(now);
     for (auto it = m_servers.begin(); it != m_servers.end();) {
         if (now - it->second.lastSeen <= m_limits.serverTimeout) {
             ++it;
