@@ -1,0 +1,90 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// See-through GPU particles (smoke, flakes) drawn back to front (ENG-F11,
+// kke::ParticleEffects::sortGpu): a bitonic sort of (distance, slot) pairs on
+// the GPU, so nothing comes back to the CPU. effect_gpu.vert then draws the
+// n-th instance from slot order[n].y. Every pair is one of:
+//   alive: its squared distance from the eye; dead: -1; padding past the ring: -2,
+// sorted largest first, so the far ones are drawn first and the dead ones last.
+// Modes (push constant): 0 the keys; 1 one global step (j, k); 2 every step
+// from j down to 1 inside blocks of kBlock in shared memory, for stage k;
+// 3 a whole sort of each block (k = 2 .. kBlock).
+#define PARTICLE_SET 0
+#define RECORD_BINDING 0
+#define STATE_BINDING 1
+#include "effect_gpu_motion.glsl"
+
+layout(local_size_x = 256) in;
+const uint kBlock = 512; // pairs one workgroup sorts in shared memory (two per thread)
+
+layout(std430, set = 0, binding = 2) buffer Pairs { uvec2 pairs[]; };
+
+layout(push_constant) uniform Push {
+    vec4 timeWind;  // x = the sim's time, yzw = wind
+    vec4 eyeKind;   // xyz = the camera, w = kke::ParticleSim::Kind
+    uvec4 sortStep; // x = mode, y = j, z = k, w = n (pairs, a power of two)
+    uvec4 ring;     // x = slots in use
+} pc;
+
+shared uvec2 block[kBlock];
+
+// Largest first in a block of the bitonic network whose `k` bit is 0, smallest first otherwise.
+bool outOfOrder(uvec2 a, uvec2 b, bool largestFirst) {
+    float ka = uintBitsToFloat(a.x), kb = uintBitsToFloat(b.x);
+    return largestFirst ? ka < kb : ka > kb;
+}
+
+void localSteps(uint base, uint k, uint jFrom) {
+    for (uint j = jFrom; j > 0u; j >>= 1u) {
+        uint t = gl_LocalInvocationID.x;
+        uint i = 2u * j * (t / j) + (t % j);
+        uint l = i + j;
+        bool largestFirst = ((base + i) & k) == 0u;
+        if (outOfOrder(block[i], block[l], largestFirst)) {
+            uvec2 s = block[i];
+            block[i] = block[l];
+            block[l] = s;
+        }
+        barrier();
+    }
+}
+
+void main() {
+    uint mode = pc.sortStep.x, j = pc.sortStep.y, k = pc.sortStep.z, n = pc.sortStep.w;
+    if (mode == 0u) {
+        uint i = gl_GlobalInvocationID.x;
+        if (i >= n) return;
+        float key = -2.0;
+        if (i < pc.ring.x) {
+            ParticleNow now = particleAt(i, int(pc.eyeKind.w + 0.5), pc.timeWind.x, pc.timeWind.yzw);
+            vec3 d = now.pos - pc.eyeKind.xyz;
+            key = now.alive ? dot(d, d) : -1.0;
+        }
+        pairs[i] = uvec2(floatBitsToUint(key), i);
+        return;
+    }
+    if (mode == 1u) {
+        uint i = gl_GlobalInvocationID.x;
+        uint l = i ^ j;
+        if (i >= n || l <= i) return;
+        if (outOfOrder(pairs[i], pairs[l], (i & k) == 0u)) {
+            uvec2 s = pairs[i];
+            pairs[i] = pairs[l];
+            pairs[l] = s;
+        }
+        return;
+    }
+    // Modes 2 and 3: a block of kBlock pairs in shared memory.
+    uint base = gl_WorkGroupID.x * kBlock;
+    uint t = gl_LocalInvocationID.x;
+    block[t] = pairs[base + t];
+    block[t + kBlock / 2u] = pairs[base + t + kBlock / 2u];
+    barrier();
+    if (mode == 2u) {
+        localSteps(base, k, j);
+    } else {
+        for (uint kk = 2u; kk <= kBlock; kk <<= 1u) localSteps(base, kk, kk >> 1u);
+    }
+    pairs[base + t] = block[t];
+    pairs[base + t + kBlock / 2u] = block[t + kBlock / 2u];
+}

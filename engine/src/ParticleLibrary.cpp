@@ -186,7 +186,7 @@ firework_rocket:
   description: "A rocket that climbs on a trail of sparks and bursts into fireworks where it runs out"
   layers:
     - { kind: spark, count: 1, up: true, spread: 6, speed: [15, 17], colors: [[10, 6, 2.5]], radius: [0.03, 0.03], life: [1.1, 1.3],
-        drag: 0.2, rise: -9.81, stretch: 0.06, onDeath: fireworks }
+        drag: 0.2, rise: -9.81, stretch: 0.06, trail: 0.35, trailWidth: 0.8, onDeath: fireworks }
     - { kind: glow, rate: 40, duration: 1.1, up: true, spread: 6, speed: [12, 14], colors: [[5, 3, 1]], colorEnd: [1, 0.3, 0.05],
         radius: [0.04, 0.06], life: [0.3, 0.5], drag: 1.2, rise: -6 }
 dust_devil:
@@ -202,6 +202,13 @@ fireflies:
   layers:
     - { kind: glow, gpu: true, rate: 30, speed: [0.1, 0.3], spread: 180, box: [1.4, 0.6, 1.4], colors: [[3.5, 4.5, 0.8], [2.5, 4, 1]],
         radius: [0.04, 0.06], life: [5, 8], drag: 0.6, turbulence: 1.2, turbulenceSize: 3 }
+magic_ribbon:
+  description: "A ribbon of light winding up round its spot with sparkles trailing off it (start() it)"
+  layers:
+    - { kind: glow, rate: 40, up: true, spread: 10, speed: [1.2, 1.4], colors: [[1.5, 3, 6]], colorEnd: [4, 1.2, 5], radius: [0.06, 0.06],
+        life: [1.5, 1.5], drag: 0.2, rise: 0.4, vortex: 5, attract: 0.5, ribbon: true, trailWidth: 1.2 }
+    - { kind: glow, rate: 8, up: true, spread: 60, speed: [0.8, 1.6], colors: [[4, 4, 6]], radius: [0.02, 0.03], life: [0.8, 1.2],
+        drag: 0.5, rise: -1, trail: 0.4, trailWidth: 0.7 }
 spark_shower:
   description: "A shower of welding sparks that bounce off whatever they land on (the GPU collides them with what is on screen)"
   layers:
@@ -361,12 +368,28 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         }
         l.onDeath = j["onDeath"].get<std::string>();
     }
+    // ENG-F11: trails and ribbons.
+    l.trail = number(j, "trail", 0.0f);
+    l.trailWidth = number(j, "trailWidth", 1.0f);
+    l.ribbon = j.value("ribbon", false);
+    if (l.trail < 0.0f || l.trail > 10.0f) {
+        error = "trail must be 0 to 10 (seconds of its path)";
+        return false;
+    }
+    if (l.trailWidth <= 0.0f) {
+        error = "trailWidth must be above 0 (times the radius)";
+        return false;
+    }
+    if (l.ribbon && l.count > 0.0f && l.rate <= 0.0f) {
+        error = "a ribbon joins a stream's particles: give it a rate, not a count";
+        return false;
+    }
     l.gpu = j.value("gpu", false);
     if (l.gpu) {
         // ENG-F11: attract, turbulence and collide are stepped on the GPU (collide: off the last frame's depth).
         const char* cpuOnly = !l.onDeath.empty() ? "onDeath"
                             : !l.sizeOverLife.empty() ? "sizeOverLife" : !l.colorOverLife.empty() ? "colorOverLife"
-                            : !l.opacityOverLife.empty() ? "opacityOverLife" : nullptr;
+                            : !l.opacityOverLife.empty() ? "opacityOverLife" : l.ribbon ? "ribbon" : nullptr;
         if (cpuOnly) {
             error = std::string("a gpu layer can't use ") + cpuOnly + " (only the CPU does that): drop gpu or " + cpuOnly;
             return false;
@@ -522,7 +545,7 @@ float ParticleLibrary::random01() {
     return static_cast<float>(m_rng & 0xffffffu) / static_cast<float>(0x1000000);
 }
 
-void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count) {
+void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uint32_t ribbon) {
     const float s = spot.scale;
     const glm::vec3 axis = l.up ? glm::vec3(0.0f, 1.0f, 0.0f)
                                 : (glm::length(spot.normal) > 1e-4f ? glm::normalize(spot.normal) : glm::vec3(0.0f, 1.0f, 0.0f));
@@ -576,6 +599,9 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count) {
         p.angle = random01() * 6.2831853f;
         p.flipAngle = random01() * 6.2831853f;
         p.seed = random01();
+        p.trail = l.trail;
+        p.trailWidth = l.trailWidth;
+        p.ribbon = l.ribbon ? ribbon : 0u;
         if (p.kind == ParticleEffects::Kind::Ring && l.flat) p.position.y = std::max(p.position.y, spot.floor + 0.02f);
         if (l.gpu) m_sim.emitGpu(p);
         else m_sim.emit(p);
@@ -609,7 +635,7 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
             const int n = static_cast<int>(em.owed[i]);
             if (n > 0) {
                 em.owed[i] -= static_cast<float>(n);
-                emitLayer(l, em.spot, n);
+                emitLayer(l, em.spot, n, static_cast<uint32_t>(em.id) * 64u + static_cast<uint32_t>(i) + 1u); // one ribbon per emitter and layer
             }
         }
     }

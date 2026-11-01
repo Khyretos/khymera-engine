@@ -16,7 +16,8 @@ struct GpuParticle {
     vec4 shape;        // radius, stretch or thickness, flutter, floor
     vec4 turn;         // angle, flip angle, flip, seed
     vec4 swirl;        // xyz = origin, w = vortex
-    vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides)
+    vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides, 4 = trail)
+    vec4 trail;        // shaders/effect_gpu_motion.glsl
 };
 struct Stepped {
     vec4 posBirth; // xyz = where it is now, w = the birth time this state belongs to

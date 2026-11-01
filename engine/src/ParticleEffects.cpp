@@ -1,6 +1,7 @@
 #include "kke/ParticleEffects.h"
 
 #include "kke/Application.h"
+#include "kke/Log.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -19,6 +20,10 @@ namespace kke {
 ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(app), m_sim(maxParticles) {
     const char* cpu = std::getenv("KKE_PARTICLES_CPU");
     m_sim.setGpuBorn(!cpu || std::strcmp(cpu, "0") == 0);
+    const char* sort = std::getenv("KKE_PARTICLE_SORT");
+    m_sortGpu = !sort || std::strcmp(sort, "0") != 0;
+    const char* check = std::getenv("KKE_PARTICLE_SORT_CHECK");
+    m_sortCheck = check && std::strcmp(check, "1") == 0;
     m_app.addFrameCompute(this, [this](VkCommandBuffer cmd) { step(cmd); });
 }
 
@@ -64,7 +69,7 @@ ParticleEffects::~ParticleEffects() {
     m_app.removeFrameCompute(this);
     if (m_wantDepth) m_app.wantSceneDepth(this, false);
     VkDevice dev = m_app.device().device();
-    if (m_stepLayout) vkDeviceWaitIdle(dev); // the step's image and pipelines may still be in use
+    if (m_stepLayout || m_sortLayout) vkDeviceWaitIdle(dev); // the step's and sort's buffers and pipelines may still be in use
     for (const GpuKind& g : m_gpu)
         for (VkDescriptorSet set : g.sets)
             if (set) m_app.gpu().releaseBindGroup(rhi::VulkanCommandList::group(set));
@@ -76,6 +81,10 @@ ParticleEffects::~ParticleEffects() {
     if (m_noDepthView) vkDestroyImageView(dev, m_noDepthView, nullptr);
     if (m_noDepth) vmaDestroyImage(m_app.device().allocator(), m_noDepth, m_noDepthAlloc);
     if (m_nearest) vkDestroySampler(dev, m_nearest, nullptr);
+    if (m_sortPipeline) vkDestroyPipeline(dev, m_sortPipeline, nullptr);
+    if (m_sortPool) vkDestroyDescriptorPool(dev, m_sortPool, nullptr);
+    if (m_sortLayout) vkDestroyPipelineLayout(dev, m_sortLayout, nullptr);
+    if (m_sortSetLayout) vkDestroyDescriptorSetLayout(dev, m_sortSetLayout, nullptr);
 }
 
 void ParticleEffects::clear() {
@@ -83,6 +92,7 @@ void ParticleEffects::clear() {
     for (GpuKind& g : m_gpu) {
         g.ring.clear(); // every slot dead: drawn as nothing
         g.stepped = false;
+        g.trails = false;
     }
 }
 
@@ -110,11 +120,13 @@ void ParticleEffects::takeBorn() {
                                        glm::vec4(p.radius, p.kind == Kind::Ring ? p.thickness : p.stretch, p.flutter, p.floor),
                                        glm::vec4(p.angle, p.flipAngle, p.flip, p.seed),
                                        glm::vec4(p.origin, p.vortex),
-                                       glm::vec4(p.attract, p.turbulence, p.turbulenceSize, 0.0f) };
+                                       glm::vec4(p.attract, p.turbulence, p.turbulenceSize, 0.0f),
+                                       glm::vec4(p.trail, p.trailWidth, 0.0f, 0.0f) };
         // ENG-F11: stepped each frame when its motion has no closed form; colliding with the last frame's depth.
         const bool stepped = p.attract != 0.0f || p.turbulence != 0.0f || p.collide;
-        g.records[slot].step.w = (stepped ? 1.0f : 0.0f) + (p.collide ? 2.0f : 0.0f);
+        g.records[slot].step.w = (stepped ? 1.0f : 0.0f) + (p.collide ? 2.0f : 0.0f) + (p.trail > 0.0f ? 4.0f : 0.0f);
         g.stepped = g.stepped || stepped;
+        g.trails = g.trails || p.trail > 0.0f;
         if (p.collide && !m_wantDepth) {
             m_wantDepth = true;
             m_app.wantSceneDepth(this, true);
@@ -127,9 +139,10 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
     std::unique_ptr<Pipeline>& made = m_gpuPipelines[static_cast<int>(kind)];
     if (made) return *made;
     if (!m_gpuSetLayout) {
-        // The records, and the stepped particles' state (ENG-F11).
-        const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::StorageBuffer, rhi::kVertex },
-                                          { 1, rhi::BindingType::StorageBuffer, rhi::kVertex } };
+        // The records, the stepped particles' state and the back-to-front order (ENG-F11).
+        const rhi::BindingLayout b[3] = { { 0, rhi::BindingType::StorageBuffer, rhi::kVertex },
+                                          { 1, rhi::BindingType::StorageBuffer, rhi::kVertex },
+                                          { 2, rhi::BindingType::StorageBuffer, rhi::kVertex } };
         m_gpuSetLayout = m_app.gpu().createBindGroupLayout(b);
     }
     // The CPU pipeline's state and fragment shader, with the GPU's vertex stage.
@@ -189,27 +202,83 @@ void ParticleEffects::drawGpu(const RenderContext& ctx, Kind kind) {
     GpuKind& g = m_gpu[static_cast<int>(kind)];
     Pipeline& pipe = gpuPipeline(kind);
     if (!m_noState) m_noState = std::make_unique<Buffer>(m_app.device(), sizeof(GpuStepped), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    if (!m_noOrder) m_noOrder = std::make_unique<Buffer>(m_app.device(), 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
     if (!g.sets[f]) {
         g.sets[f] = rhi::VulkanGpuDevice::set(m_app.gpu().createBindGroup(*m_gpuSetLayout));
         if (!g.sets[f]) return;
     }
-    // This frame's records and the state. Rewritten only when one of them is a new buffer: this frame's last
-    // use of the set has finished (its fence), and no view of this frame has bound it yet (a new buffer is
-    // made before the first view draws).
-    const VkBuffer records = g.buffers[f]->handle(), state = (g.state ? g.state : m_noState)->handle();
-    if (g.setBuffers[f][0] != records || g.setBuffers[f][1] != state) {
-        const rhi::BindingWrite w[2] = { { .binding = 0, .buffer = rhi::VulkanCommandList::buffer(records) },
-                                         { .binding = 1, .buffer = rhi::VulkanCommandList::buffer(state) } };
+    // This frame's records, the state and the order. Rewritten only when one of them is a new buffer: this
+    // frame's last use of the set has finished (its fence), and no view of this frame has bound it yet (a new
+    // buffer is made before the first view draws).
+    const bool sorted = g.sorted && g.pairs;
+    const VkBuffer records = g.buffers[f]->handle(), state = (g.state ? g.state : m_noState)->handle(),
+                   order = (sorted ? g.pairs : m_noOrder)->handle();
+    if (g.setBuffers[f][0] != records || g.setBuffers[f][1] != state || g.setBuffers[f][2] != order) {
+        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = rhi::VulkanCommandList::buffer(records) },
+                                         { .binding = 1, .buffer = rhi::VulkanCommandList::buffer(state) },
+                                         { .binding = 2, .buffer = rhi::VulkanCommandList::buffer(order) } };
         m_app.gpu().writeBindGroup(rhi::VulkanCommandList::group(g.sets[f]), *m_gpuSetLayout, w);
         g.setBuffers[f][0] = records;
         g.setBuffers[f][1] = state;
+        g.setBuffers[f][2] = order;
+    }
+    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, g.sets[f] };
+    const glm::vec4 push[2] = { glm::vec4(m_sim.time(), m_sim.wind()), glm::vec4(static_cast<float>(kind), sorted ? 1.0f : 0.0f, 0.0f, 0.0f) };
+    if (g.trails) {
+        // ENG-F11: the trails first, under their particles.
+        Pipeline& trails = trailPipeline(kind, true);
+        trails.bind(*ctx.list);
+        ctx.list->bindGroups(trails, 0, rhi::VulkanCommandList::groups(sets, 3));
+        ctx.list->pushConstants(trails, rhi::kVertex, 0, sizeof(push), push);
+        ctx.list->draw(6 * kTrailSegments, static_cast<uint32_t>(g.ring.used()), 0, 0);
     }
     pipe.bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, g.sets[f] };
     ctx.list->bindGroups(pipe, 0, rhi::VulkanCommandList::groups(sets, 3));
-    const glm::vec4 push[2] = { glm::vec4(m_sim.time(), m_sim.wind()), glm::vec4(static_cast<float>(kind), 0.0f, 0.0f, 0.0f) };
     ctx.list->pushConstants(pipe, rhi::kVertex, 0, sizeof(push), push);
     ctx.list->draw(6, static_cast<uint32_t>(g.ring.used()), 0, 0); // one instance per slot; dead ones draw nothing
+}
+
+// ENG-F11: a trail's pipeline, for a kind's blending (light added, or see-through), on the CPU's
+// pieces (vertex input) or the GPU's rings (set 2, as the particles).
+Pipeline& ParticleEffects::trailPipeline(Kind kind, bool gpu) {
+    const bool light = kind == Kind::Spark || kind == Kind::Glow || kind == Kind::Ring;
+    std::unique_ptr<Pipeline>& made = (gpu ? m_trailGpuPipelines : m_trailPipelines)[light ? 0 : 1];
+    if (made) return *made;
+    PipelineConfig config;
+    config.cullMode = rhi::CullMode::None;
+    config.depthWriteEnable = false;
+    config.blendEnable = true;
+    if (light) {
+        config.customColorBlend = true;
+        config.srcColorBlendFactor = rhi::BlendFactor::One;
+        config.dstColorBlendFactor = rhi::BlendFactor::One;
+    } else {
+        config.premultipliedAlpha = true;
+    }
+    if (gpu) {
+        gpuPipeline(kind); // makes the set layout
+        config.useVertexInput = false;
+        config.descriptorSetLayouts = { m_app.lightingBuffer().descriptorSetLayout(), m_app.shadowMapSetLayout(),
+                                        rhi::VulkanBindGroupLayout::vk(*m_gpuSetLayout) };
+        config.pushConstantRange = { rhi::kVertex, 0, 2 * sizeof(glm::vec4) };
+        made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect_trail_gpu.vert.spv",
+                                          "shaders/effect_trail.frag.spv", config);
+    } else {
+        config.customVertexBindings = { { 0, sizeof(TrailPiece), true } };
+        config.customVertexAttributes = {
+            { 0, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(TrailPiece, a)) },
+            { 1, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(TrailPiece, b)) },
+            { 2, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(TrailPiece, dirA)) },
+            { 3, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(TrailPiece, dirB)) },
+            { 4, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, colorA)) },
+            { 5, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, colorB)) },
+            { 6, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(TrailPiece, widths)) },
+        };
+        config.descriptorSetLayouts = { m_app.lightingBuffer().descriptorSetLayout(), m_app.shadowMapSetLayout() };
+        made = std::make_unique<Pipeline>(m_app.device(), m_app.renderer().renderPass(), "shaders/effect_trail.vert.spv",
+                                          "shaders/effect_trail.frag.spv", config);
+    }
+    return *made;
 }
 
 namespace {
@@ -244,6 +313,11 @@ VkPipeline ParticleEffects::stepPipeline(bool multisampled) {
 // off the last frame's depth when it collides. Kinds with none are left alone; a game with none pays nothing.
 void ParticleEffects::step(VkCommandBuffer cmd) {
     takeBorn();
+    stepParticles(cmd);
+    sortGpu(cmd);
+}
+
+void ParticleEffects::stepParticles(VkCommandBuffer cmd) {
     const float now = m_sim.time();
     const float dt = m_steppedAt < 0.0f ? 0.0f : std::max(0.0f, now - m_steppedAt);
     m_steppedAt = now;
@@ -408,6 +482,302 @@ void ParticleEffects::step(VkCommandBuffer cmd) {
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, 0, 1, &after, 0, nullptr, 0, nullptr);
 }
 
+namespace {
+
+// effect_sort.comp's push constants.
+struct SortPush {
+    glm::vec4 timeWind;
+    glm::vec4 eyeKind;
+    uint32_t mode, j, k, n;
+    uint32_t used, pad0, pad1, pad2;
+};
+constexpr uint32_t kSortBlock = 512; // effect_sort.comp's kBlock
+constexpr uint32_t kSortGroup = 256; // its local size
+
+void computeBarrier(VkCommandBuffer cmd, VkPipelineStageFlags dstStage, VkAccessFlags dstAccess) {
+    VkMemoryBarrier b{};
+    b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+    b.dstAccessMask = dstAccess;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, dstStage, 0, 1, &b, 0, nullptr, 0, nullptr);
+}
+
+} // namespace
+
+// ENG-F11: smoke and flakes on the GPU drawn back to front. A bitonic sort of (distance, slot) pairs
+// (shaders/effect_sort.comp): the keys, every block of 512 sorted in shared memory, then for each larger
+// stage its steps across blocks one dispatch each and the rest inside blocks. 262,144 particles take
+// 45 dispatches; nothing comes back to the CPU. The eye is the first view's of the last frame.
+// KKE_PARTICLE_SORT_CHECK=1: the order this frame index sorted last time, read back once its fence
+// has passed: every key no larger than the one before, each slot once. Logged every 120 checks.
+void ParticleEffects::checkSort(Kind kind, uint32_t f) {
+    GpuKind& g = m_gpu[static_cast<int>(kind)];
+    const uint32_t n = g.checkPairs[f];
+    if (n == 0 || !g.checks[f]) return;
+    g.checkPairs[f] = 0;
+    std::vector<uint32_t> raw(static_cast<size_t>(n) * 2);
+    g.checks[f]->download(raw.data(), raw.size() * sizeof(uint32_t));
+    std::vector<uint8_t> seen(n, 0);
+    bool ok = true;
+    float before = 0.0f;
+    for (uint32_t i = 0; i < n && ok; ++i) {
+        float key;
+        std::memcpy(&key, &raw[2 * i], sizeof(key));
+        const uint32_t slot = raw[2 * i + 1];
+        if (slot >= n || seen[slot] || (i > 0 && key > before)) ok = false;
+        else seen[slot] = 1;
+        before = key;
+    }
+    ++m_sortChecked;
+    if (!ok) ++m_sortWrong;
+    if (!ok || m_sortChecked % 120 == 0)
+        log::get("ParticleEffects")->info("GPU sort check: {} of {} orders wrong ({} pairs last)", m_sortWrong, m_sortChecked, n);
+}
+
+void ParticleEffects::sortGpu(VkCommandBuffer cmd) {
+    bool any = false;
+    for (Kind kind : { Kind::Smoke, Kind::Flake }) {
+        GpuKind& g = m_gpu[static_cast<int>(kind)];
+        g.sorted = false;
+        any = any || (m_sortGpu && g.ring.used() > 1);
+    }
+    if (!any) return;
+    VulkanDevice& device = m_app.device();
+    VkDevice dev = device.device();
+    const uint32_t f = m_app.renderer().currentFrameIndex();
+    if (!m_sortLayout) {
+        std::array<VkDescriptorSetLayoutBinding, 3> b{};
+        for (uint32_t i = 0; i < 3; ++i) b[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+        VkDescriptorSetLayoutCreateInfo li{};
+        li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        li.bindingCount = static_cast<uint32_t>(b.size());
+        li.pBindings = b.data();
+        VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_sortSetLayout));
+        VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(SortPush) };
+        VkPipelineLayoutCreateInfo pl{};
+        pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        pl.setLayoutCount = 1;
+        pl.pSetLayouts = &m_sortSetLayout;
+        pl.pushConstantRangeCount = 1;
+        pl.pPushConstantRanges = &range;
+        VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_sortLayout));
+        constexpr uint32_t sets = kKindCount * Renderer::kMaxFramesInFlight;
+        const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 * sets };
+        VkDescriptorPoolCreateInfo pi{};
+        pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        pi.maxSets = sets;
+        pi.poolSizeCount = 1;
+        pi.pPoolSizes = &size;
+        VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_sortPool));
+        VkShaderModule comp = loadShaderModule(device, "shaders/effect_sort.comp.spv");
+        VkComputePipelineCreateInfo cp{};
+        cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+        cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+        cp.stage.module = comp;
+        cp.stage.pName = "main";
+        cp.layout = m_sortLayout;
+        VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_sortPipeline));
+        vkDestroyShaderModule(dev, comp, nullptr);
+    }
+    if (!m_noState) m_noState = std::make_unique<Buffer>(device, sizeof(GpuStepped), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    // The step wrote the state; last frame's draws read the order.
+    VkMemoryBarrier before{};
+    before.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    before.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT;
+    before.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1,
+                         &before, 0, nullptr, 0, nullptr);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_sortPipeline);
+    bool sortedAny = false;
+    for (Kind kind : { Kind::Smoke, Kind::Flake }) {
+        GpuKind& g = m_gpu[static_cast<int>(kind)];
+        const size_t used = g.ring.used();
+        if (m_sortCheck) checkSort(kind, f); // this frame index's last order, its fence passed
+        if (used < 2 || !syncGpu(kind, f)) continue;
+        uint32_t n = kSortBlock;
+        while (n < used) n <<= 1;
+        if (g.pairSlots < n) {
+            if (g.pairs) m_app.renderer().retire(std::move(g.pairs));
+            g.pairs = std::make_unique<Buffer>(device, n * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                                               VMA_MEMORY_USAGE_GPU_ONLY);
+            g.pairSlots = n;
+        }
+        if (!g.sortSets[f]) {
+            VkDescriptorSetAllocateInfo ai{};
+            ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+            ai.descriptorPool = m_sortPool;
+            ai.descriptorSetCount = 1;
+            ai.pSetLayouts = &m_sortSetLayout;
+            VK_CHECK(vkAllocateDescriptorSets(dev, &ai, &g.sortSets[f]));
+        }
+        const std::array<VkDescriptorBufferInfo, 3> buffers{ { { g.buffers[f]->handle(), 0, VK_WHOLE_SIZE },
+                                                               { (g.state ? g.state : m_noState)->handle(), 0, VK_WHOLE_SIZE },
+                                                               { g.pairs->handle(), 0, VK_WHOLE_SIZE } } };
+        std::array<VkWriteDescriptorSet, 3> w{};
+        for (uint32_t i = 0; i < 3; ++i) {
+            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            w[i].dstSet = g.sortSets[f];
+            w[i].dstBinding = i;
+            w[i].descriptorCount = 1;
+            w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+            w[i].pBufferInfo = &buffers[i];
+        }
+        vkUpdateDescriptorSets(dev, static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_sortLayout, 0, 1, &g.sortSets[f], 0, nullptr);
+        SortPush push{};
+        push.timeWind = glm::vec4(m_sim.time(), m_sim.wind());
+        push.eyeKind = glm::vec4(m_eye, static_cast<float>(kind));
+        push.n = n;
+        push.used = static_cast<uint32_t>(used);
+        auto run = [&](uint32_t mode, uint32_t j, uint32_t k, uint32_t groups) {
+            push.mode = mode;
+            push.j = j;
+            push.k = k;
+            vkCmdPushConstants(cmd, m_sortLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
+            vkCmdDispatch(cmd, groups, 1, 1);
+            computeBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+        };
+        run(0, 0, 0, n / kSortGroup);             // the keys
+        run(3, 0, 0, n / kSortBlock);             // every block sorted
+        for (uint32_t k = 2 * kSortBlock; k <= n; k <<= 1) {
+            for (uint32_t j = k / 2; j >= kSortBlock; j >>= 1) run(1, j, k, n / kSortGroup); // across blocks
+            run(2, kSortBlock / 2, k, n / kSortBlock);                                          // the rest inside them
+        }
+        g.sorted = true;
+        sortedAny = true;
+        if (m_sortCheck) {
+            std::unique_ptr<Buffer>& check = g.checks[f];
+            if (!check || g.checkSlots[f] < n) {
+                if (check) m_app.renderer().retire(std::move(check));
+                g.checkSlots[f] = n;
+                check = std::make_unique<Buffer>(device, n * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+            }
+            VkMemoryBarrier toCopy{};
+            toCopy.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+            toCopy.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+            toCopy.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &toCopy, 0, nullptr, 0, nullptr);
+            const VkBufferCopy region{ 0, 0, n * 2 * sizeof(uint32_t) };
+            vkCmdCopyBuffer(cmd, g.pairs->handle(), check->handle(), 1, &region);
+            g.checkPairs[f] = n;
+        }
+    }
+    if (sortedAny) computeBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
+}
+
+void ParticleEffects::look(const Particle& p, glm::vec3& color, float& fade, float& radius) const {
+    const float t = std::clamp(p.age / p.life, 0.0f, 1.0f);
+    fade = 1.0f;
+    color = p.color;
+    radius = p.radius;
+    switch (p.kind) {
+    case Kind::Smoke: fade = std::min(1.0f, t * 8.0f) * (1.0f - t) * (1.0f - t); break; // in quickly, out slowly
+    case Kind::Spark: fade = 1.0f - t * t; color *= 1.0f - 0.7f * t; break;               // cools
+    case Kind::Glow: fade = std::min(1.0f, t * 12.0f) * (1.0f - t); break;
+    case Kind::Flake: fade = 1.0f - std::max(0.0f, t - 0.75f) * 4.0f; break;             // solid, then gone in the last quarter
+    case Kind::Ring: fade = (1.0f - t) * (1.0f - t); break;
+    }
+    if (p.colorEnd.x >= 0.0f) color = glm::mix(color, p.colorEnd, t) * (p.kind == Kind::Spark ? 1.0f - 0.7f * t : 1.0f);
+    if (const ParticleSim::OverLife* c = m_sim.curve(p.curve)) {
+        // The effect's own curves over life (ENG-G18) replace the kind's.
+        radius *= ParticleSim::sample(c->size, t, 1.0f);
+        color = ParticleSim::sample(c->color, t, color);
+        if (!c->opacity.empty()) fade = ParticleSim::sample(c->opacity, t, 1.0f);
+    }
+}
+
+// ENG-F11: the CPU particles' trails (where each was, newest first) and ribbons (a stream's particles,
+// newest to oldest), as pieces between two points. Thinner and fainter toward the end; each point's
+// direction is the line through its neighbours, so the pieces meet without a gap.
+void ParticleEffects::buildTrails(std::vector<TrailPiece>& out, Kind kind) const {
+    out.clear();
+    const bool seeThrough = kind == Kind::Smoke || kind == Kind::Flake;
+    const std::vector<Particle>& particles = m_sim.particles();
+    auto dirAt = [](const glm::vec3& nearer, const glm::vec3& further, const glm::vec3& fallback) {
+        const glm::vec3 d = nearer - further;
+        const float l = glm::length(d);
+        return l > 1e-6f ? d / l : fallback;
+    };
+    glm::vec3 points[Particle::kTrailPoints + 1];
+    m_ribbonOrder.clear();
+    for (uint32_t i = 0; i < particles.size(); ++i) {
+        const Particle& p = particles[i];
+        if (p.kind != kind) continue;
+        if (p.ribbon) m_ribbonOrder.push_back(i);
+        if (p.trail <= 0.0f || p.trailCount == 0) continue;
+        glm::vec3 color;
+        float fade = 1.0f, radius = p.radius;
+        look(p, color, fade, radius);
+        int count = 0;
+        points[count++] = p.position;
+        for (int k = 0; k < p.trailCount; ++k)
+            if (glm::length(p.trailPoints[k] - points[count - 1]) > 1e-4f) points[count++] = p.trailPoints[k];
+        if (count < 2) continue;
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const float last = static_cast<float>(count - 1);
+        for (int k = 0; k + 1 < count; ++k) {
+            const float ua = static_cast<float>(k) / last, ub = static_cast<float>(k + 1) / last;
+            TrailPiece piece;
+            piece.a = points[k];
+            piece.b = points[k + 1];
+            piece.dirA = dirAt(points[std::max(k - 1, 0)], points[k + 1], up);
+            piece.dirB = dirAt(points[k], points[std::min(k + 2, count - 1)], up);
+            const float alpha = p.opacity * fade;
+            piece.colorA = glm::vec4(color, alpha * std::pow(1.0f - ua, 1.5f));
+            piece.colorB = glm::vec4(color, alpha * std::pow(1.0f - ub, 1.5f));
+            const float width = radius * p.trailWidth;
+            piece.widths = glm::vec4(width * (1.0f - ua), width * (1.0f - ub), seeThrough ? 1.0f : 0.0f, 0.0f);
+            out.push_back(piece);
+        }
+    }
+    // Ribbons: each stream's particles, newest first, joined in order of birth.
+    std::sort(m_ribbonOrder.begin(), m_ribbonOrder.end(), [&](uint32_t a, uint32_t b) {
+        const Particle &pa = particles[a], &pb = particles[b];
+        return pa.ribbon != pb.ribbon ? pa.ribbon < pb.ribbon : pa.born > pb.born;
+    });
+    for (size_t r = 0; r + 1 < m_ribbonOrder.size(); ++r) {
+        const Particle& p = particles[m_ribbonOrder[r]];
+        const Particle& q = particles[m_ribbonOrder[r + 1]];
+        if (p.ribbon != q.ribbon) continue;
+        const Particle& before = particles[m_ribbonOrder[r > 0 && particles[m_ribbonOrder[r - 1]].ribbon == p.ribbon ? r - 1 : r]];
+        const bool hasAfter = r + 2 < m_ribbonOrder.size() && particles[m_ribbonOrder[r + 2]].ribbon == p.ribbon;
+        const Particle& after = particles[m_ribbonOrder[hasAfter ? r + 2 : r + 1]];
+        glm::vec3 ca, cb;
+        float fa = 1.0f, fb = 1.0f, ra = p.radius, rb = q.radius;
+        look(p, ca, fa, ra);
+        look(q, cb, fb, rb);
+        TrailPiece piece;
+        piece.a = p.position;
+        piece.b = q.position;
+        piece.dirA = dirAt(before.position, q.position, glm::vec3(0.0f, 1.0f, 0.0f));
+        piece.dirB = dirAt(p.position, after.position, piece.dirA);
+        piece.colorA = glm::vec4(ca, p.opacity * fa);
+        piece.colorB = glm::vec4(cb, q.opacity * fb);
+        piece.widths = glm::vec4(ra * p.trailWidth, rb * q.trailWidth, seeThrough ? 1.0f : 0.0f, 0.0f);
+        out.push_back(piece);
+    }
+}
+
+void ParticleEffects::drawTrailBatch(const RenderContext& ctx, Kind kind, const std::vector<TrailPiece>& pieces, int slotIndex) {
+    if (pieces.empty()) return;
+    std::vector<Slot>& slots = m_trailSlots[ctx.frameIndex];
+    if (slots.size() <= static_cast<size_t>(slotIndex)) slots.resize(static_cast<size_t>(slotIndex) + 1);
+    Slot& slot = slots[static_cast<size_t>(slotIndex)];
+    if (slot.capacity < pieces.size()) {
+        if (slot.buffer) m_app.renderer().retire(std::move(slot.buffer));
+        slot.capacity = std::max<size_t>(pieces.size() * 3 / 2, 256);
+        slot.buffer = m_app.gpu().createBuffer({ slot.capacity * sizeof(TrailPiece), rhi::kVertexBuffer, rhi::Memory::Upload });
+    }
+    slot.buffer->upload(pieces.data(), pieces.size() * sizeof(TrailPiece));
+    Pipeline& pipe = trailPipeline(kind, false);
+    pipe.bind(*ctx.list);
+    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet };
+    ctx.list->bindGroups(pipe, 0, rhi::VulkanCommandList::groups(sets, 2));
+    ctx.list->bindVertexBuffer(0, slot.buffer->ref(), 0);
+    ctx.list->draw(6, static_cast<uint32_t>(pieces.size()), 0, 0);
+}
+
 void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm::vec3& eye) const {
     out.clear();
     m_order.clear();
@@ -424,32 +794,14 @@ void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm:
     out.reserve(m_order.size());
     for (uint32_t i : m_order) {
         const Particle& p = particles[i];
-        const float t = std::clamp(p.age / p.life, 0.0f, 1.0f);
-        float fade = 1.0f;
-        glm::vec3 color = p.color;
+        glm::vec3 color;
+        float fade = 1.0f, radius = p.radius;
+        look(p, color, fade, radius);
         glm::vec2 extra(0.0f);
-        switch (kind) {
-        case Kind::Smoke: fade = std::min(1.0f, t * 8.0f) * (1.0f - t) * (1.0f - t); break; // in quickly, out slowly
-        case Kind::Spark: fade = 1.0f - t * t; color *= 1.0f - 0.7f * t; break;               // cools
-        case Kind::Glow: fade = std::min(1.0f, t * 12.0f) * (1.0f - t); break;
-        case Kind::Flake:
-            fade = 1.0f - std::max(0.0f, t - 0.75f) * 4.0f; // solid, then gone in the last quarter
-            // A card turning over: edge-on (thin) to face-on and back.
+        if (kind == Kind::Flake) // a card turning over: edge-on (thin) to face-on and back
             extra = glm::vec2(std::max(0.08f, std::fabs(std::cos(p.flipAngle))), static_cast<float>(p.shape));
-            break;
-        case Kind::Ring:
-            fade = (1.0f - t) * (1.0f - t);
+        else if (kind == Kind::Ring)
             extra = glm::vec2(p.flat ? -1.0f : -2.0f, p.thickness);
-            break;
-        }
-        if (p.colorEnd.x >= 0.0f) color = glm::mix(color, p.colorEnd, t) * (kind == Kind::Spark ? 1.0f - 0.7f * t : 1.0f);
-        float radius = p.radius;
-        if (const ParticleSim::OverLife* c = m_sim.curve(p.curve)) {
-            // The effect's own curves over life (ENG-G18) replace the kind's.
-            radius *= ParticleSim::sample(c->size, t, 1.0f);
-            color = ParticleSim::sample(c->color, t, color);
-            if (!c->opacity.empty()) fade = ParticleSim::sample(c->opacity, t, 1.0f);
-        }
         const glm::vec4 params(radius, p.opacity * fade, p.angle, p.seed);
         const glm::vec3 streak = kind == Kind::Spark ? p.velocity * p.stretch + glm::vec3(0.0f, 1e-3f, 0.0f) : glm::vec3(0.0f);
         out.push_back(GpuInstance{ p.position, color, params, streak, extra });
@@ -479,9 +831,12 @@ void ParticleEffects::draw(const RenderContext& ctx) {
     takeBorn(); // the first view of a frame takes them; the others find none
     const int view = static_cast<int>(ctx.viewIndex);
     // See-through ones first (each sorted back to front), then light; the
-    // GPU's of each kind after the CPU's (they are never sorted).
+    // GPU's of each kind after the CPU's (sorted among themselves, ENG-F11).
+    if (view == 0) m_eye = ctx.cameraPos; // the GPU sort's eye (next frame)
     for (Kind kind : { Kind::Flake, Kind::Smoke, Kind::Glow, Kind::Ring, Kind::Spark }) {
         if (m_sim.count() > 0) {
+            buildTrails(m_trailScratch, kind); // ENG-F11: under their particles
+            drawTrailBatch(ctx, kind, m_trailScratch, view * kKindCount + static_cast<int>(kind));
             build(m_scratch, kind, ctx.cameraPos);
             drawBatch(ctx, kind, m_scratch, view * kKindCount + static_cast<int>(kind));
         }
