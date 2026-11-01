@@ -1159,7 +1159,10 @@ void GameShellModule::refresh() {
     std::string hint;
     if (m_focus < m_rows.size() && !m_rows[m_focus].format.empty() && m_page == Page::Modes) hint = escapeRmlText(m_rows[m_focus].format) + "<br/>";
     const bool canGoBack = m_page != Page::Title;
-    if (keyboard)
+    const bool touch = m_input && m_input->promptStyle() == PromptStyle::Touch;
+    if (touch)
+        hint += escapeRmlText(tr("Tap a row to choose it")); // pad chips ("Up choose, Left change") mean nothing to a finger
+    else if (keyboard)
         hint += prompts("{key:Up}{key:Down} " + tr("choose") + "  {key:Left}{key:Right} " + tr("change") + "  {key:Enter} " + tr("select") +
                         (canGoBack ? "  {key:Escape} " + tr("back") : ""));
     else

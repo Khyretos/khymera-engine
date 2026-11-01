@@ -56,6 +56,7 @@
     "change": "modifier",
     "select": "valider",
     "back": "retour",
+    "Tap a row to choose it": "Touchez une ligne pour la choisir",
     "PRIVACY": "CONFIDENTIALITÉ",
     "Send crash reports": "Envoyer les rapports de plantage"
   }
