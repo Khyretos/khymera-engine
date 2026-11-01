@@ -53,6 +53,18 @@ public:
     void say(const std::string& text) override { said.push_back(text); }
     double addScore(double p) override { return points += p; }
     double score() const override { return points; }
+    std::vector<std::pair<uint32_t, glm::vec3>> pushes;
+    bool push(uint32_t t, const glm::vec3& p) override {
+        if (!exists(t)) return false;
+        pushes.emplace_back(t, p);
+        return true;
+    }
+    bool moveTo(uint32_t t, const glm::vec3& p) override {
+        auto it = things.find(t);
+        if (it == things.end()) return false;
+        it->second.pos = p;
+        return true;
+    }
     glm::vec3 position(uint32_t t) const override { return things.count(t) ? things.at(t).pos : glm::vec3(0.0f); }
     std::string blockOf(uint32_t t) const override { return things.count(t) ? things.at(t).block : std::string(); }
     void removeOwnedBy(const std::string& owner) override {

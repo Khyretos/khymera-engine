@@ -45,8 +45,17 @@ struct NavMeshSettings {
     std::vector<AreaBox> areas;
     // Off-mesh links (ENG-F70): a jump, a ladder, a drop, a teleporter: from
     // one point on the mesh to another the mesh doesn't join. Both ends
-    // must be within `radius` of the mesh. Crowds cross them by themselves.
-    struct Link { glm::vec3 from{0.0f}, to{0.0f}; float radius = 0.6f; bool bothWays = true; uint8_t area = 63; };
+    // must be within `radius` of the mesh. Crowds cross them by themselves;
+    // AiWorld creatures cross them the way `kind` says (a jump arcs over,
+    // a ladder is climbed, a drop is a fall).
+    enum class LinkKind : uint8_t { Jump, Ladder, Drop };
+    struct Link {
+        glm::vec3 from{0.0f}, to{0.0f};
+        float radius = 0.6f;
+        bool bothWays = true;
+        uint8_t area = 63;
+        LinkKind kind = LinkKind::Jump;
+    };
     std::vector<Link> links;
     float detailSampleDistance = 6.0f;
     float detailSampleMaxError = 1.0f;
@@ -55,6 +64,9 @@ struct NavMeshSettings {
 // A navmesh that changes while the game runs (buildDynamic): the level is
 // cut into square tiles, and an obstacle (a crate pushed into a doorway, a
 // closed door, a parked cart) rebuilds only the tiles it touches.
+const char* linkKindName(NavMeshSettings::LinkKind k);
+bool linkKindFromName(const std::string& name, NavMeshSettings::LinkKind& out);
+
 struct DynamicNavSettings {
     float tileSize = 16.0f;   // metres per tile side; smaller = cheaper rebuilds, more tiles
     int maxObstacles = 256;   // at once
@@ -117,6 +129,7 @@ public:
         std::vector<glm::vec3> points;
         bool partial = false;
         std::vector<size_t> linkStarts; // corners where an off-mesh link (a jump, a ladder) starts: it ends at the next one
+        std::vector<NavMeshSettings::LinkKind> linkKinds; // one per linkStarts (Jump for a mesh loaded from a file)
     };
     bool findPath(const glm::vec3& from, const glm::vec3& to, Path& out) const;
 

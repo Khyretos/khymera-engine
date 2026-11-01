@@ -2,7 +2,6 @@
 
 #include "kke/DataFile.h"
 #include "kke/Orders.h"
-#include "kke/ai/NavMesh.h"
 
 #include <nlohmann/json.hpp>
 
@@ -209,6 +208,8 @@ void AiWorld::setEnabled(AgentId id, bool enabled) {
         if (!enabled) {
             a->velocity = glm::vec3(0.0f);
             a->desiredVelocity = glm::vec3(0.0f);
+            a->crossing.active = false; // knocked off the ladder: it finds its way again when it's back
+            a->path.clear();
         }
     }
 }
@@ -370,7 +371,8 @@ void AiWorld::update(float dt) {
             a.thinkTimer += thinkInterval;
             if (a.thinkTimer <= 0.0f) a.thinkTimer = thinkInterval;
         }
-        act(a, dt);
+        if (a.crossing.active) cross(a, dt);
+        else act(a, dt);
     }
     // Every agent has had a perception tick since these were made.
     const double keep = double(perceptionInterval) * 1.5;
@@ -765,17 +767,152 @@ glm::vec3 AiWorld::followPath(Agent& a, const glm::vec3& goal, float arriveRadiu
     if (a.path.empty() || flatDistance(goal, a.pathGoal) > 1.0f || a.repathTimer <= 0.0f || a.pathRevision != m_nav->revision()) {
         NavMesh::Path p;
         a.path.clear();
+        a.pathLinks.clear();
+        a.pathLinkKinds.clear();
         a.pathIndex = 0;
-        if (m_nav->findPath(a.position, goal, p)) a.path = std::move(p.points);
+        if (m_nav->findPath(a.position, goal, p)) {
+            a.path = std::move(p.points);
+            a.pathLinks = std::move(p.linkStarts);
+            a.pathLinkKinds = std::move(p.linkKinds);
+        }
         a.pathGoal = goal;
         a.pathRevision = m_nav->revision();
         a.repathTimer = 1.0f + random01() * 0.5f;
         if (a.path.empty()) return arrive(m, goal, 1.5f);
     }
-    while (a.pathIndex + 1 < a.path.size() && flatDistance(a.position, a.path[a.pathIndex]) < std::max(0.5f, s.radius)) ++a.pathIndex;
+    while (a.pathIndex + 1 < a.path.size()) {
+        // A link's start may lie a little off the mesh (within the link's
+        // radius), where walking can't quite get: near is near enough.
+        const auto link = std::find(a.pathLinks.begin(), a.pathLinks.end(), a.pathIndex);
+        const bool linkStart = link != a.pathLinks.end();
+        const float reach = std::max(0.5f, s.radius) + (linkStart ? 0.7f : 0.0f);
+        if (flatDistance(a.position, a.path[a.pathIndex]) >= reach) break;
+        if (linkStart && std::abs(a.position.y - a.path[a.pathIndex].y) < std::max(1.0f, s.radius * 2.0f)) {
+            const size_t k = size_t(link - a.pathLinks.begin());
+            startCrossing(a, a.pathIndex, k < a.pathLinkKinds.size() ? a.pathLinkKinds[k] : NavMeshSettings::LinkKind::Jump);
+            return glm::vec3(0.0f);
+        }
+        ++a.pathIndex;
+    }
     const glm::vec3 next = a.path[std::min(a.pathIndex, a.path.size() - 1)];
     if (a.pathIndex + 1 >= a.path.size()) return arrive(m, next, std::max(arriveRadius, 1.5f));
     return seek(m, next);
+}
+
+// ---------------------------------------------------------------------------
+// Links: jumps, ladders and drops (ENG-F70)
+//
+// Walking stops at the edge of the mesh, so a creature on a link is moved
+// by time instead: from where it stands to the link's far end, along an
+// arc (a jump), straight up or down and then a step off (a ladder), or
+// falling faster as it goes (a drop). Nothing else moves it meanwhile; it
+// keeps perceiving and thinking, and what it chose takes over on landing.
+
+void AiWorld::startCrossing(Agent& a, size_t corner, NavMeshSettings::LinkKind kind) {
+    using K = NavMeshSettings::LinkKind;
+    const Species& s = m_species[size_t(a.species)];
+    Agent::Crossing& c = a.crossing;
+    c = {};
+    c.active = true;
+    c.kind = kind;
+    // The last steps onto the link's start (the rungs' foot, the edge), at a walk.
+    c.approach = a.position;
+    c.from = a.path[corner];
+    c.approachTime = flatDistance(c.approach, c.from) / std::max(0.1f, s.walkSpeed);
+    c.to = a.path[corner + 1];
+    // Land on the mesh, not at a point the level's author placed in the air.
+    glm::vec3 onMesh;
+    if (m_nav && m_nav->nearestPoint(c.to, onMesh, { 1.0f, 2.0f, 1.0f })) c.to = onMesh;
+    const float across = flatDistance(c.from, c.to);
+    const float rise = c.to.y - c.from.y;
+    if (kind == K::Drop && rise > -0.2f) c.kind = K::Jump; // nothing to fall: it hops
+    switch (c.kind) {
+    case K::Jump: c.duration = std::max(0.35f, across / std::max(0.5f, s.jumpSpeed)); break;
+    case K::Ladder: c.duration = std::abs(rise) / std::max(0.1f, s.climbSpeed) + across / std::max(0.1f, s.walkSpeed); break;
+    case K::Drop: c.duration = std::sqrt(2.0f * -rise / 9.81f) + across / std::max(0.5f, s.runSpeed) * 0.5f; break;
+    }
+    c.duration = std::max(c.duration, 0.2f);
+    a.pathIndex = corner + 1;
+    a.velocity = glm::vec3(0.0f);
+    a.desiredVelocity = glm::vec3(0.0f);
+    AiEvent e{ AiEvent::Kind::Crossing, a.id, 0, c.to, linkKindName(c.kind) };
+    e.from = c.from;
+    emit(std::move(e));
+}
+
+void AiWorld::cross(Agent& a, float dt) {
+    using K = NavMeshSettings::LinkKind;
+    const Species& s = m_species[size_t(a.species)];
+    Agent::Crossing& c = a.crossing;
+    a.actionTime += dt;
+    a.attackTimer = std::max(0.0f, a.attackTimer - dt);
+    c.time = std::min(c.approachTime + c.duration, c.time + dt);
+    const glm::vec3 before = a.position;
+    auto faceTowards = [&](const glm::vec3& face) {
+        if (flatLength(face) <= 1e-3f) return;
+        const float want = glm::degrees(std::atan2(face.x, face.z));
+        const float diff = std::remainder(want - a.yaw, 360.0f);
+        const float turn = s.turnRate * dt;
+        a.yaw = std::remainder(a.yaw + std::clamp(diff, -turn, turn), 360.0f);
+    };
+    if (c.time < c.approachTime) {
+        a.position = glm::mix(c.approach, c.from, c.time / c.approachTime);
+        a.velocity = dt > 0.0f ? (a.position - before) / dt : glm::vec3(0.0f);
+        a.velocity.y = 0.0f;
+        a.desiredVelocity = a.velocity;
+        a.anim = "walk";
+        faceTowards(c.to - c.from);
+        return;
+    }
+    const float u = c.duration > 0.0f ? (c.time - c.approachTime) / c.duration : 1.0f;
+    const float across = flatDistance(c.from, c.to);
+    const float rise = c.to.y - c.from.y;
+    glm::vec3 p;
+    switch (c.kind) {
+    case K::Jump: {
+        // Over the higher end with room to spare, the further the higher.
+        p = glm::mix(c.from, c.to, u);
+        const float arc = 0.35f + 0.12f * across;
+        p.y += 4.0f * arc * u * (1.0f - u);
+        a.anim = "jump";
+        break;
+    }
+    case K::Ladder: {
+        // Up the rungs and then off at the top; going down, onto the rungs first.
+        const float climb = std::abs(rise) / std::max(0.1f, s.climbSpeed);
+        const float step = across / std::max(0.1f, s.walkSpeed);
+        const float total = std::max(1e-3f, climb + step);
+        const float t = u * total;
+        if (rise >= 0.0f) {
+            const float k = climb > 0.0f ? std::min(1.0f, t / climb) : 1.0f;
+            const float j = step > 0.0f ? std::clamp((t - climb) / step, 0.0f, 1.0f) : 1.0f;
+            p = glm::vec3(glm::mix(c.from.x, c.to.x, j), c.from.y + rise * k, glm::mix(c.from.z, c.to.z, j));
+            a.anim = k < 1.0f ? "climb" : "walk";
+        } else {
+            const float j = step > 0.0f ? std::min(1.0f, t / step) : 1.0f;
+            const float k = climb > 0.0f ? std::clamp((t - step) / climb, 0.0f, 1.0f) : 1.0f;
+            p = glm::vec3(glm::mix(c.from.x, c.to.x, j), c.from.y + rise * k, glm::mix(c.from.z, c.to.z, j));
+            a.anim = j < 1.0f ? "walk" : "climb";
+        }
+        break;
+    }
+    case K::Drop:
+        // Off the edge at a stride, then gravity: the height goes as time squared.
+        p = glm::vec3(glm::mix(c.from.x, c.to.x, u), c.from.y + rise * u * u, glm::mix(c.from.z, c.to.z, u));
+        a.anim = "fall";
+        break;
+    }
+    a.position = p;
+    a.velocity = dt > 0.0f ? (p - before) / dt : glm::vec3(0.0f);
+    a.velocity.y = 0.0f;
+    a.desiredVelocity = a.velocity;
+    faceTowards(c.to - c.from); // along the link (a ladder: towards it, whichever way it climbs)
+    if (c.time >= c.approachTime + c.duration) {
+        c.active = false;
+        a.position = c.to;
+        a.anim = "idle";
+        emit({ AiEvent::Kind::Landed, a.id, 0, c.to, linkKindName(c.kind) });
+    }
 }
 
 bool AiWorld::pickFleeGoal(Agent& a, const glm::vec3& threat, glm::vec3& out) {
@@ -1069,6 +1206,11 @@ void AiWorld::act(Agent& a, float dt) {
         anim = "idle";
     }
 
+    if (a.crossing.active) {
+        // It set off for a link just now: cross() moves it from the next update.
+        a.anim = "walk";
+        return;
+    }
     move(a, steer, speed, dt);
     const float moving = flatLength(a.velocity);
     if (anim == "walk" || anim == "run") {

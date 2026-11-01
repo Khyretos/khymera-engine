@@ -84,6 +84,19 @@ struct GraphNode {
     std::string type;
     glm::vec2 pos{0.0f};                       // canvas position (editor units)
     std::map<std::string, std::string> values; // typed values of unlinked inputs, as the user wrote them
+    int inside = 0;                            // 0: the graph itself; else the id of the GraphBlock it is part of
+};
+
+// Your own block ("Make a block" from blocks you picked, ENG-F51): the
+// picked blocks move inside it, and one block of type "my:<id>" stands in
+// for them where they were. Inside, a "my:start" block hands over what was
+// wired in (its outputs are `inputs`) and a "my:end" block takes what was
+// wired out (its inputs are `outputs`). Use it as often as you like; open
+// it to change it, and every use changes.
+struct GraphBlock {
+    int id = 0;
+    std::string title;                  // "Bonk them"
+    std::vector<PinDef> inputs, outputs; // values in and out (one way in and one way on are always there)
 };
 
 struct GraphLink {
@@ -98,7 +111,25 @@ struct NodeGraph {
     std::string name; // shown in the editor: "Bat", "Level", "Person 3"
     std::vector<GraphNode> nodes;
     std::vector<GraphLink> links;
-    int nextId = 1;
+    std::vector<GraphBlock> blocks; // your own blocks; their nodes are in `nodes` with `inside` set
+    int nextId = 1;                 // node and block ids come from the same count
+
+    GraphBlock* block(int id);
+    const GraphBlock* block(int id) const;
+    // What a node is: the library's block, or one of this graph's own
+    // ("my:<id>", "my:start", "my:end"). Null when it is neither.
+    const NodeDef* nodeDef(const NodeLibrary& library, const GraphNode& node) const;
+    // A "my:<id>" definition for each of this graph's own blocks (the editor's list).
+    std::vector<NodeDef> blockDefs() const;
+
+    // Makes the picked nodes (all at the same level, no "When" among them)
+    // into a block of their own, and puts one "my:<id>" block where they
+    // were, wired the way they were. Values wired in become its inputs,
+    // values used outside its outputs. It needs one way in at most (every
+    // arrow from outside goes into the same block) and one way on (every
+    // arrow out goes to the same block). Returns the block's id, or 0 and why.
+    struct MadeBlock { int block = 0, use = 0; std::string error; };
+    MadeBlock makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title);
 
     bool empty() const { return nodes.empty(); }
     GraphNode* find(int id);
@@ -117,12 +148,18 @@ struct NodeGraph {
     // kke.graph JSON (also embedded in kke.scene, kke/SceneFile.h):
     //   { "name": "Bat", "nodes": [ { "id": 1, "type": "event:Hit", "pos": [0, 0],
     //       "values": { "name": "wood" } } ],
-    //     "links": [ { "from": [1, "target"], "to": [2, "thing"] } ] }
+    //     "links": [ { "from": [1, "target"], "to": [2, "thing"] } ],
+    //     "blocks": [ { "id": 9, "title": "Bonk", "inputs": [ { "name": "in1", "type": "thing", "label": "Who" } ],
+    //                   "outputs": [] } ] }
+    // A node inside one of the graph's own blocks has "in": <block id>.
     // Unknown node types are kept (a graph from a newer build loses
     // nothing); compileGraph reports them.
     std::string toJson() const;
     // Throws std::runtime_error naming `sourceName` and the problem.
     static NodeGraph fromJson(const std::string& json, const std::string& sourceName = "graph");
+
+private:
+    mutable std::map<std::string, NodeDef> m_blockDefs; // nodeDef's answers for the graph's own blocks
 };
 
 // ---------------------------------------------------------------- compiling to Lua

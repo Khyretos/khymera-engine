@@ -63,6 +63,12 @@ std::vector<ApiFunction> playApiFunctions() {
         fn("addScore", "Add points", "Score", "Adds to the score (a minus number takes away)", { param("points", Number, "Points", "1") },
            param("score", Number, "Score")),
         fn("score", "Score", "Score", "The score now", {}, param("score", Number, "Score"), true),
+        fn("setScore", "Set the score", "Score", "Makes the score this number (0 starts again)", { param("points", Number, "Points", "0") }),
+        fn("push", "Push", "Things",
+           "Pushes a thing this way (metres per second): a box slides and tumbles, a person staggers",
+           { param("thing", Thing, "What"), param("push", Vec, "Push", "Vec(0, 3, 0)") }),
+        fn("moveTo", "Put at", "Things", "Moves a thing to a place at once (its bottom middle goes there)",
+           { param("thing", Thing, "What"), param("pos", Vec, "Where", "Vec(0, 0, 0)") }),
         fn("position", "Where is", "Things", "Where a thing is (the bottom middle)", { param("thing", Thing, "What") },
            param("pos", Vec, "Where"), true),
         fn("blockOf", "What is", "Things", "Which block a thing is: \"person\", \"crate\", ...", { param("thing", Thing, "What") },
@@ -183,6 +189,29 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
             f = [w](lua_State* L) {
                 const double p = luaL_optnumber(L, 1, 1.0);
                 lua_pushnumber(L, w->addScore(std::isfinite(p) ? p : 0.0));
+                return 1;
+            };
+        } else if (n == "setScore") {
+            f = [w](lua_State* L) {
+                const double p = luaL_optnumber(L, 1, 0.0);
+                w->setScore(std::isfinite(p) ? p : 0.0);
+                return 0;
+            };
+        } else if (n == "push") {
+            f = [w](lua_State* L) {
+                glm::vec3 push = lua_isnoneornil(L, 2) ? glm::vec3(0.0f, 3.0f, 0.0f) : ScriptVM::toVec3(L, 2);
+                const float len = glm::length(push);
+                if (!std::isfinite(len)) push = glm::vec3(0.0f);
+                else if (len > 20.0f) push *= 20.0f / len;
+                lua_pushboolean(L, w->push(thingArg(L, 1), push));
+                return 1;
+            };
+        } else if (n == "moveTo") {
+            f = [w](lua_State* L) {
+                const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+                if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z))
+                    return luaL_error(L, "play.moveTo: the position must be real numbers");
+                lua_pushboolean(L, w->moveTo(thingArg(L, 1), pos));
                 return 1;
             };
         } else if (n == "score") {

@@ -195,6 +195,24 @@ struct NavMesh::Impl {
     }
 };
 
+const char* linkKindName(NavMeshSettings::LinkKind k) {
+    switch (k) {
+    case NavMeshSettings::LinkKind::Jump: return "jump";
+    case NavMeshSettings::LinkKind::Ladder: return "ladder";
+    case NavMeshSettings::LinkKind::Drop: return "drop";
+    }
+    return "jump";
+}
+
+bool linkKindFromName(const std::string& name, NavMeshSettings::LinkKind& out) {
+    for (NavMeshSettings::LinkKind k : { NavMeshSettings::LinkKind::Jump, NavMeshSettings::LinkKind::Ladder, NavMeshSettings::LinkKind::Drop })
+        if (name == linkKindName(k)) {
+            out = k;
+            return true;
+        }
+    return false;
+}
+
 NavMesh::NavMesh() : m(std::make_unique<Impl>()) {}
 NavMesh::~NavMesh() = default;
 NavMesh::NavMesh(NavMesh&&) noexcept = default;
@@ -602,6 +620,8 @@ bool NavMesh::nearestPoint(const glm::vec3& p, glm::vec3& out, const glm::vec3& 
 
 bool NavMesh::findPath(const glm::vec3& from, const glm::vec3& to, Path& out) const {
     out.points.clear();
+    out.linkStarts.clear();
+    out.linkKinds.clear();
     out.partial = false;
     float start[3], end[3];
     const dtPolyRef startRef = m->nearest(from, start);
@@ -621,12 +641,19 @@ bool NavMesh::findPath(const glm::vec3& from, const glm::vec3& to, Path& out) co
     float straight[kMaxPolys * 3];
     int nstraight = 0;
     unsigned char straightFlags[kMaxPolys];
-    if (dtStatusFailed(m->query->findStraightPath(start, target, polys, npolys, straight, straightFlags, nullptr, &nstraight, kMaxPolys)))
+    dtPolyRef straightRefs[kMaxPolys];
+    if (dtStatusFailed(m->query->findStraightPath(start, target, polys, npolys, straight, straightFlags, straightRefs, &nstraight, kMaxPolys)))
         return false;
     out.points.reserve(size_t(nstraight));
     for (int i = 0; i < nstraight; ++i) {
         out.points.push_back({ straight[i * 3], straight[i * 3 + 1], straight[i * 3 + 2] });
-        if (straightFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) out.linkStarts.push_back(out.points.size() - 1); // the link goes from here to the next corner
+        if (!(straightFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION)) continue;
+        out.linkStarts.push_back(out.points.size() - 1); // the link goes from here to the next corner
+        // Which link: its user id is its index in the settings, plus one.
+        NavMeshSettings::LinkKind kind = NavMeshSettings::LinkKind::Jump;
+        if (const dtOffMeshConnection* con = m->mesh->getOffMeshConnectionByRef(straightRefs[i]))
+            if (con->userId >= 1 && con->userId <= m->settings.links.size()) kind = m->settings.links[con->userId - 1].kind;
+        out.linkKinds.push_back(kind);
     }
     if (dtStatusDetail(st, DT_PARTIAL_RESULT)) out.partial = true;
     return !out.points.empty();

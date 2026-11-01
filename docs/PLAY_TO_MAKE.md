@@ -181,6 +181,15 @@ JavaScript, so its look and way of working are ported, not its code
   flip yes/no; typing is only for text and places.
 - **Move around:** drag the empty canvas; zoom with the wheel, pinch, the
   - / + buttons or the triggers. **Fit** (or Y) shows everything.
+- **Your own block:** tap **Group**, tap the blocks to put inside (they
+  turn purple), then **Make a block**. They become one purple block where
+  they were, wired the way they were, and it is in the list under *My
+  blocks* to use again. **Open** on it shows inside: a *Start* (what was
+  wired in comes out of it, and its name is typed there) and an *End* (what
+  goes in comes out of the block). **Back** goes out again. Change it once
+  and every use changes. A block has one way in and one way on, and a
+  *When* can't go inside one (a block starts when it is used). A value
+  wired in is worked out when the block starts.
 
 | | Mouse | Finger | Gamepad |
 |---|---|---|---|
@@ -239,9 +248,10 @@ Yes. Most of the hard parts already exist:
   networking, and the play blocks are bound (`play.*`, the `Hit`,
   `Clicked`, `Placed`, `FellOver` and `StoodUp` events). Still to do:
   loading a hand-written script onto one placed thing.
-- **Intermediate** works in the sandbox (above). Still to do: more blocks
-  (push, score screens, a door), grouping blocks into your own block, and
-  real touch hardware checking the feel (docs/HARDWARE_TESTS.md).
+- **Intermediate** works in the sandbox (above), with sums, yes/no logic,
+  words, remembering, "only the first time", "one after another", push,
+  put at, set the score, and your own blocks. Still to do: a door block,
+  and real touch hardware checking the feel (docs/HARDWARE_TESTS.md).
 
 ## Next
 

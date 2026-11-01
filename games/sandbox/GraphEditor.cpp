@@ -80,6 +80,13 @@ graphwires { display: block; position: absolute; left: 0; top: 0; width: 1dp; he
 .node.selected { border-color: #4ea9ff; }
 .node.broken { border-color: #e5484d; }
 .node.lit { border-color: #ffc93d; }
+.node.picked { border-color: #b05cff; background-color: #fbf7ff; }
+.node.k-mine .head { background-color: #b05cff; }
+.k-mine { border-left-color: #b05cff; }
+.head button { padding: 2dp 8dp; margin-left: 8dp; font-size: 12dp; border-radius: 7dp; background-color: #ffffff; color: #6a2bb8;
+               border-color: #ffffff; }
+#backbutton, #groupbutton { display: inline-block; }
+#groupbutton.on { background-color: #b05cff; color: #ffffff; border-color: #9446e6; }
 .head { position: relative; padding: 8dp 30dp 8dp 30dp; border-top-left-radius: 10dp; border-top-right-radius: 10dp; color: #ffffff;
         font-weight: bold; font-size: 15dp; }
 .node.k-event .head { background-color: #35b464; }
@@ -152,6 +159,8 @@ scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 
   <div id="top">
     <div id="title"></div><div id="status"></div>
     <div id="tools">
+      <button data-act="back" id="backbutton">Back</button>
+      <button data-act="group" id="groupbutton">Group</button>
       <button data-act="zoomout">-</button><button data-act="zoomin">+</button><button data-act="fit">Fit</button>
       <button data-act="lua" id="luabutton">Show Lua</button>
       <button data-act="remove" id="removebutton" class="danger">Remove</button>
@@ -196,6 +205,9 @@ std::string typeClass(const std::string& t) {
 }
 
 std::string esc(const std::string& s) { return kke::escapeRmlText(s); }
+
+// The Start block's name field: not a pin, the block's title.
+const char* const kTitlePin = "__title";
 
 std::string fmt(float v) {
     char b[32];
@@ -416,20 +428,74 @@ void GraphEditor::open(kke::NodeGraph* graph, const kke::NodeLibrary* library, s
     m_selectedLink = -1;
     m_fitsOpen = false;
     m_fitPending = true;
-    // The list of blocks, by section.
-    std::string rml;
-    for (const std::string& cat : m_library->categories()) {
-        rml += "<h1>" + esc(cat) + "</h1>";
-        for (const kke::NodeDef& d : m_library->nodes()) {
-            if (d.category != cat) continue;
-            rml += "<div class=\"add " + std::string(kindClass(d.kind)) + "\" data-act=\"add\" data-type=\"" + esc(d.type) + "\" title=\"" +
-                   esc(d.doc) + "\">" + esc(d.title) + "</div>";
-        }
-    }
-    m_doc->GetElementById("blocks")->SetInnerRML(rml);
-    m_doc->GetElementById("title")->SetInnerRML("Inside: " + esc(m_title));
+    m_view = 0;
+    m_picking = false;
+    m_picked.clear();
+    m_notice.clear();
+    rebuildList();
     m_needRebuild = true;
     m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+}
+
+void GraphEditor::rebuildList() {
+    // The list of blocks, by section; the graph's own blocks last.
+    std::string rml;
+    auto entry = [&](const kke::NodeDef& d, const char* kind) {
+        rml += "<div class=\"add " + std::string(kind) + "\" data-act=\"add\" data-type=\"" + esc(d.type) + "\" title=\"" + esc(d.doc) + "\">" +
+               esc(d.title) + "</div>";
+    };
+    for (const std::string& cat : m_library->categories()) {
+        rml += "<h1>" + esc(cat) + "</h1>";
+        for (const kke::NodeDef& d : m_library->nodes())
+            if (d.category == cat) entry(d, kindClass(d.kind));
+    }
+    const std::vector<kke::NodeDef> mine = m_graph->blockDefs();
+    if (!mine.empty()) {
+        rml += "<h1>My blocks</h1>";
+        for (const kke::NodeDef& d : mine) entry(d, "k-mine");
+    }
+    m_doc->GetElementById("blocks")->SetInnerRML(rml);
+    std::string title = "Inside: " + esc(m_title);
+    if (const kke::GraphBlock* b = m_graph->block(m_view)) title += " &#8250; " + esc(b->title);
+    m_doc->GetElementById("title")->SetInnerRML(title);
+}
+
+const kke::NodeDef* GraphEditor::def(const kke::GraphNode& n) const { return m_graph->nodeDef(*m_library, n); }
+
+bool GraphEditor::visible(const kke::GraphNode& n) const { return n.inside == m_view; }
+
+void GraphEditor::enter(int block) {
+    m_view = block;
+    m_selectedNode = 0;
+    m_selectedLink = -1;
+    m_picking = false;
+    m_picked.clear();
+    m_notice.clear();
+    m_fitsOpen = false;
+    m_fitPending = true;
+    m_needRebuild = true;
+    rebuildList();
+}
+
+void GraphEditor::groupPicked() {
+    if (m_picked.empty()) {
+        m_picking = false; // nothing picked: Cancel
+        m_needRebuild = true;
+        return;
+    }
+    const kke::NodeGraph::MadeBlock made = m_graph->makeBlock(*m_library, m_picked, "My block " + std::to_string(m_graph->blocks.size() + 1));
+    if (!made.error.empty()) {
+        m_notice = made.error; // the picks stay, so one can be let go of
+        m_needRebuild = true;
+        return;
+    }
+    m_picking = false;
+    m_picked.clear();
+    m_notice.clear();
+    m_selectedNode = made.use;
+    m_selectedLink = -1;
+    m_changed = m_needRebuild = true;
+    rebuildList();
 }
 
 void GraphEditor::close() {
@@ -502,6 +568,8 @@ void GraphEditor::zoom(float steps, const glm::vec2& aroundPoints) {
 void GraphEditor::removeSelected() {
     if (!isOpen()) return;
     if (m_selectedNode) {
+        // A block's Start and End stay: without them it couldn't be used.
+        if (const kke::GraphNode* n = m_graph->find(m_selectedNode); n && (n->type == "my:start" || n->type == "my:end")) return;
         m_graph->remove(m_selectedNode);
         m_selectedNode = 0;
         m_changed = m_needRebuild = true;
@@ -537,6 +605,7 @@ bool GraphEditor::pinFromElement(Rml::Element* e, PinRef& out) const {
 
 int GraphEditor::addNode(const std::string& type, glm::vec2 at) {
     const int id = m_graph->add(type, glm::round(at));
+    m_graph->find(id)->inside = m_view;
     m_selectedNode = id;
     m_selectedLink = -1;
     m_changed = m_needRebuild = true;
@@ -546,6 +615,15 @@ int GraphEditor::addNode(const std::string& type, glm::vec2 at) {
 void GraphEditor::setValue(int node, const std::string& pin, const std::string& value) {
     kke::GraphNode* n = m_graph ? m_graph->find(node) : nullptr;
     if (!n) return;
+    if (pin == kTitlePin && n->type == "my:start") {
+        // The block's name, typed on its Start.
+        kke::GraphBlock* b = m_graph->block(n->inside);
+        if (!b || b->title == value || value.empty()) return;
+        b->title = value.substr(0, 40);
+        m_changed = m_needRebuild = true;
+        rebuildList();
+        return;
+    }
     if (n->values[pin] == value) return;
     n->values[pin] = value;
     m_changed = m_needRebuild = true;
@@ -608,6 +686,29 @@ void GraphEditor::onClick(Rml::Element* target) {
     const int node = nodeFromElement(e);
     const std::string pin = attr(e, "data-pin");
     if (act == "done") m_closeAsked = true;
+    else if (act == "group") {
+        if (!m_picking) {
+            m_picking = true;
+            m_picked.clear();
+            m_notice.clear();
+            m_needRebuild = true;
+        } else {
+            groupPicked();
+        }
+    } else if (act == "open") {
+        const kke::GraphNode* n = m_graph->find(node);
+        const kke::NodeDef* d = n ? def(*n) : nullptr;
+        if (d && d->category == "My blocks" && n->type != "my:start" && n->type != "my:end") enter(std::atoi(n->type.c_str() + 3));
+    } else if (act == "back") {
+        // Out to where the block is used (blocks can be inside blocks).
+        int out = 0;
+        for (const kke::GraphNode& n : m_graph->nodes)
+            if (n.type == "my:" + std::to_string(m_view)) {
+                out = n.inside;
+                break;
+            }
+        if (m_view) enter(out);
+    }
     else if (act == "lua") {
         m_showLua = !m_showLua;
         m_needRebuild = true;
@@ -636,7 +737,7 @@ void GraphEditor::onClick(Rml::Element* target) {
         m_needRebuild = true;
     } else if (act == "dec" || act == "inc") {
         const kke::GraphNode* n = m_graph->find(node);
-        const kke::NodeDef* d = n ? m_library->find(n->type) : nullptr;
+        const kke::NodeDef* d = n ? def(*n) : nullptr;
         const kke::PinDef* p = d ? d->input(pin) : nullptr;
         if (!p) return;
         std::string lua;
@@ -648,7 +749,7 @@ void GraphEditor::onClick(Rml::Element* target) {
         setValue(node, pin, b);
     } else if (act == "cycle") {
         const kke::GraphNode* n = m_graph->find(node);
-        const kke::NodeDef* d = n ? m_library->find(n->type) : nullptr;
+        const kke::NodeDef* d = n ? def(*n) : nullptr;
         const kke::PinDef* p = d ? d->input(pin) : nullptr;
         if (!p) return;
         const std::vector<std::string>& choices = p->type == kke::api_type::Sound ? kke::playSoundNames() : m_blocks;
@@ -658,7 +759,7 @@ void GraphEditor::onClick(Rml::Element* target) {
         setValue(node, pin, at == choices.end() || at + 1 == choices.end() ? choices.front() : *(at + 1));
     } else if (act == "toggle") {
         const kke::GraphNode* n = m_graph->find(node);
-        const kke::NodeDef* d = n ? m_library->find(n->type) : nullptr;
+        const kke::NodeDef* d = n ? def(*n) : nullptr;
         const kke::PinDef* p = d ? d->input(pin) : nullptr;
         if (!p) return;
         const std::string cur = shownValue(*n, *p);
@@ -691,6 +792,7 @@ int GraphEditor::hitWire(const glm::vec2& world) const {
     float bestDist = reach;
     for (size_t i = 0; i < m_wires.size() && i < m_graph->links.size(); ++i) {
         const Wire& w = m_wires[i];
+        if (w.width <= 0.0f) continue; // a wire of another level (inside a block)
         glm::vec2 c1, c2;
         curve(w.a, w.b, c1, c2);
         glm::vec2 prev = w.a;
@@ -709,12 +811,14 @@ int GraphEditor::hitWire(const glm::vec2& world) const {
 
 void GraphEditor::openFitsMenu(const PinRef& from, const glm::vec2& world) {
     const kke::GraphNode* n = m_graph->find(from.node);
-    const kke::NodeDef* d = n ? m_library->find(n->type) : nullptr;
+    const kke::NodeDef* d = n ? def(*n) : nullptr;
     const kke::PinDef* fp = d ? (from.output ? d->output(from.pin) : d->input(from.pin)) : nullptr;
     if (!fp) return;
     std::string rml = "<h1>Add a block here</h1>";
     int count = 0;
-    for (const kke::NodeDef& c : m_library->nodes()) {
+    std::vector<kke::NodeDef> choices = m_library->nodes();
+    for (kke::NodeDef& mine : m_graph->blockDefs()) choices.push_back(std::move(mine));
+    for (const kke::NodeDef& c : choices) {
         const std::vector<kke::PinDef>& pins = from.output ? c.inputs : c.outputs;
         const kke::PinDef* match = nullptr;
         for (const kke::PinDef& p : pins) {
@@ -743,9 +847,16 @@ void GraphEditor::openFitsMenu(const PinRef& from, const glm::vec2& world) {
 void GraphEditor::rebuild() {
     m_needRebuild = false;
     if (!m_graph) return;
+    if (m_view && !m_graph->block(m_view)) {
+        m_view = 0; // the graph was changed under us (undo, a reload): back out
+        rebuildList();
+    }
     std::ostringstream rml;
     for (const kke::GraphNode& n : m_graph->nodes) {
-        const kke::NodeDef* d = m_library->find(n.type);
+        if (!visible(n)) continue;
+        const kke::NodeDef* d = def(n);
+        const bool mine = d && d->category == "My blocks";
+        const bool picked = std::find(m_picked.begin(), m_picked.end(), n.id) != m_picked.end();
         const kke::GraphIssue* issue = nullptr;
         for (const kke::GraphIssue& i : m_issues)
             if (i.node == n.id && (!issue || (i.error && !issue->error))) issue = &i;
@@ -753,7 +864,8 @@ void GraphEditor::rebuild() {
         bool lit = false;
         for (const Lit& l : m_lit) lit = lit || l.node == n.id;
         const std::string id = std::to_string(n.id);
-        rml << "<div class=\"node " << (d ? kindClass(d->kind) : "unknown") << (n.id == m_selectedNode ? " selected" : "")
+        rml << "<div class=\"node " << (d ? kindClass(d->kind) : "unknown") << (mine ? " k-mine" : "") << (picked ? " picked" : "")
+            << (n.id == m_selectedNode ? " selected" : "")
             << (broken ? " broken" : "") << (lit ? " lit" : "") << "\" id=\"n" << id << "\" data-node=\"" << id << "\" style=\"left: "
             << fmt(n.pos.x) << "dp; top: " << fmt(n.pos.y) << "dp;\">";
         // The head: the title, with the flow ports on its edges.
@@ -764,6 +876,7 @@ void GraphEditor::rebuild() {
                     rml << "<div class=\"port in flowport t-flow" << (m_graph->linkInto(n.id, p.name) ? " linked" : "")
                         << "\" data-port=\">\" data-side=\"in\"></div>";
         rml << esc(d ? d->title : n.type);
+        if (mine && n.type != "my:start" && n.type != "my:end") rml << "<button data-act=\"open\">Open</button>";
         if (d)
             for (const kke::PinDef& p : d->outputs)
                 if (p.flow() && p.name == ">") {
@@ -772,6 +885,10 @@ void GraphEditor::rebuild() {
                     rml << "<div class=\"port out flowport t-flow" << (linked ? " linked" : "") << "\" data-port=\">\" data-side=\"out\"></div>";
                 }
         rml << "</div>";
+        if (n.type == "my:start")
+            if (const kke::GraphBlock* b = m_graph->block(n.inside))
+                rml << "<div class=\"row in\"><span class=\"label\">Name</span><input type=\"text\" class=\"text wide\" data-pin=\"" << kTitlePin
+                    << "\" value=\"" << esc(b->title) << "\"/></div>";
         if (n.id == m_errorNode) rml << "<div class=\"msg error\">" << esc(m_runtimeError.substr(0, 160)) << "</div>";
         else if (issue) rml << "<div class=\"msg " << (issue->error ? "error" : "hint") << "\">" << esc(issue->message) << "</div>";
         if (!d) {
@@ -820,6 +937,10 @@ void GraphEditor::rebuild() {
     m_doc->GetElementById("luabutton")->SetInnerRML(m_showLua ? "Hide Lua" : "Show Lua");
     // Always there (buttons don't move under a finger), faded with nothing to remove.
     m_doc->GetElementById("removebutton")->SetClass("off", !m_selectedNode && m_selectedLink < 0);
+    m_doc->GetElementById("backbutton")->SetProperty("display", m_view ? "inline-block" : "none");
+    Rml::Element* group = m_doc->GetElementById("groupbutton");
+    group->SetClass("on", m_picking);
+    group->SetInnerRML(!m_picking ? "Group" : m_picked.empty() ? "Cancel" : "Make a block (" + std::to_string(m_picked.size()) + ")");
     if (m_showLua) rebuildLua();
     updateStatus();
 }
@@ -858,7 +979,7 @@ void GraphEditor::updateStatus() {
     } else if (errors) {
         status->SetClass("bad", true);
         status->SetInnerRML(errors == 1 ? "1 thing to fix" : std::to_string(errors) + " things to fix");
-    } else if (m_graph->empty()) {
+    } else if (m_view == 0 && m_graph->empty()) {
         status->SetClass("empty", true);
         status->SetInnerRML("Empty: start with a When block");
     } else {
@@ -866,8 +987,9 @@ void GraphEditor::updateStatus() {
         status->SetInnerRML("Working");
     }
     // A problem not on any block (the graph as a whole) shows on top.
-    std::string loose;
-    if (!m_runtimeError.empty() && !m_errorNode) loose = m_runtimeError;
+    std::string loose = m_notice;
+    if (m_picking && loose.empty()) loose = "Tap the blocks to put inside your own block, then Make a block";
+    if (!m_runtimeError.empty() && !m_errorNode && loose.empty()) loose = m_runtimeError;
     for (const kke::GraphIssue& i : m_issues)
         if (i.error && !i.node && loose.empty()) loose = i.message;
     Rml::Element* problem = m_doc->GetElementById("problem");
@@ -899,7 +1021,7 @@ void GraphEditor::layoutWires() {
         const kke::GraphLink& l = m_graph->links[i];
         Wire w{};
         const kke::GraphNode* from = m_graph->find(l.fromNode);
-        const kke::NodeDef* d = from ? m_library->find(from->type) : nullptr;
+        const kke::NodeDef* d = from ? def(*from) : nullptr;
         const kke::PinDef* p = d ? d->output(l.fromPin) : nullptr;
         const bool ok = portAt(l.fromNode, l.fromPin, true, w.a) && portAt(l.toNode, l.toPin, false, w.b);
         const std::string type = p ? p->type : std::string("any");
@@ -978,6 +1100,14 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         }
         if (!mouseDown) {
             if (m_drag == Drag::Node && m_dragMoved) m_moved = true;
+            if (m_drag == Drag::Node && !m_dragMoved && m_picking) {
+                // Picking for a block: a tap picks a block or lets it go.
+                auto at = std::find(m_picked.begin(), m_picked.end(), m_dragNode);
+                if (at == m_picked.end()) m_picked.push_back(m_dragNode);
+                else m_picked.erase(at);
+                m_notice.clear();
+                m_needRebuild = true;
+            }
             if (m_drag == Drag::Canvas && !m_dragMoved && (m_selectedNode || m_selectedLink >= 0)) {
                 m_selectedNode = 0; // a tap on empty canvas lets go of the selection
                 m_selectedLink = -1;
@@ -1018,10 +1148,12 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         rebuild();
         rebuilt = true;
     }
-    if (m_fitPending && !rebuilt && !m_graph->empty()) {
+    const bool nothingHere = std::none_of(m_graph->nodes.begin(), m_graph->nodes.end(), [&](const kke::GraphNode& n) { return visible(n); });
+    if (m_fitPending && !rebuilt && !nothingHere) {
         // Everything in view: the blocks' extent, fitted with a margin.
         glm::vec2 mn(1e9f), mx(-1e9f);
         for (const kke::GraphNode& n : m_graph->nodes) {
+            if (!visible(n)) continue;
             glm::vec2 size(200.0f, 120.0f);
             if (Rml::Element* e = m_doc->GetElementById("n" + std::to_string(n.id))) {
                 const Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
@@ -1037,7 +1169,7 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         m_pan = (glm::vec2(cs.x, cs.y) - (mn + mx) * (m_zoom * dp)) * 0.5f;
         applyTransform();
         m_fitPending = false;
-    } else if (m_fitPending && m_graph->empty()) {
+    } else if (m_fitPending && nothingHere) {
         m_zoom = 1.0f;
         m_pan = glm::vec2(40.0f * dp);
         applyTransform();

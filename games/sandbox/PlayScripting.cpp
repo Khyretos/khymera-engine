@@ -157,6 +157,37 @@ struct SandboxModule::PlayGraphs {
             return g.score;
         }
         double score() const override { return g.score; }
+        void setScore(double points) override {
+            g.score = points;
+            g.scored = true;
+        }
+        bool push(uint32_t id, const glm::vec3& push) override {
+            Object* o = thing(id);
+            if (!o) return false;
+            if (o->character) return s.stagger(*o, push);
+#if KKE_ENABLE_JOLT
+            if (o->body != kke::RigidWorld::kNoBody) {
+                kke::RigidWorld* w = s.rigidWorld();
+                if (!w) return false;
+                glm::vec3 mn, mx;
+                s.worldBounds(*o, mn, mx);
+                w->addImpulse(o->body, push * o->bodyMass, (mn + mx) * 0.5f); // that much faster, from its middle
+                return true;
+            }
+#endif
+            return false; // a wall, an animal (the AI moves those), or a prop that isn't loose (Build mode)
+        }
+        bool moveTo(uint32_t id, const glm::vec3& pos) override {
+            Object* o = thing(id);
+            if (!o || o->ragdoll || o->proxy || o->animal) return false; // in pieces, down, or walked by the AI
+            if (o->body != kke::RigidWorld::kNoBody) {
+                s.dropDynamic(*o);
+                o->bodyTried = false; // loose again from the new place
+            }
+            o->position = pos;
+            s.applyTransform(*o);
+            return true;
+        }
         glm::vec3 position(uint32_t id) const override {
             const Object* o = thing(id);
             return o ? o->position : glm::vec3(0.0f);

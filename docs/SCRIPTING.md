@@ -340,7 +340,9 @@ Things are numbers (ids), blocks are palette ids (`"person"`, `"bat"`,
 | `play.lookAt(thing [, at])` / `play.lookAway(thing)` | a person keeps turning their head toward `at` (a thing, a `Vec` place, or you when left out), on top of whatever they play; `lookAway` stops |
 | `play.sound(name [, pos])` | plays a sound, at a place if given |
 | `play.say(text)` | shows text on screen for a few seconds |
-| `play.addScore(points)` → score / `play.score()` | points |
+| `play.addScore(points)` → score / `play.score()` / `play.setScore(points)` | points; `setScore(0)` starts again |
+| `play.push(thing, push)` | pushes it (m/s, at most 20): a loose prop slides and tumbles, a person staggers; false for what can't move (walls, animals, props in Build mode) |
+| `play.moveTo(thing, pos)` | puts it there at once (its bottom middle); false for a person who is down, something in pieces, or an animal (the AI walks those) |
 | `play.position(thing)` / `play.blockOf(thing)` / `play.blocks()` | where it is, what it is, every block id |
 
 Events (each gets one table):
@@ -401,7 +403,11 @@ Ground that costs more, and jumps the mesh doesn't join (ENG-F70):
 ```lua
 nav.build{
   areas = { { pos = Vec(0, 0, 0), size = Vec(4, 2, 12), area = "mud" } },   -- boxes of the level, by name
-  links = { { from = Vec(-6, 0, 6), to = Vec(6, 1, 6), both = true } },     -- a jump, a ladder, a drop
+  links = {
+    { from = Vec(-6, 0, 6), to = Vec(6, 1, 6) },                             -- a jump (both ways)
+    { from = Vec(0, 0, 4.5), to = Vec(0, 3, 6.6), kind = "ladder" },        -- up to the loft and down
+    { from = Vec(-1.5, 2.5, 0), to = Vec(2, 0, 0), kind = "drop", both = false },  -- off the ledge only
+  },
 }
 nav.cost("mud", 5)          -- a metre of mud counts as 5 of plain ground: paths go round unless that's far
 local path, partial, links = nav.path(a, b)   -- links: indices of corners where a link starts (it ends at the next)
@@ -409,8 +415,12 @@ local path, partial, links = nav.path(a, b)   -- links: indices of corners where
 
 - Up to 62 area names; `nav.cost` holds across rebuilds and applies to
   crowds too. A link's ends must be within its `radius` (0.6 m) of the
-  mesh; `both = false` makes it one way (a drop). Crowds (`crowd.*`) cross
-  links by themselves; `ai.*` creatures don't take them yet.
+  mesh; `both = false` makes it one way (a drop). `kind` is how a creature
+  crosses it: `"jump"` (the default) arcs over, `"ladder"` climbs straight
+  up at the `from` end and steps off (or on, going down), `"drop"` falls.
+  Crowds (`crowd.*`) and `ai.*` creatures both cross links by themselves;
+  a creature fires `Crosses {who, kind, from, to}` as it sets off and
+  `Lands {who, kind, at}` at the far end (play a sound, a dust puff).
 
 ## Crowds
 
@@ -458,8 +468,9 @@ local pos, yaw = models.position(wolf)
 ```
 
 - A clip name per thing it does (`idle`, `walk`, `run`, `attack`, `alert`,
-  `eat`, `sleep`, ...). A missing clip is fine: running falls back to the
-  walk clip, anything else to idle. Attacks play once, the rest loop.
+  `eat`, `sleep`, `jump`, `climb`, `fall`, ...). A missing clip is fine:
+  running and climbing fall back to the walk clip, falling to the jump
+  clip, anything else to idle. Attacks and jumps play once, the rest loop.
 - Height comes from the ground under it (the level's collision), and it
   only sees what isn't behind a wall.
 - `ai.actor` ids start at 1,000,000 so they never meet a model's number.

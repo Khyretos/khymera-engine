@@ -48,6 +48,9 @@ class GraphWires;
 // - Drag the empty canvas to move around; the wheel, pinch, the zoom
 //   buttons or the triggers zoom. pan()/zoom() take two-finger gestures
 //   and the right stick (the sandbox routes them here).
+// - Group, then tap blocks, then Make a block: they become your own block
+//   (kke::NodeGraph::makeBlock), listed under My blocks. Open on it shows
+//   inside, where its Start has its name; Back goes out again.
 class GraphEditor {
 public:
     GraphEditor();
@@ -108,6 +111,11 @@ private:
     int nodeFromElement(Rml::Element* e) const;
 
     void rebuild();                 // the blocks, from the graph
+    void rebuildList();             // the list of blocks to add, and the title
+    const kke::NodeDef* def(const kke::GraphNode& n) const;
+    bool visible(const kke::GraphNode& n) const; // at the level being shown
+    void enter(int block);          // show inside one of the graph's own blocks (0: the graph)
+    void groupPicked();             // Make a block from the picked ones
     void rebuildLua();
     void updateStatus();
     void applyTransform();
@@ -145,6 +153,13 @@ private:
 
     int m_selectedNode = 0;
     int m_selectedLink = -1;      // index into m_graph->links
+
+    // Your own blocks (ENG-F51): which one is shown (0: the graph), and
+    // the blocks picked to make a new one.
+    int m_view = 0;
+    bool m_picking = false;
+    std::vector<int> m_picked;
+    std::string m_notice;         // why a block couldn't be made
 
     // A wire let go on empty canvas: the blocks that fit it.
     bool m_fitsOpen = false;
