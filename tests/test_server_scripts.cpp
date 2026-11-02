@@ -2,6 +2,8 @@
 // sv_ scripts run headless, what they spawn reaches every client, and
 // net.send works both ways, over a loopback network.
 
+#include "kke/RigidWorld.h"
+#include "kke/ScriptBreakables.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
@@ -47,6 +49,7 @@ struct Game {
     std::map<uint16_t, SpawnMsg> spawns;
     std::vector<uint16_t> despawns;
     std::vector<GameEventMsg> events;
+    std::vector<BreakMsg> breaks;
     std::vector<std::string> logs, warnings;
     double now = 0;
 
@@ -67,6 +70,7 @@ struct Game {
         client->onSpawn = [this](const SpawnMsg& m) { spawns[m.id] = m; };
         client->onDespawn = [this](uint16_t id) { despawns.push_back(id); };
         client->onEvent = [this](const GameEventMsg& e) { events.push_back(e); };
+        client->onBreak = [this](const BreakMsg& m) { breaks.push_back(m); };
         EXPECT_TRUE(client->connect("localhost", server->config().port, name, ""));
     }
     void run(double seconds) {
@@ -175,6 +179,50 @@ TEST(ServerScripts, SpawnsReachPlayersAndMoveInSnapshots) {
     g.run(0.5);
     EXPECT_TRUE(g.logged("bye Kees"));
     EXPECT_EQ(g.server->scripts()->bodyCount(), 1u);
+}
+
+// G13: breakable.box on the server; a player's copy breaks along its bonds.
+TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
+    const std::string dir = tempDir("breakables");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_glass.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        pane = breakable.box{ pos = Vec(0, 1, 0), size = Vec(1.4, 2, 0.1), material = "glass", arm = 0.2, seed = 5 }
+        shared.pane = pane
+        hook.Add("Break", "glass", function(id) print("broke " .. id .. " into " .. breakable.pieces(id)) end)
+        hook.Add("PlayerJoin", "shoot", function()
+            physics.sphere{ pos = Vec(0, 1.1, -3), radius = 0.2, velocity = Vec(0, 0, 18), density = 7800 }
+        end)
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(2.0);
+    EXPECT_TRUE(g.logged("broke 1 into"));
+    uint16_t paneNet = 0;
+    for (const auto& [id, m] : g.spawns)
+        if (m.kind == kke::script_net::kSpawnRigidBox) paneNet = id;
+    ASSERT_NE(paneNet, 0);
+    ASSERT_FALSE(g.breaks.empty());
+    // The player's game builds the same pane and follows the server's bonds.
+    kke::RigidWorld w;
+    kke::ScriptBreakables mine(w);
+    const auto desc = kke::script_net::decodeRigidBox(g.spawns.at(paneNet).desc);
+    ASSERT_TRUE(desc.has_value());
+    const uint32_t copy = mine.make(*desc, "(host)");
+    ASSERT_NE(copy, 0u);
+    mine.rigid().setBreakableFollower(copy, true);
+    kke::RigidBreakables& server = g.server->scripts()->breakables()->rigid();
+    for (const BreakMsg& m : g.breaks) {
+        EXPECT_EQ(m.id, paneNet);
+        ASSERT_EQ(m.seed, mine.rigid().breakableSeed(copy));
+        mine.rigid().applyBrokenBorders(copy, std::vector<std::pair<uint32_t, uint32_t>>(m.borders.begin(), m.borders.end()));
+    }
+    EXPECT_GT(server.bodyCount(1), 1u);
+    EXPECT_EQ(mine.rigid().bodyCount(copy), server.bodyCount(1));
+    // Removing it removes it for the players.
+    g.server->command("lua breakable.remove(shared.pane)");
+    g.run(0.3);
+    EXPECT_NE(std::find(g.despawns.begin(), g.despawns.end(), paneNet), g.despawns.end());
 }
 
 TEST(ServerScripts, PlayersPushWhatScriptsSpawn) {

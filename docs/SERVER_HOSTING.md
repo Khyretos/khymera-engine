@@ -348,10 +348,15 @@ game's `scripts/` folder next to the server, or point `"scripts"`
   the players watch, docs/SCRIPTING.md "Synced tables") and `server.*`: `name()`, `say(text)`,
   `kick(player, reason)`, `score(board, player, score)` (the cheat-proof
   way to post scores: the server decides them) and `top(board [, n])`.
-  Breakables (FEMFX) aren't on the server yet.
+  `breakable.*` (`box`, `remove`, `broken`, `pieces`, `count`, `blast`):
+  the pre-cut boxes of a game without FEMFX (docs/BREAKABLES.md "Without
+  FEMFX"). They break on the server, and every player's copy breaks
+  along the same bonds (docs/NETWORKING.md "Breakables"). The players'
+  game has to be built without FEMFX for these; FEMFX breakables aren't
+  on the server.
 - **Hooks**: `Init`, `Think(dt)`, `Tick(dt, tick)`, `Contact(c)`,
   `NetMessage(name, data, from)`, `PlayerJoin(id, name)`,
-  `PlayerLeave(id, name)`, `Shutdown`.
+  `PlayerLeave(id, name)`, `Break(id)`, `Shutdown`.
 - **Same sandbox as in a game**: no files, no OS, a memory cap, and a
   runaway loop stops that script, not the server. A broken script is
   reported in the log and the others run on.

@@ -36,8 +36,15 @@
 // docs/SCRIPTING.md). Other scripts are the players' (UI, camera, input)
 // and don't load here. Hooks: Init, Think(dt), Tick(dt, tick),
 // Contact(c), NetMessage(name, data, from), PlayerJoin(id, name),
-// PlayerLeave(id, name), Shutdown. Breakables (FEMFX) aren't on the
-// server yet: breakable.* is absent.
+// PlayerLeave(id, name), Shutdown, Break(id).
+//
+//   breakable.* box, remove, broken, pieces, count, blast: pre-cut boxes
+//               that break on the server's Jolt world (kke::ScriptBreakables,
+//               docs/BREAKABLES.md "Without FEMFX"); every player builds the
+//               same box, and its copy breaks along the bonds the server's
+//               broke (docs/NETWORKING.md "Breakables"). Players' games
+//               need to be built without FEMFX for those (the FEMFX kind
+//               isn't on the server).
 //
 // Built with KKE_ENABLE_NET and Lua.
 
@@ -57,6 +64,7 @@
 
 namespace kke {
 class RigidWorld;
+class ScriptBreakables;
 }
 
 namespace kke::server {
@@ -112,6 +120,7 @@ public:
 
     ScriptVM& vm() { return *m_vm; }
     size_t bodyCount() const { return m_bodies.size(); }
+    ScriptBreakables* breakables() { return m_breakables.get(); } // null without a world
     std::vector<std::string> scripts() const; // loaded file names
 
 private:
@@ -123,6 +132,8 @@ private:
     };
     void bind();
     void bindPhysics();
+    void bindBreakables();
+    void sendBreaks();                       // borders the server's boxes broke since last time
     void release(const std::string& source); // everything `source` made
     // Runs a net.call handler all or nothing (ScriptCalls::Link::atomically).
     bool runAtomically(const std::function<bool()>& run);
@@ -146,6 +157,9 @@ private:
     bool m_inCall = false;
     std::vector<std::function<void()>> m_held;
     std::vector<uint32_t> m_spawnedInCall;
+    std::vector<uint32_t> m_boxesInCall;
+    std::unique_ptr<ScriptBreakables> m_breakables;
+    std::map<uint16_t, size_t> m_sentBorders; // box network id -> broken bonds sent
     std::unique_ptr<Leaderboard> m_boardsBefore;
     std::vector<std::string> m_files;
     std::vector<Body> m_bodies;

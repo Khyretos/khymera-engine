@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -49,6 +50,8 @@ public:
     void forgetNetIds();
     // For a client: a box built from the host's description takes its id.
     void setNetId(uint32_t id, uint16_t netId);
+    // (id, network id) of every box that has one.
+    std::vector<std::pair<uint32_t, uint16_t>> netIds() const;
     // After the world stepped this frame, with its contacts. Returns the
     // ids that broke for the first time (for the Break hook).
     std::vector<uint32_t> update(float dt, const std::vector<RigidWorld::Contact>& contacts);

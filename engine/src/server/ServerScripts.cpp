@@ -5,6 +5,7 @@
 
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"
+#include "kke/ScriptBreakables.h"
 #endif
 
 #include <lauxlib.h>
@@ -60,7 +61,11 @@ uint16_t ServerScripts::nextNetId() {
     for (int tries = 0; tries < 0x8000; ++tries) {
         const uint16_t id = m_nextNet;
         m_nextNet = m_nextNet == 0xFFFF ? 0x8000 : static_cast<uint16_t>(m_nextNet + 1);
-        if (std::none_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.netId == id; })) return id;
+        if (std::any_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.netId == id; })) continue;
+#if KKE_ENABLE_JOLT
+        if (m_breakables && m_breakables->idOfNet(id)) continue;
+#endif
+        return id;
     }
     return 0;
 }
@@ -131,6 +136,10 @@ void ServerScripts::update(double now, float dt) {
     if (RigidWorld* w = m_services.world) {
         // Always taken, so contacts don't pile up while no script listens.
         const std::vector<RigidWorld::Contact> contacts = w->takeContacts();
+        if (m_breakables) {
+            for (uint32_t id : m_breakables->update(dt, contacts)) m_vm->callHook("Break", int(id));
+            sendBreaks();
+        }
         if (m_vm->hookCount("Contact") > 0) {
             int n = 0;
             for (const RigidWorld::Contact& c : contacts) {
@@ -201,6 +210,9 @@ void ServerScripts::shutdown() {
     m_files.clear();
     m_calls.reset(); // their callbacks live in the vm
     m_tables.reset();
+#if KKE_ENABLE_JOLT
+    m_breakables.reset();
+#endif
 #if KKE_ENABLE_JOLT
     if (RigidWorld* w = m_services.world)
         for (const auto& [id, body] : m_capsules) w->remove(body);
@@ -302,6 +314,13 @@ bool ServerScripts::runAtomically(const std::function<bool()>& run) {
         for (const auto& f : held) f();
     } else {
         // Its spawns were never announced: they just go.
+#if KKE_ENABLE_JOLT
+        for (uint32_t id : m_boxesInCall)
+            if (m_breakables) {
+                m_breakables->setNetId(id, 0);
+                m_breakables->remove(id);
+            }
+#endif
         for (uint32_t id : m_spawnedInCall) {
 #if KKE_ENABLE_JOLT
             if (m_services.world) m_services.world->remove(id);
@@ -311,6 +330,7 @@ bool ServerScripts::runAtomically(const std::function<bool()>& run) {
         if (m_boardsBefore && m_services.leaderboards) *m_services.leaderboards = *m_boardsBefore;
     }
     m_spawnedInCall.clear();
+    m_boxesInCall.clear();
     m_boardsBefore.reset();
     return ok;
 }
@@ -331,6 +351,9 @@ void ServerScripts::release(const std::string& source) {
 #endif
     }
     std::erase_if(m_bodies, [&](const Body& b) { return b.source == source; });
+#if KKE_ENABLE_JOLT
+    if (m_breakables) m_breakables->release(source);
+#endif
 }
 
 std::string ServerScripts::command(const std::string& cmd, const std::string& arg) {
@@ -569,6 +592,7 @@ void ServerScripts::bind() {
     }, limits);
     m_tables->bind();
     bindPhysics();
+    bindBreakables();
     bindGameRules(vm, m_rules);
     if (m_services.store) {
         m_store = std::make_unique<ScriptStore>(*m_services.store, m_services.game);
@@ -674,6 +698,49 @@ void ServerScripts::bindPhysics() {
         return 1;
     });
     vm.registerFunction("physics", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_bodies.size())); return 1; });
+#endif
+}
+
+// breakable.*: the same pre-cut boxes as a game without FEMFX
+// (kke::ScriptBreakables), spawned on every player's machine
+// (script_net::kSpawnRigidBox); the server breaks them and sends the bonds.
+void ServerScripts::bindBreakables() {
+#if KKE_ENABLE_JOLT
+    if (!m_services.world) return;
+    m_breakables = std::make_unique<ScriptBreakables>(*m_services.world);
+    m_breakables->maxPerScript = maxBodiesPerScript;
+    m_breakables->onMade = [this](uint32_t id, const std::string&, const std::vector<uint8_t>& desc) -> uint16_t {
+        const uint16_t netId = nextNetId();
+        if (!netId) return 0;
+        net::SpawnMsg m{ netId, script_net::kSpawnRigidBox, desc };
+        effect([this, m = std::move(m)] { m_net.spawn(m, true); });
+        if (m_inCall) m_boxesInCall.push_back(id);
+        return netId;
+    };
+    m_breakables->onGone = [this](uint16_t netId) {
+        effect([this, netId] {
+            m_net.despawn(netId);
+            m_net.forgetBreaks(netId);
+            m_sentBorders.erase(netId);
+        });
+    };
+    m_breakables->bind(*m_vm);
+#endif
+}
+
+void ServerScripts::sendBreaks() {
+#if KKE_ENABLE_JOLT
+    RigidBreakables& rigid = m_breakables->rigid();
+    for (const auto& [id, netId] : m_breakables->netIds()) {
+        const size_t count = rigid.brokenBorderCount(id);
+        size_t& sent = m_sentBorders[netId];
+        if (count == sent) continue;
+        sent = count;
+        std::vector<std::pair<uint16_t, uint16_t>> borders;
+        for (const auto& [a, b] : rigid.brokenBorders(id))
+            if (a <= net::kMaxChunkId && b <= net::kMaxChunkId) borders.emplace_back(static_cast<uint16_t>(a), static_cast<uint16_t>(b));
+        m_net.breakBorders(netId, rigid.breakableSeed(id), borders);
+    }
 #endif
 }
 

@@ -206,6 +206,13 @@ void ScriptBreakables::setNetId(uint32_t id, uint16_t netId) {
         if (i.id == id) i.netId = netId;
 }
 
+std::vector<std::pair<uint32_t, uint16_t>> ScriptBreakables::netIds() const {
+    std::vector<std::pair<uint32_t, uint16_t>> out;
+    for (const Item& i : m_items)
+        if (i.netId) out.emplace_back(i.id, i.netId);
+    return out;
+}
+
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_rigid.step(dt, contacts);
     std::vector<uint32_t> broke;
