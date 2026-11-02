@@ -31,14 +31,66 @@ python3 tools/packaging/web/serve.py dist/web/starter_game   # then open http://
 | File | What it is |
 |---|---|
 | `index.html` | The page: a full-window canvas, a loading bar, and plain messages when the browser can't run the game |
-| `<game>.js`, `<game>.wasm` | The engine and the game |
-| `<game>.data`, `<game>.data.js` | The game's files (scripts, models, scenes, moods, shaders, fonts) and their loader |
+| `<game>.js`, `<game>.wasm.gz` | The engine and the game |
+| `<game>.data.gz`, `<game>.data.js` | The game's files (scripts, models, scenes, moods, shaders, fonts) and their loader |
+| `<game>.late.gz`, `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
 | `kke-isolation.js` | Cross-origin isolation for hosts that can't set headers (see below) |
+| `kke-saves.js` | Keeps what the game writes in the browser (see "Saves in the browser") |
 | `LICENSE.txt`, `THIRD_PARTY_LICENSES.txt` | Ours, and every third-party part linked in, Emscripten's runtime too |
 
 The game's files are what its CMake copies into `bin/` (the same files a
 desktop download has), minus other games. Paid art packs never go in: the
 export refuses, as `package.sh` does for downloads.
+
+## Download size
+
+Static hosts (itch.io too) send `.wasm` and `.data` files as they are, so
+the export gzips them and the page unpacks them itself
+(`DecompressionStream`; a host that unpacks them on the way is fine too).
+And the big fonts the game can start without, Noto Sans CJK (19 MB) and
+the color emoji (11 MB), come after the start: until they arrive, a second
+or so later on a fast line, Chinese, Japanese and Korean text and emoji
+show as boxes, then the UI picks them up (`kke::lateFilesArrived`,
+kke/LateFiles.h).
+
+| starter_game | Before it starts | While it runs |
+|---|---|---|
+| Before (one .data, plain .wasm) | 90 MB | none |
+| Now | 23 MB (wasm 5.7 MB, data 16.8 MB) | 25.5 MB |
+
+Measured in headless Chromium from a local server: the game runs 2.5 s
+after the page opens and has its late fonts 1.2 s later. `--late PATTERN`
+moves more files to after the start (a game's music, say); `--no-late`
+keeps everything in the first download. The zip itself stays ~48 MB.
+
+## Saves in the browser
+
+The engine writes its files where it does on a PC (settings.json, save
+slots, replays, the character creator's characters); in a browser those
+live in the page's memory. `kke-saves.js` copies every file the game
+wrote or changed into the browser's IndexedDB a moment later (every 2 s
+when something changed, and when the tab is hidden or closed) and puts
+them back before `main()` the next time the page opens, after the game's
+own files, so a saved settings.json wins. The engine does nothing for it,
+and it watches the whole file system rather than one save folder (games
+save in several places). The engine's model cache comes along too, which
+makes the second start faster.
+
+The saves stay in that browser on that device, for that page's address:
+clearing the site's data deletes them. Cloud saves
+([SAVING.md](SAVING.md)) carry them further.
+
+## Sound
+
+A browser plays the engine's mixer through an AudioWorklet
+(`engine/src/modules/WebAudioOutput.cpp`): a thread mixes 32 ms ahead
+into a ring in the game's shared memory, and a few lines of JavaScript on
+the browser's audio thread copy it out, so a slow frame on the main
+thread no longer starves the sound (miniaudio's web backend used the
+deprecated ScriptProcessorNode, on the main thread). Browsers start sound
+only after the player clicks, taps or presses a key on the page; until
+then the mixer runs on at real time and drops what it mixes, so sounds
+end when they should.
 
 ## Putting it online
 
@@ -78,7 +130,7 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
 - **Flags for everything** (`cmake/web.cmake`): every library is compiled
   with `-pthread` and `-fexceptions`, no shared libraries, and each game
   links with WebGL2, a growing memory and a pool of workers started with
-  the page (`KKE_WEB_WORKER_POOL`, 4 x `KKE_WEB_CORES` + 8 = 24; the engine counts at most `KKE_WEB_CORES`, 4, cores in a browser).
+  the page (`KKE_WEB_WORKER_POOL`, 4 x `KKE_WEB_CORES` + 9 = 25; the engine counts at most `KKE_WEB_CORES`, 4, cores in a browser).
 - **The renderer:** a web build always starts on the GL tier as GLES 3.0
   (`gpuBackendFromEnvironment`), which is WebGL2. The Vulkan code is
   compiled in but never started (volk finds no driver), the same as a
@@ -121,6 +173,5 @@ python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=..
 | FEMFX (melting, deformable objects) | x86 AVX code | The SIMD port (P2, sse2neon/SIMDe also gives WebAssembly SIMD) |
 | Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
-| Smaller downloads | starter_game is 48 MB zipped: the mannequin FBX (24 MB) and the CJK font (19 MB) are most of it | Cook the mannequin; fetch a script's font only when its language is picked |
-| Sound before the first click | Browsers start audio only after the player touches the page; Chromium warns that miniaudio uses ScriptProcessorNode | miniaudio's AudioWorklet backend (`-sAUDIO_WORKLET`) |
-| Saving to the player's disk | A browser keeps files in its own storage | IndexedDB through Emscripten's IDBFS (linked in, not wired to `kke::storage` yet) |
+| Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |
+| Saves on the player's disk or in the cloud | A browser keeps files in its own storage (IndexedDB, "Saves in the browser") | Cloud saves (SAVING.md) through a WebSocket or HTTPS backend |

@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- A game exported for the web (tools/packaging/web_export.py, docs/WEB.md).
-     @GAME@.js and .wasm are the engine and the game; @GAME@.data holds its
-     files (scripts, models, shaders, fonts), loaded before it starts. -->
+     @GAME@.js and .wasm.gz are the engine and the game; @GAME@.data.gz holds its
+     files (scripts, models, shaders, fonts), loaded before it starts;
+     @GAME@.late.gz the big fonts, fetched while it runs. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -28,6 +29,7 @@
 <div id="overlay"><div>@TITLE@</div><div id="bar"><div></div></div><div id="status">Loading…</div><div id="error"></div></div>
 <div id="stats" hidden></div>
 <script src="kke-isolation.js"></script>
+<script src="kke-saves.js"></script>
 <script>
   // Threads need SharedArrayBuffer, which a browser gives only to a page served
   // with the cross-origin isolation headers. kke-isolation.js adds them where the
@@ -52,10 +54,89 @@
       if (m) bar.style.width = (100 * Number(m[1]) / Number(m[2])) + '%';
       status.textContent = text.replace(/\(.*\)/, '').trim() || 'Starting…';
     },
-    onRuntimeInitialized: () => { overlay.classList.add('hidden'); Module.canvas.focus(); },
+    onRuntimeInitialized: () => {
+      overlay.classList.add('hidden');
+      Module.canvas.focus();
+      if (@LATE@) fetchLateFiles();
+    },
     onAbort: (what) => fail('The game stopped: ' + what),
   };
   window.addEventListener('error', (e) => fail(String(e.message || e)));
+
+  // The .wasm and .data come gzipped (a static host sends them as they are)
+  // and are unpacked here. A host that unpacks them itself (Content-Encoding:
+  // gzip) hands over plain bytes, which are used as they are.
+  const SIZES = @SIZES@; // the gzipped sizes, for the bar when the host sends no Content-Length
+  const loaded = {};
+  function progress(name, done, total) {
+    loaded[name] = { done, total };
+    let d = 0, t = 0;
+    for (const v of Object.values(loaded)) { d += v.done; t += v.total; }
+    bar.style.width = (t ? 100 * d / t : 0) + '%';
+    status.textContent = `Downloading… ${(d / 1e6).toFixed(1)} of ${(t / 1e6).toFixed(1)} MB`;
+  }
+  async function download(name, onProgress) {
+    const response = await fetch(name);
+    if (!response.ok) throw new Error(`${name}: ${response.status} ${response.statusText}`);
+    const total = Number(response.headers.get('Content-Length')) || SIZES[name] || 0;
+    const reader = response.body.getReader();
+    const chunks = [];
+    let done = 0;
+    for (;;) {
+      const { done: end, value } = await reader.read();
+      if (end) break;
+      chunks.push(value);
+      done += value.length;
+      if (onProgress) onProgress(name, done, Math.max(total, done));
+    }
+    const blob = new Blob(chunks);
+    const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (head[0] !== 0x1f || head[1] !== 0x8b) return blob.arrayBuffer();
+    return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  function addScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(src + ' could not be loaded'));
+      document.body.appendChild(s);
+    });
+  }
+  async function start() {
+    const [wasm, data] = await Promise.all([download('@GAME@.wasm.gz', progress), download('@GAME@.data.gz', progress)]);
+    status.textContent = 'Starting…';
+    Module.getPreloadedPackage = (name) => (name.endsWith('@GAME@.data') ? data : null);
+    Module.instantiateWasm = (imports, ready) => {
+      WebAssembly.instantiate(wasm, imports).then((r) => ready(r.instance, r.module),
+                                                  (e) => fail('The game could not start: ' + e));
+      return {};
+    };
+    await addScript('@GAME@.data.js'); // the loader first: it takes the package before the engine runs
+    if (window.kkeSaves) kkeSaves.attach(Module, '@GAME@');
+    await addScript('@GAME@.js');
+  }
+
+  // The big fonts (CJK, emoji) arrive while the game runs; the engine sees
+  // Module.kkeLateFiles go up (kke::platform::lateFilesArrived) and the UI
+  // loads them.
+  async function fetchLateFiles() {
+    try {
+      const listing = await (await fetch('@GAME@.late.json')).json();
+      const bytes = new Uint8Array(await download('@GAME@.late.gz'));
+      let at = 0;
+      for (const f of listing.files) {
+        const dir = '/' + f.path.split('/').slice(0, -1).join('/');
+        Module.FS.mkdirTree(dir);
+        Module.FS.writeFile('/' + f.path, bytes.subarray(at, at + f.size));
+        if (window.kkeSaves) kkeSaves.ignore('/' + f.path);
+        at += f.size;
+      }
+      Module.kkeLateFiles = (Module.kkeLateFiles | 0) + 1;
+    } catch (e) {
+      console.warn('The late files (CJK and emoji fonts) could not be loaded: ' + e);
+    }
+  }
   // index.html?stats: the frame times, against the 16.7 ms a 60 fps frame has.
   // "work" is the game's own time in a frame (the engine times it while it
   // waits for the browser, engine/src/Window.cpp); "shown" is the time between
@@ -77,13 +158,10 @@
     fail('This browser can\'t run the game here: it needs cross-origin isolation (SharedArrayBuffer).');
   } else if (!document.createElement('canvas').getContext('webgl2')) {
     fail('This browser has no WebGL2, which the game draws with.');
+  } else if (typeof DecompressionStream === 'undefined') {
+    fail('This browser is too old for the game (it has no DecompressionStream).');
   } else if (window.crossOriginIsolated) {
-    for (const src of ['@GAME@.data.js', '@GAME@.js']) {
-      const s = document.createElement('script');
-      s.src = src;
-      s.async = false; // in this order: the data loader first
-      document.body.appendChild(s);
-    }
+    start().catch((e) => fail('The game could not be loaded: ' + (e && e.message || e)));
   } else {
     status.textContent = 'Preparing the page…'; // kke-isolation.js reloads it
   }

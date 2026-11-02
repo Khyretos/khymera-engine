@@ -44,15 +44,15 @@ add_compile_definitions(FMT_CONSTEVAL=)
 # thread count comes from), and the pool holds what that many cores can ask
 # for at once: the task pool, Jolt's and the skinning workers (a core each),
 # a burst of loader threads (a core each), and the long-lived ones (logging,
-# background jobs, streaming, the sky's workers).
+# background jobs, streaming, the sky's workers, the sound mixer's).
 set(KKE_WEB_CORES 4 CACHE STRING "Cores the engine uses in a browser (threads per pool)")
-# Empty: 4 x KKE_WEB_CORES + 8. (Named anew: build folders from before
+# Empty: 4 x KKE_WEB_CORES + 9. (Named anew: build folders from before
 # kept KKE_WEB_THREAD_POOL=8 in their cache.)
-set(KKE_WEB_WORKER_POOL "" CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE); empty = 4 x KKE_WEB_CORES + 8")
+set(KKE_WEB_WORKER_POOL "" CACHE STRING "Web Workers started with the page (PTHREAD_POOL_SIZE); empty = 4 x KKE_WEB_CORES + 9")
 if(KKE_WEB_WORKER_POOL)
     set(_kke_web_pool ${KKE_WEB_WORKER_POOL})
 else()
-    math(EXPR _kke_web_pool "4 * ${KKE_WEB_CORES} + 8")
+    math(EXPR _kke_web_pool "4 * ${KKE_WEB_CORES} + 9")
 endif()
 add_compile_definitions(KKE_WEB_CORES=${KKE_WEB_CORES})
 # Memory. With threads, a memory that grows makes every JavaScript access to

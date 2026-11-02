@@ -9,9 +9,21 @@ writes dist/web/starter_game/ and dist/web/starter_game.zip:
 
     index.html          the page (tools/packaging/web/index.html)
     kke-isolation.js    cross-origin isolation where the host can't set headers
-    <game>.js, .wasm    the engine and the game
-    <game>.data(.js)    the game's files (scripts, models, shaders, fonts) and their loader
+    kke-saves.js        keeps what the game writes (settings, saves) in the browser
+    <game>.js           the engine's JavaScript side
+    <game>.wasm.gz      the engine and the game, gzipped
+    <game>.data.gz      the game's files (scripts, models, shaders, fonts), gzipped
+    <game>.data.js      their loader
+    <game>.late.gz      big files the game can start without (the CJK and emoji
+    <game>.late.json    fonts), fetched once it runs, and their list
     THIRD_PARTY_LICENSES.txt, LICENSE.txt
+
+Gzipped, because static hosts (itch.io too) send .wasm and .data as they
+are: the page unpacks them itself (DecompressionStream), so a player
+downloads ~23 MB before starter_game starts instead of ~90 MB. The late
+files follow while they play; until they arrive, Chinese, Japanese and
+Korean text and emoji show as boxes (--late adds files, --no-late keeps
+everything in the first download).
 
 The zip uploads to itch.io as it is (an HTML game; tick "SharedArrayBuffer
 support"). The folder plays from any static host; try it on this machine with
@@ -23,6 +35,9 @@ art packs never go in: as tools/packaging/package.sh does, the export refuses
 when anything that looks like one is there (cooked files, KKECOOK2, pass).
 """
 import argparse
+import fnmatch
+import gzip
+import json
 import os
 import re
 import shutil
@@ -39,6 +54,10 @@ SKIP_SUFFIXES = {'.log', '.a', '.ini', '.cmake'}
 SKIP_DIRS = {'benchmark', 'android-libs'}
 # The one FBX that ships (Quaternius' CC0 mannequin, docs/DEPENDENCIES.md).
 ALLOWED_FBX = {'assets/animations/UAL1_Standard.fbx'}
+# Fetched after the game starts (big, and only some players need them):
+# 19 MB of CJK glyphs and 11 MB of emoji. The UI picks them up when they
+# arrive (kke::platform::lateFilesArrived, UiModule).
+LATE_FILES = ('assets/fonts/NotoSansCJK-Regular.ttc', 'assets/fonts/NotoColorEmoji.ttf')
 
 
 def die(message):
@@ -101,6 +120,9 @@ def main():
     parser.add_argument('--game', required=True, help='the game target, e.g. starter_game')
     parser.add_argument('--out', required=True, help='where <game>/ and <game>.zip go')
     parser.add_argument('--title', help="the page's title (default: the game's name)")
+    parser.add_argument('--late', action='append', metavar='PATTERN',
+                        help='more files (relative to bin/, wildcards allowed) to fetch after the game starts')
+    parser.add_argument('--no-late', action='store_true', help='everything in the first download')
     args = parser.parse_args()
 
     build = Path(args.build).resolve()
@@ -120,8 +142,20 @@ def main():
     out.mkdir(parents=True)
     root = emscripten_root()
 
-    # The game's files, packed into one .data file and its loader.
+    # The game's files, packed into one .data file and its loader; the late
+    # ones into <game>.late.gz (their bytes one after another) and its list.
     files = game_files(bin_dir, game)
+    late_wanted = [] if args.no_late else list(LATE_FILES) + (args.late or [])
+    late = [rel for rel in files if any(fnmatch.fnmatchcase(rel, pattern) for pattern in late_wanted)]
+    files = [rel for rel in files if rel not in late]
+    if late:
+        listing = []
+        with gzip.open(out / f'{game}.late.gz', 'wb', compresslevel=9) as z:
+            for rel in late:
+                data = (bin_dir / rel).read_bytes()
+                z.write(data)
+                listing.append({'path': rel, 'size': len(data)})
+        (out / f'{game}.late.json').write_text(json.dumps({'files': listing}, indent=1), encoding='utf-8')
     with tempfile.TemporaryDirectory() as stage:
         for rel in files:
             dest = Path(stage) / rel
@@ -136,11 +170,20 @@ def main():
         src = bin_dir / f'{game}{suffix}'
         if src.is_file():
             shutil.copy2(src, out / src.name)
+    # Gzipped: the page unpacks them (index.html), as a static host sends them as they are.
+    for name in (f'{game}.wasm', f'{game}.data'):
+        with open(out / name, 'rb') as f, gzip.open(out / f'{name}.gz', 'wb', compresslevel=9) as z:
+            shutil.copyfileobj(f, z)
+        (out / name).unlink()
     title = args.title or game.replace('_', ' ').title()
     page = (WEB / 'index.html').read_text(encoding='utf-8')
     escaped = title.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-    (out / 'index.html').write_text(page.replace('@TITLE@', escaped).replace('@GAME@', game), encoding='utf-8')
+    sizes = {name: (out / name).stat().st_size for name in (f'{game}.wasm.gz', f'{game}.data.gz')}
+    page = page.replace('@TITLE@', escaped).replace('@GAME@', game).replace('@SIZES@', json.dumps(sizes))
+    page = page.replace('@LATE@', 'true' if late else 'false')
+    (out / 'index.html').write_text(page, encoding='utf-8')
     shutil.copy2(WEB / 'kke-isolation.js', out / 'kke-isolation.js')
+    shutil.copy2(WEB / 'kke-saves.js', out / 'kke-saves.js')
 
     # Licences: ours, and every third-party part linked in, Emscripten's runtime too.
     shutil.copy2(REPO / 'LICENSE', out / 'LICENSE.txt')
@@ -156,9 +199,11 @@ def main():
                 z.write(path, path.relative_to(out).as_posix())
 
     sizes = {p.name: p.stat().st_size for p in out.iterdir() if p.is_file()}
-    total = sum(sizes.values())
-    print(f'{out}: {len(files)} game files, {total / 1e6:.1f} MB '
-          f'(wasm {sizes[game + ".wasm"] / 1e6:.1f} MB, data {sizes[game + ".data"] / 1e6:.1f} MB); zip {archive.stat().st_size / 1e6:.1f} MB')
+    first = sum(size for name, size in sizes.items() if not name.startswith(f'{game}.late.'))
+    later = sum(size for name, size in sizes.items() if name.startswith(f'{game}.late.'))
+    print(f'{out}: {len(files)} game files + {len(late)} late; download before it starts {first / 1e6:.1f} MB '
+          f'(wasm {sizes[game + ".wasm.gz"] / 1e6:.1f} MB, data {sizes[game + ".data.gz"] / 1e6:.1f} MB gzipped), '
+          f'then {later / 1e6:.1f} MB while it runs; zip {archive.stat().st_size / 1e6:.1f} MB')
 
 
 if __name__ == '__main__':

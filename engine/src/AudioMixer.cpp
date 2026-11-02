@@ -633,7 +633,7 @@ void AudioMixer::mix(float* out, int frames) {
                                                 : glm::vec3(0.0f, 0.0f, -1.0f);
             m_spatializer->process(v.id, m_hrtfBlock.data(), frames, local, v.prevGainL, gl, out);
         }
-        v.cursor = size_t(pos * 65536.0);
+        v.cursor = uint64_t(pos * 65536.0);
         v.prevGainL = gl;
         v.prevGainR = gr;
         v.prevDelay[0] = delay[0];

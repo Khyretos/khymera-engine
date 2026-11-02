@@ -6,6 +6,7 @@
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
 #include "kke/Subtitles.h"
+#include "kke/LateFiles.h"
 #include "kke/Log.h"
 #include "kke/EngineSettings.h"
 #include "kke/modules/AudioModule.h"
@@ -347,6 +348,20 @@ void UiModule::showScreenButtonPressed(uint64_t pointer, Rml::Element* button) {
 
 void UiModule::frameStart(const UpdateContext& ctx) {
     if (!m_context || !m_app) return;
+    if (const unsigned late = lateFilesArrived(); late != m_lateFiles) {
+        // Fonts a web export fetched after the start (kke/LateFiles.h): load
+        // them, then drop the glyph caches so text already on screen is
+        // shaped again and picks up the glyphs that were boxes (documents
+        // made from memory can't be reloaded from their files).
+        m_lateFiles = late;
+        const bool emoji = !m_emojiLoaded && Rml::LoadFontFace("assets/fonts/NotoColorEmoji.ttf", /*fallback_face=*/true);
+        m_emojiLoaded = m_emojiLoaded || emoji;
+        const size_t faces = m_worldFonts.size();
+        loadLanguageFonts();
+        log::get(name())->info("fonts fetched after the start: emoji {}, {} more world face(s)", emoji ? "loaded" : "unchanged",
+                               m_worldFonts.size() - faces);
+        Rml::ReleaseFontResources();
+    }
     Subtitles::get().update(ctx.dt);
     syncSubtitles();
     doAccessActions();
@@ -506,10 +521,23 @@ void UiModule::init(Application& app) {
             log::get(name())->info("optional font face '{}' not found -- bold/italic text will use the regular face", face);
         }
     }
-    if (!Rml::LoadFontFace("assets/fonts/NotoColorEmoji.ttf", /*fallback_face=*/true)) {
+#ifdef __EMSCRIPTEN__
+    // A web export fetches it once the game runs (kke/LateFiles.h).
+    std::error_code emojiError;
+    m_emojiLoaded = std::filesystem::exists("assets/fonts/NotoColorEmoji.ttf", emojiError) &&
+                    Rml::LoadFontFace("assets/fonts/NotoColorEmoji.ttf", /*fallback_face=*/true);
+#else
+    m_emojiLoaded = Rml::LoadFontFace("assets/fonts/NotoColorEmoji.ttf", /*fallback_face=*/true);
+#endif
+    if (!m_emojiLoaded) {
+#ifdef __EMSCRIPTEN__
+        log::get(name())->info("NotoColorEmoji.ttf not here yet: emoji show once the page has fetched it");
+#else
         std::cerr << "[ui] warning: failed to load bundled NotoColorEmoji.ttf — "
                      "emoji will not render." << std::endl;
+#endif
     }
+    m_lateFiles = lateFilesArrived();
 
     const glm::uvec2 extent = app.frameSize();
     m_context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.x), static_cast<int>(extent.y)));
@@ -979,6 +1007,7 @@ void UiModule::shutdown() {
     m_fontEngine.reset();
     m_worldFonts.clear();
     m_languageFonts.clear();
+    m_emojiLoaded = false;
 }
 
 } // namespace kke

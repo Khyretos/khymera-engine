@@ -289,7 +289,8 @@ private:
     struct Voice {
         uint32_t id = 0;
         VoiceDesc desc;
-        size_t cursor = 0;                        // read position in 1/65536 samples (16.16 fixed point, exact resampling)
+        uint64_t cursor = 0; // read position in 1/65536 samples (48.16 fixed point, exact resampling; 64 bits on 32-bit targets too: a size_t
+                             // stopped every sound longer than 1.4 s at 65536 samples in a browser)
         float transmission = 1.0f;
         float lpState = 0.0f;
         float lastPeak = 0.0f;

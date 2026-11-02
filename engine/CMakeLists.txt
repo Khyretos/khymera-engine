@@ -176,6 +176,7 @@ set(ENGINE_SOURCES
     src/RoomAcoustics.cpp
     src/WavFile.cpp
     src/modules/AudioModule.cpp
+    src/modules/WebAudioOutput.cpp
     src/modules/SoundVisualizerModule.cpp
     src/ParticleFluid.cpp
     src/TaskPool.cpp
@@ -297,6 +298,7 @@ set(ENGINE_SOURCES
     src/Subtitles.cpp
     src/CrashReporter.cpp
     src/WorldFonts.cpp
+    src/LateFiles.cpp
     src/UiText.cpp
     src/UiAccess.cpp
     src/AccessKitBridge.cpp

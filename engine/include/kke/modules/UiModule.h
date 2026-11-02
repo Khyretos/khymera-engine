@@ -190,6 +190,8 @@ private:
     void syncSubtitles();
     std::set<std::string> m_languageFonts; // font files already loaded as fallback faces
     std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
+    bool m_emojiLoaded = false;
+    unsigned m_lateFiles = 0;              // kke::lateFilesArrived() when fonts were last loaded
     std::unique_ptr<Rml::FontEngineInterface> m_fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
     ui::TextComposition m_composition;     // IME: the text being composed, shown in the focused field
     // Screen readers (docs/ACCESSIBILITY.md "Screen reader"): the UI's tree, sent to the platform

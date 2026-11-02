@@ -1,5 +1,7 @@
 #include "kke/modules/AudioModule.h"
 
+#include "WebAudioOutput.h"
+
 #include "kke/Application.h"
 #include "kke/AudioDiffraction.h"
 #include "kke/EditorIcons.h"
@@ -44,6 +46,9 @@ namespace fa = ui::icons::fa;
 
 struct AudioModule::Device {
     ma_device device{};
+#ifdef __EMSCRIPTEN__
+    WebAudioOutput web; // a browser plays through this instead (WebAudioOutput.h)
+#endif
 };
 
 namespace {
@@ -86,8 +91,12 @@ AudioModule::AudioModule(const Settings& s) : settings(s) {}
 AudioModule::~AudioModule() {
     // Only the device, if shutdown() never ran: nothing else (logging) is safe this late.
     if (m_device && m_deviceRunning) {
+#ifdef __EMSCRIPTEN__
+        m_device->web.stop();
+#else
         ma_device_stop(&m_device->device); // see shutdown()
         ma_device_uninit(&m_device->device);
+#endif
     }
 }
 
@@ -137,6 +146,17 @@ void AudioModule::init(Application& app) {
         cfg.pUserData = m_mixer.get();
         // ~10 ms blocks: low latency for impacts without starving a 1-core machine.
         cfg.periodSizeInMilliseconds = 10;
+#ifdef __EMSCRIPTEN__
+        (void)cfg;
+        std::string why;
+        AudioMixer* mixer = m_mixer.get();
+        if (m_device->web.start(settings.sampleRate, [mixer](float* out, int frames) { mixer->mix(out, frames); }, &why)) {
+            m_deviceRunning = true;
+            m_deviceName = WebAudioOutput::name();
+        } else {
+            log->warn("No sound in this browser: {}", why);
+        }
+#else
         if (ma_device_init(nullptr, &cfg, &m_device->device) == MA_SUCCESS) {
             if (ma_device_start(&m_device->device) == MA_SUCCESS) {
                 m_deviceRunning = true;
@@ -148,6 +168,7 @@ void AudioModule::init(Application& app) {
                 ma_device_uninit(&m_device->device);
             }
         }
+#endif
         if (!m_deviceRunning) {
             m_device.reset();
             log->warn("No audio output device; running silent (sounds are still mixed for the visualizer)");
@@ -833,8 +854,13 @@ void AudioModule::shutdown() {
             // PipeWire with an echo-cancel sink as the output), uninit
             // waited for it forever and quitting hung until the watchdog
             // ended the process 8 s later. Stopping wakes the loop.
+#ifdef __EMSCRIPTEN__
+            if (const uint32_t gaps = m_device->web.underruns()) log::get(name())->info("Audio: the browser found the ring empty {} time(s)", gaps);
+            m_device->web.stop();
+#else
             ma_device_stop(&m_device->device);
             ma_device_uninit(&m_device->device);
+#endif
         }
         m_device.reset();
         m_deviceRunning = false;
