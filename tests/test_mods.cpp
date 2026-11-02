@@ -1,6 +1,7 @@
 // The game's packs (ENG-G14, kke/Mods.h): scan, choices, what mounts.
 
 #include "kke/Mods.h"
+#include "kke/modules/ScriptModule.h"
 
 #include <gtest/gtest.h>
 
@@ -43,5 +44,50 @@ TEST(Mods, ScanChoicesAndPackFiles) {
     kke::Mods again;
     again.scan(dir);
     EXPECT_FALSE(again.mounted("a")) << "mods.json kept the choice";
+    fs::remove_all(dir);
+}
+
+// A pack's models, sounds, scenes and UI files replace the game's by their
+// path in the game's folder; what a pack's document lacks comes from the
+// game; the player's order decides between two packs.
+TEST(Mods, PacksReplaceTheGamesFilesInThePlayersOrder) {
+    const fs::path dir = fs::temp_directory_path() / "kke_test_mod_files";
+    fs::remove_all(dir);
+    write(dir / "scripts/game.lua", "");
+    write(dir / "scripts/hud.rml", "<rml/>");
+    write(dir / "scripts/hud.rcss", "body{}");
+    write(dir / "models/axe.glb", "game");
+    write(dir / "mods/a/pack.json", R"({"id":"a","title":"A","version":"1.0.0"})");
+    write(dir / "mods/a/Models/Axe.glb", "a");
+    write(dir / "mods/a/sounds/hit.wav", "a");
+    write(dir / "mods/a/scripts/hud.rml", "<rml>a</rml>");
+    write(dir / "mods/a/scenes/arena.scene.json", "{}");
+    write(dir / "mods/b/pack.json", R"({"id":"b","title":"B","version":"1.0.0"})");
+    write(dir / "mods/b/models/axe.glb", "b");
+
+    kke::ScriptModule scripts((dir / "scripts").string());
+    kke::Mods& mods = scripts.mods();
+    mods.scan(dir);
+    mods.list.move("b", 0);
+    mods.list.move("a", 1); // a after b: a's axe wins
+    mods.resolve();
+    const fs::path own = dir / "models/axe.glb";
+    EXPECT_EQ(scripts.gameFile("models/axe.glb", own), dir / "mods/a/Models/Axe.glb");
+    EXPECT_EQ(scripts.gameFile("sounds/hit.wav", dir / "sounds/hit.wav"), dir / "mods/a/sounds/hit.wav") << "a file only the pack has";
+    EXPECT_EQ(scripts.gameFile("models/none.glb", dir / "models/none.glb"), dir / "models/none.glb");
+
+    // UI: the game's document is replaced; the pack's document finds the game's style sheet.
+    EXPECT_EQ(fs::path(scripts.uiFile((dir / "scripts/hud.rml").string())), dir / "mods/a/scripts/hud.rml");
+    EXPECT_EQ(fs::path(scripts.uiFile((dir / "mods/a/scripts/hud.rcss").string())), dir / "scripts/hud.rcss");
+
+    // The player puts b last: b's axe wins. Turned off: the game's again.
+    mods.list.move("b", 1);
+    mods.resolve();
+    EXPECT_EQ(scripts.gameFile("models/axe.glb", own), dir / "mods/b/models/axe.glb");
+    mods.list.setEnabled("a", false);
+    mods.list.setEnabled("b", false);
+    mods.resolve();
+    EXPECT_EQ(scripts.gameFile("models/axe.glb", own), own);
+    EXPECT_EQ(scripts.uiFile((dir / "scripts/hud.rml").string()), (dir / "scripts/hud.rml").string());
     fs::remove_all(dir);
 }

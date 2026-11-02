@@ -36,13 +36,18 @@ local card = ui.open([[
 ]])
 
 -- The card steps aside while the game's menu (title, pause, settings) is open,
--- so it never covers the menu's title.
-local shown, visible = true, true
+-- so it never covers the menu. The "Menu" hook also comes while the game is
+-- paused (the pause menu), when Think doesn't run.
+local shown, menu = true, ui.menuOpen()
+local function refresh() ui.show(card, shown and not menu) end
+refresh()
+hook.Add("Menu", "guide.menu", function(open)
+  menu = open
+  refresh()
+end)
 hook.Add("Think", "guide.toggle", function()
-  if input.pressed("guide") then shown = not shown end
-  local want = shown and not ui.menuOpen()
-  if want ~= visible then
-    visible = want
-    ui.show(card, visible)
+  if input.pressed("guide") then
+    shown = not shown
+    refresh()
   end
 end)

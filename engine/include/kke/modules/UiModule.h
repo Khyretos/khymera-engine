@@ -12,6 +12,7 @@
 #include <RmlUi/Core/ObserverPtr.h>
 #include <RmlUi/Core/SystemInterface.h>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -131,6 +132,11 @@ public:
     // (and Ctrl+R) so .rcss edits show up without restarting.
     void reloadStyleSheets();
 
+    // Files documents reference (style sheets, images, templates) go
+    // through this once joined: the game's packs (ENG-G14) put theirs in
+    // place of the game's. Empty: the path as joined.
+    void setPathResolver(std::function<std::string(const std::string&)> resolver) { m_systemInterface.resolver = std::move(resolver); }
+
 private:
     class EngineSystemInterface : public Rml::SystemInterface {
     public:
@@ -152,6 +158,7 @@ private:
         // joined and put in visual order. Anything else is left alone.
         int TranslateString(Rml::String& translated, const Rml::String& input) override;
         SDL_Window* window = nullptr;
+        std::function<std::string(const std::string&)> resolver; // setPathResolver
     };
 
     EngineSystemInterface m_systemInterface;

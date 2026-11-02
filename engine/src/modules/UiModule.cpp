@@ -314,6 +314,7 @@ void UiModule::EngineSystemInterface::JoinPath(Rml::String& translatedPath, cons
         return;
     }
     Rml::SystemInterface::JoinPath(translatedPath, documentPath, path);
+    if (resolver) translatedPath = resolver(translatedPath);
 }
 
 double UiModule::EngineSystemInterface::GetElapsedTime() {

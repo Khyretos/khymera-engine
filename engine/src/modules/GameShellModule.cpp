@@ -598,9 +598,17 @@ void GameShellModule::buildPage() {
             break;
         }
         Mods& mods = scripts->mods();
-        m_modOn = std::make_unique<bool[]>(mods.found.size());
-        for (size_t k = 0; k < mods.found.size(); ++k) {
-            const packs::PackManifest& m = mods.found[k];
+        // In the player's order (mods.json's, then any pack it doesn't list): a later pack's files win.
+        std::vector<const packs::PackManifest*> shown;
+        for (const packs::ModList::Entry& e : mods.list.entries)
+            for (const packs::PackManifest& m : mods.found)
+                if (m.id == e.id && std::find(shown.begin(), shown.end(), &m) == shown.end()) shown.push_back(&m);
+        for (const packs::PackManifest& m : mods.found)
+            if (std::find(shown.begin(), shown.end(), &m) == shown.end()) shown.push_back(&m);
+        if (shown.size() > 1) subtitle = "Changes apply at once. Lower in the list wins when two packs change the same file";
+        m_modOn = std::make_unique<bool[]>(shown.size());
+        for (size_t k = 0; k < shown.size(); ++k) {
+            const packs::PackManifest& m = *shown[k];
             m_modOn[k] = mods.list.enabled(m.id);
             Row r;
             r.kind = Row::Kind::Toggle;
@@ -624,6 +632,19 @@ void GameShellModule::buildPage() {
                 return why.empty() ? std::string("Off") : why;
             };
             addRow(std::move(note));
+            if (k > 0) {
+                // Reordering (ENG-G14): this pack loads before the one above it, so that one's files win.
+                std::vector<std::string> order;
+                for (const packs::PackManifest* each : shown) order.push_back(each->id);
+                button("Load before " + shown[k - 1]->title, [this, scripts, order, k] {
+                    Mods& now = scripts->mods();
+                    for (size_t i = 0; i < order.size(); ++i) now.list.move(order[i], i); // the list holds every pack, in this order
+                    now.list.move(order[k], k - 1);
+                    std::string error;
+                    if (!scripts->applyMods(&error)) log::get(name())->warn("Mods: {}", error);
+                    m_dirty = true; // drawn again in the new order
+                });
+            }
         }
         for (const packs::Problem& p : mods.problems) {
             Row note;
@@ -1606,6 +1627,12 @@ void GameShellModule::frameEnd() {
     // game's (games grab the mouse on a click unless the UI has it). After
     // UiModule's renderUi, which sets the flag from what the mouse is over.
     if (m_page != Page::None && m_app) m_app->setUiCapturesMouse(true);
+    // Scripts hear the menu open and close (hook "Menu"), also on the pause menu, where the
+    // game is paused and their Think doesn't run: a script's cards can step aside.
+    if (menuOpen() != m_menuWasOpen && m_app) {
+        m_menuWasOpen = menuOpen();
+        if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->menuChanged(m_menuWasOpen);
+    }
 }
 
 // The title lists friends hosting this game (LAN or VPN, NetModule's

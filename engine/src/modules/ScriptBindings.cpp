@@ -165,6 +165,37 @@ std::string ScriptModule::gameFolder() const {
     return dir.parent_path().string();
 }
 
+std::filesystem::path ScriptModule::gameFile(const std::string& dataPath, const std::filesystem::path& own) const {
+    if (std::filesystem::path p = m_mods.packFile(dataPath); !p.empty()) return p;
+    return own;
+}
+
+namespace {
+// `path` under `root`, as a data path ("ui/menu.rcss"), or "" when it isn't under it.
+std::string under(const std::filesystem::path& root, const std::filesystem::path& path) {
+    if (root.empty()) return {};
+    std::error_code ec;
+    const std::filesystem::path rel = std::filesystem::absolute(path, ec).lexically_normal().lexically_relative(std::filesystem::absolute(root, ec).lexically_normal());
+    if (rel.empty() || rel.is_absolute() || *rel.begin() == "..") return {};
+    return rel.generic_string();
+}
+} // namespace
+
+std::string ScriptModule::uiFile(const std::string& path) const {
+    if (m_mods.plan.order.empty()) return path;
+    // In a pack's folder (a pack's document; mods/ lies inside the game's folder, so first): what
+    // that pack lacks comes from the other packs, then the game's folder.
+    for (const packs::Mount::Layer& layer : m_mods.packFiles.layers())
+        if (const std::string key = under(layer.root, path); !key.empty()) {
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(path, ec)) return path;
+            return gameFile(key, std::filesystem::path(gameFolder()) / key).string();
+        }
+    // In the game's folder: a pack's copy wins.
+    if (const std::string key = under(gameFolder(), path); !key.empty()) return gameFile(key, path).string();
+    return path;
+}
+
 std::vector<std::string> ScriptModule::sceneFolders() const {
     std::vector<std::string> out;
     std::error_code ec;
@@ -217,7 +248,7 @@ void ScriptModule::bindModels() {
         if (a) {
             id = models->load(a->path, packLoadOptions(catalog(), *a));
         } else if (safeRelativePath(name)) {
-            const std::filesystem::path file = std::filesystem::path(baseDir()) / name;
+            const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name); // a pack's model first
             std::error_code ec;
             if (std::filesystem::is_regular_file(file, ec)) id = models->load(file.string());
         } else {
@@ -677,6 +708,7 @@ void ScriptModule::bindUi() {
     if (!ui) return;
     ScriptVM& vm = *m_vm;
     m_clickListener = std::make_unique<ScriptClickListener>(*this);
+    ui->setPathResolver([this](const std::string& path) { return uiFile(path); }); // packs' style sheets and images (ENG-G14)
 
     // `url`: where relative paths inside the document (images, style
     // sheets) are looked up.
@@ -706,7 +738,8 @@ void ScriptModule::bindUi() {
     vm.registerFunction("ui", "load", [this, open](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
         if (!safeRelativePath(name)) return luaL_error(L, "ui.load: '%s' must be a relative path inside the scripts folder", name.c_str());
-        const std::filesystem::path file = std::filesystem::path(m_dir) / name;
+        const std::filesystem::path own = std::filesystem::path(m_dir) / name;
+        const std::filesystem::path file = uiFile(own.string()); // a pack's document first
         std::ifstream in(file, std::ios::binary);
         if (!in) {
             lua_pushnil(L);
@@ -896,6 +929,8 @@ void ScriptModule::bindScenes() {
                 if (std::string n = datafile::nameOf(e.path().filename(), ".scene"); !n.empty()) names.push_back(std::move(n));
             }
         }
+        for (const std::string& key : m_mods.packFiles.list("scenes")) // and the packs' (ENG-G14)
+            if (std::string n = datafile::nameOf(std::filesystem::path(key).filename(), ".scene"); !n.empty()) names.push_back(std::move(n));
         std::sort(names.begin(), names.end());
         names.erase(std::unique(names.begin(), names.end()), names.end());
         for (size_t i = 0; i < names.size(); ++i) {
@@ -1266,7 +1301,7 @@ void ScriptModule::bindAudio() {
         }
         const std::string name = luaL_checkstring(L, index);
         if (!safeRelativePath(name)) luaL_error(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
-        const std::filesystem::path file = std::filesystem::path(baseDir()) / name;
+        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name); // a pack's sound first
         std::error_code ec;
         if (!std::filesystem::is_regular_file(file, ec)) {
             *why = "'" + name + "' not found in the game's folder";
@@ -1279,9 +1314,9 @@ void ScriptModule::bindAudio() {
     // Adaptive music (music.*, kke/ScriptMusic.h): its layers are files in the game's folder like audio.sound's.
     m_music.attach(
         &audio->mixer(),
-        [audio](const std::string& name) -> SoundHandle {
+        [this, audio](const std::string& name) -> SoundHandle {
             if (!safeRelativePath(name)) return nullptr;
-            const std::filesystem::path file = std::filesystem::path(baseDir()) / name;
+            const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
             std::error_code ec;
             return std::filesystem::is_regular_file(file, ec) ? audio->cachedSound(file.string()) : nullptr;
         },
@@ -2619,6 +2654,9 @@ void ScriptModule::releaseAll() {
 std::filesystem::path ScriptModule::sceneFile(const std::string& name) const {
     // The first scenes folder that has it: the game's own, then the shared one.
     std::error_code ec;
+    // A pack's scenes/ first (ENG-G14), as .json, .yml or .yaml.
+    for (const char* ext : { ".scene.json", ".scene.yml", ".scene.yaml" })
+        if (std::filesystem::path file = m_mods.packFile("scenes/" + name + ext); !file.empty()) return file;
     for (const std::string& dir : sceneFolders()) {
         std::filesystem::path file = datafile::resolve(std::filesystem::path(dir) / (name + ".scene.json"));
         if (std::filesystem::is_regular_file(file, ec)) return file;

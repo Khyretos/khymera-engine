@@ -12,6 +12,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/UiModule.h"
 #if KKE_ENABLE_JOLT
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
@@ -1185,6 +1186,7 @@ void ScriptModule::shutdown() {
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
     if (m_app) {
         releaseAll();
+        if (auto* ui = m_app->getModule<UiModule>()) ui->setPathResolver({});
         m_app->setCameraDirector({});
         m_app->setProbeAlbedoSource(this, {});
     }

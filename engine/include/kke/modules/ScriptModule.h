@@ -125,6 +125,11 @@ public:
     void shutdown() override;
 
     ScriptVM& vm() { return *m_vm; }
+    // The game's own menu opened or closed (GameShellModule): hook "Menu"
+    // (open). Runs while the game is paused, when Think doesn't.
+    void menuChanged(bool open) {
+        if (m_vm) m_vm->callHook("Menu", open);
+    }
     bool hasVm() const { return m_vm != nullptr; } // false until init() has run
     const std::string& scriptsDir() const { return m_dir; }
     // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
@@ -154,6 +159,14 @@ public:
     // Where scene.load looks, in order: <game folder>/scenes, then the shared
     // scenes/ folder (KKE_SCENES_DIR). Only folders that exist.
     std::vector<std::string> sceneFolders() const;
+    // A file the game asks for by its path in the game's folder
+    // ("models/axe.glb", "sounds/hit.wav", "scripts/hud.rml"): the highest
+    // mounted pack's copy if one has it (ENG-G14), else `own` (the game's).
+    std::filesystem::path gameFile(const std::string& dataPath, const std::filesystem::path& own) const;
+    // For a document's files (UiModule::setPathResolver): a path in the game's
+    // folder that a pack replaces, or one in a pack's folder that the pack
+    // doesn't have (its rcss or images left to the game) -> the file to read.
+    std::string uiFile(const std::string& path) const;
     void reloadAll();
 
     int maxContactsPerFrame = 32;

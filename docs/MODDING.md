@@ -185,9 +185,20 @@ Switching applies at once: the pack's scripts load or unload, and
 `mods.json` is saved. `KKE_MAIN_MENU=mods` opens it straight away
 (screenshots, checks).
 
-Not yet through the mount: models, sounds, scenes and UI files a pack
-ships (scripts only), and load-order changes from the screen (the order is
-mods.json's and the packs' own rules).
+A pack also replaces the game's other files by their path in the game's
+folder (any case): `models.load("models/axe.glb")`, `audio.play` /
+`audio.sound` and music layers, `scene.load` and `scene.list`
+(`scenes/<name>.scene.json`, `.yml` or `.yaml`), `ui.load` (the document in
+`scripts/`), and what documents reference (style sheets, images,
+templates). A file only a pack has works too. A pack's document that leaves
+out its style sheet or an image gets the game's. Files load through the
+packs from the moment a switch changes them: what is already loaded (a
+spawned model, a playing sound) stays as it is until it is loaded again.
+
+The Mods page lists the packs in the player's order: lower in the list wins
+when two packs change the same file. "Load before <pack>" under a pack moves
+it up one place and saves mods.json. DLC still mounts before every mod, and
+a pack's own `load_after` rules still apply.
 
 ### kke_packs
 

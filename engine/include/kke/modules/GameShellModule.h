@@ -280,6 +280,7 @@ private:
     bool m_lobbyRowsAdded = false;
     bool m_touchEditing = false; // the Controls page is hidden while the touch layout is edited
     bool m_settingsChanged = false;
+    bool m_menuWasOpen = false;  // what scripts last heard (hook "Menu")
     bool m_bindingsChanged = false;
     float m_titleAt = -1.0f;     // seconds until the title freezes the game behind it
     float m_openAt = -1.0f;      // KKE_MAIN_MENU=pause/settings/controls
