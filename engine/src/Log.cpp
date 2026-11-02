@@ -107,10 +107,11 @@ std::shared_ptr<spdlog::logger> get(const std::string& moduleName) {
     }
 
     // After the exit-time shutdown (a static destructor logging), no new
-    // worker thread: log synchronously.
-    if (g_exited) {
+    // worker thread: log synchronously. The same in a program that never
+    // called init() (kke_server, tools): there is no thread pool to queue on.
+    if (g_exited || !spdlog::thread_pool()) {
         auto logger = spdlog::stdout_color_mt(moduleName);
-        logger->set_pattern(g_pattern);
+        if (!g_pattern.empty()) logger->set_pattern(g_pattern);
         return logger;
     }
     registerExitShutdown();

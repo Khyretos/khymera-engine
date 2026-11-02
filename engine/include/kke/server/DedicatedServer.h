@@ -115,6 +115,8 @@ private:
     std::string backupDir() const;
     void pruneBackups();
     void seePlayer(uint8_t id);                // joined: counts the visit
+    bool saveWorld();
+    void returnPlayer(uint8_t id);
     void savePlayer(uint8_t id, bool leaving); // play time and position so far
     void trackPositions();
     int findPlayer(const std::string& idOrName) const; // -1: none
@@ -179,6 +181,7 @@ private:
     double m_tickClock = -1; // the scripts role's fixed ticks: time simulated so far
     uint64_t m_tick = 0;
     bool m_started = false, m_stopRequested = false;
+    bool m_worldReset = false; // console "world reset": nothing more is saved this run
 };
 
 } // namespace kke::server

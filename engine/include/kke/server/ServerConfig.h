@@ -35,6 +35,8 @@ struct ServerConfig {
     bool clientScores = false;         // leaderboard: players may send their own scores (easy to cheat; see the docs)
     bool browsers = true;              // also take browser players: WebSocket on TCP `port` (docs/SERVER_HOSTING.md "Browser players")
     bool fogOfWar = false;             // physics: each player is only sent the players they could see or hear (docs/ANTI_CHEAT.md)
+    bool worldSave = true;             // scripts: what they spawned (where it lies, what broke) survives a restart (docs/SERVER_HOSTING.md "Saves")
+    bool returnPlayers = true;         // a returning player starts where they left
     uint16_t backups = 5;              // copies of the store kept in <saveDir>/backups (0 = none); the oldest goes
     uint16_t backupMinutes = 60;       // how often one is made (and one on stop)
     // leaderboard: boards that only take verified runs, and the game that
@@ -60,6 +62,7 @@ struct ServerConfig {
     // --password X --game X --roles a,b --scene X --save-dir X --public
     // --directory host:port (repeatable) --directory-port N --client-scores --fog-of-war --storage URL
     // --scripts DIR --relay host[:port] --relay-port N --relay-slots N --backups N --backup-minutes N
+    // --no-world-save --no-return
     // --config path
     // (read by the caller first) --help.
     bool applyArgs(const std::vector<std::string>& args, std::vector<std::string>& errors);

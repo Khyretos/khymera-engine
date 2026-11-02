@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <sstream>
 #include <type_traits>
+#include <utility>
 
 namespace kke::server {
 
@@ -206,6 +207,11 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         if (j["fogOfWar"].is_boolean()) fogOfWar = j["fogOfWar"].get<bool>();
         else errors.push_back("server.json \"fogOfWar\": expected true or false");
     }
+    for (auto [key, to] : { std::pair<const char*, bool*>{ "worldSave", &worldSave }, { "returnPlayers", &returnPlayers } })
+        if (j.contains(key)) {
+            if (j[key].is_boolean()) *to = j[key].get<bool>();
+            else errors.push_back(std::string("server.json \"") + key + "\": expected true or false");
+        }
     if (j.contains("verify")) loadVerify(j["verify"], verify, errors);
     if (j.contains("crashes")) {
         const auto& c = j["crashes"];
@@ -223,7 +229,8 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     }
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
                                                 "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
-                                                "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes" };
+                                                "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
+                                                "returnPlayers" };
     for (auto it = j.begin(); it != j.end(); ++it)
         if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
             errors.push_back("server.json \"" + it.key() + "\": not a setting (a typo?)");
@@ -291,6 +298,10 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
         errors.push_back(std::string("KKE_SERVER_BROWSERS='") + v + "': expected true or false");
     if (const char* v = get("KKE_SERVER_FOG_OF_WAR"); v && !parseBool(v, fogOfWar))
         errors.push_back(std::string("KKE_SERVER_FOG_OF_WAR='") + v + "': expected true or false");
+    if (const char* v = get("KKE_SERVER_WORLD_SAVE"); v && !parseBool(v, worldSave))
+        errors.push_back(std::string("KKE_SERVER_WORLD_SAVE='") + v + "': expected true or false");
+    if (const char* v = get("KKE_SERVER_RETURN_PLAYERS"); v && !parseBool(v, returnPlayers))
+        errors.push_back(std::string("KKE_SERVER_RETURN_PLAYERS='") + v + "': expected true or false");
     return errors.size() == before;
 }
 
@@ -347,6 +358,8 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--client-scores") clientScores = true;
         else if (a == "--fog-of-war") fogOfWar = true;
         else if (a == "--no-browsers") browsers = false;
+        else if (a == "--no-world-save") worldSave = false;
+        else if (a == "--no-return") returnPlayers = false;
         else if (a == "--config") { value(v); } // read before the layers are applied (kke_server's main)
         else errors.push_back(a + ": unknown option (--help lists them)");
     }
@@ -424,6 +437,8 @@ std::string ServerConfig::describe() const {
     if (!scene.empty()) out += "\n  scene: " + scene;
     if (hasRole("scripts")) out += "\n  scripts: " + scripts;
     if (fogOfWar) out += "\n  fog of war: players are sent only who they could see or hear";
+    if (hasRole("scripts")) out += std::string("\n  world save: ") + (worldSave ? "on (what scripts spawned survives a restart)" : "off");
+    if (hasRole("players")) out += std::string("\n  returning players: ") + (returnPlayers ? "start where they left" : "start at the spawn");
     if (hasRole("directory")) out += "\n  directory on UDP port " + std::to_string(directoryPort);
     if (hasRole("relay"))
         out += "\n  relay on UDP port " + std::to_string(relayPort) + " (players relayed on " + std::to_string(relayPort + 1) + "-" +
@@ -464,13 +479,15 @@ std::string ServerConfig::usage() {
            "  --relay-slots N       relay role: players relayed at once, one UDP port each above it (default 64)\n"
            "  --fog-of-war          physics: send each player only who they could see or hear\n"
            "  --no-browsers         don't take browser players (WebSocket on TCP --port)\n"
+           "  --no-world-save       scripts: start the world fresh on every start\n"
+           "  --no-return           returning players start at the spawn, not where they left\n"
            "  --storage URL         sqlite:FILE (default save/server.db), valkey://HOST:PORT, postgres://...\n"
            "  --backups N           copies of the store kept in SAVE_DIR/backups (default 5, 0 = none)\n"
            "  --backup-minutes N    how often one is made (default 60)\n"
            "Environment: KKE_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
            "  _SCENE, _SCRIPTS, _SAVE_DIR, _DIRECTORIES, _DIRECTORY_PORT, _PUBLIC, _CLIENT_SCORES,\n"
            "  _FOG_OF_WAR, _BROWSERS, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
-           "  _BACKUPS, _BACKUP_MINUTES\n"
+           "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS\n"
            "  (flags win over them).\n";
 }
 

@@ -182,7 +182,10 @@ void ScriptBreakables::offer(Item& item) {
 
 void ScriptBreakables::remove(uint32_t id) {
     for (const Item& i : m_items)
-        if (i.id == id && i.netId && onGone) onGone(i.netId);
+        if (i.id == id) {
+            if (i.netId && onGone) onGone(i.netId);
+            if (onRemoved) onRemoved(id);
+        }
     m_rigid.remove(id);
     std::erase_if(m_items, [id](const Item& i) { return i.id == id; });
 }
@@ -204,6 +207,23 @@ void ScriptBreakables::forgetNetIds() {
 void ScriptBreakables::setNetId(uint32_t id, uint16_t netId) {
     for (Item& i : m_items)
         if (i.id == id) i.netId = netId;
+}
+
+const std::vector<uint8_t>* ScriptBreakables::descOf(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return &i.netDesc;
+    return nullptr;
+}
+
+std::string ScriptBreakables::sourceOf(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return i.source;
+    return {};
+}
+
+void ScriptBreakables::setBroken(uint32_t id) {
+    for (Item& i : m_items)
+        if (i.id == id) i.broken = true;
 }
 
 std::vector<std::pair<uint32_t, uint16_t>> ScriptBreakables::netIds() const {
@@ -255,12 +275,15 @@ void ScriptBreakables::release(const std::string& source) {
     for (const Item& i : m_items)
         if (i.source == source) {
             if (i.netId && onGone) onGone(i.netId);
+            if (onRemoved) onRemoved(i.id);
             m_rigid.remove(i.id);
         }
     m_items.erase(std::remove_if(m_items.begin(), m_items.end(), [&](const Item& i) { return i.source == source; }), m_items.end());
 }
 
 void ScriptBreakables::clear() {
+    if (onRemoved)
+        for (const Item& i : m_items) onRemoved(i.id);
     m_rigid.clear();
     m_items.clear();
 }

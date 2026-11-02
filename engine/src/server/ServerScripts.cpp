@@ -8,11 +8,17 @@
 #include "kke/ScriptBreakables.h"
 #endif
 
+#include <glm/gtc/quaternion.hpp>
 #include <lauxlib.h>
 #include <lua.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <optional>
 #include <cstring>
 #include <filesystem>
 #include <system_error>
@@ -131,6 +137,7 @@ void ServerScripts::update(double now, float dt) {
     if (!m_inited) {
         m_inited = true;
         m_vm->callHook("Init");
+        rebuildRestLeft();
     }
 #if KKE_ENABLE_JOLT
     if (RigidWorld* w = m_services.world) {
@@ -606,13 +613,13 @@ void ServerScripts::bindPhysics() {
     if (!w) return;
     ScriptVM& vm = *m_vm;
     // physics.box{...} / physics.sphere{...}: the same options as in a game.
-    auto spawn = [this, w](lua_State* L, bool sphere) {
+    auto spawn = [this](lua_State* L, bool sphere) {
         const std::string src = m_vm->currentSource();
         const size_t mine = static_cast<size_t>(std::count_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return b.source == src; }));
         if (mine >= maxBodiesPerScript) return luaL_error(L, "physics: this script already has %d bodies (maxBodiesPerScript)", int(maxBodiesPerScript));
         luaL_checktype(L, 1, LUA_TTABLE);
-        RigidWorld::BodyDesc d;
-        d.shape = sphere ? RigidWorld::Shape::Sphere : RigidWorld::Shape::Box;
+        script_net::BodySpawn d;
+        d.sphere = sphere;
         d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 2, 0));
         d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
         d.radius = std::max(0.02f, ScriptVM::fieldNumber(L, 1, "radius", 0.25f));
@@ -621,33 +628,16 @@ void ServerScripts::bindPhysics() {
         d.friction = ScriptVM::fieldNumber(L, 1, "friction", 0.6f);
         d.restitution = ScriptVM::fieldNumber(L, 1, "bounce", 0.1f);
         d.material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
-        const bool isStatic = ScriptVM::fieldBool(L, 1, "static", false);
-        if (isStatic) d.motion = RigidWorld::Motion::Static;
-        const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));
+        d.isStatic = ScriptVM::fieldBool(L, 1, "static", false);
+        d.color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));
         const auto group = uint16_t(std::clamp(ScriptVM::fieldNumber(L, 1, "group", 0.0f), 0.0f, 65535.0f));
         // How the players draw it; it collides the same (docs/SCRIPTING.md "Invisible and glass bodies").
-        const uint8_t look = !ScriptVM::fieldBool(L, 1, "visible", true) ? script_net::BodySpawn::Hidden
-                             : ScriptVM::fieldBool(L, 1, "glass", false) ? script_net::BodySpawn::Glass
-                                                                         : script_net::BodySpawn::Solid;
-        const float cloudy = std::clamp(ScriptVM::fieldNumber(L, 1, "cloudy", 0.0f), 0.0f, 1.0f);
-        const RigidWorld::BodyId id = w->add(d);
-        if (id == RigidWorld::kNoBody) return luaL_error(L, "physics: body limit reached");
-        Body b{ id, src, 0, !isStatic };
-        // Every client builds its copy (ScriptReplication.cpp on their side).
-        b.netId = nextNetId();
-        if (b.netId) {
-            net::SpawnMsg m;
-            m.id = b.netId;
-            m.kind = script_net::kSpawnBody;
-            m.desc = script_net::encode(script_net::BodySpawn{ sphere, isStatic, d.position, d.velocity, d.halfExtents, d.radius, d.density, d.friction,
-                                                               d.restitution, d.material, color, look, cloudy });
-            effect([this, group, m = std::move(m)] {
-                m_net.spawn(m, true);
-                if (group) m_net.setBodyGroup(m.id, group);
-            });
-        }
-        if (m_inCall) m_spawnedInCall.push_back(id);
-        m_bodies.push_back(b);
+        d.look = !ScriptVM::fieldBool(L, 1, "visible", true) ? script_net::BodySpawn::Hidden
+                 : ScriptVM::fieldBool(L, 1, "glass", false) ? script_net::BodySpawn::Glass
+                                                             : script_net::BodySpawn::Solid;
+        d.cloudy = std::clamp(ScriptVM::fieldNumber(L, 1, "cloudy", 0.0f), 0.0f, 1.0f);
+        const uint32_t id = spawnBody(d, group, src, nextKey(src));
+        if (!id) return luaL_error(L, "physics: body limit reached");
         lua_pushinteger(L, lua_Integer(id));
         return 1;
     };
@@ -701,6 +691,239 @@ void ServerScripts::bindPhysics() {
 #endif
 }
 
+// ------------------------------------------------------------ world saves
+
+namespace {
+std::string hex(const std::vector<uint8_t>& bytes) {
+    static const char* d = "0123456789abcdef";
+    std::string s;
+    for (uint8_t b : bytes) {
+        s += d[b >> 4];
+        s += d[b & 15];
+    }
+    return s;
+}
+std::optional<std::vector<uint8_t>> unhex(const std::string& s) {
+    if (s.size() % 2) return std::nullopt;
+    std::vector<uint8_t> out;
+    for (size_t i = 0; i < s.size(); i += 2) {
+        auto v = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; };
+        const int hi = v(s[i]), lo = v(s[i + 1]);
+        if (hi < 0 || lo < 0) return std::nullopt;
+        out.push_back(static_cast<uint8_t>(hi * 16 + lo));
+    }
+    return out;
+}
+nlohmann::json vec(const glm::vec3& v) { return { v.x, v.y, v.z }; }
+nlohmann::json quat(const glm::quat& q) { return { q.w, q.x, q.y, q.z }; }
+bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
+    const auto it = j.find(key);
+    if (it == j.end() || !it->is_array() || it->size() != 3) return false;
+    for (const auto& x : *it)
+        if (!x.is_number()) return false;
+    out = glm::vec3((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>());
+    return std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.z);
+}
+bool readQuat(const nlohmann::json& j, const char* key, glm::quat& out) {
+    const auto it = j.find(key);
+    if (it == j.end() || !it->is_array() || it->size() != 4) return false;
+    for (const auto& x : *it)
+        if (!x.is_number()) return false;
+    out = glm::normalize(glm::quat((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>(), (*it)[3].get<float>()));
+    return std::isfinite(out.w) && std::isfinite(out.x);
+}
+} // namespace
+
+std::string ServerScripts::nextKey(const std::string& source) {
+    const std::string file = std::filesystem::path(source).filename().string();
+    return file + "#" + std::to_string(m_spawnCount[file]++);
+}
+
+std::string ServerScripts::saveWorld() const {
+    nlohmann::json objects = nlohmann::json::array();
+#if KKE_ENABLE_JOLT
+    const RigidWorld* w = m_services.world;
+    if (w) {
+        for (const Body& b : m_bodies) {
+            if (b.key.empty() || b.source == "console") continue; // what `lua` lines made isn't the world
+            nlohmann::json o{ { "key", b.key }, { "source", b.source }, { "kind", "body" }, { "desc", hex(b.desc) }, { "group", b.group } };
+            if (b.dynamic) {
+                o["pos"] = vec(w->position(b.id));
+                o["rot"] = quat(w->rotation(b.id));
+                o["vel"] = vec(w->velocity(b.id));
+                o["spin"] = vec(w->angularVelocity(b.id));
+            }
+            objects.push_back(std::move(o));
+        }
+        if (m_breakables) {
+            const RigidBreakables& rigid = m_breakables->rigid();
+            for (const auto& [id, key] : m_boxKeys) {
+                const std::vector<uint8_t>* desc = m_breakables->descOf(id);
+                const std::string source = m_breakables->sourceOf(id);
+                if (!desc || source == "console") continue;
+                nlohmann::json o{ { "key", key }, { "source", source }, { "kind", "box" }, { "desc", hex(*desc) } };
+                nlohmann::json bonds = nlohmann::json::array();
+                for (const auto& [a, b2] : rigid.brokenBorders(id)) bonds.push_back({ a, b2 });
+                o["bonds"] = std::move(bonds);
+                // Where each piece-body lies: by its first piece.
+                nlohmann::json pieces = nlohmann::json::array();
+                std::vector<RigidWorld::BodyId> seen;
+                const RigidFracture* f = rigid.fracture(id);
+                for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
+                    const RigidWorld::BodyId body = rigid.bodyOf(id, c);
+                    if (body == RigidWorld::kNoBody || std::find(seen.begin(), seen.end(), body) != seen.end()) continue;
+                    seen.push_back(body);
+                    pieces.push_back({ { "chunk", c }, { "pos", vec(w->position(body)) }, { "rot", quat(w->rotation(body)) }, { "vel", vec(w->velocity(body)) } });
+                }
+                o["pieces"] = std::move(pieces);
+                objects.push_back(std::move(o));
+            }
+        }
+    }
+#endif
+    nlohmann::json counts = nlohmann::json::object();
+    for (const auto& [file, n] : m_spawnCount) counts[file] = n;
+    return nlohmann::json{ { "version", 1 }, { "objects", objects }, { "counts", counts } }.dump();
+}
+
+bool ServerScripts::restoreWorld(const std::string& text, std::string* error) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (j.is_discarded() || !j.is_object() || j.value("version", 0) != 1 || !j.contains("objects") || !j["objects"].is_array()) {
+        if (error) *error = "not a world save this server reads";
+        return false;
+    }
+    m_restore.clear();
+    for (const auto& o : j["objects"])
+        if (o.is_object() && o.contains("key") && o["key"].is_string()) m_restore[o["key"].get<std::string>()] = o.dump();
+    return true;
+}
+
+// A spawn whose key was saved: where it lay, how it moved, what broke.
+void ServerScripts::applySaved(uint32_t id, bool box, const std::string& key) {
+#if KKE_ENABLE_JOLT
+    auto it = m_restore.find(key);
+    if (it == m_restore.end()) return;
+    const nlohmann::json o = nlohmann::json::parse(it->second, nullptr, false);
+    m_restore.erase(it);
+    RigidWorld* w = m_services.world;
+    if (!w || o.is_discarded() || o.value("kind", std::string()) != (box ? "box" : "body")) return;
+    ++m_restoredCount;
+    if (!box) {
+        glm::vec3 p, v, spin;
+        glm::quat r;
+        if (readVec(o, "pos", p) && readQuat(o, "rot", r)) w->setTransform(id, p, r);
+        if (readVec(o, "vel", v)) w->setVelocity(id, v);
+        if (readVec(o, "spin", spin)) w->setAngularVelocity(id, spin);
+        return;
+    }
+    RigidBreakables& rigid = m_breakables->rigid();
+    std::vector<std::pair<uint32_t, uint32_t>> bonds;
+    if (o.contains("bonds") && o["bonds"].is_array())
+        for (const auto& b : o["bonds"])
+            if (b.is_array() && b.size() == 2 && b[0].is_number_unsigned() && b[1].is_number_unsigned()) bonds.emplace_back(b[0].get<uint32_t>(), b[1].get<uint32_t>());
+    if (!bonds.empty()) {
+        rigid.applyBrokenBorders(id, bonds);
+        m_breakables->setBroken(id); // its Break hook already ran, before the restart
+    }
+    if (o.contains("pieces") && o["pieces"].is_array())
+        for (const auto& p : o["pieces"]) {
+            glm::vec3 pos, vel;
+            glm::quat rot;
+            if (!p.is_object() || !p.contains("chunk") || !p["chunk"].is_number_unsigned()) continue;
+            const RigidWorld::BodyId body = rigid.bodyOf(id, p["chunk"].get<uint32_t>());
+            if (body == RigidWorld::kNoBody) continue;
+            if (readVec(p, "pos", pos) && readQuat(p, "rot", rot)) w->setTransform(body, pos, rot);
+            if (readVec(p, "vel", vel)) w->setVelocity(body, vel);
+        }
+#else
+    (void)id;
+    (void)box;
+    (void)key;
+#endif
+}
+
+void ServerScripts::rebuildRestLeft() {
+#if KKE_ENABLE_JOLT
+    const std::map<std::string, std::string> left = std::move(m_restore);
+    m_restore.clear();
+    for (const auto& [key, text] : left) {
+        const nlohmann::json o = nlohmann::json::parse(text, nullptr, false);
+        if (o.is_discarded()) continue;
+        const std::string source = o.value("source", std::string());
+        if (std::find(m_files.begin(), m_files.end(), source) == m_files.end()) {
+            if (warn) warn("world save: " + key + " belonged to " + source + ", which isn't loaded; not rebuilt");
+            continue;
+        }
+        const auto desc = unhex(o.value("desc", std::string()));
+        const std::string kind = o.value("kind", std::string());
+        // Later spawns of that script number on from here.
+        const std::string file = key.substr(0, key.rfind('#'));
+        if (const auto n = key.rfind('#'); n != std::string::npos) {
+            const uint32_t ordinal = static_cast<uint32_t>(std::strtoul(key.c_str() + n + 1, nullptr, 10));
+            m_spawnCount[file] = std::max(m_spawnCount[file], ordinal + 1);
+        }
+        uint32_t id = 0;
+        m_restore[key] = text; // applySaved reads it
+        if (kind == "body" && desc) {
+            if (const auto b = script_net::decodeBody(*desc)) id = spawnBody(*b, static_cast<uint16_t>(o.value("group", 0)), source, key);
+        } else if (kind == "box" && desc && m_breakables) {
+            if (const auto b = script_net::decodeRigidBox(*desc)) {
+                m_pendingKey = key;
+                id = m_breakables->make(*b, source);
+                m_pendingKey.clear();
+            }
+        }
+        m_restore.erase(key);
+        if (!id) {
+            if (warn) warn("world save: " + key + " couldn't be rebuilt (damaged, or the world is full)");
+            continue;
+        }
+        m_vm->callHookWith("Restore", [&](lua_State* L) {
+            lua_pushinteger(L, lua_Integer(id));
+            lua_pushstring(L, kind.c_str());
+            lua_pushstring(L, key.c_str());
+            return 3;
+        });
+    }
+#endif
+}
+
+#if KKE_ENABLE_JOLT
+uint32_t ServerScripts::spawnBody(const script_net::BodySpawn& d, uint16_t group, const std::string& source, const std::string& key) {
+    RigidWorld* w = m_services.world;
+    if (!w) return 0;
+    RigidWorld::BodyDesc bd;
+    bd.shape = d.sphere ? RigidWorld::Shape::Sphere : RigidWorld::Shape::Box;
+    bd.position = d.position;
+    bd.velocity = d.velocity;
+    bd.radius = d.radius;
+    bd.halfExtents = d.halfExtents;
+    bd.density = d.density;
+    bd.friction = d.friction;
+    bd.restitution = d.restitution;
+    bd.material = d.material;
+    if (d.isStatic) bd.motion = RigidWorld::Motion::Static;
+    const RigidWorld::BodyId id = w->add(bd);
+    if (id == RigidWorld::kNoBody) return 0;
+    Body b{ id, source, 0, !d.isStatic, key, script_net::encode(d), group };
+    if (m_restore.count(key)) applySaved(id, false, key);
+    // Every client builds its copy (ScriptReplication.cpp on their side).
+    b.netId = nextNetId();
+    if (b.netId) {
+        net::SpawnMsg m{ b.netId, script_net::kSpawnBody, b.desc };
+        effect([this, group, m = std::move(m)] {
+            m_net.spawn(m, true);
+            if (group) m_net.setBodyGroup(m.id, group);
+        });
+    }
+    if (m_inCall) m_spawnedInCall.push_back(id);
+    m_bodies.push_back(std::move(b));
+    return id;
+}
+#else
+uint32_t ServerScripts::spawnBody(const script_net::BodySpawn&, uint16_t, const std::string&, const std::string&) { return 0; }
+#endif
+
 // breakable.*: the same pre-cut boxes as a game without FEMFX
 // (kke::ScriptBreakables), spawned on every player's machine
 // (script_net::kSpawnRigidBox); the server breaks them and sends the bonds.
@@ -709,7 +932,10 @@ void ServerScripts::bindBreakables() {
     if (!m_services.world) return;
     m_breakables = std::make_unique<ScriptBreakables>(*m_services.world);
     m_breakables->maxPerScript = maxBodiesPerScript;
-    m_breakables->onMade = [this](uint32_t id, const std::string&, const std::vector<uint8_t>& desc) -> uint16_t {
+    m_breakables->onMade = [this](uint32_t id, const std::string& source, const std::vector<uint8_t>& desc) -> uint16_t {
+        const std::string key = m_pendingKey.empty() ? nextKey(source) : m_pendingKey;
+        m_boxKeys[id] = key;
+        if (m_restore.count(key)) applySaved(id, true, key);
         const uint16_t netId = nextNetId();
         if (!netId) return 0;
         net::SpawnMsg m{ netId, script_net::kSpawnRigidBox, desc };
@@ -717,6 +943,7 @@ void ServerScripts::bindBreakables() {
         if (m_inCall) m_boxesInCall.push_back(id);
         return netId;
     };
+    m_breakables->onRemoved = [this](uint32_t id) { m_boxKeys.erase(id); };
     m_breakables->onGone = [this](uint16_t netId) {
         effect([this, netId] {
             m_net.despawn(netId);

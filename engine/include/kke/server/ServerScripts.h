@@ -54,6 +54,7 @@
 #include "kke/ScriptTables.h"
 #include "kke/ScriptVM.h"
 #include "kke/net/NetSession.h"
+#include "kke/net/ScriptSpawns.h"
 
 #include <cstdint>
 #include <functional>
@@ -100,6 +101,23 @@ public:
     void update(double now, float dt);
     void shutdown(); // Shutdown hook, then everything the scripts made goes
 
+    // World saves (DedicatedServer's worldSave, docs/SERVER_HOSTING.md
+    // "Saves"). Each spawn has a key: its script's file name and how many
+    // that script had spawned before it ("sv_level.lua#3").
+    //   saveWorld()     what the scripts spawned and is still there: its
+    //                   description, where it lies and how it moves, and
+    //                   for a breakable the bonds that broke and where its
+    //                   pieces lie (JSON).
+    //   restoreWorld()  before load(): a spawn whose key is in the save
+    //                   takes its saved state (the crate lies where it
+    //                   lay, the wall is broken as it was); saved objects
+    //                   no script spawns again by the end of Init (what
+    //                   players built during play) are rebuilt for their
+    //                   script, which gets the Restore(id, kind, key) hook.
+    std::string saveWorld() const;
+    bool restoreWorld(const std::string& json, std::string* error = nullptr);
+    size_t restoredCount() const { return m_restoredCount; }
+
     // From the server: a player came or went; a script message or call
     // arrived (kinds script_net::kScriptEvent, kScriptCall, and the synced
     // tables' net::kTableSubscribe / kTableUnsubscribe).
@@ -129,7 +147,14 @@ private:
         std::string source;
         uint16_t netId = 0;
         bool dynamic = true;
+        std::string key;              // world saves
+        std::vector<uint8_t> desc;    // script_net::BodySpawn
+        uint16_t group = 0;
     };
+    uint32_t spawnBody(const script_net::BodySpawn& d, uint16_t group, const std::string& source, const std::string& key);
+    std::string nextKey(const std::string& source);
+    void applySaved(uint32_t boxOrBody, bool box, const std::string& key);
+    void rebuildRestLeft();                  // after Init: saved objects no script spawned again
     void bind();
     void bindPhysics();
     void bindBreakables();
@@ -160,6 +185,11 @@ private:
     std::vector<uint32_t> m_boxesInCall;
     std::unique_ptr<ScriptBreakables> m_breakables;
     std::map<uint16_t, size_t> m_sentBorders; // box network id -> broken bonds sent
+    std::map<uint32_t, std::string> m_boxKeys;  // box id -> world save key
+    std::map<std::string, uint32_t> m_spawnCount; // script file -> spawns so far (the keys)
+    std::map<std::string, std::string> m_restore; // key -> its saved state (JSON), until a spawn takes it
+    size_t m_restoredCount = 0;
+    std::string m_pendingKey;                     // a rebuilt box keeps its old key
     std::unique_ptr<Leaderboard> m_boardsBefore;
     std::vector<std::string> m_files;
     std::vector<Body> m_bodies;

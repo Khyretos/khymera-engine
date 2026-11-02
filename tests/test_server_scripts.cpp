@@ -50,6 +50,7 @@ struct Game {
     std::vector<uint16_t> despawns;
     std::vector<GameEventMsg> events;
     std::vector<BreakMsg> breaks;
+    std::vector<glm::vec3> corrections;
     std::vector<std::string> logs, warnings;
     double now = 0;
 
@@ -71,6 +72,7 @@ struct Game {
         client->onDespawn = [this](uint16_t id) { despawns.push_back(id); };
         client->onEvent = [this](const GameEventMsg& e) { events.push_back(e); };
         client->onBreak = [this](const BreakMsg& m) { breaks.push_back(m); };
+        client->onCorrection = [this](const glm::vec3& p) { corrections.push_back(p); };
         EXPECT_TRUE(client->connect("localhost", server->config().port, name, ""));
     }
     void run(double seconds) {
@@ -223,6 +225,94 @@ TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
     g.server->command("lua breakable.remove(shared.pane)");
     g.run(0.3);
     EXPECT_NE(std::find(g.despawns.begin(), g.despawns.end(), paneNet), g.despawns.end());
+}
+
+// G13 (#45): what scripts spawned survives a restart: where it lies, what
+// broke, and what was made during play.
+TEST(ServerScripts, TheWorldIsSavedAndComesBackAfterARestart) {
+    const std::string dir = tempDir("worldsave");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_level.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        crate = physics.box{ pos = Vec(0, 4, 0), size = Vec(1, 1, 1) }
+        pane = breakable.box{ pos = Vec(4, 1, 0), size = Vec(1.4, 2, 0.1), material = "glass", arm = 0.2, seed = 5 }
+        shared.crate, shared.pane = crate, pane
+        hook.Add("Break", "lvl", function(id) print("broke " .. id) end)
+        hook.Add("Restore", "lvl", function(id, kind, key) print("restored " .. kind .. " " .. key) end)
+        hook.Add("PlayerJoin", "lvl", function()
+            physics.sphere{ pos = Vec(4, 1.1, -3), radius = 0.2, velocity = Vec(0, 0, 18), density = 7800 }
+            physics.box{ pos = Vec(-5, 0.5, 2), size = Vec(1, 1, 1), color = Vec(0, 1, 0) } -- built during play
+        end)
+    )lua");
+    size_t piecesBefore = 0;
+    {
+        Game g(c);
+        g.join("Kees");
+        g.run(3.0);
+        ASSERT_TRUE(g.logged("broke 1"));
+        piecesBefore = g.server->scripts()->breakables()->rigid().bodyCount(1);
+        EXPECT_GT(piecesBefore, 1u);
+        g.server->stop("restart");
+    }
+    // A fresh server on the same store: the crate lies where it fell (not
+    // back up at 4 m), the pane is still broken (no new Break), and the
+    // box built during play is rebuilt for its script.
+    Game g(c);
+    g.run(0.05);
+    EXPECT_FALSE(g.logged("broke 1"));
+    EXPECT_TRUE(g.logged("restored body sv_level.lua#4")) << "the play-time box: floor #0, crate #1, pane #2, ball #3, box #4";
+    EXPECT_TRUE(g.logged("restored body sv_level.lua#3")); // the ball, where it rolled
+    EXPECT_EQ(g.server->scripts()->restoredCount(), 5u);
+    g.server->command("lua kke.log('crate y', physics.position(shared.crate).y)");
+    float y = 99.0f;
+    for (const std::string& l : g.logs)
+        if (l.find("crate y") != std::string::npos) y = std::stof(l.substr(l.find("crate y") + 8));
+    EXPECT_NEAR(y, 0.5f, 0.1f);
+    EXPECT_EQ(g.server->scripts()->breakables()->rigid().bodyCount(1), piecesBefore);
+    EXPECT_NE(g.server->command("world").find("5 object(s) restored"), std::string::npos) << g.server->command("world");
+    // world reset: the next start is fresh.
+    g.server->command("world reset");
+    g.server->stop("restart");
+    Game fresh(c);
+    fresh.run(0.05);
+    EXPECT_EQ(fresh.server->scripts()->restoredCount(), 0u);
+}
+
+TEST(ServerScripts, ReturningPlayersStartWhereTheyLeft) {
+    const std::string dir = tempDir("return");
+    ServerConfig c = scriptsConfig(dir);
+    {
+        Game g(c);
+        g.join("Kees");
+        for (int i = 0; i < 120; ++i) { // walk to (6, 0, 3)
+            NetPlayerState st;
+            st.position = { 6.0f * float(i) / 119.0f, 0.0f, 3.0f * float(i) / 119.0f };
+            g.client->setLocalState(st);
+            g.run(1.0 / 60.0);
+        }
+        g.run(1.5); // the server tracks positions once a second
+        g.client->disconnect();
+        g.run(0.5);
+        g.server->stop("bye");
+    }
+    Game g(c);
+    g.join("kees"); // names are case folded
+    g.run(0.5);
+    ASSERT_FALSE(g.corrections.empty());
+    EXPECT_NEAR(g.corrections.front().x, 6.0f, 0.2f);
+    EXPECT_NEAR(g.corrections.front().z, 3.0f, 0.2f);
+    EXPECT_TRUE(g.logged("kees is back"));
+    // States from the spawn are refused until the game moves the player there.
+    NetPlayerState spawn;
+    g.client->setLocalState(spawn);
+    g.run(0.3);
+    NetPlayerState there;
+    there.position = g.corrections.front();
+    g.client->setLocalState(there);
+    g.run(0.3);
+    const auto players = g.server->game()->players(g.now);
+    ASSERT_EQ(players.size(), 1u);
+    EXPECT_NEAR(players.front().state.position.x, 6.0f, 0.3f);
 }
 
 TEST(ServerScripts, PlayersPushWhatScriptsSpawn) {

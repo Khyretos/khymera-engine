@@ -243,8 +243,12 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
                 m_crashInbox.erase(id);
                 m_crashRefused.erase(id);
             }
-            if (joined) seePlayer(id);
-            else savePlayer(id, true);
+            if (joined) {
+                seePlayer(id);
+                returnPlayer(id);
+            } else {
+                savePlayer(id, true);
+            }
             info("player " + std::to_string(id) + (joined ? " joined from " + m_net->address(id) : " left") + " (" + std::to_string(m_net->clientCount()) +
                  "/" + std::to_string(m_config.maxPlayers) + ")");
             if (joined && !m_config.motd.empty()) m_net->sendEventTo(id, net::kEventServerMessage, text(m_config.motd));
@@ -270,6 +274,11 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_scripts = std::make_unique<ServerScripts>(m_config.scripts, *m_net, std::move(sv));
         m_scripts->log = [this](const std::string& s) { info(s); };
         m_scripts->warn = [this](const std::string& s) { warning(s); };
+        if (m_config.worldSave && m_store)
+            if (const std::optional<std::string> saved = m_store->get("world", "scripts")) {
+                std::string why;
+                if (!m_scripts->restoreWorld(*saved, &why)) warning("world save not used: " + why);
+            }
         std::string error;
         if (!m_scripts->load(&error)) {
             errors.push_back(error);
@@ -414,6 +423,7 @@ void DedicatedServer::update(double now) {
         std::string error;
         if (m_store && m_leaderboards.dirty() && !m_leaderboards.save(*m_store, &error)) warning("autosave: " + error);
         for (const auto& [id, p] : m_present) savePlayer(id, false);
+        saveWorld();
     }
     if (m_backups && now >= m_nextBackup) {
         m_nextBackup = now + m_config.backupMinutes * 60.0;
@@ -454,6 +464,21 @@ void DedicatedServer::seePlayer(uint8_t id) {
     r.lastSeen = t;
     ++r.visits;
     if (!m_store->put("players", foldName(name), toJson(r))) warning("players: " + m_store->lastError());
+}
+
+// A player who has been here before starts where they left (returnPlayers).
+void DedicatedServer::returnPlayer(uint8_t id) {
+    if (!m_config.returnPlayers) return;
+    auto it = m_present.find(id);
+    if (it == m_present.end()) return;
+    const std::optional<PlayerRecord> r = playerRecord(it->second.name);
+    if (!r || !r->hasPosition || r->visits < 2) return;
+    if (m_net->placePlayer(id, r->position)) {
+        char pos[64];
+        std::snprintf(pos, sizeof(pos), "%.1f, %.1f, %.1f", static_cast<double>(r->position.x), static_cast<double>(r->position.y),
+                      static_cast<double>(r->position.z));
+        info(it->second.name + " is back: starting where they left (" + pos + ")");
+    }
 }
 
 void DedicatedServer::savePlayer(uint8_t id, bool leaving) {
@@ -749,8 +774,24 @@ bool DedicatedServer::save(std::string* error) {
     if (ok && m_config.hasRole("leaderboard") && m_store) ok = m_leaderboards.save(*m_store, &e);
     if (ok)
         for (const auto& [id, p] : m_present) savePlayer(id, false);
+    if (ok && !saveWorld()) {
+        ok = false;
+        e = "world: " + (m_store ? m_store->lastError() : std::string("no store"));
+    }
     if (!ok && error) *error = e;
     return ok;
+}
+
+// What the scripts spawned, in the store (worldSave). True when there was nothing to save.
+bool DedicatedServer::saveWorld() {
+#if KKE_ENABLE_LUA
+    if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset) return true;
+    if (!m_store->put("world", "scripts", m_scripts->saveWorld())) {
+        warning("world save: " + m_store->lastError());
+        return false;
+    }
+#endif
+    return true;
 }
 
 std::string DedicatedServer::command(const std::string& line) {
@@ -767,7 +808,7 @@ std::string DedicatedServer::command(const std::string& line) {
 
     if (cmd == "help")
         return std::string("status | players | kick <id|name> [reason] | ban <id|name|address> [reason] | unban <name|address> | bans | admin <name> | "
-                           "allow <name> | say <text> | mute <id|name> | unmute <id|name> | top <board> | seen <name> | save | backup | stop") +
+                           "allow <name> | say <text> | mute <id|name> | unmute <id|name> | top <board> | seen <name> | world [reset] | save | backup | stop") +
                (m_config.hasRole("scripts") ? " | scripts | reload [file] | lua <code>" : "") + (m_config.relay.empty() ? "" : " | code");
     if (cmd == "code") {
         if (m_config.relay.empty()) return "no join code: set a relay (\"relay\" in server.json, KKE_SERVER_RELAY, --relay)";
@@ -902,6 +943,22 @@ std::string DedicatedServer::command(const std::string& line) {
         const std::string path = backup(&error);
         return path.empty() ? "no backup: " + error : "backed up to " + path;
     }
+    if (cmd == "world") {
+        if (!m_store) return "no store";
+        if (arg == "reset") {
+            m_store->erase("world", "scripts");
+            m_worldReset = true; // not saved again until the next start
+            return "world save removed: the next start begins fresh (until then nothing more is saved)";
+        }
+#if KKE_ENABLE_LUA
+        if (!m_scripts) return "this server has no scripts role";
+        const std::optional<std::string> saved = m_store->get("world", "scripts");
+        return std::string("world save ") + (m_config.worldSave ? "on" : "off") + "; " + std::to_string(m_scripts->restoredCount()) +
+               " object(s) restored at start; last save " + (saved ? std::to_string(saved->size()) + " bytes" : std::string("none")) + " (world reset: start fresh)";
+#else
+        return "this server has no scripts role";
+#endif
+    }
     if (cmd == "save") {
         std::string error;
         return save(&error) ? "saved to " + m_config.saveDir : "not saved: " + error;
@@ -917,6 +974,7 @@ void DedicatedServer::stop(const std::string& reason) {
     if (!m_started) return;
     m_started = false;
 #if KKE_ENABLE_LUA
+    saveWorld(); // before the scripts' things go
     if (m_scripts) m_scripts->shutdown(); // their Shutdown hook, while the players are still here
     m_scripts.reset();
 #endif

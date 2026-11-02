@@ -44,12 +44,18 @@ public:
     // to keep it local. A box with a network id going away is reported to onGone.
     std::function<uint16_t(uint32_t id, const std::string& source, const std::vector<uint8_t>& desc)> onMade;
     std::function<void(uint16_t netId)> onGone;
+    std::function<void(uint32_t id)> onRemoved; // any box going away (removed, released, cleared)
     // Hosting began: offer every box without a network id to onMade again.
     // Hosting ended: forget them all.
     void replicateAll();
     void forgetNetIds();
     // For a client: a box built from the host's description takes its id.
     void setNetId(uint32_t id, uint16_t netId);
+    // A box's description and owner (world saves); null / "" when unknown.
+    const std::vector<uint8_t>* descOf(uint32_t id) const;
+    std::string sourceOf(uint32_t id) const;
+    // Counts as broken already: update() won't report it (a restored save).
+    void setBroken(uint32_t id);
     // (id, network id) of every box that has one.
     std::vector<std::pair<uint32_t, uint16_t>> netIds() const;
     // After the world stepped this frame, with its contacts. Returns the

@@ -454,7 +454,25 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
         const int32_t delta = static_cast<int32_t>(m.timeMs - c.acceptedTimeMs);
         if (delta <= 0) return; // old or duplicate (reordered): the newer one is already in
     }
-    if (c.hasState && moveAuthority == Authority::Checked) {
+    bool placedNow = false;
+    if (c.placing) {
+        // placePlayer(): only a state where we put it counts (the ones on
+        // their way from before the Correction arrived are dropped).
+        constexpr float kPlacedWithin = 2.0f;
+        if (glm::length(s.position - c.placeAt) <= kPlacedWithin) {
+            c.placing = false;
+            placedNow = true;
+        } else if (m_now < c.placeUntil) {
+            if (m_now - c.lastCorrection > 0.5) {
+                sendMsg(m_transport, c.peer, Channel::Reliable, MessageType::Correction, CorrectionMsg{ c.placeAt, c.slot });
+                c.lastCorrection = m_now;
+            }
+            return;
+        } else {
+            c.placing = false; // its game doesn't take corrections: it starts where it is
+        }
+    }
+    if (c.hasState && moveAuthority == Authority::Checked && !placedNow) {
         const int32_t delta = static_cast<int32_t>(m.timeMs - c.acceptedTimeMs);
         // The client's clock may not run faster than ours (+ slack): it
         // can't buy itself more distance by claiming more time passed.
@@ -477,6 +495,20 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
     c.acceptedTimeMs = m.timeMs;
     c.acceptedAt = m_now;
     c.hasState = true;
+}
+
+bool NetServer::placePlayer(uint8_t id, const glm::vec3& position, double seconds) {
+    for (Client& c : m_clients) {
+        if (c.id != id) continue;
+        c.placing = true;
+        c.placeAt = position;
+        c.placeUntil = m_now + seconds;
+        c.accepted.position = position;
+        sendMsg(m_transport, c.peer, Channel::Reliable, MessageType::Correction, CorrectionMsg{ position, c.slot });
+        c.lastCorrection = m_now;
+        return true;
+    }
+    return false;
 }
 
 // Back to the last move that passed (at most twice a second: the states

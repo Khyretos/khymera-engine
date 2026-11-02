@@ -242,6 +242,10 @@ public:
     PeerStats stats(uint8_t playerId) const;
     size_t badPackets() const { return m_badPackets; }
     size_t corrections() const { return m_corrections; }
+    // Starts player `id` at `position` (a returning player where they left):
+    // the client is told (a Correction) and its states are refused until it
+    // reports being there, at most for `seconds`. False for an unknown player.
+    bool placePlayer(uint8_t id, const glm::vec3& position, double seconds = 10.0);
     size_t refusedMoves() const { return m_refusedMoves; } // by checkMove
     size_t refusedEvents() const { return m_refusedEvents; } // by authority or checkEvent
 
@@ -326,6 +330,9 @@ private:
         double acceptedAt = 0.0;
         bool hasState = false;
         double lastTeleport = -1e9, lastCorrection = -1e9;
+        bool placing = false;       // placePlayer(): waiting for the client to be there
+        glm::vec3 placeAt{ 0.0f };
+        double placeUntil = 0.0;
         size_t badPackets = 0;
         double eventWindow = 0.0;
         size_t eventsInWindow = 0;

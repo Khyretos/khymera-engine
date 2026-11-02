@@ -58,14 +58,16 @@ setting it can't use rather than guessing.
   "fogOfWar": false,
   "storage": "sqlite:save/server.db",
   "backups": 5,
-  "backupMinutes": 60
+  "backupMinutes": 60,
+  "worldSave": true,
+  "returnPlayers": true
 }
 ```
 
 Every setting also has a variable (`KKE_SERVER_NAME`, `_GAME`, `_PORT`,
 `_MAX_PLAYERS`, `_PASSWORD`, `_MOTD`, `_ROLES` as `a,b`, `_SCENE`,
 `_SAVE_DIR`, `_DIRECTORIES`, `_DIRECTORY_PORT`, `_PUBLIC`,
-`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`) and a flag (`./kke_server --help`). `KKE_SERVER_CONFIG`
+`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./kke_server --help`). `KKE_SERVER_CONFIG`
 or `--config` picks another file. For the `physics` role the models of the
 scene come from the asset folder (`KKE_ASSETS_DIR`, as for the games).
 
@@ -80,7 +82,7 @@ Console (stdin, or `docker attach kke-server`): `help`, `status`,
 `players`, `kick <id|name> [reason]`, `ban <id|name|address> [reason]`,
 `unban <name|address>`, `bans`, `admin <name>`, `allow <name>`,
 `say <text>`, `mute <id|name>`, `unmute <id|name>` (voice), `top [board]`,
-`seen <name>`, `save`, `backup`, `stop`. `Ctrl+C` and `docker stop`
+`seen <name>`, `world [reset]`, `save`, `backup`, `stop`. `Ctrl+C` and `docker stop`
 (SIGTERM) stop it cleanly: players are told, everything is saved and
 backed up. The leaderboards and players are also saved every minute.
 
@@ -112,9 +114,33 @@ by many game servers):
   game's own collection: `store.save("world.day", day)` in an `sv_`
   script survives restarts and lands in the backups.
 
-Next (#45): the world saved without a script asking (what scripts
-spawned, broken breakables), and a returning player put back where they
-left.
+- **The world** (`"worldSave": true`, the default; `--no-world-save` or
+  `KKE_SERVER_WORLD_SAVE=false` turns it off). The server saves it
+  without any script asking: every minute, on `save`, and on stop. That
+  covers what the scripts spawned and is still there, where it lies and
+  how it moves, and for a breakable the bonds that broke and where its
+  pieces lie. Each object is known by its script and how many that script
+  had spawned before it (`sv_level.lua#3`), so a restarted server matches
+  them up:
+  - What a script spawns again as it starts takes its saved state: the
+    crate lies where it fell, and the wall is still broken (its `Break`
+    hook doesn't run again).
+  - What no script spawns again by the end of `Init` (a box a player
+    built during play) is rebuilt for its script, which gets the
+    `Restore(id, kind, key)` hook to pick it up again.
+  - What a script removed during play comes back if the script spawns it
+    again at start. A script that wants it gone for good keeps that in
+    `store.*`.
+
+  `world` in the console shows what was restored. `world reset` deletes
+  the save, so the next start is fresh.
+- **Returning players** (`"returnPlayers": true`, the default;
+  `--no-return`) start where they left. The server tells the game where
+  (the same message as a move check's correction), and refuses the
+  player's states until the game reports being there, for at most 10 s;
+  after that a game that ignores it starts where it is. Games that handle
+  corrections (`NetModule::onCorrection`, as Showcase does) need nothing
+  more.
 
 ## Roles: what a server does
 
@@ -133,7 +159,7 @@ settings; a server runs any mix.
 | `crashes` | Keeps the crash reports (and Windows minidumps) games send when their players opted in, in `saveDir/crashes/<day>/<player>/`; limits per file and in all (`"crashes": {"maxFileKB", "maxTotalMB"}`). Never passed on to other players (docs/CRASH_REPORTS.md "A server for them") | built |
 | `relay` matchmaking | The relay also pairs players who queue for a match, close ratings first; seat 0 hosts and gets a join code, the others join it ("Matchmaking" below) | built (F58) |
 | `rollback` / `lockstep` | Rollback runs peer to peer on the players' machines (kke/net/RollbackLink.h): no server role needed. Lockstep (RTS) | rollback built (F55); lockstep planned |
-| `persistence` | Players and leaderboards in the store, backups on a schedule: every server does it ("Saves" below). World saves | next (#45) |
+| `persistence` | Players, leaderboards and the world in the store, backups on a schedule: every server does it ("Saves" below) | built (#45) |
 
 The `players`, `physics`, `leaderboard`, `scripts` and `crashes` roles share the
 game port; a server with only `directory` has no players at all.
@@ -356,7 +382,8 @@ game's `scripts/` folder next to the server, or point `"scripts"`
   on the server.
 - **Hooks**: `Init`, `Think(dt)`, `Tick(dt, tick)`, `Contact(c)`,
   `NetMessage(name, data, from)`, `PlayerJoin(id, name)`,
-  `PlayerLeave(id, name)`, `Break(id)`, `Shutdown`.
+  `PlayerLeave(id, name)`, `Break(id)`, `Restore(id, kind, key)` (world
+  saves, "Saves" above), `Shutdown`.
 - **Same sandbox as in a game**: no files, no OS, a memory cap, and a
   runaway loop stops that script, not the server. A broken script is
   reported in the log and the others run on.
