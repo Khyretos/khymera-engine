@@ -32,6 +32,10 @@ layout(set = 0, binding = 0) uniform LightingUBO {
 layout(location = 0) out vec3 fragPos;
 layout(location = 1) out vec3 fragNormal;
 layout(location = 2) out float fragCrest;
+// Flowing water (a river): where its ripple detail is read in the two drift
+// cycles (xy, zw), the first cycle's weight, and its ripples' strength (0: none).
+layout(location = 3) out vec4 fragFlowUV;
+layout(location = 4) out vec2 fragFlowMix;
 
 // The waves at p: displacement (added to the flat point) and the normal's
 // sums, and the crest. `at` is where the wave phase is read: p itself, or
@@ -86,8 +90,12 @@ void main() {
         n = mix(nb, na, wa);
         crest = mix(cb, ca, wa);
         ampSum = sa;
+        fragFlowUV = vec4(p - inUV * (fa * kFlowPeriod), p - inUV * (fb * kFlowPeriod));
+        fragFlowMix = vec2(wa, inColor.g); // g: the river's ripple strength (water.river ripples)
     } else {
         gerstner(p, p, disp, n, crest, ampSum);
+        fragFlowUV = vec4(p, p);
+        fragFlowMix = vec2(1.0, 0.0);
     }
     pos += disp;
     fragPos = pos;

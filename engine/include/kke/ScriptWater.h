@@ -35,6 +35,7 @@ public:
         // half its width. Empty for a lake.
         std::vector<glm::vec3> path;
         float halfWidth = 0.0f;
+        float ripples = 1.0f; // the small per-pixel ripples on a flowing river (0 = none, 2 = twice as rough)
         float flow = 0.0f; // m/s down the middle on flat ground (faster down slopes, slower at the banks)
         bool river() const { return !path.empty(); }
         Lake();

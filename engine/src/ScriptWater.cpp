@@ -187,7 +187,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         m_lakes.push_back(std::move(l));
         return 1;
     });
-    // water.river{path = {Vec, ...}, width, flow, wind, direction, choppiness} -> id
+    // water.river{path = {Vec, ...}, width, flow, ripples, wind, direction, choppiness} -> id
     // The path is terrain.river's (its points sit at the water's height).
     vm.registerFunction("water", "river", [this, &vm, read](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -213,6 +213,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->wind = 1.0f;
         l->choppiness = 0.2f;
         l->flow = std::clamp(ScriptVM::fieldNumber(L, 1, "flow", 0.8f), 0.0f, 10.0f);
+        l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 1.0f), 0.0f, 4.0f);
         read(L, 1, *l);
         l->waves.seaLevel = 0.0f; // the path holds the heights
         glm::vec3 lo = l->path.front(), hi = l->path.front();
@@ -232,7 +233,7 @@ void ScriptWater::bind(ScriptVM& vm) {
             std::vector<Vertex> vertices;
             vertices.reserve(positions.size());
             for (size_t i = 0; i < positions.size(); ++i)
-                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, 1.0f, 1.0f), { 0, 1, 0 }, velocity[i] }); // uv: the flow (ocean.vert)
+                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, l->ripples, 1.0f), { 0, 1, 0 }, velocity[i] }); // uv: the flow, g: ripples (ocean.vert)
             l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
         }
         lua_pushinteger(L, l->id);
