@@ -5,6 +5,7 @@
 // (docs/ACCESSIBILITY.md "Screen reader").
 
 #include "kke/AccessKitBridge.h"
+#include "kke/Localization.h"
 #include "kke/UiAccess.h"
 
 #include <RmlUi/Core.h>
@@ -219,6 +220,28 @@ TEST_F(UiAccess, AHiddenDocumentIsNotInTheTree) {
     const AccessTree t = kke::ui::accessTree(*m_context, "My Game");
     EXPECT_EQ(t.nodes.size(), 1u);
     EXPECT_TRUE(t.nodes[0].children.empty());
+}
+
+// Right-to-left text is drawn in display order (reversed, Arabic joined);
+// the tree hands a screen reader the logical order, as it is read.
+TEST_F(UiAccess, RightToLeftTextReachesTheTreeInLogicalOrder) {
+    const std::string hebrew = "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D \xD7\xA2\xD7\x95\xD7\x9C\xD7\x9D"; // "shalom olam"
+    const std::string arabic = "\xD9\x85\xD8\xB1\xD8\xAD\xD8\xA8\xD8\xA7";                            // "marhaba"
+    const std::string shownHebrew = kke::Localization::get().display(hebrew);
+    const std::string shownArabic = kke::Localization::get().display(arabic);
+    ASSERT_NE(shownHebrew, hebrew); // reversed for the screen
+    ASSERT_NE(shownArabic, arabic); // joined forms, reversed
+    Rml::ElementDocument* doc = m_context->LoadDocumentFromMemory("<rml><head><title>RTL</title></head><body><p>" + shownHebrew +
+                                                                  "</p><button>" + shownArabic + "</button></body></rml>");
+    ASSERT_NE(doc, nullptr);
+    doc->Show();
+    m_context->Update();
+    const AccessTree t = kke::ui::accessTree(*m_context, "My Game");
+    EXPECT_NE(named(t, hebrew), nullptr);
+    EXPECT_NE(named(t, arabic), nullptr);
+    EXPECT_EQ(named(t, shownHebrew), nullptr);
+    EXPECT_EQ(kke::Localization::get().logical("plain text"), "plain text");
+    doc->Close();
 }
 
 TEST(UiAccessSpeech, WhatIsSaidOnFocus) {

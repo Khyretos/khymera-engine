@@ -85,10 +85,20 @@ use the menus with the tools they already know:
 `Accessibility::announce(text, interrupt)` / `accessibility.announce(text)`
 says something without moving focus ("Saved", "Round 2").
 
-**Not done:** right-to-left text (Arabic, Hebrew) reaches the tree in display
-order, as it is drawn, and a screen reader may read it backwards; Android's
-accessibility API (AccessKit has an adapter, not wired in); the tree of an
-in-game world (only the UI is exposed).
+- **Android** (TalkBack): AccessKit's Android adapter wants a View of its
+  own, and the game draws into SDL's surface, so the engine does it itself.
+  engine/src/AndroidAccess.cpp keeps the tree as text, and
+  android/java/.../KkeAccessibility.java shows it to Android as virtual views
+  of the surface (an `AccessibilityNodeProvider`): roles as Android class
+  names, check state, slider range, the focused node, explore by touch.
+  TalkBack's actions (focus, click, scroll forward/back on a slider, set text)
+  come back as the same actions as on a PC. It looks for changes five times a
+  second while TalkBack is on and once a second otherwise.
+- **Right-to-left text** (Arabic, Hebrew): RmlUi draws it reordered for
+  display, so the tree takes each text back in logical (reading) order
+  (`Localization::logical`). A screen reader reads it the right way round.
+
+**Not done:** the tree of an in-game world (only the UI is exposed).
 
 Tested in `tests/test_accessibility.cpp` (the matrices, the hook, the
 caption timing) and by screenshot (docs/LOCALIZATION.md shows the menus).

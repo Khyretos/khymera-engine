@@ -89,7 +89,9 @@ AccessRole roleOf(Rml::Element& e, int& level) {
 void collectText(Rml::Element& e, std::string& out) {
     if (!e.IsVisible()) return;
     if (auto* text = dynamic_cast<Rml::ElementText*>(&e)) {
-        out += text->GetText();
+        // Right-to-left text is drawn in display order (kke::bidi): a screen
+        // reader gets it back in logical order, as it is read.
+        out += Localization::get().logical(text->GetText());
         out += ' ';
         return;
     }

@@ -302,6 +302,7 @@ set(ENGINE_SOURCES
     src/UiText.cpp
     src/UiAccess.cpp
     src/AccessKitBridge.cpp
+    src/AndroidAccess.cpp
     src/HardwareCheck.cpp
     src/modules/GridModule.cpp
     src/modules/XrModule.cpp

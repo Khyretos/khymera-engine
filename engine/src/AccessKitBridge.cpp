@@ -309,7 +309,7 @@ std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() {
 
 } // namespace kke::ui
 
-#else // no AccessKit in this build
+#elif !defined(__ANDROID__) // no AccessKit in this build (Android has its own: AndroidAccess.cpp)
 
 namespace kke::ui {
 

@@ -72,6 +72,8 @@ public class GameActivity extends SDLActivity {
         }
         super.onCreate(savedInstanceState);
         addLabel();
+        // TalkBack reads the game's menus (KkeAccessibility, docs/ACCESSIBILITY.md "Android").
+        KkeAccessibility.install(mSurface);
     }
 
     // A small name tag in the bottom-left corner, over the game (an Android

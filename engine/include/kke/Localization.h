@@ -6,6 +6,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -89,6 +90,11 @@ public:
     std::string number(double n, int decimals = -1) const;
     // Text ready for a screen with no bidi of its own (kke/Bidi.h): joined Arabic, visual order.
     std::string display(std::string_view logical) const;
+    // The logical order of a string display() made (what a screen reader
+    // must read: display order would be read backwards); the text itself
+    // when display() didn't make it or left it as it was. Remembers the
+    // last few thousand.
+    std::string logical(std::string_view displayed) const;
     // The CLDR plural category of n: "zero", "one", "two", "few", "many" or "other".
     static std::string pluralCategory(const std::string& language, double n);
     // text stretched by about a third, letters accented, [brackets] round it, {placeholders} intact.
@@ -127,6 +133,8 @@ private:
     std::map<std::string, Table> m_tables;
     std::string m_language = "en", m_default = "en";
     mutable std::set<std::string> m_missing;
+    mutable std::mutex m_logicalMutex;
+    mutable std::unordered_map<std::string, std::string> m_logicalOf; // display() result -> its input, when they differ
     std::map<int, std::function<void()>> m_listeners;
     int m_nextListener = 1;
 };

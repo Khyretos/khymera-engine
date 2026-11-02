@@ -613,7 +613,19 @@ std::string Localization::pluralCategory(const std::string& language, double n) 
 }
 
 std::string Localization::display(std::string_view logical) const {
-    return bidi::display(logical, rtl() ? bidi::Direction::RightToLeft : bidi::Direction::Auto);
+    std::string shown = bidi::display(logical, rtl() ? bidi::Direction::RightToLeft : bidi::Direction::Auto);
+    if (shown != logical) {
+        std::lock_guard lock(m_logicalMutex);
+        if (m_logicalOf.size() >= 4096) m_logicalOf.clear(); // a UI shows far fewer at once; the next frames refill it
+        m_logicalOf.insert_or_assign(shown, std::string(logical));
+    }
+    return shown;
+}
+
+std::string Localization::logical(std::string_view displayed) const {
+    std::lock_guard lock(m_logicalMutex);
+    if (auto it = m_logicalOf.find(std::string(displayed)); it != m_logicalOf.end()) return it->second;
+    return std::string(displayed);
 }
 
 std::string Localization::pseudo(std::string_view text) {
