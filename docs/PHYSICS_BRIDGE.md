@@ -44,9 +44,14 @@ FEMFX costs ~0.15-0.2 ms per awake piece a step; Jolt a few microseconds
 per body. So once a breakable's break has played out (the piece is past
 its break grace and not about to split), the bridge hands pieces over:
 
-- small ones (at most `rubbleMaxSize`, 0.35 m, and `rubbleMaxTets`, 64), and
-- any piece that is a single baked chunk (nothing left in it to break),
-  up to `rubbleMaxChunkSize`, 0.8 m.
+- pieces that are a single baked chunk (nothing left in it to break): any
+  up to `rubbleMaxSize` (0.35 m) and `rubbleMaxTets` (64), and larger ones
+  up to `rubbleMaxChunkSize` (0.8 m).
+
+A piece that still holds several chunks stays in FEMFX however small, so
+it can break again there (ENG-G10). In practice breakables shatter along
+every chunk: in the breaking yard (`KKE_DEMO_BRIDGE=1`, plus a stone brick
+thrown at the ground) all 67 pieces that went were single chunks.
 
 Each becomes a Jolt convex hull of its vertices with the piece's mass,
 velocity and spin (`PhysicsModule::describeRubble`), and the piece leaves
@@ -57,7 +62,7 @@ breakable's embedded render points (Synty props) follow it too. At most
 shards is spread over a few steps. `rubbleBudget` (800) caps the Jolt
 debris: past it the oldest resting piece is removed.
 
-Rubble doesn't break again: it is one rigid hull. (Builds without FEMFX
+Rubble doesn't break again: it is one rigid hull, and only pieces with nothing left to break become rubble. (Builds without FEMFX
 break on Jolt from the start, where groups of pieces do break again:
 BREAKABLES.md "Without FEMFX".) Rubble isn't mirrored back into FEMFX as boxes: FEMFX pieces pass through
 shards lying on the ground (a detail; dozens of shards would fill the
@@ -125,6 +130,6 @@ unchanged.
 - Kinematic proxies can't be moved by FEMFX within a step, so heavy
   FEMFX objects push Jolt bodies one step late, through the measured
   impulses.
-- Rubble doesn't deform or break again once it's in Jolt.
+- Rubble doesn't deform once it's in Jolt (it holds no unbroken chunks, so there is nothing to break).
 - FEMFX's `rigidBodiesExternal` scene mode (a tighter coupling than
   kinematic proxies) hasn't been evaluated.

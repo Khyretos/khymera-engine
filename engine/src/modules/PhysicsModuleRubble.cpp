@@ -67,9 +67,13 @@ bool PhysicsModule::isRubbleCandidate(const SpawnedTet& part, float maxSize, uin
     if (AMD::FmIsTetMeshSleeping(*part.tetMesh)) return false;
     const glm::vec3 extent = toG(AMD::FmGetMaxPosition(*part.tetMesh)) - toG(AMD::FmGetMinPosition(*part.tetMesh));
     const float size = std::max({ extent.x, extent.y, extent.z });
-    if (size <= maxSize && part.numTets <= maxTets) return true;
-    if (size > maxChunkSize) return false;
-    // One baked chunk: nothing left in it to break.
+    const bool small = size <= maxSize && part.numTets <= maxTets;
+    if (!small && size > maxChunkSize) return false;
+    // One baked chunk: nothing left in it to break. A piece that still holds
+    // several stays in FEMFX however small, so it can break again there
+    // (ENG-G10: rubble is a rigid hull and never breaks). In the breaking
+    // yard every piece that went was a single chunk anyway (glass, a stone
+    // brick and the wall: 67 of 67).
     const BreakGraph& graph = bit->second.graph;
     const uint32_t chunk = graph.chunkOf(part.bakedTetOf.front());
     for (uint32_t t : part.bakedTetOf)
