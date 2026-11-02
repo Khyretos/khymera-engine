@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -93,8 +94,11 @@ public:
     // and moves each a step towards what it found: keep 0.9 keeps 90% of the
     // old light. The light at the rays' hits comes from this grid itself, so
     // every sweep adds a bounce (as DDGI does). A probe now inside a solid
-    // takes its neighbours' average.
-    void relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep);
+    // takes its neighbours' average. `cancel` (a worker's): checked between
+    // rays; once set, the probe being traced is left as it was and the call
+    // returns. Returns how many probes it relit.
+    size_t relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep,
+                        const std::atomic<bool>* cancel = nullptr);
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
 
     // Trilinear between the eight nearest probes (clamped to the box):
@@ -111,8 +115,12 @@ public:
 
 private:
     // One probe's light from `dirs` (bakeRange's rays); `inside`: most rays start in a solid.
+    // `cancel` set while it traces: it stops and `cancelled` is true (the result means nothing).
     Coeffs traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs, int bounce,
-                      const LightProbeGrid* previous, bool& inside, float& sunShare) const;
+                      const LightProbeGrid* previous, bool& inside, float& sunShare, const std::atomic<bool>* cancel = nullptr,
+                      bool* cancelled = nullptr) const;
+    // directions(rays), kept: relightRange is called a probe at a time.
+    std::vector<glm::vec3> m_dirs;
     size_t index(int x, int y, int z) const {
         return static_cast<size_t>(x) + static_cast<size_t>(m_dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(m_dims.y) * static_cast<size_t>(z));
     }

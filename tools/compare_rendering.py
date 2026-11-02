@@ -5,7 +5,7 @@ Flies the same camera path through each biome once per rendering mode, by
 day (the sun at 11:00) and by night (the moon at 23:00), with the living
 sky's clouds and their shadows, and keeps for every run three pictures and
 the frame times: the frame's own time and the GPU's (median, p95, mean,
-worst) and the slowest GPU passes. Every run is its own process at a fixed
+worst), the slowest GPU passes and the slowest CPU modules. Every run is its own process at a fixed
 1/60 s a frame, so the pictures of one moment match across the modes.
 
     tools/compare_rendering.py                      # everything, on this machine's GPU
@@ -177,21 +177,24 @@ def table(rows):
     for biome in dict.fromkeys(r["biome"] for r in rows):
         for light in dict.fromkeys(r["light"] for r in rows if r["biome"] == biome):
             lines += [f"### {biome}, {light}", "",
-                      "| Mode | GPU median | GPU p95 | Frame median | Frame p95 | vs 16.7 ms budget (GPU) | Slowest GPU passes |",
-                      "|---|---|---|---|---|---|---|"]
+                      "| Mode | GPU median | GPU p95 | Frame median | Frame p95 | vs 16.7 ms budget (GPU) | Slowest GPU passes | Slowest CPU modules |",
+                      "|---|---|---|---|---|---|---|---|"]
             base = next((r for r in rows if r["biome"] == biome and r["light"] == light and r["mode"] == "shadow_map" and "gpu_ms" in r), None)
             for r in rows:
                 if r["biome"] != biome or r["light"] != light:
                     continue
                 if "gpu_ms" not in r:
-                    lines.append(f"| {r['mode']} | no numbers (exit {r['exit']}) | | | | | {'; '.join(r['notes'])} |")
+                    lines.append(f"| {r['mode']} | no numbers (exit {r['exit']}) | | | | | {'; '.join(r['notes'])} | |")
                     continue
                 g, c = r["gpu_ms"], r["cpu_ms"]
                 share = f"{100.0 * g['median'] / BUDGET_MS:.0f}%"
                 if base and r is not base and base["gpu_ms"]["median"] > 0:
                     share += f", {g['median'] - base['gpu_ms']['median']:+.2f} ms vs shadow map"
                 passes = ", ".join(f"{n} {ms:.2f}" for n, ms in list(r.get("passes", {}).items())[:4])
-                lines.append(f"| {r['mode']} | {g['median']:.2f} | {g['p95']:.2f} | {c['median']:.2f} | {c['p95']:.2f} | {share} | {passes} |")
+                modules = ", ".join(f"{n} {ms:.2f}" for n, ms in list(r.get("modules", {}).items())[:4])
+                if r.get("probes"):
+                    modules += f"; waiting for the probe worker {r.get('probe_wait_ms', 0):.2f}, slowest probe {r.get('slowest_probe_ms', 0):.2f}"
+                lines.append(f"| {r['mode']} | {g['median']:.2f} | {g['p95']:.2f} | {c['median']:.2f} | {c['p95']:.2f} | {share} | {passes} | {modules} |")
             lines.append("")
     return "\n".join(lines)
 

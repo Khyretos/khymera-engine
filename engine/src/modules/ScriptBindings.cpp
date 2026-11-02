@@ -2124,6 +2124,10 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "live");
         lua_pushinteger(L, static_cast<lua_Integer>(m_app->liveProbeSweeps()));
         lua_setfield(L, -2, "sweeps");
+        lua_pushnumber(L, m_app->liveProbeSlowestMs());
+        lua_setfield(L, -2, "probeMs");
+        lua_pushnumber(L, m_app->liveProbeWaitMs());
+        lua_setfield(L, -2, "waitMs");
         return 1;
     });
     // probes.show([on]) -> shown: lit surfaces use the probes, or the sky's ambient as if there

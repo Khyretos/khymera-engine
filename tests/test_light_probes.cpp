@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -219,6 +220,33 @@ TEST(LightProbes, RelightingASliceLeavesTheRestAlone) {
     EXPECT_FLOAT_EQ(g.at(1, 0, 0)[0].g, 0.0f);
     EXPECT_FLOAT_EQ(g.at(2, 0, 0)[0].g, 0.0f);
     EXPECT_FLOAT_EQ(g.at(3, 0, 0)[0].g, before.at(3, 0, 0)[0].g);
+}
+
+// A worker told to stop leaves off between rays: the probe it was tracing
+// keeps its old light, the ones before it are relit, and the call says how
+// many it did.
+TEST(LightProbes, AStoppedRelightLeavesTheProbeItWasOnAlone) {
+    ProbeBakeSettings s;
+    s.min = glm::vec3(0.0f);
+    s.max = glm::vec3(3.0f, 0.0f, 0.0f);
+    s.spacing = 1.0f;
+    s.rays = 64;
+    LightProbeGrid g = LightProbeGrid::bake(sceneOf({}, glm::vec3(1.0f)), s);
+    const LightProbeGrid before = g;
+    std::atomic<bool> stop{ false };
+    int rays = 0;
+    ProbeScene dark = sceneOf({}, glm::vec3(0.0f));
+    dark.trace = [&](const glm::vec3&, const glm::vec3&, float) {
+        if (++rays == 64 + 10) stop = true; // ten rays into the second probe
+        return ProbeHit{};
+    };
+    EXPECT_EQ(g.relightRange(dark, s, 0, 4, 0.0f, &stop), 1u);
+    EXPECT_FLOAT_EQ(g.at(0, 0, 0)[0].g, 0.0f);                     // relit
+    EXPECT_FLOAT_EQ(g.at(1, 0, 0)[0].g, before.at(1, 0, 0)[0].g); // stopped on: as it was
+    EXPECT_FLOAT_EQ(g.at(2, 0, 0)[0].g, before.at(2, 0, 0)[0].g);
+    EXPECT_LE(rays, 64 + 11);
+    stop = false;
+    EXPECT_EQ(g.relightRange(dark, s, 1, 3, 0.0f, &stop), 3u);
 }
 
 TEST(LightProbes, TheGridKeepsUnderItsProbeLimit) {

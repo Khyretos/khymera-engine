@@ -486,6 +486,9 @@ public:
     bool lightProbesLive() const { return m_liveProbes != nullptr; }
     // Full sweeps of the grid since live probes came on (0 when off).
     uint64_t liveProbeSweeps() const;
+    // The live probes' worker: its last slice's slowest probe, and how long the frame last waited for it to stop (ms).
+    float liveProbeSlowestMs() const;
+    float liveProbeWaitMs() const;
     // 0..1 while a bake runs, -1 when none is.
     float lightProbeBakeProgress() const;
     // The static scene's box, for a bake without one: what the level's

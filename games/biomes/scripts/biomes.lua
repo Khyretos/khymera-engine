@@ -334,7 +334,7 @@ local function compareSetup()
                                  spacing = 8, rays = 128, bounces = 2, live = true }
     if not ok then kke.log("biomes: no light probes (" .. tostring(why) .. ")") end
   end
-  if OPTION.compare then timing = { frame = 0, cpu = {}, gpu = {}, passes = {}, windows = 0 } end
+  if OPTION.compare then timing = { frame = 0, cpu = {}, gpu = {}, passes = {}, modules = {}, windows = 0, waits = 0, waitMs = 0, probeMs = 0 } end
 end
 
 local function sorted(list)
@@ -357,9 +357,15 @@ local function compareFrame()
   local _, _, cpu, gpu = profile.frame()
   timing.cpu[#timing.cpu + 1] = cpu
   if gpu then timing.gpu[#timing.gpu + 1] = gpu end
+  local live = probes and probes.info()
+  if live and live.live then -- the live probes' worker: how long frames wait for it to stop
+    timing.waits, timing.waitMs = timing.waits + 1, timing.waitMs + (live.waitMs or 0)
+    timing.probeMs = math.max(timing.probeMs, live.probeMs or 0)
+  end
   if timing.frame % 120 == 0 then
     timing.windows = timing.windows + 1
     for _, p in ipairs(profile.gpu(16)) do timing.passes[p.name] = (timing.passes[p.name] or 0) + p.avg end
+    for _, m in ipairs(profile.modules(16)) do timing.modules[m.name] = (timing.modules[m.name] or 0) + m.avg end
   end
 end
 
@@ -372,13 +378,19 @@ local function compareReport()
   table.sort(passes, function(a, b) return a.ms > b.ms end)
   local parts = {}
   for i = 1, math.min(10, #passes) do parts[#parts + 1] = string.format("%q:%.3f", passes[i].name, passes[i].ms) end
+  -- the main thread's side: which modules take the frame when the GPU waits
+  local mods = {}
+  for name, total in pairs(timing.modules) do mods[#mods + 1] = { name = name, ms = total / math.max(1, timing.windows) } end
+  table.sort(mods, function(a, b) return a.ms > b.ms end)
+  local mparts = {}
+  for i = 1, math.min(8, #mods) do mparts[#mparts + 1] = string.format("%q:%.3f", mods[i].name, mods[i].ms) end
   local info = probes and probes.info()
   local ray = rays and rays.info() or {}
   kke.log(string.format('biomes compare: {"run":%q,"biome":%q,"frames":%d,"ray_query":%s,"software_rays":%s,' ..
     '"cpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},' ..
-    '"gpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},"probes":%d,"scattered":%d,"passes":{%s}}',
+    '"gpu_ms":{"median":%.3f,"p95":%.3f,"mean":%.3f,"max":%.3f},"probes":%d,"probe_wait_ms":%.3f,"slowest_probe_ms":%.3f,"scattered":%d,"passes":{%s},"modules":{%s}}',
     OPTION.compare, biomes[current][1], #cpu, tostring(ray.rayQuery == true), tostring(ray.software == true), at(cpu, 0.5), at(cpu, 0.95), mean(cpu), cpu[#cpu] or 0,
-    at(gpu, 0.5), at(gpu, 0.95), mean(gpu), gpu[#gpu] or 0, info and info.count or 0, terrain.scattered(), table.concat(parts, ",")))
+    at(gpu, 0.5), at(gpu, 0.95), mean(gpu), gpu[#gpu] or 0, info and info.count or 0, timing.waitMs / math.max(1, timing.waits), timing.probeMs, terrain.scattered(), table.concat(parts, ","), table.concat(mparts, ",")))
 end
 
 local function show(i)

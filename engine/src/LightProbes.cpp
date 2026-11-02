@@ -52,7 +52,8 @@ LightProbeGrid LightProbeGrid::layout(const ProbeBakeSettings& s) {
 }
 
 LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs,
-                                                  int bounce, const LightProbeGrid* previous, bool& insideSolid, float& sunShare) const {
+                                                  int bounce, const LightProbeGrid* previous, bool& insideSolid, float& sunShare,
+                                                  const std::atomic<bool>* cancel, bool* cancelled) const {
     const float weight = 4.0f * kPi / static_cast<float>(dirs.size()); // each direction's share of the sphere
     const float sunStrength = glm::dot(scene.sun, glm::vec3(1.0f));
     const int x = static_cast<int>(i % static_cast<size_t>(m_dims.x));
@@ -64,6 +65,10 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
     float sunPart = 0.0f; // the constant term's share that came from the key light, as luminance
     const auto luma = [](const glm::vec3& v) { return v.r * 0.2126f + v.g * 0.7152f + v.b * 0.0722f; };
     for (const glm::vec3& d : dirs) {
+        if (cancel && cancel->load(std::memory_order_relaxed)) {
+            if (cancelled) *cancelled = true;
+            return Coeffs{};
+        }
         glm::vec3 radiance(0.0f);
         const ProbeHit h = scene.trace ? scene.trace(origin, d, s.maxDistance) : ProbeHit{};
         if (!h.hit) {
@@ -129,17 +134,21 @@ void LightProbeGrid::bakeRange(const ProbeScene& scene, const ProbeBakeSettings&
     }
 }
 
-void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettings& s, size_t first, size_t count, float keep) {
-    if (m_probes.empty()) return;
+size_t LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettings& s, size_t first, size_t count, float keep,
+                                    const std::atomic<bool>* cancel) {
+    if (m_probes.empty()) return 0;
     if (m_inside.size() != m_probes.size()) m_inside.assign(m_probes.size(), 0);
     if (m_sunShare.size() != m_probes.size()) m_sunShare.assign(m_probes.size(), 0.0f);
-    const std::vector<glm::vec3> dirs = directions(s.rays);
+    if (m_dirs.size() != static_cast<size_t>(std::max(s.rays, 1))) m_dirs = directions(s.rays);
+    const std::vector<glm::vec3>& dirs = m_dirs;
     keep = std::clamp(keep, 0.0f, 0.99f);
     const size_t last = std::min(first + count, m_probes.size());
-    for (size_t i = first; i < last; ++i) {
-        bool inside = false;
+    size_t relit = 0;
+    for (size_t i = first; i < last; ++i, ++relit) {
+        bool inside = false, cancelled = false;
         float share = 0.0f;
-        const Coeffs fresh = traceProbe(i, scene, s, dirs, 1, this, inside, share);
+        const Coeffs fresh = traceProbe(i, scene, s, dirs, 1, this, inside, share, cancel, &cancelled);
+        if (cancelled) return relit;
         m_inside[i] = inside ? 1 : 0;
         if (!inside) {
             for (size_t k = 0; k < 4; ++k) m_probes[i][k] = glm::mix(fresh[k], m_probes[i][k], keep);
@@ -168,6 +177,7 @@ void LightProbeGrid::relightRange(const ProbeScene& scene, const ProbeBakeSettin
             m_sunShare[i] = shareSum / static_cast<float>(n);
         }
     }
+    return relit;
 }
 
 void LightProbeGrid::finishBounce() {

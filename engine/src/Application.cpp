@@ -2545,8 +2545,11 @@ struct Application::LiveLightProbes {
         ProbeScene scene;
         size_t next = 0, done = 0;
         uint64_t sweeps = 0;
-        std::atomic<bool> stop{false}; // the frame wants the world back: finish this probe and go
+        std::atomic<bool> stop{false}; // the frame wants the world back: drop the probe being traced and go
+        float slowestProbeMs = 0.0f;
     };
+    float slowestProbeMs = 0.0f; // the last slice's slowest probe (probes.info().probeMs)
+    float joinWaitMs = 0.0f;     // how long the frame last waited for the worker to stop (probes.info().waitMs)
     std::unique_ptr<Slice> slice;
     std::future<void> job; // last: destroyed (waited for) before what it uses
 };
@@ -2554,9 +2557,12 @@ struct Application::LiveLightProbes {
 void Application::joinLiveLightProbes() {
     if (!m_liveProbes || !m_liveProbes->job.valid()) return;
     LiveLightProbes& live = *m_liveProbes;
-    if (live.slice) live.slice->stop = true; // a probe's worth of waiting at most, never the whole slice
+    if (live.slice) live.slice->stop = true; // a ray's worth of waiting at most, never the whole slice or probe
+    const Stopwatch wait;
     live.job.get();
+    live.joinWaitMs = static_cast<float>(wait.ms());
     std::unique_ptr<LiveLightProbes::Slice> slice = std::move(live.slice);
+    if (slice) live.slowestProbeMs = slice->slowestProbeMs;
     // A new bake or a loaded grid while it ran: its light belongs to the old one.
     if (!slice || slice->grid.dims() != m_lightProbeGrid.dims() || slice->grid.min() != m_lightProbeGrid.min()) return;
     m_lightProbeGrid = std::move(slice->grid);
@@ -2600,6 +2606,8 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
 }
 
 uint64_t Application::liveProbeSweeps() const { return m_liveProbes ? m_liveProbes->sweeps : 0; }
+float Application::liveProbeSlowestMs() const { return m_liveProbes ? m_liveProbes->slowestProbeMs : 0.0f; }
+float Application::liveProbeWaitMs() const { return m_liveProbes ? m_liveProbes->joinWaitMs : 0.0f; }
 
 void Application::stepLiveLightProbes(float dt) {
     if (!m_liveProbes || m_lightProbeBake || m_lightProbeGrid.empty()) return;
@@ -2638,8 +2646,10 @@ void Application::stepLiveLightProbes(float dt) {
         live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
             const Stopwatch watch;
             while (job->done < total && watch.ms() < budget && !job->stop) {
-                const size_t n = 1;
-                job->grid.relightRange(job->scene, settings, job->next, n, keep);
+                const double start = watch.ms();
+                const size_t n = job->grid.relightRange(job->scene, settings, job->next, 1, keep, &job->stop);
+                if (n == 0) break; // stopped halfway through a probe: it keeps its old light
+                job->slowestProbeMs = std::max(job->slowestProbeMs, static_cast<float>(watch.ms() - start));
                 job->done += n;
                 job->next += n;
                 if (job->next >= total) {
