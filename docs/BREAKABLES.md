@@ -150,7 +150,8 @@ Lua's `breakable.box` uses it too when the game has no FEMFX
 (`kke/ScriptBreakables.h`): the box is drawn from the pieces' outside
 faces, and the broken insides appear (a shade darker) only where two
 pieces have come apart. Glass and ice go through the translucent pass.
-These boxes are local for now: not replicated to other players.
+An `sv_` script's boxes are replicated: every player gets the same box,
+and it breaks into the host's pieces (docs/NETWORKING.md "Breakables").
 `breakable.ball` is FEMFX only; throw a `physics.sphere` instead.
 
 Not done on this path: bending (metal, wood that gives before it

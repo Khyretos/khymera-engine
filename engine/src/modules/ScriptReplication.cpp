@@ -16,6 +16,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Log.h"
+#include "kke/ScriptBreakables.h"
 #include "kke/net/ScriptSpawns.h"
 
 #if KKE_ENABLE_JOLT
@@ -113,6 +114,32 @@ void ScriptModule::bindReplication() {
 #endif
 }
 
+// breakable.box without FEMFX (kke::ScriptBreakables): an sv_ script's box
+// is spawned on every client and bound to NetModule through its
+// RigidBreakables, so the clients' copies break along the host's bonds.
+void ScriptModule::bindRigidReplication() {
+#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+    if (!m_rigidBreakables) return;
+    m_rigidBreakables->onMade = [this](uint32_t id, const std::string& source, const std::vector<uint8_t>& desc) -> uint16_t {
+        if (!replicates(source)) return 0;
+        auto* net = m_app->getModule<NetModule>();
+        const uint16_t netId = net->spawn(script_net::kSpawnRigidBox, desc);
+        if (netId) net->bindSpawnedBreakable(netId, id, m_rigidBreakables->rigid());
+        return netId;
+    };
+    m_rigidBreakables->onGone = [this](uint16_t netId) { unreplicate(netId); };
+#endif
+}
+
+void ScriptModule::unbindRigidReplication() {
+#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+    if (!m_rigidBreakables) return;
+    m_rigidBreakables->onMade = {};
+    m_rigidBreakables->onGone = {};
+    if (auto* net = m_app ? m_app->getModule<NetModule>() : nullptr) net->forgetBreakables(m_rigidBreakables->rigid());
+#endif
+}
+
 // Hosting starts: everything sv_ scripts made so far goes out. Hosting
 // ends: those ids mean nothing any more. Leaving someone else's game:
 // what their scripts made goes with them.
@@ -124,10 +151,14 @@ void ScriptModule::syncNetRole() {
     if (role == m_netRole) return;
     const int was = m_netRole;
     m_netRole = role;
-    if (was == static_cast<int>(NetModule::Role::Client)) releaseScript(kNetSource);
+    if (was == static_cast<int>(NetModule::Role::Client)) {
+        releaseScript(kNetSource);
+        if (m_rigidBreakables) m_rigidBreakables->release(kNetSource);
+    }
     if (was == static_cast<int>(NetModule::Role::Host)) {
         for (Body& b : m_bodies) b.netId = 0;
         for (Breakable& b : m_breakables) b.netId = 0;
+        if (m_rigidBreakables) m_rigidBreakables->forgetNetIds();
     }
     if (net->role() != NetModule::Role::Host) return;
     // Not yet sent (made while offline); what a script spawned since
@@ -136,6 +167,7 @@ void ScriptModule::syncNetRole() {
         if (!b.netId) replicate(b);
     for (Breakable& b : m_breakables)
         if (!b.netId && b.netKind != script_net::kSpawnBall) replicate(b); // an old throw isn't thrown again
+    if (m_rigidBreakables) m_rigidBreakables->replicateAll();
 #endif
 }
 
@@ -176,6 +208,22 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
         m_bodies.back().look = b->look;
         m_bodies.back().cloudy = b->cloudy;
         if (!b->isStatic) net->bindSpawnedBody(id, body);
+        return;
+    }
+    if (kind == script_net::kSpawnRigidBox) {
+        const auto b = script_net::decodeRigidBox(desc);
+        if (!b) {
+            log::get(name())->error("the host's script breakable {} has a damaged description; not built", id);
+            return;
+        }
+        if (!m_rigidBreakables) return; // this game breaks with FEMFX: the host's rigid pieces can't be followed here
+        const uint32_t made = m_rigidBreakables->make(*b, kNetSource);
+        if (!made) {
+            log::get(name())->error("the host's script breakable {}: this physics world is full; not built", id);
+            return;
+        }
+        m_rigidBreakables->setNetId(made, id);
+        net->bindSpawnedBreakable(id, made, m_rigidBreakables->rigid());
         return;
     }
 #if KKE_ENABLE_FEMFX
@@ -228,6 +276,8 @@ void ScriptModule::onNetDespawn(uint16_t id) {
             if (b.source == kNetSource && b.netId == id) rbm->world().remove(b.id);
 #endif
     std::erase_if(m_bodies, [id](const Body& b) { return b.source == kNetSource && b.netId == id; });
+    if (m_rigidBreakables)
+        if (const uint32_t box = m_rigidBreakables->idOfNet(id)) m_rigidBreakables->remove(box);
 #if KKE_ENABLE_FEMFX
     if (auto* femfx = m_app->getModule<PhysicsModule>())
         for (const Breakable& b : m_breakables)

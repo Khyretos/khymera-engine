@@ -256,6 +256,8 @@ private:
     void replicate(Body& b);               // host: tell the clients (no-op otherwise)
     void replicate(Breakable& b);
     void unreplicate(uint16_t netId);      // it's gone (host: everywhere)
+    void bindRigidReplication();   // breakable.box on Jolt: sv_ boxes go to every player
+    void unbindRigidReplication();
     void onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc); // client: build the host's object
     void onNetDespawn(uint16_t id);
     void releaseScript(const std::string& source); // everything `source` made

@@ -302,7 +302,19 @@ how a breakable is cut: its pieces are baked from a fracture seed
 
 Games call `replicateBreakable(handle)` for the level's breakables, in the
 same order on every machine (kke_demo does it for the breaking yard);
-script breakables are handled for you. Measured with two `kke_demo`
+script breakables are handled for you.
+
+Breakables without FEMFX (`kke::RigidBreakables`, pre-cut pieces on Jolt,
+docs/BREAKABLES.md) work the same way: `replicateBreakable(id, breaks)`
+with the game's RigidBreakables, which is a `net::BreakableLink` like
+PhysicsModule. Its borders are the bonds between pieces. Instead of a
+seed, the check value is a hash of the cut (its pieces and bonds). A
+follower takes no damage from hits, blasts or strikes; a strike still
+pushes it. Lua's `breakable.box` in a game without FEMFX is spawned for
+every player and bound for you, like the FEMFX one. Measured with two
+`kke_demo` (no FEMFX) on one PC: the host's `sv_` script shoots a glass
+pane and a stone wall. The host's pane breaks into 37 pieces and the
+wall into 16; the guest's breaks into the same 37 and 16. Measured with two `kke_demo`
 windows: the host's script drops a ball on a glass pane, the host's pane
 breaks along 80 borders into 35 pieces, the guest's along the same 80 into
 the same 35; the yard's stone wall, 6 borders and 2 pieces on both.

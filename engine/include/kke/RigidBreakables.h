@@ -2,6 +2,7 @@
 // RigidBreakables: pre-cut objects that break on Jolt (ENG-F34).
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
+#include "kke/net/BreakableLink.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -30,7 +31,14 @@ namespace kke {
 //   // every frame, after the world stepped:
 //   breaks.step(dt, rigidBodyModule.frameContacts());
 //   glm::mat4 m = breaks.chunkTransform(id, piece); // draw piece `piece` (object space) with it
-class RigidBreakables {
+//
+// Multiplayer: it is a net::BreakableLink, so NetModule can make an
+// object break the same way on every machine (net.replicateBreakable(id,
+// breaks), docs/NETWORKING.md "Breakables"): the host's breaks from its
+// hits, a client's copy follows the bonds the host's broke. The same cut
+// and the same broken bonds give the same pieces; where they then fly is
+// each machine's own.
+class RigidBreakables : public net::BreakableLink {
 public:
     using ObjectId = uint32_t;
     using BodyId = RigidWorld::BodyId;
@@ -48,7 +56,7 @@ public:
     };
 
     explicit RigidBreakables(RigidWorld& world);
-    ~RigidBreakables(); // removes every body it made
+    ~RigidBreakables() override; // removes every body it made
     RigidBreakables(const RigidBreakables&) = delete;
     RigidBreakables& operator=(const RigidBreakables&) = delete;
 
@@ -87,6 +95,20 @@ public:
     // The object a body belongs to (0 = none of ours).
     ObjectId ownerOf(BodyId body) const;
 
+    // --- net::BreakableLink (NetModule; handles are ObjectIds)
+    // A hash of how the object is cut (its pieces and their bonds), never
+    // 0 for an object: equal on two machines only for the same cut.
+    uint32_t breakableSeed(uint32_t object) const override;
+    size_t brokenBorderCount(uint32_t object) const override; // broken bonds
+    std::vector<std::pair<uint32_t, uint32_t>> brokenBorders(uint32_t object) const override; // (a, b) of each broken bond, a < b
+    // A follower takes no damage from hits, blasts or strikes (a strike
+    // still pushes it): it only breaks in applyBrokenBorders().
+    void setBreakableFollower(uint32_t object, bool follow) override;
+    bool follower(ObjectId object) const;
+    // Breaks those bonds and splits every body that came apart, its parts
+    // moving as they moved. Pairs that aren't bonds are skipped.
+    size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
+
     size_t maxDebris = 600;           // single pieces across all objects
     size_t debrisCount() const { return m_debris; }
     size_t splitsLastStep() const { return m_splitsLastStep; }
@@ -105,6 +127,7 @@ private:
         float age = 0.0f;
         float radius = 0.1f;
         uint64_t version = 1;
+        bool follower = false;
     };
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin);

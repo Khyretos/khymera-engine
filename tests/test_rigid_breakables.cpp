@@ -355,3 +355,99 @@ TEST(RigidBreakables, AStrikeCracksWhereItLandsAndPushesThatPiece) {
     for (uint32_t c = 0; c < br.fracture(crate)->chunks.size(); ++c) fastest = std::max(fastest, w.velocity(br.bodyOf(crate, c)).z);
     EXPECT_GT(fastest, 1.0f);
 }
+
+// G13: a network client's copy follows its host's broken bonds (NetModule
+// through net::BreakableLink, docs/NETWORKING.md "Breakables").
+TEST(RigidBreakables, AFollowerBreaksOnlyAlongItsHostsBonds) {
+    kke::RigidWorld hw(single()), cw(single());
+    ground(hw);
+    ground(cw);
+    kke::RigidBreakables host(hw), client(cw);
+    kke::RigidBreakables::Options o;
+    o.strength = 60.0f;
+    o.density = 2000.0f;
+    const glm::vec3 at(0.0f, 0.61f, 0.0f);
+    const auto hwall = host.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 9), at, glm::quat(1, 0, 0, 0), o);
+    const auto cwall = client.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 9), at, glm::quat(1, 0, 0, 0), o);
+    EXPECT_NE(host.breakableSeed(hwall), 0u);
+    EXPECT_EQ(host.breakableSeed(hwall), client.breakableSeed(cwall)); // same cut
+    client.setBreakableFollower(cwall, true);
+    EXPECT_TRUE(client.follower(cwall));
+    run(hw, host, 40);
+    run(cw, client, 40);
+    // The same shot on both: the host's breaks, the follower's only gets pushed.
+    ball(hw, glm::vec3(-0.2f, 0.7f, 2.0f), glm::vec3(0.0f, 0.0f, -20.0f), 8.0f);
+    ball(cw, glm::vec3(-0.2f, 0.7f, 2.0f), glm::vec3(0.0f, 0.0f, -20.0f), 8.0f);
+    run(hw, host, 30);
+    run(cw, client, 30);
+    ASSERT_GT(host.brokenBorderCount(hwall), 0u);
+    ASSERT_GT(host.bodyCount(hwall), 1u);
+    EXPECT_EQ(client.brokenBorderCount(cwall), 0u);
+    EXPECT_EQ(client.bodyCount(cwall), 1u);
+    EXPECT_EQ(client.blast(glm::vec3(0.0f, 0.6f, 0.0f), 5000.0f, 3.0f), 0u); // blasts don't break it either
+    // The host's bonds: the same pieces hold together on both.
+    const auto borders = host.brokenBorders(hwall);
+    EXPECT_EQ(borders.size(), host.brokenBorderCount(hwall));
+    EXPECT_EQ(client.applyBrokenBorders(cwall, borders), borders.size());
+    EXPECT_EQ(client.applyBrokenBorders(cwall, borders), 0u); // already broken
+    EXPECT_EQ(client.brokenBorders(cwall), borders);
+    EXPECT_EQ(client.bodyCount(cwall), host.bodyCount(hwall));
+    const size_t n = host.fracture(hwall)->chunks.size();
+    for (uint32_t a = 0; a < n; ++a)
+        for (uint32_t b = a + 1; b < n; ++b) {
+            if (!host.chunkPresent(hwall, a) || !host.chunkPresent(hwall, b)) continue;
+            EXPECT_EQ(host.bodyOf(hwall, a) == host.bodyOf(hwall, b), client.bodyOf(cwall, a) == client.bodyOf(cwall, b)) << a << " " << b;
+        }
+    // Pairs that aren't bonds are skipped; another cut has another seed.
+    EXPECT_EQ(client.applyBrokenBorders(cwall, { { 0u, 100000u } }), 0u);
+    const auto other = client.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 10), glm::vec3(4.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    EXPECT_NE(client.breakableSeed(other), client.breakableSeed(cwall));
+    EXPECT_EQ(client.breakableSeed(999u), 0u);
+    // No longer following (left the game): it breaks on its own again.
+    client.setBreakableFollower(other, true);
+    EXPECT_EQ(client.blast(glm::vec3(4.0f, 0.6f, 0.0f), 5000.0f, 1.0f), 0u);
+    client.setBreakableFollower(other, false);
+    EXPECT_GT(client.blast(glm::vec3(4.0f, 0.6f, 0.0f), 5000.0f, 1.0f), 0u);
+}
+
+TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
+    kke::RigidWorld hw(single()), cw(single());
+    ground(hw);
+    ground(cw);
+    kke::ScriptBreakables host(hw), client(cw);
+    kke::ScriptVM vm;
+    host.bind(vm);
+    std::vector<uint8_t> desc;
+    std::vector<uint16_t> gone;
+    host.onMade = [&](uint32_t, const std::string& source, const std::vector<uint8_t>& d) -> uint16_t {
+        if (source != "sv_level.lua") return 0;
+        desc = d;
+        return 0x8001;
+    };
+    host.onGone = [&](uint16_t id) { gone.push_back(id); };
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString("wall = breakable.box{ pos = Vec(0, 0.6, 0), size = Vec(1.2, 1.2, 0.2), material = 'glass', seed = 7, chunk = 0.3 }",
+                             "sv_level.lua"))
+        << err();
+    ASSERT_FALSE(desc.empty());
+    EXPECT_EQ(host.idOfNet(0x8001), 1u);
+    const auto d = kke::script_net::decodeRigidBox(desc);
+    ASSERT_TRUE(d.has_value());
+    EXPECT_EQ(d->look, 1); // glass
+    EXPECT_EQ(d->seed, 7u);
+    const uint32_t copy = client.make(*d, "(host)");
+    ASSERT_NE(copy, 0u);
+    EXPECT_EQ(client.rigid().breakableSeed(copy), host.rigid().breakableSeed(1));
+    EXPECT_EQ(client.rigid().fracture(copy)->chunks.size(), host.rigid().fracture(1)->chunks.size());
+    // Damaged descriptions are refused, never built.
+    std::vector<uint8_t> bad = desc;
+    bad.resize(bad.size() / 2);
+    EXPECT_FALSE(kke::script_net::decodeRigidBox(bad).has_value());
+    EXPECT_FALSE(kke::script_net::decodeRigidBox({}).has_value());
+    kke::script_net::RigidBoxSpawn huge = *d;
+    huge.size = glm::vec3(500.0f);
+    EXPECT_FALSE(kke::script_net::decodeRigidBox(kke::script_net::encode(huge)).has_value());
+    // Reloading the script takes it away everywhere.
+    host.release("sv_level.lua");
+    EXPECT_EQ(gone, std::vector<uint16_t>{ 0x8001 });
+}

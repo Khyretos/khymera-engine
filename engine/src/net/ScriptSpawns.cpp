@@ -67,6 +67,17 @@ template <typename Stream> void serialize(Stream& s, BreakableBoxSpawn& b) {
     rawFloat(s, b.armSeconds);
     s.bits(b.seed, 32);
 }
+template <typename Stream> void serialize(Stream& s, RigidBoxSpawn& b) {
+    rawVec3(s, b.size);
+    rawVec3(s, b.position);
+    rawVec3(s, b.velocity);
+    s.integer(b.look, 0, 15);
+    s.integer(b.pattern, 0, 15);
+    rawFloat(s, b.chunk);
+    rawFloat(s, b.armSeconds);
+    rawFloat(s, b.strength);
+    s.bits(b.seed, 32);
+}
 template <typename Stream> void serialize(Stream& s, BallSpawn& b) {
     rawFloat(s, b.radius);
     rawVec3(s, b.position);
@@ -106,6 +117,7 @@ constexpr float kWorld = 4096.0f;
 std::vector<uint8_t> encode(const BodySpawn& b) { return pack(b); }
 std::vector<uint8_t> encode(const BreakableBoxSpawn& b) { return pack(b); }
 std::vector<uint8_t> encode(const BallSpawn& b) { return pack(b); }
+std::vector<uint8_t> encode(const RigidBoxSpawn& b) { return pack(b); }
 
 std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data) {
     auto b = unpack<BodySpawn>(data);
@@ -127,6 +139,14 @@ std::optional<BallSpawn> decodeBall(const std::vector<uint8_t>& data) {
     auto b = unpack<BallSpawn>(data);
     if (!b || b->radius < 0.01f || b->radius > 2.0f || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) ||
         !saneMaterial(b->material))
+        return std::nullopt;
+    return b;
+}
+
+std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data) {
+    auto b = unpack<RigidBoxSpawn>(data);
+    if (!b || !sane(b->size, 0.02f, 20.0f) || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) || b->look > 4 ||
+        b->pattern > 4 || b->chunk < 0.05f || b->chunk > 20.0f || b->armSeconds < 0.0f || b->armSeconds > 600.0f || !(b->strength >= 1.0f))
         return std::nullopt;
     return b;
 }

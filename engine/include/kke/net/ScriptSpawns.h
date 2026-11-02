@@ -24,6 +24,7 @@ constexpr uint16_t kScriptEvent = 0x4C00;
 constexpr uint16_t kSpawnBody = 0x4C01;          // physics.box / physics.sphere
 constexpr uint16_t kSpawnBreakableBox = 0x4C02;  // breakable.box
 constexpr uint16_t kSpawnBall = 0x4C03;          // breakable.ball (transient: a throw)
+constexpr uint16_t kSpawnRigidBox = 0x4C06;      // breakable.box without FEMFX (rigid pieces on Jolt)
 
 // Lua net.call (kke/ScriptCalls.h): a call to the server and its answer
 // to the one player that made it. Game events, like kScriptEvent.
@@ -55,6 +56,19 @@ struct BreakableBoxSpawn {
     uint32_t seed = 0;     // the host's fracture seed: the same pieces everywhere
 };
 
+// breakable.box in a game without FEMFX (kke::ScriptBreakables): cut the
+// same way from the same size, pattern, piece size and seed, so the host's
+// broken bonds are the same pieces on the client.
+struct RigidBoxSpawn {
+    glm::vec3 size{1.0f}, position{0.0f}, velocity{0.0f};
+    uint8_t look = 0;      // ScriptBreakables' material: stone, glass, wood, ice, iron
+    int pattern = 0;       // kke::FracturePattern
+    float chunk = 0.3f;
+    float armSeconds = 3.0f;
+    float strength = 400.0f;
+    uint32_t seed = 1;
+};
+
 struct BallSpawn {
     float radius = 0.15f;
     glm::vec3 position{0.0f}, velocity{0.0f};
@@ -64,9 +78,11 @@ struct BallSpawn {
 std::vector<uint8_t> encode(const BodySpawn& b);
 std::vector<uint8_t> encode(const BreakableBoxSpawn& b);
 std::vector<uint8_t> encode(const BallSpawn& b);
+std::vector<uint8_t> encode(const RigidBoxSpawn& b);
 // nullopt: malformed, out of range or not finite (it came off the network).
 std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data);
 std::optional<BreakableBoxSpawn> decodeBreakableBox(const std::vector<uint8_t>& data);
 std::optional<BallSpawn> decodeBall(const std::vector<uint8_t>& data);
+std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data);
 
 } // namespace kke::script_net

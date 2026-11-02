@@ -36,7 +36,7 @@ tests: `tests/test_script_vm.cpp`. Examples, both in kke_demo:
 
 What an `sv_` script spawns while hosting shows up on every player's
 machine: `physics.box`/`physics.sphere` bodies (moving with the host's,
-like the level's crates), `breakable.box` (breaking into the host's
+like the level's crates), `breakable.box` (with or without FEMFX, breaking into the host's
 pieces) and `breakable.ball` (thrown the same way; players who join
 later don't see old throws). Removing one, or reloading the script,
 removes it everywhere; what an `sv_` script made before you started

@@ -170,6 +170,7 @@ void ScriptModule::init(Application& app) {
     if (world && !femfx) {
         m_rigidBreakables = std::make_unique<ScriptBreakables>(*world);
         m_rigidBreakables->bind(*m_vm);
+        bindRigidReplication();
     }
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
     m_twod = std::make_unique<ScriptTwoD>(&app);
@@ -1202,6 +1203,7 @@ void ScriptModule::shutdown() {
         m_app->setProbeAlbedoSource(this, {});
     }
     m_water.reset();
+    unbindRigidReplication();
     m_rigidBreakables.reset(); // before the physics world goes
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();

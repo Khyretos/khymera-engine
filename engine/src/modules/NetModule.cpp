@@ -100,7 +100,7 @@ void NetModule::init(Application& app) {
     m_app = &app;
     m_rigid = app.getModule<RigidBodyModule>();
 #if KKE_ENABLE_FEMFX
-    m_physics = app.getModule<PhysicsModule>();
+    m_femfx = app.getModule<PhysicsModule>();
 #endif
     if (const char* n = std::getenv("KKE_NET_NAME"); n && *n) playerName = n;
     if (const char* p = std::getenv("KKE_NET_PASSWORD"); p && *p) m_config.password = p; // to join, or to require when hosting
@@ -717,12 +717,22 @@ void NetModule::clearBodies() {
 // ------------------------------------------------------------------ breakables
 
 uint16_t NetModule::replicateBreakable(uint32_t handle) {
+    if (!m_femfx) { // no FEMFX here: keep the id in step with the host's order anyway
+        if (m_nextLevelBreakable >= kFirstSpawnId) return kFirstSpawnId - 1;
+        const uint16_t id = m_nextLevelBreakable++;
+        m_breakables[id] = NetBreakable{ handle, nullptr, 0, false };
+        return id;
+    }
+    return replicateBreakable(handle, *m_femfx);
+}
+
+uint16_t NetModule::replicateBreakable(uint32_t handle, net::BreakableLink& link) {
     if (m_nextLevelBreakable >= kFirstSpawnId) {
         log::get(name())->error("replicateBreakable: more than {} level breakables; breakable {} is not replicated", kFirstSpawnId, handle);
         return kFirstSpawnId - 1;
     }
     const uint16_t id = m_nextLevelBreakable++;
-    bindSpawnedBreakable(id, handle);
+    bindSpawnedBreakable(id, handle, link);
     return id;
 }
 
@@ -736,9 +746,17 @@ void NetModule::clearBreakables() {
     m_nextLevelBreakable = 0;
 }
 
+void NetModule::forgetBreakables(const net::BreakableLink& link) {
+    std::erase_if(m_breakables, [&link](const auto& kv) { return kv.second.link == &link; });
+}
+
 void NetModule::bindSpawnedBreakable(uint16_t id, uint32_t handle) {
+    if (m_femfx) bindSpawnedBreakable(id, handle, *m_femfx);
+}
+
+void NetModule::bindSpawnedBreakable(uint16_t id, uint32_t handle, net::BreakableLink& link) {
     NetBreakable& b = m_breakables[id];
-    b = NetBreakable{ handle, 0, false };
+    b = NetBreakable{ handle, &link, 0, false };
     applyFollowers();
     // Breaks that came before we had it (a late joiner's level loading
     // after the host's messages): apply them now.
@@ -751,32 +769,29 @@ void NetModule::bindSpawnedBreakable(uint16_t id, uint32_t handle) {
 }
 
 void NetModule::applyFollowers() {
-#if KKE_ENABLE_FEMFX
-    if (!m_physics) return;
-    for (const auto& [id, b] : m_breakables) m_physics->setBreakableFollower(b.handle, m_role == Role::Client);
-#endif
+    for (const auto& [id, b] : m_breakables)
+        if (b.link) b.link->setBreakableFollower(b.handle, m_role == Role::Client);
 }
 
 // Host, each frame: a breakable with more broken borders than last time
 // sends its borders (the server skips the ones it already sent).
 void NetModule::pollBreaks() {
-#if KKE_ENABLE_FEMFX
-    if (!m_physics || !m_server) return;
+    if (!m_server) return;
     for (auto& [id, b] : m_breakables) {
-        const size_t count = m_physics->brokenBorderCount(b.handle);
+        if (!b.link) continue;
+        const size_t count = b.link->brokenBorderCount(b.handle);
         if (count == b.sentBorders) continue;
         b.sentBorders = count;
         std::vector<std::pair<uint16_t, uint16_t>> borders;
-        for (const auto& [p, q] : m_physics->brokenBorders(b.handle)) {
+        for (const auto& [p, q] : b.link->brokenBorders(b.handle)) {
             if (p > net::kMaxChunkId || q > net::kMaxChunkId) {
                 log::get(name())->error("breakable {}: piece id {} doesn't fit the network message; that border isn't sent", b.handle, std::max(p, q));
                 continue;
             }
             borders.push_back({ static_cast<uint16_t>(p), static_cast<uint16_t>(q) });
         }
-        m_server->breakBorders(id, m_physics->breakableSeed(b.handle), borders);
+        m_server->breakBorders(id, b.link->breakableSeed(b.handle), borders);
     }
-#endif
 }
 
 void NetModule::applyBreak(const net::BreakMsg& m) {
@@ -790,10 +805,9 @@ void NetModule::applyBreak(const net::BreakMsg& m) {
         m_pendingBreaks[m.id].push_back(m);
         return;
     }
-#if KKE_ENABLE_FEMFX
-    if (!m_physics) return;
     NetBreakable& b = it->second;
-    const uint32_t seed = m_physics->breakableSeed(b.handle);
+    if (!b.link) return;
+    const uint32_t seed = b.link->breakableSeed(b.handle);
     if (seed != m.seed) {
         // Baked with other pieces (another fracture seed, or another
         // object in that slot): its borders mean nothing here.
@@ -804,8 +818,7 @@ void NetModule::applyBreak(const net::BreakMsg& m) {
         return;
     }
     std::vector<std::pair<uint32_t, uint32_t>> borders(m.borders.begin(), m.borders.end());
-    m_physics->applyBrokenBorders(b.handle, borders);
-#endif
+    b.link->applyBrokenBorders(b.handle, borders);
 }
 
 // ------------------------------------------------------------------ spawned objects

@@ -2,10 +2,12 @@
 // ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34).
 #include "kke/Mesh.h"
 #include "kke/RigidBreakables.h"
+#include "kke/net/ScriptSpawns.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -19,7 +21,11 @@ class ScriptVM;
 // pattern (kke/VoronoiFracture.h) and becomes a kke::RigidBreakables
 // object; ScriptModule draws its pieces in its body batch (glass and ice
 // with the translucent batch). Ids are the RigidBreakables object ids.
-// Local only: these aren't replicated to other players yet.
+//
+// Multiplayer (ScriptModule, docs/SCRIPTING.md "Multiplayer"): every box
+// is described (script_net::RigidBoxSpawn) and onMade is asked for its
+// network id; a client builds the host's with make(), and NetModule keeps
+// the pieces the same (rigid() is a net::BreakableLink).
 class ScriptBreakables {
 public:
     explicit ScriptBreakables(RigidWorld& world);
@@ -28,6 +34,21 @@ public:
     ScriptBreakables& operator=(const ScriptBreakables&) = delete;
 
     void bind(ScriptVM& vm);
+    // A box from its description, owned by `source`. 0 when the world is full.
+    uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source);
+    void remove(uint32_t id);
+    // The box with this network id, 0 = none.
+    uint32_t idOfNet(uint16_t netId) const;
+    // A box was made (by a script or make()): return its network id, or 0
+    // to keep it local. A box with a network id going away is reported to onGone.
+    std::function<uint16_t(uint32_t id, const std::string& source, const std::vector<uint8_t>& desc)> onMade;
+    std::function<void(uint16_t netId)> onGone;
+    // Hosting began: offer every box without a network id to onMade again.
+    // Hosting ended: forget them all.
+    void replicateAll();
+    void forgetNetIds();
+    // For a client: a box built from the host's description takes its id.
+    void setNetId(uint32_t id, uint16_t netId);
     // After the world stepped this frame, with its contacts. Returns the
     // ids that broke for the first time (for the Break hook).
     std::vector<uint32_t> update(float dt, const std::vector<RigidWorld::Contact>& contacts);
@@ -47,7 +68,10 @@ private:
         glm::vec3 color{1.0f};
         bool glass = false;
         bool broken = false;
+        std::vector<uint8_t> netDesc;
+        uint16_t netId = 0;
     };
+    void offer(Item& item);
     RigidBreakables m_rigid;
     std::vector<Item> m_items;
 };

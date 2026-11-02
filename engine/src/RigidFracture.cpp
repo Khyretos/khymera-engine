@@ -160,11 +160,14 @@ size_t RigidFracture::damage(const glm::vec3& point, float impulse, float radius
 
 bool RigidFracture::breakBond(uint32_t a, uint32_t b) {
     if (a > b) std::swap(a, b);
-    for (Bond& bond : bonds)
+    if (a >= bondsOfChunk.size()) return false;
+    for (uint32_t i : bondsOfChunk[a]) {
+        Bond& bond = bonds[i];
         if (bond.a == a && bond.b == b && !bond.broken()) {
             bond.health = 0.0f;
             return true;
         }
+    }
     return false;
 }
 

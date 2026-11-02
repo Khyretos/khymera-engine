@@ -15,6 +15,7 @@
 #include "kke/BreakGraph.h"
 #include "kke/InteriorColor.h"
 #include "kke/PhysicsBridge.h"
+#include "kke/net/BreakableLink.h"
 
 #include <glm/glm.hpp>
 #include <array>
@@ -126,7 +127,7 @@ namespace kke {
 //   - FmAlignedMalloc/FmAlignedFree — an allocator hook FEMFX declares
 //     extern and expects the application to define. Implemented via
 //     std::aligned_alloc.
-class PhysicsModule : public Module, public IRagdollPhysics, public IPhysicsWorld {
+class PhysicsModule : public Module, public IRagdollPhysics, public IPhysicsWorld, public net::BreakableLink {
 public:
     using ObjectHandle = uint32_t;
     static constexpr ObjectHandle kInvalidHandle = 0;
@@ -387,14 +388,14 @@ public:
     // its own, only along the borders applyBrokenBorders() is given, so
     // both end up with the same pieces (the debris then flies its own way
     // on each machine: FEMFX isn't deterministic across machines).
-    uint32_t breakableSeed(ObjectHandle handle) const;    // the fracture seed it was baked with; 0 = not a breakable
-    size_t brokenBorderCount(ObjectHandle handle) const;  // cheap: poll it, fetch brokenBorders() when it changes
-    std::vector<std::pair<uint32_t, uint32_t>> brokenBorders(ObjectHandle handle) const; // (piece, piece), see kke::BreakGraph
-    void setBreakableFollower(ObjectHandle handle, bool follow);
+    uint32_t breakableSeed(ObjectHandle handle) const override;    // the fracture seed it was baked with; 0 = not a breakable
+    size_t brokenBorderCount(ObjectHandle handle) const override;  // cheap: poll it, fetch brokenBorders() when it changes
+    std::vector<std::pair<uint32_t, uint32_t>> brokenBorders(ObjectHandle handle) const override; // (piece, piece), see kke::BreakGraph
+    void setBreakableFollower(ObjectHandle handle, bool follow) override;
     // Breaks these borders now, splitting every part that came apart.
     // Pairs that aren't borders of this object are ignored. Returns how
     // many borders were newly broken.
-    size_t applyBrokenBorders(ObjectHandle handle, const std::vector<std::pair<uint32_t, uint32_t>>& borders);
+    size_t applyBrokenBorders(ObjectHandle handle, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
 
     // The world's fracture seed (see kke::fractureSeed): every breakable
     // this module builds mixes it with its own handle, so each object

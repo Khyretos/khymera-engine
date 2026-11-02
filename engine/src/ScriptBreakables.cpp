@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <utility>
 
 namespace kke {
@@ -83,8 +84,10 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         for (const Item& i : m_items) mine += i.source == src;
         if (mine >= maxPerScript) return luaL_error(L, "breakable.box: this script already has %d breakables", int(maxPerScript));
         const Look& look = lookArg(L, 1, "breakable.box");
-        const glm::vec3 size = glm::clamp(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f)), glm::vec3(0.02f), glm::vec3(20.0f));
-        FracturePattern pattern = look.pattern;
+        script_net::RigidBoxSpawn d;
+        d.look = uint8_t(&look - kLooks);
+        d.size = glm::clamp(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f)), glm::vec3(0.02f), glm::vec3(20.0f));
+        d.pattern = int(look.pattern);
         const std::string pat = ScriptVM::fieldString(L, 1, "pattern", "");
         if (!pat.empty()) {
             const std::pair<const char*, FracturePattern> names[] = { { "shards", FracturePattern::Shards }, { "voronoi", FracturePattern::Voronoi },
@@ -93,36 +96,23 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             bool found = false;
             for (const auto& [n, f] : names)
                 if (pat == n) {
-                    pattern = f;
+                    d.pattern = int(f);
                     found = true;
                 }
             if (!found) return luaL_error(L, "breakable.box: unknown pattern '%s' (shards, voronoi, splinters, radial, solid)", pat.c_str());
         }
-        const TetMeshData tets = boxTets(size);
-        RigidFracture fracture;
-        if (pattern == FracturePattern::Solid) {
-            fracture = makeRigidFracture(tets, std::vector<uint32_t>(tets.tets.size(), 0u), look.strength);
-        } else {
-            FractureSeedOptions o;
-            o.pattern = pattern;
-            o.chunkSize = std::max(0.05f, ScriptVM::fieldNumber(L, 1, "chunk", look.chunk));
-            o.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
-            const BakedFracture baked = bakeFracture(tets, o);
-            fracture = makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, look.strength);
-        }
-        RigidBreakables::Options ro;
-        ro.density = look.density;
-        ro.strength = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "strength", look.strength));
-        ro.armAfterSeconds = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "arm", 3.0f));
-        ro.restitution = look.glass ? 0.2f : 0.1f;
-        const uint32_t id = m_rigid.add(std::move(fracture), ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0)), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro,
-                                        ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f)));
+        d.chunk = std::clamp(ScriptVM::fieldNumber(L, 1, "chunk", look.chunk), 0.05f, 20.0f);
+        d.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+        d.strength = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "strength", look.strength));
+        d.armSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 3.0f), 0.0f, 600.0f);
+        d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0));
+        d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
+        const uint32_t id = make(d, src);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
             return 2;
         }
-        m_items.push_back({ id, src, look.color, look.glass, false });
         lua_pushinteger(L, lua_Integer(id));
         return 1;
     });
@@ -134,9 +124,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         return m_items.front();
     };
     vm.registerFunction("breakable", "remove", [this, owned](lua_State* L) {
-        const uint32_t id = owned(L, 1, "breakable.remove").id;
-        m_rigid.remove(id);
-        m_items.erase(std::remove_if(m_items.begin(), m_items.end(), [id](const Item& i) { return i.id == id; }), m_items.end());
+        remove(owned(L, 1, "breakable.remove").id);
         return 0;
     });
     vm.registerFunction("breakable", "broken", [this, owned](lua_State* L) {
@@ -159,6 +147,63 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.blast(at, float(luaL_optnumber(L, 3, 400.0)), radius)));
         return 1;
     });
+}
+
+uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source) {
+    const Look& look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
+    const auto pattern = FracturePattern(std::min(d.pattern, int(FracturePattern::Solid)));
+    const TetMeshData tets = boxTets(d.size);
+    RigidFracture fracture;
+    if (pattern == FracturePattern::Solid) {
+        fracture = makeRigidFracture(tets, std::vector<uint32_t>(tets.tets.size(), 0u), look.strength);
+    } else {
+        FractureSeedOptions o;
+        o.pattern = pattern;
+        o.chunkSize = d.chunk;
+        o.seed = d.seed;
+        const BakedFracture baked = bakeFracture(tets, o);
+        fracture = makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, look.strength);
+    }
+    RigidBreakables::Options ro;
+    ro.density = look.density;
+    ro.strength = d.strength;
+    ro.armAfterSeconds = d.armSeconds;
+    ro.restitution = look.glass ? 0.2f : 0.1f;
+    const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, d.velocity);
+    if (!id) return 0;
+    m_items.push_back({ id, source, look.color, look.glass, false, script_net::encode(d), 0 });
+    offer(m_items.back());
+    return id;
+}
+
+void ScriptBreakables::offer(Item& item) {
+    if (!item.netId && onMade) item.netId = onMade(item.id, item.source, item.netDesc);
+}
+
+void ScriptBreakables::remove(uint32_t id) {
+    for (const Item& i : m_items)
+        if (i.id == id && i.netId && onGone) onGone(i.netId);
+    m_rigid.remove(id);
+    std::erase_if(m_items, [id](const Item& i) { return i.id == id; });
+}
+
+uint32_t ScriptBreakables::idOfNet(uint16_t netId) const {
+    for (const Item& i : m_items)
+        if (netId && i.netId == netId) return i.id;
+    return 0;
+}
+
+void ScriptBreakables::replicateAll() {
+    for (Item& i : m_items) offer(i);
+}
+
+void ScriptBreakables::forgetNetIds() {
+    for (Item& i : m_items) i.netId = 0;
+}
+
+void ScriptBreakables::setNetId(uint32_t id, uint16_t netId) {
+    for (Item& i : m_items)
+        if (i.id == id) i.netId = netId;
 }
 
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
@@ -201,7 +246,10 @@ void ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
 
 void ScriptBreakables::release(const std::string& source) {
     for (const Item& i : m_items)
-        if (i.source == source) m_rigid.remove(i.id);
+        if (i.source == source) {
+            if (i.netId && onGone) onGone(i.netId);
+            m_rigid.remove(i.id);
+        }
     m_items.erase(std::remove_if(m_items.begin(), m_items.end(), [&](const Item& i) { return i.source == source; }), m_items.end());
 }
 

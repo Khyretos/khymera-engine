@@ -4,6 +4,7 @@
 #include "kke/RigidWorld.h"
 #include "kke/net/InputReplay.h"
 #include "kke/net/NetSession.h"
+#include "kke/net/BreakableLink.h"
 #include "kke/net/ScriptSpawns.h"
 #include "kke/net/Visibility.h"
 #include "kke/net/WorldMoveCheck.h"
@@ -202,11 +203,16 @@ public:
     std::function<void(const glm::vec3&)> onCorrection;
     std::function<void(uint8_t id, bool joined)> onPlayer;
 
-    // --- breakables (FEMFX PhysicsModule handles; docs/NETWORKING.md "Breakables")
+    // --- breakables (docs/NETWORKING.md "Breakables")
     // A level breakable the same on every machine; returns its network id.
-    // Call in the same order everywhere, like replicateBody.
+    // Call in the same order everywhere, like replicateBody. `handle` is
+    // the breakable's id in `link`: a kke::RigidBreakables (pieces on
+    // Jolt), or without `link` a FEMFX PhysicsModule handle.
     uint16_t replicateBreakable(uint32_t handle);
+    uint16_t replicateBreakable(uint32_t handle, net::BreakableLink& link);
     void clearBreakables(); // the level's breakables are gone (spawned ones stay)
+    // `link` is going away (a game's RigidBreakables): forget its breakables.
+    void forgetBreakables(const net::BreakableLink& link);
 
     // --- objects made while playing (docs/NETWORKING.md "Spawned objects")
     // Ids from here up; the level's bodies and breakables number from 0.
@@ -219,7 +225,8 @@ public:
     // Either side: `id` is this body / breakable here (host: snapshots and
     // breaks go out for it; client: it follows the host's).
     void bindSpawnedBody(uint16_t id, RigidWorld::BodyId body);
-    void bindSpawnedBreakable(uint16_t id, uint32_t handle);
+    void bindSpawnedBreakable(uint16_t id, uint32_t handle);                            // FEMFX
+    void bindSpawnedBreakable(uint16_t id, uint32_t handle, net::BreakableLink& link); // any kind
     // Client: build / remove your copy. Listeners that don't know the
     // kind ignore it.
     void addSpawnListener(std::function<void(const net::SpawnMsg&)> listener) { m_spawnListeners.push_back(std::move(listener)); }
@@ -332,10 +339,11 @@ private:
     uint16_t m_nextLevelBody = 0;
     struct NetBreakable {
         uint32_t handle = 0;
+        net::BreakableLink* link = nullptr; // null: nothing here can break it (no FEMFX in this build)
         size_t sentBorders = 0;  // host: broken borders already handed to the server
         bool seedWarned = false;
     };
-    std::map<uint16_t, NetBreakable> m_breakables; // network id -> FEMFX breakable
+    std::map<uint16_t, NetBreakable> m_breakables; // network id -> breakable
     uint16_t m_nextLevelBreakable = 0;
     std::map<uint16_t, std::vector<net::BreakMsg>> m_pendingBreaks; // client: for breakables not bound yet
     std::set<uint16_t> m_spawned;               // host: live spawn ids
@@ -345,7 +353,7 @@ private:
     std::unique_ptr<net::WorldMoveCheck> m_moveCheck;
     std::unique_ptr<net::Visibility> m_visibility;
     std::map<uint8_t, double> m_moveLogAt;      // player -> when a refusal was last logged
-    PhysicsModule* m_physics = nullptr;         // FEMFX, for breakables (null without it)
+    net::BreakableLink* m_femfx = nullptr;     // PhysicsModule's breakables (null without FEMFX)
     std::vector<std::function<void(const net::GameEventMsg&)>> m_listeners;
     std::vector<std::function<void(uint8_t, bool)>> m_playerListeners;
     std::vector<std::function<void(const net::VoiceMsg&)>> m_voiceListeners;

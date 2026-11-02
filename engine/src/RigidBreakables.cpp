@@ -151,7 +151,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             auto own = m_owner.find(mine);
             if (own == m_owner.end()) continue;
             Object& o = m_objects.at(own->second);
-            if (o.age < o.options.armAfterSeconds) continue;
+            if (o.age < o.options.armAfterSeconds || o.follower) continue;
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
             // The impulse it took: approach speed times the reduced mass (static = immovable).
@@ -186,6 +186,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
 size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float radius) {
     size_t broke = 0;
     for (auto& [id, o] : m_objects) {
+        if (o.follower) continue; // breaks only where its host says
         // Each body's bonds, in its own space; bodies that broke are split afterwards.
         std::vector<BodyId> toSplit;
         for (const Piece& p : o.bodies) {
@@ -224,6 +225,10 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     }
     if (o.bodies.empty()) return 0;
     const BodyId body = o.bodies[index].body;
+    if (o.follower) { // pushed, not broken: the host says what breaks
+        m_world.addImpulse(body, push, worldPoint);
+        return 0;
+    }
     const glm::vec3 local = glm::vec3(glm::inverse(m_world.transform(body)) * glm::vec4(worldPoint, 1.0f));
     const size_t broke = o.fracture.damage(local, glm::length(push), radius > 0.0f ? radius : o.radius, o.bodies[index].chunks);
     // Split: the piece it landed on takes the push; cracked or untouched: the whole body does.
@@ -297,6 +302,72 @@ bool RigidBreakables::asleep(ObjectId id) const {
     for (const Piece& p : it->second.bodies)
         if (m_world.isActive(p.body)) return false;
     return true;
+}
+
+uint32_t RigidBreakables::breakableSeed(uint32_t id) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    // FNV-1a over the pieces and their bonds: the same only for the same cut.
+    const RigidFracture& f = it->second.fracture;
+    uint32_t h = 2166136261u;
+    auto mix = [&h](uint32_t v) {
+        for (int i = 0; i < 4; ++i) {
+            h ^= (v >> (i * 8)) & 0xFFu;
+            h *= 16777619u;
+        }
+    };
+    mix(uint32_t(f.chunks.size()));
+    mix(uint32_t(f.bonds.size()));
+    for (const RigidFracture::Bond& b : f.bonds) {
+        mix(b.a);
+        mix(b.b);
+    }
+    return h ? h : 1u;
+}
+
+size_t RigidBreakables::brokenBorderCount(uint32_t id) const {
+    auto it = m_objects.find(id);
+    return it == m_objects.end() ? 0 : it->second.fracture.brokenCount();
+}
+
+std::vector<std::pair<uint32_t, uint32_t>> RigidBreakables::brokenBorders(uint32_t id) const {
+    std::vector<std::pair<uint32_t, uint32_t>> out;
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return out;
+    for (const RigidFracture::Bond& b : it->second.fracture.bonds)
+        if (b.broken()) out.emplace_back(b.a, b.b);
+    return out;
+}
+
+void RigidBreakables::setBreakableFollower(uint32_t id, bool follow) {
+    auto it = m_objects.find(id);
+    if (it != m_objects.end()) it->second.follower = follow;
+}
+
+bool RigidBreakables::follower(ObjectId id) const {
+    auto it = m_objects.find(id);
+    return it != m_objects.end() && it->second.follower;
+}
+
+size_t RigidBreakables::applyBrokenBorders(uint32_t id, const std::vector<std::pair<uint32_t, uint32_t>>& borders) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    Object& o = it->second;
+    size_t broke = 0;
+    for (const auto& [a, b] : borders) broke += o.fracture.breakBond(a, b);
+    if (!broke) return 0;
+    // Every body that came apart splits where it is; split() appends the
+    // new bodies, so walk the old ones by their body id.
+    std::vector<BodyId> old;
+    for (const Piece& p : o.bodies) old.push_back(p.body);
+    for (BodyId body : old)
+        for (size_t b = 0; b < o.bodies.size(); ++b)
+            if (o.bodies[b].body == body) {
+                split(id, o, b, m_world.position(body), glm::vec3(0.0f), 0.0f);
+                break;
+            }
+    trimDebris();
+    return broke;
 }
 
 RigidBreakables::ObjectId RigidBreakables::ownerOf(BodyId body) const {
