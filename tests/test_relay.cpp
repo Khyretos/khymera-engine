@@ -13,6 +13,7 @@
 #include "kke/net/EnetTransport.h"
 #include "kke/server/DedicatedServer.h"
 #include "kke/server/RelayService.h"
+#include "kke/net/WebSocketTransport.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -565,5 +566,69 @@ void joinByCode(bool forceRelay) {
 
 TEST(JoinByCode, DirectWhenTheRoutersAllowIt) { joinByCode(false); }
 TEST(JoinByCode, ThroughTheRelayOtherwise) { joinByCode(true); }
+
+// A browser can't punch or speak ENet: it opens ws://relay/join/<code>/<game>
+// and the relay joins for it (F59). The game stays encrypted end to end.
+TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
+    const uint16_t base = 39370;
+    kke::server::RelayService relaySvc;
+    std::string error;
+    ASSERT_TRUE(relaySvc.start(base, 4, &error)) << error;
+    ASSERT_TRUE(relaySvc.takesBrowsers()) << relaySvc.browserError();
+
+    kke::server::ServerConfig c;
+    c.port = static_cast<uint16_t>(base + 100);
+    c.saveDir = tempDir("e2e_browser") + "/save";
+    c.relay = "127.0.0.1:" + std::to_string(base);
+    EnetTransport serverEnet;
+    kke::server::DedicatedServer server(c, serverEnet);
+    server.setRawSocket(&serverEnet);
+    serverEnet.realAddress = [&server](const std::string& h, uint16_t p) { return server.relayedAddress(h, p); };
+    std::vector<std::string> errors;
+    ASSERT_TRUE(server.start(errors)) << (errors.empty() ? "" : errors.front());
+    Pump pump;
+    pump.server = &server;
+    pump.relay = &relaySvc;
+    ASSERT_TRUE(pump.until([&] { return !server.joinCode().empty(); }, 5.0)) << "no join code from the relay";
+    const std::string code = server.joinCode().substr(0, server.joinCode().find('@'));
+
+    // A typo'd code: the relay hangs up instead of hanging on.
+    {
+        WebSocketTransport ws;
+        SecureTransport secure(ws);
+        NetClient lost(secure);
+        ASSERT_TRUE(lost.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/000-000/kke", base, "Lost", "", &error)) << error;
+        pump.clients.push_back(&lost);
+        EXPECT_TRUE(pump.until([&] { return lost.status() == NetClient::Status::Disconnected || lost.status() == NetClient::Status::Rejected; }, 20.0))
+            << lost.statusText();
+        pump.clients.clear();
+        EXPECT_EQ(server.game()->clientCount(), 0u);
+    }
+
+    WebSocketTransport ws;
+    SecureTransport secure(ws);
+    NetClient browser(secure);
+    ASSERT_TRUE(browser.connect("ws://127.0.0.1:" + std::to_string(base) + "/join/" + code + "/kke", base, "Browser", "", &error)) << error;
+    pump.clients.push_back(&browser);
+    ASSERT_TRUE(pump.until([&] { return browser.status() == NetClient::Status::Connected; }, 10.0)) << browser.statusText() << " / " << secure.failure();
+    EXPECT_EQ(server.game()->clientCount(), 1u);
+    EXPECT_EQ(server.game()->address(browser.playerId()), "127.0.0.1"); // the browser's own address, not the relay's bridge
+    EXPECT_EQ(relaySvc.browsersBridged(), 1u);
+    // Moving: the server hears it, through the bridge and the slot.
+    NetPlayerState me;
+    me.position = glm::vec3(3.0f, 0.0f, 4.0f);
+    browser.setLocalState(me);
+    EXPECT_TRUE(pump.until([&] {
+        for (const auto& p : server.game()->players(pump.t()))
+            if (p.hasState && glm::length(p.state.position - me.position) < 0.01f) return true;
+        return false;
+    }, 5.0));
+    EXPECT_GT(relaySvc.core()->bytesRelayed(), 0u);
+
+    browser.disconnect();
+    pump.clients.clear();
+    EXPECT_TRUE(pump.until([&] { return relaySvc.browsersBridged() == 0 && server.game()->clientCount() == 0; }, 5.0));
+    server.stop();
+}
 
 #endif

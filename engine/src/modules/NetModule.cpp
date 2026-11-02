@@ -390,13 +390,30 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
             byCode->start(*target, m_config.gameId, now(), &err);
         }
 #else
-        err = "join codes need the PC version for now: type the host's address instead";
+        // A browser can't punch or speak ENet: the relay joins for it and passes
+        // the (still encrypted) messages on (NETWORKING.md "Browser players").
+        if (const auto target = net::parseJoinTarget(address, relay, &err)) {
+            const std::string url = net::ws::urlFor(target->relayHost, target->relayPort, net::WebSocketTransport::pageIsSecure()) + "join/" +
+                                    target->code + "/" + m_config.gameId;
+            if (!client->connect(url, target->relayPort, playerName, playerCharacter, &err)) {
+                if (error) *error = err;
+                m_status = "can't join: " + err;
+                return false;
+            }
+            log::get(name())->info("Join code: through the relay at {}", target->relayHost);
+        } else {
+            if (error) *error = err;
+            m_status = "can't join: " + err;
+            return false;
+        }
 #endif
+#if KKE_NET_UDP
         if (!byCode || byCode->state() == net::RelayJoin::State::Failed) {
             if (error) *error = err;
             m_status = "can't join: " + err;
             return false;
         }
+#endif
     } else if (!client->connect(address, port, playerName, playerCharacter, &err)) {
         if (error) *error = err;
         m_status = "can't join: " + err;

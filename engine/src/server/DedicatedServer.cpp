@@ -315,12 +315,15 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_relayService = std::make_unique<RelayService>();
         m_relayService->log = [this](const std::string& s) { info(s); };
         std::string error;
-        if (!m_relayService->start(m_config.relayPort, m_config.relaySlots, &error)) {
+        if (!m_relayService->start(m_config.relayPort, m_config.relaySlots, &error, m_config.browsers)) {
             errors.push_back(error);
             return false;
         }
         info("relay: listening on UDP port " + std::to_string(m_config.relayPort) + ", " + std::to_string(m_config.relaySlots) + " players at once on " +
-             std::to_string(m_config.relayPort + 1) + "-" + std::to_string(m_config.relayPort + m_config.relaySlots));
+             std::to_string(m_config.relayPort + 1) + "-" + std::to_string(m_config.relayPort + m_config.relaySlots) +
+             (m_relayService->takesBrowsers() ? "; browsers with a join code on TCP " + std::to_string(m_config.relayPort) : ""));
+        if (m_config.browsers && !m_relayService->takesBrowsers())
+            warning("relay: browsers can't use join codes here (TCP " + std::to_string(m_config.relayPort) + ": " + m_relayService->browserError() + ")");
     }
     if (!m_config.relay.empty() && m_net) {
         if (!m_raw) {

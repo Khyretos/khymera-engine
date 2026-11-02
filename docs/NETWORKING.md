@@ -77,9 +77,19 @@ game sees one list of players and nothing else changes (cross-play).
   the same kind of TLS proxy as a server (SERVER_HOSTING.md "Browser
   players") and type its `wss://` URL. On a PC, a `ws://` directory URL
   also takes this path (handy to test it).
+- **Join codes in a browser**: typing a code opens
+  `ws://relay:27970/join/<code>/<game>` (`wss://` on an https page). A
+  browser can't punch through routers or speak ENet, so the relay joins
+  for it: it looks the code up from a socket of its own, goes through one
+  of its slots as a player whose router blocks punches would, connects
+  to the server over ENet and passes every message on, channel for
+  channel. The encryption runs end to end between the browser and the
+  server, so the relay still only passes bytes it can't read; the server
+  sees and logs the browser's own address. Every relay takes browsers on
+  TCP with its UDP port number (`--no-browsers` turns it off); an https
+  page needs the relay behind a TLS proxy, like a server.
 - **What a browser can't do**: host, search the LAN (a page can't send
-  UDP broadcasts; nothing to add there), use join codes (the relay
-  speaks UDP) or voice chat. Those need the PC build for now.
+  UDP broadcasts; nothing to add there) or voice chat.
 - **The wire**: one binary WebSocket message per game message, its first
   byte the channel. WebSocket is TCP, so the unreliable channel arrives
   too, in order; when a slow link backs a socket up past 64 KB,

@@ -2,6 +2,8 @@
 
 #include "kke/PackSeal.h"
 #include "kke/server/DirectoryNet.h"
+#include "kke/net/EnetTransport.h"
+#include "kke/net/WebSocketTransport.h"
 
 #include <monocypher.h>
 
@@ -164,7 +166,9 @@ void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* da
         return;
     }
     case relay::Type::Lookup: {
-        if (!m_lookups.allow(host, now)) {
+        const auto alias = m_aliases.find({ host, port });
+        const std::string who = alias == m_aliases.end() ? host : alias->second;
+        if (!m_lookups.allow(who, now)) {
             ++m_refused; // silently: an answer is what a guesser wants
             return;
         }
@@ -185,7 +189,7 @@ void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* da
             slot = c->second;
             endSession(m_slots[slot]);
         }
-        const size_t fromHere = static_cast<size_t>(std::count_if(m_slots.begin(), m_slots.end(), [&](const Session& s) { return s.used && s.clientHost == host; }));
+        const size_t fromHere = static_cast<size_t>(std::count_if(m_slots.begin(), m_slots.end(), [&](const Session& s) { return s.used && s.clientWho == who; }));
         const size_t forServer = static_cast<size_t>(std::count_if(m_slots.begin(), m_slots.end(), [&](const Session& s) { return s.used && s.code == srv.code; }));
         if (fromHere >= m_limits.sessionsPerClient || forServer >= m_limits.sessionsPerServer) {
             refuse(host, port, "too many joins at once; try again in a minute");
@@ -210,13 +214,15 @@ void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* da
         s.code = srv.code;
         s.clientHost = host;
         s.clientPort = port;
+        s.clientWho = who;
         s.started = s.lastActivity = s.budgetAt = now;
         s.toServerBudget = s.toClientBudget = m_limits.bytesPerSecond;
         m_byClient[{ host, port }] = slot;
         const uint16_t relayPort = slotPort ? slotPort(slot + 1) : 0;
         if (send) {
             send(0, host, port, relay::encode(relay::Found{ s.token, srv.host, srv.port, srv.key }));
-            send(0, srv.host, srv.port, relay::encode(relay::Introduce{ s.token, host, port, relayPort }));
+            // A bridged browser: the server logs (and bans) its address; its punches there go nowhere.
+            send(0, srv.host, srv.port, relay::encode(relay::Introduce{ s.token, who, port, relayPort }));
         }
         return;
     }
@@ -273,12 +279,196 @@ void RelayCore::update(double now) {
     }
 }
 
+// ------------------------------------------------------------------ browsers
+
+// A browser can't send UDP, so it can't punch or speak ENet. It opens
+// ws://relay/join/<code>/<game>; the relay looks the code up for it from a
+// socket of its own (forced through a slot, as a player whose router blocks
+// punches) and connects to the server over ENet, then passes each message
+// on, channel for channel. The game's encryption runs end to end between
+// the browser and the server (SecureTransport over both), so the relay
+// still only passes bytes it can't read.
+class RelayBridge {
+public:
+    RelayBridge(RelayCore& core, uint16_t relayPort) : m_core(core), m_relayPort(relayPort) {}
+    ~RelayBridge() {
+        for (auto& [peer, l] : m_links) drop(l);
+        m_ws.close();
+    }
+
+    bool start(uint16_t port, size_t maxLinks, std::string* error) {
+        m_max = maxLinks;
+        return m_ws.host(port, maxLinks, error);
+    }
+    size_t links() const { return m_links.size(); }
+    std::function<void(const std::string&)> log;
+
+    void update(double now) {
+        std::vector<net::NetEvent> events;
+        m_ws.poll(events);
+        for (net::NetEvent& ev : events) {
+            if (ev.type == net::NetEvent::Type::Connected) open(ev.peer, now);
+            else if (ev.type == net::NetEvent::Type::Disconnected) close(ev.peer);
+            else if (auto it = m_links.find(ev.peer); it != m_links.end()) toServer(ev.peer, it->second, ev);
+        }
+        for (auto it = m_links.begin(); it != m_links.end();) {
+            if (pump(it->first, it->second, now)) ++it;
+            else {
+                drop(it->second);
+                m_ws.disconnect(it->first);
+                it = m_links.erase(it);
+            }
+        }
+    }
+
+private:
+    struct Link {
+        std::unique_ptr<net::EnetTransport> enet;
+        std::unique_ptr<net::RelayJoin> join;
+        net::PeerId server = net::kNoPeer;
+        bool up = false;
+        std::vector<std::pair<net::Channel, std::vector<uint8_t>>> waiting; // from the browser, before the server answered
+        size_t waitingBytes = 0;
+        std::string who, local;
+        uint16_t localPort = 0;
+        double started = 0;
+    };
+    static constexpr size_t kMaxWaiting = 256 * 1024;
+    static constexpr double kJoinTimeout = 15.0;
+
+    void say(const std::string& line) { if (log) log(line); }
+
+    void open(net::PeerId peer, double now) {
+        // "/join/K7MQ2P/kke": the code, then the game it's for.
+        const std::string path = m_ws.requestPath(peer);
+        const std::string who = m_ws.address(peer);
+        std::optional<std::string> code;
+        std::string game;
+        if (path.rfind("/join/", 0) == 0) {
+            const std::string rest = path.substr(6);
+            const size_t slash = rest.find('/');
+            if (slash != std::string::npos) {
+                code = net::normalizeJoinCode(rest.substr(0, slash));
+                game = rest.substr(slash + 1);
+            }
+        }
+        if (!code || game.empty() || game.size() > 64 || m_links.size() >= m_max) {
+            m_ws.disconnect(peer);
+            return;
+        }
+        Link l;
+        l.who = who;
+        l.started = now;
+        l.enet = std::make_unique<net::EnetTransport>();
+        std::string error;
+        if (!l.enet->open(&error)) {
+            say("relay: can't open a socket for a browser player: " + error);
+            m_ws.disconnect(peer);
+            return;
+        }
+        l.local = "127.0.0.1";
+        l.localPort = l.enet->port();
+        l.join = std::make_unique<net::RelayJoin>(*l.enet);
+        l.join->forceRelay = true; // a browser can't take a direct route
+        net::RelayJoin* join = l.join.get();
+        l.enet->onRaw = [join](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) { join->onDatagram(h, p, d); };
+        m_core.setAlias(l.local, l.localPort, who);
+        net::JoinTarget target;
+        target.code = *code;
+        target.relayHost = l.local;
+        target.relayPort = m_relayPort;
+        if (!l.join->start(target, game, now, &error)) {
+            m_core.clearAlias(l.local, l.localPort);
+            m_ws.disconnect(peer);
+            return;
+        }
+        say("relay: a browser at " + who + " is joining " + net::formatJoinCode(*code));
+        m_links.emplace(peer, std::move(l));
+    }
+
+    void close(net::PeerId peer) {
+        auto it = m_links.find(peer);
+        if (it == m_links.end()) return;
+        drop(it->second);
+        m_links.erase(it);
+    }
+
+    void drop(Link& l) {
+        if (l.enet) {
+            if (l.server != net::kNoPeer) l.enet->disconnect(l.server);
+            std::vector<net::NetEvent> ignored;
+            l.enet->poll(ignored); // the goodbye goes out
+            l.enet->onRaw = nullptr;
+            l.enet->close();
+        }
+        m_core.clearAlias(l.local, l.localPort);
+    }
+
+    void toServer(net::PeerId, Link& l, net::NetEvent& ev) {
+        if (l.up) {
+            l.enet->send(l.server, ev.channel, ev.data.data(), ev.data.size());
+            return;
+        }
+        if (l.waitingBytes + ev.data.size() > kMaxWaiting) return; // dropped: the server isn't there yet
+        l.waitingBytes += ev.data.size();
+        l.waiting.emplace_back(ev.channel, std::move(ev.data));
+    }
+
+    // False: this link is over.
+    bool pump(net::PeerId peer, Link& l, double now) {
+        std::vector<net::NetEvent> events;
+        l.enet->poll(events);
+        if (l.join) {
+            l.join->update(now);
+            if (!l.join->done()) {
+                if (now - l.started < kJoinTimeout) return true;
+                say("relay: a browser player's join timed out");
+                return false;
+            }
+            if (l.join->state() == net::RelayJoin::State::Failed) {
+                say("relay: a browser player's join failed: " + l.join->error());
+                return false;
+            }
+            std::string error;
+            l.server = l.enet->connect(l.join->connectHost(), l.join->connectPort(), &error);
+            l.join.reset();
+            l.enet->onRaw = nullptr;
+            if (l.server == net::kNoPeer) {
+                say("relay: can't connect a browser player on: " + error);
+                return false;
+            }
+            return true;
+        }
+        for (const net::NetEvent& e : events) {
+            if (e.peer != l.server) continue;
+            if (e.type == net::NetEvent::Type::Connected) {
+                say("relay: the browser at " + l.who + " is in");
+                l.up = true;
+                for (auto& [channel, data] : l.waiting) l.enet->send(l.server, channel, data.data(), data.size());
+                l.waiting.clear();
+                l.waitingBytes = 0;
+            } else if (e.type == net::NetEvent::Type::Disconnected) {
+                return false;
+            } else {
+                m_ws.send(peer, e.channel, e.data.data(), e.data.size());
+            }
+        }
+        return l.up || now - l.started < kJoinTimeout;
+    }
+
+    RelayCore& m_core;
+    uint16_t m_relayPort;
+    size_t m_max = 0;
+    net::WebSocketTransport m_ws;
+    std::map<net::PeerId, Link> m_links;
+};
+
 // ------------------------------------------------------------------ service
 
 RelayService::RelayService() = default;
 RelayService::~RelayService() { stop(); }
 
-bool RelayService::start(uint16_t port, size_t slots, std::string* error) {
+bool RelayService::start(uint16_t port, size_t slots, std::string* error, bool browsers) {
     stop();
     if (static_cast<size_t>(port) + slots > 65535) {
         if (error) *error = "relay: port " + std::to_string(port) + " + " + std::to_string(slots) + " slots goes past 65535";
@@ -304,13 +494,23 @@ bool RelayService::start(uint16_t port, size_t slots, std::string* error) {
     };
     m_core->slotPort = [this](size_t slot) { return static_cast<uint16_t>(m_port + slot); };
     m_core->log = [this](const std::string& line) { if (log) log(line); };
+    m_browserError.clear();
+    if (browsers) {
+        m_bridge = std::make_unique<RelayBridge>(*m_core, port);
+        m_bridge->log = [this](const std::string& line) { if (log) log(line); };
+        if (!m_bridge->start(port, slots, &m_browserError)) m_bridge.reset();
+    }
     return true;
 }
 
 void RelayService::stop() {
+    m_bridge.reset();
     m_sockets.clear();
     m_core.reset();
 }
+
+bool RelayService::takesBrowsers() const { return m_bridge != nullptr; }
+size_t RelayService::browsersBridged() const { return m_bridge ? m_bridge->links() : 0; }
 
 bool RelayService::running() const { return !m_sockets.empty(); }
 
@@ -318,6 +518,7 @@ void RelayService::update(double now) {
     if (!m_core) return;
     for (size_t i = 0; i < m_sockets.size(); ++i)
         m_sockets[i]->receive([&](const std::string& host, uint16_t port, const uint8_t* data, size_t size) { m_core->receive(i, host, port, data, size, now); });
+    if (m_bridge) m_bridge->update(now);
     m_core->update(now);
 }
 

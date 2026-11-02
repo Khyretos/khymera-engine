@@ -97,9 +97,14 @@ public:
     void poll(std::vector<NetEvent>& out) override;
     PeerStats stats(PeerId peer) const override;
     std::string address(PeerId peer) const override;
+    // The path a connecting peer asked for ("/" or "/join/K7MQ2P/kke"):
+    // a relay reads a browser's join code from it. Host side only.
+    std::string requestPath(PeerId peer) const;
     uint16_t port() const override { return m_port; }
     void close() override;
     const char* backendName() const override { return "WebSocket"; }
+    // True when this build runs in a page served over https (then only wss:// opens).
+    static bool pageIsSecure();
     using ITransport::send;
 
     // Bytes queued for one peer above which unreliable messages are dropped.

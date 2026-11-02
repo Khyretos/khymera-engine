@@ -60,7 +60,7 @@ services:
   # relay:
   #   image: kke-server
   #   container_name: kke-relay
-  #   ports: [ "27970-28034:27970-28034/udp" ]
+  #   ports: [ "27970-28034:27970-28034/udp", "27970:27970/tcp" ] # TCP: browsers with a join code
   #   volumes: [ "./relay:/data" ]
   #   environment:
   #     KKE_SERVER_NAME: "My relay"

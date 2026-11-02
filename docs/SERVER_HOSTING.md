@@ -310,6 +310,13 @@ servers it knows and how many players it is relaying.
 | Open | server → slot port | the token: opens the server's router toward the relay |
 | Bye | server → relay | the secret: the code is free at once |
 
+
+**Browser players** join with a code too: the relay listens on TCP with
+its UDP port number (27970) and joins for them (NETWORKING.md "Browser
+players"). Open TCP 27970 as well as the UDP range; `--no-browsers` (or
+`"browsers": false`) turns it off. A page served over https needs the
+relay behind a TLS proxy (`wss://`), like a server.
+
 ## Matchmaking
 
 "Find a match", with no server that runs the game: the relay keeps a
@@ -542,7 +549,7 @@ variables, keeps everything in `docker/server/data` (`server.json` there is
 read too), and has a commented-out `directory` service for your own
 server list, and a commented-out `relay` service. Open UDP and TCP 27960 on the
 router or firewall for players from outside (27950 UDP and TCP for a directory,
-27970-28034 for a relay), or skip that with a join code (`KKE_SERVER_RELAY`).
+27970-28034 UDP and TCP 27970 for a relay), or skip that with a join code (`KKE_SERVER_RELAY`).
 
 Several servers on one machine: copy the service, change the name, the
 host port and the data folder. A directory is the same image with

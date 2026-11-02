@@ -67,6 +67,11 @@ public:
     std::function<uint16_t(size_t slot)> slotPort;
     std::function<void(const std::string& line)> log;
 
+    // A browser's bridge (RelayService): datagrams from host:port are really
+    // that player at `who` (their address, for limits and the server's logs).
+    void setAlias(const std::string& host, uint16_t port, const std::string& who) { m_aliases[{ host, port }] = who; }
+    void clearAlias(const std::string& host, uint16_t port) { m_aliases.erase({ host, port }); }
+
     size_t servers() const { return m_servers.size(); }
     size_t sessions() const;
     size_t refused() const { return m_refused; }         // lookups over the limit, junk, strangers
@@ -89,6 +94,7 @@ private:
         net::relay::Token token{};
         std::string code;
         std::string clientHost, serverHost; // serverHost: where the slot's Open came from ("" until then)
+        std::string clientWho;              // the player's address (clientHost, or a bridged browser's)
         uint16_t clientPort = 0, serverPort = 0;
         double lastActivity = 0, started = 0;
         double toServerBudget = 0, toClientBudget = 0, budgetAt = 0;
@@ -106,26 +112,38 @@ private:
     std::map<std::string, Server> m_servers;                  // by code
     std::vector<Session> m_slots;                             // index = slot - 1
     std::map<std::pair<std::string, uint16_t>, size_t> m_byClient; // client address -> slot index
+    std::map<std::pair<std::string, uint16_t>, std::string> m_aliases; // bridged browsers: local socket -> their address
     RateLimiter m_lookups{ 10, 1 };                           // per address: a few tries, then one a second
     RateLimiter m_registers{ 20, 2 };
     size_t m_refused = 0;
     uint64_t m_bytes = 0;
 };
 
+class RelayBridge;
+
 class RelayService {
 public:
     RelayService();
     ~RelayService();
-    // UDP `port` and `slots` ports right above it.
-    bool start(uint16_t port, size_t slots, std::string* error = nullptr);
+    // UDP `port` and `slots` ports right above it. `browsers`: also take
+    // browser players with a join code over WebSocket on TCP `port`
+    // (ws://relay:27970/join/<code>/<game>); the relay joins for them and
+    // passes the game's (still encrypted) messages on. A taken TCP port only
+    // costs the browsers: see browserError().
+    bool start(uint16_t port, size_t slots, std::string* error = nullptr, bool browsers = true);
     void stop();
     bool running() const;
     void update(double now);
     const RelayCore* core() const { return m_core.get(); }
+    bool takesBrowsers() const;
+    const std::string& browserError() const { return m_browserError; }
+    size_t browsersBridged() const; // browser players passed on right now
     std::function<void(const std::string& line)> log;
 
 private:
     std::unique_ptr<RelayCore> m_core;
+    std::unique_ptr<RelayBridge> m_bridge;
+    std::string m_browserError;
     std::vector<std::unique_ptr<UdpSocket>> m_sockets; // [0] the relay's port, then the slots
     uint16_t m_port = 0;
 };

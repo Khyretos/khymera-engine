@@ -182,6 +182,8 @@ void WebSocketTransport::poll(std::vector<NetEvent>& out) {
 PeerStats WebSocketTransport::stats(PeerId peer) const { return peer == 1 ? m_impl->stats : PeerStats{}; }
 
 std::string WebSocketTransport::address(PeerId peer) const { return peer == 1 ? m_impl->url : std::string(); }
+std::string WebSocketTransport::requestPath(PeerId) const { return {}; }
+bool WebSocketTransport::pageIsSecure() { return kke_page_is_https() != 0; }
 
 void WebSocketTransport::close() {
     m_impl->shut();
@@ -265,6 +267,7 @@ struct WebSocketTransport::Impl {
         std::vector<uint8_t> out;    // bytes not yet taken by the socket
         ws::FrameReader reader{ true, kMaxMessage };
         std::string address;
+        std::string path = "/";      // what the client asked for (server side)
         std::string clientKey;       // our Sec-WebSocket-Key (client side)
         std::string request;         // our HTTP request (client side)
         double started = 0.0, lastHeard = 0.0, nextPing = 0.0, closeBy = 0.0;
@@ -357,6 +360,10 @@ struct WebSocketTransport::Impl {
             const std::string r = "HTTP/1.1 426 Upgrade Required\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
             c.out.insert(c.out.end(), r.begin(), r.end());
             return -1;
+        }
+        {
+            const size_t sp = head.find(' ', 4);
+            if (sp != std::string::npos && sp > 4 && sp - 4 <= 256) c.path = head.substr(4, sp - 4);
         }
         // Behind a web proxy on this machine (SERVER_HOSTING.md "Browser
         // players"), the player is whoever the proxy says: bans and logs
@@ -686,6 +693,13 @@ std::string WebSocketTransport::address(PeerId peer) const {
     auto it = m_impl->conns.find(peer);
     return it == m_impl->conns.end() ? std::string() : it->second.address;
 }
+
+std::string WebSocketTransport::requestPath(PeerId peer) const {
+    auto it = m_impl->conns.find(peer);
+    return it == m_impl->conns.end() ? std::string() : it->second.path;
+}
+
+bool WebSocketTransport::pageIsSecure() { return false; }
 
 void WebSocketTransport::close() {
     m_impl->closeAll();
