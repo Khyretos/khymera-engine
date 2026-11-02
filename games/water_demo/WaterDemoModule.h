@@ -86,6 +86,11 @@ private:
     bool m_check = false;         // KKE_MPM_GPU_CHECK
     bool m_ice = false;           // the ice scene
     bool m_freezer = true, m_hotPlate = true;
+    // The ice scene: warm water tinted red, cold water blue (in clear water),
+    // and how fast heat spreads, as a multiple of MpmWater's 2e-3 m2/s.
+    bool m_heatTint = true;
+    float m_heatTintStrength = 0.6f;
+    float m_meltSpeed = 3.0f;
     uint32_t m_rng = 2024;
     uint64_t m_steps = 0;
     double m_stepMs = 0.0;        // smoothed, for the panel

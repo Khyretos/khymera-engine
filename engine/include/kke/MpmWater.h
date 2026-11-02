@@ -144,6 +144,7 @@ public:
     void setSoundSpeed(float c) { m_params.soundSpeed = c; }
     void setViscosity(float nu) { m_params.viscosity = nu; }
     void setTension(float t) { m_params.tension = t; }
+    void setThermalDiffusivity(float d) { m_params.thermalDiffusivity = d; } // Params::thermal: how fast heat spreads
     void setGravity(const glm::vec3& g) { m_params.gravity = g; }
 
     using Spawn = MpmSpawn;

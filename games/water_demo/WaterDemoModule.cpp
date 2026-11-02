@@ -205,6 +205,7 @@ void WaterDemoModule::resetIce() {
     p.thermal = true;
     p.ambientTemperature = 20.0f;
     p.ambientRate = 0.02f; // the room, slowly
+    p.thermalDiffusivity = kke::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed;
     m_water = std::make_unique<kke::MpmWater>(p);
     m_water->setTaskPool(m_pool.get());
     m_water->setGpu(m_gpu); // melting and freezing run on the GPU too (G12)
@@ -341,7 +342,16 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         m_surfaceScratch.clear();
         const float r = m_cell * 0.55f;
         for (size_t i = 0; i < x.size(); ++i)
-            if (!thermal || !solid[i]) m_surfaceScratch.push_back({ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) });
+            if (!thermal || !solid[i]) {
+                kke::FluidSurfaceRenderer::Particle q{ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
+                if (thermal && m_heatTint) {
+                    // Room temperature (20 C) stays clear; 50 C is fully red, -10 C fully blue.
+                    const float t = m_water->temperatures()[i] - 20.0f;
+                    q.color = t > 0.0f ? glm::vec3(1.0f, 0.45f, 0.3f) : glm::vec3(0.4f, 0.65f, 1.0f);
+                    q.glow = m_heatTintStrength * std::clamp(std::abs(t) / 30.0f, 0.0f, 1.0f);
+                }
+                m_surfaceScratch.push_back(q);
+            }
         m_surface->prepass(ctx, m_surfaceScratch);
     } else {
         // Raw particles, coloured by speed: still blue to fast white.
@@ -430,6 +440,12 @@ void WaterDemoModule::buildPanel() {
     s.button("Drop an ice ring", [this] { dropIce(); }).showIf([this] { return m_ice; });
     s.toggle("Freezer (left)", &m_freezer, [this] { resetIce(); }).showIf([this] { return m_ice; });
     s.toggle("Hot plate (right)", &m_hotPlate, [this] { resetIce(); }).showIf([this] { return m_ice; });
+    s.slider("Melt speed", &m_meltSpeed, 0.5f, 8.0f, "%.1fx",
+             [this] { if (m_water) m_water->setThermalDiffusivity(kke::MpmWater::Params{}.thermalDiffusivity * m_meltSpeed); }, 0.5f)
+        .showIf([this] { return m_ice; });
+    s.toggle("Heat tint (warm red, cold blue)", &m_heatTint).showIf([this] { return m_ice && m_smoothSurface; });
+    s.slider("Heat tint strength", &m_heatTintStrength, 0.0f, 1.0f, "%.2f", {}, 0.05f)
+        .showIf([this] { return m_ice && m_smoothSurface && m_heatTint; });
     s.text([this] {
         char buf[160];
         float lo = 1e9f, hi = -1e9f;

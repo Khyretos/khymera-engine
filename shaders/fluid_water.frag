@@ -25,6 +25,8 @@ vec3 viewPos(vec2 uv) {
     return dir / -dir.z * z;
 }
 
+vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+
 void main() {
     vec2 uv = ndc * 0.5 + 0.5;
     float z = texture(fluidDepth, uv).r;
@@ -61,6 +63,11 @@ void main() {
     vec3 lightIn = lighting.ambient.rgb + sun * max(dot(N, L), 0.0) * 0.5 + ambientIrradiance(N);
     vec3 own = pc.deepRefract.rgb * lightIn * (1.0 - dot(transmit, vec3(1.0 / 3.0)));
     vec3 foamColor = lightIn * 0.8;
+    // A tint (Particle::glow > 0 in clear water: dye, or warm and cold water
+    // in the ice scene): what passes through takes the front particle's
+    // colour, as much as its glow says. Plain water has glow 0: no change.
+    vec4 front = texture(fluidColor, uv);
+    vec3 tint = mix(vec3(1.0), srgbToLinear(front.rgb), clamp(front.a, 0.0, 1.0));
 
     float alpha;
     vec3 color;
@@ -74,10 +81,10 @@ void main() {
             if (!(there > 0.0 && there < surface)) at = bent;
         }
         vec3 behind = texture(behindImage, at).rgb;
-        color = behind * transmit + own;
+        color = (behind * transmit + own) * tint;
         alpha = 1.0;
     } else {
-        color = own;
+        color = own * tint;
         alpha = 1.0 - dot(transmit, vec3(1.0 / 3.0));
     }
     // Reflection and glint over the top (premultiplied: they add light).

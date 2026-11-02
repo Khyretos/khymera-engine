@@ -52,7 +52,7 @@ public:
         glm::vec3 center;
         float radius;        // drawn radius (usually ~1.5x the simulation radius)
         glm::vec3 color;     // sRGB
-        float glow = 0.0f;
+        float glow = 0.0f;   // clear water: how much `color` tints the water seen through it (0 = none)
         float foam = 0.0f;   // clear water: 0 = clear .. 1 = white water (spray, breaking waves)
     };
     struct Settings {
