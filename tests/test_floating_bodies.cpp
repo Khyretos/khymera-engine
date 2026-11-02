@@ -7,6 +7,8 @@
 
 #include <cmath>
 #include <algorithm>
+#include <cstdint>
+#include <vector>
 
 namespace {
 // Calm water: no waves, surface at y = 0.
@@ -167,4 +169,73 @@ TEST(OceanMask, TheSeaStaysOutOfTheHullOnly) {
     EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, -2.0f, 5.0f))); // under the keel
     EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(14.5f, 0.0f, 6.5f)));  // beside the narrow bow
     EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(6.0f, 0.0f, 6.5f)));    // the square stern there is still hull
+}
+
+namespace {
+// A test hull, ship space: a square transom at z = -3, a bow narrowing from z = 1 to a
+// point at z = 3, sides up to the rail at y = 1, a V bottom whose keel rises from
+// y = -1 amidships to y = 0 at the ends.
+float testBeam(float z) { return z <= 1.0f ? 1.5f : 1.5f - 1.45f * (z - 1.0f) / 2.0f; }
+float testKeel(float z) { return -1.0f + (z / 3.0f) * (z / 3.0f); }
+bool insideTestHull(const glm::vec3& p, float grow) {
+    if (p.z < -3.0f - grow || p.z > 3.0f + grow || p.y > 1.0f + grow) return false;
+    const float z = std::clamp(p.z, -3.0f, 3.0f), w = testBeam(z), k = testKeel(z), mid = k + 0.5f * (1.0f - k);
+    if (p.y < k - grow) return false;
+    const float half = p.y >= mid ? w : w * std::max(p.y - k, 0.0f) / (mid - k);
+    return std::abs(p.x) < half + grow;
+}
+void testHullMesh(std::vector<glm::vec3>& pos, std::vector<uint32_t>& idx) {
+    const int stations = 121;
+    for (int i = 0; i < stations; ++i) {
+        const float z = -3.0f + 6.0f * float(i) / float(stations - 1), w = testBeam(z), k = testKeel(z), mid = k + 0.5f * (1.0f - k);
+        for (const glm::vec2 q : { glm::vec2(-w, 1.0f), glm::vec2(-w, mid), glm::vec2(0.0f, k), glm::vec2(w, mid), glm::vec2(w, 1.0f) })
+            pos.emplace_back(q.x, q.y, z);
+    }
+    for (int i = 0; i + 1 < stations; ++i)
+        for (uint32_t c = 0; c < 4; ++c) {
+            const uint32_t a = uint32_t(i) * 5 + c, b = a + 5;
+            idx.insert(idx.end(), { a, b, a + 1, a + 1, b, b + 1 });
+        }
+}
+} // namespace
+
+// The mask measured from a hull's mesh: the sea is left out inside it and nowhere else,
+// not behind a square stern, nor under a keel that rises toward the ends (where a box
+// from keel to rail would open a hole in the sea).
+TEST(OceanMask, AHullsOwnShapeLeavesNoHoleInTheSea) {
+    std::vector<glm::vec3> pos;
+    std::vector<uint32_t> idx;
+    testHullMesh(pos, idx);
+    kke::WaterMask m;
+    m.shape = kke::HullShape::fromTriangles(pos, idx, 1.0f);
+    ASSERT_TRUE(m.shape.valid());
+    m.position = glm::vec3(10.0f, 0.0f, 5.0f);
+    m.rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 1, 0)); // bow (+Z) turned to +X
+    auto world = [&](glm::vec3 local) { return m.position + m.rotation * local; };
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 0.0f, 0.0f, 0.0f })));     // amidships at the waterline
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 1.2f, 0.3f, -2.0f })));    // near the side, aft
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, world({ 0.05f, 0.5f, 2.5f })));    // in the narrow bow
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 1.7f, 0.0f, 0.0f })));    // beside it
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, 1.2f, 0.0f })));    // over the rail
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, -1.1f, 0.0f })));   // under the keel
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.0f, -0.4f, -2.8f })));  // under the keel where it rises aft
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.5f, 0.0f, -3.2f })));   // behind the transom
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.5f, 0.5f, 2.8f })));    // beside the bow's point
+    // Everywhere: never left out outside the hull (no hole), and nearly all of its inside is.
+    int inside = 0, covered = 0;
+    for (float z = -3.5f; z <= 3.5f; z += 0.07f)
+        for (float y = -1.3f; y <= 1.3f; y += 0.05f)
+            for (float x = -1.8f; x <= 1.8f; x += 0.06f) {
+                const glm::vec3 p(x, y, z);
+                const bool masked = kke::OceanRenderer::masked(m, world(p));
+                if (masked) {
+                    EXPECT_TRUE(insideTestHull(p, 0.01f)) << "a hole in the sea at " << x << ", " << y << ", " << z;
+                }
+                if (insideTestHull(p, -0.25f)) {
+                    ++inside;
+                    covered += masked ? 1 : 0;
+                }
+            }
+    ASSERT_GT(inside, 1000);
+    EXPECT_GT(float(covered) / float(inside), 0.9f);
 }

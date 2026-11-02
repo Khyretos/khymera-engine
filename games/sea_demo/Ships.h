@@ -7,6 +7,7 @@
 
 #include "kke/AssetCatalog.h"
 #include "kke/Mesh.h"
+#include "kke/OceanRenderer.h"
 #include "kke/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
@@ -73,6 +74,9 @@ struct ShipArt {
     // How the hull narrows to the bow and the stern (0 square .. 1 a point), measured
     // from the hull at 80% of the way along: the sea's mask inside it (kke::WaterMask).
     float bowTaper = 0.6f, sternTaper = 0.3f;
+    // The hull's real shape (keel to rail), measured from its mesh: the sea's mask follows
+    // it exactly, so no hole opens beside a stern or under a rising keel (kke::HullShape).
+    kke::HullShape hullShape;
     std::vector<glm::vec3> guns; // muzzles on the port side (+X); starboard mirrors X
     // The hull as made (model space), for dents: one entry per mesh part.
     std::vector<std::vector<glm::vec3>> hullPositions, hullNormals;

@@ -14,11 +14,20 @@ namespace kke {
 
 namespace {
 struct OceanPush { glm::vec4 data[8]; };
-// Mirrors ocean.frag's WaterMasks block: info.x = how many; per mask 4 vec4s.
+// Mirrors ocean.frag's WaterMasks block: info.x = how many; per mask kMaskVec4s vec4s:
+// 0 position + shaped (1) or not (0), 1 the inverse rotation, then either the shape
+// (2 z0 z1 y0 y1, 5.. the keel per slice, then the half-widths) or the rounded box
+// (2 centre xz + half beam + half length, 3 roundness + keel + bow and stern taper, 4 top).
+constexpr int kKeelAt = 5;
+constexpr int kWidthAt = kKeelAt + HullShape::kSlices / 4;
+constexpr int kMaskVec4s = kWidthAt + HullShape::kSlices * HullShape::kLevels / 4;
+static_assert(HullShape::kSlices % 4 == 0 && (HullShape::kSlices * HullShape::kLevels) % 4 == 0, "packed four to a vec4");
+static_assert(kMaskVec4s == 61, "must match shaders/ocean.frag");
 struct MasksGpu {
     glm::vec4 info{0.0f};
-    glm::vec4 mask[OceanRenderer::kMaxMasks * 4];
+    glm::vec4 mask[OceanRenderer::kMaxMasks * kMaskVec4s];
 };
+static_assert(sizeof(MasksGpu) <= 16384, "within every GPU's smallest uniform buffer");
 } // namespace
 
 struct OceanRenderer::Shared {
@@ -132,10 +141,22 @@ void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves,
         for (size_t i = 0; i < m_masks.size(); ++i) {
             const WaterMask& m = m_masks[i];
             const glm::quat inv = glm::inverse(glm::normalize(m.rotation));
-            gpu.mask[i * 4 + 0] = glm::vec4(m.position, m.top);
-            gpu.mask[i * 4 + 1] = glm::vec4(inv.x, inv.y, inv.z, inv.w);
-            gpu.mask[i * 4 + 2] = glm::vec4(m.centre.x, m.centre.z, std::max(m.halfBeam, 1e-3f), std::max(m.halfLength, 1e-3f));
-            gpu.mask[i * 4 + 3] = glm::vec4(std::clamp(m.roundness, 1.0f, 16.0f), m.bottom, std::clamp(m.bowTaper, 0.0f, 0.98f), std::clamp(m.sternTaper, 0.0f, 0.98f));
+            glm::vec4* g = &gpu.mask[i * kMaskVec4s];
+            const bool shaped = m.shape.valid();
+            g[0] = glm::vec4(m.position, shaped ? 1.0f : 0.0f);
+            g[1] = glm::vec4(inv.x, inv.y, inv.z, inv.w);
+            if (shaped) {
+                const HullShape& h = m.shape;
+                g[2] = glm::vec4(h.z0, h.z1, h.y0, h.y1);
+                float* keel = &g[kKeelAt].x;
+                for (int k = 0; k < HullShape::kSlices; ++k) keel[k] = h.keel[size_t(k)];
+                float* width = &g[kWidthAt].x;
+                for (size_t k = 0; k < h.halfWidth.size(); ++k) width[k] = h.halfWidth[k];
+            } else {
+                g[2] = glm::vec4(m.centre.x, m.centre.z, std::max(m.halfBeam, 1e-3f), std::max(m.halfLength, 1e-3f));
+                g[3] = glm::vec4(std::clamp(m.roundness, 1.0f, 16.0f), m.bottom, std::clamp(m.bowTaper, 0.0f, 0.98f), std::clamp(m.sternTaper, 0.0f, 0.98f));
+                g[4] = glm::vec4(m.top, 0.0f, 0.0f, 0.0f);
+            }
         }
         m_maskBuffers[slot]->upload(&gpu, sizeof(gpu));
         groups[1] = m_maskGroups[slot];
@@ -152,11 +173,92 @@ void OceanRenderer::setMasks(const std::vector<WaterMask>& masks) {
 
 bool OceanRenderer::masked(const WaterMask& m, const glm::vec3& world) {
     const glm::vec3 local = glm::inverse(glm::normalize(m.rotation)) * (world - m.position);
+    if (m.shape.valid()) return std::abs(local.x) < m.shape.halfWidthAt(local.z, local.y);
     if (local.y > m.top || local.y < m.bottom) return false;
     const float n = std::clamp(m.roundness, 1.0f, 16.0f);
     const float s = (local.z - m.centre.z) / std::max(m.halfLength, 1e-3f);
     const float narrow = 1.0f - std::clamp(s > 0.0f ? m.bowTaper : m.sternTaper, 0.0f, 0.98f) * std::min(std::abs(s), 1.0f);
     const float x = std::abs(local.x - m.centre.x) / std::max(m.halfBeam * narrow, 1e-3f);
     return std::pow(x, n) + std::pow(std::abs(s), n) < 1.0f;
+}
+
+HullShape HullShape::fromTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, float top, float inset) {
+    HullShape h;
+    float zLo = 1e30f, zHi = -1e30f, yLo = 1e30f;
+    for (size_t t = 0; t + 2 < indices.size(); t += 3)
+        for (int c = 0; c < 3; ++c) {
+            if (indices[t + size_t(c)] >= positions.size()) return h;
+            const glm::vec3& p = positions[indices[t + size_t(c)]];
+            if (p.y > top) continue;
+            zLo = std::min(zLo, p.z);
+            zHi = std::max(zHi, p.z);
+            yLo = std::min(yLo, p.y);
+        }
+    if (!(zHi - zLo > 4.0f * inset) || !(top - yLo > 2.0f * inset)) return h;
+    h.z0 = zLo + inset;
+    h.z1 = zHi - inset;
+    h.y0 = yLo + inset;
+    h.y1 = top;
+    const float dz = (h.z1 - h.z0) / float(kSlices - 1), dy = (h.y1 - h.y0) / float(kLevels - 1);
+    std::vector<std::array<glm::vec2, 2>> cut; // one slice's cross-section, (x, y) segments
+    for (int j = 0; j < kSlices; ++j) {
+        const float z = h.z0 + dz * float(j);
+        cut.clear();
+        for (size_t t = 0; t + 2 < indices.size(); t += 3) {
+            const glm::vec3* v[3] = { &positions[indices[t]], &positions[indices[t + 1]], &positions[indices[t + 2]] };
+            glm::vec2 hit[2];
+            int hits = 0;
+            for (int e = 0; e < 3 && hits < 2; ++e) {
+                const glm::vec3& a = *v[e];
+                const glm::vec3& b = *v[(e + 1) % 3];
+                if ((a.z - z) * (b.z - z) > 0.0f || a.z == b.z) continue;
+                const float f = (z - a.z) / (b.z - a.z);
+                hit[hits++] = glm::vec2(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+            }
+            if (hits == 2) cut.push_back({ hit[0], hit[1] });
+        }
+        float keel = h.y1;
+        for (const auto& sgm : cut) keel = std::min(keel, std::min(sgm[0].y, sgm[1].y));
+        h.keel[size_t(j)] = cut.empty() ? h.y1 : std::min(keel + inset, h.y1);
+        for (int l = 0; l < kLevels; ++l) {
+            // The top level a hair under the rail, so the rail's own edge counts.
+            const float y = l == kLevels - 1 ? h.y1 - 0.01f : h.y0 + dy * float(l);
+            float w = 0.0f;
+            for (const auto& sgm : cut) {
+                const glm::vec2 a = sgm[0], b = sgm[1];
+                if ((a.y - y) * (b.y - y) > 0.0f) continue;
+                const float x = a.y == b.y ? std::max(std::abs(a.x), std::abs(b.x)) : std::abs(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y));
+                w = std::max(w, x);
+            }
+            h.halfWidth[size_t(j * kLevels + l)] = std::max(w - inset, 0.0f);
+        }
+    }
+    return h;
+}
+
+// Mirrored by ocean.frag's sliceWidth / insideShape.
+static float sliceWidth(const HullShape& h, int j, float y) {
+    const float keel = h.keel[size_t(j)];
+    if (y < keel || keel >= h.y1) return -1.0f;
+    const float dy = (h.y1 - h.y0) / float(HullShape::kLevels - 1);
+    const int l = std::clamp(int(std::floor((y - h.y0) / dy)), 0, HullShape::kLevels - 2);
+    float ya = h.y0 + dy * float(l), wa = h.halfWidth[size_t(j * HullShape::kLevels + l)];
+    const float yb = ya + dy, wb = h.halfWidth[size_t(j * HullShape::kLevels + l + 1)];
+    if (wb <= 0.0f) return -1.0f;   // above this place's sides
+    if (ya < keel || wa <= 0.0f) {  // the bottom curves up from the keel
+        ya = keel;
+        wa = 0.0f;
+    }
+    return wa + (wb - wa) * std::clamp((y - ya) / std::max(yb - ya, 1e-4f), 0.0f, 1.0f);
+}
+
+float HullShape::halfWidthAt(float z, float y) const {
+    if (!valid() || y > y1 || y < y0) return -1.0f;
+    const float u = (z - z0) / (z1 - z0) * float(kSlices - 1);
+    if (u < 0.0f || u > float(kSlices - 1)) return -1.0f;
+    const int j = std::min(int(u), kSlices - 2);
+    const float a = sliceWidth(*this, j, y), b = sliceWidth(*this, j + 1, y);
+    if (a < 0.0f || b < 0.0f) return -1.0f; // next to a place outside the hull: never leave the sea out there
+    return a + (b - a) * (u - float(j));
 }
 } // namespace kke

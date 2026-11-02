@@ -1,11 +1,16 @@
+#include "kke/Application.h"
 #include "kke/EngineSettings.h"
+#include "kke/LightingBuffer.h"
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <vector>
 
 using kke::EngineSettings;
 
@@ -323,4 +328,23 @@ TEST(EngineSettings, TheWatersEdgeCanBeTurnedDownOrOff) {
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.waterFoam, 1.0f);
     EXPECT_FLOAT_EQ(wild.graphics.waterShore, 0.0f);
+}
+
+// The sliders reach the shaders: the lighting block's cloudGlow (its last vec4) carries
+// foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
+TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
+    EngineSettings s = kke::settingsFromJson(R"({"graphics": {"waterFoam": 0, "waterShore": 0.25}})");
+    s.sanitize();
+    kke::Lighting lighting;
+    lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
+    const std::vector<uint8_t> block = kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
+    ASSERT_GE(block.size(), sizeof(glm::vec4));
+    glm::vec4 glow;
+    std::memcpy(&glow, block.data() + block.size() - sizeof(glm::vec4), sizeof(glow));
+    EXPECT_FLOAT_EQ(glow.y, 0.0f);
+    EXPECT_FLOAT_EQ(glow.z, 0.25f);
+    lighting.water = {};
+    std::memcpy(&glow, kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - sizeof(glm::vec4), sizeof(glow));
+    EXPECT_FLOAT_EQ(glow.y, 1.0f);
+    EXPECT_FLOAT_EQ(glow.z, 1.0f);
 }

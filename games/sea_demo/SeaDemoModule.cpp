@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string_view>
 
 namespace kke_sea {
 
@@ -733,11 +734,11 @@ void SeaDemoModule::throwObject(int kind, bool atMouse) {
 
 void SeaDemoModule::render(const kke::RenderContext& ctx) {
     // The sea stays out of the hulls afloat, so waves don't show through a deck or a
-    // boat's bottom; a sinking ship floods. KKE_SEA_HULL_MASK=0 shows the sea everywhere (a check).
-    static const bool hullMask = [] {
-        const char* v = kke::dev::env("KKE_SEA_HULL_MASK");
-        return !(v && v[0] == '0');
-    }();
+    // boat's bottom; a sinking ship floods. KKE_SEA_HULL_MASK=0 shows the sea everywhere,
+    // =box the older rounded-box mask instead of the hull's own shape (checks).
+    static const char* const maskEnv = kke::dev::env("KKE_SEA_HULL_MASK");
+    static const bool hullMask = !(maskEnv && maskEnv[0] == '0');
+    static const bool boxMask = maskEnv && std::string_view(maskEnv) == "box";
     std::vector<kke::WaterMask> masks;
     if (hullMask)
         for (const Ship& s : m_ships) {
@@ -748,6 +749,7 @@ void SeaDemoModule::render(const kke::RenderContext& ctx) {
             kke::WaterMask m;
             m.rotation = s.drawRot;
             m.position = s.drawPos - s.drawRot * art.hullCenter; // ship space's origin (shipMatrix)
+            if (!boxMask) m.shape = art.hullShape; // the hull's own shape; the rounded box below when it has none
             m.centre = art.hullCenter;
             // A little inside the hull's outside, so no gap shows at its sides.
             m.halfBeam = art.hullHalf.x * 0.94f;

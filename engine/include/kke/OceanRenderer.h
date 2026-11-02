@@ -17,19 +17,41 @@ namespace kke {
 
 class Application;
 
+// A hull's real shape for kke::WaterMask, measured from its mesh: its half-width at
+// kSlices places along it (+Z bow) and kLevels heights from its keel to its rail, and
+// how low its bottom reaches at each place (the keel rises toward the ends). Between the
+// samples the shader reads straight lines, which stay inside a hull's usual convex
+// curves; next to a place outside the hull (past the bow, behind a transom) it reads
+// nothing, so the sea is never left out where the hull isn't.
+struct HullShape {
+    static constexpr int kSlices = 32, kLevels = 6;
+    float z0 = 0.0f, z1 = 0.0f;  // ship space: the stern and bow ends
+    float y0 = 0.0f, y1 = 0.0f;  // the lowest keel and the rail
+    std::array<float, kSlices> keel{};                    // the bottom's height at each place (y1 = no hull)
+    std::array<float, kSlices * kLevels> halfWidth{};     // [slice * kLevels + level], 0 = no hull
+    bool valid() const { return z1 > z0 && y1 > y0; }
+    // From triangles in ship space (indices in threes). Up to `top` (the rail), at most;
+    // `inset` metres inside the outside, so its walls hide the seam.
+    static HullShape fromTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, float top, float inset = 0.04f);
+    // The half-width at (z, y), ship space; negative outside the hull.
+    float halfWidthAt(float z, float y) const;
+};
+
 // A place the water is not drawn: the inside of a boat's hull, so waves don't
-// show through its deck or bottom (kke::OceanRenderer::setMasks). The hull is
-// a rounded box in its own space (+Z bow, +Y up, +X port): the water's surface
-// is left out where it lies inside the footprint |x/halfBeam|^n + |z/halfLength|^n < 1
-// and between `bottom` (the keel) and `top` (the gunwale), ship space: a ship rolled
-// over on its side keeps the sea under its keel. The ends narrow: at s = z / halfLength
-// the beam is halfBeam * (1 - bowTaper * s) toward the bow (s > 0) and
-// halfBeam * (1 + sternTaper * s) toward the stern. Make it a little smaller than the
-// hull's outside (the walls hide the seam). n = `roundness`: 2 an ellipse,
-// 2.5 a ship's pointed ends, 6 nearly a box (a barge).
+// show through its deck or bottom (kke::OceanRenderer::setMasks). Best with
+// `shape` (kke::HullShape::fromTriangles of the hull's mesh): the water is left out
+// exactly inside it. Without one, the hull is a rounded box in its own space (+Z bow,
+// +Y up, +X port): the water's surface is left out where it lies inside the footprint
+// |x/halfBeam|^n + |z/halfLength|^n < 1 and between `bottom` (the keel) and `top` (the
+// gunwale), ship space: a ship rolled over on its side keeps the sea under its keel. The
+// ends narrow: at s = z / halfLength the beam is halfBeam * (1 - bowTaper * s) toward
+// the bow (s > 0) and halfBeam * (1 + sternTaper * s) toward the stern. Make it a little
+// smaller than the hull's outside (the walls hide the seam). n = `roundness`: 2 an
+// ellipse, 2.5 a ship's pointed ends, 6 nearly a box (a barge).
 struct WaterMask {
     glm::vec3 position{0.0f};                 // world, the hull's origin
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // world from ship space
+    HullShape shape;                          // when valid(), the rest below is not used
     glm::vec3 centre{0.0f};                   // the footprint's centre in ship space
     float halfBeam = 1.0f, halfLength = 3.0f;
     float top = 1.0f;                          // ship space y

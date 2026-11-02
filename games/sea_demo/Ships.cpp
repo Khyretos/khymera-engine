@@ -193,6 +193,17 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         art.bowTaper = taper(bowBeam);
         art.sternTaper = taper(sternBeam);
     }
+    {
+        // Its shape for the sea's mask, in ship space.
+        std::vector<glm::vec3> pos;
+        std::vector<uint32_t> tris;
+        for (const kke::ModelMesh& m : hull.meshes) {
+            const uint32_t first = static_cast<uint32_t>(pos.size());
+            for (const kke::ModelVertex& v : m.vertices) pos.push_back(glm::vec3(toShip * glm::vec4(v.position, 1.0f)));
+            for (uint32_t i : m.indices) tris.push_back(first + i);
+        }
+        art.hullShape = kke::HullShape::fromTriangles(pos, tris, art.railY);
+    }
     // The hull as made, for dents.
     for (const kke::ModelMesh& m : hull.meshes) {
         std::vector<glm::vec3> pos, nrm;
@@ -267,6 +278,11 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
         }
     }
     art.loaded = true;
+    if (art.hullShape.valid())
+        log->info("{}: the sea's mask follows the hull, z {:.1f} to {:.1f} m, keel {:.1f} to rail {:.1f} m", c.name, art.hullShape.z0, art.hullShape.z1,
+                  art.hullShape.y0, art.hullShape.y1);
+    else
+        log->warn("{}: no hull shape for the sea's mask (a rounded box instead)", c.name);
     log->info("{}: {:.1f} m long, {:.1f} m beam, deck {:.1f} m, {} masts, {} parts (scale {})", c.name, length, beam * 2.0f, art.deckY,
               art.masts.size(), art.parts.size(), scale);
 }
@@ -288,6 +304,10 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
         appendBox(v, idx, { -B * 0.47f, art.deckY, -L * 0.48f }, { B * 0.47f, art.deckY + 0.08f, L * 0.4f }, deckColor, 0.8f);
         appendBox(v, idx, { -B * 0.51f, art.deckY - 0.7f, -L * 0.45f }, { B * 0.51f, art.deckY - 0.45f, L * 0.38f }, stripe, 0.8f);
         if (!c.oars) appendBox(v, idx, { -B * 0.45f, art.deckY, -L * 0.5f }, { B * 0.45f, art.deckY + H * 0.25f, -L * 0.32f }, hullColor);
+        std::vector<glm::vec3> pos;
+        pos.reserve(v.size());
+        for (const kke::Vertex& p : v) pos.push_back(p.position);
+        art.hullShape = kke::HullShape::fromTriangles(pos, idx, art.railY);
         art.boxHull = std::make_unique<kke::DynamicMeshRenderer>(app);
         art.boxHull->upload(v, idx);
     }

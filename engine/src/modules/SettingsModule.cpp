@@ -4,8 +4,11 @@
 #include "kke/Accessibility.h"
 #include "kke/Capabilities.h"
 #include "kke/CrashReporter.h"
+#include "kke/DataFile.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
+
+#include <filesystem>
 
 namespace kke {
 
@@ -15,9 +18,12 @@ void SettingsModule::init(Application& app) {
     std::string error;
     m_settings = loadSettingsFile(m_path, &error, app.targetDefaultSettings());
     if (!error.empty()) log::get(name())->info("{}", error);
-    else log::get(name())->info("loaded settings from '{}'", m_path);
+    else log::get(name())->info("loaded settings from '{}'", std::filesystem::absolute(datafile::saveTarget(m_path)).generic_string());
     m_saved = m_settings;
     apply();
+    const auto& g = m_settings.graphics;
+    if (g.waterFoam < 1.0f || g.waterShore < 1.0f)
+        log::get(name())->info("water's edge: foam {:.2f}, wet banks and shallows {:.2f}", g.waterFoam, g.waterShore);
 }
 
 void SettingsModule::apply() {

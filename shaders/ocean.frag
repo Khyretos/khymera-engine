@@ -16,22 +16,58 @@ layout(location = 0) out vec4 outColor;
 #include "lighting_ubo.glsl"
 
 // Where the water isn't drawn (kke::OceanRenderer::setMasks, kke::WaterMask): the
-// inside of hulls. Per mask: position + top, the inverse rotation, footprint
-// centre xz + half beam + half length, roundness + keel + bow and stern taper.
+// inside of hulls. Per mask kMaskVec4s vec4s: 0 position + shaped (1) or not, 1 the
+// inverse rotation; shaped (kke::HullShape): 2 z0 z1 y0 y1, then the keel per slice and
+// the half-widths [slice * levels + level]; otherwise a rounded box: 2 footprint centre
+// xz + half beam + half length, 3 roundness + keel + bow and stern taper, 4 top.
+const int kSlices = 32, kLevels = 6;               // kke::HullShape
+const int kKeelAt = 5, kWidthAt = kKeelAt + kSlices / 4;
+const int kMaskVec4s = kWidthAt + kSlices * kLevels / 4; // 61, OceanRenderer.cpp
 layout(set = 1, binding = 0) uniform WaterMasks {
     vec4 info; // x = how many
-    vec4 mask[16 * 4]; // kke::OceanRenderer::kMaxMasks
+    vec4 mask[16 * kMaskVec4s]; // kke::OceanRenderer::kMaxMasks
 } masks;
 
 vec3 rotateBy(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 
+float maskFloat(int base, int i) { return masks.mask[base + i / 4][i % 4]; }
+
+// kke::HullShape's sliceWidth: the half-width at height y at slice j, -1 outside.
+float sliceWidth(int base, vec4 h, int j, float y) {
+    float keel = maskFloat(base + kKeelAt, j);
+    if (y < keel || keel >= h.w) return -1.0;
+    float dy = (h.w - h.z) / float(kLevels - 1);
+    int l = clamp(int(floor((y - h.z) / dy)), 0, kLevels - 2);
+    float ya = h.z + dy * float(l), wa = maskFloat(base + kWidthAt, j * kLevels + l);
+    float yb = ya + dy, wb = maskFloat(base + kWidthAt, j * kLevels + l + 1);
+    if (wb <= 0.0) return -1.0;
+    if (ya < keel || wa <= 0.0) { ya = keel; wa = 0.0; }
+    return wa + (wb - wa) * clamp((y - ya) / max(yb - ya, 1e-4), 0.0, 1.0);
+}
+
+bool insideShape(int base, vec3 local) {
+    vec4 h = masks.mask[base + 2]; // z0 z1 y0 y1
+    if (local.y > h.w || local.y < h.z) return false;
+    float u = (local.z - h.x) / (h.y - h.x) * float(kSlices - 1);
+    if (u < 0.0 || u > float(kSlices - 1)) return false;
+    int j = min(int(u), kSlices - 2);
+    float a = sliceWidth(base, h, j, local.y), b = sliceWidth(base, h, j + 1, local.y);
+    if (a < 0.0 || b < 0.0) return false;
+    return abs(local.x) < mix(a, b, u - float(j));
+}
+
 bool insideHull(vec3 p) {
     int n = int(masks.info.x);
     for (int i = 0; i < n; ++i) {
-        vec4 a = masks.mask[i * 4], q = masks.mask[i * 4 + 1], f = masks.mask[i * 4 + 2];
+        int base = i * kMaskVec4s;
+        vec4 a = masks.mask[base], q = masks.mask[base + 1];
         vec3 local = rotateBy(q, p - a.xyz);
-        vec4 e = masks.mask[i * 4 + 3];
-        if (local.y > a.w || local.y < e.y) continue;
+        if (a.w > 0.5) {
+            if (insideShape(base, local)) return true;
+            continue;
+        }
+        vec4 f = masks.mask[base + 2], e = masks.mask[base + 3];
+        if (local.y > masks.mask[base + 4].x || local.y < e.y) continue;
         float r = e.x;
         float s = (local.z - f.y) / f.w;
         float narrow = 1.0 - (s > 0.0 ? e.z : e.w) * min(abs(s), 1.0); // the bow and stern taper
@@ -40,7 +76,6 @@ bool insideHull(vec3 p) {
     }
     return false;
 }
-
 
 // The scene's sky when it has one (kke::Sky); the sea's own blue otherwise.
 vec3 skyColor(vec3 dir) {
