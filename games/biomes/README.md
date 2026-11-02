@@ -4,8 +4,8 @@ A camera flies through three landscapes, one after another:
 
 | Key | Biome | Made of |
 |---|---|---|
-| 1 | **Meadow forest** | rolling hills worn by rain, a river, birches, meadow and fruit trees, bushes, wildflowers, mushrooms, grass |
-| 2 | **Alpine valley** | ridged mountains, snow above 75 % of the relief, scree, a lake in the lowest hollow, pines up to the tree line |
+| 1 | **Meadow forest** | rolling hills worn by rain, a river of the engine's water, birches, meadow and fruit trees, bushes, wildflowers, mushrooms, grass |
+| 2 | **Alpine valley** | ridged mountains, snow above 75 % of the relief, scree, a lake in the lowest hollow and a river running into the valley (the engine's water, `water.lake`, `water.river`), pines up to the tree line |
 | 3 | **Arid desert** | sharp ridges and canyons, red rock on the slopes, sand, hardpan where it is wetter, a sulphur spring, cacti, dead trees, a rock arch |
 
 Space holds the current biome: its flight plays again instead of moving on.
@@ -82,6 +82,7 @@ at `--window`'s size on that workspace, unfocused):
 cmake --build build --target biomes
 tools/compare_rendering.py --quick          # the meadow, 8 s flights, about 2 minutes
 tools/compare_rendering.py                  # 3 biomes x 2 lights x 6 modes
+tools/compare_rendering.py --biomes 1,2 --view river   # the camera on a river's bank: the water in every mode
 tools/compare_rendering.py --display desktop --workspace 7   # RADV on Hyprland
 ```
 
@@ -92,6 +93,6 @@ and stays there.
 
 ## Not yet
 
-- The water is the pack's water plane in the alpine lake. The engine's own
-  water (sea_demo's ocean, MPM water) has no Lua API yet, and rivers have no
-  surface.
+- The rivers' water ripples but doesn't flow yet (no current along the
+  channel, no foam where it drops): it is the lakes' water laid along the
+  path.

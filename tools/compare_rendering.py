@@ -64,10 +64,10 @@ RESULT = re.compile(r"biomes compare: (\{.*\})\s*$")
 BUDGET_MS = 1000.0 / 60.0
 
 
-def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window, desktop):
+def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window, desktop, view="flight"):
     frames = int(seconds * 60)
     shots = [(int(frames * f), tag) for f, tag in ((0.25, "a"), (0.55, "b"), (0.85, "c"))]
-    name = f"{BIOMES[biome]}-{light}-{mode}"
+    name = f"{BIOMES[biome]}-{light}-{mode}" + ("" if view == "flight" else f"-{view}")
     shot_dir = out / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", KKE_HIDE_UI="1",
@@ -75,7 +75,7 @@ def run_one(binary, biome, light, mode, seconds, out, lavapipe, timeout, window,
                # Uncapped (no vsync, no frame cap) like every benchmark; its own report and best/worst pictures are not needed.
                KKE_BENCHMARK="3600", KKE_BENCH_SHOTS="0", KKE_BENCH_DIR=str(out / "bench"), KKE_BENCH_NAME=name,
                KKE_OPTION_BIOME=str(biome), KKE_OPTION_SECONDS=str(seconds), KKE_OPTION_HOUR=str(LIGHTS[light]),
-               KKE_OPTION_WEATHER="partly_cloudy", KKE_OPTION_COMPARE=name,
+               KKE_OPTION_WEATHER="partly_cloudy", KKE_OPTION_COMPARE=name, KKE_OPTION_VIEW=view,
                KKE_SHOTS=",".join(f"{f}:{shot_dir / f'{name}-{tag}.png'}" for f, tag in shots))
     for k in ("KKE_GI", "KKE_LIGHT_PROBES", "KKE_OPTION_PROBES", "KKE_PROBES_TIMED"):
         env.pop(k, None)
@@ -211,6 +211,8 @@ def main():
                     help="xvfb (default: its own, no window on the desktop) or desktop (this session's own display, for GPUs that can't present to Xvfb)")
     ap.add_argument("--workspace", help="Hyprland: open the game's window floating on this workspace, unfocused (with --display desktop)")
     ap.add_argument("--timeout", type=float, default=900, help="seconds before a run counts as hung (default 900)")
+    ap.add_argument("--view", choices=("flight", "river"), default="flight",
+                    help="flight (default) or river: the camera on a river's bank, looking at the water (meadow and alpine)")
     args = ap.parse_args()
     if args.quick:
         args.biomes, args.seconds = "1", 8
@@ -245,7 +247,8 @@ def main():
         for biome in biomes:
             for light in lights:
                 for mode in modes:
-                    rows.append(run_one(binary, biome, light, mode, args.seconds, out, args.lavapipe, args.timeout, args.window, desktop))
+                    rows.append(run_one(binary, biome, light, mode, args.seconds, out, args.lavapipe, args.timeout, args.window, desktop,
+                                        args.view))
                     r = rows[-1]
                     got = f"GPU median {r['gpu_ms']['median']:.2f} ms, frame median {r['cpu_ms']['median']:.2f} ms" if "gpu_ms" in r else f"no numbers (exit {r['exit']})"
                     print(f"[{len(rows)}/{total}] {r['run']}: {got}, {len(r['shots'])} pictures, {r['wall_s']} s" +

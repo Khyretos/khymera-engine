@@ -2,11 +2,14 @@
 // ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30,
 // docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the same
 // waves as the open sea) at a level, drawn over a square, with height and
-// depth queries for floating things and swimmers.
+// depth queries for floating things and swimmers. And rivers (ENG-F87): a
+// ribbon of the same water along a path (terrain.river's), its surface
+// following the bed downhill, ripples instead of waves.
 #include "kke/Ocean.h"
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,8 +29,13 @@ public:
         glm::vec2 centre{0.0f}; // x, z
         float size = 20.0f;     // the square's side (m)
         float wind = 2.0f, direction = 0.0f, choppiness = 0.4f;
-        OceanWaves waves;       // waves.seaLevel = the water level
+        OceanWaves waves;       // waves.seaLevel = the water level (0 for a river: its path says)
         std::unique_ptr<OceanRenderer> renderer;
+        // A river: its path (smoothed, surface heights never climbing) and
+        // half its width. Empty for a lake.
+        std::vector<glm::vec3> path;
+        float halfWidth = 0.0f;
+        bool river() const { return !path.empty(); }
         Lake();
         ~Lake();
     };
@@ -50,6 +58,17 @@ public:
     float time() const { return m_time; }
 
     static constexpr size_t kMaxLakes = 16;
+
+    // A river's path as drawn: corners rounded off the grid's cell steps
+    // (ends kept), heights never climbing downstream.
+    static std::vector<glm::vec3> smoothRiver(const std::vector<glm::vec3>& path);
+    // Its surface: five vertices across at each path point, `halfWidth` to
+    // each side, y the path's height (the shader adds the ripples).
+    static void riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
+                             std::vector<uint32_t>& indices);
+    // The river's surface height at (x, z) without ripples, if (x, z) is
+    // within halfWidth of its path.
+    static bool riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out);
 
 private:
     Lake* find(int id);

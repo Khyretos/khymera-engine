@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 namespace kke {
 
@@ -31,8 +33,9 @@ void ScriptWater::shape(Lake& l) {
     } else {
         l.waves.setWind(l.wind, l.direction, l.choppiness);
         // A lake's fetch is short: no ocean swell longer than a fifth of it.
+        // A river's is its width: ripples, a fraction of it long.
         for (GerstnerWave& w : l.waves.waves()) {
-            const float longest = std::max(0.5f, l.size * 0.2f);
+            const float longest = l.river() ? std::max(0.3f, l.halfWidth * 0.5f) : std::max(0.5f, l.size * 0.2f);
             if (w.wavelength > longest) {
                 w.amplitude *= longest / w.wavelength;
                 w.wavelength = longest;
@@ -42,8 +45,72 @@ void ScriptWater::shape(Lake& l) {
     l.waves.seaLevel = level;
 }
 
+std::vector<glm::vec3> ScriptWater::smoothRiver(const std::vector<glm::vec3>& path) {
+    std::vector<glm::vec3> p = path;
+    // terrain.river walks cell to cell (steps of 45 degrees): a few passes
+    // of neighbour averaging round the corners; the ends stay put.
+    for (int pass = 0; pass < 4 && p.size() > 2; ++pass) {
+        std::vector<glm::vec3> q = p;
+        for (size_t i = 1; i + 1 < p.size(); ++i) {
+            q[i].x = 0.25f * p[i - 1].x + 0.5f * p[i].x + 0.25f * p[i + 1].x;
+            q[i].z = 0.25f * p[i - 1].z + 0.5f * p[i].z + 0.25f * p[i + 1].z;
+        }
+        p.swap(q);
+    }
+    for (size_t i = 1; i < p.size(); ++i) p[i].y = std::min(p[i].y, p[i - 1].y); // water never runs uphill
+    return p;
+}
+
+void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
+                               std::vector<uint32_t>& indices) {
+    positions.clear();
+    indices.clear();
+    if (path.size() < 2) return;
+    constexpr int kAcross = 5;
+    for (size_t i = 0; i < path.size(); ++i) {
+        const glm::vec3 a = path[i > 0 ? i - 1 : 0], b = path[i + 1 < path.size() ? i + 1 : i];
+        glm::vec2 t(b.x - a.x, b.z - a.z);
+        const float len = glm::length(t);
+        t = len > 1e-6f ? t / len : glm::vec2(1.0f, 0.0f);
+        const glm::vec2 side(-t.y, t.x);
+        for (int k = 0; k < kAcross; ++k) {
+            const float u = float(k) / float(kAcross - 1) * 2.0f - 1.0f;
+            positions.emplace_back(path[i].x + side.x * u * halfWidth, path[i].y, path[i].z + side.y * u * halfWidth);
+        }
+    }
+    for (uint32_t i = 0; i + 1 < uint32_t(path.size()); ++i)
+        for (uint32_t k = 0; k + 1 < uint32_t(kAcross); ++k) {
+            const uint32_t a = i * kAcross + k, b = a + 1, c = a + kAcross, d = c + 1;
+            indices.insert(indices.end(), { a, c, b, b, c, d });
+        }
+}
+
+bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out) {
+    float best = halfWidth * halfWidth;
+    bool found = false;
+    for (size_t i = 0; i + 1 < path.size(); ++i) {
+        const glm::vec2 a(path[i].x, path[i].z), b(path[i + 1].x, path[i + 1].z), ab = b - a;
+        const float l2 = glm::dot(ab, ab);
+        const float t = l2 > 1e-12f ? std::clamp(glm::dot(xz - a, ab) / l2, 0.0f, 1.0f) : 0.0f;
+        const glm::vec2 d = xz - (a + ab * t);
+        const float d2 = glm::dot(d, d);
+        if (d2 <= best) {
+            best = d2;
+            out = path[i].y + (path[i + 1].y - path[i].y) * t;
+            found = true;
+        }
+    }
+    return found;
+}
+
 bool ScriptWater::height(const glm::vec2& xz, float& out) const {
     for (const auto& l : m_lakes) {
+        if (l->river()) {
+            float level = 0.0f;
+            if (!riverLevel(l->path, l->halfWidth, xz, level)) continue;
+            out = level + l->waves.height(xz, m_time); // the river's waves sit at level 0
+            return true;
+        }
         const glm::vec2 d = glm::abs(xz - l->centre);
         if (d.x > l->size * 0.5f || d.y > l->size * 0.5f) continue;
         out = l->waves.height(xz, m_time);
@@ -60,7 +127,8 @@ void ScriptWater::release(const std::string& source) {
 void ScriptWater::render(const RenderContext& ctx) {
     for (auto& l : m_lakes) {
         if (!l->renderer) continue;
-        l->renderer->drawOcean(ctx, l->waves, m_time, glm::vec3(l->centre.x, 0.0f, l->centre.y));
+        const glm::vec3 origin = l->river() ? glm::vec3(0.0f) : glm::vec3(l->centre.x, 0.0f, l->centre.y); // a river's vertices are in the world
+        l->renderer->drawOcean(ctx, l->waves, m_time, origin);
     }
 }
 
@@ -93,12 +161,62 @@ void ScriptWater::bind(ScriptVM& vm) {
         m_lakes.push_back(std::move(l));
         return 1;
     });
+    // water.river{path = {Vec, ...}, width, wind, direction, choppiness} -> id
+    // The path is terrain.river's (its points sit at the water's height).
+    vm.registerFunction("water", "river", [this, &vm, read](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        if (m_lakes.size() >= kMaxLakes) return luaL_error(L, "water.river: at most %d lakes and rivers", int(kMaxLakes));
+        std::vector<glm::vec3> path;
+        lua_getfield(L, 1, "path");
+        if (!lua_istable(L, -1)) return luaL_error(L, "water.river: path = {Vec, Vec, ...} (terrain.river's) is needed");
+        const lua_Integer n = lua_Integer(lua_rawlen(L, -1));
+        for (lua_Integer i = 1; i <= n; ++i) {
+            lua_rawgeti(L, -1, i);
+            path.push_back(ScriptVM::toVec3(L, lua_gettop(L)));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        if (path.size() < 2) return luaL_error(L, "water.river: the path needs at least 2 points");
+        auto l = std::make_unique<Lake>();
+        l->id = m_nextId++;
+        l->owner = vm.currentSource();
+        l->path = smoothRiver(path);
+        // Under the banks a little: terrain.river's water line is about
+        // 1.35 half widths out, the ribbon reaches 1.4 (the banks hide its edge).
+        l->halfWidth = std::clamp(ScriptVM::fieldNumber(L, 1, "width", 6.0f), 0.5f, 200.0f) * 0.5f * 1.4f;
+        l->wind = 1.0f;
+        l->choppiness = 0.2f;
+        read(L, 1, *l);
+        l->waves.seaLevel = 0.0f; // the path holds the heights
+        glm::vec3 lo = l->path.front(), hi = l->path.front();
+        for (const glm::vec3& p : l->path) {
+            lo = glm::min(lo, p);
+            hi = glm::max(hi, p);
+        }
+        l->centre = glm::vec2(lo.x + hi.x, lo.z + hi.z) * 0.5f;
+        l->size = std::max(hi.x - lo.x, hi.z - lo.z) + 2.0f * l->halfWidth;
+        shape(*l);
+        if (m_app) {
+            std::vector<glm::vec3> positions;
+            std::vector<uint32_t> indices;
+            riverSurface(l->path, l->halfWidth, positions, indices);
+            const float cell = l->halfWidth * 0.5f;
+            std::vector<Vertex> vertices;
+            vertices.reserve(positions.size());
+            for (const glm::vec3& p : positions) vertices.push_back(Vertex{ p, glm::vec3(cell, 1.0f, 1.0f), { 0, 1, 0 }, { 0, 0 } });
+            l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
+        }
+        lua_pushinteger(L, l->id);
+        m_lakes.push_back(std::move(l));
+        return 1;
+    });
     // water.set(id, {level, wind, direction, choppiness})
     vm.registerFunction("water", "set", [this, read](lua_State* L) {
         Lake* l = find(int(luaL_checkinteger(L, 1)));
         if (!l) return luaL_error(L, "water.set: no lake %d", int(luaL_checkinteger(L, 1)));
         luaL_checktype(L, 2, LUA_TTABLE);
         read(L, 2, *l);
+        if (l->river()) l->waves.seaLevel = 0.0f; // its path holds the heights
         shape(*l);
         return 0;
     });

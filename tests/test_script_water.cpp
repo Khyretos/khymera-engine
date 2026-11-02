@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 using namespace kke;
 
@@ -81,4 +83,47 @@ TEST(ScriptWater, LakesGoWithTheirScript) {
     ASSERT_TRUE(f.run("water.remove(b)", "other.lua"));
     EXPECT_EQ(f.water.lakes().size(), 0u);
     EXPECT_FALSE(f.run("water.set(99, {level = 1})"));
+}
+
+// A river (ENG-F87): its surface follows the path's heights downhill,
+// across its width and not beyond, and never climbs.
+TEST(ScriptWater, ARiverFollowsItsPathDownhillAndNotBeyondItsBanks) {
+    Fixture f;
+    // Down a slope along x, with a bump that the water must not climb.
+    ASSERT_TRUE(f.run("id = water.river{path = {Vec(0, 10, 0), Vec(10, 8, 0), Vec(20, 8.5, 0), Vec(30, 6, 0), Vec(40, 4, 0)},"
+                      " width = 4, wind = 0}\n"
+                      "top = water.height(0, 0)\n"
+                      "mid = water.height(30, 1)\n"
+                      "bump = water.height(20, 0)\n"
+                      "far = water.height(30, 6)\n"
+                      "n = water.lakes()"));
+    EXPECT_EQ(globalNumber(f.vm, "n"), 1.0);
+    EXPECT_NEAR(globalNumber(f.vm, "top"), 10.0, 1e-4);
+    EXPECT_LE(globalNumber(f.vm, "bump"), 8.0 + 1e-4); // held at the level before it
+    EXPECT_NEAR(globalNumber(f.vm, "mid"), 6.0, 0.6);   // the corners are rounded, the heights not raised
+    EXPECT_TRUE(globalIsNil(f.vm, "far"));               // 6 m off a 4 m river (2.8 m to its ribbon's edge)
+    EXPECT_FALSE(f.run("water.river{path = {Vec(0, 0, 0)}}")); // one point is no river
+}
+
+// The drawn surface: five vertices across each point, at the path's height,
+// two triangles per quad.
+TEST(ScriptWater, ARiversSurfaceIsARibbonAlongThePath) {
+    std::vector<glm::vec3> path{ { 0, 5, 0 }, { 10, 4, 0 }, { 20, 3, 5 } };
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+    ScriptWater::riverSurface(path, 2.0f, positions, indices);
+    ASSERT_EQ(positions.size(), path.size() * 5);
+    EXPECT_EQ(indices.size(), (path.size() - 1) * 4 * 6);
+    for (size_t i = 0; i < path.size(); ++i)
+        for (size_t k = 0; k < 5; ++k) {
+            const glm::vec3& p = positions[i * 5 + k];
+            EXPECT_FLOAT_EQ(p.y, path[i].y);
+            EXPECT_NEAR(glm::length(glm::vec2(p.x - path[i].x, p.z - path[i].z)), std::abs(float(k) * 0.5f - 1.0f) * 2.0f, 1e-4f);
+        }
+    for (uint32_t i : indices) EXPECT_LT(i, positions.size());
+    // The ends of a smoothed path stay where they were, the heights never climb.
+    const std::vector<glm::vec3> s = ScriptWater::smoothRiver({ { 0, 3, 0 }, { 1, 3, 1 }, { 2, 4, 1 }, { 3, 2, 2 } });
+    EXPECT_EQ(s.front(), glm::vec3(0, 3, 0));
+    EXPECT_EQ(s.back().x, 3.0f);
+    for (size_t i = 1; i < s.size(); ++i) EXPECT_LE(s[i].y, s[i - 1].y);
 }

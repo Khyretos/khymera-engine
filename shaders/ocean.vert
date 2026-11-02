@@ -2,7 +2,9 @@
 // Gerstner ocean (kke::OceanWaves / kke::OceanRenderer). Same formulas as
 // Ocean.cpp so floating objects ride exactly the waves drawn here. The
 // grid is a flat patch in kke::Vertex position.xz; it follows the camera,
-// snapped to whole grid cells so it doesn't swim.
+// snapped to whole grid cells so it doesn't swim. position.y lifts a vertex
+// above the level: 0 on the sea and lakes, the water's height along a river
+// (kke::ScriptWater, whose surface follows its bed downhill).
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inColor;
 layout(location = 2) in vec3 inNormal;
@@ -31,7 +33,7 @@ layout(location = 2) out float fragCrest;
 
 void main() {
     vec2 p = inPosition.xz + pc.misc.yz;
-    vec3 pos = vec3(p.x, pc.misc.w, p.y);
+    vec3 pos = vec3(p.x, pc.misc.w + inPosition.y, p.y);
     vec3 n = vec3(0.0, 1.0, 0.0);
     float crest = 0.0, ampSum = 0.0;
     for (int i = 0; i < 4; ++i) {

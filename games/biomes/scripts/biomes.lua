@@ -4,7 +4,7 @@
 -- Each biome is made the same way, in the order TERRAIN.md asks for:
 --   1. terrain.create   the land from a seed
 --   2. terrain.erode    rain wears valleys in and leaves fans of sediment
---   3. terrain.river    a channel down from a spring (meadow, alpine)
+--   3. terrain.river    a channel down from a spring (meadow, alpine), filled by water.river
 --   4. terrain.biomes   every height sample painted by height, slope and moisture
 --   5. terrain.scatter  each biome's trees, rocks and flowers on its own layer
 --   6. terrain.grass    tufts that bend in the wind near the camera's path
@@ -123,7 +123,8 @@ end
 -- sets them): BIOME=1..3 starts there and stays, SECONDS sets every flight's
 -- length, HOUR runs the sky's clock at that hour (11 the sun, 23 the moon),
 -- WEATHER replaces each biome's own, PROBES=1 bakes live light probes over
--- the land, and COMPARE=<name> times the flight and logs one line of numbers.
+-- the land, COMPARE=<name> times the flight and logs one line of numbers,
+-- and VIEW=river looks at the river from its bank instead of flying.
 local OPTION = {
   biome = tonumber(kke.option("biome") or ""),
   seconds = tonumber(kke.option("seconds") or ""),
@@ -131,10 +132,25 @@ local OPTION = {
   weather = kke.option("weather"),
   probes = kke.option("probes") == "1",
   compare = kke.option("compare"),
+  view = kke.option("view"),
 }
 
 local function flight(shots, seconds)
   camera.path(shots, { seconds = OPTION.seconds or seconds, blend = 1.5 })
+end
+
+-- VIEW=river: instead of the flight, the camera stands on the bank looking
+-- down the river (pictures of the water, tools/compare_rendering.py --view river).
+local function riverView(river, shots)
+  if OPTION.view ~= "river" or #river < 8 then return shots end
+  local i = math.max(1, math.floor(#river * 0.4))
+  local a, b = river[i], river[math.min(#river, i + 14)]
+  local dx, dz = b.x - a.x, b.z - a.z
+  local len = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
+  dx, dz = dx / len, dz / len
+  local px, pz = a.x - dx * 10 - dz * 7, a.z - dz * 10 + dx * 7
+  local pos = Vec(px, math.max((terrain.height(px, pz) or a.y) + 2.5, a.y + 2.5), pz)
+  return { { pos = pos, look = b }, { pos = pos, look = b } }
 end
 
 -- ---- the meadow forest: rolling hills, a river, birches and fruit trees --------------
@@ -146,7 +162,7 @@ local function meadow()
                   layers = { { name = "grass", color = Vec(0.24, 0.40, 0.12) }, { name = "rock", color = Vec(0.42, 0.40, 0.36) },
                              { name = "dirt", color = Vec(0.36, 0.27, 0.16) }, { name = "flowers", color = Vec(0.52, 0.40, 0.13) } } }
   terrain.erode{ droplets = 60000, seed = 11 }
-  terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }
+  local river = terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }
   terrain.biomes{ seed = 11, blend = 0.2,
                   { layer = "rock", slope = { 32, 90 } },
                   { layer = "flowers", moisture = { 0.0, 0.35 } },
@@ -178,9 +194,11 @@ local function meadow()
   scatterAll(MEADOW, { "SM_Prop_Mushroom_Group_02", "SM_Prop_Mushroom_Group_04", "SM_Env_Ground_Cover_01" },
              { layer = "grass", density = 1.5, align = true, seed = 6 })
   terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
+  -- the river's water: the engine's, rippling along the carved channel
+  if #river >= 2 then water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
   mood.set("golden_hour")
   if weather then weather.set("partly_cloudy", 0) end
-  flight(shots, 26)
+  flight(riverView(river, shots), 26)
 end
 
 -- ---- the alpine valley: ridges, snow on the tops, pines, a lake ----------------------
@@ -196,7 +214,7 @@ local function alpine()
   local _, _, lake = heights(60)
   local lakeY = lake.y
   terrain.flatten(Vec(lake.x, lakeY - 3, lake.z), 26, lakeY - 3, 0.9)
-  terrain.river{ source = Vec(-80, 0, -90), width = 5, depth = 1.2, layer = "scree" }
+  local river = terrain.river{ source = Vec(-80, 0, -90), width = 5, depth = 1.2, layer = "scree" }
   local lo, hi = heights()
   local snowLine, treeLine = lo + 0.75 * (hi - lo), lo + 0.55 * (hi - lo)
   terrain.biomes{ seed = 23, blend = 0.18,
@@ -217,10 +235,11 @@ local function alpine()
   scatterAll(ALPINE, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_Flower_01", "SM_Env_Flowers_01" },
              { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = { { pos = lake, radius = 24 } } })
   water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
+  if #river >= 2 then water.river{ path = river, width = 5, wind = 2, direction = 40, choppiness = 0.3 } end
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
-  flight(shots, 28)
+  flight(riverView(river, shots), 28)
 end
 
 -- ---- the arid desert: canyons, cliffs, cacti, a sulphur spring -----------------------

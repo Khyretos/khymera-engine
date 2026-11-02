@@ -6,7 +6,9 @@
 #include "kke/Pipeline.h"
 
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace kke {
 
@@ -28,9 +30,14 @@ class Application;
 class OceanRenderer {
 public:
     OceanRenderer(Application& app, int cells = 200, float extent = 160.0f, float farExtent = 0.0f);
+    // A surface of its own instead of the grid (a river): world positions,
+    // y the height above the waves' level, the colour's red each vertex's
+    // cell size (for the shader's wave fade). Draw it with cameraPos 0.
+    OceanRenderer(Application& app, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, float cellSize);
     void drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos);
 
 private:
+    void makePipeline(Application& app);
     std::unique_ptr<Pipeline> m_ocean;
     std::unique_ptr<Mesh> m_grid;
     float m_cellSize;

@@ -45,7 +45,16 @@ OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float fa
             idx.insert(idx.end(), { a, c, b, b, c, d });
         }
     m_grid = std::make_unique<Mesh>(app.gpu(), verts, idx);
+    makePipeline(app);
+}
 
+OceanRenderer::OceanRenderer(Application& app, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, float cellSize)
+    : m_cellSize(std::max(cellSize, 1e-3f)) {
+    m_grid = std::make_unique<Mesh>(app.gpu(), vertices, indices);
+    makePipeline(app);
+}
+
+void OceanRenderer::makePipeline(Application& app) {
     PipelineConfig oc;
     oc.cullMode = rhi::CullMode::None;
     oc.pushConstantRange = { rhi::kVertex, 0, sizeof(OceanPush) };
