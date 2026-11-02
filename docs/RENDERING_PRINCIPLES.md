@@ -322,9 +322,9 @@ The new light is copied to the probe images inside the frame (a staging
 buffer per frame in flight, no wait). So the sun going down, a lamp
 switched on, a door opened or a wall knocked down light the room in a
 second or two, off screen too. Cost: the slice is CPU time; the GPU side is
-the same three 3D images. `probes.info()` says `live` and `sweeps`.
+the same three 3D images. In a game the slice runs on a worker while the frame is drawn; when the next frame needs the world back it stops between two rays (the probe it was on keeps its old light), so a slow probe (long rays over big terrain) never holds a frame. `probes.info()` says `live`, `sweeps`, `probeMs` (the last slice's slowest probe) and `waitMs` (how long the frame last waited for the worker).
 Tests: `LightProbes.LiveProbesFollowTheSunAndGatherBounces`,
-`RelightingASliceLeavesTheRestAlone`. Not yet: a grid that follows the
+`RelightingASliceLeavesTheRestAlone`, `AStoppedRelightLeavesTheProbeItWasOnAlone`. Not yet: a grid that follows the
 camera (one fixed box), probes traced on the GPU (ray query), lit by more
 than the sun, lamps and the sky (emissive surfaces).
 
