@@ -27,7 +27,10 @@ struct Push {
 static_assert(sizeof(Push) == 112, "mpm_common.glsl reads seven vec4");
 
 constexpr size_t kParticleWords = 20; // 5 vec4
+constexpr size_t kThermalWords = 16;  // 4 vec4: T, melt, solid, -; F by columns
 constexpr size_t kBodyWords = 32;     // 8 vec4
+constexpr size_t kHeatWords = (3 + 2 * MpmWaterGpu::kMaxHeatZones + MpmWater::kMaxBodies) * 4;
+constexpr uint32_t kBindings = 8;
 constexpr uint32_t kMaxGroupsX = 65535;
 
 enum Pass { kP2g, kGrid, kBodies, kG2p, kPasses };
@@ -53,7 +56,11 @@ struct MpmWaterGpu::Impl {
     // staging for uploads, readback for the results.
     std::unique_ptr<Buffer> particles, grid, bodies, impulses, out;
     std::unique_ptr<Buffer> staging, readback, bodyStaging, bodyReadback;
+    // Params::thermal: per particle temperature and F, the grid's heat, the
+    // step's heat settings (placeholders of a few bytes without it).
+    std::unique_ptr<Buffer> thermal, gridHeat, heat, heatStaging, thermalStaging, thermalReadback;
     size_t particleCap = 0, gridBytes = 0, stagingBytes = 0, readbackBytes = 0;
+    size_t thermalCap = 0, gridHeatBytes = 0, thermalStagingBytes = 0, thermalReadbackBytes = 0;
     std::mutex lock;
     bool late = false; // a step outlived its second: the GPU still owns the buffers
     std::vector<float> words;
@@ -71,6 +78,12 @@ struct MpmWaterGpu::Impl {
         readback.reset();
         bodyStaging.reset();
         bodyReadback.reset();
+        thermal.reset();
+        gridHeat.reset();
+        heat.reset();
+        heatStaging.reset();
+        thermalStaging.reset();
+        thermalReadback.reset();
         for (VkPipeline p : pipelines)
             if (p) vkDestroyPipeline(dev, p, nullptr);
         if (layout) vkDestroyPipelineLayout(dev, layout, nullptr);
@@ -99,8 +112,8 @@ struct MpmWaterGpu::Impl {
         fi.flags = VK_FENCE_CREATE_SIGNALED_BIT; // ~Impl waits on it before the first step
         VK_CHECK(vkCreateFence(dev, &fi, nullptr, &fence));
 
-        VkDescriptorSetLayoutBinding b[5]{};
-        for (uint32_t i = 0; i < 5; ++i) {
+        VkDescriptorSetLayoutBinding b[kBindings]{};
+        for (uint32_t i = 0; i < kBindings; ++i) {
             b[i].binding = i;
             b[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             b[i].descriptorCount = 1;
@@ -108,10 +121,10 @@ struct MpmWaterGpu::Impl {
         }
         VkDescriptorSetLayoutCreateInfo li{};
         li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        li.bindingCount = 5;
+        li.bindingCount = kBindings;
         li.pBindings = b;
         VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &setLayout));
-        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 5 };
+        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kBindings };
         VkDescriptorPoolCreateInfo dp{};
         dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
         dp.maxSets = 1;
@@ -152,14 +165,19 @@ struct MpmWaterGpu::Impl {
         impulses = std::make_unique<Buffer>(device, MpmWater::kMaxBodies * 8 * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         bodyStaging = std::make_unique<Buffer>(device, bodyBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
         bodyReadback = std::make_unique<Buffer>(device, bodyBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        heat = std::make_unique<Buffer>(device, kHeatWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        heatStaging = std::make_unique<Buffer>(device, kHeatWords * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+        thermal = std::make_unique<Buffer>(device, kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY); // grown when the water has temperature
+        gridHeat = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY);
     }
 
     void bind() {
-        VkDescriptorBufferInfo infos[5] = { { particles->handle(), 0, VK_WHOLE_SIZE }, { grid->handle(), 0, VK_WHOLE_SIZE },
-                                            { bodies->handle(), 0, VK_WHOLE_SIZE }, { impulses->handle(), 0, VK_WHOLE_SIZE },
-                                            { out->handle(), 0, VK_WHOLE_SIZE } };
-        VkWriteDescriptorSet w[5]{};
-        for (uint32_t i = 0; i < 5; ++i) {
+        VkDescriptorBufferInfo infos[kBindings] = { { particles->handle(), 0, VK_WHOLE_SIZE }, { grid->handle(), 0, VK_WHOLE_SIZE },
+                                                    { bodies->handle(), 0, VK_WHOLE_SIZE },    { impulses->handle(), 0, VK_WHOLE_SIZE },
+                                                    { out->handle(), 0, VK_WHOLE_SIZE },       { thermal->handle(), 0, VK_WHOLE_SIZE },
+                                                    { gridHeat->handle(), 0, VK_WHOLE_SIZE },  { heat->handle(), 0, VK_WHOLE_SIZE } };
+        VkWriteDescriptorSet w[kBindings]{};
+        for (uint32_t i = 0; i < kBindings; ++i) {
             w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
             w[i].dstSet = set;
             w[i].dstBinding = i;
@@ -167,7 +185,7 @@ struct MpmWaterGpu::Impl {
             w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             w[i].pBufferInfo = &infos[i];
         }
-        vkUpdateDescriptorSets(dev, 5, w, 0, nullptr);
+        vkUpdateDescriptorSets(dev, kBindings, w, 0, nullptr);
     }
 
     static void barrier(VkCommandBuffer c, VkPipelineStageFlags from, VkAccessFlags fromAccess, VkPipelineStageFlags to, VkAccessFlags toAccess) {
@@ -237,6 +255,27 @@ struct MpmWaterGpu::Impl {
             w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
             w.m_C[p] = glm::mat3(glm::vec3(f[8], f[9], f[10]), glm::vec3(f[12], f[13], f[14]), glm::vec3(f[16], f[17], f[18]));
         }
+        if (!w.m_params.thermal || thermalCap < count) return;
+        // Temperatures and the solids' F as well.
+        const size_t tbytes = count * kThermalWords * 4;
+        if (thermalReadbackBytes < tbytes) {
+            thermalReadbackBytes = tbytes + tbytes / 2;
+            thermalReadback = std::make_unique<Buffer>(device, thermalReadbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        }
+        begin();
+        const VkBufferCopy tcopy{ 0, 0, tbytes };
+        vkCmdCopyBuffer(cmd, thermal->handle(), thermalReadback->handle(), 1, &tcopy);
+        barrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
+        submit(UINT64_MAX);
+        words.resize(count * kThermalWords);
+        thermalReadback->download(words.data(), tbytes);
+        for (size_t p = 0; p < count; ++p) {
+            const float* f = &words[p * kThermalWords];
+            w.m_T[p] = f[0];
+            w.m_melt[p] = f[1];
+            w.m_solid[p] = f[2] > 0.5f ? 1 : 0;
+            w.m_F[p] = glm::mat3(glm::vec3(f[4], f[5], f[6]), glm::vec3(f[8], f[9], f[10]), glm::vec3(f[12], f[13], f[14]));
+        }
     }
 };
 
@@ -277,6 +316,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     }
     const size_t n = w.m_x.size();
     if (n == 0 || substeps <= 0) return false;
+    const bool thermalOn = w.m_params.thermal;
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
     // Room for every particle (grown by half again, so it settles). A new
@@ -287,7 +327,11 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         w.m_gpuValid = 0;
         g.particleCap = std::max<size_t>(n + n / 2, 4096);
         g.particles = std::make_unique<Buffer>(g.device, g.particleCap * kParticleWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        g.out = std::make_unique<Buffer>(g.device, 16 + g.particleCap * 32, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.out = std::make_unique<Buffer>(g.device, 16 + g.particleCap * 48, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        if (thermalOn) {
+            g.thermalCap = g.particleCap;
+            g.thermal = std::make_unique<Buffer>(g.device, g.thermalCap * kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        }
         rebind = true;
     }
     const size_t gridBytes = w.m_nodes * 16;
@@ -296,8 +340,14 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         g.grid = std::make_unique<Buffer>(g.device, gridBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         rebind = true;
     }
+    if (thermalOn && g.gridHeatBytes != w.m_nodes * 4) {
+        g.gridHeatBytes = w.m_nodes * 4;
+        g.gridHeat = std::make_unique<Buffer>(g.device, g.gridHeatBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        rebind = true;
+    }
     if (rebind) g.bind();
-    const size_t outBytes = 16 + n * 32;
+    const size_t outStride = thermalOn ? 12 : 8; // floats a particle in Out
+    const size_t outBytes = 16 + n * outStride * 4;
     if (g.readbackBytes < outBytes) {
         g.readbackBytes = outBytes + outBytes / 2;
         g.readback = std::make_unique<Buffer>(g.device, g.readbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
@@ -322,6 +372,52 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
                 for (int r = 0; r < 3; ++r) f[8 + c * 4 + r] = w.m_C[p][c][r];
         }
         g.staging->upload(g.words.data(), bytes);
+        if (thermalOn) {
+            const size_t tbytes = upload * kThermalWords * 4;
+            if (g.thermalStagingBytes < tbytes) {
+                g.thermalStagingBytes = tbytes + tbytes / 2;
+                g.thermalStaging = std::make_unique<Buffer>(g.device, g.thermalStagingBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+            }
+            g.words.assign(upload * kThermalWords, 0.0f);
+            for (size_t i = 0; i < upload; ++i) {
+                const size_t p = from + i;
+                float* f = &g.words[i * kThermalWords];
+                f[0] = w.m_T[p], f[1] = w.m_melt[p], f[2] = w.m_solid[p] ? 1.0f : 0.0f;
+                for (int c = 0; c < 3; ++c)
+                    for (int r = 0; r < 3; ++r) f[4 + c * 4 + r] = w.m_F[p][c][r];
+            }
+            g.thermalStaging->upload(g.words.data(), tbytes);
+        }
+    }
+    if (thermalOn) {
+        // The heat settings for this step's substeps (mpm_common.glsl's Heat), as MpmWater::substep works them out.
+        const MpmWaterParams& prm = w.m_params;
+        const float dx = w.m_dx;
+        std::vector<float> h(kHeatWords, 0.0f);
+        const float cs2 = prm.solidSoundSpeed * prm.solidSoundSpeed, nuP = std::clamp(prm.solidPoisson, 0.0f, 0.45f);
+        const float mu = cs2 / (2.0f * (1.0f + nuP)), lambda = cs2 * nuP / ((1.0f + nuP) * (1.0f - 2.0f * nuP));
+        const float rows[8] = { prm.meltPoint,
+                                std::max(1e-3f, prm.latentHeat),
+                                std::min(1.0f, 4.0f * std::max(0.0f, prm.thermalDiffusivity) * w.m_invDx * w.m_invDx * dt),
+                                prm.ambientTemperature,
+                                std::min(1.0f, std::max(0.0f, prm.ambientRate) * dt),
+                                mu,
+                                lambda,
+                                std::min(std::max(0.0f, prm.solidDamping), 0.1f * dx * dx / dt) };
+        std::memcpy(h.data(), rows, sizeof(rows));
+        const size_t zones = std::min(w.m_heatZones.size(), kMaxHeatZones);
+        h[8] = float(zones);
+        for (size_t z = 0; z < zones; ++z) {
+            const MpmHeatZone& zone = w.m_heatZones[z];
+            float* f = &h[(3 + 2 * z) * 4];
+            f[0] = zone.min.x, f[1] = zone.min.y, f[2] = zone.min.z, f[3] = zone.temperature;
+            f[4] = zone.max.x, f[5] = zone.max.y, f[6] = zone.max.z, f[7] = zone.rate;
+        }
+        for (size_t b = 0; b < std::min(w.m_proxies.size(), w.m_bodies.size()); ++b) {
+            float* f = &h[(3 + 2 * kMaxHeatZones + b) * 4];
+            f[0] = w.m_bodies[b].temperature, f[1] = w.m_bodies[b].heatRate;
+        }
+        g.heatStaging->upload(h.data(), h.size() * 4);
     }
     // The bodies, as mpm_common.glsl reads them.
     const size_t bodies = w.m_proxies.size();
@@ -347,7 +443,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     push.dims = glm::ivec4(w.m_dims, static_cast<int>(n));
     push.misc = glm::vec4(std::min(w.m_params.viscosity, 0.1f * dx * dx / dt), std::max(0.0f, w.m_params.tension),
                           1.0f - std::clamp(w.m_params.wallFriction, 0.0f, 1.0f), w.m_params.maxSpeed);
-    push.misc2 = glm::vec4(w.m_particleMass, float(bodies), 0.0f, 0.0f);
+    push.misc2 = glm::vec4(w.m_particleMass, float(bodies), 0.0f, thermalOn ? 1.0f : 0.0f);
 
     g.begin();
     VkCommandBuffer c = g.cmd;
@@ -359,12 +455,21 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         const VkBufferCopy copy{ 0, 0, bodies * kBodyWords * 4 };
         vkCmdCopyBuffer(c, g.bodyStaging->handle(), g.bodies->handle(), 1, &copy);
     }
+    if (thermalOn) {
+        if (upload > 0) {
+            const VkBufferCopy copy{ 0, from * kThermalWords * 4, upload * kThermalWords * 4 };
+            vkCmdCopyBuffer(c, g.thermalStaging->handle(), g.thermal->handle(), 1, &copy);
+        }
+        const VkBufferCopy copy{ 0, 0, kHeatWords * 4 };
+        vkCmdCopyBuffer(c, g.heatStaging->handle(), g.heat->handle(), 1, &copy);
+    }
     vkCmdFillBuffer(c, g.impulses->handle(), 0, VK_WHOLE_SIZE, 0);
     vkCmdFillBuffer(c, g.out->handle(), 0, 16, 0);
     vkCmdBindDescriptorSets(c, VK_PIPELINE_BIND_POINT_COMPUTE, g.layout, 0, 1, &g.set, 0, nullptr);
     for (int s = 0; s < substeps; ++s) {
         push.misc2.z = s == substeps - 1 ? 1.0f : 0.0f;
         vkCmdFillBuffer(c, g.grid->handle(), 0, VK_WHOLE_SIZE, 0);
+        if (thermalOn) vkCmdFillBuffer(c, g.gridHeat->handle(), 0, VK_WHOLE_SIZE, 0);
         Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT,
                       VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
         vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
@@ -410,9 +515,14 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     std::memcpy(&fastest, &g.words[0], 4);
     w.m_lastMaxSpeed = fastest;
     for (size_t p = 0; p < n; ++p) {
-        const float* f = &g.words[4 + p * 8];
+        const float* f = &g.words[4 + p * outStride];
         w.m_x[p] = glm::vec3(f[0], f[1], f[2]);
         w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
+        if (thermalOn) {
+            w.m_T[p] = f[8];
+            w.m_melt[p] = f[9];
+            w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
+        }
     }
     if (bodies > 0) {
         std::vector<float> b(bodies * kBodyWords);

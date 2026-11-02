@@ -69,13 +69,16 @@ private:
     float m_waveTime = -1.0f;   // seconds into the paddle's stroke (< 0: resting)
 
     std::unique_ptr<kke::FluidSurfaceRenderer> m_surface;
+    std::unique_ptr<kke::FluidSurfaceRenderer> m_iceSurface; // the ice scene's frozen particles as one surface
     std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<kke::DynamicMeshRenderer> m_tank, m_cube;
-    std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch;
+    std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch, m_iceSurfaceScratch;
     std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch, m_iceScratch;
 
     float m_cell = 0.0f;          // the water's grid spacing (KKE_WATER_CELL; by default finer on a GPU)
     bool m_smoothSurface = true;  // clear water vs. the raw particles
+    bool m_iceAsSurface = true;   // ice as one frosted surface (blocks with edges) vs. a ball a particle
+    float m_iceSmoothing = 0.6f;  // the ice surface's blur, in cells (less than the water's: ice keeps its edges)
     float m_viscosity = 0.0f;
     float m_stiffness = 12.0f;    // the water's sound speed (m/s): higher = less squeeze and bounce, more substeps
     float m_cohesion = 0.0f;      // how hard stretched water pulls itself together (0 = none: plain water)

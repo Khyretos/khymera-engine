@@ -19,7 +19,23 @@ layout(std430, set = 0, binding = 2) buffer Bodies { vec4 bodies[]; };
 layout(std430, set = 0, binding = 3) buffer Impulses { int impulses[]; };
 // The step's result for the CPU: the fastest particle's speed (float
 // bits), then per particle position + J and velocity.
+// With melting and freezing (Params::thermal; misc2.w = 1), 3 vec4 a
+// particle: and temperature, melt progress, solid (1) or liquid (0).
 layout(std430, set = 0, binding = 4) buffer Out { uint maxSpeedBits; uint pad0, pad1, pad2; vec4 outParticles[]; };
+// Params::thermal, per particle 4 vec4: temperature, melt progress, solid
+// (1) or liquid (0), unused; then the solid's deformation gradient F by
+// columns. A placeholder when the water has no temperature.
+layout(std430, set = 0, binding = 5) buffer Thermal { vec4 thermal[]; };
+// Params::thermal, per node: mass x temperature in fixed point
+// (kHeatScale) while particles write it, then the node's temperature (float bits).
+layout(std430, set = 0, binding = 6) buffer GridHeat { int gridHeat[]; };
+// Params::thermal, the step's heat settings (MpmWaterGpu's packHeat):
+// heat[0] = melt point, latent heat, diffusion share, air temperature;
+// heat[1] = air share, mu, lambda, the solid's damping (all a substep's);
+// heat[2] = heat zones (count), unused x3; heat[3 + 2 z] = zone z's low
+// corner + temperature, heat[4 + 2 z] its high corner + rate (1/s);
+// heat[kBodyHeatAt + b] = body b's temperature, heat rate (1/s).
+layout(std430, set = 0, binding = 7) readonly buffer Heat { vec4 heat[]; };
 
 layout(push_constant) uniform Push {
     vec4 origin;   // xyz = grid node (0, 0, 0), w = cell size
@@ -34,6 +50,22 @@ layout(push_constant) uniform Push {
 const float kGridScale = 524288.0;   // MpmWaterGpu::kGridScale (2^19)
 const float kImpulseScale = 16384.0; // MpmWaterGpu::kImpulseScale (2^14)
 const float kBodyBand = 0.5;         // engine/src/MpmWater.cpp's
+const float kHeatScale = 4096.0;     // MpmWaterGpu::kHeatScale (2^12): mass x degrees, 8 particles at 1000 C fit
+const int kMaxHeatZones = 32;        // MpmWaterGpu::kMaxHeatZones
+const int kBodyHeatAt = 3 + 2 * kMaxHeatZones;
+
+bool thermalOn() { return pc.misc2.w > 0.5; }
+
+// The rotation in F's polar decomposition (F = R S): Higham's iteration,
+// as MpmWater.cpp's rotationOf.
+mat3 rotationOf(mat3 F) {
+    mat3 R = F;
+    for (int i = 0; i < 8; ++i) {
+        if (abs(determinant(R)) < 1e-8) return mat3(1.0);
+        R = 0.5 * (R + transpose(inverse(R)));
+    }
+    return R;
+}
 
 // The invocation's index over a 2D dispatch of 64-wide groups (65,535
 // groups along x at most; the CPU spreads bigger counts over y).

@@ -18,11 +18,15 @@ void main() {
     vec3 w[3] = vec3[3](weightsOf(fx.x), weightsOf(fx.y), weightsOf(fx.z));
     vec3 v = vec3(0.0);
     mat3 B = mat3(0.0);
+    bool thermalPass = thermalOn();
+    float gridT = 0.0;
     for (int c = 0; c < 3; ++c)
         for (int b = 0; b < 3; ++b)
             for (int a = 0; a < 3; ++a) {
                 float weight = w[0][a] * w[1][b] * w[2][c];
-                int i = nodeIndex(base + ivec3(a, b, c)) * 4;
+                int node = nodeIndex(base + ivec3(a, b, c));
+                int i = node * 4;
+                if (thermalPass) gridT += weight * intBitsToFloat(gridHeat[node]);
                 vec3 gv = vec3(intBitsToFloat(grid[i + 0]), intBitsToFloat(grid[i + 1]), intBitsToFloat(grid[i + 2]));
                 vec3 dpos = (vec3(a, b, c) - fx) * dx;
                 v += weight * gv;
@@ -30,6 +34,16 @@ void main() {
             }
     mat3 C = (4.0 * invDx * invDx) * B;
     float J = clamp(xJ.w * (1.0 + dt * (C[0][0] + C[1][1] + C[2][2])), 0.6, 4.0);
+    vec4 t = thermalPass ? thermal[p * 4u] : vec4(0.0);
+    bool solid = t.z > 0.5;
+    mat3 F = mat3(1.0);
+    if (solid) {
+        // A solid follows its own deformation; a badly crushed one is put back to a sane shape.
+        F = (mat3(1.0) + dt * C) * mat3(thermal[p * 4u + 1u].xyz, thermal[p * 4u + 2u].xyz, thermal[p * 4u + 3u].xyz);
+        float det = determinant(F);
+        if (!(det > 0.2 && det < 5.0)) F = rotationOf(F);
+        J = determinant(F);
+    }
     vec3 x = xJ.xyz + dt * v;
     int count = int(pc.misc2.y);
     for (int b = 0; b < count; ++b) {
@@ -53,6 +67,46 @@ void main() {
             }
         }
     }
+    if (thermalPass) {
+        // Heat from the neighbours (the grid), the air, heat zones and hot or cold bodies;
+        // then latent heat at the melting point (MpmWater::substep step 6).
+        float T = t.x, melt = t.y;
+        T += (gridT - T) * heat[0].z;
+        T += (heat[0].w - T) * heat[1].x;
+        int zones = int(heat[2].x);
+        for (int z = 0; z < zones; ++z) {
+            vec4 lo = heat[3 + 2 * z], hi = heat[4 + 2 * z];
+            if (all(greaterThanEqual(x, lo.xyz)) && all(lessThanEqual(x, hi.xyz))) T += (lo.w - T) * min(1.0, hi.w * dt);
+        }
+        for (int b = 0; b < count; ++b) {
+            vec4 bh = heat[kBodyHeatAt + b];
+            if (bh.y <= 0.0) continue;
+            vec3 nrm;
+            if (bodyDistance(b, x, nrm) < dx) T += (bh.x - T) * min(1.0, bh.y * dt);
+        }
+        float tm = heat[0].x, latent = max(1e-3, heat[0].y);
+        if (T > tm && melt < 1.0) {
+            float take = min(T - tm, (1.0 - melt) * latent);
+            melt += take / latent;
+            T -= take;
+        } else if (T < tm && melt > 0.0) {
+            float give = min(tm - T, melt * latent);
+            melt -= give / latent;
+            T += give;
+        }
+        if (solid && melt >= 1.0) {
+            solid = false; // melted: flows from now on, keeping its volume
+            F = mat3(1.0);
+        } else if (!solid && melt <= 0.0) {
+            solid = true; // set: holds the shape it has now, at the squeeze it has now
+            F = mat3(pow(J, 1.0 / 3.0));
+        }
+        thermal[p * 4u] = vec4(T, melt, solid ? 1.0 : 0.0, 0.0);
+        thermal[p * 4u + 1u] = vec4(F[0], 0.0);
+        thermal[p * 4u + 2u] = vec4(F[1], 0.0);
+        thermal[p * 4u + 3u] = vec4(F[2], 0.0);
+        t = vec4(T, melt, solid ? 1.0 : 0.0, 0.0);
+    }
     for (int a = 0; a < 3; ++a) {
         if (x[a] < pc.wallLo[a]) {
             x[a] = pc.wallLo[a];
@@ -73,8 +127,10 @@ void main() {
     particles[p * 5u + 3u] = vec4(C[1], 0.0);
     particles[p * 5u + 4u] = vec4(C[2], 0.0);
     if (pc.misc2.z > 0.5) {
-        outParticles[p * 2u + 0u] = vec4(x, J);
-        outParticles[p * 2u + 1u] = vec4(v, speed);
+        uint stride = thermalPass ? 3u : 2u;
+        outParticles[p * stride + 0u] = vec4(x, J);
+        outParticles[p * stride + 1u] = vec4(v, speed);
+        if (thermalPass) outParticles[p * stride + 2u] = t;
         atomicMax(maxSpeedBits, floatBitsToUint(speed));
     }
 }

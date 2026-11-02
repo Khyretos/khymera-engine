@@ -43,7 +43,8 @@ struct MpmWaterParams {
     // they take in latent heat and then flow, and liquid below it gives
     // the heat back and then sets in the shape it has. Heat spreads
     // between neighbours through the grid and comes from heat zones,
-    // bodies and the air. On the CPU only (setGpu is left unused while on).
+    // bodies and the air. On the GPU too (setGpu), up to
+    // MpmWaterGpu::kMaxHeatZones heat zones; with more it steps on the CPU.
     bool thermal = false;
     float meltPoint = 0.0f;            // degrees C
     // Heat to melt (or freeze) a particle, as the temperature change the
@@ -221,6 +222,10 @@ public:
         bool done = false;  // false: no GPU (or no water): stepped normally
         size_t particles = 0;
         float maxDifference = 0.0f, meanDifference = 0.0f; // m
+        // Params::thermal: the largest temperature difference (C) and how
+        // many particles are solid on one and liquid on the other.
+        float maxTemperatureDifference = 0.0f;
+        size_t phaseMismatches = 0;
         double gpuMs = 0.0, cpuMs = 0.0;
     };
     GpuCheck checkGpuStep(float dt);

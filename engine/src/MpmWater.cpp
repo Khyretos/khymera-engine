@@ -287,11 +287,12 @@ void MpmWater::step(float dt) {
     const int n = substepsFor(dt);
     beginStep();
     if (n > 0 && !m_x.empty()) {
-        if (m_gpu && m_params.thermal && !m_gpuSkipLogged) {
+        const bool gpuTakesIt = !m_params.thermal || m_heatZones.size() <= MpmWaterGpu::kMaxHeatZones;
+        if (m_gpu && !gpuTakesIt && !m_gpuSkipLogged) {
             m_gpuSkipLogged = true;
-            log::get("MpmWater")->info("melting and freezing step on the CPU (the GPU passes have no temperature yet)");
+            log::get("MpmWater")->info("more than {} heat zones: the water steps on the CPU", MpmWaterGpu::kMaxHeatZones);
         }
-        if (m_gpu && !m_params.thermal) {
+        if (m_gpu && gpuTakesIt) {
             if (m_gpu->step(*this, dt / float(n), n)) {
                 ++m_stats.gpuSteps;
                 m_gpuOwns = true;
@@ -329,18 +330,25 @@ MpmWater::GpuCheck MpmWater::checkGpuStep(float dt) {
     if (m_gpuOwns) m_gpu->download(*this);
     m_gpuOwns = false;
     const std::vector<glm::vec3> x = m_x, v = m_v;
-    const std::vector<glm::mat3> C = m_C;
-    const std::vector<float> J = m_J;
+    const std::vector<glm::mat3> C = m_C, F = m_F;
+    const std::vector<float> J = m_J, T = m_T, melt = m_melt;
+    const std::vector<uint8_t> solid = m_solid;
     const float fastest = m_lastMaxSpeed;
     auto t0 = std::chrono::steady_clock::now();
     beginStep();
     for (int s = 0; s < n; ++s) substep(dt / float(n));
     auto t1 = std::chrono::steady_clock::now();
     const std::vector<glm::vec3> cpu = m_x;
+    const std::vector<float> cpuT = m_T;
+    const std::vector<uint8_t> cpuSolid = m_solid;
     m_x = x;
     m_v = v;
     m_C = C;
     m_J = J;
+    m_F = F;
+    m_T = T;
+    m_melt = melt;
+    m_solid = solid;
     m_lastMaxSpeed = fastest;
     m_gpuValid = 0;
     beginStep();
@@ -364,6 +372,11 @@ MpmWater::GpuCheck MpmWater::checkGpuStep(float dt) {
         sum += d;
     }
     check.meanDifference = static_cast<float>(sum / double(m_x.size()));
+    if (m_params.thermal)
+        for (size_t p = 0; p < m_x.size(); ++p) {
+            check.maxTemperatureDifference = std::max(check.maxTemperatureDifference, std::fabs(m_T[p] - cpuT[p]));
+            check.phaseMismatches += m_solid[p] != cpuSolid[p];
+        }
     check.cpuMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
     check.gpuMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
     return check;

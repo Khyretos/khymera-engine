@@ -15,7 +15,10 @@ class VulkanDevice;
 // in GPU memory and every substep is four compute passes
 // (shaders/mpm_p2g.comp, mpm_grid.comp, mpm_bodies.comp, mpm_g2p.comp),
 // recorded into one submit a step; the step then reads back positions,
-// velocities and what the water did to the bodies.
+// velocities and what the water did to the bodies. Melting and freezing
+// (Params::thermal) run there too: temperatures through the grid, solids'
+// elastic stress, latent heat; the step also reads back each particle's
+// temperature, melt progress and whether it is solid.
 //
 //     water.setGpu(kke::MpmWaterGpu::create(app.device()));
 //
@@ -36,6 +39,10 @@ public:
     // of the bodies' impulses (N s): shaders/mpm_common.glsl has the same.
     static constexpr float kGridScale = 524288.0f;  // 2^19
     static constexpr float kImpulseScale = 16384.0f; // 2^14
+    // Params::thermal: the grid's mass x temperature, and how many heat
+    // zones the GPU takes (more: the water steps on the CPU).
+    static constexpr float kHeatScale = 4096.0f;    // 2^12
+    static constexpr size_t kMaxHeatZones = 32;
 
     // Used by MpmWater.
     // `substeps` of `dt` each; false = not finished in time (the water

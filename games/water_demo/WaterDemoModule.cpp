@@ -91,6 +91,13 @@ void WaterDemoModule::init(kke::Application& app) {
     // blue needs metres) so 30 cm of it reads as a pool's cyan.
     s.absorption = glm::vec3(2.0f, 0.55f, 0.35f);
     s.deepColor = glm::vec3(0.03f, 0.16f, 0.2f);
+    // Ice (the ice scene): an opaque surface of its own, pale and frosted, blurred less than the water
+    // so a block keeps its edges; the water in front still refracts it.
+    m_iceSurface = std::make_unique<kke::FluidSurfaceRenderer>(app);
+    kke::FluidSurfaceRenderer::Settings& ice = m_iceSurface->settings();
+    ice.blurWorldRadius = m_cell * m_iceSmoothing;
+    ice.depthFalloff = m_cell * 0.8f;
+    ice.blurIterations = 1;
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
@@ -267,8 +274,10 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     if (m_check && m_steps % 120 == 60) {
         m_lastCheck = m_water->checkGpuStep(dt);
         if (m_lastCheck.done)
-            kke::log::get("MpmWaterGpu")->info("check: {} particles, GPU and CPU {:.5f} m apart at most ({:.6f} m on average); GPU {:.2f} ms, CPU {:.2f} ms",
-                                               m_lastCheck.particles, m_lastCheck.maxDifference, m_lastCheck.meanDifference, m_lastCheck.gpuMs, m_lastCheck.cpuMs);
+            kke::log::get("MpmWaterGpu")->info("check: {} particles, GPU and CPU {:.5f} m apart at most ({:.6f} m on average), {:.4f} C apart at most, "
+                                               "{} solid on one and liquid on the other; GPU {:.2f} ms, CPU {:.2f} ms",
+                                               m_lastCheck.particles, m_lastCheck.maxDifference, m_lastCheck.meanDifference, m_lastCheck.maxTemperatureDifference,
+                                               m_lastCheck.phaseMismatches, m_lastCheck.gpuMs, m_lastCheck.cpuMs);
     } else {
         m_water->step(dt);
     }
@@ -304,12 +313,19 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         const float s = glm::length(v[i]);
         return std::clamp((s - 2.5f) / 2.5f, 0.0f, 1.0f);
     };
-    // The ice scene: frozen particles are drawn as ice (pale, frosted
-    // balls), the rest as water.
+    // The ice scene: frozen particles are drawn as ice (one frosted surface,
+    // or pale balls), the rest as water.
     const bool thermal = m_water->params().thermal;
     const std::vector<uint8_t>& solid = m_water->solids();
     m_iceScratch.clear();
-    if (thermal)
+    m_iceSurfaceScratch.clear();
+    if (thermal && m_smoothSurface && m_iceAsSurface) {
+        // A particle part-way melted (slush) is drawn a touch greyer and glassier.
+        const std::vector<float>& melt = m_water->meltFractions();
+        for (size_t i = 0; i < x.size(); ++i)
+            if (solid[i]) m_iceSurfaceScratch.push_back({ x[i], m_cell * 0.62f, glm::mix(glm::vec3(0.86f, 0.93f, 1.0f), glm::vec3(0.62f, 0.78f, 0.88f), melt[i]), 0.0f, 0.0f });
+        m_iceSurface->prepass(ctx, m_iceSurfaceScratch);
+    } else if (thermal)
         for (size_t i = 0; i < x.size(); ++i)
             if (solid[i]) {
                 kke::SphereImpostorRenderer::Sphere s;
@@ -351,6 +367,7 @@ void WaterDemoModule::render(const kke::RenderContext& ctx) {
     const glm::mat4 paddle = glm::scale(world.transform(m_paddle), glm::vec3(0.08f, 0.9f, (kTankMax.z - 0.02f) * 2.0f));
     m_cube->draw(ctx, paddle, 0.0f, 0.7f);
     if (!m_smoothSurface) m_spheres->draw(ctx, m_sphereScratch);
+    else if (!m_iceSurfaceScratch.empty()) m_iceSurface->draw(ctx);
     else if (!m_iceScratch.empty()) m_spheres->draw(ctx, m_iceScratch);
 }
 
@@ -424,6 +441,10 @@ void WaterDemoModule::buildPanel() {
         return std::string(buf);
     }).showIf([this] { return m_ice; });
     s.toggle("Clear water", &m_smoothSurface);
+    s.toggle("Ice as a surface (off: a ball a particle)", &m_iceAsSurface).showIf([this] { return m_ice && m_smoothSurface; });
+    s.slider("Ice smoothing", &m_iceSmoothing, 0.2f, 1.5f, "%.2f cells",
+             [this] { if (m_iceSurface) m_iceSurface->settings().blurWorldRadius = m_cell * m_iceSmoothing; }, 0.05f)
+        .showIf([this] { return m_ice && m_smoothSurface && m_iceAsSurface; });
     s.slider("Thickness (viscosity)", &m_viscosity, 0.0f, 0.02f, "%.3f m2/s", [this] { m_water->setViscosity(m_viscosity); }, 0.001f);
     s.slider("Stiffness (sound speed)", &m_stiffness, 8.0f, 40.0f, "%.0f m/s", [this] { m_water->setSoundSpeed(m_stiffness); }, 1.0f);
     s.slider("Cohesion (pull)", &m_cohesion, 0.0f, 0.03f, "%.3f", [this] { m_water->setTension(m_cohesion); }, 0.001f);

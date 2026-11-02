@@ -2,7 +2,8 @@
 #extension GL_GOOGLE_include_directive : require
 // kke::MpmWater on the GPU, pass 1 of 4 a substep: particles -> grid
 // (MpmWater::substep steps 1 and 4). One thread a particle adds its mass
-// and momentum to its 27 nodes with integer atomics.
+// and momentum (and with Params::thermal its heat) to its 27 nodes with
+// integer atomics. A solid particle hands on its elastic stress instead of pressure.
 layout(local_size_x = 64) in;
 #include "mpm_common.glsl"
 
@@ -18,15 +19,35 @@ void main() {
     vec3 fx = local - vec3(base);
     vec3 w[3] = vec3[3](weightsOf(fx.x), weightsOf(fx.y), weightsOf(fx.z));
     float k = dt * 4.0 * invDx * invDx;
-    float pressure = pc.gravity.w * max(1.0 - xJ.w, -pc.misc.y);
-    mat3 A = k * (mat3(pressure) - pc.misc.x * (C + transpose(C))) + C;
+    mat3 A;
+    float T = 0.0;
+    bool thermalPass = thermalOn();
+    bool solid = false;
+    if (thermalPass) {
+        vec4 t = thermal[p * 4u];
+        T = t.x;
+        solid = t.z > 0.5;
+    }
+    if (solid) {
+        // Fixed corotated elasticity (Kirchhoff stress over density), as on the CPU.
+        mat3 F = mat3(thermal[p * 4u + 1u].xyz, thermal[p * 4u + 2u].xyz, thermal[p * 4u + 3u].xyz);
+        float J = determinant(F);
+        float mu = heat[1].y, lambda = heat[1].z;
+        mat3 tau = 2.0 * mu * (F - rotationOf(F)) * transpose(F) + mat3(lambda * (J - 1.0) * J);
+        A = -k * (tau + heat[1].w * (C + transpose(C))) + C;
+    } else {
+        float pressure = pc.gravity.w * max(1.0 - xJ.w, -pc.misc.y);
+        A = k * (mat3(pressure) - pc.misc.x * (C + transpose(C))) + C;
+    }
     for (int c = 0; c < 3; ++c)
         for (int b = 0; b < 3; ++b)
             for (int a = 0; a < 3; ++a) {
                 float weight = w[0][a] * w[1][b] * w[2][c];
                 vec3 dpos = (vec3(a, b, c) - fx) * dx;
                 vec3 mom = weight * (v + A * dpos);
-                int i = nodeIndex(base + ivec3(a, b, c)) * 4;
+                int node = nodeIndex(base + ivec3(a, b, c));
+                int i = node * 4;
+                if (thermalPass) atomicAdd(gridHeat[node], toFixed(weight * T, kHeatScale));
                 atomicAdd(grid[i + 0], toFixed(mom.x, kGridScale));
                 atomicAdd(grid[i + 1], toFixed(mom.y, kGridScale));
                 atomicAdd(grid[i + 2], toFixed(mom.z, kGridScale));
