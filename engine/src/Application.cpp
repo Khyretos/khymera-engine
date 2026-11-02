@@ -1035,9 +1035,11 @@ uint64_t Application::replayFrame() const { return m_replay->frame; }
 
 void Application::startBenchmark(const BenchOptions& options) {
     m_bench = std::make_unique<BenchRecorder>(options);
-    if (options.screenshots) {
+    if (options.screenshots && m_renderer) {
         m_benchShots = std::make_unique<BenchShots>();
         m_renderer->enableCapture();
+    } else if (options.screenshots) {
+        log::get("Benchmark")->warn("benchmark: no screenshots on the GL tier (frame times only)");
     }
     log::get("Benchmark")->info("benchmark: {:.0f} s warm-up, then {:.0f} s measured{}", options.warmup, options.seconds,
                                 options.uncapped ? ", uncapped (no vsync, no frame cap)" : "");
@@ -1060,11 +1062,19 @@ void Application::writeBenchmarkReport() {
     std::vector<std::pair<std::string, std::string>> config;
     config.emplace_back("game", m_title);
     if (const char* item = SDL_getenv("KKE_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
-    const VkExtent2D extent = m_renderer->renderExtent();
-    config.emplace_back("render_resolution", std::to_string(extent.width) + "x" + std::to_string(extent.height));
-    config.emplace_back("render_scale", std::to_string(m_budget.renderScale).substr(0, 4));
-    config.emplace_back("msaa", std::to_string(m_renderer->msaaSamples()));
-    config.emplace_back("vsync", m_renderer->vsync() ? "on" : "off");
+    if (m_renderer) {
+        const VkExtent2D extent = m_renderer->renderExtent();
+        config.emplace_back("render_resolution", std::to_string(extent.width) + "x" + std::to_string(extent.height));
+        config.emplace_back("render_scale", std::to_string(m_budget.renderScale).substr(0, 4));
+        config.emplace_back("msaa", std::to_string(m_renderer->msaaSamples()));
+        config.emplace_back("vsync", m_renderer->vsync() ? "on" : "off");
+    } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size
+        int w = 0, h = 0;
+        SDL_GetWindowSizeInPixels(m_window.handle(), &w, &h);
+        const rhi::GlDevice::Caps& caps = m_glFrame->device().caps();
+        config.emplace_back("renderer", "gl: " + caps.version + " on " + caps.renderer);
+        config.emplace_back("render_resolution", std::to_string(w) + "x" + std::to_string(h));
+    }
     config.emplace_back("frame_cap", m_frameRateLimit > 0.0f ? std::to_string(static_cast<int>(m_frameRateLimit)) : "none");
     config.emplace_back("worker_threads", std::to_string(m_budget.workerThreads));
     config.emplace_back("fixed_update_hz", std::to_string(static_cast<int>(std::lround(1.0f / m_fixedDt))));
@@ -1075,8 +1085,8 @@ void Application::writeBenchmarkReport() {
                          (b.technicalMessage != b.friendlyMessage ? " [" + b.technicalMessage + "]" : ""));
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
-    if (m_benchShots) writeBenchmarkShots(dir, name);
-    const nlohmann::json report = m_bench->toJson(collectSystemInfo(device().physicalDevice()), config, broken);
+    if (m_benchShots && m_renderer) writeBenchmarkShots(dir, name);
+    const nlohmann::json report = m_bench->toJson(collectSystemInfo(m_renderer ? device().physicalDevice() : nullptr), config, broken);
 
     const std::filesystem::path file = dir / (name + ".json");
     std::ofstream out(file, std::ios::binary);
@@ -2977,7 +2987,7 @@ void Application::startGlTier(bool es) {
     m_glFrame = std::make_unique<GlFrame>(m_window.handle(), es);
     m_device = &m_glFrame->device();
     const rhi::GlDevice::Caps& caps = m_glFrame->device().caps();
-    log::get("Application")->info("GL tier: {} on {}; modules that draw only with Vulkan are left out", caps.version, caps.renderer);
+    log::get("Application")->info("GL tier: {} on {}; modules that can't draw on it are left out", caps.version, caps.renderer);
     if (const char* env = dev::env("KKE_TONEMAP"); env && *env) {
         m_toneMapperOverride = parseToneMapper(env);
         if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
