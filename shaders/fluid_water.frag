@@ -84,8 +84,14 @@ void main() {
         color = (behind * transmit + own) * tint;
         alpha = 1.0;
     } else {
-        color = own * tint;
+        color = own;
         alpha = 1.0 - dot(transmit, vec3(1.0 / 3.0));
+        // Without the behind image the tint can't filter what's behind
+        // (premultiplied blending only adds and dims), so tinted water
+        // becomes partly opaque in its colour instead, lit like the water.
+        float dye = clamp(front.a, 0.0, 1.0) * 0.8;
+        color += srgbToLinear(front.rgb) * lightIn * 0.7 * dye * (1.0 - alpha);
+        alpha += dye * (1.0 - alpha);
     }
     // Reflection and glint over the top (premultiplied: they add light).
     color = color * (1.0 - fresnel) + sky * fresnel + sun * spec;
