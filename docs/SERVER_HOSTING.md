@@ -152,7 +152,7 @@ settings; a server runs any mix.
 |---|---|---|
 | `players` | Joins, player states, snapshots, speed limits (docs/NETWORKING.md); passes each player's game events on to the others, as a host would; relays voice chat to whoever should hear it (nearby, team, everyone) | built |
 | `physics` | Owns the world: loads the scene's collision headlessly (`loadSceneCollision`) and refuses moves through walls and flights (`WorldMoveCheck`). With `"fogOfWar": true` each player is only sent the players they could see or hear, so a wallhack has nothing to draw (docs/ANTI_CHEAT.md). Simulating replicated bodies on the server is next | built (collision + move checks) |
-| `leaderboard` | Named boards: each player's best score, top 10 per reply, kept in the server's store ("Saves" below). Verified boards take only runs the server replayed itself ("Verified runs" below). Other servers using one leaderboard server is #46 | built |
+| `leaderboard` | Named boards: each player's best score, top 10 per reply, kept in the server's store ("Saves" below). Verified boards take only runs the server replayed itself ("Verified runs" below). Several game servers can share one leaderboard server ("Shared leaderboards" below) | built (#46) |
 | `directory` | A server list: servers with `"public": true` register and send a heartbeat; games ask it for the list. Anyone can run one (a friend group, a modding community, a studio) | built (the game's Network panel lists its servers; see below) |
 | `scripts` | The game's server scripts (`sv_*.lua`, `sh_*.lua`) run headless: what they spawn shows up for every player, `net.send` works both ways, scores go on the leaderboards from the server's side | built (#43) |
 | `relay` | Join codes: servers register and get a short code; players type it; the relay introduces them for a hole punch and passes packets on when that fails. Anyone can run one | built (#44) |
@@ -434,11 +434,43 @@ Docker.
   `NetModule::directories`, or `KKE_DIRECTORIES=host:port[,host:port]`;
   the player can type another. The default list is empty: no KKE-run
   service is required.
-- **Shared services**: a server can point a role at another server
-  (`"leaderboard": "scores.example.org:27961"`), so ten game servers share
-  one leaderboard (next: #46).
+- **Shared leaderboard**: several game servers post to one leaderboard
+  server ("Shared leaderboards" below).
 - **Linked worlds** (later): servers that own neighbouring areas and hand
   players over (Valheim/7DTD don't do this; MMO-ish games want it).
+
+## Shared leaderboards
+
+Ten arenas, one board: each game server sends its scores to one
+leaderboard server, and players on any arena see the same top 10.
+
+On the leaderboard server (roles `players` and `leaderboard`):
+```json
+"roles": ["players", "leaderboard"],
+"serviceKey": "<a long random secret, at most 64 characters>"
+```
+On each game server:
+```json
+"roles": ["players", "scripts"],
+"leaderboardServer": "scores.example.org:27961",
+"serviceKey": "<the same secret>"
+```
+- The game server links as `service:<its name>` and sends the key. A wrong
+  key is refused and logged on both sides; the key itself is never
+  logged or shown by `describe`. Keep it in `server.json` or in
+  `KKE_SERVER_SERVICE_KEY`, not on the command line.
+- Every score that goes on the game server's boards (`server.score` from
+  its scripts, or a player's score when `clientScores` is on) goes on to
+  the shared board. While the link is down, up to 1000 scores wait and go
+  when it comes back (retried every 10 s).
+- A player's top-10 question is answered by the leaderboard server. The
+  game server keeps a copy of each board that follows the shared one
+  (refreshed every 30 s and after every new score), so `server.top` in its
+  scripts sees the shared ranking too.
+- Verified boards stay on the server that replays the runs; they are not
+  forwarded.
+- Don't set a join password on the leaderboard server: game servers join
+  it like a player would.
 
 ## Security
 
@@ -527,6 +559,6 @@ host port and the data folder. A directory is the same image with
 | Relay + join codes (self-hostable, no port forwarding), encryption for every connection | #44 | built |
 | Persistence: players, leaderboards in the store; rotating backups | #45 | built |
 | Persistence: world state (server scripts save with `store.*`; automatic world saves next) | #45 | next |
-| Roles served by another server (shared leaderboard etc.) | #46 | planned |
+| Roles served by another server: shared leaderboard | #46 | built |
 | Matchmaking on the relay | F58 | built |
 | Lockstep role | #28 | planned |

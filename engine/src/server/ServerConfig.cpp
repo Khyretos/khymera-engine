@@ -186,6 +186,8 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     list("directories", directories);
     num("directoryPort", directoryPort, 1, 65535);
     str("relay", relay);
+    str("leaderboardServer", leaderboardServer);
+    str("serviceKey", serviceKey);
     num("relayPort", relayPort, 1, 65535);
     num("relaySlots", relaySlots, 1, 1000);
     num("tickRate", tickRate, 10, 240);
@@ -230,7 +232,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
                                                 "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
-                                                "returnPlayers" };
+                                                "returnPlayers", "leaderboardServer", "serviceKey" };
     for (auto it = j.begin(); it != j.end(); ++it)
         if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
             errors.push_back("server.json \"" + it.key() + "\": not a setting (a typo?)");
@@ -272,6 +274,8 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     if (const char* v = get("KKE_SERVER_SCENE")) scene = v;
     if (const char* v = get("KKE_SERVER_SCRIPTS")) scripts = v;
     if (const char* v = get("KKE_SERVER_RELAY")) relay = v;
+    if (const char* v = get("KKE_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
+    if (const char* v = get("KKE_SERVER_SERVICE_KEY")) serviceKey = v;
     portVar("KKE_SERVER_RELAY_PORT", relayPort);
     if (const char* v = get("KKE_SERVER_RELAY_SLOTS")) {
         uint16_t n = 0;
@@ -335,6 +339,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--scene") { if (value(v)) scene = v; }
         else if (a == "--scripts") { if (value(v)) scripts = v; }
         else if (a == "--relay") { if (value(v)) relay = v; }
+        else if (a == "--leaderboard-server") { if (value(v)) leaderboardServer = v; }
         else if (a == "--relay-slots") {
             uint16_t n = 0;
             if (value(v)) {
@@ -388,6 +393,15 @@ bool ServerConfig::validate(std::vector<std::string>& errors) const {
         if (hasRole("directory") && directoryPort >= lo && directoryPort <= hi)
             errors.push_back("relayPort: the relay uses UDP " + std::to_string(lo) + "-" + std::to_string(hi) + ", which takes directoryPort");
     }
+    if (!leaderboardServer.empty()) {
+        std::string h;
+        uint16_t p = 0;
+        if (!game_) errors.push_back("leaderboardServer: only a server players join has scores to pass on (add the players role)");
+        if (leaderboardServer.find(':') != std::string::npos && !splitHostPort(leaderboardServer, h, p))
+            errors.push_back("leaderboardServer: '" + leaderboardServer + "' isn't host or host:port");
+        if (serviceKey.empty()) errors.push_back("leaderboardServer: needs serviceKey (the same secret as on the leaderboard server)");
+    }
+    if (serviceKey.size() > kMaxServiceKey) errors.push_back("serviceKey: at most " + std::to_string(kMaxServiceKey) + " characters");
     if (!relay.empty()) {
         std::string h;
         uint16_t p = 0;
@@ -437,6 +451,8 @@ std::string ServerConfig::describe() const {
     if (!scene.empty()) out += "\n  scene: " + scene;
     if (hasRole("scripts")) out += "\n  scripts: " + scripts;
     if (fogOfWar) out += "\n  fog of war: players are sent only who they could see or hear";
+    if (!leaderboardServer.empty()) out += "\n  leaderboard: shared, on " + leaderboardServer;
+    if (hasRole("leaderboard") && !serviceKey.empty()) out += "\n  leaderboard: takes scores from game servers with the service key";
     if (hasRole("scripts")) out += std::string("\n  world save: ") + (worldSave ? "on (what scripts spawned survives a restart)" : "off");
     if (hasRole("players")) out += std::string("\n  returning players: ") + (returnPlayers ? "start where they left" : "start at the spawn");
     if (hasRole("directory")) out += "\n  directory on UDP port " + std::to_string(directoryPort);
@@ -481,13 +497,14 @@ std::string ServerConfig::usage() {
            "  --no-browsers         don't take browser players (WebSocket on TCP --port)\n"
            "  --no-world-save       scripts: start the world fresh on every start\n"
            "  --no-return           returning players start at the spawn, not where they left\n"
+           "  --leaderboard-server HOST[:PORT]  use that server's leaderboard (needs serviceKey)\n"
            "  --storage URL         sqlite:FILE (default save/server.db), valkey://HOST:PORT, postgres://...\n"
            "  --backups N           copies of the store kept in SAVE_DIR/backups (default 5, 0 = none)\n"
            "  --backup-minutes N    how often one is made (default 60)\n"
            "Environment: KKE_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
            "  _SCENE, _SCRIPTS, _SAVE_DIR, _DIRECTORIES, _DIRECTORY_PORT, _PUBLIC, _CLIENT_SCORES,\n"
            "  _FOG_OF_WAR, _BROWSERS, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
-           "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS\n"
+           "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS, _LEADERBOARD_SERVER, _SERVICE_KEY\n"
            "  (flags win over them).\n";
 }
 

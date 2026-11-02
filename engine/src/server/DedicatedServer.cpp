@@ -225,9 +225,29 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             return false;
         }
         m_net->admit = [this](const std::string& name, const std::string& address) { return m_access.admit(name, address); };
+        if (!m_config.leaderboardServer.empty())
+            // Every score that goes in here goes on to the shared leaderboard (queued while the link is down).
+            m_leaderboards.onSubmit = [this](const std::string& board, const std::string& player, int32_t score, uint64_t time) {
+                if (m_config.verify.find(board)) return; // verified here: stays here
+                const ServiceSubmit s{ board, player, score, time };
+                if (m_linked) sendLink(kEventServiceSubmit, encode(s));
+                else if (m_linkQueue.size() < 1000) m_linkQueue.push_back(s);
+            };
         m_net->onEvent = [this](const net::GameEventMsg& e) { onEvent(e); };
         m_net->onPlayer = [this](uint8_t id, bool joined) {
             if (m_moveCheck && !joined) m_moveCheck->forget(id);
+            // A game server linking for the shared leaderboard isn't a player: no visit, no scripts' PlayerJoin.
+            std::string who;
+            for (const net::RemotePlayer& p : m_net->players(m_now))
+                if (p.id == id) who = p.name;
+            if (!joined && m_services.erase(id)) {
+                info("leaderboard: game server " + std::to_string(id) + " unlinked");
+                return;
+            }
+            if (who.rfind("service:", 0) == 0) {
+                if (joined) info("leaderboard: " + who + " connected (waiting for its key)");
+                return;
+            }
 #if KKE_ENABLE_LUA
             if (m_scripts) {
                 std::string name;
@@ -266,7 +286,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
     if (m_config.hasRole("scripts") && m_net) {
         ServerScripts::Services sv;
         sv.world = m_world.get();
-        sv.leaderboards = m_config.hasRole("leaderboard") ? &m_leaderboards : nullptr;
+        sv.leaderboards = m_config.hasRole("leaderboard") || !m_config.leaderboardServer.empty() ? &m_leaderboards : nullptr;
         sv.serverName = m_config.name;
         sv.store = m_store.get();
         sv.game = m_config.game;
@@ -408,6 +428,7 @@ void DedicatedServer::update(double now) {
         m_visibility->update(now, players);
     }
     if (m_net) m_net->update(now);
+    if (!m_config.leaderboardServer.empty()) updateLink(now);
     if (m_relayHost) m_relayHost->update(now);
     if (m_relayService) m_relayService->update(now);
     if (m_directory) m_directory->update(now);
@@ -464,6 +485,157 @@ void DedicatedServer::seePlayer(uint8_t id) {
     r.lastSeen = t;
     ++r.visits;
     if (!m_store->put("players", foldName(name), toJson(r))) warning("players: " + m_store->lastError());
+}
+
+// ------------------------------------------------------------ shared leaderboards
+
+// Game server: keep a link to the leaderboard server (config().leaderboardServer).
+void DedicatedServer::updateLink(double now) {
+    if (!m_link && now >= m_nextLinkTry) {
+        m_nextLinkTry = now + 10.0;
+        if (!serviceTransport) {
+            if (!m_linkWarned) warning("leaderboard: no way to reach " + m_config.leaderboardServer + " (no service transport)");
+            m_linkWarned = true;
+            return;
+        }
+        std::string host = m_config.leaderboardServer;
+        uint16_t port = 27960; // kke_server's default port
+        if (host.find(':') != std::string::npos && !splitHostPort(m_config.leaderboardServer, host, port)) return;
+        m_linkTransport = serviceTransport();
+        if (!m_linkTransport) return;
+        m_linkSecure = std::make_unique<net::SecureTransport>(*m_linkTransport);
+        net::NetConfig nc;
+        nc.gameId = m_config.game;
+        m_link = std::make_unique<net::NetClient>(*m_linkSecure, nc);
+        m_link->onEvent = [this](const net::GameEventMsg& e) { onLinkEvent(e); };
+        m_helloSent = false;
+        std::string error;
+        if (!m_link->connect(host, port, "service:" + m_config.name.substr(0, 16), "", &error)) {
+            dropLink(10.0, error);
+            return;
+        }
+    }
+    if (!m_link) return;
+    m_link->update(now);
+    if (m_linkRefused) {
+        m_linkRefused = false;
+        dropLink(60.0, "");
+        return;
+    }
+    using S = net::NetClient::Status;
+    if (m_link->status() == S::Connected && !m_helloSent) {
+        m_helloSent = true;
+        m_link->sendEvent(kEventServiceHello, encode(ServiceHello{ m_config.serviceKey }));
+    }
+    if (m_link->status() == S::Rejected || m_link->status() == S::Disconnected) {
+        dropLink(10.0, m_link->statusText());
+        return;
+    }
+    if (m_linked && now >= m_nextRefresh) {
+        // The boards here are a copy: refresh them now and then.
+        m_nextRefresh = now + 30.0;
+        for (const std::string& b : m_leaderboards.boards()) {
+            const uint32_t request = m_nextRequest++;
+            m_linkRequests[request] = -1;
+            sendLink(kEventServiceQuery, encode(ServiceQuery{ request, b, static_cast<uint16_t>(kMaxLeaderboardReply) }));
+        }
+    }
+}
+
+void DedicatedServer::dropLink(double retryIn, const std::string& why) {
+    if (m_linked && !why.empty()) warning("leaderboard: lost the link to " + m_config.leaderboardServer + ": " + why + " (scores wait here)");
+    else if (!why.empty() && !m_linkWarned) warning("leaderboard: can't link to " + m_config.leaderboardServer + ": " + why);
+    if (!why.empty()) m_linkWarned = true;
+    if (m_link) m_link->disconnect();
+    if (m_linkTransport) {
+        std::vector<net::NetEvent> ignored; // flush the goodbye
+        m_linkTransport->poll(ignored);
+    }
+    m_link.reset();
+    m_linkSecure.reset();
+    m_linkTransport.reset();
+    m_linked = false;
+    m_linkRequests.clear();
+    m_nextLinkTry = m_now + retryIn;
+}
+
+void DedicatedServer::sendLink(uint16_t kind, const std::vector<uint8_t>& payload) {
+    if (m_link && m_link->status() == net::NetClient::Status::Connected) m_link->sendEvent(kind, payload);
+}
+
+void DedicatedServer::onLinkEvent(const net::GameEventMsg& e) {
+    if (e.kind == kEventServiceWelcome) {
+        const auto w = decodeServiceWelcome(e.payload);
+        if (!w || !w->ok) {
+            warning("leaderboard: " + m_config.leaderboardServer + " refused the link: " + (w ? w->error : std::string("damaged answer")));
+            m_linkRefused = true; // dropped after update(): the client is still in its own call here
+            return;
+        }
+        m_linked = true;
+        m_linkWarned = false;
+        m_nextRefresh = 0.0;
+        info("leaderboard: linked to " + m_config.leaderboardServer + (m_linkQueue.empty() ? "" : "; sending " + std::to_string(m_linkQueue.size()) + " waiting score(s)"));
+        for (const ServiceSubmit& s : m_linkQueue) sendLink(kEventServiceSubmit, encode(s));
+        m_linkQueue.clear();
+        return;
+    }
+    if (e.kind != kEventServiceReply) return;
+    const auto r = decodeServiceReply(e.payload);
+    if (!r) return;
+    // Our copy of that board follows the shared one (without passing it on again).
+    if (r->reply.error.empty() && !r->reply.board.empty()) m_leaderboards.replaceTop(r->reply.board, r->reply.entries);
+    auto it = m_linkRequests.find(r->request);
+    if (it == m_linkRequests.end()) return;
+    const int player = it->second;
+    m_linkRequests.erase(it);
+    if (player >= 0 && m_net) m_net->sendEventTo(static_cast<uint8_t>(player), kEventLeaderboardReply, encode(r->reply));
+}
+
+// Leaderboard server: what linked game servers send. Not theirs: false.
+bool DedicatedServer::onServiceEvent(const net::GameEventMsg& e) {
+    if (e.kind != kEventServiceHello && e.kind != kEventServiceSubmit && e.kind != kEventServiceQuery) return false;
+    if (e.kind == kEventServiceHello) {
+        const auto h = decodeServiceHello(e.payload);
+        ServiceWelcome w;
+        if (!m_config.hasRole("leaderboard")) w.error = "this server has no leaderboard role";
+        else if (m_config.serviceKey.empty()) w.error = "this server takes no game servers' scores (no serviceKey)";
+        else if (!h || h->key.size() != m_config.serviceKey.size()) w.error = "wrong service key";
+        else {
+            unsigned char diff = 0; // the same time whatever matches
+            for (size_t i = 0; i < h->key.size(); ++i) diff |= static_cast<unsigned char>(h->key[i] ^ m_config.serviceKey[i]);
+            if (diff) w.error = "wrong service key";
+        }
+        w.ok = w.error.empty();
+        m_net->sendEventTo(e.fromPlayer, kEventServiceWelcome, encode(w));
+        if (w.ok) {
+            m_services.insert(e.fromPlayer);
+            info("leaderboard: game server " + playerName(e.fromPlayer) + " linked (" + std::to_string(m_services.size()) + " now)");
+        } else {
+            warning("leaderboard: refused " + playerName(e.fromPlayer) + " from " + m_net->address(e.fromPlayer) + ": " + w.error);
+            m_net->kick(e.fromPlayer, w.error);
+        }
+        return true;
+    }
+    if (!m_services.count(e.fromPlayer)) return true; // only linked game servers post or ask this way
+    if (e.kind == kEventServiceSubmit) {
+        const auto s = decodeServiceSubmit(e.payload);
+        if (!s || !Leaderboard::validBoardName(s->board)) return true;
+        const uint64_t now = unixTime();
+        const uint64_t when = s->time > now + 86400 || s->time + 86400 * 365 < now ? now : s->time; // a clock far off: now
+        m_leaderboards.submit(s->board, s->player, s->score, when);
+        // Every linked game server's copy of that board follows.
+        const ServiceReply r{ 0, LeaderboardReply{ s->board, m_leaderboards.top(s->board, kMaxLeaderboardReply), {} } };
+        for (uint8_t id : m_services) m_net->sendEventTo(id, kEventServiceReply, encode(r));
+        return true;
+    }
+    const auto q = decodeServiceQuery(e.payload);
+    if (!q) return true;
+    ServiceReply r;
+    r.request = q->request;
+    r.reply.board = q->board;
+    r.reply.entries = m_leaderboards.top(q->board, q->count);
+    m_net->sendEventTo(e.fromPlayer, kEventServiceReply, encode(r));
+    return true;
 }
 
 // A player who has been here before starts where they left (returnPlayers).
@@ -527,6 +699,7 @@ void DedicatedServer::pruneBackups() {
 }
 
 void DedicatedServer::onEvent(const net::GameEventMsg& e) {
+    if (onServiceEvent(e)) return;
     if (e.kind == kEventCrashUpload || e.kind == kEventCrashResult) {
         // For this server only, never passed on: a crash report can hold a player's file paths.
         if (e.kind == kEventCrashUpload && m_crashes) onCrashUpload(e);
@@ -564,7 +737,17 @@ void DedicatedServer::onEvent(const net::GameEventMsg& e) {
         m_net->relayEvent(e);
         return;
     }
-    if (!m_config.hasRole("leaderboard")) return;
+    const bool shared = !m_config.leaderboardServer.empty();
+    if (!m_config.hasRole("leaderboard") && !shared) return;
+    if (shared && m_linked && e.kind == kEventLeaderboardQuery) {
+        // Asked of the shared leaderboard; the answer goes back to this player.
+        if (const auto q = decodeLeaderboardQuery(e.payload)) {
+            const uint32_t request = m_nextRequest++;
+            m_linkRequests[request] = e.fromPlayer;
+            sendLink(kEventServiceQuery, encode(ServiceQuery{ request, q->board, q->count }));
+            return;
+        }
+    }
     if (e.kind == kEventRunUpload) {
         onRunUpload(e);
         return;
@@ -975,6 +1158,7 @@ void DedicatedServer::stop(const std::string& reason) {
     m_started = false;
 #if KKE_ENABLE_LUA
     saveWorld(); // before the scripts' things go
+    if (m_link) dropLink(0.0, "");
     if (m_scripts) m_scripts->shutdown(); // their Shutdown hook, while the players are still here
     m_scripts.reset();
 #endif

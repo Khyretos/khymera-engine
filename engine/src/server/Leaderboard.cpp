@@ -45,7 +45,20 @@ bool Leaderboard::submit(const std::string& board, const std::string& player, in
     sort(b);
     if (b.entries.size() > kMaxEntries) b.entries.resize(kMaxEntries);
     m_dirty = true;
+    if (onSubmit) onSubmit(board, player, score, time);
     return true;
+}
+
+void Leaderboard::replaceTop(const std::string& board, const std::vector<Entry>& entries) {
+    if (!validBoardName(board)) return;
+    auto it = m_boards.find(board);
+    if (it == m_boards.end()) {
+        if (m_boards.size() >= kMaxBoards) return;
+        it = m_boards.emplace(board, Board{}).first;
+    }
+    it->second.entries = entries;
+    if (it->second.entries.size() > kMaxEntries) it->second.entries.resize(kMaxEntries);
+    m_dirty = true;
 }
 
 std::vector<Leaderboard::Entry> Leaderboard::top(const std::string& board, size_t count) const {
@@ -212,6 +225,30 @@ template <typename Stream> void serialize(Stream& s, LeaderboardReply& m) {
     }
 }
 
+template <typename Stream> void serialize(Stream& s, ServiceHello& m) { s.string(m.key, kMaxServiceKey); }
+template <typename Stream> void serialize(Stream& s, ServiceSubmit& m) {
+    s.string(m.board, Leaderboard::kMaxBoardName);
+    s.string(m.player, Leaderboard::kMaxPlayerName);
+    score(s, m.score);
+    uint32_t lo = static_cast<uint32_t>(m.time), hi = static_cast<uint32_t>(m.time >> 32);
+    s.bits(lo, 32);
+    s.bits(hi, 32);
+    m.time = (static_cast<uint64_t>(hi) << 32) | lo;
+}
+template <typename Stream> void serialize(Stream& s, ServiceQuery& m) {
+    s.bits(m.request, 32);
+    s.string(m.board, Leaderboard::kMaxBoardName);
+    s.integer(m.count, 1, kMaxLeaderboardReply);
+}
+template <typename Stream> void serialize(Stream& s, ServiceReply& m) {
+    s.bits(m.request, 32);
+    serialize(s, m.reply);
+}
+template <typename Stream> void serialize(Stream& s, ServiceWelcome& m) {
+    s.boolean(m.ok);
+    s.string(m.error, kMaxLeaderboardError);
+}
+
 template <typename Stream> void serialize(Stream& s, RunUpload& m) {
     s.string(m.board, Leaderboard::kMaxBoardName);
     s.bits(m.upload, 32);
@@ -258,6 +295,21 @@ std::vector<uint8_t> encode(const LeaderboardReply& m) {
 std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload) { return read<LeaderboardSubmit>(payload); }
 std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload) { return read<LeaderboardQuery>(payload); }
 std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload) { return read<LeaderboardReply>(payload); }
+
+std::vector<uint8_t> encode(const ServiceHello& m) { return write(m); }
+std::vector<uint8_t> encode(const ServiceSubmit& m) { return write(m); }
+std::vector<uint8_t> encode(const ServiceQuery& m) { return write(m); }
+std::vector<uint8_t> encode(const ServiceReply& m) {
+    ServiceReply capped = m;
+    if (capped.reply.entries.size() > kMaxLeaderboardReply) capped.reply.entries.resize(kMaxLeaderboardReply);
+    return write(capped);
+}
+std::vector<uint8_t> encode(const ServiceWelcome& m) { return write(m); }
+std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload) { return read<ServiceHello>(payload); }
+std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload) { return read<ServiceSubmit>(payload); }
+std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload) { return read<ServiceQuery>(payload); }
+std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload) { return read<ServiceReply>(payload); }
+std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload) { return read<ServiceWelcome>(payload); }
 
 std::vector<RunUpload> splitRun(const std::string& board, uint32_t upload, const std::string& replayText) {
     std::vector<RunUpload> out;

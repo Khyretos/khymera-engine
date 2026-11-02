@@ -121,6 +121,7 @@ int main(int argc, char** argv) {
     kke::net::MultiTransport transport(std::move(members));
     DedicatedServer server(config, transport, assets);
     server.setRawSocket(&enet); // join codes: relay datagrams on the game's own socket
+    server.serviceTransport = [] { return std::make_unique<kke::net::EnetTransport>(); }; // a shared leaderboard server
     enet.realAddress = [&server](const std::string& host, uint16_t port) { return server.relayedAddress(host, port); };
     server.log = [](const std::string& s) { say("info", s); };
     server.warn = [](const std::string& s) { say("warn", s); };

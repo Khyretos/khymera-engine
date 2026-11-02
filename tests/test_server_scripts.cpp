@@ -673,3 +673,105 @@ TEST(ServerScripts, PlayersWatchTheServersTables) {
     // Players only watch: changing a table is the server's.
     EXPECT_FALSE(p.vm.runString("net.table('courts')", "player"));
 }
+
+// G13 (#46): game servers share one leaderboard server.
+TEST(SharedLeaderboard, GameServersPostToOneBoardAndPlayersSeeIt) {
+    LoopbackNetwork net;
+    const std::string dir = tempDir("shared_board");
+    auto config = [&](const char* name, uint16_t port) {
+        ServerConfig c;
+        c.name = name;
+        c.port = port;
+        c.maxPlayers = 8;
+        c.saveDir = dir + "/" + name;
+        c.roles = { "players" };
+        return c;
+    };
+    // The leaderboard server: game servers with the key may post.
+    ServerConfig bc = config("boards", 6300);
+    bc.roles = { "players", "leaderboard" };
+    bc.serviceKey = "a-long-shared-secret";
+    LoopbackTransport bt{ net };
+    DedicatedServer boards(bc, bt);
+    std::vector<std::string> logs;
+    boards.log = boards.warn = [&](const std::string& s) { logs.push_back("boards: " + s); };
+    std::vector<std::string> errors;
+    ASSERT_TRUE(boards.start(errors)) << (errors.empty() ? "" : errors.front());
+    // Two game servers whose scripts decide scores, and one with a wrong key.
+    std::vector<std::unique_ptr<LoopbackTransport>> sockets;
+    auto game = [&](const char* name, uint16_t port, const std::string& key, const char* script) {
+        ServerConfig c = config(name, port);
+        c.roles = { "players", "scripts" };
+        c.scripts = dir + "/" + name + "_scripts";
+        std::filesystem::create_directories(c.scripts);
+        write(c.scripts + "/sv_score.lua", script);
+        c.leaderboardServer = "localhost:6300";
+        c.serviceKey = key;
+        sockets.push_back(std::make_unique<LoopbackTransport>(net));
+        auto s = std::make_unique<DedicatedServer>(c, *sockets.back());
+        s->serviceTransport = [&net] { return std::make_unique<LoopbackTransport>(net); };
+        s->log = s->warn = [&logs, n = std::string(name)](const std::string& l) { logs.push_back(n + ": " + l); };
+        std::vector<std::string> e;
+        EXPECT_TRUE(s->start(e)) << (e.empty() ? "" : e.front());
+        return s;
+    };
+    auto a = game("arena-a", 6301, "a-long-shared-secret", "server.score('laps', 'Kees', 50)");
+    auto b = game("arena-b", 6302, "a-long-shared-secret", "hook.Add('Think', 's', function() if not done then done = true; server.score('laps', 'Mayi', 70) end end)");
+    auto bad = game("arena-x", 6303, "not-the-key", "server.score('laps', 'Cheater', 9999)");
+    double now = 0;
+    auto run = [&](double seconds) {
+        for (double t = 0; t < seconds; t += 1.0 / 60.0) {
+            now += 1.0 / 60.0;
+            net.advance(1.0 / 60.0);
+            boards.update(now);
+            a->update(now);
+            b->update(now);
+            bad->update(now);
+        }
+    };
+    run(2.0);
+    EXPECT_TRUE(a->leaderboardLinked());
+    EXPECT_TRUE(b->leaderboardLinked());
+    EXPECT_FALSE(bad->leaderboardLinked());
+    EXPECT_EQ(boards.serviceCount(), 2u);
+    // Both arenas' scores are on the one board, best first; the wrong key's isn't.
+    const auto top = boards.leaderboards().top("laps", 10);
+    ASSERT_EQ(top.size(), 2u);
+    EXPECT_EQ(top[0].name, "Mayi");
+    EXPECT_EQ(top[1].name, "Kees");
+    // Each arena's copy follows: arena A knows Mayi's score from arena B.
+    run(0.5);
+    const auto copy = a->leaderboards().top("laps", 10);
+    ASSERT_EQ(copy.size(), 2u);
+    EXPECT_EQ(copy[0].name, "Mayi");
+    // A player on arena A asks: the answer comes from the shared board.
+    LoopbackTransport ct{ net };
+    SecureTransport cs{ ct };
+    NetClient player(cs);
+    std::vector<LeaderboardReply> replies;
+    player.onEvent = [&](const GameEventMsg& e) {
+        if (e.kind == kEventLeaderboardReply)
+            if (auto r = decodeLeaderboardReply(e.payload)) replies.push_back(*r);
+    };
+    ASSERT_TRUE(player.connect("localhost", 6301, "Asker", ""));
+    for (int i = 0; i < 60; ++i) {
+        run(1.0 / 60.0);
+        player.update(now);
+    }
+    player.sendEvent(kEventLeaderboardQuery, encode(LeaderboardQuery{ "laps", 5 }));
+    for (int i = 0; i < 60; ++i) {
+        run(1.0 / 60.0);
+        player.update(now);
+    }
+    ASSERT_EQ(replies.size(), 1u);
+    ASSERT_EQ(replies[0].entries.size(), 2u);
+    EXPECT_EQ(replies[0].entries[0].name, "Mayi");
+    // The key never shows in a log line.
+    for (const std::string& l : logs) EXPECT_EQ(l.find("a-long-shared-secret"), std::string::npos) << l;
+    EXPECT_EQ(bc.describe().find("a-long-shared-secret"), std::string::npos);
+    player.disconnect();
+    bad->stop();
+    b->stop();
+    a->stop();
+    boards.stop();
+}

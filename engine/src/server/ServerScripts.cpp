@@ -556,7 +556,15 @@ void ServerScripts::bind() {
             if (player.empty() || score != score || score < -2147483648.0 || score > 2147483647.0)
                 return luaL_error(L, "server.score: needs a player and a whole number score");
             if (m_inCall && !m_boardsBefore) m_boardsBefore = std::make_unique<Leaderboard>(*m_services.leaderboards);
-            lua_pushboolean(L, m_services.leaderboards->submit(board, player, int32_t(score), unixTime()));
+            // A shared leaderboard hears of it only once the call succeeded (effect).
+            Leaderboard& boards = *m_services.leaderboards;
+            const auto forward = std::move(boards.onSubmit);
+            boards.onSubmit = {};
+            const uint64_t when = unixTime();
+            const bool in = boards.submit(board, player, int32_t(score), when);
+            boards.onSubmit = forward;
+            if (in && forward) effect([forward, board, player, s = int32_t(score), when] { forward(board, player, s, when); });
+            lua_pushboolean(L, in);
             return 1;
         });
         // server.top(board [, n]) -> { { name = "Kees", score = 12 }, ... }

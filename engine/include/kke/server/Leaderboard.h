@@ -3,6 +3,7 @@
 #include "kke/storage/Store.h"
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -42,6 +43,12 @@ public:
     // 1-based rank, if the player is on the board.
     std::optional<size_t> rank(const std::string& board, const std::string& player) const;
     void setLowerIsBetter(const std::string& board, bool lower);
+    // A shared leaderboard's copy (docs/SERVER_HOSTING.md "Shared
+    // leaderboards"): the board's entries become these, best first.
+    void replaceTop(const std::string& board, const std::vector<Entry>& entries);
+    // Every score that went in (submit() returned true): a game server
+    // passes them on to the shared leaderboard server.
+    std::function<void(const std::string& board, const std::string& player, int32_t score, uint64_t time)> onSubmit;
     bool reset(const std::string& board);
     std::vector<std::string> boards() const;
     bool dirty() const { return m_dirty; }
@@ -116,6 +123,50 @@ struct RunResult {
 };
 // A replay's text, cut into the parts to send (in order, a few a frame).
 std::vector<RunUpload> splitRun(const std::string& board, uint32_t upload, const std::string& replayText);
+
+// ---- shared leaderboards: game servers <-> one leaderboard server
+// (docs/SERVER_HOSTING.md "Shared leaderboards"). A game server joins the
+// leaderboard server as "service:<its name>" and proves it may post with
+// the service key both have in their server.json; the leaderboard server
+// takes scores and questions only from connections that did.
+constexpr uint16_t kEventServiceHello = 0xFE18;  // game server -> leaderboard server: the key
+constexpr uint16_t kEventServiceSubmit = 0xFE19; // a player's score, decided by the game server
+constexpr uint16_t kEventServiceQuery = 0xFE1A;  // a player's question, passed on
+constexpr uint16_t kEventServiceReply = 0xFE1B;  // leaderboard server -> game server: the answer, for that request
+constexpr uint16_t kEventServiceWelcome = 0xFE1C; // leaderboard server -> game server: linked, or why not
+constexpr size_t kMaxServiceKey = 64;
+
+struct ServiceHello {
+    std::string key;
+};
+struct ServiceSubmit {
+    std::string board, player;
+    int32_t score = 0;
+    uint64_t time = 0;
+};
+struct ServiceQuery {
+    uint32_t request = 0; // the game server's number: its reply carries it
+    std::string board;
+    uint16_t count = 10;
+};
+struct ServiceReply {
+    uint32_t request = 0; // 0: not an answer to a question (after a submit: the board now)
+    LeaderboardReply reply;
+};
+struct ServiceWelcome {
+    bool ok = false;
+    std::string error;
+};
+std::vector<uint8_t> encode(const ServiceHello& m);
+std::vector<uint8_t> encode(const ServiceSubmit& m);
+std::vector<uint8_t> encode(const ServiceQuery& m);
+std::vector<uint8_t> encode(const ServiceReply& m);
+std::vector<uint8_t> encode(const ServiceWelcome& m);
+std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload);
+std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload);
+std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload);
+std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload);
+std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload);
 
 std::vector<uint8_t> encode(const LeaderboardSubmit& m);
 std::vector<uint8_t> encode(const LeaderboardQuery& m);

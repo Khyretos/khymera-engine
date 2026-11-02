@@ -19,6 +19,7 @@
 
 #include <functional>
 #include <map>
+#include <set>
 #include <memory>
 #include <optional>
 #include <string>
@@ -48,6 +49,13 @@ public:
     // The game socket's side door for join codes (config().relay): the
     // EnetTransport in kke_server. Set before start().
     void setRawSocket(net::RawSocket* socket) { m_raw = socket; }
+    // How this server reaches a shared leaderboard server
+    // (config().leaderboardServer): a fresh client socket (an EnetTransport
+    // in kke_server, a LoopbackTransport in tests). Set before start().
+    std::function<std::unique_ptr<net::ITransport>()> serviceTransport;
+    // Linked to the shared leaderboard server (config().leaderboardServer).
+    bool leaderboardLinked() const { return m_linked; }
+    size_t serviceCount() const { return m_services.size(); } // leaderboard server: game servers linked to it
 
     // Loads the save folder's files and the scene, opens the sockets.
     // false: it can't run; `errors` says why. Problems it can run with
@@ -117,6 +125,11 @@ private:
     void seePlayer(uint8_t id);                // joined: counts the visit
     bool saveWorld();
     void returnPlayer(uint8_t id);
+    void updateLink(double now);              // game server: the shared leaderboard link
+    void dropLink(double retryIn, const std::string& why);
+    void sendLink(uint16_t kind, const std::vector<uint8_t>& payload);
+    void onLinkEvent(const net::GameEventMsg& e);
+    bool onServiceEvent(const net::GameEventMsg& e); // leaderboard server: from game servers; true = handled
     void savePlayer(uint8_t id, bool leaving); // play time and position so far
     void trackPositions();
     int findPlayer(const std::string& idOrName) const; // -1: none
@@ -181,6 +194,17 @@ private:
     double m_tickClock = -1; // the scripts role's fixed ticks: time simulated so far
     uint64_t m_tick = 0;
     bool m_started = false, m_stopRequested = false;
+    // Shared leaderboards: as a game server, the link to the leaderboard server ...
+    std::unique_ptr<net::ITransport> m_linkTransport;
+    std::unique_ptr<net::SecureTransport> m_linkSecure;
+    std::unique_ptr<net::NetClient> m_link;
+    bool m_linked = false, m_helloSent = false, m_linkWarned = false, m_linkRefused = false;
+    double m_nextLinkTry = 0.0, m_nextRefresh = 0.0;
+    uint32_t m_nextRequest = 1;
+    std::map<uint32_t, int> m_linkRequests;     // request -> player asking (-1: a refresh)
+    std::vector<ServiceSubmit> m_linkQueue;     // scores while the link is down
+    // ... and as the leaderboard server, the game servers linked to it.
+    std::set<uint8_t> m_services;
     bool m_worldReset = false; // console "world reset": nothing more is saved this run
 };
 
