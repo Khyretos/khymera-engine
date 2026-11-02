@@ -35,10 +35,14 @@ local card = ui.open([[
 </rml>
 ]])
 
-local shown = true
+-- The card steps aside while the game's menu (title, pause, settings) is open,
+-- so it never covers the menu's title.
+local shown, visible = true, true
 hook.Add("Think", "guide.toggle", function()
-  if input.pressed("guide") then
-    shown = not shown
-    ui.show(card, shown)
+  if input.pressed("guide") then shown = not shown end
+  local want = shown and not ui.menuOpen()
+  if want ~= visible then
+    visible = want
+    ui.show(card, visible)
   end
 end)

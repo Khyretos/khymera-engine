@@ -25,6 +25,7 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/ShadingRate.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/ai/AiScript.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/UiModule.h"
@@ -762,6 +763,13 @@ void ScriptModule::bindUi() {
         if (!d || d->source != m_vm->currentSource()) luaL_error(L, "%s: %d is not a document this script opened", what, id);
         return *d;
     };
+    // ui.menuOpen() -> true while the game's own menu (title, pause, settings) is open:
+    // a script's cards and HUD can step aside.
+    vm.registerFunction("ui", "menuOpen", [this](lua_State* L) {
+        const auto* shell = m_app->getModule<GameShellModule>();
+        lua_pushboolean(L, shell && shell->menuOpen());
+        return 1;
+    });
     vm.registerFunction("ui", "show", [ownedDoc](lua_State* L) {
         Document& d = ownedDoc(L, "ui.show");
         if (lua_isnoneornil(L, 2) || lua_toboolean(L, 2)) d.doc->Show();
