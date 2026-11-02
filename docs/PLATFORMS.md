@@ -21,7 +21,7 @@ and what consoles take. Short version:
 | Platform | Status | Graphics | Build it with |
 |---|---|---|---|
 | Linux (x86-64) | ✅ works | Vulkan | `cmake --workflow --preset default` |
-| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose run --rm windows` ([BUILDING.md](BUILDING.md)) |
+| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose run --rm windows` ([BUILDING.md](BUILDING.md)). Every game's .exe carries the engine icon (assets/branding/kk-engine.rc); a game lists its own .rc in its sources to use its own |
 | Steam Deck | ✅ works (it's Linux) | Vulkan | `cmake --workflow --preset steam-deck` |
 | PC handhelds (ROG Ally, Legion Go, MSI Claw) | ✅ works (Windows or Linux) | Vulkan | `cmake --workflow --preset handheld-pc` |
 | Old / low-end PCs | ✅ works | Vulkan, or software (lavapipe) | `cmake --workflow --preset low-end-pc` |

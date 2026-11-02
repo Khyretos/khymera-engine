@@ -1071,6 +1071,17 @@ function(kke_add_game TARGET)
         add_executable(${TARGET} ${ARGN})
         set_target_properties(${TARGET} PROPERTIES SUFFIX ".js")
         target_link_options(${TARGET} PRIVATE ${KKE_WEB_LINK_OPTIONS})
+    elseif(WIN32)
+        # The engine's icon on the .exe (Explorer, the taskbar before the
+        # window opens, shortcuts): assets/branding/kk-engine.rc. A game
+        # with its own .rc in its sources keeps that one instead.
+        set(_kke_rc ${CMAKE_SOURCE_DIR}/assets/branding/kk-engine.rc)
+        foreach(_src IN LISTS ARGN)
+            if(_src MATCHES "\\.rc$")
+                set(_kke_rc "")
+            endif()
+        endforeach()
+        add_executable(${TARGET} ${ARGN} ${_kke_rc})
     else()
         add_executable(${TARGET} ${ARGN})
     endif()
