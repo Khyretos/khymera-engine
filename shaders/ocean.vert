@@ -90,7 +90,11 @@ void main() {
         n = mix(nb, na, wa);
         crest = mix(cb, ca, wa);
         ampSum = sa;
-        fragFlowUV = vec4(p - inUV * (fa * kFlowPeriod), p - inUV * (fb * kFlowPeriod));
+        // Each new cycle reads the ripples somewhere else (a jump while its weight is 0),
+        // so the pattern doesn't come back every period and read as a loop.
+        float cycleA = floor(pc.misc.x / kFlowPeriod), cycleB = floor(pc.misc.x / kFlowPeriod + 0.5);
+        vec2 jumpA = fract(cycleA * vec2(0.618034, 0.414214)) * 37.0, jumpB = fract(cycleB * vec2(0.618034, 0.414214)) * 37.0 + 11.0;
+        fragFlowUV = vec4(p - inUV * (fa * kFlowPeriod) + jumpA, p - inUV * (fb * kFlowPeriod) + jumpB);
         fragFlowMix = vec2(wa, inColor.g); // g: the river's ripple strength (water.river ripples)
     } else {
         gerstner(p, p, disp, n, crest, ampSum);
