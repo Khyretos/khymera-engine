@@ -18,10 +18,11 @@ class RigidBodyModule;
 // FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md):
 // add it next to PhysicsModule and RigidBodyModule and FEMFX pieces land
 // on crates and walls, bounce off the character, and push the crates
-// they hit. Each fixed step (after both worlds stepped): the pushes
-// FEMFX measured go into the Jolt bodies, then the Jolt bodies and
-// characters near moving pieces are mirrored into FEMFX as boxes for its
-// next step. Pieces that are asleep have no boxes (FEMFX keeps pieces
+// they hit. Each fixed step FEMFX steps first (RigidBodyModule's optional
+// dependency); the pushes it measured go into the Jolt bodies just before
+// Jolt steps (RigidBodyModule::addBeforeStep), so they act in the same
+// step; then the Jolt bodies and characters near moving pieces are
+// mirrored into FEMFX as boxes for its next step. Pieces that are asleep have no boxes (FEMFX keeps pieces
 // that touch a rigid body awake), unless a Jolt body moves into them.
 //
 // Rubble (issue #31): small pieces broken off a breakable are handed to
@@ -70,6 +71,7 @@ private:
     std::vector<RigidWorld::BodyBox> m_found;
     std::vector<BridgeBox> m_boxes;
     size_t m_pushes = 0;
+    void applyPushes();
     void syncRubble(RigidWorld& w);
     void handOffRubble(RigidWorld& w);
     std::unordered_map<uint32_t, RigidWorld::BodyId> m_rubble;   // PhysicsModule piece -> Jolt body

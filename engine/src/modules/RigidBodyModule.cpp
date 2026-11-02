@@ -1,4 +1,7 @@
 #include "kke/modules/RigidBodyModule.h"
+#if KKE_ENABLE_FEMFX
+#include "kke/modules/PhysicsModule.h"
+#endif
 
 #include "kke/Application.h"
 #include "kke/ClothGpu.h"
@@ -20,6 +23,16 @@ namespace kke {
 namespace fa = ui::icons::fa;
 
 RigidBodyModule::RigidBodyModule(const RigidWorld::Settings& settings) : m_settings(settings) {}
+
+std::vector<ModuleDependency> RigidBodyModule::dependencies() const {
+#if KKE_ENABLE_FEMFX
+    // Optional: when FEMFX is there it steps first, so what its bodies push
+    // reaches Jolt in the same step (PhysicsBridgeModule, ENG-G10).
+    return { { typeid(PhysicsModule), false, "FEMFX steps first: its pushes reach Jolt in the same step" } };
+#else
+    return {};
+#endif
+}
 
 void RigidBodyModule::init(Application& app) {
     // Threads from the resource governor (Jolt's pool plus the calling
@@ -46,6 +59,7 @@ void RigidBodyModule::frameStart(const UpdateContext&) { m_frameContacts.clear()
 
 void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     if (paused) return;
+    for (const auto& fn : m_beforeStep) fn();
     m_world->step(ctx.fixedDt);
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
     m_frameContacts.insert(m_frameContacts.end(), c.begin(), c.end());

@@ -127,9 +127,10 @@ unchanged.
 
 ## Limits
 
-- Kinematic proxies can't be moved by FEMFX within a step, so heavy
-  FEMFX objects push Jolt bodies one step late, through the measured
-  impulses.
+- Kinematic proxies can't be moved by FEMFX within a step. FEMFX steps
+  first and its measured impulses go into Jolt just before Jolt's step,
+  so a push acts in the same step (ENG-G10); the proxy boxes FEMFX sees
+  are where the Jolt bodies were after the last step.
 - Rubble doesn't deform once it's in Jolt (it holds no unbroken chunks, so there is nothing to break).
 - FEMFX's `rigidBodiesExternal` scene mode (a tighter coupling than
   kinematic proxies) hasn't been evaluated.

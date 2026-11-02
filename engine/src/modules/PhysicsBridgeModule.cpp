@@ -59,20 +59,17 @@ void PhysicsBridgeModule::init(Application& app) {
     m_log = logEnv && *logEnv && *logEnv != '0';
     // KKE_RUBBLE=0: broken pieces stay in FEMFX (for comparison).
     if (const char* r = std::getenv("KKE_RUBBLE"); r && *r) rubble = *r != '0';
+    // FEMFX -> Jolt in the same step (ENG-G10): RigidBodyModule steps after
+    // PhysicsModule (its optional dependency), and runs this just before.
+    if (m_rigid) m_rigid->addBeforeStep([this] { applyPushes(); });
 }
 
-void PhysicsBridgeModule::fixedUpdate(const FixedUpdateContext&) {
-    if (!m_physics || !m_rigid) return;
-    m_boxes.clear();
+// What the pieces did to the bodies in FEMFX's step this tick, given to Jolt
+// before it steps, so a heavy FEMFX body moves a crate in the same step.
+void PhysicsBridgeModule::applyPushes() {
     m_pushes = 0;
-    if (!enabled) {
-        if (m_physics->externalBoxCount()) m_physics->setExternalBoxes(m_boxes);
-        return;
-    }
+    if (!m_physics || !enabled) return;
     RigidWorld& w = m_rigid->world();
-    const auto started = std::chrono::steady_clock::now();
-
-    // FEMFX -> Jolt: what the pieces did to the bodies in FEMFX's last step.
     for (const PhysicsModule::ExternalImpulse& e : m_physics->externalImpulses()) {
         if (e.key & kCharacterKey) continue; // characters move as they're told
         w.addImpulse(static_cast<RigidWorld::BodyId>(e.key), e.impulse * pushScale, e.point);
@@ -80,6 +77,19 @@ void PhysicsBridgeModule::fixedUpdate(const FixedUpdateContext&) {
         ++m_logPushes;
         m_logImpulse += glm::length(e.impulse);
     }
+}
+
+void PhysicsBridgeModule::fixedUpdate(const FixedUpdateContext&) {
+    if (!m_physics || !m_rigid) return;
+    m_boxes.clear();
+    if (!enabled) {
+        if (m_physics->externalBoxCount()) m_physics->setExternalBoxes(m_boxes);
+        return;
+    }
+    RigidWorld& w = m_rigid->world();
+    const auto started = std::chrono::steady_clock::now();
+
+    // FEMFX -> Jolt went in before Jolt's step (applyPushes).
 
     syncRubble(w);
     if (rubble) handOffRubble(w);

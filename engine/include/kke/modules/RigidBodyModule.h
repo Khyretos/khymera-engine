@@ -4,7 +4,9 @@
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
 
+#include <functional>
 #include <memory>
+#include <vector>
 
 namespace kke {
 
@@ -24,6 +26,7 @@ public:
     explicit RigidBodyModule(const RigidWorld::Settings& settings = RigidWorld::Settings{});
     const char* name() const override { return "RigidBodies"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; cloth pairs on the CPU there
+    std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;
@@ -37,6 +40,10 @@ public:
     // don't call world().takeContacts() yourself when this module runs.
     const std::vector<RigidWorld::Contact>& frameContacts() const { return m_frameContacts; }
     bool paused = false;
+    // Runs on every fixed step just before the world steps: forces and
+    // impulses given here act in this step (PhysicsBridgeModule: what FEMFX
+    // pushed in its step, which with FEMFX in the build runs first).
+    void addBeforeStep(std::function<void()> fn) { m_beforeStep.push_back(std::move(fn)); }
 
     // ---- IRagdollPhysics (kke/Ragdoll.h)
     RagdollHandle createRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) override;
@@ -57,6 +64,7 @@ private:
     RigidWorld::Settings m_settings;
     std::unique_ptr<RigidWorld> m_world;
     std::vector<RigidWorld::Contact> m_frameContacts;
+    std::vector<std::function<void()>> m_beforeStep;
     double m_msAvg = 0.0, m_msMax = 0.0;
 };
 
