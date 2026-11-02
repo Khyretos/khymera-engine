@@ -127,3 +127,54 @@ TEST(ScriptWater, ARiversSurfaceIsARibbonAlongThePath) {
     EXPECT_EQ(s.back().x, 3.0f);
     for (size_t i = 1; i < s.size(); ++i) EXPECT_LE(s[i].y, s[i - 1].y);
 }
+
+// The water flows downstream: along the path, faster down a steep stretch,
+// slower at the banks, still with flow = 0. The two drift cycles always add
+// up to one and each restarts only when its weight is nothing.
+TEST(ScriptWater, ARiverFlowsDownstreamFasterDownSlopes) {
+    const glm::vec3 a(0, 5, 0), b(10, 5, 0), steep(10, 3, 0);
+    const glm::vec2 flat = ScriptWater::riverFlow(a, b, 0.0f, 1.0f);
+    EXPECT_NEAR(flat.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(flat.y, 0.0f, 1e-5f);
+    EXPECT_GT(ScriptWater::riverFlow(a, steep, 0.0f, 1.0f).x, 2.0f);
+    EXPECT_LE(ScriptWater::riverFlow(a, steep, 0.0f, 1.0f).x, 2.5f + 1e-5f);
+    EXPECT_NEAR(ScriptWater::riverFlow(a, b, 1.0f, 1.0f).x, 0.6f, 1e-5f);
+    EXPECT_EQ(ScriptWater::riverFlow(a, b, 0.0f, 0.0f), glm::vec2(0.0f));
+    EXPECT_LT(ScriptWater::riverFlow(b, a, 0.0f, 1.0f).x, 0.0f); // the other way down the path
+
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+    std::vector<glm::vec2> velocity;
+    ScriptWater::riverSurface({ a, b, { 20, 4, 0 } }, 2.0f, positions, indices, &velocity, 0.8f);
+    ASSERT_EQ(velocity.size(), positions.size());
+    for (size_t i = 0; i < velocity.size(); ++i) EXPECT_GT(velocity[i].x, 0.0f);
+    EXPECT_GT(velocity[2].x, velocity[0].x); // the middle outruns the bank
+
+    for (float t = 0.0f; t < 6.0f; t += 0.05f) {
+        const ScriptWater::FlowBlend f = ScriptWater::flowBlend(t);
+        EXPECT_GE(f.weightA, 0.0f);
+        EXPECT_LE(f.weightA, 1.0f);
+        EXPECT_GE(f.a, 0.0f);
+        EXPECT_LT(f.a, ScriptWater::kFlowPeriod + 1e-4f);
+        if (f.a < 0.06f) {
+            EXPECT_LT(f.weightA, 0.07f); // cycle A restarts unseen
+        }
+        if (f.b < 0.06f) {
+            EXPECT_GT(f.weightA, 1.0f - 0.07f); // and B
+        }
+    }
+}
+
+// With waves and flow, the height floats ride is the drawn one: it moves on
+// with time and stays near the level.
+TEST(ScriptWater, AFlowingRiversRipplesMoveAndStayNearItsLevel) {
+    Fixture f;
+    ASSERT_TRUE(f.run("water.river{path = {Vec(0, 5, 0), Vec(20, 5, 0), Vec(40, 5, 0)}, width = 6, wind = 3, flow = 1}"));
+    float h0 = 0, h1 = 0;
+    ASSERT_TRUE(f.water.height({ 20.0f, 0.5f }, h0));
+    f.water.update(0.7f);
+    ASSERT_TRUE(f.water.height({ 20.0f, 0.5f }, h1));
+    EXPECT_NEAR(h0, 5.0f, 0.5f);
+    EXPECT_NEAR(h1, 5.0f, 0.5f);
+    EXPECT_NE(h0, h1);
+}

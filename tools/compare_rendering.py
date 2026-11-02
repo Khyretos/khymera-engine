@@ -226,7 +226,12 @@ def main():
     lights = [l.strip() for l in args.light.split(",") if l.strip()]
     if any(l not in LIGHTS for l in lights):
         sys.exit("compare_rendering: --light is sun, moon or sun,moon")
-    biomes = [int(b) for b in args.biomes.split(",") if b.strip()]
+    try:
+        biomes = [int(b) for b in args.biomes.split(",") if b.strip()]
+    except ValueError:
+        biomes = []
+    if not biomes or any(b not in (1, 2, 3) for b in biomes):
+        sys.exit("compare_rendering: --biomes takes 1 (meadow), 2 (alpine) and 3 (desert), for example 1,2")
     out = pathlib.Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 

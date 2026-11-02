@@ -35,6 +35,7 @@ public:
         // half its width. Empty for a lake.
         std::vector<glm::vec3> path;
         float halfWidth = 0.0f;
+        float flow = 0.0f; // m/s down the middle on flat ground (faster down slopes, slower at the banks)
         bool river() const { return !path.empty(); }
         Lake();
         ~Lake();
@@ -63,12 +64,27 @@ public:
     // (ends kept), heights never climbing downstream.
     static std::vector<glm::vec3> smoothRiver(const std::vector<glm::vec3>& path);
     // Its surface: five vertices across at each path point, `halfWidth` to
-    // each side, y the path's height (the shader adds the ripples).
+    // each side, y the path's height (the shader adds the ripples). With
+    // `velocity`, also how fast the water moves at each vertex (riverFlow).
     static void riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
-                             std::vector<uint32_t>& indices);
+                             std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity = nullptr, float flow = 0.0f);
     // The river's surface height at (x, z) without ripples, if (x, z) is
-    // within halfWidth of its path.
-    static bool riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out);
+    // within halfWidth of its path; with `velocity`, the water's speed there.
+    static bool riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out,
+                           glm::vec2* velocity = nullptr, float flow = 0.0f);
+    // The water's velocity (x, z in m/s) on segment a->b, `across` from the
+    // middle (-1 one bank, 1 the other): `flow` along it, up to 2.5 times
+    // that down a steep stretch, 40% slower at the banks.
+    static glm::vec2 riverFlow(const glm::vec3& a, const glm::vec3& b, float across, float flow);
+
+    // Flowing ripples: the waves are read upstream by how far the water
+    // came, in two cycles half a period apart, each faded out as it
+    // restarts (ocean.vert does the same). Offsets in seconds of flow.
+    static constexpr float kFlowPeriod = 2.0f;
+    struct FlowBlend {
+        float a, b, weightA;
+    };
+    static FlowBlend flowBlend(float time);
 
 private:
     Lake* find(int id);

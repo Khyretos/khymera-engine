@@ -4,7 +4,9 @@
 // grid is a flat patch in kke::Vertex position.xz; it follows the camera,
 // snapped to whole grid cells so it doesn't swim. position.y lifts a vertex
 // above the level: 0 on the sea and lakes, the water's height along a river
-// (kke::ScriptWater, whose surface follows its bed downhill).
+// (kke::ScriptWater, whose surface follows its bed downhill). uv is how
+// fast the water flows there (m/s, x and z; 0 on the sea and lakes): the
+// ripples drift downstream (ScriptWater::flowBlend, same on the CPU).
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inColor;
 layout(location = 2) in vec3 inNormal;
@@ -31,11 +33,14 @@ layout(location = 0) out vec3 fragPos;
 layout(location = 1) out vec3 fragNormal;
 layout(location = 2) out float fragCrest;
 
-void main() {
-    vec2 p = inPosition.xz + pc.misc.yz;
-    vec3 pos = vec3(p.x, pc.misc.w + inPosition.y, p.y);
-    vec3 n = vec3(0.0, 1.0, 0.0);
-    float crest = 0.0, ampSum = 0.0;
+// The waves at p: displacement (added to the flat point) and the normal's
+// sums, and the crest. `at` is where the wave phase is read: p itself, or
+// upstream of it on a river so the ripples drift down.
+void gerstner(vec2 p, vec2 at, out vec3 disp, out vec3 n, out float crest, out float ampSum) {
+    disp = vec3(0.0);
+    n = vec3(0.0, 1.0, 0.0);
+    crest = 0.0;
+    ampSum = 0.0;
     for (int i = 0; i < 4; ++i) {
         vec2 d = pc.wave[i].xy;
         float k = pc.wave[i].z, a = pc.wave[i].w;
@@ -45,11 +50,11 @@ void main() {
         // big cells, the near grid keeps every wave the CPU floats on).
         float cells = (6.2831853 / max(k, 1e-4)) / max(inColor.r, 1e-3);
         a *= clamp((cells - 2.0) * 0.5, 0.0, 1.0);
-        float theta = k * dot(d, p) - pc.omega[i] * pc.misc.x + pc.phase[i];
+        float theta = k * dot(d, at) - pc.omega[i] * pc.misc.x + pc.phase[i];
         float c = cos(theta), s = sin(theta);
-        pos.x += pc.q[i] * a * d.x * c;
-        pos.z += pc.q[i] * a * d.y * c;
-        pos.y += a * s;
+        disp.x += pc.q[i] * a * d.x * c;
+        disp.z += pc.q[i] * a * d.y * c;
+        disp.y += a * s;
         // Analytic Gerstner normal (GPU Gems 1, ch. 1).
         float wa = k * a;
         n.x -= d.x * wa * c;
@@ -58,6 +63,33 @@ void main() {
         crest += a * s;
         ampSum += a;
     }
+}
+
+const float kFlowPeriod = 2.0; // ScriptWater::kFlowPeriod
+
+void main() {
+    vec2 p = inPosition.xz + pc.misc.yz;
+    vec3 pos = vec3(p.x, pc.misc.w + inPosition.y, p.y);
+    vec3 disp, n;
+    float crest, ampSum;
+    if (dot(inUV, inUV) > 0.0) {
+        // Flowing water: read the waves upstream, by how far the water came
+        // in this cycle. Two cycles half a period apart, each faded out as
+        // it restarts, so the drift never stretches the ripples at a bend.
+        float fa = fract(pc.misc.x / kFlowPeriod), fb = fract(pc.misc.x / kFlowPeriod + 0.5);
+        float wa = 1.0 - abs(2.0 * fa - 1.0);
+        vec3 da, na, db, nb;
+        float ca, cb, sa, sb;
+        gerstner(p, p - inUV * (fa * kFlowPeriod), da, na, ca, sa);
+        gerstner(p, p - inUV * (fb * kFlowPeriod), db, nb, cb, sb);
+        disp = mix(db, da, wa);
+        n = mix(nb, na, wa);
+        crest = mix(cb, ca, wa);
+        ampSum = sa;
+    } else {
+        gerstner(p, p, disp, n, crest, ampSum);
+    }
+    pos += disp;
     fragPos = pos;
     fragNormal = normalize(n);
     fragCrest = ampSum > 0.0 ? crest / ampSum : 0.0;

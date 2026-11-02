@@ -61,10 +61,27 @@ std::vector<glm::vec3> ScriptWater::smoothRiver(const std::vector<glm::vec3>& pa
     return p;
 }
 
+glm::vec2 ScriptWater::riverFlow(const glm::vec3& a, const glm::vec3& b, float across, float flow) {
+    glm::vec2 t(b.x - a.x, b.z - a.z);
+    const float len = glm::length(t);
+    if (len < 1e-6f || flow <= 0.0f) return glm::vec2(0.0f);
+    const float slope = std::max(a.y - b.y, 0.0f) / len;
+    const float steep = std::clamp(1.0f + 8.0f * slope, 1.0f, 2.5f);
+    const float bank = 1.0f - 0.4f * std::min(across * across, 1.0f);
+    return t / len * (flow * steep * bank);
+}
+
+ScriptWater::FlowBlend ScriptWater::flowBlend(float time) {
+    const float c = time / kFlowPeriod;
+    const float fa = c - std::floor(c), fb = (c + 0.5f) - std::floor(c + 0.5f);
+    return { fa * kFlowPeriod, fb * kFlowPeriod, 1.0f - std::abs(2.0f * fa - 1.0f) };
+}
+
 void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
-                               std::vector<uint32_t>& indices) {
+                               std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity, float flow) {
     positions.clear();
     indices.clear();
+    if (velocity) velocity->clear();
     if (path.size() < 2) return;
     constexpr int kAcross = 5;
     for (size_t i = 0; i < path.size(); ++i) {
@@ -76,6 +93,7 @@ void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWid
         for (int k = 0; k < kAcross; ++k) {
             const float u = float(k) / float(kAcross - 1) * 2.0f - 1.0f;
             positions.emplace_back(path[i].x + side.x * u * halfWidth, path[i].y, path[i].z + side.y * u * halfWidth);
+            if (velocity) velocity->push_back(riverFlow(a, b, u, flow));
         }
     }
     for (uint32_t i = 0; i + 1 < uint32_t(path.size()); ++i)
@@ -85,7 +103,8 @@ void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWid
         }
 }
 
-bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out) {
+bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out, glm::vec2* velocity,
+                             float flow) {
     float best = halfWidth * halfWidth;
     bool found = false;
     for (size_t i = 0; i + 1 < path.size(); ++i) {
@@ -97,6 +116,7 @@ bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth
         if (d2 <= best) {
             best = d2;
             out = path[i].y + (path[i + 1].y - path[i].y) * t;
+            if (velocity) *velocity = riverFlow(path[i], path[i + 1], std::sqrt(d2) / std::max(halfWidth, 1e-6f), flow);
             found = true;
         }
     }
@@ -107,8 +127,14 @@ bool ScriptWater::height(const glm::vec2& xz, float& out) const {
     for (const auto& l : m_lakes) {
         if (l->river()) {
             float level = 0.0f;
-            if (!riverLevel(l->path, l->halfWidth, xz, level)) continue;
-            out = level + l->waves.height(xz, m_time); // the river's waves sit at level 0
+            glm::vec2 v(0.0f);
+            if (!riverLevel(l->path, l->halfWidth, xz, level, &v, l->flow)) continue;
+            // The river's waves sit at level 0; flowing, read upstream as ocean.vert does.
+            const FlowBlend f = flowBlend(m_time);
+            const float ripple = glm::dot(v, v) > 0.0f
+                                     ? f.weightA * l->waves.height(xz - v * f.a, m_time) + (1.0f - f.weightA) * l->waves.height(xz - v * f.b, m_time)
+                                     : l->waves.height(xz, m_time);
+            out = level + ripple;
             return true;
         }
         const glm::vec2 d = glm::abs(xz - l->centre);
@@ -161,7 +187,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         m_lakes.push_back(std::move(l));
         return 1;
     });
-    // water.river{path = {Vec, ...}, width, wind, direction, choppiness} -> id
+    // water.river{path = {Vec, ...}, width, flow, wind, direction, choppiness} -> id
     // The path is terrain.river's (its points sit at the water's height).
     vm.registerFunction("water", "river", [this, &vm, read](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -186,6 +212,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->halfWidth = std::clamp(ScriptVM::fieldNumber(L, 1, "width", 6.0f), 0.5f, 200.0f) * 0.5f * 1.4f;
         l->wind = 1.0f;
         l->choppiness = 0.2f;
+        l->flow = std::clamp(ScriptVM::fieldNumber(L, 1, "flow", 0.8f), 0.0f, 10.0f);
         read(L, 1, *l);
         l->waves.seaLevel = 0.0f; // the path holds the heights
         glm::vec3 lo = l->path.front(), hi = l->path.front();
@@ -199,11 +226,13 @@ void ScriptWater::bind(ScriptVM& vm) {
         if (m_app) {
             std::vector<glm::vec3> positions;
             std::vector<uint32_t> indices;
-            riverSurface(l->path, l->halfWidth, positions, indices);
+            std::vector<glm::vec2> velocity;
+            riverSurface(l->path, l->halfWidth, positions, indices, &velocity, l->flow);
             const float cell = l->halfWidth * 0.5f;
             std::vector<Vertex> vertices;
             vertices.reserve(positions.size());
-            for (const glm::vec3& p : positions) vertices.push_back(Vertex{ p, glm::vec3(cell, 1.0f, 1.0f), { 0, 1, 0 }, { 0, 0 } });
+            for (size_t i = 0; i < positions.size(); ++i)
+                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, 1.0f, 1.0f), { 0, 1, 0 }, velocity[i] }); // uv: the flow (ocean.vert)
             l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
         }
         lua_pushinteger(L, l->id);

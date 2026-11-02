@@ -141,16 +141,50 @@ end
 
 -- VIEW=river: instead of the flight, the camera stands on the bank looking
 -- down the river (pictures of the water, tools/compare_rendering.py --view river).
-local function riverView(river, shots)
-  if OPTION.view ~= "river" or #river < 8 then return shots end
+-- terrain.river runs on to the land's edge: the water stops a little before it (a ribbon past
+-- the edge hangs in the air, a straight line against the sky).
+local function onLand(river, margin)
+  local out, edge = {}, SIZE / 2 - margin
+  for _, p in ipairs(river) do
+    if math.abs(p.x) > edge or math.abs(p.z) > edge then break end
+    out[#out + 1] = p
+  end
+  return out
+end
+
+-- Where VIEW=river looks from: on the bank, 10 m back and 7 m to the side, down the
+-- river. Its clear list keeps trees and bushes off that spot and the line of sight
+-- (nil without VIEW=river, so the flight's world stays as it is).
+local function riverSpot(river)
+  if OPTION.view ~= "river" or #river < 8 then return nil end
   local i = math.max(1, math.floor(#river * 0.4))
   local a, b = river[i], river[math.min(#river, i + 14)]
   local dx, dz = b.x - a.x, b.z - a.z
   local len = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
   dx, dz = dx / len, dz / len
   local px, pz = a.x - dx * 10 - dz * 7, a.z - dz * 10 + dx * 7
-  local pos = Vec(px, math.max((terrain.height(px, pz) or a.y) + 2.5, a.y + 2.5), pz)
-  return { { pos = pos, look = b }, { pos = pos, look = b } }
+  local ground = terrain.height(px, pz) or a.y
+  local pos = Vec(px, math.max(ground + 2.5, a.y + 2.5), pz)
+  local clear = { { pos = Vec(px, ground, pz), radius = 10 } }
+  for _, t in ipairs({ 0.35, 0.7 }) do
+    local x, z = px + (b.x - px) * t, pz + (b.z - pz) * t
+    clear[#clear + 1] = { pos = Vec(x, terrain.height(x, z) or a.y, z), radius = 7 }
+  end
+  return { pos = pos, look = b, clear = clear }
+end
+
+-- A clear list plus the river spot's, if there is one.
+local function withSpot(list, spot)
+  if not spot then return list end
+  local out = {}
+  for _, c in ipairs(list or {}) do out[#out + 1] = c end
+  for _, c in ipairs(spot.clear) do out[#out + 1] = c end
+  return out
+end
+
+local function riverView(spot, shots)
+  if not spot then return shots end
+  return { { pos = spot.pos, look = spot.look }, { pos = spot.pos, look = spot.look } }
 end
 
 -- ---- the meadow forest: rolling hills, a river, birches and fruit trees --------------
@@ -162,7 +196,8 @@ local function meadow()
                   layers = { { name = "grass", color = Vec(0.24, 0.40, 0.12) }, { name = "rock", color = Vec(0.42, 0.40, 0.36) },
                              { name = "dirt", color = Vec(0.36, 0.27, 0.16) }, { name = "flowers", color = Vec(0.52, 0.40, 0.13) } } }
   terrain.erode{ droplets = 60000, seed = 11 }
-  local river = terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }
+  local river = onLand(terrain.river{ source = Vec(-90, 0, -80), width = 7, depth = 1.6, layer = "dirt" }, 6)
+  local spot = riverSpot(river)
   terrain.biomes{ seed = 11, blend = 0.2,
                   { layer = "rock", slope = { 32, 90 } },
                   { layer = "flowers", moisture = { 0.0, 0.35 } },
@@ -171,12 +206,13 @@ local function meadow()
   -- 17 m tall and 11 m wide), so the camera doesn't fly through them.
   local shots = plan({ { -100, -100, 40, 0, 0, 0 }, { -60, -20, 22, 20, 20, 2 }, { -10, 30, 6, 40, 60, 3 },
                        { 40, 50, 4, 80, 40, 2, 50 }, { 90, 0, 18, 0, 0, 0 } })
-  local glade = corridor(shots, 22, 12)
+  local glade = withSpot(corridor(shots, 22, 12), spot)
   scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
              { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade })
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
              { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade })
-  scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }, { layer = "grass", density = 2, sway = 0.3, seed = 3 })
+  scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" },
+             { layer = "grass", density = 2, sway = 0.3, seed = 3, clear = withSpot(nil, spot) })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Sunflower_01" },
              { layer = "flowers", density = 16, align = true, sway = 0.8, seed = 4, max = 20000 })
   -- The pack's flower patch is a flat card cluster 18 m across: on a ridge it hung out over the slope (floating
@@ -198,7 +234,7 @@ local function meadow()
   if #river >= 2 then water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
   mood.set("golden_hour")
   if weather then weather.set("partly_cloudy", 0) end
-  flight(riverView(river, shots), 26)
+  flight(riverView(spot, shots), 26)
 end
 
 -- ---- the alpine valley: ridges, snow on the tops, pines, a lake ----------------------
@@ -214,7 +250,8 @@ local function alpine()
   local _, _, lake = heights(60)
   local lakeY = lake.y
   terrain.flatten(Vec(lake.x, lakeY - 3, lake.z), 26, lakeY - 3, 0.9)
-  local river = terrain.river{ source = Vec(-80, 0, -90), width = 5, depth = 1.2, layer = "scree" }
+  local river = onLand(terrain.river{ source = Vec(-80, 0, -90), width = 5, depth = 1.2, layer = "scree" }, 5)
+  local spot = riverSpot(river)
   local lo, hi = heights()
   local snowLine, treeLine = lo + 0.75 * (hi - lo), lo + 0.55 * (hi - lo)
   terrain.biomes{ seed = 23, blend = 0.18,
@@ -227,19 +264,19 @@ local function alpine()
                        { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } })
   scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
              { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1,
-               clear = corridor(shots, 26, 7) })
+               clear = withSpot(corridor(shots, 26, 7), spot) })
   scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
   scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
              { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })
   scatterAll(ALPINE, { "SM_Env_Rock_Pebbles_01", "SM_Env_Rock_Pebbles_03", "SM_Env_Rock_Small_01" }, { layer = "scree", density = 6, align = true, seed = 4 })
   scatterAll(ALPINE, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_Flower_01", "SM_Env_Flowers_01" },
-             { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = { { pos = lake, radius = 24 } } })
+             { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = withSpot({ { pos = lake, radius = 24 } }, spot) })
   water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
   if #river >= 2 then water.river{ path = river, width = 5, wind = 2, direction = 40, choppiness = 0.3 } end
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
-  flight(riverView(river, shots), 28)
+  flight(riverView(spot, shots), 28)
 end
 
 -- ---- the arid desert: canyons, cliffs, cacti, a sulphur spring -----------------------
