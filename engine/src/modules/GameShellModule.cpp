@@ -623,13 +623,14 @@ void GameShellModule::buildPage() {
                 if (!scripts->applyMods(&error)) log::get(name())->warn("Mods: {}", error);
             };
             addRow(std::move(r));
+            // The switch itself says on or off; a note only when a pack that is
+            // on still didn't load, saying why.
             Row note;
             note.kind = Row::Kind::Note;
-            note.live = [scripts, id] {
+            note.live = [scripts, id] { return scripts->mods().whyNot(id); };
+            note.visible = [scripts, id] {
                 const Mods& now = scripts->mods();
-                if (now.mounted(id)) return std::string("On");
-                const std::string why = now.whyNot(id);
-                return why.empty() ? std::string("Off") : why;
+                return !now.mounted(id) && !now.whyNot(id).empty();
             };
             addRow(std::move(note));
             if (k > 0) {
