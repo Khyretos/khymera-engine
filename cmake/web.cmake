@@ -30,6 +30,10 @@ add_link_options(-fexceptions)
 # path (USE_WASM_SIMD) and FEMFX through SIMDe. All code must agree: a
 # vector passed between code built with and without it doesn't link.
 add_compile_options(-msimd128)
+# No C++20 module scanning (the engine has no modules): with some packaged
+# Emscriptens (Arch's), the scanner can't find wasm_simd128.h, which
+# Emscripten's headers reach with #include_next into clang's own folder.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # One .wasm per game: no shared libraries on the web (RmlUi's
 # BUILD_SHARED_LIBS=ON cache option would make bin/librmlui.so a side module).

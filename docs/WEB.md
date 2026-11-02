@@ -190,6 +190,14 @@ shadows go through the RHI device), so `physics_demo` exported with
 `web_export.py` from such a build shows its soft and breaking bodies in the
 browser, as on the desktop.
 
+The strength where the shot crate stops breaking sits right at 100000,
+FEMFX materials' usual `fractureStressThreshold` (the showcase's glass and
+stone): with `LAB_BASES=60000,...,160000` the cloud's x86 build and the
+WebAssembly build both break into 19 pieces up to 100000 and stay whole
+from 110000, while a Ryzen 9800X3D's x86 build already stays whole at
+100000. Such a hit is a coin toss at that strength on any machine; it isn't
+the browser.
+
 Piece counts differ by a piece or two, as on ARM: float rounding decides
 which crack opens first. To repeat it: `emcmake cmake --preset web
 -DKKE_ENABLE_FEMFX=ON`, build `kke_physics_lab`, then `node
