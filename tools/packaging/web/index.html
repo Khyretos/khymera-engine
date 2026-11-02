@@ -2,7 +2,7 @@
 <!-- A game exported for the web (tools/packaging/web_export.py, docs/WEB.md).
      @GAME@.js and .wasm.gz are the engine and the game; @GAME@.data.gz holds its
      files (scripts, models, shaders, fonts), loaded before it starts;
-     @GAME@.late.gz the big fonts, fetched while it runs. -->
+     @GAME@.lateN.gz the big fonts and sky pictures, fetched while it runs. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -117,24 +117,26 @@
     await addScript('@GAME@.js');
   }
 
-  // The big fonts (CJK, emoji) arrive while the game runs; the engine sees
+  // The big fonts (CJK, emoji) and the sky pictures arrive while the game runs; the engine sees
   // Module.kkeLateFiles go up (kke::platform::lateFilesArrived) and the UI
   // loads them.
   async function fetchLateFiles() {
     try {
       const listing = await (await fetch('@GAME@.late.json')).json();
-      const bytes = new Uint8Array(await download('@GAME@.late.gz'));
-      let at = 0;
-      for (const f of listing.files) {
-        const dir = '/' + f.path.split('/').slice(0, -1).join('/');
-        Module.FS.mkdirTree(dir);
-        Module.FS.writeFile('/' + f.path, bytes.subarray(at, at + f.size));
-        if (window.kkeSaves) kkeSaves.ignore('/' + f.path);
-        at += f.size;
+      for (const batch of listing.batches) { // one after the other: each is used as soon as it lands
+        const bytes = new Uint8Array(await download(batch.file));
+        let at = 0;
+        for (const f of batch.files) {
+          const dir = '/' + f.path.split('/').slice(0, -1).join('/');
+          Module.FS.mkdirTree(dir);
+          Module.FS.writeFile('/' + f.path, bytes.subarray(at, at + f.size));
+          if (window.kkeSaves) kkeSaves.ignore('/' + f.path);
+          at += f.size;
+        }
+        Module.kkeLateFiles = (Module.kkeLateFiles | 0) + 1;
       }
-      Module.kkeLateFiles = (Module.kkeLateFiles | 0) + 1;
     } catch (e) {
-      console.warn('The late files (CJK and emoji fonts) could not be loaded: ' + e);
+      console.warn('The late files (CJK and emoji fonts, sky pictures) could not all be loaded: ' + e);
     }
   }
   // index.html?stats: the frame times, against the 16.7 ms a 60 fps frame has.

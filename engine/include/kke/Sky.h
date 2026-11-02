@@ -327,6 +327,7 @@ private:
     Fog m_lastFog;
     glm::vec3 m_lastAmbient{-1.0f};
     std::string m_failedImage;
+    unsigned m_lateFiles = 0; // kke::lateFilesArrived() at the last try: a web export's skies come after the start
 };
 
 // Direction <-> equirect coordinates, shared with shaders/sky_common.glsl:

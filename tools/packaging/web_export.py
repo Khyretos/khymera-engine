@@ -14,16 +14,18 @@ writes dist/web/starter_game/ and dist/web/starter_game.zip:
     <game>.wasm.gz      the engine and the game, gzipped
     <game>.data.gz      the game's files (scripts, models, shaders, fonts), gzipped
     <game>.data.js      their loader
-    <game>.late.gz      big files the game can start without (the CJK and emoji
-    <game>.late.json    fonts), fetched once it runs, and their list
+    <game>.lateN.gz     big files the game can start without (the CJK and emoji
+    <game>.late.json    fonts, then the sky pictures), fetched once it runs, and their list
     THIRD_PARTY_LICENSES.txt, LICENSE.txt
 
 Gzipped, because static hosts (itch.io too) send .wasm and .data as they
 are: the page unpacks them itself (DecompressionStream), so a player
-downloads ~23 MB before starter_game starts instead of ~90 MB. The late
+downloads ~23 MB before starter_game starts instead of ~90 MB (a build with
+the sky pictures: the same, they come later). The late
 files follow while they play; until they arrive, Chinese, Japanese and
-Korean text and emoji show as boxes (--late adds files, --no-late keeps
-everything in the first download).
+Korean text and emoji show as boxes and moods show gradient skies (--late
+adds files, --early keeps some in the first download, --no-late keeps
+everything there).
 
 The zip uploads to itch.io as it is (an HTML game; tick "SharedArrayBuffer
 support"). The folder plays from any static host; try it on this machine with
@@ -54,10 +56,15 @@ SKIP_SUFFIXES = {'.log', '.a', '.ini', '.cmake'}
 SKIP_DIRS = {'benchmark', 'android-libs'}
 # The one FBX that ships (Quaternius' CC0 mannequin, docs/DEPENDENCIES.md).
 ALLOWED_FBX = {'assets/animations/UAL1_Standard.fbx'}
-# Fetched after the game starts (big, and only some players need them):
-# 19 MB of CJK glyphs and 11 MB of emoji. The UI picks them up when they
-# arrive (kke::platform::lateFilesArrived, UiModule).
-LATE_FILES = ('assets/fonts/NotoSansCJK-Regular.ttc', 'assets/fonts/NotoColorEmoji.ttf')
+# Fetched after the game starts, one batch after the other (big, and the
+# game can start without them): 19 MB of CJK glyphs and 11 MB of emoji,
+# then the sky pictures (~45 MB; a mood whose picture isn't there yet shows
+# its gradient sky). Whoever skipped a missing file tries it again when a
+# batch lands (kke::lateFilesArrived: UiModule's fonts, SkyResolver's skies).
+LATE_GROUPS = (
+    ('fonts', ('assets/fonts/NotoSansCJK-Regular.ttc', 'assets/fonts/NotoColorEmoji.ttf')),
+    ('skies', ('assets/skies/*',)),
+)
 
 
 def die(message):
@@ -122,6 +129,8 @@ def main():
     parser.add_argument('--title', help="the page's title (default: the game's name)")
     parser.add_argument('--late', action='append', metavar='PATTERN',
                         help='more files (relative to bin/, wildcards allowed) to fetch after the game starts')
+    parser.add_argument('--early', action='append', metavar='PATTERN',
+                        help="files to keep in the first download although they'd come late (the starting mood's sky, say)")
     parser.add_argument('--no-late', action='store_true', help='everything in the first download')
     args = parser.parse_args()
 
@@ -145,17 +154,28 @@ def main():
     # The game's files, packed into one .data file and its loader; the late
     # ones into <game>.late.gz (their bytes one after another) and its list.
     files = game_files(bin_dir, game)
-    late_wanted = [] if args.no_late else list(LATE_FILES) + (args.late or [])
-    late = [rel for rel in files if any(fnmatch.fnmatchcase(rel, pattern) for pattern in late_wanted)]
+    groups = [] if args.no_late else list(LATE_GROUPS) + ([('extra', tuple(args.late))] if args.late else [])
+    early = args.early or []
+    late, batches = [], []
+    for _, patterns in groups:
+        batch = [rel for rel in files if rel not in late and any(fnmatch.fnmatchcase(rel, p) for p in patterns)
+                 and not any(fnmatch.fnmatchcase(rel, p) for p in early)]
+        if batch:
+            late += batch
+            batches.append(batch)
     files = [rel for rel in files if rel not in late]
-    if late:
+    if batches:
         listing = []
-        with gzip.open(out / f'{game}.late.gz', 'wb', compresslevel=9) as z:
-            for rel in late:
-                data = (bin_dir / rel).read_bytes()
-                z.write(data)
-                listing.append({'path': rel, 'size': len(data)})
-        (out / f'{game}.late.json').write_text(json.dumps({'files': listing}, indent=1), encoding='utf-8')
+        for i, batch in enumerate(batches, 1):
+            name = f'{game}.late{i}.gz'
+            entry = {'file': name, 'files': []}
+            with gzip.open(out / name, 'wb', compresslevel=9) as z:
+                for rel in batch:
+                    data = (bin_dir / rel).read_bytes()
+                    z.write(data)
+                    entry['files'].append({'path': rel, 'size': len(data)})
+            listing.append(entry)
+        (out / f'{game}.late.json').write_text(json.dumps({'batches': listing}, indent=1), encoding='utf-8')
     with tempfile.TemporaryDirectory() as stage:
         for rel in files:
             dest = Path(stage) / rel
@@ -199,8 +219,8 @@ def main():
                 z.write(path, path.relative_to(out).as_posix())
 
     sizes = {p.name: p.stat().st_size for p in out.iterdir() if p.is_file()}
-    first = sum(size for name, size in sizes.items() if not name.startswith(f'{game}.late.'))
-    later = sum(size for name, size in sizes.items() if name.startswith(f'{game}.late.'))
+    first = sum(size for name, size in sizes.items() if not name.startswith(f'{game}.late'))
+    later = sum(size for name, size in sizes.items() if name.startswith(f'{game}.late'))
     print(f'{out}: {len(files)} game files + {len(late)} late; download before it starts {first / 1e6:.1f} MB '
           f'(wasm {sizes[game + ".wasm.gz"] / 1e6:.1f} MB, data {sizes[game + ".data.gz"] / 1e6:.1f} MB gzipped), '
           f'then {later / 1e6:.1f} MB while it runs; zip {archive.stat().st_size / 1e6:.1f} MB')

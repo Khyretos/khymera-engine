@@ -1,5 +1,6 @@
 #include "kke/Sky.h"
 #include "kke/EnvMap.h"
+#include "kke/LateFiles.h"
 #include "kke/Log.h"
 
 // No STB_IMAGE_IMPLEMENTATION here: RmlVulkanRenderInterface.cpp has it.
@@ -329,6 +330,15 @@ bool SkyResolver::building() const { return m_job.valid() || m_wanted; }
 
 const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
     collect(false);
+    // A sky picture that wasn't there may have arrived since (a web export
+    // fetches its skies once the game runs, kke/LateFiles.h): try it again.
+    if (const unsigned late = lateFilesArrived(); late != m_lateFiles) {
+        m_lateFiles = late;
+        if (!m_failedImage.empty()) {
+            m_failedImage.clear();
+            m_valid = false;
+        }
+    }
     if (m_valid && sameSky(sky, m_lastSky) && sameFog(fog, m_lastFog) && flatAmbient == m_lastAmbient) return m_env;
     m_valid = true;
     m_lastSky = sky;

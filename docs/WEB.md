@@ -33,7 +33,7 @@ python3 tools/packaging/web/serve.py dist/web/starter_game   # then open http://
 | `index.html` | The page: a full-window canvas, a loading bar, and plain messages when the browser can't run the game |
 | `<game>.js`, `<game>.wasm.gz` | The engine and the game |
 | `<game>.data.gz`, `<game>.data.js` | The game's files (scripts, models, scenes, moods, shaders, fonts) and their loader |
-| `<game>.late.gz`, `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
+| `<game>.late1.gz`, `.late2.gz`, `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
 | `kke-isolation.js` | Cross-origin isolation for hosts that can't set headers (see below) |
 | `kke-saves.js` | Keeps what the game writes in the browser (see "Saves in the browser") |
 | `LICENSE.txt`, `THIRD_PARTY_LICENSES.txt` | Ours, and every third-party part linked in, Emscripten's runtime too |
@@ -47,16 +47,19 @@ export refuses, as `package.sh` does for downloads.
 Static hosts (itch.io too) send `.wasm` and `.data` files as they are, so
 the export gzips them and the page unpacks them itself
 (`DecompressionStream`; a host that unpacks them on the way is fine too).
-And the big fonts the game can start without, Noto Sans CJK (19 MB) and
-the color emoji (11 MB), come after the start: until they arrive, a second
-or so later on a fast line, Chinese, Japanese and Korean text and emoji
-show as boxes, then the UI picks them up (`kke::lateFilesArrived`,
-kke/LateFiles.h).
+And the big files the game can start without come after the start, one
+batch after the other: first Noto Sans CJK (19 MB) and the color emoji
+(11 MB), then the sky pictures (10 of them, ~45 MB). Until a batch
+arrives, a second or a few later on a fast line, Chinese, Japanese and
+Korean text and emoji show as boxes and a mood with a sky picture shows its
+gradient sky; then the UI and the sky pick them up (`kke::lateFilesArrived`,
+kke/LateFiles.h). A game that starts on a picture sky keeps that one in the
+first download: `--early assets/skies/clear_day.hdr`.
 
 | starter_game | Before it starts | While it runs |
 |---|---|---|
 | Before (one .data, plain .wasm) | 90 MB | none |
-| Now | 23 MB (wasm 5.7 MB, data 16.8 MB) | 25.5 MB |
+| Now | 23 MB (wasm 5.7 MB, data 16.8 MB) | 25.5 MB of fonts, then the skies |
 
 Measured in headless Chromium from a local server: the game runs 2.5 s
 after the page opens and has its late fonts 1.2 s later. `--late PATTERN`
