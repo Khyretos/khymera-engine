@@ -449,11 +449,12 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp
     "namespace kke { extern const unsigned char kEngineIconPng[] = { ${KKE_ICON_BYTES} };\n"
     "extern const std::size_t kEngineIconPngSize = sizeof(kEngineIconPng); }\n")
 target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp)
-# On Windows the .exe files carry the icon too (INTERFACE: compiled into
-# each game that links the engine).
+# On Windows the .exe files carry the icon too: kke_add_game adds
+# assets/branding/kk-engine.rc to each game (not an INTERFACE source here,
+# which would also land in a game that brings its own .rc: two icon sets,
+# a link error with MSVC).
 if(WIN32)
     enable_language(RC)
-    target_sources(kke_engine INTERFACE ${CMAKE_SOURCE_DIR}/assets/branding/kk-engine.rc)
 endif()
 
 # The startup intro (kke::LogoIntro) and the sky (kke::SkyRenderer) can run
