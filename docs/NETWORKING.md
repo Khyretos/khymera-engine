@@ -68,9 +68,18 @@ game sees one list of players and nothing else changes (cross-play).
 - **Joining from a PC with a URL**: `ws://...` addresses work on the
   desktop too (handy to test a host's browser port); `wss://` needs the
   browser build, which has TLS.
-- **What a browser can't do**: host, search the LAN, read a server
-  list, use join codes (the relay speaks UDP) or voice chat. Those need
-  the PC build for now.
+- **Server lists in a browser**: the Network panel's **Internet servers**
+  asks the directory over WebSocket (every directory also listens on TCP
+  with its UDP port number, 27950), lists every server, and greys out the
+  ones that don't take browser players ("(no browser players)"). Join
+  then opens `ws://address:port/` (`wss://` on an https page). A page
+  served over https needs `wss://` to the directory too: put it behind
+  the same kind of TLS proxy as a server (SERVER_HOSTING.md "Browser
+  players") and type its `wss://` URL. On a PC, a `ws://` directory URL
+  also takes this path (handy to test it).
+- **What a browser can't do**: host, search the LAN (a page can't send
+  UDP broadcasts; nothing to add there), use join codes (the relay
+  speaks UDP) or voice chat. Those need the PC build for now.
 - **The wire**: one binary WebSocket message per game message, its first
   byte the channel. WebSocket is TCP, so the unreliable channel arrives
   too, in order; when a slow link backs a socket up past 64 KB,

@@ -10,10 +10,16 @@
 // waits for that):
 //   PROBE OK players=2 id=3   (players: the others it sees moving)
 //   PROBE FAIL <why>
+//
+// With &directory=ws://host:27950/ it first asks that directory for the
+// server list over WebSocket (a browser has no UDP), joins the first
+// server there that takes browser players, and the line ends with
+// "listed=N via=<server name>".
 
 #include "kke/net/NetSession.h"
 #include "kke/net/SecureTransport.h"
 #include "kke/net/WebSocketTransport.h"
+#include "kke/server/DirectoryWeb.h"
 
 #include <emscripten/emscripten.h>
 #include <emscripten/val.h>
@@ -29,8 +35,10 @@ struct Probe {
     kke::net::WebSocketTransport ws;
     std::unique_ptr<kke::net::SecureTransport> secure;
     std::unique_ptr<kke::net::NetClient> client;
+    std::unique_ptr<kke::server::DirectoryWebBrowser> directory; // while asking for the list
+    std::string listedNote;
     double startedAt = 0.0, connectedAt = 0.0;
-    bool finished = false;
+    bool finished = false, joining = false;
 };
 Probe* g_probe = nullptr;
 
@@ -51,7 +59,18 @@ void finish(const std::string& line) {
     init.set("body", line);
     emscripten::val::global("fetch")(std::string("result"), init); // run_probe.py's server takes it
     g_probe->finished = true;
-    g_probe->client->disconnect();
+    if (g_probe->joining) g_probe->client->disconnect();
+}
+
+bool join(const std::string& url, uint16_t port) {
+    std::string error;
+    if (!g_probe->client->connect(url, port, query("name", "Browser"), "", &error)) {
+        finish("PROBE FAIL " + error);
+        return false;
+    }
+    g_probe->joining = true;
+    std::printf("connecting to %s\n", url.c_str());
+    return true;
 }
 
 void frame() {
@@ -63,6 +82,32 @@ void frame() {
     }
     const double t = seconds();
     const double age = t - p.startedAt;
+    if (p.directory) {
+        // Step 1: the server list, over WebSocket.
+        p.directory->update();
+        if (!p.directory->done()) {
+            if (age > 15.0) finish("PROBE FAIL the directory didn't answer in 15 s");
+            return;
+        }
+        const auto servers = p.directory->servers();
+        const std::string why = p.directory->error();
+        p.directory.reset();
+        if (!why.empty()) {
+            finish("PROBE FAIL directory: " + why);
+            return;
+        }
+        std::printf("the directory lists %zu server(s)\n", servers.size());
+        for (const auto& e : servers) {
+            std::printf("  %s  %u/%u  %s:%u%s\n", e.name.c_str(), e.players, e.maxPlayers, e.address.c_str(), e.port, e.browsers ? "" : "  (no browser players)");
+            if (e.browsers && !p.joining) {
+                p.listedNote = " listed=" + std::to_string(servers.size()) + " via=" + e.name;
+                join(e.address, e.port);
+            }
+        }
+        if (!p.joining) finish("PROBE FAIL no server in the list takes browser players");
+        return;
+    }
+    if (!p.joining) return;
     kke::net::NetPlayerState me;
     me.position = glm::vec3(std::cos(age) * 2.0f, 0.0f, std::sin(age) * 2.0f);
     p.client->setLocalState(me);
@@ -81,7 +126,7 @@ void frame() {
         for (const auto& r : p.client->players(t)) withState += r.hasState ? 1 : 0;
         char line[160];
         std::snprintf(line, sizeof line, "PROBE OK players=%zu id=%u", withState, p.client->playerId());
-        finish(line);
+        finish(line + p.listedNote);
         return;
     }
     if (age > 15.0) finish("PROBE FAIL no connection in 15 s (" + p.client->statusText() + ")");
@@ -96,14 +141,18 @@ int main() {
     kke::net::NetConfig config;
     config.gameId = query("game", "kke");
     probe.client = std::make_unique<kke::net::NetClient>(*probe.secure, config);
-    const std::string url = query("url", "ws://127.0.0.1:27960/");
-    std::string error;
     probe.startedAt = seconds();
-    if (!probe.client->connect(url, 27960, query("name", "Browser"), "", &error)) {
-        std::printf("PROBE FAIL %s\n", error.c_str());
+    if (const std::string dir = query("directory", ""); !dir.empty()) {
+        probe.directory = std::make_unique<kke::server::DirectoryWebBrowser>();
+        std::string error;
+        if (!probe.directory->query(dir, 27950, config.gameId, &error)) {
+            std::printf("PROBE FAIL directory: %s\n", error.c_str());
+            return 1;
+        }
+        std::printf("asking %s for the server list\n", dir.c_str());
+    } else if (!join(query("url", "ws://127.0.0.1:27960/"), 27960)) {
         return 1;
     }
-    std::printf("connecting to %s\n", url.c_str());
     emscripten_set_main_loop(frame, 0, false);
     return 0;
 }

@@ -27,6 +27,7 @@ bool sane(const DirectoryEntry& e) {
 nlohmann::json toJson(const DirectoryEntry& e, bool withAddress) {
     nlohmann::json j{ { "name", e.name }, { "game", e.game }, { "port", e.port }, { "players", e.players }, { "max", e.maxPlayers },
                       { "password", e.password }, { "roles", e.roles }, { "protocol", e.protocol } };
+    if (e.browsers) j["browsers"] = true;
     if (withAddress) j["address"] = e.address;
     return j;
 }
@@ -48,6 +49,7 @@ bool fromJson(const nlohmann::json& j, DirectoryEntry& e, bool withAddress) {
               getUint(j, "players", e.players, 65535) && getUint(j, "max", e.maxPlayers, 65535) && getUint(j, "protocol", e.protocol, UINT32_MAX);
     if (!ok || !j.contains("password") || !j["password"].is_boolean()) return false;
     e.password = j["password"].get<bool>();
+    e.browsers = j.contains("browsers") && j["browsers"].is_boolean() && j["browsers"].get<bool>();
     if (!j.contains("roles") || !j["roles"].is_array() || j["roles"].size() > kMaxRoles) return false;
     e.roles.clear();
     for (const auto& r : j["roles"]) {

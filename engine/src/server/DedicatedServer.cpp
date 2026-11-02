@@ -368,11 +368,14 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_directory = std::make_unique<DirectoryService>();
         m_directory->log = [this](const std::string& s) { info(s); };
         std::string error;
-        if (!m_directory->start(m_config.directoryPort, &error)) {
+        if (!m_directory->start(m_config.directoryPort, &error, m_config.browsers)) {
             errors.push_back("directory: " + error);
             return false;
         }
-        info("directory: listening on UDP port " + std::to_string(m_config.directoryPort));
+        info("directory: listening on UDP port " + std::to_string(m_config.directoryPort) +
+             (m_directory->takesBrowsers() ? "; browsers ask on TCP " + std::to_string(m_config.directoryPort) : ""));
+        if (m_config.browsers && !m_directory->takesBrowsers())
+            warning("directory: browsers can't ask for the list (TCP " + std::to_string(m_config.directoryPort) + ": " + m_directory->webError() + ")");
     }
     if (m_config.isPublic && m_net) {
         m_publisher = std::make_unique<DirectoryPublisher>();
@@ -398,6 +401,7 @@ DirectoryEntry DedicatedServer::directoryEntry() const {
     e.password = !m_config.password.empty();
     e.roles = m_config.roles;
     e.protocol = net::kProtocolVersion;
+    e.browsers = m_config.browsers;
     return e;
 }
 

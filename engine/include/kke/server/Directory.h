@@ -31,6 +31,7 @@ struct DirectoryEntry {
     bool password = false;
     std::vector<std::string> roles;
     uint32_t protocol = 0; // kke::net::kProtocolVersion of the server
+    bool browsers = false; // takes browser players (WebSocket on TCP `port`); older servers don't say: false
 };
 
 constexpr const char* kDirectoryMagic = "KKEDIR1\n";

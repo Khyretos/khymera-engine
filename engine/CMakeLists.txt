@@ -603,15 +603,15 @@ endif()
 if(KKE_ENABLE_NET AND EMSCRIPTEN)
     # A browser has no UDP: online play there is the WebSocket transport
     # only, joining hosts and servers that listen for browsers (docs/WEB.md
-    # "Online play"). No ENet, LAN search, server lists, servers or voice.
-    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp)
+    # "Online play"). No ENet, LAN search, servers or voice; server lists come over WebSocket.
+    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/server/DirectoryWeb.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=0 KKE_ENABLE_VOICE=0)
     target_link_options(kke_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
     if(KKE_ENABLE_JOLT)
         target_sources(kke_engine PRIVATE src/modules/NetModule.cpp)
     endif()
 elseif(KKE_ENABLE_NET)
-    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp
+    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp src/server/DirectoryWeb.cpp
         src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=1)
     target_link_libraries(kke_engine PUBLIC kke_enet)

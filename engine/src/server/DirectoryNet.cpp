@@ -79,7 +79,21 @@ void UdpSocket::receive(const std::function<void(const std::string&, uint16_t, c
 
 // ---- service
 
-bool DirectoryService::start(uint16_t port, std::string* error) { return m_socket.open(port, error); }
+bool DirectoryService::start(uint16_t port, std::string* error, bool browsers) {
+    if (!m_socket.open(port, error)) return false;
+    m_web.reset();
+    m_webError.clear();
+    if (browsers) {
+        m_web = std::make_unique<DirectoryWebListener>();
+        if (!m_web->start(m_socket.port(), &m_webError)) m_web.reset();
+    }
+    return true;
+}
+
+void DirectoryService::stop() {
+    m_socket.close();
+    m_web.reset();
+}
 
 void DirectoryService::update(double now) {
     m_socket.receive([&](const std::string& address, uint16_t port, const uint8_t* data, size_t size) {
@@ -117,6 +131,7 @@ void DirectoryService::update(double now) {
             return;
         }
     });
+    if (m_web) m_web->update(now, m_registry, m_queries, m_refused);
     if (now - m_lastExpire >= 1.0) {
         m_registry.expire(now);
         m_lastExpire = now;

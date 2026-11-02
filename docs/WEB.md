@@ -167,6 +167,18 @@ build/bin/kke_server --port 27960 &                 # a desktop build
 python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=... id=...
 ```
 
+The server list works in a browser too (NETWORKING.md "Browser
+players"). With `--directory` the probe asks a directory for the list
+over WebSocket first and joins the first server there that takes browser
+players:
+
+```sh
+build/bin/kke_server --roles directory &
+build/bin/kke_server --port 27960 --public --directory 127.0.0.1:27950 &
+python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27950/
+# PROBE OK players=... id=... listed=1 via=<the server's name>
+```
+
 ## Soft bodies (FEMFX)
 
 A web build with `-DKKE_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:

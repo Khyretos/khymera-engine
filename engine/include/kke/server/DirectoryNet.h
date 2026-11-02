@@ -4,9 +4,11 @@
 // and the datagrams). Built with KKE_ENABLE_NET.
 
 #include "kke/server/Directory.h"
+#include "kke/server/DirectoryWeb.h"
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -42,9 +44,13 @@ private:
 // Runs a directory: keeps public servers' heartbeats, answers queries.
 class DirectoryService {
 public:
-    bool start(uint16_t port, std::string* error = nullptr);
-    void stop() { m_socket.close(); }
+    // UDP `port`; browsers ask on TCP with the same number unless `browsers`
+    // is false (a TCP port that's taken only costs the browsers: see webError()).
+    bool start(uint16_t port, std::string* error = nullptr, bool browsers = true);
+    void stop();
     bool running() const { return m_socket.isOpen(); }
+    bool takesBrowsers() const { return m_web && m_web->running(); }
+    const std::string& webError() const { return m_webError; }
     void update(double now);
     const DirectoryRegistry& registry() const { return m_registry; }
     size_t refused() const { return m_refused; } // heartbeats turned away, queries over the limit, junk
@@ -52,6 +58,8 @@ public:
 
 private:
     UdpSocket m_socket;
+    std::unique_ptr<DirectoryWebListener> m_web;
+    std::string m_webError;
     DirectoryRegistry m_registry;
     RateLimiter m_queries;
     RateLimiter m_heartbeats{ 20, 2 };

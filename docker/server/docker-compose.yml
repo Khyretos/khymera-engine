@@ -12,7 +12,7 @@ services:
     image: kke-server
     container_name: kke-server
     build: { context: ../.., dockerfile: docker/server/Dockerfile }
-    ports: [ "27960:27960/udp" ]
+    ports: [ "27960:27960/udp", "27960:27960/tcp" ] # TCP: browser players (WebSocket)
     volumes: [ "./data:/data" ]
     environment:
       KKE_SERVER_NAME: "My KKE server"
@@ -46,7 +46,7 @@ services:
   # directory:
   #   image: kke-server
   #   container_name: kke-directory
-  #   ports: [ "27950:27950/udp" ]
+  #   ports: [ "27950:27950/udp", "27950:27950/tcp" ] # TCP: server lists for browsers
   #   volumes: [ "./directory:/data" ]
   #   environment:
   #     KKE_SERVER_NAME: "My server list"

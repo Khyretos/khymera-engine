@@ -22,6 +22,7 @@
 #include "kke/net/Transport.h"
 #include "kke/server/DedicatedServer.h"
 #include "kke/server/DirectoryNet.h"
+#include "kke/net/WebSocketTransport.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -1030,6 +1031,102 @@ TEST(DirectoryNet, PublicServerIsListedAndGoneAfterBye) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     EXPECT_EQ(dir.registry().size(), 0u);
+}
+
+// A browser has no UDP: it asks the same directory over WebSocket on TCP (F59).
+TEST(DirectoryNet, BrowsersGetTheListOverWebSocket) {
+    DirectoryService dir;
+    std::string error;
+    uint16_t port = 0;
+    for (uint16_t p = 38990; p < 39030 && !dir.takesBrowsers(); ++p) {
+        dir.stop();
+        if (dir.start(p, &error)) port = p;
+    }
+    ASSERT_TRUE(dir.takesBrowsers()) << error << " " << dir.webError();
+
+    // Two public servers: one takes browser players, one only UDP.
+    DirectoryPublisher web, udpOnly;
+    DirectoryEntry a = entry("Web arena", 27960);
+    a.browsers = true;
+    web.setEntry(a);
+    udpOnly.setEntry(entry("PC only", 27961));
+    ASSERT_TRUE(web.start({ "127.0.0.1:" + std::to_string(port) }, &error)) << error;
+    ASSERT_TRUE(udpOnly.start({ "127.0.0.1:" + std::to_string(port) }, &error)) << error;
+
+    DirectoryWebBrowser browser;
+    double now = 0;
+    bool asked = false;
+    for (int i = 0; i < 400 && (!asked || !browser.done()); ++i) {
+        web.update(now);
+        udpOnly.update(now);
+        dir.update(now);
+        if (!asked && dir.registry().size() == 2) asked = browser.query("127.0.0.1", port, "kke", &error);
+        if (asked) browser.update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        now += 0.005;
+    }
+    ASSERT_TRUE(asked) << error;
+    ASSERT_TRUE(browser.done());
+    EXPECT_EQ(browser.error(), "");
+    ASSERT_EQ(browser.servers().size(), 2u);
+    int withBrowsers = 0;
+    for (const DirectoryEntry& e : browser.servers()) {
+        EXPECT_EQ(e.address, "127.0.0.1");
+        if (e.browsers) {
+            ++withBrowsers;
+            EXPECT_EQ(e.name, "Web arena");
+        }
+    }
+    EXPECT_EQ(withBrowsers, 1); // the game greys out the other one
+
+    // A heartbeat over WebSocket is refused: listings come from UDP heartbeats only.
+    kke::net::WebSocketTransport sneaky;
+    const kke::net::PeerId peer = sneaky.connect("127.0.0.1", port, &error);
+    ASSERT_NE(peer, kke::net::kNoPeer) << error;
+    DirectoryEntry fake = entry("Fake", 1234);
+    bool sent = false, hungUp = false;
+    for (int i = 0; i < 200 && !hungUp; ++i) {
+        std::vector<kke::net::NetEvent> events;
+        sneaky.poll(events);
+        for (const auto& ev : events) {
+            if (ev.type == kke::net::NetEvent::Type::Connected && !sent) {
+                sneaky.send(peer, kke::net::Channel::Reliable, encode(DirectoryHeartbeat{ fake, false }));
+                sent = true;
+            }
+            if (ev.type == kke::net::NetEvent::Type::Disconnected) hungUp = true;
+        }
+        dir.update(now);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        now += 0.005;
+    }
+    EXPECT_TRUE(hungUp);
+    EXPECT_EQ(dir.registry().size(), 2u);
+    EXPECT_GE(dir.refused(), 1u);
+
+    // Nobody listening: the browser says so instead of waiting forever.
+    DirectoryWebBrowser lost;
+    if (lost.query("127.0.0.1", 1, "kke", &error))
+        for (int i = 0; i < 400 && !lost.done(); ++i) {
+            lost.update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    EXPECT_TRUE(lost.done());
+    EXPECT_NE(lost.error(), "");
+    web.stop();
+    udpOnly.stop();
+}
+
+TEST(Directory, TheBrowsersFlagTravelsAndOldServersSayNo) {
+    DirectoryEntry e = entry("S", 27960);
+    e.browsers = true;
+    auto hb = decodeDirectory(encode(DirectoryHeartbeat{ e, false }).data(), encode(DirectoryHeartbeat{ e, false }).size());
+    ASSERT_EQ(hb.type, DirectoryMessage::Heartbeat);
+    EXPECT_TRUE(hb.heartbeat.entry.browsers);
+    e.browsers = false;
+    const auto bytes = encode(DirectoryHeartbeat{ e, false });
+    EXPECT_EQ(std::string(bytes.begin(), bytes.end()).find("browsers"), std::string::npos); // older directories see what they always saw
+    hb = decodeDirectory(bytes.data(), bytes.size());
+    EXPECT_FALSE(hb.heartbeat.entry.browsers);
 }
 
 #endif

@@ -7,6 +7,7 @@
 #include "kke/net/EnetTransport.h"
 #include "kke/Locomotion.h"
 #include "kke/server/DirectoryNet.h"
+#include "kke/server/DirectoryWeb.h"
 #include "kke/server/ServerConfig.h"
 #include "kke/net/Relay.h"
 #include "kke/net/SecureTransport.h"
@@ -1007,6 +1008,17 @@ void NetModule::sendVoice(net::VoiceChannel channel, uint16_t seq, const std::ve
 }
 
 void NetModule::update(const UpdateContext& ctx) {
+    if (m_webBrowser && !m_webBrowser->done()) {
+        m_webBrowser->update();
+        if (m_webBrowser->done()) {
+            const size_t n = m_webBrowser->servers().size();
+            m_browseStatus = !m_webBrowser->error().empty() ? m_webBrowser->error() : std::to_string(n) + (n == 1 ? " server" : " servers");
+            log::get(name())->info("Server list: {}", m_browseStatus);
+        } else if (now() > m_browseUntil && m_browseStatus.rfind("asking", 0) == 0) {
+            m_browseStatus = "no answer (is the address right, and the directory running?)";
+            log::get(name())->info("Server list: {}", m_browseStatus);
+        }
+    }
 #if KKE_NET_UDP
     if (m_browser && !m_browser->done()) {
         m_browser->update();
@@ -1199,6 +1211,7 @@ void NetModule::lanSearchUi() {
 
 const std::vector<server::DirectoryEntry>& NetModule::directoryServers() const {
     static const std::vector<server::DirectoryEntry> none;
+    if (m_browseWeb) return m_webBrowser ? m_webBrowser->servers() : none;
 #if KKE_NET_UDP
     return m_browser ? m_browser->servers() : none;
 #else
@@ -1209,16 +1222,31 @@ const std::vector<server::DirectoryEntry>& NetModule::directoryServers() const {
 bool NetModule::browseDirectory(const std::string& directory, std::string* error) {
     std::string host;
     uint16_t port = 0;
-    if (!server::splitHostPort(directory, host, port)) {
+    const bool url = directory.rfind("ws://", 0) == 0 || directory.rfind("wss://", 0) == 0;
+    if (url) host = directory; // used as it is
+    else if (!server::splitHostPort(directory, host, port)) {
         m_browseStatus = "'" + directory + "' isn't host:port";
         if (error) *error = m_browseStatus;
         return false;
     }
-#if !KKE_NET_UDP
-    m_browseStatus = "no server lists in a browser yet: type the server's address";
-    if (error) *error = m_browseStatus;
-    return false;
+#if KKE_NET_UDP
+    m_browseWeb = url; // the desktop asks over UDP unless given a ws:// URL
 #else
+    m_browseWeb = true; // a browser has no UDP: it asks over WebSocket
+#endif
+    if (m_browseWeb) {
+        if (!m_webBrowser) m_webBrowser = std::make_unique<server::DirectoryWebBrowser>();
+        std::string e;
+        if (!m_webBrowser->query(host, port, m_config.gameId, &e)) {
+            m_browseStatus = e;
+            if (error) *error = e;
+            return false;
+        }
+        m_browseStatus = "asking " + directory + "...";
+        m_browseUntil = now() + 5.0;
+        return true;
+    }
+#if KKE_NET_UDP
     if (!m_browser) m_browser = std::make_unique<server::DirectoryBrowser>();
     std::string e;
     if (!m_browser->query(host, port, m_config.gameId, &e)) {
@@ -1229,6 +1257,8 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
     m_browseStatus = "asking " + directory + "...";
     m_browseUntil = now() + 3.0;
     return true;
+#else
+    return false; // not reached: a browser always asks over WebSocket
 #endif
 }
 
@@ -1246,7 +1276,12 @@ void NetModule::directoryUi() {
         ImGui::PushID(static_cast<int>(e.port) ^ static_cast<int>(std::hash<std::string>{}(e.address)));
         const bool sameVersion = e.protocol == net::kProtocolVersion;
         const bool full = e.maxPlayers > 0 && e.players >= e.maxPlayers;
-        ImGui::BeginDisabled(!sameVersion || full);
+#if KKE_NET_UDP
+        const bool noBrowsers = false;
+#else
+        const bool noBrowsers = !e.browsers; // this game can only join over WebSocket
+#endif
+        ImGui::BeginDisabled(!sameVersion || full || noBrowsers);
         const bool clicked = ui::button(fa::RightToBracket, "Join", "Join this game.");
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -1257,6 +1292,9 @@ void NetModule::directoryUi() {
         } else if (full) {
             ImGui::SameLine();
             ImGui::TextDisabled("(full)");
+        } else if (noBrowsers) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("(no browser players)");
         }
         ImGui::PopID();
         if (clicked) {

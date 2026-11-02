@@ -430,7 +430,10 @@ Docker.
   In a game, the Network panel's **Internet servers** asks a directory
   for the servers of that game (name, players/max, a password or not)
   and joins one with a click; servers of another protocol version or
-  full ones can't be picked. Which directory: the game sets
+  full ones can't be picked. A game in a browser asks the same
+  directory over WebSocket on TCP 27950 (open both UDP and TCP 27950;
+  `--no-browsers` turns the TCP side off) and can only pick servers that
+  take browser players. Which directory: the game sets
   `NetModule::directories`, or `KKE_DIRECTORIES=host:port[,host:port]`;
   the player can type another. The default list is empty: no KKE-run
   service is required.
@@ -537,8 +540,8 @@ docker compose -f docker/server/docker-compose.yml down      # stop cleanly
 The compose file sets the name, password, player count, roles and MOTD as
 variables, keeps everything in `docker/server/data` (`server.json` there is
 read too), and has a commented-out `directory` service for your own
-server list, and a commented-out `relay` service. Open UDP 27960 on the
-router or firewall for players from outside (27950 for a directory,
+server list, and a commented-out `relay` service. Open UDP and TCP 27960 on the
+router or firewall for players from outside (27950 UDP and TCP for a directory,
 27970-28034 for a relay), or skip that with a join code (`KKE_SERVER_RELAY`).
 
 Several servers on one machine: copy the service, change the name, the

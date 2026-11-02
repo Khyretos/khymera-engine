@@ -23,7 +23,7 @@ class RigidBodyModule;
 class Locomotion;
 class PhysicsModule;
 namespace net { class EnetTransport; class ConditionedTransport; class SecureTransport; class TapeTransport; class RelayHost; class RelayJoin; class LocomotionReplay; }
-namespace server { class DirectoryBrowser; }
+namespace server { class DirectoryBrowser; class DirectoryWebBrowser; }
 
 // Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the
 // server, you play in it), join one by address or from the LAN list, or
@@ -322,6 +322,8 @@ private:
     std::unique_ptr<net::EnetTransport> m_search; // LAN search while offline
     std::unique_ptr<server::DirectoryBrowser> m_browser; // the server list, while asking and after
 #endif
+    std::unique_ptr<server::DirectoryWebBrowser> m_webBrowser; // the server list over WebSocket (a browser, or a ws:// directory)
+    bool m_browseWeb = false; // the last list came from m_webBrowser
     double m_searchUntil = 0.0;
     std::string m_browseStatus;
     double m_browseUntil = 0.0;
