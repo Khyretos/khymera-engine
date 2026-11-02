@@ -207,6 +207,7 @@ void WaterDemoModule::resetIce() {
     p.ambientRate = 0.02f; // the room, slowly
     m_water = std::make_unique<kke::MpmWater>(p);
     m_water->setTaskPool(m_pool.get());
+    m_water->setGpu(m_gpu); // melting and freezing run on the GPU too (G12)
     // Warm water a hand deep over the floor.
     m_water->fill(glm::vec3(kTankMin.x, 0.0f, kTankMin.z), glm::vec3(kTankMax.x, 0.12f, kTankMax.z), glm::vec3(0.0f),
                   kke::MpmWater::Spawn{ 35.0f, false });
@@ -288,7 +289,7 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     if (++m_steps % 300 == 0) {
         const kke::MpmWater::Stats& st = m_water->stats();
         kke::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
-                                         m_water->size(), m_stepMs, st.substeps, m_water->onGpu() && !m_water->params().thermal ? "GPU" : "CPU",
+                                         m_water->size(), m_stepMs, st.substeps, st.gpuSteps > 0 ? "GPU" : "CPU",
                                          m_water->bodies().size(), st.maxSpeed, st.gpuSteps, st.gpuLate);
         if (m_water->params().thermal) {
             float lo = 1e9f, hi = -1e9f;
