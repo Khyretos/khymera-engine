@@ -240,6 +240,10 @@ target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}/backends
 )
 target_link_libraries(imgui PUBLIC volk SDL3::SDL3)
+if(ANDROID)
+    # imgui_impl_opengl3 calls GLES 3 directly on Android (<GLES3/gl3.h>, no loader there).
+    target_link_libraries(imgui PUBLIC GLESv3)
+endif()
 target_compile_definitions(imgui PUBLIC
     VK_NO_PROTOTYPES
     IMGUI_IMPL_VULKAN_NO_PROTOTYPES
