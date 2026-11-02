@@ -185,6 +185,11 @@ Checked with `kke_physics_lab` in Node against the x86 build on the same PC:
 | Fracture drops, pieces (Voronoi / splinters / shards / glass) | 16.0 / 28.7 / 37.7 / 32.0 | 16.0 / 29.0 / 35.3 / 32.3 |
 | Step time, fracture drops (one thread) | 0.04-0.16 ms | 0.08-0.32 ms (about 2x) |
 
+The physics module draws on the GL tier too (its meshes, textures and
+shadows go through the RHI device), so `physics_demo` exported with
+`web_export.py` from such a build shows its soft and breaking bodies in the
+browser, as on the desktop.
+
 Piece counts differ by a piece or two, as on ARM: float rounding decides
 which crack opens first. To repeat it: `emcmake cmake --preset web
 -DKKE_ENABLE_FEMFX=ON`, build `kke_physics_lab`, then `node
@@ -202,7 +207,6 @@ overloads on them), and `-fhonor-nans -fhonor-infinities` after FEMFX's
 |---|---|---|
 | Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
 | Voice chat, Valkey and Postgres storage | Sockets | Voice over the WebSocket transport later; never (servers) |
-| Drawing FEMFX bodies | The physics module draws with Vulkan only, so the GL tier leaves it out (the simulation itself runs, see "Soft bodies") | Its drawing on the GL tier (ENG-G11 part 2) |
 | Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
 | Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |

@@ -30,6 +30,7 @@ public:
         : m_yaw(initialYaw), m_pitch(initialPitch), m_distance(initialDistance), m_target(initialTarget) {}
 
     const char* name() const override { return "OrbitCamera"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; sets the camera
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;

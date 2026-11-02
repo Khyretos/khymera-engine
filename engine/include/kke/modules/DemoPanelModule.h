@@ -121,6 +121,7 @@ public:
     explicit DemoPanelModule(std::string title = "Settings", Side side = Side::Left);
     ~DemoPanelModule() override;
     const char* name() const override { return "DemoPanel"; }
+    bool drawsOnGlTier() const override { return true; } // rows through UiModule
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;

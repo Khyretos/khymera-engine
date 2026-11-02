@@ -174,6 +174,7 @@ public:
     const std::vector<ImpactEvent>& frameImpacts() const { return m_frameImpacts; }
 
     const char* name() const override { return "Physics"; }
+    bool drawsOnGlTier() const override { return true; } // its meshes and shadows through the RHI, as on Vulkan
 
     void init(Application& app) override;
     void frameStart(const UpdateContext&) override {
@@ -743,7 +744,7 @@ private:
     // doesn't set textureId falls back to the shared default white
     // texture, same as before this feature existed.
     struct MaterialTexture {
-        std::unique_ptr<Texture> texture;
+        std::unique_ptr<rhi::Texture> texture; // made by the RHI device: Vulkan or the GL tier
         VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
     };
     std::vector<MaterialTexture> m_materialTextures;

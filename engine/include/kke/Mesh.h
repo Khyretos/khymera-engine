@@ -65,6 +65,7 @@ public:
     uint32_t indexCount() const { return m_indexCount; }
 
     static Mesh createCube(VulkanDevice& device);
+    static Mesh createCube(rhi::Device& device); // the same cube through the RHI device (Vulkan or the GL tier)
 
 private:
     std::unique_ptr<rhi::Buffer> m_vertexBuffer;

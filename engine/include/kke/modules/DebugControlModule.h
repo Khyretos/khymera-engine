@@ -19,6 +19,7 @@ namespace kke {
 class DebugControlModule : public Module {
 public:
     const char* name() const override { return "DebugControl"; }
+    bool drawsOnGlTier() const override { return true; } // an ImGui panel
 
     void init(Application& app) override;
     void renderUi() override;

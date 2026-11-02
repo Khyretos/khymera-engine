@@ -64,7 +64,8 @@ void Mesh::drawInstanced(rhi::CommandList& list, uint32_t instances, uint32_t fi
     list.drawIndexed(m_indexCount, instances, 0, 0, firstInstance);
 }
 
-Mesh Mesh::createCube(VulkanDevice& device) {
+namespace {
+void cubeData(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices) {
     // Each face gets its own 4 vertices (not shared) so every face can have a
     // distinct flat color — makes it immediately obvious on screen that this
     // is a cube rotating in 3D, not a flat quad. Not sharing vertices per-face
@@ -86,7 +87,7 @@ Mesh Mesh::createCube(VulkanDevice& device) {
     const glm::vec3 nPosY{0.0f, 1.0f, 0.0f};
     const glm::vec3 nNegY{0.0f, -1.0f, 0.0f};
 
-    std::vector<Vertex> vertices = {
+    vertices = {
         // +Z (front) - red
         {{-0.5f, -0.5f,  0.5f}, red, nPosZ, {0.0f, 0.0f}}, {{0.5f, -0.5f,  0.5f}, red, nPosZ, {1.0f, 0.0f}},
         {{ 0.5f,  0.5f,  0.5f}, red, nPosZ, {1.0f, 1.0f}}, {{-0.5f, 0.5f,  0.5f}, red, nPosZ, {0.0f, 1.0f}},
@@ -107,7 +108,6 @@ Mesh Mesh::createCube(VulkanDevice& device) {
         {{ 0.5f, -0.5f,  0.5f}, magenta, nNegY, {1.0f, 1.0f}}, {{-0.5f, -0.5f,  0.5f}, magenta, nNegY, {0.0f, 1.0f}},
     };
 
-    std::vector<uint32_t> indices;
     for (uint32_t face = 0; face < 6; ++face) {
         uint32_t base = face * 4;
         indices.push_back(base + 0);
@@ -118,6 +118,20 @@ Mesh Mesh::createCube(VulkanDevice& device) {
         indices.push_back(base + 0);
     }
 
+}
+} // namespace
+
+Mesh Mesh::createCube(VulkanDevice& device) {
+    std::vector<Vertex> vertices;
+    std::vector<uint32_t> indices;
+    cubeData(vertices, indices);
+    return Mesh(device, vertices, indices);
+}
+
+Mesh Mesh::createCube(rhi::Device& device) {
+    std::vector<Vertex> vertices;
+    std::vector<uint32_t> indices;
+    cubeData(vertices, indices);
     return Mesh(device, vertices, indices);
 }
 

@@ -181,7 +181,7 @@ void PhysicsModule::setRubbleTransform(ObjectHandle piece, const glm::vec3& posi
 
 void PhysicsModule::retireRubble(Rubble& r) {
     // The last frames in flight may still draw from it.
-    if (r.vertexBuffer && m_app) m_app->renderer().retire(std::move(r.vertexBuffer));
+    if (r.vertexBuffer && m_app) m_app->retire(std::move(r.vertexBuffer)); // either tier
     r.vertexBuffer.reset();
 }
 

@@ -33,6 +33,7 @@
 #include <SDL3/SDL.h>
 #include "kke/ImGuiPlacement.h"
 #include "kke/rhi/VulkanCommandList.h"
+#include "kke/GlFrame.h" // tierShader
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
@@ -454,10 +455,10 @@ void PhysicsModule::init(Application& app) {
         config.frontFace = rhi::FrontFace::CounterClockwise;
         config.cullMode = rhi::CullMode::Back;
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(PhysicsPushConstants) };
-        config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
-        m_pipeline = std::make_unique<Pipeline>(
-            app.device(), app.renderer().renderPass(),
-            "shaders/cube.vert.spv", "shaders/cube.frag.spv", config);
+        config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+        // Through the RHI device, so the GL tier (the web) draws them too.
+        m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                                tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
     }
 
     // Real shadow casting for spawned objects — same minimal
@@ -467,12 +468,11 @@ void PhysicsModule::init(Application& app) {
     {
         PipelineConfig shadowConfig = ShadowMap::casterConfig();
         shadowConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPushConstants) };
-        m_shadowPipeline = std::make_unique<Pipeline>(
-            app.device(), app.shadowMap().renderPass(),
-            "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
+        m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv",
+                                                      shadowConfig);
     }
 
-    m_vkDevice = app.device().device();
+    if (!app.glTier()) m_vkDevice = app.device().device();
 
     // A real material texture library — five distinct, procedurally
     // generated textures, one per kke::MaterialGridModule preset (see
@@ -506,7 +506,7 @@ void PhysicsModule::init(Application& app) {
                 }
             }
             MaterialTexture mt;
-            mt.texture = std::make_unique<Texture>(app.device(), pixels.data(), kTexSize, kTexSize);
+            mt.texture = app.gpu().createTexture({ kTexSize, kTexSize, 1, rhi::TextureFormat::RGBA8Srgb, rhi::Wrap::Repeat }, pixels.data());
             m_materialTextures.push_back(std::move(mt));
         };
 
@@ -558,13 +558,13 @@ void PhysicsModule::init(Application& app) {
         // One set-2 bind group per material texture, made by the RHI device (R1d).
         for (auto& mt : m_materialTextures) {
             const rhi::BindGroup group = app.gpu().createBindGroup(app.materialTextureLayout());
-            const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*mt.texture) };
+            const rhi::BindingWrite write{ .binding = 0, .texture = mt.texture->ref() };
             app.gpu().writeBindGroup(group, app.materialTextureLayout(), { &write, 1 });
             mt.descriptorSet = rhi::VulkanGpuDevice::set(group);
         }
     }
 
-    m_groundMesh = std::make_unique<Mesh>(Mesh::createCube(app.device()));
+    m_groundMesh = std::make_unique<Mesh>(Mesh::createCube(app.gpu()));
 
     // The API dogfoods itself: the demo's starting object(s) are
     // created by calling the same public spawnTetrahedron() anyone
@@ -1462,7 +1462,7 @@ void PhysicsModule::removeObject(ObjectHandle handle) {
     AMD::FmDestroyTetMeshBuffer(it->second->tetMeshBuffer);
     // The last frames in flight may still draw from these (a piece that
     // splits is removed mid-game): free them once the GPU is done.
-    for (auto& vb : it->second->vertexBuffers) m_app->renderer().retire(std::move(vb));
+    for (auto& vb : it->second->vertexBuffers) m_app->retire(std::move(vb)); // either tier
     m_objects.erase(it);
 }
 
@@ -2098,7 +2098,7 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
 void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t totalTets) {
     BenchmarkReport r;
     r.name = "physics";
-    r.system = collectSystemInfo(m_app->device().physicalDevice());
+    if (!m_app->glTier()) r.system = collectSystemInfo(m_app->device().physicalDevice());
     auto env = [](const char* k) { const char* v = std::getenv(k); return std::string(v ? v : ""); };
     r.config = {
         { "scene", "scripted: glass, brick, car crash, lava, rubber ball, fracture cubes (PhysicsModule::benchTick)" },
