@@ -12,6 +12,7 @@
 #include "kke/net/SecureTransport.h"
 #include "kke/net/ReplayTape.h"
 #include "kke/net/TapeTransport.h"
+#include "kke/net/WebSocketTransport.h"
 #include "kke/net/LevelSight.h"
 #include "kke/net/LocomotionReplay.h"
 #include "kke/EditorIcons.h"
@@ -104,6 +105,7 @@ void NetModule::init(Application& app) {
     if (const char* n = std::getenv("KKE_NET_NAME"); n && *n) playerName = n;
     if (const char* p = std::getenv("KKE_NET_PASSWORD"); p && *p) m_config.password = p; // to join, or to require when hosting
     if (const char* r = std::getenv("KKE_NET_RELAY"); r && *r) relay = r;
+    if (const char* b = std::getenv("KKE_NET_BROWSERS"); b && *b) browserPlayers = *b != '0';
     std::snprintf(m_passwordInput, sizeof(m_passwordInput), "%s", m_config.password.c_str());
     simulated.latencyMs = envFloat("KKE_NET_LAG", 0.0f);
     simulated.jitterMs = envFloat("KKE_NET_JITTER", 0.0f);
@@ -133,11 +135,13 @@ void NetModule::init(Application& app) {
 void NetModule::frameStart(const UpdateContext&) {
     // Here, not in update(): the search runs under a paused game too (the
     // title menu freezes the game behind it).
+#if KKE_NET_UDP
     if (m_search) {
         std::vector<net::NetEvent> ignored; // the search socket only gets answers (intercepted)
         m_search->poll(ignored);
         if (now() > m_searchUntil + 5.0) m_search.reset();
     }
+#endif
     // Playing an online replay: KKE_NET is the recording's (on the frame it
     // was acted on), never this run's.
     if (playingTape()) {
@@ -177,25 +181,47 @@ std::string NetModule::discoveryInfo() const {
 
 bool NetModule::host(uint16_t port, std::string* error) {
     leave();
+#if KKE_NET_UDP
     m_search.reset(); // its socket may hold the first port of the range
+#else
+    if (!playingTape()) { // (an online replay recorded on a PC plays here too)
+        const std::string why = "a game in a browser can't host: host on a PC or a server, then join it from here";
+        if (error) *error = why;
+        m_status = "can't host: " + why;
+        return false;
+    }
+#endif
     // Port 0: the first free one from kDefaultPort, so a second game on
     // this PC just takes the next port (the LAN search asks the range).
     const uint16_t first = port ? port : kDefaultPort;
     const uint16_t last = port ? port : static_cast<uint16_t>(kDefaultPort + kPortRange - 1);
     std::string lastError;
-    const bool fromTape = playingTape(); // a replay: the recording answers, no socket
+    [[maybe_unused]] const bool fromTape = playingTape(); // a replay: the recording answers, no socket (a browser only hosts those)
     for (uint32_t p = first; p <= last; ++p) {
         std::unique_ptr<net::ConditionedTransport> transport;
         std::unique_ptr<net::SecureTransport> secure;
         net::EnetTransport* raw = nullptr;
+        net::MultiTransport* both = nullptr; // with browser players
+#if KKE_NET_UDP
         if (!fromTape) {
             auto enet = std::make_unique<net::EnetTransport>();
             raw = enet.get();
             raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1)); // announce to VPN tunnels
-            transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
+            if (browserPlayers) {
+                // ENet for PCs and phones, WebSocket on the same number (TCP) for browsers.
+                std::vector<net::MultiTransport::Member> members;
+                members.push_back({ std::move(enet), {} });
+                members.push_back({ std::make_unique<net::WebSocketTransport>(), {} });
+                auto multi = std::make_unique<net::MultiTransport>(std::move(members));
+                both = multi.get();
+                transport = std::make_unique<net::ConditionedTransport>(std::move(multi));
+            } else {
+                transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
+            }
             transport->conditions = simulated;
             secure = std::make_unique<net::SecureTransport>(*transport); // a fresh key each time we host
         }
+#endif
         auto tape = makeTape(secure.get()); // what the server hears goes into the replay
         net::NetConfig config = m_config;
         config.inputReplay = inputReplay && m_rigid; // the players' movement runs in its world
@@ -250,6 +276,12 @@ bool NetModule::host(uint16_t port, std::string* error) {
         m_role = Role::Host;
         m_hostingReplay = config.inputReplay;
         m_status = "hosting on port " + std::to_string(p);
+        m_browserPort = 0;
+        if (both) {
+            for (const std::string& w : both->warnings()) log::get(name())->warn("No browser players: {}", w);
+            if (both->warnings().empty()) m_browserPort = static_cast<uint16_t>(p);
+        }
+        if (m_browserPort) m_status += " (browsers too)";
         if (!relay.empty() && m_enet) { // (not in a replay: nobody can join that)
             // A join code: friends type it, nobody forwards a port.
             m_relayHost = std::make_unique<net::RelayHost>(*m_enet);
@@ -269,8 +301,8 @@ bool NetModule::host(uint16_t port, std::string* error) {
             }
         }
         applyFollowers();
-        log::get(name())->info("Hosting '{}' on UDP port {} ({}{})", playerName, p, m_transport ? m_transport->backendName() : m_tape->backendName(),
-                               config.inputReplay ? ", input replay" : "");
+        log::get(name())->info("Hosting '{}' on UDP port {}{} ({}{})", playerName, p, m_browserPort ? " and TCP (browsers)" : "",
+                               m_transport ? m_transport->backendName() : m_tape->backendName(), config.inputReplay ? ", input replay" : "");
         return true;
     }
     if (error) *error = lastError;
@@ -283,6 +315,7 @@ bool NetModule::splitTypedAddress(const std::string& typed, std::string& address
     const std::string t = first == std::string::npos ? std::string() : typed.substr(first, typed.find_last_not_of(" \t") - first + 1);
     address = t;
     if (net::looksLikeJoinCode(t)) return true; // CODE or CODE@relay[:port]: NetModule::join reads it
+    if (net::ws::isUrl(t)) return true;         // ws://host:port/path: the URL says it all
     auto portOf = [&](const std::string& digits) {
         if (digits.empty() || digits.size() > 5 || digits.find_first_not_of("0123456789") != std::string::npos) return false;
         const int p = std::stoi(digits);
@@ -317,12 +350,21 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     leave();
     // The search's port goes to the connection: a host behind a firewall
     // has been announcing itself to it, so its firewall lets us in.
+#if KKE_NET_UDP
     m_search.reset();
+#endif
     const bool fromTape = playingTape(); // a replay: the recording answers, no socket
     std::unique_ptr<net::ConditionedTransport> transport;
     std::unique_ptr<net::SecureTransport> secure;
     net::EnetTransport* raw = nullptr;
-    if (!fromTape) {
+    if (!fromTape && (net::ws::isUrl(address) || !KKE_NET_UDP)) {
+        // ws://host:port/ : a host's browser port, or a server behind a web proxy.
+        transport = std::make_unique<net::ConditionedTransport>(std::make_unique<net::WebSocketTransport>());
+        transport->conditions = simulated;
+        secure = std::make_unique<net::SecureTransport>(*transport);
+    }
+#if KKE_NET_UDP
+    else if (!fromTape) {
         auto enet = std::make_unique<net::EnetTransport>();
         raw = enet.get();
         raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
@@ -330,6 +372,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
         transport->conditions = simulated;
         secure = std::make_unique<net::SecureTransport>(*transport);
     }
+#endif
     auto tape = makeTape(secure.get()); // what the client hears goes into the replay
     auto client = std::make_unique<net::NetClient>(*tape, m_config);
     std::string err;
@@ -339,11 +382,15 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
         awaitConnect = true; // the relay was asked live; the replay connects where and when the recording did
     } else if (net::looksLikeJoinCode(address)) {
         // A join code: ask the relay where it is first (updateRelayJoin connects).
+#if KKE_NET_UDP
         const auto target = net::parseJoinTarget(address, relay, &err);
-        if (target && raw->open(&err)) {
+        if (target && raw && raw->open(&err)) {
             byCode = std::make_unique<net::RelayJoin>(*raw);
             byCode->start(*target, m_config.gameId, now(), &err);
         }
+#else
+        err = "join codes need the PC version for now: type the host's address instead";
+#endif
         if (!byCode || byCode->state() == net::RelayJoin::State::Failed) {
             if (error) *error = err;
             m_status = "can't join: " + err;
@@ -460,6 +507,7 @@ void NetModule::leave() {
     m_secure.reset();
     m_transport.reset();
     m_enet = nullptr;
+    m_browserPort = 0;
     m_role = Role::Offline;
     m_status = "offline";
     m_remote.clear();
@@ -946,6 +994,7 @@ void NetModule::sendVoice(net::VoiceChannel channel, uint16_t seq, const std::ve
 }
 
 void NetModule::update(const UpdateContext& ctx) {
+#if KKE_NET_UDP
     if (m_browser && !m_browser->done()) {
         m_browser->update();
         if (m_browser->done()) {
@@ -956,6 +1005,7 @@ void NetModule::update(const UpdateContext& ctx) {
             log::get(name())->info("Server list: {}", m_browseStatus);
         }
     }
+#endif
     if (m_server) m_server->voice = voiceRules; // the host may change them while playing
     const double t = now();
     if (m_transport) m_transport->conditions = simulated;
@@ -1059,18 +1109,27 @@ void NetModule::searchLan() {
     if (m_role != Role::Offline) return;
     // One socket for the whole search: hosts on a VPN announce themselves
     // to it between searches, and what it found stays listed.
+#if KKE_NET_UDP
     if (!m_search) {
         m_search = std::make_unique<net::EnetTransport>();
         m_search->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
     }
     m_search->discover(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
     m_searchUntil = now() + 1.0;
+#endif
 }
 
-bool NetModule::searchingLan() const { return m_search && now() < m_searchUntil; }
+bool NetModule::searchingLan() const {
+#if KKE_NET_UDP
+    return m_search && now() < m_searchUntil;
+#else
+    return false; // a browser can't search the LAN
+#endif
+}
 
 std::vector<NetModule::LanGame> NetModule::lanGames() const {
     std::vector<LanGame> out;
+#if KKE_NET_UDP
     if (!m_search) return out;
     for (const auto& g : m_search->lanGames()) {
         // info = "name|players/max|gameId"
@@ -1088,13 +1147,19 @@ std::vector<NetModule::LanGame> NetModule::lanGames() const {
         l.ours = game == m_config.gameId;
         out.push_back(std::move(l));
     }
+#endif
     std::stable_partition(out.begin(), out.end(), [](const LanGame& g) { return g.ours; });
     return out;
 }
 
 void NetModule::lanSearchUi() {
+#if KKE_NET_UDP
     if (ui::button(fa::MagnifyingGlass, "Search LAN", "Look for games hosted on this network.")) searchLan();
     if (!m_search) return;
+#else
+    ImGui::TextDisabled("No LAN search in a browser: type the host's address");
+    return;
+#endif
     ImGui::SameLine();
     const std::vector<LanGame> games = lanGames();
     ImGui::TextDisabled(searchingLan() ? "searching..." : "%zu found", games.size());
@@ -1121,7 +1186,11 @@ void NetModule::lanSearchUi() {
 
 const std::vector<server::DirectoryEntry>& NetModule::directoryServers() const {
     static const std::vector<server::DirectoryEntry> none;
+#if KKE_NET_UDP
     return m_browser ? m_browser->servers() : none;
+#else
+    return none;
+#endif
 }
 
 bool NetModule::browseDirectory(const std::string& directory, std::string* error) {
@@ -1132,6 +1201,11 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
         if (error) *error = m_browseStatus;
         return false;
     }
+#if !KKE_NET_UDP
+    m_browseStatus = "no server lists in a browser yet: type the server's address";
+    if (error) *error = m_browseStatus;
+    return false;
+#else
     if (!m_browser) m_browser = std::make_unique<server::DirectoryBrowser>();
     std::string e;
     if (!m_browser->query(host, port, m_config.gameId, &e)) {
@@ -1142,6 +1216,7 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
     m_browseStatus = "asking " + directory + "...";
     m_browseUntil = now() + 3.0;
     return true;
+#endif
 }
 
 void NetModule::directoryUi() {
@@ -1154,8 +1229,7 @@ void NetModule::directoryUi() {
     ImGui::EndDisabled();
     if (!m_browseStatus.empty()) ImGui::TextDisabled("%s", m_browseStatus.c_str());
     else if (m_directoryInput[0] == 0) ImGui::TextDisabled("No server list set: type a directory's address (docs/SERVER_HOSTING.md)");
-    if (!m_browser) return;
-    for (const server::DirectoryEntry& e : m_browser->servers()) {
+    for (const server::DirectoryEntry& e : directoryServers()) {
         ImGui::PushID(static_cast<int>(e.port) ^ static_cast<int>(std::hash<std::string>{}(e.address)));
         const bool sameVersion = e.protocol == net::kProtocolVersion;
         const bool full = e.maxPlayers > 0 && e.players >= e.maxPlayers;

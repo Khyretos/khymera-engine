@@ -151,6 +151,12 @@ public:
     std::vector<LanGame> lanGames() const;
     std::string relay;               // "host[:port]": join codes (hosting gets one; joining one asks here unless it names a relay)
     std::string joinCode() const;    // while hosting with a relay: "K7M-Q2P@relay" once it gave one
+    // Browser players (cross-play, docs/NETWORKING.md "Browser players"):
+    // hosting also listens for WebSocket on the same port number over TCP,
+    // so a web build can join with the host's address. KKE_NET_BROWSERS=0
+    // turns it off. Joining takes "ws://..." addresses too.
+    bool browserPlayers = true;
+    uint16_t browserPort() const { return m_browserPort; } // while hosting: the TCP port browsers join (0 = none)
     std::string playerCharacter;     // what others should draw you as ("" = the game's default)
 
     // --- the game's side
@@ -292,6 +298,7 @@ private:
     std::string m_serverMessage; // the last kEventServerMessage (a dedicated server's MOTD, "say")
     std::unique_ptr<net::ConditionedTransport> m_transport;
     net::EnetTransport* m_enet = nullptr; // inside m_transport
+    uint16_t m_browserPort = 0;           // TCP port browsers join on while hosting, 0 = none
     std::unique_ptr<net::SecureTransport> m_secure;   // over m_transport
     std::unique_ptr<net::TapeTransport> m_tape;       // over m_secure (or alone, playing a replay): what the server / client use
     // Replays: the connection is recorded / played from the replay.
@@ -304,9 +311,11 @@ private:
     void updateRelayJoin(double t);
     std::unique_ptr<net::NetServer> m_server;
     std::unique_ptr<net::NetClient> m_client;
+#if KKE_NET_UDP // a browser has neither (docs/WEB.md "Online play")
     std::unique_ptr<net::EnetTransport> m_search; // LAN search while offline
-    double m_searchUntil = 0.0;
     std::unique_ptr<server::DirectoryBrowser> m_browser; // the server list, while asking and after
+#endif
+    double m_searchUntil = 0.0;
     std::string m_browseStatus;
     double m_browseUntil = 0.0;
 

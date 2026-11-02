@@ -37,6 +37,14 @@ option(KKE_ENABLE_VALIDATION "Enable Vulkan validation layers in debug" ON)
 option(ENGINE_ENABLE_LUA "Lua 5.4 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
 option(KKE_ENABLE_NET "Networking over ENet (MIT): kke::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 150 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
+# A browser has no UDP: a web build keeps NetModule on the WebSocket
+# transport (joining only) and leaves out ENet, servers and the games
+# that need them (docs/WEB.md "Online play").
+if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
+    set(KKE_NET_UDP ON)
+else()
+    set(KKE_NET_UDP OFF)
+endif()
 option(KKE_ENABLE_VOICE "Voice chat: Opus (BSD) codec, VoiceModule (docs/NETWORKING.md \"Voice\"). Needs KKE_ENABLE_NET." ON)
 option(KKE_ENABLE_VALKEY "Storage on a Valkey/Redis server (hiredis, BSD; docs/STORAGE.md)" ON)
 option(KKE_ENABLE_POSTGRES "Storage in PostgreSQL (needs the system libpq, e.g. apt install libpq-dev; docs/STORAGE.md)" OFF)
@@ -707,7 +715,7 @@ endif()
 # CMake versions we require); the HAS_* feature macros are what its
 # configure script would find on any current Linux/macOS libc.
 # ---------------------------------------------------------------------------
-if(KKE_ENABLE_NET)
+if(KKE_NET_UDP)
     FetchContent_Declare(
         enet
         GIT_REPOSITORY https://github.com/lsalzman/enet.git
@@ -1313,7 +1321,10 @@ if(KKE_ENABLE_BENCHMARKS)
     add_subdirectory(benchmarks)
 endif()
 add_subdirectory(tools/audio_preview)
-if(KKE_ENABLE_NET)
+if(EMSCRIPTEN AND KKE_ENABLE_NET)
+    add_subdirectory(tools/web_net_probe) # online play in a browser, end to end
+endif()
+if(KKE_NET_UDP)
     add_subdirectory(tools/kke_server)
     add_subdirectory(tools/send_run)
 endif()
@@ -1376,25 +1387,25 @@ endif()
 # Climb Race: a generated mountain face, climbed hold by hold, against a
 # rival (games/climb_race/README.md). Jolt: the rock and the climbers;
 # networking: it always adds kke::NetModule (online races).
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
+if(KKE_ENABLE_JOLT AND KKE_NET_UDP)
     add_subdirectory(games/climb_race)
 endif()
 # Racing: oval, drift and drag races on Jolt's vehicle physics, with dents
 # and smoke (games/racing/README.md). Networking: Host / Join online.
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
+if(KKE_ENABLE_JOLT AND KKE_NET_UDP)
     add_subdirectory(games/racing)
 endif()
 # Flying: stunt planes over a generated island, gamepads, keyboard and
 # mouse or flight sticks (games/flying_demo/README.md). Networking: it
 # always adds kke::NetModule (online flights).
-if(KKE_ENABLE_NET)
+if(KKE_NET_UDP)
     add_subdirectory(games/flying_demo)
 endif()
 # Party: a show of minigames (obstacle course, flaming jump rope, glass
 # bridge, ...) on jelly beans, split screen and online (games/party/README.md).
 # Jolt: the levels and the beans; networking: it always adds kke::NetModule;
 # voice: proximity voice chat, its HUD and mutes are part of the game.
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
+if(KKE_ENABLE_JOLT AND KKE_NET_UDP AND KKE_ENABLE_VOICE)
     add_subdirectory(games/party)
 endif()
 # Procedural animation: creatures with no clips, hit reactions on joint
@@ -1427,7 +1438,7 @@ if(KKE_ENABLE_JOLT)
 endif()
 # Rollback Fight: one on one online with rollback netcode (games/rollback_fight/README.md).
 # Networking: ENet, the relay's join codes and matchmaking.
-if(KKE_ENABLE_NET)
+if(KKE_NET_UDP)
     add_subdirectory(games/rollback_fight)
 endif()
 # Goblin Horde: waves of goblins on the AI core and kke::Combat
@@ -1438,7 +1449,7 @@ endif()
 
 # Tennis: singles and doubles with a FEMFX rubber ball (games/tennis/README.md).
 # Jolt: the players and fences; FEMFX: the ball; networking: online matches.
-if(KKE_ENABLE_JOLT AND KKE_ENABLE_FEMFX AND KKE_ENABLE_NET)
+if(KKE_ENABLE_JOLT AND KKE_ENABLE_FEMFX AND KKE_NET_UDP)
     add_subdirectory(games/tennis)
 endif()
 

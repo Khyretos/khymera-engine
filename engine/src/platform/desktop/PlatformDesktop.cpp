@@ -31,6 +31,8 @@
 #endif
 #if defined(__APPLE__)
 #include <stdlib.h> // arc4random_buf
+#elif defined(__EMSCRIPTEN__)
+#include <sys/random.h> // getentropy: the browser's crypto.getRandomValues
 #elif defined(__linux__)
 #if defined(__ANDROID__)
 #include <android/log.h>
@@ -128,6 +130,15 @@ bool secureRandom(uint8_t* out, size_t size, std::string* error) {
 #elif defined(__APPLE__)
     (void)error;
     arc4random_buf(out, size);
+    return true;
+#elif defined(__EMSCRIPTEN__)
+    // The browser's crypto.getRandomValues, 256 bytes at most per call.
+    for (size_t got = 0; got < size; got += 256) {
+        if (getentropy(out + got, std::min<size_t>(256, size - got)) != 0) {
+            fail(error, "the browser gave no secure random numbers");
+            return false;
+        }
+    }
     return true;
 #elif defined(__linux__)
     size_t got = 0;

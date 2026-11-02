@@ -198,6 +198,10 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         if (j["clientScores"].is_boolean()) clientScores = j["clientScores"].get<bool>();
         else errors.push_back("server.json \"clientScores\": expected true or false");
     }
+    if (j.contains("browsers")) {
+        if (j["browsers"].is_boolean()) browsers = j["browsers"].get<bool>();
+        else errors.push_back("server.json \"browsers\": expected true or false");
+    }
     if (j.contains("fogOfWar")) {
         if (j["fogOfWar"].is_boolean()) fogOfWar = j["fogOfWar"].get<bool>();
         else errors.push_back("server.json \"fogOfWar\": expected true or false");
@@ -218,7 +222,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         }
     }
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
-                                                "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage",
+                                                "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes" };
     for (auto it = j.begin(); it != j.end(); ++it)
         if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
@@ -283,6 +287,8 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     if (const char* v = get("KKE_SERVER_PUBLIC"); v && !parseBool(v, isPublic)) errors.push_back(std::string("KKE_SERVER_PUBLIC='") + v + "': expected true or false");
     if (const char* v = get("KKE_SERVER_CLIENT_SCORES"); v && !parseBool(v, clientScores))
         errors.push_back(std::string("KKE_SERVER_CLIENT_SCORES='") + v + "': expected true or false");
+    if (const char* v = get("KKE_SERVER_BROWSERS"); v && !parseBool(v, browsers))
+        errors.push_back(std::string("KKE_SERVER_BROWSERS='") + v + "': expected true or false");
     if (const char* v = get("KKE_SERVER_FOG_OF_WAR"); v && !parseBool(v, fogOfWar))
         errors.push_back(std::string("KKE_SERVER_FOG_OF_WAR='") + v + "': expected true or false");
     return errors.size() == before;
@@ -340,6 +346,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--public") isPublic = true;
         else if (a == "--client-scores") clientScores = true;
         else if (a == "--fog-of-war") fogOfWar = true;
+        else if (a == "--no-browsers") browsers = false;
         else if (a == "--config") { value(v); } // read before the layers are applied (kke_server's main)
         else errors.push_back(a + ": unknown option (--help lists them)");
     }
@@ -402,7 +409,7 @@ std::string ServerConfig::describe() const {
     for (const std::string& dir : directories) d += (d.empty() ? "" : ", ") + dir;
     std::string out = "name '" + name + "'";
     if (hasGameSocket())
-        out += ", game '" + game + "', UDP port " + std::to_string(port) + ", " + std::to_string(maxPlayers) + " players, password " + (password.empty() ? "none" : "***");
+        out += ", game '" + game + "', UDP port " + std::to_string(port) + (browsers ? " (browsers: TCP " + std::to_string(port) + ")" : "") + ", " + std::to_string(maxPlayers) + " players, password " + (password.empty() ? "none" : "***");
     out += "\n  roles: " + r + "\n  save folder: " + saveDir;
     if (!storage.empty()) {
         std::string shown = storage;
@@ -456,12 +463,13 @@ std::string ServerConfig::usage() {
            "  --relay-port N        UDP port of this server's relay role (default 27970)\n"
            "  --relay-slots N       relay role: players relayed at once, one UDP port each above it (default 64)\n"
            "  --fog-of-war          physics: send each player only who they could see or hear\n"
+           "  --no-browsers         don't take browser players (WebSocket on TCP --port)\n"
            "  --storage URL         sqlite:FILE (default save/server.db), valkey://HOST:PORT, postgres://...\n"
            "  --backups N           copies of the store kept in SAVE_DIR/backups (default 5, 0 = none)\n"
            "  --backup-minutes N    how often one is made (default 60)\n"
            "Environment: KKE_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
            "  _SCENE, _SCRIPTS, _SAVE_DIR, _DIRECTORIES, _DIRECTORY_PORT, _PUBLIC, _CLIENT_SCORES,\n"
-           "  _FOG_OF_WAR, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
+           "  _FOG_OF_WAR, _BROWSERS, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
            "  _BACKUPS, _BACKUP_MINUTES\n"
            "  (flags win over them).\n";
 }

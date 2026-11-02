@@ -33,6 +33,7 @@ struct ServerConfig {
     uint16_t tickRate = 60;            // server updates per second
     std::string storage;               // where the server keeps data (docs/STORAGE.md); "" = sqlite:<saveDir>/server.db
     bool clientScores = false;         // leaderboard: players may send their own scores (easy to cheat; see the docs)
+    bool browsers = true;              // also take browser players: WebSocket on TCP `port` (docs/SERVER_HOSTING.md "Browser players")
     bool fogOfWar = false;             // physics: each player is only sent the players they could see or hear (docs/ANTI_CHEAT.md)
     uint16_t backups = 5;              // copies of the store kept in <saveDir>/backups (0 = none); the oldest goes
     uint16_t backupMinutes = 60;       // how often one is made (and one on stop)

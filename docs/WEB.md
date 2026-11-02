@@ -93,12 +93,31 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
 - **Hardware target:** `web` (kke/HardwareTarget.h): 1024 shadow tiles, no
   fps cap.
 
+## Online play
+
+A web build joins games over WebSocket (`kke::net::WebSocketTransport`
+on the browser's own WebSocket); every host on a PC and every
+`kke_server` listens for it beside ENet, so browser and PC players share
+a match (NETWORKING.md "Browser players"). Type the host's address as on
+a PC, or a `ws://`/`wss://` URL; developer builds also take it from the
+page address: `index.html?KKE_NET=join:ws://192.168.1.20:27960/`.
+
+`tools/web_net_probe` checks it end to end: the engine's client
+(WebSocket, encryption, NetClient) compiled to WebAssembly joins a
+desktop `kke_server` in Chromium and walks a circle:
+
+```sh
+emcmake cmake --preset web && cmake --build build-web --target web_net_probe
+build/bin/kke_server --port 27960 &                 # a desktop build
+python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=... id=...
+```
+
 ## Not on the web (yet)
 
 | What | Why | Plan |
 |---|---|---|
-| Online play | ENet is UDP; browsers have only WebSocket and WebTransport | A WebSocket transport for NetModule, and our relay speaking it |
-| Voice chat, Valkey and Postgres storage | Sockets | With the WebSocket transport (voice), never (servers) |
+| Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
+| Voice chat, Valkey and Postgres storage | Sockets | Voice over the WebSocket transport later; never (servers) |
 | FEMFX (melting, deformable objects) | x86 AVX code | The SIMD port (P2, sse2neon/SIMDe also gives WebAssembly SIMD) |
 | Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |

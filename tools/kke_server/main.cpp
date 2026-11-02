@@ -11,6 +11,7 @@
 #include "kke/AssetCatalog.h"
 #include "kke/DataFile.h"
 #include "kke/net/EnetTransport.h"
+#include "kke/net/WebSocketTransport.h"
 #include "kke/server/DedicatedServer.h"
 
 #include <atomic>
@@ -110,10 +111,17 @@ int main(int argc, char** argv) {
     const std::string exeDir = std::filesystem::path(argv[0]).parent_path().string();
     const std::string assets = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exeDir);
 
-    kke::net::EnetTransport transport;
+    // ENet for PCs and phones; WebSocket on the same port number (TCP) for
+    // games in a browser, unless --no-browsers.
+    auto enetOwned = std::make_unique<kke::net::EnetTransport>();
+    kke::net::EnetTransport& enet = *enetOwned;
+    std::vector<kke::net::MultiTransport::Member> members;
+    members.push_back({ std::move(enetOwned), {} });
+    if (config.browsers) members.push_back({ std::make_unique<kke::net::WebSocketTransport>(), {} });
+    kke::net::MultiTransport transport(std::move(members));
     DedicatedServer server(config, transport, assets);
-    server.setRawSocket(&transport); // join codes: relay datagrams on the game's own socket
-    transport.realAddress = [&server](const std::string& host, uint16_t port) { return server.relayedAddress(host, port); };
+    server.setRawSocket(&enet); // join codes: relay datagrams on the game's own socket
+    enet.realAddress = [&server](const std::string& host, uint16_t port) { return server.relayedAddress(host, port); };
     server.log = [](const std::string& s) { say("info", s); };
     server.warn = [](const std::string& s) { say("warn", s); };
     say("info", "kke_server starting: " + config.describe());
@@ -122,8 +130,10 @@ int main(int argc, char** argv) {
         say("error", "not started");
         return 1;
     }
+    for (const std::string& w : transport.warnings()) say("warn", "no browser players: " + w);
     if (config.hasGameSocket())
         say("info", "ready: players join on UDP port " + std::to_string(config.port) +
+                        (config.browsers && transport.warnings().empty() ? ", browsers on TCP " + std::to_string(config.port) : "") +
                         (config.relay.empty() ? "" : ", or by join code once the relay gives one") + " (type help for commands)");
     if (config.hasRole("relay")) say("info", "relay ready on UDP " + std::to_string(config.relayPort) + "-" + std::to_string(config.relayPort + config.relaySlots));
 

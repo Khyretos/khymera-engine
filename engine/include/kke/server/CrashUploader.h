@@ -47,7 +47,7 @@ private:
 // For kke::crash::setUploader: each call connects to `address` ("host:port")
 // as a player of `gameId`, sends the one file and waits for the server's word
 // (`timeoutSeconds` at most). True when the server stored it. Only built with
-// KKE_ENABLE_NET; without it the uploader always says no.
+// KKE_ENABLE_NET (not in a browser); without it the uploader always says no.
 crash::Uploader crashServerUploader(const std::string& address, const std::string& gameId, const std::string& password = {},
                                     double timeoutSeconds = 120.0);
 

@@ -130,6 +130,7 @@ set(ENGINE_SOURCES
     src/net/Relay.cpp
     src/net/RollbackLink.cpp
     src/net/TapeTransport.cpp
+    src/net/WebSocket.cpp
     src/net/Matchmaking.cpp
     src/net/SyncedTables.cpp
     src/server/ServerConfig.cpp
@@ -595,10 +596,20 @@ else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=0)
 endif()
 
-if(KKE_ENABLE_NET)
-    target_sources(kke_engine PRIVATE src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp
+if(KKE_ENABLE_NET AND EMSCRIPTEN)
+    # A browser has no UDP: online play there is the WebSocket transport
+    # only, joining hosts and servers that listen for browsers (docs/WEB.md
+    # "Online play"). No ENet, LAN search, server lists, servers or voice.
+    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp)
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=0 KKE_ENABLE_VOICE=0)
+    target_link_options(kke_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
+    if(KKE_ENABLE_JOLT)
+        target_sources(kke_engine PRIVATE src/modules/NetModule.cpp)
+    endif()
+elseif(KKE_ENABLE_NET)
+    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp
         src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1)
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=1)
     target_link_libraries(kke_engine PUBLIC kke_enet)
     if(WIN32)
         target_link_libraries(kke_engine PRIVATE iphlpapi) # GetAdaptersAddresses: the networks a search asks
@@ -617,7 +628,7 @@ if(KKE_ENABLE_NET)
         target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
     endif()
 else()
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=0)
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=0 KKE_NET_UDP=0)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
 endif()
 
@@ -653,7 +664,7 @@ endif()
 
 if(ENGINE_ENABLE_LUA)
     target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/ScriptBehavior.cpp src/ScriptTimeline.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptBindings.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptReplication.cpp)
-    if(KKE_ENABLE_NET)
+    if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(kke_engine PRIVATE src/server/ServerScripts.cpp)
     endif()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=1)

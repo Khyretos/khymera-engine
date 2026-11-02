@@ -37,6 +37,7 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 | `KKE_NET_JITTER` | ± random ms per packet (reorders unreliable packets) |
 | `KKE_NET_LOSS` | percent of unreliable packets dropped |
 | `KKE_NET_REPLAY` | `1`: host with input replay (competitive; see "Input replay") |
+| `KKE_NET_BROWSERS` | `0`: hosting doesn't listen for browser players (WebSocket on TCP, "Browser players") |
 
 A host takes UDP port 27960, or the next free one up to 27975, so several
 hosts can run on one PC and the LAN search still finds all of them. Over
@@ -44,6 +45,54 @@ the internet without a shared network, use a join code: with a relay set,
 the host's panel shows a code like `K7M-Q2P@relay.example.org` and
 friends type it in the Address box instead of an address; nobody
 forwards a port (docs/SERVER_HOSTING.md "Join codes").
+
+## Browser players
+
+A game exported to the web (docs/WEB.md) plays online with everyone else:
+a browser has no UDP, so it joins over WebSocket, and every host and
+`kke_server` listens for WebSocket on the same port number over TCP
+beside ENet. PC, phone, Mac and browser players are in one match; the
+game sees one list of players and nothing else changes (cross-play).
+
+- **Hosting** (NetModule, `kke_server`): ENet on UDP 27960 and WebSocket
+  on TCP 27960, through `kke::net::MultiTransport`. `browserPlayers =
+  false` or `KKE_NET_BROWSERS=0` turns the WebSocket side off; a server
+  takes `--no-browsers`, `"browsers": false` or `KKE_SERVER_BROWSERS=0`.
+  If the TCP port is taken, hosting still works for ENet players and the
+  log says why browsers can't join.
+- **Joining from a browser**: type the host's address as on a PC (the
+  web build always joins over WebSocket), or a URL: `ws://host:27960/`,
+  or `wss://play.example.org/kk` for a server behind a web proxy. A page
+  served over https may only open `wss://`, so a bare address there
+  becomes `wss://` (SERVER_HOSTING.md "Browser players").
+- **Joining from a PC with a URL**: `ws://...` addresses work on the
+  desktop too (handy to test a host's browser port); `wss://` needs the
+  browser build, which has TLS.
+- **What a browser can't do**: host, search the LAN, read a server
+  list, use join codes (the relay speaks UDP) or voice chat. Those need
+  the PC build for now.
+- **The wire**: one binary WebSocket message per game message, its first
+  byte the channel. WebSocket is TCP, so the unreliable channel arrives
+  too, in order; when a slow link backs a socket up past 64 KB,
+  unreliable messages are dropped instead of queued, as UDP would lose
+  them, so snapshots never wait behind old ones. Pings every second
+  measure the round trip (on a host and server; a browser hides its
+  pings, so a browser player's panel shows no round trip); 10 s of
+  silence ends the connection. The
+  encryption layer (SecureTransport, "Encryption") runs on top as it
+  does on ENet.
+- **Chrome's local network check**: a page from the internet that opens
+  a connection to a LAN address (`192.168.x.x`) or this PC makes Chrome
+  ask the player to allow local network access. A page served from the
+  same machine or network (`web/serve.py`) doesn't ask.
+
+Tested in `tests/test_websocket.cpp`: the RFC 6455 handshake key, frame
+and SHA-1 vectors, broken frames refused, real sockets on 127.0.0.1 (both
+channels, round trip, hanging up, a full host, nobody listening), ENet and
+WebSocket players on one host, and a PC player and a browser player in one
+NetServer game seeing each other move. `tools/web_net_probe` runs the
+engine's client code compiled to WebAssembly in Chromium against a
+desktop `kke_server` (WEB.md "Online play").
 
 ## Finding games
 

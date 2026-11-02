@@ -200,6 +200,30 @@ kke_send_run localhost:27960 kompas-oval-3 run.kkereplay --name Kees --game raci
 # verified: 37683 on kompas-oval-3, place 1
 ```
 
+## Browser players
+
+A `kke_server` also takes players whose game runs in a web browser
+(docs/WEB.md): beside ENet on UDP `port` it listens for WebSocket on TCP
+`port`, and they play in the same game as everyone else
+(NETWORKING.md "Browser players"). Open TCP `port` as well as UDP, or turn
+it off with `--no-browsers` (`"browsers": false`, `KKE_SERVER_BROWSERS=0`).
+
+A page served over https (itch.io, your own site) may only open `wss://`,
+which needs a certificate. Put a web server that has one in front of the
+game port; [Caddy](https://caddyserver.com) (Apache-2.0) gets the
+certificate by itself:
+
+```
+play.example.org {
+    reverse_proxy /kk 127.0.0.1:27960
+}
+```
+
+Players then join `wss://play.example.org/kk`. The server takes a
+player's address from the proxy's `X-Forwarded-For` (only from a proxy on
+the same machine), so bans and logs see the player, not the proxy. Pages on plain http (a
+LAN party, `web/serve.py`) join `ws://server:27960/` directly.
+
 ## Join codes
 
 Like Core Keeper's Game ID: the server gets a short code, players type it,

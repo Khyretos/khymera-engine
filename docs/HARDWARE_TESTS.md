@@ -40,6 +40,28 @@ them): a `.txt` to read and a `.json` for analysis, including your CPU,
 GPU, driver, RAM, OS and build type. Paste either file back instead of
 log lines.
 
+### HW-023 · Cross-play: PC, phone and browser in one game (dev box + phone)
+
+ENG-F59, NETWORKING.md "Browser players". The sandbox checked a PC player
+and a browser-style player in one game on 127.0.0.1, a real Chromium's
+WebSocket handshake with kke_server, and the engine's client compiled to
+WebAssembly joining kke_server (tools/web_net_probe). On real machines:
+
+```bash
+# 1. A server on the dev box that takes both kinds of player.
+build/bin/kke_server --port 27960 --name CrossPlay        # log: "browsers on TCP 27960"
+# 2. The browser probe against it (any Chrome or Chromium on this PC).
+python3 tools/web_net_probe/run_probe.py build-web --url ws://127.0.0.1:27960/
+#    expect: PROBE OK players=... id=..., and "player N joined" in the server log
+# 3. The same from the phone's Chrome, over the LAN (Chrome asks to allow
+#    local network access the first time): serve build-web/bin with
+#    run_probe.py's page on 0.0.0.0, or copy web_net_probe.* next to the
+#    web export and open .../web_net_probe.html?url=ws://<dev box LAN IP>:27960/
+# 4. While the probe walks its circle, join the same server from a PC game
+#    (KKE_NET=join:127.0.0.1:27960 ./kke_demo) and from the phone APK:
+#    every player should see the browser player walking.
+```
+
 ### HW-022 · Variable-rate shading on the RX 9070 XT (dev box)
 
 ENG-F06, RENDERING_PRINCIPLES.md §11. Lavapipe has no shading-rate image,
