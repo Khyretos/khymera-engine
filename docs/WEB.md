@@ -167,13 +167,42 @@ build/bin/kke_server --port 27960 &                 # a desktop build
 python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=... id=...
 ```
 
+## Soft bodies (FEMFX)
+
+A web build with `-DKKE_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
+its x86 SSE/AVX2 code runs on WebAssembly SIMD through SIMDe, as on phones
+(external/simde/KKE_VENDORED.md). Every library in a web build is compiled
+with `-msimd128` (cmake/web.cmake; every current browser has it), Jolt uses
+its SSE 4.2 path there too (`USE_WASM_SIMD`).
+
+Checked with `kke_physics_lab` in Node against the x86 build on the same PC:
+
+| Check | x86 (AVX2) | WebAssembly |
+|---|---|---|
+| Resting stress, grid crate (decides whether a prop breaks under its own weight) | 369598 | 368830 (0.2% lower) |
+| Resting stress, snapped crates, 3 seeds | 473991 / 582630 / 663943 | 473040 / 582430 / 655110 |
+| Crate shot at 18 m/s: strength where it stops breaking | between 100000 and 300000 | the same |
+| Fracture drops, pieces (Voronoi / splinters / shards / glass) | 16.0 / 28.7 / 37.7 / 32.0 | 16.0 / 29.0 / 35.3 / 32.3 |
+| Step time, fracture drops (one thread) | 0.04-0.16 ms | 0.08-0.32 ms (about 2x) |
+
+Piece counts differ by a piece or two, as on ARM: float rounding decides
+which crack opens first. To repeat it: `emcmake cmake --preset web
+-DKKE_ENABLE_FEMFX=ON`, build `kke_physics_lab`, then `node
+kke_physics_lab.js rest 3` (also `freefall`, `shoot voronoi 18`, `fracture
+all 3 1`) next to the same commands on a desktop build.
+
+Two things were needed: SIMDe's plain vector types (`SIMDE_NO_NATIVE`; with
+WebAssembly's own type `__m128` and `__m128i` are the same type and FEMFX
+overloads on them), and `-fhonor-nans -fhonor-infinities` after FEMFX's
+`-ffast-math` (without them every stress read about 250000).
+
 ## Not on the web (yet)
 
 | What | Why | Plan |
 |---|---|---|
 | Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
 | Voice chat, Valkey and Postgres storage | Sockets | Voice over the WebSocket transport later; never (servers) |
-| FEMFX (melting, deformable objects) | x86 AVX code | The SIMD port (P2, sse2neon/SIMDe also gives WebAssembly SIMD) |
+| Drawing FEMFX bodies | The physics module draws with Vulkan only, so the GL tier leaves it out (the simulation itself runs, see "Soft bodies") | Its drawing on the GL tier (ENG-G11 part 2) |
 | Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
 | Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |

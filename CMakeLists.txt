@@ -75,7 +75,9 @@ include(cmake/web.cmake) # the web export's compile and link flags (EMSCRIPTEN o
 # On other CPUs (arm64 phones) SIMDe turns the x86 intrinsics into NEON
 # (external/simde/KKE_VENDORED.md); AMD's code casts __m128 to __m128i by
 # reference, which NEON's vector types don't allow under strict aliasing.
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86|x86)$")
+# In a browser (Emscripten) SIMDe builds them from WebAssembly's 128-bit
+# SIMD instead (-msimd128: every current browser has it).
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86|x86)$" AND NOT EMSCRIPTEN)
     set(KKE_FEMFX_X86 ON)
 else()
     set(KKE_FEMFX_X86 OFF)
@@ -84,6 +86,8 @@ if(MSVC)
     set(KKE_FEMFX_SIMD_FLAGS /arch:AVX2)
 elseif(KKE_FEMFX_X86)
     set(KKE_FEMFX_SIMD_FLAGS -mavx2 -mfma)
+elseif(EMSCRIPTEN)
+    set(KKE_FEMFX_SIMD_FLAGS -msimd128 -fno-strict-aliasing)
 else()
     set(KKE_FEMFX_SIMD_FLAGS -fno-strict-aliasing)
 endif()
@@ -1236,6 +1240,11 @@ if(KKE_ENABLE_JOLT)
     set(JPH_USE_MTL OFF CACHE BOOL "" FORCE)
     # Same SSE4.2/AVX level everywhere Jolt is used; x86 builds only
     # (ARM builds use Jolt's NEON path automatically).
+    if(EMSCRIPTEN)
+        # In a browser, WebAssembly SIMD through Jolt's SSE 4.2 code
+        # (cmake/web.cmake turns -msimd128 on for everything).
+        set(USE_WASM_SIMD ON CACHE BOOL "" FORCE)
+    endif()
     FetchContent_Declare(
         JoltPhysics
         GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics.git

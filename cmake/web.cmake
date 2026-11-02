@@ -25,6 +25,11 @@ add_link_options(-pthread)
 # below), which WebAssembly's own exceptions don't yet.
 add_compile_options(-fexceptions)
 add_link_options(-fexceptions)
+# WebAssembly SIMD (128-bit), for every library: every current browser has it
+# (Chrome 91, Firefox 89, Safari 16.4). Jolt uses it through its SSE 4.2
+# path (USE_WASM_SIMD) and FEMFX through SIMDe. All code must agree: a
+# vector passed between code built with and without it doesn't link.
+add_compile_options(-msimd128)
 
 # One .wasm per game: no shared libraries on the web (RmlUi's
 # BUILD_SHARED_LIBS=ON cache option would make bin/librmlui.so a side module).

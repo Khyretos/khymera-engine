@@ -375,7 +375,7 @@ namespace AMD
         FM_ASSERT(sizeof(FmRigidBody) == srcBufferNumBytes);
 
         // Copy buffer
-        memcpy(dstRigidBody, srcBuffer, srcBufferNumBytes);
+        memcpy(static_cast<void*>(dstRigidBody), srcBuffer, srcBufferNumBytes);
     }
 
     size_t FmGetSceneSerializedRigidBodiesSize(const FmScene& scene)

@@ -19,6 +19,13 @@ Off x86 FEMFX and everything that includes its headers is built with
 AMD's code reinterprets `__m128` as `__m128i` through casts, which x86's
 own vector types allow (`may_alias`) and NEON's types do not.
 
+WebAssembly (web builds with FEMFX, docs/WEB.md "Soft bodies"): FEMFX is
+built with `SIMDE_NO_NATIVE` there, because WebAssembly's one vector type
+`v128_t` would make `__m128` and `__m128i` the same type and FEMFX overloads
+on the two; clang still turns SIMDe's plain vector code into WebAssembly
+SIMD (`-msimd128`). FEMFX keeps `-ffast-math` but adds `-fhonor-nans
+-fhonor-infinities` on the web: SIMDe's plain-C paths need them.
+
 To check the port on a PC: build FEMFX with `-DKKE_FEMFX_FORCE_SIMDE
 -DSIMDE_NO_NATIVE -fno-strict-aliasing` (SIMDe's plain C paths on x86) and
 compare `kke_physics_lab` with the native build; the numbers differ only by

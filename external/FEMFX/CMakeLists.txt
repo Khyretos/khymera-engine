@@ -74,6 +74,14 @@ target_compile_definitions(femfx PUBLIC WIN32 NOMINMAX $<$<NOT:$<CXX_COMPILER_ID
 if(NOT KKE_FEMFX_X86)
     target_include_directories(femfx SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../simde)
 endif()
+# In a browser SIMDe would type both __m128 and __m128i as WebAssembly's one
+# v128_t, and FEMFX overloads on the two (simd_getelem_epi32, Soa4Bool), so
+# that fails to compile. SIMDE_NO_NATIVE gives two distinct 128-bit vector
+# types; clang still turns their operations into wasm SIMD (-msimd128).
+# PUBLIC: every file that includes FEMFX must see the same types.
+if(EMSCRIPTEN)
+    target_compile_definitions(femfx PUBLIC SIMDE_NO_NATIVE)
+endif()
 
 if(MSVC)
     # The original Windows build's settings (premake5.lua): AVX2, fast math.
@@ -106,6 +114,14 @@ target_compile_options(femfx PRIVATE
     # that. Release/RelWithDebInfo already carry their own -O flags.
     $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>
 )
+if(EMSCRIPTEN)
+    # In a browser, fast math must still honour NaN and infinity: SIMDe's
+    # plain-C fallbacks build masks and limits from them, and without these
+    # every stress came out near 250000 (a resting crate read as about to
+    # break). With them, kke_physics_lab in Node matches the x86 build:
+    # resting stress within 0.2-1.3%, the same break strengths (docs/WEB.md).
+    target_compile_options(femfx PRIVATE -fhonor-nans -fhonor-infinities)
+endif()
 endif()
 
 set_target_properties(femfx PROPERTIES

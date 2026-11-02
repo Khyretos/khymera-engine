@@ -127,7 +127,7 @@ private:
     std::vector<std::unique_ptr<Entry>> m_entries;
     std::vector<ModelModule::InstanceId> m_lost;
     std::unique_ptr<RigidBreakables> m_rigid;
-    double m_lastUpdate = -1.0;
+    [[maybe_unused]] double m_lastUpdate = -1.0; // the Jolt pieces only (unused with FEMFX)
     Entry* find(ModelModule::InstanceId instance) const;
 };
 

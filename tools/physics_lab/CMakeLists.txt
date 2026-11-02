@@ -6,3 +6,9 @@ target_link_libraries(kke_physics_lab PRIVATE kke_engine femfx)
 set_target_properties(kke_physics_lab PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_options(kke_physics_lab PRIVATE ${KKE_FEMFX_SIMD_FLAGS})
 target_compile_definitions(kke_physics_lab PRIVATE WIN32 NOMINMAX $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:__forceinline=inline>)
+if(EMSCRIPTEN)
+    # Runs in Node (node kke_physics_lab.js rest 3), to check FEMFX's
+    # WebAssembly build against a PC's (docs/WEB.md "Soft bodies").
+    target_link_options(kke_physics_lab PRIVATE -sINITIAL_MEMORY=1024MB -sSTACK_SIZE=1MB
+        -sDEFAULT_PTHREAD_STACK_SIZE=1MB -sPTHREAD_POOL_SIZE=8 -sEXIT_RUNTIME=1 -sNODERAWFS=1)
+endif()
