@@ -36,6 +36,7 @@ void main() {
     vec3 n = normalize(fragNormalWorld);
     vec3 dpx = dFdx(p), dpy = dFdy(p);
     vec4 ground = terrainSurface(p, n, dpx, dpy);
+    ground = wetGround(ground, fragUV.y, p, lighting.cloudGlow.z); // by rivers and lakes (kke::Terrain::markWater)
     vec3 lit = shadeSurface(ground.rgb, vec2(0.0, ground.a), n, p, fragPosLightSpace);
     outColor = vec4(lit, reflectionMark(ground.a));
 }

@@ -110,6 +110,7 @@ void main() {
         vec4 live = terrainSurface(p, n, dpx, dpy);
         ground = mix(ground, live, smoothstep(pc.options.w - 0.06, pc.options.w, steep));
     }
+    ground = wetGround(ground, fragUV.y, p, lighting.cloudGlow.z); // by rivers and lakes (kke::Terrain::markWater)
     vec3 lit = shadeSurface(ground.rgb, vec2(0.0, ground.a), n, p, fragPosLightSpace);
     outColor = vec4(lit, reflectionMark(ground.a));
 }

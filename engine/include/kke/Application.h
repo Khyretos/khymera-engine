@@ -167,6 +167,13 @@ struct Lighting {
     Sky sky;
     NightSky night; // stars and moon (kke::DayNight sets it)
     WeatherLook weather; // wet and snowy surfaces, clouds (kke::ScriptWeather sets it)
+    // How much of the water's edge is drawn (the player's graphics.waterFoam and
+    // graphics.waterShore, SettingsModule sets them): foam along shores and in
+    // bends, and the wet banks and shallows by rivers and lakes. 0 = none, 1 = all.
+    struct WaterLook {
+        float foam = 1.0f;
+        float shore = 1.0f;
+    } water;
     SkyLife life;        // how alive the sky is: twinkling stars, clouds that change shape (Lua sky.*)
     // Light portals (ENG-F17, kke/LightPortals.h): windows that let the sky
     // into rooms; inside a portal's room box the sky's ambient comes only

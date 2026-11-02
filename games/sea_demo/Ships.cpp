@@ -159,6 +159,7 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
             }
         }
     art.deckY = rail - std::min(1.0f, (rail - lo.y) * 0.2f);
+    art.railY = rail;
     // The hull's real length: below the deck (the bowsprit is above it).
     float hz0 = 1e9f, hz1 = -1e9f;
     for (const kke::ModelMesh& m : hull.meshes)
@@ -175,6 +176,23 @@ void ShipArtLibrary::loadClass(int index, const ShipClass& c) {
     }
     art.hullCenter = glm::vec3(0.0f, (lo.y + art.deckY) * 0.5f, (hz0 + hz1) * 0.5f);
     art.hullHalf = glm::vec3(std::max(beam * 0.92f, 0.5f), std::max((art.deckY - lo.y) * 0.5f, 0.3f), std::max((hz1 - hz0) * 0.46f, 1.0f));
+    {
+        // The beam near each end (the narrowest of the hull's slices between keel and deck there),
+        // against amidships: how much the sea's mask must narrow to stay inside the hull.
+        const float half = (hz1 - hz0) * 0.5f, mid = (hz0 + hz1) * 0.5f;
+        float bowBeam = 0.0f, sternBeam = 0.0f;
+        for (const kke::ModelMesh& m : hull.meshes)
+            for (const kke::ModelVertex& v : m.vertices) {
+                const glm::vec3 p = glm::vec3(toShip * glm::vec4(v.position, 1.0f));
+                if (p.y < lo.y + (art.deckY - lo.y) * 0.4f || p.y > art.deckY) continue;
+                const float s = (p.z - mid) / std::max(half, 1e-3f);
+                if (std::abs(s - 0.8f) < 0.08f) bowBeam = std::max(bowBeam, std::abs(p.x));
+                if (std::abs(s + 0.8f) < 0.08f) sternBeam = std::max(sternBeam, std::abs(p.x));
+            }
+        auto taper = [&](float endBeam) { return endBeam > 0.0f && beam > 0.0f ? std::clamp((1.0f - endBeam / beam) / 0.8f + 0.1f, 0.0f, 0.95f) : 0.7f; };
+        art.bowTaper = taper(bowBeam);
+        art.sternTaper = taper(sternBeam);
+    }
     // The hull as made, for dents.
     for (const kke::ModelMesh& m : hull.meshes) {
         std::vector<glm::vec3> pos, nrm;
@@ -258,7 +276,10 @@ void ShipArtLibrary::buildBoxes(kke::Application& app, int index, const ShipClas
     const float L = c.length, B = c.beam, H = c.height;
     art.deckY = H * 0.62f;
     art.hullCenter = glm::vec3(0.0f, art.deckY * 0.5f, 0.0f);
+    art.railY = art.deckY; // a closed box: no sides above its deck
     art.hullHalf = glm::vec3(B * 0.46f, art.deckY * 0.5f, L * 0.46f);
+    art.bowTaper = 0.85f; // appendBox's bowTaper 0.8 pinches the bow; the stern is square
+    art.sternTaper = 0.0f;
     {
         std::vector<kke::Vertex> v;
         std::vector<uint32_t> idx;

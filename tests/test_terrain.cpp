@@ -769,3 +769,66 @@ TEST(ScriptTerrain, LuaCutsHolesAndTexturesLayers) {
     EXPECT_FALSE(vm.runString("terrain.layer(1, { scale = 0 })", "world.lua"));
     EXPECT_FALSE(vm.runString("terrain.hole(Vec(0,0,0), 2)", "other.lua"));
 }
+
+// Water on the land (ENG-F87): markWater makes the ground under a river wet and its
+// bank wet up to `bank` metres above it, nothing past that; things are not scattered
+// on wet ground unless the rule allows it (reeds); the mesh carries it in uv.y.
+TEST(Terrain, WaterMarksTheGroundWetAndKeepsScatterOffIt) {
+    kke::Terrain t(64.0f, 65);
+    t.fill(0.0f);
+    // A channel 2 m deep along x = 0, banks rising 1 m per metre on each side (one sample a metre).
+    for (float x = -32.0f; x <= 32.0f; x += 1.0f) {
+        const float h = std::min(std::abs(x), 4.0f) - 2.0f; // -2 in the middle, 2 from 4 m out
+        for (float z = -32.0f; z <= 32.0f; z += 1.0f) t.flatten(glm::vec3(x, 0.0f, z), 0.5f, h, 1.0f);
+    }
+    ASSERT_NEAR(t.heightAt(0.0f, 0.0f), -2.0f, 1e-3f);
+    ASSERT_NEAR(t.heightAt(3.0f, 0.0f), 1.0f, 1e-3f);
+    EXPECT_FALSE(t.anyWet());
+    EXPECT_EQ(t.wetAt(0.0f, 0.0f), 0.0f);
+    // Water at 0 along the channel (within 6 m of x = 0).
+    const kke::Terrain::Rect r = t.markWater(glm::vec2(-32.0f), glm::vec2(32.0f), 1.0f, [](const glm::vec2& xz, float& out) {
+        if (std::abs(xz.x) > 6.0f) return false;
+        out = 0.0f;
+        return true;
+    });
+    EXPECT_FALSE(r.empty());
+    EXPECT_TRUE(t.anyWet());
+    EXPECT_NEAR(t.wetAt(0.0f, 0.0f), 1.0f, 1e-3f);                  // under the water
+    const float bank = t.wetAt(2.5f, 0.0f);                         // 0.5 m above it
+    EXPECT_GT(bank, 0.2f);
+    EXPECT_LT(bank, 0.9f);
+    EXPECT_EQ(t.wetAt(5.0f, 0.0f), 0.0f);                           // 2 m above it: dry
+    EXPECT_EQ(t.wetAt(20.0f, 0.0f), 0.0f);                          // far: dry
+    // A second, lower water never dries what is wet.
+    t.markWater(glm::vec2(-32.0f), glm::vec2(32.0f), 1.0f, [](const glm::vec2&, float& out) {
+        out = -5.0f;
+        return true;
+    });
+    EXPECT_NEAR(t.wetAt(0.0f, 0.0f), 1.0f, 1e-3f);
+
+    kke::Terrain::ScatterRule rule;
+    rule.density = 400.0f; // dense: every metre or so
+    rule.maxSlope = 90.0f;
+    rule.seed = 7;
+    const std::vector<kke::Terrain::Placement> dry = t.scatter(rule);
+    ASSERT_FALSE(dry.empty());
+    for (const kke::Terrain::Placement& p : dry) EXPECT_LE(t.wetAt(p.position.x, p.position.z), rule.maxWet);
+    bool inChannel = false;
+    for (const kke::Terrain::Placement& p : dry) inChannel = inChannel || std::abs(p.position.x) < 1.5f;
+    EXPECT_FALSE(inChannel);
+    rule.maxWet = 1.0f; // reeds: anywhere
+    bool reedInChannel = false;
+    for (const kke::Terrain::Placement& p : t.scatter(rule)) reedInChannel = reedInChannel || std::abs(p.position.x) < 1.5f;
+    EXPECT_TRUE(reedInChannel);
+
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    t.buildMesh(0, 0, 64, 64, 1, 0.0f, v, idx);
+    float wettest = 0.0f, driest = 1.0f;
+    for (const kke::Vertex& x : v) {
+        wettest = std::max(wettest, x.uv.y);
+        driest = std::min(driest, x.uv.y);
+    }
+    EXPECT_NEAR(wettest, 1.0f, 1e-3f);
+    EXPECT_EQ(driest, 0.0f);
+}

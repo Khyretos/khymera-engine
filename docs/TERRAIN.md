@@ -143,7 +143,14 @@ print(terrain.scattered())                 -- how many things in all
 | `seed` | the group's number | the same seed puts everything in the same place on every machine |
 | `max` | 5000 | at most this many in the group |
 | `sway` | 0 | how much they bend in the wind (0 rigid: rocks; 0.2-0.4 trees and bushes; 1 grass) |
+| `water`, `maxWet` | false, 0.05 | `water = true` also places them in rivers, lakes and on their wet banks (reeds, lilies); `maxWet` 0..1 for in between |
 
+- Water keeps scatter out (ENG-F87): `water.river` and `water.lake` mark the
+  ground under them and up their banks wet (`bank` metres above the water,
+  1 by default). Nothing is scattered there afterwards, and what was
+  scattered there before the water came is taken away, so the order in a
+  script doesn't matter. The wet ground is drawn dark and glossy (the
+  player's "Wet banks and shallows" setting, `graphics.waterShore`).
 - It returns the group's number and how many it placed. A game has at
   most 50,000 scattered things (`ScriptTerrain::maxScattered`). Each is
   an ordinary model instance, drawn instanced and culled outside the

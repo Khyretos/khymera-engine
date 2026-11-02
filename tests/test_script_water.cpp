@@ -178,3 +178,56 @@ TEST(ScriptWater, AFlowingRiversRipplesMoveAndStayNearItsLevel) {
     EXPECT_NEAR(h1, 5.0f, 0.5f);
     EXPECT_NE(h0, h1);
 }
+
+// The water's edge (ENG-F87): a river and a lake tell who listens (ScriptModule: the
+// terrain) where they are, how high the bank gets wet and their level there; with
+// the ground known each point of the drawn surface knows how deep it is.
+TEST(ScriptWater, NewWaterTellsTheLandWhereItIs) {
+    Fixture f;
+    int told = 0;
+    float bankSeen = 0.0f, levelSeen = -1.0f;
+    bool farSeen = true;
+    f.water.setGround([](const glm::vec2&, float& out) {
+        out = 0.0f;
+        return true;
+    });
+    f.water.setOnWater([&](const glm::vec2& lo, const glm::vec2& hi, float bank, const ScriptWater::Level& level) {
+        ++told;
+        bankSeen = bank;
+        EXPECT_LT(lo.x, hi.x);
+        float l = 0.0f;
+        if (level(glm::vec2((lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f), l)) levelSeen = l;
+        farSeen = level(glm::vec2(1000.0f, 1000.0f), l);
+    });
+    ASSERT_TRUE(f.run("water.river{path = {Vec(0, 5, 0), Vec(20, 5, 0), Vec(40, 5, 0)}, width = 6, bank = 1.5}"));
+    EXPECT_EQ(told, 1);
+    EXPECT_FLOAT_EQ(bankSeen, 1.5f);
+    EXPECT_NEAR(levelSeen, 5.0f, 1e-4f);
+    EXPECT_FALSE(farSeen); // a river's level is only near it
+    ASSERT_TRUE(f.run("water.lake{x = 0, z = 0, size = 20, level = 2, foam = 0, shallows = 2}"));
+    EXPECT_EQ(told, 2);
+    EXPECT_FLOAT_EQ(bankSeen, 1.0f); // the default
+    EXPECT_NEAR(levelSeen, 2.0f, 1e-4f);
+    const ScriptWater::Lake& lake = *f.water.lakes().back();
+    EXPECT_EQ(lake.foam, 0.0f);
+    EXPECT_EQ(lake.shallows, 2.0f);
+}
+
+// Extra foam: on the outside of a bend (more the sharper it turns), none on the
+// inside or on a straight, and where the water runs fast down a steep stretch.
+TEST(ScriptWater, FoamGathersOnTheOutsideOfBendsAndInRapids) {
+    const glm::vec3 a(0, 5, 0), b(10, 5, 0), straight(20, 5, 0), left(17, 5, 7), sharp(10, 5, 10);
+    EXPECT_EQ(ScriptWater::riverFoam(a, b, straight, -1.0f, 0.8f), 0.0f);
+    // Turning toward +z (riverSurface's +side): the outer bank is across < 0.
+    const float outer = ScriptWater::riverFoam(a, b, left, -1.0f, 0.8f), inner = ScriptWater::riverFoam(a, b, left, 1.0f, 0.8f);
+    EXPECT_GT(outer, 0.2f);
+    EXPECT_EQ(inner, 0.0f);
+    EXPECT_GE(ScriptWater::riverFoam(a, b, sharp, -1.0f, 0.8f), outer);
+    EXPECT_GT(ScriptWater::riverFoam(a, glm::vec3(10, 3, 0), glm::vec3(20, 1, 0), 0.0f, 0.8f), 0.4f); // rapids
+    EXPECT_EQ(ScriptWater::riverFoam(a, b, straight, 0.0f, 0.0f), 0.0f);
+    // The drawn ribbon can be finer across than the five the tests above use.
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+    ScriptWater::riverSurface({ a, b, straight }, 2.0f, positions, indices, nullptr, 0.0f, ScriptWater::kRiverAcross);
+    EXPECT_EQ(positions.size(), size_t(3 * ScriptWater::kRiverAcross));
+}

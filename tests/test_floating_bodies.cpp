@@ -1,6 +1,8 @@
 #include "kke/FloatingBodies.h"
 #include "kke/Ocean.h"
+#include "kke/OceanRenderer.h"
 
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <cmath>
@@ -143,4 +145,26 @@ TEST(FloatingBodies, RemovedSlotsAreReused) {
     EXPECT_EQ(fb.add(glm::vec3(0.5f), 500.0f, { 6, 0, 0 }), a);
     EXPECT_EQ(fb.bodies().size(), 2u);
     EXPECT_TRUE(fb.bodies()[b].alive);
+}
+
+// The sea stays out of a hull (kke::WaterMask, ocean.frag's insideHull): inside its
+// footprint between keel and rail, turned and moved with the ship; the tapered bow
+// leaves the sea beside it; outside, above the rail and under the keel the sea stays.
+TEST(OceanMask, TheSeaStaysOutOfTheHullOnly) {
+    kke::WaterMask m;
+    m.position = glm::vec3(10.0f, 0.0f, 5.0f);
+    m.rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 1, 0)); // bow (+Z) turned to +X
+    m.halfBeam = 2.0f;
+    m.halfLength = 6.0f;
+    m.bottom = -1.0f;
+    m.top = 1.5f;
+    m.roundness = 4.0f;
+    m.bowTaper = 0.8f;
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 5.0f)));   // amidships
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(14.0f, 0.0f, 5.0f)));   // toward the bow (+X now)
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 0.5f, 9.0f)));  // beside it
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, 2.0f, 5.0f)));  // over the rail
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(10.0f, -2.0f, 5.0f))); // under the keel
+    EXPECT_FALSE(kke::OceanRenderer::masked(m, glm::vec3(14.5f, 0.0f, 6.5f)));  // beside the narrow bow
+    EXPECT_TRUE(kke::OceanRenderer::masked(m, glm::vec3(6.0f, 0.0f, 6.5f)));    // the square stern there is still hull
 }

@@ -140,7 +140,9 @@ public:
             setSlider("key-intensity", lighting.lights[0].intensity);
             setSlider("fill-intensity", 0.0f);
         } else if (id == "preset-reset") {
+            const Lighting::WaterLook water = lighting.water; // the player's setting, not a look
             lighting = Lighting{}; // real default-constructed state, not hand-copied duplicate values
+            lighting.water = water;
             lighting.lights[1].enabled = false;
             setSlider("ambient", lighting.ambientColor.x);
             setSlider("key-intensity", lighting.lights[0].intensity);

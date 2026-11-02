@@ -805,6 +805,10 @@ void GameShellModule::buildPage() {
         weatherRow("Rain and snow", &s.graphics.weatherParticles);
         weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
         weatherRow("Clouds", &s.graphics.weatherClouds);
+        // ENG-F87: the water's edge (foam, wet banks and shallows), lower or off for taste or speed.
+        heading("WATER");
+        weatherRow("Shore foam", &s.graphics.waterFoam);
+        weatherRow("Wet banks and shallows", &s.graphics.waterShore);
         // Texture streaming (ENG-F61): lower detail or a memory cap for slower cards; off loads every texture whole.
         // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
         // (or the Renderer row) brings it back.

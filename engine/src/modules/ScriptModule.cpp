@@ -149,6 +149,17 @@ void ScriptModule::init(Application& app) {
     m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
     m_terrain->bind(*m_vm);
     m_water = std::make_unique<ScriptWater>(&app);
+    // Rivers and lakes know the ground under them (shore foam, shallows), and mark it wet
+    // (no trees in the water, dark wet banks).
+    m_water->setGround([this](const glm::vec2& xz, float& out) {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || !t->contains(xz.x, xz.y)) return false;
+        out = t->heightAt(xz.x, xz.y);
+        return true;
+    });
+    m_water->setOnWater([this](const glm::vec2& lo, const glm::vec2& hi, float bank, const ScriptWater::Level& level) {
+        if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
+    });
     m_water->bind(*m_vm);
     // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
 #if KKE_ENABLE_FEMFX

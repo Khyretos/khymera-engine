@@ -38,6 +38,7 @@ Developer switches (ignored in shipping builds):
 | `KKE_SEA_MODE=0/1/2` | Battle, target practice or free sail |
 | `KKE_SEA_ENEMIES=n` | n enemy ships (0-6) |
 | `KKE_SEA_SHIP=0-4` | Player 1's ship: rowing boat, longboat, schooner, brig, man-o'-war |
+| `KKE_SEA_HULL_MASK=0` | Draw the sea inside the hulls too (to compare: waves show through decks) |
 | `KKE_NET=host`, `KKE_NET=join:ADDRESS` | Host or join online at startup |
 | `KKE_LOBBY_JOIN=n` | n more controllers join the start menu ([LOBBY.md](../../docs/LOBBY.md)) |
 

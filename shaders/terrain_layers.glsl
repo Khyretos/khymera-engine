@@ -97,3 +97,20 @@ vec4 terrainSurface(vec3 p, vec3 n, vec3 dpx, vec3 dpy) {
     albedo *= mix(0.86, 1.1, slowNoise(p.xz * 0.012));
     return vec4(albedo, roughness);
 }
+
+// Ground made wet by a river or a lake (kke::Terrain::markWater, carried in the
+// mesh's uv.y: 1 under the water, falling to 0 up the bank): darker and glossier,
+// like soaked soil and stones, with a ragged edge instead of a line. `strength`
+// is the player's water shore setting (0 = dry look, 1 = all of it).
+vec4 wetGround(vec4 ground, float wet, vec3 p, float strength) {
+    if (wet <= 0.0 || strength <= 0.0) return ground;
+    float ragged = slowNoise(p.xz * 0.9) * 0.6 + slowNoise(p.xz * 3.7) * 0.4;
+    float w = clamp(wet * 1.3 - (ragged - 0.5) * 0.5, 0.0, 1.0);
+    w = w * w * (3.0 - 2.0 * w) * clamp(strength, 0.0, 1.0);
+    // Soaked ground darkens and turns a little cooler; under the water (wet 1) it reads as a riverbed.
+    vec3 soaked = ground.rgb * vec3(0.42, 0.45, 0.47);
+    vec3 bed = mix(soaked, vec3(0.07, 0.075, 0.06), 0.35);
+    ground.rgb = mix(ground.rgb, mix(soaked, bed, smoothstep(0.85, 1.0, wet)), w);
+    ground.a = mix(ground.a, 0.16, w); // glossy: the sky shows in it
+    return ground;
+}

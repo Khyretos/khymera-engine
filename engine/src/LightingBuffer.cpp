@@ -358,7 +358,9 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);
     data.cloudLife = glm::vec4(lighting.weather.cloudMorph, life.cloudLight, life.cloudShadows, skyTime);
     data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, life.cloudMotion);
-    data.cloudGlow = glm::vec4(std::isfinite(life.cloudGlow) ? std::clamp(life.cloudGlow, 0.0f, 2.0f) : 1.0f, 0.0f, 0.0f, 0.0f);
+    auto unit = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 1.0f; };
+    data.cloudGlow = glm::vec4(std::isfinite(life.cloudGlow) ? std::clamp(life.cloudGlow, 0.0f, 2.0f) : 1.0f, unit(lighting.water.foam),
+                               unit(lighting.water.shore), 0.0f);
     for (size_t i = 0; i < portals; ++i) {
         const LightPortal& p = lighting.portals.portals[i];
         // halfU x halfV must point into the room: the shader takes the normal from them.

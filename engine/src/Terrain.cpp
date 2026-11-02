@@ -581,6 +581,20 @@ std::vector<glm::vec3> Terrain::carveRiver(const River& r, Rect* changed) {
     return path;
 }
 
+float Terrain::wetSample(int x, int z) const {
+    if (m_wet.empty() || x < 0 || z < 0 || x >= m_n || z >= m_n) return 0.0f;
+    return float(m_wet[size_t(z) * size_t(m_n) + size_t(x)]) / 255.0f;
+}
+
+float Terrain::wetAt(float worldX, float worldZ) const {
+    if (m_wet.empty()) return 0.0f;
+    const float s = spacing();
+    const float fx = std::clamp((worldX - m_corner.x) / s, 0.0f, float(m_n - 1)), fz = std::clamp((worldZ - m_corner.z) / s, 0.0f, float(m_n - 1));
+    const int x = std::min(int(fx), m_n - 2), z = std::min(int(fz), m_n - 2);
+    const float u = fx - float(x), v = fz - float(z);
+    return (wetSample(x, z) * (1.0f - u) + wetSample(x + 1, z) * u) * (1.0f - v) + (wetSample(x, z + 1) * (1.0f - u) + wetSample(x + 1, z + 1) * u) * v;
+}
+
 float Terrain::sample(int x, int z) const {
     x = std::clamp(x, 0, m_n - 1);
     z = std::clamp(z, 0, m_n - 1);
@@ -981,8 +995,10 @@ void Terrain::buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float 
         // Normals from the full-detail samples, so distant chunks shade like near ones.
         // A streamed tile (generateTile) looks past its edge, so neighbouring tiles shade alike there.
         v.normal = glm::normalize(glm::vec3(edgeSample(x - 1, z) - edgeSample(x + 1, z), 2.0f * s, edgeSample(x, z - 1) - edgeSample(x, z + 1)));
-        v.color = colorAt(x, z);
-        v.uv = glm::vec2(0.0f); // DynamicMeshRenderer: uv.x is glow
+        // Wet ground (markWater) darker in the plain colour; uv.y tells terrain.frag (textured) the same.
+        const float wet = wetSample(x, z);
+        v.color = colorAt(x, z) * (1.0f - 0.45f * wet);
+        v.uv = glm::vec2(0.0f, wet); // DynamicMeshRenderer: uv.x is glow
         return v;
     };
     for (int j = 0; j < nz; ++j)
@@ -1061,6 +1077,7 @@ std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const 
             for (const glm::vec3& c : rule.keepClear) blocked = blocked || glm::length(glm::vec2(wx - c.x, wz - c.y)) < c.z;
             if (blocked) continue;
             if (isHole(wx, wz)) continue;
+            if (rule.maxWet < 1.0f && wetAt(wx, wz) > rule.maxWet) continue; // in a river or a lake, or on its wet bank
             const float y = heightAt(wx, wz);
             if (y < rule.minHeight || y > rule.maxHeight) continue;
             if (slopeAt(wx, wz) > rule.maxSlope) continue;

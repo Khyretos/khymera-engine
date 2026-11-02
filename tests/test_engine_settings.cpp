@@ -308,3 +308,19 @@ TEST(EngineSettings, RendererChoiceIsKeptAndUnknownNamesAreAutomatic) {
     s.sanitize();
     EXPECT_EQ(s.graphics.renderer, "auto");
 }
+
+// ENG-F87: the water's edge (shore foam; wet banks and shallows), each 0 (off) .. 1, kept and clamped.
+TEST(EngineSettings, TheWatersEdgeCanBeTurnedDownOrOff) {
+    EngineSettings s;
+    EXPECT_FLOAT_EQ(s.graphics.waterFoam, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.waterShore, 1.0f);
+    s.graphics.waterFoam = 0.0f;
+    s.graphics.waterShore = 0.5f;
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_EQ(back, s);
+    EXPECT_FLOAT_EQ(back.graphics.waterShore, 0.5f);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterFoam": 3, "waterShore": -2}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.waterFoam, 1.0f);
+    EXPECT_FLOAT_EQ(wild.graphics.waterShore, 0.0f);
+}

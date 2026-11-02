@@ -4,8 +4,11 @@
 #include "kke/Module.h"
 #include "kke/Ocean.h"
 #include "kke/Pipeline.h"
+#include "kke/rhi/Device.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -13,6 +16,27 @@
 namespace kke {
 
 class Application;
+
+// A place the water is not drawn: the inside of a boat's hull, so waves don't
+// show through its deck or bottom (kke::OceanRenderer::setMasks). The hull is
+// a rounded box in its own space (+Z bow, +Y up, +X port): the water's surface
+// is left out where it lies inside the footprint |x/halfBeam|^n + |z/halfLength|^n < 1
+// and between `bottom` (the keel) and `top` (the gunwale), ship space: a ship rolled
+// over on its side keeps the sea under its keel. The ends narrow: at s = z / halfLength
+// the beam is halfBeam * (1 - bowTaper * s) toward the bow (s > 0) and
+// halfBeam * (1 + sternTaper * s) toward the stern. Make it a little smaller than the
+// hull's outside (the walls hide the seam). n = `roundness`: 2 an ellipse,
+// 2.5 a ship's pointed ends, 6 nearly a box (a barge).
+struct WaterMask {
+    glm::vec3 position{0.0f};                 // world, the hull's origin
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // world from ship space
+    glm::vec3 centre{0.0f};                   // the footprint's centre in ship space
+    float halfBeam = 1.0f, halfLength = 3.0f;
+    float top = 1.0f;                          // ship space y
+    float bottom = -1e6f;                      // ship space y (the keel)
+    float roundness = 2.5f;
+    float bowTaper = 0.0f, sternTaper = 0.0f; // 0 square .. 1 to a point
+};
 
 // Draws a kke::OceanWaves sea (shaders/ocean.*), reflecting the scene's
 // sky (kke::Lighting::sky, drawn by the engine's kke::SkyRenderer). The sea is one static grid (uploaded once) that
@@ -35,12 +59,31 @@ public:
     // cell size (for the shader's wave fade). Draw it with cameraPos 0.
     OceanRenderer(Application& app, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, float cellSize);
     void drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos);
+    // The hulls the water stays out of this frame (at most kMaxMasks; the rest are
+    // ignored). Set before drawOcean each frame they move; an empty list clears them.
+    static constexpr size_t kMaxMasks = 16;
+    void setMasks(const std::vector<WaterMask>& masks);
+    size_t maskCount() const { return m_masks.size(); }
+    // The shader's own test on the CPU (for tests): is the water at `world` left out?
+    static bool masked(const WaterMask& m, const glm::vec3& world);
 
 private:
     void makePipeline(Application& app);
+    struct Shared; // the mask group's layout and an empty one (per Application)
+    Application* m_app = nullptr;
+    std::shared_ptr<Shared> m_shared;
+    std::vector<WaterMask> m_masks;
+    // Once there are masks: one buffer and group per frame in flight.
+    std::array<std::unique_ptr<rhi::Buffer>, 2> m_maskBuffers;
+    std::array<rhi::BindGroup, 2> m_maskGroups{};
     std::unique_ptr<Pipeline> m_ocean;
     std::unique_ptr<Mesh> m_grid;
     float m_cellSize;
+
+public:
+    ~OceanRenderer();
+    OceanRenderer(const OceanRenderer&) = delete;
+    OceanRenderer& operator=(const OceanRenderer&) = delete;
 };
 
 } // namespace kke

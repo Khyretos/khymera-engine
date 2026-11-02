@@ -732,6 +732,34 @@ void SeaDemoModule::throwObject(int kind, bool atMouse) {
 }
 
 void SeaDemoModule::render(const kke::RenderContext& ctx) {
+    // The sea stays out of the hulls afloat, so waves don't show through a deck or a
+    // boat's bottom; a sinking ship floods. KKE_SEA_HULL_MASK=0 shows the sea everywhere (a check).
+    static const bool hullMask = [] {
+        const char* v = kke::dev::env("KKE_SEA_HULL_MASK");
+        return !(v && v[0] == '0');
+    }();
+    std::vector<kke::WaterMask> masks;
+    if (hullMask)
+        for (const Ship& s : m_ships) {
+            if (!s.alive || s.sinking || masks.size() >= kke::OceanRenderer::kMaxMasks) continue;
+            // Laid over past about 70 degrees (capsizing): no mask, its open side faces the sea.
+            if ((s.drawRot * glm::vec3(0.0f, 1.0f, 0.0f)).y < 0.35f) continue;
+            const ShipArt& art = m_library.art(s.cls);
+            kke::WaterMask m;
+            m.rotation = s.drawRot;
+            m.position = s.drawPos - s.drawRot * art.hullCenter; // ship space's origin (shipMatrix)
+            m.centre = art.hullCenter;
+            // A little inside the hull's outside, so no gap shows at its sides.
+            m.halfBeam = art.hullHalf.x * 0.94f;
+            m.halfLength = art.hullHalf.z * 0.9f;
+            m.top = art.railY; // up to the top of the hull's sides: inside the bulwarks stays dry too
+            m.bottom = art.hullCenter.y - art.hullHalf.y; // the keel: under it the sea stays
+            m.roundness = art.loaded ? 3.0f : 8.0f; // rounded corners; box art is a box
+            m.bowTaper = art.bowTaper;
+            m.sternTaper = art.sternTaper;
+            masks.push_back(m);
+        }
+    m_ocean->setMasks(masks);
     m_ocean->drawOcean(ctx, m_waves, m_time, ctx.cameraPos);
     // Box ships (no pack).
     for (const Ship& s : m_ships) {

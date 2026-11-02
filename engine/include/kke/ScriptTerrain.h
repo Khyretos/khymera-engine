@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -51,6 +52,11 @@ public:
     void clear();
 
     Terrain* terrain() { return m_terrain.get(); }
+    // Water was put on the land (kke::ScriptWater: a river or a lake): marks the ground
+    // under it and up to `bank` metres above it wet (Terrain::markWater; drawn dark and
+    // glossy), and takes away what was scattered there (trees in a river). `level` gives
+    // the water's height near (x, z), false away from it. Returns how many things went.
+    size_t waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank, const std::function<bool(const glm::vec2&, float&)>& level);
     const std::string& owner() const { return m_owner; }
     uint32_t collisionBody() const { return m_body; }
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
@@ -91,6 +97,7 @@ private:
         std::vector<uint32_t> bodies;    // RigidWorld bodies when solid (else empty)
         float solidRadius = 0.0f, solidHalfHeight = 0.0f;
         bool align = false;
+        float maxWet = 0.05f; // Terrain::ScatterRule::maxWet: water made later takes away what stands in it
     };
     void removeGroup(ScatterGroup& g);
     // terrain.scatter's work after the model is known (terrain.grass uses it too):

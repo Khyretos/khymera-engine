@@ -10,8 +10,10 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -37,6 +39,10 @@ public:
         float halfWidth = 0.0f;
         float ripples = 1.0f; // the small per-pixel ripples on a flowing river (0 = none, 2 = twice as rough)
         float flow = 0.0f; // m/s down the middle on flat ground (faster down slopes, slower at the banks)
+        // The water's edge (water.river / water.lake foam, shallows, bank): foam along the
+        // shore and in bends and rapids (0 none .. 4), the bed showing through near the bank
+        // (0 .. 2), and how high up the bank the ground is wet (m).
+        float foam = 1.0f, shallows = 1.0f, bank = 1.0f;
         bool river() const { return !path.empty(); }
         Lake();
         ~Lake();
@@ -49,6 +55,14 @@ public:
     ScriptWater& operator=(const ScriptWater&) = delete;
 
     void bind(ScriptVM& vm);
+    // The ground's height at (x, z), when there is ground there (the scripts' terrain):
+    // rivers and lakes then know how deep they are at each point (foam, shallows).
+    using Level = std::function<bool(const glm::vec2&, float&)>;
+    void setGround(Level ground) { m_ground = std::move(ground); }
+    // Told of each new river or lake (its box in x, z, how high its bank gets wet, and its
+    // level near a point): ScriptModule marks the terrain wet there and clears what grew in it.
+    using WaterAdded = std::function<void(const glm::vec2& lo, const glm::vec2& hi, float bank, const Level& level)>;
+    void setOnWater(WaterAdded added) { m_onWater = std::move(added); }
     void update(float dt) { m_time += dt; }
     void render(const RenderContext& ctx);
     void release(const std::string& source);
@@ -67,8 +81,13 @@ public:
     // Its surface: five vertices across at each path point, `halfWidth` to
     // each side, y the path's height (the shader adds the ripples). With
     // `velocity`, also how fast the water moves at each vertex (riverFlow).
+    // `across` vertices across (2 or more; the drawn river uses kRiverAcross).
     static void riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
-                             std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity = nullptr, float flow = 0.0f);
+                             std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity = nullptr, float flow = 0.0f, int across = 5);
+    static constexpr int kRiverAcross = 11; // enough for the shore's foam and shallows to follow the bank
+    // How much extra foam a river point gets (0..1): on the outside of a bend, by how
+    // sharply it turns, and where the water runs fast (rapids). `across` -1..1 as riverFlow's.
+    static float riverFoam(const glm::vec3& before, const glm::vec3& here, const glm::vec3& after, float across, float flow);
     // The river's surface height at (x, z) without ripples, if (x, z) is
     // within halfWidth of its path; with `velocity`, the water's speed there.
     static bool riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out,
@@ -92,6 +111,8 @@ private:
     void shape(Lake& l); // waves from wind, direction and choppiness
 
     Application* m_app;
+    Level m_ground;
+    WaterAdded m_onWater;
     std::vector<std::unique_ptr<Lake>> m_lakes;
     int m_nextId = 1;
     float m_time = 0.0f;

@@ -46,6 +46,7 @@ void SettingsModule::apply() {
         m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
     }
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
+    m_app->lighting().water = { g.waterFoam, g.waterShore }; // ENG-F87: the water's edge
     m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume, g.cloudGlow };
     m_app->virtualTextureQuality() = VirtualTextureQuality{ g.virtualTexturing, g.virtualTextureMb };
     if (!m_app->glTier()) {

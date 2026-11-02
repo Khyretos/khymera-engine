@@ -4,7 +4,9 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -188,6 +190,19 @@ public:
     bool holeSample(int x, int z) const; // false off the grid
     // Over a triangle a hole took away (false off the terrain).
     bool isHole(float worldX, float worldZ) const;
+
+    // ---- water on the ground (rivers, lakes; kke::ScriptWater marks it): per
+    // sample 0 dry .. 1 under water, in between the wet bank just above the
+    // waterline. Things aren't scattered there (ScatterRule::maxWet), and the
+    // ground there is drawn dark and glossy (terrain.frag; the mesh carries it in uv.y).
+    // `level(x, z, out)` gives the water's height where water is near (false elsewhere);
+    // samples in the world box [lo, hi] (x, z) that are under it or up to `bank` metres
+    // above it get wet. Marks only grow (two waters side by side keep both).
+    template <typename Level> Rect markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level);
+    float wetSample(int x, int z) const; // 0 off the grid
+    float wetAt(float worldX, float worldZ) const; // bilinear
+    bool anyWet() const { return !m_wet.empty(); }
+    void clearWater() { m_wet.clear(); ++m_version; }
     size_t holeCount() const { return m_holeCount; }
     // Any hole sample in [x0, x1] x [z0, z1] (inclusive, clamped).
     bool holesIn(int x0, int z0, int x1, int z1) const;
@@ -209,6 +224,7 @@ public:
         glm::vec2 centre{0.0f};   // with radius > 0: only inside this circle (world x, z)
         float radius = 0.0f;
         std::vector<glm::vec3> keepClear; // circles (x, z, radius) left empty: a start, a road, a house
+        float maxWet = 0.05f;     // not on ground wetter than this (markWater): no trees in a river; 1 = anywhere (reeds)
         size_t maxCount = 20000;
     };
     struct Placement {
@@ -265,8 +281,39 @@ private:
     float edgeSample(int x, int z) const; // sample(), or the noise past the edge of a tile
     std::vector<uint8_t> m_holes; // 1 = hole, per sample
     size_t m_holeCount = 0;
+    std::vector<uint8_t> m_wet; // markWater: 0 dry .. 255 under water, per sample; empty = all dry
     uint64_t m_version = 1, m_paintVersion = 1;
 };
+
+template <typename Level> Terrain::Rect Terrain::markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level) {
+    Rect r;
+    if (m_n <= 0) return r;
+    const float s = spacing();
+    const int x0 = std::max(0, int(std::floor((lo.x - m_corner.x) / s))), x1 = std::min(m_n - 1, int(std::ceil((hi.x - m_corner.x) / s)));
+    const int z0 = std::max(0, int(std::floor((lo.y - m_corner.z) / s))), z1 = std::min(m_n - 1, int(std::ceil((hi.y - m_corner.z) / s)));
+    if (x1 < x0 || z1 < z0) return r;
+    bank = std::max(bank, 1e-3f);
+    for (int z = z0; z <= z1; ++z)
+        for (int x = x0; x <= x1; ++x) {
+            float water = 0.0f;
+            if (!level(glm::vec2(m_corner.x + float(x) * s, m_corner.z + float(z) * s), water)) continue;
+            const float above = m_corner.y + sample(x, z) - water; // metres over the water (negative: under it)
+            if (above >= bank) continue;
+            const float w = above <= 0.0f ? 1.0f : 1.0f - above / bank;
+            if (m_wet.empty()) m_wet.assign(m_heights.size(), 0);
+            uint8_t& cell = m_wet[size_t(z) * size_t(m_n) + size_t(x)];
+            const uint8_t v = uint8_t(std::lround(std::clamp(w, 0.0f, 1.0f) * 255.0f));
+            if (v <= cell) continue;
+            cell = v;
+            if (r.empty()) r = Rect{ x, z, x, z };
+            r.x0 = std::min(r.x0, x);
+            r.z0 = std::min(r.z0, z);
+            r.x1 = std::max(r.x1, x);
+            r.z1 = std::max(r.z1, z);
+        }
+    if (!r.empty()) ++m_version;
+    return r;
+}
 
 // A ground pattern for a terrain layer with no image of its own (ENG-F76):
 // `size` x `size` RGBA8 pixels (sRGB) that repeat seamlessly, made from

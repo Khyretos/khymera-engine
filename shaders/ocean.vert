@@ -36,6 +36,12 @@ layout(location = 2) out float fragCrest;
 // cycles (xy, zw), the first cycle's weight, and its ripples' strength (0: none).
 layout(location = 3) out vec4 fragFlowUV;
 layout(location = 4) out vec2 fragFlowMix;
+// The water's edge (kke::ScriptWater rivers and lakes, colour.b >= 2): x how deep
+// the water is over the ground here (m, negative under a bank), y the shallows'
+// strength, z extra foam (a bend's outer bank, rapids), w the foam's strength.
+// The sea has none: x very deep, the rest 0.
+layout(location = 5) out vec4 fragShore;
+layout(location = 6) out float fragTime;
 
 // The waves at p: displacement (added to the flat point) and the normal's
 // sums, and the crest. `at` is where the wave phase is read: p itself, or
@@ -102,6 +108,8 @@ void main() {
         fragFlowMix = vec2(1.0, 0.0);
     }
     pos += disp;
+    fragShore = inColor.b >= 1.5 ? vec4(inNormal.x, inNormal.y, inNormal.z, inColor.b - 2.0) : vec4(1000.0, 0.0, 0.0, 0.0);
+    fragTime = pc.misc.x;
     fragPos = pos;
     fragNormal = normalize(n);
     fragCrest = ampSum > 0.0 ? crest / ampSum : 0.0;

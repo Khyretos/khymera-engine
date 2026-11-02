@@ -66,7 +66,8 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)
     vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash 0..1, w = cloud motion
     vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds (binding 24), yz = 1 / the scene's size (px), w = history kept (0..1)
-    vec4 cloudGlow;         // x = the sunset glow under the clouds (kke::SkyLife::cloudGlow as drawn, 0 = none), yzw unused
+    vec4 cloudGlow;         // x = the sunset glow under the clouds (kke::SkyLife::cloudGlow as drawn, 0 = none),
+                            // y = water foam, z = wet shores and shallows (kke::Lighting::water, 0..1), w unused
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.

@@ -69,6 +69,10 @@ struct ShipArt {
     // The floating box: centre and half size in ship space.
     glm::vec3 hullCenter{0.0f}, hullHalf{1.0f};
     float deckY = 1.0f;          // the main deck, ship space
+    float railY = 1.0f;          // the top of the hull's sides amidships (the deck on box art)
+    // How the hull narrows to the bow and the stern (0 square .. 1 a point), measured
+    // from the hull at 80% of the way along: the sea's mask inside it (kke::WaterMask).
+    float bowTaper = 0.6f, sternTaper = 0.3f;
     std::vector<glm::vec3> guns; // muzzles on the port side (+X); starboard mirrors X
     // The hull as made (model space), for dents: one entry per mesh part.
     std::vector<std::vector<glm::vec3>> hullPositions, hullNormals;

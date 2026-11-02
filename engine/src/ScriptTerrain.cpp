@@ -236,6 +236,40 @@ void ScriptTerrain::release(const std::string& source) {
     if (m_stream && m_streamOwner == source) stopStream();
 }
 
+size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank,
+                                 const std::function<bool(const glm::vec2&, float&)>& level) {
+    if (!m_terrain) return 0;
+    const Terrain::Rect r = m_terrain->markWater(lo, hi, bank, level);
+    if (r.empty()) return 0;
+    if (m_chunks) m_chunks->touch(r); // the meshes carry the wetness
+    size_t gone = 0;
+    for (ScatterGroup& g : m_groups) {
+        if (g.maxWet >= 1.0f) continue;
+        size_t keep = 0;
+        for (size_t i = 0; i < g.placed.size(); ++i) {
+            const glm::vec3 at = g.placed[i].position;
+            if (m_terrain->wetAt(at.x, at.z) > g.maxWet) {
+                if (m_models && i < g.instances.size()) m_models->remove(g.instances[i]);
+#if KKE_ENABLE_JOLT
+                if (m_world && i < g.bodies.size()) m_world->remove(g.bodies[i]);
+#endif
+                ++gone;
+                continue;
+            }
+            if (keep != i) {
+                g.placed[keep] = g.placed[i];
+                if (i < g.instances.size()) g.instances[keep] = g.instances[i];
+                if (i < g.bodies.size()) g.bodies[keep] = g.bodies[i];
+            }
+            ++keep;
+        }
+        g.placed.resize(keep);
+        if (g.instances.size() > keep) g.instances.resize(keep);
+        if (g.bodies.size() > keep) g.bodies.resize(keep);
+    }
+    return gone;
+}
+
 void ScriptTerrain::touched(const Terrain::Rect& r) {
     if (r.empty() || !m_chunks) return;
     m_chunks->touch(r);
@@ -487,6 +521,9 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
     rule.minScale = std::clamp(rule.minScale, 0.01f, 100.0f);
     rule.maxScale = std::clamp(rule.maxScale, rule.minScale, 100.0f);
     rule.alignToSlope = ScriptVM::fieldBool(L, 1, "align", false);
+    // water = true: also in rivers, lakes and on their wet banks (reeds, water lilies);
+    // maxWet = 0..1 for in between. Default: on dry ground only.
+    rule.maxWet = ScriptVM::fieldBool(L, 1, "water", false) ? 1.0f : std::clamp(ScriptVM::fieldNumber(L, 1, "maxWet", 0.05f), 0.0f, 1.0f);
     rule.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(m_nextGroup)));
     const float radius = ScriptVM::fieldNumber(L, 1, "radius", 0.0f);
     if (radius > 0.0f) {
@@ -515,6 +552,7 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
     ScatterGroup g;
     g.id = m_nextGroup++;
     g.align = rule.alignToSlope;
+    g.maxWet = rule.maxWet;
     const float solid = ScriptVM::fieldNumber(L, 1, "solid", 0.0f);
     if (solid > 0.0f) {
         g.solidRadius = solid;

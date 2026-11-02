@@ -78,12 +78,12 @@ ScriptWater::FlowBlend ScriptWater::flowBlend(float time) {
 }
 
 void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWidth, std::vector<glm::vec3>& positions,
-                               std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity, float flow) {
+                               std::vector<uint32_t>& indices, std::vector<glm::vec2>* velocity, float flow, int across) {
     positions.clear();
     indices.clear();
     if (velocity) velocity->clear();
     if (path.size() < 2) return;
-    constexpr int kAcross = 5;
+    const int kAcross = std::max(2, across);
     for (size_t i = 0; i < path.size(); ++i) {
         const glm::vec3 a = path[i > 0 ? i - 1 : 0], b = path[i + 1 < path.size() ? i + 1 : i];
         glm::vec2 t(b.x - a.x, b.z - a.z);
@@ -101,6 +101,28 @@ void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWid
             const uint32_t a = i * kAcross + k, b = a + 1, c = a + kAcross, d = c + 1;
             indices.insert(indices.end(), { a, c, b, b, c, d });
         }
+}
+
+float ScriptWater::riverFoam(const glm::vec3& before, const glm::vec3& here, const glm::vec3& after, float across, float flow) {
+    glm::vec2 a(here.x - before.x, here.z - before.z), b(after.x - here.x, after.z - here.z);
+    const float la = glm::length(a), lb = glm::length(b);
+    float foam = 0.0f;
+    if (la > 1e-4f && lb > 1e-4f) {
+        a /= la;
+        b /= lb;
+        // Turning towards +side (riverSurface's side = (-t.z, t.x)): the outer bank is at across < 0.
+        const float turn = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
+        const float perMetre = std::abs(turn) / (0.5f * (la + lb));
+        const float outer = std::clamp(-across * (turn > 0.0f ? 1.0f : -1.0f), 0.0f, 1.0f);
+        foam = std::clamp(perMetre * 7.0f, 0.0f, 1.0f) * outer * outer;
+    }
+    // Rapids: where it runs at more than about twice its flat speed (a steep stretch).
+    if (flow > 0.0f) {
+        const float ratio = glm::length(riverFlow(before, after, across, flow)) / flow;
+        const float t = std::clamp((ratio - 1.6f) / 0.8f, 0.0f, 1.0f);
+        foam = std::max(foam, t * t * (3.0f - 2.0f * t) * 0.8f);
+    }
+    return foam;
 }
 
 bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth, const glm::vec2& xz, float& out, glm::vec2* velocity,
@@ -153,8 +175,7 @@ void ScriptWater::release(const std::string& source) {
 void ScriptWater::render(const RenderContext& ctx) {
     for (auto& l : m_lakes) {
         if (!l->renderer) continue;
-        const glm::vec3 origin = l->river() ? glm::vec3(0.0f) : glm::vec3(l->centre.x, 0.0f, l->centre.y); // a river's vertices are in the world
-        l->renderer->drawOcean(ctx, l->waves, m_time, origin);
+        l->renderer->drawOcean(ctx, l->waves, m_time, glm::vec3(0.0f)); // rivers' and lakes' vertices are in the world
     }
 }
 
@@ -167,8 +188,15 @@ void ScriptWater::bind(ScriptVM& vm) {
         l.choppiness = std::clamp(ScriptVM::fieldNumber(L, t, "choppiness", l.choppiness), 0.0f, 1.0f);
     };
 
-    // water.lake{x, z, size, level, wind, direction, choppiness} -> id
-    vm.registerFunction("water", "lake", [this, &vm, read](lua_State* L) {
+    // The water's edge, set when it is made: foam (0..4), shallows (0..2), bank (m of wet ground above it).
+    auto edge = [](lua_State* L, int t, Lake& l) {
+        l.foam = std::clamp(ScriptVM::fieldNumber(L, t, "foam", l.foam), 0.0f, 4.0f);
+        l.shallows = std::clamp(ScriptVM::fieldNumber(L, t, "shallows", l.shallows), 0.0f, 2.0f);
+        l.bank = std::clamp(ScriptVM::fieldNumber(L, t, "bank", l.bank), 0.0f, 5.0f);
+    };
+
+    // water.lake{x, z, size, level, wind, direction, choppiness, foam, shallows, bank} -> id
+    vm.registerFunction("water", "lake", [this, &vm, read, edge](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         if (m_lakes.size() >= kMaxLakes) return luaL_error(L, "water.lake: at most %d lakes", int(kMaxLakes));
         auto l = std::make_unique<Lake>();
@@ -177,19 +205,46 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->centre = glm::vec2(ScriptVM::fieldNumber(L, 1, "x", 0.0f), ScriptVM::fieldNumber(L, 1, "z", 0.0f));
         l->size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 20.0f), 1.0f, 4096.0f);
         read(L, 1, *l);
+        edge(L, 1, *l);
         shape(*l);
+        const float level = l->waves.seaLevel, half = l->size * 0.5f;
+        const glm::vec2 centre = l->centre;
+        if (m_onWater)
+            m_onWater(centre - glm::vec2(half), centre + glm::vec2(half), l->bank, [level](const glm::vec2&, float& out) {
+                out = level;
+                return true;
+            });
         if (m_app) {
-            // About half a metre a cell, 16 to 200 cells across.
+            // About half a metre a cell, 16 to 200 cells across, in the world (drawn from origin 0):
+            // each vertex knows how deep the lake is there, for the foam and shallows at its shore.
             const int cells = std::clamp(int(l->size / 0.5f), 16, 200);
-            l->renderer = std::make_unique<OceanRenderer>(*m_app, cells, l->size);
+            const float cell = l->size / float(cells);
+            std::vector<Vertex> vertices;
+            std::vector<uint32_t> indices;
+            vertices.reserve(size_t(cells + 1) * size_t(cells + 1));
+            for (int z = 0; z <= cells; ++z)
+                for (int x = 0; x <= cells; ++x) {
+                    const glm::vec2 at = centre + glm::vec2(float(x) * cell - half, float(z) * cell - half);
+                    float ground = 0.0f;
+                    const bool shore = m_ground && m_ground(at, ground);
+                    const float depth = shore ? level - ground : 1000.0f;
+                    vertices.push_back(Vertex{ { at.x, 0.0f, at.y }, glm::vec3(cell, 0.0f, shore ? 2.0f + l->foam : 1.0f),
+                                               { depth, shore ? l->shallows : 0.0f, 0.0f }, { 0, 0 } });
+                }
+            for (int z = 0; z < cells; ++z)
+                for (int x = 0; x < cells; ++x) {
+                    const uint32_t a = uint32_t(z * (cells + 1) + x), b = a + 1, c = a + uint32_t(cells + 1), d = c + 1;
+                    indices.insert(indices.end(), { a, c, b, b, c, d });
+                }
+            l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
         }
         lua_pushinteger(L, l->id);
         m_lakes.push_back(std::move(l));
         return 1;
     });
-    // water.river{path = {Vec, ...}, width, flow, ripples, wind, direction, choppiness} -> id
+    // water.river{path = {Vec, ...}, width, flow, ripples, wind, direction, choppiness, foam, shallows, bank} -> id
     // The path is terrain.river's (its points sit at the water's height).
-    vm.registerFunction("water", "river", [this, &vm, read](lua_State* L) {
+    vm.registerFunction("water", "river", [this, &vm, read, edge](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         if (m_lakes.size() >= kMaxLakes) return luaL_error(L, "water.river: at most %d lakes and rivers", int(kMaxLakes));
         std::vector<glm::vec3> path;
@@ -215,6 +270,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->flow = std::clamp(ScriptVM::fieldNumber(L, 1, "flow", 0.8f), 0.0f, 10.0f);
         l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 1.0f), 0.0f, 4.0f);
         read(L, 1, *l);
+        edge(L, 1, *l);
         l->waves.seaLevel = 0.0f; // the path holds the heights
         glm::vec3 lo = l->path.front(), hi = l->path.front();
         for (const glm::vec3& p : l->path) {
@@ -224,16 +280,35 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->centre = glm::vec2(lo.x + hi.x, lo.z + hi.z) * 0.5f;
         l->size = std::max(hi.x - lo.x, hi.z - lo.z) + 2.0f * l->halfWidth;
         shape(*l);
+        if (m_onWater) {
+            // The banks a little past the ribbon get wet too (and lose what grew there).
+            const std::vector<glm::vec3> path = l->path;
+            const float reach = l->halfWidth + 2.5f;
+            m_onWater(glm::vec2(lo.x, lo.z) - glm::vec2(reach), glm::vec2(hi.x, hi.z) + glm::vec2(reach), l->bank,
+                      [path, reach](const glm::vec2& xz, float& out) { return riverLevel(path, reach, xz, out); });
+        }
         if (m_app) {
             std::vector<glm::vec3> positions;
             std::vector<uint32_t> indices;
             std::vector<glm::vec2> velocity;
-            riverSurface(l->path, l->halfWidth, positions, indices, &velocity, l->flow);
-            const float cell = l->halfWidth * 0.5f;
+            riverSurface(l->path, l->halfWidth, positions, indices, &velocity, l->flow, kRiverAcross);
+            // A cell is the ribbon's step across (for the waves' fade).
+            const float cell = 2.0f * l->halfWidth / float(kRiverAcross - 1);
             std::vector<Vertex> vertices;
             vertices.reserve(positions.size());
-            for (size_t i = 0; i < positions.size(); ++i)
-                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, l->ripples, 1.0f), { 0, 1, 0 }, velocity[i] }); // uv: the flow, g: ripples (ocean.vert)
+            const size_t n = l->path.size();
+            for (size_t i = 0; i < positions.size(); ++i) {
+                const size_t at = i / size_t(kRiverAcross);
+                const float u = float(i % size_t(kRiverAcross)) / float(kRiverAcross - 1) * 2.0f - 1.0f;
+                const glm::vec3& before = l->path[at > 0 ? at - 1 : 0];
+                const glm::vec3& after = l->path[at + 1 < n ? at + 1 : at];
+                float ground = 0.0f;
+                const bool shore = m_ground && m_ground(glm::vec2(positions[i].x, positions[i].z), ground);
+                // normal: how deep, the shallows, extra foam (ocean.vert's fragShore); b: 2 + foam; g: ripples; uv: the flow.
+                const glm::vec3 edgeData(shore ? positions[i].y - ground : 1000.0f, shore ? l->shallows : 0.0f,
+                                         riverFoam(before, l->path[at], after, u, l->flow));
+                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, l->ripples, 2.0f + l->foam), edgeData, velocity[i] });
+            }
             l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
         }
         lua_pushinteger(L, l->id);
