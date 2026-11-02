@@ -132,5 +132,17 @@ unchanged.
   so a push acts in the same step (ENG-G10); the proxy boxes FEMFX sees
   are where the Jolt bodies were after the last step.
 - Rubble doesn't deform once it's in Jolt (it holds no unbroken chunks, so there is nothing to break).
-- FEMFX's `rigidBodiesExternal` scene mode (a tighter coupling than
-  kinematic proxies) hasn't been evaluated.
+- FEMFX's `rigidBodiesExternal` scene mode was evaluated (2026-11-02)
+  and doesn't fit Jolt. In that mode the rigid bodies take part in
+  FEMFX's own constraint solve: on every inner iteration FEMFX writes each
+  body's velocity change out (`FmWriteRigidBodyDeltaVel`), calls the
+  island's `innerIterationCallback` so the outside solver runs one
+  Gauss-Seidel pass over its rigid-rigid contacts, and reads the result
+  back (`FmReadRigidBodyDeltaVel`), then the same for the position pass.
+  AMD's sample does it with a second FEMFX scene as the rigid solver.
+  Jolt solves a whole step in `PhysicsSystem::Update` and can't be run
+  one iteration at a time from outside, so using the mode would mean
+  moving the bridged bodies out of Jolt into FEMFX's rigid solver: other
+  joints, characters and vehicles stay in Jolt and would then lag the
+  other way. The impulse bridge already lands FEMFX's pushes in the same
+  Jolt step, so there's nothing to gain that's worth that.
