@@ -42,34 +42,38 @@ The engine's code falls into three parts, and unit tests reach them very differe
 
 Report each part on its own, so a GPU pass at 0% doesn't hide a physics file at 60%.
 
-## Where it stands (2026-11-07)
+## Where it stands (2026-11-07, second round)
 
-The run below used clang 18, a Debug build and `kke_tests` only, in the cloud with no GPU. It covered 602 engine source files.
+The run below used clang 18, a Debug build and `kke_tests` with the shaders built, in the cloud with no GPU, and a Valkey-compatible server on this machine (`KKE_TEST_VALKEY`, see "Servers" below). It covered 605 engine source files.
 
-| part | lines | covered |
-|---|---|---|
-| logic | 84,687 | **88.7%** |
-| GPU code | 18,791 | 10.2% |
-| game modules | 22,226 | 2.3% |
-| **all** | 125,704 | **61.7%** (functions 64.4%, branches 54.2%) |
+| part | lines | covered | first round |
+|---|---|---|---|
+| logic | 84,687 | **90.3%** | 88.7% |
+| GPU code | 18,791 | 10.3% | 10.2% |
+| game modules | 22,226 | 2.3% | 2.3% |
+| **all** | 125,704 | **62.8%** (functions 65.4%, branches 55.4%) | 61.7% |
 
-This is the second run, with the Lua checker added (its own files are 85-95% covered). The first run, before the checker, gave logic 88.7% and all 62.0%; GPU code read 13.0% there because more GL tests could run.
+Of 2,328 tests, 2,303 passed, 24 were skipped (art packs that aren't in the repository, and PostgreSQL) and 1 failed: `MpmWater.AnIceCubeKeepsItsShape`. Its lowest point came out at 0.0532 against a 0.05 limit, under clang at -O0; GCC builds pass it.
 
-Of 2,282 tests, 3 failed in this build:
+The second round's tests, file by file:
 
-- **2 GL tests** (`GlShaderCross`): their shaders were not built, because only the `kke_tests` target was built. Build all targets.
-- **`MpmWater.AnIceCubeKeepsItsShape`**: the lowest point came out at 0.0532 against a 0.05 limit, under clang at -O0. GCC builds pass it. The tolerance is tight for the compiler.
+| file | before | now | what the tests do |
+|---|---|---|---|
+| `InputDevices.cpp` | 51% | 90% | SDL events and virtual joysticks: keys, mice, wheels, rebinding capture, pads joining and leaving, aliases, twin swaps, replay tapes |
+| `server/RunSender.cpp` | 11% | 92% | a real UDP server with a verified board: verified, rejected, refused, wrong game, cancel, time-out |
+| `storage/ValkeyStore.cpp` | 0% | 65% | the store tests against a Valkey server, when one is named |
+| `ScriptTerrain.cpp` | 53% | 72% | with a physics world: collision after edits, holes, save and load, erosion, rivers, biomes, water, streaming |
+| `StateMachine.cpp` | 82% | 94% | every JSON mistake and every `finalize()` error |
+| `RigidWorld2D.cpp` | 72% | 89% | every `twod` rigid body, joint, sensor and force call from Lua |
+| `ScriptTwoD.cpp` | 82% | 89% | the same |
 
-The biggest gaps in the logic part are in `gaps.csv`. These are the ones the next test rounds take first:
+What is still open in the logic part, and why:
 
-- `ScriptTerrain.cpp` (53%)
-- `InputDevices.cpp` (51%)
-- `ScriptTwoD.cpp` (82%)
-- `ClothSystem.cpp` (85%)
-- `StateMachine.cpp` (82%)
-- `RigidWorld.cpp` (86%)
-- `storage/ValkeyStore.cpp` (0%: it needs a Valkey server, so the test would start one)
-- `CrashReporter.cpp` (33%)
-- `SceneLoader.cpp` (36%)
-- `net/RollbackOnline.cpp` (63%)
-- `server/RunSender.cpp` (11%)
+- `ScriptTerrain.cpp` (72%): the rest draws (chunk meshes, the textured look) or needs the models module (`terrain.scatter`, `terrain.grass`). A game run covers it.
+- `CrashReporter.cpp` (33%): its crash handlers are tested, in child processes that really crash (`fork`, then a bad pointer, an abort, an uncaught exception). A process killed by a signal never writes its coverage profile, so those lines read 0 though they run.
+- `SceneLoader.cpp` (36%): it needs the models module, so it is covered by running a scene in a game.
+- `net/RollbackOnline.cpp` (63%), `ClothSystem.cpp` (85%), `RigidWorld.cpp` (86%): next.
+
+## Servers
+
+Two store backends need a server to test: Valkey (`KKE_TEST_VALKEY=valkey://host:port`) and PostgreSQL (`KKE_TEST_POSTGRES=postgresql://...`). Without the variable those tests are skipped, not failed. A throwaway local Valkey or Redis server is enough: `redis-server --bind 127.0.0.1 --port <port> --save ""`.

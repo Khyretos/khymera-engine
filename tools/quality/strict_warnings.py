@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Compiles the engine's own sources with extra warnings and counts them (docs/QUALITY.md).
+
+The build itself uses -Wall -Wextra (with -Werror in CI). This adds the
+stricter clang warnings that catch real mistakes, runs them with
+-fsyntax-only over every file in compile_commands.json under engine/,
+games/, tools/ and tests/ (never external/ or _deps/), and prints the
+count per warning. Exit 1 when any is found.
+
+    tools/quality/strict_warnings.py build            # a clang build dir with compile_commands.json
+    tools/quality/strict_warnings.py build -j 8 --only engine/src/
+    tools/quality/strict_warnings.py build --list     # every warning, file:line
+
+Needs clang (the build's compiler).
+"""
+import argparse
+import collections
+import concurrent.futures as cf
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+STRICT = [
+    "-Wshadow", "-Wshadow-uncaptured-local", "-Wshadow-field-in-constructor",
+    "-Wimplicit-fallthrough", "-Woverloaded-virtual", "-Wnon-virtual-dtor", "-Wsuggest-override",
+    "-Wformat=2", "-Wnull-dereference", "-Wextra-semi", "-Wunreachable-code", "-Wcast-qual",
+    "-Wrange-loop-analysis", "-Wloop-analysis", "-Wcomma", "-Wconditional-uninitialized",
+    "-Wsometimes-uninitialized", "-Wdeprecated", "-Wmissing-noreturn", "-Wunused-lambda-capture",
+]
+DROP = {"-c", "-MD", "-Werror"}
+WARN = re.compile(r"(/[^:]+):(\d+):(\d+): warning: (.*) \[(-W[^\]]+)\]")
+
+
+def command(entry, flags):
+    args, out, skip = shlex.split(entry["command"]), [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("-o", "-MF", "-MT"):
+            skip = True
+        elif a not in DROP and not a.startswith(("-fprofile", "-fcoverage")):
+            out.append(a)
+    if out and os.path.basename(out[0]) == "ccache":
+        out = out[1:]
+    return [out[0]] + flags + out[1:] + ["-fsyntax-only"]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("build")
+    ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
+    ap.add_argument("--only", default="", help="only files whose path contains this")
+    ap.add_argument("--list", action="store_true")
+    a = ap.parse_args()
+    db = json.load(open(os.path.join(a.build, "compile_commands.json")))
+    ours = ("/engine/", "/games/", "/tools/", "/tests/")
+    entries = [e for e in db if e["file"].startswith(ROOT) and any(o in e["file"][len(ROOT):] for o in ours)
+               and "/external/" not in e["file"] and "_deps" not in e["file"] and a.only in e["file"]]
+
+    def run(e):
+        return subprocess.run(command(e, STRICT), cwd=e["directory"], capture_output=True, text=True).stderr
+
+    found = collections.OrderedDict()
+    with cf.ThreadPoolExecutor(a.j) as ex:
+        for err in ex.map(run, entries):
+            for line in err.splitlines():
+                m = WARN.match(line)
+                if m and m.group(1).startswith(ROOT) and "/external/" not in m.group(1):
+                    found[(os.path.relpath(m.group(1), ROOT), int(m.group(2)), m.group(5))] = m.group(4)
+    by = collections.Counter(k[2] for k in found)
+    print(f"{len(entries)} files, {len(found)} strict warnings")
+    for flag, n in by.most_common():
+        print(f"{n:6d} {flag}")
+    if a.list:
+        for (f, line, flag), msg in sorted(found.items()):
+            print(f"{f}:{line}: {msg} [{flag}]")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
