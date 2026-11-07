@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Line, function and branch coverage of the engine with LLVM's tools (docs/COVERAGE.md).
+
+Build once with clang's source-based coverage (only this project's own code
+is instrumented, so third-party libraries stay fast and out of the report):
+
+    cmake -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug \\
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \\
+          -DKKE_ENABLE_COVERAGE=ON -DKKE_COVERAGE_TOOL=llvm
+    cmake --build build-cov --target kke_tests
+
+then:
+
+    tools/coverage/report.py build-cov                 # runs kke_tests, prints the summary
+    tools/coverage/report.py build-cov --html out/     # and an HTML report per file
+    tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also runs games headless (needs a display)
+    tools/coverage/report.py build-cov --no-run        # report the .profraw files already there
+
+Writes <build>/coverage/summary.txt, files.csv (one row per source file:
+lines, functions, branches, regions) and gaps.csv (files sorted by how many
+lines no test runs), so the gaps can be worked through biggest first.
+llvm-profdata and llvm-cov come with clang (Apache-2.0 with LLVM exception).
+"""
+
+import argparse
+import csv
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+# What the report is about: the engine's own code. Tests, tools, games and
+# third-party code are left out (they are not what the tests test).
+IGNORE = r"(_deps/|external/|/tests/|/benchmarks/|/games/|/tools/|lua-pkg/|sqlite|/usr/)"
+
+
+def tool(name):
+    for cand in (name, f"{name}-20", f"{name}-19", f"{name}-18"):
+        p = shutil.which(cand)
+        if p:
+            return p
+    sys.exit(f"{name} not found (it comes with clang: apt install llvm)")
+
+
+def run_tests(bindir, profdir, gtest_filter):
+    exe = os.path.join(bindir, "kke_tests")
+    if not os.path.exists(exe):
+        sys.exit(f"{exe} not built: cmake --build <build> --target kke_tests")
+    env = dict(os.environ)
+    env["LLVM_PROFILE_FILE"] = os.path.join(profdir, "tests-%p-%m.profraw")
+    env.setdefault("KKE_MAIN_MENU", "0")
+    env.setdefault("KKE_SKIP_INTRO", "1")
+    args = [exe]
+    if gtest_filter:
+        args.append(f"--gtest_filter={gtest_filter}")
+    print("running", " ".join(args), flush=True)
+    r = subprocess.run(args, cwd=bindir, env=env)
+    if r.returncode != 0:
+        print(f"kke_tests exited with {r.returncode}: the report still counts what ran", file=sys.stderr)
+    return exe, r.returncode
+
+
+def run_demo(bindir, profdir, demo, seconds):
+    exe = os.path.join(bindir, demo)
+    env = dict(os.environ)
+    env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}-%p-%m.profraw")
+    env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60"})
+    print(f"running {demo} for {seconds} s", flush=True)
+    try:
+        subprocess.run([exe], cwd=bindir, env=env, timeout=seconds, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        pass  # ran the whole time: what we wanted (the profile is written at exit, see below)
+    return exe
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("build")
+    ap.add_argument("--html", help="write an HTML report into this folder")
+    ap.add_argument("--demo", action="append", default=[], help="also run this game headless (repeatable)")
+    ap.add_argument("--seconds", type=int, default=12)
+    ap.add_argument("--filter", help="gtest filter for kke_tests")
+    ap.add_argument("--no-run", action="store_true")
+    a = ap.parse_args()
+
+    build = os.path.abspath(a.build)
+    bindir = os.path.join(build, "bin")
+    out = os.path.join(build, "coverage")
+    profdir = os.path.join(out, "raw")
+    os.makedirs(profdir, exist_ok=True)
+    profdata, cov = tool("llvm-profdata"), tool("llvm-cov")
+
+    objects = [os.path.join(bindir, "kke_tests")]
+    rc = 0
+    if not a.no_run:
+        for f in glob.glob(os.path.join(profdir, "*.profraw")):
+            os.remove(f)
+        _, rc = run_tests(bindir, profdir, a.filter)
+        for d in a.demo:
+            objects.append(run_demo(bindir, profdir, d, a.seconds))
+    else:
+        objects += [os.path.join(bindir, d) for d in a.demo]
+    # The engine is a shared library: its counters live in libkke_engine.so.
+    for lib in sorted(glob.glob(os.path.join(bindir, "libkke_*.so"))):
+        objects.append(lib)
+    raws = glob.glob(os.path.join(profdir, "*.profraw"))
+    if not raws:
+        sys.exit("no .profraw files: was the build configured with -DKKE_COVERAGE_TOOL=llvm?")
+    merged = os.path.join(out, "kke.profdata")
+    subprocess.run([profdata, "merge", "-sparse", "-o", merged] + raws, check=True)
+
+    objargs = [objects[0]] + [x for o in objects[1:] for x in ("-object", o)]
+    common = ["-instr-profile", merged, f"-ignore-filename-regex={IGNORE}"]
+    summary = subprocess.run([cov, "report"] + objargs + common, capture_output=True, text=True, check=True).stdout
+    with open(os.path.join(out, "summary.txt"), "w") as f:
+        f.write(summary)
+
+    data = json.loads(subprocess.run([cov, "export", "-summary-only"] + objargs + common,
+                                     capture_output=True, text=True, check=True).stdout)
+    rows = []
+    for fdata in data["data"][0]["files"]:
+        s = fdata["summary"]
+        rel = os.path.relpath(fdata["filename"], ROOT).replace(os.sep, "/")
+        rows.append({
+            "file": rel,
+            "lines": s["lines"]["count"], "lines_covered": s["lines"]["covered"],
+            "lines_pct": round(s["lines"]["percent"], 1),
+            "functions": s["functions"]["count"], "functions_covered": s["functions"]["covered"],
+            "branches": s["branches"]["count"], "branches_covered": s["branches"]["covered"],
+            "regions": s["regions"]["count"], "regions_covered": s["regions"]["covered"],
+            "lines_missed": s["lines"]["count"] - s["lines"]["covered"],
+        })
+    rows.sort(key=lambda r: r["file"])
+    fields = list(rows[0].keys()) if rows else []
+    with open(os.path.join(out, "files.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    with open(os.path.join(out, "gaps.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: -r["lines_missed"]))
+    t = data["data"][0]["totals"]
+    line = (f"lines {t['lines']['percent']:.1f}% ({t['lines']['covered']}/{t['lines']['count']}), "
+            f"functions {t['functions']['percent']:.1f}%, branches {t['branches']['percent']:.1f}%, "
+            f"regions {t['regions']['percent']:.1f}% over {len(rows)} files")
+    print(line)
+    with open(os.path.join(out, "totals.txt"), "w") as f:
+        f.write(line + "\n")
+    if a.html:
+        subprocess.run([cov, "show", "-format=html", f"-output-dir={a.html}", "-show-line-counts-or-regions",
+                        "-show-branches=count"] + objargs + common, check=True)
+        print("HTML report in", a.html)
+    return 0 if rc == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

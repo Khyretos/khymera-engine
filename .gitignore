@@ -46,3 +46,6 @@ imgui.ini
 
 # Baked data (kke_bakedata, docs/BAKING_DATA.md): made from the text files, never committed
 *.kkb
+
+# Coverage counters an instrumented binary writes where it runs (docs/COVERAGE.md).
+*.profraw
