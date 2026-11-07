@@ -1,883 +1,980 @@
 table: twod
-module: ''
-tip: ''
-doc: '2D games ([TWO_D.md](TWO_D.md)): `camera(x, y [, height])`, `background(r, g, b [, a])`, `atlas(name, image,
-  columns, rows [, {smooth}])`, `tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid,
-  color}` → id, `tile(map, x, y [, tile])`, `sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit,
-  body}` → id, `set(id, {...})`, `animate(id, {frames, fps, loop})`, `remove(id)`, `body{pos, size, gravity, solid,
-  static}` → id, `velocity(id [, vx, vy])`, `position(id [, x, y])`, `state(id)` → `{ground, ceiling, wall}`, `overlaps()`,
-  `gravity(x, y)`, `ray(from, dir, length)`, `light{pos, color, intensity, radius}` → id, `lightAt(id, pos)`, `ambient(r,
-  g, b)`'
+module: ScriptTwoD
+tip: 2D games - tilemaps, sprites, Tiled/LDtk/Aseprite, platformer and rigid physics, lights.
+doc: |
+  2D (kke/TwoD.h, docs/TWO_D.md): tilemaps, sprite sheets and animation, platformer bodies,
+  Box2D rigid bodies and joints, 2D lights with normal maps and shadows, and parallax, drawn over
+  the 3D view with an orthographic camera. World units, y up. Levels load from Tiled and LDtk,
+  sprites from Aseprite. Bodies step on the fixed tick, so they replay exactly.
+page: docs/TWO_D.md
 functions:
-- name: ambient
-  tip: ''
-  doc: ''
+- name: camera
+  tip: Points the 2D view at x, y, showing height world units top to bottom (12).
+  doc: The width follows the window. World units, y up.
   params:
-  - name: arg1
+  - name: x
     type: number
-    doc: ''
-  - name: arg2
+    doc: Where it looks
+  - name: y
     type: number
-    doc: ''
-  - name: arg3
+    doc: Where it looks
+  - name: height
     type: number
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`ambient(r, g, b)`'
-  source: engine/src/ScriptTwoD.cpp:2091
-- name: animate
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: fps
-      type: number
-      optional: true
-      doc: ''
-    - name: frames
-      type: any
-      optional: true
-      doc: ''
-    - name: loop
-      type: boolean
-      optional: true
-      doc: ''
-    - name: seconds
-      type: any
-      optional: true
-      doc: ''
+    doc: Units shown top to bottom
     optional: true
+    default: '12'
   returns: []
-  review: draft
-  scripting_md: '`animate(id, {frames, fps, loop})`'
-  source: engine/src/ScriptTwoD.cpp:1572
-- name: aseprite
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1630
-- name: atlas
-  tip: ''
-  doc: ''
+  example: twod.camera(hero_x, 6, 14)
+- name: background
+  tip: Fills the screen with a colour first (a 2D game over no 3D scene).
+  doc: Without it the 2D layer draws over the 3D view; a = 0 draws over it too.
   params:
-  - name: arg1
+  - name: r
+    type: number
+    doc: 0..1
+  - name: g
+    type: number
+    doc: 0..1
+  - name: b
+    type: number
+    doc: 0..1
+  - name: a
+    type: number
+    doc: 0..1
+    optional: true
+    default: '1'
+  returns: []
+  example: twod.background(0.1, 0.12, 0.2)
+- name: atlas
+  tip: Names a sprite sheet or tileset image cut into columns x rows cells; returns the name.
+  doc: Cell 0 is the top-left, then left to right, top to bottom. Pixel art is drawn crisp; smooth = true for painted
+    art. normal names a normal map laid out as the image.
+  params:
+  - name: name
     type: string
-    doc: ''
-  - name: arg2
+    doc: The atlas name
+  - name: image
     type: string
-    doc: ''
-  - name: arg3
+    doc: An image in the game's folder
+  - name: columns
     type: integer
-    doc: ''
-  - name: arg4
+    doc: Cells across
+  - name: rows
     type: integer
-    doc: ''
+    doc: Cells down
   - name: opts
     type: table
-    doc: ''
+    doc: Options
+    optional: true
     fields:
-    - name: normal
-      type: any
-      optional: true
-      doc: ''
     - name: smooth
       type: boolean
+      doc: Smooth filtering
       optional: true
-      doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`atlas(name, image, columns, rows [, {smooth}])`'
-  errors_seen:
-  - 'twod.atlas: image ''%s'' must be a relative path inside the game''s folder'
-  - 'twod.atlas: normal map ''%s'' must be a relative path inside the game''s folder'
-  source: engine/src/ScriptTwoD.cpp:1408
-- name: awake
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1899
-- name: background
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  - name: arg4
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`background(r, g, b [, a])`'
-  source: engine/src/ScriptTwoD.cpp:1402
-- name: body
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: gravity
-      type: number
-      optional: true
-      doc: ''
-    - name: snap
-      type: boolean
-      optional: true
-      doc: ''
-    - name: solid
-      type: boolean
-      optional: true
-      doc: ''
-    - name: static
-      type: boolean
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`body{pos, size, gravity, solid, static}` → id'
-  source: engine/src/ScriptTwoD.cpp:1674
-- name: camera
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`camera(x, y [, height])`'
-  source: engine/src/ScriptTwoD.cpp:1391
-- name: contacts
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1981
-- name: force
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1878
-- name: gravity
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`gravity(x, y)`'
-  source: engine/src/ScriptTwoD.cpp:1740
-- name: hit
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:2016
-- name: joint
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: a
-      type: number
-      optional: true
-      doc: ''
-    - name: b
-      type: number
-      optional: true
-      doc: ''
-    - name: collide
-      type: boolean
-      optional: true
-      doc: ''
-    - name: damping
-      type: number
-      optional: true
-      doc: ''
-    - name: hertz
-      type: number
-      optional: true
-      doc: ''
-    - name: length
-      type: number
-      optional: true
-      doc: ''
-    - name: limit
-      type: any
-      optional: true
-      doc: ''
-    - name: motor
-      type: any
-      optional: true
-      doc: ''
-    - name: type
+      default: 'false'
+    - name: normal
       type: string
+      doc: Normal map image
       optional: true
-      doc: ''
   returns:
-  - type: integer
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'twod.joint: type ''%s'' is not hinge, rope, spring, weld, slider or wheel'
-  - 'twod.joint: no rigid body %d or %d (0 is the world; a and b must differ)'
-  source: engine/src/ScriptTwoD.cpp:1905
-- name: jointAngle
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1973
-- name: ldtk
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1628
-- name: light
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: height
-      type: number
-      optional: true
-      doc: ''
-    - name: intensity
-      type: number
-      optional: true
-      doc: ''
-    - name: radius
-      type: number
-      optional: true
-      doc: ''
-    - name: shadowDepth
-      type: number
-      optional: true
-      doc: ''
-    - name: shadows
-      type: boolean
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`light{pos, color, intensity, radius}` → id'
-  source: engine/src/ScriptTwoD.cpp:2040
-- name: lightAt
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`lightAt(id, pos)`'
-  source: engine/src/ScriptTwoD.cpp:2085
-- name: mass
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1895
-- name: motor
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1968
-- name: moveTo
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1851
-- name: occluder
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: closed
-      type: boolean
-      optional: true
-      doc: ''
-    - name: points
-      type: any
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'twod.occluder: point %d is not a number'
-  - 'twod.occluder: needs at least 2 points'
-  source: engine/src/ScriptTwoD.cpp:2057
-- name: overlaps
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`overlaps()`'
-  source: engine/src/ScriptTwoD.cpp:1726
-- name: pick
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:2030
-- name: position
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`position(id [, x, y])`'
-  source: engine/src/ScriptTwoD.cpp:1702
-- name: push
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1871
-- name: ray
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`ray(from, dir, length)`'
-  source: engine/src/ScriptTwoD.cpp:1750
-- name: remove
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`remove(id)`'
-  source: engine/src/ScriptTwoD.cpp:1609
-- name: rigid
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: angle
-      type: number
-      optional: true
-      doc: ''
-    - name: angularDamping
-      type: number
-      optional: true
-      doc: ''
-    - name: bullet
-      type: boolean
-      optional: true
-      doc: ''
-    - name: color
-      type: any
-      optional: true
-      doc: ''
-    - name: damping
-      type: number
-      optional: true
-      doc: ''
-    - name: fixedRotation
-      type: boolean
-      optional: true
-      doc: ''
-    - name: gravity
-      type: number
-      optional: true
-      doc: ''
-    - name: kind
-      type: string
-      optional: true
-      doc: ''
-    - name: spin
-      type: number
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'twod.rigid: kind ''%s'' is not dynamic, static or kinematic'
-  - 'twod.rigid: that shape can''t be made (a polygon needs 3 to 8 points that aren''t in a line)'
-  source: engine/src/ScriptTwoD.cpp:1798
-- name: sensed
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:2000
-- name: set
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: flip
-      type: boolean
-      optional: true
-      doc: ''
-    - name: frame
-      type: number
-      optional: true
-      doc: ''
-    - name: rotation
-      type: number
-      optional: true
-      doc: ''
-    - name: visible
-      type: boolean
-      optional: true
-      doc: ''
-    - name: z
-      type: number
-      optional: true
-      doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`set(id, {...})`'
-  source: engine/src/ScriptTwoD.cpp:1558
-- name: shape
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-  returns: []
-  review: draft
-  errors_seen:
-  - 'twod.shape: that shape can''t be made'
-  source: engine/src/ScriptTwoD.cpp:1836
-- name: speed
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1857
-- name: spin
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1864
-- name: sprite
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: body
-      type: number
-      optional: true
-      doc: ''
-    - name: flip
-      type: boolean
-      optional: true
-      doc: ''
-    - name: frame
-      type: number
-      optional: true
-      doc: ''
-    - name: rigid
-      type: number
-      optional: true
-      doc: ''
-    - name: rotation
-      type: number
-      optional: true
-      doc: ''
-    - name: unlit
-      type: boolean
-      optional: true
-      doc: ''
-    - name: z
-      type: number
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit, body}` → id'
-  source: engine/src/ScriptTwoD.cpp:1526
-- name: state
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`state(id)` → `{ground, ceiling, wall}`'
-  source: engine/src/ScriptTwoD.cpp:1710
-- name: tile
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  - name: arg2
-    type: integer
-    doc: ''
-  - name: arg3
-    type: integer
-    doc: ''
-  - name: arg4
-    type: integer
-    doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`tile(map, x, y [, tile])`'
-  errors_seen:
-  - 'twod.tile: no tilemap %d'
-  source: engine/src/ScriptTwoD.cpp:1665
-- name: tileAnim
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  - name: arg2
-    type: integer
-    doc: ''
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: fps
-      type: number
-      optional: true
-      doc: ''
-    - name: frames
-      type: any
-      optional: true
-      doc: ''
-    - name: seconds
-      type: any
-      optional: true
-      doc: ''
-    optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'twod.tileAnim: no tilemap %d'
-  source: engine/src/ScriptTwoD.cpp:1632
-- name: tiled
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1626
+  - name: atlas
+    type: string
+    doc: The name
+  example: twod.atlas("tiles", "art/tiles.png", 8, 8)
 - name: tilemap
-  tip: ''
-  doc: ''
+  tip: A tile level from rows of text and a legend; solid tiles collide. Returns its id.
+  doc: The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps;
+    slopes names others. Layers with parallax are not solid unless solid = true.
   params:
-  - name: opts
+  - name: map
     type: table
-    doc: ''
+    doc: The map
     fields:
+    - name: atlas
+      type: string
+      doc: An atlas
+    - name: rows
+      type: string[]
+      doc: The level, top row first
     - name: legend
       type: string
-      optional: true
-      doc: ''
-    - name: oneway
-      type: string
-      optional: true
-      doc: ''
-    - name: parallax
-      type: number
-      optional: true
-      doc: ''
-    - name: passable
-      type: string
-      optional: true
-      doc: ''
-    - name: rows
-      type: any
-      optional: true
-      doc: ''
-    - name: slopes
-      type: any
-      optional: true
-      doc: ''
-    - name: solid
-      type: boolean
-      optional: true
-      doc: ''
+      doc: Characters for cells 0, 1, 2...
     - name: tile
       type: number
+      doc: World units per tile
       optional: true
-      doc: ''
+      default: '1'
+    - name: origin
+      type: Vec
+      doc: The bottom-left tile's corner
+      optional: true
     - name: z
       type: number
+      doc: Drawing order
       optional: true
-      doc: ''
+    - name: parallax
+      type: number
+      doc: 1 moves with the world, 0.3 far away
+      optional: true
+      default: '1'
+    - name: solid
+      type: boolean
+      doc: Collides
+      optional: true
+      default: 'true'
+    - name: oneway
+      type: string
+      doc: Platform characters
+      optional: true
+    - name: passable
+      type: string
+      doc: Characters that don't collide
+      optional: true
+    - name: slopes
+      type: table
+      doc: '{a = {left, right}} heights 0..1'
+      optional: true
+    - name: color
+      type: Color
+      doc: A tint
+      optional: true
   returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid, color}` → id'
-  errors_seen:
-  - 'twod.tilemap: rows = {\"#..#\", ...} (the top row first)'
-  - 'twod.tilemap: slope ''%s'' is not a character of the legend'
-  source: engine/src/ScriptTwoD.cpp:1464
-- name: torque
-  tip: ''
-  doc: ''
+  - name: map
+    type: integer
+    doc: The map
+  example: local level = twod.tilemap{atlas = "tiles", legend = "#=", oneway = "=", rows = {"#....#", "#.==.#",
+    "######"}}
+- name: tile
+  tip: Reads a tile of a map, or sets it (a block broken, a coin taken); 0 is empty.
+  doc: Tile numbers are the map's (1 is the legend's first character).
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1886
-- name: twist
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1890
-- name: velocity
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`velocity(id [, vx, vy])`'
-  source: engine/src/ScriptTwoD.cpp:1694
-- name: where
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
+  - name: map
+    type: integer
+    doc: The map
+  - name: x
+    type: integer
+    doc: Column
+  - name: y
+    type: integer
+    doc: Row
+  - name: tile
+    type: integer
+    doc: Set it to this
     optional: true
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTwoD.cpp:1843
+  - name: tile
+    type: integer
+    doc: The tile there
+- name: tileAnim
+  tip: Makes every copy of a tile show frames in turn (water, torches); no table stops it.
+  doc: seconds = {...} instead of fps gives each frame its own time. Only the drawing changes.
+  params:
+  - name: map
+    type: integer
+    doc: The map
+  - name: tile
+    type: integer
+    doc: The map's tile number
+  - name: anim
+    type: table
+    doc: '{frames = {5, 6, 7}, fps = 8} or {frames, seconds}'
+    optional: true
+  returns: []
+- name: tiled
+  tip: Loads a Tiled map (.tmx or .tmj) with its layers, collisions and objects.
+  doc: Returns {layers, maps, objects, props, width, height, tile, origin, background}, or nil and why. Collision
+    comes from solid, oneway and slope properties.
+  params:
+  - name: file
+    type: string
+    doc: A map in the game's folder
+  - name: opts
+    type: table
+    doc: Options
+    optional: true
+    fields:
+    - name: tile
+      type: number
+      doc: World units per tile
+      optional: true
+      default: '1'
+    - name: origin
+      type: Vec
+      doc: Where the map's bottom-left goes
+      optional: true
+    - name: z
+      type: number
+      doc: First layer's z
+      optional: true
+  returns:
+  - name: level
+    type: table|nil
+    doc: The map
+  - name: reason
+    type: string|nil
+    doc: Why not
+  example: local level = assert(twod.tiled("levels/cave.tmx"))
+- name: ldtk
+  tip: Loads one LDtk level with its layers, IntGrid collisions and entities.
+  doc: Returns {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background},
+    or nil and why. IntGrid values collide unless named in passable.
+  params:
+  - name: file
+    type: string
+    doc: A .ldtk project
+  - name: opts
+    type: table
+    doc: Options
+    optional: true
+    fields:
+    - name: level
+      type: string|integer
+      doc: Name or number
+      optional: true
+      default: '1'
+    - name: tile
+      type: number
+      doc: World units per cell
+      optional: true
+      default: '1'
+    - name: origin
+      type: Vec
+      doc: Where it goes
+      optional: true
+    - name: z
+      type: number
+      doc: Drawing order
+      optional: true
+    - name: passable
+      type: string[]
+      doc: IntGrid names that don't collide
+      optional: true
+  returns:
+  - name: level
+    type: table|nil
+    doc: The level
+  - name: reason
+    type: string|nil
+    doc: Why not
+- name: aseprite
+  tip: Makes an atlas from an Aseprite or LibreSprite file, with its tags as animations.
+  doc: Returns {atlas, frames, width, height, columns, seconds, tags}; tags[name] is ready for twod.animate.
+  params:
+  - name: name
+    type: string
+    doc: The atlas name
+  - name: file
+    type: string
+    doc: A .aseprite file
+  - name: opts
+    type: table
+    doc: Options
+    optional: true
+    fields:
+    - name: smooth
+      type: boolean
+      doc: Smooth filtering
+      optional: true
+    - name: normal
+      type: string
+      doc: A normal map file
+      optional: true
+  returns:
+  - name: sprite
+    type: table|nil
+    doc: The atlas and tags
+  - name: reason
+    type: string|nil
+    doc: Why not
+  example: local knight = assert(twod.aseprite("knight", "art/knight.aseprite"))
+- name: sprite
+  tip: Draws a cell of an atlas at a place (and follows a body); returns its id.
+  doc: anchor is where pos is on the sprite (0.5, 0.5 the middle). z orders it with the maps (1). unlit ignores
+    2D lights. body or rigid makes it follow.
+  params:
+  - name: opts
+    type: table
+    doc: The sprite
+    fields:
+    - name: atlas
+      type: string
+      doc: An atlas
+    - name: frame
+      type: integer
+      doc: The cell
+      optional: true
+      default: '0'
+    - name: pos
+      type: Vec
+      doc: Where
+      optional: true
+    - name: size
+      type: Vec
+      doc: Width, height
+      optional: true
+    - name: anchor
+      type: Vec
+      doc: Pivot
+      optional: true
+      default: Vec(0.5, 0.5)
+    - name: z
+      type: number
+      doc: Order
+      optional: true
+      default: '1'
+    - name: color
+      type: Color
+      doc: A tint
+      optional: true
+    - name: flip
+      type: boolean
+      doc: Mirror left-right
+      optional: true
+    - name: rotation
+      type: number
+      doc: Radians
+      optional: true
+    - name: unlit
+      type: boolean
+      doc: Ignore lights
+      optional: true
+    - name: body
+      type: integer
+      doc: Follow a twod.body
+      optional: true
+    - name: rigid
+      type: integer
+      doc: Follow and turn with a twod.rigid
+      optional: true
+  returns:
+  - name: sprite
+    type: integer
+    doc: The sprite
+  example: hero_sprite = twod.sprite{atlas = "knight", size = Vec(1, 1), body = hero}
+- name: set
+  tip: Changes a sprite - pos, frame, flip, color, z, visible, rotation, size.
+  doc: Only the fields given change.
+  params:
+  - name: id
+    type: integer
+    doc: A sprite
+  - name: opts
+    type: table
+    doc: '{pos, frame, flip, color, z, visible, rotation, size}'
+  returns: []
+- name: animate
+  tip: Plays cells on a sprite (frames, fps, loop); with no table it stops.
+  doc: Calling it again with the same animation keeps it playing, so a state machine can call it every tick. seconds
+    = {...} for uneven frames.
+  params:
+  - name: id
+    type: integer
+    doc: A sprite
+  - name: anim
+    type: table
+    doc: '{frames = {0, 1, 2}, fps = 10, loop = true}'
+    optional: true
+  returns: []
+  example: twod.animate(hero_sprite, knight.tags.walk)
+- name: remove
+  tip: Removes a sprite, map, light, body, joint or occluder.
+  doc: The id is no use after this.
+  params:
+  - name: id
+    type: integer
+    doc: What to remove
+  returns: []
+- name: body
+  tip: A platformer box that slides along tiles, never through walls; returns its id.
+  doc: 'Kinematic by design: crisp, predictable movement. solid = false makes a trigger (coins, doors). snap = false
+    stops it hugging slopes going down.'
+  params:
+  - name: opts
+    type: table
+    doc: The body
+    fields:
+    - name: pos
+      type: Vec
+      doc: Where
+    - name: size
+      type: Vec
+      doc: Width, height
+    - name: gravity
+      type: number
+      doc: How much gravity pulls it
+      optional: true
+      default: '1'
+    - name: solid
+      type: boolean
+      doc: 'false: a trigger'
+      optional: true
+      default: 'true'
+    - name: static
+      type: boolean
+      doc: Never moves
+      optional: true
+      default: 'false'
+    - name: snap
+      type: boolean
+      doc: Follows slopes down
+      optional: true
+      default: 'true'
+  returns:
+  - name: body
+    type: integer
+    doc: The body
+  example: hero = twod.body{pos = Vec(2, 3), size = Vec(0.8, 0.9)}
+- name: velocity
+  tip: Reads or sets a body's velocity (units per second).
+  doc: With vx, vy it sets them first.
+  params:
+  - &id001
+    name: id
+    type: integer
+    doc: A body (twod.body)
+  - name: vx
+    type: number
+    doc: Across
+    optional: true
+  - name: vy
+    type: number
+    doc: Up
+    optional: true
+  returns:
+  - name: vx
+    type: number
+    doc: Across
+  - name: vy
+    type: number
+    doc: Up
+  example: if twod.state(hero).ground and input.pressed("jump") then local vx = twod.velocity(hero); twod.velocity(hero,
+    vx, 12) end
+- name: position
+  tip: Reads or sets a body's position.
+  doc: With x, y it moves it there first.
+  params:
+  - *id001
+  - name: x
+    type: number
+    doc: Across
+    optional: true
+  - name: y
+    type: number
+    doc: Up
+    optional: true
+  returns:
+  - name: x
+    type: number
+    doc: Across
+  - name: y
+    type: number
+    doc: Up
+- name: state
+  tip: What a body touched last step - {ground, slope, normal, ceiling, wall}.
+  doc: Jump only when ground is true.
+  params:
+  - *id001
+  returns:
+  - name: state
+    type: table
+    doc: '{ground, slope, normal, ceiling, wall}'
+- name: overlaps
+  tip: Bodies touching triggers (solid = false) this step, as {a, b} pairs.
+  doc: For coins, doors and checkpoints.
+  params: []
+  returns:
+  - name: pairs
+    type: table[]
+    doc: '{a, b} each'
+- name: gravity
+  tip: Sets gravity for bodies and rigid bodies (0, -30 by default).
+  doc: Units per second squared.
+  params:
+  - name: x
+    type: number
+    doc: Across
+  - name: y
+    type: number
+    doc: Up
+  returns: []
+- name: ray
+  tip: The first tile or body a ray hits - point and body id (0 a tile), or nil.
+  doc: Sees twod.body bodies; twod.hit sees rigid bodies.
+  params:
+  - name: from
+    type: Vec
+    doc: Start
+  - name: dir
+    type: Vec
+    doc: Direction
+  - name: length
+    type: number
+    doc: How far
+  returns:
+  - name: point
+    type: Vec|nil
+    doc: Where it hit
+  - name: id
+    type: integer
+    doc: The body, 0 for a tile
+- name: rigid
+  tip: A Box2D body that tumbles, rolls and bounces (crates, balls, lifts); returns its id.
+  doc: 'shape: box (size), circle (radius), capsule (size) or polygon (3 to 8 points). kind: dynamic, static or
+    kinematic (move it with twod.moveTo). color draws it as flat shapes.'
+  params:
+  - name: opts
+    type: table
+    doc: The body
+    fields:
+    - name: pos
+      type: Vec
+      doc: Where
+    - name: angle
+      type: number
+      doc: Radians
+      optional: true
+    - name: shape
+      type: string
+      doc: box, circle, capsule or polygon
+      optional: true
+      default: '"box"'
+    - name: size
+      type: Vec
+      doc: Box or capsule size
+      optional: true
+    - name: radius
+      type: number
+      doc: Circle radius
+      optional: true
+    - name: points
+      type: Vec[]
+      doc: Polygon outline
+      optional: true
+    - name: offset
+      type: Vec
+      doc: Shape offset
+      optional: true
+    - name: density
+      type: number
+      doc: Mass per area
+      optional: true
+      default: '1'
+    - name: friction
+      type: number
+      doc: 0..1
+      optional: true
+      default: '0.6'
+    - name: bounce
+      type: number
+      doc: 0..1
+      optional: true
+      default: '0'
+    - name: sensor
+      type: boolean
+      doc: Senses, doesn't collide
+      optional: true
+    - name: kind
+      type: string
+      doc: dynamic, static or kinematic
+      optional: true
+      default: '"dynamic"'
+    - name: velocity
+      type: Vec
+      doc: Starting speed
+      optional: true
+    - name: spin
+      type: number
+      doc: Radians a second
+      optional: true
+    - name: gravity
+      type: number
+      doc: Gravity scale
+      optional: true
+      default: '1'
+    - name: damping
+      type: number
+      doc: Slows moving
+      optional: true
+    - name: angularDamping
+      type: number
+      doc: Slows turning
+      optional: true
+    - name: fixedRotation
+      type: boolean
+      doc: Never turns
+      optional: true
+    - name: bullet
+      type: boolean
+      doc: 'Small and fast: never tunnels'
+      optional: true
+    - name: color
+      type: Color
+      doc: Draws it in this colour
+      optional: true
+  returns:
+  - name: id
+    type: integer
+    doc: The rigid body
+  example: crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}
+- name: shape
+  tip: Adds another shape to a rigid body (an L-shaped piece, a cart with a cabin).
+  doc: The same shape fields as twod.rigid, plus turn (radians).
+  params:
+  - &id002
+    name: id
+    type: integer
+    doc: A rigid body (twod.rigid)
+  - name: shape
+    type: table
+    doc: '{shape, size, radius, points, offset, turn, density, friction, bounce, sensor}'
+  returns: []
+- name: where
+  tip: Reads a rigid body's position and angle; with a position it teleports it.
+  doc: Use twod.moveTo for kinematic bodies that should push what is in the way.
+  params:
+  - *id002
+  - name: pos
+    type: Vec
+    doc: Teleport here
+    optional: true
+  - name: angle
+    type: number
+    doc: Radians
+    optional: true
+  returns:
+  - name: pos
+    type: Vec
+    doc: Where it is
+  - name: angle
+    type: number
+    doc: Radians
+- name: moveTo
+  tip: Moves a kinematic body (a lift, a platform) there by the next tick.
+  doc: It pushes what is in its way and carries what stands on it. Call it each tick.
+  params:
+  - *id002
+  - name: pos
+    type: Vec
+    doc: Where
+  - name: angle
+    type: number
+    doc: Radians
+    optional: true
+  returns: []
+  example: twod.moveTo(lift, Vec(12, 2 + math.sin(t)))
+- name: speed
+  tip: Reads or sets a rigid body's velocity (units per second).
+  doc: With a Vec it sets it first.
+  params:
+  - *id002
+  - name: v
+    type: Vec
+    doc: Set to this
+    optional: true
+  returns:
+  - name: v
+    type: Vec
+    doc: Its velocity
+- name: spin
+  tip: Reads or sets a rigid body's turning speed (radians a second, counter-clockwise).
+  doc: With a number it sets it first.
+  params:
+  - *id002
+  - name: w
+    type: number
+    doc: Set to this
+    optional: true
+  returns:
+  - name: w
+    type: number
+    doc: Radians a second
+- name: push
+  tip: Gives a rigid body an impulse (a kick, a blast); at a point it also turns it.
+  doc: Changes its speed at once by the impulse over its mass.
+  params:
+  - *id002
+  - name: impulse
+    type: Vec
+    doc: The push
+  - name: at
+    type: Vec
+    doc: World point
+    optional: true
+  returns: []
+  example: twod.push(ball, Vec(3, 6))
+- name: force
+  tip: Pushes a rigid body for the next tick (call it every tick for a thruster).
+  doc: At a point it also turns it.
+  params:
+  - *id002
+  - name: force
+    type: Vec
+    doc: The force
+  - name: at
+    type: Vec
+    doc: World point
+    optional: true
+  returns: []
+- name: torque
+  tip: Turns a rigid body with a torque for the next tick.
+  doc: Counter-clockwise positive.
+  params:
+  - *id002
+  - name: t
+    type: number
+    doc: Torque
+  returns: []
+- name: twist
+  tip: Gives a rigid body an angular impulse (a sudden spin).
+  doc: Counter-clockwise positive.
+  params:
+  - *id002
+  - name: impulse
+    type: number
+    doc: Angular impulse
+  returns: []
+- name: mass
+  tip: A rigid body's mass.
+  doc: From its shapes and density.
+  params:
+  - *id002
+  returns:
+  - name: mass
+    type: number
+    doc: Mass
+- name: awake
+  tip: True while a rigid body moves (bodies at rest sleep).
+  doc: Sleeping bodies cost nothing until something touches them.
+  params:
+  - *id002
+  returns:
+  - name: awake
+    type: boolean
+    doc: Awake
+- name: joint
+  tip: Holds two rigid bodies together (hinge, rope, spring, weld, slider, wheel); returns an id.
+  doc: a or b left out or 0 is the world. limit in radians (hinge) or units (slider). motor = {speed, max} drives
+    a hinge, slider, wheel or spring.
+  params:
+  - name: opts
+    type: table
+    doc: The joint
+    fields:
+    - name: type
+      type: string
+      doc: hinge, rope, spring, weld, slider or wheel
+    - name: a
+      type: integer
+      doc: A rigid body, or 0 for the world
+      optional: true
+    - name: b
+      type: integer
+      doc: The other, or 0 for the world
+      optional: true
+    - name: anchor
+      type: Vec
+      doc: Where (default b's centre)
+      optional: true
+    - name: anchorB
+      type: Vec
+      doc: Rope/spring end on b
+      optional: true
+    - name: axis
+      type: Vec
+      doc: Slider/wheel axis
+      optional: true
+    - name: collide
+      type: boolean
+      doc: The two still collide
+      optional: true
+    - name: limit
+      type: number[]
+      doc: '{lower, upper}'
+      optional: true
+    - name: motor
+      type: table
+      doc: '{speed, max}'
+      optional: true
+    - name: hertz
+      type: number
+      doc: Springiness
+      optional: true
+    - name: damping
+      type: number
+      doc: 0..1
+      optional: true
+    - name: length
+      type: number
+      doc: Rope/spring length
+      optional: true
+  returns:
+  - name: joint
+    type: integer
+    doc: The joint
+  example: twod.joint{type = "hinge", a = seesaw, anchor = Vec(10, 1), limit = {-0.4, 0.4}}
+- name: motor
+  tip: Drives a hinge, slider, wheel or spring at a speed (with a max force).
+  doc: Changes what motor = {...} set on the joint.
+  params:
+  - name: joint
+    type: integer
+    doc: The joint
+  - name: speed
+    type: number
+    doc: Radians or units a second
+  - name: max
+    type: number
+    doc: Strongest force or torque
+    optional: true
+  returns: []
+- name: jointAngle
+  tip: A joint's angle (radians, a hinge) or travel, and its speed.
+  doc: For a hinge, radians; for a slider, units.
+  params:
+  - name: joint
+    type: integer
+    doc: The joint
+  returns:
+  - name: angle
+    type: number
+    doc: Radians or units
+  - name: speed
+    type: number
+    doc: Per second
+- name: contacts
+  tip: Rigid bodies that started touching this tick ({a, b, point, normal, speed}).
+  doc: speed is how hard they met (for a sound or damage); 0 is a tile, -n the twod.body n.
+  params: []
+  returns:
+  - name: list
+    type: table[]
+    doc: '{a, b, point, normal, speed} each'
+- name: sensed
+  tip: Things entering and leaving sensors this tick ({sensor, visitor, begin}).
+  doc: begin is true as one enters, false as it leaves.
+  params: []
+  returns:
+  - name: list
+    type: table[]
+    doc: '{sensor, visitor, begin} each'
+- name: hit
+  tip: The first rigid body or tile on a line - point, normal and id (0 a tile), or nil.
+  doc: twod.ray sees the twod.body bodies instead.
+  params:
+  - name: from
+    type: Vec
+    doc: Start
+  - name: to
+    type: Vec
+    doc: End
+  returns:
+  - name: point
+    type: Vec|nil
+    doc: Where
+  - name: normal
+    type: Vec
+    doc: Surface direction
+  - name: id
+    type: integer
+    doc: The rigid body, 0 a tile
+- name: pick
+  tip: The rigid bodies under a point (dragging with a mouse or a finger).
+  doc: In world units.
+  params:
+  - name: pos
+    type: Vec
+    doc: A point
+  returns:
+  - name: ids
+    type: integer[]
+    doc: Rigid bodies
+- name: light
+  tip: A 2D light that falls off to nothing at radius (with shadows if asked); returns its id.
+  doc: 'Lit per pixel, 64 lights on screen at once. height says how sideways it reaches normal-mapped bumps. shadows:
+    walls, rigid bodies and occluders cast them.'
+  params:
+  - name: opts
+    type: table
+    doc: The light
+    fields:
+    - name: pos
+      type: Vec
+      doc: Where
+    - name: color
+      type: Color
+      doc: Its colour
+      optional: true
+    - name: intensity
+      type: number
+      doc: Brightness
+      optional: true
+    - name: radius
+      type: number
+      doc: Reach
+      optional: true
+    - name: height
+      type: number
+      doc: How far above the sprites
+      optional: true
+      default: '1'
+    - name: shadows
+      type: boolean
+      doc: Casts shadows
+      optional: true
+      default: 'false'
+    - name: shadowDepth
+      type: number
+      doc: How far light gets into walls
+      optional: true
+      default: '0.4'
+  returns:
+  - name: light
+    type: integer
+    doc: The light
+  example: torch = twod.light{pos = Vec(3, 2), color = {1, 0.7, 0.4}, radius = 6, shadows = true}
+- name: occluder
+  tip: An outline that casts 2D shadows (a pillar painted in the backdrop, a fence).
+  doc: closed = false for an open line.
+  params:
+  - name: opts
+    type: table
+    doc: The outline
+    fields:
+    - name: points
+      type: Vec[]
+      doc: Its corners
+    - name: closed
+      type: boolean
+      doc: A closed shape
+      optional: true
+      default: 'true'
+  returns:
+  - name: occluder
+    type: integer
+    doc: The occluder
+- name: lightAt
+  tip: Moves a 2D light.
+  doc: To follow a torch carrier, set it each frame.
+  params:
+  - name: light
+    type: integer
+    doc: The light
+  - name: pos
+    type: Vec
+    doc: Where
+  returns: []
+- name: ambient
+  tip: The light everywhere in 2D (1, 1, 1 is as painted, no lighting).
+  doc: Lower it for night, then add twod.light.
+  params:
+  - name: r
+    type: number
+    doc: 0..1
+  - name: g
+    type: number
+    doc: 0..1
+  - name: b
+    type: number
+    doc: 0..1
+  returns: []
+  example: twod.ambient(0.2, 0.2, 0.35)

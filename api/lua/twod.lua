@@ -3,236 +3,261 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- 2D games ([TWO_D.md](TWO_D.md)): `camera(x, y [, height])`, `background(r, g, b [, a])`, `atlas(name, image, columns, rows [, {smooth}])`, `tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid, color}` → id, `tile(map, x, y [, tile])`, `sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit, body}` → id, `set(id, {...})`, `animate(id, {frames, fps, loop})`, `remove(id)`, `body{pos, size, gravity, solid, static}` → id, `velocity(id [, vx, vy])`, `position(id [, x, y])`, `state(id)` → `{ground, ceiling, wall}`, `overlaps()`, `gravity(x, y)`, `ray(from, dir, length)`, `light{pos, color, intensity, radius}` → id, `lightAt(id, pos)`, `ambient(r, g, b)`
+--- 2D (kke/TwoD.h, docs/TWO_D.md): tilemaps, sprite sheets and animation, platformer bodies,
+--- Box2D rigid bodies and joints, 2D lights with normal maps and shadows, and parallax, drawn over
+--- the 3D view with an orthographic camera. World units, y up. Levels load from Tiled and LDtk,
+--- sprites from Aseprite. Bodies step on the fixed tick, so they replay exactly.
 twod = {}
 
----
----@param arg1 number
----@param arg2 number
----@param arg3 number
-function twod.ambient(arg1, arg2, arg3) end
+--- Lower it for night, then add twod.light.
+---@param r number 0..1
+---@param g number 0..1
+---@param b number 0..1
+function twod.ambient(r, g, b) end
 
----
----@param arg1 any
----@param opts? {fps?: number, frames?: any, loop?: boolean, seconds?: any}
-function twod.animate(arg1, opts) end
+--- Calling it again with the same animation keeps it playing, so a state machine can call it every tick. seconds = {...} for uneven frames.
+---@param id integer A sprite
+---@param anim? table {frames = {0, 1, 2}, fps = 10, loop = true}
+function twod.animate(id, anim) end
 
----
-function twod.aseprite() end
+--- Returns {atlas, frames, width, height, columns, seconds, tags}; tags[name] is ready for twod.animate.
+---@param name string The atlas name
+---@param file string A .aseprite file
+---@param opts? {smooth?: boolean, normal?: string} Options
+---@return table|nil sprite The atlas and tags
+---@return string|nil reason Why not
+function twod.aseprite(name, file, opts) end
 
----
----@param arg1 string
----@param arg2 string
----@param arg3 integer
----@param arg4 integer
----@param opts? {normal?: any, smooth?: boolean}
----@return string
-function twod.atlas(arg1, arg2, arg3, arg4, opts) end
+--- Cell 0 is the top-left, then left to right, top to bottom. Pixel art is drawn crisp; smooth = true for painted art. normal names a normal map laid out as the image.
+---@param name string The atlas name
+---@param image string An image in the game's folder
+---@param columns integer Cells across
+---@param rows integer Cells down
+---@param opts? {smooth?: boolean, normal?: string} Options
+---@return string atlas The name
+function twod.atlas(name, image, columns, rows, opts) end
 
----
----@return boolean
-function twod.awake() end
+--- Sleeping bodies cost nothing until something touches them.
+---@param id integer A rigid body (twod.rigid)
+---@return boolean awake Awake
+function twod.awake(id) end
 
----
----@param arg1 number
----@param arg2 number
----@param arg3 number
----@param arg4? number
-function twod.background(arg1, arg2, arg3, arg4) end
+--- Without it the 2D layer draws over the 3D view; a = 0 draws over it too.
+---@param r number 0..1
+---@param g number 0..1
+---@param b number 0..1
+---@param a? number 0..1 (default 1)
+function twod.background(r, g, b, a) end
 
----
----@param opts {gravity?: number, snap?: boolean, solid?: boolean, static?: boolean}
----@return integer
+--- Kinematic by design: crisp, predictable movement. solid = false makes a trigger (coins, doors). snap = false stops it hugging slopes going down.
+---@param opts {pos: Vec, size: Vec, gravity?: number, solid?: boolean, static?: boolean, snap?: boolean} The body
+---@return integer body The body
 function twod.body(opts) end
 
----
----@param arg1 number
----@param arg2 number
----@param arg3 number
----@return number
-function twod.camera(arg1, arg2, arg3) end
+--- The width follows the window. World units, y up.
+---@param x number Where it looks
+---@param y number Where it looks
+---@param height? number Units shown top to bottom (default 12)
+function twod.camera(x, y, height) end
 
----
----@return any
+--- speed is how hard they met (for a sound or damage); 0 is a tile, -n the twod.body n.
+---@return table[] list {a, b, point, normal, speed} each
 function twod.contacts() end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3 Vec
-function twod.force(arg1, arg2, arg3) end
+--- At a point it also turns it.
+---@param id integer A rigid body (twod.rigid)
+---@param force Vec The force
+---@param at? Vec World point
+function twod.force(id, force, at) end
 
----
----@param arg1 number
----@param arg2 number
----@return number
-function twod.gravity(arg1, arg2) end
+--- Units per second squared.
+---@param x number Across
+---@param y number Up
+function twod.gravity(x, y) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@return any
-function twod.hit(arg1, arg2) end
+--- twod.ray sees the twod.body bodies instead.
+---@param from Vec Start
+---@param to Vec End
+---@return Vec|nil point Where
+---@return Vec normal Surface direction
+---@return integer id The rigid body, 0 a tile
+function twod.hit(from, to) end
 
----
----@param opts {a?: number, b?: number, collide?: boolean, damping?: number, hertz?: number, length?: number, limit?: any, motor?: any, type?: string}
----@return integer
+--- a or b left out or 0 is the world. limit in radians (hinge) or units (slider). motor = {speed, max} drives a hinge, slider, wheel or spring.
+---@param opts {type: string, a?: integer, b?: integer, anchor?: Vec, anchorB?: Vec, axis?: Vec, collide?: boolean, limit?: number[], motor?: table, hertz?: number, damping?: number, length?: number} The joint
+---@return integer joint The joint
 function twod.joint(opts) end
 
----
----@return number
-function twod.jointAngle() end
+--- For a hinge, radians; for a slider, units.
+---@param joint integer The joint
+---@return number angle Radians or units
+---@return number speed Per second
+function twod.jointAngle(joint) end
 
----
-function twod.ldtk() end
+--- Returns {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background}, or nil and why. IntGrid values collide unless named in passable.
+---@param file string A .ldtk project
+---@param opts? {level?: string|integer, tile?: number, origin?: Vec, z?: number, passable?: string[]} Options
+---@return table|nil level The level
+---@return string|nil reason Why not
+function twod.ldtk(file, opts) end
 
----
----@param opts {height?: number, intensity?: number, radius?: number, shadowDepth?: number, shadows?: boolean}
----@return integer
+--- Lit per pixel, 64 lights on screen at once. height says how sideways it reaches normal-mapped bumps. shadows: walls, rigid bodies and occluders cast them.
+---@param opts {pos: Vec, color?: Color, intensity?: number, radius?: number, height?: number, shadows?: boolean, shadowDepth?: number} The light
+---@return integer light The light
 function twod.light(opts) end
 
----
----@param arg1 integer
----@param arg2 Vec
-function twod.lightAt(arg1, arg2) end
+--- To follow a torch carrier, set it each frame.
+---@param light integer The light
+---@param pos Vec Where
+function twod.lightAt(light, pos) end
 
----
----@return number
-function twod.mass() end
+--- From its shapes and density.
+---@param id integer A rigid body (twod.rigid)
+---@return number mass Mass
+function twod.mass(id) end
 
----
----@param arg1 any
----@param arg2 number
----@param arg3? number
-function twod.motor(arg1, arg2, arg3) end
+--- Changes what motor = {...} set on the joint.
+---@param joint integer The joint
+---@param speed number Radians or units a second
+---@param max? number Strongest force or torque
+function twod.motor(joint, speed, max) end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3? number
-function twod.moveTo(arg1, arg2, arg3) end
+--- It pushes what is in its way and carries what stands on it. Call it each tick.
+---@param id integer A rigid body (twod.rigid)
+---@param pos Vec Where
+---@param angle? number Radians
+function twod.moveTo(id, pos, angle) end
 
----
----@param opts {closed?: boolean, points?: any}
----@return integer
+--- closed = false for an open line.
+---@param opts {points: Vec[], closed?: boolean} The outline
+---@return integer occluder The occluder
 function twod.occluder(opts) end
 
----
----@return any
+--- For coins, doors and checkpoints.
+---@return table[] pairs {a, b} each
 function twod.overlaps() end
 
----
----@param arg1 Vec
----@return any
-function twod.pick(arg1) end
+--- In world units.
+---@param pos Vec A point
+---@return integer[] ids Rigid bodies
+function twod.pick(pos) end
 
----
----@param arg1 any
----@param arg2 number
----@param arg3 number
----@return number
-function twod.position(arg1, arg2, arg3) end
+--- With x, y it moves it there first.
+---@param id integer A body (twod.body)
+---@param x? number Across
+---@param y? number Up
+---@return number x Across
+---@return number y Up
+function twod.position(id, x, y) end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3 Vec
-function twod.push(arg1, arg2, arg3) end
+--- Changes its speed at once by the impulse over its mass.
+---@param id integer A rigid body (twod.rigid)
+---@param impulse Vec The push
+---@param at? Vec World point
+function twod.push(id, impulse, at) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@param arg3 number
----@return any
-function twod.ray(arg1, arg2, arg3) end
+--- Sees twod.body bodies; twod.hit sees rigid bodies.
+---@param from Vec Start
+---@param dir Vec Direction
+---@param length number How far
+---@return Vec|nil point Where it hit
+---@return integer id The body, 0 for a tile
+function twod.ray(from, dir, length) end
 
----
----@param arg1 integer
-function twod.remove(arg1) end
+--- The id is no use after this.
+---@param id integer What to remove
+function twod.remove(id) end
 
----
----@param opts {angle?: number, angularDamping?: number, bullet?: boolean, color?: any, damping?: number, fixedRotation?: boolean, gravity?: number, kind?: string, spin?: number}
----@return integer
+--- shape: box (size), circle (radius), capsule (size) or polygon (3 to 8 points). kind: dynamic, static or kinematic (move it with twod.moveTo). color draws it as flat shapes.
+---@param opts {pos: Vec, angle?: number, shape?: string, size?: Vec, radius?: number, points?: Vec[], offset?: Vec, density?: number, friction?: number, bounce?: number, sensor?: boolean, kind?: string, velocity?: Vec, spin?: number, gravity?: number, damping?: number, angularDamping?: number, fixedRotation?: boolean, bullet?: boolean, color?: Color} The body
+---@return integer id The rigid body
 function twod.rigid(opts) end
 
----
----@return any
+--- begin is true as one enters, false as it leaves.
+---@return table[] list {sensor, visitor, begin} each
 function twod.sensed() end
 
----
----@param arg1 any
----@param opts {flip?: boolean, frame?: number, rotation?: number, visible?: boolean, z?: number}
-function twod.set(arg1, opts) end
+--- Only the fields given change.
+---@param id integer A sprite
+---@param opts table {pos, frame, flip, color, z, visible, rotation, size}
+function twod.set(id, opts) end
 
----
----@param arg1 any
----@param arg2 table
-function twod.shape(arg1, arg2) end
+--- The same shape fields as twod.rigid, plus turn (radians).
+---@param id integer A rigid body (twod.rigid)
+---@param shape table {shape, size, radius, points, offset, turn, density, friction, bounce, sensor}
+function twod.shape(id, shape) end
 
----
----@param arg1 any
----@param arg2 Vec
----@return Vec
-function twod.speed(arg1, arg2) end
+--- With a Vec it sets it first.
+---@param id integer A rigid body (twod.rigid)
+---@param v? Vec Set to this
+---@return Vec v Its velocity
+function twod.speed(id, v) end
 
----
----@param arg1 any
----@param arg2 number
----@return number
-function twod.spin(arg1, arg2) end
+--- With a number it sets it first.
+---@param id integer A rigid body (twod.rigid)
+---@param w? number Set to this
+---@return number w Radians a second
+function twod.spin(id, w) end
 
----
----@param opts {body?: number, flip?: boolean, frame?: number, rigid?: number, rotation?: number, unlit?: boolean, z?: number}
----@return integer
+--- anchor is where pos is on the sprite (0.5, 0.5 the middle). z orders it with the maps (1). unlit ignores 2D lights. body or rigid makes it follow.
+---@param opts {atlas: string, frame?: integer, pos?: Vec, size?: Vec, anchor?: Vec, z?: number, color?: Color, flip?: boolean, rotation?: number, unlit?: boolean, body?: integer, rigid?: integer} The sprite
+---@return integer sprite The sprite
 function twod.sprite(opts) end
 
----
----@return any
-function twod.state() end
+--- Jump only when ground is true.
+---@param id integer A body (twod.body)
+---@return table state {ground, slope, normal, ceiling, wall}
+function twod.state(id) end
 
----
----@param arg1 integer
----@param arg2 integer
----@param arg3 integer
----@param arg4 integer
----@return integer
-function twod.tile(arg1, arg2, arg3, arg4) end
+--- Tile numbers are the map's (1 is the legend's first character).
+---@param map integer The map
+---@param x integer Column
+---@param y integer Row
+---@param tile? integer Set it to this
+---@return integer tile The tile there
+function twod.tile(map, x, y, tile) end
 
----
----@param arg1 integer
----@param arg2 integer
----@param opts? {fps?: number, frames?: any, seconds?: any}
-function twod.tileAnim(arg1, arg2, opts) end
+--- seconds = {...} instead of fps gives each frame its own time. Only the drawing changes.
+---@param map integer The map
+---@param tile integer The map's tile number
+---@param anim? table {frames = {5, 6, 7}, fps = 8} or {frames, seconds}
+function twod.tileAnim(map, tile, anim) end
 
----
-function twod.tiled() end
+--- Returns {layers, maps, objects, props, width, height, tile, origin, background}, or nil and why. Collision comes from solid, oneway and slope properties.
+---@param file string A map in the game's folder
+---@param opts? {tile?: number, origin?: Vec, z?: number} Options
+---@return table|nil level The map
+---@return string|nil reason Why not
+function twod.tiled(file, opts) end
 
----
----@param opts {legend?: string, oneway?: string, parallax?: number, passable?: string, rows?: any, slopes?: any, solid?: boolean, tile?: number, z?: number}
----@return integer
-function twod.tilemap(opts) end
+--- The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps; slopes names others. Layers with parallax are not solid unless solid = true.
+---@param map {atlas: string, rows: string[], legend: string, tile?: number, origin?: Vec, z?: number, parallax?: number, solid?: boolean, oneway?: string, passable?: string, slopes?: table, color?: Color} The map
+---@return integer map The map
+function twod.tilemap(map) end
 
----
----@param arg1 any
----@param arg2 number
-function twod.torque(arg1, arg2) end
+--- Counter-clockwise positive.
+---@param id integer A rigid body (twod.rigid)
+---@param t number Torque
+function twod.torque(id, t) end
 
----
----@param arg1 any
----@param arg2 number
-function twod.twist(arg1, arg2) end
+--- Counter-clockwise positive.
+---@param id integer A rigid body (twod.rigid)
+---@param impulse number Angular impulse
+function twod.twist(id, impulse) end
 
----
----@param arg1 any
----@param arg2 number
----@param arg3 number
----@return number
-function twod.velocity(arg1, arg2, arg3) end
+--- With vx, vy it sets them first.
+---@param id integer A body (twod.body)
+---@param vx? number Across
+---@param vy? number Up
+---@return number vx Across
+---@return number vy Up
+function twod.velocity(id, vx, vy) end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3? number
----@return any
-function twod.where(arg1, arg2, arg3) end
+--- Use twod.moveTo for kinematic bodies that should push what is in the way.
+---@param id integer A rigid body (twod.rigid)
+---@param pos? Vec Teleport here
+---@param angle? number Radians
+---@return Vec pos Where it is
+---@return number angle Radians
+function twod.where(id, pos, angle) end
 

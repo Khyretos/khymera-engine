@@ -130,7 +130,7 @@ functions:
     and snowCover 0..1, flash 0..1, visibility in metres, and weather and changing.
   params: []
   returns: [{name: state, type: table, doc: "{rainFall = 0.6, wetness = 0.4, windVector = Vec, ...}"}]
-  example: if weather.state().wetness > 0.5 then play.say(guard, "Soaked again.") end
+  example: if weather.state().wetness > 0.5 then play.say("Soaked again.") end
 - name: particles
   tip: How much rain and snow falls on screen, 0 none to 2; returns it without an argument.
   doc: The game's scale; the player's particle setting scales it again. false is 0, true is 1.

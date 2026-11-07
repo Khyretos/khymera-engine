@@ -3,8 +3,8 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 514,
-  "draft": 43,
+  "documented": 557,
+  "draft": 0,
   "missing": 1
  },
  "tables": [
@@ -17478,32 +17478,33 @@
   {
    "id": "lua-table:twod",
    "name": "twod",
-   "module": "",
-   "tip": "",
-   "doc": "2D games ([TWO_D.md](TWO_D.md)): `camera(x, y [, height])`, `background(r, g, b [, a])`, `atlas(name, image, columns, rows [, {smooth}])`, `tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid, color}` → id, `tile(map, x, y [, tile])`, `sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit, body}` → id, `set(id, {...})`, `animate(id, {frames, fps, loop})`, `remove(id)`, `body{pos, size, gravity, solid, static}` → id, `velocity(id [, vx, vy])`, `position(id [, x, y])`, `state(id)` → `{ground, ceiling, wall}`, `overlaps()`, `gravity(x, y)`, `ray(from, dir, length)`, `light{pos, color, intensity, radius}` → id, `lightAt(id, pos)`, `ambient(r, g, b)`",
+   "module": "ScriptTwoD",
+   "tip": "2D games - tilemaps, sprites, Tiled/LDtk/Aseprite, platformer and rigid physics, lights.",
+   "doc": "2D (kke/TwoD.h, docs/TWO_D.md): tilemaps, sprite sheets and animation, platformer bodies,\nBox2D rigid bodies and joints, 2D lights with normal maps and shadows, and parallax, drawn over\nthe 3D view with an orthographic camera. World units, y up. Levels load from Tiled and LDtk,\nsprites from Aseprite. Bodies step on the fixed tick, so they replay exactly.\n",
+   "page": "docs/TWO_D.md",
    "functions": [
     {
      "id": "lua:twod.ambient",
      "name": "ambient",
      "qualified": "twod.ambient",
-     "signature": "twod.ambient(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.ambient(r, g, b)",
+     "tip": "The light everywhere in 2D (1, 1, 1 is as painted, no lighting).",
+     "doc": "Lower it for night, then add twod.light.",
      "params": [
       {
-       "name": "arg1",
+       "name": "r",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       },
       {
-       "name": "arg2",
+       "name": "g",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       },
       {
-       "name": "arg3",
+       "name": "b",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       }
      ],
      "returns": [],
@@ -17512,57 +17513,31 @@
       "engine/src/ScriptTwoD.cpp:2091"
      ],
      "stability": "stable",
+     "example": "twod.ambient(0.2, 0.2, 0.35)",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 10
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.animate",
      "name": "animate",
      "qualified": "twod.animate",
-     "signature": "twod.animate(arg1, opts?)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.animate(id, anim?)",
+     "tip": "Plays cells on a sprite (frames, fps, loop); with no table it stops.",
+     "doc": "Calling it again with the same animation keeps it playing, so a state machine can call it every tick. seconds = {...} for uneven frames.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A sprite"
       },
       {
-       "name": "opts",
+       "name": "anim",
        "type": "table",
-       "doc": "",
-       "fields": [
-        {
-         "name": "fps",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "frames",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "loop",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "seconds",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        }
-       ],
+       "doc": "{frames = {0, 1, 2}, fps = 10, loop = true}",
        "optional": true
       }
      ],
@@ -17572,83 +17547,127 @@
       "engine/src/ScriptTwoD.cpp:1572"
      ],
      "stability": "stable",
+     "example": "twod.animate(hero_sprite, knight.tags.walk)",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 76
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.aseprite",
      "name": "aseprite",
      "qualified": "twod.aseprite",
-     "signature": "twod.aseprite()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "twod.aseprite(name, file, opts?) -> sprite, reason",
+     "tip": "Makes an atlas from an Aseprite or LibreSprite file, with its tags as animations.",
+     "doc": "Returns {atlas, frames, width, height, columns, seconds, tags}; tags[name] is ready for twod.animate.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The atlas name"
+      },
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "A .aseprite file"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "Options",
+       "optional": true,
+       "fields": [
+        {
+         "name": "smooth",
+         "type": "boolean",
+         "doc": "Smooth filtering",
+         "optional": true
+        },
+        {
+         "name": "normal",
+         "type": "string",
+         "doc": "A normal map file",
+         "optional": true
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "sprite",
+       "type": "table|nil",
+       "doc": "The atlas and tags"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1630"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local knight = assert(twod.aseprite(\"knight\", \"art/knight.aseprite\"))"
     },
     {
      "id": "lua:twod.atlas",
      "name": "atlas",
      "qualified": "twod.atlas",
-     "signature": "twod.atlas(arg1, arg2, arg3, arg4, opts?) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.atlas(name, image, columns, rows, opts?) -> atlas",
+     "tip": "Names a sprite sheet or tileset image cut into columns x rows cells; returns the name.",
+     "doc": "Cell 0 is the top-left, then left to right, top to bottom. Pixel art is drawn crisp; smooth = true for painted art. normal names a normal map laid out as the image.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The atlas name"
       },
       {
-       "name": "arg2",
+       "name": "image",
        "type": "string",
-       "doc": ""
+       "doc": "An image in the game's folder"
       },
       {
-       "name": "arg3",
+       "name": "columns",
        "type": "integer",
-       "doc": ""
+       "doc": "Cells across"
       },
       {
-       "name": "arg4",
+       "name": "rows",
        "type": "integer",
-       "doc": ""
+       "doc": "Cells down"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "Options",
+       "optional": true,
        "fields": [
-        {
-         "name": "normal",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
         {
          "name": "smooth",
          "type": "boolean",
+         "doc": "Smooth filtering",
          "optional": true,
-         "doc": ""
+         "default": "false"
+        },
+        {
+         "name": "normal",
+         "type": "string",
+         "doc": "Normal map image",
+         "optional": true
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [
       {
+       "name": "atlas",
        "type": "string",
-       "doc": ""
+       "doc": "The name"
       }
      ],
      "side": "client",
@@ -17656,63 +17675,70 @@
       "engine/src/ScriptTwoD.cpp:1408"
      ],
      "stability": "stable",
+     "example": "twod.atlas(\"tiles\", \"art/tiles.png\", 8, 8)",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 9
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.awake",
      "name": "awake",
      "qualified": "twod.awake",
-     "signature": "twod.awake() -> boolean",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "twod.awake(id) -> awake",
+     "tip": "True while a rigid body moves (bodies at rest sleep).",
+     "doc": "Sleeping bodies cost nothing until something touches them.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
+      }
+     ],
      "returns": [
       {
+       "name": "awake",
        "type": "boolean",
-       "doc": ""
+       "doc": "Awake"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1899"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.background",
      "name": "background",
      "qualified": "twod.background",
-     "signature": "twod.background(arg1, arg2, arg3, arg4?)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.background(r, g, b, a?)",
+     "tip": "Fills the screen with a colour first (a 2D game over no 3D scene).",
+     "doc": "Without it the 2D layer draws over the 3D view; a = 0 draws over it too.",
      "params": [
       {
-       "name": "arg1",
+       "name": "r",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       },
       {
-       "name": "arg2",
+       "name": "g",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       },
       {
-       "name": "arg3",
+       "name": "b",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       },
       {
-       "name": "arg4",
+       "name": "a",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "doc": "0..1",
+       "optional": true,
+       "default": "1"
       }
      ],
      "returns": [],
@@ -17721,58 +17747,73 @@
       "engine/src/ScriptTwoD.cpp:1402"
      ],
      "stability": "stable",
+     "example": "twod.background(0.1, 0.12, 0.2)",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 8
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.body",
      "name": "body",
      "qualified": "twod.body",
-     "signature": "twod.body(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.body(opts) -> body",
+     "tip": "A platformer box that slides along tiles, never through walls; returns its id.",
+     "doc": "Kinematic by design: crisp, predictable movement. solid = false makes a trigger (coins, doors). snap = false stops it hugging slopes going down.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The body",
        "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where"
+        },
+        {
+         "name": "size",
+         "type": "Vec",
+         "doc": "Width, height"
+        },
         {
          "name": "gravity",
          "type": "number",
+         "doc": "How much gravity pulls it",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "snap",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
+         "default": "1"
         },
         {
          "name": "solid",
          "type": "boolean",
+         "doc": "false: a trigger",
          "optional": true,
-         "doc": ""
+         "default": "true"
         },
         {
          "name": "static",
          "type": "boolean",
+         "doc": "Never moves",
          "optional": true,
-         "doc": ""
+         "default": "false"
+        },
+        {
+         "name": "snap",
+         "type": "boolean",
+         "doc": "Follows slopes down",
+         "optional": true,
+         "default": "true"
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "body",
        "type": "integer",
-       "doc": ""
+       "doc": "The body"
       }
      ],
      "side": "client",
@@ -17780,100 +17821,98 @@
       "engine/src/ScriptTwoD.cpp:1674"
      ],
      "stability": "stable",
+     "example": "hero = twod.body{pos = Vec(2, 3), size = Vec(0.8, 0.9)}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 28
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.camera",
      "name": "camera",
      "qualified": "twod.camera",
-     "signature": "twod.camera(arg1, arg2, arg3) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.camera(x, y, height?)",
+     "tip": "Points the 2D view at x, y, showing height world units top to bottom (12).",
+     "doc": "The width follows the window. World units, y up.",
      "params": [
       {
-       "name": "arg1",
+       "name": "x",
        "type": "number",
-       "doc": ""
+       "doc": "Where it looks"
       },
       {
-       "name": "arg2",
+       "name": "y",
        "type": "number",
-       "doc": ""
+       "doc": "Where it looks"
       },
       {
-       "name": "arg3",
+       "name": "height",
        "type": "number",
-       "doc": ""
+       "doc": "Units shown top to bottom",
+       "optional": true,
+       "default": "12"
       }
      ],
-     "returns": [
-      {
-       "type": "number",
-       "doc": ""
-      }
-     ],
+     "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1391"
      ],
      "stability": "stable",
+     "example": "twod.camera(hero_x, 6, 14)",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 85
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.contacts",
      "name": "contacts",
      "qualified": "twod.contacts",
-     "signature": "twod.contacts() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.contacts() -> list",
+     "tip": "Rigid bodies that started touching this tick ({a, b, point, normal, speed}).",
+     "doc": "speed is how hard they met (for a sound or damage); 0 is a tile, -n the twod.body n.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{a, b, point, normal, speed} each"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1981"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.force",
      "name": "force",
      "qualified": "twod.force",
-     "signature": "twod.force(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.force(id, force, at?)",
+     "tip": "Pushes a rigid body for the next tick (call it every tick for a thruster).",
+     "doc": "At a point it also turns it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "force",
        "type": "Vec",
-       "doc": ""
+       "doc": "The force"
       },
       {
-       "name": "arg3",
+       "name": "at",
        "type": "Vec",
-       "doc": ""
+       "doc": "World point",
+       "optional": true
       }
      ],
      "returns": [],
@@ -17881,147 +17920,168 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1878"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.gravity",
      "name": "gravity",
      "qualified": "twod.gravity",
-     "signature": "twod.gravity(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.gravity(x, y)",
+     "tip": "Sets gravity for bodies and rigid bodies (0, -30 by default).",
+     "doc": "Units per second squared.",
      "params": [
       {
-       "name": "arg1",
+       "name": "x",
        "type": "number",
-       "doc": ""
+       "doc": "Across"
       },
       {
-       "name": "arg2",
+       "name": "y",
        "type": "number",
-       "doc": ""
+       "doc": "Up"
       }
      ],
-     "returns": [
-      {
-       "type": "number",
-       "doc": ""
-      }
-     ],
+     "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1740"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.hit",
      "name": "hit",
      "qualified": "twod.hit",
-     "signature": "twod.hit(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.hit(from, to) -> point, normal, id",
+     "tip": "The first rigid body or tile on a line - point, normal and id (0 a tile), or nil.",
+     "doc": "twod.ray sees the twod.body bodies instead.",
      "params": [
       {
-       "name": "arg1",
+       "name": "from",
        "type": "Vec",
-       "doc": ""
+       "doc": "Start"
       },
       {
-       "name": "arg2",
+       "name": "to",
        "type": "Vec",
-       "doc": ""
+       "doc": "End"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "point",
+       "type": "Vec|nil",
+       "doc": "Where"
+      },
+      {
+       "name": "normal",
+       "type": "Vec",
+       "doc": "Surface direction"
+      },
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The rigid body, 0 a tile"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:2016"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.joint",
      "name": "joint",
      "qualified": "twod.joint",
-     "signature": "twod.joint(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.joint(opts) -> joint",
+     "tip": "Holds two rigid bodies together (hinge, rope, spring, weld, slider, wheel); returns an id.",
+     "doc": "a or b left out or 0 is the world. limit in radians (hinge) or units (slider). motor = {speed, max} drives a hinge, slider, wheel or spring.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The joint",
        "fields": [
         {
+         "name": "type",
+         "type": "string",
+         "doc": "hinge, rope, spring, weld, slider or wheel"
+        },
+        {
          "name": "a",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "type": "integer",
+         "doc": "A rigid body, or 0 for the world",
+         "optional": true
         },
         {
          "name": "b",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "type": "integer",
+         "doc": "The other, or 0 for the world",
+         "optional": true
+        },
+        {
+         "name": "anchor",
+         "type": "Vec",
+         "doc": "Where (default b's centre)",
+         "optional": true
+        },
+        {
+         "name": "anchorB",
+         "type": "Vec",
+         "doc": "Rope/spring end on b",
+         "optional": true
+        },
+        {
+         "name": "axis",
+         "type": "Vec",
+         "doc": "Slider/wheel axis",
+         "optional": true
         },
         {
          "name": "collide",
          "type": "boolean",
-         "optional": true,
-         "doc": ""
+         "doc": "The two still collide",
+         "optional": true
         },
         {
-         "name": "damping",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "limit",
+         "type": "number[]",
+         "doc": "{lower, upper}",
+         "optional": true
+        },
+        {
+         "name": "motor",
+         "type": "table",
+         "doc": "{speed, max}",
+         "optional": true
         },
         {
          "name": "hertz",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Springiness",
+         "optional": true
+        },
+        {
+         "name": "damping",
+         "type": "number",
+         "doc": "0..1",
+         "optional": true
         },
         {
          "name": "length",
          "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "limit",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "motor",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "type",
-         "type": "string",
-         "optional": true,
-         "doc": ""
+         "doc": "Rope/spring length",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "joint",
        "type": "integer",
-       "doc": ""
+       "doc": "The joint"
       }
      ],
      "side": "client",
@@ -18029,101 +18089,183 @@
       "engine/src/ScriptTwoD.cpp:1905"
      ],
      "stability": "stable",
+     "example": "twod.joint{type = \"hinge\", a = seesaw, anchor = Vec(10, 1), limit = {-0.4, 0.4}}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 49
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.jointAngle",
      "name": "jointAngle",
      "qualified": "twod.jointAngle",
-     "signature": "twod.jointAngle() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "twod.jointAngle(joint) -> angle, speed",
+     "tip": "A joint's angle (radians, a hinge) or travel, and its speed.",
+     "doc": "For a hinge, radians; for a slider, units.",
+     "params": [
+      {
+       "name": "joint",
+       "type": "integer",
+       "doc": "The joint"
+      }
+     ],
      "returns": [
       {
+       "name": "angle",
        "type": "number",
-       "doc": ""
+       "doc": "Radians or units"
+      },
+      {
+       "name": "speed",
+       "type": "number",
+       "doc": "Per second"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1973"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.ldtk",
      "name": "ldtk",
      "qualified": "twod.ldtk",
-     "signature": "twod.ldtk()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "engine/src/ScriptTwoD.cpp:1628"
-     ],
-     "stability": "stable",
-     "review": "draft"
-    },
-    {
-     "id": "lua:twod.light",
-     "name": "light",
-     "qualified": "twod.light",
-     "signature": "twod.light(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.ldtk(file, opts?) -> level, reason",
+     "tip": "Loads one LDtk level with its layers, IntGrid collisions and entities.",
+     "doc": "Returns {level, levels, layers, maps, objects, props, width, height, tile, origin, worldPos, background}, or nil and why. IntGrid values collide unless named in passable.",
      "params": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "A .ldtk project"
+      },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "Options",
+       "optional": true,
        "fields": [
         {
-         "name": "height",
-         "type": "number",
+         "name": "level",
+         "type": "string|integer",
+         "doc": "Name or number",
          "optional": true,
-         "doc": ""
+         "default": "1"
         },
         {
-         "name": "intensity",
+         "name": "tile",
          "type": "number",
+         "doc": "World units per cell",
          "optional": true,
-         "doc": ""
+         "default": "1"
         },
         {
-         "name": "radius",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "origin",
+         "type": "Vec",
+         "doc": "Where it goes",
+         "optional": true
         },
         {
-         "name": "shadowDepth",
+         "name": "z",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Drawing order",
+         "optional": true
         },
         {
-         "name": "shadows",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
+         "name": "passable",
+         "type": "string[]",
+         "doc": "IntGrid names that don't collide",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "level",
+       "type": "table|nil",
+       "doc": "The level"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTwoD.cpp:1628"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:twod.light",
+     "name": "light",
+     "qualified": "twod.light",
+     "signature": "twod.light(opts) -> light",
+     "tip": "A 2D light that falls off to nothing at radius (with shadows if asked); returns its id.",
+     "doc": "Lit per pixel, 64 lights on screen at once. height says how sideways it reaches normal-mapped bumps. shadows: walls, rigid bodies and occluders cast them.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The light",
+       "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where"
+        },
+        {
+         "name": "color",
+         "type": "Color",
+         "doc": "Its colour",
+         "optional": true
+        },
+        {
+         "name": "intensity",
+         "type": "number",
+         "doc": "Brightness",
+         "optional": true
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "doc": "Reach",
+         "optional": true
+        },
+        {
+         "name": "height",
+         "type": "number",
+         "doc": "How far above the sprites",
+         "optional": true,
+         "default": "1"
+        },
+        {
+         "name": "shadows",
+         "type": "boolean",
+         "doc": "Casts shadows",
+         "optional": true,
+         "default": "false"
+        },
+        {
+         "name": "shadowDepth",
+         "type": "number",
+         "doc": "How far light gets into walls",
+         "optional": true,
+         "default": "0.4"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "light",
        "type": "integer",
-       "doc": ""
+       "doc": "The light"
       }
      ],
      "side": "client",
@@ -18131,31 +18273,31 @@
       "engine/src/ScriptTwoD.cpp:2040"
      ],
      "stability": "stable",
+     "example": "torch = twod.light{pos = Vec(3, 2), color = {1, 0.7, 0.4}, radius = 6, shadows = true}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 30
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.lightAt",
      "name": "lightAt",
      "qualified": "twod.lightAt",
-     "signature": "twod.lightAt(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.lightAt(light, pos)",
+     "tip": "Moves a 2D light.",
+     "doc": "To follow a torch carrier, set it each frame.",
      "params": [
       {
-       "name": "arg1",
+       "name": "light",
        "type": "integer",
-       "doc": ""
+       "doc": "The light"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where"
       }
      ],
      "returns": [],
@@ -18169,52 +18311,57 @@
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 83
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.mass",
      "name": "mass",
      "qualified": "twod.mass",
-     "signature": "twod.mass() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "twod.mass(id) -> mass",
+     "tip": "A rigid body's mass.",
+     "doc": "From its shapes and density.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
+      }
+     ],
      "returns": [
       {
+       "name": "mass",
        "type": "number",
-       "doc": ""
+       "doc": "Mass"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1895"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.motor",
      "name": "motor",
      "qualified": "twod.motor",
-     "signature": "twod.motor(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.motor(joint, speed, max?)",
+     "tip": "Drives a hinge, slider, wheel or spring at a speed (with a max force).",
+     "doc": "Changes what motor = {...} set on the joint.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "joint",
+       "type": "integer",
+       "doc": "The joint"
       },
       {
-       "name": "arg2",
+       "name": "speed",
        "type": "number",
-       "doc": ""
+       "doc": "Radians or units a second"
       },
       {
-       "name": "arg3",
+       "name": "max",
        "type": "number",
-       "doc": "",
+       "doc": "Strongest force or torque",
        "optional": true
       }
      ],
@@ -18223,31 +18370,30 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1968"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.moveTo",
      "name": "moveTo",
      "qualified": "twod.moveTo",
-     "signature": "twod.moveTo(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.moveTo(id, pos, angle?)",
+     "tip": "Moves a kinematic body (a lift, a platform) there by the next tick.",
+     "doc": "It pushes what is in its way and carries what stands on it. Call it each tick.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where"
       },
       {
-       "name": "arg3",
+       "name": "angle",
        "type": "number",
-       "doc": "",
+       "doc": "Radians",
        "optional": true
       }
      ],
@@ -18257,125 +18403,133 @@
       "engine/src/ScriptTwoD.cpp:1851"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "twod.moveTo(lift, Vec(12, 2 + math.sin(t)))"
     },
     {
      "id": "lua:twod.occluder",
      "name": "occluder",
      "qualified": "twod.occluder",
-     "signature": "twod.occluder(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.occluder(opts) -> occluder",
+     "tip": "An outline that casts 2D shadows (a pillar painted in the backdrop, a fence).",
+     "doc": "closed = false for an open line.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The outline",
        "fields": [
+        {
+         "name": "points",
+         "type": "Vec[]",
+         "doc": "Its corners"
+        },
         {
          "name": "closed",
          "type": "boolean",
+         "doc": "A closed shape",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "points",
-         "type": "any",
-         "optional": true,
-         "doc": ""
+         "default": "true"
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "occluder",
        "type": "integer",
-       "doc": ""
+       "doc": "The occluder"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:2057"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.overlaps",
      "name": "overlaps",
      "qualified": "twod.overlaps",
-     "signature": "twod.overlaps() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.overlaps() -> pairs",
+     "tip": "Bodies touching triggers (solid = false) this step, as {a, b} pairs.",
+     "doc": "For coins, doors and checkpoints.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "pairs",
+       "type": "table[]",
+       "doc": "{a, b} each"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1726"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.pick",
      "name": "pick",
      "qualified": "twod.pick",
-     "signature": "twod.pick(arg1) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.pick(pos) -> ids",
+     "tip": "The rigid bodies under a point (dragging with a mouse or a finger).",
+     "doc": "In world units.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "A point"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ids",
+       "type": "integer[]",
+       "doc": "Rigid bodies"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:2030"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.position",
      "name": "position",
      "qualified": "twod.position",
-     "signature": "twod.position(arg1, arg2, arg3) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.position(id, x?, y?) -> x, y",
+     "tip": "Reads or sets a body's position.",
+     "doc": "With x, y it moves it there first.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A body (twod.body)"
       },
       {
-       "name": "arg2",
+       "name": "x",
        "type": "number",
-       "doc": ""
+       "doc": "Across",
+       "optional": true
       },
       {
-       "name": "arg3",
+       "name": "y",
        "type": "number",
-       "doc": ""
+       "doc": "Up",
+       "optional": true
       }
      ],
      "returns": [
       {
+       "name": "x",
        "type": "number",
-       "doc": ""
+       "doc": "Across"
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "Up"
       }
      ],
      "side": "client",
@@ -18388,31 +18542,31 @@
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 81
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.push",
      "name": "push",
      "qualified": "twod.push",
-     "signature": "twod.push(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.push(id, impulse, at?)",
+     "tip": "Gives a rigid body an impulse (a kick, a blast); at a point it also turns it.",
+     "doc": "Changes its speed at once by the impulse over its mass.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "impulse",
        "type": "Vec",
-       "doc": ""
+       "doc": "The push"
       },
       {
-       "name": "arg3",
+       "name": "at",
        "type": "Vec",
-       "doc": ""
+       "doc": "World point",
+       "optional": true
       }
      ],
      "returns": [],
@@ -18421,63 +18575,68 @@
       "engine/src/ScriptTwoD.cpp:1871"
      ],
      "stability": "stable",
+     "example": "twod.push(ball, Vec(3, 6))",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 52
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.ray",
      "name": "ray",
      "qualified": "twod.ray",
-     "signature": "twod.ray(arg1, arg2, arg3) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.ray(from, dir, length) -> point, id",
+     "tip": "The first tile or body a ray hits - point and body id (0 a tile), or nil.",
+     "doc": "Sees twod.body bodies; twod.hit sees rigid bodies.",
      "params": [
       {
-       "name": "arg1",
+       "name": "from",
        "type": "Vec",
-       "doc": ""
+       "doc": "Start"
       },
       {
-       "name": "arg2",
+       "name": "dir",
        "type": "Vec",
-       "doc": ""
+       "doc": "Direction"
       },
       {
-       "name": "arg3",
+       "name": "length",
        "type": "number",
-       "doc": ""
+       "doc": "How far"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "point",
+       "type": "Vec|nil",
+       "doc": "Where it hit"
+      },
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The body, 0 for a tile"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1750"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.remove",
      "name": "remove",
      "qualified": "twod.remove",
-     "signature": "twod.remove(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.remove(id)",
+     "tip": "Removes a sprite, map, light, body, joint or occluder.",
+     "doc": "The id is no use after this.",
      "params": [
       {
-       "name": "arg1",
+       "name": "id",
        "type": "integer",
-       "doc": ""
+       "doc": "What to remove"
       }
      ],
      "returns": [],
@@ -18485,83 +18644,154 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1609"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.rigid",
      "name": "rigid",
      "qualified": "twod.rigid",
-     "signature": "twod.rigid(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.rigid(opts) -> id",
+     "tip": "A Box2D body that tumbles, rolls and bounces (crates, balls, lifts); returns its id.",
+     "doc": "shape: box (size), circle (radius), capsule (size) or polygon (3 to 8 points). kind: dynamic, static or kinematic (move it with twod.moveTo). color draws it as flat shapes.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The body",
        "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where"
+        },
         {
          "name": "angle",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Radians",
+         "optional": true
         },
         {
-         "name": "angularDamping",
+         "name": "shape",
+         "type": "string",
+         "doc": "box, circle, capsule or polygon",
+         "optional": true,
+         "default": "\"box\""
+        },
+        {
+         "name": "size",
+         "type": "Vec",
+         "doc": "Box or capsule size",
+         "optional": true
+        },
+        {
+         "name": "radius",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Circle radius",
+         "optional": true
         },
         {
-         "name": "bullet",
+         "name": "points",
+         "type": "Vec[]",
+         "doc": "Polygon outline",
+         "optional": true
+        },
+        {
+         "name": "offset",
+         "type": "Vec",
+         "doc": "Shape offset",
+         "optional": true
+        },
+        {
+         "name": "density",
+         "type": "number",
+         "doc": "Mass per area",
+         "optional": true,
+         "default": "1"
+        },
+        {
+         "name": "friction",
+         "type": "number",
+         "doc": "0..1",
+         "optional": true,
+         "default": "0.6"
+        },
+        {
+         "name": "bounce",
+         "type": "number",
+         "doc": "0..1",
+         "optional": true,
+         "default": "0"
+        },
+        {
+         "name": "sensor",
          "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "color",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "damping",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "fixedRotation",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "gravity",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Senses, doesn't collide",
+         "optional": true
         },
         {
          "name": "kind",
          "type": "string",
+         "doc": "dynamic, static or kinematic",
          "optional": true,
-         "doc": ""
+         "default": "\"dynamic\""
+        },
+        {
+         "name": "velocity",
+         "type": "Vec",
+         "doc": "Starting speed",
+         "optional": true
         },
         {
          "name": "spin",
          "type": "number",
+         "doc": "Radians a second",
+         "optional": true
+        },
+        {
+         "name": "gravity",
+         "type": "number",
+         "doc": "Gravity scale",
          "optional": true,
-         "doc": ""
+         "default": "1"
+        },
+        {
+         "name": "damping",
+         "type": "number",
+         "doc": "Slows moving",
+         "optional": true
+        },
+        {
+         "name": "angularDamping",
+         "type": "number",
+         "doc": "Slows turning",
+         "optional": true
+        },
+        {
+         "name": "fixedRotation",
+         "type": "boolean",
+         "doc": "Never turns",
+         "optional": true
+        },
+        {
+         "name": "bullet",
+         "type": "boolean",
+         "doc": "Small and fast: never tunnels",
+         "optional": true
+        },
+        {
+         "name": "color",
+         "type": "Color",
+         "doc": "Draws it in this colour",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "id",
        "type": "integer",
-       "doc": ""
+       "doc": "The rigid body"
       }
      ],
      "side": "client",
@@ -18569,84 +18799,52 @@
       "engine/src/ScriptTwoD.cpp:1798"
      ],
      "stability": "stable",
+     "example": "crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 37
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.sensed",
      "name": "sensed",
      "qualified": "twod.sensed",
-     "signature": "twod.sensed() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.sensed() -> list",
+     "tip": "Things entering and leaving sensors this tick ({sensor, visitor, begin}).",
+     "doc": "begin is true as one enters, false as it leaves.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{sensor, visitor, begin} each"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:2000"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.set",
      "name": "set",
      "qualified": "twod.set",
-     "signature": "twod.set(arg1, opts)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.set(id, opts)",
+     "tip": "Changes a sprite - pos, frame, flip, color, z, visible, rotation, size.",
+     "doc": "Only the fields given change.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A sprite"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
-       "fields": [
-        {
-         "name": "flip",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "frame",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "rotation",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "visible",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "z",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        }
-       ]
+       "doc": "{pos, frame, flip, color, z, visible, rotation, size}"
       }
      ],
      "returns": [],
@@ -18660,26 +18858,25 @@
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 75
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.shape",
      "name": "shape",
      "qualified": "twod.shape",
-     "signature": "twod.shape(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.shape(id, shape)",
+     "tip": "Adds another shape to a rigid body (an L-shaped piece, a cart with a cabin).",
+     "doc": "The same shape fields as twod.rigid, plus turn (radians).",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "shape",
        "type": "table",
-       "doc": ""
+       "doc": "{shape, size, radius, points, offset, turn, density, friction, bounce, sensor}"
       }
      ],
      "returns": [],
@@ -18687,135 +18884,169 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1836"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.speed",
      "name": "speed",
      "qualified": "twod.speed",
-     "signature": "twod.speed(arg1, arg2) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.speed(id, v?) -> v",
+     "tip": "Reads or sets a rigid body's velocity (units per second).",
+     "doc": "With a Vec it sets it first.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "v",
        "type": "Vec",
-       "doc": ""
+       "doc": "Set to this",
+       "optional": true
       }
      ],
      "returns": [
       {
+       "name": "v",
        "type": "Vec",
-       "doc": ""
+       "doc": "Its velocity"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1857"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.spin",
      "name": "spin",
      "qualified": "twod.spin",
-     "signature": "twod.spin(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.spin(id, w?) -> w",
+     "tip": "Reads or sets a rigid body's turning speed (radians a second, counter-clockwise).",
+     "doc": "With a number it sets it first.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "w",
        "type": "number",
-       "doc": ""
+       "doc": "Set to this",
+       "optional": true
       }
      ],
      "returns": [
       {
+       "name": "w",
        "type": "number",
-       "doc": ""
+       "doc": "Radians a second"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1864"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.sprite",
      "name": "sprite",
      "qualified": "twod.sprite",
-     "signature": "twod.sprite(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.sprite(opts) -> sprite",
+     "tip": "Draws a cell of an atlas at a place (and follows a body); returns its id.",
+     "doc": "anchor is where pos is on the sprite (0.5, 0.5 the middle). z orders it with the maps (1). unlit ignores 2D lights. body or rigid makes it follow.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The sprite",
        "fields": [
         {
-         "name": "body",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "flip",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
+         "name": "atlas",
+         "type": "string",
+         "doc": "An atlas"
         },
         {
          "name": "frame",
-         "type": "number",
+         "type": "integer",
+         "doc": "The cell",
          "optional": true,
-         "doc": ""
+         "default": "0"
         },
         {
-         "name": "rigid",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where",
+         "optional": true
         },
         {
-         "name": "rotation",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "size",
+         "type": "Vec",
+         "doc": "Width, height",
+         "optional": true
         },
         {
-         "name": "unlit",
-         "type": "boolean",
+         "name": "anchor",
+         "type": "Vec",
+         "doc": "Pivot",
          "optional": true,
-         "doc": ""
+         "default": "Vec(0.5, 0.5)"
         },
         {
          "name": "z",
          "type": "number",
+         "doc": "Order",
          "optional": true,
-         "doc": ""
+         "default": "1"
+        },
+        {
+         "name": "color",
+         "type": "Color",
+         "doc": "A tint",
+         "optional": true
+        },
+        {
+         "name": "flip",
+         "type": "boolean",
+         "doc": "Mirror left-right",
+         "optional": true
+        },
+        {
+         "name": "rotation",
+         "type": "number",
+         "doc": "Radians",
+         "optional": true
+        },
+        {
+         "name": "unlit",
+         "type": "boolean",
+         "doc": "Ignore lights",
+         "optional": true
+        },
+        {
+         "name": "body",
+         "type": "integer",
+         "doc": "Follow a twod.body",
+         "optional": true
+        },
+        {
+         "name": "rigid",
+         "type": "integer",
+         "doc": "Follow and turn with a twod.rigid",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "sprite",
        "type": "integer",
-       "doc": ""
+       "doc": "The sprite"
       }
      ],
      "side": "client",
@@ -18823,26 +19054,33 @@
       "engine/src/ScriptTwoD.cpp:1526"
      ],
      "stability": "stable",
+     "example": "hero_sprite = twod.sprite{atlas = \"knight\", size = Vec(1, 1), body = hero}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 29
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.state",
      "name": "state",
      "qualified": "twod.state",
-     "signature": "twod.state() -> any",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "twod.state(id) -> state",
+     "tip": "What a body touched last step - {ground, slope, normal, ceiling, wall}.",
+     "doc": "Jump only when ground is true.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "A body (twod.body)"
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "state",
+       "type": "table",
+       "doc": "{ground, slope, normal, ceiling, wall}"
       }
      ],
      "side": "client",
@@ -18855,93 +19093,73 @@
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 68
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.tile",
      "name": "tile",
      "qualified": "twod.tile",
-     "signature": "twod.tile(arg1, arg2, arg3, arg4) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.tile(map, x, y, tile?) -> tile",
+     "tip": "Reads a tile of a map, or sets it (a block broken, a coin taken); 0 is empty.",
+     "doc": "Tile numbers are the map's (1 is the legend's first character).",
      "params": [
       {
-       "name": "arg1",
+       "name": "map",
        "type": "integer",
-       "doc": ""
+       "doc": "The map"
       },
       {
-       "name": "arg2",
+       "name": "x",
        "type": "integer",
-       "doc": ""
+       "doc": "Column"
       },
       {
-       "name": "arg3",
+       "name": "y",
        "type": "integer",
-       "doc": ""
+       "doc": "Row"
       },
       {
-       "name": "arg4",
+       "name": "tile",
        "type": "integer",
-       "doc": ""
+       "doc": "Set it to this",
+       "optional": true
       }
      ],
      "returns": [
       {
+       "name": "tile",
        "type": "integer",
-       "doc": ""
+       "doc": "The tile there"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1665"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.tileAnim",
      "name": "tileAnim",
      "qualified": "twod.tileAnim",
-     "signature": "twod.tileAnim(arg1, arg2, opts?)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.tileAnim(map, tile, anim?)",
+     "tip": "Makes every copy of a tile show frames in turn (water, torches); no table stops it.",
+     "doc": "seconds = {...} instead of fps gives each frame its own time. Only the drawing changes.",
      "params": [
       {
-       "name": "arg1",
+       "name": "map",
        "type": "integer",
-       "doc": ""
+       "doc": "The map"
       },
       {
-       "name": "arg2",
+       "name": "tile",
        "type": "integer",
-       "doc": ""
+       "doc": "The map's tile number"
       },
       {
-       "name": "opts",
+       "name": "anim",
        "type": "table",
-       "doc": "",
-       "fields": [
-        {
-         "name": "fps",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "frames",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "seconds",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        }
-       ],
+       "doc": "{frames = {5, 6, 7}, fps = 8} or {frames, seconds}",
        "optional": true
       }
      ],
@@ -18950,105 +19168,167 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1632"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.tiled",
      "name": "tiled",
      "qualified": "twod.tiled",
-     "signature": "twod.tiled()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "engine/src/ScriptTwoD.cpp:1626"
-     ],
-     "stability": "stable",
-     "examples": [
-      {
-       "path": "games/two_d_demo/scripts/cave.lua",
-       "line": 7
-      }
-     ],
-     "review": "draft"
-    },
-    {
-     "id": "lua:twod.tilemap",
-     "name": "tilemap",
-     "qualified": "twod.tilemap",
-     "signature": "twod.tilemap(opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.tiled(file, opts?) -> level, reason",
+     "tip": "Loads a Tiled map (.tmx or .tmj) with its layers, collisions and objects.",
+     "doc": "Returns {layers, maps, objects, props, width, height, tile, origin, background}, or nil and why. Collision comes from solid, oneway and slope properties.",
      "params": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "A map in the game's folder"
+      },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "Options",
+       "optional": true,
        "fields": [
-        {
-         "name": "legend",
-         "type": "string",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "oneway",
-         "type": "string",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "parallax",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "passable",
-         "type": "string",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "rows",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "slopes",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "solid",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
         {
          "name": "tile",
          "type": "number",
+         "doc": "World units per tile",
          "optional": true,
-         "doc": ""
+         "default": "1"
+        },
+        {
+         "name": "origin",
+         "type": "Vec",
+         "doc": "Where the map's bottom-left goes",
+         "optional": true
         },
         {
          "name": "z",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "First layer's z",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "level",
+       "type": "table|nil",
+       "doc": "The map"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTwoD.cpp:1626"
+     ],
+     "stability": "stable",
+     "example": "local level = assert(twod.tiled(\"levels/cave.tmx\"))",
+     "examples": [
+      {
+       "path": "games/two_d_demo/scripts/cave.lua",
+       "line": 7
+      }
+     ]
+    },
+    {
+     "id": "lua:twod.tilemap",
+     "name": "tilemap",
+     "qualified": "twod.tilemap",
+     "signature": "twod.tilemap(map) -> map",
+     "tip": "A tile level from rows of text and a legend; solid tiles collide. Returns its id.",
+     "doc": "The top row first; each legend character is the next atlas cell; . and space are empty. / and \\ are ramps; slopes names others. Layers with parallax are not solid unless solid = true.",
+     "params": [
+      {
+       "name": "map",
+       "type": "table",
+       "doc": "The map",
+       "fields": [
+        {
+         "name": "atlas",
+         "type": "string",
+         "doc": "An atlas"
+        },
+        {
+         "name": "rows",
+         "type": "string[]",
+         "doc": "The level, top row first"
+        },
+        {
+         "name": "legend",
+         "type": "string",
+         "doc": "Characters for cells 0, 1, 2..."
+        },
+        {
+         "name": "tile",
+         "type": "number",
+         "doc": "World units per tile",
+         "optional": true,
+         "default": "1"
+        },
+        {
+         "name": "origin",
+         "type": "Vec",
+         "doc": "The bottom-left tile's corner",
+         "optional": true
+        },
+        {
+         "name": "z",
+         "type": "number",
+         "doc": "Drawing order",
+         "optional": true
+        },
+        {
+         "name": "parallax",
+         "type": "number",
+         "doc": "1 moves with the world, 0.3 far away",
+         "optional": true,
+         "default": "1"
+        },
+        {
+         "name": "solid",
+         "type": "boolean",
+         "doc": "Collides",
+         "optional": true,
+         "default": "true"
+        },
+        {
+         "name": "oneway",
+         "type": "string",
+         "doc": "Platform characters",
+         "optional": true
+        },
+        {
+         "name": "passable",
+         "type": "string",
+         "doc": "Characters that don't collide",
+         "optional": true
+        },
+        {
+         "name": "slopes",
+         "type": "table",
+         "doc": "{a = {left, right}} heights 0..1",
+         "optional": true
+        },
+        {
+         "name": "color",
+         "type": "Color",
+         "doc": "A tint",
+         "optional": true
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "map",
        "type": "integer",
-       "doc": ""
+       "doc": "The map"
       }
      ],
      "side": "client",
@@ -19056,31 +19336,31 @@
       "engine/src/ScriptTwoD.cpp:1464"
      ],
      "stability": "stable",
+     "example": "local level = twod.tilemap{atlas = \"tiles\", legend = \"#=\", oneway = \"=\", rows = {\"#....#\", \"#.==.#\", \"######\"}}",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 16
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.torque",
      "name": "torque",
      "qualified": "twod.torque",
-     "signature": "twod.torque(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.torque(id, t)",
+     "tip": "Turns a rigid body with a torque for the next tick.",
+     "doc": "Counter-clockwise positive.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "t",
        "type": "number",
-       "doc": ""
+       "doc": "Torque"
       }
      ],
      "returns": [],
@@ -19088,26 +19368,25 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1886"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.twist",
      "name": "twist",
      "qualified": "twod.twist",
-     "signature": "twod.twist(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.twist(id, impulse)",
+     "tip": "Gives a rigid body an angular impulse (a sudden spin).",
+     "doc": "Counter-clockwise positive.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "impulse",
        "type": "number",
-       "doc": ""
+       "doc": "Angular impulse"
       }
      ],
      "returns": [],
@@ -19115,37 +19394,44 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1890"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:twod.velocity",
      "name": "velocity",
      "qualified": "twod.velocity",
-     "signature": "twod.velocity(arg1, arg2, arg3) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.velocity(id, vx?, vy?) -> vx, vy",
+     "tip": "Reads or sets a body's velocity (units per second).",
+     "doc": "With vx, vy it sets them first.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A body (twod.body)"
       },
       {
-       "name": "arg2",
+       "name": "vx",
        "type": "number",
-       "doc": ""
+       "doc": "Across",
+       "optional": true
       },
       {
-       "name": "arg3",
+       "name": "vy",
        "type": "number",
-       "doc": ""
+       "doc": "Up",
+       "optional": true
       }
      ],
      "returns": [
       {
+       "name": "vx",
        "type": "number",
-       "doc": ""
+       "doc": "Across"
+      },
+      {
+       "name": "vy",
+       "type": "number",
+       "doc": "Up"
       }
      ],
      "side": "client",
@@ -19153,43 +19439,50 @@
       "engine/src/ScriptTwoD.cpp:1694"
      ],
      "stability": "stable",
+     "example": "if twod.state(hero).ground and input.pressed(\"jump\") then local vx = twod.velocity(hero); twod.velocity(hero, vx, 12) end",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 71
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:twod.where",
      "name": "where",
      "qualified": "twod.where",
-     "signature": "twod.where(arg1, arg2, arg3?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "twod.where(id, pos?, angle?) -> pos, angle",
+     "tip": "Reads a rigid body's position and angle; with a position it teleports it.",
+     "doc": "Use twod.moveTo for kinematic bodies that should push what is in the way.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "A rigid body (twod.rigid)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Teleport here",
+       "optional": true
       },
       {
-       "name": "arg3",
+       "name": "angle",
        "type": "number",
-       "doc": "",
+       "doc": "Radians",
        "optional": true
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where it is"
+      },
+      {
+       "name": "angle",
+       "type": "number",
+       "doc": "Radians"
       }
      ],
      "side": "client",
@@ -19202,8 +19495,7 @@
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 84
       }
-     ],
-     "review": "draft"
+     ]
     }
    ]
   },
@@ -20691,7 +20983,7 @@
       "engine/src/ScriptWeather.cpp:277"
      ],
      "stability": "stable",
-     "example": "if weather.state().wetness > 0.5 then play.say(guard, \"Soaked again.\") end"
+     "example": "if weather.state().wetness > 0.5 then play.say(\"Soaked again.\") end"
     },
     {
      "id": "lua:weather.stop",
