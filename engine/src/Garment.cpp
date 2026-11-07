@@ -1,0 +1,437 @@
+#include "kke/Garment.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <unordered_map>
+
+namespace kke {
+
+namespace {
+
+// The edge's quadratic curve at t (0..1).
+glm::vec2 edgeAt(const PatternPanel& p, int edge, float t) {
+    const size_t n = p.outline.size();
+    const glm::vec2 a = p.outline[size_t(edge) % n], b = p.outline[(size_t(edge) + 1) % n];
+    const float bow = size_t(edge) < p.curve.size() ? p.curve[size_t(edge)] : 0.0f;
+    if (bow == 0.0f) return glm::mix(a, b, t);
+    const glm::vec2 d = b - a;
+    const float l = glm::length(d);
+    if (l < 1e-9f) return a;
+    // Outward, for a counter-clockwise outline: to the right of the way it runs.
+    const glm::vec2 out(d.y / l, -d.x / l);
+    // A control point twice as far out as the middle should bow.
+    const glm::vec2 c = 0.5f * (a + b) + out * (2.0f * bow * l);
+    const float u = 1.0f - t;
+    return u * u * a + 2.0f * u * t * c + t * t * b;
+}
+
+constexpr int kFine = 64; // pieces an edge's curve is measured in
+
+std::vector<float> arcLengths(const PatternPanel& p, int edge) {
+    std::vector<float> s(kFine + 1, 0.0f);
+    glm::vec2 prev = edgeAt(p, edge, 0.0f);
+    for (int i = 1; i <= kFine; ++i) {
+        const glm::vec2 q = edgeAt(p, edge, float(i) / kFine);
+        s[size_t(i)] = s[size_t(i) - 1] + glm::length(q - prev);
+        prev = q;
+    }
+    return s;
+}
+
+bool insidePolygon(const std::vector<glm::dvec2>& poly, const glm::dvec2& p) {
+    bool in = false;
+    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+        const glm::dvec2 &a = poly[i], &b = poly[j];
+        if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) in = !in;
+    }
+    return in;
+}
+
+double distanceToPolygon(const std::vector<glm::dvec2>& poly, const glm::dvec2& p) {
+    double best = 1e30;
+    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+        const glm::dvec2 a = poly[j], ab = poly[i] - poly[j];
+        const double l2 = glm::dot(ab, ab);
+        const double t = l2 > 0.0 ? std::clamp(glm::dot(p - a, ab) / l2, 0.0, 1.0) : 0.0;
+        best = std::min(best, glm::length(p - (a + t * ab)));
+    }
+    return best;
+}
+
+// Delaunay triangulation (Bowyer-Watson), counter-clockwise triangles.
+// Fine for the few thousand points of a panel.
+std::vector<std::array<uint32_t, 3>> delaunay(const std::vector<glm::dvec2>& pts) {
+    struct Tri {
+        std::array<uint32_t, 3> v;
+        glm::dvec2 centre;
+        double r2;
+    };
+    std::vector<glm::dvec2> p = pts;
+    glm::dvec2 lo(1e30), hi(-1e30);
+    for (const glm::dvec2& q : pts) {
+        lo = glm::min(lo, q);
+        hi = glm::max(hi, q);
+    }
+    const double size = std::max(hi.x - lo.x, hi.y - lo.y) + 1.0;
+    const glm::dvec2 mid = 0.5 * (lo + hi);
+    const uint32_t s0 = uint32_t(p.size());
+    p.push_back(mid + glm::dvec2(-20.0 * size, -10.0 * size));
+    p.push_back(mid + glm::dvec2(20.0 * size, -10.0 * size));
+    p.push_back(mid + glm::dvec2(0.0, 20.0 * size));
+    auto make = [&](uint32_t a, uint32_t b, uint32_t c) {
+        Tri t{ { a, b, c }, glm::dvec2(0.0), 0.0 };
+        const glm::dvec2 A = p[a], B = p[b], C = p[c];
+        const double d = 2.0 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
+        if (std::fabs(d) < 1e-300) {
+            t.r2 = 1e300;
+            t.centre = (A + B + C) / 3.0;
+            return t;
+        }
+        const double a2 = glm::dot(A, A), b2 = glm::dot(B, B), c2 = glm::dot(C, C);
+        t.centre = glm::dvec2((a2 * (B.y - C.y) + b2 * (C.y - A.y) + c2 * (A.y - B.y)) / d, (a2 * (C.x - B.x) + b2 * (A.x - C.x) + c2 * (B.x - A.x)) / d);
+        const glm::dvec2 r = A - t.centre;
+        t.r2 = glm::dot(r, r);
+        return t;
+    };
+    std::vector<Tri> tris{ make(s0, s0 + 1, s0 + 2) };
+    std::vector<std::pair<uint32_t, uint32_t>> hole;
+    std::vector<Tri> keep;
+    for (uint32_t i = 0; i < s0; ++i) {
+        hole.clear();
+        keep.clear();
+        for (const Tri& t : tris) {
+            const glm::dvec2 d = p[i] - t.centre;
+            if (glm::dot(d, d) < t.r2 * (1.0 - 1e-12)) {
+                for (int k = 0; k < 3; ++k) hole.push_back({ t.v[size_t(k)], t.v[size_t((k + 1) % 3)] });
+            } else {
+                keep.push_back(t);
+            }
+        }
+        // The cavity's outline: its edges that only one removed triangle has.
+        std::map<std::pair<uint32_t, uint32_t>, int> count;
+        for (auto e : hole) ++count[{ std::min(e.first, e.second), std::max(e.first, e.second) }];
+        tris.swap(keep);
+        for (auto e : hole)
+            if (count[{ std::min(e.first, e.second), std::max(e.first, e.second) }] == 1) tris.push_back(make(e.first, e.second, i));
+    }
+    std::vector<std::array<uint32_t, 3>> out;
+    for (const Tri& t : tris) {
+        if (t.v[0] >= s0 || t.v[1] >= s0 || t.v[2] >= s0) continue;
+        std::array<uint32_t, 3> v = t.v;
+        const glm::dvec2 A = p[v[0]], B = p[v[1]], C = p[v[2]];
+        const double cross = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x);
+        if (cross < 0.0) std::swap(v[1], v[2]);
+        out.push_back(v);
+    }
+    return out;
+}
+
+glm::mat4 placement(const PatternPanel& p) {
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), p.position);
+    m = glm::rotate(m, glm::radians(p.rotation.z), glm::vec3(0, 0, 1));
+    m = glm::rotate(m, glm::radians(p.rotation.y), glm::vec3(0, 1, 0));
+    m = glm::rotate(m, glm::radians(p.rotation.x), glm::vec3(1, 0, 0));
+    return m;
+}
+
+glm::vec3 place(const PatternPanel& p, const glm::mat4& m, const glm::vec2& q) {
+    glm::vec3 local(q, 0.0f);
+    if (p.wrap > 0.0f) {
+        // Rolled round a cylinder behind the panel (its axis vertical, at z = -wrap).
+        const float a = q.x / p.wrap;
+        local = glm::vec3(p.wrap * std::sin(a), q.y, p.wrap * std::cos(a) - p.wrap);
+    }
+    return glm::vec3(m * glm::vec4(local, 1.0f));
+}
+
+} // namespace
+
+std::vector<glm::vec2> patternEdge(const PatternPanel& panel, int edge, int count) {
+    std::vector<glm::vec2> out;
+    if (panel.outline.size() < 2 || count < 1) return out;
+    // Equal steps along the curve (not along t: a curve's ends would crowd).
+    const std::vector<float> s = arcLengths(panel, edge);
+    const float total = s.back();
+    size_t j = 0;
+    for (int k = 0; k <= count; ++k) {
+        const float want = total * float(k) / float(count);
+        while (j + 1 < s.size() - 1 && s[j + 1] < want) ++j;
+        const float span = s[j + 1] - s[j];
+        const float f = span > 0.0f ? std::clamp((want - s[j]) / span, 0.0f, 1.0f) : 0.0f;
+        out.push_back(edgeAt(panel, edge, (float(j) + f) / kFine));
+    }
+    out.front() = edgeAt(panel, edge, 0.0f);
+    out.back() = edgeAt(panel, edge, 1.0f);
+    return out;
+}
+
+float patternEdgeLength(const PatternPanel& panel, int edge) {
+    if (panel.outline.size() < 2) return 0.0f;
+    return arcLengths(panel, edge).back();
+}
+
+float patternArea(const PatternPanel& panel, float spacing) {
+    const int n = int(panel.outline.size());
+    if (n < 3) return 0.0f;
+    std::vector<glm::vec2> poly;
+    for (int e = 0; e < n; ++e) {
+        const int count = std::max(1, int(std::ceil(patternEdgeLength(panel, e) / std::max(1e-4f, spacing))));
+        std::vector<glm::vec2> pts = patternEdge(panel, e, count);
+        poly.insert(poly.end(), pts.begin(), pts.end() - 1);
+    }
+    double a = 0.0;
+    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) a += double(poly[j].x) * poly[i].y - double(poly[i].x) * poly[j].y;
+    return float(0.5 * a);
+}
+
+GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
+    GarmentBuild g;
+    const float h = std::max(0.002f, spacing);
+    std::unordered_map<std::string, size_t> byName;
+    for (size_t i = 0; i < pattern.panels.size(); ++i) {
+        const PatternPanel& p = pattern.panels[i];
+        if (p.outline.size() < 3) {
+            g.problems.push_back("panel '" + p.name + "' has fewer than 3 corners");
+            continue;
+        }
+        if (patternArea(p) <= 0.0f) {
+            g.problems.push_back("panel '" + p.name + "' runs clockwise (or has no area): its outline must go counter-clockwise, seen from outside");
+            continue;
+        }
+        if (!byName.emplace(p.name, i).second) g.problems.push_back("two panels named '" + p.name + "'");
+    }
+    // How many vertices each edge gets: by its length, and both edges of a
+    // seam as many as the longer needs.
+    std::vector<std::vector<int>> count(pattern.panels.size());
+    for (const auto& [name, i] : byName) {
+        const PatternPanel& p = pattern.panels[i];
+        for (int e = 0; e < int(p.outline.size()); ++e) count[i].push_back(std::max(1, int(std::lround(patternEdgeLength(p, e) / h))));
+    }
+    struct Seam {
+        size_t a, b;
+        int ea, eb;
+        bool reversed;
+    };
+    std::vector<Seam> seams;
+    for (const PatternSeam& s : pattern.seams) {
+        const auto ia = byName.find(s.panelA), ib = byName.find(s.panelB);
+        if (ia == byName.end() || ib == byName.end()) {
+            g.problems.push_back("seam " + s.panelA + ":" + std::to_string(s.edgeA) + " - " + s.panelB + ":" + std::to_string(s.edgeB) + " names a missing panel");
+            continue;
+        }
+        if (s.edgeA < 0 || s.edgeA >= int(count[ia->second].size()) || s.edgeB < 0 || s.edgeB >= int(count[ib->second].size())) {
+            g.problems.push_back("seam " + s.panelA + ":" + std::to_string(s.edgeA) + " - " + s.panelB + ":" + std::to_string(s.edgeB) + " names a missing edge");
+            continue;
+        }
+        if (ia->second == ib->second && s.edgeA == s.edgeB) {
+            g.problems.push_back("seam sews edge " + std::to_string(s.edgeA) + " of '" + s.panelA + "' to itself");
+            continue;
+        }
+        seams.push_back({ ia->second, ib->second, s.edgeA, s.edgeB, s.reversed });
+    }
+    // (Twice: a seam can raise an edge another seam then has to match.)
+    for (int round = 0; round < 3; ++round)
+        for (const Seam& s : seams) {
+            const int n = std::max(count[s.a][size_t(s.ea)], count[s.b][size_t(s.eb)]);
+            count[s.a][size_t(s.ea)] = count[s.b][size_t(s.eb)] = n;
+        }
+    // Each panel: its outline's vertices, then a triangular lattice inside.
+    std::vector<std::vector<std::vector<uint32_t>>> edgeVerts(pattern.panels.size());
+    g.panelVertices.assign(pattern.panels.size(), { 0u, 0u });
+    for (size_t i = 0; i < pattern.panels.size(); ++i) {
+        if (count[i].empty()) continue;
+        const PatternPanel& p = pattern.panels[i];
+        const glm::mat4 m = placement(p);
+        const uint32_t base = uint32_t(g.mesh.positions.size());
+        std::vector<glm::dvec2> pts;
+        const int n = int(p.outline.size());
+        edgeVerts[i].resize(size_t(n));
+        for (int e = 0; e < n; ++e) {
+            const std::vector<glm::vec2> along = patternEdge(p, e, count[i][size_t(e)]);
+            for (size_t k = 0; k + 1 < along.size(); ++k) {
+                edgeVerts[i][size_t(e)].push_back(base + uint32_t(pts.size()));
+                pts.push_back(glm::dvec2(along[k]));
+            }
+        }
+        for (int e = 0; e < n; ++e) edgeVerts[i][size_t(e)].push_back(edgeVerts[i][size_t((e + 1) % n)].front());
+        const std::vector<glm::dvec2> outline = pts;
+        glm::dvec2 lo(1e30), hi(-1e30);
+        for (const glm::dvec2& q : outline) {
+            lo = glm::min(lo, q);
+            hi = glm::max(hi, q);
+        }
+        const double rowStep = double(h) * std::sqrt(3.0) * 0.5;
+        int row = 0;
+        for (double y = lo.y + 0.5 * rowStep; y < hi.y; y += rowStep, ++row)
+            for (double x = lo.x + ((row & 1) ? 0.5 * double(h) : 0.0); x < hi.x; x += double(h)) {
+                const glm::dvec2 q(x, y);
+                if (insidePolygon(outline, q) && distanceToPolygon(outline, q) > 0.55 * double(h)) pts.push_back(q);
+            }
+        std::vector<std::array<uint32_t, 3>> tris = delaunay(pts);
+        // Inside the cut only (a curve bowing in leaves Delaunay triangles across it).
+        size_t kept = 0;
+        for (const auto& t : tris) {
+            const glm::dvec2 c = (pts[t[0]] + pts[t[1]] + pts[t[2]]) / 3.0;
+            if (!insidePolygon(outline, c)) continue;
+            for (uint32_t v : t) g.mesh.indices.push_back(base + v);
+            ++kept;
+        }
+        if (kept == 0) g.problems.push_back("panel '" + p.name + "' came out with no triangles");
+        for (const glm::dvec2& q : pts) {
+            g.mesh.positions.push_back(place(p, m, glm::vec2(q)));
+            g.mesh.uvs.push_back(glm::vec2(q));
+            g.panel.push_back(uint16_t(i));
+        }
+        g.panelVertices[i] = { base, uint32_t(pts.size()) };
+    }
+    for (const Seam& s : seams) {
+        const std::vector<uint32_t>& a = edgeVerts[s.a][size_t(s.ea)];
+        const std::vector<uint32_t>& b = edgeVerts[s.b][size_t(s.eb)];
+        if (a.size() != b.size()) continue; // (can't happen: counts matched above)
+        for (size_t k = 0; k < a.size(); ++k) {
+            const uint32_t va = a[k], vb = b[s.reversed ? b.size() - 1 - k : k];
+            if (va == vb) continue;
+            const auto pair = std::make_pair(std::min(va, vb), std::max(va, vb));
+            if (std::find(g.stitches.begin(), g.stitches.end(), pair) == g.stitches.end()) g.stitches.push_back(pair);
+        }
+    }
+    return g;
+}
+
+namespace {
+
+PatternPanel panel(std::string name, std::vector<glm::vec2> outline, std::vector<float> curve, glm::vec3 position, glm::vec3 rotation, float wrap) {
+    PatternPanel p;
+    p.name = std::move(name);
+    p.outline = std::move(outline);
+    p.curve = std::move(curve);
+    p.position = position;
+    p.rotation = rotation;
+    p.wrap = wrap;
+    return p;
+}
+
+} // namespace
+
+GarmentPattern garmentTemplate(const std::string& name) {
+    GarmentPattern g;
+    g.name = name;
+    if (name == "tshirt") {
+        // A T-shirt with its sleeves cut in one with the body (a "kimono"
+        // tee): two panels and six seams, the simplest shirt there is.
+        // Edges: 0 hem, 1 side, 2 under the sleeve, 3 cuff, 4 shoulder and
+        // sleeve top, 5 neckline, 6 shoulder (other side), 7 cuff, 8 under
+        // the sleeve, 9 side.
+        const std::vector<glm::vec2> t = { { -0.27f, 0.95f }, { 0.27f, 0.95f }, { 0.27f, 1.30f }, { 0.45f, 1.33f }, { 0.45f, 1.48f },
+                                           { 0.08f, 1.52f },  { -0.08f, 1.52f }, { -0.45f, 1.48f }, { -0.45f, 1.33f }, { -0.27f, 1.30f } };
+        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -0.35f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, 0.13f), glm::vec3(0.0f), 0.0f));
+        g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, -0.13f), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
+        for (auto [a, b] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", a, "back", b, true });
+    } else if (name == "skirt") {
+        // An A-line skirt: front and back, sewn up both sides. Edges: 0 hem,
+        // 1 side, 2 waist, 3 side.
+        const std::vector<glm::vec2> t = { { -0.30f, 0.55f }, { 0.30f, 0.55f }, { 0.19f, 1.00f }, { -0.19f, 1.00f } };
+        g.panels.push_back(panel("front", t, { 0.03f, 0, 0.02f, 0 }, glm::vec3(0.0f, 0.0f, 0.06f), glm::vec3(0.0f), 0.2f));
+        g.panels.push_back(panel("back", t, { 0.03f, 0, 0.02f, 0 }, glm::vec3(0.0f, 0.0f, -0.06f), glm::vec3(0.0f, 180.0f, 0.0f), 0.2f));
+        g.seams.push_back({ "front", 1, "back", 3, true });
+        g.seams.push_back({ "front", 3, "back", 1, true });
+    } else if (name == "tube") {
+        // A plain tube, 60 cm round and 50 cm long: one panel rolled up and
+        // sewn to itself. Edges: 0 bottom, 1 side, 2 top, 3 side.
+        const float round = 0.6f;
+        const std::vector<glm::vec2> t = { { -0.5f * round, 0.0f }, { 0.5f * round, 0.0f }, { 0.5f * round, 0.5f }, { -0.5f * round, 0.5f } };
+        g.panels.push_back(panel("tube", t, {}, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f), round / (2.0f * 3.14159265f)));
+        g.seams.push_back({ "tube", 1, "tube", 3, true });
+    } else {
+        g.name.clear();
+    }
+    return g;
+}
+
+std::vector<std::string> garmentTemplateNames() { return { "tshirt", "skirt", "tube" }; }
+
+std::string garmentPatternToJson(const GarmentPattern& pattern) {
+    nlohmann::json j;
+    j["name"] = pattern.name;
+    j["fabric"] = pattern.fabric;
+    j["panels"] = nlohmann::json::array();
+    for (const PatternPanel& p : pattern.panels) {
+        nlohmann::json q;
+        q["name"] = p.name;
+        q["outline"] = nlohmann::json::array();
+        for (const glm::vec2& v : p.outline) q["outline"].push_back({ v.x, v.y });
+        if (!p.curve.empty()) q["curve"] = p.curve;
+        q["position"] = { p.position.x, p.position.y, p.position.z };
+        q["rotation"] = { p.rotation.x, p.rotation.y, p.rotation.z };
+        if (p.wrap > 0.0f) q["wrap"] = p.wrap;
+        j["panels"].push_back(q);
+    }
+    j["seams"] = nlohmann::json::array();
+    for (const PatternSeam& s : pattern.seams) j["seams"].push_back({ { "a", s.panelA }, { "edgeA", s.edgeA }, { "b", s.panelB }, { "edgeB", s.edgeB }, { "reversed", s.reversed } });
+    return j.dump(2);
+}
+
+bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::string* error) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (j.is_discarded() || !j.is_object()) return fail("not JSON, or not an object");
+    if (!j.contains("panels") || !j["panels"].is_array()) return fail("no \"panels\" list");
+    GarmentPattern g;
+    g.name = j.value("name", std::string());
+    g.fabric = j.value("fabric", std::string("cotton"));
+    auto vec = [](const nlohmann::json& v, size_t n, glm::vec3& o) {
+        if (!v.is_array() || v.size() != n) return false;
+        for (size_t k = 0; k < n; ++k) {
+            if (!v[k].is_number()) return false;
+            o[int(k)] = v[k].get<float>();
+        }
+        return true;
+    };
+    for (const nlohmann::json& q : j["panels"]) {
+        if (!q.is_object()) return fail("a panel isn't an object");
+        PatternPanel p;
+        p.name = q.value("name", std::string());
+        if (!q.contains("outline") || !q["outline"].is_array()) return fail("panel '" + p.name + "' has no \"outline\"");
+        for (const nlohmann::json& v : q["outline"]) {
+            glm::vec3 c(0.0f);
+            if (!vec(v, 2, c)) return fail("panel '" + p.name + "': a corner isn't [x, y]");
+            p.outline.push_back(glm::vec2(c));
+        }
+        if (q.contains("curve")) {
+            if (!q["curve"].is_array()) return fail("panel '" + p.name + "': \"curve\" isn't a list");
+            for (const nlohmann::json& c : q["curve"]) {
+                if (!c.is_number()) return fail("panel '" + p.name + "': a curve isn't a number");
+                p.curve.push_back(c.get<float>());
+            }
+        }
+        if (q.contains("position") && !vec(q["position"], 3, p.position)) return fail("panel '" + p.name + "': \"position\" isn't [x, y, z]");
+        if (q.contains("rotation") && !vec(q["rotation"], 3, p.rotation)) return fail("panel '" + p.name + "': \"rotation\" isn't [x, y, z]");
+        p.wrap = q.value("wrap", 0.0f);
+        g.panels.push_back(std::move(p));
+    }
+    if (j.contains("seams")) {
+        if (!j["seams"].is_array()) return fail("\"seams\" isn't a list");
+        for (const nlohmann::json& s : j["seams"]) {
+            if (!s.is_object()) return fail("a seam isn't an object");
+            PatternSeam e;
+            e.panelA = s.value("a", std::string());
+            e.edgeA = s.value("edgeA", 0);
+            e.panelB = s.value("b", std::string());
+            e.edgeB = s.value("edgeB", 0);
+            e.reversed = s.value("reversed", true);
+            g.seams.push_back(e);
+        }
+    }
+    out = std::move(g);
+    return true;
+}
+
+} // namespace kke

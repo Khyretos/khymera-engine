@@ -1,0 +1,107 @@
+#pragma once
+
+#include "kke/Cloth.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+// Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md,
+// "Making clothes"). A garment is flat panels (a T-shirt's front, back and
+// two sleeves) cut to an outline, placed around the body, and seams that
+// say which edge is sewn to which. buildGarment() cuts each panel into
+// cloth triangles, puts it in place and lists the stitches; sewing and
+// draping it on a body makes the garment (the next steps). The ideas follow
+// GarmentCode (Korosteleva and Sorkine-Hornung 2023, MIT): panels with
+// edges and curvatures, stitches between edges, a placement per panel.
+//
+//   kke::GarmentPattern p = kke::garmentTemplate("tshirt");
+//   p.panels[0].outline[1].x += 0.02f;          // a little wider
+//   kke::GarmentBuild g = kke::buildGarment(p);  // mesh + stitches
+//
+// Units are metres. Panels are drawn as seen from outside the garment.
+
+struct PatternPanel {
+    std::string name;
+    // The cut, counter-clockwise as seen from outside: edge i runs from
+    // outline[i] to outline[i + 1] (the last back to the first).
+    std::vector<glm::vec2> outline;
+    // Per edge (optional, 0 = straight): how far its middle bows out of the
+    // panel, as a share of the edge's length; negative bows in (a neckline,
+    // an armhole). A quadratic curve through both corners.
+    std::vector<float> curve;
+    // Where the flat panel starts, before sewing: its x right, y up and
+    // outside (+Z) turned by `rotation` (degrees about x, then y, then z)
+    // and moved to `position`.
+    glm::vec3 position{ 0.0f };
+    glm::vec3 rotation{ 0.0f };
+    // > 0: the panel is first rolled round a vertical cylinder this wide
+    // (m, radius), the way it will lie round a body or an arm, so sewing
+    // pulls it a short way instead of across the body.
+    float wrap = 0.0f;
+};
+
+// Two edges sewn together. Seen from outside, edge A runs one way round
+// its panel and edge B the other way round its own, so A's start meets B's
+// end (`reversed`, the usual case). false sews start to start.
+struct PatternSeam {
+    std::string panelA;
+    int edgeA = 0;
+    std::string panelB;
+    int edgeB = 0;
+    bool reversed = true;
+};
+
+struct GarmentPattern {
+    std::string name;
+    std::string fabric = "cotton"; // a clothFabric() preset
+    std::vector<PatternPanel> panels;
+    std::vector<PatternSeam> seams;
+};
+
+struct GarmentBuild {
+    // Every panel's triangles in one mesh, at their placement; uvs are the
+    // panel's own flat coordinates (m), so a fabric's weave runs straight
+    // along each piece as it was cut.
+    ClothMesh mesh;
+    // Vertex pairs to sew together, in order along each seam.
+    std::vector<std::pair<uint32_t, uint32_t>> stitches;
+    // Per vertex: which panel (index into the pattern's panels).
+    std::vector<uint16_t> panel;
+    // Per panel: its first vertex and how many it has.
+    std::vector<std::pair<uint32_t, uint32_t>> panelVertices;
+    // What's wrong with the pattern, if anything (an empty outline, a seam
+    // naming a missing panel or edge): those panels or seams are left out.
+    std::vector<std::string> problems;
+};
+
+// Cuts every panel into triangles about `spacing` metres apart (nearly
+// equilateral, the same density everywhere, which cloth needs to hang the
+// same in every direction). The two edges of a seam get the same number of
+// vertices, so they sew vertex to vertex.
+GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing = 0.02f);
+
+// A panel's edge as points, from its start corner to its end, with the
+// curve: `count` + 1 points.
+std::vector<glm::vec2> patternEdge(const PatternPanel& panel, int edge, int count);
+float patternEdgeLength(const PatternPanel& panel, int edge);
+// The panel's area (m^2), curves included (as finely as `spacing`).
+float patternArea(const PatternPanel& panel, float spacing = 0.005f);
+
+// Ready-made patterns to start from: "tshirt", "skirt", "tube" (a plain
+// tube: a sleeve, a scarf). Sized for an adult about 1.75 m tall, standing
+// at the origin facing +Z. Unknown names give an empty pattern.
+GarmentPattern garmentTemplate(const std::string& name);
+std::vector<std::string> garmentTemplateNames();
+
+// To and from JSON (the editor's files, a mod's garments).
+std::string garmentPatternToJson(const GarmentPattern& pattern);
+// false (and `error` says why) for text that isn't a pattern.
+bool garmentPatternFromJson(const std::string& json, GarmentPattern& out, std::string* error = nullptr);
+
+} // namespace kke
