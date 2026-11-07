@@ -200,7 +200,7 @@ local function closest(name, names)
    for n in pairs(names) do
       if n ~= "" then
          local d = (n:lower() == lower) and 0 or edit_distance(lower, n:lower())
-         local limit = (#name <= 4) and 1 or 2
+         local limit = (#name <= 3 or (#name == 4 and n:sub(1, 1):lower() ~= lower:sub(1, 1))) and 1 or 2
          if d <= limit and (not best_d or d < best_d or (d == best_d and n < best)) then
             best, best_d = n, d
          end

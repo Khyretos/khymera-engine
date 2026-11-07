@@ -133,6 +133,9 @@ hook.Add("Thnik", "a", function() end)
 hook.Add("think", "b", function() end)
 hook.Add("MyGameScored", "c", function() end)
 hook.Run("MyGameScored")
+hook.Add("RainStart", "d", function() end)
+physics.boks{}
+x = ball
 )");
     const Diagnostic* typo = find(ds, "K104", 2);
     ASSERT_NE(typo, nullptr) << dump(ds);
@@ -141,6 +144,18 @@ hook.Run("MyGameScored")
     ASSERT_NE(find(ds, "K104", 3), nullptr) << dump(ds);
     // A script's own event (no engine hook looks like it) is fine.
     EXPECT_EQ(find(ds, "K104", 4), nullptr) << dump(ds);
+    // Hooks whose name the engine keeps in a variable first (weather, music, world) are known too.
+    const Diagnostic* rain = find(ds, "K104", 6);
+    ASSERT_NE(rain, nullptr) << dump(ds);
+    ASSERT_TRUE(rain->fix.has_value());
+    EXPECT_EQ(rain->fix->text, "\"RainStarted\"");
+    // Short names: a guess two letters off only when it starts the same.
+    const Diagnostic* boks = find(ds, "K101", 7);
+    ASSERT_NE(boks, nullptr) << dump(ds);
+    EXPECT_NE(boks->message.find("physics.box"), std::string::npos) << boks->message;
+    const Diagnostic* ball = find(ds, "L113", 8);
+    ASSERT_NE(ball, nullptr) << dump(ds);
+    EXPECT_EQ(ball->message.find("pcall"), std::string::npos) << ball->message;
 }
 
 TEST(LuaCheck, EndlessLoops) {

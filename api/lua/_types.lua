@@ -109,4 +109,20 @@ function Vec(x, y, z) end
 ---| "Lands" # A creature got to the other end of a jump, ladder or drop.
 ---| "Ordered" # Someone got a new order; e has unit, order, target, point and by.
 ---| "OrderDone" # Someone finished an order, or couldn't; e has unit, order and ok.
+---| "WeatherChanging" # The weather starts to turn; e has from and to.
+---| "WeatherChanged" # The weather finished turning; e.weather is the one it reached.
+---| "RainStarted" # Rain began to fall; e.weather is the weather bringing it.
+---| "RainStopped" # The rain stopped; e.weather is the weather now.
+---| "SnowStarted" # Snow began to fall; e.weather is the weather bringing it.
+---| "SnowStopped" # The snow stopped; e.weather is the weather now.
+---| "Lightning" # Lightning flashed; e has distance, bearing and delay (until its thunder).
+---| "Thunder" # A lightning strike's thunder arrives now; e.distance says how far.
+---| "MusicBeat" # The music reached a beat; e has segment, beat (0-based in the bar) and bar.
+---| "MusicBar" # The music reached the start of a bar; e has segment, beat and bar.
+---| "MusicSegment" # A music segment began; e.segment names it.
+---| "MusicEnded" # A music segment ended with nothing after it; e.segment names it.
+---| "MusicStinger" # A stinger (a short musical hit) played; e.name names it.
+---| "CellLoaded" # A streamed world cell finished loading; e.name names it.
+---| "CellUnloaded" # A streamed world cell was unloaded; e.name names it.
+---| "CellFailed" # A streamed world cell couldn't load; e has name and reason.
 

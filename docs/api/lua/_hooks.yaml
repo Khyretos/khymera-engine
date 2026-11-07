@@ -305,3 +305,109 @@
     - {name: unit, type: Thing, doc: "Who"}
     - {name: order, type: string, doc: "The order"}
     - {name: ok, type: boolean, doc: "True if it worked"}
+- name: WeatherChanging
+  side: client
+  tip: The weather starts to turn; e has from and to.
+  doc: A change began (weather.set, weather.random or the game's transitions). It takes the seconds the change was given; WeatherChanged follows when it is done.
+  fields:
+    - {name: from, type: string, doc: "The weather it leaves"}
+    - {name: to, type: string, doc: "The weather it goes to"}
+- name: WeatherChanged
+  side: client
+  tip: The weather finished turning; e.weather is the one it reached.
+  doc: The change that WeatherChanging announced is done.
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+- name: RainStarted
+  side: client
+  tip: Rain began to fall; e.weather is the weather bringing it.
+  doc: Rainfall went over a light drizzle. Put umbrellas up, send people inside.
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+- name: RainStopped
+  side: client
+  tip: The rain stopped; e.weather is the weather now.
+  doc: Rainfall dropped back to nothing. The ground stays wet a while (weather.state().wetness).
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+- name: SnowStarted
+  side: client
+  tip: Snow began to fall; e.weather is the weather bringing it.
+  doc: Snowfall went over a few flakes.
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+- name: SnowStopped
+  side: client
+  tip: The snow stopped; e.weather is the weather now.
+  doc: Snowfall dropped back to nothing. Snow on the ground melts slowly (weather.state().snowCover).
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+- name: Lightning
+  side: client
+  tip: Lightning flashed; e has distance, bearing and delay (until its thunder).
+  doc: A flash, with where it struck. Its Thunder hook follows after `delay` seconds, the time sound takes to get there.
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+    - {name: distance, type: number, doc: "Metres away"}
+    - {name: bearing, type: number, doc: "Degrees, as the wind direction (0 = north, 90 = east)"}
+    - {name: delay, type: number, doc: "Seconds until its thunder is heard"}
+- name: Thunder
+  side: client
+  tip: A lightning strike's thunder arrives now; e.distance says how far.
+  doc: The thunder of an earlier Lightning, as it reaches the listener. The engine plays its own rumble; this is for shaking the camera or startling people.
+  fields:
+    - {name: weather, type: string, doc: "The weather now"}
+    - {name: distance, type: number, doc: "Metres away"}
+- name: MusicBeat
+  side: client
+  tip: The music reached a beat; e has segment, beat (0-based in the bar) and bar.
+  doc: Every beat of the playing segment (music.*, kke/MusicDirector.h). Pulse lights or the HUD to it.
+  fields:
+    - {name: segment, type: string, doc: "The segment playing"}
+    - {name: beat, type: integer, doc: "0-based beat in the bar"}
+    - {name: bar, type: integer, doc: "Bars since the segment started"}
+- name: MusicBar
+  side: client
+  tip: The music reached the start of a bar; e has segment, beat and bar.
+  doc: The first beat of every bar.
+  fields:
+    - {name: segment, type: string, doc: "The segment playing"}
+    - {name: beat, type: integer, doc: "0 (the bar's first beat)"}
+    - {name: bar, type: integer, doc: "Bars since the segment started"}
+- name: MusicSegment
+  side: client
+  tip: A music segment began; e.segment names it.
+  doc: The director moved to a new segment (a transition or music.play).
+  fields:
+    - {name: segment, type: string, doc: "The segment that began"}
+- name: MusicEnded
+  side: client
+  tip: A music segment ended with nothing after it; e.segment names it.
+  doc: The segment played out and no transition followed, so the music stopped.
+  fields:
+    - {name: segment, type: string, doc: "The segment that ended"}
+- name: MusicStinger
+  side: client
+  tip: A stinger (a short musical hit) played; e.name names it.
+  doc: A stinger from music.stinger played on its beat or bar.
+  fields:
+    - {name: name, type: string, doc: "The stinger"}
+- name: CellLoaded
+  side: client
+  tip: A streamed world cell finished loading; e.name names it.
+  doc: A cell of the streamed world (world.*, kke/WorldStreamer.h) is in. Spawn its people and scripts here.
+  fields:
+    - {name: name, type: string, doc: "The cell"}
+- name: CellUnloaded
+  side: client
+  tip: A streamed world cell was unloaded; e.name names it.
+  doc: The cell left memory, as the focus moved away. Forget what you kept about it.
+  fields:
+    - {name: name, type: string, doc: "The cell"}
+- name: CellFailed
+  side: client
+  tip: A streamed world cell couldn't load; e has name and reason.
+  doc: Loading gave up after its retries.
+  fields:
+    - {name: name, type: string, doc: "The cell"}
+    - {name: reason, type: string, doc: "Why"}

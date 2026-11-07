@@ -278,8 +278,6 @@ def hook_names():
     pat = re.compile(r'callHook(?:With)?\(\s*"(\w+)"')
     desc = re.compile(r'\.name\s*=\s*"(\w+)"')
     ternary = re.compile(r'callHookWith\(\s*[\w.]+\s*\?\s*"(\w+)"\s*:\s*"(\w+)"')
-    # A name picked before the call: `const char* name = ... ? "Dawn" : ... "Hour";`, `case ...: name = "Heard";`
-    picked = re.compile(r'\bname\s*=\s*([^;]*"\w+"[^;]*);')
     event_list = re.compile(r'^\s*\{\s*"(\w+)"\s*,\s*"[^"]*"\s*,', re.M)
     for dirpath, _, files in os.walk(os.path.join(ROOT, "engine", "src")):
         for n in files:
@@ -290,7 +288,9 @@ def hook_names():
             names.update(pat.findall(code))
             for m in ternary.finditer(code):
                 names.update(m.groups())
-            if re.search(r"callHookWith\(\s*name\s*,", code):
+            # A name kept in a variable first: `const char* hook = ...; case X: hook = "RainStarted";`
+            for var in set(re.findall(r"callHook(?:With)?\(\s*([a-z]\w*)\s*,", code)):
+                picked = re.compile(r"\b" + var + r'\s*=\s*([^;=]*"\w+"[^;]*);')
                 for m in picked.finditer(code):
                     names.update(re.findall(r'"([A-Z]\w+)"', m.group(1)))
             # The ApiEvent lists (playApiEvents(), aiApiEvents(), ...): events the node graph offers.
