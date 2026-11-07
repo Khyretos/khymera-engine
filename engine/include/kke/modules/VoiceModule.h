@@ -144,6 +144,8 @@ private:
         float level = 0.0f; // 0..1, smoothed
     };
     void onVoice(const net::VoiceMsg& m);
+    bool startCapture(); // the microphone (miniaudio; the browser's own in a web build)
+    void stopCapture();
     void sendCaptured();
     void playOut(float dt);
     void place(uint8_t id, Speaker& s);

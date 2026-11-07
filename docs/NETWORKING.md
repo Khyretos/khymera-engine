@@ -88,8 +88,15 @@ game sees one list of players and nothing else changes (cross-play).
   sees and logs the browser's own address. Every relay takes browsers on
   TCP with its UDP port number (`--no-browsers` turns it off); an https
   page needs the relay behind a TLS proxy, like a server.
-- **What a browser can't do**: host, search the LAN (a page can't send
-  UDP broadcasts; nothing to add there) or voice chat.
+- **Voice chat in a browser**: VoiceModule takes the browser's microphone
+  (`kke::WebMicInput`: getUserMedia, then an AudioWorklet writes it, mono
+  at 48 kHz, into a ring in the game's memory; the browser asks the player
+  first). Opus, noise suppression and echo cancellation are the same code
+  as on a PC, compiled to WebAssembly (the browser's own echo and noise
+  filters are asked off). Voice goes over the WebSocket like everything
+  else. A microphone needs a page served over https or from localhost.
+- **What a browser can't do**: host, or search the LAN (a page can't send
+  UDP broadcasts; nothing to add there).
 - **The wire**: one binary WebSocket message per game message, its first
   byte the channel. WebSocket is TCP, so the unreliable channel arrives
   too, in order; when a slow link backs a socket up past 64 KB,

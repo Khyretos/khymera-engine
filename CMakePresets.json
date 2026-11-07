@@ -120,7 +120,7 @@
     {
       "name": "web",
       "displayName": "Web (WebGL2, Emscripten)",
-      "description": "The web export (docs/WEB.md): run through emcmake (emcmake cmake --preset web) so Emscripten's toolchain is used. Release, in build-web/. Only what a browser can run: no Vulkan-only tools, online play over WebSocket only (no ENet, voice or Valkey: browsers have no UDP or sockets), no XR, no FSR, no tests or benchmarks (they run on the desktop build).",
+      "description": "The web export (docs/WEB.md): run through emcmake (emcmake cmake --preset web) so Emscripten's toolchain is used. Release, in build-web/. Only what a browser can run: no Vulkan-only tools, online play over WebSocket only (no ENet or Valkey: browsers have no UDP or sockets; voice chat takes the browser microphone), no XR, no FSR, no tests or benchmarks (they run on the desktop build).",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-web",
       "cacheVariables": {
@@ -129,7 +129,7 @@
         "KKE_ENABLE_BENCHMARKS": "OFF",
         "ENGINE_HEADLESS_TEST": "OFF",
         "KKE_ENABLE_NET": "ON",
-        "KKE_ENABLE_VOICE": "OFF",
+        "KKE_ENABLE_VOICE": "ON",
         "KKE_ENABLE_VALKEY": "OFF",
         "KKE_ENABLE_ACCESSKIT": "OFF",
         "KKE_ENABLE_XR": "OFF",

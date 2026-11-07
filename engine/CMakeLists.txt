@@ -603,12 +603,23 @@ endif()
 if(KKE_ENABLE_NET AND EMSCRIPTEN)
     # A browser has no UDP: online play there is the WebSocket transport
     # only, joining hosts and servers that listen for browsers (docs/WEB.md
-    # "Online play"). No ENet, LAN search, servers or voice; server lists come over WebSocket.
+    # "Online play"). No ENet, LAN search or servers; server lists and join
+    # codes come over WebSocket, and voice chat takes the browser's microphone.
     target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/server/DirectoryWeb.cpp)
-    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=0 KKE_ENABLE_VOICE=0)
+    target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=0)
     target_link_options(kke_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
     if(KKE_ENABLE_JOLT)
         target_sources(kke_engine PRIVATE src/modules/NetModule.cpp)
+    endif()
+    if(KKE_ENABLE_VOICE)
+        target_sources(kke_engine PRIVATE src/voice/VoiceCodec.cpp src/voice/VoiceCleaner.cpp src/modules/WebMicInput.cpp)
+        target_link_libraries(kke_engine PUBLIC opus PRIVATE kke_rnnoise kke_speexdsp)
+        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=1)
+        if(KKE_ENABLE_JOLT)
+            target_sources(kke_engine PRIVATE src/modules/VoiceModule.cpp src/modules/VoiceHudModule.cpp)
+        endif()
+    else()
+        target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
     endif()
 elseif(KKE_ENABLE_NET)
     target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp src/server/DirectoryWeb.cpp

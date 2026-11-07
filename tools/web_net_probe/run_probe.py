@@ -63,6 +63,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('build', help='the web build folder (has bin/web_net_probe.html)')
     parser.add_argument('--url', default='ws://127.0.0.1:27960/', help='where the probe joins')
+    parser.add_argument('--voice', choices=['send', 'listen'], help='voice chat: send the (fake) microphone, or listen for others')
+    parser.add_argument('--name', default='Browser', help="the player's name")
     parser.add_argument('--directory', help='ask this directory (ws://host:27950/) for the server list first, then join from it')
     parser.add_argument('--game', default='kke', help="the server's game id")
     parser.add_argument('--chrome', help='a Chrome or Chromium binary (default: the first one found)')
@@ -79,14 +81,19 @@ def main():
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', args.port), functools.partial(Handler, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    params = {'url': args.url, 'game': args.game, 'name': 'Browser'}
+    params = {'url': args.url, 'game': args.game, 'name': args.name}
+    if args.voice:
+        params['voice'] = args.voice
     if args.directory:
         params['directory'] = args.directory
     query = urllib.parse.urlencode(params)
     page = f'http://127.0.0.1:{args.port}/web_net_probe.html?{query}'
     profile = tempfile.mkdtemp(prefix='kke-probe-')
     browser = subprocess.Popen([chrome, '--headless=new', '--no-sandbox', '--no-first-run', '--no-proxy-server',
-                                '--disable-gpu', f'--user-data-dir={profile}', page],
+                                '--disable-gpu', f'--user-data-dir={profile}',
+                                # voice: a fake microphone (a beep), allowed without asking, sound without a click
+                                '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+                                '--autoplay-policy=no-user-gesture-required', page],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         line = results.get(timeout=args.timeout)

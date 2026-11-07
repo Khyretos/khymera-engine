@@ -9,7 +9,11 @@
 #include "kke/EditorUi.h"
 
 #include <imgui.h>
+#ifdef __EMSCRIPTEN__
+#include "kke/modules/WebMicInput.h"
+#else
 #include <miniaudio.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -22,16 +26,24 @@ namespace kke {
 
 namespace fa = ui::icons::fa;
 
+#ifdef __EMSCRIPTEN__
+struct VoiceModule::Capture {
+    WebMicInput mic; // the browser's microphone (WebMicInput.h)
+};
+#else
 struct VoiceModule::Capture {
     ma_device device;
 };
+#endif
 
 namespace {
 
+#ifndef __EMSCRIPTEN__
 void captureCallback(ma_device* device, void*, const void* input, ma_uint32 frames) {
     auto* stream = static_cast<AudioStream*>(device->pUserData);
     if (input && stream) stream->push(static_cast<const float*>(input), frames);
 }
+#endif
 
 constexpr double kSpeakingSeconds = 0.3;
 constexpr size_t kMinCushion = 2 * voice::kFrameSamples; // decoded audio kept ahead of the mixer, at least
@@ -41,11 +53,45 @@ constexpr size_t kMinCushion = 2 * voice::kFrameSamples; // decoded audio kept a
 VoiceModule::VoiceModule() = default;
 VoiceModule::VoiceModule(const Settings& s) : settings(s) {}
 
-VoiceModule::~VoiceModule() {
+VoiceModule::~VoiceModule() { stopCapture(); }
+
+void VoiceModule::stopCapture() {
+#ifndef __EMSCRIPTEN__
     if (m_capture && m_captureRunning) {
         ma_device_stop(&m_capture->device); // see AudioModule::shutdown()
         ma_device_uninit(&m_capture->device);
     }
+#endif
+    m_capture.reset(); // the browser's microphone stops with it
+    m_captureRunning = false;
+}
+
+bool VoiceModule::startCapture() {
+    m_capture = std::make_unique<Capture>();
+#ifdef __EMSCRIPTEN__
+    std::string error;
+    m_captureRunning = m_capture->mic.start(voice::kSampleRate, &error);
+    if (m_captureRunning) m_captureName = "the browser's (it asks the player first)";
+    else log::get(name())->warn("No microphone: {}", error);
+#else
+    ma_device_config cfg = ma_device_config_init(ma_device_type_capture);
+    cfg.capture.format = ma_format_f32;
+    cfg.capture.channels = 1;
+    cfg.sampleRate = voice::kSampleRate;
+    cfg.dataCallback = captureCallback;
+    cfg.pUserData = m_captured.get();
+    cfg.periodSizeInMilliseconds = 10;
+    if (ma_device_init(nullptr, &cfg, &m_capture->device) == MA_SUCCESS) {
+        if (ma_device_start(&m_capture->device) == MA_SUCCESS) {
+            m_captureRunning = true;
+            m_captureName = m_capture->device.capture.name;
+        } else {
+            ma_device_uninit(&m_capture->device);
+        }
+    }
+#endif
+    if (!m_captureRunning) m_capture.reset();
+    return m_captureRunning;
 }
 
 std::vector<ModuleDependency> VoiceModule::dependencies() const {
@@ -77,28 +123,7 @@ void VoiceModule::init(Application& app) {
     const char* env = std::getenv("KKE_VOICE");
     const bool off = env && (std::strcmp(env, "off") == 0 || std::strcmp(env, "0") == 0);
     if (const char* a = std::getenv("KKE_AUDIO"); a && (std::strcmp(a, "off") == 0 || std::strcmp(a, "0") == 0)) settings.openMicrophone = false;
-    if (settings.openMicrophone && !off) {
-        m_capture = std::make_unique<Capture>();
-        ma_device_config cfg = ma_device_config_init(ma_device_type_capture);
-        cfg.capture.format = ma_format_f32;
-        cfg.capture.channels = 1;
-        cfg.sampleRate = voice::kSampleRate;
-        cfg.dataCallback = captureCallback;
-        cfg.pUserData = m_captured.get();
-        cfg.periodSizeInMilliseconds = 10;
-        if (ma_device_init(nullptr, &cfg, &m_capture->device) == MA_SUCCESS) {
-            if (ma_device_start(&m_capture->device) == MA_SUCCESS) {
-                m_captureRunning = true;
-                m_captureName = m_capture->device.capture.name;
-            } else {
-                ma_device_uninit(&m_capture->device);
-            }
-        }
-        if (!m_captureRunning) {
-            m_capture.reset();
-            log->warn("No microphone; voice chat listens only");
-        }
-    }
+    if (settings.openMicrophone && !off && !startCapture()) log->warn("No microphone; voice chat listens only");
     if (m_captureRunning) {
         m_cleaner = std::make_unique<voice::VoiceCleaner>();
         // The echo canceller needs what the speakers play, sample for sample at our rate.
@@ -124,12 +149,7 @@ void VoiceModule::shutdown() {
     }
     log::get(name())->info("Voice chat: sent {} frames, played {}, concealed {}; late {}, skipped {}, playback underruns {}", m_framesSent, m_framesPlayed,
                            m_framesConcealed, late, skipped, underruns);
-    if (m_capture && m_captureRunning) {
-        ma_device_stop(&m_capture->device); // see AudioModule::shutdown()
-        ma_device_uninit(&m_capture->device);
-    }
-    m_captureRunning = false;
-    m_capture.reset();
+    stopCapture();
     if (m_played)
         if (auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr) audio->mixer().setOutputTap(nullptr);
     m_played.reset();
@@ -359,6 +379,9 @@ void VoiceModule::playOut(float dt) {
 
 void VoiceModule::update(const UpdateContext& ctx) {
     m_time += ctx.dt;
+#ifdef __EMSCRIPTEN__
+    if (m_capture) m_capture->mic.drain([this](const float* x, size_t n) { m_captured->push(x, n); });
+#endif
     auto* net = m_app->getModule<NetModule>();
     const int role = net ? static_cast<int>(net->role()) : 0;
     if (role != m_netRole) { // joined, hosted or left: nobody's voice carries over

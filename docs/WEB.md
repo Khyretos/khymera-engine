@@ -179,6 +179,18 @@ python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27
 # PROBE OK players=... id=... listed=1 via=<the server's name>
 ```
 
+Voice chat works in a browser too (NETWORKING.md "Browser players"). The
+probe checks it with Chromium's fake microphone (a beep): one tab sends,
+another listens.
+
+```sh
+build/bin/kke_server --port 27960 &
+python3 tools/web_net_probe/run_probe.py build-web --voice listen --name Listener --port 8096 --timeout 70 &
+python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --port 8097
+# PROBE OK ... mic=384768 sent=400 (on)        8 s of microphone, 400 Opus frames
+# PROBE OK ... heard=212 level=0.103           the other tab decoded the beep
+```
+
 ## Soft bodies (FEMFX)
 
 A web build with `-DKKE_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
@@ -226,7 +238,7 @@ overloads on them), and `-fhonor-nans -fhonor-infinities` after FEMFX's
 | What | Why | Plan |
 |---|---|---|
 | Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
-| Voice chat, Valkey and Postgres storage | Sockets | Voice over the WebSocket transport later; never (servers) |
+| Valkey and Postgres storage | Sockets | Never (servers). Voice chat works (the browser's microphone, "Online play") |
 | Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
 | Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |
