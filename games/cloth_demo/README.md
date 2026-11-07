@@ -50,6 +50,7 @@ KKE_BENCHMARK=1 ./cloth_demo                              # tours every scene an
 | `KKE_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
 | `KKE_CLOTH_COUNT`, `KKE_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
 | `KKE_HAIR_GUIDES`, `KKE_HAIR_PER_GUIDE` | Hair scene: guide strands per head, hairs drawn per guide (default 160, and 0 = as the style draws) |
+| `KKE_CLOTH_FOCUS=0\|1` | Between sub-steps search only near recent contacts (1, default) or everywhere (0); also the "Sub-steps only where it matters" toggle |
 | `KKE_HAIR_MOTION=0..1` | Hair scene: hair physics, 1 natural (default), 0 solid (no simulation) |
 | `KKE_HAIR_DETAIL=0.05..1` | Hair scene: the share of hairs drawn (default 1, 0.5 on phones), for phones and slow GPUs |
 | `KKE_HAIR_SHOW=types34\|styles\|braids\|types12\|classic` | Hair scene: the catalog's page (default types 3 and 4) |

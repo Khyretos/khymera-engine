@@ -177,6 +177,7 @@ void ClothDemoModule::clear() {
     // A new world per scene: nothing of the last one lingers in Jolt.
     m_world = std::make_unique<kke::RigidWorld>();
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
+    m_world->setClothSubstepFocus(m_clothFocus);
     kke::RigidWorld::BodyDesc g;
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
@@ -551,6 +552,7 @@ void ClothDemoModule::buildHair() {
             h->mesh->upload(v, idx);
         }
         h->hair = m_world->addHair(d);
+        m_world->setHairVolume(h->hair, m_hairVolume, m_hairCohesion);
         h->drawn = std::make_unique<kke::HairRenderer>(*m_app);
         h->drawn->build(d);
         m_heads.push_back(std::move(h));
@@ -784,6 +786,7 @@ void ClothDemoModule::compute(VkCommandBuffer cmd) {
 void ClothDemoModule::applyHairSettings() {
     for (auto& h : m_heads) {
         m_world->setHairMotion(h->hair, m_hairMotion);
+        m_world->setHairVolume(h->hair, m_hairVolume, m_hairCohesion);
         h->drawn->setDetail(m_hairDetail);
     }
 }
@@ -895,6 +898,10 @@ void ClothDemoModule::buildPanel() {
                });
     top.note("Full: cloth can't pass through cloth, not even itself. Basic: through the world, not other cloth. Off: raw Jolt. {cloth.protection} change")
         .showIf(cloth);
+    top.toggle("Sub-steps only where it matters", Panel::Ref<bool>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothFocus; }),
+               [this] { m_world->setClothSubstepFocus(m_clothFocus); });
+    top.note("On: between sub-steps the pass looks only near where cloth touched lately (about a third less work in a heap or on a cape). Off: everywhere.")
+        .showIf([this] { return m_scene != Scene::Hair && m_protection == kke::ClothProtection::Full; });
     top.button("Drop again", [this] { redrop(); });
     top.toggle("Tour the scenes", &m_tour);
 
@@ -926,6 +933,8 @@ void ClothDemoModule::buildPanel() {
     hair.slider("Head motion", &m_headMotion, 0.0f, 2.0f, "%.1f", {}, 0.1f);
     hair.slider("Hair physics (0 solid, 1 natural)", &m_hairMotion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
     hair.slider("Hair detail (share drawn)", &m_hairDetail, 0.05f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Volume (strands keep apart)", &m_hairVolume, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Cohesion (strands move together)", &m_hairCohesion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
     hair.slider("Guide strands per head", &m_hairGuides, 16, 1000);
     hair.slider("Hairs drawn per guide (0: the style's)", &m_hairsPerGuide, 0, 128);
     hair.button("Rebuild", [this] { setScene(Scene::Hair); });

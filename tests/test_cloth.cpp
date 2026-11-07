@@ -211,9 +211,10 @@ TEST(Cloth, SheetsDrapedTogetherOverABallStayApart) {
     // ones up into the upper ones at every step. With the pass running
     // between the solver's sub-steps they stay apart; with it only after
     // the step (clothSubsteps = 1) they work their way through each other.
-    auto drape = [](int substeps) {
+    auto drape = [](int substeps, bool focus = true) {
         kke::RigidWorld::Settings st = single();
         st.clothSubsteps = substeps;
+        st.clothSubstepFocus = focus;
         kke::RigidWorld w(st);
         ground(w);
         kke::RigidWorld::BodyDesc ball;
@@ -244,10 +245,14 @@ TEST(Cloth, SheetsDrapedTogetherOverABallStayApart) {
         }
         return total;
     };
-    const int after = drape(1), between = drape(6);
-    std::printf("edges through the other sheets (sampled): %d with the pass after each step, %d between sub-steps\n", after, between);
+    const int after = drape(1), between = drape(6), everywhere = drape(6, false);
+    std::printf("edges through the other sheets (sampled): %d with the pass after each step, %d between sub-steps (%d searching all of it)\n", after,
+                between, everywhere);
     EXPECT_LT(between * 20, after) << "sub-steps should keep the layers apart";
     EXPECT_LT(between, 50);
+    // Looking only where the pass was busy between sub-steps
+    // (clothSubstepFocus) keeps them as far apart as looking everywhere.
+    EXPECT_LE(between, everywhere + 10);
 }
 
 TEST(Cloth, SilkFloatsDownSlowerThanDenim) {
@@ -476,3 +481,48 @@ TEST(Cloth, RemoveAndReset) {
     EXPECT_FALSE(w.clothPositions(id, p));
 }
 
+
+// The measurement in docs/CLOTH.md ("Sub-steps where it matters"): three
+// 32 x 32 sheets over a ball, edges through the other sheets counted every
+// third step for 6 s, looking everywhere between sub-steps and only where
+// the pass was busy. Slow (a few seconds): run it by name.
+TEST(Cloth, DISABLED_SubstepFocusThreeSheetsMeasured) {
+    auto drape = [](bool focus) {
+        kke::RigidWorld::Settings st = single();
+        st.clothSubstepFocus = focus;
+        kke::RigidWorld w(st);
+        ground(w);
+        kke::RigidWorld::BodyDesc ball;
+        ball.shape = kke::RigidWorld::Shape::Sphere;
+        ball.motion = kke::RigidWorld::Motion::Static;
+        ball.radius = 0.4f;
+        ball.position = glm::vec3(0, 0.4f, 0);
+        w.add(ball);
+        const char* fabrics[] = { "silk", "cotton", "denim" };
+        std::vector<kke::ClothDesc> descs;
+        std::vector<kke::RigidWorld::ClothId> ids;
+        for (int i = 0; i < 3; ++i) {
+            kke::ClothDesc d;
+            const float a = 0.4f * float(i);
+            d.mesh = kke::clothGrid(glm::vec3(0.05f * float(i), 1.2f + 0.15f * float(i), 0), 1.6f, 1.6f, 32, 32, glm::vec3(std::cos(a), 0, std::sin(a)), glm::vec3(-std::sin(a), 0, std::cos(a)));
+            d.fabric = kke::clothFabric(fabrics[i]);
+            ids.push_back(w.addCloth(d));
+            descs.push_back(d);
+        }
+        std::vector<std::vector<glm::vec3>> p(3);
+        int total = 0;
+        double clothMs = 0.0;
+        for (int step = 0; step < 360; ++step) {
+            w.step(1.0f / 60.0f);
+            clothMs += w.lastClothMs();
+            if (step % 3 != 2) continue;
+            for (int i = 0; i < 3; ++i) w.clothPositions(ids[size_t(i)], p[size_t(i)]);
+            for (int i = 0; i < 3; ++i)
+                for (int j = i + 1; j < 3; ++j) total += crossings(descs[size_t(i)].mesh, p[size_t(i)], descs[size_t(j)].mesh, p[size_t(j)]);
+        }
+        std::printf("focus %s: %d edges through the other sheets, protection pass %.2f ms a step on average\n", focus ? "on" : "off", total, clothMs / 360.0);
+        return total;
+    };
+    const int everywhere = drape(false), focused = drape(true);
+    EXPECT_LE(focused, everywhere * 2 + 20);
+}

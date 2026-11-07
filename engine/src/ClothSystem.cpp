@@ -75,6 +75,10 @@ constexpr float kFlatContact = 0.9f;       // cos: vertices of a triangle restin
 constexpr float kDrawLiftMost = 0.015f;   // m: the most a triangle is lifted as drawn (awake)
 constexpr float kCornerLift = 2.0f;        // thicknesses: the most a triangle is lifted off a solid's corner
 constexpr std::chrono::microseconds kCrewSpin{50}; // how long the crew's threads wait for the next phase before they sleep
+// A patch the pass moved a vertex of stays busy this many passes (about
+// two updates with sub-steps): between sub-steps, only pairs with a busy
+// patch are looked at (Settings::clothSubstepFocus).
+constexpr uint8_t kBusyPasses = 16;
 constexpr float kMostPerPass = 3.0f;  // the pass moves a vertex at most this x (thickness + a tenth of an edge)
 
 // Sets a flag other worker threads may set too. The Android NDK's libc++
@@ -239,9 +243,12 @@ private:
     bool quit = false;
 };
 
-ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH::TempAllocator& temp, JPH::JobSystem* jobs, int substeps)
+ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH::TempAllocator& temp, JPH::JobSystem* jobs, int substeps,
+                         bool focus)
     : m_system(system), m_layer(layer), m_temp(temp), m_jobs(jobs) {
     m_substeps = std::clamp(substeps, 1, 16);
+    m_focus = focus;
+    if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
     m_system.AddStepListener(this);
     m_system.SetSoftBodyContactListener(this);
@@ -460,10 +467,13 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
     c.fabric.name = "hair";
     c.fabric.airDrag = st.airDrag;
     c.hairWidth = st.width;
+    c.hairVolume = std::clamp(st.volume, 0.0f, 1.0f);
+    c.hairCohesion = std::clamp(st.cohesion, 0.0f, 1.0f);
     c.wind = std::max(0.0f, d.wind);
     c.thickness = st.thickness;
     c.rest = rest;
     c.bindPose = { d.bindPose };
+    c.hairOnCloth = d.onCloth;
 
     glm::vec3 centroid(0.0f);
     for (const glm::vec3& p : rest) centroid += p;
@@ -555,6 +565,16 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
     c.body = bi.CreateAndAddSoftBody(cs, JPH::EActivation::Activate);
     if (c.body.IsInvalid()) return 0;
     c.stats.vertices = uint32_t(n);
+    {
+        double seg = 0.0;
+        size_t segs = 0;
+        for (size_t i = 0; i + 1 < n; ++i)
+            if ((i + 1) % per != 0 && i % per >= 1) {
+                seg += glm::length(rest[i + 1] - rest[i]);
+                ++segs;
+            }
+        c.meanEdge = segs ? float(seg / double(segs)) : 0.02f;
+    }
     m_cloths.emplace(id, std::move(c));
     setHairMotionOf(m_cloths.at(id), 1.0f);
     setJoints(id, { d.bindPose }, true);
@@ -616,6 +636,23 @@ void ClothSystem::setHairMotionOf(Cloth& c, float motion) {
     JPH::BodyInterface& bi = m_system.GetBodyInterface();
     if (motion <= 0.0f && bi.IsAdded(c.body)) bi.RemoveBody(c.body);
     else if (motion > 0.0f && !bi.IsAdded(c.body)) bi.AddBody(c.body, JPH::EActivation::Activate);
+}
+
+void ClothSystem::setHairOnCloth(uint32_t id, bool on) {
+    auto it = m_hairs.find(id);
+    if (it == m_hairs.end()) return;
+    for (uint32_t part : it->second)
+        if (auto c = m_cloths.find(part); c != m_cloths.end()) c->second.hairOnCloth = on;
+}
+
+void ClothSystem::setHairVolume(uint32_t id, float volume, float cohesion) {
+    auto it = m_hairs.find(id);
+    if (it == m_hairs.end()) return;
+    for (uint32_t part : it->second)
+        if (auto c = m_cloths.find(part); c != m_cloths.end()) {
+            c->second.hairVolume = std::clamp(volume, 0.0f, 1.0f);
+            c->second.hairCohesion = std::clamp(cohesion, 0.0f, 1.0f);
+        }
 }
 
 float ClothSystem::hairMotion(uint32_t id) const {
@@ -1022,7 +1059,16 @@ void ClothSystem::markPatches() {
     }, 1);
     for (uint32_t gp = 0; gp < total; ++gp)
         m_patchCone[gp] = lowest[gp] < -1.5f ? glm::vec4(0, 0, 1, glm::pi<float>()) : glm::vec4(sum[gp], std::acos(std::clamp(lowest[gp], -1.0f, 1.0f)));
+    // Between sub-steps (focus): only where the pass has been busy lately.
+    // Everything else is searched after the step, as always.
+    m_patchBusy.assign(total, 1);
+    if (m_focusNow)
+        for (size_t ci = 0; ci < m_active.size(); ++ci) {
+            const Cloth& c = *m_active[ci];
+            for (uint32_t p = 0; p < c.patches; ++p) m_patchBusy[m_patchBase[ci] + p] = p < c.patchHeat.size() && c.patchHeat[p] > 0 ? 1 : 0;
+        }
     auto look = [&](uint32_t a, uint32_t b) {
+        if (!m_patchBusy[a] && !m_patchBusy[b]) return;
         m_patchLooked[a] = m_patchLooked[b] = 1;
         if (m_allPairs) return;
         for (const uint64_t bit : { uint64_t(a) * total + b, uint64_t(b) * total + a }) m_patchPairs[bit >> 6] |= uint64_t(1) << (bit & 63);
@@ -1900,6 +1946,110 @@ void ClothSystem::airOnStrands(Cloth& c, float dt) {
         }
 }
 
+// A head of hair as a whole: every guide vertex of its parts splatted into
+// a grid of cells about a guide spacing wide (trilinear weights), then
+// each free vertex pushed down the grid's density gradient (volume: where
+// strands crowd, they spread, so hair keeps its body instead of lying flat
+// as one sheet) and its velocity pulled towards the grid's (cohesion:
+// strands rub, so neighbours move together). McAdams, Selle, Ward, Sifakis
+// and Teran 2009 do the same on a grid of their own.
+void ClothSystem::hairAsAWhole(const std::vector<uint32_t>& parts, float dt) {
+    if (std::none_of(parts.begin(), parts.end(), [&](uint32_t id) {
+            auto it = m_cloths.find(id);
+            return it != m_cloths.end() && (it->second.hairVolume > 0.0f || it->second.hairCohesion > 0.0f);
+        }))
+        return;
+    std::vector<std::pair<Cloth*, JPH::Body*>> live;
+    const JPH::BodyLockInterfaceNoLock& locks = m_system.GetBodyLockInterfaceNoLock();
+    float volume = 0.0f, cohesion = 0.0f, spacing = 0.0f;
+    glm::vec3 lo(FLT_MAX), hi(-FLT_MAX);
+    for (uint32_t id : parts) {
+        auto it = m_cloths.find(id);
+        if (it == m_cloths.end()) continue;
+        Cloth& c = it->second;
+        JPH::Body* body = locks.TryGetBody(c.body);
+        if (!body || !body->IsActive() || c.hairMotion <= 0.0f) continue;
+        volume = std::max(volume, c.hairVolume);
+        cohesion = std::max(cohesion, c.hairCohesion);
+        spacing = std::max(spacing, std::max(c.meanEdge, 2.0f * c.thickness));
+        load(c, *body);
+        for (const glm::vec3& p : c.pos) {
+            lo = glm::min(lo, p);
+            hi = glm::max(hi, p);
+        }
+        live.emplace_back(&c, body);
+    }
+    if (live.empty() || (volume <= 0.0f && cohesion <= 0.0f) || !(lo.x <= hi.x)) return;
+    // Cells: about a segment wide, at most 48 a side (a strand flung wide gets bigger ones).
+    const glm::vec3 ext = hi - lo;
+    const float h = std::max(spacing, std::max(ext.x, std::max(ext.y, ext.z)) / 46.0f);
+    const glm::ivec3 dim = glm::ivec3(ext / h) + 3;
+    const size_t cells = size_t(dim.x) * size_t(dim.y) * size_t(dim.z);
+    m_hairGrid.assign(cells * 4, 0.0f);
+    const glm::vec3 origin = lo - h;
+    auto corner = [&](const glm::vec3& p, glm::ivec3& c0, glm::vec3& f) {
+        const glm::vec3 g = (p - origin) / h;
+        c0 = glm::clamp(glm::ivec3(glm::floor(g)), glm::ivec3(0), dim - 2);
+        f = glm::clamp(g - glm::vec3(c0), 0.0f, 1.0f);
+    };
+    auto at = [&](int x, int y, int z) { return (size_t(z) * size_t(dim.y) + size_t(y)) * size_t(dim.x) + size_t(x); };
+    for (auto& [c, body] : live)
+        for (size_t v = 0; v < c->pos.size(); ++v) {
+            glm::ivec3 c0;
+            glm::vec3 f;
+            corner(c->pos[v], c0, f);
+            for (int k = 0; k < 8; ++k) {
+                const glm::ivec3 o((k & 1), (k >> 1) & 1, (k >> 2) & 1);
+                const float w = (o.x ? f.x : 1.0f - f.x) * (o.y ? f.y : 1.0f - f.y) * (o.z ? f.z : 1.0f - f.z);
+                float* cell = &m_hairGrid[at(c0.x + o.x, c0.y + o.y, c0.z + o.z) * 4];
+                cell[0] += w;
+                cell[1] += w * c->vel[v].x;
+                cell[2] += w * c->vel[v].y;
+                cell[3] += w * c->vel[v].z;
+            }
+        }
+    // What counts as crowded: the mean density of the cells hair is in.
+    double sum = 0.0;
+    size_t used = 0;
+    for (size_t i = 0; i < cells; ++i)
+        if (m_hairGrid[i * 4] > 0.0f) {
+            sum += m_hairGrid[i * 4];
+            ++used;
+        }
+    const float mean = used ? float(sum / double(used)) : 1.0f;
+    for (auto& [c, body] : live) {
+        for (size_t v = 0; v < c->pos.size(); ++v) {
+            if (c->invMass[v] <= 0.0f) continue;
+            glm::ivec3 c0;
+            glm::vec3 f;
+            corner(c->pos[v], c0, f);
+            float rho = 0.0f;
+            glm::vec3 grad(0.0f), gridVel(0.0f);
+            for (int k = 0; k < 8; ++k) {
+                const glm::ivec3 o((k & 1), (k >> 1) & 1, (k >> 2) & 1);
+                const glm::vec3 wv(o.x ? f.x : 1.0f - f.x, o.y ? f.y : 1.0f - f.y, o.z ? f.z : 1.0f - f.z);
+                const float* cell = &m_hairGrid[at(c0.x + o.x, c0.y + o.y, c0.z + o.z) * 4];
+                const float w = wv.x * wv.y * wv.z;
+                rho += w * cell[0];
+                gridVel += w * glm::vec3(cell[1], cell[2], cell[3]);
+                // d(weight)/dx etc: the sign of the corner, times the other two weights.
+                grad += cell[0] * glm::vec3((o.x ? 1.0f : -1.0f) * wv.y * wv.z, (o.y ? 1.0f : -1.0f) * wv.x * wv.z, (o.z ? 1.0f : -1.0f) * wv.x * wv.y);
+            }
+            if (cohesion > 0.0f && rho > 1e-6f) c->vel[v] += (0.5f * cohesion) * (gridVel / rho - c->vel[v]);
+            if (volume > 0.0f && rho > mean) {
+                // Down the gradient, by up to a fifth of a cell a step where it is crowded.
+                const glm::vec3 push = -grad / std::max(rho, 1e-6f); // per cell
+                const float pl = glm::length(push);
+                if (pl > 1e-6f) {
+                    const float crowd = std::min(1.0f, (rho - mean) / mean);
+                    c->vel[v] += push / pl * (0.2f * volume * crowd * std::min(pl, 1.0f) * h / dt);
+                }
+            }
+        }
+        store(*c, *body);
+    }
+}
+
 // Called from Jolt's worker threads while it steps: only reads m_cloths
 // (which nothing changes during a step).
 JPH::SoftBodyValidateResult ClothSystem::OnSoftBodyContactValidate(const JPH::Body& softBody, const JPH::Body&, JPH::SoftBodyContactSettings& settings) {
@@ -1949,6 +2099,7 @@ void ClothSystem::OnStep(const JPH::PhysicsStepListenerContext& ctx) {
             air(c, ctx.mDeltaTime);
         store(c, *body);
     }
+    for (const auto& [hid, parts] : m_hairs) hairAsAWhole(parts, ctx.mDeltaTime);
     m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
 
@@ -2012,11 +2163,36 @@ void ClothSystem::endStep() {
 
 void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     m_active.clear();
+    // Hair on cloth (HairDesc::onCloth): a head's strands join the pass as
+    // loose vertices (like a net's threads) where they come near a Full
+    // cloth that is awake, so long hair lies on a cape or a collar instead
+    // of through it. They have no triangles or edges of their own, so
+    // strands still don't collide with each other.
+    JPH::AABox fullBounds;
+    bool anyFull = false;
+    for (auto& [id, c] : m_cloths) {
+        if (c.hair || c.level != ClothProtection::Full || c.tris.empty()) continue;
+        // (Asleep too: hair that falls on a sheet at rest must still lie on it.)
+        const JPH::Body* body = locks.TryGetBody(c.body);
+        if (!body) continue;
+        fullBounds.Encapsulate(body->GetWorldSpaceBounds());
+        anyFull = true;
+    }
     for (auto& [id, c] : m_cloths) {
         c.stepBody = nullptr;
         JPH::Body* body = locks.TryGetBody(c.body);
         if (!body) continue;
-        if (c.level != ClothProtection::Full) continue;
+        if (c.hair) {
+            // Asleep hair stays in as an obstacle: a sheet still settling (or
+            // pulled) under hair that has come to rest would sag through it.
+            if (!c.hairOnCloth || !anyFull || c.hairMotion <= 0.0f) continue;
+            JPH::AABox b = body->GetWorldSpaceBounds();
+            b.ExpandBy(JPH::Vec3::sReplicate(c.thickness + 0.05f));
+            if (!b.Overlaps(fullBounds)) continue;
+            if (c.vertPatch.size() != c.rest.size()) c.vertPatch.assign(c.rest.size(), UINT32_MAX);
+        } else if (c.level != ClothProtection::Full) {
+            continue;
+        }
         load(c, *body);
         if (body->IsActive()) {
             c.stepBody = body;
@@ -2040,7 +2216,10 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     // Nothing awake, nothing moves: no crossing can start.
     if (std::none_of(m_active.begin(), m_active.end(), [](const Cloth* c) { return c->stepBody != nullptr; })) return;
     m_passes += uint32_t(std::count_if(m_active.begin(), m_active.end(), [](const Cloth* c) { return c->stepBody != nullptr; }));
+    m_focusNow = m_focus && !m_between && m_sub > 1;
     protect();
+    m_focusNow = false;
+    for (Cloth* c : m_active) heatPatches(*c);
     std::vector<JPH::BodyID> sleep;
     for (Cloth* c : m_active) {
         if (c->stats.crossingsUndone > 0) m_undid = true;
@@ -2064,7 +2243,7 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
             const float l2 = glm::dot(d, d);
             if (l2 > reach * reach) c->pos[i] = c->solved[i] + d * (reach / std::sqrt(l2));
         }
-        if (m_between && c->stepBody) {
+        if (m_between && c->stepBody && !c->hair) {
             if (!settle(*c)) {
                 c->liftForSleep = false;
             } else if (!c->liftForSleep) {
@@ -2080,6 +2259,22 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
         c->prevValid = true;
     }
     if (!sleep.empty()) m_system.GetBodyInterfaceNoLock().DeactivateBodies(sleep.data(), int(sleep.size())); // between updates
+}
+
+void ClothSystem::heatPatches(Cloth& c) {
+    if (c.patchHeat.size() != c.patches) c.patchHeat.assign(c.patches, 0);
+    for (uint8_t& h : c.patchHeat) h = h > 0 ? uint8_t(h - 1) : uint8_t(0);
+    if (c.movedIn.size() != c.pos.size()) return;
+    thread_local std::vector<uint8_t> moved;
+    moved.assign(c.patches, 0);
+    for (size_t v = 0; v < c.pos.size(); ++v)
+        if (c.movedIn[v] && c.vertPatch[v] != UINT32_MAX) moved[c.vertPatch[v]] = 1;
+    for (uint32_t p = 0; p < c.patches; ++p) {
+        if (!moved[p]) continue;
+        c.patchHeat[p] = kBusyPasses;
+        // And the patches round it: a fold moves on.
+        for (uint32_t k = c.patchNearStart[p]; k < c.patchNearStart[p + 1]; ++k) c.patchHeat[c.patchNear[k]] = kBusyPasses;
+    }
 }
 
 // Jolt keeps each cloth vertex out of solids, not the triangles between

@@ -27,8 +27,9 @@ namespace kke {
 // RigidWorld::BodyDesc::clothOnly), tethers stop a strand being stretched
 // through them, and `hold` keeps a hairstyle near its styled shape. The
 // drawn hairs sit around their guide, so they stay out of the head too.
-// Strands don't collide with each other or with cloth (the usual game
-// trade: at a few hundred guides it would cost more than all the rest).
+// Strands rest on cloth under Full protection (HairDesc::onCloth), but
+// don't collide with each other (the usual game trade: at a few hundred
+// guides it would cost more than all the rest).
 
 // How hair behaves and looks. Softness works as in kke::Fabric: 0 = as
 // stiff as the solver can make it, 1 = each sub-step fixes about two
@@ -72,6 +73,12 @@ struct HairStyle {
     float maxStretch = 1.05f;        // tethers: never longer than this x its rest length
     float gravity = 1.0f;
     int iterations = 6;              // solver sub-steps per physics step
+    // --- the hair as a whole (docs/HAIR.md, "Volume and cohesion"): the
+    // guides of one head counted in a coarse grid (McAdams et al. 2009,
+    // "Detail preserving continuum simulation of straight hair"), a few
+    // microseconds a head. 0 = off (each guide on its own, as before).
+    float volume = 0.0f;             // 0..1: where guides crowd together they are pushed apart, so hair keeps its body
+    float cohesion = 0.0f;           // 0..1: guides near each other move together (hair against hair friction)
     // --- look (HairStrands and DynamicMeshRenderer::drawHair)
     glm::vec3 rootColor{0.10f, 0.06f, 0.04f}; // sRGB
     glm::vec3 tipColor{0.22f, 0.14f, 0.08f};  // sRGB
@@ -125,6 +132,11 @@ struct HairDesc {
     // nearest within reach.
     std::vector<int> tiedTo;
     float wind = 1.0f;               // how much of RigidWorld::setWind reaches it
+    // Kept out of cloth under Full protection (a cape, a collar, a hood):
+    // the strands rest on it and slide over it. Costs only while the hair
+    // is near cloth that moves (docs/HAIR.md, "Hair on cloth").
+    // RigidWorld::setHairOnCloth turns it on and off.
+    bool onCloth = true;
 };
 
 // Guide roots on a head: `count` points spread evenly (Fibonacci sphere)

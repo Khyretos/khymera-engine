@@ -89,6 +89,14 @@ public:
         // the cloth solver's sub-steps (docs/CLOTH.md). 1 = never: cheaper,
         // but layers pressed together by a solid work through each other.
         int clothSubsteps = 6;
+        // Between those sub-steps, look only near where the last passes
+        // pushed or undid something (and the patches next to it): a
+        // flapping cape or a heap has that in well under 1% of its
+        // vertices, and the whole cloth is still searched after every step,
+        // so nothing that crosses is left crossed. false = search all of it
+        // between sub-steps too (docs/CLOTH.md, "Sub-steps where it matters").
+        // KKE_CLOTH_FOCUS=0/1 overrides it.
+        bool clothSubstepFocus = true;
     };
 
     struct RayHit {
@@ -390,6 +398,12 @@ public:
     // head as styled (no physics cost). For slower devices, crowds, far
     // away heads.
     void setHairMotion(HairId id, float motion);
+    // HairDesc::onCloth at run time: the strands kept out of Full cloth, or not.
+    void setHairOnCloth(HairId id, bool on);
+    // HairStyle::volume and cohesion at run time (0..1 each, 0 = off).
+    void setHairVolume(HairId id, float volume, float cohesion);
+    // Settings::clothSubstepFocus at run time.
+    void setClothSubstepFocus(bool on);
     float hairMotion(HairId id) const;
     HairStats hairStats(HairId id) const;
 

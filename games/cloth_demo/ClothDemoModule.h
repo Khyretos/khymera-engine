@@ -123,6 +123,8 @@ private:
     float m_headMotion = 1.0f;
     float m_hairMotion = 1.0f;                   // RigidWorld::setHairMotion: 1 natural .. 0 solid
     float m_hairDetail = 1.0f;                   // HairRenderer::setDetail: the share of hairs drawn
+    float m_hairVolume = 0.0f, m_hairCohesion = 0.0f; // RigidWorld::setHairVolume (0 = off, as the styles ship)
+    bool m_clothFocus = true;                    // RigidWorld::setClothSubstepFocus
     void applyHairSettings();
     double m_hairUploadMs = 0.0;
     Scene m_scene = Scene::Fabrics;

@@ -35,8 +35,9 @@ namespace kke::detail {
 class ClothSystem final : public JPH::PhysicsStepListener, public JPH::SoftBodyContactListener {
 public:
     // jobs: the protection pass's broad phase runs on it (nullptr: one thread).
-    // substeps: RigidWorld::Settings::clothSubsteps.
-    ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH::TempAllocator& temp, JPH::JobSystem* jobs, int substeps);
+    // substeps: RigidWorld::Settings::clothSubsteps; focus: clothSubstepFocus.
+    ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH::TempAllocator& temp, JPH::JobSystem* jobs, int substeps,
+                bool focus = true);
     ~ClothSystem() override;
     ClothSystem(const ClothSystem&) = delete;
     ClothSystem& operator=(const ClothSystem&) = delete;
@@ -53,6 +54,9 @@ public:
     bool hairPositions(uint32_t id, std::vector<glm::vec3>& out) const;
     void setHairJoint(uint32_t id, const glm::mat4& head);
     void setHairMotion(uint32_t id, float motion); // RigidWorld::setHairMotion
+    void setHairOnCloth(uint32_t id, bool on);     // RigidWorld::setHairOnCloth
+    void setHairVolume(uint32_t id, float volume, float cohesion); // RigidWorld::setHairVolume
+    void setFocus(bool on) { m_focus = on; }       // RigidWorld::setClothSubstepFocus
     float hairMotion(uint32_t id) const;
     void resetHair(uint32_t id);
     void removeHair(uint32_t id);
@@ -145,12 +149,18 @@ private:
         std::vector<uint32_t> triPatch, vertPatch, edgePatch; // the patch each is part of
         std::vector<uint8_t> vertLooked;     // scratch, this step: part of a patch the broad phase looks at
         std::vector<uint32_t> patchNearStart, patchNear;      // per patch: the patches sharing an edge with it (CSR)
+        // Per patch: passes left in which it counts as busy (the pass moved
+        // one of its vertices, or a neighbouring patch's, lately). Between
+        // sub-steps only pairs with a busy patch are looked at (focus).
+        std::vector<uint8_t> patchHeat;
         uint32_t edgeBase = 0;               // first edge's index in the pass's edge arrays
         // Hair: strands of `strandVerts` vertices (root, follicle, segments);
         // the air pushes on each segment as a cylinder `hairWidth` wide.
         bool hair = false;
         float hairMotion = 1.0f;             // setHairMotion: 1 natural .. 0 solid (not simulated)
         bool hairFree = false;               // hold 0: hangs free at natural
+        bool hairOnCloth = true;             // HairDesc::onCloth: kept out of Full cloth by the protection pass
+        float hairVolume = 0.0f, hairCohesion = 0.0f; // HairStyle::volume, cohesion
         int baseIterations = 6;              // the style's, before hairMotion
         uint32_t strandVerts = 0;
         float hairWidth = 0.0f;
@@ -185,6 +195,8 @@ private:
     uint32_t addHairPart(const HairDesc& desc, const std::vector<glm::vec3>& rest, size_t first, size_t count);
     void air(Cloth& c, float dt);
     void airOnStrands(Cloth& c, float dt);
+    void hairAsAWhole(const std::vector<uint32_t>& parts, float dt); // HairStyle::volume and cohesion over a head's parts
+    std::vector<float> m_hairGrid;     // hairAsAWhole() scratch: per cell, weight then velocity (4 floats)
     void protectAll(const JPH::BodyLockInterface& locks); // load, protect(), store every Full cloth
     void setHairMotionOf(Cloth& c, float motion);
     bool settle(Cloth& c);                                // has it stayed put long enough to sleep?
@@ -213,6 +225,10 @@ private:
     bool m_protectedAfterStep = false; // endStep() ran the pass: the next step's first OnStep needn't
     int m_substeps = 1;        // while undoing crossings (RigidWorld::Settings::clothSubsteps)
     int m_sub = 1;             // sub-steps per collision step this update (beginStep)
+    bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
+    bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
+    std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
+    void heatPatches(Cloth& c); // after a pass: what it moved makes its patches busy, the rest cool down
     uint32_t m_calm = 1u << 20; // updates in a row in which the pass undid no crossing
     bool m_undid = false;      // this update's passes undid a crossing
     void setIterations();

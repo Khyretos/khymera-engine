@@ -249,9 +249,32 @@ which is why the GPU builds them in the demo.
   and no strand stretched more than 12%. Every type and hairstyle on a
   turning head: no guide vertex and no drawn hair in the head.
 
-**Known limits.** Strands don't collide with each other or with cloth.
+### Hair on cloth
+
+Guide vertices are kept out of Full cloth (a hood, a collar, a scarf, a
+sheet) by the cloth's protection pass, the same as cloth against cloth:
+hair lies on it instead of falling through it. A head lowered onto a
+sheet in `tests/test_hair.cpp`: 61 strand segments through the sheet
+without it, 0 with it. That includes a sheet that has gone to sleep (the
+hair still rests on it). `HairDesc::onCloth` (default on) or
+`RigidWorld::setHairOnCloth()` turns it off. It costs only while a head's
+hair is near Full cloth; strands still don't collide with each other.
+
+### Volume and cohesion
+
+`HairStyle::volume` and `cohesion` (0..1, both 0 in every shipped style)
+treat a head's hair as a whole, the way films do (McAdams 2009): the
+guides are put into a small grid each sub-step. Volume pushes guides out
+of where they crowd together, so long hair keeps more body; cohesion
+moves nearby guides together, so hair swings in locks instead of strand
+by strand. `RigidWorld::setHairVolume()` changes both while it runs, and
+the demo's hair page has sliders for them. Set them per style once they
+pass a look check.
+
+**Known limits.** Strands don't collide with each other one by one.
 That is the usual trade in games: with a few hundred guides, strand
-against strand would cost more than everything else together. Only the
+against strand would cost more than everything else together (volume
+does the cheap version of it). Only the
 guide vertices collide, so a drawn hair can cut a sharp corner (a box's
 edge) between two of them. Round shapes (heads, capsules) don't show it.
 

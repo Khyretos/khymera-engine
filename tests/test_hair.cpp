@@ -1,3 +1,4 @@
+#include "kke/Cloth.h"
 #include "kke/Hair.h"
 #include "kke/HairStrands.h"
 #include "kke/RigidWorld.h"
@@ -7,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace {
 
@@ -463,4 +465,106 @@ TEST(Hair, SolidHairInWindIsLeftAlone) {
     std::vector<glm::vec3> p;
     ASSERT_TRUE(world.hairPositions(hair, p));
     for (const glm::vec3& v : p) ASSERT_TRUE(std::isfinite(v.x + v.y + v.z));
+}
+
+// Long hair falling onto a sheet held up by its corners (a cape's back, a
+// hood): kept out of Full cloth (HairDesc::onCloth), the strands lie on it;
+// without, they fall through it.
+TEST(Hair, LiesOnClothInsteadOfThroughIt) {
+    auto through = [](bool onCloth) {
+        kke::RigidWorld::Settings s;
+        s.threads = 0;
+        kke::RigidWorld w(s);
+        // The head starts high, its hair hanging clear of the sheet, and
+        // comes down in a second to 27 cm over it: the hair falls on it.
+        const glm::vec3 centre(0.0f, 2.4f, 0.0f), end(0.0f, 1.62f, 0.0f);
+        kke::RigidWorld::BodyDesc b;
+        b.shape = kke::RigidWorld::Shape::Sphere;
+        b.motion = kke::RigidWorld::Motion::Kinematic;
+        b.clothOnly = true;
+        b.radius = 0.1f;
+        b.position = centre;
+        const auto head = w.add(b);
+        kke::ClothDesc sheet;
+        sheet.mesh = kke::clothGrid(glm::vec3(0.0f, 1.25f, 0.0f), 1.0f, 1.0f, 24, 24, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        sheet.fabric = kke::clothFabric("canvas");
+        for (int c : { 0, 23 })
+            for (int r : { 0, 23 }) sheet.pinned.push_back(kke::clothGridIndex(sheet.mesh, c, r));
+        const auto cloth = w.addCloth(sheet);
+        kke::HairDesc d;
+        d.style = kke::hairStyle("long");
+        d.onCloth = onCloth;
+        kke::hairScalp(d, centre, 0.1f, 120);
+        const auto hair = w.addHair(d);
+        for (int i = 0; i < 240; ++i) {
+            const float k = std::min(1.0f, float(i) / 60.0f);
+            const glm::vec3 at = glm::mix(centre, end, k);
+            w.moveKinematic(head, at, glm::quat(1, 0, 0, 0), 1.0f / 60.0f);
+            w.setHairJoint(hair, glm::translate(glm::mat4(1.0f), at - centre));
+            w.step(1.0f / 60.0f);
+        }
+        std::vector<glm::vec3> hp, cp;
+        w.hairPositions(hair, hp);
+        w.clothPositions(cloth, cp);
+        // Strand segments through the sheet's triangles (hair starts all above it).
+        auto through = [](const glm::vec3& p, const glm::vec3& q, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+            const glm::vec3 d = q - p, e1 = b - a, e2 = c - a, h = glm::cross(d, e2);
+            const float det = glm::dot(e1, h);
+            if (std::fabs(det) < 1e-12f) return false;
+            const glm::vec3 sa = p - a;
+            const float u = glm::dot(sa, h) / det;
+            if (u < 0.0f || u > 1.0f) return false;
+            const glm::vec3 qv = glm::cross(sa, e1);
+            const float v = glm::dot(d, qv) / det;
+            if (v < 0.0f || u + v > 1.0f) return false;
+            const float t = glm::dot(e2, qv) / det;
+            return t > 0.0f && t < 1.0f;
+        };
+        const int per = kke::hairStrandVertices(d.style);
+        int under = 0;
+        for (size_t i = 0; i + 1 < hp.size(); ++i) {
+            if (int((i + 1) % size_t(per)) == 0 || int(i % size_t(per)) < 1) continue; // (not from one strand to the next, nor the root's segment)
+            for (size_t t = 0; t + 2 < sheet.mesh.indices.size(); t += 3)
+                if (through(hp[i], hp[i + 1], cp[sheet.mesh.indices[t]], cp[sheet.mesh.indices[t + 1]], cp[sheet.mesh.indices[t + 2]])) ++under;
+        }
+        return under;
+    };
+    const int kept = through(true), free = through(false);
+    std::printf("strand segments through the sheet: %d kept out of cloth, %d not\n", kept, free);
+    EXPECT_GT(free, 20) << "the test should make hair go through the sheet when nothing stops it";
+    EXPECT_LT(kept * 10, free);
+}
+
+// HairStyle::volume: guides that crowd together are pushed apart, so a
+// head of long hair keeps more body (its strands' tips spread wider).
+// cohesion: neighbouring guides move together. Both off by default.
+TEST(Hair, VolumeKeepsStrandsApart) {
+    auto spread = [](float volume, float cohesion) {
+        Head h("long", 160);
+        h.world.removeHair(h.hair);
+        h.desc.style.volume = volume;
+        h.desc.style.cohesion = cohesion;
+        h.hair = h.world.addHair(h.desc);
+        float t = 0.0f;
+        for (int i = 0; i < 180; ++i, t += 1.0f / 60.0f) {
+            h.move(t, 1.0f / 60.0f);
+            h.world.step(1.0f / 60.0f);
+        }
+        std::vector<glm::vec3> p;
+        h.world.hairPositions(h.hair, p);
+        const int per = kke::hairStrandVertices(h.desc.style);
+        // Mean distance of each tip from the tips' centre, across (x, z).
+        glm::vec3 c(0.0f);
+        int n = 0;
+        for (size_t i = size_t(per - 1); i < p.size(); i += size_t(per), ++n) c += p[i];
+        c /= float(n);
+        float d = 0.0f;
+        for (size_t i = size_t(per - 1); i < p.size(); i += size_t(per)) d += glm::length(glm::vec2(p[i].x - c.x, p[i].z - c.z));
+        for (const glm::vec3& v : p) EXPECT_TRUE(std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z));
+        return d / float(n);
+    };
+    const float none = spread(0.0f, 0.0f), full = spread(1.0f, 0.0f), both = spread(1.0f, 1.0f);
+    std::printf("tips' spread: %.3f m plain, %.3f m with volume, %.3f m with volume and cohesion\n", none, full, both);
+    EXPECT_GT(full, none * 1.05f) << "volume should spread the hair";
+    EXPECT_GT(both, none);
 }

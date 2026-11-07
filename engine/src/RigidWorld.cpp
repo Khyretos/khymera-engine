@@ -229,7 +229,7 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     std::shared_ptr<ClothGpu> clothGpu;
     detail::ClothSystem& clothSystem() {
         if (!cloth) {
-            cloth = std::make_unique<detail::ClothSystem>(system, Layers::kCloth, *temp, jobs.get(), settings.clothSubsteps);
+            cloth = std::make_unique<detail::ClothSystem>(system, Layers::kCloth, *temp, jobs.get(), settings.clothSubsteps, settings.clothSubstepFocus);
             cloth->setGpu(clothGpu);
         }
         return *cloth;
@@ -1770,6 +1770,16 @@ size_t RigidWorld::hairCount() const { return m->cloth ? m->cloth->hairCount() :
 bool RigidWorld::hairPositions(HairId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->hairPositions(id, out); }
 void RigidWorld::setHairMotion(HairId id, float motion) {
     if (m->cloth) m->cloth->setHairMotion(id, motion);
+}
+void RigidWorld::setHairOnCloth(HairId id, bool on) {
+    if (m->cloth) m->cloth->setHairOnCloth(id, on);
+}
+void RigidWorld::setHairVolume(HairId id, float volume, float cohesion) {
+    if (m->cloth) m->cloth->setHairVolume(id, volume, cohesion);
+}
+void RigidWorld::setClothSubstepFocus(bool on) {
+    m->settings.clothSubstepFocus = on;
+    if (m->cloth) m->cloth->setFocus(on);
 }
 float RigidWorld::hairMotion(HairId id) const { return m->cloth ? m->cloth->hairMotion(id) : 1.0f; }
 void RigidWorld::setHairJoint(HairId id, const glm::mat4& head) {

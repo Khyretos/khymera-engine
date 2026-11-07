@@ -153,6 +153,60 @@ to one pass a step, with the old "let go" behaviour. The rigid bodies are
 stepped in the same sub-steps meanwhile (more exact, and more costly with
 many bodies).
 
+### Sub-steps where it matters
+
+Most of what the pass costs is its search for pairs (vertex against
+triangle, edge against edge), and between sub-steps almost all of it finds
+nothing: on the cape 0.6% of the vertices are moved by the pass, in a
+64 x 64 heap 0.5%. So between sub-steps
+(`RigidWorld::Settings::clothSubstepFocus`, on by default) the pass only
+looks at patches (32 triangles) that it pushed or undid something in
+during the last 16 passes, and their neighbours. After every whole step
+it still searches all of it, so nothing that crosses somewhere quiet is
+left crossed. `KKE_CLOTH_FOCUS=0` (or the demo's "Sub-steps only where it
+matters" toggle) searches everywhere, as before.
+
+Measured in the cloud (one CPU thread; time in the pass over the whole
+run; edges through other cloth counted as in the table above):
+
+| Scene | Everywhere | Focus | Crossings left |
+| --- | --- | --- | --- |
+| Cape, running | 100% | 70% | 0 / 0 |
+| 64 x 64 heap on the floor | 100% | 76% | 0 / 0 |
+| One 32 x 32 sheet | 232 ms | 87 ms | 0 / 0 |
+| Bed (all pressed together) | 100% | 100% | 0 / 0 |
+| Three 32 x 32 sheets over a ball, 6 s | | | 0 everywhere, 0 focus (8,846 with the pass only after each step) |
+
+The bed stays the same because nearly all of it is touching. In frame
+time the cloud's medians are noisy (the cape went from about 7.9 to
+6.5-6.9 ms on its slow CPU); the numbers to go by against the 16.7 ms of a
+60 fps frame are soucouyant's `kke_bench --filter cloth_` with
+KKE_CLOTH_FOCUS=0 and 1.
+
+### Clothes on a moving body
+
+A skinned character is thousands of triangles that change shape every
+frame, which Jolt can't move as one body. `kke/BodyProxies.h` fits a
+capsule to each bone that moves enough of the skin (the axis the skin
+spreads along, ends trimmed at 3%, the radius that covers 85% of it) and
+moves them with the skeleton as kinematic, cloth-only bodies:
+
+```cpp
+auto proxies = kke::fitBodyProxies(model);   // once per body shape
+kke::BodyProxyColliders colliders;
+colliders.create(world, proxies, modelToWorld, skinMatrices);
+// every fixed step, after the animation, before world.step(dt):
+colliders.update(world, modelToWorld, skinMatrices, dt);
+```
+
+On MakeHuman's body that is 49 capsules for 163 bones (fingers, toes and
+face bones are skipped: too few vertices or under 1.2 cm). A poncho
+dropped on the shoulders still lies on them after a second, and no
+vertex goes more than 4.8 mm into a capsule (`tests/test_body_proxies.cpp`).
+Moving them costs a few microseconds a step. `BodyProxyOptions::inset`
+shrinks them, so a tight garment can touch the skin without being pushed
+off it.
+
 ### The bed: landings and solid edges
 
 Two last kinds of clipping showed on the demo's bed (wool blanket, silk
