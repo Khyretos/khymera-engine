@@ -1,343 +1,335 @@
 table: ai
-module: ''
-tip: ''
-doc: 'Creatures with a mind ("Creatures" below, docs/AI.md "Lua"): `add(inst, species)`, orders `goTo/follow/attack/hold/flee/fetch/free`,
-  `anims(inst, {idle, walk, run, ...})`, `actor(id, pos [, species, velocity])`, `doing`, `need`, `knows`, `noise`,
-  ...'
+module: AiScript
+tip: Creature minds - senses, needs, moods and actions; orders; learning from examples.
+doc: |
+  Creature AI (kke/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry,
+  thirsty and tired, has a character (boldness, curiosity, aggression, sociability) and picks
+  its own action by utility. Orders (goTo, follow, attack...) override that until ai.free. A
+  species can learn from examples a player shows it. The hooks Spotted, LostSight, Heard,
+  Scared, Calmed, Attacks, Arrived, StartsDoing, Crosses and Lands follow it.
+page: docs/AI.md
 functions:
-- name: actor
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-    optional: true
-  - name: arg4
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`actor(id, pos [, species, velocity])`'
-  errors_seen:
-  - 'ai.actor: an actor''s id is a number from 1000000 up (clear of model ids)'
-  - 'ai.actor: ''%s'' isn''t a species (ai.species())'
-  source: engine/src/modules/ScriptBindings.cpp:2427
 - name: add
-  tip: ''
-  doc: 'Gives a thing a mind: it sees, hears, gets hungry and decides for itself'
+  tip: Gives a thing a mind as a species - it sees, hears, gets hungry and decides itself.
+  doc: Adding it again changes its species. False when the thing has no place in the world or the species is unknown.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
+  - name: thing
+    type: Thing
+    doc: A model a script spawned
+  - name: species
     type: string
-    doc: ''
+    doc: A species id (ai.species())
     optional: true
+    default: '"sheep"'
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`add(inst, species)`, orders'
-  source: engine/src/ai/AiScript.cpp:43
-- name: anims
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`anims(inst, {idle, walk, run, ...})`'
-  errors_seen:
-  - 'ai.anims: %d is not a model spawned by a script'
-  - 'ai.anims: the model has no clip named ''%s'' (see models.clips)'
-  source: engine/src/modules/ScriptBindings.cpp:2443
-- name: attack
-  tip: ''
-  doc: Goes for someone until told otherwise
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:50
-- name: defineSpecies
-  tip: ''
-  doc: Adds or changes a species from a table (the same keys as a species file, docs/AI.md)
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-  returns: []
-  review: draft
-  errors_seen:
-  - 'ai.defineSpecies: %s'
-  - 'ai.defineSpecies: %s'
-  source: engine/src/ai/AiScript.cpp:86
-- name: doing
-  tip: ''
-  doc: 'The action it chose: "graze", "flee", "investigate", ...'
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`doing`'
-  source: engine/src/ai/AiScript.cpp:67
-- name: feel
-  tip: ''
-  doc: 'How it feels about someone: friendly, curious, fear, hostile, hunt, ignore'
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'ai.feel: \"%s\" isn''t a feeling (friendly, curious, fear, hostile, hunt, ignore)'
-  source: engine/src/ai/AiScript.cpp:73
-- name: fetch
-  tip: ''
-  doc: Goes to a thing; "Arrived" happens when it gets there
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
+  - name: ok
     type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:56
-- name: flee
-  tip: ''
-  doc: Runs away from someone until far enough
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:54
-- name: follow
-  tip: ''
-  doc: Stays close to someone wherever they go
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:48
-- name: free
-  tip: ''
-  doc: Forgets its orders and goes back to its own life
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:58
-- name: goTo
-  tip: ''
-  doc: Walks (or runs) somewhere and stays there
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`goTo/follow/attack/hold/flee/fetch/free`'
-  errors_seen:
-  - 'ai.goTo: the position must be real numbers'
-  source: engine/src/ai/AiScript.cpp:46
-- name: hold
-  tip: ''
-  doc: Stays put (here, or at a place) and faces trouble
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  errors_seen:
-  - 'ai.hold: the position must be real numbers'
-  source: engine/src/ai/AiScript.cpp:52
-- name: knows
-  tip: ''
-  doc: Whether it has noticed someone (seen, heard or smelled)
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`knows`'
-  source: engine/src/ai/AiScript.cpp:69
-- name: learn
-  tip: ''
-  doc: Its kind learns from every example so far and from now on leans towards it. How many it gets right (0 to
-    1)
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:79
-- name: need
-  tip: ''
-  doc: Hunger, thirst or tiredness now (0 to 1)
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`need`'
-  source: engine/src/ai/AiScript.cpp:65
-- name: noise
-  tip: ''
-  doc: A sound everyone near enough hears (a bark is 25, footsteps 2)
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`noise`, ...'
-  source: engine/src/ai/AiScript.cpp:59
+    doc: It has a mind now
+  example: ai.add(sheep, "sheep")
 - name: remove
-  tip: ''
-  doc: Takes a thing's mind away again (it stands still)
-  params: []
+  tip: Takes a thing's mind away (it stands still); false if it had none.
+  doc: Its orders and memories go too.
+  params:
+  - &id002
+    name: thing
+    type: Thing
+    doc: A model with a mind (ai.add)
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:45
-- name: setInput
-  tip: ''
-  doc: A number its own decisions can use ("health", "loyalty", ...)
+  - name: removed
+    type: boolean
+    doc: It had a mind
+- name: actor
+  tip: Something minds see but don't steer (the player, a car); call it every frame.
+  doc: Use ids from 1,000,000 up, clear of model ids. The species (default "farmer") decides how others feel about
+    it.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:75
-- name: setMood
-  tip: ''
-  doc: Sets boldness, curiosity, aggression or sociability (0 to 1)
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  errors_seen:
-  - 'ai.setMood: \"%s\" isn''t a mood (boldness, curiosity, aggression, sociability)'
-  source: engine/src/ai/AiScript.cpp:61
-- name: setNeed
-  tip: ''
-  doc: Sets hunger, thirst or tiredness (0 = fine, 1 = desperate)
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:63
-- name: setTeam
-  tip: ''
-  doc: 'Same team: friends. Different teams: enemies. 0: no team'
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
+  - name: id
     type: integer
-    doc: ''
+    doc: 1000000 and up
+  - name: pos
+    type: Vec
+    doc: Where it is
+  - name: species
+    type: string
+    doc: Its species
     optional: true
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:71
+    default: '"farmer"'
+  - name: velocity
+    type: Vec
+    doc: How it moves (m/s)
+    optional: true
+  returns: &id001 []
+  errors:
+  - an actor's id is a number from 1000000 up (clear of model ids)
+  - isn't a species (ai.species())
+  example: ai.actor(1000001, playerPos, "farmer", playerVel)
+- name: anims
+  tip: Which of the model's clips play for what the creature does (idle, walk, run...).
+  doc: Anything left out plays the nearest one given (run, then walk, then idle).
+  params:
+  - name: thing
+    type: InstanceId
+    doc: A model this script spawned
+  - name: clips
+    type: table
+    doc: '{idle = "Idle", walk = "Walk", run = "Run", attack = "Punch", ...}'
+  returns: *id001
+  errors:
+  - is not a model spawned by a script
+  - the model has no clip named (see models.clips)
+  example: ai.anims(sheep, {idle = "Idle", walk = "Walk", run = "Run"})
+- name: goTo
+  tip: Walks (or runs) somewhere and stays there.
+  doc: 'An order: it keeps it until told otherwise or ai.free.'
+  params:
+  - *id002
+  - name: pos
+    type: Vec
+    doc: Where
+  - name: run
+    type: boolean
+    doc: Run
+    optional: true
+    default: 'false'
+  returns: *id001
+  errors:
+  - the position must be real numbers
+- name: follow
+  tip: Stays close to someone wherever they go.
+  doc: An order, until ai.free.
+  params:
+  - *id002
+  - name: leader
+    type: Thing
+    doc: Whom
+  - name: distance
+    type: number
+    doc: How close, metres
+    optional: true
+    default: '2.5'
+  returns: *id001
+- name: attack
+  tip: Goes for someone until told otherwise.
+  doc: An order, until ai.free.
+  params:
+  - *id002
+  - name: target
+    type: Thing
+    doc: Whom
+  returns: *id001
+- name: hold
+  tip: Stays put (here, or at a place) and faces trouble.
+  doc: An order, until ai.free.
+  params:
+  - *id002
+  - name: pos
+    type: Vec
+    doc: Where
+    optional: true
+  returns: *id001
+  errors:
+  - the position must be real numbers
+- name: flee
+  tip: Runs away from someone until far enough.
+  doc: An order, until ai.free.
+  params:
+  - *id002
+  - name: from
+    type: Thing
+    doc: From whom
+  returns: *id001
+- name: fetch
+  tip: Goes to a thing; the Arrived hook runs when it gets there.
+  doc: An order, until ai.free.
+  params:
+  - *id002
+  - name: target
+    type: Thing
+    doc: What
+  - name: run
+    type: boolean
+    doc: Run
+    optional: true
+    default: 'true'
+  returns: *id001
+- name: free
+  tip: Forgets its orders and goes back to its own life.
+  doc: It decides for itself again.
+  params:
+  - *id002
+  returns: *id001
+- name: noise
+  tip: A sound every mind near enough hears (a bark is 25, footsteps 2).
+  doc: Minds that hear it get the Heard hook and may come to look.
+  params:
+  - name: pos
+    type: Vec
+    doc: Where
+  - name: loudness
+    type: number
+    doc: How loud
+    optional: true
+    default: '20'
+  - name: by
+    type: Thing
+    doc: Who made it
+    optional: true
+  returns: *id001
+  example: ai.noise(Vec(4, 0, 2), 25, dog)
+- name: setMood
+  tip: Sets boldness, curiosity, aggression or sociability, 0 to 1.
+  doc: 'Its character: how it reacts to what it senses.'
+  params:
+  - *id002
+  - name: trait
+    type: string
+    doc: '"boldness", "curiosity", "aggression" or "sociability"'
+  - name: value
+    type: number
+    doc: 0..1
+  returns: *id001
+  errors:
+  - isn't a mood (boldness, curiosity, aggression, sociability)
+- name: setNeed
+  tip: Sets hunger, thirst or tiredness (0 fine, 1 desperate); false if it has no such need.
+  doc: Needs grow by themselves; it goes to eat, drink or rest.
+  params:
+  - *id002
+  - name: need
+    type: string
+    doc: '"hunger", "thirst" or "tiredness"'
+  - name: value
+    type: number
+    doc: 0..1
+    optional: true
+    default: '1'
+  returns:
+  - name: ok
+    type: boolean
+    doc: It has that need
+- name: need
+  tip: Hunger, thirst or tiredness now (0 to 1), or nil.
+  doc: nil when it has no mind or no such need.
+  params:
+  - *id002
+  - name: need
+    type: string
+    doc: '"hunger", "thirst" or "tiredness"'
+  returns:
+  - name: value
+    type: number|nil
+    doc: 0..1
+- name: doing
+  tip: The action it chose ("graze", "flee", "investigate"...), or nil without a mind.
+  doc: The StartsDoing hook runs when it changes.
+  params:
+  - *id002
+  returns:
+  - name: action
+    type: string|nil
+    doc: The action
+- name: knows
+  tip: Whether it has noticed someone (seen, heard or smelled).
+  doc: 'Memories fade: LostSight runs when it loses track.'
+  params:
+  - *id002
+  - name: other
+    type: Thing
+    doc: Whom
+  returns:
+  - name: knows
+    type: boolean
+    doc: It knows
+- name: setTeam
+  tip: Puts it on a team - same team friends, different teams enemies, 0 no team.
+  doc: Teams decide who fights whom.
+  params:
+  - *id002
+  - name: team
+    type: integer
+    doc: 0 for none
+    optional: true
+    default: '1'
+  returns: *id001
+- name: feel
+  tip: How it feels about someone (friendly, curious, fear, hostile, hunt, ignore).
+  doc: Over what its species and team say.
+  params:
+  - *id002
+  - name: other
+    type: Thing
+    doc: About whom
+  - name: attitude
+    type: string
+    doc: The feeling
+    optional: true
+    default: '"friendly"'
+  returns: *id001
+  errors:
+  - isn't a feeling (friendly, curious, fear, hostile, hunt, ignore)
+- name: setInput
+  tip: A number its own decisions can use ("health", "loyalty"...); false if it has no mind.
+  doc: Species actions can score by it.
+  params:
+  - *id002
+  - name: name
+    type: string
+    doc: The input
+  - name: value
+    type: number
+    doc: Its value
+    optional: true
+    default: '1'
+  returns:
+  - name: ok
+    type: boolean
+    doc: Set
+- name: teach
+  tip: '"In a moment like this, do that" - one example for its kind; false if unknown.'
+  doc: The example is what it senses now with that action. ai.learn uses them.
+  params:
+  - *id002
+  - name: action
+    type: string
+    doc: '"graze", "flee", "rest"...'
+  returns:
+  - name: ok
+    type: boolean
+    doc: Taken
+- name: learn
+  tip: Its kind learns from every example so far; returns how many it gets right (0..1).
+  doc: From now on that species leans towards what it was shown.
+  params:
+  - name: species
+    type: string
+    doc: The kind
+  returns:
+  - name: right
+    type: number
+    doc: 0..1 of the examples it gets right
+- name: unlearn
+  tip: Back to its kind's instincts (the examples are kept).
+  doc: Undoes ai.learn.
+  params:
+  - name: species
+    type: string
+    doc: The kind
+  returns: *id001
 - name: species
-  tip: ''
-  doc: 'Every species id: { "sheep", "cow", ... }'
+  tip: Every species id ({"sheep", "cow", ...}).
+  doc: Built-in ones and those from ai.defineSpecies or species files.
   params: []
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:85
-- name: teach
-  tip: ''
-  doc: '"In a moment like this, do that": one example for its kind (graze, flee, rest, ...)'
+  - name: ids
+    type: string[]
+    doc: Species ids
+- name: defineSpecies
+  tip: Adds or changes a species from a table (the keys of a species file).
+  doc: Starts from the species of the same id when there is one. See docs/AI.md for the keys.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ai/AiScript.cpp:77
-- name: unlearn
-  tip: ''
-  doc: Back to its instincts (the examples are kept)
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ai/AiScript.cpp:82
+  - name: species
+    type: table
+    doc: '{id = "wolf", ...}'
+  returns: *id001
+  errors:
+  - what is wrong with the table

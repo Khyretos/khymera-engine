@@ -3,141 +3,161 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Hills and valleys ([TERRAIN.md](TERRAIN.md)): `create{size, resolution, pos, height, seed, ridged, image, flat, layers, saved}` → true, `height(x, z)` → y, on, `ground(pos)`, `normal`, `slope`, `raise/lower(pos, radius, metres)`, `smooth(pos, radius [, strength])`, `flatten(pos, radius [, height, strength])`, `paint(pos, radius, layer [, strength])`, `scatter{model, density, layer, maxSlope, scale, align, solid, clear}` → group, count, `unscatter(group)`, `scattered()`, `layer(layer, {name, color, texture, scale, tint, roughness})`, `look{textured, heightBlend, triplanar, detiling, virtual, texelsPerMetre, liveSteepness, bakesPerFrame}` (virtual = the layers baked into a virtual texture), `virtualStats()` → {pages, capacity, wanted, missing, made, mipBias, atlasMb, ...} or nil, `hole(pos, radius [, cut])` → hole samples, `isHole(x, z)`, `info`, `remove` Keeping and weathering: `save(name)` → `terrain/<name>.kkterrain` (heights and paint; `create{saved = name}` loads it), `erode{droplets, seed, ...}` (rain wearing valleys), `river{source, width, depth, layer}` → its points (a channel down to the edge or a lake), `biomes{seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}` (layers painted by where they are).
+--- Terrain (kke/Terrain.h, docs/TERRAIN.md). One heightmap terrain per game, from noise, a
+--- greyscale picture or flat, with up to four painted layers (grass, rock, dirt, snow), sculpting
+--- brushes, holes, erosion, rivers and biome painting, scattered models and grass that bends in
+--- the wind; or a streamed world of tiles. The script that made it changes it; every script can
+--- read it (height, normal, slope, ground, info).
 terrain = {}
 
----
----@param opts {blend?: number, scale?: number, seed?: number}
+--- The rules in order, first fit wins; ranges blend over blend of their width. Run it after erosion and rivers.
+---@param opts table {seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}
 function terrain.biomes(opts) end
 
----
----@param opts {feature?: number, flat?: boolean, height?: number, image?: string, layers?: any, octaves?: number, pos?: Vec, resolution?: number, ridged?: boolean, rock?: boolean, rockSlope?: number, roughness?: number, saved?: string, seed?: number, size?: number}
----@return any
+--- One terrain per game; calling it again from the same script replaces it. saved = "name" loads terrain/name.kkterrain (terrain.save).
+---@param opts? {size?: number, resolution?: integer, pos?: Vec, height?: number, seed?: integer, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, image?: string, flat?: boolean, saved?: string, layers?: table[], rock?: boolean, rockSlope?: number} The land
+---@return boolean|nil ok true when made
+---@return string|nil reason Why not
 function terrain.create(opts) end
 
----
----@param opts? {capacity?: number, deposition?: number, droplets?: number, erosion?: number, evaporation?: number, inertia?: number, lifetime?: number, radius?: number, seed?: number}
+--- About a second for 100,000 drops on a 257-height terrain. Run it once after create, before placing things. Options: lifetime 40, inertia 0.05, capacity 4, erosion and deposition 0.3, evaporation 0.01, radius 3.
+---@param opts? {droplets?: integer, seed?: integer, radius?: integer} The rain
 function terrain.erode(opts) end
 
----
----@return boolean
+--- Any script can ask.
+---@return boolean exists There is one
 function terrain.exists() end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3? number
----@param arg4? number
-function terrain.flatten(arg1, arg2, arg3, arg4) end
+--- The inner 60% is exactly level, the rest blends.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param height? number World height
+---@param strength? number 0..1
+function terrain.flatten(pos, radius, height, strength) end
 
----
----@param opts? {align?: any, blades?: number, color?: Vec, height?: number, scale?: any}
+--- scatter's fields (no model) with grass defaults (density 300, max 30000, maxSlope 40, sway 1), plus height, color and blades.
+---@param opts? {height?: number, color?: Color, blades?: integer, layer?: string|integer, density?: number, pos?: Vec, radius?: number} The grass
+---@return integer group For unscatter
+---@return integer count Tufts
 function terrain.grass(opts) end
 
----
----@param arg1 Vec
----@return Vec
-function terrain.ground(arg1) end
+--- For placing things.
+---@param pos Vec A point
+---@return Vec pos On the ground
+function terrain.ground(pos) end
 
----
----@return any
-function terrain.height() end
+--- Past the edge it gives the edge's height. Inside a hole, the ground that was there. nil where no streamed tile is in yet.
+---@param x number|Vec x, or a point (its x and z)
+---@param z? number z (when x is a number)
+---@return number|nil y Height
+---@return boolean on Inside the terrain
+function terrain.height(x, z) end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3? boolean
----@return integer
-function terrain.hole(arg1, arg2, arg3) end
+--- Drawn and collided alike. The smallest hole is two cells across. Returns how many hole samples there are.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param cut? boolean false fills it again (default true)
+---@return integer holes Hole samples now
+function terrain.hole(pos, radius, cut) end
 
----
----@return any
+--- Any script can read it.
+---@return table info {size, resolution, spacing, corner, centre, owner, holes}
 function terrain.info() end
 
----
----@return boolean
-function terrain.isHole() end
+--- At x, z or a point.
+---@param x number|Vec x, or a point (its x and z)
+---@param z? number z (when x is a number)
+---@return boolean hole Over a hole
+function terrain.isHole(x, z) end
 
----
----@param arg1 any
----@param arg2 table
-function terrain.layer(arg1, arg2) end
+--- texture is an image in the game's folder repeated every scale metres, times tint.
+---@param layer string|integer A layer
+---@param look table {name, color, texture, scale, tint, roughness}
+function terrain.layer(layer, look) end
 
----
----@param opts {bakesPerFrame?: number, detiling?: number, heightBlend?: number, liveSteepness?: number, texelsPerMetre?: number, textured?: boolean, triplanar?: boolean, virtual?: boolean, virtualCompressed?: boolean, virtualFeedback?: number, virtualMips?: boolean}
+--- See docs/TERRAIN.md "Virtual texture" for virtual, texelsPerMetre, liveSteepness, bakesPerFrame, virtualMips, virtualCompressed, virtualFeedback.
+---@param opts table {textured, heightBlend, triplanar, detiling, virtual, ...}
 function terrain.look(opts) end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3 number
-function terrain.lower(arg1, arg2, arg3) end
+--- As raise.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param metres number How much
+function terrain.lower(pos, radius, metres) end
 
----
----@return Vec
-function terrain.normal() end
+--- nil where no streamed tile is in yet.
+---@param x number|Vec x, or a point (its x and z)
+---@param z? number z (when x is a number)
+---@return Vec|nil n Up is Vec(0, 1, 0)
+function terrain.normal(x, z) end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3 any
----@param arg4? number
-function terrain.paint(arg1, arg2, arg3, arg4) end
+--- strength 0..1.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param layer string|integer A layer
+---@param strength? number 0..1
+function terrain.paint(pos, radius, layer, strength) end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3 number
-function terrain.raise(arg1, arg2, arg3) end
+--- Brushes fall off smoothly to nothing at their radius. The collision follows a moment later.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param metres number How much
+function terrain.raise(pos, radius, metres) end
 
----
+--- Its scattered things go too.
 function terrain.remove() end
 
----
----@param opts {depth?: number, layer?: any, length?: number, source?: Vec, width?: number}
----@return any
+--- A flat bed depth under the ground that never runs uphill, banks easing back, the bed painted (layer = false paints nothing).
+---@param opts {source: Vec, width?: number, depth?: number, layer?: string|integer|boolean} The river
+---@return Vec[] points Along its water line
 function terrain.river(opts) end
 
----
----@param arg1 string
----@return string
-function terrain.save(arg1) end
+--- terrain.create{saved = name} makes it again. A 257-height terrain is about 330 KB.
+---@param name string Letters, digits, - and _
+---@return string|nil path The file
+---@return string|nil reason Why not
+function terrain.save(name) end
 
----
----@param opts {model?: any}
+--- Points come from a jittered grid, so things never pile up or line up. 50,000 scattered things in a game at most.
+---@param opts {model: ModelId, density?: number, layer?: string|integer, minWeight?: number, maxSlope?: number, minHeight?: number, maxHeight?: number, scale?: number|number[], align?: boolean, pos?: Vec, radius?: number, clear?: table[], solid?: number, seed?: integer, max?: integer, sway?: number, water?: boolean, maxWet?: number} The rule
+---@return integer group For unscatter
+---@return integer count How many were placed
 function terrain.scatter(opts) end
 
----
----@return integer
+--- 50,000 at most.
+---@return integer n Things
 function terrain.scattered() end
 
----
----@return number
-function terrain.slope() end
+--- On the terrain made with terrain.create.
+---@param x number|Vec x, or a point (its x and z)
+---@param z? number z (when x is a number)
+---@return number degrees Slope
+function terrain.slope(x, z) end
 
----
----@param arg1 Vec
----@param arg2 any
----@param arg3? number
-function terrain.smooth(arg1, arg2, arg3) end
+--- strength 0..1.
+---@param pos Vec The brush's middle
+---@param radius number Metres, above 0
+---@param strength? number 0..1
+function terrain.smooth(pos, radius, strength) end
 
----
----@param opts {base?: number, feature?: number, files?: any, height?: number, loadRadius?: number, octaves?: number, requiredRadius?: number, resolution?: number, ridged?: any, roughness?: number, seed?: number, tile?: number, unloadRadius?: number}
----@return any
+--- Heights and meshes are made on worker threads. Tile (x, z) covers x * tile .. (x + 1) * tile metres. files gives sculpted tiles that win over the noise. One or the other: create or stream.
+---@param opts {tile: number, resolution: integer, seed?: integer, height?: number, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, base?: number, files?: string, x?: integer[], z?: integer[], loadRadius?: number, unloadRadius?: number, requiredRadius?: number} The world
+---@return boolean ok Started
+---@return string|nil reason Why not
 function terrain.stream(opts) end
 
----
----@return any
+--- For a loading screen: progress is 0..1.
+---@return table|nil info {loaded, loading, progress, ready, tiles}
 function terrain.streamInfo() end
 
----
+--- terrain.stream starts again.
 function terrain.streamStop() end
 
----
----@param arg1 integer
-function terrain.unscatter(arg1) end
+--- Every thing in it.
+---@param group integer From scatter or grass
+function terrain.unscatter(group) end
 
----
----@return any
+--- {pages, capacity, wanted, missing, made, madeLastFrame, evicted, mipBias, texels, atlasMb, tableMb, compressed, mips, feedback}.
+---@return table|nil stats The numbers, or nil
 function terrain.virtualStats() end
 

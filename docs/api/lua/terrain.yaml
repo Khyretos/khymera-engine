@@ -1,654 +1,663 @@
 table: terrain
-module: ''
-tip: ''
-doc: 'Hills and valleys ([TERRAIN.md](TERRAIN.md)): `create{size, resolution, pos, height, seed, ridged, image,
-  flat, layers, saved}` → true, `height(x, z)` → y, on, `ground(pos)`, `normal`, `slope`, `raise/lower(pos, radius,
-  metres)`, `smooth(pos, radius [, strength])`, `flatten(pos, radius [, height, strength])`, `paint(pos, radius,
-  layer [, strength])`, `scatter{model, density, layer, maxSlope, scale, align, solid, clear}` → group, count, `unscatter(group)`,
-  `scattered()`, `layer(layer, {name, color, texture, scale, tint, roughness})`, `look{textured, heightBlend, triplanar,
-  detiling, virtual, texelsPerMetre, liveSteepness, bakesPerFrame}` (virtual = the layers baked into a virtual texture),
-  `virtualStats()` → {pages, capacity, wanted, missing, made, mipBias, atlasMb, ...} or nil, `hole(pos, radius [,
-  cut])` → hole samples, `isHole(x, z)`, `info`, `remove` Keeping and weathering: `save(name)` → `terrain/<name>.kkterrain`
-  (heights and paint; `create{saved = name}` loads it), `erode{droplets, seed, ...}` (rain wearing valleys), `river{source,
-  width, depth, layer}` → its points (a channel down to the edge or a lake), `biomes{seed, scale, blend, {layer,
-  height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}` (layers painted by where they are).'
+module: ScriptTerrain
+tip: Terrain - hills from noise or a picture, sculpting, painting, erosion, scatter, grass.
+doc: |
+  Terrain (kke/Terrain.h, docs/TERRAIN.md). One heightmap terrain per game, from noise, a
+  greyscale picture or flat, with up to four painted layers (grass, rock, dirt, snow), sculpting
+  brushes, holes, erosion, rivers and biome painting, scattered models and grass that bends in
+  the wind; or a streamed world of tiles. The script that made it changes it; every script can
+  read it (height, normal, slope, ground, info).
+page: docs/TERRAIN.md
 functions:
-- name: biomes
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: blend
-      type: number
-      optional: true
-      doc: ''
-    - name: scale
-      type: number
-      optional: true
-      doc: ''
-    - name: seed
-      type: number
-      optional: true
-      doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`biomes{seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}},
-    ...}` (layers painted by where they are).'
-  errors_seen:
-  - 'terrain.biomes: give at least one rule, e.g. {layer = 4, height = {120, 1000}}'
-  source: engine/src/ScriptTerrain.cpp:911
 - name: create
-  tip: ''
-  doc: ''
+  tip: Makes the game's terrain - noise hills, a heightmap picture or flat; true, or nil and why.
+  doc: One terrain per game; calling it again from the same script replaces it. saved = "name" loads terrain/name.kkterrain
+    (terrain.save).
   params:
   - name: opts
     type: table
-    doc: ''
+    doc: The land
+    optional: true
     fields:
-    - name: feature
-      type: number
-      optional: true
-      doc: ''
-    - name: flat
-      type: boolean
-      optional: true
-      doc: ''
-    - name: height
-      type: number
-      optional: true
-      doc: ''
-    - name: image
-      type: string
-      optional: true
-      doc: ''
-    - name: layers
-      type: any
-      optional: true
-      doc: ''
-    - name: octaves
-      type: number
-      optional: true
-      doc: ''
-    - name: pos
-      type: Vec
-      optional: true
-      doc: ''
-    - name: resolution
-      type: number
-      optional: true
-      doc: ''
-    - name: ridged
-      type: boolean
-      optional: true
-      doc: ''
-    - name: rock
-      type: boolean
-      optional: true
-      doc: ''
-    - name: rockSlope
-      type: number
-      optional: true
-      doc: ''
-    - name: roughness
-      type: number
-      optional: true
-      doc: ''
-    - name: saved
-      type: string
-      optional: true
-      doc: ''
-    - name: seed
-      type: number
-      optional: true
-      doc: ''
     - name: size
       type: number
+      doc: Metres across (square)
       optional: true
-      doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`create{size, resolution, pos, height, seed, ridged, image, flat, layers, saved}` → true'
-  errors_seen:
-  - 'terrain.create: %s already made the terrain'
-  - 'terrain.create: the terrain is streamed (terrain.stream); terrain.streamStop() first'
-  - 'terrain.create: saved = a plain name from terrain.save, got ''%s'''
-  - 'terrain.create: image ''%s'' must be a relative path inside the game''s folder'
-  source: engine/src/ScriptTerrain.cpp:601
-- name: erode
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: capacity
-      type: number
+      default: '256'
+    - name: resolution
+      type: integer
+      doc: Heights per side, at most 1025
       optional: true
-      doc: ''
-    - name: deposition
-      type: number
-      optional: true
-      doc: ''
-    - name: droplets
-      type: number
-      optional: true
-      doc: ''
-    - name: erosion
-      type: number
-      optional: true
-      doc: ''
-    - name: evaporation
-      type: number
-      optional: true
-      doc: ''
-    - name: inertia
-      type: number
-      optional: true
-      doc: ''
-    - name: lifetime
-      type: number
-      optional: true
-      doc: ''
-    - name: radius
-      type: number
-      optional: true
-      doc: ''
-    - name: seed
-      type: number
-      optional: true
-      doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`erode{droplets, seed, ...}` (rain wearing valleys)'
-  source: engine/src/ScriptTerrain.cpp:870
-- name: exists
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTerrain.cpp:793
-- name: flatten
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  - name: arg4
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`flatten(pos, radius [, height, strength])`'
-  source: engine/src/ScriptTerrain.cpp:969
-- name: grass
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: align
-      type: any
-      optional: true
-      doc: ''
-    - name: blades
-      type: number
-      optional: true
-      doc: ''
-    - name: color
+      default: '257'
+    - name: pos
       type: Vec
+      doc: The middle; its y is the lowest point
       optional: true
-      doc: ''
+      default: Vec(0, 0, 0)
     - name: height
       type: number
+      doc: Metres lowest to highest
       optional: true
-      doc: ''
-    - name: scale
-      type: any
+      default: '20'
+    - name: seed
+      type: integer
+      doc: Same seed, same land
       optional: true
-      doc: ''
-    optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'terrain.grass: the argument is a table {layer =, density =, height =, ...}'
-  - 'terrain.grass: this game has no models module'
-  - 'terrain.grass: the tuft model couldn''t be made'
-  source: engine/src/ScriptTerrain.cpp:1082
-- name: ground
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  scripting_md: '`ground(pos)`'
-  source: engine/src/ScriptTerrain.cpp:853
-- name: height
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`height(x, z)` → y, on'
-  source: engine/src/ScriptTerrain.cpp:818
-- name: hole
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`hole(pos, radius [, cut])` → hole samples'
-  source: engine/src/ScriptTerrain.cpp:1048
-- name: info
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`info`'
-  source: engine/src/ScriptTerrain.cpp:798
-- name: isHole
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`isHole(x, z)`'
-  source: engine/src/ScriptTerrain.cpp:1060
-- name: layer
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`layer(layer, {name, color, texture, scale, tint, roughness})`'
-  source: engine/src/ScriptTerrain.cpp:986
-- name: look
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: bakesPerFrame
-      type: number
-      optional: true
-      doc: ''
-    - name: detiling
-      type: number
-      optional: true
-      doc: ''
-    - name: heightBlend
-      type: number
-      optional: true
-      doc: ''
-    - name: liveSteepness
-      type: number
-      optional: true
-      doc: ''
-    - name: texelsPerMetre
-      type: number
-      optional: true
-      doc: ''
-    - name: textured
-      type: boolean
-      optional: true
-      doc: ''
-    - name: triplanar
-      type: boolean
-      optional: true
-      doc: ''
-    - name: virtual
-      type: boolean
-      optional: true
-      doc: ''
-    - name: virtualCompressed
-      type: boolean
-      optional: true
-      doc: ''
-    - name: virtualFeedback
-      type: number
-      optional: true
-      doc: ''
-    - name: virtualMips
-      type: boolean
-      optional: true
-      doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`look{textured, heightBlend, triplanar, detiling, virtual, texelsPerMetre, liveSteepness, bakesPerFrame}`
-    (virtual = the layers baked into a virtual texture)'
-  source: engine/src/ScriptTerrain.cpp:997
-- name: lower
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/ScriptTerrain.cpp:957
-- name: normal
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  scripting_md: '`normal`'
-  source: engine/src/ScriptTerrain.cpp:836
-- name: paint
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: any
-    doc: ''
-  - name: arg4
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`paint(pos, radius, layer [, strength])`'
-  source: engine/src/ScriptTerrain.cpp:976
-- name: raise
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`raise/lower(pos, radius, metres)`'
-  source: engine/src/ScriptTerrain.cpp:952
-- name: remove
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`remove` Keeping and weathering:'
-  source: engine/src/ScriptTerrain.cpp:1145
-- name: river
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: depth
-      type: number
-      optional: true
-      doc: ''
-    - name: layer
-      type: any
-      optional: true
-      doc: ''
-    - name: length
-      type: number
-      optional: true
-      doc: ''
-    - name: source
-      type: Vec
-      optional: true
-      doc: ''
-    - name: width
-      type: number
-      optional: true
-      doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`river{source, width, depth, layer}` → its points (a channel down to the edge or a lake)'
-  source: engine/src/ScriptTerrain.cpp:888
-- name: save
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`save(name)` → `terrain/<name>.kkterrain` (heights and paint'
-  errors_seen:
-  - 'terrain.save: a plain name please (letters, digits, - and _), got ''%s'''
-  source: engine/src/ScriptTerrain.cpp:683
-- name: scatter
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: model
-      type: any
-      optional: true
-      doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`scatter{model, density, layer, maxSlope, scale, align, solid, clear}` → group, count'
-  errors_seen:
-  - 'terrain.scatter: this game has no models module'
-  - 'terrain.scatter: model must be a model from models.load'
-  - 'terrain.scatter: %d is not a loaded model (use models.load)'
-  source: engine/src/ScriptTerrain.cpp:1067
-- name: scattered
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`scattered()`'
-  source: engine/src/ScriptTerrain.cpp:1141
-- name: slope
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`slope`'
-  source: engine/src/ScriptTerrain.cpp:847
-- name: smooth
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`smooth(pos, radius [, strength])`'
-  source: engine/src/ScriptTerrain.cpp:963
-- name: stream
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: base
-      type: number
-      optional: true
-      doc: ''
+      default: '1'
     - name: feature
       type: number
+      doc: Metres across the biggest hills (a quarter of size)
       optional: true
-      doc: ''
-    - name: files
-      type: any
-      optional: true
-      doc: ''
-    - name: height
-      type: number
-      optional: true
-      doc: ''
-    - name: loadRadius
-      type: number
-      optional: true
-      doc: ''
     - name: octaves
-      type: number
+      type: integer
+      doc: Layers of finer detail
       optional: true
-      doc: ''
-    - name: requiredRadius
-      type: number
-      optional: true
-      doc: ''
-    - name: resolution
-      type: number
-      optional: true
-      doc: ''
-    - name: ridged
-      type: any
-      optional: true
-      doc: ''
+      default: '5'
     - name: roughness
       type: number
+      doc: 0.3 soft, 0.7 rocky
       optional: true
-      doc: ''
-    - name: seed
+      default: '0.5'
+    - name: ridged
+      type: boolean
+      doc: Mountain ridges
+      optional: true
+      default: 'false'
+    - name: image
+      type: string
+      doc: A greyscale heightmap picture
+      optional: true
+    - name: flat
+      type: boolean
+      doc: 'No hills: sculpt it yourself'
+      optional: true
+      default: 'false'
+    - name: saved
+      type: string
+      doc: Load a terrain.save file
+      optional: true
+    - name: layers
+      type: table[]
+      doc: Up to four {name, color, texture, scale, tint, roughness}
+      optional: true
+    - name: rock
+      type: boolean
+      doc: Steep slopes show layer 2
+      optional: true
+      default: 'true'
+    - name: rockSlope
       type: number
+      doc: Degrees for rock
       optional: true
-      doc: ''
+      default: '38'
+  returns:
+  - name: ok
+    type: boolean|nil
+    doc: true when made
+  - name: reason
+    type: string|nil
+    doc: Why not
+  example: terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}
+- name: save
+  tip: Writes heights, paint, holes and layers to terrain/<name>.kkterrain; returns the path.
+  doc: terrain.create{saved = name} makes it again. A 257-height terrain is about 330 KB.
+  params:
+  - name: name
+    type: string
+    doc: Letters, digits, - and _
+  returns:
+  - name: path
+    type: string|nil
+    doc: The file
+  - name: reason
+    type: string|nil
+    doc: Why not
+  errors:
+  - a plain name please (letters, digits, - and _)
+- name: stream
+  tip: Ground out of tiles that load round the camera (no edges); true, or false and why.
+  doc: 'Heights and meshes are made on worker threads. Tile (x, z) covers x * tile .. (x + 1) * tile metres. files
+    gives sculpted tiles that win over the noise. One or the other: create or stream.'
+  params:
+  - name: opts
+    type: table
+    doc: The world
+    fields:
     - name: tile
       type: number
+      doc: Metres per tile side (8..8192)
+    - name: resolution
+      type: integer
+      doc: Heights per tile side
+    - name: seed
+      type: integer
+      doc: Same seed, same land
       optional: true
-      doc: ''
+    - name: height
+      type: number
+      doc: Metres of relief
+      optional: true
+    - name: feature
+      type: number
+      doc: Metres across the hills
+      optional: true
+    - name: octaves
+      type: integer
+      doc: Detail layers
+      optional: true
+    - name: roughness
+      type: number
+      doc: 0.3 soft, 0.7 rocky
+      optional: true
+    - name: ridged
+      type: boolean
+      doc: Ridges
+      optional: true
+    - name: base
+      type: number
+      doc: Lowest height
+      optional: true
+    - name: files
+      type: string
+      doc: '"terrain/tile_{x}_{z}.kkterrain"'
+      optional: true
+    - name: x
+      type: integer[]
+      doc: '{first, last} tile'
+      optional: true
+    - name: z
+      type: integer[]
+      doc: '{first, last} tile'
+      optional: true
+    - name: loadRadius
+      type: number
+      doc: Metres
+      optional: true
     - name: unloadRadius
       type: number
+      doc: Metres
       optional: true
-      doc: ''
+    - name: requiredRadius
+      type: number
+      doc: What streamInfo().ready waits for
+      optional: true
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTerrain.cpp:707
+  - name: ok
+    type: boolean
+    doc: Started
+  - name: reason
+    type: string|nil
+    doc: Why not
+  example: terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius
+    = 300}
 - name: streamInfo
-  tip: ''
-  doc: ''
+  tip: How the streamed terrain is doing (loaded, loading, progress, ready, tiles); nil if none.
+  doc: 'For a loading screen: progress is 0..1.'
   params: []
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptTerrain.cpp:766
+  - name: info
+    type: table|nil
+    doc: '{loaded, loading, progress, ready, tiles}'
 - name: streamStop
-  tip: ''
-  doc: ''
+  tip: Stops streaming and unloads every tile.
+  doc: terrain.stream starts again.
   params: []
   returns: []
-  review: draft
-  source: engine/src/ScriptTerrain.cpp:789
-- name: unscatter
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`unscatter(group)`'
-  errors_seen:
-  - 'terrain.unscatter: %d is not a scatter group'
-  source: engine/src/ScriptTerrain.cpp:1130
-- name: virtualStats
-  tip: ''
-  doc: ''
+- name: exists
+  tip: True when there is a terrain made with terrain.create.
+  doc: Any script can ask.
   params: []
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`virtualStats()` → {pages, capacity, wanted, missing, made, mipBias, atlasMb, ...} or nil'
-  source: engine/src/ScriptTerrain.cpp:1017
+  - name: exists
+    type: boolean
+    doc: There is one
+- name: info
+  tip: The terrain's size, resolution, spacing, corner, centre, owner and holes.
+  doc: Any script can read it.
+  params: []
+  returns:
+  - name: info
+    type: table
+    doc: '{size, resolution, spacing, corner, centre, owner, holes}'
+  errors: &id001
+  - there is no terrain (make one with terrain.create)
+- name: height
+  tip: The ground height at x, z (or a point); the second result is false past the edge.
+  doc: Past the edge it gives the edge's height. Inside a hole, the ground that was there. nil where no streamed
+    tile is in yet.
+  params: &id002
+  - name: x
+    type: number|Vec
+    doc: x, or a point (its x and z)
+  - name: z
+    type: number
+    doc: z (when x is a number)
+    optional: true
+  returns:
+  - name: y
+    type: number|nil
+    doc: Height
+  - name: 'on'
+    type: boolean
+    doc: Inside the terrain
+  errors: *id001
+  example: local y = terrain.height(10, 20)
+- name: normal
+  tip: Which way the ground faces at x, z (a unit Vec).
+  doc: nil where no streamed tile is in yet.
+  params: *id002
+  returns:
+  - name: n
+    type: Vec|nil
+    doc: Up is Vec(0, 1, 0)
+  errors: *id001
+- name: slope
+  tip: How steep the ground is at x, z, in degrees (0 flat, 90 a wall).
+  doc: On the terrain made with terrain.create.
+  params: *id002
+  returns:
+  - name: degrees
+    type: number
+    doc: Slope
+  errors: *id001
+- name: ground
+  tip: A point put on the ground (its y replaced by the height there).
+  doc: For placing things.
+  params:
+  - name: pos
+    type: Vec
+    doc: A point
+  returns:
+  - name: pos
+    type: Vec
+    doc: On the ground
+  errors: *id001
+  example: local spot = terrain.ground(Vec(10, 0, 20))
+- name: erode
+  tip: Rains on the land - valleys cut in, ridges sharpen, fans of sediment form.
+  doc: 'About a second for 100,000 drops on a 257-height terrain. Run it once after create, before placing things.
+    Options: lifetime 40, inertia 0.05, capacity 4, erosion and deposition 0.3, evaporation 0.01, radius 3.'
+  params:
+  - name: opts
+    type: table
+    doc: The rain
+    optional: true
+    fields:
+    - name: droplets
+      type: integer
+      doc: Drops
+      optional: true
+      default: '50000'
+    - name: seed
+      type: integer
+      doc: Where they land
+      optional: true
+      default: '1'
+    - name: radius
+      type: integer
+      doc: Samples worn round a drop
+      optional: true
+      default: '3'
+  returns: []
+  errors: &id003
+  - there is no terrain (make one with terrain.create)
+  - the terrain belongs to another script
+  example: terrain.erode{droplets = 100000, seed = 2}
+- name: river
+  tip: Cuts a river from a source down to the edge or a lake; returns its water line.
+  doc: A flat bed depth under the ground that never runs uphill, banks easing back, the bed painted (layer = false
+    paints nothing).
+  params:
+  - name: opts
+    type: table
+    doc: The river
+    fields:
+    - name: source
+      type: Vec
+      doc: Where it starts
+    - name: width
+      type: number
+      doc: Metres
+      optional: true
+      default: '6'
+    - name: depth
+      type: number
+      doc: Metres
+      optional: true
+      default: '1.5'
+    - name: layer
+      type: string|integer|boolean
+      doc: Bed paint
+      optional: true
+      default: '"dirt"'
+  returns:
+  - name: points
+    type: Vec[]
+    doc: Along its water line
+  errors: *id003
+- name: biomes
+  tip: Paints the land by height, slope and moisture rules (snow up high, rock on cliffs).
+  doc: The rules in order, first fit wins; ranges blend over blend of their width. Run it after erosion and rivers.
+  params:
+  - name: opts
+    type: table
+    doc: '{seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}'
+  returns: []
+  errors:
+  - there is no terrain (make one with terrain.create)
+  - the terrain belongs to another script
+  - give at least one rule
+  example: terrain.biomes{blend = 0.15, {layer = "snow", height = {120, 1e9}}, {layer = "rock", slope = {40, 90}},
+    {layer = "grass"}}
+- name: raise
+  tip: Raises the ground in a soft circle by some metres (a hill).
+  doc: Brushes fall off smoothly to nothing at their radius. The collision follows a moment later.
+  params:
+  - &id004
+    name: pos
+    type: Vec
+    doc: The brush's middle
+  - &id005
+    name: radius
+    type: number
+    doc: Metres, above 0
+  - name: metres
+    type: number
+    doc: How much
+  returns: []
+  errors: &id006
+  - there is no terrain (make one with terrain.create)
+  - the terrain belongs to another script
+  - the radius must be above 0 (metres)
+  example: terrain.raise(Vec(-25, 0, 30), 14, 10)
+- name: lower
+  tip: Lowers the ground in a soft circle by some metres (a dip).
+  doc: As raise.
+  params:
+  - *id004
+  - *id005
+  - name: metres
+    type: number
+    doc: How much
+  returns: []
+  errors: *id006
+- name: smooth
+  tip: Softens the ground in a circle.
+  doc: strength 0..1.
+  params:
+  - *id004
+  - *id005
+  - name: strength
+    type: number
+    doc: 0..1
+    optional: true
+  returns: []
+  errors: *id006
+- name: flatten
+  tip: Levels the ground in a circle (a pad for a house); height defaults to pos.y.
+  doc: The inner 60% is exactly level, the rest blends.
+  params:
+  - *id004
+  - *id005
+  - name: height
+    type: number
+    doc: World height
+    optional: true
+  - name: strength
+    type: number
+    doc: 0..1
+    optional: true
+  returns: []
+  errors: *id006
+  example: terrain.flatten(Vec(0, 0, 0), 10, 0)
+- name: paint
+  tip: Paints a layer in a soft circle (a path of dirt), by name or number 1-4.
+  doc: strength 0..1.
+  params:
+  - *id004
+  - *id005
+  - name: layer
+    type: string|integer
+    doc: A layer
+  - name: strength
+    type: number
+    doc: 0..1
+    optional: true
+  returns: []
+  errors: *id006
+  example: terrain.paint(Vec(5, 0, 8), 2.5, "dirt")
+- name: layer
+  tip: Renames, recolours or textures a layer (texture false goes back to the pattern).
+  doc: texture is an image in the game's folder repeated every scale metres, times tint.
+  params:
+  - name: layer
+    type: string|integer
+    doc: A layer
+  - name: look
+    type: table
+    doc: '{name, color, texture, scale, tint, roughness}'
+  returns: []
+  errors: *id003
+- name: look
+  tip: How the layers are drawn - textured, height blend, triplanar, detiling, virtual texture.
+  doc: See docs/TERRAIN.md "Virtual texture" for virtual, texelsPerMetre, liveSteepness, bakesPerFrame, virtualMips,
+    virtualCompressed, virtualFeedback.
+  params:
+  - name: opts
+    type: table
+    doc: '{textured, heightBlend, triplanar, detiling, virtual, ...}'
+  returns: []
+  example: terrain.look{virtual = true, texelsPerMetre = 64}
+- name: virtualStats
+  tip: The virtual texture's pages, cache and memory while it draws from one; else nil.
+  doc: '{pages, capacity, wanted, missing, made, madeLastFrame, evicted, mipBias, texels, atlasMb, tableMb, compressed,
+    mips, feedback}.'
+  params: []
+  returns:
+  - name: stats
+    type: table|nil
+    doc: The numbers, or nil
+- name: hole
+  tip: Takes the ground away in a circle (a cave mouth); false puts it back.
+  doc: Drawn and collided alike. The smallest hole is two cells across. Returns how many hole samples there are.
+  params:
+  - *id004
+  - *id005
+  - name: cut
+    type: boolean
+    doc: false fills it again
+    optional: true
+    default: 'true'
+  returns:
+  - name: holes
+    type: integer
+    doc: Hole samples now
+  errors: *id006
+- name: isHole
+  tip: True over ground a hole took away.
+  doc: At x, z or a point.
+  params: *id002
+  returns:
+  - name: hole
+    type: boolean
+    doc: Over a hole
+  errors: *id001
+- name: scatter
+  tip: Puts copies of a model over the terrain by rule (a forest); returns the group and count.
+  doc: Points come from a jittered grid, so things never pile up or line up. 50,000 scattered things in a game at
+    most.
+  params:
+  - name: opts
+    type: table
+    doc: The rule
+    fields:
+    - name: model
+      type: ModelId
+      doc: From models.load
+    - name: density
+      type: number
+      doc: Per 100 m² (3 is a light forest)
+      optional: true
+      default: '1'
+    - name: layer
+      type: string|integer
+      doc: Only where this layer is painted
+      optional: true
+    - name: minWeight
+      type: number
+      doc: How much of the layer
+      optional: true
+      default: '0.5'
+    - name: maxSlope
+      type: number
+      doc: Degrees
+      optional: true
+      default: '30'
+    - name: minHeight
+      type: number
+      doc: World height
+      optional: true
+    - name: maxHeight
+      type: number
+      doc: World height
+      optional: true
+    - name: scale
+      type: number|number[]
+      doc: A size, or {min, max}
+      optional: true
+      default: '{0.8, 1.2}'
+    - name: align
+      type: boolean
+      doc: Lean with the ground
+      optional: true
+      default: 'false'
+    - name: pos
+      type: Vec
+      doc: Only in this circle
+      optional: true
+    - name: radius
+      type: number
+      doc: The circle's radius
+      optional: true
+    - name: clear
+      type: table[]
+      doc: 'Circles left empty: {pos, radius} each'
+      optional: true
+    - name: solid
+      type: number
+      doc: Trunk thickness that blocks, metres
+      optional: true
+      default: '0'
+    - name: seed
+      type: integer
+      doc: Same seed, same places
+      optional: true
+    - name: max
+      type: integer
+      doc: At most this many
+      optional: true
+      default: '5000'
+    - name: sway
+      type: number
+      doc: Bends in the wind (0 rocks, 0.3 trees, 1 grass)
+      optional: true
+      default: '0'
+    - name: water
+      type: boolean
+      doc: Also in water and wet banks
+      optional: true
+      default: 'false'
+    - name: maxWet
+      type: number
+      doc: 0..1 for in between
+      optional: true
+      default: '0.05'
+  returns:
+  - name: group
+    type: integer
+    doc: For unscatter
+  - name: count
+    type: integer
+    doc: How many were placed
+  errors:
+  - there is no terrain (make one with terrain.create)
+  - the terrain belongs to another script
+  - model must be a model from models.load
+  example: local forest, n = terrain.scatter{model = models.load("SM_Env_Tree_Pine_01"), density = 3, maxSlope =
+    25, solid = 0.25}
+- name: grass
+  tip: Grows tufts of grass that bend in the wind; returns the group and count.
+  doc: scatter's fields (no model) with grass defaults (density 300, max 30000, maxSlope 40, sway 1), plus height,
+    color and blades.
+  params:
+  - name: opts
+    type: table
+    doc: The grass
+    optional: true
+    fields:
+    - name: height
+      type: number
+      doc: Metres
+      optional: true
+      default: '0.35'
+    - name: color
+      type: Color
+      doc: Its colour
+      optional: true
+    - name: blades
+      type: integer
+      doc: Per tuft
+      optional: true
+      default: '7'
+    - name: layer
+      type: string|integer
+      doc: Only on this layer
+      optional: true
+    - name: density
+      type: number
+      doc: Per 100 m²
+      optional: true
+      default: '300'
+    - name: pos
+      type: Vec
+      doc: Only in this circle
+      optional: true
+    - name: radius
+      type: number
+      doc: Metres
+      optional: true
+  returns:
+  - name: group
+    type: integer
+    doc: For unscatter
+  - name: count
+    type: integer
+    doc: Tufts
+  errors: *id003
+  example: terrain.grass{layer = "grass", radius = 40, density = 400, height = 0.4}
+- name: unscatter
+  tip: Takes a scatter or grass group away again.
+  doc: Every thing in it.
+  params:
+  - name: group
+    type: integer
+    doc: From scatter or grass
+  returns: []
+  errors:
+  - there is no terrain (make one with terrain.create)
+  - the terrain belongs to another script
+  - is not a scatter group
+- name: scattered
+  tip: How many scattered things there are in all.
+  doc: 50,000 at most.
+  params: []
+  returns:
+  - name: n
+    type: integer
+    doc: Things
+- name: remove
+  tip: Takes the terrain away.
+  doc: Its scattered things go too.
+  params: []
+  returns: []
+  errors: *id003

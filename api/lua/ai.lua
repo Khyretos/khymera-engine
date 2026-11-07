@@ -3,127 +3,147 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Creatures with a mind ("Creatures" below, docs/AI.md "Lua"): `add(inst, species)`, orders `goTo/follow/attack/hold/flee/fetch/free`, `anims(inst, {idle, walk, run, ...})`, `actor(id, pos [, species, velocity])`, `doing`, `need`, `knows`, `noise`, ...
+--- Creature AI (kke/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry,
+--- thirsty and tired, has a character (boldness, curiosity, aggression, sociability) and picks
+--- its own action by utility. Orders (goTo, follow, attack...) override that until ai.free. A
+--- species can learn from examples a player shows it. The hooks Spotted, LostSight, Heard,
+--- Scared, Calmed, Attacks, Arrived, StartsDoing, Crosses and Lands follow it.
 ai = {}
 
----
----@param arg1 integer
----@param arg2 Vec
----@param arg3? string
----@param arg4 Vec
-function ai.actor(arg1, arg2, arg3, arg4) end
+--- Use ids from 1,000,000 up, clear of model ids. The species (default "farmer") decides how others feel about it.
+---@param id integer 1000000 and up
+---@param pos Vec Where it is
+---@param species? string Its species (default "farmer")
+---@param velocity? Vec How it moves (m/s)
+function ai.actor(id, pos, species, velocity) end
 
---- Gives a thing a mind: it sees, hears, gets hungry and decides for itself
----@param arg1 any
----@param arg2? string
----@return boolean
-function ai.add(arg1, arg2) end
+--- Adding it again changes its species. False when the thing has no place in the world or the species is unknown.
+---@param thing Thing A model a script spawned
+---@param species? string A species id (ai.species()) (default "sheep")
+---@return boolean ok It has a mind now
+function ai.add(thing, species) end
 
----
----@param arg1 any
----@param arg2 table
-function ai.anims(arg1, arg2) end
+--- Anything left out plays the nearest one given (run, then walk, then idle).
+---@param thing InstanceId A model this script spawned
+---@param clips table {idle = "Idle", walk = "Walk", run = "Run", attack = "Punch", ...}
+function ai.anims(thing, clips) end
 
---- Goes for someone until told otherwise
-function ai.attack() end
+--- An order, until ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param target Thing Whom
+function ai.attack(thing, target) end
 
---- Adds or changes a species from a table (the same keys as a species file, docs/AI.md)
----@param arg1 table
-function ai.defineSpecies(arg1) end
+--- Starts from the species of the same id when there is one. See docs/AI.md for the keys.
+---@param species table {id = "wolf", ...}
+function ai.defineSpecies(species) end
 
---- The action it chose: "graze", "flee", "investigate", ...
----@return string
-function ai.doing() end
+--- The StartsDoing hook runs when it changes.
+---@param thing Thing A model with a mind (ai.add)
+---@return string|nil action The action
+function ai.doing(thing) end
 
---- How it feels about someone: friendly, curious, fear, hostile, hunt, ignore
----@param arg1 any
----@param arg2 any
----@param arg3? string
-function ai.feel(arg1, arg2, arg3) end
+--- Over what its species and team say.
+---@param thing Thing A model with a mind (ai.add)
+---@param other Thing About whom
+---@param attitude? string The feeling (default "friendly")
+function ai.feel(thing, other, attitude) end
 
---- Goes to a thing; "Arrived" happens when it gets there
----@param arg1 any
----@param arg2 any
----@param arg3? boolean
-function ai.fetch(arg1, arg2, arg3) end
+--- An order, until ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param target Thing What
+---@param run? boolean Run (default true)
+function ai.fetch(thing, target, run) end
 
---- Runs away from someone until far enough
-function ai.flee() end
+--- An order, until ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param from Thing From whom
+function ai.flee(thing, from) end
 
---- Stays close to someone wherever they go
-function ai.follow() end
+--- An order, until ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param leader Thing Whom
+---@param distance? number How close, metres (default 2.5)
+function ai.follow(thing, leader, distance) end
 
---- Forgets its orders and goes back to its own life
-function ai.free() end
+--- It decides for itself again.
+---@param thing Thing A model with a mind (ai.add)
+function ai.free(thing) end
 
---- Walks (or runs) somewhere and stays there
----@param arg1 any
----@param arg2 Vec
----@param arg3? boolean
-function ai.goTo(arg1, arg2, arg3) end
+--- An order: it keeps it until told otherwise or ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param pos Vec Where
+---@param run? boolean Run (default false)
+function ai.goTo(thing, pos, run) end
 
---- Stays put (here, or at a place) and faces trouble
----@param arg1 any
----@param arg2 Vec
-function ai.hold(arg1, arg2) end
+--- An order, until ai.free.
+---@param thing Thing A model with a mind (ai.add)
+---@param pos? Vec Where
+function ai.hold(thing, pos) end
 
---- Whether it has noticed someone (seen, heard or smelled)
----@return boolean
-function ai.knows() end
+--- Memories fade: LostSight runs when it loses track.
+---@param thing Thing A model with a mind (ai.add)
+---@param other Thing Whom
+---@return boolean knows It knows
+function ai.knows(thing, other) end
 
---- Its kind learns from every example so far and from now on leans towards it. How many it gets right (0 to 1)
----@param arg1 string
----@return number
-function ai.learn(arg1) end
+--- From now on that species leans towards what it was shown.
+---@param species string The kind
+---@return number right 0..1 of the examples it gets right
+function ai.learn(species) end
 
---- Hunger, thirst or tiredness now (0 to 1)
----@param arg1 any
----@param arg2 string
----@return number
-function ai.need(arg1, arg2) end
+--- nil when it has no mind or no such need.
+---@param thing Thing A model with a mind (ai.add)
+---@param need string "hunger", "thirst" or "tiredness"
+---@return number|nil value 0..1
+function ai.need(thing, need) end
 
---- A sound everyone near enough hears (a bark is 25, footsteps 2)
----@param arg1 Vec
-function ai.noise(arg1) end
+--- Minds that hear it get the Heard hook and may come to look.
+---@param pos Vec Where
+---@param loudness? number How loud (default 20)
+---@param by? Thing Who made it
+function ai.noise(pos, loudness, by) end
 
---- Takes a thing's mind away again (it stands still)
----@return boolean
-function ai.remove() end
+--- Its orders and memories go too.
+---@param thing Thing A model with a mind (ai.add)
+---@return boolean removed It had a mind
+function ai.remove(thing) end
 
---- A number its own decisions can use ("health", "loyalty", ...)
----@param arg1 any
----@param arg2 string
----@param arg3? number
----@return boolean
-function ai.setInput(arg1, arg2, arg3) end
+--- Species actions can score by it.
+---@param thing Thing A model with a mind (ai.add)
+---@param name string The input
+---@param value? number Its value (default 1)
+---@return boolean ok Set
+function ai.setInput(thing, name, value) end
 
---- Sets boldness, curiosity, aggression or sociability (0 to 1)
----@param arg1 any
----@param arg2 string
-function ai.setMood(arg1, arg2) end
+--- Its character: how it reacts to what it senses.
+---@param thing Thing A model with a mind (ai.add)
+---@param trait string "boldness", "curiosity", "aggression" or "sociability"
+---@param value number 0..1
+function ai.setMood(thing, trait, value) end
 
---- Sets hunger, thirst or tiredness (0 = fine, 1 = desperate)
----@param arg1 any
----@param arg2 string
----@return boolean
-function ai.setNeed(arg1, arg2) end
+--- Needs grow by themselves; it goes to eat, drink or rest.
+---@param thing Thing A model with a mind (ai.add)
+---@param need string "hunger", "thirst" or "tiredness"
+---@param value? number 0..1 (default 1)
+---@return boolean ok It has that need
+function ai.setNeed(thing, need, value) end
 
---- Same team: friends. Different teams: enemies. 0: no team
----@param arg1 any
----@param arg2? integer
-function ai.setTeam(arg1, arg2) end
+--- Teams decide who fights whom.
+---@param thing Thing A model with a mind (ai.add)
+---@param team? integer 0 for none (default 1)
+function ai.setTeam(thing, team) end
 
---- Every species id: { "sheep", "cow", ... }
----@return any
+--- Built-in ones and those from ai.defineSpecies or species files.
+---@return string[] ids Species ids
 function ai.species() end
 
---- "In a moment like this, do that": one example for its kind (graze, flee, rest, ...)
----@param arg1 any
----@param arg2 string
----@return boolean
-function ai.teach(arg1, arg2) end
+--- The example is what it senses now with that action. ai.learn uses them.
+---@param thing Thing A model with a mind (ai.add)
+---@param action string "graze", "flee", "rest"...
+---@return boolean ok Taken
+function ai.teach(thing, action) end
 
---- Back to its instincts (the examples are kept)
----@param arg1 string
-function ai.unlearn(arg1) end
+--- Undoes ai.learn.
+---@param species string The kind
+function ai.unlearn(species) end
 

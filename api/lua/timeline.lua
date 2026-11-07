@@ -3,98 +3,113 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Cutscenes and scripted sequences ([TIMELINE.md](TIMELINE.md)): `create{duration, wrap, tracks, events, markers, spans, clips, subs}` / `load(file)` → timeline, `play(tl [, {from, speed, wrap}])`, `pause`, `resume`, `stop`, `seek(tl, t [, fireEvents])`, `seekToMarker(tl, name)`, `speed(tl [, v])`, `time`, `duration`, `playing`, `finished`, `loops`, `bind(tl, target [, property], fn(property, value))`, `unbind`, `json(tl)`, `destroy`, `exists`, `count`; hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`, `TimelineLoop`
+--- Timelines (kke/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse,
+--- with tracks of keyframes for any property, events and markers at times, spans that are on for a
+--- while, animation clips and nested timelines. Values go to the functions you bind; the hooks
+--- TimelineEvent, TimelineMarker, TimelineActive, TimelineClip, TimelineDone and TimelineLoop
+--- follow it. A script's timelines go when it is unloaded; 256 at most.
 timeline = {}
 
----
----@param arg1 any
----@param arg2 string
----@param arg3? string
----@param arg4? function
-function timeline.bind(arg1, arg2, arg3, arg4) end
+--- fn(property, value): a number, a Vec, a quaternion {x, y, z, w} or a colour {r, g, b, a}. Binding again replaces it.
+---@param tl integer The timeline
+---@param target string A track's target
+---@param property? string Only this property
+---@param fn function fn(property, value)
+function timeline.bind(tl, target, property, fn) end
 
----
----@return integer
+--- 256 at most.
+---@return integer n Timelines
 function timeline.count() end
 
----
----@param arg1 table
----@return integer
-function timeline.create(arg1) end
+--- See docs/TIMELINE.md for every field. A mistake names its path ("tracks[0].keys[0]: needs t"). 256 timelines at most.
+---@param spec {duration?: number, wrap?: string, speed?: number, tracks?: table[], events?: table[], markers?: table[], spans?: table[], clips?: table[], subs?: table[]} The timeline
+---@return integer tl The timeline
+function timeline.create(spec) end
 
----
-function timeline.destroy() end
+--- Not from inside its own callbacks.
+---@param tl integer The timeline
+function timeline.destroy(tl) end
 
----
----@return number
-function timeline.duration() end
+--- One pass, without loops.
+---@param tl integer The timeline
+---@return number seconds Its length
+function timeline.duration(tl) end
 
----
----@param arg1 integer
----@return boolean
-function timeline.exists(arg1) end
+--- False after timeline.destroy or when its script reloaded.
+---@param tl integer The timeline
+---@return boolean exists It exists
+function timeline.exists(tl) end
 
----
----@return boolean
-function timeline.finished() end
+--- The TimelineDone hook ran.
+---@param tl integer The timeline
+---@return boolean finished It is over
+function timeline.finished(tl) end
 
----
----@return string
-function timeline.json() end
+--- timeline.load reads it back.
+---@param tl integer The timeline
+---@return string text JSON
+function timeline.json(tl) end
 
----
----@param arg1 string
----@return any
-function timeline.load(arg1) end
+--- The same fields as timeline.create.
+---@param file string "cutscenes/intro.json"
+---@return integer|nil tl The timeline
+---@return string|nil reason Can't open it, not JSON, or what is wrong
+function timeline.load(file) end
 
----
----@return integer
-function timeline.loops() end
+--- 0 on its first pass.
+---@param tl integer The timeline
+---@return integer n Loops
+function timeline.loops(tl) end
 
----
-function timeline.pause() end
+--- timeline.resume goes on.
+---@param tl integer The timeline
+function timeline.pause(tl) end
 
----
----@param arg1 any
----@param opts? {from?: number, speed?: number, wrap?: string}
-function timeline.play(arg1, opts) end
+--- The options change the timeline's speed and wrap from now on.
+---@param tl integer The timeline
+---@param opts? {from?: number, speed?: number, wrap?: string} How
+function timeline.play(tl, opts) end
 
----
----@return boolean
-function timeline.playing() end
+--- False when paused, stopped or finished.
+---@param tl integer The timeline
+---@return boolean playing It plays
+function timeline.playing(tl) end
 
----
-function timeline.resume() end
+--- Like play without starting over.
+---@param tl integer The timeline
+function timeline.resume(tl) end
 
----
----@param arg1 any
----@param arg2 number
----@param arg3? boolean
-function timeline.seek(arg1, arg2, arg3) end
+--- For scrubbing in an editor or skipping a cutscene.
+---@param tl integer The timeline
+---@param seconds number The time
+---@param fireEvents? boolean Default false
+function timeline.seek(tl, seconds, fireEvents) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3? boolean
----@return boolean
-function timeline.seekToMarker(arg1, arg2, arg3) end
+--- As timeline.seek.
+---@param tl integer The timeline
+---@param marker string The marker's name
+---@param fireEvents? boolean Default false
+---@return boolean found There is such a marker
+function timeline.seekToMarker(tl, marker, fireEvents) end
 
----
----@param arg1 any
----@param arg2 number
----@return number
-function timeline.speed(arg1, arg2) end
+--- 1 is normal speed.
+---@param tl integer The timeline
+---@param speed? number Omit to read
+---@return number speed Only when reading
+function timeline.speed(tl, speed) end
 
----
-function timeline.stop() end
+--- The TimelineActive and TimelineClip hooks hear of it.
+---@param tl integer The timeline
+function timeline.stop(tl) end
 
----
----@return number
-function timeline.time() end
+--- Within one loop.
+---@param tl integer The timeline
+---@return number seconds The time
+function timeline.time(tl) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3? string
-function timeline.unbind(arg1, arg2, arg3) end
+--- Values for it are dropped from then on.
+---@param tl integer The timeline
+---@param target string The target
+---@param property? string The property
+function timeline.unbind(tl, target, property) end
 

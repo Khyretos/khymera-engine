@@ -1,283 +1,303 @@
 table: timeline
-module: ''
-tip: ''
-doc: 'Cutscenes and scripted sequences ([TIMELINE.md](TIMELINE.md)): `create{duration, wrap, tracks, events, markers,
-  spans, clips, subs}` / `load(file)` → timeline, `play(tl [, {from, speed, wrap}])`, `pause`, `resume`, `stop`,
-  `seek(tl, t [, fireEvents])`, `seekToMarker(tl, name)`, `speed(tl [, v])`, `time`, `duration`, `playing`, `finished`,
-  `loops`, `bind(tl, target [, property], fn(property, value))`, `unbind`, `json(tl)`, `destroy`, `exists`, `count`;
-  hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`, `TimelineLoop`'
+module: ScriptTimeline
+tip: Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock.
+doc: |
+  Timelines (kke/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse,
+  with tracks of keyframes for any property, events and markers at times, spans that are on for a
+  while, animation clips and nested timelines. Values go to the functions you bind; the hooks
+  TimelineEvent, TimelineMarker, TimelineActive, TimelineClip, TimelineDone and TimelineLoop
+  follow it. A script's timelines go when it is unloaded; 256 at most.
+page: docs/TIMELINE.md
 functions:
-- name: bind
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-    optional: true
-  - name: arg4
-    type: function
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`bind(tl, target [, property], fn(property, value))`'
-  source: engine/src/ScriptTimeline.cpp:389
-- name: count
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`count`; hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`,
-    `TimelineLoop`'
-  source: engine/src/ScriptTimeline.cpp:421
 - name: create
-  tip: ''
-  doc: ''
+  tip: Builds a timeline from tracks, events, markers, spans, clips and subs; returns its id.
+  doc: 'See docs/TIMELINE.md for every field. A mistake names its path ("tracks[0].keys[0]: needs t"). 256 timelines
+    at most.'
   params:
-  - name: arg1
+  - name: spec
     type: table
-    doc: ''
+    doc: The timeline
+    fields:
+    - name: duration
+      type: number
+      optional: true
+      doc: 'Seconds (default: the last key)'
+    - name: wrap
+      type: string
+      optional: true
+      default: '"once"'
+      doc: '"once", "loop" or "pingpong"'
+    - name: speed
+      type: number
+      optional: true
+      default: '1'
+      doc: Negative plays backwards
+    - name: tracks
+      type: table[]
+      optional: true
+      doc: '{target, property, kind = "scalar"|"vec3"|"quat"|"color", keys = {{t, v, ease}}}'
+    - name: events
+      type: table[]
+      optional: true
+      doc: '{t, name, data}'
+    - name: markers
+      type: table[]
+      optional: true
+      doc: '{t, name}'
+    - name: spans
+      type: table[]
+      optional: true
+      doc: '{target, start, end}'
+    - name: clips
+      type: table[]
+      optional: true
+      doc: '{target, clip, start, end, loop, speed, blend}'
+    - name: subs
+      type: table[]
+      optional: true
+      doc: Nested timelines, started at a time
   returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`create{duration, wrap, tracks, events, markers, spans, clips, subs}`'
-  errors_seen:
-  - 'timeline.create: %s'
-  source: engine/src/ScriptTimeline.cpp:285
-- name: destroy
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`destroy`'
-  errors_seen:
-  - 'timeline.destroy: this timeline is ticking'
-  source: engine/src/ScriptTimeline.cpp:410
-- name: duration
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`duration`'
-  source: engine/src/ScriptTimeline.cpp:360
-- name: exists
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
+  - name: tl
     type: integer
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`exists`'
-  source: engine/src/ScriptTimeline.cpp:417
-- name: finished
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`finished`'
-  source: engine/src/ScriptTimeline.cpp:368
-- name: json
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`json(tl)`'
-  source: engine/src/ScriptTimeline.cpp:426
+    doc: The timeline
+  errors:
+  - timelines already (timeline.destroy the ones you are done with)
+  example: local door = timeline.create{duration = 6, tracks = {{target = "door", property = "height", keys = {{t
+    = 0, v = 0}, {t = 2, v = 3, ease = "smooth"}}}}}
 - name: load
-  tip: ''
-  doc: ''
+  tip: Builds a timeline from a JSON file in the game's folder; returns its id, or nil and why.
+  doc: The same fields as timeline.create.
   params:
-  - name: arg1
+  - name: file
     type: string
-    doc: ''
+    doc: '"cutscenes/intro.json"'
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`load(file)` → timeline'
-  source: engine/src/ScriptTimeline.cpp:294
-- name: loops
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`loops`'
-  source: engine/src/ScriptTimeline.cpp:372
-- name: pause
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`pause`'
-  source: engine/src/ScriptTimeline.cpp:327
+  - name: tl
+    type: integer|nil
+    doc: The timeline
+  - name: reason
+    type: string|nil
+    doc: Can't open it, not JSON, or what is wrong
 - name: play
-  tip: ''
-  doc: ''
+  tip: Plays a timeline (from a time, at a speed, wrapping); a finished one starts over.
+  doc: The options change the timeline's speed and wrap from now on.
   params:
-  - name: arg1
-    type: any
-    doc: ''
+  - &id001
+    name: tl
+    type: integer
+    doc: The timeline
   - name: opts
     type: table
-    doc: ''
+    optional: true
+    doc: How
     fields:
     - name: from
       type: number
       optional: true
-      doc: ''
+      doc: Seconds to start at
     - name: speed
       type: number
       optional: true
-      doc: ''
+      doc: 1 normal, negative backwards
     - name: wrap
       type: string
       optional: true
-      doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`play(tl [, {from, speed, wrap}])`'
-  errors_seen:
-  - 'timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"'
-  source: engine/src/ScriptTimeline.cpp:315
-- name: playing
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`playing`'
-  source: engine/src/ScriptTimeline.cpp:364
+      doc: '"once", "loop" or "pingpong"'
+  returns: &id002 []
+  errors:
+  - no timeline (destroyed, or its script was reloaded)
+  - wrap is "once", "loop" or "pingpong"
+  example: timeline.play(door, {speed = 2})
+- name: pause
+  tip: Pauses a timeline where it is.
+  doc: timeline.resume goes on.
+  params:
+  - *id001
+  returns: *id002
+  errors: &id003
+  - no timeline (destroyed, or its script was reloaded)
 - name: resume
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`resume`'
-  source: engine/src/ScriptTimeline.cpp:331
-- name: seek
-  tip: ''
-  doc: ''
+  tip: Plays a paused timeline on from where it is.
+  doc: Like play without starting over.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`seek(tl, t [, fireEvents])`'
-  errors_seen:
-  - 'timeline.seek: the time must be a number'
-  source: engine/src/ScriptTimeline.cpp:342
-- name: seekToMarker
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`seekToMarker(tl, name)`'
-  source: engine/src/ScriptTimeline.cpp:350
-- name: speed
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`speed(tl [, v])`'
-  errors_seen:
-  - 'timeline.speed: a number'
-  source: engine/src/ScriptTimeline.cpp:377
+  - *id001
+  returns: *id002
+  errors: *id003
 - name: stop
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`stop`'
-  source: engine/src/ScriptTimeline.cpp:335
+  tip: Stops a timeline; spans and clips that were on end.
+  doc: The TimelineActive and TimelineClip hooks hear of it.
+  params:
+  - *id001
+  returns: *id002
+  errors: *id003
+- name: seek
+  tip: Jumps to a time; every value is re-sent (events only when asked, and forwards).
+  doc: For scrubbing in an editor or skipping a cutscene.
+  params:
+  - *id001
+  - name: seconds
+    type: number
+    doc: The time
+  - name: fireEvents
+    type: boolean
+    optional: true
+    doc: Default false
+  returns: *id002
+  errors:
+  - no timeline (destroyed, or its script was reloaded)
+  - the time must be a number
+- name: seekToMarker
+  tip: Jumps to a named marker; false if there is none.
+  doc: As timeline.seek.
+  params:
+  - *id001
+  - name: marker
+    type: string
+    doc: The marker's name
+  - name: fireEvents
+    type: boolean
+    optional: true
+    doc: Default false
+  returns:
+  - name: found
+    type: boolean
+    doc: There is such a marker
+  errors: *id003
+  example: timeline.seekToMarker(intro, "act2")
 - name: time
-  tip: ''
-  doc: ''
+  tip: Where the timeline is, in seconds.
+  doc: Within one loop.
+  params:
+  - *id001
+  returns:
+  - name: seconds
+    type: number
+    doc: The time
+  errors: *id003
+- name: duration
+  tip: How long the timeline is, in seconds.
+  doc: One pass, without loops.
+  params:
+  - *id001
+  returns:
+  - name: seconds
+    type: number
+    doc: Its length
+  errors: *id003
+- name: playing
+  tip: True while the timeline plays.
+  doc: False when paused, stopped or finished.
+  params:
+  - *id001
+  returns:
+  - name: playing
+    type: boolean
+    doc: It plays
+  errors: *id003
+- name: finished
+  tip: True once a "once" timeline has reached its end.
+  doc: The TimelineDone hook ran.
+  params:
+  - *id001
+  returns:
+  - name: finished
+    type: boolean
+    doc: It is over
+  errors: *id003
+- name: loops
+  tip: How many times the timeline has looped (or ping-ponged).
+  doc: 0 on its first pass.
+  params:
+  - *id001
+  returns:
+  - name: n
+    type: integer
+    doc: Loops
+  errors: *id003
+- name: speed
+  tip: Reads or sets a timeline's speed; negative plays backwards.
+  doc: 1 is normal speed.
+  params:
+  - *id001
+  - name: speed
+    type: number
+    optional: true
+    doc: Omit to read
+  returns:
+  - name: speed
+    type: number
+    doc: Only when reading
+  errors:
+  - no timeline (destroyed, or its script was reloaded)
+  - a number
+- name: bind
+  tip: Gives a target's values (or one property's) to a function as the timeline plays.
+  doc: 'fn(property, value): a number, a Vec, a quaternion {x, y, z, w} or a colour {r, g, b, a}. Binding again
+    replaces it.'
+  params:
+  - *id001
+  - name: target
+    type: string
+    doc: A track's target
+  - name: property
+    type: string
+    optional: true
+    doc: Only this property
+  - name: fn
+    type: function
+    doc: fn(property, value)
+  returns: *id002
+  errors: *id003
+  example: timeline.bind(door, "hero", "position", function(_, pos) models.move(hero, pos) end)
+- name: unbind
+  tip: Removes the function bound to a target (or one of its properties).
+  doc: Values for it are dropped from then on.
+  params:
+  - *id001
+  - name: target
+    type: string
+    doc: The target
+  - name: property
+    type: string
+    optional: true
+    doc: The property
+  returns: *id002
+  errors: *id003
+- name: json
+  tip: The timeline as JSON text (to save, or to show in the editor).
+  doc: timeline.load reads it back.
+  params:
+  - *id001
+  returns:
+  - name: text
+    type: string
+    doc: JSON
+  errors: *id003
+- name: destroy
+  tip: Removes a timeline and its bound functions.
+  doc: Not from inside its own callbacks.
+  params:
+  - *id001
+  returns: *id002
+  errors:
+  - no timeline (destroyed, or its script was reloaded)
+  - this timeline is ticking
+- name: exists
+  tip: True when the id is a timeline that still exists.
+  doc: False after timeline.destroy or when its script reloaded.
+  params:
+  - name: tl
+    type: integer
+    doc: The timeline
+  returns:
+  - name: exists
+    type: boolean
+    doc: It exists
+- name: count
+  tip: How many timelines exist now, every script's.
+  doc: 256 at most.
   params: []
   returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`time`'
-  source: engine/src/ScriptTimeline.cpp:356
-- name: unbind
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`unbind`'
-  source: engine/src/ScriptTimeline.cpp:401
+  - name: n
+    type: integer
+    doc: Timelines

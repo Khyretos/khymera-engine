@@ -3,8 +3,8 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 440,
-  "draft": 117,
+  "documented": 514,
+  "draft": 43,
   "missing": 1
  },
  "tables": [
@@ -702,38 +702,41 @@
   {
    "id": "lua-table:ai",
    "name": "ai",
-   "module": "",
-   "tip": "",
-   "doc": "Creatures with a mind (\"Creatures\" below, docs/AI.md \"Lua\"): `add(inst, species)`, orders `goTo/follow/attack/hold/flee/fetch/free`, `anims(inst, {idle, walk, run, ...})`, `actor(id, pos [, species, velocity])`, `doing`, `need`, `knows`, `noise`, ...",
+   "module": "AiScript",
+   "tip": "Creature minds - senses, needs, moods and actions; orders; learning from examples.",
+   "doc": "Creature AI (kke/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry,\nthirsty and tired, has a character (boldness, curiosity, aggression, sociability) and picks\nits own action by utility. Orders (goTo, follow, attack...) override that until ai.free. A\nspecies can learn from examples a player shows it. The hooks Spotted, LostSight, Heard,\nScared, Calmed, Attacks, Arrived, StartsDoing, Crosses and Lands follow it.\n",
+   "page": "docs/AI.md",
    "functions": [
     {
      "id": "lua:ai.actor",
      "name": "actor",
      "qualified": "ai.actor",
-     "signature": "ai.actor(arg1, arg2, arg3?, arg4)",
-     "tip": "",
-     "doc": "",
+     "signature": "ai.actor(id, pos, species?, velocity?)",
+     "tip": "Something minds see but don't steer (the player, a car); call it every frame.",
+     "doc": "Use ids from 1,000,000 up, clear of model ids. The species (default \"farmer\") decides how others feel about it.",
      "params": [
       {
-       "name": "arg1",
+       "name": "id",
        "type": "integer",
-       "doc": ""
+       "doc": "1000000 and up"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where it is"
       },
       {
-       "name": "arg3",
+       "name": "species",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "doc": "Its species",
+       "optional": true,
+       "default": "\"farmer\""
       },
       {
-       "name": "arg4",
+       "name": "velocity",
        "type": "Vec",
-       "doc": ""
+       "doc": "How it moves (m/s)",
+       "optional": true
       }
      ],
      "returns": [],
@@ -742,32 +745,38 @@
       "engine/src/modules/ScriptBindings.cpp:2427"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
+     "errors": [
+      "an actor's id is a number from 1000000 up (clear of model ids)",
+      "isn't a species (ai.species())"
+     ]
     },
     {
      "id": "lua:ai.add",
      "name": "add",
      "qualified": "ai.add",
-     "signature": "ai.add(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "Gives a thing a mind: it sees, hears, gets hungry and decides for itself",
+     "signature": "ai.add(thing, species?) -> ok",
+     "tip": "Gives a thing a mind as a species - it sees, hears, gets hungry and decides itself.",
+     "doc": "Adding it again changes its species. False when the thing has no place in the world or the species is unknown.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model a script spawned"
       },
       {
-       "name": "arg2",
+       "name": "species",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "doc": "A species id (ai.species())",
+       "optional": true,
+       "default": "\"sheep\""
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It has a mind now"
       }
      ],
      "side": "client",
@@ -775,26 +784,26 @@
       "engine/src/ai/AiScript.cpp:43"
      ],
      "stability": "stable",
-     "node": "Bring to life as",
-     "review": "draft"
+     "example": "ai.add(sheep, \"sheep\")",
+     "node": "Bring to life as"
     },
     {
      "id": "lua:ai.anims",
      "name": "anims",
      "qualified": "ai.anims",
-     "signature": "ai.anims(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "ai.anims(thing, clips)",
+     "tip": "Which of the model's clips play for what the creature does (idle, walk, run...).",
+     "doc": "Anything left out plays the nearest one given (run, then walk, then idle).",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "InstanceId",
+       "doc": "A model this script spawned"
       },
       {
-       "name": "arg2",
+       "name": "clips",
        "type": "table",
-       "doc": ""
+       "doc": "{idle = \"Idle\", walk = \"Walk\", run = \"Run\", attack = \"Punch\", ...}"
       }
      ],
      "returns": [],
@@ -803,37 +812,51 @@
       "engine/src/modules/ScriptBindings.cpp:2443"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
+     "errors": [
+      "is not a model spawned by a script",
+      "the model has no clip named (see models.clips)"
+     ]
     },
     {
      "id": "lua:ai.attack",
      "name": "attack",
      "qualified": "ai.attack",
-     "signature": "ai.attack()",
-     "tip": "",
-     "doc": "Goes for someone until told otherwise",
-     "params": [],
+     "signature": "ai.attack(thing, target)",
+     "tip": "Goes for someone until told otherwise.",
+     "doc": "An order, until ai.free.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      },
+      {
+       "name": "target",
+       "type": "Thing",
+       "doc": "Whom"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ai/AiScript.cpp:50"
      ],
      "stability": "stable",
-     "node": "Attack",
-     "review": "draft"
+     "node": "Attack"
     },
     {
      "id": "lua:ai.defineSpecies",
      "name": "defineSpecies",
      "qualified": "ai.defineSpecies",
-     "signature": "ai.defineSpecies(arg1)",
-     "tip": "",
-     "doc": "Adds or changes a species from a table (the same keys as a species file, docs/AI.md)",
+     "signature": "ai.defineSpecies(species)",
+     "tip": "Adds or changes a species from a table (the keys of a species file).",
+     "doc": "Starts from the species of the same id when there is one. See docs/AI.md for the keys.",
      "params": [
       {
-       "name": "arg1",
+       "name": "species",
        "type": "table",
-       "doc": ""
+       "doc": "{id = \"wolf\", ...}"
       }
      ],
      "returns": [],
@@ -842,20 +865,29 @@
       "engine/src/ai/AiScript.cpp:86"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "what is wrong with the table"
+     ]
     },
     {
      "id": "lua:ai.doing",
      "name": "doing",
      "qualified": "ai.doing",
-     "signature": "ai.doing() -> string",
-     "tip": "",
-     "doc": "The action it chose: \"graze\", \"flee\", \"investigate\", ...",
-     "params": [],
+     "signature": "ai.doing(thing) -> action",
+     "tip": "The action it chose (\"graze\", \"flee\", \"investigate\"...), or nil without a mind.",
+     "doc": "The StartsDoing hook runs when it changes.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      }
+     ],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "action",
+       "type": "string|nil",
+       "doc": "The action"
       }
      ],
      "side": "client",
@@ -863,32 +895,32 @@
       "engine/src/ai/AiScript.cpp:67"
      ],
      "stability": "stable",
-     "node": "What is it doing",
-     "review": "draft"
+     "node": "What is it doing"
     },
     {
      "id": "lua:ai.feel",
      "name": "feel",
      "qualified": "ai.feel",
-     "signature": "ai.feel(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "How it feels about someone: friendly, curious, fear, hostile, hunt, ignore",
+     "signature": "ai.feel(thing, other, attitude?)",
+     "tip": "How it feels about someone (friendly, curious, fear, hostile, hunt, ignore).",
+     "doc": "Over what its species and team say.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "other",
+       "type": "Thing",
+       "doc": "About whom"
       },
       {
-       "name": "arg3",
+       "name": "attitude",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "doc": "The feeling",
+       "optional": true,
+       "default": "\"friendly\""
       }
      ],
      "returns": [],
@@ -897,32 +929,35 @@
       "engine/src/ai/AiScript.cpp:73"
      ],
      "stability": "stable",
-     "node": "Feel about",
-     "review": "draft"
+     "errors": [
+      "isn't a feeling (friendly, curious, fear, hostile, hunt, ignore)"
+     ],
+     "node": "Feel about"
     },
     {
      "id": "lua:ai.fetch",
      "name": "fetch",
      "qualified": "ai.fetch",
-     "signature": "ai.fetch(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "Goes to a thing; \"Arrived\" happens when it gets there",
+     "signature": "ai.fetch(thing, target, run?)",
+     "tip": "Goes to a thing; the Arrived hook runs when it gets there.",
+     "doc": "An order, until ai.free.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "target",
+       "type": "Thing",
+       "doc": "What"
       },
       {
-       "name": "arg3",
+       "name": "run",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "Run",
+       "optional": true,
+       "default": "true"
       }
      ],
      "returns": [],
@@ -931,83 +966,115 @@
       "engine/src/ai/AiScript.cpp:56"
      ],
      "stability": "stable",
-     "node": "Go and get",
-     "review": "draft"
+     "node": "Go and get"
     },
     {
      "id": "lua:ai.flee",
      "name": "flee",
      "qualified": "ai.flee",
-     "signature": "ai.flee()",
-     "tip": "",
-     "doc": "Runs away from someone until far enough",
-     "params": [],
+     "signature": "ai.flee(thing, from)",
+     "tip": "Runs away from someone until far enough.",
+     "doc": "An order, until ai.free.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      },
+      {
+       "name": "from",
+       "type": "Thing",
+       "doc": "From whom"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ai/AiScript.cpp:54"
      ],
      "stability": "stable",
-     "node": "Run away from",
-     "review": "draft"
+     "node": "Run away from"
     },
     {
      "id": "lua:ai.follow",
      "name": "follow",
      "qualified": "ai.follow",
-     "signature": "ai.follow()",
-     "tip": "",
-     "doc": "Stays close to someone wherever they go",
-     "params": [],
+     "signature": "ai.follow(thing, leader, distance?)",
+     "tip": "Stays close to someone wherever they go.",
+     "doc": "An order, until ai.free.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      },
+      {
+       "name": "leader",
+       "type": "Thing",
+       "doc": "Whom"
+      },
+      {
+       "name": "distance",
+       "type": "number",
+       "doc": "How close, metres",
+       "optional": true,
+       "default": "2.5"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ai/AiScript.cpp:48"
      ],
      "stability": "stable",
-     "node": "Follow",
-     "review": "draft"
+     "node": "Follow"
     },
     {
      "id": "lua:ai.free",
      "name": "free",
      "qualified": "ai.free",
-     "signature": "ai.free()",
-     "tip": "",
-     "doc": "Forgets its orders and goes back to its own life",
-     "params": [],
+     "signature": "ai.free(thing)",
+     "tip": "Forgets its orders and goes back to its own life.",
+     "doc": "It decides for itself again.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ai/AiScript.cpp:58"
      ],
      "stability": "stable",
-     "node": "Do as it likes",
-     "review": "draft"
+     "node": "Do as it likes"
     },
     {
      "id": "lua:ai.goTo",
      "name": "goTo",
      "qualified": "ai.goTo",
-     "signature": "ai.goTo(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "Walks (or runs) somewhere and stays there",
+     "signature": "ai.goTo(thing, pos, run?)",
+     "tip": "Walks (or runs) somewhere and stays there.",
+     "doc": "An order: it keeps it until told otherwise or ai.free.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where"
       },
       {
-       "name": "arg3",
+       "name": "run",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "Run",
+       "optional": true,
+       "default": "false"
       }
      ],
      "returns": [],
@@ -1016,26 +1083,29 @@
       "engine/src/ai/AiScript.cpp:46"
      ],
      "stability": "stable",
-     "node": "Go to",
-     "review": "draft"
+     "errors": [
+      "the position must be real numbers"
+     ],
+     "node": "Go to"
     },
     {
      "id": "lua:ai.hold",
      "name": "hold",
      "qualified": "ai.hold",
-     "signature": "ai.hold(arg1, arg2)",
-     "tip": "",
-     "doc": "Stays put (here, or at a place) and faces trouble",
+     "signature": "ai.hold(thing, pos?)",
+     "tip": "Stays put (here, or at a place) and faces trouble.",
+     "doc": "An order, until ai.free.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where",
+       "optional": true
       }
      ],
      "returns": [],
@@ -1044,21 +1114,35 @@
       "engine/src/ai/AiScript.cpp:52"
      ],
      "stability": "stable",
-     "node": "Stay",
-     "review": "draft"
+     "errors": [
+      "the position must be real numbers"
+     ],
+     "node": "Stay"
     },
     {
      "id": "lua:ai.knows",
      "name": "knows",
      "qualified": "ai.knows",
-     "signature": "ai.knows() -> boolean",
-     "tip": "",
-     "doc": "Whether it has noticed someone (seen, heard or smelled)",
-     "params": [],
+     "signature": "ai.knows(thing, other) -> knows",
+     "tip": "Whether it has noticed someone (seen, heard or smelled).",
+     "doc": "Memories fade: LostSight runs when it loses track.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      },
+      {
+       "name": "other",
+       "type": "Thing",
+       "doc": "Whom"
+      }
+     ],
      "returns": [
       {
+       "name": "knows",
        "type": "boolean",
-       "doc": ""
+       "doc": "It knows"
       }
      ],
      "side": "client",
@@ -1066,27 +1150,27 @@
       "engine/src/ai/AiScript.cpp:69"
      ],
      "stability": "stable",
-     "node": "Knows about",
-     "review": "draft"
+     "node": "Knows about"
     },
     {
      "id": "lua:ai.learn",
      "name": "learn",
      "qualified": "ai.learn",
-     "signature": "ai.learn(arg1) -> number",
-     "tip": "",
-     "doc": "Its kind learns from every example so far and from now on leans towards it. How many it gets right (0 to 1)",
+     "signature": "ai.learn(species) -> right",
+     "tip": "Its kind learns from every example so far; returns how many it gets right (0..1).",
+     "doc": "From now on that species leans towards what it was shown.",
      "params": [
       {
-       "name": "arg1",
+       "name": "species",
        "type": "string",
-       "doc": ""
+       "doc": "The kind"
       }
      ],
      "returns": [
       {
+       "name": "right",
        "type": "number",
-       "doc": ""
+       "doc": "0..1 of the examples it gets right"
       }
      ],
      "side": "client",
@@ -1094,32 +1178,32 @@
       "engine/src/ai/AiScript.cpp:79"
      ],
      "stability": "stable",
-     "node": "Learn from what it was shown",
-     "review": "draft"
+     "node": "Learn from what it was shown"
     },
     {
      "id": "lua:ai.need",
      "name": "need",
      "qualified": "ai.need",
-     "signature": "ai.need(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "Hunger, thirst or tiredness now (0 to 1)",
+     "signature": "ai.need(thing, need) -> value",
+     "tip": "Hunger, thirst or tiredness now (0 to 1), or nil.",
+     "doc": "nil when it has no mind or no such need.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "need",
        "type": "string",
-       "doc": ""
+       "doc": "\"hunger\", \"thirst\" or \"tiredness\""
       }
      ],
      "returns": [
       {
-       "type": "number",
-       "doc": ""
+       "name": "value",
+       "type": "number|nil",
+       "doc": "0..1"
       }
      ],
      "side": "client",
@@ -1127,21 +1211,33 @@
       "engine/src/ai/AiScript.cpp:65"
      ],
      "stability": "stable",
-     "node": "How much it needs",
-     "review": "draft"
+     "node": "How much it needs"
     },
     {
      "id": "lua:ai.noise",
      "name": "noise",
      "qualified": "ai.noise",
-     "signature": "ai.noise(arg1)",
-     "tip": "",
-     "doc": "A sound everyone near enough hears (a bark is 25, footsteps 2)",
+     "signature": "ai.noise(pos, loudness?, by?)",
+     "tip": "A sound every mind near enough hears (a bark is 25, footsteps 2).",
+     "doc": "Minds that hear it get the Heard hook and may come to look.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where"
+      },
+      {
+       "name": "loudness",
+       "type": "number",
+       "doc": "How loud",
+       "optional": true,
+       "default": "20"
+      },
+      {
+       "name": "by",
+       "type": "Thing",
+       "doc": "Who made it",
+       "optional": true
       }
      ],
      "returns": [],
@@ -1150,21 +1246,28 @@
       "engine/src/ai/AiScript.cpp:59"
      ],
      "stability": "stable",
-     "node": "Make a noise",
-     "review": "draft"
+     "example": "ai.noise(Vec(4, 0, 2), 25, dog)",
+     "node": "Make a noise"
     },
     {
      "id": "lua:ai.remove",
      "name": "remove",
      "qualified": "ai.remove",
-     "signature": "ai.remove() -> boolean",
-     "tip": "",
-     "doc": "Takes a thing's mind away again (it stands still)",
-     "params": [],
+     "signature": "ai.remove(thing) -> removed",
+     "tip": "Takes a thing's mind away (it stands still); false if it had none.",
+     "doc": "Its orders and memories go too.",
+     "params": [
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
+      }
+     ],
      "returns": [
       {
+       "name": "removed",
        "type": "boolean",
-       "doc": ""
+       "doc": "It had a mind"
       }
      ],
      "side": "client",
@@ -1172,38 +1275,39 @@
       "engine/src/ai/AiScript.cpp:45"
      ],
      "stability": "stable",
-     "node": "Stop thinking",
-     "review": "draft"
+     "node": "Stop thinking"
     },
     {
      "id": "lua:ai.setInput",
      "name": "setInput",
      "qualified": "ai.setInput",
-     "signature": "ai.setInput(arg1, arg2, arg3?) -> boolean",
-     "tip": "",
-     "doc": "A number its own decisions can use (\"health\", \"loyalty\", ...)",
+     "signature": "ai.setInput(thing, name, value?) -> ok",
+     "tip": "A number its own decisions can use (\"health\", \"loyalty\"...); false if it has no mind.",
+     "doc": "Species actions can score by it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The input"
       },
       {
-       "name": "arg3",
+       "name": "value",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "doc": "Its value",
+       "optional": true,
+       "default": "1"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "Set"
       }
      ],
      "side": "client",
@@ -1211,26 +1315,30 @@
       "engine/src/ai/AiScript.cpp:75"
      ],
      "stability": "stable",
-     "node": "Set a feeling",
-     "review": "draft"
+     "node": "Set a feeling"
     },
     {
      "id": "lua:ai.setMood",
      "name": "setMood",
      "qualified": "ai.setMood",
-     "signature": "ai.setMood(arg1, arg2)",
-     "tip": "",
-     "doc": "Sets boldness, curiosity, aggression or sociability (0 to 1)",
+     "signature": "ai.setMood(thing, trait, value)",
+     "tip": "Sets boldness, curiosity, aggression or sociability, 0 to 1.",
+     "doc": "Its character: how it reacts to what it senses.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "trait",
        "type": "string",
-       "doc": ""
+       "doc": "\"boldness\", \"curiosity\", \"aggression\" or \"sociability\""
+      },
+      {
+       "name": "value",
+       "type": "number",
+       "doc": "0..1"
       }
      ],
      "returns": [],
@@ -1239,32 +1347,42 @@
       "engine/src/ai/AiScript.cpp:61"
      ],
      "stability": "stable",
-     "node": "Change mood",
-     "review": "draft"
+     "errors": [
+      "isn't a mood (boldness, curiosity, aggression, sociability)"
+     ],
+     "node": "Change mood"
     },
     {
      "id": "lua:ai.setNeed",
      "name": "setNeed",
      "qualified": "ai.setNeed",
-     "signature": "ai.setNeed(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "Sets hunger, thirst or tiredness (0 = fine, 1 = desperate)",
+     "signature": "ai.setNeed(thing, need, value?) -> ok",
+     "tip": "Sets hunger, thirst or tiredness (0 fine, 1 desperate); false if it has no such need.",
+     "doc": "Needs grow by themselves; it goes to eat, drink or rest.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "need",
        "type": "string",
-       "doc": ""
+       "doc": "\"hunger\", \"thirst\" or \"tiredness\""
+      },
+      {
+       "name": "value",
+       "type": "number",
+       "doc": "0..1",
+       "optional": true,
+       "default": "1"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It has that need"
       }
      ],
      "side": "client",
@@ -1272,27 +1390,27 @@
       "engine/src/ai/AiScript.cpp:63"
      ],
      "stability": "stable",
-     "node": "Set need",
-     "review": "draft"
+     "node": "Set need"
     },
     {
      "id": "lua:ai.setTeam",
      "name": "setTeam",
      "qualified": "ai.setTeam",
-     "signature": "ai.setTeam(arg1, arg2?)",
-     "tip": "",
-     "doc": "Same team: friends. Different teams: enemies. 0: no team",
+     "signature": "ai.setTeam(thing, team?)",
+     "tip": "Puts it on a team - same team friends, different teams enemies, 0 no team.",
+     "doc": "Teams decide who fights whom.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "team",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "doc": "0 for none",
+       "optional": true,
+       "default": "1"
       }
      ],
      "returns": [],
@@ -1301,53 +1419,53 @@
       "engine/src/ai/AiScript.cpp:71"
      ],
      "stability": "stable",
-     "node": "Put on team",
-     "review": "draft"
+     "node": "Put on team"
     },
     {
      "id": "lua:ai.species",
      "name": "species",
      "qualified": "ai.species",
-     "signature": "ai.species() -> any",
-     "tip": "",
-     "doc": "Every species id: { \"sheep\", \"cow\", ... }",
+     "signature": "ai.species() -> ids",
+     "tip": "Every species id ({\"sheep\", \"cow\", ...}).",
+     "doc": "Built-in ones and those from ai.defineSpecies or species files.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ids",
+       "type": "string[]",
+       "doc": "Species ids"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ai/AiScript.cpp:85"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:ai.teach",
      "name": "teach",
      "qualified": "ai.teach",
-     "signature": "ai.teach(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "\"In a moment like this, do that\": one example for its kind (graze, flee, rest, ...)",
+     "signature": "ai.teach(thing, action) -> ok",
+     "tip": "\"In a moment like this, do that\" - one example for its kind; false if unknown.",
+     "doc": "The example is what it senses now with that action. ai.learn uses them.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "thing",
+       "type": "Thing",
+       "doc": "A model with a mind (ai.add)"
       },
       {
-       "name": "arg2",
+       "name": "action",
        "type": "string",
-       "doc": ""
+       "doc": "\"graze\", \"flee\", \"rest\"..."
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "Taken"
       }
      ],
      "side": "client",
@@ -1355,21 +1473,20 @@
       "engine/src/ai/AiScript.cpp:77"
      ],
      "stability": "stable",
-     "node": "Show what to do",
-     "review": "draft"
+     "node": "Show what to do"
     },
     {
      "id": "lua:ai.unlearn",
      "name": "unlearn",
      "qualified": "ai.unlearn",
-     "signature": "ai.unlearn(arg1)",
-     "tip": "",
-     "doc": "Back to its instincts (the examples are kept)",
+     "signature": "ai.unlearn(species)",
+     "tip": "Back to its kind's instincts (the examples are kept).",
+     "doc": "Undoes ai.learn.",
      "params": [
       {
-       "name": "arg1",
+       "name": "species",
        "type": "string",
-       "doc": ""
+       "doc": "The kind"
       }
      ],
      "returns": [],
@@ -1378,8 +1495,7 @@
       "engine/src/ai/AiScript.cpp:82"
      ],
      "stability": "stable",
-     "node": "Forget what it learned",
-     "review": "draft"
+     "node": "Forget what it learned"
     }
    ]
   },
@@ -15206,42 +15322,23 @@
   {
    "id": "lua-table:terrain",
    "name": "terrain",
-   "module": "",
-   "tip": "",
-   "doc": "Hills and valleys ([TERRAIN.md](TERRAIN.md)): `create{size, resolution, pos, height, seed, ridged, image, flat, layers, saved}` → true, `height(x, z)` → y, on, `ground(pos)`, `normal`, `slope`, `raise/lower(pos, radius, metres)`, `smooth(pos, radius [, strength])`, `flatten(pos, radius [, height, strength])`, `paint(pos, radius, layer [, strength])`, `scatter{model, density, layer, maxSlope, scale, align, solid, clear}` → group, count, `unscatter(group)`, `scattered()`, `layer(layer, {name, color, texture, scale, tint, roughness})`, `look{textured, heightBlend, triplanar, detiling, virtual, texelsPerMetre, liveSteepness, bakesPerFrame}` (virtual = the layers baked into a virtual texture), `virtualStats()` → {pages, capacity, wanted, missing, made, mipBias, atlasMb, ...} or nil, `hole(pos, radius [, cut])` → hole samples, `isHole(x, z)`, `info`, `remove` Keeping and weathering: `save(name)` → `terrain/<name>.kkterrain` (heights and paint; `create{saved = name}` loads it), `erode{droplets, seed, ...}` (rain wearing valleys), `river{source, width, depth, layer}` → its points (a channel down to the edge or a lake), `biomes{seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}` (layers painted by where they are).",
+   "module": "ScriptTerrain",
+   "tip": "Terrain - hills from noise or a picture, sculpting, painting, erosion, scatter, grass.",
+   "doc": "Terrain (kke/Terrain.h, docs/TERRAIN.md). One heightmap terrain per game, from noise, a\ngreyscale picture or flat, with up to four painted layers (grass, rock, dirt, snow), sculpting\nbrushes, holes, erosion, rivers and biome painting, scattered models and grass that bends in\nthe wind; or a streamed world of tiles. The script that made it changes it; every script can\nread it (height, normal, slope, ground, info).\n",
+   "page": "docs/TERRAIN.md",
    "functions": [
     {
      "id": "lua:terrain.biomes",
      "name": "biomes",
      "qualified": "terrain.biomes",
      "signature": "terrain.biomes(opts)",
-     "tip": "",
-     "doc": "",
+     "tip": "Paints the land by height, slope and moisture rules (snow up high, rock on cliffs).",
+     "doc": "The rules in order, first fit wins; ranges blend over blend of their width. Run it after erosion and rivers.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
-       "fields": [
-        {
-         "name": "blend",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "scale",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "seed",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        }
-       ]
+       "doc": "{seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}"
       }
      ],
      "returns": [],
@@ -15250,6 +15347,12 @@
       "engine/src/ScriptTerrain.cpp:914"
      ],
      "stability": "stable",
+     "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "give at least one rule"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15259,119 +15362,136 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 79
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.create",
      "name": "create",
      "qualified": "terrain.create",
-     "signature": "terrain.create(opts) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.create(opts?) -> ok, reason",
+     "tip": "Makes the game's terrain - noise hills, a heightmap picture or flat; true, or nil and why.",
+     "doc": "One terrain per game; calling it again from the same script replaces it. saved = \"name\" loads terrain/name.kkterrain (terrain.save).",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The land",
+       "optional": true,
        "fields": [
         {
-         "name": "feature",
+         "name": "size",
          "type": "number",
+         "doc": "Metres across (square)",
          "optional": true,
-         "doc": ""
+         "default": "256"
         },
         {
-         "name": "flat",
-         "type": "boolean",
+         "name": "resolution",
+         "type": "integer",
+         "doc": "Heights per side, at most 1025",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "height",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "image",
-         "type": "string",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "layers",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "octaves",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "default": "257"
         },
         {
          "name": "pos",
          "type": "Vec",
+         "doc": "The middle; its y is the lowest point",
          "optional": true,
-         "doc": ""
+         "default": "Vec(0, 0, 0)"
         },
         {
-         "name": "resolution",
+         "name": "height",
          "type": "number",
+         "doc": "Metres lowest to highest",
          "optional": true,
-         "doc": ""
+         "default": "20"
         },
         {
-         "name": "ridged",
-         "type": "boolean",
+         "name": "seed",
+         "type": "integer",
+         "doc": "Same seed, same land",
          "optional": true,
-         "doc": ""
+         "default": "1"
         },
         {
-         "name": "rock",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "rockSlope",
+         "name": "feature",
          "type": "number",
+         "doc": "Metres across the biggest hills (a quarter of size)",
+         "optional": true
+        },
+        {
+         "name": "octaves",
+         "type": "integer",
+         "doc": "Layers of finer detail",
          "optional": true,
-         "doc": ""
+         "default": "5"
         },
         {
          "name": "roughness",
          "type": "number",
+         "doc": "0.3 soft, 0.7 rocky",
          "optional": true,
-         "doc": ""
+         "default": "0.5"
+        },
+        {
+         "name": "ridged",
+         "type": "boolean",
+         "doc": "Mountain ridges",
+         "optional": true,
+         "default": "false"
+        },
+        {
+         "name": "image",
+         "type": "string",
+         "doc": "A greyscale heightmap picture",
+         "optional": true
+        },
+        {
+         "name": "flat",
+         "type": "boolean",
+         "doc": "No hills: sculpt it yourself",
+         "optional": true,
+         "default": "false"
         },
         {
          "name": "saved",
          "type": "string",
-         "optional": true,
-         "doc": ""
+         "doc": "Load a terrain.save file",
+         "optional": true
         },
         {
-         "name": "seed",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "layers",
+         "type": "table[]",
+         "doc": "Up to four {name, color, texture, scale, tint, roughness}",
+         "optional": true
         },
         {
-         "name": "size",
-         "type": "number",
+         "name": "rock",
+         "type": "boolean",
+         "doc": "Steep slopes show layer 2",
          "optional": true,
-         "doc": ""
+         "default": "true"
+        },
+        {
+         "name": "rockSlope",
+         "type": "number",
+         "doc": "Degrees for rock",
+         "optional": true,
+         "default": "38"
         }
        ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean|nil",
+       "doc": "true when made"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
@@ -15379,6 +15499,7 @@
       "engine/src/ScriptTerrain.cpp:601"
      ],
      "stability": "stable",
+     "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
      "examples": [
       {
        "path": "docs/cookbook/recipes/living_sky.lua",
@@ -15404,78 +15525,44 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 196
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.erode",
      "name": "erode",
      "qualified": "terrain.erode",
      "signature": "terrain.erode(opts?)",
-     "tip": "",
-     "doc": "",
+     "tip": "Rains on the land - valleys cut in, ridges sharpen, fans of sediment form.",
+     "doc": "About a second for 100,000 drops on a 257-height terrain. Run it once after create, before placing things. Options: lifetime 40, inertia 0.05, capacity 4, erosion and deposition 0.3, evaporation 0.01, radius 3.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The rain",
+       "optional": true,
        "fields": [
         {
-         "name": "capacity",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "deposition",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
          "name": "droplets",
-         "type": "number",
+         "type": "integer",
+         "doc": "Drops",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "erosion",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "evaporation",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "inertia",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "lifetime",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "radius",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "default": "50000"
         },
         {
          "name": "seed",
-         "type": "number",
+         "type": "integer",
+         "doc": "Where they land",
          "optional": true,
-         "doc": ""
+         "default": "1"
+        },
+        {
+         "name": "radius",
+         "type": "integer",
+         "doc": "Samples worn round a drop",
+         "optional": true,
+         "default": "3"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [],
@@ -15484,6 +15571,11 @@
       "engine/src/ScriptTerrain.cpp:873"
      ],
      "stability": "stable",
+     "example": "terrain.erode{droplets = 100000, seed = 2}",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15493,21 +15585,21 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 74
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.exists",
      "name": "exists",
      "qualified": "terrain.exists",
-     "signature": "terrain.exists() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.exists() -> exists",
+     "tip": "True when there is a terrain made with terrain.create.",
+     "doc": "Any script can ask.",
      "params": [],
      "returns": [
       {
+       "name": "exists",
        "type": "boolean",
-       "doc": ""
+       "doc": "There is one"
       }
      ],
      "side": "client",
@@ -15524,37 +15616,36 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 63
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.flatten",
      "name": "flatten",
      "qualified": "terrain.flatten",
-     "signature": "terrain.flatten(arg1, arg2, arg3?, arg4?)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.flatten(pos, radius, height?, strength?)",
+     "tip": "Levels the ground in a circle (a pad for a house); height defaults to pos.y.",
+     "doc": "The inner 60% is exactly level, the rest blends.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
+       "name": "radius",
        "type": "number",
-       "doc": "",
+       "doc": "Metres, above 0"
+      },
+      {
+       "name": "height",
+       "type": "number",
+       "doc": "World height",
        "optional": true
       },
       {
-       "name": "arg4",
+       "name": "strength",
        "type": "number",
-       "doc": "",
+       "doc": "0..1",
        "optional": true
       }
      ],
@@ -15564,6 +15655,12 @@
       "engine/src/ScriptTerrain.cpp:972"
      ],
      "stability": "stable",
+     "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/valley.lua",
@@ -15577,88 +15674,118 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 76
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.grass",
      "name": "grass",
      "qualified": "terrain.grass",
-     "signature": "terrain.grass(opts?)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.grass(opts?) -> group, count",
+     "tip": "Grows tufts of grass that bend in the wind; returns the group and count.",
+     "doc": "scatter's fields (no model) with grass defaults (density 300, max 30000, maxSlope 40, sway 1), plus height, color and blades.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The grass",
+       "optional": true,
        "fields": [
-        {
-         "name": "align",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "blades",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "color",
-         "type": "Vec",
-         "optional": true,
-         "doc": ""
-        },
         {
          "name": "height",
          "type": "number",
+         "doc": "Metres",
          "optional": true,
-         "doc": ""
+         "default": "0.35"
         },
         {
-         "name": "scale",
-         "type": "any",
+         "name": "color",
+         "type": "Color",
+         "doc": "Its colour",
+         "optional": true
+        },
+        {
+         "name": "blades",
+         "type": "integer",
+         "doc": "Per tuft",
          "optional": true,
-         "doc": ""
+         "default": "7"
+        },
+        {
+         "name": "layer",
+         "type": "string|integer",
+         "doc": "Only on this layer",
+         "optional": true
+        },
+        {
+         "name": "density",
+         "type": "number",
+         "doc": "Per 100 m²",
+         "optional": true,
+         "default": "300"
+        },
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Only in this circle",
+         "optional": true
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "doc": "Metres",
+         "optional": true
         }
-       ],
-       "optional": true
+       ]
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "group",
+       "type": "integer",
+       "doc": "For unscatter"
+      },
+      {
+       "name": "count",
+       "type": "integer",
+       "doc": "Tufts"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTerrain.cpp:1085"
      ],
      "stability": "stable",
+     "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 233
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.ground",
      "name": "ground",
      "qualified": "terrain.ground",
-     "signature": "terrain.ground(arg1) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.ground(pos) -> pos",
+     "tip": "A point put on the ground (its y replaced by the height there).",
+     "doc": "For placing things.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "A point"
       }
      ],
      "returns": [
       {
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "On the ground"
       }
      ],
      "side": "client",
@@ -15666,20 +15793,41 @@
       "engine/src/ScriptTerrain.cpp:856"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local spot = terrain.ground(Vec(10, 0, 20))",
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ]
     },
     {
      "id": "lua:terrain.height",
      "name": "height",
      "qualified": "terrain.height",
-     "signature": "terrain.height() -> any",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "terrain.height(x, z?) -> y, on",
+     "tip": "The ground height at x, z (or a point); the second result is false past the edge.",
+     "doc": "Past the edge it gives the edge's height. Inside a hole, the ground that was there. nil where no streamed tile is in yet.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number|Vec",
+       "doc": "x, or a point (its x and z)"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "doc": "z (when x is a number)",
+       "optional": true
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "y",
+       "type": "number|nil",
+       "doc": "Height"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Inside the terrain"
       }
      ],
      "side": "client",
@@ -15687,43 +15835,48 @@
       "engine/src/ScriptTerrain.cpp:821"
      ],
      "stability": "stable",
+     "example": "local y = terrain.height(10, 20)",
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 65
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.hole",
      "name": "hole",
      "qualified": "terrain.hole",
-     "signature": "terrain.hole(arg1, arg2, arg3?) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.hole(pos, radius, cut?) -> holes",
+     "tip": "Takes the ground away in a circle (a cave mouth); false puts it back.",
+     "doc": "Drawn and collided alike. The smallest hole is two cells across. Returns how many hole samples there are.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres, above 0"
       },
       {
-       "name": "arg3",
+       "name": "cut",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "false fills it again",
+       "optional": true,
+       "default": "true"
       }
      ],
      "returns": [
       {
+       "name": "holes",
        "type": "integer",
-       "doc": ""
+       "doc": "Hole samples now"
       }
      ],
      "side": "client",
@@ -15731,20 +15884,25 @@
       "engine/src/ScriptTerrain.cpp:1051"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ]
     },
     {
      "id": "lua:terrain.info",
      "name": "info",
      "qualified": "terrain.info",
-     "signature": "terrain.info() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.info() -> info",
+     "tip": "The terrain's size, resolution, spacing, corner, centre, owner and holes.",
+     "doc": "Any script can read it.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "info",
+       "type": "table",
+       "doc": "{size, resolution, spacing, corner, centre, owner, holes}"
       }
      ],
      "side": "client",
@@ -15752,20 +15910,35 @@
       "engine/src/ScriptTerrain.cpp:801"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ]
     },
     {
      "id": "lua:terrain.isHole",
      "name": "isHole",
      "qualified": "terrain.isHole",
-     "signature": "terrain.isHole() -> boolean",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "terrain.isHole(x, z?) -> hole",
+     "tip": "True over ground a hole took away.",
+     "doc": "At x, z or a point.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number|Vec",
+       "doc": "x, or a point (its x and z)"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "doc": "z (when x is a number)",
+       "optional": true
+      }
+     ],
      "returns": [
       {
+       "name": "hole",
        "type": "boolean",
-       "doc": ""
+       "doc": "Over a hole"
       }
      ],
      "side": "client",
@@ -15773,25 +15946,27 @@
       "engine/src/ScriptTerrain.cpp:1063"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ]
     },
     {
      "id": "lua:terrain.layer",
      "name": "layer",
      "qualified": "terrain.layer",
-     "signature": "terrain.layer(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.layer(layer, look)",
+     "tip": "Renames, recolours or textures a layer (texture false goes back to the pattern).",
+     "doc": "texture is an image in the game's folder repeated every scale metres, times tint.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "layer",
+       "type": "string|integer",
+       "doc": "A layer"
       },
       {
-       "name": "arg2",
+       "name": "look",
        "type": "table",
-       "doc": ""
+       "doc": "{name, color, texture, scale, tint, roughness}"
       }
      ],
      "returns": [],
@@ -15800,88 +15975,23 @@
       "engine/src/ScriptTerrain.cpp:989"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script"
+     ]
     },
     {
      "id": "lua:terrain.look",
      "name": "look",
      "qualified": "terrain.look",
      "signature": "terrain.look(opts)",
-     "tip": "",
-     "doc": "",
+     "tip": "How the layers are drawn - textured, height blend, triplanar, detiling, virtual texture.",
+     "doc": "See docs/TERRAIN.md \"Virtual texture\" for virtual, texelsPerMetre, liveSteepness, bakesPerFrame, virtualMips, virtualCompressed, virtualFeedback.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
-       "fields": [
-        {
-         "name": "bakesPerFrame",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "detiling",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "heightBlend",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "liveSteepness",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "texelsPerMetre",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "textured",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "triplanar",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "virtual",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "virtualCompressed",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "virtualFeedback",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "virtualMips",
-         "type": "boolean",
-         "optional": true,
-         "doc": ""
-        }
-       ]
+       "doc": "{textured, heightBlend, triplanar, detiling, virtual, ...}"
       }
      ],
      "returns": [],
@@ -15890,30 +16000,30 @@
       "engine/src/ScriptTerrain.cpp:1000"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
     },
     {
      "id": "lua:terrain.lower",
      "name": "lower",
      "qualified": "terrain.lower",
-     "signature": "terrain.lower(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.lower(pos, radius, metres)",
+     "tip": "Lowers the ground in a soft circle by some metres (a dip).",
+     "doc": "As raise.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
+       "name": "radius",
        "type": "number",
-       "doc": ""
+       "doc": "Metres, above 0"
+      },
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "How much"
       }
      ],
      "returns": [],
@@ -15922,20 +16032,37 @@
       "engine/src/ScriptTerrain.cpp:960"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ]
     },
     {
      "id": "lua:terrain.normal",
      "name": "normal",
      "qualified": "terrain.normal",
-     "signature": "terrain.normal() -> Vec",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "terrain.normal(x, z?) -> n",
+     "tip": "Which way the ground faces at x, z (a unit Vec).",
+     "doc": "nil where no streamed tile is in yet.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number|Vec",
+       "doc": "x, or a point (its x and z)"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "doc": "z (when x is a number)",
+       "optional": true
+      }
+     ],
      "returns": [
       {
-       "type": "Vec",
-       "doc": ""
+       "name": "n",
+       "type": "Vec|nil",
+       "doc": "Up is Vec(0, 1, 0)"
       }
      ],
      "side": "client",
@@ -15943,35 +16070,37 @@
       "engine/src/ScriptTerrain.cpp:839"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ]
     },
     {
      "id": "lua:terrain.paint",
      "name": "paint",
      "qualified": "terrain.paint",
-     "signature": "terrain.paint(arg1, arg2, arg3, arg4?)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.paint(pos, radius, layer, strength?)",
+     "tip": "Paints a layer in a soft circle (a path of dirt), by name or number 1-4.",
+     "doc": "strength 0..1.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg4",
+       "name": "radius",
        "type": "number",
-       "doc": "",
+       "doc": "Metres, above 0"
+      },
+      {
+       "name": "layer",
+       "type": "string|integer",
+       "doc": "A layer"
+      },
+      {
+       "name": "strength",
+       "type": "number",
+       "doc": "0..1",
        "optional": true
       }
      ],
@@ -15981,36 +16110,41 @@
       "engine/src/ScriptTerrain.cpp:979"
      ],
      "stability": "stable",
+     "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 17
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.raise",
      "name": "raise",
      "qualified": "terrain.raise",
-     "signature": "terrain.raise(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.raise(pos, radius, metres)",
+     "tip": "Raises the ground in a soft circle by some metres (a hill).",
+     "doc": "Brushes fall off smoothly to nothing at their radius. The collision follows a moment later.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
+       "name": "radius",
        "type": "number",
-       "doc": ""
+       "doc": "Metres, above 0"
+      },
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "How much"
       }
      ],
      "returns": [],
@@ -16019,21 +16153,26 @@
       "engine/src/ScriptTerrain.cpp:955"
      ],
      "stability": "stable",
+     "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 19
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.remove",
      "name": "remove",
      "qualified": "terrain.remove",
      "signature": "terrain.remove()",
-     "tip": "",
-     "doc": "",
+     "tip": "Takes the terrain away.",
+     "doc": "Its scattered things go too.",
      "params": [],
      "returns": [],
      "side": "client",
@@ -16041,6 +16180,10 @@
       "engine/src/ScriptTerrain.cpp:1148"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -16050,59 +16193,55 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 63
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.river",
      "name": "river",
      "qualified": "terrain.river",
-     "signature": "terrain.river(opts) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.river(opts) -> points",
+     "tip": "Cuts a river from a source down to the edge or a lake; returns its water line.",
+     "doc": "A flat bed depth under the ground that never runs uphill, banks easing back, the bed painted (layer = false paints nothing).",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The river",
        "fields": [
-        {
-         "name": "depth",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "layer",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "length",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
         {
          "name": "source",
          "type": "Vec",
-         "optional": true,
-         "doc": ""
+         "doc": "Where it starts"
         },
         {
          "name": "width",
          "type": "number",
+         "doc": "Metres",
          "optional": true,
-         "doc": ""
+         "default": "6"
+        },
+        {
+         "name": "depth",
+         "type": "number",
+         "doc": "Metres",
+         "optional": true,
+         "default": "1.5"
+        },
+        {
+         "name": "layer",
+         "type": "string|integer|boolean",
+         "doc": "Bed paint",
+         "optional": true,
+         "default": "\"dirt\""
         }
        ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "points",
+       "type": "Vec[]",
+       "doc": "Along its water line"
       }
      ],
      "side": "client",
@@ -16110,32 +16249,41 @@
       "engine/src/ScriptTerrain.cpp:891"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 200
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.save",
      "name": "save",
      "qualified": "terrain.save",
-     "signature": "terrain.save(arg1) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.save(name) -> path, reason",
+     "tip": "Writes heights, paint, holes and layers to terrain/<name>.kkterrain; returns the path.",
+     "doc": "terrain.create{saved = name} makes it again. A 257-height terrain is about 330 KB.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "Letters, digits, - and _"
       }
      ],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "path",
+       "type": "string|nil",
+       "doc": "The file"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
@@ -16143,36 +16291,166 @@
       "engine/src/ScriptTerrain.cpp:686"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a plain name please (letters, digits, - and _)"
+     ]
     },
     {
      "id": "lua:terrain.scatter",
      "name": "scatter",
      "qualified": "terrain.scatter",
-     "signature": "terrain.scatter(opts)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.scatter(opts) -> group, count",
+     "tip": "Puts copies of a model over the terrain by rule (a forest); returns the group and count.",
+     "doc": "Points come from a jittered grid, so things never pile up or line up. 50,000 scattered things in a game at most.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The rule",
        "fields": [
         {
          "name": "model",
-         "type": "any",
+         "type": "ModelId",
+         "doc": "From models.load"
+        },
+        {
+         "name": "density",
+         "type": "number",
+         "doc": "Per 100 m² (3 is a light forest)",
          "optional": true,
-         "doc": ""
+         "default": "1"
+        },
+        {
+         "name": "layer",
+         "type": "string|integer",
+         "doc": "Only where this layer is painted",
+         "optional": true
+        },
+        {
+         "name": "minWeight",
+         "type": "number",
+         "doc": "How much of the layer",
+         "optional": true,
+         "default": "0.5"
+        },
+        {
+         "name": "maxSlope",
+         "type": "number",
+         "doc": "Degrees",
+         "optional": true,
+         "default": "30"
+        },
+        {
+         "name": "minHeight",
+         "type": "number",
+         "doc": "World height",
+         "optional": true
+        },
+        {
+         "name": "maxHeight",
+         "type": "number",
+         "doc": "World height",
+         "optional": true
+        },
+        {
+         "name": "scale",
+         "type": "number|number[]",
+         "doc": "A size, or {min, max}",
+         "optional": true,
+         "default": "{0.8, 1.2}"
+        },
+        {
+         "name": "align",
+         "type": "boolean",
+         "doc": "Lean with the ground",
+         "optional": true,
+         "default": "false"
+        },
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Only in this circle",
+         "optional": true
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "doc": "The circle's radius",
+         "optional": true
+        },
+        {
+         "name": "clear",
+         "type": "table[]",
+         "doc": "Circles left empty: {pos, radius} each",
+         "optional": true
+        },
+        {
+         "name": "solid",
+         "type": "number",
+         "doc": "Trunk thickness that blocks, metres",
+         "optional": true,
+         "default": "0"
+        },
+        {
+         "name": "seed",
+         "type": "integer",
+         "doc": "Same seed, same places",
+         "optional": true
+        },
+        {
+         "name": "max",
+         "type": "integer",
+         "doc": "At most this many",
+         "optional": true,
+         "default": "5000"
+        },
+        {
+         "name": "sway",
+         "type": "number",
+         "doc": "Bends in the wind (0 rocks, 0.3 trees, 1 grass)",
+         "optional": true,
+         "default": "0"
+        },
+        {
+         "name": "water",
+         "type": "boolean",
+         "doc": "Also in water and wet banks",
+         "optional": true,
+         "default": "false"
+        },
+        {
+         "name": "maxWet",
+         "type": "number",
+         "doc": "0..1 for in between",
+         "optional": true,
+         "default": "0.05"
         }
        ]
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "group",
+       "type": "integer",
+       "doc": "For unscatter"
+      },
+      {
+       "name": "count",
+       "type": "integer",
+       "doc": "How many were placed"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTerrain.cpp:1070"
      ],
      "stability": "stable",
+     "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "model must be a model from models.load"
+     ],
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -16182,21 +16460,21 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 50
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.scattered",
      "name": "scattered",
      "qualified": "terrain.scattered",
-     "signature": "terrain.scattered() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.scattered() -> n",
+     "tip": "How many scattered things there are in all.",
+     "doc": "50,000 at most.",
      "params": [],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Things"
       }
      ],
      "side": "client",
@@ -16209,21 +16487,33 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 394
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.slope",
      "name": "slope",
      "qualified": "terrain.slope",
-     "signature": "terrain.slope() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "terrain.slope(x, z?) -> degrees",
+     "tip": "How steep the ground is at x, z, in degrees (0 flat, 90 a wall).",
+     "doc": "On the terrain made with terrain.create.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number|Vec",
+       "doc": "x, or a point (its x and z)"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "doc": "z (when x is a number)",
+       "optional": true
+      }
+     ],
      "returns": [
       {
+       "name": "degrees",
        "type": "number",
-       "doc": ""
+       "doc": "Slope"
       }
      ],
      "side": "client",
@@ -16231,30 +16521,32 @@
       "engine/src/ScriptTerrain.cpp:850"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)"
+     ]
     },
     {
      "id": "lua:terrain.smooth",
      "name": "smooth",
      "qualified": "terrain.smooth",
-     "signature": "terrain.smooth(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.smooth(pos, radius, strength?)",
+     "tip": "Softens the ground in a circle.",
+     "doc": "strength 0..1.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "The brush's middle"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
+       "name": "radius",
        "type": "number",
-       "doc": "",
+       "doc": "Metres, above 0"
+      },
+      {
+       "name": "strength",
+       "type": "number",
+       "doc": "0..1",
        "optional": true
       }
      ],
@@ -16264,112 +16556,132 @@
       "engine/src/ScriptTerrain.cpp:966"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "the radius must be above 0 (metres)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 20
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:terrain.stream",
      "name": "stream",
      "qualified": "terrain.stream",
-     "signature": "terrain.stream(opts) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.stream(opts) -> ok, reason",
+     "tip": "Ground out of tiles that load round the camera (no edges); true, or false and why.",
+     "doc": "Heights and meshes are made on worker threads. Tile (x, z) covers x * tile .. (x + 1) * tile metres. files gives sculpted tiles that win over the noise. One or the other: create or stream.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The world",
        "fields": [
         {
-         "name": "base",
+         "name": "tile",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Metres per tile side (8..8192)"
         },
         {
-         "name": "feature",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "resolution",
+         "type": "integer",
+         "doc": "Heights per tile side"
         },
         {
-         "name": "files",
-         "type": "any",
-         "optional": true,
-         "doc": ""
+         "name": "seed",
+         "type": "integer",
+         "doc": "Same seed, same land",
+         "optional": true
         },
         {
          "name": "height",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Metres of relief",
+         "optional": true
         },
         {
-         "name": "loadRadius",
+         "name": "feature",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Metres across the hills",
+         "optional": true
         },
         {
          "name": "octaves",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "requiredRadius",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "resolution",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "ridged",
-         "type": "any",
-         "optional": true,
-         "doc": ""
+         "type": "integer",
+         "doc": "Detail layers",
+         "optional": true
         },
         {
          "name": "roughness",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "0.3 soft, 0.7 rocky",
+         "optional": true
         },
         {
-         "name": "seed",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "name": "ridged",
+         "type": "boolean",
+         "doc": "Ridges",
+         "optional": true
         },
         {
-         "name": "tile",
+         "name": "base",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Lowest height",
+         "optional": true
+        },
+        {
+         "name": "files",
+         "type": "string",
+         "doc": "\"terrain/tile_{x}_{z}.kkterrain\"",
+         "optional": true
+        },
+        {
+         "name": "x",
+         "type": "integer[]",
+         "doc": "{first, last} tile",
+         "optional": true
+        },
+        {
+         "name": "z",
+         "type": "integer[]",
+         "doc": "{first, last} tile",
+         "optional": true
+        },
+        {
+         "name": "loadRadius",
+         "type": "number",
+         "doc": "Metres",
+         "optional": true
         },
         {
          "name": "unloadRadius",
          "type": "number",
-         "optional": true,
-         "doc": ""
+         "doc": "Metres",
+         "optional": true
+        },
+        {
+         "name": "requiredRadius",
+         "type": "number",
+         "doc": "What streamInfo().ready waits for",
+         "optional": true
         }
        ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Started"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
@@ -16377,57 +16689,56 @@
       "engine/src/ScriptTerrain.cpp:710"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}"
     },
     {
      "id": "lua:terrain.streamInfo",
      "name": "streamInfo",
      "qualified": "terrain.streamInfo",
-     "signature": "terrain.streamInfo() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.streamInfo() -> info",
+     "tip": "How the streamed terrain is doing (loaded, loading, progress, ready, tiles); nil if none.",
+     "doc": "For a loading screen: progress is 0..1.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "info",
+       "type": "table|nil",
+       "doc": "{loaded, loading, progress, ready, tiles}"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTerrain.cpp:769"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:terrain.streamStop",
      "name": "streamStop",
      "qualified": "terrain.streamStop",
      "signature": "terrain.streamStop()",
-     "tip": "",
-     "doc": "",
+     "tip": "Stops streaming and unloads every tile.",
+     "doc": "terrain.stream starts again.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTerrain.cpp:792"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:terrain.unscatter",
      "name": "unscatter",
      "qualified": "terrain.unscatter",
-     "signature": "terrain.unscatter(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.unscatter(group)",
+     "tip": "Takes a scatter or grass group away again.",
+     "doc": "Every thing in it.",
      "params": [
       {
-       "name": "arg1",
+       "name": "group",
        "type": "integer",
-       "doc": ""
+       "doc": "From scatter or grass"
       }
      ],
      "returns": [],
@@ -16436,67 +16747,71 @@
       "engine/src/ScriptTerrain.cpp:1133"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "there is no terrain (make one with terrain.create)",
+      "the terrain belongs to another script",
+      "is not a scatter group"
+     ]
     },
     {
      "id": "lua:terrain.virtualStats",
      "name": "virtualStats",
      "qualified": "terrain.virtualStats",
-     "signature": "terrain.virtualStats() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "terrain.virtualStats() -> stats",
+     "tip": "The virtual texture's pages, cache and memory while it draws from one; else nil.",
+     "doc": "{pages, capacity, wanted, missing, made, madeLastFrame, evicted, mipBias, texels, atlasMb, tableMb, compressed, mips, feedback}.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "stats",
+       "type": "table|nil",
+       "doc": "The numbers, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTerrain.cpp:1020"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },
   {
    "id": "lua-table:timeline",
    "name": "timeline",
-   "module": "",
-   "tip": "",
-   "doc": "Cutscenes and scripted sequences ([TIMELINE.md](TIMELINE.md)): `create{duration, wrap, tracks, events, markers, spans, clips, subs}` / `load(file)` → timeline, `play(tl [, {from, speed, wrap}])`, `pause`, `resume`, `stop`, `seek(tl, t [, fireEvents])`, `seekToMarker(tl, name)`, `speed(tl [, v])`, `time`, `duration`, `playing`, `finished`, `loops`, `bind(tl, target [, property], fn(property, value))`, `unbind`, `json(tl)`, `destroy`, `exists`, `count`; hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`, `TimelineLoop`",
+   "module": "ScriptTimeline",
+   "tip": "Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock.",
+   "doc": "Timelines (kke/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse,\nwith tracks of keyframes for any property, events and markers at times, spans that are on for a\nwhile, animation clips and nested timelines. Values go to the functions you bind; the hooks\nTimelineEvent, TimelineMarker, TimelineActive, TimelineClip, TimelineDone and TimelineLoop\nfollow it. A script's timelines go when it is unloaded; 256 at most.\n",
+   "page": "docs/TIMELINE.md",
    "functions": [
     {
      "id": "lua:timeline.bind",
      "name": "bind",
      "qualified": "timeline.bind",
-     "signature": "timeline.bind(arg1, arg2, arg3?, arg4?)",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.bind(tl, target, property?, fn)",
+     "tip": "Gives a target's values (or one property's) to a function as the timeline plays.",
+     "doc": "fn(property, value): a number, a Vec, a quaternion {x, y, z, w} or a colour {r, g, b, a}. Binding again replaces it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
-       "name": "arg2",
+       "name": "target",
        "type": "string",
-       "doc": ""
+       "doc": "A track's target"
       },
       {
-       "name": "arg3",
+       "name": "property",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Only this property"
       },
       {
-       "name": "arg4",
+       "name": "fn",
        "type": "function",
-       "doc": "",
-       "optional": true
+       "doc": "fn(property, value)"
       }
      ],
      "returns": [],
@@ -16505,47 +16820,109 @@
       "engine/src/ScriptTimeline.cpp:389"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "timeline.bind(door, \"hero\", \"position\", function(_, pos) models.move(hero, pos) end)",
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.count",
      "name": "count",
      "qualified": "timeline.count",
-     "signature": "timeline.count() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.count() -> n",
+     "tip": "How many timelines exist now, every script's.",
+     "doc": "256 at most.",
      "params": [],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Timelines"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:421"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:timeline.create",
      "name": "create",
      "qualified": "timeline.create",
-     "signature": "timeline.create(arg1) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.create(spec) -> tl",
+     "tip": "Builds a timeline from tracks, events, markers, spans, clips and subs; returns its id.",
+     "doc": "See docs/TIMELINE.md for every field. A mistake names its path (\"tracks[0].keys[0]: needs t\"). 256 timelines at most.",
      "params": [
       {
-       "name": "arg1",
+       "name": "spec",
        "type": "table",
-       "doc": ""
+       "doc": "The timeline",
+       "fields": [
+        {
+         "name": "duration",
+         "type": "number",
+         "optional": true,
+         "doc": "Seconds (default: the last key)"
+        },
+        {
+         "name": "wrap",
+         "type": "string",
+         "optional": true,
+         "default": "\"once\"",
+         "doc": "\"once\", \"loop\" or \"pingpong\""
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Negative plays backwards"
+        },
+        {
+         "name": "tracks",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{target, property, kind = \"scalar\"|\"vec3\"|\"quat\"|\"color\", keys = {{t, v, ease}}}"
+        },
+        {
+         "name": "events",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{t, name, data}"
+        },
+        {
+         "name": "markers",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{t, name}"
+        },
+        {
+         "name": "spans",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{target, start, end}"
+        },
+        {
+         "name": "clips",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{target, clip, start, end, loop, speed, blend}"
+        },
+        {
+         "name": "subs",
+         "type": "table[]",
+         "optional": true,
+         "doc": "Nested timelines, started at a time"
+        }
+       ]
       }
      ],
      "returns": [
       {
+       "name": "tl",
        "type": "integer",
-       "doc": ""
+       "doc": "The timeline"
       }
      ],
      "side": "client",
@@ -16553,36 +16930,55 @@
       "engine/src/ScriptTimeline.cpp:285"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local door = timeline.create{duration = 6, tracks = {{target = \"door\", property = \"height\", keys = {{t = 0, v = 0}, {t = 2, v = 3, ease = \"smooth\"}}}}}",
+     "errors": [
+      "timelines already (timeline.destroy the ones you are done with)"
+     ]
     },
     {
      "id": "lua:timeline.destroy",
      "name": "destroy",
      "qualified": "timeline.destroy",
-     "signature": "timeline.destroy()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.destroy(tl)",
+     "tip": "Removes a timeline and its bound functions.",
+     "doc": "Not from inside its own callbacks.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:410"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)",
+      "this timeline is ticking"
+     ]
     },
     {
      "id": "lua:timeline.duration",
      "name": "duration",
      "qualified": "timeline.duration",
-     "signature": "timeline.duration() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.duration(tl) -> seconds",
+     "tip": "How long the timeline is, in seconds.",
+     "doc": "One pass, without loops.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "Its length"
       }
      ],
      "side": "client",
@@ -16590,47 +16986,56 @@
       "engine/src/ScriptTimeline.cpp:360"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.exists",
      "name": "exists",
      "qualified": "timeline.exists",
-     "signature": "timeline.exists(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.exists(tl) -> exists",
+     "tip": "True when the id is a timeline that still exists.",
+     "doc": "False after timeline.destroy or when its script reloaded.",
      "params": [
       {
-       "name": "arg1",
+       "name": "tl",
        "type": "integer",
-       "doc": ""
+       "doc": "The timeline"
       }
      ],
      "returns": [
       {
+       "name": "exists",
        "type": "boolean",
-       "doc": ""
+       "doc": "It exists"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:417"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:timeline.finished",
      "name": "finished",
      "qualified": "timeline.finished",
-     "signature": "timeline.finished() -> boolean",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.finished(tl) -> finished",
+     "tip": "True once a \"once\" timeline has reached its end.",
+     "doc": "The TimelineDone hook ran.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "finished",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is over"
       }
      ],
      "side": "client",
@@ -16638,20 +17043,29 @@
       "engine/src/ScriptTimeline.cpp:368"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.json",
      "name": "json",
      "qualified": "timeline.json",
-     "signature": "timeline.json() -> string",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.json(tl) -> text",
+     "tip": "The timeline as JSON text (to save, or to show in the editor).",
+     "doc": "timeline.load reads it back.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "JSON"
       }
      ],
      "side": "client",
@@ -16659,47 +17073,61 @@
       "engine/src/ScriptTimeline.cpp:426"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.load",
      "name": "load",
      "qualified": "timeline.load",
-     "signature": "timeline.load(arg1) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.load(file) -> tl, reason",
+     "tip": "Builds a timeline from a JSON file in the game's folder; returns its id, or nil and why.",
+     "doc": "The same fields as timeline.create.",
      "params": [
       {
-       "name": "arg1",
+       "name": "file",
        "type": "string",
-       "doc": ""
+       "doc": "\"cutscenes/intro.json\""
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer|nil",
+       "doc": "The timeline"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Can't open it, not JSON, or what is wrong"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:294"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:timeline.loops",
      "name": "loops",
      "qualified": "timeline.loops",
-     "signature": "timeline.loops() -> integer",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.loops(tl) -> n",
+     "tip": "How many times the timeline has looped (or ping-ponged).",
+     "doc": "0 on its first pass.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Loops"
       }
      ],
      "side": "client",
@@ -16707,62 +17135,72 @@
       "engine/src/ScriptTimeline.cpp:372"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.pause",
      "name": "pause",
      "qualified": "timeline.pause",
-     "signature": "timeline.pause()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.pause(tl)",
+     "tip": "Pauses a timeline where it is.",
+     "doc": "timeline.resume goes on.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:327"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.play",
      "name": "play",
      "qualified": "timeline.play",
-     "signature": "timeline.play(arg1, opts?)",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.play(tl, opts?)",
+     "tip": "Plays a timeline (from a time, at a speed, wrapping); a finished one starts over.",
+     "doc": "The options change the timeline's speed and wrap from now on.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "How",
        "fields": [
         {
          "name": "from",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "doc": "Seconds to start at"
         },
         {
          "name": "speed",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "doc": "1 normal, negative backwards"
         },
         {
          "name": "wrap",
          "type": "string",
          "optional": true,
-         "doc": ""
+         "doc": "\"once\", \"loop\" or \"pingpong\""
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [],
@@ -16771,20 +17209,31 @@
       "engine/src/ScriptTimeline.cpp:315"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "timeline.play(door, {speed = 2})",
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)",
+      "wrap is \"once\", \"loop\" or \"pingpong\""
+     ]
     },
     {
      "id": "lua:timeline.playing",
      "name": "playing",
      "qualified": "timeline.playing",
-     "signature": "timeline.playing() -> boolean",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.playing(tl) -> playing",
+     "tip": "True while the timeline plays.",
+     "doc": "False when paused, stopped or finished.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "playing",
        "type": "boolean",
-       "doc": ""
+       "doc": "It plays"
       }
      ],
      "side": "client",
@@ -16792,47 +17241,57 @@
       "engine/src/ScriptTimeline.cpp:364"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.resume",
      "name": "resume",
      "qualified": "timeline.resume",
-     "signature": "timeline.resume()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.resume(tl)",
+     "tip": "Plays a paused timeline on from where it is.",
+     "doc": "Like play without starting over.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:331"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.seek",
      "name": "seek",
      "qualified": "timeline.seek",
-     "signature": "timeline.seek(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.seek(tl, seconds, fireEvents?)",
+     "tip": "Jumps to a time; every value is re-sent (events only when asked, and forwards).",
+     "doc": "For scrubbing in an editor or skipping a cutscene.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
-       "name": "arg2",
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "The time"
       },
       {
-       "name": "arg3",
+       "name": "fireEvents",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default false"
       }
      ],
      "returns": [],
@@ -16841,37 +17300,41 @@
       "engine/src/ScriptTimeline.cpp:342"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)",
+      "the time must be a number"
+     ]
     },
     {
      "id": "lua:timeline.seekToMarker",
      "name": "seekToMarker",
      "qualified": "timeline.seekToMarker",
-     "signature": "timeline.seekToMarker(arg1, arg2, arg3?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.seekToMarker(tl, marker, fireEvents?) -> found",
+     "tip": "Jumps to a named marker; false if there is none.",
+     "doc": "As timeline.seek.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
-       "name": "arg2",
+       "name": "marker",
        "type": "string",
-       "doc": ""
+       "doc": "The marker's name"
       },
       {
-       "name": "arg3",
+       "name": "fireEvents",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default false"
       }
      ],
      "returns": [
       {
+       "name": "found",
        "type": "boolean",
-       "doc": ""
+       "doc": "There is such a marker"
       }
      ],
      "side": "client",
@@ -16879,31 +17342,36 @@
       "engine/src/ScriptTimeline.cpp:350"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "timeline.seekToMarker(intro, \"act2\")",
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.speed",
      "name": "speed",
      "qualified": "timeline.speed",
-     "signature": "timeline.speed(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.speed(tl, speed?) -> speed",
+     "tip": "Reads or sets a timeline's speed; negative plays backwards.",
+     "doc": "1 is normal speed.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
-       "name": "arg2",
+       "name": "speed",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Omit to read"
       }
      ],
      "returns": [
       {
+       "name": "speed",
        "type": "number",
-       "doc": ""
+       "doc": "Only when reading"
       }
      ],
      "side": "client",
@@ -16911,36 +17379,54 @@
       "engine/src/ScriptTimeline.cpp:377"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)",
+      "a number"
+     ]
     },
     {
      "id": "lua:timeline.stop",
      "name": "stop",
      "qualified": "timeline.stop",
-     "signature": "timeline.stop()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.stop(tl)",
+     "tip": "Stops a timeline; spans and clips that were on end.",
+     "doc": "The TimelineActive and TimelineClip hooks hear of it.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTimeline.cpp:335"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.time",
      "name": "time",
      "qualified": "timeline.time",
-     "signature": "timeline.time() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "timeline.time(tl) -> seconds",
+     "tip": "Where the timeline is, in seconds.",
+     "doc": "Within one loop.",
+     "params": [
+      {
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
+      }
+     ],
      "returns": [
       {
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "The time"
       }
      ],
      "side": "client",
@@ -16948,31 +17434,33 @@
       "engine/src/ScriptTimeline.cpp:356"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     },
     {
      "id": "lua:timeline.unbind",
      "name": "unbind",
      "qualified": "timeline.unbind",
-     "signature": "timeline.unbind(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "timeline.unbind(tl, target, property?)",
+     "tip": "Removes the function bound to a target (or one of its properties).",
+     "doc": "Values for it are dropped from then on.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tl",
+       "type": "integer",
+       "doc": "The timeline"
       },
       {
-       "name": "arg2",
+       "name": "target",
        "type": "string",
-       "doc": ""
+       "doc": "The target"
       },
       {
-       "name": "arg3",
+       "name": "property",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "The property"
       }
      ],
      "returns": [],
@@ -16981,7 +17469,9 @@
       "engine/src/ScriptTimeline.cpp:401"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no timeline (destroyed, or its script was reloaded)"
+     ]
     }
    ]
   },
