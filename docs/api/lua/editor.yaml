@@ -1,0 +1,80 @@
+table: editor
+module: EditorModule
+tip: Drive the live editor from a script - place, relight, tweak the mood, undo, save.
+doc: The live editor (docs/EDITOR.md) from Lua, the same edits the inspector makes, with undo. Developer builds with the editor module only.
+page: docs/EDITOR.md
+functions:
+- name: dirty
+  tip: True when there are edits not saved yet.
+  doc: Whether edits were made since the last save.
+  params: []
+  returns: [{name: dirty, type: boolean, doc: "Unsaved edits"}]
+- name: light
+  tip: Edits a light a script placed (pos, color, intensity, range); returns its saved key.
+  doc: Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
+  params:
+  - {name: light, type: Handle, doc: "From light.point"}
+  - name: edit
+    type: table
+    doc: "What to change"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "Where"}
+    - {name: color, type: Color, optional: true, doc: "Colour"}
+    - {name: intensity, type: number, optional: true, doc: "Brightness"}
+    - {name: range, type: number, optional: true, doc: "Metres"}
+  returns: [{name: key, type: string, doc: "The key the edit is saved under"}]
+  errors: ["not a light a script placed"]
+- name: look
+  tip: Edits the mood's look - exposure, sun direction and height, sun, fill, fog.
+  doc: Changes the current mood's values as the inspector does (with undo).
+  params:
+  - name: edit
+    type: table
+    doc: "What to change"
+    fields:
+    - {name: exposure, type: number, optional: true, doc: "Exposure"}
+    - {name: sunFrom, type: number, optional: true, doc: "Sun azimuth, degrees"}
+    - {name: sunHeight, type: number, optional: true, doc: "Sun elevation, degrees"}
+    - {name: sun, type: number, optional: true, doc: "Sun intensity"}
+    - {name: fill, type: number, optional: true, doc: "Fill light intensity"}
+    - {name: fog, type: number, optional: true, doc: "Fog density"}
+  returns: []
+  errors: ["no mood is set"]
+- name: open
+  tip: Whether the editor is open; pass true or false to open or close it.
+  doc: Opens or closes the editor and returns whether it is open.
+  params: [{name: on, type: boolean, optional: true, doc: "Open (true) or close"}]
+  returns: [{name: open, type: boolean, doc: "Open now"}]
+- name: place
+  tip: Moves, turns, scales, tints or hides a model a script placed; returns its saved key.
+  doc: Edits a script-placed model's placement; what is left out stays.
+  params:
+  - {name: instance, type: InstanceId, doc: "From models.spawn"}
+  - name: edit
+    type: table
+    doc: "What to change"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "Where"}
+    - {name: yaw, type: number, optional: true, doc: "Turn, degrees"}
+    - {name: scale, type: number|Vec, optional: true, doc: "One number, or per axis"}
+    - {name: tint, type: Color, optional: true, doc: "Colour multiplier"}
+    - {name: visible, type: boolean, optional: true, doc: "Shown"}
+  returns: [{name: key, type: string, doc: "The key the edit is saved under"}]
+  errors: ["no models in this game", "not a model a script placed"]
+- name: redo
+  tip: Redoes the last undone edit; true if there was one.
+  doc: Redoes the last undone edit.
+  params: []
+  returns: [{name: done, type: boolean, doc: "False when there was nothing to redo"}]
+- name: save
+  tip: Saves the edits; returns ok and what happened.
+  doc: Writes the edits to the game's files, as the editor's Save does.
+  params: []
+  returns:
+  - {name: ok, type: boolean, doc: "True when saved"}
+  - {name: message, type: string, doc: "What happened"}
+- name: undo
+  tip: Undoes the last edit; true if there was one.
+  doc: Undoes the last edit.
+  params: []
+  returns: [{name: done, type: boolean, doc: "False when there was nothing to undo"}]

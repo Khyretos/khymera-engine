@@ -1,0 +1,26 @@
+table: mood
+module: ScriptModule
+tip: Sky, sun, fog, colour look and ambience in one go, by name (docs/MOODS.md).
+doc: A mood sets the sky, the sun, fog, colour grading and ambient sound together. Shipped ones (clear_day, golden_hour, sunset, night, misty_morning, ...) and the game's own in its moods/ folder.
+page: docs/MOODS.md
+functions:
+- name: current
+  tip: The name of the mood in use now.
+  doc: The name of the mood the game uses now ("" if none was set).
+  params: []
+  returns: [{name: name, type: string, doc: "The mood's name"}]
+- name: list
+  tip: Every mood a game can use, by name.
+  doc: "The names of every mood: the engine's and the game's own moods/ files."
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Mood names"}]
+- name: set
+  tip: Switches to a mood; true, or false and the reason.
+  doc: Switches the game's look to the mood. A clock running (clock.start) stops, since the mood's own time of day wins.
+  params: [{name: name, type: string, doc: "A mood name (mood.list())"}]
+  returns:
+  - {name: ok, type: boolean, doc: "True if it was set"}
+  - {name: reason, type: string|nil, doc: "Why not, when ok is false"}
+  example: |
+    local ok, why = mood.set("golden_hour")
+    if not ok then print("no mood:", why) end

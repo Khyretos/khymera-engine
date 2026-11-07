@@ -1,0 +1,307 @@
+# Events scripts hook with hook.Add(name, id, function(...) end) (docs/API_INDEX.md).
+# `args` are what the function gets, in order; events that pass one table
+# list its keys under `fields` (the one argument is that table, `e`).
+# side: client (in the game), server (dedicated server scripts) or both.
+- name: Init
+  side: both
+  tip: Runs once, when every script has loaded and the world is ready.
+  doc: "Runs once after the game's scripts have loaded, before the first Think. Set up the level here. It runs once per game: a script that is reloaded while the game runs does not get Init again."
+  args: []
+- name: Think
+  side: both
+  tip: Runs every frame with the frame's time step, in seconds.
+  doc: Runs once per drawn frame (on a server, once per server update). Use it for things that follow the frame rate (looks, UI). Game rules that must give the same result everywhere belong in Tick.
+  args: [{name: dt, type: number, doc: "Seconds since the last Think"}]
+- name: Tick
+  side: both
+  tip: Runs at the fixed simulation rate, for rules that must be the same everywhere.
+  doc: Runs once per fixed simulation step (the same steps on every machine and in replays), possibly several times or not at all in one frame. Put deterministic gameplay here (docs/DETERMINISM.md).
+  args:
+    - {name: dt, type: number, doc: "The fixed step, in seconds"}
+    - {name: tick, type: integer, doc: "The step's number since the game started"}
+- name: Shutdown
+  side: both
+  tip: Runs once as the game or server stops; tidy up here.
+  doc: Runs once as the game (or a dedicated server) stops.
+  args: []
+- name: Contact
+  side: both
+  tip: Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
+  doc: Two rigid bodies started touching this frame. Speed is how fast they met along the contact, in metres per second, so a soft touch and a crash can be told apart.
+  fields:
+    - {name: a, type: BodyId, doc: "One body"}
+    - {name: b, type: BodyId, doc: "The other body"}
+    - {name: speed, type: number, doc: "Closing speed, metres per second"}
+    - {name: materialA, type: integer, doc: "a's material id (audio.materials() names them)"}
+    - {name: materialB, type: integer, doc: "b's material id"}
+    - {name: pos, type: Vec, doc: "Where they touched"}
+- name: Break
+  side: both
+  tip: A breakable object broke into pieces; gets its id.
+  doc: A breakable (breakable.*) broke. Spawn debris, play a sound or score points here.
+  args: [{name: id, type: Handle, doc: "The breakable's id, as breakable.* returned it"}]
+- name: AnimEvent
+  side: client
+  tip: An animation reached a named event; e has instance, clip and name.
+  doc: "An animation event fired: a marker added with anim.event, or one stored in the clip. Footsteps, hit frames and sounds hang off this."
+  fields:
+    - {name: instance, type: InstanceId, doc: "The model playing it"}
+    - {name: clip, type: string, doc: "The clip or state the event is on"}
+    - {name: name, type: string, doc: "The event's name (\"step\", \"hit\", ...)"}
+    - {name: state, type: integer, doc: "The anim player's state id (anim.* events only)"}
+    - {name: isEnd, type: boolean, doc: "True for the end-of-clip event (anim.* only)"}
+- name: CameraDone
+  side: client
+  tip: A camera path (camera.path) reached its end.
+  doc: The cutscene camera path started with camera.path finished (not when it loops).
+  args: []
+- name: InputStyle
+  side: client
+  tip: The player switched devices; gets the new prompt style ("xbox", "keyboard", ...).
+  doc: The player started using another kind of controller (or a game forced a style). Rebuild button prompts made with input.prompt here; <prompt> elements in RML redo themselves.
+  args: [{name: style, type: string, doc: "keyboard, xbox, playstation, switch, steamdeck, steamcontroller or touch"}]
+- name: NetMessage
+  side: both
+  tip: A message sent with net.send arrived; gets name, data and who sent it.
+  doc: A script message from another machine arrived (net.send on the other side). Data that could not be decoded arrives as nil, with a warning in the log.
+  args:
+    - {name: name, type: string, doc: "The message's name"}
+    - {name: data, type: any, doc: "The value that was sent (a number, string, boolean or table), or nil if damaged"}
+    - {name: from, type: integer, doc: "The sender's player id"}
+- name: PlayerJoin
+  side: server
+  tip: A player joined the server; gets their id and name.
+  doc: A player connected to the dedicated server and is in the game.
+  args:
+    - {name: id, type: integer, doc: "The player's id"}
+    - {name: name, type: string, doc: "The player's name"}
+- name: PlayerLeave
+  side: server
+  tip: A player left the server; gets their id and name.
+  doc: A player disconnected from the dedicated server (or timed out).
+  args:
+    - {name: id, type: integer, doc: "The player's id"}
+    - {name: name, type: string, doc: "The player's name"}
+- name: Restore
+  side: server
+  tip: A saved world object was rebuilt on load; gets its new id, kind and key.
+  doc: Loading a world save rebuilt something a script had made (a body or a breakable). Use the key to give it back its game data.
+  args:
+    - {name: id, type: integer, doc: "Its new id"}
+    - {name: kind, type: string, doc: "What it is: \"body\" (physics.box/sphere) or \"box\" (a breakable)"}
+    - {name: key, type: string, doc: "The key it was saved under"}
+- name: Dawn
+  side: client
+  tip: The day/night clock passed sunrise; e.hour is the hour.
+  doc: The clock (clock.start) passed sunrise.
+  fields: [{name: hour, type: integer, doc: "The hour it is now, 0..23"}]
+- name: Dusk
+  side: client
+  tip: The day/night clock passed sunset; e.hour is the hour.
+  doc: The clock (clock.start) passed sunset.
+  fields: [{name: hour, type: integer, doc: "The hour it is now, 0..23"}]
+- name: Hour
+  side: client
+  tip: The day/night clock reached a new hour; e.hour is that hour.
+  doc: The clock (clock.start) reached the start of an hour.
+  fields: [{name: hour, type: integer, doc: "The new hour, 0..23"}]
+- name: TimelineEvent
+  side: client
+  tip: A timeline's event track fired; e has timeline, name, data and time.
+  doc: A timeline (timeline.create) passed one of its events (docs/TIMELINE.md).
+  fields:
+    - {name: timeline, type: Handle, doc: "The timeline"}
+    - {name: name, type: string, doc: "The event's name"}
+    - {name: data, type: string, doc: "The event's data text"}
+    - {name: time, type: number, doc: "Where on the timeline it is, seconds"}
+- name: TimelineMarker
+  side: client
+  tip: A timeline passed a marker; e has timeline, name and time.
+  doc: A timeline passed one of its markers.
+  fields:
+    - {name: timeline, type: Handle, doc: "The timeline"}
+    - {name: name, type: string, doc: "The marker's name"}
+    - {name: time, type: number, doc: "Where on the timeline it is, seconds"}
+- name: TimelineActive
+  side: client
+  tip: A timeline turned something on or off; e has timeline, target and on.
+  doc: An activation track switched its target on or off.
+  fields:
+    - {name: timeline, type: Handle, doc: "The timeline"}
+    - {name: target, type: string, doc: "What the track switches"}
+    - {name: on, type: boolean, doc: "On (true) or off"}
+- name: TimelineClip
+  side: client
+  tip: A timeline started an animation clip on a target.
+  doc: An animation track reached a clip. The engine plays the clip on targets it knows; hook this for targets of your own.
+  fields:
+    - {name: timeline, type: Handle, doc: "The timeline"}
+    - {name: target, type: string, doc: "Who plays it"}
+    - {name: clip, type: string, doc: "The clip's name"}
+    - {name: kind, type: string, doc: "The track's kind"}
+    - {name: time, type: number, doc: "Where on the timeline it is, seconds"}
+    - {name: loop, type: boolean, doc: "Whether the clip loops"}
+    - {name: speed, type: number, doc: "Playback speed"}
+    - {name: blend, type: number, doc: "Fade-in time, seconds"}
+- name: TimelineDone
+  side: client
+  tip: A timeline that doesn't wrap reached its end.
+  doc: A timeline reached its end and stopped.
+  fields: [{name: timeline, type: Handle, doc: "The timeline"}]
+- name: TimelineLoop
+  side: client
+  tip: A wrapping timeline went round again; e.count is how many times.
+  doc: A timeline created with wrap went back to its start.
+  fields:
+    - {name: timeline, type: Handle, doc: "The timeline"}
+    - {name: count, type: integer, doc: "How many times it has wrapped"}
+- name: StateChanged
+  side: client
+  tip: A state machine changed state; e has machine, state, from and thing.
+  doc: A machine (fsm.*) went to another state, after a step that changed it.
+  fields:
+    - {name: machine, type: Handle, doc: "The machine"}
+    - {name: state, type: string, doc: "The new state (\"Combat.Attack\")"}
+    - {name: from, type: string, doc: "The state it left"}
+    - {name: thing, type: Thing, doc: "Whose machine it is (created with thing), else nil"}
+- name: Hit
+  side: client
+  tip: The bat hit someone (play blocks); e has target, by, point, push and block.
+  doc: The bat (or play.swing) hit someone.
+  fields:
+    - {name: target, type: Thing, doc: "Who was hit"}
+    - {name: by, type: string, doc: "What hit them"}
+    - {name: point, type: Vec, doc: "Where"}
+    - {name: push, type: Vec, doc: "The push it gave, metres per second"}
+    - {name: block, type: string, doc: "The target's block id"}
+- name: Clicked
+  side: client
+  tip: Someone tapped or clicked a thing; e has thing, point and block.
+  doc: Someone tapped or clicked a thing.
+  fields:
+    - {name: thing, type: Thing, doc: "What was clicked"}
+    - {name: point, type: Vec, doc: "Where on it"}
+    - {name: block, type: string, doc: "Its block id"}
+- name: Placed
+  side: client
+  tip: A thing was put in the world; e has thing, point and block.
+  doc: A thing was put in the world (by the player or play.spawn).
+  fields:
+    - {name: thing, type: Thing, doc: "The new thing"}
+    - {name: point, type: Vec, doc: "Where"}
+    - {name: block, type: string, doc: "Its block id"}
+- name: FellOver
+  side: client
+  tip: A person fell over, whatever knocked them; e has thing and block.
+  doc: A person fell over (ragdolled), whatever knocked them.
+  fields:
+    - {name: thing, type: Thing, doc: "Who fell"}
+    - {name: block, type: string, doc: "Their block id"}
+- name: StoodUp
+  side: client
+  tip: A person stood up again; e has thing and block.
+  doc: A person who was down stood up again.
+  fields:
+    - {name: thing, type: Thing, doc: "Who stood up"}
+    - {name: block, type: string, doc: "Their block id"}
+- name: Touched
+  side: client
+  tip: Something bumped into a thing or landed on it; e has thing, other, with, point, block.
+  doc: Something bumped into a thing, or landed on it. with is "you" when it was the player walking about.
+  fields:
+    - {name: thing, type: Thing, doc: "What was touched"}
+    - {name: other, type: Thing, doc: "What touched it (nil for the player or the world)"}
+    - {name: with, type: string, doc: "The block of what touched it, or \"you\""}
+    - {name: point, type: Vec, doc: "Where"}
+    - {name: block, type: string, doc: "The touched thing's block id"}
+- name: Spotted
+  side: client
+  tip: A creature noticed someone; e has who and what.
+  doc: A creature (ai.add) saw, heard or smelled someone clearly enough.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: what, type: Thing, doc: "Whom it noticed"}
+- name: LostSight
+  side: client
+  tip: A creature lost track of someone; e has who and what.
+  doc: A creature has not sensed someone for a while.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: what, type: Thing, doc: "Whom it lost"}
+- name: Heard
+  side: client
+  tip: A creature heard a noise; e has who, where and by.
+  doc: A noise was loud enough for a creature.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: where, type: Vec, doc: "Where the noise was"}
+    - {name: by, type: Thing, doc: "Who made it"}
+- name: Scared
+  side: client
+  tip: A creature got scared and runs away; e has who and of.
+  doc: A creature started running away.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: of, type: Thing, doc: "What it runs from"}
+- name: Calmed
+  side: client
+  tip: A creature stopped running away; e.who is the creature.
+  doc: A creature stopped running away.
+  fields: [{name: who, type: Thing, doc: "The creature"}]
+- name: Attacks
+  side: client
+  tip: A creature is close enough to attack; e has who and target.
+  doc: A creature is close enough to bite, peck or hit someone.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: target, type: Thing, doc: "Whom it attacks"}
+- name: Arrived
+  side: client
+  tip: A creature reached where it was sent; e has who, at and thing.
+  doc: A creature reached the place or thing it was sent to.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: at, type: Vec, doc: "Where"}
+    - {name: thing, type: Thing, doc: "The thing it went to, if any"}
+- name: StartsDoing
+  side: client
+  tip: A creature chose something new to do; e has who and action.
+  doc: A creature chose something new to do.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: action, type: string, doc: "What it does now"}
+- name: Crosses
+  side: client
+  tip: A creature set off over a jump, ladder or drop; e has who, kind, from, to.
+  doc: A creature set off over a jump, a ladder or a drop on its way.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: kind, type: string, doc: "How it crosses (the link's kind)"}
+    - {name: from, type: Vec, doc: "Where it sets off"}
+    - {name: to, type: Vec, doc: "Where it lands"}
+- name: Lands
+  side: client
+  tip: A creature got to the other end of a jump, ladder or drop.
+  doc: A creature got to the other end of a jump, a ladder or a drop.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: kind, type: string, doc: "How it crossed"}
+    - {name: at, type: Vec, doc: "Where"}
+- name: Ordered
+  side: client
+  tip: Someone got a new order; e has unit, order, target, point and by.
+  doc: Someone got a new order (from the player, a script or a node graph).
+  fields:
+    - {name: unit, type: Thing, doc: "Who got it"}
+    - {name: order, type: string, doc: "The order: move, follow, stay, attack, ..."}
+    - {name: target, type: Thing, doc: "Its target, if any"}
+    - {name: point, type: Vec, doc: "Its place, if any"}
+    - {name: by, type: Thing, doc: "Who gave it"}
+- name: OrderDone
+  side: client
+  tip: Someone finished an order, or couldn't; e has unit, order and ok.
+  doc: Someone finished an order, or gave up on it (ok is false).
+  fields:
+    - {name: unit, type: Thing, doc: "Who"}
+    - {name: order, type: string, doc: "The order"}
+    - {name: ok, type: boolean, doc: "True if it worked"}

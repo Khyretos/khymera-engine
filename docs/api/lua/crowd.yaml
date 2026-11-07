@@ -1,0 +1,143 @@
+table: crowd
+module: ''
+tip: ''
+doc: ''
+functions:
+- name: add
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: model
+      type: any
+      optional: true
+      doc: ''
+    - name: share
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'crowd.add: there''s no navmesh yet (call nav.build first)'
+  - 'crowd.add: the crowd couldn''t start on this navmesh'
+  - 'crowd.add: model %d is not one a script spawned'
+  - 'crowd.add: the model has no clip named ''%s'' (see models.clips)'
+  source: engine/src/modules/ScriptBindings.cpp:1836
+- name: arrived
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1938
+- name: count
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1942
+- name: go
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1909
+- name: goAll
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1914
+- name: list
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1946
+- name: position
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1930
+- name: remove
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1900
+- name: steer
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1922
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1926
+- name: velocity
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1934

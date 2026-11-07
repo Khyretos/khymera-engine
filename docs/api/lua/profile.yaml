@@ -1,0 +1,122 @@
+table: profile
+module: ''
+tip: ''
+doc: 'The profiler ([PROFILING.md](PROFILING.md)): `capture([seconds, path])` records zones, frame times, GPU time
+  and memory to a trace file Perfetto opens and returns its path (or nil and why), `stop()` ends one now, `active()`;
+  `push(name)` / `pop()` put a zone round part of your script; `modules([limit])` → the slowest modules'' CPU ms,
+  `{name=, avg=, max=, last=}`; `frame()` → average and worst frame ms.'
+functions:
+- name: active
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`active()`'
+  source: engine/src/modules/ScriptProfile.cpp:53
+- name: allocations
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptProfile.cpp:124
+- name: capture
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+    optional: true
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`capture([seconds, path])` records zones, frame times, GPU time and memory to a trace file Perfetto
+    opens and returns its path (or nil and why)'
+  errors_seen:
+  - 'profile.capture: seconds %f is outside 0..600'
+  source: engine/src/modules/ScriptProfile.cpp:21
+- name: frame
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`frame()` → average and worst frame ms.'
+  source: engine/src/modules/ScriptProfile.cpp:154
+- name: gpu
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptProfile.cpp:101
+- name: modules
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`modules([limit])` → the slowest modules'' CPU ms, `{name=, avg=, max=, last=}`'
+  source: engine/src/modules/ScriptProfile.cpp:79
+- name: pop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`pop()` put a zone round part of your script'
+  errors_seen:
+  - 'profile.pop: no profile.push is open'
+  source: engine/src/modules/ScriptProfile.cpp:68
+- name: push
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`push(name)`'
+  errors_seen:
+  - 'profile.push: more than 64 zones open (a missing profile.pop?)'
+  source: engine/src/modules/ScriptProfile.cpp:61
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`stop()` ends one now'
+  source: engine/src/modules/ScriptProfile.cpp:39

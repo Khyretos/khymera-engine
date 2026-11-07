@@ -1,0 +1,49 @@
+table: hook
+module: ScriptVM
+tip: Run your functions when something happens (Think, Contact, Hit, ...); docs list every event.
+doc: |
+  Events, Garry's Mod style. The engine runs events by name (the full list with
+  their arguments is under Hooks); scripts add functions under an id of their own,
+  and can run events of their own between scripts. A script's hooks go away
+  when the script is reloaded or unloaded.
+functions:
+- name: Add
+  tip: Runs fn whenever event happens; the same event and id again replaces it.
+  doc: Adds fn to the event under the id name. Adding the same name to the same event again replaces the old function, so a reloaded script never doubles up. Hooks run in the order they were added.
+  params:
+  - {name: event, type: HookName|string, doc: "The event: \"Think\", \"Contact\", or your own name"}
+  - {name: name, type: any, doc: "An id for this hook, unique per event (usually a string like \"mygame.score\")"}
+  - {name: fn, type: function, doc: "Called with the event's arguments"}
+  returns: []
+  errors: ["event is not a string", "fn is not a function"]
+  example: |
+    hook.Add("Contact", "crash.sound", function(e)
+      if e.speed > 3 then audio.impact(e.pos, e.materialA, e.speed / 10) end
+    end)
+- name: GetTable
+  tip: Every hook as {event = {id = fn, ...}, ...}; a copy, for looking only.
+  doc: A new table of every event and the functions hooked to it by id. Changing it changes nothing.
+  params: []
+  returns: [{name: hooks, type: "table<string, table>", doc: "{event = {id = fn}}"}]
+- name: Remove
+  tip: Takes the hook with this id off the event.
+  doc: Removes the function added under name from event. Nothing happens if there is none.
+  params:
+  - {name: event, type: HookName|string, doc: "The event"}
+  - {name: name, type: any, doc: "The id it was added with"}
+  returns: []
+- name: Run
+  tip: Runs every function hooked to event; the first that returns a value stops the rest.
+  doc: |
+    Calls each hook of the event in turn with the arguments. As in Garry's Mod, the
+    first hook that returns something (not nil) stops the others, and up to three of
+    its return values are the result. An error in one hook is reported and that hook
+    returns nothing; the rest still run.
+  params:
+  - {name: event, type: HookName|string, doc: "The event to run"}
+  - {name: "...", type: any, doc: "Arguments for the hooks"}
+  returns: [{name: "...", type: any, doc: "What the first hook that returned something returned, else nothing"}]
+  example: |
+    -- one script asks, another answers
+    hook.Add("CanOpen", "keys", function(door) if not hasKey then return false end end)
+    if hook.Run("CanOpen", door) ~= false then play.open(door) end

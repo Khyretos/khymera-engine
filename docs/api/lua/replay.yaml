@@ -1,0 +1,47 @@
+table: replay
+module: ScriptModule
+tip: Record, save and check replays of a run; claim a result to verify (ENG-F54).
+doc: |
+  Replays (docs/DETERMINISM.md): the engine records every input of a session; played back they
+  give the same run tick for tick. A claim stores the run's result in the replay, so a verifier can
+  check the replay really reaches it.
+page: docs/DETERMINISM.md
+functions:
+- name: claim
+  tip: Records the run's result (key, value) into the replay; true, or false and why.
+  doc: Stores a claim ("score", 1234) in the replay. Verifying the replay accepts it only when the game claims the same again. Numbers are written as Lua prints them.
+  params:
+  - {name: key, type: string, doc: "1-32 of a-z 0-9 _ - ."}
+  - {name: value, type: number|string|boolean, doc: "One line, at most 200 bytes"}
+  returns:
+  - {name: ok, type: boolean, doc: "True when recorded"}
+  - {name: reason, type: string|nil, doc: "Why not (bad key or value, or 256 claims already)"}
+  example: replay.claim("time", string.format("%.3f", lap))
+- name: diverged
+  tip: nil while a replay matches its recording, else {tick, module} where it first differed.
+  doc: During playback, where the run first came out different from the recording.
+  params: []
+  returns: [{name: where, type: table|nil, doc: "{tick = integer, module = \"RigidBodies\"}, or nil"}]
+- name: frame
+  tip: The frame number of the replay being played.
+  doc: The replay frame being played now.
+  params: []
+  returns: [{name: frame, type: integer, doc: "Frame"}]
+- name: playing
+  tip: True while a replay is being played.
+  doc: Whether the game is playing a replay back (inputs come from it, not the player).
+  params: []
+  returns: [{name: playing, type: boolean, doc: "Playing back"}]
+- name: record
+  tip: Turns recording on or off.
+  doc: Starts or stops recording this session.
+  params: [{name: on, type: boolean, doc: "Record"}]
+  returns: []
+- name: save
+  tip: Saves this session so far as replays/<name>.kkereplay; returns the path, or nil and why.
+  doc: Writes the session recorded so far, to watch again.
+  params: [{name: name, type: string, doc: "A plain name (letters, digits, - and _)"}]
+  returns:
+  - {name: path, type: string|nil, doc: "Where it was written"}
+  - {name: reason, type: string|nil, doc: "When it can't be written"}
+  errors: ["not a plain name"]

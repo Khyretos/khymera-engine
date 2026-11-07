@@ -1,0 +1,31 @@
+table: shading
+module: ScriptModule
+tip: Variable-rate shading - shade less where the eye doesn't look (ENG-F06).
+doc: Variable-rate shading (kke/ShadingRate.h). The player's setting (graphics.shadingRate) always wins over what the game asks for.
+functions:
+- name: rate
+  tip: Reads or asks for a shading-rate mode, strength and gaze point.
+  doc: |
+    With a table, sets the game's request; fields left out keep their value. Always returns what is
+    used now: the player's setting over the request, and mode "off" where the GPU has no shading-rate
+    image (or on the GL tier). With stats = true the result also tells how much shading work is left
+    (two frames late).
+  params:
+  - name: request
+    type: table
+    optional: true
+    doc: "What to ask for"
+    fields:
+    - {name: mode, type: string, optional: true, doc: "off, foveated, adaptive or both"}
+    - {name: strength, type: number, optional: true, doc: "0..1, how far to lower the rate"}
+    - {name: gaze, type: table, optional: true, doc: "{x, y}, 0..1 in the view: where the player looks (foveated)"}
+    - {name: stats, type: boolean, optional: true, doc: "Count the share of shading work left"}
+    - {name: tiles, type: boolean, optional: true, doc: "Draw the shading tiles over the picture (developer builds)"}
+  returns:
+  - name: now
+    type: table
+    doc: "{available, mode, strength, gaze = {x, y}, tiles}; with stats on also shaded (share of pixel-shader work left, 1 = all), full, half and quarter (share of tiles at 1x1, up to 2x2, coarser)"
+  errors: ["an unknown mode"]
+  example: |
+    local r = shading.rate{mode = "adaptive", strength = 0.5, stats = true}
+    if r.available and r.shaded then print("shading work left:", r.shaded) end

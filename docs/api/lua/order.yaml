@@ -1,0 +1,181 @@
+table: order
+module: ''
+tip: ''
+doc: ''
+functions:
+- name: attack
+  tip: ''
+  doc: They go for this target
+  params: []
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: needs a thing to %s'
+  source: engine/src/OrderScript.cpp:50
+- name: current
+  tip: ''
+  doc: 'What someone was told to do: "move", "sit", ... (nothing if no order)'
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  source: engine/src/OrderScript.cpp:58
+- name: done
+  tip: ''
+  doc: 'Ends someone''s order (for units a script moves): the next queued order starts'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/OrderScript.cpp:62
+- name: drop
+  tip: ''
+  doc: They let go of what they carry
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/OrderScript.cpp:53
+- name: fetch
+  tip: ''
+  doc: They bring this thing back to the player
+  params: []
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: needs a thing to %s'
+  source: engine/src/OrderScript.cpp:52
+- name: focus
+  tip: ''
+  doc: Everyone on this one target and nothing else until it is down
+  params: []
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: needs a thing to %s'
+  source: engine/src/OrderScript.cpp:51
+- name: follow
+  tip: ''
+  doc: They stay with someone (the player if nobody is given), never in their way
+  params: []
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: needs a thing to %s'
+  source: engine/src/OrderScript.cpp:46
+- name: free
+  tip: ''
+  doc: 'No more orders: they do what they like'
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/OrderScript.cpp:57
+- name: move
+  tip: ''
+  doc: 'Sends them to a place; a group spreads out there (formation: "wedge", "line", "column", "circle")'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: the place must be real numbers'
+  - 'order.move: where to?'
+  source: engine/src/OrderScript.cpp:44
+- name: pet
+  tip: ''
+  doc: 'The player pets them: they stand still and enjoy it'
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/OrderScript.cpp:55
+- name: player
+  tip: ''
+  doc: The player, who gives the orders
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/OrderScript.cpp:64
+- name: regroup
+  tip: ''
+  doc: They gather around the player (or a place)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: the place must be real numbers'
+  - 'order.move: where to?'
+  source: engine/src/OrderScript.cpp:56
+- name: selected
+  tip: ''
+  doc: 'Everyone the player has selected: { thing, ... }'
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/OrderScript.cpp:66
+- name: sit
+  tip: ''
+  doc: They sit down
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/OrderScript.cpp:54
+- name: stay
+  tip: ''
+  doc: They stay where they are (or go to a place and stay there), and defend it
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  errors_seen:
+  - 'order.%s: the place must be real numbers'
+  - 'order.move: where to?'
+  source: engine/src/OrderScript.cpp:48
+- name: target
+  tip: ''
+  doc: Who or what someone's order is about
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/OrderScript.cpp:60

@@ -1,0 +1,205 @@
+table: weather
+module: ''
+tip: ''
+doc: 'Weather ([MOODS.md](MOODS.md) "Weather"): `set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle,
+  rain, storm, fog, snow, blizzard, heat, or your own) → true, or false and why, `random(min, max [, transition])`
+  / `random(false)`, `define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient,
+  saturation}`, `config{types, transitions}`, `types()`, `current()`, `changing()`, `wind(degrees)`, `time(hour)`
+  (`nil`: the clock''s), `ground(wetness, snow)`, `state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector,
+  temperature, flash, visibility...), `particles(on)`, `lighting(on)`, `stop()`; hooks `WeatherChanging` (e.from,
+  e.to), `WeatherChanged`, `RainStarted`, `RainStopped`, `SnowStarted`, `SnowStopped`, `Lightning` (e.distance,
+  e.bearing, e.delay), `Thunder` (e.distance)'
+functions:
+- name: changing
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`changing()`'
+  source: engine/src/ScriptWeather.cpp:210
+- name: clouds
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptWeather.cpp:323
+- name: config
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`config{types, transitions}`'
+  source: engine/src/ScriptWeather.cpp:234
+- name: current
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`current()`'
+  source: engine/src/ScriptWeather.cpp:206
+- name: define
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient, saturation}`'
+  source: engine/src/ScriptWeather.cpp:224
+- name: ground
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`ground(wetness, snow)`'
+  source: engine/src/ScriptWeather.cpp:272
+- name: lighting
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`lighting(on)`'
+  source: engine/src/ScriptWeather.cpp:384
+- name: particles
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`particles(on)`'
+  source: engine/src/ScriptWeather.cpp:316
+- name: random
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`random(min, max [, transition])` / `random(false)`'
+  source: engine/src/ScriptWeather.cpp:242
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard,
+    heat, or your own) → true, or false and why'
+  source: engine/src/ScriptWeather.cpp:194
+- name: start
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptWeather.cpp:202
+- name: state
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector, temperature, flash, visibility...)'
+  source: engine/src/ScriptWeather.cpp:277
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`stop()`; hooks `WeatherChanging` (e.from, e.to), `WeatherChanged`, `RainStarted`, `RainStopped`,
+    `SnowStarted`, `SnowStopped`, `Lightning` (e.distance, e.bearing, e.delay), `Thunder` (e.distance)'
+  source: engine/src/ScriptWeather.cpp:390
+- name: surfaces
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptWeather.cpp:322
+- name: time
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`time(hour)` (`nil`: the clock''s)'
+  errors_seen:
+  - 'weather.time: an hour, 0 to 24'
+  source: engine/src/ScriptWeather.cpp:261
+- name: types
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`types()`'
+  source: engine/src/ScriptWeather.cpp:214
+- name: wind
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`wind(degrees)`'
+  errors_seen:
+  - 'weather.wind: a direction in degrees'
+  source: engine/src/ScriptWeather.cpp:254

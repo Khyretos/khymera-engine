@@ -1,0 +1,198 @@
+table: net
+module: ''
+tip: ''
+doc: '`role()` (`"offline"`, `"host"`, `"client"`), `isServer()`, `connected()`, `playerId()`, `players()` → `{
+  {id, name}, ... }`, `send(name, data)`: from a client to the host, from the host to every client; `data` is nil,
+  a boolean, number, string or a table of those (about 500 bytes encoded, one network event); `call(name, data [,
+  function(ok, answer) end])` → sent? and `handle(name, function(data, from) end)`: a question to the host and its
+  answer ("Calls" below); `table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`,
+  `:rows()`, `:count()`, `:clear()`) and `watch(name [, filter] [, function(event, key, row, old) end])` → a view
+  (`:rows()`, `:get(key)`, `:ready()`, `:count()`, `:stop()`) ("Synced tables" below)'
+functions:
+- name: call
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: function
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`call(name, data [, function(ok, answer) end])` → sent? and'
+  errors_seen:
+  - 'net.call: %s'
+  source: engine/src/ScriptCalls.cpp:91
+- name: connected
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`connected()`'
+  source: engine/src/modules/ScriptBindings.cpp:1137
+- name: group
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1169
+- name: handle
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: function
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`handle(name, function(data, from) end)`: a question to the host and its answer ("Calls" below)'
+  source: engine/src/ScriptCalls.cpp:120
+- name: isServer
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`isServer()`'
+  source: engine/src/modules/ScriptBindings.cpp:1136
+- name: playerId
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`playerId()`'
+  source: engine/src/modules/ScriptBindings.cpp:1138
+- name: players
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`players()` → `{ {id, name}, ... }`'
+  source: engine/src/modules/ScriptBindings.cpp:1140
+- name: role
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`role()` (`"offline"`, `"host"`, `"client"`)'
+  source: engine/src/modules/ScriptBindings.cpp:1132
+- name: send
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`send(name, data)`: from a client to the host, from the host to every client; `data` is nil, a
+    boolean, number, string or a table of those (about 500 bytes encoded, one network event)'
+  errors_seen:
+  - 'net.send: the name must be 1-64 characters'
+  - 'net.send: %s'
+  source: engine/src/modules/ScriptBindings.cpp:1194
+- name: setGroup
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1165
+- name: showGroups
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1173
+- name: solid
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1187
+- name: table
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`,
+    `:rows()`, `:count()`, `:clear()`) and'
+  errors_seen:
+  - 'net.table: a name is 1-%d characters'
+  - 'net.table: only the host or server keeps synced tables (players watch them with net.watch)'
+  source: engine/src/ScriptTables.cpp:199
+- name: watch
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`watch(name [, filter] [, function(event, key, row, old) end])` → a view (`:rows()`, `:get(key)`,
+    `:ready()`, `:count()`, `:stop()`) ("Synced tables" below)'
+  errors_seen:
+  - 'net.watch: a filter is { field = value } with plain values (numbers, text, true/false)'
+  - 'net.watch: the second argument is a filter table or the callback'
+  - 'net.watch: ''%s'' isn''t a table name, or the filter has more than %d fields'
+  source: engine/src/ScriptTables.cpp:215

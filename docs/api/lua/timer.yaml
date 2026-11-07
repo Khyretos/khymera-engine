@@ -1,0 +1,34 @@
+table: timer
+module: ScriptVM
+tip: Run a function later, once or again and again, on the game clock.
+doc: Timers on the script clock (kke.time). A script's timers go away when it is reloaded or unloaded. Due timers run in the order they were due.
+functions:
+- name: Create
+  tip: A named timer that runs fn every delay seconds, reps times (0 = forever).
+  doc: Starts (or restarts, if the name is taken) a timer that calls fn after delay seconds, then again every delay seconds, reps times in all; reps 0 repeats until timer.Remove.
+  params:
+  - {name: name, type: any, doc: "The timer's name, for Remove and Exists"}
+  - {name: delay, type: number, doc: "Seconds between runs (non-numbers count as 0)"}
+  - {name: reps, type: integer, doc: "How many times; 0 = forever (non-numbers count as 1)"}
+  - {name: fn, type: function, doc: "What to run"}
+  returns: []
+  errors: ["fn is not a function"]
+  example: timer.Create("spawner", 2, 0, function() play.spawn("crate", Vec(0, 5, 0)) end)
+- name: Exists
+  tip: Whether a timer with this name is still going.
+  doc: True while a timer made with timer.Create under this name has runs left.
+  params: [{name: name, type: any, doc: "The timer's name"}]
+  returns: [{name: running, type: boolean, doc: "True if it exists"}]
+- name: Remove
+  tip: Stops the named timer.
+  doc: Stops and forgets the timer. Nothing happens if there is none.
+  params: [{name: name, type: any, doc: "The timer's name"}]
+  returns: []
+- name: Simple
+  tip: Runs fn once, delay seconds from now.
+  doc: Calls fn once after delay seconds. It has no name, so it can't be removed; use timer.Create for that.
+  params:
+  - {name: delay, type: number, doc: "Seconds from now (non-numbers count as 0)"}
+  - {name: fn, type: function, doc: "What to run"}
+  returns: []
+  example: timer.Simple(3, function() play.say("Go!") end)

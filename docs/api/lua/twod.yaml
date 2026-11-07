@@ -1,0 +1,883 @@
+table: twod
+module: ''
+tip: ''
+doc: '2D games ([TWO_D.md](TWO_D.md)): `camera(x, y [, height])`, `background(r, g, b [, a])`, `atlas(name, image,
+  columns, rows [, {smooth}])`, `tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid,
+  color}` → id, `tile(map, x, y [, tile])`, `sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit,
+  body}` → id, `set(id, {...})`, `animate(id, {frames, fps, loop})`, `remove(id)`, `body{pos, size, gravity, solid,
+  static}` → id, `velocity(id [, vx, vy])`, `position(id [, x, y])`, `state(id)` → `{ground, ceiling, wall}`, `overlaps()`,
+  `gravity(x, y)`, `ray(from, dir, length)`, `light{pos, color, intensity, radius}` → id, `lightAt(id, pos)`, `ambient(r,
+  g, b)`'
+functions:
+- name: ambient
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`ambient(r, g, b)`'
+  source: engine/src/ScriptTwoD.cpp:2091
+- name: animate
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: fps
+      type: number
+      optional: true
+      doc: ''
+    - name: frames
+      type: any
+      optional: true
+      doc: ''
+    - name: loop
+      type: boolean
+      optional: true
+      doc: ''
+    - name: seconds
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`animate(id, {frames, fps, loop})`'
+  source: engine/src/ScriptTwoD.cpp:1572
+- name: aseprite
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1630
+- name: atlas
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: integer
+    doc: ''
+  - name: arg4
+    type: integer
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: normal
+      type: any
+      optional: true
+      doc: ''
+    - name: smooth
+      type: boolean
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`atlas(name, image, columns, rows [, {smooth}])`'
+  errors_seen:
+  - 'twod.atlas: image ''%s'' must be a relative path inside the game''s folder'
+  - 'twod.atlas: normal map ''%s'' must be a relative path inside the game''s folder'
+  source: engine/src/ScriptTwoD.cpp:1408
+- name: awake
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1899
+- name: background
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`background(r, g, b [, a])`'
+  source: engine/src/ScriptTwoD.cpp:1402
+- name: body
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: gravity
+      type: number
+      optional: true
+      doc: ''
+    - name: snap
+      type: boolean
+      optional: true
+      doc: ''
+    - name: solid
+      type: boolean
+      optional: true
+      doc: ''
+    - name: static
+      type: boolean
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`body{pos, size, gravity, solid, static}` → id'
+  source: engine/src/ScriptTwoD.cpp:1674
+- name: camera
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`camera(x, y [, height])`'
+  source: engine/src/ScriptTwoD.cpp:1391
+- name: contacts
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1981
+- name: force
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1878
+- name: gravity
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`gravity(x, y)`'
+  source: engine/src/ScriptTwoD.cpp:1740
+- name: hit
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:2016
+- name: joint
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: a
+      type: number
+      optional: true
+      doc: ''
+    - name: b
+      type: number
+      optional: true
+      doc: ''
+    - name: collide
+      type: boolean
+      optional: true
+      doc: ''
+    - name: damping
+      type: number
+      optional: true
+      doc: ''
+    - name: hertz
+      type: number
+      optional: true
+      doc: ''
+    - name: length
+      type: number
+      optional: true
+      doc: ''
+    - name: limit
+      type: any
+      optional: true
+      doc: ''
+    - name: motor
+      type: any
+      optional: true
+      doc: ''
+    - name: type
+      type: string
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'twod.joint: type ''%s'' is not hinge, rope, spring, weld, slider or wheel'
+  - 'twod.joint: no rigid body %d or %d (0 is the world; a and b must differ)'
+  source: engine/src/ScriptTwoD.cpp:1905
+- name: jointAngle
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1973
+- name: ldtk
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1628
+- name: light
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: height
+      type: number
+      optional: true
+      doc: ''
+    - name: intensity
+      type: number
+      optional: true
+      doc: ''
+    - name: radius
+      type: number
+      optional: true
+      doc: ''
+    - name: shadowDepth
+      type: number
+      optional: true
+      doc: ''
+    - name: shadows
+      type: boolean
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`light{pos, color, intensity, radius}` → id'
+  source: engine/src/ScriptTwoD.cpp:2040
+- name: lightAt
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`lightAt(id, pos)`'
+  source: engine/src/ScriptTwoD.cpp:2085
+- name: mass
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1895
+- name: motor
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1968
+- name: moveTo
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1851
+- name: occluder
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: closed
+      type: boolean
+      optional: true
+      doc: ''
+    - name: points
+      type: any
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'twod.occluder: point %d is not a number'
+  - 'twod.occluder: needs at least 2 points'
+  source: engine/src/ScriptTwoD.cpp:2057
+- name: overlaps
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`overlaps()`'
+  source: engine/src/ScriptTwoD.cpp:1726
+- name: pick
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:2030
+- name: position
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`position(id [, x, y])`'
+  source: engine/src/ScriptTwoD.cpp:1702
+- name: push
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1871
+- name: ray
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`ray(from, dir, length)`'
+  source: engine/src/ScriptTwoD.cpp:1750
+- name: remove
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`remove(id)`'
+  source: engine/src/ScriptTwoD.cpp:1609
+- name: rigid
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: angle
+      type: number
+      optional: true
+      doc: ''
+    - name: angularDamping
+      type: number
+      optional: true
+      doc: ''
+    - name: bullet
+      type: boolean
+      optional: true
+      doc: ''
+    - name: color
+      type: any
+      optional: true
+      doc: ''
+    - name: damping
+      type: number
+      optional: true
+      doc: ''
+    - name: fixedRotation
+      type: boolean
+      optional: true
+      doc: ''
+    - name: gravity
+      type: number
+      optional: true
+      doc: ''
+    - name: kind
+      type: string
+      optional: true
+      doc: ''
+    - name: spin
+      type: number
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'twod.rigid: kind ''%s'' is not dynamic, static or kinematic'
+  - 'twod.rigid: that shape can''t be made (a polygon needs 3 to 8 points that aren''t in a line)'
+  source: engine/src/ScriptTwoD.cpp:1798
+- name: sensed
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:2000
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: flip
+      type: boolean
+      optional: true
+      doc: ''
+    - name: frame
+      type: number
+      optional: true
+      doc: ''
+    - name: rotation
+      type: number
+      optional: true
+      doc: ''
+    - name: visible
+      type: boolean
+      optional: true
+      doc: ''
+    - name: z
+      type: number
+      optional: true
+      doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`set(id, {...})`'
+  source: engine/src/ScriptTwoD.cpp:1558
+- name: shape
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+  returns: []
+  review: draft
+  errors_seen:
+  - 'twod.shape: that shape can''t be made'
+  source: engine/src/ScriptTwoD.cpp:1836
+- name: speed
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1857
+- name: spin
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1864
+- name: sprite
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: body
+      type: number
+      optional: true
+      doc: ''
+    - name: flip
+      type: boolean
+      optional: true
+      doc: ''
+    - name: frame
+      type: number
+      optional: true
+      doc: ''
+    - name: rigid
+      type: number
+      optional: true
+      doc: ''
+    - name: rotation
+      type: number
+      optional: true
+      doc: ''
+    - name: unlit
+      type: boolean
+      optional: true
+      doc: ''
+    - name: z
+      type: number
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`sprite{atlas, frame, pos, size, anchor, z, color, flip, rotation, unlit, body}` → id'
+  source: engine/src/ScriptTwoD.cpp:1526
+- name: state
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`state(id)` → `{ground, ceiling, wall}`'
+  source: engine/src/ScriptTwoD.cpp:1710
+- name: tile
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+  - name: arg3
+    type: integer
+    doc: ''
+  - name: arg4
+    type: integer
+    doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`tile(map, x, y [, tile])`'
+  errors_seen:
+  - 'twod.tile: no tilemap %d'
+  source: engine/src/ScriptTwoD.cpp:1665
+- name: tileAnim
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: fps
+      type: number
+      optional: true
+      doc: ''
+    - name: frames
+      type: any
+      optional: true
+      doc: ''
+    - name: seconds
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns: []
+  review: draft
+  errors_seen:
+  - 'twod.tileAnim: no tilemap %d'
+  source: engine/src/ScriptTwoD.cpp:1632
+- name: tiled
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1626
+- name: tilemap
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: legend
+      type: string
+      optional: true
+      doc: ''
+    - name: oneway
+      type: string
+      optional: true
+      doc: ''
+    - name: parallax
+      type: number
+      optional: true
+      doc: ''
+    - name: passable
+      type: string
+      optional: true
+      doc: ''
+    - name: rows
+      type: any
+      optional: true
+      doc: ''
+    - name: slopes
+      type: any
+      optional: true
+      doc: ''
+    - name: solid
+      type: boolean
+      optional: true
+      doc: ''
+    - name: tile
+      type: number
+      optional: true
+      doc: ''
+    - name: z
+      type: number
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`tilemap{atlas, rows, legend, oneway, passable, tile, origin, z, parallax, solid, color}` → id'
+  errors_seen:
+  - 'twod.tilemap: rows = {\"#..#\", ...} (the top row first)'
+  - 'twod.tilemap: slope ''%s'' is not a character of the legend'
+  source: engine/src/ScriptTwoD.cpp:1464
+- name: torque
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1886
+- name: twist
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1890
+- name: velocity
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`velocity(id [, vx, vy])`'
+  source: engine/src/ScriptTwoD.cpp:1694
+- name: where
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptTwoD.cpp:1843

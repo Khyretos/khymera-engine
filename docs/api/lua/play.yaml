@@ -1,0 +1,153 @@
+table: play
+module: PlayScript
+tip: Play-to-make blocks - spawn people, props and doors, knock over, push, score.
+doc: |
+  The building blocks of play-to-make (docs/PLAY_TO_MAKE.md), bound wherever a game gives them a
+  world (the sandbox today, where the node graph runs on them). Things are ids; blocks are palette
+  ids ("person", "bat", "box", ...); sounds are bonk, wood, stone, metal, glass, rubber, dirt and
+  plastic. Every function here is also a node in the node graph. Things a script spawns belong to
+  it and go when it unloads (200 per script).
+page: docs/PLAY_TO_MAKE.md
+functions:
+- name: addScore
+  tip: Adds points to the score (minus takes away); returns the new score.
+  doc: Adds to the score. Whole scores stay whole numbers.
+  params: [{name: points, type: number, optional: true, default: "1", doc: "Points to add"}]
+  returns: [{name: score, type: number, doc: "The score now"}]
+- name: all
+  tip: Every thing of one block in the world now.
+  doc: The ids of every thing of that block, e.g. play.all("ball").
+  params: [{name: block, type: string, doc: "A block id"}]
+  returns: [{name: things, type: "Thing[]", doc: "Their ids"}]
+- name: blockOf
+  tip: Which block a thing is ("person", "crate", ...), or nil.
+  doc: The block id of a thing, nil if there is no such thing.
+  params: [{name: thing, type: Thing, doc: "The thing"}]
+  returns: [{name: block, type: string|nil, doc: "Its block id"}]
+- name: blocks
+  tip: Every block in the palette - {id, label, kind} each.
+  doc: The palette, for building menus of your own.
+  params: []
+  returns: [{name: blocks, type: "table[]", doc: "Each {id = string, label = string, kind = string}"}]
+- name: close
+  tip: Swings a door shut; false for anything that isn't a door.
+  doc: Closes a Door block on its hinge.
+  params: [{name: thing, type: Thing, doc: "The door"}]
+  returns: [{name: ok, type: boolean, doc: "False if it isn't a door"}]
+- name: facing
+  tip: The way a thing faces, flat and one metre long (times a number makes a push).
+  doc: The direction a thing faces, flattened onto the ground and one metre long, or nil if there is no such thing. Times a number it is a push that way (the Launcher's shot).
+  params: [{name: thing, type: Thing, doc: "The thing"}]
+  returns: [{name: dir, type: Vec|nil, doc: "Unit vector, y = 0"}]
+  example: play.push(ball, play.facing(launcher) * 12)
+- name: isDown
+  tip: Whether a person has fallen over.
+  doc: True while a person is down (ragdolled).
+  params: [{name: thing, type: Thing, doc: "The person"}]
+  returns: [{name: down, type: boolean, doc: "Fallen over"}]
+- name: isOpen
+  tip: Whether a door is open (or opening).
+  doc: True when a door is open or swinging open.
+  params: [{name: thing, type: Thing, doc: "The door"}]
+  returns: [{name: open, type: boolean, doc: "Open"}]
+- name: lookAt
+  tip: A person keeps turning their head toward a thing, a place, or you.
+  doc: The person keeps looking at at (a thing, a Vec place, or you when left out), on top of whatever they play, until play.lookAway.
+  params:
+  - {name: thing, type: Thing, doc: "The person"}
+  - {name: at, type: Thing|Vec, optional: true, doc: "A thing, a place, or nothing for you"}
+  returns: [{name: ok, type: boolean, doc: "False if it can't look (not a person, or at is gone)"}]
+  errors: ["a place that isn't real numbers"]
+- name: lookAway
+  tip: A person stops looking at something and looks ahead again.
+  doc: Ends play.lookAt.
+  params: [{name: thing, type: Thing, doc: "The person"}]
+  returns: [{name: ok, type: boolean, doc: "False if not a person"}]
+- name: moveTo
+  tip: Puts a thing at a place at once (its bottom middle); false if it can't be moved.
+  doc: Moves a thing straight there. False for a person who is down, something in pieces, or an animal (the AI walks those).
+  params:
+  - {name: thing, type: Thing, doc: "The thing"}
+  - {name: pos, type: Vec, doc: "Where its bottom middle goes"}
+  returns: [{name: ok, type: boolean, doc: "False if it can't be moved"}]
+  errors: ["a position that isn't real numbers"]
+- name: open
+  tip: Swings a door open; false for anything that isn't a door.
+  doc: Opens a Door block on its hinge. A door's own recipe does this when it is tapped.
+  params: [{name: thing, type: Thing, doc: "The door"}]
+  returns: [{name: ok, type: boolean, doc: "False if it isn't a door"}]
+- name: position
+  tip: Where a thing is (its bottom middle), or nil.
+  doc: The position of a thing's bottom middle, or nil if there is no such thing.
+  params: [{name: thing, type: Thing, doc: "The thing"}]
+  returns: [{name: pos, type: Vec|nil, doc: "Position"}]
+- name: push
+  tip: Pushes a thing (m/s, at most 20) - a box slides and tumbles, a person staggers.
+  doc: Gives a thing a push. False for what can't move (walls, animals, props in Build mode).
+  params:
+  - {name: thing, type: Thing, doc: "The thing"}
+  - {name: push, type: Vec, optional: true, default: "Vec(0, 3, 0)", doc: "Metres per second, at most 20"}
+  returns: [{name: ok, type: boolean, doc: "False if it can't move"}]
+- name: ragdoll
+  tip: Knocks a person over, pushed this way (m/s, at most 20).
+  doc: Makes a person fall over as a ragdoll. They get up again by themselves, or with play.standUp.
+  params:
+  - {name: thing, type: Thing, doc: "The person"}
+  - {name: push, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Metres per second"}
+  returns: [{name: ok, type: boolean, doc: "False if not a person"}]
+  example: play.ragdoll(guard, Vec(0, 2, -6))
+- name: remove
+  tip: Takes a thing out of the world.
+  doc: Removes a thing.
+  params: [{name: thing, type: Thing, doc: "The thing"}]
+  returns: [{name: ok, type: boolean, doc: "False if there was no such thing"}]
+- name: say
+  tip: Shows words on the screen for a few seconds.
+  doc: Shows text on screen. Any value works (say(3) or say(true) print it).
+  params: [{name: text, type: any, doc: "What to show"}]
+  returns: []
+  example: "play.say(\"Score: \" .. play.score())"
+- name: score
+  tip: The score now.
+  doc: The play score (whole numbers stay whole).
+  params: []
+  returns: [{name: score, type: number, doc: "Points"}]
+- name: setScore
+  tip: Makes the score this number (0 starts again).
+  doc: Sets the score.
+  params: [{name: points, type: number, optional: true, default: "0", doc: "The new score"}]
+  returns: []
+- name: sound
+  tip: Plays a sound (bonk, wood, stone, metal, ...), at a place if given.
+  doc: Plays one of the play sounds - bonk, wood, stone, metal, glass, rubber, dirt or plastic.
+  params:
+  - {name: name, type: string, optional: true, default: "\"bonk\"", doc: "The sound"}
+  - {name: pos, type: Vec, optional: true, doc: "Where (left out: everywhere)"}
+  returns: []
+- name: spawn
+  tip: Brings out a new thing of a block at a place; returns its id.
+  doc: Puts a new thing in the world. It belongs to the script and goes when the script (or graph) changes or unloads; 200 per script.
+  params:
+  - {name: block, type: string, doc: "A block id (play.blocks())"}
+  - {name: pos, type: Vec, doc: "Where"}
+  - {name: yaw, type: number, optional: true, default: "0", doc: "Turn, degrees"}
+  returns: [{name: thing, type: Thing|nil, doc: "The new thing, or nil if it couldn't be made"}]
+  errors: ["a position that isn't real numbers"]
+  example: local p = play.spawn("person", Vec(0, 0, -3), 180)
+- name: stagger
+  tip: Shoves a person, who tries to keep their feet (a big shove still knocks them over).
+  doc: A shove the person tries to stand through with their joint motors; about 4 m/s and up knocks them over and they get up by themselves (docs/PROCEDURAL_ANIMATION.md).
+  params:
+  - {name: thing, type: Thing, doc: "The person"}
+  - {name: push, type: Vec, optional: true, default: "Vec(2, 0, 0)", doc: "Metres per second"}
+  returns: [{name: ok, type: boolean, doc: "False if not a person"}]
+- name: standUp
+  tip: Stands a fallen person up again.
+  doc: Makes a person who is down get up.
+  params: [{name: thing, type: Thing, doc: "The person"}]
+  returns: [{name: ok, type: boolean, doc: "False if not a person"}]
+- name: swing
+  tip: The bat swings through someone (they get a Hit).
+  doc: Swings the bat at a thing; the Hit hook runs for it.
+  params: [{name: thing, type: Thing, doc: "Who to hit"}]
+  returns: [{name: ok, type: boolean, doc: "False if there is no such thing"}]

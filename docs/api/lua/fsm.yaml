@@ -1,0 +1,294 @@
+table: fsm
+module: ''
+tip: ''
+doc: 'State machines ([STATE_MACHINES.md](STATE_MACHINES.md)): `define(name, machine)` (a table or JSON text: `{states
+  = {{name=, on={event=target}, always={...}, after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=,
+  history=, anim=}}, transitions={...}}`), `create(name or machine [, {thing, model, auto}])` → machine (steps itself
+  unless `auto = false`), `send(m, event)` → known, `update(m, dt)`, `go(m, state)`, `push(m, state)`, `pop(m)`
+  → went back, `state(m)` → `"Combat.Attack"`, `is(m, state)`, `time(m [, state])`, `set(m, key, v)`, `get(m, key)`,
+  `condition(name, fn)`, `save(m)` → JSON text, `load(m, text)` → ok, why, `spec(name or m)` → JSON text, `describe(m)`
+  → text, `destroy(m)`, `exists(m)`, `count()`'
+functions:
+- name: condition
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: function
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`condition(name, fn)`'
+  source: engine/src/ScriptStateMachine.cpp:434
+- name: count
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`count()`'
+  source: engine/src/ScriptStateMachine.cpp:643
+- name: create
+  tip: ''
+  doc: Starts a machine made with fsm.define (it steps by itself every frame)
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+    optional: true
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: auto
+      type: boolean
+      optional: true
+      doc: ''
+    - name: model
+      type: any
+      optional: true
+      doc: ''
+    - name: thing
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`create(name or machine [, {thing, model, auto}])` → machine (steps itself unless `auto = false`)'
+  errors_seen:
+  - 'fsm.create: %d machines already (fsm.destroy the ones you don''t need)'
+  - 'fsm.create: no machine called ''%s'' (fsm.define it first)'
+  - 'fsm.create: give a machine''s name, a table or a JSON text'
+  - 'fsm.create: %s'
+  - 'fsm.create: %s'
+  source: engine/src/ScriptStateMachine.cpp:443
+- name: define
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`define(name, machine)` (a table or JSON text: `{states = {{name=, on={event=target}, always={...},
+    after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=, history=, anim=}}, transitions={...}}`)'
+  errors_seen:
+  - 'fsm.define: the machine is a table or a JSON text'
+  - 'fsm.define: %s'
+  source: engine/src/ScriptStateMachine.cpp:422
+- name: describe
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`describe(m)` → text'
+  source: engine/src/ScriptStateMachine.cpp:624
+- name: destroy
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`destroy(m)`'
+  errors_seen:
+  - 'fsm.destroy: not from inside the machine''s own functions'
+  source: engine/src/ScriptStateMachine.cpp:631
+- name: exists
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`exists(m)`'
+  source: engine/src/ScriptStateMachine.cpp:638
+- name: get
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`get(m, key)`'
+  source: engine/src/ScriptStateMachine.cpp:580
+- name: go
+  tip: ''
+  doc: Puts a state machine in this state now, from wherever it is
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`go(m, state)`'
+  source: engine/src/ScriptStateMachine.cpp:510
+- name: is
+  tip: ''
+  doc: Whether the machine is in this state (a parent state counts while any of its states is)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`is(m, state)`'
+  source: engine/src/ScriptStateMachine.cpp:538
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`load(m, text)` → ok, why'
+  errors_seen:
+  - 'fsm.load: not from inside the machine''s own functions'
+  source: engine/src/ScriptStateMachine.cpp:596
+- name: pop
+  tip: ''
+  doc: Goes back to where the machine was before the last Push a state
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`pop(m)` → went back'
+  source: engine/src/ScriptStateMachine.cpp:528
+- name: push
+  tip: ''
+  doc: Goes to this state and remembers where it was, for Go back (a pause menu, a stagger)
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`push(m, state)`'
+  source: engine/src/ScriptStateMachine.cpp:519
+- name: save
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`save(m)` → JSON text'
+  source: engine/src/ScriptStateMachine.cpp:589
+- name: send
+  tip: ''
+  doc: Tells a state machine something happened ("see", "hit"); it changes state if a transition listens
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`send(m, event)` → known'
+  source: engine/src/ScriptStateMachine.cpp:491
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`set(m, key, v)`'
+  errors_seen:
+  - 'fsm.set: a value is a number, boolean, string or Vec(x, y, z)'
+  source: engine/src/ScriptStateMachine.cpp:567
+- name: spec
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`spec(name or m)` → JSON text'
+  errors_seen:
+  - 'fsm.spec: no such machine'
+  source: engine/src/ScriptStateMachine.cpp:611
+- name: state
+  tip: ''
+  doc: 'Where the machine is: "Combat.Attack" ("Legs.Run | Arms.Aim" with parallel states)'
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`state(m)` → `"Combat.Attack"`'
+  source: engine/src/ScriptStateMachine.cpp:546
+- name: time
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`time(m [, state])`'
+  source: engine/src/ScriptStateMachine.cpp:556
+- name: update
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`update(m, dt)`'
+  errors_seen:
+  - 'fsm.update: the time step is seconds, 0 or more'
+  source: engine/src/ScriptStateMachine.cpp:502

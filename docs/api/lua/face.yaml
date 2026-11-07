@@ -1,0 +1,117 @@
+table: face
+module: ''
+tip: ''
+doc: ''
+functions:
+- name: autoBlink
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:513
+- name: blink
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:508
+- name: clear
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:517
+- name: expression
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:486
+- name: expressions
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:462
+- name: level
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:504
+- name: morph
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:492
+- name: morphs
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:474
+- name: say
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:498

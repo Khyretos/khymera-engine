@@ -1,0 +1,68 @@
+table: saves
+module: ScriptStore
+tip: Save slots for a "Load game" menu, with versions and migrations (docs/SAVING.md).
+doc: |
+  Save slots (docs/SAVING.md) in the same store as store.*. Each save has a slot name, a title,
+  the time it was saved, a play time and the game's save version. Older saves are brought up to
+  date on read by saves.migrate steps; a save from a newer version is refused.
+page: docs/SAVING.md
+functions:
+- name: exists
+  tip: True when the slot has a save.
+  doc: Whether there is a save in the slot.
+  params: [{name: slot, type: string|integer, doc: "Slot name (1-64 letters, digits, spaces, _ - .); a number means that slot"}]
+  returns: [{name: exists, type: boolean, doc: "A save is there"}]
+- name: list
+  tip: Every slot's info, newest first.
+  doc: The info of every save, newest first, for a Load menu.
+  params: []
+  returns: [{name: infos, type: "table[]", doc: "Each {slot, title, time (seconds since 1970), version, playtime (seconds), bytes}"}]
+  example: for _, s in ipairs(saves.list()) do print(s.slot, s.title, os.date("%c", s.time)) end
+- name: migrate
+  tip: Registers how a version-from save becomes version from + 1.
+  doc: fn(data) brings data saved at version from up to from + 1; it returns the new data, or changes the table and returns nothing. saves.read runs every step needed in order.
+  params:
+  - {name: from, type: integer, doc: "The version it starts from (1 or more)"}
+  - {name: fn, type: function, doc: "fn(data) -> data or nothing"}
+  returns: []
+  example: saves.migrate(1, function(d) d.hp = d.health; d.health = nil end)
+- name: read
+  tip: The data and info in a slot, migrated to now; or nil and why.
+  doc: Reads a save. An older version is migrated; a newer one, a missing migration step or a damaged file gives nil and the reason.
+  params: [{name: slot, type: string|integer, doc: "Slot name"}]
+  returns:
+  - {name: data, type: any, doc: "What was saved, or nil"}
+  - {name: info, type: table|string, doc: "Its info {slot, title, time, version, playtime, bytes}, or why it can't be read"}
+  example: |
+    local state, info = saves.read("slot 1")
+    if not state then print("can't load:", info) end
+- name: remove
+  tip: Deletes a slot; true, or false and why (an empty slot is fine).
+  doc: Removes the save in the slot.
+  params: [{name: slot, type: string|integer, doc: "Slot name"}]
+  returns:
+  - {name: ok, type: boolean, doc: "True when done"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+- name: version
+  tip: The save version saves.write stamps; give n to set it.
+  doc: The game's current save version (1 by default). Raise it when the shape of the saved data changes, and add a saves.migrate step.
+  params: [{name: n, type: integer, optional: true, doc: "1..1000000"}]
+  returns: [{name: version, type: integer, doc: "The version now"}]
+- name: write
+  tip: Saves data in a slot with a title and play time; true, or false and why.
+  doc: Writes data to the slot, stamped with the save version and the time.
+  params:
+  - {name: slot, type: string|integer, doc: "Slot name"}
+  - {name: data, type: any, doc: "What to save (not nil: saves.remove clears a slot)"}
+  - name: info
+    type: table
+    optional: true
+    doc: "Shown in a Load menu"
+    fields:
+    - {name: title, type: string, optional: true, doc: "\"The docks\""}
+    - {name: playtime, type: number, optional: true, doc: "Seconds played"}
+  returns:
+  - {name: ok, type: boolean, doc: "True when saved"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+  errors: ["data is nil", "the third argument is not a table", "data that can't be saved or is too big"]
+  example: saves.write("slot 1", state, {title = "The docks", playtime = 3600})

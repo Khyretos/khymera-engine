@@ -1,0 +1,79 @@
+table: fx
+module: ScriptModule
+tip: Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones.
+doc: |
+  Particle effects from the effect library (docs/PARTICLE_EFFECTS.md lists them; recipe
+  effects.lua). One-shot bursts with fx.play, running effects with fx.start/move/stop. A script's
+  running effects stop when it reloads. Every function that takes a spot also takes options:
+  normal, velocity, scale and floor.
+page: docs/PARTICLE_EFFECTS.md
+functions:
+- name: count
+  tip: How many running effects this script has.
+  doc: The number of effects this script started (fx.start) and has not stopped.
+  params: []
+  returns: [{name: n, type: integer, doc: "Running effects"}]
+- name: define
+  tip: Adds an effect of your own (a Lua table shaped like the YAML); true, or nil and why.
+  doc: Adds (or replaces) an effect in the library from a Lua table with the same fields as an effect in the YAML files (docs/PARTICLE_EFFECTS.md).
+  params:
+  - {name: name, type: string, doc: "The effect's name"}
+  - {name: effect, type: table, doc: "Its emitters and settings"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when added"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
+- name: move
+  tip: Moves a running effect (and changes its options).
+  doc: Moves an effect started with fx.start, for a torch carried about or sparks off a moving car.
+  params:
+  - {name: id, type: Handle, doc: "From fx.start"}
+  - {name: pos, type: Vec, doc: "Where it is now"}
+  - {name: opts, type: table, optional: true, doc: "normal, velocity, scale, floor (as fx.play)"}
+  returns: []
+  errors: ["not an effect this script started"]
+- name: names
+  tip: The names of every effect in the library.
+  doc: Every effect name fx.play and fx.start know, the game's own fx.define ones too.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Effect names"}]
+- name: play
+  tip: Plays a one-shot effect at pos; true, or nil and why (an unknown name).
+  doc: Fires an effect once (an explosion, a puff). It finishes by itself.
+  params:
+  - {name: name, type: string, doc: "An effect (fx.names())"}
+  - {name: pos, type: Vec, doc: "Where"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Where and how big"
+    fields:
+    - {name: normal, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Away from the surface it comes off (bursts spray around it)"}
+    - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Of what it comes from (m/s)"}
+    - {name: scale, type: number, optional: true, default: "1", doc: "Speed, size and area: 2 = twice as big"}
+    - {name: floor, type: number, optional: true, default: "0", doc: "y of the ground: sparks bounce and flakes land there"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when played"}
+  - {name: reason, type: string|nil, doc: "When there is no such effect"}
+  example: fx.play("sparks", hit.pos, {normal = hit.normal, scale = 1.5})
+- name: start
+  tip: Starts a running effect at pos; returns its id, or nil and why.
+  doc: Starts an effect that keeps going (smoke, a fire, rain) until fx.stop.
+  params:
+  - {name: name, type: string, doc: "An effect (fx.names())"}
+  - {name: pos, type: Vec, doc: "Where"}
+  - {name: opts, type: table, optional: true, doc: "normal, velocity, scale, floor (as fx.play)"}
+  returns:
+  - {name: id, type: Handle|nil, doc: "For fx.move and fx.stop"}
+  - {name: reason, type: string|nil, doc: "When there is no such effect"}
+  example: local smoke = fx.start("smoke", Vec(0, 0, -5))
+- name: stop
+  tip: Stops a running effect; what is already in the air finishes.
+  doc: Stops emitting; particles already out finish their lives.
+  params: [{name: id, type: Handle, doc: "From fx.start"}]
+  returns: []
+  errors: ["not an effect this script started"]
+- name: wind
+  tip: Sets the wind that drifts smoke and flakes, in m/s.
+  doc: The wind the effects feel. The weather (weather.*) sets it too when its wind changes; the last one set wins.
+  params: [{name: wind, type: Vec, doc: "Metres per second"}]
+  returns: []

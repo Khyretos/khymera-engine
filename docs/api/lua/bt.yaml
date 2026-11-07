@@ -1,0 +1,179 @@
+table: bt
+module: ''
+tip: ''
+doc: 'Behaviour trees ([AI.md](AI.md) "Behaviour trees"): `create(node [, {seed}])` → tree (a node is `{"sequence",
+  child, ...}`, `{"reactive_selector", ...}`, `{"repeat", 3, child}`, `{"cooldown", 5, child}`, `{"check", key,
+  "<", 30}`, `{"condition", fn}`, `{"action", fn [, onAbort]}`, `{"wait", s}`, `{"set", key, v}`...; leaves are
+  `function(bb, dt)`), `define(name, node)` (a tree other trees use by name), `tick(tree, dt)` → `"success"`, `"failure"`
+  or `"running"`, `set(tree, key, v)`, `get(tree, key)`, `reset(tree)`, `destroy(tree)`, `status(tree)`, `describe(tree)`
+  → text, `exists(tree)`, `count()`'
+functions:
+- name: count
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`count()`'
+  source: engine/src/ScriptBehavior.cpp:490
+- name: create
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: seed
+      type: number
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`create(node [, {seed}])` → tree (a node is `{"sequence", child, ...}`, `{"reactive_selector",
+    ...}`, `{"repeat", 3, child}`, `{"cooldown", 5, child}`, `{"check", key, "<", 30}`, `{"condition", fn}`, `{"action",
+    fn [, onAbort]}`, `{"wait", s}`, `{"set", key, v}`...; leaves are `function(bb, dt)`)'
+  errors_seen:
+  - 'bt.create: %d trees already (bt.destroy the ones you don''t need)'
+  - 'bt.create: %s'
+  source: engine/src/ScriptBehavior.cpp:373
+- name: define
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`define(name, node)` (a tree other trees use by name)'
+  errors_seen:
+  - 'bt.define: %s'
+  - 'bt.define: %s'
+  source: engine/src/ScriptBehavior.cpp:402
+- name: describe
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`describe(tree)` → text'
+  source: engine/src/ScriptBehavior.cpp:522
+- name: destroy
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`destroy(tree)`'
+  errors_seen:
+  - 'bt.destroy: this tree is ticking'
+  source: engine/src/ScriptBehavior.cpp:476
+- name: exists
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`exists(tree)`'
+  source: engine/src/ScriptBehavior.cpp:485
+- name: get
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`get(tree, key)`'
+  source: engine/src/ScriptBehavior.cpp:508
+- name: reset
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`reset(tree)`'
+  errors_seen:
+  - 'bt.reset: this tree is ticking'
+  - 'bt.reset: %s'
+  source: engine/src/ScriptBehavior.cpp:462
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`set(tree, key, v)`'
+  errors_seen:
+  - 'bt.set: a value is a number, boolean, string or Vec(x, y, z)'
+  source: engine/src/ScriptBehavior.cpp:495
+- name: status
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`status(tree)`'
+  source: engine/src/ScriptBehavior.cpp:516
+- name: tick
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`tick(tree, dt)` → `"success"`, `"failure"` or `"running"`'
+  errors_seen:
+  - 'bt.tick: the time step must be a number'
+  - 'bt.tick: this tree is already ticking (a leaf function called bt.tick on its own tree)'
+  - 'bt.tick: %s'
+  source: engine/src/ScriptBehavior.cpp:442

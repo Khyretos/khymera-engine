@@ -1,0 +1,95 @@
+table: water
+module: ScriptModule
+tip: Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).
+doc: |
+  Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river
+  path. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
+  At most 16 lakes and rivers.
+page: docs/TERRAIN.md
+functions:
+- name: depth
+  tip: Metres under the water's surface at a point (negative above it), or nil.
+  doc: How far below the surface the point is now, waves included; nil where there is no water.
+  params:
+  - {name: pos, type: Vec, doc: "The point (or give x, y, z as three numbers)"}
+  returns: [{name: depth, type: number|nil, doc: "Metres under the surface"}]
+  example: if (water.depth(player_pos) or -1) > 1.2 then swimming = true end
+- name: height
+  tip: The water surface's height at x, z now (waves included), or nil.
+  doc: The surface height at a spot, or nil where there is no lake or river.
+  params:
+  - {name: x, type: number, doc: "World x"}
+  - {name: z, type: number, doc: "World z"}
+  returns: [{name: y, type: number|nil, doc: "Surface height"}]
+- name: lake
+  tip: Adds a square lake (x, z, size, level, waves, edge); returns its id.
+  doc: A square body of water centred at x, z, size metres across, its surface at level.
+  params:
+  - name: opts
+    type: table
+    doc: "The lake"
+    fields:
+    - {name: x, type: number, optional: true, default: "0", doc: "Centre x"}
+    - {name: z, type: number, optional: true, default: "0", doc: "Centre z"}
+    - {name: size, type: number, optional: true, default: "20", doc: "Metres across, 1..4096"}
+    - {name: level, type: number, optional: true, default: "0", doc: "Height of the surface"}
+    - {name: wind, type: number, optional: true, default: "2", doc: "m/s, 0..30: bigger waves"}
+    - {name: direction, type: number, optional: true, default: "0", doc: "Wind direction, degrees"}
+    - {name: choppiness, type: number, optional: true, default: "0.4", doc: "0..1: sharper crests"}
+    - {name: foam, type: number, optional: true, default: "1", doc: "Foam along the shore, 0..4"}
+    - {name: shallows, type: number, optional: true, default: "1", doc: "The bed showing through near the shore, 0..2"}
+    - {name: bank, type: number, optional: true, default: "1", doc: "How high up the bank the ground looks wet, m (0..5)"}
+  returns: [{name: id, type: Handle, doc: "For water.set and water.remove"}]
+  errors: ["already 16 lakes and rivers"]
+  example: local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}
+- name: lakes
+  tip: How many lakes and rivers there are.
+  doc: The number of lakes and rivers now.
+  params: []
+  returns: [{name: n, type: integer, doc: "Bodies of water"}]
+- name: remove
+  tip: Removes a lake or river.
+  doc: Takes a lake or river away (nothing happens for an unknown id).
+  params: [{name: id, type: Handle, doc: "From water.lake or water.river"}]
+  returns: []
+- name: river
+  tip: Adds a river along a path (terrain.river's); returns its id.
+  doc: |
+    A flowing river along a path of points that sit at the water's height (terrain.river returns
+    one). It flows down the middle at flow m/s on flat ground, faster down slopes and slower at the
+    banks; foam gathers in bends and rapids.
+  params:
+  - name: opts
+    type: table
+    doc: "The river"
+    fields:
+    - {name: path, type: "Vec[]", doc: "At least 2 points (terrain.river's)"}
+    - {name: width, type: number, optional: true, default: "6", doc: "Metres, 0.5..200"}
+    - {name: flow, type: number, optional: true, default: "0.8", doc: "m/s down the middle, 0..10"}
+    - {name: ripples, type: number, optional: true, default: "1", doc: "Small ripples, 0 none .. 4"}
+    - {name: wind, type: number, optional: true, default: "1", doc: "m/s, 0..30"}
+    - {name: direction, type: number, optional: true, doc: "Wind direction, degrees"}
+    - {name: choppiness, type: number, optional: true, default: "0.2", doc: "0..1"}
+    - {name: foam, type: number, optional: true, default: "1", doc: "0..4"}
+    - {name: shallows, type: number, optional: true, default: "1", doc: "0..2"}
+    - {name: bank, type: number, optional: true, default: "1", doc: "Wet bank height, m"}
+  returns: [{name: id, type: Handle, doc: "For water.set and water.remove"}]
+  errors: ["no path, or fewer than 2 points", "already 16 lakes and rivers"]
+  example: |
+    local path = terrain.river{source = Vec(-60, 30, 0), width = 8}
+    water.river{path = path, width = 8, flow = 1.2}
+- name: set
+  tip: Changes a lake's level or waves (wind, direction, choppiness).
+  doc: Changes the waves, and for a lake its level (a river's path holds its heights).
+  params:
+  - {name: id, type: Handle, doc: "From water.lake or water.river"}
+  - name: opts
+    type: table
+    doc: "What to change"
+    fields:
+    - {name: level, type: number, optional: true, doc: "Surface height (lakes)"}
+    - {name: wind, type: number, optional: true, doc: "m/s, 0..30"}
+    - {name: direction, type: number, optional: true, doc: "Degrees"}
+    - {name: choppiness, type: number, optional: true, doc: "0..1"}
+  returns: []
+  errors: ["no such lake"]

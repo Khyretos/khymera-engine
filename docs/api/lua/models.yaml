@@ -1,0 +1,405 @@
+table: models
+module: ''
+tip: ''
+doc: '`load(name)` → model (an asset name: a model in the game''s own `models/` folder by file name, e.g. `"Fox"`
+  for `models/Fox.glb`, or from an installed pack, e.g. `"SM_Prop_Crate_01"`, or `"POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"`
+  for one pack''s when several have the name, or a path inside the game''s folder; nil + reason if missing), `spawn(model,
+  {pos, yaw, scale, tint})` → instance, `move(inst, pos [, yaw, scale])`, `remove(inst)`, `tint(inst, Vec)`, `glow(inst,
+  material, Vec [, texture])` → how many materials changed (that material of the instance''s model glows: linear
+  colour times strength, `{0,0,0}` off, `""` every material; every copy of the model changes, and it lights the
+  light probes, ENG-F01), `visible(inst, bool)`, `play(inst, clip [, loop, speed])` (clip name or number; nil stops),
+  `event(model, clip, seconds, name)` (an animation event: the `AnimEvent` hook runs each time a script model playing
+  that clip passes `seconds`, a looping clip every cycle; `event(model, clip, nil)` clears the clip''s; [MOVEMENT.md](MOVEMENT.md)
+  "Animation events"), `clips(model)` → names, `bounds(model)` → min, max, `position(inst)` → pos, yaw, `share(inst
+  [, on])` → shares a pose (crowds, ENG-F73), `stats()` → `{draws, instanced, shared, copies}`, `mirror(model, clip
+  [, name])` → the mirrored clip''s number (a left-handed swing from a right-handed one), `boneNames(model [, {fileName
+  = canonical}])` → names bones retargeting can''t place; without a table, `{fileName = canonical}, {unrecognised}`'
+functions:
+- name: autoLod
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:442
+- name: boneNames
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: table
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`boneNames(model [, {fileName = canonical}])` → names bones retargeting can''t place; without a
+    table, `{fileName = canonical}, {unrecognised}`'
+  errors_seen:
+  - 'models.boneNames: expected a model id'
+  - 'models.boneNames: %d is not a loaded model'
+  - 'models.boneNames: {file name = canonical name}, both strings'
+  - 'models.boneNames: the model has no bone ''%s'''
+  - 'models.boneNames: expected a table or nil'
+  source: engine/src/modules/ScriptAnim.cpp:442
+- name: bounds
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`bounds(model)` → min, max'
+  errors_seen:
+  - 'models.bounds: %d is not a loaded model'
+  source: engine/src/modules/ScriptBindings.cpp:553
+- name: clips
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`clips(model)` → names'
+  errors_seen:
+  - 'models.clips: %d is not a loaded model'
+  source: engine/src/modules/ScriptBindings.cpp:542
+- name: event
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`event(model, clip, seconds, name)` (an animation event: the `AnimEvent` hook runs each time a
+    script model playing that clip passes `seconds`, a looping clip every cycle; `event(model, clip, nil)` clears
+    the clip''s; [MOVEMENT.md](MOVEMENT.md) "Animation events")'
+  errors_seen:
+  - 'models.event: %d is not a loaded model (use models.load)'
+  - 'models.event: clip numbers start at 1'
+  - 'models.event: %f s is outside the clip (0 to %f s)'
+  source: engine/src/modules/ScriptBindings.cpp:524
+- name: glow
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  - name: arg3
+    type: Vec
+    doc: ''
+  - name: arg4
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`glow(inst, material, Vec [, texture])` → how many materials changed (that material of the instance''s
+    model glows: linear colour times strength, `{0,0,0}` off, `""` every material; every copy of the model changes,
+    and it lights the light probes, ENG-F01)'
+  source: engine/src/modules/ScriptBindings.cpp:375
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`load(name)` → model (an asset name: a model in the game''s own `models/` folder by file name,
+    e.g. `"Fox"` for `models/Fox.glb`, or from an installed pack, e.g. `"SM_Prop_Crate_01"`, or `"POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"`
+    for one pack''s when several have the name, or a path inside the game''s folder; nil + reason if missing)'
+  errors_seen:
+  - 'models.load: ''%s'' must be an asset name or a relative path inside the game''s folder'
+  source: engine/src/modules/ScriptBindings.cpp:238
+- name: lod
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:438
+- name: lodFade
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:455
+- name: lodStats
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:448
+- name: mirror
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`mirror(model, clip [, name])` → the mirrored clip''s number (a left-handed swing from a right-handed
+    one)'
+  errors_seen:
+  - 'models.mirror: expected a model id'
+  - 'models.mirror: %d is not a loaded model'
+  - 'models.mirror: the model has no clip named ''%s'' (see models.clips)'
+  - 'models.mirror: clip %d doesn''t exist'
+  source: engine/src/modules/ScriptAnim.cpp:485
+- name: move
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  - name: arg4
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`move(inst, pos [, yaw, scale])`'
+  source: engine/src/modules/ScriptBindings.cpp:348
+- name: play
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  - name: arg4
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`play(inst, clip [, loop, speed])` (clip name or number; nil stops)'
+  source: engine/src/modules/ScriptBindings.cpp:408
+- name: position
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`position(inst)` → pos, yaw'
+  source: engine/src/modules/ScriptBindings.cpp:355
+- name: remove
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`remove(inst)`'
+  source: engine/src/modules/ScriptBindings.cpp:361
+- name: retarget
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: feet
+      type: any
+      optional: true
+      doc: ''
+    - name: inPlace
+      type: any
+      optional: true
+      doc: ''
+    - name: loop
+      type: number
+      optional: true
+      doc: ''
+    - name: smooth
+      type: number
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'models.retarget: %d is not a loaded model'
+  - 'models.retarget: model %d has no clips to take'
+  - 'models.retarget: feet = true, but model %d has no thigh, calf and foot bones'
+  - 'models.retarget: no bone of model %d matches one of model %d by name (models.boneNames can name them)'
+  source: engine/src/modules/ScriptBindings.cpp:269
+- name: share
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`share(inst [, on])` → shares a pose (crowds, ENG-F73)'
+  source: engine/src/modules/ScriptBindings.cpp:430
+- name: spawn
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: pos
+      type: Vec
+      optional: true
+      doc: ''
+    - name: tint
+      type: any
+      optional: true
+      doc: ''
+    - name: yaw
+      type: number
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`spawn(model, {pos, yaw, scale, tint})` → instance'
+  errors_seen:
+  - 'models.spawn: %d is not a loaded model (use models.load)'
+  - 'models.spawn: this script already has %d models (maxModelsPerScript)'
+  - 'models.spawn: the model module refused the instance'
+  source: engine/src/modules/ScriptBindings.cpp:315
+- name: stats
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`stats()` → `{draws, instanced, shared, copies}`'
+  source: engine/src/modules/ScriptBindings.cpp:418
+- name: tint
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`tint(inst, Vec)`'
+  source: engine/src/modules/ScriptBindings.cpp:368
+- name: visible
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`visible(inst, bool)`'
+  source: engine/src/modules/ScriptBindings.cpp:382

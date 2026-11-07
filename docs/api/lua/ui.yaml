@@ -1,0 +1,250 @@
+table: ui
+module: ''
+tip: ''
+doc: RmlUi documents. `open(rml)` / `load("file.rml")` (next to the scripts) → doc, `text(doc, id, text)` (plain
+  text, shown as typed), `rml(doc, id, markup)`, `class(doc, id, name, on)`, `property(doc, id, name, value)`, `show(doc,
+  bool)`, `menuOpen()` → true while the game's own menu (title, pause, settings) is open (hook `Menu` (open) fires
+  when it opens or closes, also while the game is paused), `close(doc)`, `onClick(doc, id, fn)`, `draggable(doc,
+  id [, on])` (a copy follows the pointer), `onDrop(doc, id, fn(draggedId, targetId))` (something draggable landed
+  on the element or inside it), `animate(doc, id, property, value, seconds [, easing [, repeat]])` (the property
+  glides there; easing `cubic-out` by default, or `linear`, `back-out`, `elastic-in-out`, `bounce-out`... any of
+  quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic, bounce with `-in`, `-out` or `-in-out`;
+  repeat 0 = forever, negative = there and back), `profile()` → `"phone"`, `"desktop"` or `"console"` (the kind
+  of screen, [INPUT.md](INPUT.md) "Phone, PC and console"; every document's body also has the class `kke-phone`/`kke-desktop`/`kke-console`
+  and `kke-portrait`/`kke-landscape` for RCSS, and `kke-touch` while the on-screen touch controls show)
+functions:
+- name: animate
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+  - name: arg4
+    type: string
+    doc: ''
+  - name: arg5
+    type: number
+    doc: ''
+  - name: arg6
+    type: string
+    doc: ''
+    optional: true
+  - name: arg7
+    type: integer
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`animate(doc, id, property, value, seconds [, easing [, repeat]])` (the property glides there;
+    easing `cubic-out` by default, or `linear`, `back-out`, `elastic-in-out`, `bounce-out`... any of quadratic,
+    cubic, quartic, quintic, sine, circular, exponential, back, elastic, bounce with `-in`, `-out` or `-in-out`;
+    repeat 0 = forever, negative = there and back)'
+  errors_seen:
+  - 'ui.animate: unknown easing ''%s'' (cubic-out, back-out, elastic-in-out, bounce-out, linear...)'
+  - 'ui.animate: ''%s: %s'' isn''t a valid property'
+  - 'ui.animate: ''%s'' can''t be animated'
+  source: engine/src/modules/ScriptBindings.cpp:880
+- name: class
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+  - name: arg4
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`class(doc, id, name, on)`'
+  source: engine/src/modules/ScriptBindings.cpp:793
+- name: close
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`close(doc)`'
+  source: engine/src/modules/ScriptBindings.cpp:823
+- name: draggable
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`draggable(doc, id [, on])` (a copy follows the pointer)'
+  source: engine/src/modules/ScriptBindings.cpp:856
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`load("file.rml")` (next to the scripts) → doc'
+  errors_seen:
+  - 'ui.load: ''%s'' must be a relative path inside the scripts folder'
+  source: engine/src/modules/ScriptBindings.cpp:749
+- name: menuOpen
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`menuOpen()` → true while the game''s own menu (title, pause, settings) is open (hook `Menu` (open)
+    fires when it opens or closes, also while the game is paused)'
+  source: engine/src/modules/ScriptBindings.cpp:812
+- name: onClick
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  - name: arg3
+    type: function
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`onClick(doc, id, fn)`'
+  source: engine/src/modules/ScriptBindings.cpp:841
+- name: onDrop
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  - name: arg3
+    type: function
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`onDrop(doc, id, fn(draggedId, targetId))` (something draggable landed on the element or inside
+    it)'
+  source: engine/src/modules/ScriptBindings.cpp:863
+- name: open
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`open(rml)`'
+  source: engine/src/modules/ScriptBindings.cpp:745
+- name: profile
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`profile()` → `"phone"`, `"desktop"` or `"console"` (the kind of screen, [INPUT.md](INPUT.md) "Phone,
+    PC and console"; every document''s body also has the class `kke-phone`/`kke-desktop`/`kke-console` and `kke-portrait`/`kke-landscape`
+    for RCSS, and `kke-touch` while the on-screen touch controls show)'
+  source: engine/src/modules/ScriptBindings.cpp:777
+- name: property
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+  - name: arg4
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`property(doc, id, name, value)`'
+  errors_seen:
+  - 'ui.property: ''%s: %s'' isn''t a valid property'
+  source: engine/src/modules/ScriptBindings.cpp:798
+- name: rml
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`rml(doc, id, markup)`'
+  source: engine/src/modules/ScriptBindings.cpp:788
+- name: show
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`show(doc, bool)`'
+  source: engine/src/modules/ScriptBindings.cpp:817
+- name: text
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`text(doc, id, text)` (plain text, shown as typed)'
+  source: engine/src/modules/ScriptBindings.cpp:782

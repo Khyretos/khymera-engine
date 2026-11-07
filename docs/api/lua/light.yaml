@@ -1,0 +1,61 @@
+table: light
+module: ScriptModule
+tip: Lamps a script places - point lights, with or without shadows.
+doc: |
+  Point lights (kke/ScriptLights.h). The first 16 lights (key lights, the sun among them) can cast
+  shadows; lights without shadows go into a much larger pool (up to 1024). A script's lights are taken
+  away when it reloads. Lights placed by a script can be moved in the editor; the saved edit wins.
+page: docs/cookbook/recipes/lamps.lua
+functions:
+- name: count
+  tip: How many lights this script has placed.
+  doc: The number of lights the calling script placed and has not removed.
+  params: []
+  returns: [{name: n, type: integer, doc: "This script's lights"}]
+- name: move
+  tip: Moves one of this script's lights.
+  doc: Puts the light at a new position.
+  params:
+  - {name: light, type: Handle, doc: "From light.point"}
+  - {name: pos, type: Vec, doc: "Where it goes"}
+  returns: []
+  errors: ["not a light this script placed"]
+- name: point
+  tip: Places a point light; returns its id, or nil and why when every slot is full.
+  doc: A light shining every way from a point, fading out by range.
+  params:
+  - name: opts
+    type: table
+    doc: "The light"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where it is"}
+    - {name: color, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Its colour"}
+    - {name: intensity, type: number, optional: true, default: "1", doc: "How bright"}
+    - {name: range, type: number, optional: true, default: "10", doc: "Metres to where it has faded out"}
+    - {name: shadows, type: boolean, optional: true, default: "false", doc: "Cast shadows (key lights only, 16 in all)"}
+  returns:
+  - {name: light, type: Handle|nil, doc: "For move, set and remove"}
+  - {name: reason, type: string|nil, doc: "When the slots are full"}
+  example: local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}
+- name: remove
+  tip: Removes one of this script's lights.
+  doc: Takes the light away and frees its slot.
+  params: [{name: light, type: Handle, doc: "From light.point"}]
+  returns: []
+  errors: ["not a light this script placed"]
+- name: set
+  tip: Changes a light's colour, intensity, range, shadows or on/off.
+  doc: Changes the fields given; the rest stay.
+  params:
+  - {name: light, type: Handle, doc: "From light.point"}
+  - name: opts
+    type: table
+    doc: "What to change"
+    fields:
+    - {name: color, type: Color, optional: true, doc: "Its colour"}
+    - {name: intensity, type: number, optional: true, doc: "How bright"}
+    - {name: range, type: number, optional: true, doc: "Metres"}
+    - {name: shadows, type: boolean, optional: true, doc: "Cast shadows"}
+    - {name: on, type: boolean, optional: true, doc: "false switches it off without removing it"}
+  returns: []
+  example: light.set(lamp, {on = false})

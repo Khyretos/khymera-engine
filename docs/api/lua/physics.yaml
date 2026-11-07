@@ -1,0 +1,241 @@
+table: physics
+module: ''
+tip: ''
+doc: '`box{pos, size, density, material, color, velocity, bounce, friction, static, visible, glass, cloudy, group}`
+  / `sphere{pos, radius, ...}` → id (`visible = false`: collides but isn''t drawn, an invisible wall; `glass = true`:
+  see-through, tinted by `color`, `cloudy` 0 clear to 1 milky; the look reaches every player); `showHidden([on])`
+  → on: draw the invisible ones faintly, on this machine (building a level; also a checkbox in the F1 Scripts panel);
+  `remove(id)`, `position(id)`, `velocity(id)`, `setVelocity(id, v)`, `impulse(id, v [, point])`, `raycast(from,
+  dir [, maxDist])` → `{pos, normal, distance, body, material}` or nil, `count()`; joints ("Joints" below): `joint{type,
+  a, b, pos, posB, axis, min, max, frequency, damping, friction}` → joint or nil + reason, `motor(joint, mode [,
+  target, maxForce])`, `jointValue(joint)`, `removeJoint(joint)`'
+functions:
+- name: box
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`box{pos, size, density, material, color, velocity, bounce, friction, static, visible, glass, cloudy,
+    group}`'
+  source: engine/src/modules/ScriptModule.cpp:774
+- name: count
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`count()`; joints ("Joints" below):'
+  source: engine/src/modules/ScriptModule.cpp:815
+- name: impulse
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`impulse(id, v [, point])`'
+  source: engine/src/modules/ScriptModule.cpp:794
+- name: joint
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: axis
+      type: Vec
+      optional: true
+      doc: ''
+    - name: damping
+      type: number
+      optional: true
+      doc: ''
+    - name: frequency
+      type: number
+      optional: true
+      doc: ''
+    - name: friction
+      type: number
+      optional: true
+      doc: ''
+    - name: max
+      type: any
+      optional: true
+      doc: ''
+    - name: min
+      type: any
+      optional: true
+      doc: ''
+    - name: pos
+      type: Vec
+      optional: true
+      doc: ''
+    - name: posB
+      type: Vec
+      optional: true
+      doc: ''
+    - name: type
+      type: any
+      optional: true
+      doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`joint{type, a, b, pos, posB, axis, min, max, frequency, damping, friction}` → joint or nil + reason'
+  errors_seen:
+  - 'physics.joint: this script already has %d joints (maxJointsPerScript)'
+  - 'physics.joint: type ''%s'' isn''t one of fixed, ball, hinge, slider, spring, rope'
+  - 'physics.joint: needs a = a body (b is optional: left out, a is held to the world)'
+  - 'physics.joint: a limited slider needs both min and max (metres along the axis)'
+  source: engine/src/modules/ScriptModule.cpp:819
+- name: jointValue
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`jointValue(joint)`'
+  source: engine/src/modules/ScriptModule.cpp:899
+- name: motor
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  - name: arg4
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`motor(joint, mode [, target, maxForce])`'
+  errors_seen:
+  - 'physics.motor: mode ''%s'' isn''t velocity, position or off'
+  - 'physics.motor: only hinges and sliders have a motor'
+  source: engine/src/modules/ScriptModule.cpp:888
+- name: position
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`position(id)`'
+  source: engine/src/modules/ScriptModule.cpp:791
+- name: raycast
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`raycast(from, dir [, maxDist])` → `{pos, normal, distance, body, material}` or nil'
+  source: engine/src/modules/ScriptModule.cpp:799
+- name: remove
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`remove(id)`'
+  source: engine/src/modules/ScriptModule.cpp:782
+- name: removeJoint
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`removeJoint(joint)`'
+  source: engine/src/modules/ScriptModule.cpp:903
+- name: setVelocity
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`setVelocity(id, v)`'
+  source: engine/src/modules/ScriptModule.cpp:793
+- name: showHidden
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`showHidden([on])` → on: draw the invisible ones faintly, on this machine (building a level; also
+    a checkbox in the F1 Scripts panel)'
+  source: engine/src/modules/ScriptModule.cpp:777
+- name: sphere
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`sphere{pos, radius, ...}` → id (`visible = false`: collides but isn''t drawn, an invisible wall;
+    `glass = true`: see-through, tinted by `color`, `cloudy` 0 clear to 1 milky; the look reaches every player)'
+  source: engine/src/modules/ScriptModule.cpp:775
+- name: velocity
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`velocity(id)`'
+  source: engine/src/modules/ScriptModule.cpp:792

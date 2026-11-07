@@ -1,0 +1,304 @@
+table: anim
+module: ''
+tip: ''
+doc: 'Clips played from code with fades, layers, mixers and events ([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md)).
+  `play(inst, what [, fade \| {fade, mode, curve, layer, speed, loop, start}])` → state id (`what`: a clip name,
+  a transition, a mixer''s name or a state id; `mode`: `fixedSpeed`, `fixedDuration`, `fromStart`, `normalizedSpeed`,
+  `normalizedDuration`, `normalizedFromStart`; `curve`: `linear`, `smooth`, `easeIn`, `easeOut`), `stop(inst [,
+  layer, fade])`, `layer(inst, n [, {weight, fade, mask = {bones}, maskWeight, additive, fromRest, speed}])`, `mixer(inst,
+  name, {kind = "linear"\|"2d"\|"cartesian"\|"manual", param, paramY, children})` → state id, `set(inst, param,
+  value [, rate])`, `get(inst, param)`, `weight(inst, manualMixer, child, w)`, `state(inst, state)` → `{id, key,
+  time, normalized, length, weight, target, speed, loop, playing, finished, layer}`, `time(inst, state, normalized
+  [, fireEvents])`, `speed(inst, state, speed)`, `event(inst, state, at, name)` / `event(inst, state, "end", at)`
+  / `event(inst, state, nil)`, `transitions(inst, file or JSON)` → true or nil + why, `rootMotion(inst)` → Vec,
+  `extractRootMotion(model [, bone])`'
+functions:
+- name: event
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`event(inst, state, at, name)` / `event(inst, state, "end", at)` / `event(inst, state, nil)`'
+  errors_seen:
+  - 'anim.event: ''at'' is a fraction of the clip, 0 to 1'
+  source: engine/src/modules/ScriptAnim.cpp:363
+- name: extractRootMotion
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`extractRootMotion(model [, bone])`'
+  errors_seen:
+  - 'anim.extractRootMotion: expected a model id'
+  - 'anim.extractRootMotion: %d is not a loaded model'
+  - 'anim.extractRootMotion: the model has no bone ''%s'''
+  - 'anim.extractRootMotion: model %d has no skeleton'
+  source: engine/src/modules/ScriptAnim.cpp:419
+- name: get
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`get(inst, param)`'
+  source: engine/src/modules/ScriptAnim.cpp:320
+- name: layer
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg2
+    type: integer
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: mask
+      type: any
+      optional: true
+      doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`layer(inst, n [, {weight, fade, mask = {bones}, maskWeight, additive, fromRest, speed}])`'
+  errors_seen:
+  - 'anim.layer: layer must be 0 to 31'
+  - 'anim.layer: mask is a list of bone names'
+  - 'anim.layer: none of the mask''s bones is in this model (see models.bones)'
+  source: engine/src/modules/ScriptAnim.cpp:199
+- name: mixer
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: children
+      type: any
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`mixer(inst, name, {kind = "linear"\|"2d"\|"cartesian"\|"manual", param, paramY, children})` →
+    state id'
+  errors_seen:
+  - 'anim.mixer: kind ''%s'' isn''t linear, 2d, cartesian or manual'
+  - 'anim.mixer: children = {...} is missing'
+  - 'anim.mixer: child %d: {name, value [, y]}'
+  - 'anim.mixer: child %d: a clip name or {name, value [, y]}'
+  - 'anim.mixer: ''%s'' can''t hold itself'
+  - 'anim.mixer: child ''%s'' is not a clip or state of this model'
+  source: engine/src/modules/ScriptAnim.cpp:246
+- name: play
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`play(inst, what [, fade \| {fade, mode, curve, layer, speed, loop, start}])` → state id (`what`:
+    a clip name, a transition, a mixer''s name or a state id; `mode`: `fixedSpeed`, `fixedDuration`, `fromStart`,
+    `normalizedSpeed`, `normalizedDuration`, `normalizedFromStart`; `curve`: `linear`, `smooth`, `easeIn`, `easeOut`)'
+  errors_seen:
+  - 'anim.play: there is no state %d'
+  - 'anim.play: state %d is part of a mixer; play the mixer'
+  - 'anim.play: ''%s'' is not a clip, transition or state of this model (see models.clips)'
+  source: engine/src/modules/ScriptAnim.cpp:174
+- name: rootMotion
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`rootMotion(inst)` → Vec'
+  source: engine/src/modules/ScriptAnim.cpp:410
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`set(inst, param, value [, rate])`'
+  source: engine/src/modules/ScriptAnim.cpp:311
+- name: speed
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`speed(inst, state, speed)`'
+  source: engine/src/modules/ScriptAnim.cpp:355
+- name: state
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`state(inst, state)` → `{id, key, time, normalized, length, weight, target, speed, loop, playing,
+    finished, layer}`'
+  source: engine/src/modules/ScriptAnim.cpp:335
+- name: stop
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`stop(inst [, layer, fade])`'
+  source: engine/src/modules/ScriptAnim.cpp:192
+- name: time
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`time(inst, state, normalized [, fireEvents])`'
+  source: engine/src/modules/ScriptAnim.cpp:346
+- name: transitions
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`transitions(inst, file or JSON)` → true or nil + why'
+  errors_seen:
+  - 'anim.transitions: ''%s'' must be a file inside the game''s folder'
+  source: engine/src/modules/ScriptAnim.cpp:382
+- name: weight
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: integer
+    doc: ''
+  - name: arg4
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`weight(inst, manualMixer, child, w)`'
+  errors_seen:
+  - 'anim.weight: ''%s'' is not a manual mixer'
+  - 'anim.weight: the mixer has %d children'
+  source: engine/src/modules/ScriptAnim.cpp:325

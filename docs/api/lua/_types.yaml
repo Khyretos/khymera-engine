@@ -1,0 +1,84 @@
+# Value types the Lua API takes and gives back (docs/API_INDEX.md).
+# kind: class (a table with fields and methods) or alias (another name for a
+# plain Lua type, so docs and autocomplete say what a number means).
+- name: Vec
+  kind: class
+  tip: A 3D vector (x, y, z) in metres; every position, direction and push is one.
+  doc: |
+    A 3D vector. Make one with Vec(x, y, z); missing parts are 0. Y is up.
+    Works with + and - (two Vecs), * (a Vec times a number, or two Vecs part by part),
+    / (by a number), unary minus and ==. tostring gives "Vec(1.000, 2.000, 3.000)".
+    Every binding returns these; anywhere a Vec is taken, a plain table {1, 2, 3}
+    or {x = 1, y = 2, z = 3} works too, and a part that is missing keeps the
+    function's default.
+  fields:
+    - {name: x, type: number, doc: "Across: + is right in the default camera"}
+    - {name: y, type: number, doc: "Up"}
+    - {name: z, type: number, doc: "Forward and back: the default camera looks toward -z"}
+  operators:
+    - "add(Vec): Vec"
+    - "sub(Vec): Vec"
+    - "mul(number): Vec"
+    - "mul(Vec): Vec"
+    - "div(number): Vec"
+    - "unm: Vec"
+  constructor:
+    doc: Makes a vector; missing parts are 0.
+    params:
+      - {name: x, type: number, optional: true, doc: "Across"}
+      - {name: y, type: number, optional: true, doc: "Up"}
+      - {name: z, type: number, optional: true, doc: "Forward/back"}
+  methods:
+    - name: length
+      tip: How long the vector is, in metres.
+      doc: The vector's length, sqrt(x² + y² + z²).
+      returns: [{type: number, name: length, doc: "Length in the same units as x, y, z"}]
+    - name: normalized
+      tip: The same direction, one metre long (Vec(0, 0, 0) stays zero).
+      doc: A copy one unit long, pointing the same way. A zero vector gives Vec(0, 0, 0) instead of dividing by zero.
+      returns: [{type: Vec, name: unit, doc: "Length 1, or the zero vector"}]
+    - name: dot
+      tip: The dot product with another vector.
+      doc: x*o.x + y*o.y + z*o.z. Positive when they point roughly the same way, 0 at right angles, negative when opposite.
+      params: [{name: o, type: Vec, doc: "The other vector"}]
+      returns: [{type: number, name: dot, doc: "The dot product"}]
+    - name: cross
+      tip: The cross product with another vector (at right angles to both).
+      doc: A vector at right angles to both, as long as the area of the parallelogram they span. Order matters (a:cross(b) = -b:cross(a)).
+      params: [{name: o, type: Vec, doc: "The other vector"}]
+      returns: [{type: Vec, name: cross, doc: "The cross product"}]
+- name: Thing
+  kind: alias
+  type: integer
+  tip: The id of a placed thing (a play block, a person, a prop); 0 or nil is nobody.
+  doc: The id of a thing in the world, as play.spawn, play.all, ai and order give them. Ids are positive integers; 0 or nil means nobody.
+- name: BodyId
+  kind: alias
+  type: integer
+  tip: The id of a physics body made with physics.box or physics.sphere.
+  doc: The id of a rigid body (physics.box, physics.sphere, breakables' pieces). Pass it back to physics.* to move, push or remove the body.
+- name: ModelId
+  kind: alias
+  type: integer
+  tip: A loaded model asset (models.load); spawn it as many times as you like.
+  doc: A model asset loaded with models.load. Not a thing in the world yet; models.spawn places an instance of it.
+- name: InstanceId
+  kind: alias
+  type: integer
+  tip: One placed model in the world (models.spawn); anim.* and face.* take it.
+  doc: One placed instance of a model, from models.spawn. The animation (anim.*), face (face.*) and state machine (fsm, with thing) functions take it.
+- name: DocId
+  kind: alias
+  type: integer
+  tip: An open RmlUi document (ui.open, ui.load).
+  doc: An RmlUi document opened with ui.open or ui.load. ui.* functions take it to change its text, classes and handlers.
+- name: Handle
+  kind: alias
+  type: integer
+  tip: A number naming something the engine keeps for you (a light, an effect, a timeline).
+  doc: An integer id the engine hands out for something it keeps for the script (a light, a running effect, a decal, a timeline, a machine). Valid until you remove it or the script reloads.
+- name: Color
+  kind: alias
+  type: Vec|number[]
+  tip: A colour as Vec(r, g, b) or {r, g, b}, each 0..1.
+  doc: A colour, read like any Vec, x, y, z being red, green and blue (each 0..1), so Vec(1, 0.5, 0) and {1, 0.5, 0} are the same orange. Functions that take an alpha say so.

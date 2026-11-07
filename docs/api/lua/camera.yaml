@@ -1,0 +1,94 @@
+table: camera
+module: ScriptModule
+tip: What the player sees - read the view, run cutscene paths, hold shots, shake.
+doc: |
+  The camera (docs/cookbook/cameras.md). position/target/forward/fov read what the player saw last
+  frame, during a cutscene the cutscene's shot. path, hold and release direct the camera in any game;
+  CameraDone runs when a path ends.
+page: docs/cookbook/cameras.md
+functions:
+- name: directing
+  tip: True while a path or a held shot has the camera.
+  doc: Whether a cutscene (camera.path or camera.hold) is showing instead of the gameplay camera.
+  params: []
+  returns: [{name: directing, type: boolean, doc: "A cutscene has the camera"}]
+- name: forward
+  tip: The way the camera looks, one metre long.
+  doc: The unit vector from the camera toward its target (Vec(0, 0, -1) if they coincide).
+  params: []
+  returns: [{name: dir, type: Vec, doc: "Unit vector"}]
+- name: fov
+  tip: The camera's vertical field of view, in degrees.
+  doc: The vertical field of view of what is shown.
+  params: []
+  returns: [{name: degrees, type: number, doc: "Vertical FOV"}]
+- name: hold
+  tip: Holds one shot (pos looking at look) until camera.release.
+  doc: Blends to a fixed shot and stays there until camera.release.
+  params:
+  - {name: pos, type: Vec, doc: "Where the camera is"}
+  - {name: look, type: Vec, optional: true, doc: "What it looks at (default 1 m ahead along -z)"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: fov, type: number, optional: true, default: "0", doc: "Degrees, 5..150; 0 = the gameplay camera's"}
+    - {name: blend, type: number, optional: true, default: "0.5", doc: "Seconds to blend in"}
+  returns: []
+  errors: ["fov outside 5..150"]
+  example: camera.hold(Vec(0, 3, 6), Vec(0, 1, 0), {fov = 40, blend = 1})
+- name: path
+  tip: Flies the camera along shots ({pos, look, fov, t}); returns its length in seconds.
+  doc: |
+    Plays a cutscene path through up to 256 shots, blending between them. Give every shot a t
+    (seconds from the start) or none, then they are spread evenly over seconds. Ends with the
+    CameraDone hook and a blend back to gameplay, unless loop or hold.
+  params:
+  - {name: shots, type: "table[]", doc: "Each {pos = Vec, look = Vec, fov = degrees (0 = gameplay's), t = seconds}"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How it plays"
+    fields:
+    - {name: loop, type: boolean, optional: true, default: "false", doc: "Round and round until release (no CameraDone)"}
+    - {name: hold, type: boolean, optional: true, default: "false", doc: "Stay on the last shot until release"}
+    - {name: blend, type: number, optional: true, default: "0.5", doc: "Seconds from what was shown to the path"}
+    - {name: blendOut, type: number, optional: true, doc: "Seconds back to gameplay (default: blend)"}
+    - {name: seconds, type: number, optional: true, doc: "Length when the shots have no t (default 2 per shot gap)"}
+  returns: [{name: seconds, type: number, doc: "How long the path is"}]
+  errors: ["no shots", "more than 256 shots", "some shots with t and some without", "fov outside 5..150"]
+  example: |
+    camera.path({
+      {pos = Vec(-10, 6, 10), look = Vec(0, 0, 0)},
+      {pos = Vec(10, 4, 10), look = Vec(0, 1, 0), fov = 35},
+    }, {seconds = 6})
+- name: position
+  tip: Where the camera was last frame.
+  doc: The camera position the player saw last frame.
+  params: []
+  returns: [{name: pos, type: Vec, doc: "World position"}]
+- name: range
+  tip: How far the camera draws, metres (10..20000, default 100); give one to set it.
+  doc: The far plane. Streamed terrain and impostor forests need more; the depth buffer gets coarser the further it reaches.
+  params: [{name: metres, type: number, optional: true, doc: "10..20000"}]
+  returns: [{name: metres, type: number, doc: "The range now"}]
+  errors: ["outside 10..20000"]
+- name: release
+  tip: Gives the camera back to gameplay, blending over seconds (default 0.5).
+  doc: Ends a held shot or a path and blends back to the gameplay camera.
+  params: [{name: blend, type: number, optional: true, default: "0.5", doc: "Seconds"}]
+  returns: []
+- name: shake
+  tip: Shakes the camera; strength 0..1 (1 = a big explosion next to you).
+  doc: Adds camera shake. Shakes stack up to 1. With reduced motion on (accessibility.reduceMotion) there is no shake.
+  params:
+  - {name: strength, type: number, doc: "0..1"}
+  - {name: seconds, type: number, optional: true, default: "0.4", doc: "How long"}
+  returns: []
+  example: camera.shake(0.6, 0.5)
+- name: target
+  tip: The point the camera looked at last frame.
+  doc: The camera's target point the player saw last frame.
+  params: []
+  returns: [{name: pos, type: Vec, doc: "World position"}]

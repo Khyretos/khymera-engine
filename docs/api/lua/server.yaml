@@ -1,0 +1,78 @@
+table: server
+module: ''
+tip: ''
+doc: ''
+functions:
+- name: kick
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/server/ServerScripts.cpp:531
+- name: name
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  source: engine/src/server/ServerScripts.cpp:523
+- name: say
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/server/ServerScripts.cpp:524
+- name: score
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'server.score: no player %d here'
+  - 'server.score: ''%s'' isn''t a board name'
+  - 'server.score: needs a player and a whole number score'
+  source: engine/src/server/ServerScripts.cpp:544
+- name: top
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/server/ServerScripts.cpp:571

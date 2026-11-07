@@ -1,0 +1,199 @@
+table: world
+module: ''
+tip: ''
+doc: 'A streamed world ([SCENES.md](SCENES.md) "Streaming a big world"): `stream{grid or cells, loadRadius, unloadRadius,
+  requiredRadius, maxLoading, maxStarts, loadTimeout, retryDelay, maxRetries, followCamera, load = fn(cell), unload
+  = fn(cell)}` → true, or false and why; `focus(id, pos)`, `unfocus(id)`, `state(name)`, `loaded()`, `loading()`,
+  `ready()`, `progress()`, `distance(name)`, `pin(name [, on])`, `force(name [, on])`, `done(name)` / `failed(name,
+  why)` (for a load that answered `"pending"`), `stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`'
+functions:
+- name: distance
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`distance(name)`'
+  source: engine/src/ScriptWorld.cpp:277
+- name: done
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`done(name)`'
+  source: engine/src/ScriptWorld.cpp:295
+- name: failed
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`failed(name, why)` (for a load that answered `"pending"`)'
+  source: engine/src/ScriptWorld.cpp:302
+- name: focus
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`focus(id, pos)`'
+  source: engine/src/ScriptWorld.cpp:236
+- name: force
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`force(name [, on])`'
+  source: engine/src/ScriptWorld.cpp:290
+- name: loaded
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`loaded()`'
+  source: engine/src/ScriptWorld.cpp:261
+- name: loading
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`loading()`'
+  source: engine/src/ScriptWorld.cpp:265
+- name: pin
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`pin(name [, on])`'
+  source: engine/src/ScriptWorld.cpp:286
+- name: progress
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`progress()`'
+  source: engine/src/ScriptWorld.cpp:273
+- name: ready
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`ready()`'
+  source: engine/src/ScriptWorld.cpp:269
+- name: state
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`state(name)`'
+  source: engine/src/ScriptWorld.cpp:245
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`'
+  source: engine/src/ScriptWorld.cpp:310
+- name: stream
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: load
+      type: any
+      optional: true
+      doc: ''
+    - name: unload
+      type: any
+      optional: true
+      doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`stream{grid or cells, loadRadius, unloadRadius, requiredRadius, maxLoading, maxStarts, loadTimeout,
+    retryDelay, maxRetries, followCamera, load = fn(cell), unload = fn(cell)}` → true, or false and why'
+  source: engine/src/ScriptWorld.cpp:159
+- name: unfocus
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`unfocus(id)`'
+  source: engine/src/ScriptWorld.cpp:241

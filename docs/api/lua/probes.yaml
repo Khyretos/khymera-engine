@@ -1,0 +1,103 @@
+table: probes
+module: ScriptModule
+tip: Light probes - bake, keep live, save and load the bounce light of a level (ENG-F15).
+doc: |
+  Light probes (docs/RENDERING_PRINCIPLES.md "Light probes"): a grid of points that each know the
+  light arriving from every direction, bounces included, so indoor and shaded places are lit right.
+  Bake them once, keep them live (they relight themselves as lights and things move), or save and
+  ship them with the game's scenes.
+page: docs/RENDERING_PRINCIPLES.md
+functions:
+- name: bake
+  tip: Bakes a probe grid (around the static scene, or a box); true, or nil and why.
+  doc: |
+    Bakes probes over the box, or around the static bodies when no box is given (a little past
+    the walls). The bake runs over the next frames (probes.progress). auto re-bakes when the scene
+    changes; live keeps the probes relighting themselves afterwards.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: "Where and how"
+    fields:
+    - {name: min, type: Vec, optional: true, doc: "The box's low corner (with max)"}
+    - {name: max, type: Vec, optional: true, doc: "The box's high corner"}
+    - {name: spacing, type: number, optional: true, default: "2", doc: "Metres between probes, 0.25..50"}
+    - {name: rays, type: integer, optional: true, default: "256", doc: "Rays per probe, 16..2048"}
+    - {name: bounces, type: integer, optional: true, default: "2", doc: "1..4"}
+    - {name: albedo, type: number, optional: true, default: "0.45", doc: "What surfaces reflect when they don't say, 0..0.95"}
+    - {name: auto, type: boolean, optional: true, default: "false", doc: "Bake again when the scene changes and holds still"}
+    - {name: live, type: boolean, optional: true, default: "false", doc: "Keep relighting after the bake (see probes.live)"}
+    - {name: keep, type: number, optional: true, default: "0.85", doc: "Live: how much of the old light stays per sweep"}
+    - {name: budget, type: number, optional: true, default: "2", doc: "Live: milliseconds per frame"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when the bake started"}
+  - {name: reason, type: string|nil, doc: "No static bodies and no box, or nothing to bake through"}
+  example: probes.bake{spacing = 1.5, live = true}
+- name: clear
+  tip: Removes the probe grid; the sky's ambient lights everything again.
+  doc: Throws the probes away.
+  params: []
+  returns: []
+- name: glow
+  tip: How much glowing materials light the probes (1 as they are, 0..16).
+  doc: Scales the light glowing (emissive) materials give the probes, times the player's "Light from glowing things" setting.
+  params: [{name: scale, type: number, optional: true, doc: "0 none, 1 as they are, up to 16"}]
+  returns: [{name: scale, type: number, doc: "The game's value now"}]
+- name: info
+  tip: The grid there is ({min, max, count, spacing, live, sweeps, probeMs, waitMs}), or nil.
+  doc: What the probe grid is like, or nil when there is none.
+  params: []
+  returns:
+  - name: info
+    type: table|nil
+    doc: "{min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting}"
+- name: live
+  tip: Keeps the probes relighting themselves (on), or stops it; true, or nil and why.
+  doc: |
+    Live probes relight themselves a few at a time (budget milliseconds a frame), keeping keep of the
+    old light each sweep (0.85 settles in about 15 sweeps). The sun, lamps and sky are read every frame;
+    models and static bodies are gathered again once they have moved and held still. Needs a grid.
+  params:
+  - {name: on, type: boolean, doc: "true to start, false to stop"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: keep, type: number, optional: true, default: "0.85", doc: "Share of old light kept per sweep"}
+    - {name: budget, type: number, optional: true, default: "2", doc: "Milliseconds per frame"}
+    - {name: rays, type: integer, optional: true, default: "256", doc: "16..2048"}
+    - {name: albedo, type: number, optional: true, default: "0.45", doc: "0..0.95"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when done"}
+  - {name: reason, type: string|nil, doc: "When there is no grid yet"}
+- name: load
+  tip: Loads probes saved with probes.save; true, or nil and why.
+  doc: Loads <name>.kkprobes from the game's scenes folders (a game ships them beside its scenes), then from probes/.
+  params: [{name: name, type: string, doc: "A plain name (letters, digits, - and _)"}]
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when loaded"}
+  - {name: reason, type: string|nil, doc: "When there is no such file"}
+- name: progress
+  tip: How far a bake is, 0..1, or nil when none is running.
+  doc: The running bake's progress.
+  params: []
+  returns: [{name: progress, type: number|nil, doc: "0..1, or nil"}]
+- name: save
+  tip: Saves the probes as probes/<name>.kkprobes; returns the path, or nil and why.
+  doc: Writes the grid to probes/<name>.kkprobes; move it beside a scene to ship it.
+  params: [{name: name, type: string, doc: "A plain name"}]
+  returns:
+  - {name: path, type: string|nil, doc: "Where it was written"}
+  - {name: reason, type: string|nil, doc: "No probes, or the file can't be written"}
+- name: show
+  tip: Whether surfaces use the probes (false = as if there were none, to compare).
+  doc: Turns the probes' light off and on without throwing them away, for comparing.
+  params: [{name: on, type: boolean, optional: true, doc: "Use the probes"}]
+  returns: [{name: on, type: boolean, doc: "Shown now"}]
+- name: visibility
+  tip: Keep probe light out of walls (on by default; ENG-F01).
+  doc: Each probe lights only what its rays could see, so light stays out of walls. The player's "Keep light out of walls" setting sets it too.
+  params: [{name: on, type: boolean, optional: true, doc: "On or off"}]
+  returns: [{name: on, type: boolean, doc: "On now"}]

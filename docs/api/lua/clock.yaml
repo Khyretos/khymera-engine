@@ -1,0 +1,151 @@
+table: clock
+module: ''
+tip: ''
+doc: 'Time of day ([MOODS.md](MOODS.md) "Time of day"): `start{hour, dayLength, noon, sunrise, sunset}`, `set(hour)`,
+  `pause`, `resume`, `stop`, `hour()`, `time()` → "07:30", `isDay()`, `running()`, `sun()` → direction, elevation,
+  `dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)'
+functions:
+- name: dayLength
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)'
+  source: engine/src/ScriptClock.cpp:211
+- name: hour
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`hour()`'
+  source: engine/src/ScriptClock.cpp:177
+- name: isDay
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`isDay()`'
+  source: engine/src/ScriptClock.cpp:189
+- name: moon
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/ScriptClock.cpp:206
+- name: pause
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`pause`'
+  source: engine/src/ScriptClock.cpp:159
+- name: resume
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`resume`'
+  source: engine/src/ScriptClock.cpp:163
+- name: running
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`running()`'
+  source: engine/src/ScriptClock.cpp:193
+- name: set
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`set(hour)`'
+  source: engine/src/ScriptClock.cpp:152
+- name: start
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: dayLength
+      type: number
+      optional: true
+      doc: ''
+    - name: hour
+      type: any
+      optional: true
+      doc: ''
+    - name: moon
+      type: number
+      optional: true
+      doc: ''
+    - name: noon
+      type: number
+      optional: true
+      doc: ''
+    - name: sunrise
+      type: number
+      optional: true
+      doc: ''
+    - name: sunset
+      type: number
+      optional: true
+      doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`start{hour, dayLength, noon, sunrise, sunset}`'
+  source: engine/src/ScriptClock.cpp:135
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`stop`'
+  source: engine/src/ScriptClock.cpp:172
+- name: sun
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`sun()` → direction, elevation'
+  source: engine/src/ScriptClock.cpp:198
+- name: time
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`time()` → "07:30"'
+  source: engine/src/ScriptClock.cpp:182

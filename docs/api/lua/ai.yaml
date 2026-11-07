@@ -1,0 +1,343 @@
+table: ai
+module: ''
+tip: ''
+doc: 'Creatures with a mind ("Creatures" below, docs/AI.md "Lua"): `add(inst, species)`, orders `goTo/follow/attack/hold/flee/fetch/free`,
+  `anims(inst, {idle, walk, run, ...})`, `actor(id, pos [, species, velocity])`, `doing`, `need`, `knows`, `noise`,
+  ...'
+functions:
+- name: actor
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  - name: arg4
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`actor(id, pos [, species, velocity])`'
+  errors_seen:
+  - 'ai.actor: an actor''s id is a number from 1000000 up (clear of model ids)'
+  - 'ai.actor: ''%s'' isn''t a species (ai.species())'
+  source: engine/src/modules/ScriptBindings.cpp:2427
+- name: add
+  tip: ''
+  doc: 'Gives a thing a mind: it sees, hears, gets hungry and decides for itself'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`add(inst, species)`, orders'
+  source: engine/src/ai/AiScript.cpp:43
+- name: anims
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`anims(inst, {idle, walk, run, ...})`'
+  errors_seen:
+  - 'ai.anims: %d is not a model spawned by a script'
+  - 'ai.anims: the model has no clip named ''%s'' (see models.clips)'
+  source: engine/src/modules/ScriptBindings.cpp:2443
+- name: attack
+  tip: ''
+  doc: Goes for someone until told otherwise
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:50
+- name: defineSpecies
+  tip: ''
+  doc: Adds or changes a species from a table (the same keys as a species file, docs/AI.md)
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns: []
+  review: draft
+  errors_seen:
+  - 'ai.defineSpecies: %s'
+  - 'ai.defineSpecies: %s'
+  source: engine/src/ai/AiScript.cpp:86
+- name: doing
+  tip: ''
+  doc: 'The action it chose: "graze", "flee", "investigate", ...'
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`doing`'
+  source: engine/src/ai/AiScript.cpp:67
+- name: feel
+  tip: ''
+  doc: 'How it feels about someone: friendly, curious, fear, hostile, hunt, ignore'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  errors_seen:
+  - 'ai.feel: \"%s\" isn''t a feeling (friendly, curious, fear, hostile, hunt, ignore)'
+  source: engine/src/ai/AiScript.cpp:73
+- name: fetch
+  tip: ''
+  doc: Goes to a thing; "Arrived" happens when it gets there
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:56
+- name: flee
+  tip: ''
+  doc: Runs away from someone until far enough
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:54
+- name: follow
+  tip: ''
+  doc: Stays close to someone wherever they go
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:48
+- name: free
+  tip: ''
+  doc: Forgets its orders and goes back to its own life
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:58
+- name: goTo
+  tip: ''
+  doc: Walks (or runs) somewhere and stays there
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`goTo/follow/attack/hold/flee/fetch/free`'
+  errors_seen:
+  - 'ai.goTo: the position must be real numbers'
+  source: engine/src/ai/AiScript.cpp:46
+- name: hold
+  tip: ''
+  doc: Stays put (here, or at a place) and faces trouble
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  errors_seen:
+  - 'ai.hold: the position must be real numbers'
+  source: engine/src/ai/AiScript.cpp:52
+- name: knows
+  tip: ''
+  doc: Whether it has noticed someone (seen, heard or smelled)
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`knows`'
+  source: engine/src/ai/AiScript.cpp:69
+- name: learn
+  tip: ''
+  doc: Its kind learns from every example so far and from now on leans towards it. How many it gets right (0 to
+    1)
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:79
+- name: need
+  tip: ''
+  doc: Hunger, thirst or tiredness now (0 to 1)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`need`'
+  source: engine/src/ai/AiScript.cpp:65
+- name: noise
+  tip: ''
+  doc: A sound everyone near enough hears (a bark is 25, footsteps 2)
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`noise`, ...'
+  source: engine/src/ai/AiScript.cpp:59
+- name: remove
+  tip: ''
+  doc: Takes a thing's mind away again (it stands still)
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:45
+- name: setInput
+  tip: ''
+  doc: A number its own decisions can use ("health", "loyalty", ...)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:75
+- name: setMood
+  tip: ''
+  doc: Sets boldness, curiosity, aggression or sociability (0 to 1)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  errors_seen:
+  - 'ai.setMood: \"%s\" isn''t a mood (boldness, curiosity, aggression, sociability)'
+  source: engine/src/ai/AiScript.cpp:61
+- name: setNeed
+  tip: ''
+  doc: Sets hunger, thirst or tiredness (0 = fine, 1 = desperate)
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:63
+- name: setTeam
+  tip: ''
+  doc: 'Same team: friends. Different teams: enemies. 0: no team'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:71
+- name: species
+  tip: ''
+  doc: 'Every species id: { "sheep", "cow", ... }'
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:85
+- name: teach
+  tip: ''
+  doc: '"In a moment like this, do that": one example for its kind (graze, flee, rest, ...)'
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  source: engine/src/ai/AiScript.cpp:77
+- name: unlearn
+  tip: ''
+  doc: Back to its instincts (the examples are kept)
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/ai/AiScript.cpp:82

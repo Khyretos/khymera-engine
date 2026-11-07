@@ -1,0 +1,50 @@
+table: decal
+module: ScriptModule
+tip: Marks laid onto surfaces - scorches, splats, cracks, holes, puddles, footprints.
+doc: Decals projected onto whatever is under them (ENG-F12, kke/Decals.h). Built-in textures, or the game's own assets/decals/<name>.png.
+page: docs/DECALS.md
+functions:
+- name: clear
+  tip: Removes every decal.
+  doc: Takes every decal away at once (all of them, whoever placed them).
+  params: []
+  returns: []
+- name: count
+  tip: How many decals are on surfaces now.
+  doc: The number of decals in the world now.
+  params: []
+  returns: [{name: n, type: integer, doc: "Decals placed"}]
+- name: place
+  tip: Lays a decal at pos; returns its id, or nil and why (an unknown texture).
+  doc: Projects a decal onto the surfaces around pos, along normal. With life > 0 it fades out by itself.
+  params:
+  - {name: texture, type: string, doc: "scorch, splat, crack, hole, puddle, footprint, or assets/decals/<name>.png"}
+  - {name: pos, type: Vec, doc: "Where on the surface"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How it looks"
+    fields:
+    - {name: normal, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Out of the surface; the box is projected against it"}
+    - {name: size, type: number, optional: true, default: "1", doc: "Width and length, metres"}
+    - {name: depth, type: number, optional: true, default: "0", doc: "How far it reaches in front and behind (m); 0 = a quarter of size"}
+    - {name: angle, type: number, optional: true, default: "0", doc: "Turn round the normal, radians"}
+    - {name: color, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Times the texture's colour"}
+    - {name: opacity, type: number, optional: true, default: "1", doc: "0..1"}
+    - {name: roughness, type: number, optional: true, default: "-1", doc: "Surface roughness under it (0.05 wet, 0.9 dusty); below 0 keeps the surface's"}
+    - {name: life, type: number, optional: true, default: "0", doc: "Seconds before it starts to fade; 0 = stays"}
+    - {name: fade, type: number, optional: true, default: "1", doc: "Seconds the fade takes"}
+  returns:
+  - {name: id, type: integer|nil, doc: "For decal.remove"}
+  - {name: reason, type: string|nil, doc: "When the texture doesn't exist"}
+  example: decal.place("scorch", hit.pos, {normal = hit.normal, size = 1.5, life = 20})
+- name: remove
+  tip: Removes one decal; true if it was there.
+  doc: Takes one decal away.
+  params: [{name: id, type: integer, doc: "From decal.place"}]
+  returns: [{name: removed, type: boolean, doc: "False if there was no such decal"}]
+- name: textures
+  tip: The names of the built-in decal textures.
+  doc: The built-in texture names (scorch, splat, crack, hole, puddle, footprint). A game's own assets/decals/*.png are not listed.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Built-in textures"}]

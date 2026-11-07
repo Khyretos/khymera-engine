@@ -1,0 +1,28 @@
+table: window
+module: ScriptModule
+tip: The game's window - which monitor it is on, and fullscreen.
+doc: The game window (kke::Window). The player's own choices live in the Settings menu; a game rarely needs these.
+functions:
+- name: display
+  tip: Which monitor the game is on (1 = first); give n to move it there.
+  doc: The number of the monitor the window is on, counting from 1. With n, moves the window to that monitor first.
+  params: [{name: n, type: integer, optional: true, doc: "Monitor to move to, 1..#window.displays()"}]
+  returns: [{name: n, type: integer, doc: "The monitor it is on now"}]
+  errors: ["there is no monitor n"]
+- name: displays
+  tip: Every monitor - {name, width, height, refresh, scale, primary} each.
+  doc: A list of the connected monitors, in the order window.display counts them.
+  params: []
+  returns:
+  - name: monitors
+    type: table[]
+    doc: "Each {name = string, width = integer, height = integer (pixels), refresh = number (Hz), scale = number (desktop scaling, 1 = 100%), primary = boolean}"
+  example: |
+    for i, d in ipairs(window.displays()) do
+      print(i, d.name, d.width .. "x" .. d.height, d.refresh .. " Hz", d.primary and "(primary)" or "")
+    end
+- name: fullscreen
+  tip: Whether the game is fullscreen; pass true or false to switch.
+  doc: With a boolean, switches fullscreen on or off. Returns whether it is fullscreen now.
+  params: [{name: on, type: boolean, optional: true, doc: "true = fullscreen, false = a window"}]
+  returns: [{name: on, type: boolean, doc: "Fullscreen now"}]

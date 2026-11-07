@@ -1,0 +1,86 @@
+table: breakable
+module: ScriptModule
+tip: Objects that really break - stone, glass, wood, ice and iron boxes (and FEMFX balls).
+doc: |
+  Breakable objects (docs/BREAKABLES.md). In a game built with FEMFX they are soft-body FEM objects
+  that crack and deform; otherwise they are rigid pieces on Jolt held together by bonds that break
+  under impacts. The same calls work for both, and on a dedicated server (rigid kind). The Break hook
+  runs when one breaks. At most 64 per script.
+page: docs/BREAKABLES.md
+functions:
+- name: ball
+  tip: A thrown FEMFX ball that can break things; returns its id, or nil and why.
+  doc: FEMFX games only. A ball (iron by default) that can be thrown at breakables.
+  params:
+  - name: opts
+    type: table
+    doc: "The ball"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Where"}
+    - {name: radius, type: number, optional: true, default: "0.15", doc: "Metres, 0.03..2"}
+    - {name: velocity, type: Vec, optional: true, doc: "Its speed and direction, m/s"}
+    - {name: material, type: string, optional: true, doc: "glass, stone, wood, ice or iron (default: an unbreakable iron ball)"}
+  returns:
+  - {name: id, type: Handle|nil, doc: "The breakable's id"}
+  - {name: reason, type: string|nil, doc: "When the FEMFX scene is full"}
+  stability: experimental
+- name: blast
+  tip: An explosion's damage at pos (bonds broken); push things with physics.impulse.
+  doc: Breaks bonds of rigid breakables within radius, as an explosion would; it doesn't push anything (use physics.impulse for that).
+  params:
+  - {name: pos, type: Vec, doc: "Centre of the blast"}
+  - {name: radius, type: number, doc: "Metres, above 0 and at most 100"}
+  - {name: impulse, type: number, optional: true, default: "400", doc: "Strength, newton-seconds"}
+  returns: [{name: broken, type: integer, doc: "How many bonds broke"}]
+  errors: ["radius not above 0 or above 100"]
+  example: |
+    breakable.blast(pos, 3)
+    for _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end
+- name: box
+  tip: A box that breaks (stone, glass, wood, ice, iron); returns its id, or nil and why.
+  doc: |
+    A breakable box. The material picks its weight, strength, look and default fracture pattern.
+    It can't break for the first arm seconds, so it can settle where it was placed.
+  params:
+  - name: opts
+    type: table
+    doc: "The box"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Where"}
+    - {name: size, type: Vec, optional: true, default: "Vec(1, 1, 1)", doc: "Metres, each 0.02..20"}
+    - {name: material, type: string, optional: true, default: "\"stone\"", doc: "glass, stone, wood, ice or iron"}
+    - {name: pattern, type: string, optional: true, doc: "How it cracks: shards, voronoi, splinters, radial or solid (default: the material's)"}
+    - {name: chunk, type: number, optional: true, doc: "Piece size, metres (default: the material's)"}
+    - {name: arm, type: number, optional: true, default: "3", doc: "Seconds before it can break"}
+    - {name: velocity, type: Vec, optional: true, doc: "Starting speed, m/s"}
+    - {name: strength, type: number, optional: true, doc: "How hard it is to break (rigid kind; default: the material's)"}
+    - {name: seed, type: integer, optional: true, default: "1", doc: "Which crack layout (rigid kind)"}
+    - {name: cells, type: Vec, optional: true, doc: "FEMFX kind: tet cells per side (default about one per 12 cm)"}
+  returns:
+  - {name: id, type: Handle|nil, doc: "The breakable's id"}
+  - {name: reason, type: string|nil, doc: "When the physics world is full"}
+  errors: ["an unknown material or pattern", "this script already has 64 breakables"]
+  example: local wall = breakable.box{pos = Vec(0, 1, -4), size = Vec(2, 2, 0.3), material = "glass"}
+- name: broken
+  tip: True once it has broken into more than one piece.
+  doc: Whether the breakable has broken.
+  params: [{name: id, type: Handle, doc: "From breakable.box or ball"}]
+  returns: [{name: broken, type: boolean, doc: "More than one piece"}]
+  errors: ["not a breakable made by a script"]
+- name: count
+  tip: How many breakables scripts have made.
+  doc: The number of breakables made by scripts and not removed.
+  params: []
+  returns: [{name: n, type: integer, doc: "Breakables"}]
+- name: pieces
+  tip: How many pieces it is in now (1 = whole).
+  doc: The number of pieces the breakable is in.
+  params: [{name: id, type: Handle, doc: "From breakable.box or ball"}]
+  returns: [{name: n, type: integer, doc: "Pieces"}]
+  errors: ["not a breakable made by a script"]
+- name: remove
+  tip: Removes a breakable and all its pieces.
+  doc: Takes the breakable, and every piece of it, out of the world.
+  params: [{name: id, type: Handle, doc: "From breakable.box or ball"}]
+  returns: []
+  errors: ["not a breakable made by a script"]

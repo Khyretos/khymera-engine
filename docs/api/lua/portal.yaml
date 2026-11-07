@@ -1,0 +1,42 @@
+table: portal
+module: ScriptModule
+tip: Light portals - windows that let the sky's light into a room (ENG-F17).
+doc: |
+  Light portals (kke/LightPortals.h). A portal is a rectangle in a window or skylight; inside
+  its room box the sky's ambient light comes only through portals (plus a little leak), so a
+  room is dim except where a window sees the sky. At most 8 portals in all.
+page: docs/RENDERING_PRINCIPLES.md
+functions:
+- name: add
+  tip: Adds a window that lets the sky into a room box; returns its id, or nil and why.
+  doc: Places a portal. Its height runs along the world's up (a window) unless the normal points up or down (a skylight), then along z.
+  params:
+  - name: opts
+    type: table
+    doc: "The portal"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "The window's centre"}
+    - {name: normal, type: Vec, optional: true, default: "Vec(0, 0, 1)", doc: "Pointing into the room (not zero)"}
+    - {name: width, type: number, optional: true, default: "1", doc: "Metres (at least 0.05)"}
+    - {name: height, type: number, optional: true, default: "1", doc: "Metres (at least 0.05)"}
+    - {name: room, type: table, doc: "{min = Vec, max = Vec}: the box it lights"}
+    - {name: tint, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Colour of the light through it (stained glass)"}
+    - {name: intensity, type: number, optional: true, default: "1", doc: "0..20"}
+  returns:
+  - {name: id, type: integer|nil, doc: "For portal.remove"}
+  - {name: reason, type: string|nil, doc: "When every portal is in use"}
+  errors: ["normal is zero", "room missing"]
+  example: |
+    portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,
+               room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}
+- name: leak
+  tip: The share of the open sky's light left inside portal rooms, 0..1 (default 0.15).
+  doc: How much of the open sky's ambient light is left inside a portal room anyway (the light bouncing about it). Reads it without an argument.
+  params: [{name: share, type: number, optional: true, doc: "0..1"}]
+  returns: [{name: share, type: number, doc: "The value now"}]
+- name: remove
+  tip: Removes a portal this script placed.
+  doc: Takes a portal away. Only the script that placed it can remove it.
+  params: [{name: id, type: integer, doc: "From portal.add"}]
+  returns: []
+  errors: ["not a portal this script placed"]

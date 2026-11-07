@@ -1,0 +1,164 @@
+table: loc
+module: ''
+tip: ''
+doc: 'Words in the player''s language ([LOCALIZATION.md](LOCALIZATION.md)): `tr(key [, args])` (`{name}` filled
+  from a table; numbers are written the player''s way), `plural(key, n [, args])` (the CLDR form for n, `{n}` is
+  n), `select(key, choice [, args])`, `has(key)`, `language()`, `set(code)` → false when there is no such language,
+  `languages()` → `{code=, name=, rtl=, strings=}`, `rtl()`, `number(n [, decimals])`, `display(text)` (right-to-left
+  order; `ui.*` does it for you), `load(path)` (a file or folder), `missing()` → keys no language had. A game''s
+  own words go in `<game folder>/locales/*.json`.'
+functions:
+- name: display
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`display(text)` (right-to-left order; `ui.*` does it for you)'
+  source: engine/src/modules/ScriptLocale.cpp:125
+- name: has
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`has(key)`'
+  source: engine/src/modules/ScriptLocale.cpp:80
+- name: language
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`language()`'
+  source: engine/src/modules/ScriptLocale.cpp:85
+- name: languages
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`languages()` → `{code=, name=, rtl=, strings=}`'
+  source: engine/src/modules/ScriptLocale.cpp:94
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`load(path)` (a file or folder)'
+  source: engine/src/modules/ScriptLocale.cpp:131
+- name: missing
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`missing()` → keys no language had. A game''s own words go in `<game folder>/locales/*.json`.'
+  source: engine/src/modules/ScriptLocale.cpp:149
+- name: number
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`number(n [, decimals])`'
+  source: engine/src/modules/ScriptLocale.cpp:117
+- name: plural
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`plural(key, n [, args])` (the CLDR form for n, `{n}` is n)'
+  source: engine/src/modules/ScriptLocale.cpp:67
+- name: rtl
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`rtl()`'
+  source: engine/src/modules/ScriptLocale.cpp:112
+- name: select
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`select(key, choice [, args])`'
+  source: engine/src/modules/ScriptLocale.cpp:74
+- name: set
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`set(code)` → false when there is no such language'
+  source: engine/src/modules/ScriptLocale.cpp:89
+- name: tr
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`tr(key [, args])` (`{name}` filled from a table; numbers are written the player''s way)'
+  source: engine/src/modules/ScriptLocale.cpp:61

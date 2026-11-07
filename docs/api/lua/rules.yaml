@@ -1,0 +1,137 @@
+table: rules
+module: ''
+tip: ''
+doc: ''
+functions:
+- name: add
+  tip: ''
+  doc: 'A rule of the game: when these are so (blank: always), these must be so too. "fuel > 0, in_plane == 1";
+    a rule with the same name is replaced'
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: rules.add(name, when, need)
+  errors_seen:
+  - 'rules.add(\"%s\"): %s'
+  source: engine/src/RulesScript.cpp:42
+- name: broken
+  tip: ''
+  doc: The first rule that doesn't hold, and why (empty if they all do)
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  source: engine/src/RulesScript.cpp:55
+- name: check
+  tip: ''
+  doc: 'Checks these facts ({ flying = 1, fuel = 0 }): ok, { {rule=, detail=}, ... }'
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: rules.check(facts)→ ok, { {rule=, detail=}, ... }
+  source: engine/src/RulesScript.cpp:59
+- name: clear
+  tip: ''
+  doc: Forgets every rule and fact
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/RulesScript.cpp:60
+- name: fact
+  tip: ''
+  doc: What a fact is now (0 if it was never set)
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/RulesScript.cpp:52
+- name: json
+  tip: ''
+  doc: The rules as JSON (what game_rules.json holds)
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  source: engine/src/RulesScript.cpp:61
+- name: limit
+  tip: ''
+  doc: A fact must stay between Low and High (a rule)
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+  - name: arg4
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: rules.limit(name, fact, min, max)
+  errors_seen:
+  - 'rules.limit(\"%s\"): the fact needs a name of letters, digits and _ and Low can''t be more than High'
+  source: engine/src/RulesScript.cpp:47
+- name: load
+  tip: ''
+  doc: Replaces the rules with JSON or YAML text; false and why when it can't
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/RulesScript.cpp:62
+- name: ok
+  tip: ''
+  doc: Yes if every rule holds for the facts as they are now
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: rules.ok()→ bool / `rules.broken()` → text
+  source: engine/src/RulesScript.cpp:54
+- name: remove
+  tip: ''
+  doc: Takes a rule away
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: rules.remove(name)/ `rules.clear()` / `rules.json()` / `rules.load(text)`
+  source: engine/src/RulesScript.cpp:57
+- name: set
+  tip: ''
+  doc: Says how things are now, for the rules (yes is 1, no is 0)
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: rules.set(fact, value)/ `rules.fact(fact)`
+  source: engine/src/RulesScript.cpp:50

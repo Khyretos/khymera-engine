@@ -1,0 +1,34 @@
+table: accessibility
+module: ScriptModule
+tip: What the player turned on in Accessibility settings, for the game to respect.
+doc: Read the player's accessibility choices so a game's own effects follow them (docs/ACCESSIBILITY.md). The engine's own effects already do.
+page: docs/ACCESSIBILITY.md
+functions:
+- name: announce
+  tip: Says text aloud when a screen reader is on; true when it was said.
+  doc: Sends text to the screen reader (when the player has one on). Text is translated like any other ("@key", or English with a translation).
+  params:
+  - {name: text, type: string, doc: "What to say"}
+  - {name: interrupt, type: boolean, optional: true, doc: "Cut off what is being said now"}
+  returns: [{name: said, type: boolean, doc: "True if a screen reader took it"}]
+  example: accessibility.announce("Door unlocked")
+- name: colorBlind
+  tip: The colour-blind filter in use - "off", "protanopia", "deuteranopia" or "tritanopia".
+  doc: Which colour-blind correction the player chose. Pick colours for your own markers that stay apart under it.
+  params: []
+  returns: [{name: mode, type: string, doc: "off, protanopia, deuteranopia or tritanopia"}]
+- name: highContrast
+  tip: True when the player wants high contrast.
+  doc: "True when high contrast is on: make outlines and HUD text stand out more."
+  params: []
+  returns: [{name: on, type: boolean, doc: "High contrast on"}]
+- name: reduceMotion
+  tip: True when the player asked for less motion (no shake, no flashing).
+  doc: True when the player turned on reduced motion. Leave out camera shake, flashes and big swoops.
+  params: []
+  returns: [{name: on, type: boolean, doc: "Reduced motion on"}]
+- name: screenReader
+  tip: True when a screen reader is on.
+  doc: True when the player uses a screen reader; accessibility.announce reaches it.
+  params: []
+  returns: [{name: on, type: boolean, doc: "A screen reader is on"}]

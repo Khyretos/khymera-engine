@@ -1,0 +1,68 @@
+table: sky
+module: ScriptModule
+tip: The living sky's knobs - stars, meteors, cloud motion, light, shadows and volume.
+doc: |
+  How alive the sky is (kke/Sky.h SkyLife). Each knob is a number from 0 (off) up to its
+  maximum; true is 1 and false is 0. Call a knob without an argument to read it.
+  The player's sky settings (Settings > Sky) scale these down further on slower machines.
+page: docs/MOODS.md
+functions:
+- name: cloudGlow
+  tip: Sunset light on the clouds' undersides, 0..2 (0 = off).
+  doc: Around sunset the low sun lights the clouds' undersides warm orange to pink.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: cloudLight
+  tip: Sun and moon light through the clouds, 0..2 (0 = flat).
+  doc: Sun and moon light through the clouds - lit tops, dark bases, bright edges.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: cloudMotion
+  tip: Clouds change shape as they drift, 0..2 (0 = fixed shapes).
+  doc: How much the clouds change shape as they drift (faster in wind).
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: cloudShadows
+  tip: Cloud shadows moving over the ground, 0..2.
+  doc: How strong the moving cloud shadows on the ground are.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: cloudVolume
+  tip: 0 = the flat painted cloud layer, up to 1 = ray-marched volumetric clouds.
+  doc: |
+    How the clouds are drawn: 0 is the cheap flat painted layer, 1 is volumetric - ray-marched
+    through a real 3D layer, with heaped cumulus, dark bases, storm towers and shadows cast by the
+    same shapes. Between 0 and 1 it is volumetric with fewer steps. Neither replaces the other.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..1; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: life
+  tip: Reads every knob as a table, or sets several at once ({twinkle = 0.5, ...}).
+  doc: With a table, sets the knobs it names (every value is checked before any is set). Without, returns all of them.
+  params:
+  - name: knobs
+    type: table
+    optional: true
+    doc: "Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow"
+  returns: [{name: knobs, type: "table<string, number>", doc: "When read: every knob's value"}]
+  errors: ["a knob outside its range", "something other than a table or nothing"]
+  example: sky.life{meteors = 15, milkyWay = 1.5, cloudVolume = 1}
+- name: meteors
+  tip: Shooting stars - about two a minute at 1, a shower at 15.
+  doc: How many shooting stars cross a clear night sky.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..15; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: milkyWay
+  tip: The faint band of the galaxy across a clear night, 0..2.
+  doc: How bright the Milky Way is on a clear night.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: starColors
+  tip: Spread of star colours and brightness, 0..2 (0 = all alike).
+  doc: How much stars differ in colour (blue-white to red) and brightness.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: twinkle
+  tip: How much the stars twinkle, 0..2 (more near the horizon).
+  doc: Star twinkle; stronger near the horizon, where the light goes through more air.
+  params: [{name: amount, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: amount, type: number, doc: "When read: the value now"}]

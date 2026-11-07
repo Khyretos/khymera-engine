@@ -1,0 +1,63 @@
+table: scene
+module: ScriptModule
+tip: Load and unload scene files (placed models and bodies), at once or in the background.
+doc: |
+  Scenes (docs/SCENES.md): <name>.scene.json/.yml files in the game's scenes/ folder, the shared
+  scenes/ folder and installed packs. A scene places models and physics bodies at an origin and
+  can name a spawn point. A script can hold up to 64 scenes, and 8 background loads at a time.
+page: docs/SCENES.md
+functions:
+- name: cancel
+  tip: Drops a background load not handed over yet; true if it was found.
+  doc: Cancels a scene.loadAsync of this script; its callback is not called.
+  params: [{name: ticket, type: integer, doc: "From scene.loadAsync"}]
+  returns: [{name: cancelled, type: boolean, doc: "False if it had finished or isn't this script's"}]
+- name: list
+  tip: The names of every scene the game can load.
+  doc: Scene names from the game's scenes/ folder, the shared one and the installed packs, sorted, each once.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Scene names"}]
+- name: load
+  tip: Loads a scene at an origin; returns its id and how many assets were missing.
+  doc: Loads the scene now (the frame waits). Assets that are not installed are left out and counted.
+  params:
+  - {name: name, type: string, doc: "A name from scene.list()"}
+  - {name: origin, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its 0, 0, 0 goes"}
+  returns:
+  - {name: id, type: Handle|nil, doc: "For scene.unload and scene.spawnPoint"}
+  - {name: missing, type: integer|string, doc: "Assets not installed, or the reason it failed"}
+  errors: ["a name with a / in it", "this script already has 64 scenes"]
+  example: |
+    local id, missing = scene.load("town_block", Vec(0, 0, 0))
+    local pos, yaw = scene.spawnPoint(id)
+- name: loadAsync
+  tip: Loads a scene in the background, calling fn(id, missing) when it is in; returns a ticket.
+  doc: |
+    scene.load without the wait (ENG-F64): the file and its models are read on a worker thread
+    while the game runs, then the scene goes into the world between frames and fn gets the scene
+    id and how many assets were missing, or nil and why.
+  params:
+  - {name: name, type: string, doc: "A name from scene.list()"}
+  - {name: origin, type: Vec, optional: true, doc: "Where its 0, 0, 0 goes"}
+  - {name: fn, type: function, optional: true, doc: "fn(id, missingOrReason)"}
+  returns:
+  - {name: ticket, type: integer|nil, doc: "For scene.cancel"}
+  - {name: reason, type: string|nil, doc: "No such scene, or too many scenes"}
+  errors: ["a name with a / in it", "8 loads already in flight"]
+- name: loading
+  tip: How many of this script's background loads are not in yet.
+  doc: The number of this script's scene.loadAsync loads still in flight.
+  params: []
+  returns: [{name: n, type: integer, doc: "Loads in flight"}]
+- name: spawnPoint
+  tip: Where a loaded scene says the player starts - position and yaw.
+  doc: The scene's spawn point (moved by its origin) and the way to face, in degrees.
+  params: [{name: id, type: Handle, doc: "From scene.load"}]
+  returns:
+  - {name: pos, type: Vec, doc: "Spawn position"}
+  - {name: yaw, type: number, doc: "Degrees"}
+- name: unload
+  tip: Takes a loaded scene's models and bodies out of the world.
+  doc: Unloads a scene this script loaded.
+  params: [{name: id, type: Handle, doc: "From scene.load"}]
+  returns: []

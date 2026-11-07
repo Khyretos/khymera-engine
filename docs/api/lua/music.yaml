@@ -1,0 +1,189 @@
+table: music
+module: ''
+tip: ''
+doc: 'Adaptive music ([AUDIO.md](AUDIO.md) "Adaptive music"): `define{segments, transitions, stingers}` / `load(file)`,
+  `play(segment)` (on the next beat or bar by the rules), `playNow(segment [, fadeIn])`, `stop([fade])`, `stinger(name)`,
+  `intensity([v])`, `param(name [, v])`, `current()`, `pending()`, `playing()`, `beat()`, `bar()`, `position()`;
+  hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`'
+functions:
+- name: bar
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`bar()`'
+  source: engine/src/ScriptMusic.cpp:167
+- name: beat
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`beat()`'
+  source: engine/src/ScriptMusic.cpp:163
+- name: current
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`current()`'
+  source: engine/src/ScriptMusic.cpp:151
+- name: define
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`define{segments, transitions, stingers}`'
+  source: engine/src/ScriptMusic.cpp:81
+- name: intensity
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`intensity([v])`'
+  errors_seen:
+  - 'music.intensity: a number'
+  source: engine/src/ScriptMusic.cpp:130
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`load(file)`'
+  source: engine/src/ScriptMusic.cpp:89
+- name: param
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`param(name [, v])`'
+  errors_seen:
+  - 'music.param: a number'
+  source: engine/src/ScriptMusic.cpp:140
+- name: pending
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`pending()`'
+  source: engine/src/ScriptMusic.cpp:155
+- name: play
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`play(segment)` (on the next beat or bar by the rules)'
+  source: engine/src/ScriptMusic.cpp:104
+- name: playNow
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`playNow(segment [, fadeIn])`'
+  source: engine/src/ScriptMusic.cpp:111
+- name: playing
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`playing()`'
+  source: engine/src/ScriptMusic.cpp:159
+- name: position
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`position()`; hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`'
+  source: engine/src/ScriptMusic.cpp:177
+- name: stinger
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`stinger(name)`'
+  source: engine/src/ScriptMusic.cpp:123
+- name: stop
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`stop([fade])`'
+  source: engine/src/ScriptMusic.cpp:119
+- name: tempo
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/ScriptMusic.cpp:172

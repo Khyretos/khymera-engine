@@ -1,0 +1,192 @@
+table: nav
+module: ''
+tip: ''
+doc: 'Pathfinding ("Finding the way" below): `build({radius, height, climb, slope, cell, tile, dynamic})` → true,
+  info, `path(from, to)` → points, partial, `walkable(from, to)`, `nearest(pos [, reach])`, `move(from, to)`, `random(centre,
+  radius)`, `obstacle{pos, size, yaw}` or `{pos, radius, height}` → id, `remove(id)`, `ready()`'
+functions:
+- name: build
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: areas
+      type: any
+      optional: true
+      doc: ''
+    - name: dynamic
+      type: boolean
+      optional: true
+      doc: ''
+    - name: links
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`build({radius, height, climb, slope, cell, tile, dynamic})` → true, info'
+  errors_seen:
+  - 'nav.build: this game has no physics world to build from'
+  - 'nav.build: at most 62 area names'
+  - 'nav.build: link %d''s kind is \"%s\"; it is \"jump\", \"ladder\" or \"drop\"'
+  - 'nav.build: the argument is a table {radius =, height =, climb =, ...}'
+  source: engine/src/modules/ScriptBindings.cpp:1582
+- name: cost
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  errors_seen:
+  - 'nav.cost: at most 62 area names'
+  source: engine/src/modules/ScriptBindings.cpp:1698
+- name: move
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`move(from, to)`'
+  source: engine/src/modules/ScriptBindings.cpp:1759
+- name: nearest
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`nearest(pos [, reach])`'
+  source: engine/src/modules/ScriptBindings.cpp:1747
+- name: obstacle
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: height
+      type: number
+      optional: true
+      doc: ''
+    - name: pos
+      type: Vec
+      optional: true
+      doc: ''
+    - name: radius
+      type: number
+      optional: true
+      doc: ''
+    - name: size
+      type: any
+      optional: true
+      doc: ''
+    - name: yaw
+      type: number
+      optional: true
+      doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`obstacle{pos, size, yaw}` or `{pos, radius, height}` → id'
+  errors_seen:
+  - 'nav.obstacle: this navmesh was built with dynamic = false'
+  - 'nav.obstacle: this script already has %d obstacles (maxNavObstaclesPerScript)'
+  source: engine/src/modules/ScriptBindings.cpp:1783
+- name: path
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`path(from, to)` → points, partial'
+  source: engine/src/modules/ScriptBindings.cpp:1716
+- name: random
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: Vec
+    doc: ''
+  review: draft
+  scripting_md: '`random(centre, radius)`'
+  source: engine/src/modules/ScriptBindings.cpp:1764
+- name: ready
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`ready()`'
+  source: engine/src/modules/ScriptBindings.cpp:1711
+- name: remove
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`remove(id)`'
+  errors_seen:
+  - 'nav.remove: %d is not an obstacle this script added'
+  source: engine/src/modules/ScriptBindings.cpp:1812
+- name: walkable
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`walkable(from, to)`'
+  source: engine/src/modules/ScriptBindings.cpp:1739

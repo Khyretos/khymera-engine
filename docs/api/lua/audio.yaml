@@ -1,0 +1,301 @@
+table: audio
+module: ''
+tip: ''
+doc: '`impact(pos, material, intensity)` (material id or name), `materials()` → `{Stone = 1, Wood = 2, ...}`; the
+  game''s own files ([AUDIO.md](AUDIO.md) "Sounds and music from scripts"): `sound(file)` → id, `play(sound, {pos,
+  volume, pitch, loop, near, range, fade, category})` → voice, `stop(voice [, fade])`, `move`, `volume(voice, v
+  [, seconds])`, `playing`; `music(file or nil [, {fade, volume}])` crossfades; `bus(category [, v [, seconds]])`,
+  `snapshot({music = 0.4, ...} [, seconds])`, `duck(by, target [, {volume, attack, release}])`, `clearDucks()`'
+functions:
+- name: bus
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`bus(category [, v [, seconds]])`'
+  source: engine/src/modules/ScriptBindings.cpp:1474
+- name: clearDucks
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`clearDucks()`'
+  source: engine/src/modules/ScriptBindings.cpp:1523
+- name: duck
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: any
+    doc: ''
+  - name: arg3
+    type: table
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`duck(by, target [, {volume, attack, release}])`'
+  errors_seen:
+  - 'audio.duck: a category can''t duck itself'
+  - 'audio.duck: 32 duck rules at most'
+  source: engine/src/modules/ScriptBindings.cpp:1509
+- name: impact
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: Vec
+    doc: ''
+  - name: arg2
+    type: integer
+    doc: ''
+    optional: true
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`impact(pos, material, intensity)` (material id or name)'
+  source: engine/src/modules/ScriptModule.cpp:700
+- name: materials
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`materials()` → `{Stone = 1, Wood = 2, ...}`; the game''s own files ([AUDIO.md](AUDIO.md) "Sounds
+    and music from scripts"):'
+  source: engine/src/modules/ScriptModule.cpp:713
+- name: move
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: Vec
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`move`'
+  source: engine/src/modules/ScriptBindings.cpp:1434
+- name: music
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: table
+    doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`music(file or nil [, {fade, volume}])` crossfades'
+  source: engine/src/modules/ScriptBindings.cpp:1449
+- name: play
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: category
+      type: any
+      optional: true
+      doc: ''
+    - name: loop
+      type: boolean
+      optional: true
+      doc: ''
+    - name: pos
+      type: any
+      optional: true
+      doc: ''
+    optional: true
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`play(sound, {pos, volume, pitch, loop, near, range, fade, category})` → voice'
+  errors_seen:
+  - 'audio.play: this script already plays %d sounds (maxSoundsPerScript)'
+  - 'audio.play: the second argument is a table {pos =, volume =, loop =, ...}'
+  source: engine/src/modules/ScriptBindings.cpp:1372
+- name: playing
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`playing`'
+  source: engine/src/modules/ScriptBindings.cpp:1444
+- name: removeReverbZone
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  errors_seen:
+  - 'audio.removeReverbZone: %d is not a zone this script made'
+  source: engine/src/modules/ScriptBindings.cpp:1554
+- name: reverb
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptBindings.cpp:1564
+- name: reverbZone
+  tip: ''
+  doc: ''
+  params:
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: damping
+      type: number
+      optional: true
+      doc: ''
+    - name: fade
+      type: number
+      optional: true
+      doc: ''
+    - name: pos
+      type: Vec
+      optional: true
+      doc: ''
+    - name: preDelay
+      type: number
+      optional: true
+      doc: ''
+    - name: preset
+      type: string
+      optional: true
+      doc: ''
+    - name: priority
+      type: number
+      optional: true
+      doc: ''
+    - name: radius
+      type: number
+      optional: true
+      doc: ''
+    - name: rt60
+      type: number
+      optional: true
+      doc: ''
+    - name: size
+      type: any
+      optional: true
+      doc: ''
+    - name: wet
+      type: number
+      optional: true
+      doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  errors_seen:
+  - 'audio.reverbZone: unknown preset ''%s'' (%s)'
+  source: engine/src/modules/ScriptBindings.cpp:1528
+- name: snapshot
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`snapshot({music = 0.4, ...} [, seconds])`'
+  errors_seen:
+  - 'audio.snapshot: keys are category names'
+  - 'audio.snapshot: a category''s volume is a number'
+  source: engine/src/modules/ScriptBindings.cpp:1482
+- name: sound
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`sound(file)` → id'
+  errors_seen:
+  - 'audio.sound: 1024 different sounds are loaded already'
+  source: engine/src/modules/ScriptBindings.cpp:1350
+- name: stop
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`stop(voice [, fade])`'
+  source: engine/src/modules/ScriptBindings.cpp:1426
+- name: volume
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`volume(voice, v [, seconds])`'
+  source: engine/src/modules/ScriptBindings.cpp:1439

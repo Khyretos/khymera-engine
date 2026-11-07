@@ -1,0 +1,51 @@
+table: store
+module: ScriptStore
+tip: Keep values between sessions - high scores, unlocks, what a player built.
+doc: |
+  What outlives the session (docs/SCRIPTING.md "Saving", kke/ScriptStore.h). Numbers, text,
+  booleans and tables of those, under a key. Every game has its own collection, so one game can't
+  read another's. On a PC it is a file; on a server, the server's database (docs/STORAGE.md).
+  load never fails a script: a value it can't read gives the default.
+page: docs/STORAGE.md
+functions:
+- name: add
+  tip: Counts a number up (from 0) in one transaction; returns the new count.
+  doc: Adds n to the number saved under key (0 if there is none) in one transaction, so two adds never lose one. Whole numbers stay whole.
+  params:
+  - {name: key, type: string, doc: "1-256 characters"}
+  - {name: n, type: number, optional: true, default: "1", doc: "How much to add (may be negative)"}
+  returns: [{name: count, type: number, doc: "The new count"}]
+  errors: ["what is saved there is not a number", "the store can't be written"]
+  example: local coins = store.add("coins", 5)
+- name: keys
+  tip: The keys starting with prefix, in order (at most 1000).
+  doc: Every saved key that starts with prefix ("" for all), sorted, at most 1000.
+  params: [{name: prefix, type: string, optional: true, default: "\"\"", doc: "Only keys starting with this"}]
+  returns: [{name: keys, type: "string[]", doc: "Keys, sorted"}]
+  example: for _, key in ipairs(store.keys("level.")) do print(key, store.load(key)) end
+- name: load
+  tip: The value saved under key, or fallback when there is none (never an error).
+  doc: Reads a saved value. Nothing saved, or something that can't be read, gives fallback.
+  params:
+  - {name: key, type: string, doc: "1-256 characters"}
+  - {name: fallback, type: any, optional: true, doc: "What you get when nothing is saved"}
+  returns: [{name: value, type: any, doc: "The saved value or fallback"}]
+  example: local best = store.load("best", 0)
+- name: remove
+  tip: Deletes the value under key; true, or false and why.
+  doc: Removes what is saved under key. A key that isn't there is fine.
+  params: [{name: key, type: string, doc: "1-256 characters"}]
+  returns:
+  - {name: ok, type: boolean, doc: "True when done"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+- name: save
+  tip: Saves a value under key (nil removes it); true, or false and why.
+  doc: Saves value under key, replacing what was there. Up to 1 MB per value once encoded. Saving nil removes the key.
+  params:
+  - {name: key, type: string, doc: "1-256 characters"}
+  - {name: value, type: any, doc: "A number, string, boolean, or a table of those"}
+  returns:
+  - {name: ok, type: boolean, doc: "True when saved"}
+  - {name: reason, type: string|nil, doc: "Why not (a full disk, the server is down)"}
+  errors: ["a value that can't be saved (a function) or is too big"]
+  example: store.save("best", 120)

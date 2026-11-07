@@ -1,0 +1,283 @@
+table: timeline
+module: ''
+tip: ''
+doc: 'Cutscenes and scripted sequences ([TIMELINE.md](TIMELINE.md)): `create{duration, wrap, tracks, events, markers,
+  spans, clips, subs}` / `load(file)` → timeline, `play(tl [, {from, speed, wrap}])`, `pause`, `resume`, `stop`,
+  `seek(tl, t [, fireEvents])`, `seekToMarker(tl, name)`, `speed(tl [, v])`, `time`, `duration`, `playing`, `finished`,
+  `loops`, `bind(tl, target [, property], fn(property, value))`, `unbind`, `json(tl)`, `destroy`, `exists`, `count`;
+  hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`, `TimelineLoop`'
+functions:
+- name: bind
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  - name: arg4
+    type: function
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`bind(tl, target [, property], fn(property, value))`'
+  source: engine/src/ScriptTimeline.cpp:389
+- name: count
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`count`; hooks `TimelineEvent`, `TimelineMarker`, `TimelineActive`, `TimelineClip`, `TimelineDone`,
+    `TimelineLoop`'
+  source: engine/src/ScriptTimeline.cpp:421
+- name: create
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: table
+    doc: ''
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`create{duration, wrap, tracks, events, markers, spans, clips, subs}`'
+  errors_seen:
+  - 'timeline.create: %s'
+  source: engine/src/ScriptTimeline.cpp:285
+- name: destroy
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`destroy`'
+  errors_seen:
+  - 'timeline.destroy: this timeline is ticking'
+  source: engine/src/ScriptTimeline.cpp:410
+- name: duration
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`duration`'
+  source: engine/src/ScriptTimeline.cpp:360
+- name: exists
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: integer
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`exists`'
+  source: engine/src/ScriptTimeline.cpp:417
+- name: finished
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`finished`'
+  source: engine/src/ScriptTimeline.cpp:368
+- name: json
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`json(tl)`'
+  source: engine/src/ScriptTimeline.cpp:426
+- name: load
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`load(file)` → timeline'
+  source: engine/src/ScriptTimeline.cpp:294
+- name: loops
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: integer
+    doc: ''
+  review: draft
+  scripting_md: '`loops`'
+  source: engine/src/ScriptTimeline.cpp:372
+- name: pause
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`pause`'
+  source: engine/src/ScriptTimeline.cpp:327
+- name: play
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: opts
+    type: table
+    doc: ''
+    fields:
+    - name: from
+      type: number
+      optional: true
+      doc: ''
+    - name: speed
+      type: number
+      optional: true
+      doc: ''
+    - name: wrap
+      type: string
+      optional: true
+      doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`play(tl [, {from, speed, wrap}])`'
+  errors_seen:
+  - 'timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"'
+  source: engine/src/ScriptTimeline.cpp:315
+- name: playing
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`playing`'
+  source: engine/src/ScriptTimeline.cpp:364
+- name: resume
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`resume`'
+  source: engine/src/ScriptTimeline.cpp:331
+- name: seek
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`seek(tl, t [, fireEvents])`'
+  errors_seen:
+  - 'timeline.seek: the time must be a number'
+  source: engine/src/ScriptTimeline.cpp:342
+- name: seekToMarker
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: boolean
+    doc: ''
+    optional: true
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`seekToMarker(tl, name)`'
+  source: engine/src/ScriptTimeline.cpp:350
+- name: speed
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`speed(tl [, v])`'
+  errors_seen:
+  - 'timeline.speed: a number'
+  source: engine/src/ScriptTimeline.cpp:377
+- name: stop
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  scripting_md: '`stop`'
+  source: engine/src/ScriptTimeline.cpp:335
+- name: time
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`time`'
+  source: engine/src/ScriptTimeline.cpp:356
+- name: unbind
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`unbind`'
+  source: engine/src/ScriptTimeline.cpp:401

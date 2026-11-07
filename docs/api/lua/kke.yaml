@@ -1,0 +1,34 @@
+table: kke
+module: ScriptModule
+tip: The basics every script has - logging, the game clock and run switches.
+doc: The engine's own few functions. Plain print also works and goes to the same log.
+functions:
+- name: dt
+  tip: Seconds the last frame took (the step Think gets).
+  doc: The time step of the current frame in seconds, the same number Think receives. Inside Tick use Tick's own dt instead.
+  params: []
+  returns: [{name: dt, type: number, doc: "Seconds"}]
+  example: |
+    local speed = 2 -- metres per second
+    hook.Add("Think", "move", function() x = x + speed * kke.dt() end)
+- name: log
+  tip: Writes its arguments to the game's log and console, like print.
+  doc: Joins its arguments with spaces (each through tostring) and writes the line to the log, tagged with the script's name. Shows in the F1 console and in the log file.
+  params: [{name: "...", type: any, doc: "Anything; tables print as their address"}]
+  returns: []
+  example: kke.log("score", score, "lives", lives)
+- name: option
+  tip: Reads a run switch KKE_OPTION_<NAME> from the environment (developer builds).
+  doc: |
+    The text of the environment variable KKE_OPTION_<NAME> (the name upper-cased), or nil when it is unset or empty.
+    Lets a test, benchmark or comparison run switch a game's scripts without editing them (docs/TEST_HARNESS.md).
+    Developer builds only: shipping builds of a game do not have kke.option.
+  params: [{name: name, type: string, doc: "Letters, digits and _ only: \"crowd_size\" reads KKE_OPTION_CROWD_SIZE"}]
+  returns: [{name: value, type: string|nil, doc: "The variable's text, or nil"}]
+  errors: ["a name with other characters than letters, digits and _"]
+  example: local n = tonumber(kke.option("crowd_size")) or 200
+- name: time
+  tip: Seconds since the game started; timers run on this clock.
+  doc: The game's total time in seconds (the frame's totalTime), the clock timers run on.
+  params: []
+  returns: [{name: seconds, type: number, doc: "Seconds since start"}]

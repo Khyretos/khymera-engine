@@ -1,0 +1,254 @@
+table: input
+module: ''
+tip: ''
+doc: '`define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`, `"rb"`,
+  `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...), `pressed(id)`, `held(id)`, `value(id)`; actions show up
+  in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md) "Button prompts"): `style([player])`
+  → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"` or `"touch"`, the device
+  the player uses now; `prompt(action or button [, label, player])` → RML with the button''s picture (for `ui.rml`);
+  `promptText("{jump} jump, {sprint} run" [, player])` → RML; `glyph(action or button [, player or style])` → the
+  picture''s path (for your own `<img>`), or nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws
+  by itself. Touch gestures ([INPUT.md](INPUT.md) "Touch screens"): `gesture(name, action)` presses the action for
+  a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right` or `two_finger_tap`; `gestures()`
+  → this frame''s `{kind, x, y}`.'
+functions:
+- name: define
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  - name: arg3
+    type: string
+    doc: ''
+    optional: true
+  - name: arg4
+    type: string
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  scripting_md: '`define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`,
+    `"rb"`, `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...)'
+  errors_seen:
+  - 'input.define: unknown key name ''%s'''
+  - 'input.define: unknown controller button ''%s'' (a, b, x, y, lb, rb, lt, rt, start, back, ls, rs, dpad_up...)'
+  source: engine/src/modules/ScriptModule.cpp:554
+- name: gesture
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+  returns: []
+  review: draft
+  scripting_md: '`gesture(name, action)` presses the action for a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right`
+    or `two_finger_tap`'
+  errors_seen:
+  - 'input.gesture: ''%s'' is not a gesture (tap, double_tap, long_press, swipe_up, swipe_down, swipe_left, swipe_right,
+    two_finger_tap)'
+  source: engine/src/modules/ScriptModule.cpp:619
+- name: gestures
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: any
+    doc: ''
+  review: draft
+  scripting_md: '`gestures()` → this frame''s `{kind, x, y}`.'
+  source: engine/src/modules/ScriptModule.cpp:627
+- name: glyph
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`glyph(action or button [, player or style])` → the picture''s path (for your own `<img>`), or
+    nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws by itself. Touch gestures ([INPUT.md](INPUT.md)
+    "Touch screens"):'
+  errors_seen:
+  - 'input.glyph: unknown style ''%s'''
+  source: engine/src/modules/ScriptModule.cpp:665
+- name: haptic
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: any
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:642
+- name: hapticLevel
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:646
+- name: held
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`held(id)`'
+  source: engine/src/modules/ScriptModule.cpp:580
+- name: pressed
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: boolean
+    doc: ''
+  review: draft
+  scripting_md: '`pressed(id)`'
+  source: engine/src/modules/ScriptModule.cpp:579
+- name: prompt
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  - name: arg2
+    type: string
+    doc: ''
+    optional: true
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`prompt(action or button [, label, player])` → RML with the button''s picture (for `ui.rml`)'
+  source: engine/src/modules/ScriptModule.cpp:686
+- name: promptText
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`promptText("{jump} jump, {sprint} run" [, player])` → RML'
+  source: engine/src/modules/ScriptModule.cpp:692
+- name: rumble
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:590
+- name: rumbleTriggers
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+  - name: arg2
+    type: number
+    doc: ''
+    optional: true
+  - name: arg3
+    type: number
+    doc: ''
+    optional: true
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:599
+- name: stopHaptics
+  tip: ''
+  doc: ''
+  params: []
+  returns: []
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:651
+- name: style
+  tip: ''
+  doc: ''
+  params: []
+  returns:
+  - type: string
+    doc: ''
+  review: draft
+  scripting_md: '`style([player])` → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"`
+    or `"touch"`, the device the player uses now'
+  source: engine/src/modules/ScriptModule.cpp:661
+- name: value
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: string
+    doc: ''
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  scripting_md: '`value(id)`; actions show up in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md)
+    "Button prompts"):'
+  source: engine/src/modules/ScriptModule.cpp:581
+- name: vibration
+  tip: ''
+  doc: ''
+  params:
+  - name: arg1
+    type: number
+    doc: ''
+    optional: true
+  returns:
+  - type: number
+    doc: ''
+  review: draft
+  source: engine/src/modules/ScriptModule.cpp:655
