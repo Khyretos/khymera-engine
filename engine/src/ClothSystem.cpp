@@ -338,6 +338,19 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
                                                                : JPH::SoftBodySharedSettings::ELRAType::None,
                                                        std::max(1.0f, d.fabric.maxStretch));
     s->CreateConstraints(&attr, 1, JPH::SoftBodySharedSettings::EBendType::Distance);
+    // Seams: threads between the vertices sewn together, as long as they
+    // start apart (setClothSewing() draws them in).
+    std::vector<uint32_t> seamAt;
+    for (size_t i = 0; i + 1 < mesh.seams.size(); i += 2) {
+        const uint32_t a = mesh.seams[i], b = mesh.seams[i + 1];
+        if (a >= n || b >= n || a == b) continue;
+        seamAt.push_back(uint32_t(s->mEdgeConstraints.size()));
+        c.seamPair.push_back(uint32_t(i / 2));
+        JPH::SoftBodySharedSettings::Edge e(a, b, 0.0f); // (as stiff as the solver makes it: a seam doesn't give)
+        e.mRestLength = glm::length(c.rest[a] - c.rest[b]);
+        c.seamStart.push_back(e.mRestLength);
+        s->mEdgeConstraints.push_back(e);
+    }
     // Threads with no triangle (a net's loose ends): plain edges.
     if (c.tris.empty()) {
         for (size_t i = 0; i + 1 < mesh.lines.size(); i += 2)
@@ -375,7 +388,12 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
         s->CalculateSkinnedConstraintNormals();
         c.skinned = !s->mSkinnedConstraints.empty();
     }
-    s->Optimize();
+    {
+        JPH::SoftBodySharedSettings::OptimizationResults moved;
+        s->Optimize(moved);
+        for (uint32_t e : seamAt) c.seamEdges.push_back(e < moved.mEdgeRemap.size() ? moved.mEdgeRemap[e] : e);
+        if (!c.seamEdges.empty()) c.shared = s;
+    }
 
     JPH::SoftBodyCreationSettings cs(s, JPH::RVec3(centroid.x, centroid.y, centroid.z), JPH::Quat::sIdentity(), m_layer);
     c.iterations = std::max(1, d.fabric.iterations);
@@ -787,6 +805,27 @@ ClothStats ClothSystem::stats(uint32_t id) const {
     ClothStats s = it->second.stats;
     s.sleeping = !m_system.GetBodyInterface().IsActive(it->second.body);
     return s;
+}
+
+void ClothSystem::setSewing(uint32_t id, float share) {
+    auto it = m_cloths.find(id);
+    if (it == m_cloths.end() || !it->second.shared) return;
+    Cloth& c = it->second;
+    const float k = std::clamp(share, 0.0f, 1.0f);
+    for (size_t i = 0; i < c.seamEdges.size(); ++i)
+        if (c.seamEdges[i] < c.shared->mEdgeConstraints.size()) c.shared->mEdgeConstraints[c.seamEdges[i]].mRestLength = k * c.seamStart[i];
+    m_system.GetBodyInterface().ActivateBody(c.body);
+}
+
+void ClothSystem::setSewing(uint32_t id, const std::vector<float>& shares) {
+    auto it = m_cloths.find(id);
+    if (it == m_cloths.end() || !it->second.shared) return;
+    Cloth& c = it->second;
+    for (size_t i = 0; i < c.seamEdges.size(); ++i) {
+        const float k = c.seamPair[i] < shares.size() ? std::clamp(shares[c.seamPair[i]], 0.0f, 1.0f) : 1.0f;
+        if (c.seamEdges[i] < c.shared->mEdgeConstraints.size()) c.shared->mEdgeConstraints[c.seamEdges[i]].mRestLength = k * c.seamStart[i];
+    }
+    m_system.GetBodyInterface().ActivateBody(c.body);
 }
 
 void ClothSystem::setWind(const glm::vec3& v) {

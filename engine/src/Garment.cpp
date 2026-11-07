@@ -1,5 +1,7 @@
 #include "kke/Garment.h"
 
+#include "kke/RigidWorld.h"
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
@@ -303,6 +305,111 @@ GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
     return g;
 }
 
+std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options) {
+    ClothDesc d;
+    d.mesh = build.mesh;
+    for (const auto& [a, b] : build.stitches) {
+        d.mesh.seams.push_back(a);
+        d.mesh.seams.push_back(b);
+    }
+    d.fabric = options.fabric;
+    // Heavily damped (a tailor moves the pieces, nothing swings): with the
+    // fabric's own damping and no gravity, every pull of a seam sets the
+    // panels drifting and spinning, and they crumple.
+    d.fabric.damping = std::max(d.fabric.damping, 20.0f);
+    // Basic: the panels meet edge to edge at every seam, which Full's
+    // cloth-against-cloth pass would hold a thickness apart. The body's
+    // colliders still keep the cloth out of it.
+    d.protection = ClothProtection::Basic;
+    d.gravity = 0.0f;
+    d.wind = 0.0f;
+    const float dt = 1.0f / 60.0f;
+    RigidWorld::ClothId id = world.addCloth(d);
+    // From the top down: the shoulders first, so the garment hangs on them
+    // while the sides and sleeves close underneath (sewn all at once, the
+    // seams under an arm drag the cloth round it and the shoulder slips
+    // under). Each stitch closes over `seconds`, the lowest starting
+    // `seconds` after the highest.
+    float top = -1e30f, bottom = 1e30f;
+    std::vector<float> height;
+    for (const auto& [a, b] : build.stitches) {
+        height.push_back(0.5f * (build.mesh.positions[a].y + build.mesh.positions[b].y));
+        top = std::max(top, height.back());
+        bottom = std::min(bottom, height.back());
+    }
+    const float span = std::max(1e-4f, top - bottom);
+    const float stagger = options.topDown ? options.seconds : 0.0f;
+    const int sew = std::max(1, int(std::ceil((options.seconds + stagger) / dt)));
+    std::vector<float> share(height.size());
+    for (int i = 1; i <= sew; ++i) {
+        const float now = float(i) * dt;
+        for (size_t k = 0; k < height.size(); ++k) {
+            const float start = stagger * (top - height[k]) / span;
+            // Smoothly: slow at the start (no yank) and at the end (no snap).
+            const float t = std::clamp((now - start) / std::max(dt, options.seconds), 0.0f, 1.0f);
+            share[k] = 1.0f - t * t * (3.0f - 2.0f * t);
+        }
+        world.setClothSewing(id, share);
+        world.step(dt);
+    }
+    std::vector<glm::vec3> p;
+    world.clothPositions(id, p);
+    if (options.settle > 0.0f) {
+        // Gravity on: the same cloth again from where it is, seams shut.
+        world.removeCloth(id);
+        d.mesh.positions = p;
+        d.gravity = 1.0f;
+        d.fabric.damping = options.fabric.damping;
+        id = world.addCloth(d);
+        world.setClothSewing(id, 0.0f);
+        const int settle = int(std::ceil(options.settle / dt));
+        for (int i = 0; i < settle; ++i) world.step(dt);
+        world.clothPositions(id, p);
+    }
+    world.removeCloth(id);
+    return p;
+}
+
+ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& positions, std::vector<uint32_t>* remap) {
+    const size_t n = build.mesh.positions.size();
+    std::vector<uint32_t> root(n);
+    for (size_t i = 0; i < n; ++i) root[i] = uint32_t(i);
+    auto find = [&](uint32_t v) {
+        while (root[v] != v) v = root[v] = root[root[v]];
+        return v;
+    };
+    for (const auto& [a, b] : build.stitches)
+        if (a < n && b < n) {
+            const uint32_t ra = find(a), rb = find(b);
+            if (ra != rb) root[std::max(ra, rb)] = std::min(ra, rb);
+        }
+    std::vector<uint32_t> to(n, UINT32_MAX);
+    std::vector<glm::vec3> sum;
+    std::vector<int> count;
+    ClothMesh m;
+    for (size_t i = 0; i < n; ++i) {
+        const uint32_t r = find(uint32_t(i));
+        if (to[r] == UINT32_MAX) {
+            to[r] = uint32_t(m.positions.size());
+            m.positions.push_back(glm::vec3(0.0f));
+            m.uvs.push_back(i < build.mesh.uvs.size() ? build.mesh.uvs[i] : glm::vec2(0.0f));
+            sum.push_back(glm::vec3(0.0f));
+            count.push_back(0);
+        }
+        to[i] = to[r];
+        sum[to[i]] += i < positions.size() ? positions[i] : build.mesh.positions[i];
+        ++count[to[i]];
+    }
+    for (size_t v = 0; v < m.positions.size(); ++v) m.positions[v] = sum[v] / float(count[v]);
+    for (size_t t = 0; t + 2 < build.mesh.indices.size(); t += 3) {
+        const uint32_t a = to[build.mesh.indices[t]], b = to[build.mesh.indices[t + 1]], c = to[build.mesh.indices[t + 2]];
+        if (a == b || b == c || a == c) continue;
+        m.indices.insert(m.indices.end(), { a, b, c });
+    }
+    if (remap) *remap = to;
+    return m;
+}
+
 namespace {
 
 PatternPanel panel(std::string name, std::vector<glm::vec2> outline, std::vector<float> curve, glm::vec3 position, glm::vec3 rotation, float wrap) {
@@ -327,8 +434,9 @@ GarmentPattern garmentTemplate(const std::string& name) {
         // Edges: 0 hem, 1 side, 2 under the sleeve, 3 cuff, 4 shoulder and
         // sleeve top, 5 neckline, 6 shoulder (other side), 7 cuff, 8 under
         // the sleeve, 9 side.
-        const std::vector<glm::vec2> t = { { -0.27f, 0.95f }, { 0.27f, 0.95f }, { 0.27f, 1.30f }, { 0.45f, 1.33f }, { 0.45f, 1.48f },
-                                           { 0.08f, 1.52f },  { -0.08f, 1.52f }, { -0.45f, 1.48f }, { -0.45f, 1.33f }, { -0.27f, 1.30f } };
+        // Sleeves 21 cm deep at the cuff (42 cm round: room for an arm).
+        const std::vector<glm::vec2> t = { { -0.27f, 0.95f }, { 0.27f, 0.95f }, { 0.27f, 1.24f }, { 0.45f, 1.29f }, { 0.45f, 1.50f },
+                                           { 0.08f, 1.53f },  { -0.08f, 1.53f }, { -0.45f, 1.50f }, { -0.45f, 1.29f }, { -0.27f, 1.24f } };
         g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -0.35f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, 0.13f), glm::vec3(0.0f), 0.0f));
         g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, -0.13f), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
         for (auto [a, b] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", a, "back", b, true });

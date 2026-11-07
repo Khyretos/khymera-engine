@@ -374,6 +374,13 @@ public:
     ClothProtection clothProtection(ClothId id) const;
     void resetCloth(ClothId id);           // back to the rest pose, at rest
     ClothStats clothStats(ClothId id) const;
+    // ClothMesh::seams: their threads at `share` of the length they started
+    // at (1 = as placed, 0 = sewn shut). Draw it down over half a second or
+    // so: all at once yanks the panels across.
+    void setClothSewing(ClothId id, float share);
+    // The same, per pair of ClothMesh::seams (in its order): some seams
+    // sewn before others.
+    void setClothSewing(ClothId id, const std::vector<float>& shares);
     void setWind(const glm::vec3& velocity); // m/s, pushes on every cloth by its fabric's airDrag
     glm::vec3 wind() const;
     double lastClothMs() const;            // the engine's protection pass, last step (Jolt's own cloth solve is in lastStepMs)

@@ -11,6 +11,8 @@
 
 namespace kke {
 
+class RigidWorld;
+
 // Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md,
 // "Making clothes"). A garment is flat panels (a T-shirt's front, back and
 // two sleeves) cut to an outline, placed around the body, and seams that
@@ -92,6 +94,27 @@ std::vector<glm::vec2> patternEdge(const PatternPanel& panel, int edge, int coun
 float patternEdgeLength(const PatternPanel& panel, int edge);
 // The panel's area (m^2), curves included (as finely as `spacing`).
 float patternArea(const PatternPanel& panel, float spacing = 0.005f);
+
+// Sewing: the build's panels as one cloth in `world` (with the body's
+// colliders already in it: kke/BodyProxies.h capsules, a body mesh), its
+// stitches drawn shut over `seconds`, weightless (as a tailor's dummy
+// holds the pieces), then `settle` seconds more with gravity on. Returns
+// where every vertex ended up. The cloth is removed from the world after.
+struct SewOptions {
+    float seconds = 0.6f;
+    float settle = 0.3f;
+    // Shoulders first, down to the hem (twice as long in all); false sews
+    // every seam at once.
+    bool topDown = true;
+    Fabric fabric = clothFabric("cotton");
+};
+std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
+// The sewn garment as one mesh: every stitched pair (and the corners where
+// seams meet) one vertex, at their middle; `positions` are where they are
+// (sewGarment's answer, or the build's own). remap (optional): each build
+// vertex's vertex in the result. Its rest pose is the sewn shape, ready to
+// add as cloth with ClothProtection::Full, or to skin to the body.
+ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& positions, std::vector<uint32_t>* remap = nullptr);
 
 // Ready-made patterns to start from: "tshirt", "skirt", "tube" (a plain
 // tube: a sleeve, a scarf). Sized for an adult about 1.75 m tall, standing

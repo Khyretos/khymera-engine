@@ -1,4 +1,5 @@
 #include "kke/Garment.h"
+#include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -168,4 +169,106 @@ TEST(Garment, JsonRoundTrip) {
     EXPECT_FALSE(kke::garmentPatternFromJson("{\"panels\": [{\"outline\": [[0, 1, 2]]}]}", q, &error));
     EXPECT_FALSE(error.empty());
     EXPECT_FALSE(kke::garmentPatternFromJson("not json", q, &error));
+}
+
+namespace {
+
+// A simple dummy, T-pose: a torso and arms as capsules.
+struct Dummy {
+    struct Part { glm::vec3 a, b; float r; };
+    std::vector<Part> parts = { { { 0.0f, 0.95f, 0.0f }, { 0.0f, 1.36f, 0.0f }, 0.11f }, { { -0.6f, 1.40f, 0.0f }, { 0.6f, 1.40f, 0.0f }, 0.055f } };
+    void addTo(kke::RigidWorld& w) const {
+        for (const Part& p : parts) {
+            kke::RigidWorld::BodyDesc d;
+            d.motion = kke::RigidWorld::Motion::Static;
+            d.shape = kke::RigidWorld::Shape::Capsule;
+            d.clothOnly = true;
+            d.radius = p.r;
+            d.position = 0.5f * (p.a + p.b);
+            d.halfHeight = 0.5f * glm::length(p.b - p.a);
+            const glm::vec3 dir = glm::normalize(p.b - p.a);
+            const glm::vec3 y(0, 1, 0);
+            d.rotation = glm::dot(dir, y) > 0.999f ? glm::quat(1, 0, 0, 0) : glm::angleAxis(std::acos(glm::dot(y, dir)), glm::normalize(glm::cross(y, dir)));
+            w.add(d);
+        }
+    }
+    // How far inside the dummy (m, 0 = outside).
+    float depth(const glm::vec3& v) const {
+        float d = 0.0f;
+        for (const Part& p : parts) {
+            const glm::vec3 ab = p.b - p.a;
+            const float t = std::clamp(glm::dot(v - p.a, ab) / glm::dot(ab, ab), 0.0f, 1.0f);
+            d = std::max(d, p.r - glm::length(v - (p.a + t * ab)));
+        }
+        return d;
+    }
+};
+
+} // namespace
+
+TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
+    kke::RigidWorld::Settings st;
+    st.threads = 0;
+    kke::RigidWorld w(st);
+    const Dummy body;
+    body.addTo(w);
+    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt"), 0.025f);
+    ASSERT_TRUE(g.problems.empty());
+    float before = 0.0f;
+    for (const auto& [a, b] : g.stitches) before = std::max(before, glm::length(g.mesh.positions[a] - g.mesh.positions[b]));
+    const std::vector<glm::vec3> p = kke::sewGarment(w, g);
+    ASSERT_EQ(p.size(), g.mesh.positions.size());
+    float gap = 0.0f, deepest = 0.0f, lowest = 9.0f;
+    for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(p[a] - p[b]));
+    for (const glm::vec3& v : p) {
+        EXPECT_TRUE(std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z));
+        deepest = std::max(deepest, body.depth(v));
+        lowest = std::min(lowest, v.y);
+    }
+    // How much the fabric was stretched by being sewn (edge lengths against the flat cut).
+    float stretched = 0.0f;
+    for (size_t t = 0; t + 2 < g.mesh.indices.size(); t += 3)
+        for (int k = 0; k < 3; ++k) {
+            const uint32_t a = g.mesh.indices[t + size_t(k)], b = g.mesh.indices[t + size_t((k + 1) % 3)];
+            stretched = std::max(stretched, glm::length(p[a] - p[b]) / glm::length(g.mesh.uvs[a] - g.mesh.uvs[b]) - 1.0f);
+        }
+    std::printf("seams %.0f mm apart before, %.1f mm after; deepest into the body %.1f mm; hem at %.2f m; most stretched edge %+.0f%%\n", 1000.0f * before,
+                1000.0f * gap, 1000.0f * deepest, lowest, 100.0f * stretched);
+    EXPECT_LT(gap, 0.01f) << "every seam sewn shut";
+    EXPECT_LT(deepest, 0.01f) << "the shirt stays out of the body";
+    EXPECT_GT(lowest, 0.75f) << "it hangs on the shoulders, it doesn't fall off";
+    // Welded: one mesh, the stitched pairs one vertex each.
+    std::vector<uint32_t> remap;
+    const kke::ClothMesh shirt = kke::weldGarment(g, p, &remap);
+    EXPECT_LT(shirt.positions.size(), g.mesh.positions.size());
+    for (const auto& [a, b] : g.stitches) EXPECT_EQ(remap[a], remap[b]);
+    // Its only open edges are the hem, the neckline and the two cuffs: 4 holes.
+    std::map<std::pair<uint32_t, uint32_t>, int> n;
+    for (size_t t = 0; t + 2 < shirt.indices.size(); t += 3)
+        for (int k = 0; k < 3; ++k) {
+            const uint32_t a = shirt.indices[t + size_t(k)], b = shirt.indices[t + size_t((k + 1) % 3)];
+            ++n[{ std::min(a, b), std::max(a, b) }];
+        }
+    std::map<uint32_t, std::vector<uint32_t>> next;
+    for (const auto& [e, c] : n) {
+        EXPECT_LE(c, 2) << "no edge in three triangles";
+        if (c == 1) {
+            next[e.first].push_back(e.second);
+            next[e.second].push_back(e.first);
+        }
+    }
+    int loops = 0;
+    std::set<uint32_t> seen;
+    for (const auto& [v, ns] : next) {
+        if (seen.count(v)) continue;
+        ++loops;
+        std::vector<uint32_t> stack{ v };
+        while (!stack.empty()) {
+            const uint32_t u = stack.back();
+            stack.pop_back();
+            if (!seen.insert(u).second) continue;
+            for (uint32_t x : next[u]) stack.push_back(x);
+        }
+    }
+    EXPECT_EQ(loops, 4) << "hem, neck, two cuffs";
 }

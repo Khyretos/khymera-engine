@@ -16,6 +16,7 @@
 #include <Jolt/Physics/PhysicsStepListener.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/SoftBody/SoftBodyContactListener.h>
+#include <Jolt/Physics/SoftBody/SoftBodySharedSettings.h>
 
 #include <glm/glm.hpp>
 
@@ -69,6 +70,8 @@ public:
     ClothProtection protection(uint32_t id) const;
     void reset(uint32_t id);
     ClothStats stats(uint32_t id) const;
+    void setSewing(uint32_t id, float share); // RigidWorld::setClothSewing
+    void setSewing(uint32_t id, const std::vector<float>& shares);
     void setWind(const glm::vec3& v);
     glm::vec3 wind() const { return m_wind; }
     // Full protection's pair search on the GPU (null: the CPU).
@@ -96,6 +99,12 @@ private:
         float thickness = 0.008f;
         int iterations = 6;                  // solver sub-steps per physics step (ClothDesc / HairStyle)
         std::vector<uint32_t> tris;          // faces (protection, air)
+        // ClothMesh::seams: the Jolt edges they became (after Optimize's
+        // reordering) and how long each started; setClothSewing() shortens them.
+        JPH::Ref<JPH::SoftBodySharedSettings> shared;
+        std::vector<uint32_t> seamEdges;
+        std::vector<float> seamStart;
+        std::vector<uint32_t> seamPair;      // per seam edge: its pair in ClothMesh::seams
         std::vector<glm::vec3> rest;         // rest pose, world
         std::vector<float> restArea;         // per triangle, m^2
         float meanEdge = 0.05f;

@@ -88,6 +88,11 @@ struct ClothMesh {
     std::vector<glm::vec2> uvs;          // optional, per vertex
     std::vector<uint32_t> indices;       // triangles
     std::vector<uint32_t> lines;         // pairs: extra threads (nets, ropes)
+    // Pairs: vertices sewn together (kke/Garment.h). Each is a thread whose
+    // length starts as far apart as they are and is drawn in by
+    // RigidWorld::setClothSewing() (0 = closed): a garment's panels are
+    // pulled together round the body the way a sewing machine does it.
+    std::vector<uint32_t> seams;
     int columns = 0, rows = 0;           // set by clothGrid (0 for other meshes)
 };
 

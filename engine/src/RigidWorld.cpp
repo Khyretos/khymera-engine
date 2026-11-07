@@ -1754,6 +1754,12 @@ void RigidWorld::resetCloth(ClothId id) {
     if (m->cloth) m->cloth->reset(id);
 }
 ClothStats RigidWorld::clothStats(ClothId id) const { return m->cloth ? m->cloth->stats(id) : ClothStats{}; }
+void RigidWorld::setClothSewing(ClothId id, float share) {
+    if (m->cloth) m->cloth->setSewing(id, share);
+}
+void RigidWorld::setClothSewing(ClothId id, const std::vector<float>& shares) {
+    if (m->cloth) m->cloth->setSewing(id, shares);
+}
 void RigidWorld::setWind(const glm::vec3& velocity) { m->clothSystem().setWind(velocity); }
 glm::vec3 RigidWorld::wind() const { return m->cloth ? m->cloth->wind() : glm::vec3(0.0f); }
 double RigidWorld::lastClothMs() const { return m->cloth ? m->cloth->lastMs() : 0.0; }
