@@ -9,7 +9,8 @@ namespace kke::ui {
 
 // The look of the developer UI and the live editor (ED4, docs/EDITOR.md):
 // the kk theme (night and plum panels, violet fills, lilac highlights,
-// orange icons, white text), Noto Sans for text and Fira Code for code,
+// colourful icons, white text), Inter for text and Fira Code for code (other
+// text faces in setTextFace),
 // and four icon fonts (Font Awesome Free solid and regular, Material
 // Icons, Nerd Fonts symbols) with every icon named in kke/EditorIcons.h
 // and kke/EditorIconsNerd.h. The widgets below take an icon and a tooltip
@@ -23,14 +24,24 @@ struct Icon {
 };
 
 enum class Font : uint8_t {
-    Ui,        // Noto Sans + Font Awesome solid (the default font)
-    Regular,   // Noto Sans + Font Awesome regular
-    Material,  // Noto Sans + Material Icons
-    Nerd,      // Noto Sans + Nerd Fonts symbols
-    Heading,   // Noto Sans Bold, larger, + Font Awesome solid
-    Code,      // Fira Code + Font Awesome solid (console, scripts, values)
+    // "Text" is the text face (setTextFace): Inter by default.
+    Ui,        // text + Font Awesome solid + codicons (the default font)
+    Regular,   // text + Font Awesome regular
+    Material,  // text + Material Icons
+    Nerd,      // text + Nerd Fonts symbols
+    Heading,   // text larger and heavier (Inter SemiBold, Noto Sans Bold) + Font Awesome solid + codicons
+    Code,      // Fira Code + Font Awesome solid + codicons (console, scripts, values)
     Count
 };
+
+// The panels' text font: Inter (the default, an interface face drawn to be
+// easy to read at small sizes), Fira Code or Noto Sans. Code, values and the
+// console are always Fira Code. Set it before setup(); the editor's settings
+// keep the choice (kke/EditorShell.h). Noto Sans fills the letters the
+// chosen face lacks.
+enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
+void setTextFace(TextFace face);
+TextFace textFace();
 
 // Called by DebugUi when the ImGui context is made, before the font atlas
 // is built. `scale` is the content scale (the 15 px text and every size
@@ -43,22 +54,46 @@ ImFont* fontFor(IconSet set);
 
 // The brand colours as ImGui colours (ImU32), already converted when the
 // swapchain needs it: pass them to draw lists and PushStyleColor.
-enum class Colour : uint8_t { Night, Plum, Panel, Violet, Lilac, Neon, Orange, Mist, Muted, Good, Bad };
+//
+// Colour has one meaning each (docs/EDITOR.md "Colours"), and colour is
+// never the only sign: an icon or a word says the same.
+//   Night, Plum, Panel        backgrounds, darkest to raised
+//   Violet, Lilac, Neon       the accent: fills, highlights, focus
+//   Orange                    the brand's icon colour (an icon with no kind)
+//   Mist, Muted               text, normal and dimmed
+//   Good, Bad, Warn, Info     status: success, error, warning, information
+//   Cyan, Magenta, Teal, Lime, Periwinkle, Slate
+//                             kinds of things (camera, lights, models, files...),
+//                             so a tree reads at a glance
+enum class Colour : uint8_t {
+    Night, Plum, Panel, Violet, Lilac, Neon, Orange, Mist, Muted, Good, Bad,
+    Warn, Info, Cyan, Magenta, Teal, Lime, Periwinkle, Slate, Count
+};
 uint32_t colour(Colour c, float alpha = 1.0f);
 
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };
 Utf8 utf8(Icon icon);
 
-// A window title with a solid icon: "<icon>  Name###Name". The id stays
+// A window title with a solid icon or a codicon (ui::icons::nf::Cod*, merged
+// into the default font): "<icon>  Name###Name". The id stays
 // "###Name", so code that finds the window (ImGui::SetWindowPos) uses that.
 std::string title(Icon icon, const char* name);
+
+// The colour the widgets below draw their icon in until popIconTint()
+// (orange when none is pushed): a status or kind colour, ui::colour(...).
+void pushIconTint(uint32_t tint);
+void popIconTint();
 
 // The icon alone, inline, in its font and orange (or `tint`).
 void icon(Icon icon, uint32_t tint = 0);
 // The tooltip of the last item, shown after the mouse rests on it.
 // Every widget below calls it; use it after plain ImGui calls too.
 void tip(const char* text);
+
+// A longer tooltip for the last item: what it is (one line, white) and an
+// explanation under it (dimmed, wrapped), plus an optional shortcut.
+void explain(const char* what, const char* explanation, const char* shortcut = nullptr);
 
 // Widgets: an icon (in orange), an optional label (white) and a tooltip
 // (required: nullptr or "" is an assert in debug builds). The label may

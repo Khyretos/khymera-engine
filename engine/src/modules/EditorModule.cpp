@@ -4,7 +4,9 @@
 #include "kke/DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
+#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+#include "EditorWindows.h"
 #include "kke/ImGuiPlacement.h"
 #include "kke/LightProbes.h"
 #include "kke/Log.h"
@@ -35,6 +37,7 @@
 namespace kke {
 
 namespace fa = ui::icons::fa;
+using namespace editor_windows;
 
 namespace {
 
@@ -50,27 +53,8 @@ std::string fmt(float f) {
     return b;
 }
 
-const char* kindName(EditorModule::Item::Kind k) {
-    switch (k) {
-    case EditorModule::Item::Kind::Camera: return "Camera";
-    case EditorModule::Item::Kind::Look: return "Look";
-    case EditorModule::Item::Kind::Light: return "Lights";
-    case EditorModule::Item::Kind::Model: return "Models";
-    case EditorModule::Item::Kind::Body: return "Bodies";
-    case EditorModule::Item::Kind::Probes: return "Light probes";
-    case EditorModule::Item::Kind::Portal: return "Light portals";
-    case EditorModule::Item::Kind::Module: return "Modules";
-    }
-    return "";
-}
 
-constexpr const char* kOutliner = "\xef\x83\x8a  Outliner###Outliner"; // fa::ListUl
-constexpr const char* kInspector = "\xef\x87\x9e  Inspector###Inspector"; // fa::Sliders
 
-std::string lower(std::string s) {
-    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
 
 } // namespace
 
@@ -81,7 +65,13 @@ std::vector<ModuleDependency> EditorModule::dependencies() const {
 
 void EditorModule::init(Application& app) {
     m_app = &app;
-    if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') setOpen(true);
+    if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') m_openAtStart = true;
+}
+
+void EditorModule::frameStart(const UpdateContext& /*ctx*/) {
+    if (!m_openAtStart) return;
+    m_openAtStart = false;
+    setOpen(true);
 }
 
 // editor.* in Lua (developer builds): the editor's edits from a script or the
@@ -346,32 +336,7 @@ ui::Icon EditorModule::iconOf(const Item& item) {
 
 namespace {
 
-const char* kindTip(EditorModule::Item::Kind k) {
-    using K = EditorModule::Item::Kind;
-    switch (k) {
-    case K::Camera: return "The camera the game is seen through. Click to inspect it.";
-    case K::Look: return "The scene's look: mood, sky, exposure and shadows. Click to inspect it.";
-    case K::Light: return "A light in the scene: the sun, a light slot or a lamp. Click to inspect it.";
-    case K::Model: return "A model drawn in the scene (an instance of a model file). Click to inspect it.";
-    case K::Body: return "A physics body (Jolt): static, kinematic or dynamic. Click to inspect it.";
-    case K::Probes: return "The baked light probe grid that lights things from around them. Click to inspect it.";
-    case K::Portal: return "A light portal: a window or door that lets the sky's light into a room. Click to inspect it.";
-    case K::Module: return "A module: one part of the engine or the game running this frame. Click to inspect it.";
-    }
-    return "";
-}
 
-const char* groupTip(EditorModule::Item::Kind k) {
-    using K = EditorModule::Item::Kind;
-    switch (k) {
-    case K::Light: return "Every light that is switched on. Open to list them.";
-    case K::Model: return "Every model instance in the scene. Open to list them.";
-    case K::Body: return "Every physics body. Open to list them.";
-    case K::Portal: return "Every light portal. Open to list them.";
-    case K::Module: return "Every module running, in update order. Open to list them.";
-    default: return "Open to list them.";
-    }
-}
 
 std::filesystem::path layoutDir() {
     std::filesystem::path dir;
@@ -423,160 +388,43 @@ bool EditorModule::loadLayout(const std::string& name) {
 }
 
 void EditorModule::defaultLayout(unsigned dockId) {
-    // Outliner on the left, inspector on the right, every other developer
-    // panel (console, performance, the modules' own) tabbed along the
-    // bottom, the game in between.
+    // VS Code's arrangement: the side bar on the left, the inspector on the
+    // right (its secondary side bar), Problems, Output and every other
+    // developer panel (console, performance, the modules' own) tabbed in the
+    // bottom panel, the game in between.
     ImGui::DockBuilderRemoveNodeChildNodes(dockId);
     ImGuiID middle = dockId;
-    const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.22f, nullptr, &middle);
-    const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.28f, nullptr, &middle);
+    const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.2f, nullptr, &middle);
+    const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.26f, nullptr, &middle);
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down, 0.3f, nullptr, &middle);
-    ImGui::DockBuilderDockWindow(kOutliner, left);
+    ImGui::DockBuilderDockWindow(kSideBar, left);
     ImGui::DockBuilderDockWindow(kInspector, right);
+    ImGui::DockBuilderDockWindow(kProblems, bottom);
+    ImGui::DockBuilderDockWindow(kOutput, bottom);
     const ImGuiWindowFlags notPanel = ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking;
     for (ImGuiWindow* w : GImGui->Windows) {
         if ((w->Flags & notPanel) || !w->WasActive || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0) continue;
-        if (std::strstr(w->Name, "###Outliner") || std::strstr(w->Name, "###Inspector")) continue;
+        if (std::strstr(w->Name, "###SideBar") || std::strstr(w->Name, "###Inspector") || std::strstr(w->Name, "###Problems") ||
+            std::strstr(w->Name, "###Output"))
+            continue;
         ImGui::DockBuilderDockWindow(w->Name, bottom);
     }
     ImGui::DockBuilderFinish(dockId);
 }
 
-void EditorModule::menuBar() {
-    if (!m_open || !m_app) return;
-    Application& app = *m_app;
-    if (!ImGui::BeginMainMenuBar()) return;
-    ui::icon(fa::Compass);
-    ui::tip("Kreative Kompas live editor. F2 shows and hides it; the game keeps running underneath.");
-    if (ui::beginMenu(fa::TableColumns, "Panels", "Show or hide the editor's panels.")) {
-        if (ui::menuItem(fa::ListUl, "Outliner", nullptr, m_showOutliner, "What the game is made of right now, grouped by kind.")) m_showOutliner = !m_showOutliner;
-        if (ui::menuItem(fa::Sliders, "Inspector", nullptr, m_showInspector, "The details of what is picked in the outliner.")) m_showInspector = !m_showInspector;
-        ImGui::Separator();
-        bool dev = false;
-        for (Module* m : app.modules()) dev = dev || (m != this && m->uiVisible());
-        if (ui::menuItem(fa::Wrench, "Module panels", nullptr, dev, "Every module's own developer panel (stats and switches).")) {
-            for (Module* m : app.modules())
-                if (m != this) m->setUiVisible(!dev);
-        }
-        ImGui::EndMenu();
-    }
-    if (ui::beginMenu(fa::WindowRestore, "Layout", "Save the panel layout on screen or bring back a saved one.")) {
-        if (ui::menuItem(fa::ArrowsRotate, "Default layout", nullptr, false, "Outliner left, inspector right, the game in the middle.")) m_resetLayout = true;
-        ImGui::Separator();
-        const std::vector<std::string> saved = layouts();
-        if (saved.empty()) ImGui::TextDisabled("No saved layouts yet");
-        for (const std::string& n : saved) {
-            ImGui::PushID(n.c_str());
-            if (ui::menuItem(fa::FolderOpen, n.c_str(), nullptr, false, "Bring back this saved layout.")) loadLayout(n);
-            ImGui::PopID();
-        }
-        ImGui::Separator();
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-        ImGui::InputTextWithHint("##layoutname", "layout name", m_layoutName, sizeof m_layoutName);
-        ui::tip("A name for the layout on screen: letters, digits, spaces, - and _.");
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!validLayoutName(m_layoutName));
-        if (ui::button(fa::FloppyDisk, "Save", "Keep the layout on screen under this name.") && saveLayout(m_layoutName)) {
-            m_layoutName[0] = 0;
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndDisabled();
-        ImGui::EndMenu();
-    }
-    // Edits: undo, redo, save.
-    ImGui::Separator();
-    ImGui::BeginDisabled(!m_undo.canUndo());
-    if (ui::iconButton(fa::RotateLeft, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
-    ImGui::EndDisabled();
-    ImGui::BeginDisabled(!m_undo.canRedo());
-    if (ui::iconButton(fa::RotateRight, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
-    ImGui::EndDisabled();
-    if (ui::iconButton(fa::FloppyDisk, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
-    if (m_undo.dirty()) {
-        ImGui::SameLine(0.0f, 0.0f);
-        ui::icon(fa::Circle, ui::colour(ui::Colour::Orange));
-        ui::tip("Unsaved edits.");
-    }
-    if (!m_status.empty() && float(ImGui::GetTime()) < m_statusUntil) {
-        ImGui::TextDisabled("%s", m_status.c_str());
-    }
-    // Play controls in the middle of the bar.
-    const float side = ImGui::GetFrameHeight();
-    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - side * 3.0f) * 0.5f));
-    if (app.isPaused()) {
-        if (ui::iconButton(fa::Play, "play", "Play: the game runs again.")) app.setPaused(false);
-    } else if (ui::iconButton(fa::Pause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) {
-        app.setPaused(true);
-    }
-    ImGui::BeginDisabled(!app.isPaused());
-    if (ui::iconButton(fa::ForwardStep, "step", "Step: advance the paused game by one frame.")) app.stepOneFrame();
-    ImGui::EndDisabled();
-    // Frame rate on the right.
-    char rate[48];
-    std::snprintf(rate, sizeof rate, "%.0f fps", double(ImGui::GetIO().Framerate));
-    const float w = ImGui::CalcTextSize(rate).x + side + ImGui::GetStyle().ItemSpacing.x * 2.0f;
-    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() - w));
-    ui::icon(fa::Gauge);
-    ImGui::TextUnformatted(rate);
-    ui::tip("Frames drawn per second, averaged over the last second.");
-    ImGui::EndMainMenuBar();
-}
-
-void EditorModule::outlinerPanel(const std::vector<Item>& items) {
-    if (!m_showOutliner) return;
-    placeNextDebugWindow(ImVec2(10, 60), ImVec2(320, 520));
-    if (!ImGui::Begin(kOutliner, &m_showOutliner)) {
-        ImGui::End();
-        return;
-    }
-    ui::icon(fa::MagnifyingGlass);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##filter", "filter by name", m_filter, sizeof m_filter);
-    ui::tip("Show only the rows whose name has this in it.");
-    const std::string filter = lower(m_filter);
-    ImGui::BeginChild("rows");
-    size_t i = 0;
-    while (i < items.size()) {
-        const Item::Kind kind = items[i].kind;
-        size_t end = i;
-        while (end < items.size() && items[end].kind == kind) ++end;
-        const bool single = end - i == 1 && (kind == Item::Kind::Camera || kind == Item::Kind::Look || kind == Item::Kind::Probes);
-        bool openGroup = true;
-        if (!single) {
-            char head[64];
-            std::snprintf(head, sizeof head, "%s (%zu)", kindName(kind), end - i);
-            openGroup = ui::treeNode(iconOf(items[i]), head, !(kind == Item::Kind::Body || kind == Item::Kind::Module), groupTip(kind));
-        }
-        if (openGroup) {
-            for (size_t k = i; k < end; ++k) {
-                const Item& it = items[k];
-                if (!filter.empty() && lower(it.label).find(filter) == std::string::npos) continue;
-                const bool selected = m_hasSelection && m_selected.kind == it.kind && m_selected.id == it.id;
-                ImGui::PushID(int(k));
-                if (ui::selectable(iconOf(it), it.label.c_str(), selected, kindTip(it.kind))) {
-                    m_selected = it;
-                    m_hasSelection = true;
-                }
-                ImGui::PopID();
-            }
-            if (!single) ImGui::TreePop();
-        }
-        i = end;
-    }
-    ImGui::EndChild();
-    ImGui::End();
-}
-
 void EditorModule::inspectorPanel() {
     if (!m_showInspector) return;
     placeNextDebugWindow(ImVec2(340, 60), ImVec2(360, 0));
-    if (!ImGui::Begin(kInspector, &m_showInspector)) {
+    static const std::string title = ui::title(ui::icons::nf::CodInspect, "Inspector");
+    if (!ImGui::Begin(title.c_str(), &m_showInspector)) {
+        if (!m_showInspector) keepPrefs();
         ImGui::End();
         return;
     }
     if (!m_hasSelection) {
-        ImGui::TextDisabled("Pick something in the outliner.");
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
+        ImGui::PopTextWrapPos();
     } else {
         ui::heading(iconOf(m_selected), m_selected.label.c_str());
         ImGui::Separator();
@@ -833,12 +681,6 @@ bool EditorModule::editLight(uint32_t slot) {
     return true;
 }
 
-void EditorModule::shortcuts() {
-    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) undo();
-    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiInputFlags_RouteGlobal) || ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
-        redo();
-    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) save();
-}
 
 bool EditorModule::save(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -876,21 +718,20 @@ void EditorModule::renderUi() {
     if (!m_app) return;
     if constexpr (dev::kEnabled) bindLua();
     if (!m_menuHooked) {
-        m_app->debugUi().setMenuBar([this] { menuBar(); });
+        m_prefs = editor::loadPrefs();
+        m_showInspector = m_prefs.showInspector;
+        registerCommands();
+        // The menu bar, the activity bar and the status bar go before the dock space.
+        m_app->debugUi().setMenuBar([this] { chrome(); });
         m_menuHooked = true;
     }
+    pollProblems();
     if (!m_open) return;
     shortcuts();
     const std::vector<Item> items = outline();
     // Screenshots and tests: KKE_EDITOR_SELECT=Sun picks the first row whose name has that in it.
     if (!m_hasSelection)
-        if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want)
-            for (const Item& it : items)
-                if (lower(it.label).find(lower(want)) != std::string::npos) {
-                    m_selected = it;
-                    m_hasSelection = true;
-                    break;
-                }
+        if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want) select(want);
     // First open: no layout saved for the dock space yet, so lay the panels out.
     if (const unsigned dock = m_app->debugUi().dockSpaceId(); dock != 0) {
         // The second frame: the other panels have been drawn once by then.
@@ -904,8 +745,32 @@ void EditorModule::renderUi() {
             m_resetLayout = false;
         }
     }
-    outlinerPanel(items);
+    // Screenshots and tests: KKE_EDITOR_RUN=view.problems,palette.open runs
+    // those commands once the layout is in place (the third frame).
+    if (!m_runsDone && m_openFrames >= 3) {
+        m_runsDone = true;
+        if (const char* run = dev::env("KKE_EDITOR_RUN"); run && *run) {
+            std::string list = run;
+            size_t at = 0;
+            while (at <= list.size()) {
+                const size_t comma = std::min(list.find(',', at), list.size());
+                const std::string id = list.substr(at, comma - at);
+                if (!id.empty() && !runCommand(id)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", id);
+                at = comma + 1;
+            }
+        }
+    }
+    if (m_openFrames < 3) ++m_openFrames;
+    sideBar(items);
     inspectorPanel();
+    problemsPanel();
+    outputPanel();
+    centre();
+    palette(items);
+    if (!m_focusWindow.empty()) {
+        ImGui::SetWindowFocus(m_focusWindow.c_str());
+        m_focusWindow.clear();
+    }
 }
 
 } // namespace kke

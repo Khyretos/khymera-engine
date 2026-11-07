@@ -1,0 +1,12 @@
+#pragma once
+
+// The editor's dockable windows, by their ImGui ids (the part after "###"):
+// their titles carry an icon and change (the side bar says what it shows),
+// the ids stay, so docking and saved layouts find them. EditorModule.cpp and
+// EditorShellUi.cpp share them.
+namespace kke::editor_windows {
+inline constexpr const char* kSideBar = "###SideBar";
+inline constexpr const char* kInspector = "###Inspector";
+inline constexpr const char* kProblems = "###Problems";
+inline constexpr const char* kOutput = "###Output";
+} // namespace kke::editor_windows

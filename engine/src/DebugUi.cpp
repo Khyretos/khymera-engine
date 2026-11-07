@@ -1,5 +1,6 @@
 #include "kke/DebugUi.h"
 #include "kke/DevTools.h"
+#include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
 #include "kke/VulkanDevice.h"
@@ -63,6 +64,13 @@ void setupContext(Window& window, bool targetEncoded) {
     // backend. Colours passed per widget go through ui::colour(), which
     // converts the same way. A UNORM (10-bit) swapchain encodes nothing:
     // the raw colours are right.
+    // The editor's settings pick the text font (Inter unless set otherwise).
+    if constexpr (dev::kEnabled) {
+        const editor::Prefs::TextFace face = editor::loadPrefs().textFace;
+        ui::setTextFace(face == editor::Prefs::TextFace::NotoSans ? ui::TextFace::NotoSans
+                        : face == editor::Prefs::TextFace::FiraCode ? ui::TextFace::FiraCode
+                                                                     : ui::TextFace::Inter);
+    }
     ui::setup(std::max(scale, 1.0f), !targetEncoded);
     for (ImVec4& c : ImGui::GetStyle().Colors) {
         if (targetEncoded) continue;

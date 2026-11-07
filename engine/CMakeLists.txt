@@ -21,6 +21,7 @@ set(ENGINE_SOURCES
     src/RendererHeadset.cpp
     src/RendererFrameGen.cpp
     src/DebugUi.cpp
+    src/EditorShell.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp
@@ -312,6 +313,7 @@ set(ENGINE_SOURCES
     src/modules/XrModule.cpp
     src/modules/StatsModule.cpp
     src/modules/EditorModule.cpp
+    src/modules/EditorShellUi.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
@@ -481,8 +483,8 @@ foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
-# The developer UI's and live editor's fonts (kke/EditorUi.h): text, code and the four icon sets.
-foreach(font NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.ttf fa-regular-400.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
+# The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
+foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.ttf fa-regular-400.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and

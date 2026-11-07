@@ -21,6 +21,13 @@ TEST(EditorUi, Utf8EncodesEveryLength) {
     EXPECT_EQ(std::string(ui::utf8({}).s), "");
 }
 
+TEST(EditorUi, StatusAndKindColoursAreDistinct) {
+    // One colour, one meaning: every colour token is its own value.
+    for (int a = 0; a < int(ui::Colour::Count); ++a)
+        for (int b = a + 1; b < int(ui::Colour::Count); ++b)
+            EXPECT_NE(ui::colour(ui::Colour(a)), ui::colour(ui::Colour(b))) << a << " and " << b;
+}
+
 TEST(EditorUi, IconNamesMatchTheFonts) {
     // Spot checks against the fonts' own names (tools/editor/gen_icons.py).
     EXPECT_EQ(icons::fa::Camera.code, 0xF030u);
@@ -57,6 +64,12 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     EXPECT_TRUE(has(ui::Font::Nerd, icons::nf::CodAdd.code));
     EXPECT_TRUE(has(ui::Font::Code, '{'));
     EXPECT_TRUE(has(ui::Font::Heading, icons::fa::Sun.code));
+    // Codicons are in the default font too (window titles and tabs use them),
+    // and the text face is Inter by default with Noto Sans filling its gaps.
+    EXPECT_TRUE(has(ui::Font::Ui, icons::nf::CodWarning.code));
+    EXPECT_TRUE(has(ui::Font::Heading, icons::nf::CodListTree.code));
+    EXPECT_EQ(ui::textFace(), ui::TextFace::Inter);
+    EXPECT_TRUE(has(ui::Font::Ui, 0x0416)); // Cyrillic Zhe
     // Icons don't replace the text font's letters.
     EXPECT_FLOAT_EQ(ui::font(ui::Font::Material)->FindGlyph('A')->AdvanceX, ui::font(ui::Font::Ui)->FindGlyph('A')->AdvanceX);
 
@@ -74,6 +87,14 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
         if (ui::treeNode(icons::far::Sun, "Lights", true, "Every light.")) ImGui::TreePop();
         ui::heading(icons::fa::Sun, "Sun");
         ui::field("intensity", "2.4", "How strong it is.");
+        // Coloured icons: a pushed tint for the widgets in between, and menus with icons.
+        ui::pushIconTint(ui::colour(ui::Colour::Warn));
+        EXPECT_FALSE(ui::iconButton(icons::nf::CodWarning, "warn", "Warnings."));
+        ImGui::BeginDisabled();
+        EXPECT_FALSE(ui::selectable(icons::nf::CodError, "Error", false, "An error."));
+        ImGui::EndDisabled();
+        ui::popIconTint();
+        ui::explain("Frame time", "How long the frame took, against its budget.", "Ctrl+,");
         ImGui::End();
         ImGui::Render();
         if (frame == 1) {

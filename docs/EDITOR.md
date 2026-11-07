@@ -11,26 +11,178 @@ Press **F2** in any developer build, or start the game with
 `KKE_EDITOR=1`. Shipping builds leave the editor out, along with the
 other developer panels.
 
-What opens:
+## The shell (phase 1)
 
-- **Menu bar**
-  - **Panels** shows or hides the outliner, the inspector and every
-    module's own developer panel.
-  - **Layout** brings back the default layout, saves the layout on
-    screen under a name, or loads a saved one.
-  - **Play, pause and step** sit in the middle of the bar. The frame
-    rate is on the right.
-- **Outliner** lists what the game is made of right now, grouped by kind,
-  with a name filter:
-  - the camera and the look (mood, sky, exposure, shadows);
-  - lights;
-  - model instances;
-  - physics bodies;
-  - light probes and portals;
-  - modules.
-- **Inspector** shows the live values of whatever you picked in the
-  outliner, and edits them: drag a number, or double-click it to type.
-  Rest the mouse on a name to see what it means.
+The editor is laid out like VS Code, with a Godot-style scene tree. Each
+part has a tooltip that says what it is and its shortcut.
+
+```
+ menu bar: File Edit View Run Help | undo redo save | pause step | command centre | layout toggles
+ ┌──┬────────────┬──────────────────────────────────┬─────────────┐
+ │A │ side bar   │ tabs: Scene  Welcome  Settings  Code            │
+ │c │ (Scene     │ toolbar: tools (phase 2), play controls          │
+ │t │  tree,     │                                  │ Inspector   │
+ │i │  Files,    │       the running game           │             │
+ │v │  Search,   │                                  │             │
+ │i │  Systems)  ├──────────────────────────────────┤             │
+ │t │            │ panel: Problems  Output  module panels          │
+ │y │            │                                  │             │
+ └──┴────────────┴──────────────────────────────────┴─────────────┘
+ status bar: errors  warnings  strict  pause-on-error  running | selection | frame ms vs budget  fps  renderer  game
+```
+
+- **Activity bar** (far left) picks the side bar's view:
+  - **Scene** shows the scene tree. The root is named after the game,
+    with one node per kind: the camera, the look, lights, models,
+    physics bodies, probes and portals, and modules. Rows have
+    coloured icons and guide lines. Script-placed models have an eye
+    toggle. Right-click a row for its menu; duplicate, delete and frame
+    are greyed until phase 2.
+  - **Files** shows the game's folder.
+  - **Search** searches scene nodes, files and commands at once.
+  - **Systems** lists the game's modules. The eye toggle shows or
+    hides a module's own panel, and a badge counts its problems.
+  - **Welcome** and **Settings** sit at the bottom.
+- **Tabs** in the middle:
+  - **Scene** shows the game, with the scene toolbar. Select, move,
+    rotate, scale, game camera and grid are drawn but disabled until
+    phase 2.
+  - **Welcome** has start links, the parts of the layout, the
+    shortcuts and the next phases.
+  - **Settings** holds the editor's settings (see below).
+  - **Code** holds the plan for the console and code editor (phase 4).
+- **Inspector** (right) shows the live values of what you picked in the
+  tree, and edits them: drag a number, or double-click it to type.
+- **Panel** (bottom) holds Problems and Output, tabbed with every
+  module's developer panel.
+- **Status bar** (bottom edge):
+  - errors and warnings: click to open Problems;
+  - strict mode and pause on error: click to toggle them;
+  - whether the game is running or paused;
+  - the selection;
+  - the frame time against the budget: green up to 80% of it, amber
+    up to the budget, red over it;
+  - fps, the renderer (Vulkan or OpenGL) and the game.
+
+### Commands and shortcuts
+
+Everything the editor does is a command with an id, a title, a tooltip
+and sometimes a shortcut. The **command palette** (Ctrl+Shift+P, or
+click the command centre in the menu bar) finds commands by fuzzy match.
+Without the `>`, Ctrl+P jumps to a scene node by name.
+
+| Shortcut | Command | Id |
+|---|---|---|
+| Ctrl+Shift+P | Command palette | `palette.open` |
+| Ctrl+P | Go to a scene node | `palette.goto` |
+| Ctrl+Shift+E | Scene tree in the side bar | `view.scene` |
+| Ctrl+Shift+F | Search in the side bar | `view.search` |
+| Ctrl+B | Show or hide the side bar | `view.sideBar` |
+| Ctrl+Alt+B | Show or hide the inspector | `view.inspector` |
+| Ctrl+J | Show or hide the bottom panel | `view.panel` |
+| Ctrl+Shift+M | Problems | `view.problems` |
+| Ctrl+Shift+U | Output | `view.output` |
+| Ctrl+` | Lua console (the Scripts panel) | `view.console` |
+| Ctrl+, | Settings tab | `view.settings` |
+| Ctrl+Z, Ctrl+Y | Undo, redo | `edit.undo`, `edit.redo` |
+| Ctrl+S | Save the edits | `file.save` |
+| F2 | Close the editor | `editor.close` |
+
+Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
+`view.modulePanels`, `layout.reset`, `run.toggle`,
+`run.step`, `problems.clear`, `problems.strict`,
+`problems.pauseOnError` and `output.clear`.
+
+`KKE_EDITOR_RUN=view.settings,view.files` runs commands once, a few
+frames after the editor opens. An unknown id logs a warning.
+`KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
+text. Screenshots and tests use both.
+
+### Problems and Output
+
+The log keeps the last 4000 messages and the last 500 problems
+(`kke/Log.h`: `entriesSince`, `problems`, `problemCounts`). It counts a
+problem as any warning or error.
+
+- **Problems** lists each problem once, with a count. The same level,
+  module and text count as one problem.
+  - When the message names a place, like `level.lua:12:`, it shows in
+    the Where column.
+  - You can filter by text, show or hide errors and warnings, pick a
+    module, copy the list or clear it.
+  - The **Source** column says who found the problem. In phase 1 that is
+    always `log`. Later phases add `lua-check` and `lua-runtime` from the
+    Lua checker, `node-graph` from the graph checker, and `cpp` from
+    clangd. They all use the same `kke::Diagnostic` shape, with codes
+    such as L113 or R001.
+- **Strict mode** makes warnings count as errors. Zero warnings is the
+  rule. The status bar turns red on any problem.
+- **Pause on error** pauses the game when a new error comes in, or a new
+  warning in strict mode, so you can look at it.
+- **Output** shows the log with a channel per module, a lowest level,
+  a filter, wrap and follow. Code-like text is in Fira Code, coloured by
+  level.
+
+### Settings
+
+Settings are kept in your settings folder at
+`KreativeKompas/editor/prefs.json`, so every game shares them:
+
+- the text face: Inter (the default, made for screens), Fira Code or
+  Noto Sans; it applies at the next start;
+- strict mode and pause on error;
+- the frame budget (16.7 ms is 60 fps; there are buttons for 30, 60,
+  120 and 144);
+- which parts are shown and the side bar's view.
+
+### Colours
+
+The kk theme is the base. Colour carries meaning, so the same colour
+means the same thing everywhere:
+
+| Meaning | Colour |
+|---|---|
+| Error, over budget | Bad (red) |
+| Warning, near budget | Warn (amber) |
+| Fine, under budget | Good (green) |
+| Information, search | Info (blue) |
+| Camera, systems | Magenta |
+| The look, sky | Cyan |
+| Lights, files, icons with no other meaning | Orange |
+| Models | Periwinkle |
+| Physics bodies | Teal |
+| Probes, portals | Lime |
+| Modules, layout toggles | Slate |
+| Highlights, tools to come | Lilac |
+
+Icons take their colour from `ui::pushIconTint` and `ui::popIconTint`,
+and disabled icons fade.
+
+### Phases
+
+1. **The shell** (this page): the layout, the tree, tabs, Problems,
+   Output, the palette, settings, the status bar.
+2. **Gizmos and a free camera**:
+   - pick in the scene, then move, rotate, scale and snap;
+   - a scene viewport, so the game draws only in the middle.
+3. **System editors** in the side bar:
+   - animation, state machines, lighting, cloth and hair, crowds,
+     weather and sky;
+   - the node graph view, with nodes and pins marked by the graph
+     checker.
+4. **Console and code editor**:
+   - Lua and C++ with highlighting from the Lua checker's tokens;
+   - autocomplete and hover docs from the API index;
+   - squiggles, gutter marks and fixes from the Lua checker;
+   - clangd and lua-language-server over LSP.
+5. **Launcher**: new project from a template, and the examples page.
+
+Known limits in phase 1:
+
+- The game still draws under the side bar, the inspector and the bottom
+  panel, so it is partly covered. Phase 2 gives it its own viewport.
+- A new text face applies at the next start.
+
 
 ## Edits and saving
 
@@ -83,22 +235,25 @@ Every panel docks:
 - The middle of the screen stays the game, and clicks there reach the
   game.
 
-The first time the editor opens, it sets up a default layout:
+The first time the editor opens, it sets up the default layout:
 
-- the outliner on the left;
+- the side bar on the left;
 - the inspector on the right;
-- the other developer panels tabbed along the bottom.
+- Problems, Output and the other developer panels tabbed along the
+  bottom.
+
+To get the default layout back, use View > Layout > Reset, or the
+`layout.reset` command.
 
 The layout on screen is kept in `imgui.ini` next to the game. Layouts you
 name go in your settings folder under `KreativeKompas/editor-layouts/`,
 so every game can use them.
 
-`KKE_EDITOR_SELECT=Sun` picks the first outliner row whose name contains
-the text. Screenshots and tests use it.
 
 ## Look, icons and tooltips (kke/EditorUi.h)
 
-The developer UI uses the kk theme:
+The developer UI uses the kk theme, with the colours for meaning listed
+under "Colours" above:
 
 - night and plum panels;
 - violet fills with white text;
@@ -106,7 +261,8 @@ The developer UI uses the kk theme:
   line);
 - orange for icons only, never for text.
 
-Text is Noto Sans, and code and values are Fira Code. There are four icon
+Text is Inter by default (Settings > Text face), with Noto Sans filling
+in the scripts Inter lacks. Code and values are Fira Code. There are four icon
 sets, and every icon is named in `kke/EditorIcons.h` and
 `kke/EditorIconsNerd.h`:
 

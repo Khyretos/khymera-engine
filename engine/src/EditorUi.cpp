@@ -5,7 +5,9 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <array>
+#include <vector>
 #include <cfloat>
 #include <cmath>
 #include <filesystem>
@@ -23,7 +25,7 @@ bool g_linear = false;
 // orange, mist). Text is mist on night and plum; violet is for fills with
 // white text on them, lilac for small highlights (checks, grabs, the
 // selected tab's line), orange for icons only, never for text.
-constexpr std::array<uint32_t, 11> kHex = {
+constexpr std::array<uint32_t, size_t(Colour::Count)> kHex = {
     0x0c0917, // Night
     0x1c1329, // Plum
     0x251a36, // Panel (raised: headers, hovered frames)
@@ -34,7 +36,15 @@ constexpr std::array<uint32_t, 11> kHex = {
     0xf4eefc, // Mist
     0xa89fb8, // Muted (dimmed text, 6.8:1 on plum)
     0x7ddc9a, // Good
-    0xff7a8a, // Bad
+    0xff7a8a, // Bad (errors)
+    0xffc53d, // Warn (warnings: amber, kept apart from the brand orange)
+    0x6cb6ff, // Info
+    0x4fd1e8, // Cyan
+    0xf472d0, // Magenta
+    0x2ec4b6, // Teal
+    0xb8e986, // Lime
+    0x9fb0ff, // Periwinkle
+    0xa8b3c7, // Slate
 };
 
 float toLinear(float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); }
@@ -54,6 +64,19 @@ constexpr ImWchar kPuaRanges[] = { 0xE000, 0xF8FF, 0 };
 constexpr ImWchar kNerdRanges[] = { 0xE0A0, 0xE0D7, 0xE300, 0xE3E3, 0xE5FA, 0xE6B7, 0xE700, 0xE8EF,
                                     0xEA60, 0xEC1E, 0xF300, 0xF381, 0xF400, 0xF533, 0 };
 
+// Nerd Fonts' codicons (VS Code's icon set), U+EA60 to U+EC1E: no Font
+// Awesome icon sits there, so they merge into the solid-icon fonts too.
+constexpr ImWchar kCodiconRanges[] = { 0xEA60, 0xEC1E, 0 };
+
+TextFace g_face = TextFace::Inter;
+std::vector<uint32_t> g_iconTints; // pushIconTint's stack
+
+// The icon colour now, faded like text inside BeginDisabled().
+uint32_t iconTint() {
+    const uint32_t c = g_iconTints.empty() ? colour(Colour::Orange) : g_iconTints.back();
+    return ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(c));
+}
+
 bool exists(const char* file) {
     std::error_code ec;
     return std::filesystem::is_regular_file(std::string(kDir) + file, ec);
@@ -68,6 +91,17 @@ ImFont* addText(const char* file, float px, const ImWchar* ranges) {
     cfg.OversampleH = 2;
     cfg.PixelSnapH = true;
     return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, ranges);
+}
+
+// Merges a second text font into the one added just before it, for the
+// letters the first one lacks.
+void mergeText(const char* file, float px) {
+    if (!exists(file)) return;
+    ImFontConfig cfg;
+    cfg.MergeMode = true;
+    cfg.OversampleH = 2;
+    cfg.PixelSnapH = true;
+    ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, kTextRanges);
 }
 
 // Merges an icon font into the font added just before it: icons a little
@@ -187,7 +221,7 @@ void overlay(Icon ic, const char* label, float x, ImU32 textColour) {
     float at = mn.x + x;
     if (ic.code) {
         const Utf8 g = utf8(ic);
-        dl->AddText(f, fs, ImVec2(at, y), ImGui::GetColorU32(colour(Colour::Orange)), g.s);
+        dl->AddText(f, fs, ImVec2(at, y), iconTint(), g.s);
         at += f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x + ImGui::GetStyle().ItemInnerSpacing.x;
     }
     const char* end = ImGui::FindRenderedTextEnd(label);
@@ -208,22 +242,37 @@ ImVec2 contentSize(Icon ic, const char* label) {
 
 } // namespace
 
+void setTextFace(TextFace face) { g_face = face; }
+TextFace textFace() { return g_face; }
+
 void setup(float scale, bool linear) {
     g_linear = linear;
     g_fonts.fill(nullptr);
     const float px = std::round(15.0f * scale);
-    auto make = [&](Font which, const char* textFile, float size, const char* iconFile, const ImWchar* iconRanges, float iconScale, float offsetY) {
-        ImFont* f = addText(textFile, size, kTextRanges);
+    // The text face first; Noto Sans merged after fills what it lacks
+    // (ImGui keeps the first font's glyph for a code point).
+    const char* textFile = g_face == TextFace::Inter ? "Inter-Regular.ttf" : g_face == TextFace::FiraCode ? "FiraCode-Regular.ttf" : "NotoSans-Regular.ttf";
+    const char* headFile = g_face == TextFace::Inter ? "Inter-SemiBold.ttf" : g_face == TextFace::FiraCode ? "FiraCode-Regular.ttf" : "NotoSans-Bold.ttf";
+    if (!exists(textFile)) textFile = "NotoSans-Regular.ttf";
+    if (!exists(headFile)) headFile = "NotoSans-Bold.ttf";
+    const float textPx = g_face == TextFace::FiraCode ? std::round(px * 0.95f) : px;
+    auto make = [&](Font which, const char* file, float size, const char* iconFile, const ImWchar* iconRanges, float iconScale, float offsetY,
+                    bool codicons) {
+        ImFont* f = addText(file, size, kTextRanges);
+        if (f && std::string(file).rfind("NotoSans", 0) != 0) mergeText("NotoSans-Regular.ttf", size);
         if (f && iconFile) mergeIcons(iconFile, size, iconRanges, iconScale, offsetY);
+        // VS Code's own icons (Nerd Fonts' codicons) in the main fonts too,
+        // so window titles and tabs can use them.
+        if (f && codicons) mergeIcons("SymbolsNerdFontMono-Regular.ttf", size, kCodiconRanges, 1.0f, 0.0f);
         g_fonts[size_t(which)] = f;
     };
     // The first font added is ImGui's default.
-    make(Font::Ui, "NotoSans-Regular.ttf", px, "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f);
-    make(Font::Regular, "NotoSans-Regular.ttf", px, "fa-regular-400.ttf", kPuaRanges, 0.9f, 0.0f);
-    make(Font::Material, "NotoSans-Regular.ttf", px, "MaterialIcons-Regular.ttf", kPuaRanges, 1.15f, 0.12f);
-    make(Font::Nerd, "NotoSans-Regular.ttf", px, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f);
-    make(Font::Heading, "NotoSans-Bold.ttf", std::round(px * 1.2f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f);
-    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f);
+    make(Font::Ui, textFile, textPx, "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
+    make(Font::Regular, textFile, textPx, "fa-regular-400.ttf", kPuaRanges, 0.9f, 0.0f, false);
+    make(Font::Material, textFile, textPx, "MaterialIcons-Regular.ttf", kPuaRanges, 1.15f, 0.12f, false);
+    make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f, false);
+    make(Font::Heading, headFile, std::round(px * 1.2f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
+    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
     if (!g_fonts[size_t(Font::Ui)]) {
         ImFontConfig fallback;
         fallback.SizePixels = std::round(13.0f * scale);
@@ -276,13 +325,20 @@ Utf8 utf8(Icon icon) {
 }
 
 std::string title(Icon ic, const char* name) {
-    IM_ASSERT(ic.set == IconSet::Solid && "window titles use the default font: solid icons only");
+    IM_ASSERT((ic.set == IconSet::Solid || (ic.set == IconSet::Nerd && ic.code >= 0xEA60 && ic.code <= 0xEC1E)) &&
+              "window titles use the default font: solid icons and codicons only");
     return std::string(utf8(ic).s) + "  " + name + "###" + name;
+}
+
+void pushIconTint(uint32_t tint) { g_iconTints.push_back(tint); }
+void popIconTint() {
+    IM_ASSERT(!g_iconTints.empty() && "popIconTint without pushIconTint");
+    if (!g_iconTints.empty()) g_iconTints.pop_back();
 }
 
 void icon(Icon ic, uint32_t tint) {
     ImGui::PushFont(fontFor(ic.set));
-    ImGui::PushStyleColor(ImGuiCol_Text, tint ? tint : colour(Colour::Orange));
+    ImGui::PushStyleColor(ImGuiCol_Text, tint ? tint : iconTint());
     ImGui::TextUnformatted(utf8(ic).s);
     ImGui::PopStyleColor();
     ImGui::PopFont();
@@ -291,6 +347,25 @@ void icon(Icon ic, uint32_t tint) {
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
+}
+
+void explain(const char* what, const char* explanation, const char* shortcut) {
+    IM_ASSERT(what && *what && "every editor control says what it does");
+    if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+    ImGui::TextUnformatted(what);
+    if (shortcut && *shortcut) {
+        ImGui::SameLine();
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colour(Colour::Lilac)), "%s", shortcut);
+    }
+    if (explanation && *explanation) {
+        ImGui::Separator();
+        ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
+        ImGui::TextUnformatted(explanation);
+        ImGui::PopStyleColor();
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
 }
 
 bool button(Icon ic, const char* label, const char* tooltip) {
@@ -355,10 +430,30 @@ bool treeNode(Icon ic, const char* label, bool defaultOpen, const char* tooltip)
     return open;
 }
 
+namespace {
+// A menu row's label with room for its icon, which is drawn over that room
+// in its own colour (ImGui draws a label in one colour only).
+std::string roomForIcon(Icon ic, const char* label, float* iconWidth) {
+    const float fs = ImGui::GetFontSize();
+    *iconWidth = ic.code ? ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, utf8(ic).s).x : 0.0f;
+    if (!ic.code) return label;
+    const float space = ImGui::CalcTextSize(" ").x;
+    const int n = int(std::ceil((*iconWidth + ImGui::GetStyle().ItemInnerSpacing.x * 1.5f) / std::max(space, 1.0f)));
+    return std::string(size_t(std::max(n, 1)), ' ') + label;
+}
+void drawMenuIcon(Icon ic, ImVec2 itemMin, float itemHeight) {
+    if (!ic.code) return;
+    const float fs = ImGui::GetFontSize();
+    ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), fs, ImVec2(itemMin.x, std::round(itemMin.y + (itemHeight - fs) * 0.5f)), iconTint(), utf8(ic).s);
+}
+} // namespace
+
 bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, const char* tooltip) {
     ImGui::PushFont(fontFor(ic.set));
-    const std::string text = std::string(ic.code ? utf8(ic).s : "") + (ic.code ? "  " : "") + label;
+    float w = 0.0f;
+    const std::string text = roomForIcon(ic, label, &w);
     const bool pressed = ImGui::MenuItem(text.c_str(), shortcut, selected);
+    drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
     ImGui::PopFont();
     tip(tooltip);
     return pressed;
@@ -366,8 +461,10 @@ bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, c
 
 bool beginMenu(Icon ic, const char* label, const char* tooltip) {
     ImGui::PushFont(fontFor(ic.set));
-    const std::string text = std::string(ic.code ? utf8(ic).s : "") + (ic.code ? "  " : "") + label;
+    float w = 0.0f;
+    const std::string text = roomForIcon(ic, label, &w);
     const bool open = ImGui::BeginMenu(text.c_str());
+    drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
     ImGui::PopFont();
     if (!open) tip(tooltip);
     return open;
@@ -378,7 +475,7 @@ void heading(Icon ic, const char* text) {
     if (ic.code) {
         // The heading font has the solid icons in it at its own size.
         if (ic.set == IconSet::Solid) {
-            ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Orange));
+            ImGui::PushStyleColor(ImGuiCol_Text, iconTint());
             ImGui::TextUnformatted(utf8(ic).s);
             ImGui::PopStyleColor();
         } else {

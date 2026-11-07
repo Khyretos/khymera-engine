@@ -1,0 +1,224 @@
+#include "kke/EditorShell.h"
+
+#include "kke/Log.h"
+
+#include <SDL3/SDL.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <type_traits>
+#include <sstream>
+#include <system_error>
+#include <utility>
+
+namespace kke::editor {
+
+namespace {
+
+char lowerChar(char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+
+bool wordStart(std::string_view text, size_t i) {
+    if (i == 0) return true;
+    const char before = text[i - 1];
+    const bool upperHere = std::isupper(static_cast<unsigned char>(text[i])) && std::islower(static_cast<unsigned char>(before));
+    return upperHere || before == ' ' || before == ':' || before == '.' || before == '_' || before == '-' || before == '/';
+}
+
+} // namespace
+
+int fuzzyScore(std::string_view query, std::string_view text) {
+    if (query.empty()) return 0;
+    int score = 0;
+    size_t at = 0;
+    size_t last = std::string_view::npos;
+    for (char q : query) {
+        if (q == ' ') continue; // spaces in the query only separate words
+        const char want = lowerChar(q);
+        size_t found = std::string_view::npos;
+        // Prefer the next word start that matches, then any match.
+        for (size_t i = at; i < text.size(); ++i)
+            if (lowerChar(text[i]) == want && wordStart(text, i)) {
+                found = i;
+                break;
+            }
+        size_t plain = std::string_view::npos;
+        for (size_t i = at; i < text.size(); ++i)
+            if (lowerChar(text[i]) == want) {
+                plain = i;
+                break;
+            }
+        // A run of consecutive letters beats jumping to a later word start.
+        if (plain != std::string_view::npos && last != std::string_view::npos && plain == last + 1) found = plain;
+        if (found == std::string_view::npos) found = plain;
+        if (found == std::string_view::npos) return -1;
+        score += 1;
+        if (found == 0) score += 8;
+        else if (wordStart(text, found)) score += 5;
+        if (last != std::string_view::npos && found == last + 1) score += 4;
+        if (text[found] == q) score += 1; // same case
+        score -= static_cast<int>(std::min<size_t>(found - at, 10)); // gaps cost a little
+        last = found;
+        at = found + 1;
+    }
+    // Shorter texts win ties: "Problems" before "Problems: Clear".
+    return std::max(score * 4 - static_cast<int>(std::min<size_t>(text.size(), 40)) / 8, 1);
+}
+
+std::string Prefs::toJson() const {
+    nlohmann::json j;
+    j["textFace"] = textFace == TextFace::Inter ? "Inter" : textFace == TextFace::FiraCode ? "FiraCode" : "NotoSans";
+    j["strict"] = strict;
+    j["pauseOnError"] = pauseOnError;
+    j["budgetMs"] = budgetMs;
+    j["showSideBar"] = showSideBar;
+    j["showInspector"] = showInspector;
+    j["showPanel"] = showPanel;
+    j["activity"] = activity;
+    return j.dump(2) + "\n";
+}
+
+bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) {
+        if (error) *error = "not a JSON object";
+        return false;
+    }
+    Prefs p;
+    auto get = [&](const char* key, auto& value) {
+        auto it = j.find(key);
+        if (it == j.end()) return;
+        using T = std::decay_t<decltype(value)>;
+        if constexpr (std::is_same_v<T, bool>) {
+            if (it->is_boolean()) value = it->template get<bool>();
+        } else {
+            if (it->is_number()) value = it->template get<T>();
+        }
+    };
+    if (auto it = j.find("textFace"); it != j.end() && it->is_string()) {
+        const std::string face = it->get<std::string>();
+        p.textFace = face == "NotoSans" ? TextFace::NotoSans : face == "FiraCode" ? TextFace::FiraCode : TextFace::Inter;
+    }
+    get("strict", p.strict);
+    get("pauseOnError", p.pauseOnError);
+    get("budgetMs", p.budgetMs);
+    get("showSideBar", p.showSideBar);
+    get("showInspector", p.showInspector);
+    get("showPanel", p.showPanel);
+    get("activity", p.activity);
+    p.budgetMs = std::clamp(p.budgetMs, 1.0f, 1000.0f);
+    p.activity = std::clamp(p.activity, 0, 15);
+    out = p;
+    return true;
+}
+
+std::filesystem::path prefsPath() {
+    std::filesystem::path dir;
+    if (char* pref = SDL_GetPrefPath("KreativeKompas", "editor")) {
+        dir = pref;
+        SDL_free(pref);
+    }
+    return dir.empty() ? dir : dir / "prefs.json";
+}
+
+Prefs loadPrefs() {
+    Prefs p;
+    const std::filesystem::path path = prefsPath();
+    std::error_code ec;
+    if (path.empty() || !std::filesystem::is_regular_file(path, ec)) return p;
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    std::string error;
+    if (!Prefs::fromJson(text.str(), p, &error))
+        log::get("Editor")->warn("{}: {}; the editor uses its default settings", path.string(), error);
+    return p;
+}
+
+bool savePrefs(const Prefs& prefs) {
+    const std::filesystem::path path = prefsPath();
+    if (path.empty()) return false;
+    std::ofstream out(path, std::ios::trunc);
+    out << prefs.toJson();
+    return bool(out);
+}
+
+void Commands::add(Command c) {
+    for (Command& have : m_commands)
+        if (have.id == c.id) {
+            have = std::move(c);
+            return;
+        }
+    m_commands.push_back(std::move(c));
+}
+
+const Command* Commands::find(std::string_view id) const {
+    for (const Command& c : m_commands)
+        if (c.id == id) return &c;
+    return nullptr;
+}
+
+bool Commands::run(std::string_view id) const {
+    const Command* c = find(id);
+    if (!c || !isEnabled(*c) || !c->run) return false;
+    c->run();
+    return true;
+}
+
+std::vector<const Command*> Commands::search(std::string_view query) const {
+    std::vector<std::pair<int, const Command*>> hits;
+    for (const Command& c : m_commands) {
+        const int s = fuzzyScore(query, c.category + ": " + c.title);
+        const int t = fuzzyScore(query, c.title);
+        const int best = std::max(s, t);
+        if (best >= 0) hits.emplace_back(best, &c);
+    }
+    // No query: the order they were added in (the most used first).
+    if (query.empty()) {
+        std::vector<const Command*> out;
+        for (const Command& c : m_commands) out.push_back(&c);
+        return out;
+    }
+    std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) {
+        if (a.first != b.first) return a.first > b.first;
+        return a.second->category + a.second->title < b.second->category + b.second->title;
+    });
+    std::vector<const Command*> out;
+    out.reserve(hits.size());
+    for (const auto& h : hits) out.push_back(h.second);
+    return out;
+}
+
+std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows) {
+    std::vector<TreeNode> nodes;
+    nodes.push_back({ rootName, -1, 0, {} });
+    // Groups in the order they first appear.
+    std::vector<std::string> groups;
+    for (const TreeRow& r : rows)
+        if (std::find(groups.begin(), groups.end(), r.group) == groups.end()) groups.push_back(r.group);
+    for (const std::string& g : groups) {
+        std::vector<int> members;
+        bool alone = false;
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].group == g) {
+                members.push_back(int(i));
+                alone = alone || rows[i].groupAlone;
+            }
+        if (alone && members.size() == 1) {
+            nodes[0].children.push_back(int(nodes.size()));
+            nodes.push_back({ rows[size_t(members[0])].label, members[0], 1, {} });
+            continue;
+        }
+        const int groupIndex = int(nodes.size());
+        nodes[0].children.push_back(groupIndex);
+        nodes.push_back({ g, -1, 1, {} });
+        for (int m : members) {
+            nodes[size_t(groupIndex)].children.push_back(int(nodes.size()));
+            nodes.push_back({ rows[size_t(m)].label, m, 2, {} });
+        }
+    }
+    return nodes;
+}
+
+} // namespace kke::editor

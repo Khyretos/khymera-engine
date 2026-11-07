@@ -1,19 +1,23 @@
 #pragma once
 
 #include "kke/EditorEdits.h"
+#include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Mood.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace kke {
 
-// The live editor (ED2 to ED4, docs/EDITOR.md): opening a project is
+// The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
+// opening a project is
 // playing it, and the editor opens on top of the running game. F2 (or
 // KKE_EDITOR=1) shows a menu bar (undo, redo, save; play, pause and step;
 // panels; saved layouts) and two dockable panels: an outliner of what the
@@ -33,6 +37,7 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void onEvent(const SDL_Event& event) override;
+    void frameStart(const UpdateContext& ctx) override;
     void renderUi() override;
 
     bool open() const { return m_open; }
@@ -65,6 +70,21 @@ public:
     // one undo step, kept by save(). Returns its key ("" when no script placed it).
     std::string placeModel(uint32_t instance, const PlacedOverride& after);
 
+    // What the activity bar can show in the side bar.
+    enum class Activity : uint8_t { Scene, Files, Search, Systems, Count };
+    // The tabs over the middle of the screen. Scene is the running game.
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Count };
+    Activity activity() const { return Activity(m_prefs.activity); }
+    Tab tab() const { return m_tab; }
+    // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
+    const editor::Commands& commands() const { return m_commands; }
+    bool runCommand(const std::string& id);
+    const editor::Prefs& prefs() const { return m_prefs; }
+    // The selection, by the outliner row's label ("" for none).
+    std::string selectedLabel() const { return m_hasSelection ? m_selected.label : std::string(); }
+    // Picks the first scene row whose label contains `text` (any case).
+    bool select(const std::string& text);
+
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
     bool loadLayout(const std::string& name);
@@ -72,7 +92,29 @@ public:
 private:
     static ui::Icon iconOf(const Item& item);
     void menuBar();
-    void outlinerPanel(const std::vector<Item>& items);
+    // The shell (EditorShellUi.cpp).
+    void registerCommands();
+    void chrome();     // activity bar and status bar, before the dock space
+    void playControls();
+    void activityBar();
+    void statusBar();
+    void sideBar(const std::vector<Item>& items);
+    void sceneTree(const std::vector<Item>& items);
+    void filesView();
+    void searchView(const std::vector<Item>& items);
+    void systemsView();
+    void centre();     // the tabs and toolbar over the scene view, and the pages
+    void welcomePage();
+    void settingsPage();
+    void codePage();
+    void problemsPanel();
+    void outputPanel();
+    void palette(const std::vector<Item>& items);
+    void pollProblems();
+    void keepPrefs();
+    void togglePanelArea();
+    void focusWindow(const char* id);
+    bool selectable(const Item& item) const;
     void inspectorPanel();
     void defaultLayout(unsigned dockId);
     bool editFields(const Item& item); // the editable inspector: false when the item has no editors (yet)
@@ -85,8 +127,9 @@ private:
 
     Application* m_app = nullptr;
     bool m_open = false;
-    bool m_showOutliner = true, m_showInspector = true;
+    bool m_showInspector = true;
     bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false, m_luaBound = false;
+    bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
     int m_openFrames = 0;
     UndoStack m_undo;
@@ -100,6 +143,34 @@ private:
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};
+
+    // The shell.
+    editor::Prefs m_prefs;
+    editor::Commands m_commands;
+    bool m_commandsMade = false;
+    Tab m_tab = Tab::Scene;
+    bool m_showProblems = true, m_showOutput = true;
+    std::vector<Module*> m_hiddenPanels; // module panels Ctrl+J hid, shown again by the next Ctrl+J
+    std::set<std::string> m_collapsed;   // scene tree nodes closed by hand, by their path
+    std::string m_focusWindow;           // a window to bring to the front next frame
+    // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
+    bool m_paletteOpen = false, m_paletteJustOpened = false, m_quickOpen = false;
+    char m_paletteText[128] = {};
+    int m_paletteRow = 0;
+    // Problems and Output (kke/Log.h).
+    uint64_t m_seenProblemSeq = 0;
+    bool m_showErrors = true, m_showWarnings = true;
+    char m_problemFilter[64] = {};
+    std::string m_problemModule;          // "" for every module
+    std::vector<log::Entry> m_output;     // the Output panel's lines
+    uint64_t m_outputSeq = 0, m_outputClearedAt = 0;
+    std::string m_outputModule;
+    int m_outputLevel = 0;                // the lowest level shown (spdlog's: 0 trace .. 4 error)
+    bool m_outputFollow = true, m_outputWrap = false;
+    char m_outputFilter[64] = {};
+    char m_search[96] = {};
+    std::string m_fileSelected;
+    bool m_runsDone = false;              // KKE_EDITOR_RUN ran
 };
 
 } // namespace kke

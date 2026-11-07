@@ -1,4 +1,7 @@
 #include <atomic>
+#include <cctype>
+#include <chrono>
+#include <deque>
 #include <algorithm>
 #include <cstring>
 #include <mutex>
@@ -61,6 +64,10 @@ protected:
         char* line = g_ring.lines[g_ring.next.fetch_add(1) % kRingLines];
         line[0] = '\0'; // a reader that arrives now sees an empty line, not half of two
         std::memcpy(line, formatted.data(), n);
+        // One message, one line: a message with line breaks inside (a Lua
+        // traceback) keeps them as spaces.
+        for (size_t i = 0; i < n; ++i)
+            if (line[i] == '\n' || line[i] == '\r') line[i] = ' ';
         line[n] = '\0';
     }
     void flush_() override {}
@@ -68,6 +75,74 @@ protected:
 
 std::shared_ptr<RingSink> ringSink() {
     static const std::shared_ptr<RingSink> sink = std::make_shared<RingSink>();
+    return sink;
+}
+
+// The editor's store of messages and problems (Log.h "What the editor's
+// Output and Problems panels show").
+struct Store {
+    std::mutex mutex;
+    std::deque<Entry> entries;
+    std::deque<Problem> problems;
+    std::vector<std::string> modules;
+    uint64_t seq = 0;
+    ProblemCounts counts;
+    bool started = false;
+    spdlog::log_clock::time_point start{};
+};
+Store& store() {
+    static Store s;
+    return s;
+}
+
+class StoreSink : public spdlog::sinks::base_sink<std::mutex> {
+protected:
+    void sink_it_(const spdlog::details::log_msg& msg) override {
+        Store& st = store();
+        std::lock_guard lock(st.mutex);
+        if (!st.started) {
+            st.started = true;
+            st.start = msg.time;
+        }
+        Entry e;
+        e.seq = ++st.seq;
+        e.level = msg.level;
+        e.module.assign(msg.logger_name.data(), msg.logger_name.size());
+        e.text.assign(msg.payload.data(), msg.payload.size());
+        while (!e.text.empty() && (e.text.back() == '\n' || e.text.back() == '\r')) e.text.pop_back();
+        e.seconds = std::chrono::duration<double>(msg.time - st.start).count();
+        if (!std::binary_search(st.modules.begin(), st.modules.end(), e.module))
+            st.modules.insert(std::lower_bound(st.modules.begin(), st.modules.end(), e.module), e.module);
+        if (e.level >= spdlog::level::warn && e.level != spdlog::level::off) {
+            ++st.counts.total;
+            st.counts.lastSeq = e.seq;
+            auto same = std::find_if(st.problems.begin(), st.problems.end(),
+                                     [&](const Problem& p) { return p.level == e.level && p.module == e.module && p.text == e.text; });
+            if (same != st.problems.end()) {
+                ++same->count;
+                same->last = e.seconds;
+                same->lastSeq = e.seq;
+            } else {
+                Problem p;
+                p.level = e.level;
+                p.module = e.module;
+                p.text = e.text;
+                parseLocation(p.text, &p.file, &p.line);
+                p.count = 1;
+                p.first = p.last = e.seconds;
+                p.lastSeq = e.seq;
+                st.problems.push_back(std::move(p));
+                if (st.problems.size() > kKeptProblems) st.problems.pop_front();
+            }
+        }
+        st.entries.push_back(std::move(e));
+        if (st.entries.size() > kKeptEntries) st.entries.pop_front();
+    }
+    void flush_() override {}
+};
+
+std::shared_ptr<StoreSink> storeSink() {
+    static const std::shared_ptr<StoreSink> sink = std::make_shared<StoreSink>();
     return sink;
 }
 
@@ -107,16 +182,25 @@ std::shared_ptr<spdlog::logger> get(const std::string& moduleName) {
     }
 
     // After the exit-time shutdown (a static destructor logging), no new
-    // worker thread: log synchronously. The same in a program that never
-    // called init() (kke_server, tools): there is no thread pool to queue on.
-    if (g_exited || !spdlog::thread_pool()) {
+    // worker thread and no sinks that may already be gone: plain stdout.
+    if (g_exited) {
         auto logger = spdlog::stdout_color_mt(moduleName);
         if (!g_pattern.empty()) logger->set_pattern(g_pattern);
         return logger;
     }
+    if (!spdlog::thread_pool()) {
+        // A program that never called init() (kke_server, tools, tests) has no
+        // thread pool to queue on: log synchronously, with the same three
+        // sinks, so the crash ring and the editor's store fill there too.
+        const std::vector<spdlog::sink_ptr> syncSinks{ std::make_shared<spdlog::sinks::stdout_color_sink_mt>(), ringSink(), storeSink() };
+        auto logger = std::make_shared<spdlog::logger>(moduleName, syncSinks.begin(), syncSinks.end());
+        spdlog::register_logger(logger);
+        if (!g_pattern.empty()) logger->set_pattern(g_pattern);
+        return logger;
+    }
     registerExitShutdown();
-    // What create_async_nb does, with a second sink: the ring of recent lines.
-    const std::vector<spdlog::sink_ptr> sinks{ std::make_shared<spdlog::sinks::stdout_color_sink_mt>(), ringSink() };
+    // What create_async_nb does, with two more sinks: the ring of recent lines and the editor's store.
+    const std::vector<spdlog::sink_ptr> sinks{ std::make_shared<spdlog::sinks::stdout_color_sink_mt>(), ringSink(), storeSink() };
     auto logger = std::make_shared<spdlog::async_logger>(moduleName, sinks.begin(), sinks.end(), spdlog::thread_pool(),
                                                          spdlog::async_overflow_policy::overrun_oldest);
     spdlog::register_logger(logger);
@@ -151,6 +235,69 @@ void writeRecentLines(int fd) {
         if (write(fd, "\n", 1) < 0) return;
 #endif
     }
+}
+
+std::vector<Entry> entriesSince(uint64_t afterSeq) {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    std::vector<Entry> out;
+    auto from = std::upper_bound(st.entries.begin(), st.entries.end(), afterSeq, [](uint64_t s, const Entry& e) { return s < e.seq; });
+    out.assign(from, st.entries.end());
+    return out;
+}
+
+uint64_t lastSeq() {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    return st.seq;
+}
+
+std::vector<std::string> modulesSeen() {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    return st.modules;
+}
+
+std::vector<Problem> problems() {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    return { st.problems.begin(), st.problems.end() };
+}
+
+ProblemCounts problemCounts() {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    ProblemCounts c = st.counts;
+    c.errors = c.warnings = 0;
+    for (const Problem& p : st.problems) (p.level == spdlog::level::warn ? c.warnings : c.errors) += 1;
+    return c;
+}
+
+void clearProblems() {
+    Store& st = store();
+    std::lock_guard lock(st.mutex);
+    st.problems.clear();
+    st.counts = {};
+}
+
+bool parseLocation(const std::string& text, std::string* file, int* line) {
+    // A file name: letters, digits and . _ - / \\ with a dot in it, then ':' and digits.
+    auto nameChar = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '_' || c == '-' || c == '/' || c == '\\'; };
+    for (size_t colon = text.find(':'); colon != std::string::npos; colon = text.find(':', colon + 1)) {
+        size_t digits = colon + 1;
+        while (digits < text.size() && std::isdigit(static_cast<unsigned char>(text[digits]))) ++digits;
+        if (digits == colon + 1 || digits - colon > 8) continue;
+        size_t begin = colon;
+        while (begin > 0 && nameChar(text[begin - 1])) --begin;
+        const std::string name = text.substr(begin, colon - begin);
+        const size_t dot = name.find_last_of('.');
+        if (name.empty() || dot == std::string::npos || dot == 0 || dot + 1 == name.size()) continue;
+        if (begin > 0 && text[begin - 1] == '"') continue; // [string "chunk"]:3:
+        if (file) *file = name;
+        if (line) *line = std::stoi(text.substr(colon + 1, digits - colon - 1));
+        return true;
+    }
+    return false;
 }
 
 void shutdown() {
