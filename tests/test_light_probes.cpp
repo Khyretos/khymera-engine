@@ -356,14 +356,17 @@ TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
     ASSERT_TRUE(back.load(path));
     EXPECT_EQ(back.sunShares(), g.sunShares());
     EXPECT_GT(back.sunShareAt(glm::vec3(1.0f)), 0.3f);
-    // A file from before (no shares after the probes) still loads, with no sun share.
-    std::filesystem::resize_file(path, std::filesystem::file_size(path) - g.sunShares().size() * sizeof(float));
+    // A file from before (no shares, nor the distances after them) still loads, with no sun share.
+    const size_t depthBytes = 8 + sizeof(int32_t) + g.depthMoments().size() * sizeof(glm::vec2); // "KKPDEPTH", the tile size, the moments
+    std::filesystem::resize_file(path, std::filesystem::file_size(path) - depthBytes - g.sunShares().size() * sizeof(float));
     LightProbeGrid old;
     ASSERT_TRUE(old.load(path));
     std::filesystem::remove(path);
     EXPECT_EQ(old.dims(), g.dims());
     EXPECT_FLOAT_EQ(old.sunShareAt(glm::vec3(1.0f)), 0.0f);
-    EXPECT_EQ(old.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)), g.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)));
+    LightProbeGrid plain = g; // nor visibility: the plain blend
+    plain.setUseVisibility(false);
+    EXPECT_EQ(old.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)), plain.irradiance(glm::vec3(1.0f), glm::vec3(0, 1, 0)));
 }
 
 // Instanced: a model placed many times keeps its triangles once, and a ray finds
@@ -412,4 +415,129 @@ TEST(LightProbes, MeshSceneCopiesShareTheirModel) {
     again.build();
     EXPECT_EQ(again.storedTriangles(), 2u);
     EXPECT_NEAR(again.trace(glm::vec3(0.3f, 0, 0.2f), glm::vec3(0, 1, 0), 10.0f).distance, 2.0f, 1e-3f);
+}
+
+namespace {
+
+// A dark room beside a sunlit yard, a thin wall between them at x = 0.5 (between the probe
+// columns at x = 0 and x = 1): the room is roofed over x < 0.5, the sun comes from +x.
+std::vector<Box> roomBesideYard() {
+    return { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.7f) },   // the ground
+             { glm::vec3(-50, 3, -50), glm::vec3(0.55f, 3.2f, 50), glm::vec3(0.5f) }, // the roof
+             { glm::vec3(0.5f, 0, -50), glm::vec3(0.55f, 3.2f, 50), glm::vec3(0.5f) } }; // the wall
+}
+
+ProbeBakeSettings roomGrid() {
+    ProbeBakeSettings s;
+    s.min = glm::vec3(-2.0f, 1.0f, -1.0f);
+    s.max = glm::vec3(2.0f, 1.0f, 1.0f);
+    s.spacing = 1.0f;
+    s.rays = 256;
+    return s;
+}
+
+} // namespace
+
+// Probe visibility (ENG-F01): a point just inside the room, beside the wall, blends the yard's
+// probe across it without visibility (the leak) and hardly at all with it.
+TEST(LightProbes, VisibilityKeepsTheYardsLightOutOfTheRoom) {
+    const ProbeScene scene = sceneOf(roomBesideYard(), glm::vec3(0.0f), glm::vec3(5.0f), glm::vec3(1.0f, 1.0f, 0.0f));
+    LightProbeGrid g = LightProbeGrid::bake(scene, roomGrid());
+    ASSERT_TRUE(g.hasVisibility());
+    ASSERT_EQ(g.depthMoments().size(), size_t(g.dims().x) * size_t(g.dims().y) * size_t(g.dims().z) * LightProbeGrid::kDepthTileTexels);
+    const glm::vec3 inside(0.4f, 1.0f, 0.0f), towardWall(1.0f, 0.0f, 0.0f);
+    g.setUseVisibility(true);
+    const float kept = g.irradiance(inside, towardWall).r;
+    g.setUseVisibility(false);
+    const float leaked = g.irradiance(inside, towardWall).r;
+    const float yard = g.irradiance(glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0, -1, 0)).r;
+    EXPECT_GT(yard, 0.2f);                  // the yard is lit
+    EXPECT_GT(leaked, kept * 3.0f);         // without visibility its light comes through the wall
+    EXPECT_LT(kept, yard * 0.1f);           // with it, the room stays dark
+    // The yard's probe sees the wall 0.45 m away towards -x, and open ground towards +x.
+    ASSERT_EQ(g.dims(), glm::ivec3(5, 1, 3));
+    const size_t yardProbe = 3 + 5 * 1; // the probe at (1, 1, 0): x index 3, z index 1
+    EXPECT_LT(g.visibility(yardProbe, glm::vec3(0.0f, 1.0f, 0.0f)), 0.2f);
+    EXPECT_GT(g.visibility(yardProbe, glm::vec3(1.8f, 1.0f, 0.0f)), 0.9f);
+}
+
+TEST(LightProbes, TheDistancesAreSavedAndOldFilesLoadWithout) {
+    const ProbeScene scene = sceneOf(roomBesideYard(), glm::vec3(0.0f), glm::vec3(5.0f), glm::vec3(1.0f, 1.0f, 0.0f));
+    const LightProbeGrid g = LightProbeGrid::bake(scene, roomGrid());
+    const std::string path = (std::filesystem::temp_directory_path() / "kke_test_probe_depth.kkprobes").string();
+    ASSERT_TRUE(g.save(path));
+    LightProbeGrid back;
+    ASSERT_TRUE(back.load(path));
+    ASSERT_TRUE(back.hasVisibility());
+    EXPECT_EQ(back.depthMoments(), g.depthMoments());
+    const glm::vec3 p(0.4f, 1.0f, 0.0f), n(1.0f, 0.0f, 0.0f);
+    EXPECT_EQ(back.irradiance(p, n), g.irradiance(p, n));
+    // A file from before visibility (ending at the sun shares) loads, and blends as it always did.
+    std::filesystem::resize_file(path, std::filesystem::file_size(path) - 8 - sizeof(int32_t) - g.depthMoments().size() * sizeof(glm::vec2));
+    LightProbeGrid old;
+    ASSERT_TRUE(old.load(path));
+    std::filesystem::remove(path);
+    EXPECT_FALSE(old.hasVisibility());
+    EXPECT_EQ(old.sunShares(), g.sunShares());
+    LightProbeGrid plain = g;
+    plain.setUseVisibility(false);
+    EXPECT_EQ(old.irradiance(p, n), plain.irradiance(p, n));
+}
+
+// Glowing materials (ENG-F01): a glowing floor, in a dark world, lights the probe above it
+// (off its front), not the one under it, and the glow scale turns it down to nothing.
+TEST(LightProbes, AGlowingMeshLightsTheProbesInFrontOfIt) {
+    kke::ModelData model;
+    kke::ModelMesh mesh;
+    for (const glm::vec3 p : { glm::vec3(-20, 0, -20), glm::vec3(20, 0, -20), glm::vec3(20, 0, 20), glm::vec3(-20, 0, 20) }) {
+        kke::ModelVertex v;
+        v.position = p;
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = { 0, 2, 1, 0, 3, 2 }; // facing up
+    kke::ModelMaterial lava;
+    lava.baseColor = glm::vec3(0.2f);
+    lava.emissive = glm::vec3(3.0f, 0.6f, 0.1f);
+    model.materials.push_back(lava);
+    model.meshes.push_back(mesh);
+    auto meshes = std::make_shared<kke::ProbeMeshScene>();
+    meshes->add(model, glm::mat4(1.0f));
+    meshes->build();
+    ProbeScene s;
+    s.trace = [meshes](const glm::vec3& o, const glm::vec3& d, float m) { return meshes->trace(o, d, m); };
+    s.sky = [](const glm::vec3&) { return glm::vec3(0.0f); };
+    const glm::vec3 above(0.0f, 1.0f, 0.0f), below(0.0f, -1.0f, 0.0f);
+    const glm::vec3 lit = LightProbeGrid::bake(s, one(above)).irradiance(above, glm::vec3(0, -1, 0));
+    EXPECT_GT(lit.r, 0.5f);
+    EXPECT_GT(lit.r, lit.b * 10.0f); // the glow's own colour
+    EXPECT_LT(LightProbeGrid::bake(s, one(below)).irradiance(below, glm::vec3(0, 1, 0)).r, 1e-3f); // its back gives nothing
+    s.emissive = 0.0f;
+    EXPECT_LT(LightProbeGrid::bake(s, one(above)).irradiance(above, glm::vec3(0, -1, 0)).r, 1e-3f);
+    s.emissive = 0.5f;
+    EXPECT_NEAR(LightProbeGrid::bake(s, one(above)).irradiance(above, glm::vec3(0, -1, 0)).r, lit.r * 0.5f, lit.r * 0.05f);
+}
+
+// A material changed to glow builds the model again: the scene caches models by their materials.
+TEST(LightProbes, AMeshSceneSeesAMaterialStartGlowing) {
+    kke::ModelData model;
+    kke::ModelMesh mesh;
+    for (const glm::vec3 p : { glm::vec3(-1, 0, -1), glm::vec3(1, 0, -1), glm::vec3(1, 0, 1), glm::vec3(-1, 0, 1) }) {
+        kke::ModelVertex v;
+        v.position = p;
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = { 0, 2, 1, 0, 3, 2 };
+    model.materials.emplace_back();
+    model.meshes.push_back(mesh);
+    kke::ProbeMeshScene a;
+    a.add(model, glm::mat4(1.0f));
+    a.build();
+    EXPECT_EQ(a.trace(glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 5.0f).emissive, glm::vec3(0.0f));
+    model.materials[0].emissive = glm::vec3(2.0f);
+    kke::ProbeMeshScene b;
+    b.reuse(a);
+    b.add(model, glm::mat4(1.0f));
+    b.build();
+    EXPECT_EQ(b.trace(glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 5.0f).emissive, glm::vec3(2.0f));
+    EXPECT_EQ(b.trace(glm::vec3(0, -1, 0), glm::vec3(0, 1, 0), 5.0f).emissive, glm::vec3(0.0f)); // from behind
 }

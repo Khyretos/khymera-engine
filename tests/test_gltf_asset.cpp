@@ -175,6 +175,32 @@ TEST(GltfAsset, LoadsMeshesPlacedByTheirNodesWithFactors) {
     EXPECT_NEAR(m.meshes[0].vertices[0].uv.y, 1.0f, 1e-6f);
 }
 
+// ENG-F01: glow is read: the emissive factor times KHR_materials_emissive_strength, and its map.
+TEST(GltfAsset, ReadsTheGlowAndItsMap) {
+    const fs::path dir = tempDir("kke_gltf_emissive");
+    Builder b;
+    const std::vector<uint8_t> letters = png(1, 1, { 255, 255, 255, 255 });
+    std::ofstream(dir / "sign.png", std::ios::binary).write(reinterpret_cast<const char*>(letters.data()), static_cast<std::streamsize>(letters.size()));
+    b.doc["images"] = json::array({ { { "uri", "sign.png" } } });
+    b.doc["textures"] = json::array({ { { "source", 0 } } });
+    b.doc["extensionsUsed"] = json::array({ "KHR_materials_emissive_strength" });
+    b.doc["materials"] = json::array({ { { "name", "Neon" },
+                                         { "emissiveFactor", { 1.0, 0.5, 0.0 } },
+                                         { "emissiveTexture", { { "index", 0 } } },
+                                         { "extensions", { { "KHR_materials_emissive_strength", { { "emissiveStrength", 4.0 } } } } } },
+                                       { { "name", "Board" }, { "emissiveTexture", { { "index", 0 } } } } }); // a map without a colour: no glow
+    addQuadMesh(b, true, 0);
+    b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
+    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "neon.gltf").string());
+    ASSERT_EQ(m.materials.size(), 2u);
+    EXPECT_NEAR(m.materials[0].emissive.r, 4.0f, 1e-5f);
+    EXPECT_NEAR(m.materials[0].emissive.g, 2.0f, 1e-5f);
+    EXPECT_NEAR(m.materials[0].emissive.b, 0.0f, 1e-5f);
+    EXPECT_EQ(fs::path(m.materials[0].emissiveTexture).filename(), "sign.png");
+    EXPECT_EQ(m.materials[1].emissive, glm::vec3(0.0f));
+    EXPECT_TRUE(m.materials[1].emissiveTexture.empty());
+}
+
 TEST(GltfAsset, GivesFlatNormalsWhenTheFileHasNone) {
     const fs::path dir = tempDir("kke_gltf_flat");
     Builder b;

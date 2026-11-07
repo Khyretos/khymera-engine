@@ -19,7 +19,8 @@
 // Morph targets (blend shapes) are read, with their names and default weights; animating them is not (yet).
 // Not read (yet): node animation without a skin, more than
 // four influences per vertex (JOINTS_1), TEXCOORD_1, KHR_texture_transform,
-// emissive, alpha modes and the KHR_materials_* extensions. Files that
+// alpha modes and the KHR_materials_* extensions other than emissive_strength
+// (emissive is read: ModelMaterial::emissive). Files that
 // need Draco or meshopt compression, or KTX2/WebP images only, say so in
 // the error instead of loading wrong.
 
@@ -259,6 +260,10 @@ private:
                 mat.albedoTexture = imageFile(albedo);
             }
             mat.normalTexture = imageFile(imageOf(src.normal_texture));
+            // Glow: the factor (black by default) times KHR_materials_emissive_strength; the map multiplies it.
+            const float strength = src.has_emissive_strength ? src.emissive_strength.emissive_strength : 1.0f;
+            mat.emissive = glm::vec3(src.emissive_factor[0], src.emissive_factor[1], src.emissive_factor[2]) * std::max(strength, 0.0f);
+            if (mat.emissive != glm::vec3(0.0f)) mat.emissiveTexture = imageFile(imageOf(src.emissive_texture));
             applyTextureOptions(mat, albedo != nullptr || !mat.albedoTextureOriginal.empty(), m_options);
             m_model.materials.push_back(std::move(mat));
         }

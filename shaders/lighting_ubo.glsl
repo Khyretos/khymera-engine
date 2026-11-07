@@ -284,6 +284,10 @@ layout(set = 0, binding = 19) uniform sampler3D probeBlue;
 // r = how much of the probe's light came from the sun or the moon (kke::LightProbeGrid::sunShares):
 // that part dims under a cloud's shadow, as the sunlit ground it bounced from does.
 layout(set = 0, binding = 23) uniform sampler3D probeSun;
+// Probe visibility (ENG-F01, kke::LightProbeGrid::depthMoments): each probe's octahedral tile of
+// its rays' mean distance (r) and mean squared distance (g), 10 x 10 texels (8 inside a border),
+// probe (x, y, z) at (x * 10, y * 10) of slice z. Read when probeDims.w = 1.
+layout(set = 0, binding = 25) uniform sampler3D probeDepth;
 #endif
 
 vec3 ambientIrradiance(vec3 n);
@@ -324,6 +328,71 @@ vec3 portalAmbient(vec3 p, vec3 n, vec3 sky) {
     return inside ? sky * lighting.portalInfo.y + light : sky;
 }
 
+#ifndef KKE_GL_TIER
+// Probe visibility's octahedral mapping (kke::LightProbeGrid::octEncode): a unit direction to [0,1]^2.
+vec2 probeOctEncode(vec3 d) {
+    d /= max(abs(d.x) + abs(d.y) + abs(d.z), 1e-20);
+    vec2 e = d.xy;
+    if (d.z < 0.0) e = (1.0 - abs(d.yx)) * vec2(d.x >= 0.0 ? 1.0 : -1.0, d.y >= 0.0 ? 1.0 : -1.0);
+    return e * 0.5 + 0.5;
+}
+
+// The eight nearest probes weighed as DDGI does (kke::LightProbeGrid::irradiance with visibility):
+// trilinear, times how much each faces the surface, times how likely it sees it (Chebyshev's bound
+// on its rays' distances that way), so a probe on a wall's far side gives the surface almost nothing.
+// t: the (normal-offset) point in probe units; basis: SH basis of n.
+void probeWeighed(vec3 worldPos, vec3 n, vec3 t, vec4 basis, out vec3 probe, out float sunShare) {
+    vec3 dims = lighting.probeDims.xyz;
+    vec3 tc = clamp(t, vec3(0.0), dims - 1.0);
+    ivec3 base = min(ivec3(floor(tc)), max(ivec3(dims) - 2, ivec3(0)));
+    vec3 f = clamp(tc - vec3(base), vec3(0.0), vec3(1.0));
+    vec3 p = lighting.probeMin.xyz + t * lighting.probeCell.xyz; // the offset point, as the probes see it
+    float range = 1.5 * length(lighting.probeCell.xyz);
+    vec3 depthSize = vec3(textureSize(probeDepth, 0));
+    vec4 r = vec4(0.0), g = vec4(0.0), b = vec4(0.0);
+    vec4 plainR = vec4(0.0), plainG = vec4(0.0), plainB = vec4(0.0);
+    float share = 0.0, plainShare = 0.0, total = 0.0;
+    for (int k = 0; k < 8; ++k) {
+        ivec3 o = ivec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+        ivec3 q = min(base + o, ivec3(dims) - 1);
+        vec3 tri3 = mix(1.0 - f, f, vec3(o));
+        float tri = tri3.x * tri3.y * tri3.z;
+        vec3 probePos = lighting.probeMin.xyz + vec3(q) * lighting.probeCell.xyz;
+        vec3 toProbe = probePos - worldPos;
+        float facing = (dot(toProbe * inversesqrt(max(dot(toProbe, toProbe), 1e-12)), n) + 1.0) * 0.5;
+        float w = facing * facing + 0.2;
+        vec3 d = p - probePos;
+        float dist = length(d);
+        if (dist > 1e-4) {
+            vec2 uv = probeOctEncode(d / dist);
+            vec3 at = vec3(vec2(q.xy) * 10.0 + 1.0 + uv * 8.0, float(q.z) + 0.5) / depthSize;
+            vec2 m = textureLod(probeDepth, at, 0.0).rg;
+            float rr = min(dist, range);
+            if (rr > m.x) {
+                float variance = abs(m.y - m.x * m.x);
+                float diff = rr - m.x;
+                float c = variance / max(variance + diff * diff, 1e-12);
+                w *= max(0.05, c * c * c);
+            }
+        }
+        if (w < 0.2) w *= w * w / 0.04;
+        vec4 pr = texelFetch(probeRed, q, 0), pg = texelFetch(probeGreen, q, 0), pb = texelFetch(probeBlue, q, 0);
+        float ps = texelFetch(probeSun, q, 0).r;
+        plainR += pr * tri; plainG += pg * tri; plainB += pb * tri; plainShare += ps * tri;
+        w *= tri;
+        r += pr * w; g += pg * w; b += pb * w; share += ps * w;
+        total += w;
+    }
+    if (total > 1e-6) {
+        r /= total; g /= total; b /= total; share /= total;
+    } else { // every probe hidden: plain trilinear, never black
+        r = plainR; g = plainG; b = plainB; share = plainShare;
+    }
+    probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
+    sunShare = share;
+}
+#endif
+
 // The diffuse light a surface at worldPos facing n gets from all around,
 // over pi: the baked probes inside their box (looked up a little off the
 // surface, so a wall's probe on its far side doesn't leak through), the
@@ -341,11 +410,17 @@ vec3 ambientAt(vec3 worldPos, vec3 n, float clouds) {
     vec3 outside = max(max(-t, t - (lighting.probeDims.xyz - 1.0)), vec3(0.0));
     float fade = clamp(1.0 - max(outside.x, max(outside.y, outside.z)) / max(lighting.probeCell.w, 1e-3), 0.0, 1.0);
     if (fade <= 0.0) return sky;
-    vec3 uvw = (clamp(t, vec3(0.0), lighting.probeDims.xyz - 1.0) + 0.5) / lighting.probeDims.xyz;
-    vec4 r = textureLod(probeRed, uvw, 0.0), g = textureLod(probeGreen, uvw, 0.0), b = textureLod(probeBlue, uvw, 0.0);
     vec4 basis = vec4(0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x);
-    vec3 probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
-    float sunShare = textureLod(probeSun, uvw, 0.0).r;
+    vec3 probe;
+    float sunShare;
+    if (lighting.probeDims.w > 0.5) {
+        probeWeighed(worldPos, n, t, basis, probe, sunShare);
+    } else {
+        vec3 uvw = (clamp(t, vec3(0.0), lighting.probeDims.xyz - 1.0) + 0.5) / lighting.probeDims.xyz;
+        vec4 r = textureLod(probeRed, uvw, 0.0), g = textureLod(probeGreen, uvw, 0.0), b = textureLod(probeBlue, uvw, 0.0);
+        probe = max(vec3(dot(r, basis), dot(g, basis), dot(b, basis)), vec3(0.0));
+        sunShare = textureLod(probeSun, uvw, 0.0).r;
+    }
     if (sunShare > 0.0) probe *= mix(1.0, clouds >= 0.0 ? clouds : cloudShadowAt(worldPos), clamp(sunShare, 0.0, 1.0));
     return mix(sky, probe, fade);
 #endif

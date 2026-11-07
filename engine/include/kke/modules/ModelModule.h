@@ -115,6 +115,14 @@ public:
     void setVisible(InstanceId instance, bool visible);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
+    // Glow (ModelMaterial::emissive): a model's material, by name ("" = every material of the
+    // model), gives off `emissive` (linear colour times strength; 0 = none), times `texture` when
+    // one is given (an emissive map, sRGB; "" keeps the material's own). Every copy of the model
+    // glows; the light probes take it as light on their next sweep or bake. Returns how many
+    // materials changed (0: no such model or material).
+    int setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture = "");
+    // Goes up whenever a material's glow changes (Application's probe scene signature reads it).
+    uint64_t materialVersion() const { return m_materialVersion; }
     // Wind sway (ENG-F79, shaders/wind_sway.glsl): how much an instance
     // bends in the wind, 0 = rigid (the default), 1 = grass, 0.2-0.4 trees.
     // Instanced draws only (2+ copies of a rigid model: scattered foliage).
@@ -330,7 +338,7 @@ private:
     // albedo texture (a texture override replaces only those).
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
     // feedback: texture streaming's slot for its maps (ENG-F61; model.frag's keep.w), 0 = none.
-    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; };
+    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; };
     // skinBind: a skinned part's bind vertices for shaders/skin.comp
     // (packSkinBind), uploaded once; null on the CPU skinning path.
     // One level of detail of a part: a simpler index list over the part's own vertices.
@@ -532,6 +540,7 @@ private:
     // theirs into prevTransform (everyone else's already matches).
     std::vector<InstanceId> m_moved;
     uint64_t m_moveEpoch = 0; // one per frameStart
+    uint64_t m_materialVersion = 0; // setGlow
 
     VkDescriptorSet textureSetFor(const std::string& path);
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic
@@ -539,8 +548,9 @@ private:
     // combination, shared by every material that uses it.
     // `stream`: the maps stream (ENG-F61, models' own materials): the set is replaced
     // when one of them does, so only lm.materials may keep it.
+    // Binding 4: the emissive map (never streamed; white when there is none).
     VkDescriptorSet surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
-                                  const std::string& metallic, bool stream = false);
+                                  const std::string& metallic, bool stream = false, const std::string& emissive = "");
     // ENG-F61: a streamed texture changed; every set that binds it is made again.
     void textureReplaced(TextureStreamer::Id id);
     struct StreamSurface {
@@ -548,6 +558,7 @@ private:
         VkDescriptorSet set = VK_NULL_HANDLE;
         std::array<TextureStreamer::Id, 4> ids{};      // 0: not streamed
         std::array<const Texture*, 4> fixed{};         // the maps that aren't
+        const Texture* emissive = nullptr;             // binding 4, never streamed
         uint32_t feedback = 0;
     };
     std::vector<StreamSurface> m_streamSurfaces;

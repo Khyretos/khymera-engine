@@ -54,6 +54,12 @@ struct ModelMaterial {
     // pass tests it too, so the shadow has the holes. The colour pass
     // always does (model.frag discards alpha < 0.5).
     bool alphaTest = false;
+    // Glow (ENG-F01, glTF's emissiveFactor times KHR_materials_emissive_strength): the light the
+    // surface gives off itself, linear; 0 = none. An emissive map (sRGB, resolved like the albedo)
+    // multiplies it, so a sign's letters glow and its board doesn't. Drawn added to the lit colour
+    // (bloom makes it shine), and it lights the light probes around it (ProbeMeshScene).
+    glm::vec3 emissive{0.0f};
+    std::string emissiveTexture{};
 };
 
 // A morph target (blend shape, ENG-F25): where it moves vertices from the

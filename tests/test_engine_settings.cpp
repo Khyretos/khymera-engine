@@ -348,3 +348,19 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     EXPECT_FLOAT_EQ(glow.y, 1.0f);
     EXPECT_FLOAT_EQ(glow.z, 1.0f);
 }
+
+// ENG-F01: keeping probe light out of walls, and the glow that lights the probes, can be turned off.
+TEST(EngineSettings, ProbeVisibilityAndGlowLightCanBeTurnedOff) {
+    EngineSettings s;
+    EXPECT_TRUE(s.graphics.probeVisibility);
+    EXPECT_FLOAT_EQ(s.graphics.glowLight, 1.0f);
+    s.graphics.probeVisibility = false;
+    s.graphics.glowLight = 0.25f;
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_EQ(back, s);
+    EXPECT_FALSE(back.graphics.probeVisibility);
+    EXPECT_FLOAT_EQ(back.graphics.glowLight, 0.25f);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"glowLight": 7}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.glowLight, 1.0f);
+}

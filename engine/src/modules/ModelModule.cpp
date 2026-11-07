@@ -55,8 +55,11 @@ namespace {
 // tile size in metres or 0, overlay strength); tint.rgb = the material's
 // base colour times the instance tint (sRGB).
 // keep: the dither range of a LOD cross-fade (kke::lodFadeKeep): model.frag
-// draws a pixel when keep.x <= its threshold < keep.y. 112 bytes in all.
-struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; }; // keep.z: 1 = a character (no snow)
+// draws a pixel when keep.x <= its threshold < keep.y. emissive.rgb: the
+// material's glow (ModelMaterial::emissive). 128 bytes in all: Vulkan's
+// smallest guaranteed push-constant size, so nothing more fits here.
+struct PushConstants { glm::mat4 model; glm::vec4 material; glm::vec4 tint; glm::vec4 keep{ 0.0f, 2.0f, 0.0f, 0.0f }; glm::vec4 emissive{ 0.0f }; }; // keep.z: 1 = a character (no snow)
+static_assert(sizeof(PushConstants) == 128, "model.frag's push constants: 128 bytes at most");
 struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 
 // The shadow pass part by part: the plain depth pipeline, or for a cut-out
@@ -197,9 +200,9 @@ void ModelModule::init(Application& app) {
         m_device = app.device().device();
         app.renderer().setObjectMotionWriter([this](const Renderer::ObjectMotionPass& pass) { recordMotionVectors(pass); });
     }
-    // ENG-G03: set 2 = albedo, normal, roughness and metallic maps (model.frag).
-    rhi::BindingLayout bindings[4];
-    for (uint32_t i = 0; i < 4; ++i) bindings[i] = { i, rhi::BindingType::Texture, rhi::kFragment };
+    // ENG-G03: set 2 = albedo, normal, roughness and metallic maps (model.frag); 4: the emissive map.
+    rhi::BindingLayout bindings[5];
+    for (uint32_t i = 0; i < 5; ++i) bindings[i] = { i, rhi::BindingType::Texture, rhi::kFragment };
     m_surfaceLayout = app.gpu().createBindGroupLayout(bindings);
     const uint8_t flat[4] = { 128, 128, 255, 0 };
     if (gl) m_flatNormalGl = app.gpu().createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA8, rhi::Wrap::Repeat, false, false }, flat);
@@ -328,14 +331,14 @@ void ModelModule::init(Application& app) {
 VkDescriptorSet ModelModule::textureSetFor(const std::string& path) { return m_app->textureSet(path); }
 
 VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
-                                          const std::string& metallic, bool stream) {
+                                          const std::string& metallic, bool stream, const std::string& emissive) {
     const bool gl = m_app->glTier();
     stream = stream && !gl && m_app->textureStreamer().enabled();
-    const std::string key = (stream ? "stream\n" : "") + albedo + '\n' + normal + '\n' + roughness + '\n' + metallic;
+    const std::string key = (stream ? "stream\n" : "") + albedo + '\n' + normal + '\n' + roughness + '\n' + metallic + (emissive.empty() ? "" : "\nglow " + emissive);
     if (auto it = m_surfaceSets.find(key); it != m_surfaceSets.end()) return it->second;
 
     const std::string* paths[4] = { &albedo, &normal, &roughness, &metallic };
-    rhi::TextureRef refs[4];
+    rhi::TextureRef refs[5];
     StreamSurface surface;
     surface.key = key;
     if (gl) {
@@ -345,6 +348,9 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
         for (uint32_t i = 0; i < 4; ++i)
             if (!paths[i]->empty())
                 if (const rhi::TextureRef t = m_app->materialTexture(*paths[i], i != 0); t.view) refs[i] = t;
+        refs[4] = m_app->whiteTexture();
+        if (!emissive.empty())
+            if (const rhi::TextureRef t = m_app->materialTexture(emissive, false); t.view) refs[4] = t;
     } else {
         TextureStreamer& streamer = m_app->textureStreamer();
         const Texture& white = m_app->defaultWhiteTexture();
@@ -358,6 +364,11 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
             surface.fixed[i] = maps[i];
             refs[i] = rhi::VulkanGpuDevice::texture(*maps[i]);
         }
+        const Texture* glow = &white;
+        if (!emissive.empty())
+            if (const Texture* t = m_app->cachedTexture(emissive, false)) glow = t;
+        surface.emissive = glow;
+        refs[4] = rhi::VulkanGpuDevice::texture(*glow);
     }
 
     const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
@@ -365,8 +376,8 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
         log::get(name())->warn("no room for another material set; '{}' drawn with default maps", albedo);
         return m_defaultSurface;
     }
-    rhi::BindingWrite writes[4];
-    for (uint32_t i = 0; i < 4; ++i) writes[i] = { .binding = i, .texture = refs[i] };
+    rhi::BindingWrite writes[5];
+    for (uint32_t i = 0; i < 5; ++i) writes[i] = { .binding = i, .texture = refs[i] };
     m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
     // On GL a bit cast of its bind group, like every set this module keeps (RenderContext's too).
     const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
@@ -392,11 +403,12 @@ void ModelModule::textureReplaced(TextureStreamer::Id id) {
         if (std::find(surface.ids.begin(), surface.ids.end(), id) == surface.ids.end()) continue;
         const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
         if (!group.handle) continue; // keeps the old one
-        rhi::BindingWrite writes[4];
+        rhi::BindingWrite writes[5];
         for (uint32_t i = 0; i < 4; ++i) {
             const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : surface.fixed[i];
             writes[i] = { .binding = i, .texture = rhi::VulkanGpuDevice::texture(*t) };
         }
+        writes[4] = { .binding = 4, .texture = rhi::VulkanGpuDevice::texture(surface.emissive ? *surface.emissive : m_app->defaultWhiteTexture()) };
         m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
         const VkDescriptorSet old = surface.set, set = rhi::VulkanGpuDevice::set(group);
         surface.set = set;
@@ -452,8 +464,10 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
     const ModelData& data = loaded->data;
     for (const ModelMaterial& mat : data.materials) {
         GpuMaterial gm{ mat.baseColor, mat.metallic, mat.roughness,
-                        surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true),
+                        surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
+                                      mat.emissive != glm::vec3(0.0f) ? mat.emissiveTexture : std::string()),
                         !mat.albedoTexture.empty(), mat.alphaTest && !mat.albedoTexture.empty() };
+        gm.emissive = glm::max(mat.emissive, glm::vec3(0.0f));
         if (auto f = m_feedbackBySet.find(gm.textureSet); f != m_feedbackBySet.end()) gm.feedback = f->second;
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
             log::get(name())->warn("'{}': material '{}' texture '{}' not found — add its folder to ModelLoadOptions::textureSearchPaths",
@@ -547,7 +561,7 @@ void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::
             bound = tex;
         }
         PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f),
-                          glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
+                          glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)), glm::vec4(mat.emissive, 0.0f) };
         list.pushConstants(*m_pipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
         gm.mesh->bind(list);
         gm.mesh->draw(list);
@@ -826,6 +840,32 @@ void ModelModule::setTint(InstanceId id, const glm::vec3& tint) {
         it->second.tint = tint;
         syncGpuSlot(it->second);
     }
+}
+
+int ModelModule::setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture) {
+    auto found = m_models.find(model);
+    if (found == m_models.end()) return 0;
+    LoadedModel& lm = *found->second;
+    const glm::vec3 glow = glm::max(emissive, glm::vec3(0.0f));
+    int changed = 0;
+    for (size_t i = 0; i < lm.data.materials.size() && i < lm.materials.size(); ++i) {
+        ModelMaterial& mat = lm.data.materials[i];
+        if (!material.empty() && mat.name != material) continue;
+        mat.emissive = glow;
+        if (!texture.empty()) mat.emissiveTexture = texture;
+        GpuMaterial& gm = lm.materials[i];
+        gm.emissive = glow;
+        // The set with this map at binding 4 (shared by every material with the same maps).
+        const VkDescriptorSet set = surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
+                                                  glow != glm::vec3(0.0f) ? mat.emissiveTexture : std::string());
+        if (set != gm.textureSet) {
+            gm.textureSet = set;
+            if (auto f = m_feedbackBySet.find(set); f != m_feedbackBySet.end()) gm.feedback = f->second;
+        }
+        ++changed;
+    }
+    if (changed > 0) ++m_materialVersion;
+    return changed;
 }
 
 void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed) {
@@ -1685,7 +1725,8 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
             }
             PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                               glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                              glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
+                              glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
+                              glm::vec4(mat.emissive, 0.0f) };
             list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
             ++m_drawCalls;
         }
@@ -2591,7 +2632,8 @@ void ModelModule::render(const RenderContext& ctx) {
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                                       glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) };
+                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
+                                      glm::vec4(mat.emissive, 0.0f) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     drawStatic(*ctx.list, gm, b.lod, b.count);
                     ++m_drawCalls;
@@ -2620,7 +2662,7 @@ void ModelModule::render(const RenderContext& ctx) {
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                                       glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                                      glm::vec4(mat.color, 0.0f) };
+                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, 0.0f), glm::vec4(mat.emissive, 0.0f) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     if (gm.skinned) {
                         // The leader's skinned vertices, every follower placed by its own matrix.
@@ -2696,7 +2738,8 @@ void ModelModule::render(const RenderContext& ctx) {
                 PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
                                   glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
-                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)) }; // keep.z: a character (no snow); keep.w: streaming's slot
+                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
+                                  glm::vec4(mat.emissive, 0.0f) }; // keep.z: a character (no snow); keep.w: streaming's slot
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
                 if (deformed) {
                     SkinnedBuffers& sb = inst.deformed[gm.meshIndex];

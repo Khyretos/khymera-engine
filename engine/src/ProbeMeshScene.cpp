@@ -62,9 +62,32 @@ const ProbeMeshScene::Image* ProbeMeshScene::image(const std::string& path) {
     return out;
 }
 
+namespace {
+
+// What a model's materials say that the bake reads (colours, glow, their maps), as one number.
+uint64_t materialSignature(const ModelData& data) {
+    uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](const void* p, size_t n) {
+        const auto* b = static_cast<const unsigned char*>(p);
+        for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull;
+    };
+    for (const ModelMaterial& m : data.materials) {
+        mix(&m.baseColor, sizeof m.baseColor);
+        mix(&m.emissive, sizeof m.emissive);
+        mix(m.albedoTexture.data(), m.albedoTexture.size());
+        mix(m.emissiveTexture.data(), m.emissiveTexture.size());
+    }
+    return h;
+}
+
+} // namespace
+
 std::shared_ptr<const ProbeMeshScene::Model> ProbeMeshScene::model(const ModelData& data) {
-    if (auto found = m_models.find(&data); found != m_models.end()) return found->second;
+    const uint64_t materials = materialSignature(data);
+    if (auto found = m_models.find(&data); found != m_models.end() && found->second->materials == materials) return found->second;
     auto out = std::make_shared<Model>();
+    out->materials = materials;
+    const bool glows = std::any_of(data.materials.begin(), data.materials.end(), [](const ModelMaterial& m) { return m.emissive != glm::vec3(0.0f); });
     std::vector<glm::vec3> corners;
     bool any = false;
     for (const ModelMesh& mesh : data.meshes) {
@@ -72,6 +95,8 @@ std::shared_ptr<const ProbeMeshScene::Model> ProbeMeshScene::model(const ModelDa
         const ModelMaterial* mat = mesh.material < data.materials.size() ? &data.materials[mesh.material] : nullptr;
         const glm::vec3 base = mat ? mat->baseColor : glm::vec3(1.0f);
         const Image* tex = mat ? image(mat->albedoTexture) : nullptr;
+        const glm::vec3 glow = mat ? glm::max(mat->emissive, glm::vec3(0.0f)) : glm::vec3(0.0f);
+        const Image* glowTex = glow != glm::vec3(0.0f) ? image(mat->emissiveTexture) : nullptr;
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
             const ModelVertex* v[3];
             bool ok = true;
@@ -91,10 +116,15 @@ std::shared_ptr<const ProbeMeshScene::Model> ProbeMeshScene::model(const ModelDa
             if (tex) albedo *= tex->at((v[0]->uv + v[1]->uv + v[2]->uv) / 3.0f);
             // Nothing in the world reflects all the light it gets: kept under 0.9 so bounces settle.
             out->albedo.push_back(glm::clamp(albedo, glm::vec3(0.0f), glm::vec3(0.9f)));
+            if (glows) {
+                glm::vec3 e = glow;
+                if (glowTex) e *= glowTex->at((v[0]->uv + v[1]->uv + v[2]->uv) / 3.0f);
+                out->emissive.push_back(e);
+            }
         }
     }
     out->bvh.build(std::move(corners));
-    m_models[&data] = out;
+    m_models[&data] = out; // replaces one made before its materials changed
     return out;
 }
 
@@ -209,6 +239,9 @@ ProbeHit ProbeMeshScene::trace(const glm::vec3& origin, const glm::vec3& dir, fl
             n = len > 0.0f ? n / len : glm::vec3(0.0f, 1.0f, 0.0f);
             out.normal = glm::dot(n, dir) > 0.0f ? -n : n;
             out.albedo = in.model->albedo[h.triangle];
+            // A glowing triangle gives its light off its front (the side its winding faces; a mirroring
+            // placement keeps h.front right, as the model's own space has the winding).
+            out.emissive = h.front && !in.model->emissive.empty() ? in.model->emissive[h.triangle] : glm::vec3(0.0f);
         }
     }
     return out;

@@ -50,7 +50,9 @@ private:
 
     struct Model {
         TriangleBvh bvh;
-        std::vector<glm::vec3> albedo; // one per triangle
+        std::vector<glm::vec3> albedo;   // one per triangle
+        std::vector<glm::vec3> emissive; // one per triangle where any of its materials glows, else empty
+        uint64_t materials = 0;          // what its materials said (colours, glow, maps) when made: made again if that changes
         glm::vec3 lo{0.0f}, hi{0.0f};  // its own space
     };
     struct Instance {

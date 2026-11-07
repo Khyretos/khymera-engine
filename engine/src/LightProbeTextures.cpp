@@ -27,6 +27,28 @@ std::vector<uint16_t> packHalves(const LightProbeGrid& grid) {
     return half;
 }
 
+// The depth tiles as the image holds them: probe (x, y, z)'s tile at (x * tile, y * tile) of slice z, two halves a texel.
+std::vector<uint16_t> packDepth(const LightProbeGrid& grid, const VkExtent3D& extent) {
+    constexpr int tile = LightProbeGrid::kDepthTile;
+    const glm::ivec3 dims = grid.dims();
+    const std::vector<glm::vec2>& depth = grid.depthMoments();
+    std::vector<uint16_t> half(static_cast<size_t>(extent.width) * extent.height * extent.depth * 2, glm::packHalf1x16(0.0f));
+    for (int z = 0; z < dims.z; ++z)
+        for (int y = 0; y < dims.y; ++y)
+            for (int x = 0; x < dims.x; ++x) {
+                const size_t probe = static_cast<size_t>(x) + static_cast<size_t>(dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(dims.y) * static_cast<size_t>(z));
+                const glm::vec2* src = depth.data() + probe * LightProbeGrid::kDepthTileTexels;
+                for (int ty = 0; ty < tile; ++ty)
+                    for (int tx = 0; tx < tile; ++tx) {
+                        const size_t texel = (static_cast<size_t>(z) * extent.height + static_cast<size_t>(y * tile + ty)) * extent.width + static_cast<size_t>(x * tile + tx);
+                        const glm::vec2 m = src[ty * tile + tx];
+                        half[texel * 2] = glm::packHalf1x16(m.x);
+                        half[texel * 2 + 1] = glm::packHalf1x16(m.y);
+                    }
+            }
+    return half;
+}
+
 } // namespace
 
 LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGrid& grid) : m_device(device), m_dims(grid.dims()) {
@@ -107,6 +129,65 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     si.magFilter = si.minFilter = VK_FILTER_LINEAR; // the eight nearest probes, blended
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     VK_CHECK(vkCreateSampler(dev, &si, nullptr, &m_sampler));
+
+    // Probe visibility's depth tiles, where the grid has them and they fit this GPU's 3D images.
+    if (grid.hasVisibility()) {
+        VkPhysicalDeviceProperties props{};
+        vkGetPhysicalDeviceProperties(device.physicalDevice(), &props);
+        const uint32_t w = static_cast<uint32_t>(dims.x * LightProbeGrid::kDepthTile), h = static_cast<uint32_t>(dims.y * LightProbeGrid::kDepthTile);
+        const uint32_t limit = props.limits.maxImageDimension3D;
+        if (w <= limit && h <= limit && static_cast<uint32_t>(dims.z) <= limit) {
+            m_depthExtent = { w, h, static_cast<uint32_t>(dims.z) };
+            VkImageCreateInfo di = ii;
+            di.extent = m_depthExtent;
+            di.format = VK_FORMAT_R16G16_SFLOAT;
+            VK_CHECK(vmaCreateImage(device.allocator(), &di, &ai, &m_depthImage, &m_depthAlloc, nullptr));
+            const std::vector<uint16_t> packed = packDepth(grid, m_depthExtent);
+            Buffer depthStaging(device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+            depthStaging.upload(packed.data(), packed.size() * sizeof(uint16_t));
+            VkCommandBuffer dc = VK_NULL_HANDLE;
+            VK_CHECK(vkAllocateCommandBuffers(dev, &cai, &dc));
+            VK_CHECK(vkBeginCommandBuffer(dc, &bi));
+            copyDepth(dc, depthStaging, true);
+            VK_CHECK(vkEndCommandBuffer(dc));
+            submit.pCommandBuffers = &dc;
+            VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
+            VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+            vkFreeCommandBuffers(dev, device.commandPool(), 1, &dc);
+            VkImageViewCreateInfo vi{};
+            vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+            vi.image = m_depthImage;
+            vi.viewType = VK_IMAGE_VIEW_TYPE_3D;
+            vi.format = di.format;
+            vi.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+            VK_CHECK(vkCreateImageView(dev, &vi, nullptr, &m_depthView));
+            m_depthVersion = grid.depthVersion();
+        }
+    }
+}
+
+// The depth tiles from `staging` (already filled) into the image; `first`: it holds nothing yet (UNDEFINED).
+void LightProbeTextures::copyDepth(VkCommandBuffer cmd, Buffer& staging, bool first) {
+    VkImageMemoryBarrier b{};
+    b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = m_depthImage;
+    b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    b.oldLayout = first ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    b.srcAccessMask = first ? 0 : VK_ACCESS_SHADER_READ_BIT;
+    b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    const VkPipelineStageFlags readers = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+    vkCmdPipelineBarrier(cmd, first ? VkPipelineStageFlags(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT) : readers, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+    VkBufferImageCopy region{};
+    region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+    region.imageExtent = m_depthExtent;
+    vkCmdCopyBufferToImage(cmd, staging.handle(), m_depthImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, readers, 0, 0, nullptr, 0, nullptr, 1, &b);
 }
 
 void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid, uint32_t frame) {
@@ -143,10 +224,22 @@ void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid,
                              VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr,
                              0, nullptr, 1, &b);
     }
+    // The distances only when they changed (they follow the geometry, not the light).
+    if (m_depthImage && grid.hasVisibility() && grid.depthVersion() != m_depthVersion) {
+        const std::vector<uint16_t> packed = packDepth(grid, m_depthExtent);
+        if (m_depthStaging.size() <= frame) m_depthStaging.resize(frame + 1);
+        std::unique_ptr<Buffer>& ds = m_depthStaging[frame];
+        if (!ds) ds = std::make_unique<Buffer>(m_device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+        ds->upload(packed.data(), packed.size() * sizeof(uint16_t));
+        copyDepth(cmd, *ds, false);
+        m_depthVersion = grid.depthVersion();
+    }
 }
 
 LightProbeTextures::~LightProbeTextures() {
     VkDevice dev = m_device.device();
+    if (m_depthView) vkDestroyImageView(dev, m_depthView, nullptr);
+    if (m_depthImage) vmaDestroyImage(m_device.allocator(), m_depthImage, m_depthAlloc);
     if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
     for (int ch = 0; ch < 4; ++ch) {
         if (m_views[static_cast<size_t>(ch)]) vkDestroyImageView(dev, m_views[static_cast<size_t>(ch)], nullptr);

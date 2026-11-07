@@ -325,8 +325,48 @@ second or two, off screen too. Cost: the slice is CPU time; the GPU side is
 the same three 3D images. In a game the slice runs on a worker while the frame is drawn; when the next frame needs the world back it stops between two rays (the probe it was on keeps its old light), so a slow probe (long rays over big terrain) never holds a frame. `probes.info()` says `live`, `sweeps`, `probeMs` (the last slice's slowest probe) and `waitMs` (how long the frame last waited for the worker).
 Tests: `LightProbes.LiveProbesFollowTheSunAndGatherBounces`,
 `RelightingASliceLeavesTheRestAlone`, `AStoppedRelightLeavesTheProbeItWasOnAlone`. Not yet: a grid that follows the
-camera (one fixed box), probes traced on the GPU (ray query), lit by more
-than the sun, lamps and the sky (emissive surfaces).
+camera (one fixed box), probes traced on the GPU (ray query).
+
+**Probe visibility (ENG-F01, 2026-11-07).** A probe grid's old flaw: a point
+just inside a wall blends the probe on the other side of it, so a sunny
+yard's light leaks into the dark room next door (and a room's dark into
+the yard). As DDGI does (Majercik et al. 2019, "Dynamic Diffuse Global
+Illumination with Ray-Traced Irradiance Fields"), each probe now keeps how
+far its rays went: an octahedral tile of 8x8 texels (10x10 with its
+border), each the mean distance of the rays around that direction and
+the mean of its square (weighted cos^50, capped at 1.5 cells). A point
+farther from a probe than its rays usually got in that direction is
+behind something, so that probe counts less: Chebyshev's bound on the two
+moments, cubed, floored at 0.05; a probe facing away from the surface also
+counts less (((cos+1)/2)^2 + 0.2), and tiny weights are crushed so no
+probe glows through a thin wall. If every probe is cut, the plain blend
+comes back (nothing goes black). The distances come free with the rays a
+bake or a live sweep already traces; they are measured again only when
+the level's geometry changes (a live grid shares them between frames, so
+nothing is copied per frame), go up as one more 3D image (RG16F, 400 bytes
+a probe: 1.6 MB for a 16^3 grid, 13 MB at the 32^3 most) and are saved after the sun shares in
+`.kkprobes` (older files load without, and blend as before). On the GPU:
+one more texture fetch per probe per pixel, at the 8 probes the ambient
+already reads. Setting: "Keep light out of walls" (`graphics.probeVisibility`,
+on by default; `probes.visibility(on)`, `KKE_PROBE_VISIBILITY=0`). Tests:
+`LightProbes.VisibilityKeepsTheYardsLightOutOfTheRoom`,
+`TheDistancesAreSavedAndOldFilesLoadWithout`.
+
+**Glowing materials (ENG-F01, 2026-11-07).** glTF's emissive colour (times
+KHR_materials_emissive_strength) and emissive map are read into
+`ModelMaterial::emissive`/`emissiveTexture`; `models.glow(inst, material,
+{r,g,b})` sets one from Lua (Synty FBX packs have none in the file). The
+model shader adds the glow to the lit colour, so bloom makes it shine. A
+light probe's ray that hits the front of a glowing triangle takes its glow
+as light too (`ProbeScene::emissive`), so a lava floor, a neon sign or a
+lit screen lights the room around it through the probes, with bounces;
+the back of the triangle gives nothing. Setting: "Light from glowing
+things" (`graphics.glowLight`, 0..1, times the game's `probes.glow`); 0
+keeps the glow on screen but takes its light off the probes. Not yet: the
+hardware/software ray-traced reflections don't see the glow, nor do the
+screen-space GI's hits beyond what is on screen (on screen they do: the
+glow is in the colour they read). Tests: `LightProbes.AGlowingMeshLightsTheProbesInFrontOfIt`,
+`AMeshSceneSeesAMaterialStartGlowing`, `GltfAsset.ReadsTheGlowAndItsMap`.
 
 **Light portals (ENG-F17, 2026-10-31).** The live alternative to baking
 for interiors: `portal.add{pos, normal, width, height, room}` (Lua) or

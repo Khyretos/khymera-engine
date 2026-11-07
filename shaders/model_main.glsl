@@ -15,6 +15,7 @@ layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 layout(set = 2, binding = 1) uniform sampler2D normalTexture;    // tangent space, OpenGL (+Y up)
 layout(set = 2, binding = 2) uniform sampler2D roughnessTexture; // red channel
 layout(set = 2, binding = 3) uniform sampler2D metallicTexture;  // red channel
+layout(set = 2, binding = 4) uniform sampler2D emissiveTexture;  // sRGB, times pc.emissive (white when there is none)
 // Set 3: optional object-space overlay (Synty POLYGON Prototype's
 // *_Grid_* textures). Bound to a 1x1 white texture when off.
 layout(set = 3, binding = 0) uniform sampler2D overlayTexture;
@@ -24,6 +25,7 @@ layout(push_constant) uniform PushConstants {
     vec4 material;
     vec4 tint;
     vec4 keep;
+    vec4 emissive; // rgb: the material's glow (ModelMaterial::emissive, linear), 0 = none
 } pc;
 
 // keep.z = 1: a character (anything with a skeleton), which snow never settles on.
@@ -104,5 +106,6 @@ void main() {
         vec3 overlay = triplanarOverlay(fragOverlayPos, normalize(fragOverlayNormal), cellSize);
         albedo *= mix(vec3(1.0), overlay, pc.material.w);
     }
+    if (pc.emissive.r + pc.emissive.g + pc.emissive.b > 0.0) surfaceEmissive = pc.emissive.rgb * texture(emissiveTexture, fragUV).rgb;
     outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
 }

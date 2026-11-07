@@ -192,6 +192,10 @@ float specularAAKernel(vec3 normalWorld) {
 
 #ifndef KKE_COMPUTE
 vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 posWorld, vec4 posLightSpace, float specAAKernel);
+// Glow (ModelMaterial::emissive): what the surface gives off itself, linear. A shader with glowing
+// materials (model.frag) sets it before shading; shadeSurfaceAA adds it to the lit colour before
+// the fog, so a far neon sign fades into the haze like everything else.
+vec3 surfaceEmissive = vec3(0.0);
 #endif
 
 // What a lit opaque surface writes as its alpha (ENG-F02): 2 + smoothness.
@@ -435,7 +439,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
                  + reflected * envSpecular;
     if (lighting.gi.w > 0.5) return vec3(gi.a); // KKE_GI_VIEW=1: the visibility alone (grey: no light to bounce)
 
-    vec3 color = ambient + Lo;
+    vec3 color = ambient + Lo + surfaceEmissive;
     return applyFog(color, fragPosWorld);
 }
 #endif

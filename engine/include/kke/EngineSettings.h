@@ -72,6 +72,11 @@ struct EngineSettings {
         std::string shadowRays = "off";
         // Contact shadows (kke/ContactShadows.h): short sun shadows where things touch.
         bool contactShadows = true;
+        // Light probes (ENG-F01): probe visibility keeps their light from leaking through walls (a
+        // little GPU time where a game uses probes); glowLight: how much glowing materials light
+        // the rooms around them, 0 (off) .. 1 (as the game made them).
+        bool probeVisibility = true;
+        float glowLight = 1.0f;
         // How a scene drawn below render scale 1 reaches the screen (ENG-F14):
         // "auto" (FSR 3.1 where it runs, else FSR 2, else FSR 1), "fsr3", "fsr2", "fsr1" or "bilinear";
         // sharpness 0 (most) to 2 (none).

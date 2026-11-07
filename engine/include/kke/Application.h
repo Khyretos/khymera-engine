@@ -483,6 +483,18 @@ public:
     // Lit shaders use the probes (true, the default; KKE_LIGHT_PROBES=0 starts with false) or the sky's
     // ambient as if there were none: to compare the two on one scene. The probes stay baked.
     void setLightProbesShown(bool on) { m_lightProbesOn = on; }
+    // Probe visibility (ENG-F01, DDGI's depth test; docs/RENDERING_PRINCIPLES.md "Probe visibility"):
+    // on, each probe's light reaches only what its rays could see, so it no longer leaks through
+    // walls (bakes and live bounces weigh probes the same way). The graphics setting
+    // "probeVisibility", Lua probes.visibility(on); KKE_PROBE_VISIBILITY=0/1 overrides both.
+    void setLightProbeVisibility(bool on);
+    bool lightProbeVisibility() const { return m_probeVisibility; }
+    // How much glowing materials (ModelMaterial::emissive) light the probes: the game's scale (Lua
+    // probes.glow(scale)) times the player's (the graphics setting "glowLight", 0..1). 0: glow lights nothing.
+    void setGlowLight(float gameScale, float playerScale);
+    float glowLight() const { return m_glowLightGame * m_glowLightPlayer; }
+    float glowLightGame() const { return m_glowLightGame; }
+    float glowLightPlayer() const { return m_glowLightPlayer; }
     // Volumetric clouds (SkyLife::cloudVolume): starts making their noise on a worker thread
     // (about half a second of CPU), so it is ready when the first frame wants them. Lua's
     // sky.cloudVolume(> 0) calls it while the script loads; harmless to call again. Until the
@@ -837,6 +849,9 @@ private:
     SkySH m_bakeSky; // the sky's ambient this frame, for bakes
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
     bool m_lightProbesOn = true;
+    bool m_probeVisibility = true;
+    std::optional<bool> m_probeVisibilityEnv; // KKE_PROBE_VISIBILITY
+    float m_glowLightGame = 1.0f, m_glowLightPlayer = 1.0f;
     bool m_probeAuto = false;
     ProbeBakeSettings m_probeAutoSettings;
     uint64_t m_probeBakedScene = 0;  // the scene's signature when the last bake started

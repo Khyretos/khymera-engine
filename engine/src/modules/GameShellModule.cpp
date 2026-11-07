@@ -890,6 +890,19 @@ void GameShellModule::buildPage() {
         weatherRow("3D clouds", &s.graphics.cloudVolume);
         lockLast();
         weatherRow("Sunset glow on clouds", &s.graphics.cloudGlow);
+        // Light probes (ENG-F01): where a game uses them. Visibility costs a little GPU time; glow light none.
+        heading("LIGHT");
+        {
+            Row r;
+            r.kind = Row::Kind::Toggle;
+            r.label = "Keep light out of walls";
+            r.b = [&s] { return &s.graphics.probeVisibility; };
+            r.onChange = changed;
+            addRow(std::move(r));
+            lockLast();
+        }
+        weatherRow("Light from glowing things", &s.graphics.glowLight);
+        lockLast();
         // Variable-rate shading (ENG-F06): only where the GPU has a shading-rate image.
         {
             static const char* const modes[] = { "game", "off", "foveated", "adaptive", "both" };

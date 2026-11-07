@@ -157,8 +157,11 @@ public:
     // model_feedback.frag writes; VK_NULL_HANDLE: a placeholder nothing writes.
     void setTextureFeedback(VkBuffer buffer) { m_textureFeedback = buffer; }
     // Light probes (ENG-F15, LightProbeTextures): red, green, blue and the sun share, or null views for none.
-    void setLightProbes(const std::array<VkImageView, 4>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims) {
+    // `depth`: probe visibility's depth tiles (binding 25, ENG-F01), or null: the probes blend without it.
+    void setLightProbes(const std::array<VkImageView, 4>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims,
+                        VkImageView depth = VK_NULL_HANDLE) {
         m_probes = views;
+        m_probeDepth = depth;
         m_probeSampler = sampler;
         m_probeMin = min;
         m_probeCell = cell;
@@ -266,6 +269,7 @@ private:
     glm::vec2 m_contactSize{0.0f};
     float m_contactSlack = 0.03f;
     std::array<VkImageView, 4> m_probes{};
+    VkImageView m_probeDepth = VK_NULL_HANDLE;
     VkImageView m_cloudShape = VK_NULL_HANDLE, m_cloudDetail = VK_NULL_HANDLE;
     VkSampler m_cloudSampler = VK_NULL_HANDLE;
     VkImageView m_cloudImage = VK_NULL_HANDLE;

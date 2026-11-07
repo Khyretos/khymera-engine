@@ -369,6 +369,16 @@ void ScriptModule::bindModels() {
         models->setTint(owned(L, 1, "models.tint"), ScriptVM::toVec3(L, 2, glm::vec3(1.0f)));
         return 0;
     });
+    // models.glow(inst, material, {r,g,b}[, texture]): that material of the instance's model
+    // glows (linear colour times strength, {0,0,0} = off; "" = every material). Every copy of
+    // the model changes with it. Returns how many materials changed.
+    vm.registerFunction("models", "glow", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.glow");
+        const char* material = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
+        const char* texture = lua_isstring(L, 4) ? lua_tostring(L, 4) : "";
+        lua_pushinteger(L, models->setGlow(models->instanceModel(inst), material, ScriptVM::toVec3(L, 3, glm::vec3(0.0f)), texture));
+        return 1;
+    });
     vm.registerFunction("models", "visible", [models, owned](lua_State* L) {
         models->setVisible(owned(L, 1, "models.visible"), lua_toboolean(L, 2));
         return 0;
@@ -2179,6 +2189,21 @@ void ScriptModule::bindWindow() {
     vm.registerFunction("probes", "show", [this](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) m_app->setLightProbesShown(lua_toboolean(L, 1) != 0);
         lua_pushboolean(L, m_app->lightProbesShown());
+        return 1;
+    });
+    // probes.visibility([on]) -> on: probe visibility (ENG-F01): each probe lights only what its rays
+    // could see, so light stays out of walls. On by default; the player's "Keep light out of walls"
+    // setting (graphics.probeVisibility) sets it too.
+    vm.registerFunction("probes", "visibility", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) m_app->setLightProbeVisibility(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, m_app->lightProbeVisibility());
+        return 1;
+    });
+    // probes.glow([scale]) -> scale: how much glowing materials light the probes (1 as they are, 0 not
+    // at all, up to 16), times the player's "Light from glowing things" setting (graphics.glowLight).
+    vm.registerFunction("probes", "glow", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) m_app->setGlowLight(static_cast<float>(luaL_checknumber(L, 1)), m_app->glowLightPlayer());
+        lua_pushnumber(L, m_app->glowLightGame());
         return 1;
     });
     vm.registerFunction("probes", "clear", [this](lua_State*) {

@@ -274,6 +274,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         updateSceneDepthReadable(); // on by default: the march reads the depth
     }
     if (const char* env = dev::env("KKE_LIGHT_PROBES"); env && *env) m_lightProbesOn = env[0] != '0';
+    if (const char* env = dev::env("KKE_PROBE_VISIBILITY"); env && *env) { // probe visibility (ENG-F01): that, whatever the settings say
+        m_probeVisibilityEnv = env[0] != '0';
+        m_probeVisibility = *m_probeVisibilityEnv;
+    }
     // Volumetric clouds marched by the sky at full resolution instead of the half-resolution cloud pass (to compare).
     if (const char* env = dev::env("KKE_CLOUDS_FULL_RES"); env && env[0] == '1') m_cloudsFullRes = true;
     if (const char* env = dev::env("KKE_UPSCALER"); env && *env) {
@@ -1893,7 +1897,7 @@ void Application::run() {
                 if (m_lightProbeTextures && m_lightProbesOn)
                     drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2), m_lightProbeTextures->view(3) },
                                                           m_lightProbeTextures->sampler(), m_lightProbeGrid.min(), m_lightProbeGrid.cell(),
-                                                          m_lightProbeGrid.dims());
+                                                          m_lightProbeGrid.dims(), m_probeVisibility ? m_lightProbeTextures->depthView() : VK_NULL_HANDLE);
                 else
                     drawViews[i].lighting->setLightProbes({}, VK_NULL_HANDLE, glm::vec3(0.0f), glm::vec3(1.0f), glm::ivec3(1));
                 if (i == 0 && refractOn) drawViews[i].lighting->setBehind(m_behindPass->image(), m_behindPass->sampler(), m_behindPass->size());
@@ -2380,6 +2384,7 @@ void Application::probeGeometry(ProbeScene& scene, size_t* triangles, bool reuse
     meshes->build();
     if (triangles) *triangles = meshes->triangles();
     m_probeMeshes = meshes;
+    scene.geometry = probeSceneSignature(false); // live probes measure their distances again when this changes
     // The static level only: what moves would bake into the light where it stood.
     const RigidWorld* world = bodies ? &bodies->world() : nullptr;
     auto albedo = std::make_shared<std::unordered_map<uint32_t, glm::vec3>>();
@@ -2409,6 +2414,7 @@ void Application::probeLights(ProbeScene& scene) const {
     for (const Light& l : m_lighting.manyLights) lamp(l);
     const SkySH sky = m_bakeSky;
     scene.sky = [sky](const glm::vec3& d) { return sky.irradiance(d); };
+    scene.emissive = glowLight();
     scene.toSun = glm::vec3(0.0f, 1.0f, 0.0f);
     scene.sun = glm::vec3(0.0f);
     const Light& sun = m_lighting.lights[0];
@@ -2422,6 +2428,7 @@ bool Application::bakeLightProbes(const ProbeBakeSettings& settings) {
     if (!getModule<RigidBodyModule>() && !getModule<ModelModule>()) return false;
     auto bake = std::make_unique<LightProbeBake>();
     bake->settings = settings;
+    bake->settings.visibility = m_probeVisibility; // the bounces weigh probes as the shaders will
     size_t triangles = 0;
     probeGeometry(bake->scene, &triangles);
     probeLights(bake->scene);
@@ -2449,7 +2456,9 @@ void Application::setLightProbeAutoBake(bool on, const ProbeBakeSettings& settin
 uint64_t Application::probeSceneSignature(bool withLights) const {
     uint64_t h = hash64("kke.probes", 10);
     auto mix = [&h](const void* p, size_t n) { h = hash64(p, n, h); };
-    if (auto* models = const_cast<Application*>(this)->getModule<ModelModule>())
+    if (auto* models = const_cast<Application*>(this)->getModule<ModelModule>()) {
+        const uint64_t materials = models->materialVersion(); // a material set glowing (models.glow)
+        mix(&materials, sizeof materials);
         for (ModelModule::InstanceId id : models->instanceIds()) {
             if (!models->instanceVisible(id)) continue;
             const ModelData* d = models->model(models->instanceModel(id));
@@ -2458,6 +2467,7 @@ uint64_t Application::probeSceneSignature(bool withLights) const {
             mix(&id, sizeof id);
             mix(&t, sizeof t);
         }
+    }
     auto light = [&](const Light& l) {
         if (!l.enabled) return;
         mix(&l.isDirectional, sizeof l.isDirectional);
@@ -2576,6 +2586,7 @@ void Application::joinLiveLightProbes() {
     // A new bake or a loaded grid while it ran: its light belongs to the old one.
     if (!slice || slice->grid.dims() != m_lightProbeGrid.dims() || slice->grid.min() != m_lightProbeGrid.min()) return;
     m_lightProbeGrid = std::move(slice->grid);
+    m_lightProbeGrid.applyPendingDepth(); // distances measured again while the worker shared them
     live.next = slice->next;
     live.sweeps += slice->sweeps;
     if (slice->done > 0) live.upload = true;
@@ -2603,6 +2614,7 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
     if (!m_liveProbes) m_liveProbes = std::make_unique<LiveLightProbes>();
     LiveLightProbes& live = *m_liveProbes;
     live.settings = settings;
+    live.settings.visibility = m_probeVisibility;
     live.keep = std::clamp(keep, 0.0f, 0.99f);
     live.budgetMs = std::clamp(budgetMs, 0.1f, 16.0f);
     probeGeometry(live.scene, nullptr, true); // the bake's models, just gathered
@@ -2685,10 +2697,23 @@ void Application::stepLiveLightProbes(float dt) {
     if (done > 0) live.upload = true;
 }
 
+void Application::setLightProbeVisibility(bool on) {
+    m_probeVisibility = m_probeVisibilityEnv ? *m_probeVisibilityEnv : on;
+    joinLiveLightProbes();
+    m_lightProbeGrid.setUseVisibility(m_probeVisibility);
+    if (m_liveProbes) m_liveProbes->settings.visibility = m_probeVisibility;
+}
+
+void Application::setGlowLight(float gameScale, float playerScale) {
+    m_glowLightGame = std::isfinite(gameScale) ? std::clamp(gameScale, 0.0f, 16.0f) : 1.0f;
+    m_glowLightPlayer = std::isfinite(playerScale) ? std::clamp(playerScale, 0.0f, 1.0f) : 1.0f;
+}
+
 void Application::setLightProbes(LightProbeGrid grid) {
     joinLiveLightProbes();
     if (m_lightProbeTextures) m_renderer->retire(std::move(m_lightProbeTextures)); // frames in flight may still read them
     m_lightProbeGrid = std::move(grid);
+    m_lightProbeGrid.setUseVisibility(m_probeVisibility);
     if (!m_lightProbeGrid.empty()) m_lightProbeTextures = std::make_unique<LightProbeTextures>(m_renderer->device(), m_lightProbeGrid);
 }
 

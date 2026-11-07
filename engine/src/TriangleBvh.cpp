@@ -171,7 +171,8 @@ TriangleBvh::Hit TriangleBvh::intersect(const glm::vec3& origin, const glm::vec3
                 glm::vec3 nrm = glm::cross(e1, e2);
                 const float len = glm::length(nrm);
                 nrm = len > 0.0f ? nrm / len : glm::vec3(0, 1, 0);
-                best.normal = glm::dot(nrm, dir) > 0.0f ? -nrm : nrm;
+                best.front = glm::dot(nrm, dir) < 0.0f;
+                best.normal = best.front ? nrm : -nrm;
             }
             continue;
         }

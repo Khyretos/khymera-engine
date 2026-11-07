@@ -6,7 +6,9 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -32,6 +34,9 @@ struct ProbeHit {
     float distance = 0.0f;
     glm::vec3 normal{0.0f, 1.0f, 0.0f}; // faces the ray's origin
     glm::vec3 albedo{-1.0f};             // < 0: ProbeBakeSettings::albedo
+    // The light the surface gives off itself (linear radiance: a glowing material's emissive
+    // colour times its strength). It reaches the probe as it is, like the sky's; 0 for most.
+    glm::vec3 emissive{0.0f};
 };
 
 struct ProbeScene {
@@ -47,6 +52,11 @@ struct ProbeScene {
         float range = 0.0f;    // as kke::Light::range: 0 = everywhere, else fading to nothing there
     };
     std::vector<Lamp> lamps;
+    // How much glowing surfaces (ProbeHit::emissive) light the probes: 1 as they are, 0 not at all.
+    float emissive = 1.0f;
+    // What the geometry the rays see was gathered from (Application: probeSceneSignature). Live
+    // probes measure their ray distances again (probe visibility) only when this has changed since.
+    uint64_t geometry = 0;
 };
 
 struct ProbeBakeSettings {
@@ -56,12 +66,26 @@ struct ProbeBakeSettings {
     int bounces = 2;        // 1: the sky, and the sun on what the rays hit; 2+: the light on those from the probes too
     float albedo = 0.45f;   // what surfaces reflect when trace() doesn't say
     float maxDistance = 200.0f;
+    // Probe visibility (ENG-F01, as DDGI does it): each probe keeps how far its rays went in every
+    // direction, and a point the probe can't see (behind a wall from it) takes little of its light.
+    // Here: whether the bake's bounces weigh probes so (irradiance()); the distances are always kept.
+    bool visibility = true;
     static constexpr int kMaxProbes = 32 * 32 * 32;
 };
 
 class LightProbeGrid {
 public:
     using Coeffs = std::array<glm::vec3, 4>; // c0 (constant), c1 (y), c2 (z), c3 (x): SkySH's first four
+
+    // Probe visibility (ENG-F01, DDGI's depth moments): every probe keeps, in an octahedral tile of
+    // kDepthTile x kDepthTile texels (kDepthTexels across inside a one-texel border, as the GPU image
+    // holds it), the mean distance its rays went around that texel's direction and the mean of its
+    // square, both capped at depthRange(). A point farther from the probe than its rays usually got
+    // in that direction is likely behind something: Chebyshev's inequality says how likely.
+    static constexpr int kDepthTexels = 8;
+    static constexpr int kDepthTile = kDepthTexels + 2;
+    static constexpr int kDepthTileTexels = kDepthTile * kDepthTile;
+    using DepthTile = std::array<glm::vec2, kDepthTileTexels>;
 
     bool empty() const { return m_probes.empty(); }
     glm::ivec3 dims() const { return m_dims; }
@@ -101,9 +125,32 @@ public:
                         const std::atomic<bool>* cancel = nullptr);
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
 
-    // Trilinear between the eight nearest probes (clamped to the box):
-    // what shaders/lighting_ubo.glsl probeIrradiance() gives on the GPU.
+    // Trilinear between the eight nearest probes (clamped to the box): what
+    // shaders/lighting_ubo.glsl ambientAt() gives on the GPU. With visibility
+    // (useVisibility() and the grid has distances) each probe is also weighed
+    // by how well it sees the point and faces it, as the shader does when
+    // probes.visibility is on.
     glm::vec3 irradiance(const glm::vec3& position, const glm::vec3& normal) const;
+
+    // Probe visibility's data (above): kDepthTileTexels per probe, in probe order; empty when the
+    // grid has none (loaded from a file from before it).
+    const std::vector<glm::vec2>& depthMoments() const;
+    bool hasVisibility() const { return m_depth && m_depth->size() == m_probes.size() * kDepthTileTexels; }
+    float depthRange() const { return 1.5f * glm::length(m_cell); }
+    // Goes up every time the distances change (the GPU copy is sent again only then).
+    uint64_t depthVersion() const { return m_depthVersion; }
+    // Whether irradiance() and sunShareAt() weigh by visibility (ProbeBakeSettings::visibility).
+    void setUseVisibility(bool on) { m_useVisibility = on; }
+    bool useVisibility() const { return m_useVisibility; }
+    // How much of probe `probe`'s light reaches `point` past what is between them: 1 in the open, down
+    // towards 0 behind a wall (Chebyshev's bound on its distances there). 1 without visibility data.
+    float visibility(size_t probe, const glm::vec3& point) const;
+    // Live probes relit on a worker leave their new distances here while the grid shares them with
+    // the main thread's; this applies them (call it on the grid's only owner).
+    void applyPendingDepth();
+    // Octahedral mapping of a unit direction to [0,1]^2 and back (the shader's octEncode/octDecode).
+    static glm::vec2 octEncode(const glm::vec3& dir);
+    static glm::vec3 octDecode(const glm::vec2& uv);
     static glm::vec3 evaluate(const Coeffs& c, const glm::vec3& n);
 
     // A small binary file (.kkprobes): dims, min, cell, then the probes.
@@ -116,9 +163,26 @@ public:
 private:
     // One probe's light from `dirs` (bakeRange's rays); `inside`: most rays start in a solid.
     // `cancel` set while it traces: it stops and `cancelled` is true (the result means nothing).
+    // `distances` (dirs.size()): how far each ray went (capped at depthRange()), for the probe's visibility.
     Coeffs traceProbe(size_t i, const ProbeScene& scene, const ProbeBakeSettings& s, const std::vector<glm::vec3>& dirs, int bounce,
-                      const LightProbeGrid* previous, bool& inside, float& sunShare, const std::atomic<bool>* cancel = nullptr,
+                      const LightProbeGrid* previous, bool& inside, float& sunShare, float* distances, const std::atomic<bool>* cancel = nullptr,
                       bool* cancelled = nullptr) const;
+    // The depth tile of probe i from its rays' distances (all 0: inside a solid).
+    DepthTile depthTile(const std::vector<glm::vec3>& dirs, const float* distances, bool inside);
+    void storeDepth(size_t i, const DepthTile& tile); // directly, or pending while the distances are shared
+    // For each texel of a depth tile, the rays that count towards it and their weights (built once per ray count).
+    struct DepthGather {
+        int rays = 0;
+        std::array<std::vector<std::pair<uint32_t, float>>, kDepthTileTexels> texels;
+    };
+    std::shared_ptr<const DepthGather> m_gather;
+    std::shared_ptr<std::vector<glm::vec2>> m_depth;             // kDepthTileTexels per probe; shared by copies until written
+    std::vector<std::pair<uint32_t, DepthTile>> m_pendingDepth;  // written while shared (applyPendingDepth)
+    std::vector<uint64_t> m_depthGeometry;                       // per probe: ProbeScene::geometry its distances were measured in
+    uint64_t m_depthVersion = 0;
+    bool m_useVisibility = true;
+    // irradiance() and sunShareAt()'s eight weights at `position` (normal: the surface's, for the facing term).
+    void weights(const glm::vec3& position, const glm::vec3* normal, std::array<size_t, 8>& probes, std::array<float, 8>& w) const;
     // directions(rays), kept: relightRange is called a probe at a time.
     std::vector<glm::vec3> m_dirs;
     size_t index(int x, int y, int z) const {

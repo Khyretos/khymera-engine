@@ -22,6 +22,7 @@ public:
         glm::vec3 normal{0.0f, 1.0f, 0.0f}; // geometric, facing the ray's origin
         uint32_t triangle = 0;               // index in the order given to build()
         glm::vec2 barycentric{0.0f};         // of corners 1 and 2
+        bool front = true;                   // the ray met the side its corners wind counter-clockwise round (its front)
     };
 
     // `corners`: three per triangle.
