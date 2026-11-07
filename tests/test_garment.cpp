@@ -4,6 +4,7 @@
 #include "kke/HumanPack.h"
 #include "kke/RigidWorld.h"
 
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -334,5 +335,85 @@ TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
     EXPECT_LT(gap, 0.01f);
     EXPECT_LT(deepest, 0.01f) << "the shirt stays out of the body";
     EXPECT_GT(lowest, m.hipY - 0.2f) << "it stays on the shoulders";
+    colliders.remove(w);
+}
+
+TEST(Garment, TheShirtFollowsTheArmsDown) {
+    namespace fs = std::filesystem;
+    const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
+    if (!fs::exists(path)) GTEST_SKIP() << "assets/humans/makehuman.kkhpack missing";
+    const kke::HumanPack pack = kke::HumanPack::load(path.string());
+    kke::Human human(pack);
+    const kke::Human::Bake bake = human.bake();
+    const kke::ModelData& model = bake.model;
+    const std::vector<glm::mat4> dressing = kke::dressingPose(model);
+    std::vector<glm::mat4> rest;
+    for (const kke::ModelBone& b : model.bones) rest.push_back(b.localRest);
+    std::vector<glm::mat4> skin = kke::computeSkinMatrices(model, dressing);
+    const kke::BodyMeasures m = kke::measureBody(model, skin);
+    kke::RigidWorld::Settings st;
+    st.threads = 0;
+    kke::RigidWorld w(st);
+    const std::vector<kke::BodyProxy> proxies = kke::fitBodyProxies(model);
+    kke::BodyProxyColliders colliders;
+    colliders.create(w, proxies, glm::mat4(1.0f), skin);
+    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", m), 0.02f);
+    const std::vector<glm::vec3> sewn = kke::sewGarment(w, g);
+    kke::ClothDesc d;
+    d.mesh = kke::weldGarment(g, sewn);
+    d.fabric = kke::clothFabric("cotton");
+    kke::skinGarment(d, model, dressing);
+    ASSERT_EQ(d.skin.size(), d.mesh.positions.size());
+    ASSERT_EQ(d.bindPose.size(), model.bones.size());
+    const auto shirt = w.addCloth(d);
+    // Arms down from the T to the rest pose (MakeHuman's A) in a second, then a second more.
+    auto pose = [&](float k) {
+        std::vector<glm::mat4> l(rest.size());
+        for (size_t i = 0; i < rest.size(); ++i) {
+            if (dressing[i] == rest[i]) {
+                l[i] = rest[i];
+                continue;
+            }
+            const glm::quat a = glm::quat_cast(glm::mat3(dressing[i])), b = glm::quat_cast(glm::mat3(rest[i]));
+            l[i] = glm::mat4_cast(glm::slerp(a, b, k));
+            l[i][3] = glm::mix(dressing[i][3], rest[i][3], k);
+        }
+        return l;
+    };
+    auto worlds = [&](const std::vector<glm::mat4>& l) {
+        std::vector<glm::mat4> wm(l.size());
+        for (size_t i = 0; i < l.size(); ++i) wm[i] = model.bones[i].parent >= 0 ? wm[size_t(model.bones[i].parent)] * l[i] : l[i];
+        return wm;
+    };
+    float deepest = 0.0f;
+    std::vector<glm::vec3> p, a(proxies.size()), b(proxies.size());
+    for (int i = 1; i <= 120; ++i) {
+        const float k = std::min(1.0f, float(i) / 60.0f);
+        const std::vector<glm::mat4> l = pose(k * k * (3.0f - 2.0f * k));
+        skin = kke::computeSkinMatrices(model, l);
+        colliders.update(w, glm::mat4(1.0f), skin, 1.0f / 60.0f);
+        w.setClothJoints(shirt, worlds(l));
+        w.step(1.0f / 60.0f);
+        if (i % 10 != 0) continue;
+        w.clothPositions(shirt, p);
+        for (size_t q = 0; q < proxies.size(); ++q) kke::placeBodyProxy(proxies[q], glm::mat4(1.0f), skin, a[q], b[q]);
+        for (const glm::vec3& v : p)
+            for (size_t q = 0; q < proxies.size(); ++q) {
+                const glm::vec3 ab = b[q] - a[q];
+                const float l2 = glm::dot(ab, ab);
+                const float t = l2 > 0.0f ? std::clamp(glm::dot(v - a[q], ab) / l2, 0.0f, 1.0f) : 0.0f;
+                deepest = std::max(deepest, proxies[q].radius - glm::length(v - (a[q] + t * ab)));
+            }
+    }
+    // Where the sleeves are: their lowest point should now be well under the shoulders.
+    float lowestSleeve = 9.0f, lowest = 9.0f;
+    for (const glm::vec3& v : p) {
+        lowest = std::min(lowest, v.y);
+        if (std::fabs(v.x) > m.chestHalfWidth + 0.08f) lowestSleeve = std::min(lowestSleeve, v.y);
+    }
+    std::printf("arms down: deepest %.1f mm into the body, sleeves down to %.2f m (shoulders %.2f), hem %.2f m\n", 1000.0f * deepest, lowestSleeve, m.shoulder.y, lowest);
+    EXPECT_LT(deepest, 0.015f) << "the shirt stays out of the body as the arms come down";
+    EXPECT_LT(lowestSleeve, m.shoulder.y - 0.1f) << "the sleeves came down with the arms";
+    EXPECT_GT(lowest, m.hipY - 0.25f) << "still on";
     colliders.remove(w);
 }

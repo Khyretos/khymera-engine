@@ -139,6 +139,14 @@ std::vector<glm::mat4> dressingPose(const ModelData& model);
 // MakeHuman's bone names; a body it can't read gives the defaults.
 BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& skin);
 
+// Wearing it: the garment's vertices skinned to the bones of the skin
+// nearest each (in the dressing pose `dressingSkin`), so it goes where the
+// body goes, free to hang and swing `looseness` m (plus how far off the
+// skin it already is) round where the bones put it. Fills d.skin and
+// d.bindPose (the bones' world matrices in the dressing pose); every
+// frame, setClothJoints() with the bones' world matrices now.
+void skinGarment(ClothDesc& d, const ModelData& model, const std::vector<glm::mat4>& dressingLocals, float looseness = 0.03f);
+
 // Ready-made patterns to start from: "tshirt", "skirt", "tube" (a plain
 // tube: a sleeve, a scarf), cut to `body` (the defaults: an adult about
 // 1.75 m tall), placed round it in the dressing pose. Unknown names give

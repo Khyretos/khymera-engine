@@ -517,6 +517,65 @@ BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& s
     return m;
 }
 
+void skinGarment(ClothDesc& d, const ModelData& model, const std::vector<glm::mat4>& dressingLocals, float looseness) {
+    if (dressingLocals.size() != model.bones.size()) return;
+    const std::vector<glm::mat4> skin = computeSkinMatrices(model, dressingLocals);
+    d.bindPose.resize(model.bones.size());
+    for (size_t i = 0; i < model.bones.size(); ++i)
+        d.bindPose[i] = model.bones[i].parent >= 0 ? d.bindPose[size_t(model.bones[i].parent)] * dressingLocals[i] : dressingLocals[i];
+    // The body's skin in the dressing pose, in cells for the nearest search.
+    struct Point {
+        glm::vec3 p;
+        const ModelVertex* v;
+    };
+    std::vector<Point> body;
+    for (const ModelMesh& mesh : model.meshes) {
+        if (!mesh.skinned) continue;
+        for (const ModelVertex& v : mesh.vertices) {
+            glm::vec3 p, n;
+            skinVertex(v, skin, p, n);
+            body.push_back({ p, &v });
+        }
+    }
+    if (body.empty()) return;
+    const float cell = 0.05f;
+    auto key = [&](const glm::vec3& p) {
+        const glm::ivec3 c = glm::ivec3(glm::floor(p / cell));
+        return (uint64_t(uint32_t(c.x) & 0x1FFFFF) << 42) | (uint64_t(uint32_t(c.y) & 0x1FFFFF) << 21) | uint64_t(uint32_t(c.z) & 0x1FFFFF);
+    };
+    std::unordered_map<uint64_t, std::vector<uint32_t>> cells;
+    for (uint32_t i = 0; i < body.size(); ++i) cells[key(body[i].p)].push_back(i);
+    d.skin.assign(d.mesh.positions.size(), ClothDesc::SkinVertex{});
+    for (size_t i = 0; i < d.mesh.positions.size(); ++i) {
+        const glm::vec3 q = d.mesh.positions[i];
+        float best = 1e30f;
+        const Point* near = nullptr;
+        // Rings of cells outwards until one has a point (and one ring more:
+        // the nearest can be in the next).
+        for (int r = 0, found = -1; r < 40 && (found < 0 || r <= found + 1); ++r)
+            for (int x = -r; x <= r; ++x)
+                for (int y = -r; y <= r; ++y)
+                    for (int z = -r; z <= r; ++z) {
+                        if (std::max(std::abs(x), std::max(std::abs(y), std::abs(z))) != r) continue;
+                        auto it = cells.find(key(q + cell * glm::vec3(x, y, z)));
+                        if (it == cells.end()) continue;
+                        for (uint32_t k : it->second) {
+                            const float d2 = glm::dot(body[k].p - q, body[k].p - q);
+                            if (d2 < best) {
+                                best = d2;
+                                near = &body[k];
+                                if (found < 0) found = r;
+                            }
+                        }
+                    }
+        if (!near) continue;
+        ClothDesc::SkinVertex& s = d.skin[i];
+        s.joints = near->v->joints;
+        s.weights = near->v->weights;
+        s.maxDistance = std::sqrt(best) + std::max(0.0f, looseness);
+    }
+}
+
 GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b) {
     GarmentPattern g;
     g.name = name;
