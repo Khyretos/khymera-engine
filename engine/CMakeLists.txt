@@ -545,6 +545,10 @@ target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 # tinybvh (MIT, vendored headers, external/tinybvh/KKE_VENDORED.md): BVH builds
 # for software ray tracing in src/SoftwareBvh.cpp. SYSTEM: its warnings are not ours.
 target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../external/tinybvh)
+# HFSM2 (MIT, one vendored header, external/hfsm2/KKE_VENDORED.md): the compile-time
+# state machine for game C++ whose machine never changes shape (docs/STATE_MACHINES.md).
+# PUBLIC so games and modules can #include <hfsm2/machine.hpp>. SYSTEM: its warnings are not ours.
+target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../external/hfsm2/include)
 
 target_link_libraries(kke_engine PUBLIC
     volk

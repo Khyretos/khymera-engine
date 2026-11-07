@@ -84,6 +84,7 @@ add "AMD FEMFX" "$repo/external/FEMFX"
 add "bc7enc" "$repo/external/bc7enc"
 add "cgltf" "$repo/external/cgltf"
 add "HarfBuzz" "$repo/external/harfbuzz"
+add "HFSM2" "$repo/external/hfsm2"
 add "RmlUi HarfBuzz font engine" "$repo/external/rmlui-harfbuzz"
 # external/tracy is not listed: KKE_ENABLE_TRACY cannot be on in a shipping build (cmake/tracy.cmake).
 add "tinybvh" "$repo/external/tinybvh"
