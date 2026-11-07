@@ -69,6 +69,7 @@ constexpr ImWchar kNerdRanges[] = { 0xE0A0, 0xE0D7, 0xE300, 0xE3E3, 0xE5FA, 0xE6
 constexpr ImWchar kCodiconRanges[] = { 0xEA60, 0xEC1E, 0 };
 
 TextFace g_face = TextFace::Inter;
+float g_barIconPx = 16.0f;
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
 
 // The icon colour now, faded like text inside BeginDisabled().
@@ -118,6 +119,16 @@ void mergeIcons(const char* file, float px, const ImWchar* ranges, float sizeSca
     cfg.GlyphMinAdvanceX = std::round(px * 1.25f);
     cfg.GlyphOffset = ImVec2(0.0f, std::round(px * offsetY));
     ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), std::round(px * sizeScale), &cfg, ranges);
+}
+
+// An icon font on its own (no text), baked at the one size it is drawn at.
+ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
+    if (!exists(file)) return nullptr;
+    ImFontConfig cfg;
+    cfg.OversampleH = 1;
+    cfg.OversampleV = 1;
+    cfg.PixelSnapH = true;
+    return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, ranges);
 }
 
 void theme(float scale) {
@@ -243,6 +254,7 @@ ImVec2 contentSize(Icon ic, const char* label) {
 } // namespace
 
 void setTextFace(TextFace face) { g_face = face; }
+float barIconSize() { return g_barIconPx; }
 TextFace textFace() { return g_face; }
 
 void setup(float scale, bool linear) {
@@ -273,6 +285,10 @@ void setup(float scale, bool linear) {
     make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f, false);
     make(Font::Heading, headFile, std::round(px * 1.2f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
     make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
+    // Codicons are drawn on a 16-pixel grid: at 16 px (times the UI scale)
+    // their lines land on whole pixels.
+    g_barIconPx = std::round(16.0f * scale);
+    if (g_fonts[size_t(Font::Ui)]) g_fonts[size_t(Font::Bar)] = addIcons("SymbolsNerdFontMono-Regular.ttf", g_barIconPx, kNerdRanges);
     if (!g_fonts[size_t(Font::Ui)]) {
         ImFontConfig fallback;
         fallback.SizePixels = std::round(13.0f * scale);

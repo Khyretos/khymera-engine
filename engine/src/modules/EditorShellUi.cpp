@@ -169,8 +169,11 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
         dl->AddRectFilled(at, ImVec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
         dl->AddRectFilled(at, ImVec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
     }
-    ImFont* f = ui::fontFor(icon.set);
-    const float fs = std::round(ImGui::GetFontSize() * 1.45f);
+    // Codicons from the bar's own font, drawn at the size they were baked
+    // at: scaling a baked glyph up blurs it.
+    const bool own = icon.set == ui::IconSet::Nerd && ui::font(ui::Font::Bar) != ImGui::GetFont();
+    ImFont* f = own ? ui::font(ui::Font::Bar) : ui::fontFor(icon.set);
+    const float fs = own ? ui::barIconSize() : ImGui::GetFontSize();
     const ui::Utf8 g = ui::utf8(icon);
     const ImVec2 sz = f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s);
     const uint32_t tint = active ? ui::colour(hue) : hovered ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
@@ -839,7 +842,7 @@ void EditorModule::menuBar() {
 }
 
 void EditorModule::activityBar() {
-    const float side = std::round(ImGui::GetFontSize() * 3.0f);
+    const float side = std::round(ui::barIconSize() * 2.25f); // 36 px at scale 1, the icon 16
     ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));

@@ -23,6 +23,11 @@ struct Icon {
     uint32_t code = 0; // 0: no icon
 };
 
+// The activity bar's icon size in pixels (16 at scale 1, codicons' own grid).
+// Draw Font::Bar at exactly this size: any other size scales the baked
+// glyphs and blurs them.
+float barIconSize();
+
 enum class Font : uint8_t {
     // "Text" is the text face (setTextFace): Inter by default.
     Ui,        // text + Font Awesome solid + codicons (the default font)
@@ -31,6 +36,8 @@ enum class Font : uint8_t {
     Nerd,      // text + Nerd Fonts symbols
     Heading,   // text larger and heavier (Inter SemiBold, Noto Sans Bold) + Font Awesome solid + codicons
     Code,      // Fira Code + Font Awesome solid + codicons (console, scripts, values)
+    Bar,       // Nerd Fonts symbols alone, baked at the size the activity bar draws them
+               // (barIconSize()): one texel per pixel, so they stay sharp
     Count
 };
 
