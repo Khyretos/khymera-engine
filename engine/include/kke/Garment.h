@@ -12,6 +12,7 @@
 namespace kke {
 
 class RigidWorld;
+struct ModelData;
 
 // Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md,
 // "Making clothes"). A garment is flat panels (a T-shirt's front, back and
@@ -116,10 +117,33 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
 // add as cloth with ClothProtection::Full, or to skin to the body.
 ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& positions, std::vector<uint32_t>* remap = nullptr);
 
+// A body's measurements, the way a tailor takes them, in the dressing pose
+// (dressingPose(): arms out straight to the sides). Heights are y, +Z is
+// the front, the body's left is +X.
+struct BodyMeasures {
+    float height = 1.75f;
+    float neckY = 1.54f;          // the base of the neck
+    glm::vec3 shoulder{ 0.18f, 1.40f, 0.0f }; // the left shoulder joint
+    float armRadius = 0.055f;     // the upper arm's
+    float armLength = 0.6f;       // shoulder joint to wrist
+    float chestHalfWidth = 0.17f; // at the armpits
+    float chestFront = 0.11f, chestBack = -0.11f; // z of the front and back of the torso
+    float hipY = 0.95f;           // the hip joints
+};
+// The T-pose a body is dressed in: each upper arm turned to point straight
+// out to its side, the rest as it is. Bone locals for computeSkinMatrices().
+// MakeHuman's skeleton (upperarm01.L/R, wrist.L/R); other skeletons are
+// returned at rest.
+std::vector<glm::mat4> dressingPose(const ModelData& model);
+// Measures a skinned body (`skin`: computeSkinMatrices() of dressingPose()).
+// MakeHuman's bone names; a body it can't read gives the defaults.
+BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& skin);
+
 // Ready-made patterns to start from: "tshirt", "skirt", "tube" (a plain
-// tube: a sleeve, a scarf). Sized for an adult about 1.75 m tall, standing
-// at the origin facing +Z. Unknown names give an empty pattern.
-GarmentPattern garmentTemplate(const std::string& name);
+// tube: a sleeve, a scarf), cut to `body` (the defaults: an adult about
+// 1.75 m tall), placed round it in the dressing pose. Unknown names give
+// an empty pattern.
+GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body = {});
 std::vector<std::string> garmentTemplateNames();
 
 // To and from JSON (the editor's files, a mod's garments).

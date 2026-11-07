@@ -1,5 +1,6 @@
 #include "kke/Garment.h"
 
+#include "kke/ModelAsset.h"
 #include "kke/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -425,7 +426,98 @@ PatternPanel panel(std::string name, std::vector<glm::vec2> outline, std::vector
 
 } // namespace
 
-GarmentPattern garmentTemplate(const std::string& name) {
+std::vector<glm::mat4> dressingPose(const ModelData& model) {
+    std::vector<glm::mat4> local;
+    for (const ModelBone& b : model.bones) local.push_back(b.localRest);
+    auto worlds = [&] {
+        std::vector<glm::mat4> w(local.size());
+        for (size_t i = 0; i < local.size(); ++i) w[i] = model.bones[i].parent >= 0 ? w[size_t(model.bones[i].parent)] * local[i] : local[i];
+        return w;
+    };
+    for (const char* side : { "L", "R" }) {
+        const int arm = model.findBone(std::string("upperarm01.") + side);
+        const int wrist = model.findBone(std::string("wrist.") + side);
+        if (arm < 0 || wrist < 0) continue;
+        const std::vector<glm::mat4> w = worlds();
+        const glm::vec3 joint(w[size_t(arm)][3]), hand(w[size_t(wrist)][3]);
+        const glm::vec3 now = glm::normalize(hand - joint);
+        const glm::vec3 want(side[0] == 'L' ? 1.0f : -1.0f, 0.0f, 0.0f);
+        const float c = std::clamp(glm::dot(now, want), -1.0f, 1.0f);
+        if (c > 0.9999f) continue;
+        const glm::vec3 axis = glm::normalize(glm::cross(now, want));
+        // Turned about the shoulder joint, in world space, then back into the parent's.
+        const glm::mat4 turn = glm::translate(glm::mat4(1.0f), joint) * glm::rotate(glm::mat4(1.0f), std::acos(c), axis) * glm::translate(glm::mat4(1.0f), -joint);
+        const int parent = model.bones[size_t(arm)].parent;
+        const glm::mat4 parentWorld = parent >= 0 ? w[size_t(parent)] : glm::mat4(1.0f);
+        local[size_t(arm)] = glm::inverse(parentWorld) * turn * w[size_t(arm)];
+    }
+    return local;
+}
+
+BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& skin) {
+    BodyMeasures m;
+    const int arm = model.findBone("upperarm01.L"), wrist = model.findBone("wrist.L"), neck = model.findBone("neck01");
+    const int hipL = model.findBone("upperleg01.L"), hipR = model.findBone("upperleg01.R");
+    if (arm < 0 || wrist < 0 || neck < 0 || hipL < 0 || hipR < 0 || skin.size() != model.bones.size()) return m;
+    // Joints: where each bone's own origin is skinned to (inverse bind back to the mesh, then posed).
+    auto joint = [&](int b) { return glm::vec3(skin[size_t(b)] * glm::inverse(model.bones[size_t(b)].inverseBind) * glm::vec4(0, 0, 0, 1)); };
+    m.shoulder = joint(arm);
+    m.neckY = joint(neck).y;
+    m.hipY = 0.5f * (joint(hipL).y + joint(hipR).y);
+    m.armLength = glm::length(joint(wrist) - m.shoulder);
+    // The torso's skin: what the spine, chest and collarbones move.
+    auto torso = [&](const std::string& n) {
+        return n == "root" || n.rfind("spine", 0) == 0 || n.rfind("breast", 0) == 0 || n.rfind("clavicle", 0) == 0 || n.rfind("pelvis", 0) == 0;
+    };
+    std::vector<bool> isTorso(model.bones.size()), isArm(model.bones.size());
+    for (size_t b = 0; b < model.bones.size(); ++b) {
+        isTorso[b] = torso(model.bones[b].name);
+        isArm[b] = model.bones[b].name.rfind("upperarm", 0) == 0;
+    }
+    float lo = 1e9f, hi = -1e9f, width = 0.0f, front = -1e9f, back = 1e9f, top = -1e9f;
+    std::vector<float> armDist;
+    const glm::vec3 armDir = glm::normalize(joint(wrist) - m.shoulder);
+    for (const ModelMesh& mesh : model.meshes) {
+        if (!mesh.skinned) continue;
+        for (const ModelVertex& v : mesh.vertices) {
+            int best = 0;
+            for (int k = 1; k < 4; ++k)
+                if (v.weights[k] > v.weights[best]) best = k;
+            const uint32_t b = v.joints[best];
+            if (b >= model.bones.size()) continue;
+            glm::vec3 p, nrm;
+            skinVertex(v, skin, p, nrm);
+            lo = std::min(lo, p.y);
+            hi = std::max(hi, p.y);
+            if (isTorso[b]) {
+                top = std::max(top, p.y);
+                // The chest, a hand's width under the armpits.
+                if (p.y > m.shoulder.y - 0.25f && p.y < m.shoulder.y - 0.08f) width = std::max(width, std::fabs(p.x));
+                if (p.y > m.hipY && p.y < m.shoulder.y) {
+                    front = std::max(front, p.z);
+                    back = std::min(back, p.z);
+                }
+            }
+            if (isArm[b] && v.weights[best] > 0.6f) {
+                const glm::vec3 d = p - m.shoulder;
+                armDist.push_back(glm::length(d - glm::dot(d, armDir) * armDir));
+            }
+        }
+    }
+    if (hi > lo) m.height = hi - lo;
+    if (width > 0.0f) m.chestHalfWidth = width;
+    if (front > back) {
+        m.chestFront = front;
+        m.chestBack = back;
+    }
+    if (!armDist.empty()) {
+        std::sort(armDist.begin(), armDist.end());
+        m.armRadius = armDist[armDist.size() * 9 / 10];
+    }
+    return m;
+}
+
+GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b) {
     GarmentPattern g;
     g.name = name;
     if (name == "tshirt") {
@@ -433,12 +525,22 @@ GarmentPattern garmentTemplate(const std::string& name) {
         // tee): two panels and six seams, the simplest shirt there is.
         // Edges: 0 hem, 1 side, 2 under the sleeve, 3 cuff, 4 shoulder and
         // sleeve top, 5 neckline, 6 shoulder (other side), 7 cuff, 8 under
-        // the sleeve, 9 side.
-        // Sleeves 21 cm deep at the cuff (42 cm round: room for an arm).
-        const std::vector<glm::vec2> t = { { -0.27f, 0.95f }, { 0.27f, 0.95f }, { 0.27f, 1.24f }, { 0.45f, 1.29f }, { 0.45f, 1.50f },
-                                           { 0.08f, 1.53f },  { -0.08f, 1.53f }, { -0.45f, 1.50f }, { -0.45f, 1.29f }, { -0.27f, 1.24f } };
-        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -0.35f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, 0.13f), glm::vec3(0.0f), 0.0f));
-        g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, -0.13f), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
+        // the sleeve, 9 side. Cut to the body in the dressing pose, with
+        // room to move (ease) everywhere.
+        const float w = b.chestHalfWidth + 0.06f;               // the body's half width at the chest
+        const float hem = b.hipY - 0.06f;
+        const float sleeve = b.armRadius + 0.05f;                // half the sleeve's depth round the arm
+        const float under = b.shoulder.y - sleeve;               // the sleeve's underside
+        const float armpit = std::min(under - 0.04f, b.shoulder.y - 0.13f);
+        const float cuff = b.shoulder.x + 0.24f;                 // a short sleeve: halfway to the elbow
+        const float topAtCuff = b.shoulder.y + sleeve;
+        const float neckHalf = 0.075f;
+        const float neckTop = std::max(b.neckY, topAtCuff + 0.02f);
+        const std::vector<glm::vec2> t = { { -w, hem },       { w, hem },        { w, armpit },  { cuff, under }, { cuff, topAtCuff },
+                                           { neckHalf, neckTop }, { -neckHalf, neckTop }, { -cuff, topAtCuff }, { -cuff, under }, { -w, armpit } };
+        const float mid = 0.5f * (b.chestFront + b.chestBack), gap = 0.5f * (b.chestFront - b.chestBack) + 0.04f;
+        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -0.35f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + gap), glm::vec3(0.0f), 0.0f));
+        g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid - gap), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
         for (auto [a, b] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", a, "back", b, true });
     } else if (name == "skirt") {
         // An A-line skirt: front and back, sewn up both sides. Edges: 0 hem,

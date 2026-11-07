@@ -1,4 +1,7 @@
+#include "kke/BodyProxies.h"
 #include "kke/Garment.h"
+#include "kke/Human.h"
+#include "kke/HumanPack.h"
 #include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
@@ -6,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <map>
 #include <set>
 
@@ -133,7 +137,7 @@ TEST(Garment, TemplatesBuildWithoutProblems) {
         for (const auto& [x, y] : g.stitches) longest = std::max(longest, glm::length(g.mesh.positions[x] - g.mesh.positions[y]));
         std::printf("%s: %zu panels, %zu vertices, %zu triangles, %zu stitches, longest %.2f m\n", name.c_str(), p.panels.size(), g.mesh.positions.size(),
                     g.mesh.indices.size() / 3, g.stitches.size(), longest);
-        EXPECT_LT(longest, 0.3f) << name;
+        EXPECT_LT(longest, 0.35f) << name;
     }
     // The tube rolls round to meet itself: its seam starts closed.
     const kke::GarmentBuild tube = kke::buildGarment(kke::garmentTemplate("tube"), 0.02f);
@@ -271,4 +275,64 @@ TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
         }
     }
     EXPECT_EQ(loops, 4) << "hem, neck, two cuffs";
+}
+
+TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
+    namespace fs = std::filesystem;
+    const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";
+    if (!fs::exists(path)) GTEST_SKIP() << "assets/humans/makehuman.kkhpack missing";
+    const kke::HumanPack pack = kke::HumanPack::load(path.string());
+    kke::Human human(pack);
+    const kke::Human::Bake bake = human.bake();
+    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(bake.model, kke::dressingPose(bake.model));
+    const kke::BodyMeasures m = kke::measureBody(bake.model, skin);
+    std::printf("body %.2f m: neck at %.2f, shoulder %.2f %.2f, arm %.2f long %.3f thick, chest %.2f wide, %.2f..%.2f deep, hips at %.2f\n", m.height, m.neckY,
+                m.shoulder.x, m.shoulder.y, m.armLength, m.armRadius, 2.0f * m.chestHalfWidth, m.chestBack, m.chestFront, m.hipY);
+    EXPECT_NEAR(m.height, 1.66f, 0.05f);
+    EXPECT_GT(m.neckY, m.shoulder.y);
+    EXPECT_GT(m.chestHalfWidth, 0.1f);
+    EXPECT_LT(m.chestHalfWidth, 0.25f);
+    // In the dressing pose the arms point straight out.
+    const int wrist = bake.model.findBone("wrist.L");
+    const glm::vec3 hand(skin[size_t(wrist)] * glm::inverse(bake.model.bones[size_t(wrist)].inverseBind) * glm::vec4(0, 0, 0, 1));
+    EXPECT_NEAR(hand.y, m.shoulder.y, 0.02f);
+    EXPECT_NEAR(hand.z, m.shoulder.z, 0.02f);
+
+    kke::RigidWorld::Settings st;
+    st.threads = 0;
+    kke::RigidWorld w(st);
+    const std::vector<kke::BodyProxy> proxies = kke::fitBodyProxies(bake.model);
+    kke::BodyProxyColliders colliders;
+    colliders.create(w, proxies, glm::mat4(1.0f), skin);
+    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", m), 0.02f);
+    ASSERT_TRUE(g.problems.empty());
+    const std::vector<glm::vec3> sewn = kke::sewGarment(w, g);
+    float gap = 0.0f;
+    for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(sewn[a] - sewn[b]));
+    // The welded shirt as Full cloth, hanging on the body for a second.
+    kke::ClothDesc d;
+    d.mesh = kke::weldGarment(g, sewn);
+    d.fabric = kke::clothFabric("cotton");
+    const auto shirt = w.addCloth(d);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    std::vector<glm::vec3> p;
+    w.clothPositions(shirt, p);
+    std::vector<glm::vec3> a(proxies.size()), b(proxies.size());
+    for (size_t k = 0; k < proxies.size(); ++k) kke::placeBodyProxy(proxies[k], glm::mat4(1.0f), skin, a[k], b[k]);
+    float deepest = 0.0f, lowest = 9.0f;
+    for (const glm::vec3& v : p) {
+        lowest = std::min(lowest, v.y);
+        for (size_t k = 0; k < proxies.size(); ++k) {
+            const glm::vec3 ab = b[k] - a[k];
+            const float l2 = glm::dot(ab, ab);
+            const float t = l2 > 0.0f ? std::clamp(glm::dot(v - a[k], ab) / l2, 0.0f, 1.0f) : 0.0f;
+            deepest = std::max(deepest, proxies[k].radius - glm::length(v - (a[k] + t * ab)));
+        }
+    }
+    std::printf("sewn: seams %.1f mm apart; after a second on the body: deepest %.1f mm into it, hem at %.2f m (hips at %.2f)\n", 1000.0f * gap, 1000.0f * deepest,
+                lowest, m.hipY);
+    EXPECT_LT(gap, 0.01f);
+    EXPECT_LT(deepest, 0.01f) << "the shirt stays out of the body";
+    EXPECT_GT(lowest, m.hipY - 0.2f) << "it stays on the shoulders";
+    colliders.remove(w);
 }
