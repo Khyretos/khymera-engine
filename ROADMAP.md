@@ -142,6 +142,7 @@ limitations. 🔴 Not started / stub.
 | Procedural animation (`kke/ProceduralAnim.h`) | 🟢 | Gaits for any number of legs (walk/trot/gallop by speed), leg placement, look-at, FABRIK, masked and additive pose blending, active ragdolls on Jolt motors that stagger and get up; play blocks Shove / Look at; `games/procedural_demo` (docs/PROCEDURAL_ANIMATION.md). FEMFX-only builds fall back to a plain knock-over. |
 | AI core (`kke::ai`) | 🟡 | Perception, needs, utility decisions, steering and flocking, Recast/Detour navmesh, teaching by example, species in JSON/YAML, Lua `ai.*`; deterministic per seed. Used by farm_demo, pet_companion, platoon, duel and goblin_horde (docs/AI.md). **Not yet:** learning from rewards, tiled/dynamic navmesh, off-mesh links, area costs, DetourCrowd for hundreds. |
 | Orders and squads (`kke/Orders.h`, `OrderBridge.h`, `OrderScript.h`) | 🟢 | Selection, click/tap/wheel meanings, formations, standing orders carried out by the AI core; picture palette, nodes and Lua `order.*`; pet_companion and platoon (docs/COMMANDS.md). |
+| State machines (`kke/StateMachine.h`, `ScriptStateMachine.h`) | 🟢 | Flat, hierarchical, pushdown, parallel and history states from one data-driven runtime: events, guards, timed transitions, save/load by path, rollback snapshots, `MachineSet` for hundreds; Lua `fsm.*`, node-graph nodes, StateChanged hook, state anims; HFSM2 vendored as the compile-time C++ option and checked against it (docs/STATE_MACHINES.md). No visual editor yet |
 
 ## Play-to-make (docs/PLAY_TO_MAKE.md)
 

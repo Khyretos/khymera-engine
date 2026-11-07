@@ -142,6 +142,7 @@ nav:
       - Scripting in Lua: SCRIPTING.md
       - Movement: MOVEMENT.md
       - AI (animals, enemies, companions): AI.md
+      - State machines: STATE_MACHINES.md
       - Melee combat and crowds: COMBAT.md
       - Hitboxes: HITBOXES.md
       - Procedural animation: PROCEDURAL_ANIMATION.md

@@ -89,6 +89,24 @@ each: the core of guards, moving platforms and delivery vans.
 back the way it came (1, 2, 3, 4, 3, 2, ...), keep a direction of +1 or -1
 and flip it at either end.
 
+## A guard with a state machine
+
+The patrol grown up: it chases you when you come close, searches where
+it lost you, goes back to its round, and a hard knock stuns it for a
+moment before it carries on with whatever it was doing. Each mode is a
+state with its own `update`; what makes it switch is written next to it
+([STATE_MACHINES.md](../STATE_MACHINES.md)).
+
+```lua title="guard_states.lua"
+--8<-- "docs/cookbook/recipes/guard_states.lua"
+```
+
+[Download guard_states.lua](recipes/guard_states.lua){ .md-button }
+
+`history = "shallow"` on Patrol is why, after a chase, the guard goes on
+to the waypoint it was walking to instead of starting over. The stun is a
+*push*: it remembers Patrol.Walk, Chase or Search and pops back there.
+
 ## Launch pad
 
 The `Contact` hook fires when two bodies start touching, with both ids,

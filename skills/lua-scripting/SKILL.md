@@ -170,6 +170,7 @@ game's `scripts/` folder, then change it.
 | steer something relative to the camera | `roll_ball.lua` |
 | a follower (pet, companion, homing) | `pet.lua` |
 | enemy or platform moving between points | `patrol.lua` |
+| enemy with modes (patrol, chase, search, stunned): a state machine | `guard_states.lua` |
 | player picks things up (coins, keys, health) | `docs/tutorials/03-pickups.md` |
 | player enters an area | `zone_door.lua` |
 | bodies hit each other (pads, damage from falling things) | `launch_pad.lua` |

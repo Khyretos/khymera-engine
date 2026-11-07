@@ -124,6 +124,8 @@ add_executable(kke_tests
     test_camera_director.cpp
     test_behavior_tree.cpp
     test_script_behavior.cpp
+    test_state_machine.cpp
+    test_script_state_machine.cpp
     test_anim_compress.cpp
     test_mocap.cpp
     test_timeline.cpp

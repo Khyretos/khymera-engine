@@ -123,6 +123,7 @@ void ScriptModule::init(Application& app) {
         if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
         m_behavior.release(source);
+        m_fsm.release(source);
         m_timeline.release(source);
         m_music.release(source);
         m_world.release(source);
@@ -201,6 +202,20 @@ void ScriptModule::init(Application& app) {
     }
 #endif
     m_behavior.bind(*m_vm);
+    m_fsm.bind(*m_vm);
+    // A machine with a model plays each state's anim on it (the clip of that name).
+    m_fsm.playAnimation = [&app](uint64_t instance, const fsm::State& state) {
+        auto* models = app.getModule<ModelModule>();
+        if (!models) return;
+        const auto inst = static_cast<ModelModule::InstanceId>(instance);
+        const ModelData* d = models->model(models->instanceModel(inst));
+        if (!d) return;
+        for (size_t k = 0; k < d->animations.size(); ++k)
+            if (d->animations[k].name == state.anim) {
+                models->playAnimation(inst, int(k), state.loop, state.speed);
+                return;
+            }
+    };
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
     m_world.bind(*m_vm);
@@ -1038,6 +1053,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     m_world.update(ctx.dt, *m_vm, seen);   // streamed worlds: cells load and unload around the foci
     m_weather.update(ctx.dt, *m_vm, seen, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning
     m_timeline.update(ctx.dt, *m_vm);                       // timelines: events, bound values, spans, clips
+    m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves
     // Per-script CPU time this frame, smoothed for the panel.
     for (const auto& [source, total] : m_vm->cpuTimes()) {
         const double ms = (total - m_cpuLast[source]) * 1000.0;

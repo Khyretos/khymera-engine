@@ -113,6 +113,7 @@ set(ENGINE_SOURCES
     src/ai/Perception.cpp
     src/ai/Utility.cpp
     src/ai/BehaviorTree.cpp
+    src/StateMachine.cpp
     src/ai/NavMesh.cpp
     src/ai/Crowd.cpp
     src/ai/Species.cpp
@@ -678,7 +679,7 @@ else()
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/ScriptBehavior.cpp src/ScriptTimeline.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptBindings.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptReplication.cpp)
+    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptBindings.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptReplication.cpp)
     if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(kke_engine PRIVATE src/server/ServerScripts.cpp)
     endif()

@@ -265,6 +265,9 @@ Not done yet:
 
 ## Behaviour trees
 
+(A few clear modes with clear reasons to switch, such as Patrol, Chase,
+Stunned, read better as a state machine: [STATE_MACHINES.md](STATE_MACHINES.md).)
+
 `kke/ai/BehaviorTree.h` (ENG-F71) is the layer for scripted behaviour: a
 boss that opens with a charge, enrages under 30% health and summons adds; a
 guard that patrols, spots, chases and gives up. A tree is ticked once per

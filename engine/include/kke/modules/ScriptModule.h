@@ -7,6 +7,7 @@
 #include "kke/Module.h"
 #include "kke/SceneLoader.h"
 #include "kke/ScriptBehavior.h"
+#include "kke/ScriptStateMachine.h"
 #include "kke/ScriptCalls.h"
 #include "kke/CameraDirector.h"
 #include "kke/ScriptFx.h"
@@ -368,6 +369,7 @@ private:
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)
     bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (kke/ScriptBehavior.h)
+    ScriptStateMachine m_fsm;                 // fsm.* (kke/ScriptStateMachine.h)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)
     ScriptMusic m_music;                      // music.* (kke/ScriptMusic.h)
     ScriptWorld m_world;                      // world.* (kke/ScriptWorld.h)
