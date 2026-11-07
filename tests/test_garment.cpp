@@ -278,6 +278,33 @@ TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
     EXPECT_EQ(loops, 4) << "hem, neck, two cuffs";
 }
 
+// What a non-tailor turns (room, sleeve length, shirt length, neckline):
+// every shirt it gives still sews shut (under a centimetre before the seams
+// are welded) and stays out of the body.
+TEST(Garment, EveryStyleSewsShut) {
+    const Dummy body;
+    const kke::GarmentStyle styles[] = { {}, { 0.02f, 0.24f, 0.06f, 0.35f }, { 0.12f, 0.24f, 0.06f, 0.35f }, { 0.06f, 0.08f, 0.06f, 0.35f },
+                                         { 0.06f, 0.45f, 0.06f, 0.35f }, { 0.06f, 0.24f, -0.15f, 0.35f }, { 0.06f, 0.24f, 0.2f, 0.0f }, { 0.06f, 0.24f, 0.06f, 0.6f } };
+    for (const kke::GarmentStyle& s : styles) {
+        kke::RigidWorld::Settings st;
+        st.threads = 0;
+        kke::RigidWorld w(st);
+        body.addTo(w);
+        const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt", {}, s), 0.025f);
+        ASSERT_TRUE(g.problems.empty());
+        kke::SewOptions o;
+        o.settle = 0.0f; // the sewing itself: how close the stitches got before welding
+        const std::vector<glm::vec3> p = kke::sewGarment(w, g, o);
+        float gap = 0.0f, deepest = 0.0f;
+        for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(p[a] - p[b]));
+        for (const glm::vec3& v : p) deepest = std::max(deepest, body.depth(v));
+        std::printf("ease %.2f sleeve %.2f length %+.2f neckline %.2f: seams %.1f mm apart, %.1f mm into the body\n", s.ease, s.sleeve, s.length, s.neckline,
+                    1000.0f * gap, 1000.0f * deepest);
+        EXPECT_LT(gap, 0.01f);
+        EXPECT_LT(deepest, 0.01f);
+    }
+}
+
 TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
     namespace fs = std::filesystem;
     const fs::path path = fs::path(KKE_SOURCE_DIR) / "assets/humans/makehuman.kkhpack";

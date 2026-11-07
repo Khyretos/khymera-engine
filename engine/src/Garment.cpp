@@ -306,7 +306,9 @@ GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
     return g;
 }
 
-std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options) {
+void GarmentSewing::begin(RigidWorld& world, const GarmentBuild& build, const SewOptions& options) {
+    end(world);
+    m_options = options;
     ClothDesc d;
     d.mesh = build.mesh;
     for (const auto& [a, b] : build.stitches) {
@@ -324,50 +326,78 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
     d.protection = ClothProtection::Basic;
     d.gravity = 0.0f;
     d.wind = 0.0f;
-    const float dt = 1.0f / 60.0f;
-    RigidWorld::ClothId id = world.addCloth(d);
+    m_desc = d;
+    m_cloth = world.addCloth(d);
+    m_active = true;
+    m_time = 0.0f;
     // From the top down: the shoulders first, so the garment hangs on them
     // while the sides and sleeves close underneath (sewn all at once, the
     // seams under an arm drag the cloth round it and the shoulder slips
     // under). Each stitch closes over `seconds`, the lowest starting
     // `seconds` after the highest.
     float top = -1e30f, bottom = 1e30f;
-    std::vector<float> height;
+    m_start.clear();
     for (const auto& [a, b] : build.stitches) {
-        height.push_back(0.5f * (build.mesh.positions[a].y + build.mesh.positions[b].y));
-        top = std::max(top, height.back());
-        bottom = std::min(bottom, height.back());
+        m_start.push_back(0.5f * (build.mesh.positions[a].y + build.mesh.positions[b].y));
+        top = std::max(top, m_start.back());
+        bottom = std::min(bottom, m_start.back());
     }
     const float span = std::max(1e-4f, top - bottom);
     const float stagger = options.topDown ? options.seconds : 0.0f;
-    const int sew = std::max(1, int(std::ceil((options.seconds + stagger) / dt)));
-    std::vector<float> share(height.size());
-    for (int i = 1; i <= sew; ++i) {
-        const float now = float(i) * dt;
-        for (size_t k = 0; k < height.size(); ++k) {
-            const float start = stagger * (top - height[k]) / span;
-            // Smoothly: slow at the start (no yank) and at the end (no snap).
-            const float t = std::clamp((now - start) / std::max(dt, options.seconds), 0.0f, 1.0f);
-            share[k] = 1.0f - t * t * (3.0f - 2.0f * t);
-        }
-        world.setClothSewing(id, share);
-        world.step(dt);
+    for (float& h : m_start) h = stagger * (top - h) / span;
+    // Then a moment fully shut, still weightless, so every seam has closed
+    // before gravity comes on (without it, where the last stitches end up
+    // depends on the exact step they finished on).
+    m_length = options.seconds + stagger + 0.2f;
+    m_steps = 0;
+    m_share.assign(m_start.size(), 1.0f);
+}
+
+bool GarmentSewing::update(RigidWorld& world, float dt) {
+    if (!m_active) return false;
+    m_time = float(++m_steps) * dt;
+    for (size_t k = 0; k < m_start.size(); ++k) {
+        // Smoothly: slow at the start (no yank) and at the end (no snap).
+        const float t = std::clamp((m_time - m_start[k]) / std::max(dt, m_options.seconds), 0.0f, 1.0f);
+        m_share[k] = 1.0f - t * t * (3.0f - 2.0f * t);
     }
+    world.setClothSewing(m_cloth, m_share);
+    return m_time - dt < m_length - 1e-6f; // (this step still had sewing in it)
+}
+
+float GarmentSewing::progress() const { return m_length > 0.0f ? std::clamp(m_time / m_length, 0.0f, 1.0f) : 1.0f; }
+
+void GarmentSewing::end(RigidWorld& world) {
+    if (m_active) world.removeCloth(m_cloth);
+    m_active = false;
+}
+
+std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options) {
+    const float dt = 1.0f / 60.0f;
+    GarmentSewing sewing;
+    sewing.begin(world, build, options);
+    while (sewing.update(world, dt)) world.step(dt);
     std::vector<glm::vec3> p;
-    world.clothPositions(id, p);
+    world.clothPositions(sewing.cloth(), p);
     if (options.settle > 0.0f) {
-        // Gravity on: the same cloth again from where it is, seams shut.
-        world.removeCloth(id);
-        d.mesh.positions = p;
+        // Gravity on, sewn for good: the seams welded (one vertex each side,
+        // as weldGarment() gives the game), so the weight hanging off them
+        // can't pull them open again.
+        ClothDesc d = sewing.desc();
+        sewing.end(world);
+        std::vector<uint32_t> remap;
+        d.mesh = weldGarment(build, p, &remap);
         d.gravity = 1.0f;
         d.fabric.damping = options.fabric.damping;
-        id = world.addCloth(d);
-        world.setClothSewing(id, 0.0f);
+        const RigidWorld::ClothId id = world.addCloth(d);
         const int settle = int(std::ceil(options.settle / dt));
         for (int i = 0; i < settle; ++i) world.step(dt);
-        world.clothPositions(id, p);
+        std::vector<glm::vec3> q;
+        world.clothPositions(id, q);
+        for (size_t i = 0; i < p.size(); ++i) p[i] = q[remap[i]];
+        world.removeCloth(id);
     }
-    world.removeCloth(id);
+    sewing.end(world);
     return p;
 }
 
@@ -576,7 +606,7 @@ void skinGarment(ClothDesc& d, const ModelData& model, const std::vector<glm::ma
     }
 }
 
-GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b) {
+GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b, const GarmentStyle& style) {
     GarmentPattern g;
     g.name = name;
     if (name == "tshirt") {
@@ -586,19 +616,19 @@ GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b) {
         // sleeve top, 5 neckline, 6 shoulder (other side), 7 cuff, 8 under
         // the sleeve, 9 side. Cut to the body in the dressing pose, with
         // room to move (ease) everywhere.
-        const float w = b.chestHalfWidth + 0.06f;               // the body's half width at the chest
-        const float hem = b.hipY - 0.06f;
-        const float sleeve = b.armRadius + 0.05f;                // half the sleeve's depth round the arm
+        const float w = b.chestHalfWidth + std::max(0.0f, style.ease); // the body's half width at the chest
+        const float hem = b.hipY - style.length;
+        const float sleeve = b.armRadius + std::max(0.01f, 0.05f + 0.66f * (style.ease - 0.06f)); // half the sleeve's depth round the arm
         const float under = b.shoulder.y - sleeve;               // the sleeve's underside
         const float armpit = std::min(under - 0.04f, b.shoulder.y - 0.13f);
-        const float cuff = b.shoulder.x + 0.24f;                 // a short sleeve: halfway to the elbow
+        const float cuff = b.shoulder.x + std::max(0.02f, style.sleeve);
         const float topAtCuff = b.shoulder.y + sleeve;
         const float neckHalf = 0.075f;
         const float neckTop = std::max(b.neckY, topAtCuff + 0.02f);
         const std::vector<glm::vec2> t = { { -w, hem },       { w, hem },        { w, armpit },  { cuff, under }, { cuff, topAtCuff },
                                            { neckHalf, neckTop }, { -neckHalf, neckTop }, { -cuff, topAtCuff }, { -cuff, under }, { -w, armpit } };
         const float mid = 0.5f * (b.chestFront + b.chestBack), gap = 0.5f * (b.chestFront - b.chestBack) + 0.04f;
-        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -0.35f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + gap), glm::vec3(0.0f), 0.0f));
+        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -std::clamp(style.neckline, 0.0f, 0.6f), 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + gap), glm::vec3(0.0f), 0.0f));
         g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid - gap), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
         for (auto [a, b] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", a, "back", b, true });
     } else if (name == "skirt") {

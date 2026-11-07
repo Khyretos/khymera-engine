@@ -99,8 +99,9 @@ float patternArea(const PatternPanel& panel, float spacing = 0.005f);
 // Sewing: the build's panels as one cloth in `world` (with the body's
 // colliders already in it: kke/BodyProxies.h capsules, a body mesh), its
 // stitches drawn shut over `seconds`, weightless (as a tailor's dummy
-// holds the pieces), then `settle` seconds more with gravity on. Returns
-// where every vertex ended up. The cloth is removed from the world after.
+// holds the pieces), then welded (weldGarment()) and `settle` seconds more
+// with gravity on. Returns where every vertex ended up (both of a stitch's
+// at the same place once settled). The cloth is removed from the world after.
 struct SewOptions {
     float seconds = 0.6f;
     float settle = 0.3f;
@@ -110,6 +111,29 @@ struct SewOptions {
     Fabric fabric = clothFabric("cotton");
 };
 std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
+// The same a step at a time, to watch it happen (the cloth demo's tailor):
+//   sewing.begin(world, build);
+//   every fixed step: sewing.update(world, dt) (false once it's sewn), world.step(dt)
+//   positions: world.clothPositions(sewing.cloth(), ...); sewing.end(world) removes it.
+class GarmentSewing {
+public:
+    void begin(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
+    bool update(RigidWorld& world, float dt);
+    void end(RigidWorld& world);
+    bool active() const { return m_active; }
+    uint32_t cloth() const { return m_cloth; }
+    float progress() const; // 0 .. 1
+    const ClothDesc& desc() const { return m_desc; }
+
+private:
+    SewOptions m_options;
+    ClothDesc m_desc;
+    uint32_t m_cloth = 0;
+    bool m_active = false;
+    float m_time = 0.0f, m_length = 0.0f;
+    int m_steps = 0;
+    std::vector<float> m_start, m_share;
+};
 // The sewn garment as one mesh: every stitched pair (and the corners where
 // seams meet) one vertex, at their middle; `positions` are where they are
 // (sewGarment's answer, or the build's own). remap (optional): each build
@@ -151,7 +175,17 @@ void skinGarment(ClothDesc& d, const ModelData& model, const std::vector<glm::ma
 // tube: a sleeve, a scarf), cut to `body` (the defaults: an adult about
 // 1.75 m tall), placed round it in the dressing pose. Unknown names give
 // an empty pattern.
-GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body = {});
+// What a non-tailor changes on a template (m): `ease` is room round the
+// body (0 skin tight), `sleeve` how far past the shoulder joint the sleeve
+// reaches (0.24 short, 0.5 to the wrist on most bodies), `length` how far
+// past the hips the hem comes (negative: cropped). And the neckline's dip.
+struct GarmentStyle {
+    float ease = 0.06f;
+    float sleeve = 0.24f;
+    float length = 0.06f;
+    float neckline = 0.35f; // the front neckline's dip, as a share of its width
+};
+GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body = {}, const GarmentStyle& style = {});
 std::vector<std::string> garmentTemplateNames();
 
 // To and from JSON (the editor's files, a mod's garments).
