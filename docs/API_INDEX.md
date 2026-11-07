@@ -153,3 +153,6 @@ That index is for tooltips and the API browser. Real C++ autocomplete and diagno
 | highlighting and squiggles | `kke::LuaChecker::analyze` (docs/LUA_CHECK.md) |
 | C++ tooltips and API browser | `<build>/api/kke_cpp_api.json` |
 | C++ autocomplete and errors | clangd |
+| the Examples page, "see it in maze.lua" | `api/kke_examples.json` (`examples[]`, `byFunction`, `byTable`), made by `tools/api_index/examples_index.py`; the page is [EXAMPLES.md](EXAMPLES.md) |
+
+CI runs `lua_index.py --strict --check` and `examples_index.py --check` (the `api-docs` job), so the index can't fall behind the engine.

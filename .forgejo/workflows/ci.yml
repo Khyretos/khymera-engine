@@ -129,6 +129,20 @@ jobs:
       - name: The MakeHuman cooker writes the pack the engine reads
         run: python3 -W error tools/makehuman/test_cook_human.py
 
+  # The editor's IntelliSense, tooltips and Examples page read api/ (docs/API_INDEX.md,
+  # docs/EXAMPLES.md): every Lua function described, no drafts, tips short enough,
+  # documented return counts matching the bindings, and both files up to date.
+  api-docs:
+    runs-on: ubuntu-latest
+    container:
+      image: git.kreative-kompas.com/khyretos/kke-ci:1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every Lua function, hook and type is documented (api/kke_lua_api.json)
+        run: python3 -W error tools/api_index/lua_index.py --strict --check
+      - name: The examples catalogue is up to date (api/kke_examples.json)
+        run: python3 -W error tools/api_index/examples_index.py --check
+
   # Every std:: name must come from a header the file includes. CI's GCC 13
   # still pulls many headers in through others; GCC 15/16 (Arch, Fedora)
   # don't, so a missing #include <algorithm> builds here and fails there.
@@ -186,6 +200,12 @@ jobs:
 
       - name: Run unit tests (plain)
         run: ./build/bin/kke_tests
+
+      # docs/LUA_CHECK.md: the scripts that ship with the engine (games, cookbook
+      # recipes, tutorials) have no errors or warnings, strict mode included. The
+      # cookbook game adds `view` and `player`; a recipe may leave the knob VOLUME unset.
+      - name: Lua checker on the engine's own scripts
+        run: ./build/bin/kke_lua_check --strict --globals view,player,VOLUME games docs/cookbook/recipes docs/tutorials
 
       - name: Headless smoke tests — do the demos actually run?
         run: |

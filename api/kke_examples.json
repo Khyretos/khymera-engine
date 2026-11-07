@@ -1,0 +1,1946 @@
+{
+ "version": 1,
+ "generator": "tools/api_index/examples_index.py",
+ "counts": {
+  "examples": 38,
+  "functions_shown": 94,
+  "functions": 551,
+  "tables_shown": 25,
+  "tables": 50
+ },
+ "chapters": [
+  {
+   "title": "First steps",
+   "page": "docs/cookbook/first-steps.md",
+   "learn": "Variables, `if`, loops, functions and tables, each spawning something you can see; timers"
+  },
+  {
+   "title": "Input",
+   "page": "docs/cookbook/input.md",
+   "learn": "Your own controls, hold and release, reading the standard actions, binding keys and pads in C++"
+  },
+  {
+   "title": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "learn": "Tuning the character, a ball you steer, a pet that follows you, patrols, launch pads"
+  },
+  {
+   "title": "Cameras",
+   "page": "docs/cookbook/cameras.md",
+   "learn": "First person, third person, orbit, top-down, isometric, side-on, fixed and cinematic cameras; screen shake"
+  },
+  {
+   "title": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "learn": "Trigger zones and doors, shooting with rays, explosions, lamps, particle effects, a full round with a HUD, a timer and a saved best"
+  },
+  {
+   "title": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "learn": "Maze generation, terrain from noise, A* pathfinding, flocking"
+  },
+  {
+   "title": "Animation and IK",
+   "page": "docs/cookbook/animation.md",
+   "learn": "Procedural motion, springs, two-bone IK, blend spaces, look-at and foot placement on a skeleton"
+  },
+  {
+   "title": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "learn": "Bounce and friction, things that really break, physics from C++"
+  },
+  {
+   "title": "Sound",
+   "page": "docs/cookbook/audio.md",
+   "learn": "Sound materials, impact sounds, playing your own"
+  },
+  {
+   "title": "Multiplayer",
+   "page": "docs/cookbook/networking.md",
+   "learn": "Host and player scripts, messages, a shared scoreboard"
+  },
+  {
+   "title": "Play to make",
+   "page": "docs/cookbook/play-to-make.md",
+   "learn": "The same game logic three ways: pictures, a node graph, and Lua"
+  },
+  {
+   "title": "C++",
+   "page": "docs/cookbook/cpp.md",
+   "learn": "Your own module, your own Lua bindings, testing your code"
+  }
+ ],
+ "examples": [
+  {
+   "id": "example:cookbook/recipes/hello",
+   "file": "docs/cookbook/recipes/hello.lua",
+   "title": "Your first script",
+   "summary": "Variables, if, loops, functions and tables, each doing something you can see.",
+   "chapter": "First steps",
+   "page": "docs/cookbook/first-steps.md",
+   "picture": "docs/cookbook/media/hello.jpg",
+   "lines": 32,
+   "functions": [
+    "physics.box"
+   ],
+   "tables": [
+    "physics"
+   ],
+   "hooks": [],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/pyramid",
+   "file": "docs/cookbook/recipes/pyramid.lua",
+   "title": "Loops inside loops build a pyramid of crates, and G rebuilds it after you've knocked it down",
+   "summary": "",
+   "chapter": "First steps",
+   "page": "docs/cookbook/first-steps.md",
+   "picture": "docs/cookbook/media/pyramid.jpg",
+   "lines": 32,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/rain",
+   "file": "docs/cookbook/recipes/rain.lua",
+   "title": "A timer drops a ball every fifth of a second, somewhere random, and the oldest ones go so there are never more than 60",
+   "summary": "",
+   "chapter": "First steps",
+   "page": "docs/cookbook/first-steps.md",
+   "picture": "docs/cookbook/media/rain.jpg",
+   "lines": 27,
+   "functions": [
+    "physics.remove",
+    "physics.sphere",
+    "timer.Create",
+    "timer.Remove",
+    "timer.Simple"
+   ],
+   "tables": [
+    "physics",
+    "timer"
+   ],
+   "hooks": [],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/prompts",
+   "file": "docs/cookbook/recipes/prompts.lua",
+   "title": "Show the player which button to press, as a picture of that button on the device they are using right now: a key on the keyboard, A on an Xbox pad, Cross on a PlayStation pad, a tap on a touch screen",
+   "summary": "Pick up another device and every prompt changes by itself.",
+   "chapter": "Input",
+   "page": "docs/cookbook/input.md",
+   "picture": "docs/cookbook/media/prompts.jpg",
+   "lines": 58,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.glyph",
+    "input.pressed",
+    "input.promptText",
+    "input.style",
+    "ui.open",
+    "ui.rml",
+    "ui.text"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "ui"
+   ],
+   "hooks": [
+    "InputStyle",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/throw",
+   "file": "docs/cookbook/recipes/throw.lua",
+   "title": "Your own controls",
+   "summary": "Hold T to charge, let go to throw; the longer you hold, the harder it flies. Players can rebind T in the settings like any other action.",
+   "chapter": "Input",
+   "page": "docs/cookbook/input.md",
+   "picture": "",
+   "lines": 33,
+   "functions": [
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.define",
+    "input.held",
+    "physics.sphere"
+   ],
+   "tables": [
+    "camera",
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/toggle",
+   "file": "docs/cookbook/recipes/toggle.lua",
+   "title": "One key, two ways",
+   "summary": "L switches a lamp on and off (pressed: once per press), and holding the engine's own \"sprint\" action makes it glow brighter while held.",
+   "chapter": "Input",
+   "page": "docs/cookbook/input.md",
+   "picture": "docs/cookbook/media/toggle.jpg",
+   "lines": 31,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.held",
+    "input.pressed",
+    "physics.remove",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/guard_states",
+   "file": "docs/cookbook/recipes/guard_states.lua",
+   "title": "The patrol guard grown into a state machine",
+   "summary": "It patrols, chases you when you come close, searches where it lost you, then goes back to its round, and a \"stun\" interrupts whatever it was doing and resumes it afterwards.",
+   "chapter": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "picture": "",
+   "lines": 65,
+   "functions": [
+    "fsm.condition",
+    "fsm.create",
+    "fsm.define",
+    "fsm.send",
+    "hook.Add",
+    "physics.box",
+    "physics.position",
+    "physics.setVelocity",
+    "physics.velocity"
+   ],
+   "tables": [
+    "fsm",
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Contact",
+    "StateChanged"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/launch_pad",
+   "file": "docs/cookbook/recipes/launch_pad.lua",
+   "title": "Anything that lands on the pad is fired into the air",
+   "summary": "The Contact hook says when two bodies touch.",
+   "chapter": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "picture": "docs/cookbook/media/launch_pad.jpg",
+   "lines": 22,
+   "functions": [
+    "hook.Add",
+    "physics.box",
+    "physics.remove",
+    "physics.sphere",
+    "physics.velocity",
+    "timer.Create",
+    "timer.Simple"
+   ],
+   "tables": [
+    "hook",
+    "physics",
+    "timer"
+   ],
+   "hooks": [
+    "Contact"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/patrol",
+   "file": "docs/cookbook/recipes/patrol.lua",
+   "title": "A guard that walks between waypoints, waits at each, and turns back",
+   "summary": "\"Go to the next point\" is the heart of most enemy and moving-platform scripts.",
+   "chapter": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "picture": "docs/cookbook/media/patrol.jpg",
+   "lines": 31,
+   "functions": [
+    "hook.Add",
+    "physics.box",
+    "physics.position",
+    "physics.setVelocity",
+    "physics.velocity"
+   ],
+   "tables": [
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/pet",
+   "file": "docs/cookbook/recipes/pet.lua",
+   "title": "A ball that follows you around like a pet",
+   "summary": "It steers toward a spot just behind you, slows down as it arrives, and hops when you get far ahead.",
+   "chapter": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "picture": "docs/cookbook/media/pet.jpg",
+   "lines": 32,
+   "functions": [
+    "hook.Add",
+    "physics.position",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere",
+    "physics.velocity"
+   ],
+   "tables": [
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/roll_ball",
+   "file": "docs/cookbook/recipes/roll_ball.lua",
+   "title": "A ball you steer with the arrow keys, relative to where the camera looks, and hop with Right Ctrl",
+   "summary": "Movement is forces on a physics body, so it rolls, bumps and falls for real.",
+   "chapter": "Moving things",
+   "page": "docs/cookbook/moving.md",
+   "picture": "docs/cookbook/media/roll_ball.jpg",
+   "lines": 42,
+   "functions": [
+    "camera.forward",
+    "hook.Add",
+    "input.define",
+    "input.held",
+    "input.pressed",
+    "physics.position",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere",
+    "physics.velocity"
+   ],
+   "tables": [
+    "camera",
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/cutscene",
+   "file": "docs/cookbook/recipes/cutscene.lua",
+   "title": "A fly-around of a crate tower that ends on a close-up and holds it",
+   "summary": "C plays it again, or (while it's on) gives the camera back.",
+   "chapter": "Cameras",
+   "page": "docs/cookbook/cameras.md",
+   "picture": "docs/cookbook/media/cutscene.jpg",
+   "lines": 36,
+   "functions": [
+    "camera.directing",
+    "camera.path",
+    "camera.release",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "kke.log",
+    "physics.box"
+   ],
+   "tables": [
+    "camera",
+    "hook",
+    "input",
+    "kke",
+    "physics"
+   ],
+   "hooks": [
+    "CameraDone",
+    "Init",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/effects",
+   "file": "docs/cookbook/recipes/effects.lua",
+   "title": "Particle effects by name",
+   "summary": "A campfire burns on a stone, F throws fireworks from it, and a puff written in Lua drifts in the wind.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/effects.jpg",
+   "lines": 30,
+   "functions": [
+    "fx.define",
+    "fx.move",
+    "fx.play",
+    "fx.start",
+    "fx.wind",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "kke.log",
+    "kke.time",
+    "physics.box"
+   ],
+   "tables": [
+    "fx",
+    "hook",
+    "input",
+    "kke",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/explosion",
+   "file": "docs/cookbook/recipes/explosion.lua",
+   "title": "Press B to blow up the heap",
+   "summary": "Every body nearby is pushed away from the centre, harder the closer it is; there's a sound, and the camera shakes.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/explosion.jpg",
+   "lines": 48,
+   "functions": [
+    "audio.impact",
+    "camera.shake",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.position",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere",
+    "physics.velocity",
+    "timer.Simple"
+   ],
+   "tables": [
+    "audio",
+    "camera",
+    "hook",
+    "input",
+    "physics",
+    "timer"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/lamps",
+   "file": "docs/cookbook/recipes/lamps.lua",
+   "title": "Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows",
+   "summary": "",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/lamps.jpg",
+   "lines": 35,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "kke.log",
+    "kke.time",
+    "light.move",
+    "light.point",
+    "light.set",
+    "physics.box"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "kke",
+    "light",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/living_sky",
+   "file": "docs/cookbook/recipes/living_sky.lua",
+   "title": "A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground",
+   "summary": "Every STEP seconds the next scene. SCENES = {...} as the first line picks your own list; the sky.* numbers (0 = off) and the player's Settings > SKY rows turn each part down. VOLUME = 1 as the first line draws the same skies with volumetric clouds instead of the flat layer.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 37,
+   "functions": [
+    "camera.hold",
+    "clock.pause",
+    "clock.set",
+    "clock.start",
+    "hook.Add",
+    "kke.log",
+    "kke.time",
+    "physics.box",
+    "sky.cloudVolume",
+    "sky.life",
+    "terrain.create",
+    "weather.set"
+   ],
+   "tables": [
+    "camera",
+    "clock",
+    "hook",
+    "kke",
+    "physics",
+    "sky",
+    "terrain",
+    "weather"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/natural_light",
+   "file": "docs/cookbook/recipes/natural_light.lua",
+   "title": "Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe's sun share, the bounce light too)",
+   "summary": "Every STEP seconds the next mode, the whole list by day, then by night: sky       shadow map, ambient from the sky alone probes    shadow map, baked light probes (sky and sun bounced off the walls) rays      probes, shadows by hardware ray query (kke) software  probes, shadows by our compute rays (kke_software, no ray-tracing hardware needed) Each step logs the shadow pass's GPU time and the frame rate (\"natural light: result ...\"). The GPU time needs KKE_SHADOW_RAY_TIMING=1 (timer queries are off otherwise) and is 0 in the modes without ray shadows. MODES = {...}, STEP = 6, WEATHER = \"overcast\", VOLUME = 0 (the flat cloud layer) as first lines change it. KKE_GI=1 adds screen-space GI on top of all of them.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 63,
+   "functions": [
+    "camera.hold",
+    "clock.pause",
+    "clock.set",
+    "clock.start",
+    "hook.Add",
+    "kke.log",
+    "kke.time",
+    "physics.box",
+    "probes.bake",
+    "probes.info",
+    "probes.show",
+    "rays.info",
+    "rays.shadows",
+    "sky.cloudVolume",
+    "terrain.create",
+    "weather.set"
+   ],
+   "tables": [
+    "camera",
+    "clock",
+    "hook",
+    "kke",
+    "physics",
+    "probes",
+    "rays",
+    "sky",
+    "terrain",
+    "weather"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/rays",
+   "file": "docs/cookbook/recipes/rays.lua",
+   "title": "ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene",
+   "summary": "Every STEP seconds the next mode; the whole list by day (sun), then by night (moon). MODES = {...} as the first line picks your own list; STEP = 6 for longer looks.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/rays.jpg",
+   "lines": 62,
+   "functions": [
+    "camera.hold",
+    "clock.pause",
+    "clock.set",
+    "clock.start",
+    "hook.Add",
+    "kke.log",
+    "kke.time",
+    "models.clips",
+    "models.load",
+    "models.move",
+    "models.play",
+    "models.spawn",
+    "physics.box",
+    "rays.info",
+    "rays.shadows",
+    "terrain.create"
+   ],
+   "tables": [
+    "camera",
+    "clock",
+    "hook",
+    "kke",
+    "models",
+    "physics",
+    "rays",
+    "terrain"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/round",
+   "file": "docs/cookbook/recipes/round.lua",
+   "title": "A whole game round",
+   "summary": "Knock all the pillars over before the clock runs out; a HUD shows the time and what's left, you win or lose, the best time is saved, and a button starts again.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/round.jpg",
+   "lines": 83,
+   "functions": [
+    "hook.Add",
+    "physics.box",
+    "physics.position",
+    "physics.remove",
+    "store.load",
+    "store.save",
+    "ui.class",
+    "ui.onClick",
+    "ui.open",
+    "ui.text"
+   ],
+   "tables": [
+    "hook",
+    "physics",
+    "store",
+    "ui"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/shading_rate",
+   "file": "docs/cookbook/recipes/shading_rate.lua",
+   "title": "ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves",
+   "summary": "Every STEP seconds the next mode; each step logs the share of shading work left, the fps and the slowest GPU passes. MODES = {...} as the first line picks your own list, STRENGTH = 1 saves the most (0.5 is the default), GAZE_X = 0.3 looks left. F1 > Performance > \"Show shading tiles\" colours the coarse tiles over the picture.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 46,
+   "functions": [
+    "camera.hold",
+    "clock.pause",
+    "clock.start",
+    "hook.Add",
+    "kke.log",
+    "kke.time",
+    "physics.box",
+    "profile.gpu",
+    "shading.rate",
+    "terrain.create"
+   ],
+   "tables": [
+    "camera",
+    "clock",
+    "hook",
+    "kke",
+    "physics",
+    "profile",
+    "shading",
+    "terrain"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/shooter",
+   "file": "docs/cookbook/recipes/shooter.lua",
+   "title": "Click to shoot where the camera looks",
+   "summary": "A ray finds what it hits; a hit crate gets knocked back, and a spark marks the spot. \"fire\" is one of the engine's standard actions (left mouse, right trigger).",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/shooter.jpg",
+   "lines": 33,
+   "functions": [
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.pressed",
+    "physics.box",
+    "physics.raycast",
+    "physics.remove",
+    "physics.sphere",
+    "timer.Simple"
+   ],
+   "tables": [
+    "camera",
+    "hook",
+    "input",
+    "physics",
+    "timer"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/zone_door",
+   "file": "docs/cookbook/recipes/zone_door.lua",
+   "title": "A trigger zone",
+   "summary": "Stand on the green square and the door opens; step off and it shuts two seconds later. Zones are just \"is the player inside this box?\", checked every frame.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/zone_door.jpg",
+   "lines": 39,
+   "functions": [
+    "hook.Add",
+    "physics.box",
+    "physics.remove",
+    "timer.Create",
+    "timer.Remove"
+   ],
+   "tables": [
+    "hook",
+    "physics",
+    "timer"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/astar",
+   "file": "docs/cookbook/recipes/astar.lua",
+   "title": "A chaser that finds its way to you around walls with A* (A-star), the path-finding most games use",
+   "summary": "The map is text; the path it plans is shown as dots and re-planned twice a second as you move.",
+   "chapter": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "picture": "docs/cookbook/media/astar.jpg",
+   "lines": 106,
+   "functions": [
+    "hook.Add",
+    "physics.box",
+    "physics.position",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere",
+    "physics.velocity",
+    "timer.Create"
+   ],
+   "tables": [
+    "hook",
+    "physics",
+    "timer"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/flocking",
+   "file": "docs/cookbook/recipes/flocking.lua",
+   "title": "Boids",
+   "summary": "Thirty balls that flock like birds or fish from three simple rules, each looking only at its neighbours: don't crowd (separation), go the way they go (alignment), stay with them (cohesion). They also keep inside a pen and drift after you.",
+   "chapter": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "picture": "docs/cookbook/media/flocking.jpg",
+   "lines": 59,
+   "functions": [
+    "hook.Add",
+    "physics.position",
+    "physics.setVelocity",
+    "physics.sphere",
+    "physics.velocity"
+   ],
+   "tables": [
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/maze",
+   "file": "docs/cookbook/recipes/maze.lua",
+   "title": "A new maze every time you press M",
+   "summary": "The recursive backtracker: walk from cell to random unvisited cell, knocking down the wall between, and back up when stuck. Every cell ends up reachable, by exactly one path.",
+   "chapter": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "picture": "docs/cookbook/media/maze.jpg",
+   "lines": 78,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/terrain",
+   "file": "docs/cookbook/recipes/terrain.lua",
+   "title": "Hills from noise",
+   "summary": "Value noise gives smooth random numbers over the ground; adding a few layers of it at different sizes (fractal noise) looks like terrain. Each column's height and colour come from it. N makes a new landscape.",
+   "chapter": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "picture": "docs/cookbook/media/terrain.jpg",
+   "lines": 65,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/valley",
+   "file": "docs/cookbook/recipes/valley.lua",
+   "title": "An open valley with the engine's terrain and a day going by in a minute",
+   "summary": "The land comes from a seed, a pad is flattened where the player stands, a dirt path is painted towards a hill, and the clock runs fast enough to watch the sun go down. N makes a new valley.",
+   "chapter": "Algorithms",
+   "page": "docs/cookbook/algorithms.md",
+   "picture": "docs/cookbook/media/valley.jpg",
+   "lines": 34,
+   "functions": [
+    "clock.start",
+    "clock.time",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "terrain.create",
+    "terrain.flatten",
+    "terrain.paint",
+    "terrain.raise",
+    "terrain.smooth"
+   ],
+   "tables": [
+    "clock",
+    "hook",
+    "input",
+    "terrain"
+   ],
+   "hooks": [
+    "Dawn",
+    "Dusk",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/anim_player",
+   "file": "docs/cookbook/recipes/anim_player.lua",
+   "title": "Animation played straight from a script (docs/ANIMATION_PLAYER.md)",
+   "summary": "No graph to build first: call anim.play when something happens and the player fades it in. Three mannequins show the pieces: left:   a mixer (idle, walk, jog, sprint) on one \"speed\" number, with punches on an upper-body layer and footstep events; middle: a sword swing and its mirror image, made with models.mirror; right:  idle with an additive flinch on top, from JSON transitions. The mannequin is Quaternius' Universal Animation Library (CC0), shipped with the engine; it faces -Z, so yaw = 180 turns it toward the camera.",
+   "chapter": "Animation and IK",
+   "page": "docs/cookbook/animation.md",
+   "picture": "docs/cookbook/media/anim_player.jpg",
+   "lines": 79,
+   "functions": [
+    "anim.event",
+    "anim.layer",
+    "anim.mixer",
+    "anim.play",
+    "anim.set",
+    "anim.stop",
+    "anim.transitions",
+    "hook.Add",
+    "models.load",
+    "models.mirror",
+    "models.spawn"
+   ],
+   "tables": [
+    "anim",
+    "hook",
+    "models"
+   ],
+   "hooks": [
+    "AnimEvent",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/caterpillar",
+   "file": "docs/cookbook/recipes/caterpillar.lua",
+   "title": "Procedural animation with no animation at all",
+   "summary": "The head follows a figure eight; every segment keeps a fixed distance from the one in front (\"follow the leader\"), so the body winds along behind it, and each segment bobs a little out of step with the last.",
+   "chapter": "Animation and IK",
+   "page": "docs/cookbook/animation.md",
+   "picture": "docs/cookbook/media/caterpillar.jpg",
+   "lines": 40,
+   "functions": [
+    "hook.Add",
+    "physics.position",
+    "physics.setVelocity",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/ik_arm",
+   "file": "docs/cookbook/recipes/ik_arm.lua",
+   "title": "Two-bone inverse kinematics, worked out in Lua so you can see the maths",
+   "summary": "Give it a shoulder, two bone lengths and a target, and the law of cosines says where the elbow goes; a \"pole\" says which way it bends. The engine's kke::solveTwoBone does the same for skeletons.",
+   "chapter": "Animation and IK",
+   "page": "docs/cookbook/animation.md",
+   "picture": "docs/cookbook/media/ik_arm.jpg",
+   "lines": 53,
+   "functions": [
+    "hook.Add",
+    "physics.position",
+    "physics.setVelocity",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/bounce",
+   "file": "docs/cookbook/recipes/bounce.lua",
+   "title": "What the physics settings do, side by side",
+   "summary": "Front row: balls from no bounce to very bouncy. Back row: the same push on boxes from icy to grippy, sliding different distances. R drops them again.",
+   "chapter": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "picture": "docs/cookbook/media/bounce.jpg",
+   "lines": 27,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/glass",
+   "file": "docs/cookbook/recipes/glass.lua",
+   "title": "Things that really break (FEMFX)",
+   "summary": "A pane of glass, a wooden plank and a stone slab; press F to throw an iron ball at whatever you look at. The Break hook says when one comes apart. Needs a build with FEMFX (the \"everything\" preset, docs/BUILDING.md).",
+   "chapter": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "picture": "",
+   "lines": 25,
+   "functions": [
+    "breakable.ball",
+    "breakable.box",
+    "breakable.pieces",
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.define",
+    "input.pressed"
+   ],
+   "tables": [
+    "breakable",
+    "camera",
+    "hook",
+    "input"
+   ],
+   "hooks": [
+    "Break",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/walls",
+   "file": "docs/cookbook/recipes/walls.lua",
+   "title": "Invisible walls and glass",
+   "summary": "Balls bounce around a pen whose walls you can't see; beside it, a clear glass box and a milky glass ball. H shows the invisible walls (for building a level).",
+   "chapter": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "picture": "docs/cookbook/media/walls.jpg",
+   "lines": 34,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.setVelocity",
+    "physics.showHidden",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/sounds",
+   "file": "docs/cookbook/recipes/sounds.lua",
+   "title": "One crate of every sound material, dropped in a row",
+   "summary": "Each hit plays the material's impact sound, louder the faster it hits; the Contact hook prints who hit what. O drops them again.",
+   "chapter": "Sound",
+   "page": "docs/cookbook/audio.md",
+   "picture": "docs/cookbook/media/sounds.jpg",
+   "lines": 40,
+   "functions": [
+    "audio.impact",
+    "audio.materials",
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove"
+   ],
+   "tables": [
+    "audio",
+    "camera",
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Contact",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/net_scores/scores",
+   "file": "docs/cookbook/recipes/net_scores/scores.lua",
+   "title": "Every player's side",
+   "summary": "J asks for a point; the HUD shows the scoreboard the host sends. Runs on every machine.",
+   "chapter": "Multiplayer",
+   "page": "docs/cookbook/networking.md",
+   "picture": "",
+   "lines": 42,
+   "functions": [
+    "hook.Add",
+    "hook.Run",
+    "input.define",
+    "input.pressed",
+    "net.playerId",
+    "net.role",
+    "net.send",
+    "ui.open",
+    "ui.text"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "net",
+    "ui"
+   ],
+   "hooks": [
+    "NetMessage",
+    "Think"
+   ],
+   "set": "net_scores",
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/net_scores/sv_scores",
+   "file": "docs/cookbook/recipes/net_scores/sv_scores.lua",
+   "title": "The scoreboard's truth",
+   "summary": "sv_ scripts run only where the game's truth lives: on the host, or when playing alone. Players ask for points; this decides, keeps the totals and tells everyone.",
+   "chapter": "Multiplayer",
+   "page": "docs/cookbook/networking.md",
+   "picture": "",
+   "lines": 30,
+   "functions": [
+    "hook.Add",
+    "hook.Run",
+    "kke.time",
+    "net.connected",
+    "net.send"
+   ],
+   "tables": [
+    "hook",
+    "kke",
+    "net"
+   ],
+   "hooks": [
+    "NetMessage"
+   ],
+   "set": "net_scores",
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/play/bat",
+   "file": "docs/cookbook/recipes/play/bat.lua",
+   "title": "What the bat's node graph says, written as Lua",
+   "summary": "The node graph compiles to Lua much like this (kke/NodeGraph.h), so each node is a line you could have typed.",
+   "chapter": "Play to make",
+   "page": "docs/cookbook/play-to-make.md",
+   "picture": "",
+   "lines": 9,
+   "functions": [
+    "hook.Add",
+    "play.ragdoll",
+    "play.sound"
+   ],
+   "tables": [
+    "hook",
+    "play"
+   ],
+   "hooks": [
+    "Hit"
+   ],
+   "set": "play",
+   "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/play/ouch",
+   "file": "docs/cookbook/recipes/play/ouch.lua",
+   "title": "The Lua level of play-to-make, on the same blocks as the pictures and the node graph",
+   "summary": "When the bat hits a person: they fall over, say \"Ouch!\", you get a point, and three seconds later they get back up.",
+   "chapter": "Play to make",
+   "page": "docs/cookbook/play-to-make.md",
+   "picture": "",
+   "lines": 19,
+   "functions": [
+    "hook.Add",
+    "play.addScore",
+    "play.isDown",
+    "play.ragdoll",
+    "play.say",
+    "play.sound",
+    "play.standUp",
+    "timer.Simple"
+   ],
+   "tables": [
+    "hook",
+    "play",
+    "timer"
+   ],
+   "hooks": [
+    "Hit",
+    "StoodUp"
+   ],
+   "set": "play",
+   "level": "intermediate"
+  }
+ ],
+ "byTable": {
+  "Vec": [],
+  "accessibility": [],
+  "ai": [],
+  "anim": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "audio": [
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/sounds"
+  ],
+  "breakable": [
+   "example:cookbook/recipes/glass"
+  ],
+  "bt": [],
+  "camera": [
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/sounds"
+  ],
+  "clock": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/valley"
+  ],
+  "crowd": [],
+  "decal": [],
+  "editor": [],
+  "face": [],
+  "fsm": [
+   "example:cookbook/recipes/guard_states"
+  ],
+  "fx": [
+   "example:cookbook/recipes/effects"
+  ],
+  "hook": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds",
+   "example:cookbook/recipes/net_scores/scores",
+   "example:cookbook/recipes/net_scores/sv_scores",
+   "example:cookbook/recipes/play/bat",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "input": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "kke": [
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "light": [
+   "example:cookbook/recipes/lamps"
+  ],
+  "loc": [],
+  "models": [
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/anim_player"
+  ],
+  "mood": [],
+  "music": [],
+  "nav": [],
+  "net": [
+   "example:cookbook/recipes/net_scores/scores",
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "order": [],
+  "physics": [
+   "example:cookbook/recipes/hello",
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds"
+  ],
+  "play": [
+   "example:cookbook/recipes/play/bat",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "portal": [],
+  "probes": [
+   "example:cookbook/recipes/natural_light"
+  ],
+  "profile": [
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "rays": [
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays"
+  ],
+  "replay": [],
+  "rules": [],
+  "saves": [],
+  "scene": [],
+  "server": [],
+  "shading": [
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "sky": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light"
+  ],
+  "store": [
+   "example:cookbook/recipes/round"
+  ],
+  "subtitles": [],
+  "terrain": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/valley"
+  ],
+  "timeline": [],
+  "timer": [
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "twod": [],
+  "ui": [
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "water": [],
+  "weather": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light"
+  ],
+  "window": [],
+  "world": []
+ },
+ "byFunction": {
+  "anim.event": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.layer": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.mixer": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.play": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.set": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.stop": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "anim.transitions": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "audio.impact": [
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/sounds"
+  ],
+  "audio.materials": [
+   "example:cookbook/recipes/sounds"
+  ],
+  "breakable.ball": [
+   "example:cookbook/recipes/glass"
+  ],
+  "breakable.box": [
+   "example:cookbook/recipes/glass"
+  ],
+  "breakable.pieces": [
+   "example:cookbook/recipes/glass"
+  ],
+  "camera.directing": [
+   "example:cookbook/recipes/cutscene"
+  ],
+  "camera.forward": [
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/sounds"
+  ],
+  "camera.hold": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "camera.path": [
+   "example:cookbook/recipes/cutscene"
+  ],
+  "camera.position": [
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/sounds"
+  ],
+  "camera.release": [
+   "example:cookbook/recipes/cutscene"
+  ],
+  "camera.shake": [
+   "example:cookbook/recipes/explosion"
+  ],
+  "clock.pause": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "clock.set": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays"
+  ],
+  "clock.start": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/valley"
+  ],
+  "clock.time": [
+   "example:cookbook/recipes/valley"
+  ],
+  "fsm.condition": [
+   "example:cookbook/recipes/guard_states"
+  ],
+  "fsm.create": [
+   "example:cookbook/recipes/guard_states"
+  ],
+  "fsm.define": [
+   "example:cookbook/recipes/guard_states"
+  ],
+  "fsm.send": [
+   "example:cookbook/recipes/guard_states"
+  ],
+  "fx.define": [
+   "example:cookbook/recipes/effects"
+  ],
+  "fx.move": [
+   "example:cookbook/recipes/effects"
+  ],
+  "fx.play": [
+   "example:cookbook/recipes/effects"
+  ],
+  "fx.start": [
+   "example:cookbook/recipes/effects"
+  ],
+  "fx.wind": [
+   "example:cookbook/recipes/effects"
+  ],
+  "hook.Add": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds",
+   "example:cookbook/recipes/net_scores/scores",
+   "example:cookbook/recipes/net_scores/sv_scores",
+   "example:cookbook/recipes/play/bat",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "hook.Run": [
+   "example:cookbook/recipes/net_scores/scores",
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "input.define": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "input.glyph": [
+   "example:cookbook/recipes/prompts"
+  ],
+  "input.held": [
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/roll_ball"
+  ],
+  "input.pressed": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/glass",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "input.promptText": [
+   "example:cookbook/recipes/prompts"
+  ],
+  "input.style": [
+   "example:cookbook/recipes/prompts"
+  ],
+  "kke.log": [
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "kke.time": [
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "light.move": [
+   "example:cookbook/recipes/lamps"
+  ],
+  "light.point": [
+   "example:cookbook/recipes/lamps"
+  ],
+  "light.set": [
+   "example:cookbook/recipes/lamps"
+  ],
+  "models.clips": [
+   "example:cookbook/recipes/rays"
+  ],
+  "models.load": [
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/anim_player"
+  ],
+  "models.mirror": [
+   "example:cookbook/recipes/anim_player"
+  ],
+  "models.move": [
+   "example:cookbook/recipes/rays"
+  ],
+  "models.play": [
+   "example:cookbook/recipes/rays"
+  ],
+  "models.spawn": [
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/anim_player"
+  ],
+  "net.connected": [
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "net.playerId": [
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "net.role": [
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "net.send": [
+   "example:cookbook/recipes/net_scores/scores",
+   "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "physics.box": [
+   "example:cookbook/recipes/hello",
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/walls",
+   "example:cookbook/recipes/sounds"
+  ],
+  "physics.position": [
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm"
+  ],
+  "physics.raycast": [
+   "example:cookbook/recipes/shooter"
+  ],
+  "physics.remove": [
+   "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/maze",
+   "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/sounds"
+  ],
+  "physics.setVelocity": [
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/walls"
+  ],
+  "physics.showHidden": [
+   "example:cookbook/recipes/walls"
+  ],
+  "physics.sphere": [
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/toggle",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/caterpillar",
+   "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/walls"
+  ],
+  "physics.velocity": [
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/patrol",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/flocking"
+  ],
+  "play.addScore": [
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "play.isDown": [
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "play.ragdoll": [
+   "example:cookbook/recipes/play/bat",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "play.say": [
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "play.sound": [
+   "example:cookbook/recipes/play/bat",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "play.standUp": [
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "probes.bake": [
+   "example:cookbook/recipes/natural_light"
+  ],
+  "probes.info": [
+   "example:cookbook/recipes/natural_light"
+  ],
+  "probes.show": [
+   "example:cookbook/recipes/natural_light"
+  ],
+  "profile.gpu": [
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "rays.info": [
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays"
+  ],
+  "rays.shadows": [
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays"
+  ],
+  "shading.rate": [
+   "example:cookbook/recipes/shading_rate"
+  ],
+  "sky.cloudVolume": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light"
+  ],
+  "sky.life": [
+   "example:cookbook/recipes/living_sky"
+  ],
+  "store.load": [
+   "example:cookbook/recipes/round"
+  ],
+  "store.save": [
+   "example:cookbook/recipes/round"
+  ],
+  "terrain.create": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/shading_rate",
+   "example:cookbook/recipes/valley"
+  ],
+  "terrain.flatten": [
+   "example:cookbook/recipes/valley"
+  ],
+  "terrain.paint": [
+   "example:cookbook/recipes/valley"
+  ],
+  "terrain.raise": [
+   "example:cookbook/recipes/valley"
+  ],
+  "terrain.smooth": [
+   "example:cookbook/recipes/valley"
+  ],
+  "timer.Create": [
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar"
+  ],
+  "timer.Remove": [
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/zone_door"
+  ],
+  "timer.Simple": [
+   "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/play/ouch"
+  ],
+  "ui.class": [
+   "example:cookbook/recipes/round"
+  ],
+  "ui.onClick": [
+   "example:cookbook/recipes/round"
+  ],
+  "ui.open": [
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "ui.rml": [
+   "example:cookbook/recipes/prompts"
+  ],
+  "ui.text": [
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/round",
+   "example:cookbook/recipes/net_scores/scores"
+  ],
+  "weather.set": [
+   "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/natural_light"
+  ]
+ },
+ "tablesWithoutExamples": [
+  "Vec",
+  "accessibility",
+  "ai",
+  "bt",
+  "crowd",
+  "decal",
+  "editor",
+  "face",
+  "loc",
+  "mood",
+  "music",
+  "nav",
+  "order",
+  "portal",
+  "replay",
+  "rules",
+  "saves",
+  "scene",
+  "server",
+  "subtitles",
+  "timeline",
+  "twod",
+  "water",
+  "window",
+  "world"
+ ]
+}

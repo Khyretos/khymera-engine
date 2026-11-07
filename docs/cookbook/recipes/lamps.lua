@@ -13,8 +13,8 @@ local ring = {}
 local colours = { Vec(1, 0, 0), Vec(1, 0.5, 0), Vec(1, 1, 0), Vec(0, 1, 0), Vec(0, 1, 1), Vec(0, 0, 1), Vec(0.8, 0, 1), Vec(1, 0.2, 0.8) }
 for i = 1, 8 do
   local c = colours[i]
-  local id, why = light.point { pos = Vec(3, 0.6, 6), color = c, intensity = 2, range = 3 }
-  if not id then kke.log("ring lamp " .. i .. ": " .. why) break end
+  local id, err = light.point { pos = Vec(3, 0.6, 6), color = c, intensity = 2, range = 3 }
+  if not id then kke.log("ring lamp " .. i .. ": " .. err) break end
   ring[i] = id
 end
 

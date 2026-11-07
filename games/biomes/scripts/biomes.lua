@@ -164,9 +164,9 @@ local function riverSpot(river)
   local len = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
   dx, dz = dx / len, dz / len
   local px, pz = a.x - dx * 10 - dz * 7, a.z - dz * 10 + dx * 7
-  local ground = terrain.height(px, pz) or a.y
-  local pos = Vec(px, math.max(ground + 2.5, a.y + 2.5), pz)
-  local clear = { { pos = Vec(px, ground, pz), radius = 10 } }
+  local groundY = terrain.height(px, pz) or a.y
+  local pos = Vec(px, math.max(groundY + 2.5, a.y + 2.5), pz)
+  local clear = { { pos = Vec(px, groundY, pz), radius = 10 } }
   for _, t in ipairs({ 0.35, 0.7 }) do
     local x, z = px + (b.x - px) * t, pz + (b.z - pz) * t
     clear[#clear + 1] = { pos = Vec(x, terrain.height(x, z) or a.y, z), radius = 7 }
