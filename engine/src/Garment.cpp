@@ -437,6 +437,39 @@ ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& p
         if (a == b || b == c || a == c) continue;
         m.indices.insert(m.indices.end(), { a, b, c });
     }
+    // Round the seams off. Sewn, the two panels meet at a crease; as the
+    // rest pose that crease is what the fabric's bending keeps, so a shirt
+    // wears a ridge along every seam (the shoulders' stood up like a roof).
+    // A few rounds of smoothing (Taubin's, which doesn't shrink) on the
+    // seams and two rings round them make it the soft fold a sewn seam is.
+    const size_t nv = m.positions.size();
+    std::vector<std::vector<uint32_t>> ring(nv);
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
+        for (int k = 0; k < 3; ++k) {
+            const uint32_t a = m.indices[t + size_t(k)], b = m.indices[t + size_t((k + 1) % 3)];
+            ring[a].push_back(b);
+            ring[b].push_back(a);
+        }
+    std::vector<uint8_t> near(nv, 0);
+    for (size_t v = 0; v < nv; ++v) near[v] = count[v] > 1 ? 1 : 0;
+    for (int grow = 0; grow < 2; ++grow) {
+        const std::vector<uint8_t> was = near;
+        for (size_t v = 0; v < nv; ++v)
+            if (was[v])
+                for (uint32_t u : ring[v]) near[u] = 1;
+    }
+    std::vector<glm::vec3> next = m.positions;
+    for (int round = 0; round < 8; ++round) {
+        const float k = round % 2 == 0 ? 0.5f : -0.53f;
+        for (size_t v = 0; v < nv; ++v) {
+            if (!near[v] || ring[v].empty()) continue;
+            glm::vec3 mid(0.0f);
+            for (uint32_t u : ring[v]) mid += m.positions[u];
+            mid /= float(ring[v].size());
+            next[v] = m.positions[v] + k * (mid - m.positions[v]);
+        }
+        m.positions = next;
+    }
     if (remap) *remap = to;
     return m;
 }

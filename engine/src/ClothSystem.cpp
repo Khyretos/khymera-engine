@@ -69,16 +69,21 @@ constexpr float kSettledMean = 0.012f;     // m/s
 constexpr float kSettledMost = 0.06f;      // m/s
 constexpr uint32_t kSettleWindow = 30;     // updates
 constexpr uint32_t kSettledWindows = 2;
+constexpr float kCalmFrom = 0.08f;         // m/s: mean speed below which a cloth is helped to rest (settle())
+constexpr float kCalmWind = 0.6f;          // m/s: wind (times ClothDesc::wind) on it above which it isn't
+constexpr float kCalmDamping = 0.06f;      // share of its speed it loses an update when fully calmed
 constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CPU pair search is timed again this often
 constexpr float kCornerSlop = 0.25f;       // thicknesses: a solid's corner this far into a triangle is left be
 constexpr float kFlatContact = 0.9f;       // cos: vertices of a triangle resting on faces further apart than this straddle an edge
-constexpr float kDrawLiftMost = 0.015f;   // m: the most a triangle is lifted as drawn (awake)
+constexpr float kDrawLiftMost = 0.016f;   // m: the most a triangle is lifted as drawn (awake), or kCornerLift thicknesses if more
+constexpr float kDrawLiftKeep = 0.95f;    // as drawn, a lift no longer needed sinks back to this share an update
 constexpr float kCornerLift = 2.0f;        // thicknesses: the most a triangle is lifted off a solid's corner
 constexpr std::chrono::microseconds kCrewSpin{50}; // how long the crew's threads wait for the next phase before they sleep
 // A patch the pass moved a vertex of stays busy this many passes (about
 // two updates with sub-steps): between sub-steps, only pairs with a busy
 // patch are looked at (Settings::clothSubstepFocus).
 constexpr uint8_t kBusyPasses = 16;
+constexpr uint32_t kUntangleEvery = 4; // updates between looks for cloth already through cloth (untangle())
 constexpr float kMostPerPass = 3.0f;  // the pass moves a vertex at most this x (thickness + a tenth of an edge)
 
 // Sets a flag other worker threads may set too. The Android NDK's libc++
@@ -249,6 +254,7 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     m_substeps = std::clamp(substeps, 1, 16);
     m_focus = focus;
     if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
     m_system.AddStepListener(this);
     m_system.SetSoftBodyContactListener(this);
@@ -376,9 +382,14 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
                 sk.mMaxDistance = v.maxDistance;
                 sk.mBackStopDistance = backStop;
                 sk.mBackStopRadius = 0.5f;
+                // Packed to the front: Jolt stops at the first zero weight, so
+                // (0, 1) (all of a sleeve's vertex on its arm, none on the
+                // torso) was skinned to nothing, the origin.
+                int used = 0;
                 for (int k = 0; k < 4; ++k)
                     if (v.weights[k] > 0.0f && v.joints[k] < c.bindPose.size())
-                        sk.mWeights[k] = JPH::SoftBodySharedSettings::SkinWeight(v.joints[k], v.weights[k]);
+                        sk.mWeights[used++] = JPH::SoftBodySharedSettings::SkinWeight(v.joints[k], v.weights[k]);
+                if (used == 0) sk.mWeights[used++] = JPH::SoftBodySharedSettings::SkinWeight(0, 1.0f);
                 sk.NormalizeWeights();
             } else {
                 continue;
@@ -2152,6 +2163,7 @@ int ClothSystem::beginStep() {
         if (c.touchedSolid) std::fill(c.solidNormal.begin(), c.solidNormal.end(), glm::vec3(0.0f));
         c.touchedSolid = false;
         c.stats.crossingsUndone = 0;
+        c.stats.untangled = 0;
     }
     m_touched = false;
     const int sub = m_calm < kCalmUpdates ? m_substeps : 1;
@@ -2264,6 +2276,7 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     m_focusNow = m_focus && !m_between && m_sub > 1;
     protect();
     m_focusNow = false;
+    if (m_between && m_untangle && ++m_untangleClock % kUntangleEvery == 0) untangle();
     for (Cloth* c : m_active) heatPatches(*c);
     std::vector<JPH::BodyID> sleep;
     for (Cloth* c : m_active) {
@@ -2300,11 +2313,102 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
                 c->liftForSleep = false;
             }
         }
+        if (c->stepBody && !c->hair && c->calm > 0.0f && m_between) {
+            // (Hit or blown since the window began: let go now, not at its end.)
+            double sum = 0.0;
+            for (const glm::vec3& v : c->vel) sum += double(glm::length(v));
+            if (sum > 2.0 * double(kCalmFrom) * double(c->vel.size())) {
+                c->calm = 0.0f;
+            } else {
+                const float keep = 1.0f - kCalmDamping * c->calm;
+                for (glm::vec3& v : c->vel) v *= keep;
+            }
+        }
         if (c->stepBody) store(*c, *c->stepBody);
         c->prev = c->pos;
         c->prevValid = true;
     }
     if (!sleep.empty()) m_system.GetBodyInterfaceNoLock().DeactivateBodies(sleep.data(), int(sleep.size())); // between updates
+}
+
+// Cloth already through cloth: an edge right through a triangle, both its
+// ends further from it than the pass looks (it only sees what's within a
+// thickness, or what crosses between two passes). A fold pressed through
+// itself as it lands, a layer dragged through another: the pass would
+// keep it so for good (a hole that's fought every step). Every few updates
+// each such edge's shallower end, the one that poked through, goes back to
+// the other end's side, a thickness clear; a few rounds undo a whole
+// tangle from its rim inwards (after intersection contour minimisation,
+// Volino and Magnenat-Thalmann 2006, done by the vertex).
+void ClothSystem::untangle() {
+    struct Ref { Cloth* c; uint32_t tri; };
+    std::vector<Ref> tris;
+    float cell = 0.0f;
+    for (Cloth* c : m_active) {
+        if (c->hair || c->tris.empty()) continue;
+        cell = std::max(cell, 2.0f * c->meanEdge);
+        for (uint32_t t = 0; t < uint32_t(c->tris.size() / 3); ++t) tris.push_back({ c, t });
+    }
+    if (tris.empty() || cell <= 0.0f) return;
+    const float inv = 1.0f / cell;
+    auto key = [](int x, int y, int z) { return (uint64_t(uint32_t(x) & 0x1fffff) << 42) | (uint64_t(uint32_t(y) & 0x1fffff) << 21) | uint64_t(uint32_t(z) & 0x1fffff); };
+    m_untangleGrid.clear();
+    for (uint32_t r = 0; r < uint32_t(tris.size()); ++r) {
+        const Cloth& c = *tris[r].c;
+        const uint32_t* t = &c.tris[size_t(tris[r].tri) * 3];
+        const glm::vec3 lo = glm::min(c.pos[t[0]], glm::min(c.pos[t[1]], c.pos[t[2]])) * inv;
+        const glm::vec3 hi = glm::max(c.pos[t[0]], glm::max(c.pos[t[1]], c.pos[t[2]])) * inv;
+        for (int x = int(std::floor(lo.x)); x <= int(std::floor(hi.x)); ++x)
+            for (int y = int(std::floor(lo.y)); y <= int(std::floor(hi.y)); ++y)
+                for (int z = int(std::floor(lo.z)); z <= int(std::floor(hi.z)); ++z) m_untangleGrid[key(x, y, z)].push_back(r);
+    }
+    for (Cloth* cp : m_active) {
+        Cloth& c = *cp;
+        if (c.hair || c.tris.empty() || !c.stepBody) continue;
+        for (size_t e = 0; e + 1 < c.edges.size(); e += 2) {
+            const uint32_t a = c.edges[e], b = c.edges[e + 1];
+            const glm::vec3 lo = glm::min(c.pos[a], c.pos[b]) * inv, hi = glm::max(c.pos[a], c.pos[b]) * inv;
+            bool done = false;
+            for (int x = int(std::floor(lo.x)); x <= int(std::floor(hi.x)) && !done; ++x)
+                for (int y = int(std::floor(lo.y)); y <= int(std::floor(hi.y)) && !done; ++y)
+                    for (int z = int(std::floor(lo.z)); z <= int(std::floor(hi.z)) && !done; ++z) {
+                        const auto it = m_untangleGrid.find(key(x, y, z));
+                        if (it == m_untangleGrid.end()) continue;
+                        for (const uint32_t r : it->second) {
+                            Cloth& o = *tris[r].c;
+                            const uint32_t* t = &o.tris[size_t(tris[r].tri) * 3];
+                            if (&o == &c && (t[0] == a || t[1] == a || t[2] == a || t[0] == b || t[1] == b || t[2] == b)) continue;
+                            const glm::vec3 &p0 = o.pos[t[0]], &p1 = o.pos[t[1]], &p2 = o.pos[t[2]];
+                            glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
+                            const float len = glm::length(n);
+                            if (len < 1e-12f) continue;
+                            n /= len;
+                            const float da = glm::dot(c.pos[a] - p0, n), db = glm::dot(c.pos[b] - p0, n);
+                            if (da * db >= 0.0f) continue;
+                            const float k = da / (da - db);
+                            if (!inside(barycentric(glm::mix(c.pos[a], c.pos[b], k), p0, p1, p2), 0.0f)) continue;
+                            // Through it. The shallower end poked through; back to its partner's side.
+                            const bool aIn = std::fabs(da) < std::fabs(db);
+                            const uint32_t v = aIn ? a : b;
+                            const float dv = aIn ? da : db, side = aIn ? (db > 0.0f ? 1.0f : -1.0f) : (da > 0.0f ? 1.0f : -1.0f);
+                            const float thick = std::max(c.thickness, o.thickness);
+                            const float wv = c.invMass[v];
+                            const float wt = (o.invMass[t[0]] + o.invMass[t[1]] + o.invMass[t[2]]) / 9.0f;
+                            if (wv + wt <= 0.0f) continue;
+                            const float need = side * thick - dv;
+                            c.pos[v] += n * (need * wv / (wv + wt));
+                            for (int q = 0; q < 3; ++q) o.pos[t[q]] -= n * (need * (o.invMass[t[q]] / 3.0f) / (wv + wt));
+                            // No more motion back through.
+                            const glm::vec3 vt = (o.vel[t[0]] + o.vel[t[1]] + o.vel[t[2]]) / 3.0f;
+                            const float vn = glm::dot(c.vel[v] - vt, n);
+                            if (vn * side < 0.0f) c.vel[v] -= n * vn;
+                            ++c.stats.untangled;
+                            done = true; // this edge; the rest of it next time
+                            break;
+                        }
+                    }
+        }
+    }
 }
 
 void ClothSystem::heatPatches(Cloth& c) {
@@ -2332,8 +2436,17 @@ void ClothSystem::heatPatches(Cloth& c) {
 // solver pulls it back taut over the edge every update, and lifted every
 // update it loses its grip and creeps off the solid.
 void ClothSystem::clearDrawLift(Cloth& c) {
-    for (const uint32_t v : c.drawLifted) c.drawLift[v] = JPH::Vec3::sZero();
-    c.drawLifted.clear();
+    // Not off at once: a vertex on a table's edge is lifted one update and
+    // not the next, and drawn so it flickers up and down a centimetre. It
+    // rises at once (a solid must never show through) and sinks back
+    // slowly.
+    size_t keep = 0;
+    for (const uint32_t v : c.drawLifted) {
+        c.drawLift[v] *= kDrawLiftKeep;
+        if (c.drawLift[v].LengthSq() < 1e-8f) c.drawLift[v] = JPH::Vec3::sZero();
+        else c.drawLifted[keep++] = v;
+    }
+    c.drawLifted.resize(keep);
 }
 
 void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
@@ -2367,7 +2480,7 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
     constexpr size_t perTri = 4;
     const float slack = (1.0f - kCornerSlop) * c.thickness; // a probe closer to a solid than this is in too far
     // (As drawn it may go further: nothing springs back from it.)
-    const float most = drawOnly ? std::max(2.0f * kCornerLift * c.thickness, kDrawLiftMost) : kCornerLift * c.thickness;
+    const float most = drawOnly ? std::max(kCornerLift * c.thickness, kDrawLiftMost) : kCornerLift * c.thickness;
     for (int pass = 0; pass < (drawOnly ? 2 : 1); ++pass) {
         if (pass > 0) c.cornerBase = c.cornerLift; // where this pass's probes were
         c.cornerProbes.clear();
@@ -2501,10 +2614,12 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
     if (drawOnly) {
         c.drawLift.resize(verts.size(), JPH::Vec3::sZero());
         for (const uint32_t v : c.cornerLifted) {
-            c.drawLift[v] = c.cornerLift[v];
+            // The more of now and what's left of before (clearDrawLift()).
+            JPH::Vec3& shown = c.drawLift[v];
+            if (shown.IsNearZero()) c.drawLifted.push_back(v);
+            if (c.cornerLift[v].LengthSq() > shown.LengthSq()) shown = c.cornerLift[v];
             c.cornerLift[v] = JPH::Vec3::sZero();
         }
-        c.drawLifted.swap(c.cornerLifted);
         c.cornerLifted.clear();
         return;
     }
@@ -2527,6 +2642,7 @@ bool ClothSystem::settle(Cloth& c) {
         c.settleFrom = c.pos;
         c.settledFor = 0;
         c.stillWindows = 0;
+        c.calm = 0.0f;
         return false;
     }
     if (++c.settledFor < kSettleWindow) return c.stillWindows >= kSettledWindows;
@@ -2543,6 +2659,14 @@ bool ClothSystem::settle(Cloth& c) {
     const float window = float(kSettleWindow) * kAssumedStep;
     const float mean = moving ? float(sum / double(moving)) : 0.0f;
     const bool still = mean < kSettledMean * window && most < kSettledMost * window;
+    // Nearly at rest and nothing blowing on it: real cloth stops within a
+    // second or two (the air in its weave, the fibres rubbing), Jolt's
+    // light damping lets a draped sheet's corners sway on for many
+    // seconds. From kCalmFrom down it is helped to rest, more the slower
+    // it goes; a gust or a hit (faster than that) lets it go at once.
+    const float air = glm::length(m_wind) * c.wind;
+    const float speed = mean / window;
+    c.calm = air > kCalmWind ? 0.0f : std::clamp((kCalmFrom - speed) / (kCalmFrom - kSettledMean), 0.0f, 1.0f);
     c.stillWindows = still ? uint8_t(std::min<uint32_t>(c.stillWindows + 1u, 255u)) : uint8_t(0);
     c.settleFrom = c.pos;
     c.settledFor = 0;

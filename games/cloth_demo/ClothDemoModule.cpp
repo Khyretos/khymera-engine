@@ -269,6 +269,12 @@ void ClothDemoModule::setScene(Scene s) {
     case Scene::Hair: buildHair(); break;
     case Scene::Tailor: buildTailor(); break;
     }
+    // KKE_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
+    if (const char* e = std::getenv("KKE_CLOTH_VIEW"); e && m_camera) {
+        float v[6] = { 0, 1, 0, 3, -0.3f, 0 };
+        if (std::sscanf(e, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6)
+            m_camera->setView(glm::vec3(v[0], v[1], v[2]), v[3], v[4], v[5]);
+    }
     const std::string what = std::string("cloth scene ") + kSceneNames[int(s)] + ", protection " + protectionName(m_protection);
     if (s == Scene::Hair) {
         size_t guides = 0, hairs = 0;
@@ -611,8 +617,12 @@ void ClothDemoModule::applyProtection() {
 // shoulders first, weightless; then the seams are welded and it's worn:
 // gravity on, full protection, and the arms go down and up again.
 namespace {
-constexpr float kShoulderY = 1.40f, kArmPivot = 0.12f, kArmLength = 0.5f, kArmRadius = 0.055f;
+constexpr float kShoulderY = 1.40f, kArmPivot = 0.17f, kArmLength = 0.5f, kArmRadius = 0.055f;
 constexpr float kTorsoRadius = 0.11f, kHipY = 0.95f, kTorsoTop = 1.36f;
+// The shoulder joint sits where garmentTemplate() cuts the sleeve for
+// (BodyMeasures::shoulder), just outside the chest: hinged inside it, a
+// lowered arm pinched the shirt against the side in a wedge it could
+// never get out of (the armpits fought on for good).
 constexpr float kArmsDownAngle = 1.15f; // rad below straight out (about 66 degrees)
 } // namespace
 

@@ -144,6 +144,7 @@ private:
         std::vector<glm::vec3> settleFrom;   // settle(): pos at the start of this window
         uint32_t settledFor = 0;             // settle(): updates into this window
         uint8_t stillWindows = 0;            // settle(): windows in a row it stayed put
+        float calm = 0.0f;                   // settle(): 0 .. 1, how much it is helped to come to rest
         ClothStats stats;
         JPH::Body* stepBody = nullptr;       // this step's body when awake (OnStep only)
         std::vector<glm::vec3> triN, triNPrev; // per triangle, this pass: unit normal now and at the last pass
@@ -213,6 +214,9 @@ private:
     void solidCorners(Cloth& c, JPH::Body& body, bool drawOnly); // lift triangles off the solids' edges and corners
     static void clearDrawLift(Cloth& c);
     void protect();
+    void untangle(); // cloth already through cloth, every few updates
+    uint32_t m_untangleClock = 0;
+    std::unordered_map<uint64_t, std::vector<uint32_t>> m_untangleGrid; // scratch
     void shapeTriangles(); // triN, triNPrev, triSphere of every active cloth
     bool nearInTopology(const Cloth& c, uint32_t v, uint32_t tri) const;
     bool edgesNear(const Cloth& c, uint32_t e, uint32_t f) const;
@@ -235,6 +239,7 @@ private:
     bool m_protectedAfterStep = false; // endStep() ran the pass: the next step's first OnStep needn't
     int m_substeps = 1;        // while undoing crossings (RigidWorld::Settings::clothSubsteps)
     int m_sub = 1;             // sub-steps per collision step this update (beginStep)
+    bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
