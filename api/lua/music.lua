@@ -3,75 +3,86 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Adaptive music ([AUDIO.md](AUDIO.md) "Adaptive music"): `define{segments, transitions, stingers}` / `load(file)`, `play(segment)` (on the next beat or bar by the rules), `playNow(segment [, fadeIn])`, `stop([fade])`, `stinger(name)`, `intensity([v])`, `param(name [, v])`, `current()`, `pending()`, `playing()`, `beat()`, `bar()`, `position()`; hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`
+--- The music director (kke/MusicDirector.h, docs/AUDIO.md "Music that follows the game"). A
+--- score is segments (explore, combat...) made of layers (stems) that play in sync; each layer
+--- fades in or out as a parameter (intensity by default) moves. Changes between segments land on
+--- the next beat, bar or the segment's end, as the transition rules say. Stingers are one-shots
+--- on a beat. The hooks MusicBeat, MusicBar, MusicSegment, MusicEnded and MusicStinger follow it.
+--- For one plain music track, audio.music is enough.
 music = {}
 
----
----@return integer
+--- 0 in the first bar.
+---@return integer bar Bars
 function music.bar() end
 
----
----@return number
+--- 0-based and fractional.
+---@return number beat Beats into the bar
 function music.beat() end
 
----
----@return string
+--- The one heard, not the one it is going to (music.pending).
+---@return string segment A segment's name
 function music.current() end
 
----
----@param arg1 table
----@return boolean
-function music.define(arg1) end
+--- More calls add to it. See docs/AUDIO.md for every field of a segment, layer and transition.
+---@param score {segments?: table[], transitions?: table[], stingers?: table[]} {segments, transitions, stingers}
+---@return boolean ok It was taken
+---@return string|nil reason Where it is wrong
+function music.define(score) end
 
----
----@param arg1 number
----@return number
-function music.intensity(arg1) end
+--- The same as music.param("intensity", v). Set it as the game's tension changes.
+---@param v? number 0..1; omit to read
+---@return number v Only when reading
+function music.intensity(v) end
 
----
----@param arg1 string
----@return boolean
-function music.load(arg1) end
+--- The same as music.define with the file's contents.
+---@param file string "music/score.json"
+---@return boolean ok It was loaded
+---@return string|nil reason Can't open it, not JSON, or where it is wrong
+function music.load(file) end
 
----
----@param arg1 string
----@param arg2 number
----@return number
-function music.param(arg1, arg2) end
+--- A layer follows the parameter its `parameter` field names.
+---@param name string The parameter
+---@param v? number Omit to read
+---@return number v Only when reading
+function music.param(name, v) end
 
----
----@return string
+--- Set by music.play until its beat or bar comes.
+---@return string segment A segment's name
 function music.pending() end
 
----
----@param arg1 string
----@return boolean
-function music.play(arg1) end
+--- Returns false and why for a segment the score doesn't have.
+---@param segment string A segment's name
+---@return boolean ok It is on its way
+---@return string|nil reason Why not
+function music.play(segment) end
 
----
----@param arg1 string
----@param arg2 number
----@return boolean
-function music.playNow(arg1, arg2) end
+--- Ignores the transition rules (a cut scene, a game over).
+---@param segment string A segment's name
+---@param fadeIn? number Seconds (default 0)
+---@return boolean ok It started
+---@return string|nil reason Why not
+function music.playNow(segment, fadeIn) end
 
----
----@return boolean
+--- False after music.stop or a segment that ends with nothing next.
+---@return boolean playing It plays
 function music.playing() end
 
----
----@return number
+--- For syncing visuals to the music.
+---@return number seconds Seconds
 function music.position() end
 
----
----@param arg1 string
----@return boolean
-function music.stinger(arg1) end
+--- The MusicStinger hook runs as it plays.
+---@param name string A stinger's name
+---@return boolean ok It is queued
+---@return string|nil reason No such stinger
+function music.stinger(name) end
 
----
----@param arg1 number
-function music.stop(arg1) end
+--- music.play starts it again.
+---@param fade? number Seconds (default 1)
+function music.stop(fade) end
 
----
----@return any
+--- They change inside a segment that has a tempo map.
+---@return number bpm Beats a minute
+---@return integer beatsPerBar 4 in 4/4
 function music.tempo() end
 

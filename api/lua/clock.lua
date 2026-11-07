@@ -3,52 +3,58 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Time of day ([MOODS.md](MOODS.md) "Time of day"): `start{hour, dayLength, noon, sunrise, sunset}`, `set(hour)`, `pause`, `resume`, `stop`, `hour()`, `time()` → "07:30", `isDay()`, `running()`, `sun()` → direction, elevation, `dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)
+--- The day-night clock (kke/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole
+--- day takes dayLength real seconds, 20 minutes by default), the sun and moon move, and the
+--- lighting goes from dawn through golden hour and dusk to a moonlit night. The hooks Dawn, Dusk
+--- and Hour (e.hour) fire as it passes them. Choosing a mood (mood.set, a scene) stops the clock,
+--- because that look wins.
 clock = {}
 
----
----@param arg1 number
----@return number
-function clock.dayLength(arg1) end
+--- 1 to 864000 (ten real days).
+---@param seconds? number Omit to read
+---@return number seconds The length now
+function clock.dayLength(seconds) end
 
----
----@return number
+--- For the time as text, use clock.time.
+---@return number hour 0..24
 function clock.hour() end
 
----
----@return boolean
+--- Whether the sun is up.
+---@return boolean day The sun is up
 function clock.isDay() end
 
----
----@param arg1 number
----@return number
-function clock.moon(arg1) end
+--- A game moves it day by day; numbers wrap round (1.25 is 0.25).
+---@param phase? number 0..1; omit to read
+---@return number phase The phase now
+function clock.moon(phase) end
 
----
+--- clock.resume goes on from here.
 function clock.pause() end
 
----
+--- Starts the clock from where it is if it wasn't running.
 function clock.resume() end
 
----
----@return boolean
+--- False when paused, stopped, or taken over by a mood.
+---@return boolean running Time passes
 function clock.running() end
 
----
-function clock.set() end
+--- The light changes at once. Hours wrap round (25 is 1).
+---@param hour number 0..24
+function clock.set(hour) end
 
----
----@param opts? {dayLength?: number, hour?: any, moon?: number, noon?: number, sunrise?: number, sunset?: number}
+--- Every field is optional; ones left out keep what they were.
+---@param opts? {hour?: number, dayLength?: number, noon?: number, sunrise?: number, sunset?: number, moon?: number} The day
 function clock.start(opts) end
 
----
+--- Time stops and a mood or a script can light the scene again.
 function clock.stop() end
 
----
----@return any
+--- The elevation is below 0 at night.
+---@return Vec towards Unit vector towards the sun
+---@return number elevation Degrees above the horizon
 function clock.sun() end
 
----
----@return string
+--- Hours and minutes, 24-hour.
+---@return string text "HH:MM"
 function clock.time() end
 

@@ -1,199 +1,119 @@
 table: world
-module: ''
-tip: ''
-doc: 'A streamed world ([SCENES.md](SCENES.md) "Streaming a big world"): `stream{grid or cells, loadRadius, unloadRadius,
-  requiredRadius, maxLoading, maxStarts, loadTimeout, retryDelay, maxRetries, followCamera, load = fn(cell), unload
-  = fn(cell)}` → true, or false and why; `focus(id, pos)`, `unfocus(id)`, `state(name)`, `loaded()`, `loading()`,
-  `ready()`, `progress()`, `distance(name)`, `pin(name [, on])`, `force(name [, on])`, `done(name)` / `failed(name,
-  why)` (for a load that answered `"pending"`), `stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`'
+module: ScriptWorld
+tip: Streamed open worlds - cells near the player load, far ones unload, no loading stops.
+doc: |
+  World streaming (kke/WorldStream.h, docs/SCENES.md "Streaming"). A world too big for memory is
+  cut into cells (a grid, or your own list). Cells within loadRadius of a focus (the player, the
+  camera) load nearest first; a cell unloads only when every focus is beyond unloadRadius, so
+  standing on a border doesn't load and unload every frame. Your load and unload functions do
+  the work (a scene, spawned objects, terrain); a load can answer "pending" and finish later
+  with world.done or world.failed. The hooks CellLoaded, CellUnloaded and CellFailed follow it.
+  100,000 cells and 16 foci at most.
+page: docs/SCENES.md
 functions:
-- name: distance
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`distance(name)`'
-  source: engine/src/ScriptWorld.cpp:277
-- name: done
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`done(name)`'
-  source: engine/src/ScriptWorld.cpp:295
-- name: failed
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`failed(name, why)` (for a load that answered `"pending"`)'
-  source: engine/src/ScriptWorld.cpp:302
-- name: focus
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`focus(id, pos)`'
-  source: engine/src/ScriptWorld.cpp:236
-- name: force
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`force(name [, on])`'
-  source: engine/src/ScriptWorld.cpp:290
-- name: loaded
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`loaded()`'
-  source: engine/src/ScriptWorld.cpp:261
-- name: loading
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`loading()`'
-  source: engine/src/ScriptWorld.cpp:265
-- name: pin
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`pin(name [, on])`'
-  source: engine/src/ScriptWorld.cpp:286
-- name: progress
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`progress()`'
-  source: engine/src/ScriptWorld.cpp:273
-- name: ready
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`ready()`'
-  source: engine/src/ScriptWorld.cpp:269
-- name: state
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`state(name)`'
-  source: engine/src/ScriptWorld.cpp:245
-- name: stop
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`'
-  source: engine/src/ScriptWorld.cpp:310
 - name: stream
-  tip: ''
-  doc: ''
+  tip: Describes the world's cells and how they load; returns true, or false and why.
+  doc: |
+    Replaces the world there was (its cells go through the old unload first). A mistake is
+    refused with a reason and the old world carries on. load(cell) gets cell.name, cell.data,
+    cell.minX..cell.maxZ and the middle cell.x, cell.z; it returns true (in), "pending" (call
+    world.done later), or false and why. unload(cell) gets the same.
   params:
   - name: opts
     type: table
-    doc: ''
+    doc: "The world"
     fields:
-    - name: load
-      type: any
-      optional: true
-      doc: ''
-    - name: unload
-      type: any
-      optional: true
-      doc: ''
+    - {name: grid, type: table, optional: true, doc: "{prefix = \"cell\", size = metres, x = {first, last}, z = {first, last}}"}
+    - {name: cells, type: "table[]", optional: true, doc: "{name, min = {x, z}, max = {x, z}, data, persistent, loadRadius, unloadRadius, bias} each"}
+    - {name: load, type: function, optional: true, doc: "fn(cell) -> true, \"pending\", or false and why"}
+    - {name: unload, type: function, optional: true, doc: "fn(cell)"}
+    - {name: loadRadius, type: number, optional: true, default: "100", doc: "Metres from a focus to a cell's edge"}
+    - {name: unloadRadius, type: number, optional: true, default: "130", doc: "Beyond this from every focus a cell goes"}
+    - {name: requiredRadius, type: number, optional: true, default: "40", doc: "Cells this close are what ready() waits for"}
+    - {name: maxLoading, type: integer, optional: true, default: "2", doc: "Loads in flight at once"}
+    - {name: maxStarts, type: integer, optional: true, default: "1", doc: "Loads begun per frame"}
+    - {name: loadTimeout, type: number, optional: true, default: "30", doc: "Seconds before a pending load is given up"}
+    - {name: retryDelay, type: number, optional: true, default: "5", doc: "Seconds before a failed cell is tried again"}
+    - {name: maxRetries, type: integer, optional: true, default: "3", doc: "Tries before it is given up for good"}
+    - {name: followCamera, type: boolean, optional: true, default: "false", doc: "Stream around the camera by itself"}
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`stream{grid or cells, loadRadius, unloadRadius, requiredRadius, maxLoading, maxStarts, loadTimeout,
-    retryDelay, maxRetries, followCamera, load = fn(cell), unload = fn(cell)}` → true, or false and why'
-  source: engine/src/ScriptWorld.cpp:159
-- name: unfocus
-  tip: ''
-  doc: ''
+  - {name: ok, type: boolean, doc: "It was taken"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
+  example: |
+    world.stream{grid = {prefix = "tile", size = 128, x = {-8, 8}, z = {-8, 8}}, followCamera = true,
+      load = function(cell) return true end, unload = function(cell) end}
+- name: focus
+  tip: Sets a point the world streams around (the player, a second player); true if taken.
+  doc: Call it as the focus moves (every frame is fine). A new id adds a focus; 16 at most.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`unfocus(id)`'
-  source: engine/src/ScriptWorld.cpp:241
+  - {name: id, type: string, doc: "Your name for it: \"player\""}
+  - {name: pos, type: Vec, doc: "Where it is"}
+  returns: [{name: ok, type: boolean, doc: "false when 16 foci are in use"}]
+  example: world.focus("player", models.position(hero))
+- name: unfocus
+  tip: Removes a focus; true if there was one with that id.
+  doc: Cells only it kept close start to unload.
+  params: [{name: id, type: string, doc: "As given to world.focus"}]
+  returns: [{name: removed, type: boolean, doc: "There was one"}]
+- name: state
+  tip: A cell's state, "unloaded", "loading", "loaded" or "failed" (nil for no such cell).
+  doc: '"failed" means it was given up after its retries.'
+  params: [{name: name, type: string, doc: "The cell"}]
+  returns: [{name: state, type: string|nil, doc: "The state, or nil"}]
+- name: loaded
+  tip: The names of every loaded cell.
+  doc: In no set order.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Cell names"}]
+- name: loading
+  tip: The names of the cells loading now.
+  doc: At most maxLoading of them.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "Cell names"}]
+- name: ready
+  tip: True when every cell a focus needs close by is in (for a loading screen).
+  doc: The cells inside requiredRadius, persistent and forced ones; ones that failed for good don't count.
+  params: []
+  returns: [{name: ready, type: boolean, doc: "All in"}]
+  example: if world.ready() then ui.show(loadingScreen, false) end
+- name: progress
+  tip: How much of what ready() waits for is in, 0 to 1 (a loading bar).
+  doc: The share of the required cells that are loaded.
+  params: []
+  returns: [{name: progress, type: number, doc: "0..1"}]
+- name: distance
+  tip: How far the nearest focus is from a cell's edge, in metres (nil for no such cell).
+  doc: 0 when a focus stands inside it.
+  params: [{name: name, type: string, doc: "The cell"}]
+  returns: [{name: metres, type: number|nil, doc: "Distance, or nil"}]
+- name: pin
+  tip: Keeps a cell once it is loaded, however far away; false lets it go.
+  doc: A pinned cell never unloads for distance. Returns false for no such cell.
+  params:
+  - {name: name, type: string, doc: "The cell"}
+  - {name: on, type: boolean, optional: true, doc: "Default true"}
+  returns: [{name: ok, type: boolean, doc: "There is such a cell"}]
+- name: force
+  tip: Loads a cell from anywhere and keeps it (a quest target); false lets it go.
+  doc: A forced cell counts for ready(). Returns false for no such cell.
+  params:
+  - {name: name, type: string, doc: "The cell"}
+  - {name: on, type: boolean, optional: true, doc: "Default true"}
+  returns: [{name: ok, type: boolean, doc: "There is such a cell"}]
+- name: done
+  tip: Says a cell whose load answered "pending" is in now; true if it was pending.
+  doc: Call it from the callback that finished the work (scene.loadAsync's).
+  params: [{name: name, type: string, doc: "The cell"}]
+  returns: [{name: ok, type: boolean, doc: "It was pending"}]
+- name: failed
+  tip: Says a pending cell's load failed, and why; it is retried later.
+  doc: After maxRetries it is given up and the CellFailed hook runs.
+  params:
+  - {name: name, type: string, doc: "The cell"}
+  - {name: why, type: string, optional: true, doc: "Shown in CellFailed's e.reason"}
+  returns: [{name: ok, type: boolean, doc: "It was pending"}]
+- name: stop
+  tip: Unloads every cell (through your unload) and forgets the world.
+  doc: world.stream starts a new one.
+  params: []
+  returns: []

@@ -3,99 +3,119 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- State machines ([STATE_MACHINES.md](STATE_MACHINES.md)): `define(name, machine)` (a table or JSON text: `{states = {{name=, on={event=target}, always={...}, after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=, history=, anim=}}, transitions={...}}`), `create(name or machine [, {thing, model, auto}])` → machine (steps itself unless `auto = false`), `send(m, event)` → known, `update(m, dt)`, `go(m, state)`, `push(m, state)`, `pop(m)` → went back, `state(m)` → `"Combat.Attack"`, `is(m, state)`, `time(m [, state])`, `set(m, key, v)`, `get(m, key)`, `condition(name, fn)`, `save(m)` → JSON text, `load(m, text)` → ok, why, `spec(name or m)` → JSON text, `describe(m)` → text, `destroy(m)`, `exists(m)`, `count()`
+--- State machines (kke/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is
+--- doing now (Patrol, Chase, Stunned), what it does meanwhile, and what makes it switch. States
+--- can hold states (a transition on Combat works from every child), push and pop (a pause menu),
+--- run in parallel (Legs and Arms) and remember where they were (history). A machine shape is a
+--- table or JSON text: {states = {{name, on = {event = target}, always, after, go, enter, exit,
+--- update, states, parallel, history, anim}}, transitions}. The StateChanged hook follows every
+--- change. 4,096 machines at most.
 fsm = {}
 
----
----@param arg1 string
----@param arg2 function
-function fsm.condition(arg1, arg2) end
+--- For conditions written in data files, where a function can't be.
+---@param name string The condition's name: "lowHealth"
+---@param fn function fn(m) -> boolean
+function fsm.condition(name, fn) end
 
----
----@return integer
+--- 4,096 at most.
+---@return integer n Machines
 function fsm.count() end
 
---- Starts a machine made with fsm.define (it steps by itself every frame)
----@param arg1? table
----@param opts? {auto?: boolean, model?: any, thing?: any}
----@return integer
-function fsm.create(arg1, opts) end
+--- thing: whose it is (StateChanged carries it). model: a model instance that plays each
+--- state's `anim`. auto = false: you step it with fsm.update; otherwise it steps every frame.
+---@param machine string|table A name from fsm.define, a shape, or JSON text
+---@param opts? table|integer The options, or just the thing
+---@return integer m The machine
+function fsm.create(machine, opts) end
 
----
----@param arg1 string
----@param arg2? table
-function fsm.define(arg1, arg2) end
+--- Defining a name again replaces it for machines made afterwards.
+---@param name string The shape's name: "door"
+---@param machine table|string {states = {...}, transitions = {...}}, or JSON text
+function fsm.define(name, machine) end
 
----
----@return string
-function fsm.describe() end
+--- Print it, or show it in a debug panel.
+---@param m integer The machine
+---@return string text Lines of text
+function fsm.describe(m) end
 
----
-function fsm.destroy() end
+--- Not from inside the machine's own functions.
+---@param m integer The machine
+function fsm.destroy(m) end
 
----
----@param arg1 integer
----@return boolean
-function fsm.exists(arg1) end
+--- False after fsm.destroy or when its script reloaded.
+---@param m integer The machine
+---@return boolean exists It exists
+function fsm.exists(m) end
 
----
----@param arg1 any
----@param arg2 string
----@return any
-function fsm.get(arg1, arg2) end
+--- As fsm.set stored it.
+---@param m integer The machine
+---@param key string The value's name
+---@return any value The value, or nil
+function fsm.get(m, key) end
 
---- Puts a state machine in this state now, from wherever it is
-function fsm.go() end
+--- Exit and enter functions run as for any change.
+---@param m integer The machine
+---@param state string A state's name or path: "Combat.Attack"
+function fsm.go(m, state) end
 
---- Whether the machine is in this state (a parent state counts while any of its states is)
----@param arg1 any
----@param arg2 string
----@return boolean
-function fsm.is(arg1, arg2) end
+--- fsm.is(m, "Combat") is true in Combat.Attack.
+---@param m integer The machine
+---@param state string A state's name or path
+---@return boolean yes It is in it
+function fsm.is(m, state) end
 
----
----@param arg1 any
----@param arg2 string
----@return any
-function fsm.load(arg1, arg2) end
+--- Not from inside the machine's own functions.
+---@param m integer A machine of the same shape
+---@param text string From fsm.save
+---@return boolean ok It was loaded
+---@return string|nil reason What is wrong with it
+function fsm.load(m, text) end
 
---- Goes back to where the machine was before the last Push a state
----@return boolean
-function fsm.pop() end
+--- The state it returns to resumes where it was.
+---@param m integer The machine
+---@return boolean done It went back
+function fsm.pop(m) end
 
---- Goes to this state and remembers where it was, for Go back (a pause menu, a stagger)
-function fsm.push() end
+--- Pushes nest; each pop goes back one.
+---@param m integer The machine
+---@param state string A state's name or path
+function fsm.push(m, state) end
 
----
----@return string
-function fsm.save() end
+--- fsm.load puts it back.
+---@param m integer The machine
+---@return string text JSON
+function fsm.save(m) end
 
---- Tells a state machine something happened ("see", "hit"); it changes state if a transition listens
----@param arg1 any
----@param arg2 string
----@return boolean
-function fsm.send(arg1, arg2) end
+--- It changes state if a transition from where it is listens for the event.
+---@param m integer The machine
+---@param event string The event
+---@return boolean known Some transition listens for it
+function fsm.send(m, event) end
 
----
----@param arg1 any
----@param arg2 string
-function fsm.set(arg1, arg2) end
+--- Conditions and state functions read it with fsm.get. Saved with fsm.save.
+---@param m integer The machine
+---@param key string The value's name
+---@param value number|boolean|string|Vec|nil The value, or nil
+function fsm.set(m, key, value) end
 
----
----@param arg1? integer
----@return string
-function fsm.spec(arg1) end
+--- Functions show as their "lua#N" names.
+---@param machine string|integer A defined name or a machine
+---@return string text JSON
+function fsm.spec(machine) end
 
---- Where the machine is: "Combat.Attack" ("Legs.Run | Arms.Aim" with parallel states)
----@return string
-function fsm.state() end
+--- The full path of every active leaf state.
+---@param m integer The machine
+---@return string path The active path
+function fsm.state(m) end
 
----
----@return number
-function fsm.time() end
+--- Resets each time the state is entered.
+---@param m integer The machine
+---@param state? string A state's name or path
+---@return number seconds Time in it
+function fsm.time(m, state) end
 
----
----@param arg1 any
----@param arg2 number
-function fsm.update(arg1, arg2) end
+--- Machines that step by themselves don't need it.
+---@param m integer The machine
+---@param dt number Seconds, 0 or more
+function fsm.update(m, dt) end
 

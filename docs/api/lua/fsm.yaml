@@ -1,294 +1,164 @@
 table: fsm
-module: ''
-tip: ''
-doc: 'State machines ([STATE_MACHINES.md](STATE_MACHINES.md)): `define(name, machine)` (a table or JSON text: `{states
-  = {{name=, on={event=target}, always={...}, after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=,
-  history=, anim=}}, transitions={...}}`), `create(name or machine [, {thing, model, auto}])` → machine (steps itself
-  unless `auto = false`), `send(m, event)` → known, `update(m, dt)`, `go(m, state)`, `push(m, state)`, `pop(m)`
-  → went back, `state(m)` → `"Combat.Attack"`, `is(m, state)`, `time(m [, state])`, `set(m, key, v)`, `get(m, key)`,
-  `condition(name, fn)`, `save(m)` → JSON text, `load(m, text)` → ok, why, `spec(name or m)` → JSON text, `describe(m)`
-  → text, `destroy(m)`, `exists(m)`, `count()`'
+module: ScriptStateMachine
+tip: State machines - flat, nested, pushdown, parallel and history states, from Lua or data.
+doc: |
+  State machines (kke/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is
+  doing now (Patrol, Chase, Stunned), what it does meanwhile, and what makes it switch. States
+  can hold states (a transition on Combat works from every child), push and pop (a pause menu),
+  run in parallel (Legs and Arms) and remember where they were (history). A machine shape is a
+  table or JSON text: {states = {{name, on = {event = target}, always, after, go, enter, exit,
+  update, states, parallel, history, anim}}, transitions}. The StateChanged hook follows every
+  change. 4,096 machines at most.
+page: docs/STATE_MACHINES.md
 functions:
-- name: condition
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: function
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`condition(name, fn)`'
-  source: engine/src/ScriptStateMachine.cpp:434
-- name: count
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`count()`'
-  source: engine/src/ScriptStateMachine.cpp:643
-- name: create
-  tip: ''
-  doc: Starts a machine made with fsm.define (it steps by itself every frame)
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-    optional: true
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: auto
-      type: boolean
-      optional: true
-      doc: ''
-    - name: model
-      type: any
-      optional: true
-      doc: ''
-    - name: thing
-      type: any
-      optional: true
-      doc: ''
-    optional: true
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`create(name or machine [, {thing, model, auto}])` → machine (steps itself unless `auto = false`)'
-  errors_seen:
-  - 'fsm.create: %d machines already (fsm.destroy the ones you don''t need)'
-  - 'fsm.create: no machine called ''%s'' (fsm.define it first)'
-  - 'fsm.create: give a machine''s name, a table or a JSON text'
-  - 'fsm.create: %s'
-  - 'fsm.create: %s'
-  source: engine/src/ScriptStateMachine.cpp:443
 - name: define
-  tip: ''
-  doc: ''
+  tip: Stores a machine shape under a name, for fsm.create (a table or JSON text).
+  doc: Defining a name again replaces it for machines made afterwards.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
+  - {name: name, type: string, doc: "The shape's name: \"door\""}
+  - {name: machine, type: table|string, doc: "{states = {...}, transitions = {...}}, or JSON text"}
+  returns: []
+  errors: ["the machine is a table or a JSON text"]
+  example: |
+    fsm.define("door", {states = {
+      {name = "Shut", on = {open = "Open"}},
+      {name = "Open", after = 3, go = "Shut"}}})
+- name: condition
+  tip: Names a check any machine's "when" can use (function(m) returning true or false).
+  doc: For conditions written in data files, where a function can't be.
+  params:
+  - {name: name, type: string, doc: "The condition's name: \"lowHealth\""}
+  - {name: fn, type: function, doc: "fn(m) -> boolean"}
+  returns: []
+  example: fsm.condition("lowHealth", function(m) return (fsm.get(m, "hp") or 0) < 30 end)
+- name: create
+  tip: Makes and starts a machine, from a defined name or a shape; returns its id.
+  doc: |
+    thing: whose it is (StateChanged carries it). model: a model instance that plays each
+    state's `anim`. auto = false: you step it with fsm.update; otherwise it steps every frame.
+  params:
+  - {name: machine, type: string|table, doc: "A name from fsm.define, a shape, or JSON text"}
+  - name: opts
+    type: table|integer
     optional: true
-  returns: []
-  review: draft
-  scripting_md: '`define(name, machine)` (a table or JSON text: `{states = {{name=, on={event=target}, always={...},
-    after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=, history=, anim=}}, transitions={...}}`)'
-  errors_seen:
-  - 'fsm.define: the machine is a table or a JSON text'
-  - 'fsm.define: %s'
-  source: engine/src/ScriptStateMachine.cpp:422
-- name: describe
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`describe(m)` → text'
-  source: engine/src/ScriptStateMachine.cpp:624
-- name: destroy
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`destroy(m)`'
-  errors_seen:
-  - 'fsm.destroy: not from inside the machine''s own functions'
-  source: engine/src/ScriptStateMachine.cpp:631
-- name: exists
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`exists(m)`'
-  source: engine/src/ScriptStateMachine.cpp:638
-- name: get
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`get(m, key)`'
-  source: engine/src/ScriptStateMachine.cpp:580
-- name: go
-  tip: ''
-  doc: Puts a state machine in this state now, from wherever it is
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`go(m, state)`'
-  source: engine/src/ScriptStateMachine.cpp:510
-- name: is
-  tip: ''
-  doc: Whether the machine is in this state (a parent state counts while any of its states is)
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`is(m, state)`'
-  source: engine/src/ScriptStateMachine.cpp:538
-- name: load
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`load(m, text)` → ok, why'
-  errors_seen:
-  - 'fsm.load: not from inside the machine''s own functions'
-  source: engine/src/ScriptStateMachine.cpp:596
-- name: pop
-  tip: ''
-  doc: Goes back to where the machine was before the last Push a state
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`pop(m)` → went back'
-  source: engine/src/ScriptStateMachine.cpp:528
-- name: push
-  tip: ''
-  doc: Goes to this state and remembers where it was, for Go back (a pause menu, a stagger)
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`push(m, state)`'
-  source: engine/src/ScriptStateMachine.cpp:519
-- name: save
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`save(m)` → JSON text'
-  source: engine/src/ScriptStateMachine.cpp:589
+    doc: "The options, or just the thing"
+    fields:
+    - {name: thing, type: integer, optional: true, doc: "Whose machine it is"}
+    - {name: model, type: InstanceId, optional: true, doc: "Plays each state's anim"}
+    - {name: auto, type: boolean, optional: true, default: "true", doc: "Steps by itself every frame"}
+  returns: [{name: m, type: integer, doc: "The machine"}]
+  errors: ["no machine called (fsm.define it first)", "machines already (fsm.destroy the ones you don't need)"]
+  example: local door = fsm.create("door")
 - name: send
-  tip: ''
-  doc: Tells a state machine something happened ("see", "hit"); it changes state if a transition listens
+  tip: Tells a machine something happened ("open", "hit"); true when it knows the event.
+  doc: It changes state if a transition from where it is listens for the event.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`send(m, event)` → known'
-  source: engine/src/ScriptStateMachine.cpp:491
-- name: set
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`set(m, key, v)`'
-  errors_seen:
-  - 'fsm.set: a value is a number, boolean, string or Vec(x, y, z)'
-  source: engine/src/ScriptStateMachine.cpp:567
-- name: spec
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`spec(name or m)` → JSON text'
-  errors_seen:
-  - 'fsm.spec: no such machine'
-  source: engine/src/ScriptStateMachine.cpp:611
-- name: state
-  tip: ''
-  doc: 'Where the machine is: "Combat.Attack" ("Legs.Run | Arms.Aim" with parallel states)'
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`state(m)` → `"Combat.Attack"`'
-  source: engine/src/ScriptStateMachine.cpp:546
-- name: time
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`time(m [, state])`'
-  source: engine/src/ScriptStateMachine.cpp:556
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: event, type: string, doc: "The event"}
+  returns: [{name: known, type: boolean, doc: "Some transition listens for it"}]
+  example: fsm.send(door, "open")
 - name: update
-  tip: ''
-  doc: ''
+  tip: Steps a machine made with auto = false (update functions, timed and checked transitions).
+  doc: Machines that step by themselves don't need it.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: dt, type: number, doc: "Seconds, 0 or more"}
   returns: []
-  review: draft
-  scripting_md: '`update(m, dt)`'
-  errors_seen:
-  - 'fsm.update: the time step is seconds, 0 or more'
-  source: engine/src/ScriptStateMachine.cpp:502
+  errors: ["the time step is seconds, 0 or more"]
+- name: go
+  tip: Puts a machine in a state now, from wherever it is.
+  doc: Exit and enter functions run as for any change.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: state, type: string, doc: "A state's name or path: \"Combat.Attack\""}
+  returns: []
+- name: push
+  tip: Goes to a state and remembers where it was, for fsm.pop (a pause menu, a stagger).
+  doc: Pushes nest; each pop goes back one.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: state, type: string, doc: "A state's name or path"}
+  returns: []
+- name: pop
+  tip: Goes back to where the machine was before the last fsm.push; false if none.
+  doc: The state it returns to resumes where it was.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: [{name: done, type: boolean, doc: "It went back"}]
+- name: is
+  tip: True when the machine is in a state (a parent counts while any child is).
+  doc: fsm.is(m, "Combat") is true in Combat.Attack.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: state, type: string, doc: "A state's name or path"}
+  returns: [{name: yes, type: boolean, doc: "It is in it"}]
+- name: state
+  tip: Where the machine is, "Combat.Attack" ("Legs.Run | Arms.Aim" with parallel states).
+  doc: The full path of every active leaf state.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: [{name: path, type: string, doc: "The active path"}]
+- name: time
+  tip: Seconds the machine has been in a state (default the deepest active one).
+  doc: Resets each time the state is entered.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: state, type: string, optional: true, doc: "A state's name or path"}
+  returns: [{name: seconds, type: number, doc: "Time in it"}]
+- name: set
+  tip: Stores a value on the machine's blackboard (nil removes it).
+  doc: Conditions and state functions read it with fsm.get. Saved with fsm.save.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: key, type: string, doc: "The value's name"}
+  - {name: value, type: number|boolean|string|Vec|nil, doc: "The value, or nil"}
+  returns: []
+  errors: ["a value is a number, boolean, string or Vec(x, y, z)"]
+  example: fsm.set(guard, "hp", 80)
+- name: get
+  tip: A value from the machine's blackboard, or nil.
+  doc: As fsm.set stored it.
+  params:
+  - {name: m, type: integer, doc: "The machine"}
+  - {name: key, type: string, doc: "The value's name"}
+  returns: [{name: value, type: any, doc: "The value, or nil"}]
+- name: save
+  tip: The machine's state and blackboard as JSON text, for a save game.
+  doc: fsm.load puts it back.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: [{name: text, type: string, doc: "JSON"}]
+- name: load
+  tip: Puts back what fsm.save gave; true, or false and why.
+  doc: Not from inside the machine's own functions.
+  params:
+  - {name: m, type: integer, doc: "A machine of the same shape"}
+  - {name: text, type: string, doc: "From fsm.save"}
+  returns:
+  - {name: ok, type: boolean, doc: "It was loaded"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
+  errors: ["not from inside the machine's own functions"]
+- name: spec
+  tip: A machine's shape as JSON text (what the editor saves), from its name or a machine.
+  doc: Functions show as their "lua#N" names.
+  params: [{name: machine, type: string|integer, doc: "A defined name or a machine"}]
+  returns: [{name: text, type: string, doc: "JSON"}]
+  errors: ["no such machine"]
+- name: describe
+  tip: The machine as readable text (states, where it is, timers) for debugging.
+  doc: Print it, or show it in a debug panel.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: [{name: text, type: string, doc: "Lines of text"}]
+- name: destroy
+  tip: Removes a machine (its exit functions don't run).
+  doc: Not from inside the machine's own functions.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: []
+  errors: ["not from inside the machine's own functions"]
+- name: exists
+  tip: True when the id is a machine that still exists.
+  doc: False after fsm.destroy or when its script reloaded.
+  params: [{name: m, type: integer, doc: "The machine"}]
+  returns: [{name: exists, type: boolean, doc: "It exists"}]
+- name: count
+  tip: How many machines exist now, every script's.
+  doc: 4,096 at most.
+  params: []
+  returns: [{name: n, type: integer, doc: "Machines"}]

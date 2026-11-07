@@ -3,77 +3,99 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Weather ([MOODS.md](MOODS.md) "Weather"): `set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own) → true, or false and why, `random(min, max [, transition])` / `random(false)`, `define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient, saturation}`, `config{types, transitions}`, `types()`, `current()`, `changing()`, `wind(degrees)`, `time(hour)` (`nil`: the clock's), `ground(wetness, snow)`, `state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector, temperature, flash, visibility...), `particles(on)`, `lighting(on)`, `stop()`; hooks `WeatherChanging` (e.from, e.to), `WeatherChanged`, `RainStarted`, `RainStopped`, `SnowStarted`, `SnowStopped`, `Lightning` (e.distance, e.bearing, e.delay), `Thunder` (e.distance)
+--- Weather (kke/Weather.h, docs/MOODS.md "Weather"). One system any game can run: weather types
+--- (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own)
+--- blend into each other over seconds, and drive the clouds, rain and snow particles, wet and
+--- snowy surfaces, wind on foliage and cloth, the light, and lightning. Every effect has a game
+--- scale here and a player setting on top, so players can lower or turn off each one. It starts
+--- on the first weather.set, weather.random or weather.start; hooks WeatherChanging,
+--- WeatherChanged, RainStarted, RainStopped, SnowStarted, SnowStopped, Lightning and Thunder
+--- follow it.
 weather = {}
 
----
----@return boolean
+--- Between WeatherChanging and WeatherChanged.
+---@return boolean changing Blending
 function weather.changing() end
 
----
-function weather.clouds() end
+--- The game's scale for the cloud layer; the player's setting scales it again.
+---@param scale? number|boolean 0..1; omit to read
+---@return number scale Only when reading
+function weather.clouds(scale) end
 
----
----@param arg1 table
----@return boolean
-function weather.config(arg1) end
+--- `types` is a list like weather.define's; `transitions` gives, per weather, the ones it can turn
+--- into with a weight each ({clear = {partly_cloudy = 3, fog = 1}}).
+---@param config {types?: table[], transitions?: table} {types, transitions}
+---@return boolean ok It was taken
+---@return string|nil reason What is wrong with it
+function weather.config(config) end
 
----
----@return string
+--- The target of a change that is still blending.
+---@return string name "rain"
 function weather.current() end
 
----
----@param arg1 table
----@return boolean
-function weather.define(arg1) end
+--- Fields left out keep the defaults: clouds, rain, snow and fog 0..1, wind m/s (2), gust 0..1
+--- (0.3), temperature degrees C at midday (15), lightning strikes a minute (0), sunlight,
+--- ambient and saturation multipliers (1).
+---@param type {name: string, clouds?: number, rain?: number, snow?: number, fog?: number, wind?: number, gust?: number, temperature?: number, lightning?: number, sunlight?: number, ambient?: number, saturation?: number} The weather type
+---@return boolean ok It was added
+---@return string|nil reason What is wrong with it
+function weather.define(type) end
 
----
----@param arg1 number
----@param arg2? number
-function weather.ground(arg1, arg2) end
+--- They then dry and melt, or soak and settle, as the weather goes on.
+---@param wetness number 0 dry, 1 soaked
+---@param snow? number 0 bare, 1 white (default: as it is)
+function weather.ground(wetness, snow) end
 
----
----@param arg1? boolean
-function weather.lighting(arg1) end
+--- Off, the scene's own lighting stays as it was set.
+---@param on boolean true to let the weather light the scene
+function weather.lighting(on) end
 
----
----@return any
-function weather.particles() end
+--- The game's scale; the player's particle setting scales it again. false is 0, true is 1.
+---@param scale? number|boolean 0..2; omit to read
+---@return number scale Only when reading
+function weather.particles(scale) end
 
----
----@param arg1 number
----@param arg2 number
----@param arg3 number
-function weather.random(arg1, arg2, arg3) end
+--- Every min to max seconds the weather turns into one its transitions allow, blending over
+--- `transition` seconds.
+---@param min? number|boolean Seconds at least (default 120); false stops it
+---@param max? number Seconds at most (default twice min)
+---@param transition? number Blend seconds (default 40)
+function weather.random(min, max, transition) end
 
----
----@param arg1 string
----@param arg2 number
----@return boolean
-function weather.set(arg1, arg2) end
+--- 0 seconds changes at once. weather.types() lists the names.
+---@param name string A weather type: "rain"
+---@param seconds? number Blend time (default 30; 0 at once)
+---@return boolean ok It started
+---@return string|nil reason No weather with that name
+function weather.set(name, seconds) end
 
----
+--- For a game that only wants the clock's light and the wind; weather.set starts it too.
 function weather.start() end
 
----
----@return any
+--- The blended type numbers (clouds, rain, snow, fog, wind, gust, temperature, lightning,
+--- sunlight, ambient, saturation) and what follows from them: rainFall and snowFall 0..1,
+--- fogDensity per metre, windSpeed m/s with gusts, windDirection degrees, windVector, wetness
+--- and snowCover 0..1, flash 0..1, visibility in metres, and weather and changing.
+---@return table state {rainFall = 0.6, wetness = 0.4, windVector = Vec, ...}
 function weather.state() end
 
----
+--- The particles stop and the light goes back to what the scene set. weather.set starts it again.
 function weather.stop() end
 
----
-function weather.surfaces() end
+--- The game's scale for wet shine, puddles and snow on surfaces; the player's setting scales it again.
+---@param scale? number|boolean 0..1; omit to read
+---@return number scale Only when reading
+function weather.surfaces(scale) end
 
----
----@param arg1 number
-function weather.time(arg1) end
+--- The hour (0..24) decides how warm it is and how the light falls. Normally it follows clock.*.
+---@param hour? number|nil 0..24, or nil for the clock's
+function weather.time(hour) end
 
----
----@return any
+--- The built-in ones and any added with weather.define or weather.config.
+---@return string[] names {"clear", "rain", ...}
 function weather.types() end
 
----
----@param arg1 number
-function weather.wind(arg1) end
+--- The direction the wind blows towards; its strength comes from the weather.
+---@param degrees number 0 = +z (north), 90 = +x
+function weather.wind(degrees) end
 

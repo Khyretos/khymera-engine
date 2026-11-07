@@ -3,94 +3,112 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Clips played from code with fades, layers, mixers and events ([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md)). `play(inst, what [, fade \| {fade, mode, curve, layer, speed, loop, start}])` → state id (`what`: a clip name, a transition, a mixer's name or a state id; `mode`: `fixedSpeed`, `fixedDuration`, `fromStart`, `normalizedSpeed`, `normalizedDuration`, `normalizedFromStart`; `curve`: `linear`, `smooth`, `easeIn`, `easeOut`), `stop(inst [, layer, fade])`, `layer(inst, n [, {weight, fade, mask = {bones}, maskWeight, additive, fromRest, speed}])`, `mixer(inst, name, {kind = "linear"\|"2d"\|"cartesian"\|"manual", param, paramY, children})` → state id, `set(inst, param, value [, rate])`, `get(inst, param)`, `weight(inst, manualMixer, child, w)`, `state(inst, state)` → `{id, key, time, normalized, length, weight, target, speed, loop, playing, finished, layer}`, `time(inst, state, normalized [, fireEvents])`, `speed(inst, state, speed)`, `event(inst, state, at, name)` / `event(inst, state, "end", at)` / `event(inst, state, nil)`, `transitions(inst, file or JSON)` → true or nil + why, `rootMotion(inst)` → Vec, `extractRootMotion(model [, bone])`
+--- The animation player (kke/AnimPlayer.h, docs/ANIMATION_PLAYER.md), in the style of Unity's
+--- Animancer: play a clip by name with a fade, on layers with bone masks (upper body waving
+--- while the legs walk), blend clips with mixers that follow parameters (speed, direction), and
+--- get the AnimEvent hook at named points. Works on skinned model instances the script spawned.
+--- A state is a clip, transition or mixer the player knows, by its key (name) or id.
 anim = {}
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 number
----@param arg4 number
-function anim.event(arg1, arg2, arg3, arg4) end
+--- anim.event(inst, state, "end", t) moves where the "end" event sits (default 1).
+---@param inst InstanceId The model
+---@param state string|integer Its name or id
+---@param at number|string|nil 0..1, "end", or nil to clear
+---@param name? string|number The event's name (or the end's time)
+function anim.event(inst, state, at, name) end
 
----
----@param arg1? integer
----@param arg2 string
-function anim.extractRootMotion(arg1, arg2) end
+--- The root bone's horizontal travel; bone left out is the model's first bone.
+---@param model ModelId A loaded model
+---@param bone? string The root bone
+function anim.extractRootMotion(model, bone) end
 
----
----@param arg1 any
----@param arg2 string
----@return number
-function anim.get(arg1, arg2) end
+--- 0 for one never set.
+---@param inst InstanceId The model
+---@param name string The parameter
+---@return number value Its value
+function anim.get(inst, name) end
 
----
----@param arg1? integer
----@param arg2 integer
----@param opts {mask?: any}
----@return any
-function anim.layer(arg1, arg2, opts) end
+--- A mask lists the bones whose part of the body the layer moves ({"spine_01"} for the upper
+--- body); mask = false lets it move every bone again. Additive layers add on top (a breathing
+--- or hit shake); fromRest makes them relative to the rest pose. Reading gives {weight,
+--- additive, current}.
+---@param inst InstanceId The model
+---@param n integer The layer, 0..31
+---@param opts? {weight?: number, fade?: number, mask?: string[]|boolean, maskWeight?: number, additive?: boolean, fromRest?: boolean, speed?: number} What to change; omit to read
+---@return table|nil info {weight, additive, current} when reading
+function anim.layer(inst, n, opts) end
 
----
----@param arg1 any
----@param arg2 string
----@param opts {children?: any}
----@return integer
-function anim.mixer(arg1, arg2, opts) end
+--- kind: linear (one parameter, children {{"Idle", 0}, {"Walk", 1.4}, {"Run", 4}}), 2d or
+--- cartesian (two, children {{"Idle", 0, 0}, {"Walk", 0, 1.4}}), or manual (anim.weight sets each
+--- child). A child can be another mixer. param names the parameter (paramY the second, default
+--- param .. "Y"). Play it with anim.play(inst, name).
+---@param inst InstanceId The model
+---@param name string The mixer's name
+---@param opts {kind?: string, children: table, param?: string, paramY?: string} The blend
+---@return integer state The mixer's state id
+function anim.mixer(inst, name, opts) end
 
----
----@param arg1 any
----@param arg2 string
----@return integer
-function anim.play(arg1, arg2) end
+--- A part of a clip's name is enough ("Walk" finds "Walk_Loop"). The third argument is a fade
+--- in seconds or a table. mode: fixedSpeed (default), fixedDuration, fromStart (restart; a
+--- copy fades out so a second punch never pops), normalizedSpeed, normalizedDuration,
+--- normalizedFromStart (fade as a fraction of the clip). curve: linear, smooth, easeIn, easeOut.
+---@param inst InstanceId A skinned model this script spawned
+---@param what string|integer A clip name, transition, mixer, or state id
+---@param how? number|table The fade in seconds, or the options
+---@return integer state The state's id
+function anim.play(inst, what, how) end
 
----
----@param arg1? integer
----@return Vec
-function anim.rootMotion(arg1) end
+--- Zero unless anim.extractRootMotion ran for the model. Move the character's body by it.
+---@param inst InstanceId The model
+---@return Vec moved Metres, this frame
+function anim.rootMotion(inst) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3 number
----@param arg4 number
-function anim.set(arg1, arg2, arg3, arg4) end
+--- The rate is per second, exponential (12 gets there in about a fifth of a second).
+---@param inst InstanceId The model
+---@param name string The parameter: "speed"
+---@param value number Its value
+---@param rate? number Ease rate; omit to jump
+function anim.set(inst, name, value, rate) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 number
-function anim.speed(arg1, arg2, arg3) end
+--- 1 is the clip's own speed.
+---@param inst InstanceId The model
+---@param state string|integer Its name or id
+---@param speed number 1 normal
+function anim.speed(inst, state, speed) end
 
----
----@param arg1 any
----@param arg2 string
----@return any
-function anim.state(arg1, arg2) end
+--- {id, key, time (seconds), normalized (0 start, 1 end, 2.5 halfway through the third loop),
+--- length, weight, target, speed, loop, playing, finished, layer}.
+---@param inst InstanceId The model
+---@param state string|integer Its name or id
+---@return table|nil info The state, or nil
+function anim.state(inst, state) end
 
----
----@param arg1 any
----@param arg2 integer
----@param arg3? number
-function anim.stop(arg1, arg2, arg3) end
+--- Without a layer it stops at once.
+---@param inst InstanceId The model
+---@param layer? integer 0..31
+---@param fade? number Seconds (default 0)
+function anim.stop(inst, layer, fade) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 number
----@param arg4? boolean
-function anim.time(arg1, arg2, arg3, arg4) end
+--- Events between are skipped unless fireEvents is true.
+---@param inst InstanceId The model
+---@param state string|integer Its name or id
+---@param normalized number 0..1 (more is later loops)
+---@param fireEvents? boolean Default false
+function anim.time(inst, state, normalized, fireEvents) end
 
----
----@param arg1 any
----@param arg2 string
----@return any
-function anim.transitions(arg1, arg2) end
+--- {"transitions": [{name, clip, fade, mode, curve, speed, layer, loop, start, end,
+--- events: [{at, name}]}], "fades": [{from, to, fade, mode}]}. anim.play then plays a
+--- transition by its name with its own settings.
+---@param inst InstanceId The model
+---@param source string A file in the game's folder, or JSON text
+---@return boolean|nil ok true when loaded
+---@return string|nil reason Can't read it, or what is wrong
+function anim.transitions(inst, source) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 integer
----@param arg4 number
-function anim.weight(arg1, arg2, arg3, arg4) end
+--- For blends a script decides itself (a face, a lean).
+---@param inst InstanceId The model
+---@param mixer string|integer A manual mixer
+---@param child integer 1-based
+---@param weight number 0..1
+function anim.weight(inst, mixer, child, weight) end
 

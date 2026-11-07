@@ -1,205 +1,156 @@
 table: weather
-module: ''
-tip: ''
-doc: 'Weather ([MOODS.md](MOODS.md) "Weather"): `set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle,
-  rain, storm, fog, snow, blizzard, heat, or your own) → true, or false and why, `random(min, max [, transition])`
-  / `random(false)`, `define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient,
-  saturation}`, `config{types, transitions}`, `types()`, `current()`, `changing()`, `wind(degrees)`, `time(hour)`
-  (`nil`: the clock''s), `ground(wetness, snow)`, `state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector,
-  temperature, flash, visibility...), `particles(on)`, `lighting(on)`, `stop()`; hooks `WeatherChanging` (e.from,
-  e.to), `WeatherChanged`, `RainStarted`, `RainStopped`, `SnowStarted`, `SnowStopped`, `Lightning` (e.distance,
-  e.bearing, e.delay), `Thunder` (e.distance)'
+module: ScriptWeather
+tip: Weather - clear to storm, fog and snow, with wind, wet ground, lightning and hooks.
+doc: |
+  Weather (kke/Weather.h, docs/MOODS.md "Weather"). One system any game can run: weather types
+  (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own)
+  blend into each other over seconds, and drive the clouds, rain and snow particles, wet and
+  snowy surfaces, wind on foliage and cloth, the light, and lightning. Every effect has a game
+  scale here and a player setting on top, so players can lower or turn off each one. It starts
+  on the first weather.set, weather.random or weather.start; hooks WeatherChanging,
+  WeatherChanged, RainStarted, RainStopped, SnowStarted, SnowStopped, Lightning and Thunder
+  follow it.
+page: docs/MOODS.md
 functions:
-- name: changing
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`changing()`'
-  source: engine/src/ScriptWeather.cpp:210
-- name: clouds
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/ScriptWeather.cpp:323
-- name: config
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`config{types, transitions}`'
-  source: engine/src/ScriptWeather.cpp:234
-- name: current
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`current()`'
-  source: engine/src/ScriptWeather.cpp:206
-- name: define
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient, saturation}`'
-  source: engine/src/ScriptWeather.cpp:224
-- name: ground
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`ground(wetness, snow)`'
-  source: engine/src/ScriptWeather.cpp:272
-- name: lighting
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`lighting(on)`'
-  source: engine/src/ScriptWeather.cpp:384
-- name: particles
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`particles(on)`'
-  source: engine/src/ScriptWeather.cpp:316
-- name: random
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`random(min, max [, transition])` / `random(false)`'
-  source: engine/src/ScriptWeather.cpp:242
 - name: set
-  tip: ''
-  doc: ''
+  tip: Blends to a weather over some seconds (30); returns true, or false and why.
+  doc: 0 seconds changes at once. weather.types() lists the names.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
+  - {name: name, type: string, doc: "A weather type: \"rain\""}
+  - {name: seconds, type: number, optional: true, doc: "Blend time (default 30; 0 at once)"}
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard,
-    heat, or your own) → true, or false and why'
-  source: engine/src/ScriptWeather.cpp:194
+  - {name: ok, type: boolean, doc: "It started"}
+  - {name: reason, type: string|nil, doc: "No weather with that name"}
+  example: weather.set("storm", 60)
 - name: start
-  tip: ''
-  doc: ''
+  tip: Starts the weather system as it is (clear) without changing it.
+  doc: For a game that only wants the clock's light and the wind; weather.set starts it too.
   params: []
   returns: []
-  review: draft
-  source: engine/src/ScriptWeather.cpp:202
-- name: state
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector, temperature, flash, visibility...)'
-  source: engine/src/ScriptWeather.cpp:277
 - name: stop
-  tip: ''
-  doc: ''
+  tip: Stops every weather effect and gives the lighting back.
+  doc: The particles stop and the light goes back to what the scene set. weather.set starts it again.
   params: []
   returns: []
-  review: draft
-  scripting_md: '`stop()`; hooks `WeatherChanging` (e.from, e.to), `WeatherChanged`, `RainStarted`, `RainStopped`,
-    `SnowStarted`, `SnowStopped`, `Lightning` (e.distance, e.bearing, e.delay), `Thunder` (e.distance)'
-  source: engine/src/ScriptWeather.cpp:390
-- name: surfaces
-  tip: ''
-  doc: ''
+- name: current
+  tip: The weather's name now (the one it is going to while it changes).
+  doc: The target of a change that is still blending.
   params: []
-  returns: []
-  review: draft
-  source: engine/src/ScriptWeather.cpp:322
-- name: time
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`time(hour)` (`nil`: the clock''s)'
-  errors_seen:
-  - 'weather.time: an hour, 0 to 24'
-  source: engine/src/ScriptWeather.cpp:261
+  returns: [{name: name, type: string, doc: "\"rain\""}]
+- name: changing
+  tip: True while one weather is still blending into the next.
+  doc: Between WeatherChanging and WeatherChanged.
+  params: []
+  returns: [{name: changing, type: boolean, doc: "Blending"}]
 - name: types
-  tip: ''
-  doc: ''
+  tip: The names of every weather type, built-in and the game's own.
+  doc: The built-in ones and any added with weather.define or weather.config.
   params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`types()`'
-  source: engine/src/ScriptWeather.cpp:214
-- name: wind
-  tip: ''
-  doc: ''
+  returns: [{name: names, type: "string[]", doc: "{\"clear\", \"rain\", ...}"}]
+- name: define
+  tip: Adds a weather type, or changes a built-in one (fog, wind, rain...).
+  doc: |
+    Fields left out keep the defaults: clouds, rain, snow and fog 0..1, wind m/s (2), gust 0..1
+    (0.3), temperature degrees C at midday (15), lightning strikes a minute (0), sunlight,
+    ambient and saturation multipliers (1).
   params:
-  - name: arg1
-    type: number
-    doc: ''
+  - name: type
+    type: table
+    doc: "The weather type"
+    fields:
+    - {name: name, type: string, doc: "Its name: \"sandstorm\""}
+    - {name: clouds, type: number, optional: true, default: "0", doc: "0..1 cover"}
+    - {name: rain, type: number, optional: true, default: "0", doc: "0.25 drizzle, 0.6 rain, 1 downpour"}
+    - {name: snow, type: number, optional: true, default: "0", doc: "0..1"}
+    - {name: fog, type: number, optional: true, default: "0", doc: "0..1; 1 hides things 50 m away"}
+    - {name: wind, type: number, optional: true, default: "2", doc: "m/s on average"}
+    - {name: gust, type: number, optional: true, default: "0.3", doc: "0..1, how much it varies"}
+    - {name: temperature, type: number, optional: true, default: "15", doc: "Degrees C at midday; snow above 2 falls as rain"}
+    - {name: lightning, type: number, optional: true, default: "0", doc: "Strikes a minute"}
+    - {name: sunlight, type: number, optional: true, default: "1", doc: "Multiplies the sun"}
+    - {name: ambient, type: number, optional: true, default: "1", doc: "Multiplies the sky's light"}
+    - {name: saturation, type: number, optional: true, default: "1", doc: "Multiplies colour (grey days below 1)"}
+  returns:
+  - {name: ok, type: boolean, doc: "It was added"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
+  example: weather.define{name = "sandstorm", fog = 0.8, wind = 20, gust = 0.6, saturation = 0.6, temperature = 38}
+- name: config
+  tip: Sets several weather types and which weather follows which (for weather.random).
+  doc: |
+    `types` is a list like weather.define's; `transitions` gives, per weather, the ones it can turn
+    into with a weight each ({clear = {partly_cloudy = 3, fog = 1}}).
+  params:
+  - name: config
+    type: table
+    doc: "{types, transitions}"
+    fields:
+    - {name: types, type: "table[]", optional: true, doc: "Weather types, as weather.define takes"}
+    - {name: transitions, type: table, optional: true, doc: "{from = {to = weight}}"}
+  returns:
+  - {name: ok, type: boolean, doc: "It was taken"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
+  example: weather.config{transitions = {clear = {partly_cloudy = 3, fog = 1}, fog = {clear = 1}}}
+- name: random
+  tip: Lets the weather change by itself every so often; random(false) stops it.
+  doc: |
+    Every min to max seconds the weather turns into one its transitions allow, blending over
+    `transition` seconds.
+  params:
+  - {name: min, type: number|boolean, optional: true, doc: "Seconds at least (default 120); false stops it"}
+  - {name: max, type: number, optional: true, doc: "Seconds at most (default twice min)"}
+  - {name: transition, type: number, optional: true, doc: "Blend seconds (default 40)"}
   returns: []
-  review: draft
-  scripting_md: '`wind(degrees)`'
-  errors_seen:
-  - 'weather.wind: a direction in degrees'
-  source: engine/src/ScriptWeather.cpp:254
+  example: weather.random(300, 900, 60)
+- name: wind
+  tip: Sets which way the wind blows, in degrees (0 north, 90 east).
+  doc: The direction the wind blows towards; its strength comes from the weather.
+  params: [{name: degrees, type: number, doc: "0 = +z (north), 90 = +x"}]
+  returns: []
+  errors: ["a direction in degrees"]
+- name: time
+  tip: Sets the hour the weather lights for by hand; time(nil) follows the clock again.
+  doc: The hour (0..24) decides how warm it is and how the light falls. Normally it follows clock.*.
+  params: [{name: hour, type: number|nil, optional: true, doc: "0..24, or nil for the clock's"}]
+  returns: []
+  errors: ["an hour, 0 to 24"]
+- name: ground
+  tip: Sets how wet and how snowy the ground is now (0..1), say after a cut scene.
+  doc: They then dry and melt, or soak and settle, as the weather goes on.
+  params:
+  - {name: wetness, type: number, doc: "0 dry, 1 soaked"}
+  - {name: snow, type: number, optional: true, doc: "0 bare, 1 white (default: as it is)"}
+  returns: []
+  example: weather.ground(1, 0)
+- name: state
+  tip: Every number the weather has now (rainFall, wetness, windVector, flash...).
+  doc: |
+    The blended type numbers (clouds, rain, snow, fog, wind, gust, temperature, lightning,
+    sunlight, ambient, saturation) and what follows from them: rainFall and snowFall 0..1,
+    fogDensity per metre, windSpeed m/s with gusts, windDirection degrees, windVector, wetness
+    and snowCover 0..1, flash 0..1, visibility in metres, and weather and changing.
+  params: []
+  returns: [{name: state, type: table, doc: "{rainFall = 0.6, wetness = 0.4, windVector = Vec, ...}"}]
+  example: if weather.state().wetness > 0.5 then play.say(guard, "Soaked again.") end
+- name: particles
+  tip: How much rain and snow falls on screen, 0 none to 2; returns it without an argument.
+  doc: The game's scale; the player's particle setting scales it again. false is 0, true is 1.
+  params: [{name: scale, type: number|boolean, optional: true, doc: "0..2; omit to read"}]
+  returns: [{name: scale, type: number, doc: "Only when reading"}]
+  errors: ["a number from 0 to 2"]
+- name: surfaces
+  tip: How wet and snowy surfaces look, 0 none to 1; returns it without an argument.
+  doc: The game's scale for wet shine, puddles and snow on surfaces; the player's setting scales it again.
+  params: [{name: scale, type: number|boolean, optional: true, doc: "0..1; omit to read"}]
+  returns: [{name: scale, type: number, doc: "Only when reading"}]
+  errors: ["a number from 0 to 1"]
+- name: clouds
+  tip: How much of the weather's cloud cover is drawn, 0 none to 1; returns it without one.
+  doc: The game's scale for the cloud layer; the player's setting scales it again.
+  params: [{name: scale, type: number|boolean, optional: true, doc: "0..1; omit to read"}]
+  returns: [{name: scale, type: number, doc: "Only when reading"}]
+  errors: ["a number from 0 to 1"]
+- name: lighting
+  tip: Whether the weather changes the light (darker storms, grey days); false gives it back.
+  doc: Off, the scene's own lighting stays as it was set.
+  params: [{name: on, type: boolean, doc: "true to let the weather light the scene"}]
+  returns: []

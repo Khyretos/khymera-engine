@@ -1,189 +1,114 @@
 table: music
-module: ''
-tip: ''
-doc: 'Adaptive music ([AUDIO.md](AUDIO.md) "Adaptive music"): `define{segments, transitions, stingers}` / `load(file)`,
-  `play(segment)` (on the next beat or bar by the rules), `playNow(segment [, fadeIn])`, `stop([fade])`, `stinger(name)`,
-  `intensity([v])`, `param(name [, v])`, `current()`, `pending()`, `playing()`, `beat()`, `bar()`, `position()`;
-  hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`'
+module: ScriptMusic
+tip: Music that follows the game - segments, layers by intensity, beat-timed changes, stingers.
+doc: |
+  The music director (kke/MusicDirector.h, docs/AUDIO.md "Music that follows the game"). A
+  score is segments (explore, combat...) made of layers (stems) that play in sync; each layer
+  fades in or out as a parameter (intensity by default) moves. Changes between segments land on
+  the next beat, bar or the segment's end, as the transition rules say. Stingers are one-shots
+  on a beat. The hooks MusicBeat, MusicBar, MusicSegment, MusicEnded and MusicStinger follow it.
+  For one plain music track, audio.music is enough.
+page: docs/AUDIO.md
 functions:
-- name: bar
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`bar()`'
-  source: engine/src/ScriptMusic.cpp:167
-- name: beat
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`beat()`'
-  source: engine/src/ScriptMusic.cpp:163
-- name: current
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`current()`'
-  source: engine/src/ScriptMusic.cpp:151
 - name: define
-  tip: ''
-  doc: ''
+  tip: Gives the director the score (segments, transitions, stingers); true, or false and why.
+  doc: More calls add to it. See docs/AUDIO.md for every field of a segment, layer and transition.
   params:
-  - name: arg1
+  - name: score
     type: table
-    doc: ''
+    doc: "{segments, transitions, stingers}"
+    fields:
+    - {name: segments, type: "table[]", optional: true, doc: "{name, bpm, bars, loop, next, layers = {{sound, from, full, fadeFrom, to, parameter}}}"}
+    - {name: transitions, type: "table[]", optional: true, doc: "{from, to, when = \"next_beat\"|\"next_bar\"|\"end\"|..., fadeOut}"}
+    - {name: stingers, type: "table[]", optional: true, doc: "{name, sound, when}"}
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`define{segments, transitions, stingers}`'
-  source: engine/src/ScriptMusic.cpp:81
-- name: intensity
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`intensity([v])`'
-  errors_seen:
-  - 'music.intensity: a number'
-  source: engine/src/ScriptMusic.cpp:130
+  - {name: ok, type: boolean, doc: "It was taken"}
+  - {name: reason, type: string|nil, doc: "Where it is wrong"}
 - name: load
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
+  tip: Loads the score from a JSON file in the game's folder; true, or false and why.
+  doc: The same as music.define with the file's contents.
+  params: [{name: file, type: string, doc: "\"music/score.json\""}]
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`load(file)`'
-  source: engine/src/ScriptMusic.cpp:89
-- name: param
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`param(name [, v])`'
-  errors_seen:
-  - 'music.param: a number'
-  source: engine/src/ScriptMusic.cpp:140
-- name: pending
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`pending()`'
-  source: engine/src/ScriptMusic.cpp:155
+  - {name: ok, type: boolean, doc: "It was loaded"}
+  - {name: reason, type: string|nil, doc: "Can't open it, not JSON, or where it is wrong"}
 - name: play
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
+  tip: Goes to a segment by the transition rules (on the next beat, bar...).
+  doc: Returns false and why for a segment the score doesn't have.
+  params: [{name: segment, type: string, doc: "A segment's name"}]
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`play(segment)` (on the next beat or bar by the rules)'
-  source: engine/src/ScriptMusic.cpp:104
+  - {name: ok, type: boolean, doc: "It is on its way"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+  example: music.play("combat")
 - name: playNow
-  tip: ''
-  doc: ''
+  tip: Cuts to a segment at once, with an optional fade in.
+  doc: Ignores the transition rules (a cut scene, a game over).
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
+  - {name: segment, type: string, doc: "A segment's name"}
+  - {name: fadeIn, type: number, optional: true, doc: "Seconds (default 0)"}
   returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`playNow(segment [, fadeIn])`'
-  source: engine/src/ScriptMusic.cpp:111
-- name: playing
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`playing()`'
-  source: engine/src/ScriptMusic.cpp:159
-- name: position
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`position()`; hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`'
-  source: engine/src/ScriptMusic.cpp:177
-- name: stinger
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`stinger(name)`'
-  source: engine/src/ScriptMusic.cpp:123
+  - {name: ok, type: boolean, doc: "It started"}
+  - {name: reason, type: string|nil, doc: "Why not"}
 - name: stop
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
+  tip: Fades the music out (1 second by default).
+  doc: music.play starts it again.
+  params: [{name: fade, type: number, optional: true, doc: "Seconds (default 1)"}]
   returns: []
-  review: draft
-  scripting_md: '`stop([fade])`'
-  source: engine/src/ScriptMusic.cpp:119
+- name: stinger
+  tip: Plays a stinger (a short hit) on its beat or bar; true, or false and why.
+  doc: The MusicStinger hook runs as it plays.
+  params: [{name: name, type: string, doc: "A stinger's name"}]
+  returns:
+  - {name: ok, type: boolean, doc: "It is queued"}
+  - {name: reason, type: string|nil, doc: "No such stinger"}
+- name: intensity
+  tip: Reads or sets the intensity the layers follow, 0 calm to 1 full.
+  doc: The same as music.param("intensity", v). Set it as the game's tension changes.
+  params: [{name: v, type: number, optional: true, doc: "0..1; omit to read"}]
+  returns: [{name: v, type: number, doc: "Only when reading"}]
+  errors: ["a number"]
+  example: music.intensity(math.min(1, enemiesNear / 5))
+- name: param
+  tip: Reads or sets a named parameter that layers can follow ("danger").
+  doc: A layer follows the parameter its `parameter` field names.
+  params:
+  - {name: name, type: string, doc: "The parameter"}
+  - {name: v, type: number, optional: true, doc: "Omit to read"}
+  returns: [{name: v, type: number, doc: "Only when reading"}]
+  errors: ["a number"]
+- name: current
+  tip: The segment playing now ("" when none).
+  doc: The one heard, not the one it is going to (music.pending).
+  params: []
+  returns: [{name: segment, type: string, doc: "A segment's name"}]
+- name: pending
+  tip: The segment the music is going to next ("" when none is waiting).
+  doc: Set by music.play until its beat or bar comes.
+  params: []
+  returns: [{name: segment, type: string, doc: "A segment's name"}]
+- name: playing
+  tip: True while music plays.
+  doc: False after music.stop or a segment that ends with nothing next.
+  params: []
+  returns: [{name: playing, type: boolean, doc: "It plays"}]
+- name: beat
+  tip: Where in the bar it is, in beats (1.5 is halfway through the second beat).
+  doc: 0-based and fractional.
+  params: []
+  returns: [{name: beat, type: number, doc: "Beats into the bar"}]
+- name: bar
+  tip: How many bars since the segment started.
+  doc: 0 in the first bar.
+  params: []
+  returns: [{name: bar, type: integer, doc: "Bars"}]
 - name: tempo
-  tip: ''
-  doc: ''
+  tip: The tempo and beats per bar now (0, 0 with no music).
+  doc: They change inside a segment that has a tempo map.
   params: []
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/ScriptMusic.cpp:172
+  - {name: bpm, type: number, doc: "Beats a minute"}
+  - {name: beatsPerBar, type: integer, doc: "4 in 4/4"}
+- name: position
+  tip: Seconds into the current segment's loop.
+  doc: For syncing visuals to the music.
+  params: []
+  returns: [{name: seconds, type: number, doc: "Seconds"}]

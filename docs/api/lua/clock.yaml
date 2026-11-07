@@ -1,151 +1,89 @@
 table: clock
-module: ''
-tip: ''
-doc: 'Time of day ([MOODS.md](MOODS.md) "Time of day"): `start{hour, dayLength, noon, sunrise, sunset}`, `set(hour)`,
-  `pause`, `resume`, `stop`, `hour()`, `time()` → "07:30", `isDay()`, `running()`, `sun()` → direction, elevation,
-  `dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)'
+module: ScriptClock
+tip: Day and night - time passes, the sun and moon move, the light follows.
+doc: |
+  The day-night clock (kke/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole
+  day takes dayLength real seconds, 20 minutes by default), the sun and moon move, and the
+  lighting goes from dawn through golden hour and dusk to a moonlit night. The hooks Dawn, Dusk
+  and Hour (e.hour) fire as it passes them. Choosing a mood (mood.set, a scene) stops the clock,
+  because that look wins.
+page: docs/MOODS.md
 functions:
-- name: dayLength
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)'
-  source: engine/src/ScriptClock.cpp:211
-- name: hour
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`hour()`'
-  source: engine/src/ScriptClock.cpp:177
-- name: isDay
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`isDay()`'
-  source: engine/src/ScriptClock.cpp:189
-- name: moon
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/ScriptClock.cpp:206
-- name: pause
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`pause`'
-  source: engine/src/ScriptClock.cpp:159
-- name: resume
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`resume`'
-  source: engine/src/ScriptClock.cpp:163
-- name: running
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`running()`'
-  source: engine/src/ScriptClock.cpp:193
-- name: set
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`set(hour)`'
-  source: engine/src/ScriptClock.cpp:152
 - name: start
-  tip: ''
-  doc: ''
+  tip: Starts time passing, from an hour, with the day's length and sun path.
+  doc: Every field is optional; ones left out keep what they were.
   params:
   - name: opts
     type: table
-    doc: ''
-    fields:
-    - name: dayLength
-      type: number
-      optional: true
-      doc: ''
-    - name: hour
-      type: any
-      optional: true
-      doc: ''
-    - name: moon
-      type: number
-      optional: true
-      doc: ''
-    - name: noon
-      type: number
-      optional: true
-      doc: ''
-    - name: sunrise
-      type: number
-      optional: true
-      doc: ''
-    - name: sunset
-      type: number
-      optional: true
-      doc: ''
     optional: true
+    doc: "The day"
+    fields:
+    - {name: hour, type: number, optional: true, default: "12", doc: "0..24 to start at"}
+    - {name: dayLength, type: number, optional: true, default: "1200", doc: "Real seconds for a whole day (1..864000)"}
+    - {name: noon, type: number, optional: true, default: "62", doc: "Degrees the sun climbs (5..90; low is a northern winter)"}
+    - {name: sunrise, type: number, optional: true, default: "6", doc: "The hour the sun comes up"}
+    - {name: sunset, type: number, optional: true, default: "18", doc: "The hour it goes down"}
+    - {name: moon, type: number, optional: true, default: "0.5", doc: "Phase 0 new, 0.5 full"}
   returns: []
-  review: draft
-  scripting_md: '`start{hour, dayLength, noon, sunrise, sunset}`'
-  source: engine/src/ScriptClock.cpp:135
+  errors: ["the hour must be a number (0-24)"]
+  example: clock.start{hour = 7, dayLength = 1200}
+- name: set
+  tip: Jumps to an hour (18.5 is half past six); stays frozen unless started.
+  doc: The light changes at once. Hours wrap round (25 is 1).
+  params: [{name: hour, type: number, doc: "0..24"}]
+  returns: []
+  errors: ["the hour must be a number (0-24)"]
+  example: clock.set(18.5)
+- name: pause
+  tip: Stops time; the sky keeps the look it has.
+  doc: clock.resume goes on from here.
+  params: []
+  returns: []
+- name: resume
+  tip: Time passes again after clock.pause.
+  doc: Starts the clock from where it is if it wasn't running.
+  params: []
+  returns: []
 - name: stop
-  tip: ''
-  doc: ''
+  tip: The clock lets go of the lighting, which stays as it was.
+  doc: Time stops and a mood or a script can light the scene again.
   params: []
   returns: []
-  review: draft
-  scripting_md: '`stop`'
-  source: engine/src/ScriptClock.cpp:172
-- name: sun
-  tip: ''
-  doc: ''
+- name: hour
+  tip: The hour now as a number, 0..24 (7.5 is half past seven).
+  doc: For the time as text, use clock.time.
   params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`sun()` → direction, elevation'
-  source: engine/src/ScriptClock.cpp:198
+  returns: [{name: hour, type: number, doc: "0..24"}]
 - name: time
-  tip: ''
-  doc: ''
+  tip: The time now as text, "07:30".
+  doc: Hours and minutes, 24-hour.
+  params: []
+  returns: [{name: text, type: string, doc: "\"HH:MM\""}]
+  example: ui.text(hud, "clock", clock.time())
+- name: isDay
+  tip: True between sunrise and sunset.
+  doc: Whether the sun is up.
+  params: []
+  returns: [{name: day, type: boolean, doc: "The sun is up"}]
+- name: running
+  tip: True while time is passing.
+  doc: False when paused, stopped, or taken over by a mood.
+  params: []
+  returns: [{name: running, type: boolean, doc: "Time passes"}]
+- name: sun
+  tip: The direction towards the sun and how high it stands, in degrees.
+  doc: The elevation is below 0 at night.
   params: []
   returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`time()` → "07:30"'
-  source: engine/src/ScriptClock.cpp:182
+  - {name: towards, type: Vec, doc: "Unit vector towards the sun"}
+  - {name: elevation, type: number, doc: "Degrees above the horizon"}
+- name: moon
+  tip: Reads or sets the moon's phase (0 new, 0.25 first quarter, 0.5 full).
+  doc: A game moves it day by day; numbers wrap round (1.25 is 0.25).
+  params: [{name: phase, type: number, optional: true, doc: "0..1; omit to read"}]
+  returns: [{name: phase, type: number, doc: "The phase now"}]
+- name: dayLength
+  tip: Reads or sets how many real seconds a whole day takes.
+  doc: 1 to 864000 (ten real days).
+  params: [{name: seconds, type: number, optional: true, doc: "Omit to read"}]
+  returns: [{name: seconds, type: number, doc: "The length now"}]

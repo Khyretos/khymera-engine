@@ -3,8 +3,8 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 240,
-  "draft": 317,
+  "documented": 344,
+  "draft": 213,
   "missing": 1
  },
  "tables": [
@@ -243,8 +243,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:349",
-      "engine/src/server/ServerScripts.cpp:437"
+      "engine/src/server/ServerScripts.cpp:437",
+      "engine/src/modules/ScriptModule.cpp:349"
      ],
      "stability": "stable",
      "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n"
@@ -266,8 +266,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:338",
-      "engine/src/server/ServerScripts.cpp:424"
+      "engine/src/server/ServerScripts.cpp:424",
+      "engine/src/modules/ScriptModule.cpp:338"
      ],
      "stability": "stable",
      "example": "kke.log(\"score\", score, \"lives\", lives)",
@@ -352,8 +352,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:348",
-      "engine/src/server/ServerScripts.cpp:436"
+      "engine/src/server/ServerScripts.cpp:436",
+      "engine/src/modules/ScriptModule.cpp:348"
      ],
      "stability": "stable",
      "examples": [
@@ -1386,37 +1386,39 @@
   {
    "id": "lua-table:anim",
    "name": "anim",
-   "module": "",
-   "tip": "",
-   "doc": "Clips played from code with fades, layers, mixers and events ([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md)). `play(inst, what [, fade \\| {fade, mode, curve, layer, speed, loop, start}])` → state id (`what`: a clip name, a transition, a mixer's name or a state id; `mode`: `fixedSpeed`, `fixedDuration`, `fromStart`, `normalizedSpeed`, `normalizedDuration`, `normalizedFromStart`; `curve`: `linear`, `smooth`, `easeIn`, `easeOut`), `stop(inst [, layer, fade])`, `layer(inst, n [, {weight, fade, mask = {bones}, maskWeight, additive, fromRest, speed}])`, `mixer(inst, name, {kind = \"linear\"\\|\"2d\"\\|\"cartesian\"\\|\"manual\", param, paramY, children})` → state id, `set(inst, param, value [, rate])`, `get(inst, param)`, `weight(inst, manualMixer, child, w)`, `state(inst, state)` → `{id, key, time, normalized, length, weight, target, speed, loop, playing, finished, layer}`, `time(inst, state, normalized [, fireEvents])`, `speed(inst, state, speed)`, `event(inst, state, at, name)` / `event(inst, state, \"end\", at)` / `event(inst, state, nil)`, `transitions(inst, file or JSON)` → true or nil + why, `rootMotion(inst)` → Vec, `extractRootMotion(model [, bone])`",
+   "module": "ScriptAnim",
+   "tip": "Animation played from code - clips with fades, layers, mixers (blend spaces) and events.",
+   "doc": "The animation player (kke/AnimPlayer.h, docs/ANIMATION_PLAYER.md), in the style of Unity's\nAnimancer: play a clip by name with a fade, on layers with bone masks (upper body waving\nwhile the legs walk), blend clips with mixers that follow parameters (speed, direction), and\nget the AnimEvent hook at named points. Works on skinned model instances the script spawned.\nA state is a clip, transition or mixer the player knows, by its key (name) or id.\n",
+   "page": "docs/ANIMATION_PLAYER.md",
    "functions": [
     {
      "id": "lua:anim.event",
      "name": "event",
      "qualified": "anim.event",
-     "signature": "anim.event(arg1, arg2, arg3, arg4)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.event(inst, state, at, name?)",
+     "tip": "Fires the AnimEvent hook when a state passes a point (0..1); nil clears them.",
+     "doc": "anim.event(inst, state, \"end\", t) moves where the \"end\" event sits (default 1).",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "state",
+       "type": "string|integer",
+       "doc": "Its name or id"
       },
       {
-       "name": "arg3",
-       "type": "number",
-       "doc": ""
+       "name": "at",
+       "type": "number|string|nil",
+       "doc": "0..1, \"end\", or nil to clear"
       },
       {
-       "name": "arg4",
-       "type": "number",
-       "doc": ""
+       "name": "name",
+       "type": "string|number",
+       "optional": true,
+       "doc": "The event's name (or the end's time)"
       }
      ],
      "returns": [],
@@ -1425,32 +1427,35 @@
       "engine/src/modules/ScriptAnim.cpp:363"
      ],
      "stability": "stable",
+     "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
+     "errors": [
+      "'at' is a fraction of the clip, 0 to 1"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 21
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.extractRootMotion",
      "name": "extractRootMotion",
      "qualified": "anim.extractRootMotion",
-     "signature": "anim.extractRootMotion(arg1?, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.extractRootMotion(model, bone?)",
+     "tip": "Takes the root's walk out of every clip, so they play in place (see rootMotion).",
+     "doc": "The root bone's horizontal travel; bone left out is the model's first bone.",
      "params": [
       {
-       "name": "arg1",
-       "type": "integer",
-       "doc": "",
-       "optional": true
+       "name": "model",
+       "type": "ModelId",
+       "doc": "A loaded model"
       },
       {
-       "name": "arg2",
+       "name": "bone",
        "type": "string",
-       "doc": ""
+       "optional": true,
+       "doc": "The root bone"
       }
      ],
      "returns": [],
@@ -1459,77 +1464,119 @@
       "engine/src/modules/ScriptAnim.cpp:419"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "is not a loaded model",
+      "the model has no bone",
+      "has no skeleton"
+     ]
     },
     {
      "id": "lua:anim.get",
      "name": "get",
      "qualified": "anim.get",
-     "signature": "anim.get(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.get(inst, name) -> value",
+     "tip": "A parameter's value now (as eased).",
+     "doc": "0 for one never set.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The parameter"
       }
      ],
      "returns": [
       {
+       "name": "value",
        "type": "number",
-       "doc": ""
+       "doc": "Its value"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptAnim.cpp:320"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:anim.layer",
      "name": "layer",
      "qualified": "anim.layer",
-     "signature": "anim.layer(arg1?, arg2, opts) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.layer(inst, n, opts?) -> info",
+     "tip": "Sets a layer's weight, bone mask, additive and speed; with no table, reads it.",
+     "doc": "A mask lists the bones whose part of the body the layer moves ({\"spine_01\"} for the upper\nbody); mask = false lets it move every bone again. Additive layers add on top (a breathing\nor hit shake); fromRest makes them relative to the rest pose. Reading gives {weight,\nadditive, current}.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "integer",
-       "doc": "",
-       "optional": true
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "The layer, 0..31"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "What to change; omit to read",
        "fields": [
         {
-         "name": "mask",
-         "type": "any",
+         "name": "weight",
+         "type": "number",
          "optional": true,
-         "doc": ""
+         "doc": "0..1"
+        },
+        {
+         "name": "fade",
+         "type": "number",
+         "optional": true,
+         "doc": "Seconds to reach weight"
+        },
+        {
+         "name": "mask",
+         "type": "string[]|boolean",
+         "optional": true,
+         "doc": "Root bones, or false for all"
+        },
+        {
+         "name": "maskWeight",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How much the mask's bones take it"
+        },
+        {
+         "name": "additive",
+         "type": "boolean",
+         "optional": true,
+         "doc": "Adds on top"
+        },
+        {
+         "name": "fromRest",
+         "type": "boolean",
+         "optional": true,
+         "doc": "Additive relative to the rest pose"
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "doc": "The layer's own speed"
         }
        ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "info",
+       "type": "table|nil",
+       "doc": "{weight, additive, current} when reading"
       }
      ],
      "side": "client",
@@ -1537,50 +1584,73 @@
       "engine/src/modules/ScriptAnim.cpp:199"
      ],
      "stability": "stable",
+     "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
+     "errors": [
+      "layer must be 0 to 31",
+      "none of the mask's bones is in this model (see models.bones)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 20
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.mixer",
      "name": "mixer",
      "qualified": "anim.mixer",
-     "signature": "anim.mixer(arg1, arg2, opts) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.mixer(inst, name, opts) -> state",
+     "tip": "Makes a blend of clips that follows parameters (walk to run by speed); returns its id.",
+     "doc": "kind: linear (one parameter, children {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}), 2d or\ncartesian (two, children {{\"Idle\", 0, 0}, {\"Walk\", 0, 1.4}}), or manual (anim.weight sets each\nchild). A child can be another mixer. param names the parameter (paramY the second, default\nparam .. \"Y\"). Play it with anim.play(inst, name).\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The mixer's name"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The blend",
        "fields": [
         {
-         "name": "children",
-         "type": "any",
+         "name": "kind",
+         "type": "string",
          "optional": true,
-         "doc": ""
+         "default": "\"linear\"",
+         "doc": "linear, 2d, cartesian or manual"
+        },
+        {
+         "name": "children",
+         "type": "table",
+         "doc": "Clips or mixers, each with its place"
+        },
+        {
+         "name": "param",
+         "type": "string",
+         "optional": true,
+         "doc": "The parameter it follows"
+        },
+        {
+         "name": "paramY",
+         "type": "string",
+         "optional": true,
+         "doc": "The second one (2d, cartesian)"
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "state",
        "type": "integer",
-       "doc": ""
+       "doc": "The mixer's state id"
       }
      ],
      "side": "client",
@@ -1588,37 +1658,97 @@
       "engine/src/modules/ScriptAnim.cpp:246"
      ],
      "stability": "stable",
+     "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
+     "errors": [
+      "kind isn't linear, 2d, cartesian or manual",
+      "children = {...} is missing",
+      "is not a clip or state of this model",
+      "can't hold itself"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 15
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.play",
      "name": "play",
      "qualified": "anim.play",
-     "signature": "anim.play(arg1, arg2) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.play(inst, what, how?) -> state",
+     "tip": "Plays a clip, transition or mixer on a model, fading from what played; returns its state id.",
+     "doc": "A part of a clip's name is enough (\"Walk\" finds \"Walk_Loop\"). The third argument is a fade\nin seconds or a table. mode: fixedSpeed (default), fixedDuration, fromStart (restart; a\ncopy fades out so a second punch never pops), normalizedSpeed, normalizedDuration,\nnormalizedFromStart (fade as a fraction of the clip). curve: linear, smooth, easeIn, easeOut.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A skinned model this script spawned"
       },
       {
-       "name": "arg2",
-       "type": "string",
-       "doc": ""
+       "name": "what",
+       "type": "string|integer",
+       "doc": "A clip name, transition, mixer, or state id"
+      },
+      {
+       "name": "how",
+       "type": "number|table",
+       "optional": true,
+       "doc": "The fade in seconds, or the options",
+       "fields": [
+        {
+         "name": "fade",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "Seconds (or a fraction in the normalized modes)"
+        },
+        {
+         "name": "mode",
+         "type": "string",
+         "optional": true,
+         "default": "\"fixedSpeed\"",
+         "doc": "How the fade runs"
+        },
+        {
+         "name": "curve",
+         "type": "string",
+         "optional": true,
+         "doc": "linear, smooth, easeIn, easeOut"
+        },
+        {
+         "name": "layer",
+         "type": "integer",
+         "optional": true,
+         "default": "0",
+         "doc": "0..31"
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "doc": "1 normal, negative backwards"
+        },
+        {
+         "name": "loop",
+         "type": "boolean",
+         "optional": true,
+         "doc": "Default: as the clip says"
+        },
+        {
+         "name": "start",
+         "type": "number",
+         "optional": true,
+         "doc": "Normalized time to start at (restarts)"
+        }
+       ]
       }
      ],
      "returns": [
       {
+       "name": "state",
        "type": "integer",
-       "doc": ""
+       "doc": "The state's id"
       }
      ],
      "side": "client",
@@ -1626,69 +1756,75 @@
       "engine/src/modules/ScriptAnim.cpp:174"
      ],
      "stability": "stable",
+     "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
+     "errors": [
+      "is not a model spawned by a script",
+      "has no skeleton to animate",
+      "is not a clip, transition or state of this model (see models.clips)",
+      "layer must be 0 to 31"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 19
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.rootMotion",
      "name": "rootMotion",
      "qualified": "anim.rootMotion",
-     "signature": "anim.rootMotion(arg1?) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.rootMotion(inst) -> moved",
+     "tip": "How far the clips moved the character during the last frame, in the world.",
+     "doc": "Zero unless anim.extractRootMotion ran for the model. Move the character's body by it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "integer",
-       "doc": "",
-       "optional": true
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       }
      ],
      "returns": [
       {
+       "name": "moved",
        "type": "Vec",
-       "doc": ""
+       "doc": "Metres, this frame"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptAnim.cpp:410"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:anim.set",
      "name": "set",
      "qualified": "anim.set",
-     "signature": "anim.set(arg1, arg2, arg3, arg4)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.set(inst, name, value, rate?)",
+     "tip": "Sets a parameter mixers follow; with a rate, eases toward it.",
+     "doc": "The rate is per second, exponential (12 gets there in about a fifth of a second).",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The parameter: \"speed\""
       },
       {
-       "name": "arg3",
+       "name": "value",
        "type": "number",
-       "doc": ""
+       "doc": "Its value"
       },
       {
-       "name": "arg4",
+       "name": "rate",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Ease rate; omit to jump"
       }
      ],
      "returns": [],
@@ -1697,36 +1833,36 @@
       "engine/src/modules/ScriptAnim.cpp:311"
      ],
      "stability": "stable",
+     "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
      "examples": [
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 47
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.speed",
      "name": "speed",
      "qualified": "anim.speed",
-     "signature": "anim.speed(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.speed(inst, state, speed)",
+     "tip": "Sets a state's speed; 0 pauses, negative plays it backwards.",
+     "doc": "1 is the clip's own speed.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "state",
+       "type": "string|integer",
+       "doc": "Its name or id"
       },
       {
-       "name": "arg3",
+       "name": "speed",
        "type": "number",
-       "doc": ""
+       "doc": "1 normal"
       }
      ],
      "returns": [],
@@ -1735,31 +1871,34 @@
       "engine/src/modules/ScriptAnim.cpp:355"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no such state (play it first, or make it with anim.mixer)"
+     ]
     },
     {
      "id": "lua:anim.state",
      "name": "state",
      "qualified": "anim.state",
-     "signature": "anim.state(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.state(inst, state) -> info",
+     "tip": "A state's time, weight, speed and whether it has finished; nil if there is none.",
+     "doc": "{id, key, time (seconds), normalized (0 start, 1 end, 2.5 halfway through the third loop),\nlength, weight, target, speed, loop, playing, finished, layer}.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
-       "type": "string",
-       "doc": ""
+       "name": "state",
+       "type": "string|integer",
+       "doc": "Its name or id"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "info",
+       "type": "table|nil",
+       "doc": "The state, or nil"
       }
      ],
      "side": "client",
@@ -1767,31 +1906,32 @@
       "engine/src/modules/ScriptAnim.cpp:335"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
     },
     {
      "id": "lua:anim.stop",
      "name": "stop",
      "qualified": "anim.stop",
-     "signature": "anim.stop(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.stop(inst, layer?, fade?)",
+     "tip": "Stops everything (rest pose), or fades one layer out.",
+     "doc": "Without a layer it stops at once.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "layer",
        "type": "integer",
-       "doc": ""
+       "optional": true,
+       "doc": "0..31"
       },
       {
-       "name": "arg3",
+       "name": "fade",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Seconds (default 0)"
       }
      ],
      "returns": [],
@@ -1805,37 +1945,36 @@
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 75
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.time",
      "name": "time",
      "qualified": "anim.time",
-     "signature": "anim.time(arg1, arg2, arg3, arg4?)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.time(inst, state, normalized, fireEvents?)",
+     "tip": "Jumps a state to a normalized time (0 start, 1 end).",
+     "doc": "Events between are skipped unless fireEvents is true.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "state",
+       "type": "string|integer",
+       "doc": "Its name or id"
       },
       {
-       "name": "arg3",
+       "name": "normalized",
        "type": "number",
-       "doc": ""
+       "doc": "0..1 (more is later loops)"
       },
       {
-       "name": "arg4",
+       "name": "fireEvents",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default false"
       }
      ],
      "returns": [],
@@ -1844,31 +1983,39 @@
       "engine/src/modules/ScriptAnim.cpp:346"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no such state (play it first, or make it with anim.mixer)"
+     ]
     },
     {
      "id": "lua:anim.transitions",
      "name": "transitions",
      "qualified": "anim.transitions",
-     "signature": "anim.transitions(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.transitions(inst, source) -> ok, reason",
+     "tip": "Loads named transitions (clip, fade, mode, events) from a file or JSON; true, or nil and why.",
+     "doc": "{\"transitions\": [{name, clip, fade, mode, curve, speed, layer, loop, start, end,\nevents: [{at, name}]}], \"fades\": [{from, to, fade, mode}]}. anim.play then plays a\ntransition by its name with its own settings.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "source",
        "type": "string",
-       "doc": ""
+       "doc": "A file in the game's folder, or JSON text"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean|nil",
+       "doc": "true when loaded"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Can't read it, or what is wrong"
       }
      ],
      "side": "client",
@@ -1881,36 +2028,35 @@
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 31
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:anim.weight",
      "name": "weight",
      "qualified": "anim.weight",
-     "signature": "anim.weight(arg1, arg2, arg3, arg4)",
-     "tip": "",
-     "doc": "",
+     "signature": "anim.weight(inst, mixer, child, weight)",
+     "tip": "Sets one child's weight in a manual mixer (children count from 1).",
+     "doc": "For blends a script decides itself (a face, a lean).",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
-       "type": "any",
-       "doc": ""
+       "name": "mixer",
+       "type": "string|integer",
+       "doc": "A manual mixer"
       },
       {
-       "name": "arg3",
+       "name": "child",
        "type": "integer",
-       "doc": ""
+       "doc": "1-based"
       },
       {
-       "name": "arg4",
+       "name": "weight",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       }
      ],
      "returns": [],
@@ -1919,7 +2065,10 @@
       "engine/src/modules/ScriptAnim.cpp:325"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "is not a manual mixer",
+      "the mixer has N children"
+     ]
     }
    ]
   },
@@ -3728,113 +3877,116 @@
   {
    "id": "lua-table:clock",
    "name": "clock",
-   "module": "",
-   "tip": "",
-   "doc": "Time of day ([MOODS.md](MOODS.md) \"Time of day\"): `start{hour, dayLength, noon, sunrise, sunset}`, `set(hour)`, `pause`, `resume`, `stop`, `hour()`, `time()` → \"07:30\", `isDay()`, `running()`, `sun()` → direction, elevation, `dayLength([seconds])`; hooks `Dawn`, `Dusk`, `Hour` (e.hour)",
+   "module": "ScriptClock",
+   "tip": "Day and night - time passes, the sun and moon move, the light follows.",
+   "doc": "The day-night clock (kke/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole\nday takes dayLength real seconds, 20 minutes by default), the sun and moon move, and the\nlighting goes from dawn through golden hour and dusk to a moonlit night. The hooks Dawn, Dusk\nand Hour (e.hour) fire as it passes them. Choosing a mood (mood.set, a scene) stops the clock,\nbecause that look wins.\n",
+   "page": "docs/MOODS.md",
    "functions": [
     {
      "id": "lua:clock.dayLength",
      "name": "dayLength",
      "qualified": "clock.dayLength",
-     "signature": "clock.dayLength(arg1) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.dayLength(seconds?) -> seconds",
+     "tip": "Reads or sets how many real seconds a whole day takes.",
+     "doc": "1 to 864000 (ten real days).",
      "params": [
       {
-       "name": "arg1",
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Omit to read"
       }
      ],
      "returns": [
       {
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "The length now"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:211"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.hour",
      "name": "hour",
      "qualified": "clock.hour",
-     "signature": "clock.hour() -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.hour() -> hour",
+     "tip": "The hour now as a number, 0..24 (7.5 is half past seven).",
+     "doc": "For the time as text, use clock.time.",
      "params": [],
      "returns": [
       {
+       "name": "hour",
        "type": "number",
-       "doc": ""
+       "doc": "0..24"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:177"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.isDay",
      "name": "isDay",
      "qualified": "clock.isDay",
-     "signature": "clock.isDay() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.isDay() -> day",
+     "tip": "True between sunrise and sunset.",
+     "doc": "Whether the sun is up.",
      "params": [],
      "returns": [
       {
+       "name": "day",
        "type": "boolean",
-       "doc": ""
+       "doc": "The sun is up"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:189"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.moon",
      "name": "moon",
      "qualified": "clock.moon",
-     "signature": "clock.moon(arg1) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.moon(phase?) -> phase",
+     "tip": "Reads or sets the moon's phase (0 new, 0.25 first quarter, 0.5 full).",
+     "doc": "A game moves it day by day; numbers wrap round (1.25 is 0.25).",
      "params": [
       {
-       "name": "arg1",
+       "name": "phase",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "0..1; omit to read"
       }
      ],
      "returns": [
       {
+       "name": "phase",
        "type": "number",
-       "doc": ""
+       "doc": "The phase now"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:206"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.pause",
      "name": "pause",
      "qualified": "clock.pause",
      "signature": "clock.pause()",
-     "tip": "",
-     "doc": "",
+     "tip": "Stops time; the sky keeps the look it has.",
+     "doc": "clock.resume goes on from here.",
      "params": [],
      "returns": [],
      "side": "client",
@@ -3863,60 +4015,68 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 329
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:clock.resume",
      "name": "resume",
      "qualified": "clock.resume",
      "signature": "clock.resume()",
-     "tip": "",
-     "doc": "",
+     "tip": "Time passes again after clock.pause.",
+     "doc": "Starts the clock from where it is if it wasn't running.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:163"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.running",
      "name": "running",
      "qualified": "clock.running",
-     "signature": "clock.running() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.running() -> running",
+     "tip": "True while time is passing.",
+     "doc": "False when paused, stopped, or taken over by a mood.",
      "params": [],
      "returns": [
       {
+       "name": "running",
        "type": "boolean",
-       "doc": ""
+       "doc": "Time passes"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:193"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.set",
      "name": "set",
      "qualified": "clock.set",
-     "signature": "clock.set()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "clock.set(hour)",
+     "tip": "Jumps to an hour (18.5 is half past six); stays frozen unless started.",
+     "doc": "The light changes at once. Hours wrap round (25 is 1).",
+     "params": [
+      {
+       "name": "hour",
+       "type": "number",
+       "doc": "0..24"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:152"
      ],
      "stability": "stable",
+     "example": "clock.set(18.5)",
+     "errors": [
+      "the hour must be a number (0-24)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/living_sky.lua",
@@ -3930,60 +4090,65 @@
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 56
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:clock.start",
      "name": "start",
      "qualified": "clock.start",
      "signature": "clock.start(opts?)",
-     "tip": "",
-     "doc": "",
+     "tip": "Starts time passing, from an hour, with the day's length and sun path.",
+     "doc": "Every field is optional; ones left out keep what they were.",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "The day",
        "fields": [
+        {
+         "name": "hour",
+         "type": "number",
+         "optional": true,
+         "default": "12",
+         "doc": "0..24 to start at"
+        },
         {
          "name": "dayLength",
          "type": "number",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "hour",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "moon",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "default": "1200",
+         "doc": "Real seconds for a whole day (1..864000)"
         },
         {
          "name": "noon",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "62",
+         "doc": "Degrees the sun climbs (5..90; low is a northern winter)"
         },
         {
          "name": "sunrise",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "6",
+         "doc": "The hour the sun comes up"
         },
         {
          "name": "sunset",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "18",
+         "doc": "The hour it goes down"
+        },
+        {
+         "name": "moon",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "Phase 0 new, 0.5 full"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [],
@@ -3992,6 +4157,10 @@
       "engine/src/ScriptClock.cpp:135"
      ],
      "stability": "stable",
+     "example": "clock.start{hour = 7, dayLength = 1200}",
+     "errors": [
+      "the hour must be a number (0-24)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/living_sky.lua",
@@ -4017,58 +4186,62 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 328
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:clock.stop",
      "name": "stop",
      "qualified": "clock.stop",
      "signature": "clock.stop()",
-     "tip": "",
-     "doc": "",
+     "tip": "The clock lets go of the lighting, which stays as it was.",
+     "doc": "Time stops and a mood or a script can light the scene again.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:172"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.sun",
      "name": "sun",
      "qualified": "clock.sun",
-     "signature": "clock.sun() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.sun() -> towards, elevation",
+     "tip": "The direction towards the sun and how high it stands, in degrees.",
+     "doc": "The elevation is below 0 at night.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "towards",
+       "type": "Vec",
+       "doc": "Unit vector towards the sun"
+      },
+      {
+       "name": "elevation",
+       "type": "number",
+       "doc": "Degrees above the horizon"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:198"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:clock.time",
      "name": "time",
      "qualified": "clock.time",
-     "signature": "clock.time() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "clock.time() -> text",
+     "tip": "The time now as text, \"07:30\".",
+     "doc": "Hours and minutes, 24-hour.",
      "params": [],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "\"HH:MM\""
       }
      ],
      "side": "client",
@@ -4076,13 +4249,13 @@
       "engine/src/ScriptClock.cpp:182"
      ],
      "stability": "stable",
+     "example": "ui.text(hud, \"clock\", clock.time())",
      "examples": [
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 33
       }
-     ],
-     "review": "draft"
+     ]
     }
    ]
   },
@@ -5151,27 +5324,28 @@
   {
    "id": "lua-table:fsm",
    "name": "fsm",
-   "module": "",
-   "tip": "",
-   "doc": "State machines ([STATE_MACHINES.md](STATE_MACHINES.md)): `define(name, machine)` (a table or JSON text: `{states = {{name=, on={event=target}, always={...}, after=, go=, enter=fn, exit=fn, update=fn, states={...}, parallel=, history=, anim=}}, transitions={...}}`), `create(name or machine [, {thing, model, auto}])` → machine (steps itself unless `auto = false`), `send(m, event)` → known, `update(m, dt)`, `go(m, state)`, `push(m, state)`, `pop(m)` → went back, `state(m)` → `\"Combat.Attack\"`, `is(m, state)`, `time(m [, state])`, `set(m, key, v)`, `get(m, key)`, `condition(name, fn)`, `save(m)` → JSON text, `load(m, text)` → ok, why, `spec(name or m)` → JSON text, `describe(m)` → text, `destroy(m)`, `exists(m)`, `count()`",
+   "module": "ScriptStateMachine",
+   "tip": "State machines - flat, nested, pushdown, parallel and history states, from Lua or data.",
+   "doc": "State machines (kke/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is\ndoing now (Patrol, Chase, Stunned), what it does meanwhile, and what makes it switch. States\ncan hold states (a transition on Combat works from every child), push and pop (a pause menu),\nrun in parallel (Legs and Arms) and remember where they were (history). A machine shape is a\ntable or JSON text: {states = {{name, on = {event = target}, always, after, go, enter, exit,\nupdate, states, parallel, history, anim}}, transitions}. The StateChanged hook follows every\nchange. 4,096 machines at most.\n",
+   "page": "docs/STATE_MACHINES.md",
    "functions": [
     {
      "id": "lua:fsm.condition",
      "name": "condition",
      "qualified": "fsm.condition",
-     "signature": "fsm.condition(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.condition(name, fn)",
+     "tip": "Names a check any machine's \"when\" can use (function(m) returning true or false).",
+     "doc": "For conditions written in data files, where a function can't be.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The condition's name: \"lowHealth\""
       },
       {
-       "name": "arg2",
+       "name": "fn",
        "type": "function",
-       "doc": ""
+       "doc": "fn(m) -> boolean"
       }
      ],
      "returns": [],
@@ -5180,80 +5354,81 @@
       "engine/src/ScriptStateMachine.cpp:434"
      ],
      "stability": "stable",
+     "example": "fsm.condition(\"lowHealth\", function(m) return (fsm.get(m, \"hp\") or 0) < 30 end)",
      "examples": [
       {
        "path": "docs/cookbook/recipes/guard_states.lua",
        "line": 31
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:fsm.count",
      "name": "count",
      "qualified": "fsm.count",
-     "signature": "fsm.count() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.count() -> n",
+     "tip": "How many machines exist now, every script's.",
+     "doc": "4,096 at most.",
      "params": [],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Machines"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:643"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.create",
      "name": "create",
      "qualified": "fsm.create",
-     "signature": "fsm.create(arg1?, opts?) -> integer",
-     "tip": "",
-     "doc": "Starts a machine made with fsm.define (it steps by itself every frame)",
+     "signature": "fsm.create(machine, opts?) -> m",
+     "tip": "Makes and starts a machine, from a defined name or a shape; returns its id.",
+     "doc": "thing: whose it is (StateChanged carries it). model: a model instance that plays each\nstate's `anim`. auto = false: you step it with fsm.update; otherwise it steps every frame.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "table",
-       "doc": "",
-       "optional": true
+       "name": "machine",
+       "type": "string|table",
+       "doc": "A name from fsm.define, a shape, or JSON text"
       },
       {
        "name": "opts",
-       "type": "table",
-       "doc": "",
+       "type": "table|integer",
+       "optional": true,
+       "doc": "The options, or just the thing",
        "fields": [
+        {
+         "name": "thing",
+         "type": "integer",
+         "optional": true,
+         "doc": "Whose machine it is"
+        },
+        {
+         "name": "model",
+         "type": "InstanceId",
+         "optional": true,
+         "doc": "Plays each state's anim"
+        },
         {
          "name": "auto",
          "type": "boolean",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "model",
-         "type": "any",
-         "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "thing",
-         "type": "any",
-         "optional": true,
-         "doc": ""
+         "default": "true",
+         "doc": "Steps by itself every frame"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [
       {
+       "name": "m",
        "type": "integer",
-       "doc": ""
+       "doc": "The machine"
       }
      ],
      "side": "client",
@@ -5261,32 +5436,35 @@
       "engine/src/ScriptStateMachine.cpp:443"
      ],
      "stability": "stable",
+     "example": "local door = fsm.create(\"door\")",
+     "errors": [
+      "no machine called (fsm.define it first)",
+      "machines already (fsm.destroy the ones you don't need)"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/guard_states.lua",
        "line": 56
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:fsm.define",
      "name": "define",
      "qualified": "fsm.define",
-     "signature": "fsm.define(arg1, arg2?)",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.define(name, machine)",
+     "tip": "Stores a machine shape under a name, for fsm.create (a table or JSON text).",
+     "doc": "Defining a name again replaces it for machines made afterwards.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The shape's name: \"door\""
       },
       {
-       "name": "arg2",
-       "type": "table",
-       "doc": "",
-       "optional": true
+       "name": "machine",
+       "type": "table|string",
+       "doc": "{states = {...}, transitions = {...}}, or JSON text"
       }
      ],
      "returns": [],
@@ -5295,181 +5473,214 @@
       "engine/src/ScriptStateMachine.cpp:422"
      ],
      "stability": "stable",
+     "example": "fsm.define(\"door\", {states = {\n  {name = \"Shut\", on = {open = \"Open\"}},\n  {name = \"Open\", after = 3, go = \"Shut\"}}})\n",
+     "errors": [
+      "the machine is a table or a JSON text"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/guard_states.lua",
        "line": 34
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:fsm.describe",
      "name": "describe",
      "qualified": "fsm.describe",
-     "signature": "fsm.describe() -> string",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "fsm.describe(m) -> text",
+     "tip": "The machine as readable text (states, where it is, timers) for debugging.",
+     "doc": "Print it, or show it in a debug panel.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      }
+     ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "Lines of text"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:624"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.destroy",
      "name": "destroy",
      "qualified": "fsm.destroy",
-     "signature": "fsm.destroy()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "fsm.destroy(m)",
+     "tip": "Removes a machine (its exit functions don't run).",
+     "doc": "Not from inside the machine's own functions.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:631"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "not from inside the machine's own functions"
+     ]
     },
     {
      "id": "lua:fsm.exists",
      "name": "exists",
      "qualified": "fsm.exists",
-     "signature": "fsm.exists(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.exists(m) -> exists",
+     "tip": "True when the id is a machine that still exists.",
+     "doc": "False after fsm.destroy or when its script reloaded.",
      "params": [
       {
-       "name": "arg1",
+       "name": "m",
        "type": "integer",
-       "doc": ""
+       "doc": "The machine"
       }
      ],
      "returns": [
       {
+       "name": "exists",
        "type": "boolean",
-       "doc": ""
+       "doc": "It exists"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:638"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.get",
      "name": "get",
      "qualified": "fsm.get",
-     "signature": "fsm.get(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.get(m, key) -> value",
+     "tip": "A value from the machine's blackboard, or nil.",
+     "doc": "As fsm.set stored it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
       },
       {
-       "name": "arg2",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The value's name"
       }
      ],
      "returns": [
       {
+       "name": "value",
        "type": "any",
-       "doc": ""
+       "doc": "The value, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:580"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.go",
      "name": "go",
      "qualified": "fsm.go",
-     "signature": "fsm.go()",
-     "tip": "",
-     "doc": "Puts a state machine in this state now, from wherever it is",
-     "params": [],
+     "signature": "fsm.go(m, state)",
+     "tip": "Puts a machine in a state now, from wherever it is.",
+     "doc": "Exit and enter functions run as for any change.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      },
+      {
+       "name": "state",
+       "type": "string",
+       "doc": "A state's name or path: \"Combat.Attack\""
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:510"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.is",
      "name": "is",
      "qualified": "fsm.is",
-     "signature": "fsm.is(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "Whether the machine is in this state (a parent state counts while any of its states is)",
+     "signature": "fsm.is(m, state) -> yes",
+     "tip": "True when the machine is in a state (a parent counts while any child is).",
+     "doc": "fsm.is(m, \"Combat\") is true in Combat.Attack.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
       },
       {
-       "name": "arg2",
+       "name": "state",
        "type": "string",
-       "doc": ""
+       "doc": "A state's name or path"
       }
      ],
      "returns": [
       {
+       "name": "yes",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is in it"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:538"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.load",
      "name": "load",
      "qualified": "fsm.load",
-     "signature": "fsm.load(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.load(m, text) -> ok, reason",
+     "tip": "Puts back what fsm.save gave; true, or false and why.",
+     "doc": "Not from inside the machine's own functions.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "A machine of the same shape"
       },
       {
-       "name": "arg2",
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "From fsm.save"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean",
+       "doc": "It was loaded"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What is wrong with it"
       }
      ],
      "side": "client",
@@ -5477,89 +5688,114 @@
       "engine/src/ScriptStateMachine.cpp:596"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "not from inside the machine's own functions"
+     ]
     },
     {
      "id": "lua:fsm.pop",
      "name": "pop",
      "qualified": "fsm.pop",
-     "signature": "fsm.pop() -> boolean",
-     "tip": "",
-     "doc": "Goes back to where the machine was before the last Push a state",
-     "params": [],
+     "signature": "fsm.pop(m) -> done",
+     "tip": "Goes back to where the machine was before the last fsm.push; false if none.",
+     "doc": "The state it returns to resumes where it was.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      }
+     ],
      "returns": [
       {
+       "name": "done",
        "type": "boolean",
-       "doc": ""
+       "doc": "It went back"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:528"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.push",
      "name": "push",
      "qualified": "fsm.push",
-     "signature": "fsm.push()",
-     "tip": "",
-     "doc": "Goes to this state and remembers where it was, for Go back (a pause menu, a stagger)",
-     "params": [],
+     "signature": "fsm.push(m, state)",
+     "tip": "Goes to a state and remembers where it was, for fsm.pop (a pause menu, a stagger).",
+     "doc": "Pushes nest; each pop goes back one.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      },
+      {
+       "name": "state",
+       "type": "string",
+       "doc": "A state's name or path"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:519"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.save",
      "name": "save",
      "qualified": "fsm.save",
-     "signature": "fsm.save() -> string",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "fsm.save(m) -> text",
+     "tip": "The machine's state and blackboard as JSON text, for a save game.",
+     "doc": "fsm.load puts it back.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      }
+     ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "JSON"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:589"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.send",
      "name": "send",
      "qualified": "fsm.send",
-     "signature": "fsm.send(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "Tells a state machine something happened (\"see\", \"hit\"); it changes state if a transition listens",
+     "signature": "fsm.send(m, event) -> known",
+     "tip": "Tells a machine something happened (\"open\", \"hit\"); true when it knows the event.",
+     "doc": "It changes state if a transition from where it is listens for the event.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
       },
       {
-       "name": "arg2",
+       "name": "event",
        "type": "string",
-       "doc": ""
+       "doc": "The event"
       }
      ],
      "returns": [
       {
+       "name": "known",
        "type": "boolean",
-       "doc": ""
+       "doc": "Some transition listens for it"
       }
      ],
      "side": "client",
@@ -5567,31 +5803,36 @@
       "engine/src/ScriptStateMachine.cpp:491"
      ],
      "stability": "stable",
+     "example": "fsm.send(door, \"open\")",
      "examples": [
       {
        "path": "docs/cookbook/recipes/guard_states.lua",
        "line": 40
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:fsm.set",
      "name": "set",
      "qualified": "fsm.set",
-     "signature": "fsm.set(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.set(m, key, value)",
+     "tip": "Stores a value on the machine's blackboard (nil removes it).",
+     "doc": "Conditions and state functions read it with fsm.get. Saved with fsm.save.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
       },
       {
-       "name": "arg2",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The value's name"
+      },
+      {
+       "name": "value",
+       "type": "number|boolean|string|Vec|nil",
+       "doc": "The value, or nil"
       }
      ],
      "returns": [],
@@ -5600,27 +5841,30 @@
       "engine/src/ScriptStateMachine.cpp:567"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "fsm.set(guard, \"hp\", 80)",
+     "errors": [
+      "a value is a number, boolean, string or Vec(x, y, z)"
+     ]
     },
     {
      "id": "lua:fsm.spec",
      "name": "spec",
      "qualified": "fsm.spec",
-     "signature": "fsm.spec(arg1?) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.spec(machine) -> text",
+     "tip": "A machine's shape as JSON text (what the editor saves), from its name or a machine.",
+     "doc": "Functions show as their \"lua#N\" names.",
      "params": [
       {
-       "name": "arg1",
-       "type": "integer",
-       "doc": "",
-       "optional": true
+       "name": "machine",
+       "type": "string|integer",
+       "doc": "A defined name or a machine"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "JSON"
       }
      ],
      "side": "client",
@@ -5628,67 +5872,87 @@
       "engine/src/ScriptStateMachine.cpp:611"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no such machine"
+     ]
     },
     {
      "id": "lua:fsm.state",
      "name": "state",
      "qualified": "fsm.state",
-     "signature": "fsm.state() -> string",
-     "tip": "",
-     "doc": "Where the machine is: \"Combat.Attack\" (\"Legs.Run | Arms.Aim\" with parallel states)",
-     "params": [],
+     "signature": "fsm.state(m) -> path",
+     "tip": "Where the machine is, \"Combat.Attack\" (\"Legs.Run | Arms.Aim\" with parallel states).",
+     "doc": "The full path of every active leaf state.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      }
+     ],
      "returns": [
       {
+       "name": "path",
        "type": "string",
-       "doc": ""
+       "doc": "The active path"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:546"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.time",
      "name": "time",
      "qualified": "fsm.time",
-     "signature": "fsm.time() -> number",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "fsm.time(m, state?) -> seconds",
+     "tip": "Seconds the machine has been in a state (default the deepest active one).",
+     "doc": "Resets each time the state is entered.",
+     "params": [
+      {
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
+      },
+      {
+       "name": "state",
+       "type": "string",
+       "optional": true,
+       "doc": "A state's name or path"
+      }
+     ],
      "returns": [
       {
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "Time in it"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptStateMachine.cpp:556"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:fsm.update",
      "name": "update",
      "qualified": "fsm.update",
-     "signature": "fsm.update(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "fsm.update(m, dt)",
+     "tip": "Steps a machine made with auto = false (update functions, timed and checked transitions).",
+     "doc": "Machines that step by themselves don't need it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "m",
+       "type": "integer",
+       "doc": "The machine"
       },
       {
-       "name": "arg2",
+       "name": "dt",
        "type": "number",
-       "doc": ""
+       "doc": "Seconds, 0 or more"
       }
      ],
      "returns": [],
@@ -5697,7 +5961,9 @@
       "engine/src/ScriptStateMachine.cpp:502"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "the time step is seconds, 0 or more"
+     ]
     }
    ]
   },
@@ -6895,210 +7161,223 @@
   {
    "id": "lua-table:loc",
    "name": "loc",
-   "module": "",
-   "tip": "",
-   "doc": "Words in the player's language ([LOCALIZATION.md](LOCALIZATION.md)): `tr(key [, args])` (`{name}` filled from a table; numbers are written the player's way), `plural(key, n [, args])` (the CLDR form for n, `{n}` is n), `select(key, choice [, args])`, `has(key)`, `language()`, `set(code)` → false when there is no such language, `languages()` → `{code=, name=, rtl=, strings=}`, `rtl()`, `number(n [, decimals])`, `display(text)` (right-to-left order; `ui.*` does it for you), `load(path)` (a file or folder), `missing()` → keys no language had. A game's own words go in `<game folder>/locales/*.json`.",
+   "module": "ScriptLocale",
+   "tip": "Translations - the player's language, plurals, numbers and right-to-left text.",
+   "doc": "Localization (kke/Localization.h, docs/LOCALIZATION.md). A game's words live in\n<game folder>/locales/*.json, one file a language, on top of the engine's own. loc.tr looks a\nkey up in the player's language, then its fallbacks, then gives the key itself (and remembers\nit in loc.missing). {name} in a string is filled from the args table; numbers are written the\nplayer's way. The ui.* functions already order right-to-left text for the screen.\n",
+   "page": "docs/LOCALIZATION.md",
    "functions": [
     {
      "id": "lua:loc.display",
      "name": "display",
      "qualified": "loc.display",
-     "signature": "loc.display(arg1) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.display(text) -> text",
+     "tip": "Right-to-left text put in the order a screen draws it (ui.* already does this).",
+     "doc": "Only for text that goes somewhere other than ui.* (a texture, a log).",
      "params": [
       {
-       "name": "arg1",
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "Text"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "In drawing order"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:125"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.has",
      "name": "has",
      "qualified": "loc.has",
-     "signature": "loc.has(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.has(key) -> has",
+     "tip": "True when some language has this key.",
+     "doc": "Without adding it to loc.missing().",
      "params": [
       {
-       "name": "arg1",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The string's key"
       }
      ],
      "returns": [
       {
+       "name": "has",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is translated"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:80"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.language",
      "name": "language",
      "qualified": "loc.language",
-     "signature": "loc.language() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.language() -> code",
+     "tip": "The language code in use (\"nl\", \"en\", \"es\").",
+     "doc": "The player's choice, or the best match for the system's.",
      "params": [],
      "returns": [
       {
+       "name": "code",
        "type": "string",
-       "doc": ""
+       "doc": "A language code"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:85"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.languages",
      "name": "languages",
      "qualified": "loc.languages",
-     "signature": "loc.languages() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.languages() -> list",
+     "tip": "Every language there is, for a language menu (code, name, rtl, strings).",
+     "doc": "name is the language's own name for itself (\"Nederlands\").",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{code, name, rtl, strings} each"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:94"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.load",
      "name": "load",
      "qualified": "loc.load",
-     "signature": "loc.load(arg1) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.load(path) -> count, reason",
+     "tip": "Loads one language file or a folder of them; returns how many, or nil and why.",
+     "doc": "A relative path is looked for in the game's folder first. locales/ loads by itself.",
      "params": [
       {
-       "name": "arg1",
+       "name": "path",
        "type": "string",
-       "doc": ""
+       "doc": "A .json file or a folder"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "count",
+       "type": "integer|nil",
+       "doc": "Files loaded"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What went wrong"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:131"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.missing",
      "name": "missing",
      "qualified": "loc.missing",
-     "signature": "loc.missing() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.missing() -> keys",
+     "tip": "The keys asked for that no language had - what is left to translate.",
+     "doc": "Every key loc.tr gave back as itself so far.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "keys",
+       "type": "string[]",
+       "doc": "Keys"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:149"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.number",
      "name": "number",
      "qualified": "loc.number",
-     "signature": "loc.number(arg1, arg2?) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.number(n, decimals?) -> text",
+     "tip": "A number written the player's way (1.234,5 or 1,234.5).",
+     "doc": "decimals left out writes as many as it needs.",
      "params": [
       {
-       "name": "arg1",
+       "name": "n",
        "type": "number",
-       "doc": ""
+       "doc": "The number"
       },
       {
-       "name": "arg2",
+       "name": "decimals",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Places after the point"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The number as text"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:117"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.plural",
      "name": "plural",
      "qualified": "loc.plural",
-     "signature": "loc.plural(arg1, arg2) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.plural(key, n, args?) -> text",
+     "tip": "The form of a string for a count (\"1 coin\", \"2 coins\"); {n} is the count.",
+     "doc": "Each language has its own plural rules (one, few, many, other...).",
      "params": [
       {
-       "name": "arg1",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The string's key"
       },
       {
-       "name": "arg2",
+       "name": "n",
        "type": "number",
-       "doc": ""
+       "doc": "The count"
+      },
+      {
+       "name": "args",
+       "type": "table",
+       "optional": true,
+       "doc": "More {name} values"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The right form"
       }
      ],
      "side": "client",
@@ -7106,106 +7385,119 @@
       "engine/src/modules/ScriptLocale.cpp:67"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "ui.text(hud, \"coins\", loc.plural(\"hud.coins\", coins))"
     },
     {
      "id": "lua:loc.rtl",
      "name": "rtl",
      "qualified": "loc.rtl",
-     "signature": "loc.rtl() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.rtl() -> rtl",
+     "tip": "True when the language in use is written right to left (Arabic, Hebrew).",
+     "doc": "Lay menus out mirrored when it is.",
      "params": [],
      "returns": [
       {
+       "name": "rtl",
        "type": "boolean",
-       "doc": ""
+       "doc": "Right to left"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:112"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.select",
      "name": "select",
      "qualified": "loc.select",
-     "signature": "loc.select(arg1, arg2) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.select(key, choice, args?) -> text",
+     "tip": "The form of a string named by a choice (\"male\", \"female\"...), else \"other\".",
+     "doc": "For words that change with who or what is meant.",
      "params": [
       {
-       "name": "arg1",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The string's key"
       },
       {
-       "name": "arg2",
+       "name": "choice",
        "type": "string",
-       "doc": ""
+       "doc": "The form's name"
+      },
+      {
+       "name": "args",
+       "type": "table",
+       "optional": true,
+       "doc": "{name} values"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The chosen form"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:74"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.set",
      "name": "set",
      "qualified": "loc.set",
-     "signature": "loc.set(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.set(code) -> ok",
+     "tip": "Switches the language; false when there is no such language.",
+     "doc": "Every ui text set through loc.tr afterwards uses it; redraw the menus.",
      "params": [
       {
-       "name": "arg1",
+       "name": "code",
        "type": "string",
-       "doc": ""
+       "doc": "\"nl\""
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It switched"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:89"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:loc.tr",
      "name": "tr",
      "qualified": "loc.tr",
-     "signature": "loc.tr(arg1) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "loc.tr(key, args?) -> text",
+     "tip": "A string in the player's language, with {name} filled from args.",
+     "doc": "Missing everywhere, it gives the key back and adds it to loc.missing().",
      "params": [
       {
-       "name": "arg1",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The string's key: \"menu.start\""
+      },
+      {
+       "name": "args",
+       "type": "table",
+       "optional": true,
+       "doc": "{name = value}; numbers are written the player's way"
       }
      ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The translated text"
       }
      ],
      "side": "client",
@@ -7213,7 +7505,7 @@
       "engine/src/modules/ScriptLocale.cpp:61"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "ui.text(hud, \"greeting\", loc.tr(\"hud.hello\", {name = \"Kees\"}))"
     }
    ]
   },
@@ -8186,118 +8478,146 @@
   {
    "id": "lua-table:music",
    "name": "music",
-   "module": "",
-   "tip": "",
-   "doc": "Adaptive music ([AUDIO.md](AUDIO.md) \"Adaptive music\"): `define{segments, transitions, stingers}` / `load(file)`, `play(segment)` (on the next beat or bar by the rules), `playNow(segment [, fadeIn])`, `stop([fade])`, `stinger(name)`, `intensity([v])`, `param(name [, v])`, `current()`, `pending()`, `playing()`, `beat()`, `bar()`, `position()`; hooks `MusicBeat`, `MusicBar`, `MusicSegment`, `MusicEnded`, `MusicStinger`",
+   "module": "ScriptMusic",
+   "tip": "Music that follows the game - segments, layers by intensity, beat-timed changes, stingers.",
+   "doc": "The music director (kke/MusicDirector.h, docs/AUDIO.md \"Music that follows the game\"). A\nscore is segments (explore, combat...) made of layers (stems) that play in sync; each layer\nfades in or out as a parameter (intensity by default) moves. Changes between segments land on\nthe next beat, bar or the segment's end, as the transition rules say. Stingers are one-shots\non a beat. The hooks MusicBeat, MusicBar, MusicSegment, MusicEnded and MusicStinger follow it.\nFor one plain music track, audio.music is enough.\n",
+   "page": "docs/AUDIO.md",
    "functions": [
     {
      "id": "lua:music.bar",
      "name": "bar",
      "qualified": "music.bar",
-     "signature": "music.bar() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "music.bar() -> bar",
+     "tip": "How many bars since the segment started.",
+     "doc": "0 in the first bar.",
      "params": [],
      "returns": [
       {
+       "name": "bar",
        "type": "integer",
-       "doc": ""
+       "doc": "Bars"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:167"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.beat",
      "name": "beat",
      "qualified": "music.beat",
-     "signature": "music.beat() -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "music.beat() -> beat",
+     "tip": "Where in the bar it is, in beats (1.5 is halfway through the second beat).",
+     "doc": "0-based and fractional.",
      "params": [],
      "returns": [
       {
+       "name": "beat",
        "type": "number",
-       "doc": ""
+       "doc": "Beats into the bar"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:163"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.current",
      "name": "current",
      "qualified": "music.current",
-     "signature": "music.current() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "music.current() -> segment",
+     "tip": "The segment playing now (\"\" when none).",
+     "doc": "The one heard, not the one it is going to (music.pending).",
      "params": [],
      "returns": [
       {
+       "name": "segment",
        "type": "string",
-       "doc": ""
+       "doc": "A segment's name"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:151"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.define",
      "name": "define",
      "qualified": "music.define",
-     "signature": "music.define(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.define(score) -> ok, reason",
+     "tip": "Gives the director the score (segments, transitions, stingers); true, or false and why.",
+     "doc": "More calls add to it. See docs/AUDIO.md for every field of a segment, layer and transition.",
      "params": [
       {
-       "name": "arg1",
+       "name": "score",
        "type": "table",
-       "doc": ""
+       "doc": "{segments, transitions, stingers}",
+       "fields": [
+        {
+         "name": "segments",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{name, bpm, bars, loop, next, layers = {{sound, from, full, fadeFrom, to, parameter}}}"
+        },
+        {
+         "name": "transitions",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{from, to, when = \"next_beat\"|\"next_bar\"|\"end\"|..., fadeOut}"
+        },
+        {
+         "name": "stingers",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{name, sound, when}"
+        }
+       ]
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was taken"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Where it is wrong"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:81"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.intensity",
      "name": "intensity",
      "qualified": "music.intensity",
-     "signature": "music.intensity(arg1) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "music.intensity(v?) -> v",
+     "tip": "Reads or sets the intensity the layers follow, 0 calm to 1 full.",
+     "doc": "The same as music.param(\"intensity\", v). Set it as the game's tension changes.",
      "params": [
       {
-       "name": "arg1",
+       "name": "v",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "0..1; omit to read"
       }
      ],
      "returns": [
       {
+       "name": "v",
        "type": "number",
-       "doc": ""
+       "doc": "Only when reading"
       }
      ],
      "side": "client",
@@ -8305,58 +8625,68 @@
       "engine/src/ScriptMusic.cpp:130"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "music.intensity(math.min(1, enemiesNear / 5))",
+     "errors": [
+      "a number"
+     ]
     },
     {
      "id": "lua:music.load",
      "name": "load",
      "qualified": "music.load",
-     "signature": "music.load(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.load(file) -> ok, reason",
+     "tip": "Loads the score from a JSON file in the game's folder; true, or false and why.",
+     "doc": "The same as music.define with the file's contents.",
      "params": [
       {
-       "name": "arg1",
+       "name": "file",
        "type": "string",
-       "doc": ""
+       "doc": "\"music/score.json\""
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was loaded"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Can't open it, not JSON, or where it is wrong"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:89"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.param",
      "name": "param",
      "qualified": "music.param",
-     "signature": "music.param(arg1, arg2) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "music.param(name, v?) -> v",
+     "tip": "Reads or sets a named parameter that layers can follow (\"danger\").",
+     "doc": "A layer follows the parameter its `parameter` field names.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The parameter"
       },
       {
-       "name": "arg2",
+       "name": "v",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Omit to read"
       }
      ],
      "returns": [
       {
+       "name": "v",
        "type": "number",
-       "doc": ""
+       "doc": "Only when reading"
       }
      ],
      "side": "client",
@@ -8364,47 +8694,55 @@
       "engine/src/ScriptMusic.cpp:140"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a number"
+     ]
     },
     {
      "id": "lua:music.pending",
      "name": "pending",
      "qualified": "music.pending",
-     "signature": "music.pending() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "music.pending() -> segment",
+     "tip": "The segment the music is going to next (\"\" when none is waiting).",
+     "doc": "Set by music.play until its beat or bar comes.",
      "params": [],
      "returns": [
       {
+       "name": "segment",
        "type": "string",
-       "doc": ""
+       "doc": "A segment's name"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:155"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.play",
      "name": "play",
      "qualified": "music.play",
-     "signature": "music.play(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.play(segment) -> ok, reason",
+     "tip": "Goes to a segment by the transition rules (on the next beat, bar...).",
+     "doc": "Returns false and why for a segment the score doesn't have.",
      "params": [
       {
-       "name": "arg1",
+       "name": "segment",
        "type": "string",
-       "doc": ""
+       "doc": "A segment's name"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is on its way"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
@@ -8412,121 +8750,133 @@
       "engine/src/ScriptMusic.cpp:104"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "music.play(\"combat\")"
     },
     {
      "id": "lua:music.playNow",
      "name": "playNow",
      "qualified": "music.playNow",
-     "signature": "music.playNow(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.playNow(segment, fadeIn?) -> ok, reason",
+     "tip": "Cuts to a segment at once, with an optional fade in.",
+     "doc": "Ignores the transition rules (a cut scene, a game over).",
      "params": [
       {
-       "name": "arg1",
+       "name": "segment",
        "type": "string",
-       "doc": ""
+       "doc": "A segment's name"
       },
       {
-       "name": "arg2",
+       "name": "fadeIn",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Seconds (default 0)"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It started"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:111"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.playing",
      "name": "playing",
      "qualified": "music.playing",
-     "signature": "music.playing() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.playing() -> playing",
+     "tip": "True while music plays.",
+     "doc": "False after music.stop or a segment that ends with nothing next.",
      "params": [],
      "returns": [
       {
+       "name": "playing",
        "type": "boolean",
-       "doc": ""
+       "doc": "It plays"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:159"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.position",
      "name": "position",
      "qualified": "music.position",
-     "signature": "music.position() -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "music.position() -> seconds",
+     "tip": "Seconds into the current segment's loop.",
+     "doc": "For syncing visuals to the music.",
      "params": [],
      "returns": [
       {
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "Seconds"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:177"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.stinger",
      "name": "stinger",
      "qualified": "music.stinger",
-     "signature": "music.stinger(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "music.stinger(name) -> ok, reason",
+     "tip": "Plays a stinger (a short hit) on its beat or bar; true, or false and why.",
+     "doc": "The MusicStinger hook runs as it plays.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "A stinger's name"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is queued"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "No such stinger"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:123"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.stop",
      "name": "stop",
      "qualified": "music.stop",
-     "signature": "music.stop(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "music.stop(fade?)",
+     "tip": "Fades the music out (1 second by default).",
+     "doc": "music.play starts it again.",
      "params": [
       {
-       "name": "arg1",
+       "name": "fade",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Seconds (default 1)"
       }
      ],
      "returns": [],
@@ -8534,29 +8884,33 @@
      "sources": [
       "engine/src/ScriptMusic.cpp:119"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:music.tempo",
      "name": "tempo",
      "qualified": "music.tempo",
-     "signature": "music.tempo() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "music.tempo() -> bpm, beatsPerBar",
+     "tip": "The tempo and beats per bar now (0, 0 with no music).",
+     "doc": "They change inside a segment that has a tempo map.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "bpm",
+       "type": "number",
+       "doc": "Beats a minute"
+      },
+      {
+       "name": "beatsPerBar",
+       "type": "integer",
+       "doc": "4 in 4/4"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptMusic.cpp:172"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },
@@ -8961,8 +9315,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1137",
-      "engine/src/server/ServerScripts.cpp:442"
+      "engine/src/server/ServerScripts.cpp:442",
+      "engine/src/modules/ScriptBindings.cpp:1137"
      ],
      "stability": "stable",
      "examples": [
@@ -8995,8 +9349,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1169",
-      "engine/src/server/ServerScripts.cpp:499"
+      "engine/src/server/ServerScripts.cpp:499",
+      "engine/src/modules/ScriptBindings.cpp:1169"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9044,8 +9398,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1136",
-      "engine/src/server/ServerScripts.cpp:441"
+      "engine/src/server/ServerScripts.cpp:441",
+      "engine/src/modules/ScriptBindings.cpp:1136"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9066,8 +9420,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1138",
-      "engine/src/server/ServerScripts.cpp:443"
+      "engine/src/server/ServerScripts.cpp:443",
+      "engine/src/modules/ScriptBindings.cpp:1138"
      ],
      "stability": "stable",
      "examples": [
@@ -9094,8 +9448,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1140",
-      "engine/src/server/ServerScripts.cpp:445"
+      "engine/src/server/ServerScripts.cpp:445",
+      "engine/src/modules/ScriptBindings.cpp:1140"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9116,8 +9470,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1132",
-      "engine/src/server/ServerScripts.cpp:440"
+      "engine/src/server/ServerScripts.cpp:440",
+      "engine/src/modules/ScriptBindings.cpp:1132"
      ],
      "stability": "stable",
      "examples": [
@@ -9150,8 +9504,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1194",
-      "engine/src/server/ServerScripts.cpp:463"
+      "engine/src/server/ServerScripts.cpp:463",
+      "engine/src/modules/ScriptBindings.cpp:1194"
      ],
      "stability": "stable",
      "examples": [
@@ -9177,8 +9531,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1165",
-      "engine/src/server/ServerScripts.cpp:495"
+      "engine/src/server/ServerScripts.cpp:495",
+      "engine/src/modules/ScriptBindings.cpp:1165"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9205,8 +9559,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1173",
-      "engine/src/server/ServerScripts.cpp:503"
+      "engine/src/server/ServerScripts.cpp:503",
+      "engine/src/modules/ScriptBindings.cpp:1173"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9234,8 +9588,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1187",
-      "engine/src/server/ServerScripts.cpp:517"
+      "engine/src/server/ServerScripts.cpp:517",
+      "engine/src/modules/ScriptBindings.cpp:1187"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9800,8 +10154,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:783",
-      "engine/src/server/ServerScripts.cpp:659"
+      "engine/src/server/ServerScripts.cpp:659",
+      "engine/src/modules/ScriptModule.cpp:783"
      ],
      "stability": "stable",
      "example": "local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}\n",
@@ -9853,8 +10207,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:824",
-      "engine/src/server/ServerScripts.cpp:698"
+      "engine/src/server/ServerScripts.cpp:698",
+      "engine/src/modules/ScriptModule.cpp:824"
      ],
      "stability": "stable",
      "examples": [
@@ -9892,8 +10246,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:803",
-      "engine/src/server/ServerScripts.cpp:674"
+      "engine/src/server/ServerScripts.cpp:674",
+      "engine/src/modules/ScriptModule.cpp:803"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -10109,8 +10463,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:800",
-      "engine/src/server/ServerScripts.cpp:671"
+      "engine/src/server/ServerScripts.cpp:671",
+      "engine/src/modules/ScriptModule.cpp:800"
      ],
      "stability": "stable",
      "examples": [
@@ -10174,8 +10528,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:808",
-      "engine/src/server/ServerScripts.cpp:679"
+      "engine/src/server/ServerScripts.cpp:679",
+      "engine/src/modules/ScriptModule.cpp:808"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -10207,8 +10561,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:791",
-      "engine/src/server/ServerScripts.cpp:661"
+      "engine/src/server/ServerScripts.cpp:661",
+      "engine/src/modules/ScriptModule.cpp:791"
      ],
      "stability": "stable",
      "errors": [
@@ -10284,8 +10638,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:802",
-      "engine/src/server/ServerScripts.cpp:673"
+      "engine/src/server/ServerScripts.cpp:673",
+      "engine/src/modules/ScriptModule.cpp:802"
      ],
      "stability": "stable",
      "errors": [
@@ -10468,8 +10822,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:784",
-      "engine/src/server/ServerScripts.cpp:660"
+      "engine/src/server/ServerScripts.cpp:660",
+      "engine/src/modules/ScriptModule.cpp:784"
      ],
      "stability": "stable",
      "example": "local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}",
@@ -10527,8 +10881,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:801",
-      "engine/src/server/ServerScripts.cpp:672"
+      "engine/src/server/ServerScripts.cpp:672",
+      "engine/src/modules/ScriptModule.cpp:801"
      ],
      "stability": "stable",
      "examples": [
@@ -18840,65 +19194,101 @@
   {
    "id": "lua-table:weather",
    "name": "weather",
-   "module": "",
-   "tip": "",
-   "doc": "Weather ([MOODS.md](MOODS.md) \"Weather\"): `set(name [, seconds])` (clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own) → true, or false and why, `random(min, max [, transition])` / `random(false)`, `define{name, clouds, rain, snow, fog, wind, gust, temperature, lightning, sunlight, ambient, saturation}`, `config{types, transitions}`, `types()`, `current()`, `changing()`, `wind(degrees)`, `time(hour)` (`nil`: the clock's), `ground(wetness, snow)`, `state()` → numbers (wetness, snowCover, rainFall, snowFall, windVector, temperature, flash, visibility...), `particles(on)`, `lighting(on)`, `stop()`; hooks `WeatherChanging` (e.from, e.to), `WeatherChanged`, `RainStarted`, `RainStopped`, `SnowStarted`, `SnowStopped`, `Lightning` (e.distance, e.bearing, e.delay), `Thunder` (e.distance)",
+   "module": "ScriptWeather",
+   "tip": "Weather - clear to storm, fog and snow, with wind, wet ground, lightning and hooks.",
+   "doc": "Weather (kke/Weather.h, docs/MOODS.md \"Weather\"). One system any game can run: weather types\n(clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat, or your own)\nblend into each other over seconds, and drive the clouds, rain and snow particles, wet and\nsnowy surfaces, wind on foliage and cloth, the light, and lightning. Every effect has a game\nscale here and a player setting on top, so players can lower or turn off each one. It starts\non the first weather.set, weather.random or weather.start; hooks WeatherChanging,\nWeatherChanged, RainStarted, RainStopped, SnowStarted, SnowStopped, Lightning and Thunder\nfollow it.\n",
+   "page": "docs/MOODS.md",
    "functions": [
     {
      "id": "lua:weather.changing",
      "name": "changing",
      "qualified": "weather.changing",
-     "signature": "weather.changing() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.changing() -> changing",
+     "tip": "True while one weather is still blending into the next.",
+     "doc": "Between WeatherChanging and WeatherChanged.",
      "params": [],
      "returns": [
       {
+       "name": "changing",
        "type": "boolean",
-       "doc": ""
+       "doc": "Blending"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:210"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.clouds",
      "name": "clouds",
      "qualified": "weather.clouds",
-     "signature": "weather.clouds()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "weather.clouds(scale?) -> scale",
+     "tip": "How much of the weather's cloud cover is drawn, 0 none to 1; returns it without one.",
+     "doc": "The game's scale for the cloud layer; the player's setting scales it again.",
+     "params": [
+      {
+       "name": "scale",
+       "type": "number|boolean",
+       "optional": true,
+       "doc": "0..1; omit to read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "scale",
+       "type": "number",
+       "doc": "Only when reading"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:323"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a number from 0 to 1"
+     ]
     },
     {
      "id": "lua:weather.config",
      "name": "config",
      "qualified": "weather.config",
-     "signature": "weather.config(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.config(config) -> ok, reason",
+     "tip": "Sets several weather types and which weather follows which (for weather.random).",
+     "doc": "`types` is a list like weather.define's; `transitions` gives, per weather, the ones it can turn\ninto with a weight each ({clear = {partly_cloudy = 3, fog = 1}}).\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "config",
        "type": "table",
-       "doc": ""
+       "doc": "{types, transitions}",
+       "fields": [
+        {
+         "name": "types",
+         "type": "table[]",
+         "optional": true,
+         "doc": "Weather types, as weather.define takes"
+        },
+        {
+         "name": "transitions",
+         "type": "table",
+         "optional": true,
+         "doc": "{from = {to = weight}}"
+        }
+       ]
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was taken"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What is wrong with it"
       }
      ],
      "side": "client",
@@ -18906,47 +19296,137 @@
       "engine/src/ScriptWeather.cpp:234"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "weather.config{transitions = {clear = {partly_cloudy = 3, fog = 1}, fog = {clear = 1}}}"
     },
     {
      "id": "lua:weather.current",
      "name": "current",
      "qualified": "weather.current",
-     "signature": "weather.current() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.current() -> name",
+     "tip": "The weather's name now (the one it is going to while it changes).",
+     "doc": "The target of a change that is still blending.",
      "params": [],
      "returns": [
       {
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "\"rain\""
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:206"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.define",
      "name": "define",
      "qualified": "weather.define",
-     "signature": "weather.define(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.define(type) -> ok, reason",
+     "tip": "Adds a weather type, or changes a built-in one (fog, wind, rain...).",
+     "doc": "Fields left out keep the defaults: clouds, rain, snow and fog 0..1, wind m/s (2), gust 0..1\n(0.3), temperature degrees C at midday (15), lightning strikes a minute (0), sunlight,\nambient and saturation multipliers (1).\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "type",
        "type": "table",
-       "doc": ""
+       "doc": "The weather type",
+       "fields": [
+        {
+         "name": "name",
+         "type": "string",
+         "doc": "Its name: \"sandstorm\""
+        },
+        {
+         "name": "clouds",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0..1 cover"
+        },
+        {
+         "name": "rain",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0.25 drizzle, 0.6 rain, 1 downpour"
+        },
+        {
+         "name": "snow",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0..1"
+        },
+        {
+         "name": "fog",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0..1; 1 hides things 50 m away"
+        },
+        {
+         "name": "wind",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "m/s on average"
+        },
+        {
+         "name": "gust",
+         "type": "number",
+         "optional": true,
+         "default": "0.3",
+         "doc": "0..1, how much it varies"
+        },
+        {
+         "name": "temperature",
+         "type": "number",
+         "optional": true,
+         "default": "15",
+         "doc": "Degrees C at midday; snow above 2 falls as rain"
+        },
+        {
+         "name": "lightning",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Strikes a minute"
+        },
+        {
+         "name": "sunlight",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Multiplies the sun"
+        },
+        {
+         "name": "ambient",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Multiplies the sky's light"
+        },
+        {
+         "name": "saturation",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Multiplies colour (grey days below 1)"
+        }
+       ]
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was added"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What is wrong with it"
       }
      ],
      "side": "client",
@@ -18954,26 +19434,26 @@
       "engine/src/ScriptWeather.cpp:224"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "weather.define{name = \"sandstorm\", fog = 0.8, wind = 20, gust = 0.6, saturation = 0.6, temperature = 38}"
     },
     {
      "id": "lua:weather.ground",
      "name": "ground",
      "qualified": "weather.ground",
-     "signature": "weather.ground(arg1, arg2?)",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.ground(wetness, snow?)",
+     "tip": "Sets how wet and how snowy the ground is now (0..1), say after a cut scene.",
+     "doc": "They then dry and melt, or soak and settle, as the weather goes on.",
      "params": [
       {
-       "name": "arg1",
+       "name": "wetness",
        "type": "number",
-       "doc": ""
+       "doc": "0 dry, 1 soaked"
       },
       {
-       "name": "arg2",
+       "name": "snow",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "0 bare, 1 white (default: as it is)"
       }
      ],
      "returns": [],
@@ -18982,21 +19462,20 @@
       "engine/src/ScriptWeather.cpp:272"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "weather.ground(1, 0)"
     },
     {
      "id": "lua:weather.lighting",
      "name": "lighting",
      "qualified": "weather.lighting",
-     "signature": "weather.lighting(arg1?)",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.lighting(on)",
+     "tip": "Whether the weather changes the light (darker storms, grey days); false gives it back.",
+     "doc": "Off, the scene's own lighting stays as it was set.",
      "params": [
       {
-       "name": "arg1",
+       "name": "on",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "true to let the weather light the scene"
       }
      ],
      "returns": [],
@@ -19004,21 +19483,28 @@
      "sources": [
       "engine/src/ScriptWeather.cpp:384"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.particles",
      "name": "particles",
      "qualified": "weather.particles",
-     "signature": "weather.particles() -> any",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "weather.particles(scale?) -> scale",
+     "tip": "How much rain and snow falls on screen, 0 none to 2; returns it without an argument.",
+     "doc": "The game's scale; the player's particle setting scales it again. false is 0, true is 1.",
+     "params": [
+      {
+       "name": "scale",
+       "type": "number|boolean",
+       "optional": true,
+       "doc": "0..2; omit to read"
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "scale",
+       "type": "number",
+       "doc": "Only when reading"
       }
      ],
      "side": "client",
@@ -19026,30 +19512,35 @@
       "engine/src/ScriptWeather.cpp:316"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a number from 0 to 2"
+     ]
     },
     {
      "id": "lua:weather.random",
      "name": "random",
      "qualified": "weather.random",
-     "signature": "weather.random(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.random(min?, max?, transition?)",
+     "tip": "Lets the weather change by itself every so often; random(false) stops it.",
+     "doc": "Every min to max seconds the weather turns into one its transitions allow, blending over\n`transition` seconds.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "number",
-       "doc": ""
+       "name": "min",
+       "type": "number|boolean",
+       "optional": true,
+       "doc": "Seconds at least (default 120); false stops it"
       },
       {
-       "name": "arg2",
+       "name": "max",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Seconds at most (default twice min)"
       },
       {
-       "name": "arg3",
+       "name": "transition",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Blend seconds (default 40)"
       }
      ],
      "returns": [],
@@ -19058,31 +19549,38 @@
       "engine/src/ScriptWeather.cpp:242"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "weather.random(300, 900, 60)"
     },
     {
      "id": "lua:weather.set",
      "name": "set",
      "qualified": "weather.set",
-     "signature": "weather.set(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.set(name, seconds?) -> ok, reason",
+     "tip": "Blends to a weather over some seconds (30); returns true, or false and why.",
+     "doc": "0 seconds changes at once. weather.types() lists the names.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "A weather type: \"rain\""
       },
       {
-       "name": "arg2",
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "optional": true,
+       "doc": "Blend time (default 30; 0 at once)"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It started"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "No weather with that name"
       }
      ],
      "side": "client",
@@ -19090,6 +19588,7 @@
       "engine/src/ScriptWeather.cpp:194"
      ],
      "stability": "stable",
+     "example": "weather.set(\"storm\", 60)",
      "examples": [
       {
        "path": "docs/cookbook/recipes/living_sky.lua",
@@ -19107,37 +19606,36 @@
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 109
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:weather.start",
      "name": "start",
      "qualified": "weather.start",
      "signature": "weather.start()",
-     "tip": "",
-     "doc": "",
+     "tip": "Starts the weather system as it is (clear) without changing it.",
+     "doc": "For a game that only wants the clock's light and the wind; weather.set starts it too.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:202"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.state",
      "name": "state",
      "qualified": "weather.state",
-     "signature": "weather.state() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.state() -> state",
+     "tip": "Every number the weather has now (rainFall, wetness, windVector, flash...).",
+     "doc": "The blended type numbers (clouds, rain, snow, fog, wind, gust, temperature, lightning,\nsunlight, ambient, saturation) and what follows from them: rainFall and snowFall 0..1,\nfogDensity per metre, windSpeed m/s with gusts, windDirection degrees, windVector, wetness\nand snowCover 0..1, flash 0..1, visibility in metres, and weather and changing.\n",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "state",
+       "type": "table",
+       "doc": "{rainFall = 0.6, wetness = 0.4, windVector = Vec, ...}"
       }
      ],
      "side": "client",
@@ -19145,52 +19643,67 @@
       "engine/src/ScriptWeather.cpp:277"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "if weather.state().wetness > 0.5 then play.say(guard, \"Soaked again.\") end"
     },
     {
      "id": "lua:weather.stop",
      "name": "stop",
      "qualified": "weather.stop",
      "signature": "weather.stop()",
-     "tip": "",
-     "doc": "",
+     "tip": "Stops every weather effect and gives the lighting back.",
+     "doc": "The particles stop and the light goes back to what the scene set. weather.set starts it again.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:390"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.surfaces",
      "name": "surfaces",
      "qualified": "weather.surfaces",
-     "signature": "weather.surfaces()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "weather.surfaces(scale?) -> scale",
+     "tip": "How wet and snowy surfaces look, 0 none to 1; returns it without an argument.",
+     "doc": "The game's scale for wet shine, puddles and snow on surfaces; the player's setting scales it again.",
+     "params": [
+      {
+       "name": "scale",
+       "type": "number|boolean",
+       "optional": true,
+       "doc": "0..1; omit to read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "scale",
+       "type": "number",
+       "doc": "Only when reading"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:322"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a number from 0 to 1"
+     ]
     },
     {
      "id": "lua:weather.time",
      "name": "time",
      "qualified": "weather.time",
-     "signature": "weather.time(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.time(hour?)",
+     "tip": "Sets the hour the weather lights for by hand; time(nil) follows the clock again.",
+     "doc": "The hour (0..24) decides how warm it is and how the light falls. Normally it follows clock.*.",
      "params": [
       {
-       "name": "arg1",
-       "type": "number",
-       "doc": ""
+       "name": "hour",
+       "type": "number|nil",
+       "optional": true,
+       "doc": "0..24, or nil for the clock's"
       }
      ],
      "returns": [],
@@ -19199,41 +19712,43 @@
       "engine/src/ScriptWeather.cpp:261"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "an hour, 0 to 24"
+     ]
     },
     {
      "id": "lua:weather.types",
      "name": "types",
      "qualified": "weather.types",
-     "signature": "weather.types() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.types() -> names",
+     "tip": "The names of every weather type, built-in and the game's own.",
+     "doc": "The built-in ones and any added with weather.define or weather.config.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "names",
+       "type": "string[]",
+       "doc": "{\"clear\", \"rain\", ...}"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWeather.cpp:214"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:weather.wind",
      "name": "wind",
      "qualified": "weather.wind",
-     "signature": "weather.wind(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "weather.wind(degrees)",
+     "tip": "Sets which way the wind blows, in degrees (0 north, 90 east).",
+     "doc": "The direction the wind blows towards; its strength comes from the weather.",
      "params": [
       {
-       "name": "arg1",
+       "name": "degrees",
        "type": "number",
-       "doc": ""
+       "doc": "0 = +z (north), 90 = +x"
       }
      ],
      "returns": [],
@@ -19242,7 +19757,9 @@
       "engine/src/ScriptWeather.cpp:254"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a direction in degrees"
+     ]
     }
    ]
   },
@@ -19339,120 +19856,122 @@
   {
    "id": "lua-table:world",
    "name": "world",
-   "module": "",
-   "tip": "",
-   "doc": "A streamed world ([SCENES.md](SCENES.md) \"Streaming a big world\"): `stream{grid or cells, loadRadius, unloadRadius, requiredRadius, maxLoading, maxStarts, loadTimeout, retryDelay, maxRetries, followCamera, load = fn(cell), unload = fn(cell)}` → true, or false and why; `focus(id, pos)`, `unfocus(id)`, `state(name)`, `loaded()`, `loading()`, `ready()`, `progress()`, `distance(name)`, `pin(name [, on])`, `force(name [, on])`, `done(name)` / `failed(name, why)` (for a load that answered `\"pending\"`), `stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`",
+   "module": "ScriptWorld",
+   "tip": "Streamed open worlds - cells near the player load, far ones unload, no loading stops.",
+   "doc": "World streaming (kke/WorldStream.h, docs/SCENES.md \"Streaming\"). A world too big for memory is\ncut into cells (a grid, or your own list). Cells within loadRadius of a focus (the player, the\ncamera) load nearest first; a cell unloads only when every focus is beyond unloadRadius, so\nstanding on a border doesn't load and unload every frame. Your load and unload functions do\nthe work (a scene, spawned objects, terrain); a load can answer \"pending\" and finish later\nwith world.done or world.failed. The hooks CellLoaded, CellUnloaded and CellFailed follow it.\n100,000 cells and 16 foci at most.\n",
+   "page": "docs/SCENES.md",
    "functions": [
     {
      "id": "lua:world.distance",
      "name": "distance",
      "qualified": "world.distance",
-     "signature": "world.distance(arg1) -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "world.distance(name) -> metres",
+     "tip": "How far the nearest focus is from a cell's edge, in metres (nil for no such cell).",
+     "doc": "0 when a focus stands inside it.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       }
      ],
      "returns": [
       {
-       "type": "number",
-       "doc": ""
+       "name": "metres",
+       "type": "number|nil",
+       "doc": "Distance, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:277"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.done",
      "name": "done",
      "qualified": "world.done",
-     "signature": "world.done(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.done(name) -> ok",
+     "tip": "Says a cell whose load answered \"pending\" is in now; true if it was pending.",
+     "doc": "Call it from the callback that finished the work (scene.loadAsync's).",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was pending"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:295"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.failed",
      "name": "failed",
      "qualified": "world.failed",
-     "signature": "world.failed(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.failed(name, why?) -> ok",
+     "tip": "Says a pending cell's load failed, and why; it is retried later.",
+     "doc": "After maxRetries it is given up and the CellFailed hook runs.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       },
       {
-       "name": "arg2",
+       "name": "why",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Shown in CellFailed's e.reason"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was pending"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:302"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.focus",
      "name": "focus",
      "qualified": "world.focus",
-     "signature": "world.focus(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.focus(id, pos) -> ok",
+     "tip": "Sets a point the world streams around (the player, a second player); true if taken.",
+     "doc": "Call it as the focus moves (every frame is fine). A new id adds a focus; 16 at most.",
      "params": [
       {
-       "name": "arg1",
+       "name": "id",
        "type": "string",
-       "doc": ""
+       "doc": "Your name for it: \"player\""
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where it is"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "false when 16 foci are in use"
       }
      ],
      "side": "client",
@@ -19460,149 +19979,150 @@
       "engine/src/ScriptWorld.cpp:236"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "world.focus(\"player\", models.position(hero))"
     },
     {
      "id": "lua:world.force",
      "name": "force",
      "qualified": "world.force",
-     "signature": "world.force(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.force(name, on?) -> ok",
+     "tip": "Loads a cell from anywhere and keeps it (a quest target); false lets it go.",
+     "doc": "A forced cell counts for ready(). Returns false for no such cell.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       },
       {
-       "name": "arg2",
+       "name": "on",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default true"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "There is such a cell"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:290"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.loaded",
      "name": "loaded",
      "qualified": "world.loaded",
-     "signature": "world.loaded() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "world.loaded() -> names",
+     "tip": "The names of every loaded cell.",
+     "doc": "In no set order.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "names",
+       "type": "string[]",
+       "doc": "Cell names"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:261"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.loading",
      "name": "loading",
      "qualified": "world.loading",
-     "signature": "world.loading() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "world.loading() -> names",
+     "tip": "The names of the cells loading now.",
+     "doc": "At most maxLoading of them.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "names",
+       "type": "string[]",
+       "doc": "Cell names"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:265"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.pin",
      "name": "pin",
      "qualified": "world.pin",
-     "signature": "world.pin(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.pin(name, on?) -> ok",
+     "tip": "Keeps a cell once it is loaded, however far away; false lets it go.",
+     "doc": "A pinned cell never unloads for distance. Returns false for no such cell.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       },
       {
-       "name": "arg2",
+       "name": "on",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default true"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "There is such a cell"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:286"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.progress",
      "name": "progress",
      "qualified": "world.progress",
-     "signature": "world.progress() -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "world.progress() -> progress",
+     "tip": "How much of what ready() waits for is in, 0 to 1 (a loading bar).",
+     "doc": "The share of the required cells that are loaded.",
      "params": [],
      "returns": [
       {
+       "name": "progress",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:273"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.ready",
      "name": "ready",
      "qualified": "world.ready",
-     "signature": "world.ready() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.ready() -> ready",
+     "tip": "True when every cell a focus needs close by is in (for a loading screen).",
+     "doc": "The cells inside requiredRadius, persistent and forced ones; ones that failed for good don't count.",
      "params": [],
      "returns": [
       {
+       "name": "ready",
        "type": "boolean",
-       "doc": ""
+       "doc": "All in"
       }
      ],
      "side": "client",
@@ -19610,83 +20130,163 @@
       "engine/src/ScriptWorld.cpp:269"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "if world.ready() then ui.show(loadingScreen, false) end"
     },
     {
      "id": "lua:world.state",
      "name": "state",
      "qualified": "world.state",
-     "signature": "world.state(arg1) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "world.state(name) -> state",
+     "tip": "A cell's state, \"unloaded\", \"loading\", \"loaded\" or \"failed\" (nil for no such cell).",
+     "doc": "\"failed\" means it was given up after its retries.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The cell"
       }
      ],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "state",
+       "type": "string|nil",
+       "doc": "The state, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:245"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.stop",
      "name": "stop",
      "qualified": "world.stop",
      "signature": "world.stop()",
-     "tip": "",
-     "doc": "",
+     "tip": "Unloads every cell (through your unload) and forgets the world.",
+     "doc": "world.stream starts a new one.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:310"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:world.stream",
      "name": "stream",
      "qualified": "world.stream",
-     "signature": "world.stream(opts) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.stream(opts) -> ok, reason",
+     "tip": "Describes the world's cells and how they load; returns true, or false and why.",
+     "doc": "Replaces the world there was (its cells go through the old unload first). A mistake is\nrefused with a reason and the old world carries on. load(cell) gets cell.name, cell.data,\ncell.minX..cell.maxZ and the middle cell.x, cell.z; it returns true (in), \"pending\" (call\nworld.done later), or false and why. unload(cell) gets the same.\n",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The world",
        "fields": [
         {
-         "name": "load",
-         "type": "any",
+         "name": "grid",
+         "type": "table",
          "optional": true,
-         "doc": ""
+         "doc": "{prefix = \"cell\", size = metres, x = {first, last}, z = {first, last}}"
+        },
+        {
+         "name": "cells",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{name, min = {x, z}, max = {x, z}, data, persistent, loadRadius, unloadRadius, bias} each"
+        },
+        {
+         "name": "load",
+         "type": "function",
+         "optional": true,
+         "doc": "fn(cell) -> true, \"pending\", or false and why"
         },
         {
          "name": "unload",
-         "type": "any",
+         "type": "function",
          "optional": true,
-         "doc": ""
+         "doc": "fn(cell)"
+        },
+        {
+         "name": "loadRadius",
+         "type": "number",
+         "optional": true,
+         "default": "100",
+         "doc": "Metres from a focus to a cell's edge"
+        },
+        {
+         "name": "unloadRadius",
+         "type": "number",
+         "optional": true,
+         "default": "130",
+         "doc": "Beyond this from every focus a cell goes"
+        },
+        {
+         "name": "requiredRadius",
+         "type": "number",
+         "optional": true,
+         "default": "40",
+         "doc": "Cells this close are what ready() waits for"
+        },
+        {
+         "name": "maxLoading",
+         "type": "integer",
+         "optional": true,
+         "default": "2",
+         "doc": "Loads in flight at once"
+        },
+        {
+         "name": "maxStarts",
+         "type": "integer",
+         "optional": true,
+         "default": "1",
+         "doc": "Loads begun per frame"
+        },
+        {
+         "name": "loadTimeout",
+         "type": "number",
+         "optional": true,
+         "default": "30",
+         "doc": "Seconds before a pending load is given up"
+        },
+        {
+         "name": "retryDelay",
+         "type": "number",
+         "optional": true,
+         "default": "5",
+         "doc": "Seconds before a failed cell is tried again"
+        },
+        {
+         "name": "maxRetries",
+         "type": "integer",
+         "optional": true,
+         "default": "3",
+         "doc": "Tries before it is given up for good"
+        },
+        {
+         "name": "followCamera",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Stream around the camera by itself"
         }
        ]
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was taken"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What is wrong with it"
       }
      ],
      "side": "client",
@@ -19694,34 +20294,34 @@
       "engine/src/ScriptWorld.cpp:159"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "world.stream{grid = {prefix = \"tile\", size = 128, x = {-8, 8}, z = {-8, 8}}, followCamera = true,\n  load = function(cell) return true end, unload = function(cell) end}\n"
     },
     {
      "id": "lua:world.unfocus",
      "name": "unfocus",
      "qualified": "world.unfocus",
-     "signature": "world.unfocus(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "world.unfocus(id) -> removed",
+     "tip": "Removes a focus; true if there was one with that id.",
+     "doc": "Cells only it kept close start to unload.",
      "params": [
       {
-       "name": "arg1",
+       "name": "id",
        "type": "string",
-       "doc": ""
+       "doc": "As given to world.focus"
       }
      ],
      "returns": [
       {
+       "name": "removed",
        "type": "boolean",
-       "doc": ""
+       "doc": "There was one"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:241"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   }

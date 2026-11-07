@@ -3,74 +3,84 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- A streamed world ([SCENES.md](SCENES.md) "Streaming a big world"): `stream{grid or cells, loadRadius, unloadRadius, requiredRadius, maxLoading, maxStarts, loadTimeout, retryDelay, maxRetries, followCamera, load = fn(cell), unload = fn(cell)}` → true, or false and why; `focus(id, pos)`, `unfocus(id)`, `state(name)`, `loaded()`, `loading()`, `ready()`, `progress()`, `distance(name)`, `pin(name [, on])`, `force(name [, on])`, `done(name)` / `failed(name, why)` (for a load that answered `"pending"`), `stop()`; hooks `CellLoaded`, `CellUnloaded`, `CellFailed`
+--- World streaming (kke/WorldStream.h, docs/SCENES.md "Streaming"). A world too big for memory is
+--- cut into cells (a grid, or your own list). Cells within loadRadius of a focus (the player, the
+--- camera) load nearest first; a cell unloads only when every focus is beyond unloadRadius, so
+--- standing on a border doesn't load and unload every frame. Your load and unload functions do
+--- the work (a scene, spawned objects, terrain); a load can answer "pending" and finish later
+--- with world.done or world.failed. The hooks CellLoaded, CellUnloaded and CellFailed follow it.
+--- 100,000 cells and 16 foci at most.
 world = {}
 
----
----@param arg1 string
----@return number
-function world.distance(arg1) end
+--- 0 when a focus stands inside it.
+---@param name string The cell
+---@return number|nil metres Distance, or nil
+function world.distance(name) end
 
----
----@param arg1 string
----@return boolean
-function world.done(arg1) end
+--- Call it from the callback that finished the work (scene.loadAsync's).
+---@param name string The cell
+---@return boolean ok It was pending
+function world.done(name) end
 
----
----@param arg1 string
----@param arg2? string
----@return boolean
-function world.failed(arg1, arg2) end
+--- After maxRetries it is given up and the CellFailed hook runs.
+---@param name string The cell
+---@param why? string Shown in CellFailed's e.reason
+---@return boolean ok It was pending
+function world.failed(name, why) end
 
----
----@param arg1 string
----@param arg2 Vec
----@return boolean
-function world.focus(arg1, arg2) end
+--- Call it as the focus moves (every frame is fine). A new id adds a focus; 16 at most.
+---@param id string Your name for it: "player"
+---@param pos Vec Where it is
+---@return boolean ok false when 16 foci are in use
+function world.focus(id, pos) end
 
----
----@param arg1 string
----@param arg2? boolean
----@return boolean
-function world.force(arg1, arg2) end
+--- A forced cell counts for ready(). Returns false for no such cell.
+---@param name string The cell
+---@param on? boolean Default true
+---@return boolean ok There is such a cell
+function world.force(name, on) end
 
----
----@return any
+--- In no set order.
+---@return string[] names Cell names
 function world.loaded() end
 
----
----@return any
+--- At most maxLoading of them.
+---@return string[] names Cell names
 function world.loading() end
 
----
----@param arg1 string
----@param arg2? boolean
----@return boolean
-function world.pin(arg1, arg2) end
+--- A pinned cell never unloads for distance. Returns false for no such cell.
+---@param name string The cell
+---@param on? boolean Default true
+---@return boolean ok There is such a cell
+function world.pin(name, on) end
 
----
----@return number
+--- The share of the required cells that are loaded.
+---@return number progress 0..1
 function world.progress() end
 
----
----@return boolean
+--- The cells inside requiredRadius, persistent and forced ones; ones that failed for good don't count.
+---@return boolean ready All in
 function world.ready() end
 
----
----@param arg1 string
----@return string
-function world.state(arg1) end
+--- "failed" means it was given up after its retries.
+---@param name string The cell
+---@return string|nil state The state, or nil
+function world.state(name) end
 
----
+--- world.stream starts a new one.
 function world.stop() end
 
----
----@param opts {load?: any, unload?: any}
----@return boolean
+--- Replaces the world there was (its cells go through the old unload first). A mistake is
+--- refused with a reason and the old world carries on. load(cell) gets cell.name, cell.data,
+--- cell.minX..cell.maxZ and the middle cell.x, cell.z; it returns true (in), "pending" (call
+--- world.done later), or false and why. unload(cell) gets the same.
+---@param opts {grid?: table, cells?: table[], load?: function, unload?: function, loadRadius?: number, unloadRadius?: number, requiredRadius?: number, maxLoading?: integer, maxStarts?: integer, loadTimeout?: number, retryDelay?: number, maxRetries?: integer, followCamera?: boolean} The world
+---@return boolean ok It was taken
+---@return string|nil reason What is wrong with it
 function world.stream(opts) end
 
----
----@param arg1 string
----@return boolean
-function world.unfocus(arg1) end
+--- Cells only it kept close start to unload.
+---@param id string As given to world.focus
+---@return boolean removed There was one
+function world.unfocus(id) end
 

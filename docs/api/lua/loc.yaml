@@ -1,164 +1,85 @@
 table: loc
-module: ''
-tip: ''
-doc: 'Words in the player''s language ([LOCALIZATION.md](LOCALIZATION.md)): `tr(key [, args])` (`{name}` filled
-  from a table; numbers are written the player''s way), `plural(key, n [, args])` (the CLDR form for n, `{n}` is
-  n), `select(key, choice [, args])`, `has(key)`, `language()`, `set(code)` → false when there is no such language,
-  `languages()` → `{code=, name=, rtl=, strings=}`, `rtl()`, `number(n [, decimals])`, `display(text)` (right-to-left
-  order; `ui.*` does it for you), `load(path)` (a file or folder), `missing()` → keys no language had. A game''s
-  own words go in `<game folder>/locales/*.json`.'
+module: ScriptLocale
+tip: Translations - the player's language, plurals, numbers and right-to-left text.
+doc: |
+  Localization (kke/Localization.h, docs/LOCALIZATION.md). A game's words live in
+  <game folder>/locales/*.json, one file a language, on top of the engine's own. loc.tr looks a
+  key up in the player's language, then its fallbacks, then gives the key itself (and remembers
+  it in loc.missing). {name} in a string is filled from the args table; numbers are written the
+  player's way. The ui.* functions already order right-to-left text for the screen.
+page: docs/LOCALIZATION.md
 functions:
-- name: display
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`display(text)` (right-to-left order; `ui.*` does it for you)'
-  source: engine/src/modules/ScriptLocale.cpp:125
-- name: has
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`has(key)`'
-  source: engine/src/modules/ScriptLocale.cpp:80
-- name: language
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`language()`'
-  source: engine/src/modules/ScriptLocale.cpp:85
-- name: languages
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`languages()` → `{code=, name=, rtl=, strings=}`'
-  source: engine/src/modules/ScriptLocale.cpp:94
-- name: load
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`load(path)` (a file or folder)'
-  source: engine/src/modules/ScriptLocale.cpp:131
-- name: missing
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`missing()` → keys no language had. A game''s own words go in `<game folder>/locales/*.json`.'
-  source: engine/src/modules/ScriptLocale.cpp:149
-- name: number
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: integer
-    doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`number(n [, decimals])`'
-  source: engine/src/modules/ScriptLocale.cpp:117
-- name: plural
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`plural(key, n [, args])` (the CLDR form for n, `{n}` is n)'
-  source: engine/src/modules/ScriptLocale.cpp:67
-- name: rtl
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`rtl()`'
-  source: engine/src/modules/ScriptLocale.cpp:112
-- name: select
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`select(key, choice [, args])`'
-  source: engine/src/modules/ScriptLocale.cpp:74
-- name: set
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`set(code)` → false when there is no such language'
-  source: engine/src/modules/ScriptLocale.cpp:89
 - name: tr
-  tip: ''
-  doc: ''
+  tip: A string in the player's language, with {name} filled from args.
+  doc: Missing everywhere, it gives the key back and adds it to loc.missing().
   params:
-  - name: arg1
-    type: string
-    doc: ''
+  - {name: key, type: string, doc: "The string's key: \"menu.start\""}
+  - {name: args, type: table, optional: true, doc: "{name = value}; numbers are written the player's way"}
+  returns: [{name: text, type: string, doc: "The translated text"}]
+  example: ui.text(hud, "greeting", loc.tr("hud.hello", {name = "Kees"}))
+- name: plural
+  tip: The form of a string for a count ("1 coin", "2 coins"); {n} is the count.
+  doc: Each language has its own plural rules (one, few, many, other...).
+  params:
+  - {name: key, type: string, doc: "The string's key"}
+  - {name: n, type: number, doc: "The count"}
+  - {name: args, type: table, optional: true, doc: "More {name} values"}
+  returns: [{name: text, type: string, doc: "The right form"}]
+  example: ui.text(hud, "coins", loc.plural("hud.coins", coins))
+- name: select
+  tip: The form of a string named by a choice ("male", "female"...), else "other".
+  doc: For words that change with who or what is meant.
+  params:
+  - {name: key, type: string, doc: "The string's key"}
+  - {name: choice, type: string, doc: "The form's name"}
+  - {name: args, type: table, optional: true, doc: "{name} values"}
+  returns: [{name: text, type: string, doc: "The chosen form"}]
+- name: has
+  tip: True when some language has this key.
+  doc: Without adding it to loc.missing().
+  params: [{name: key, type: string, doc: "The string's key"}]
+  returns: [{name: has, type: boolean, doc: "It is translated"}]
+- name: language
+  tip: The language code in use ("nl", "en", "es").
+  doc: The player's choice, or the best match for the system's.
+  params: []
+  returns: [{name: code, type: string, doc: "A language code"}]
+- name: set
+  tip: Switches the language; false when there is no such language.
+  doc: Every ui text set through loc.tr afterwards uses it; redraw the menus.
+  params: [{name: code, type: string, doc: "\"nl\""}]
+  returns: [{name: ok, type: boolean, doc: "It switched"}]
+- name: languages
+  tip: Every language there is, for a language menu (code, name, rtl, strings).
+  doc: name is the language's own name for itself ("Nederlands").
+  params: []
+  returns: [{name: list, type: "table[]", doc: "{code, name, rtl, strings} each"}]
+- name: rtl
+  tip: True when the language in use is written right to left (Arabic, Hebrew).
+  doc: Lay menus out mirrored when it is.
+  params: []
+  returns: [{name: rtl, type: boolean, doc: "Right to left"}]
+- name: number
+  tip: A number written the player's way (1.234,5 or 1,234.5).
+  doc: decimals left out writes as many as it needs.
+  params:
+  - {name: n, type: number, doc: "The number"}
+  - {name: decimals, type: integer, optional: true, doc: "Places after the point"}
+  returns: [{name: text, type: string, doc: "The number as text"}]
+- name: display
+  tip: Right-to-left text put in the order a screen draws it (ui.* already does this).
+  doc: Only for text that goes somewhere other than ui.* (a texture, a log).
+  params: [{name: text, type: string, doc: "Text"}]
+  returns: [{name: text, type: string, doc: "In drawing order"}]
+- name: load
+  tip: Loads one language file or a folder of them; returns how many, or nil and why.
+  doc: A relative path is looked for in the game's folder first. locales/ loads by itself.
+  params: [{name: path, type: string, doc: "A .json file or a folder"}]
   returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`tr(key [, args])` (`{name}` filled from a table; numbers are written the player''s way)'
-  source: engine/src/modules/ScriptLocale.cpp:61
+  - {name: count, type: integer|nil, doc: "Files loaded"}
+  - {name: reason, type: string|nil, doc: "What went wrong"}
+- name: missing
+  tip: The keys asked for that no language had - what is left to translate.
+  doc: Every key loc.tr gave back as itself so far.
+  params: []
+  returns: [{name: keys, type: "string[]", doc: "Keys"}]

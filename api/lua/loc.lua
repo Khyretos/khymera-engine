@@ -3,65 +3,73 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Words in the player's language ([LOCALIZATION.md](LOCALIZATION.md)): `tr(key [, args])` (`{name}` filled from a table; numbers are written the player's way), `plural(key, n [, args])` (the CLDR form for n, `{n}` is n), `select(key, choice [, args])`, `has(key)`, `language()`, `set(code)` → false when there is no such language, `languages()` → `{code=, name=, rtl=, strings=}`, `rtl()`, `number(n [, decimals])`, `display(text)` (right-to-left order; `ui.*` does it for you), `load(path)` (a file or folder), `missing()` → keys no language had. A game's own words go in `<game folder>/locales/*.json`.
+--- Localization (kke/Localization.h, docs/LOCALIZATION.md). A game's words live in
+--- <game folder>/locales/*.json, one file a language, on top of the engine's own. loc.tr looks a
+--- key up in the player's language, then its fallbacks, then gives the key itself (and remembers
+--- it in loc.missing). {name} in a string is filled from the args table; numbers are written the
+--- player's way. The ui.* functions already order right-to-left text for the screen.
 loc = {}
 
----
----@param arg1 string
----@return string
-function loc.display(arg1) end
+--- Only for text that goes somewhere other than ui.* (a texture, a log).
+---@param text string Text
+---@return string text In drawing order
+function loc.display(text) end
 
----
----@param arg1 string
----@return boolean
-function loc.has(arg1) end
+--- Without adding it to loc.missing().
+---@param key string The string's key
+---@return boolean has It is translated
+function loc.has(key) end
 
----
----@return string
+--- The player's choice, or the best match for the system's.
+---@return string code A language code
 function loc.language() end
 
----
----@return any
+--- name is the language's own name for itself ("Nederlands").
+---@return table[] list {code, name, rtl, strings} each
 function loc.languages() end
 
----
----@param arg1 string
----@return any
-function loc.load(arg1) end
+--- A relative path is looked for in the game's folder first. locales/ loads by itself.
+---@param path string A .json file or a folder
+---@return integer|nil count Files loaded
+---@return string|nil reason What went wrong
+function loc.load(path) end
 
----
----@return any
+--- Every key loc.tr gave back as itself so far.
+---@return string[] keys Keys
 function loc.missing() end
 
----
----@param arg1 number
----@param arg2? integer
----@return string
-function loc.number(arg1, arg2) end
+--- decimals left out writes as many as it needs.
+---@param n number The number
+---@param decimals? integer Places after the point
+---@return string text The number as text
+function loc.number(n, decimals) end
 
----
----@param arg1 string
----@param arg2 number
----@return string
-function loc.plural(arg1, arg2) end
+--- Each language has its own plural rules (one, few, many, other...).
+---@param key string The string's key
+---@param n number The count
+---@param args? table More {name} values
+---@return string text The right form
+function loc.plural(key, n, args) end
 
----
----@return boolean
+--- Lay menus out mirrored when it is.
+---@return boolean rtl Right to left
 function loc.rtl() end
 
----
----@param arg1 string
----@param arg2 string
----@return string
-function loc.select(arg1, arg2) end
+--- For words that change with who or what is meant.
+---@param key string The string's key
+---@param choice string The form's name
+---@param args? table {name} values
+---@return string text The chosen form
+function loc.select(key, choice, args) end
 
----
----@param arg1 string
----@return boolean
-function loc.set(arg1) end
+--- Every ui text set through loc.tr afterwards uses it; redraw the menus.
+---@param code string "nl"
+---@return boolean ok It switched
+function loc.set(code) end
 
----
----@param arg1 string
----@return string
-function loc.tr(arg1) end
+--- Missing everywhere, it gives the key back and adds it to loc.missing().
+---@param key string The string's key: "menu.start"
+---@param args? table {name = value}; numbers are written the player's way
+---@return string text The translated text
+function loc.tr(key, args) end
 
