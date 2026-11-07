@@ -1347,6 +1347,9 @@ add_subdirectory(engine)
 # here — this tool is what lets that be measured honestly on whatever
 # hardware actually has more than one.
 add_subdirectory(tools/model_info)
+if(ENGINE_ENABLE_LUA)
+    add_subdirectory(tools/lua_check)
+endif()
 add_subdirectory(tools/garment_thumbs)
 add_subdirectory(tools/seal)
 add_subdirectory(tools/bakedata)

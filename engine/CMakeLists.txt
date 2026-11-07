@@ -55,6 +55,7 @@ set(ENGINE_SOURCES
     src/OrderScript.cpp
     src/OrderBridge.cpp
     src/NodeGraph.cpp
+    src/Diagnostic.cpp
     src/TouchGestures.cpp
     src/TouchControls.cpp
     src/TouchOverlay.cpp
@@ -692,6 +693,28 @@ if(ENGINE_ENABLE_LUA)
     endif()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=1)
     target_link_libraries(kke_engine PUBLIC lua_lib)
+    # The Lua script checker (kke/LuaCheck.h, docs/LUA_CHECK.md): luacheck
+    # (MIT, external/luacheck), the engine's own rules and the API index are
+    # built into the engine, so the editor and tools/lua_check need no files.
+    file(GLOB_RECURSE _kke_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/external/luacheck/luacheck/*.lua)
+    set(_kke_luacheck_embed "kke_check=${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua"
+                            "api.json=${CMAKE_SOURCE_DIR}/api/kke_lua_api.json")
+    foreach(_f ${_kke_luacheck_files})
+        file(RELATIVE_PATH _rel ${CMAKE_SOURCE_DIR}/external/luacheck ${_f})
+        string(REGEX REPLACE "\\.lua$" "" _mod "${_rel}")
+        string(REGEX REPLACE "/init$" "" _mod "${_mod}")
+        string(REPLACE "/" "." _mod "${_mod}")
+        list(APPEND _kke_luacheck_embed "${_mod}=${_f}")
+    endforeach()
+    string(REPLACE ";" "|" _kke_luacheck_embed "${_kke_luacheck_embed}") # a ; would split the command line
+    set(_kke_luacheck_cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/LuaCheckFiles.cpp)
+    add_custom_command(OUTPUT ${_kke_luacheck_cpp}
+        COMMAND ${CMAKE_COMMAND} -DOUT=${_kke_luacheck_cpp} -DNAMESPACE=kke -DTABLE=kLuaCheckFiles
+                "-DFILES=${_kke_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/cmake/embed_files.cmake
+        DEPENDS ${_kke_luacheck_files} ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua
+                ${CMAKE_SOURCE_DIR}/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/cmake/embed_files.cmake
+        COMMENT "Embedding the Lua checker" VERBATIM)
+    target_sources(kke_engine PRIVATE src/LuaCheck.cpp ${_kke_luacheck_cpp})
 else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=0)
 endif()

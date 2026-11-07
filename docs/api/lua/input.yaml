@@ -1,254 +1,155 @@
 table: input
-module: ''
-tip: ''
-doc: '`define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`, `"rb"`,
-  `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...), `pressed(id)`, `held(id)`, `value(id)`; actions show up
-  in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md) "Button prompts"): `style([player])`
-  → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"` or `"touch"`, the device
-  the player uses now; `prompt(action or button [, label, player])` → RML with the button''s picture (for `ui.rml`);
-  `promptText("{jump} jump, {sprint} run" [, player])` → RML; `glyph(action or button [, player or style])` → the
-  picture''s path (for your own `<img>`), or nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws
-  by itself. Touch gestures ([INPUT.md](INPUT.md) "Touch screens"): `gesture(name, action)` presses the action for
-  a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right` or `two_finger_tap`; `gestures()`
-  → this frame''s `{kind, x, y}`.'
+module: ScriptModule
+tip: Player input - named actions, button prompts, touch gestures and rumble.
+doc: |
+  Actions (kke/InputMap.h): a script names an action and its default key and pad button, then
+  asks whether it was pressed this frame, is held, or how far (a trigger, a stick). Players can
+  rebind every action in the settings, so ask about actions, never keys. Button prompts show the
+  key or button for an action as the player's current device draws it. Haptics rumble the
+  player's pads (docs/INPUT.md "Haptics"). Player numbers start at 1; left out, it is player 1.
+page: docs/INPUT.md
 functions:
 - name: define
-  tip: ''
-  doc: ''
+  tip: Names an action with its default key and pad button (shown in rebinding).
+  doc: |
+    Adds an action to the game's input map, listed in the rebinding screen under "Scripts".
+    Defining an action that already exists does nothing (the player's bindings stay). Keys are
+    SDL key names ("Space", "E", "Left Shift"); pad buttons are a, b, x, y, lb, rb, lt, rt, start,
+    back, ls, rs, dpad_up, dpad_down, dpad_left, dpad_right.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  - name: arg3
-    type: string
-    doc: ''
-    optional: true
-  - name: arg4
-    type: string
-    doc: ''
-    optional: true
+  - {name: id, type: string, doc: "The action's name: \"jump\""}
+  - {name: label, type: string, optional: true, doc: "What the rebinding screen shows (default the id)"}
+  - {name: key, type: string, optional: true, doc: "Default key (SDL name)"}
+  - {name: pad, type: string, optional: true, doc: "Default pad button or trigger"}
   returns: []
-  review: draft
-  scripting_md: '`define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`,
-    `"rb"`, `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...)'
-  errors_seen:
-  - 'input.define: unknown key name ''%s'''
-  - 'input.define: unknown controller button ''%s'' (a, b, x, y, lb, rb, lt, rt, start, back, ls, rs, dpad_up...)'
-  source: engine/src/modules/ScriptModule.cpp:554
-- name: gesture
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`gesture(name, action)` presses the action for a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right`
-    or `two_finger_tap`'
-  errors_seen:
-  - 'input.gesture: ''%s'' is not a gesture (tap, double_tap, long_press, swipe_up, swipe_down, swipe_left, swipe_right,
-    two_finger_tap)'
-  source: engine/src/modules/ScriptModule.cpp:619
-- name: gestures
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`gestures()` → this frame''s `{kind, x, y}`.'
-  source: engine/src/modules/ScriptModule.cpp:627
-- name: glyph
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`glyph(action or button [, player or style])` → the picture''s path (for your own `<img>`), or
-    nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws by itself. Touch gestures ([INPUT.md](INPUT.md)
-    "Touch screens"):'
-  errors_seen:
-  - 'input.glyph: unknown style ''%s'''
-  source: engine/src/modules/ScriptModule.cpp:665
-- name: haptic
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:642
-- name: hapticLevel
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:646
-- name: held
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`held(id)`'
-  source: engine/src/modules/ScriptModule.cpp:580
+  errors: ["unknown key name", "unknown controller button"]
+  example: input.define("jump", "Jump", "Space", "a")
 - name: pressed
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`pressed(id)`'
-  source: engine/src/modules/ScriptModule.cpp:579
-- name: prompt
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`prompt(action or button [, label, player])` → RML with the button''s picture (for `ui.rml`)'
-  source: engine/src/modules/ScriptModule.cpp:686
-- name: promptText
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`promptText("{jump} jump, {sprint} run" [, player])` → RML'
-  source: engine/src/modules/ScriptModule.cpp:692
-- name: rumble
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:590
-- name: rumbleTriggers
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:599
-- name: stopHaptics
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:651
-- name: style
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`style([player])` → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"`
-    or `"touch"`, the device the player uses now'
-  source: engine/src/modules/ScriptModule.cpp:661
+  tip: True on the frame the action went down.
+  doc: Whether player 1 pressed the action this frame (once per press).
+  params: [{name: id, type: string, doc: "An action"}]
+  returns: [{name: pressed, type: boolean, doc: "Went down this frame"}]
+  example: if input.pressed("jump") then physics.impulse(ball, Vec(0, 5, 0)) end
+- name: held
+  tip: True while the action is held down.
+  doc: Whether player 1 holds the action now.
+  params: [{name: id, type: string, doc: "An action"}]
+  returns: [{name: held, type: boolean, doc: "Down now"}]
 - name: value
-  tip: ''
-  doc: ''
+  tip: How far the action is pushed now, 0..1 (a trigger, a stick).
+  doc: The action's analogue value for player 1 (a key or button is 0 or 1).
+  params: [{name: id, type: string, doc: "An action"}]
+  returns: [{name: value, type: number, doc: "0..1"}]
+- name: style
+  tip: Which device the player uses now ("keyboard", "xbox", "touch"...).
+  doc: |
+    "keyboard", "xbox", "playstation", "switch", "steamdeck", "steamcontroller" or "touch": the
+    device the player touched last. The InputStyle hook runs when it changes.
+  params: [{name: player, type: integer, optional: true, doc: "Default 1"}]
+  returns: [{name: style, type: string, doc: "The prompt style"}]
+  errors: ["this game has fewer local players"]
+- name: prompt
+  tip: RML with the button picture for an action, as the player sees it now.
+  doc: |
+    Markup for ui.rml showing the key or button bound to an action (or a named button) as the
+    player's device draws it, with an optional label. In documents, <prompt action="jump"
+    label="Jump"/> redraws by itself when the device changes.
   params:
-  - name: arg1
-    type: string
-    doc: ''
+  - {name: action, type: string, doc: "An action, or a button name"}
+  - {name: label, type: string, optional: true, doc: "Words next to the picture"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: [{name: rml, type: string, doc: "RML markup"}]
+- name: promptText
+  tip: RML for a sentence with {action} placeholders ("{jump} jump").
+  doc: |
+    Each {action} becomes that action's button picture; the words after a placeholder, up to the
+    next one, become its label. Redo it in the InputStyle hook when the player switches devices.
+  params:
+  - {name: text, type: string, doc: "\"{move} move  {jump} jump\""}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: [{name: rml, type: string, doc: "RML markup"}]
+  example: ui.rml(hud, "hint", input.promptText("{jump} jump, hold {sprint} to run"))
+- name: glyph
+  tip: The image file for an action's button (for your own img), or nil and why.
+  doc: |
+    The path of the picture for the action (or named button) in the player's style, or in a given
+    style ("xbox", "playstation", "keyboard"...).
+  params:
+  - {name: action, type: string, doc: "An action, or a button name"}
+  - {name: playerOrStyle, type: integer|string, optional: true, doc: "A player number, or a style name"}
   returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`value(id)`; actions show up in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md)
-    "Button prompts"):'
-  source: engine/src/modules/ScriptModule.cpp:581
+  - {name: path, type: string|nil, doc: "Image path"}
+  - {name: reason, type: string|nil, doc: "Nothing bound for this device, or the button's text"}
+  errors: ["unknown style"]
+- name: gesture
+  tip: Makes a touch gesture press an action for one frame.
+  doc: |
+    Binds a gesture to an action: tap, double_tap, long_press, swipe_up, swipe_down, swipe_left,
+    swipe_right or two_finger_tap (docs/INPUT.md "Touch screens").
+  params:
+  - {name: gesture, type: string, doc: "The gesture's name"}
+  - {name: action, type: string, doc: "The action it presses"}
+  returns: []
+  errors: ["not a gesture"]
+  example: input.gesture("swipe_up", "jump")
+- name: gestures
+  tip: This frame's touch gestures, in order, with where they happened.
+  doc: Every gesture recognised this frame.
+  params: []
+  returns: [{name: list, type: "table[]", doc: "{kind = \"tap\", x = pixels, y = pixels} each"}]
+- name: haptic
+  tip: Plays a rumble preset ("impact", "explosion", "footstep"...).
+  doc: |
+    A one-shot from the presets: impact, light, explosion, footstep, heartbeat, alarm, shoot,
+    brake, engine, rain. One-shots add up and clip at full strength.
+  params:
+  - {name: preset, type: string, doc: "A preset name"}
+  - {name: strength, type: number, optional: true, doc: "Default 1"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: []
+  errors: ["unknown haptic"]
+  example: input.haptic("explosion", 0.6)
+- name: hapticLevel
+  tip: A steady rumble source (an engine) set as it changes; 0 stops it.
+  doc: |
+    A named source that keeps going at `level` until set to 0, shaped like the preset of the same
+    name (an "engine" hums). Set it each time the level changes.
+  params:
+  - {name: preset, type: string, doc: "A preset name; also names the source"}
+  - {name: level, type: number, doc: "0..1; 0 stops it"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: []
+  errors: ["unknown haptic"]
+  example: input.hapticLevel("engine", rpm / maxRpm)
+- name: rumble
+  tip: Rumbles the pad's two body motors for a moment.
+  doc: The low (heavy) and high (buzzy) motors at these strengths for `seconds`.
+  params:
+  - {name: low, type: number, doc: "0..1"}
+  - {name: high, type: number, optional: true, doc: "0..1 (default the same as low)"}
+  - {name: seconds, type: number, optional: true, doc: "Default 0.2"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: []
+- name: rumbleTriggers
+  tip: Rumbles the motors in the triggers, on pads that have them.
+  doc: The left and right trigger motors at these strengths for `seconds`.
+  params:
+  - {name: left, type: number, doc: "0..1"}
+  - {name: right, type: number, optional: true, doc: "0..1 (default the same as left)"}
+  - {name: seconds, type: number, optional: true, doc: "Default 0.2"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: []
+- name: stopHaptics
+  tip: Stops every rumble for a player.
+  doc: Ends every one-shot and level for the player at once.
+  params: [{name: player, type: integer, optional: true, doc: "Default 1"}]
+  returns: []
 - name: vibration
-  tip: ''
-  doc: ''
+  tip: The player's rumble strength, 0 (off) to 1.5; returns it.
+  doc: |
+    Scales everything the player's pads do (the setting controls.vibration). Some players can't
+    use rumble: offer this in your options. Without a number it only reads.
   params:
-  - name: arg1
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptModule.cpp:655
+  - {name: scale, type: number, optional: true, doc: "0 off, 1 normal, up to 1.5; omit to read"}
+  - {name: player, type: integer, optional: true, doc: "Default 1"}
+  returns: [{name: scale, type: number, doc: "The strength now"}]

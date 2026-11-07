@@ -3,82 +3,96 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- RmlUi documents. `open(rml)` / `load("file.rml")` (next to the scripts) → doc, `text(doc, id, text)` (plain text, shown as typed), `rml(doc, id, markup)`, `class(doc, id, name, on)`, `property(doc, id, name, value)`, `show(doc, bool)`, `menuOpen()` → true while the game's own menu (title, pause, settings) is open (hook `Menu` (open) fires when it opens or closes, also while the game is paused), `close(doc)`, `onClick(doc, id, fn)`, `draggable(doc, id [, on])` (a copy follows the pointer), `onDrop(doc, id, fn(draggedId, targetId))` (something draggable landed on the element or inside it), `animate(doc, id, property, value, seconds [, easing [, repeat]])` (the property glides there; easing `cubic-out` by default, or `linear`, `back-out`, `elastic-in-out`, `bounce-out`... any of quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic, bounce with `-in`, `-out` or `-in-out`; repeat 0 = forever, negative = there and back), `profile()` → `"phone"`, `"desktop"` or `"console"` (the kind of screen, [INPUT.md](INPUT.md) "Phone, PC and console"; every document's body also has the class `kke-phone`/`kke-desktop`/`kke-console` and `kke-portrait`/`kke-landscape` for RCSS, and `kke-touch` while the on-screen touch controls show)
+--- Script UI (RmlUi, kke/modules/UiModule.h). A script opens RML documents (HTML-like markup
+--- styled with RCSS) and changes their elements by id: text, markup, classes, properties, clicks,
+--- drag and drop and animation. Documents belong to the script that opened them and close when it
+--- reloads. Each script can have 16 documents open (ScriptModule::maxDocumentsPerScript). Every
+--- document's body carries the classes kke-phone/kke-desktop/kke-console and
+--- kke-portrait/kke-landscape, so RCSS can lay a menu out per screen.
 ui = {}
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 string
----@param arg4 string
----@param arg5 number
----@param arg6? string
----@param arg7? integer
-function ui.animate(arg1, arg2, arg3, arg4, arg5, arg6, arg7) end
+--- Easing is "linear" or "<curve>-in", "<curve>-out", "<curve>-in-out", where curve is
+--- quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic or bounce.
+--- `repeat` is how many times (1); 0 repeats for ever, and a negative number goes back and
+--- forth for ever.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param property string An RCSS property: "opacity"
+---@param value string Where it goes: "0.2"
+---@param seconds number How long
+---@param easing? string Default "cubic-out"
+---@param repeat? integer Default 1; 0 for ever; negative back and forth
+function ui.animate(doc, id, property, value, seconds, easing, repeat) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 string
----@param arg4? boolean
-function ui.class(arg1, arg2, arg3, arg4) end
+--- With `on` false or left out, the class is removed.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param name string The class
+---@param on? boolean true adds, false removes
+function ui.class(doc, id, name, on) end
 
----
-function ui.close() end
+--- The id is no use after this.
+---@param doc Handle From ui.open or ui.load
+function ui.close(doc) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3? boolean
-function ui.draggable(arg1, arg2, arg3) end
+--- A copy follows the pointer and the element stays put until an onDrop handler moves it.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param on? boolean Default true; false stops it
+function ui.draggable(doc, id, on) end
 
----
----@param arg1 string
----@return string
-function ui.load(arg1) end
+--- A mod pack's document of the same name wins over the game's own (docs/MODDING.md).
+---@param file string Relative path: "hud.rml"
+---@return Handle|nil doc For the other ui functions
+---@return string|nil reason The file can't be opened
+function ui.load(file) end
 
----
----@return boolean
+--- A script's cards and HUD can step aside while it is.
+---@return boolean open The game's menu is open
 function ui.menuOpen() end
 
----
----@param arg1? integer
----@param arg2? string
----@param arg3 function
-function ui.onClick(arg1, arg2, arg3) end
+--- Setting it again for the same element replaces the function.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param fn function fn()
+function ui.onClick(doc, id, fn) end
 
----
----@param arg1? integer
----@param arg2? string
----@param arg3 function
-function ui.onDrop(arg1, arg2, arg3) end
+--- The function gets the dropped element's id and the id of the element it landed on.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param fn function fn(draggedId, targetId)
+function ui.onDrop(doc, id, fn) end
 
----
----@param arg1 string
-function ui.open(arg1) end
+--- Relative paths inside it (images, style sheets) are looked up next to the scripts.
+---@param rml string A whole <rml> document
+---@return Handle doc For the other ui functions
+function ui.open(rml) end
 
----
----@return string
+--- Chosen by the device (kke/UiProfile.h); the body classes kke-phone and so on say the same.
+---@return string profile "phone", "desktop" or "console"
 function ui.profile() end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 string
----@param arg4 string
-function ui.property(arg1, arg2, arg3, arg4) end
+--- The same as writing it in the element's style.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param name string The property: "width"
+---@param value string Its value: "40%"
+function ui.property(doc, id, name, value) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 string
-function ui.rml(arg1, arg2, arg3) end
+--- For text a player typed, use ui.text, which can't be read as markup.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param rml string Markup
+function ui.rml(doc, id, rml) end
 
----
----@param arg1 any
----@param arg2? boolean
-function ui.show(arg1, arg2) end
+--- Hidden documents keep their state and handlers; show them again with ui.show(doc).
+---@param doc Handle From ui.open or ui.load
+---@param visible? boolean Default true; false hides
+function ui.show(doc, visible) end
 
----
-function ui.text() end
+--- The value is turned into a string and shown as typed; < and & stay visible.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+---@param text any Shown as text
+function ui.text(doc, id, text) end
 

@@ -3,121 +3,151 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- `load(name)` → model (an asset name: a model in the game's own `models/` folder by file name, e.g. `"Fox"` for `models/Fox.glb`, or from an installed pack, e.g. `"SM_Prop_Crate_01"`, or `"POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"` for one pack's when several have the name, or a path inside the game's folder; nil + reason if missing), `spawn(model, {pos, yaw, scale, tint})` → instance, `move(inst, pos [, yaw, scale])`, `remove(inst)`, `tint(inst, Vec)`, `glow(inst, material, Vec [, texture])` → how many materials changed (that material of the instance's model glows: linear colour times strength, `{0,0,0}` off, `""` every material; every copy of the model changes, and it lights the light probes, ENG-F01), `visible(inst, bool)`, `play(inst, clip [, loop, speed])` (clip name or number; nil stops), `event(model, clip, seconds, name)` (an animation event: the `AnimEvent` hook runs each time a script model playing that clip passes `seconds`, a looping clip every cycle; `event(model, clip, nil)` clears the clip's; [MOVEMENT.md](MOVEMENT.md) "Animation events"), `clips(model)` → names, `bounds(model)` → min, max, `position(inst)` → pos, yaw, `share(inst [, on])` → shares a pose (crowds, ENG-F73), `stats()` → `{draws, instanced, shared, copies}`, `mirror(model, clip [, name])` → the mirrored clip's number (a left-handed swing from a right-handed one), `boneNames(model [, {fileName = canonical}])` → names bones retargeting can't place; without a table, `{fileName = canonical}, {unrecognised}`
+--- Models (kke/ModelModule.h): models.load gives a model asset, models.spawn places an instance of
+--- it in the world, as many as you like. A script can move, tint, animate and remove only the
+--- instances it spawned; they go when it reloads. Up to 2,000 instances per script
+--- (ScriptModule::maxModelsPerScript). Fields that take a Vec also take one number for all three
+--- parts (scale = 2). Instances placed by a script can be moved in the editor; the saved edit wins.
 models = {}
 
----
----@param arg1? boolean
----@return boolean
-function models.autoLod(arg1) end
+--- Automatic levels of detail (docs/LOD.md) for every model. Without an argument it only reads.
+---@param on? boolean Omit to read
+---@return boolean on Whether they are on
+function models.autoLod(on) end
 
----
----@param arg1? integer
----@param arg2? table
----@return any
-function models.boneNames(arg1, arg2) end
+--- With a table {["file name"] = "canonical name", ...}: tells retargeting and mirroring what
+--- oddly named bones are (nil clears). With only the model: returns {file name = canonical name}
+--- for every bone, and a list of the bones nothing recognised, to see what needs naming.
+---@param model ModelId From models.load
+---@param names? table|nil {file name = canonical name}; nil clears
+---@return table all Reading: {file name = canonical name}
+---@return string[] unknown Reading: bones nothing recognised
+function models.boneNames(model, names) end
 
----
----@param arg1? integer
----@return Vec
-function models.bounds(arg1) end
+--- The axis-aligned box around the model as made (before an instance's scale and yaw).
+---@param model ModelId From models.load
+---@return Vec min Lowest corner
+---@return Vec max Highest corner
+function models.bounds(model) end
 
----
----@param arg1? integer
----@return any
-function models.clips(arg1) end
+--- Every clip the model has; a clip's number is its place in this list.
+---@param model ModelId From models.load
+---@return string[] names Clip names
+function models.clips(model) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 number
----@param arg4 string
-function models.event(arg1, arg2, arg3, arg4) end
+--- An animation event: the AnimEvent hook runs each time a script instance of this model playing
+--- `clip` passes `seconds` (a looping clip every cycle). models.event(model, clip, nil) clears
+--- that clip's events. See docs/MOVEMENT.md "Animation events".
+---@param model ModelId From models.load
+---@param clip string|integer Clip name or number
+---@param seconds number|nil When in the clip; nil clears the clip's events
+---@param name? string Passed to the hook (needed with seconds)
+function models.event(model, clip, seconds, name) end
 
----
----@param arg1 any
----@param arg2? string
----@param arg3 Vec
----@param arg4? string
----@return integer
-function models.glow(arg1, arg2, arg3, arg4) end
+--- That material of the instance's model glows in a linear colour times strength (Vec(0, 0, 0)
+--- turns it off; "" means every material). Every copy of the model changes with it, and the glow
+--- lights the light probes. An emissive texture can be given as well.
+---@param inst InstanceId An instance of the model
+---@param material? string Material name; "" or nil = every material
+---@param color? Color Glow colour times strength; default off
+---@param texture? string An emissive texture file
+---@return integer n How many materials changed
+function models.glow(inst, material, color, texture) end
 
----
----@param arg1 string
----@return any
-function models.load(arg1) end
+--- `name` is a model in the game's own models/ folder by file name ("Fox" for models/Fox.glb), an
+--- asset from an installed pack ("SM_Prop_Crate_01"), one pack's asset when several have the name
+--- ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"), or a path inside the game's folder
+--- ("models/door.fbx"). Loading the same model twice gives the same id.
+---@param name string Asset name or relative path
+---@return ModelId|nil model For spawn, clips, bounds...
+---@return string|nil reason Not found, or which packs have that name
+function models.load(name) end
 
----
----@return integer
-function models.lod() end
+--- Which level of detail the instance was drawn at (docs/LOD.md).
+---@param inst InstanceId An instance this script spawned
+---@return integer level 0 is full detail
+function models.lod(inst) end
 
----
----@param arg1 number
----@return number
-function models.lodFade(arg1) end
+--- How long instances cross-fade when they change level (docs/LOD.md "Cross-fades"). Without an argument it only reads.
+---@param seconds? number 0..1; omit to read
+---@return number seconds The fade now
+function models.lodFade(seconds) end
 
----
----@return integer
+--- What levels of detail saved last frame.
+---@return integer instances Instances below full detail
+---@return integer saved Triangles saved
+---@return integer impostors Impostor cards drawn
 function models.lodStats() end
 
----
----@param arg1? integer
----@param arg2 string
----@param arg3? string
----@return integer
-function models.mirror(arg1, arg2, arg3) end
+--- Makes the clip on the other side and adds it to the model: instances can play it at once, by
+--- number or by name (the clip's name + "_Mirror" unless `name` is given).
+---@param model ModelId From models.load
+---@param clip string|integer Clip name or number
+---@param name? string The new clip's name
+---@return integer clip The mirrored clip's number
+function models.mirror(model, clip, name) end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3? number
----@param arg4 Vec
-function models.move(arg1, arg2, arg3, arg4) end
+--- Puts the instance at a new position, yaw and scale (each time all three; yaw 0 and scale 1 when left out).
+---@param inst InstanceId An instance this script spawned
+---@param pos Vec New position
+---@param yaw? number Degrees (default 0)
+---@param scale? Vec|number One number or per axis (default 1)
+function models.move(inst, pos, yaw, scale) end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3? boolean
----@param arg4? number
-function models.play(arg1, arg2, arg3, arg4) end
+--- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
+--- layers and events, see anim.* (docs/ANIMATION.md).
+---@param inst InstanceId An instance this script spawned
+---@param clip string|integer|nil Clip name or number; nil stops
+---@param loop? boolean Default true
+---@param speed? number Default 1; 2 is twice as fast
+function models.play(inst, clip, loop, speed) end
 
----
----@return any
-function models.position() end
+--- Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).
+---@param inst InstanceId An instance this script spawned
+---@return Vec pos World position
+---@return number yaw Degrees
+function models.position(inst) end
 
----
-function models.remove() end
+--- Removes the instance (and the creature, if ai.* drove it). The model stays loaded.
+---@param inst InstanceId An instance this script spawned
+function models.remove(inst) end
 
----
----@param arg1 any
----@param arg2 any
----@param opts? {feet?: any, inPlace?: any, loop?: number, smooth?: number}
----@return integer
-function models.retarget(arg1, arg2, opts) end
+--- The source model's clips (a BVH motion capture, another skeleton) made for the target's
+--- skeleton, matched by bone name, and cleaned on the way: flips fixed, optional smoothing,
+--- planted feet held still, the root's travel taken out, a crossfade for loops. See
+--- docs/MOVEMENT.md "Motion capture".
+---@param target ModelId The model that gets the clips
+---@param source ModelId The model whose clips are taken
+---@param opts? {smooth?: number, loop?: number, inPlace?: boolean, feet?: boolean} Cleaning
+---@return integer first The first new clip's number
+---@return integer count How many clips were added
+---@return integer matched How many bones matched by name
+function models.retarget(target, source, opts) end
 
----
----@param arg1 any
----@param arg2? boolean
----@return boolean
-function models.share(arg1, arg2) end
+--- On: the instance's looping clip is skinned once per copy and drawn instanced with the others
+--- playing it (docs/AI.md "Crowds"). Much cheaper for crowds; they move in step.
+---@param inst InstanceId An instance this script spawned
+---@param on? boolean Default true
+---@return boolean shared Whether it is drawn from a shared pose now
+function models.share(inst, on) end
 
----
----@param arg1 any
----@param opts? {pos?: Vec, tint?: any, yaw?: number}
----@return integer
-function models.spawn(arg1, opts) end
+--- Places an instance of the model. Every field is optional.
+---@param model ModelId From models.load
+---@param opts? {pos?: Vec, yaw?: number, scale?: Vec|number, tint?: Color} Where and how
+---@return InstanceId inst For move, play, remove...
+function models.spawn(model, opts) end
 
----
----@return any
+--- How the models were drawn last frame, for performance checks.
+---@return table stats {draws, instanced, shared, copies}: draw calls, instances drawn instanced, instances from shared poses, shared-pose copies alive
 function models.stats() end
 
----
----@param arg1 any
----@param arg2 Vec
-function models.tint(arg1, arg2) end
+--- Tints just this instance; Vec(1, 0.5, 0.5) makes it redder.
+---@param inst InstanceId An instance this script spawned
+---@param color? Color Default Vec(1, 1, 1): no tint
+function models.tint(inst, color) end
 
----
----@param arg1 any
----@param arg2? boolean
-function models.visible(arg1, arg2) end
+--- A hidden instance isn't drawn and casts no shadow; it keeps its place and animation.
+---@param inst InstanceId An instance this script spawned
+---@param on boolean true shows it
+function models.visible(inst, on) end
 

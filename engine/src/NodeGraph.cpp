@@ -966,6 +966,53 @@ bool valueToLua(const std::string& type, const std::string& text, std::string& l
 
 // ---------------------------------------------------------------- compiling
 
+namespace {
+
+// One tooltip per graph code (docs/LUA_CHECK.md "Node graphs").
+const char* graphTip(const std::string& code) {
+    static const std::map<std::string, const char*> tips = {
+        {"G001", "This block isn't in this version of the engine."},
+        {"G002", "A \"When\" starts a chain; inside a block, Start does that."},
+        {"G003", "Not connected to a \"When\" or Start, so it never runs."},
+        {"G004", "The typed value isn't the kind this input takes."},
+        {"G005", "This input has no default: connect something or type a value."},
+        {"G006", "The wire leads to a node that was removed."},
+        {"G007", "Wires can't cross a block's edge; pass the value in through an input."},
+        {"G008", "The wire carries a different kind of value than this input takes."},
+        {"G009", "The values feed each other in a circle, so none can be worked out."},
+        {"G010", "This value belongs to another \"When\"; use it in that chain."},
+        {"G011", "This value comes from a step that hasn't run yet at this point."},
+        {"G012", "The graph can't work out this value."},
+        {"G013", "The arrows loop back on themselves, so the chain would never stop."},
+        {"G014", "Too many steps inside each other; split it up with a block."},
+        {"G015", "This block uses itself, so it would never end."},
+        {"G016", "This block lost its Start; add one so it knows where to begin."},
+        {"G017", "This node gives a value; it can't be a step in a chain."},
+    };
+    auto it = tips.find(code);
+    return it == tips.end() ? "" : it->second;
+}
+
+} // namespace
+
+std::vector<Diagnostic> graphDiagnostics(const CompiledGraph& compiled, const std::string& graphName) {
+    std::vector<Diagnostic> out;
+    out.reserve(compiled.issues.size());
+    for (const GraphIssue& i : compiled.issues) {
+        Diagnostic d;
+        d.source = "node-graph";
+        d.file = graphName;
+        d.severity = i.error ? Severity::Error : Severity::Hint;
+        d.code = i.code;
+        d.message = i.message;
+        d.tip = graphTip(i.code);
+        if (i.node) d.nodeId = i.node;
+        d.pin = i.pin;
+        out.push_back(std::move(d));
+    }
+    return out;
+}
+
 bool CompiledGraph::ok() const {
     return std::none_of(issues.begin(), issues.end(), [](const GraphIssue& i) { return i.error; });
 }
@@ -995,7 +1042,7 @@ public:
         else line(0, "local me = nil");
         // Every node must be one the library knows.
         for (const GraphNode& n : m_g.nodes)
-            if (!def(n)) issue(n.id, true, "Unknown block '" + n.type + "' (made with a newer version?)");
+            if (!def(n)) issue(n.id, true, "G001", "Unknown block '" + n.type + "' (made with a newer version?)");
         // Remembering (and "Only the first time"): what this graph keeps, per thing.
         bool remembers = false;
         for (const GraphNode& n : m_g.nodes) remembers = remembers || n.type == "value:recall" || n.type == "flow:remember" || n.type == "flow:once";
@@ -1019,7 +1066,7 @@ public:
             const NodeDef* d = def(n);
             if (!d || d->kind != NodeDef::Kind::Event || n.type == "my:start") continue;
             if (n.inside) {
-                issue(n.id, true, "A \"When\" can't go inside your own block: the block starts when it is used");
+                issue(n.id, true, "G002", "A \"When\" can't go inside your own block: the block starts when it is used");
                 continue;
             }
             events.push_back(&n);
@@ -1037,7 +1084,7 @@ public:
             const NodeDef* d = def(n);
             if (!d || d->kind == NodeDef::Kind::Event || d->kind == NodeDef::Kind::Value) continue;
             if (!m_reached.count(n.id))
-                issue(n.id, false, n.inside ? "Not connected to the block's Start yet, so it never runs" : "Not connected to a \"When\" yet, so it never runs");
+                issue(n.id, false, "G003", n.inside ? "Not connected to the block's Start yet, so it never runs" : "Not connected to a \"When\" yet, so it never runs");
         }
         m_out.lua = m_text.str();
         return std::move(m_out);
@@ -1108,10 +1155,10 @@ private:
     }
     std::string ind(int depth) const { return std::string(size_t(depth) * 2, ' '); }
 
-    void issue(int node, bool error, std::string message) {
+    void issue(int node, bool error, const char* code, std::string message, std::string pin = {}) {
         for (const GraphIssue& i : m_out.issues)
             if (i.node == node && i.message == message) return;
-        m_out.issues.push_back(GraphIssue{ node, error, std::move(message) });
+        m_out.issues.push_back(GraphIssue{ node, error, std::move(message), code, std::move(pin) });
     }
 
     const GraphVariable* variableOf(const GraphNode& n) const {
@@ -1130,14 +1177,14 @@ private:
         if (auto v = n.values.find(p.name); v != n.values.end() && !v->second.empty()) {
             std::string lua;
             if (valueToLua(p.type, v->second, lua)) return lua;
-            issue(n.id, true, "\"" + v->second + "\" is not a " + (p.type == api_type::Vec ? std::string("place (three numbers)") : p.type) +
-                                  " (" + p.label + ")");
+            issue(n.id, true, "G004", "\"" + v->second + "\" is not a " + (p.type == api_type::Vec ? std::string("place (three numbers)") : p.type) +
+                                  " (" + p.label + ")", p.name);
             return "nil";
         }
         // A thing's own graph (or a person's recipe) acts on itself by default.
         if (p.type == api_type::Thing && (m_opt.owner || (!m_opt.block.empty() && !m_opt.toolBlock))) return "me";
         if (!p.fallback.empty()) return p.fallback;
-        issue(n.id, true, p.label + " needs something connected");
+        issue(n.id, true, "G005", p.label + " needs something connected", p.name);
         return "nil";
     }
 
@@ -1146,19 +1193,19 @@ private:
         const NodeDef* sd = src ? def(*src) : nullptr;
         const PinDef* out = sd ? sd->output(l.fromPin) : nullptr;
         if (!src || !sd || !out) {
-            issue(into.id, true, p.label + " is connected to something that isn't there");
+            issue(into.id, true, "G006", p.label + " is connected to something that isn't there", p.name);
             return "nil";
         }
         if (src->inside != into.inside) {
-            issue(into.id, true, p.label + " is connected to something on the other side of a block's edge");
+            issue(into.id, true, "G007", p.label + " is connected to something on the other side of a block's edge", p.name);
             return "nil";
         }
         if (!NodeLibrary::compatible(out->type, p.type)) {
-            issue(into.id, true, p.label + " can't take a " + out->type);
+            issue(into.id, true, "G008", p.label + " can't take a " + out->type, p.name);
             return "nil";
         }
         if (depth > 64) {
-            issue(into.id, true, "Values go round in a circle");
+            issue(into.id, true, "G009", "Values go round in a circle", p.name);
             return "nil";
         }
         std::string expr;
@@ -1166,7 +1213,7 @@ private:
             expr = valueExpr(*src, *sd, scope, depth + 1);
         } else if (sd->kind == NodeDef::Kind::Event) {
             if (!scope || scope->eventNode != src->id) {
-                issue(into.id, true, p.label + " comes from a different \"When\"; connect it inside that one's chain");
+                issue(into.id, true, "G010", p.label + " comes from a different \"When\"; connect it inside that one's chain", p.name);
                 return "nil";
             }
             expr = scope->eventVar + "." + l.fromPin;
@@ -1174,7 +1221,7 @@ private:
             // An action's result, or a loop's count: only once it has run.
             const auto v = scope ? scope->vars.find(src->id) : std::map<int, std::string>::const_iterator{};
             if (!scope || v == scope->vars.end()) {
-                issue(into.id, true, p.label + " uses \"" + sd->title + "\" before it has happened; connect that one earlier in the chain");
+                issue(into.id, true, "G011", p.label + " uses \"" + sd->title + "\" before it has happened; connect that one earlier in the chain", p.name);
                 return "nil";
             }
             expr = v->second;
@@ -1215,7 +1262,7 @@ private:
         if (!d.function.empty()) {
             return d.function + "(" + args(n, d, scope, depth) + ")";
         }
-        issue(n.id, true, "Can't work out \"" + d.title + "\"");
+        issue(n.id, true, "G012", "Can't work out \"" + d.title + "\"");
         return "nil";
     }
 
@@ -1300,11 +1347,11 @@ private:
     void emitNode(const GraphNode& n, Scope& scope, int depth) {
         const NodeDef& d = *def(n);
         if (std::find(scope.path.begin(), scope.path.end(), n.id) != scope.path.end()) {
-            issue(n.id, true, "The arrows go round in a circle here; that would never stop");
+            issue(n.id, true, "G013", "The arrows go round in a circle here; that would never stop");
             return;
         }
         if (depth > 32) {
-            issue(n.id, true, "Too many steps inside each other");
+            issue(n.id, true, "G014", "Too many steps inside each other");
             return;
         }
         m_reached.insert(n.id);
@@ -1372,10 +1419,10 @@ private:
             return;
         }
         if (const int used = useOf(n.type)) {
-            if (m_loopingBlocks.count(used)) issue(n.id, true, "\"" + d.title + "\" uses itself, so it would never end");
+            if (m_loopingBlocks.count(used)) issue(n.id, true, "G015", "\"" + d.title + "\" uses itself, so it would never end");
             bool hasStart = false;
             for (const GraphNode& s : m_g.nodes) hasStart = hasStart || (s.inside == used && s.type == "my:start");
-            if (!hasStart) issue(n.id, true, "\"" + d.title + "\" has lost its Start block");
+            if (!hasStart) issue(n.id, true, "G016", "\"" + d.title + "\" has lost its Start block");
             std::string in;
             for (const PinDef& p : d.inputs) {
                 if (p.flow()) continue;
@@ -1408,7 +1455,7 @@ private:
             emitChain(n, ">", scope, depth);
             return;
         }
-        issue(n.id, true, "\"" + d.title + "\" can't be used in a chain");
+        issue(n.id, true, "G017", "\"" + d.title + "\" can't be used in a chain");
     }
 
     const NodeGraph& m_g;

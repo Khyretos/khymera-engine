@@ -1,250 +1,143 @@
 table: ui
-module: ''
-tip: ''
-doc: RmlUi documents. `open(rml)` / `load("file.rml")` (next to the scripts) → doc, `text(doc, id, text)` (plain
-  text, shown as typed), `rml(doc, id, markup)`, `class(doc, id, name, on)`, `property(doc, id, name, value)`, `show(doc,
-  bool)`, `menuOpen()` → true while the game's own menu (title, pause, settings) is open (hook `Menu` (open) fires
-  when it opens or closes, also while the game is paused), `close(doc)`, `onClick(doc, id, fn)`, `draggable(doc,
-  id [, on])` (a copy follows the pointer), `onDrop(doc, id, fn(draggedId, targetId))` (something draggable landed
-  on the element or inside it), `animate(doc, id, property, value, seconds [, easing [, repeat]])` (the property
-  glides there; easing `cubic-out` by default, or `linear`, `back-out`, `elastic-in-out`, `bounce-out`... any of
-  quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic, bounce with `-in`, `-out` or `-in-out`;
-  repeat 0 = forever, negative = there and back), `profile()` → `"phone"`, `"desktop"` or `"console"` (the kind
-  of screen, [INPUT.md](INPUT.md) "Phone, PC and console"; every document's body also has the class `kke-phone`/`kke-desktop`/`kke-console`
-  and `kke-portrait`/`kke-landscape` for RCSS, and `kke-touch` while the on-screen touch controls show)
+module: ScriptBindings
+tip: Script menus and HUDs - RML documents, text, classes, clicks, drag and drop, animation.
+doc: |
+  Script UI (RmlUi, kke/modules/UiModule.h). A script opens RML documents (HTML-like markup
+  styled with RCSS) and changes their elements by id: text, markup, classes, properties, clicks,
+  drag and drop and animation. Documents belong to the script that opened them and close when it
+  reloads. Each script can have 16 documents open (ScriptModule::maxDocumentsPerScript). Every
+  document's body carries the classes kke-phone/kke-desktop/kke-console and
+  kke-portrait/kke-landscape, so RCSS can lay a menu out per screen.
+page: docs/SCRIPTING.md
 functions:
-- name: animate
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-  - name: arg4
-    type: string
-    doc: ''
-  - name: arg5
-    type: number
-    doc: ''
-  - name: arg6
-    type: string
-    doc: ''
-    optional: true
-  - name: arg7
-    type: integer
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`animate(doc, id, property, value, seconds [, easing [, repeat]])` (the property glides there;
-    easing `cubic-out` by default, or `linear`, `back-out`, `elastic-in-out`, `bounce-out`... any of quadratic,
-    cubic, quartic, quintic, sine, circular, exponential, back, elastic, bounce with `-in`, `-out` or `-in-out`;
-    repeat 0 = forever, negative = there and back)'
-  errors_seen:
-  - 'ui.animate: unknown easing ''%s'' (cubic-out, back-out, elastic-in-out, bounce-out, linear...)'
-  - 'ui.animate: ''%s: %s'' isn''t a valid property'
-  - 'ui.animate: ''%s'' can''t be animated'
-  source: engine/src/modules/ScriptBindings.cpp:880
-- name: class
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-  - name: arg4
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`class(doc, id, name, on)`'
-  source: engine/src/modules/ScriptBindings.cpp:793
-- name: close
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`close(doc)`'
-  source: engine/src/modules/ScriptBindings.cpp:823
-- name: draggable
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`draggable(doc, id [, on])` (a copy follows the pointer)'
-  source: engine/src/modules/ScriptBindings.cpp:856
-- name: load
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`load("file.rml")` (next to the scripts) → doc'
-  errors_seen:
-  - 'ui.load: ''%s'' must be a relative path inside the scripts folder'
-  source: engine/src/modules/ScriptBindings.cpp:749
-- name: menuOpen
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`menuOpen()` → true while the game''s own menu (title, pause, settings) is open (hook `Menu` (open)
-    fires when it opens or closes, also while the game is paused)'
-  source: engine/src/modules/ScriptBindings.cpp:812
-- name: onClick
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  - name: arg3
-    type: function
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`onClick(doc, id, fn)`'
-  source: engine/src/modules/ScriptBindings.cpp:841
-- name: onDrop
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  - name: arg3
-    type: function
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`onDrop(doc, id, fn(draggedId, targetId))` (something draggable landed on the element or inside
-    it)'
-  source: engine/src/modules/ScriptBindings.cpp:863
 - name: open
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`open(rml)`'
-  source: engine/src/modules/ScriptBindings.cpp:745
-- name: profile
-  tip: ''
-  doc: ''
-  params: []
+  tip: Opens an RML document from text and shows it; returns its id.
+  doc: Relative paths inside it (images, style sheets) are looked up next to the scripts.
+  params: [{name: rml, type: string, doc: "A whole <rml> document"}]
+  returns: [{name: doc, type: Handle, doc: "For the other ui functions"}]
+  errors: ["the UI isn't running", "this script already has 16 documents (maxDocumentsPerScript)",
+           "RmlUi couldn't load the document (see the log for why)"]
+  example: |
+    local hud = ui.open([[<rml><body><div id="score">0</div></body></rml>]])
+- name: load
+  tip: Opens an .rml file next to the scripts and shows it; returns its id, or nil and why.
+  doc: A mod pack's document of the same name wins over the game's own (docs/MODDING.md).
+  params: [{name: file, type: string, doc: "Relative path: \"hud.rml\""}]
   returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`profile()` → `"phone"`, `"desktop"` or `"console"` (the kind of screen, [INPUT.md](INPUT.md) "Phone,
-    PC and console"; every document''s body also has the class `kke-phone`/`kke-desktop`/`kke-console` and `kke-portrait`/`kke-landscape`
-    for RCSS, and `kke-touch` while the on-screen touch controls show)'
-  source: engine/src/modules/ScriptBindings.cpp:777
-- name: property
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-  - name: arg4
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`property(doc, id, name, value)`'
-  errors_seen:
-  - 'ui.property: ''%s: %s'' isn''t a valid property'
-  source: engine/src/modules/ScriptBindings.cpp:798
-- name: rml
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`rml(doc, id, markup)`'
-  source: engine/src/modules/ScriptBindings.cpp:788
+  - {name: doc, type: Handle|nil, doc: "For the other ui functions"}
+  - {name: reason, type: string|nil, doc: "The file can't be opened"}
+  errors: ["must be a relative path inside the scripts folder", "this script already has 16 documents (maxDocumentsPerScript)"]
+  example: local menu = assert(ui.load("menu.rml"))
 - name: show
-  tip: ''
-  doc: ''
+  tip: Shows or hides one of this script's documents.
+  doc: Hidden documents keep their state and handlers; show them again with ui.show(doc).
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
+  - {name: doc, type: Handle, doc: "From ui.open or ui.load"}
+  - {name: visible, type: boolean, optional: true, doc: "Default true; false hides"}
   returns: []
-  review: draft
-  scripting_md: '`show(doc, bool)`'
-  source: engine/src/modules/ScriptBindings.cpp:817
+  errors: ["not a document this script opened"]
+- name: close
+  tip: Closes one of this script's documents and forgets its click handlers.
+  doc: The id is no use after this.
+  params: [{name: doc, type: Handle, doc: "From ui.open or ui.load"}]
+  returns: []
+  errors: ["not a document this script opened"]
 - name: text
-  tip: ''
-  doc: ''
-  params: []
+  tip: Sets an element's text exactly as given (no markup, safe for player names).
+  doc: The value is turned into a string and shown as typed; < and & stay visible.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: text, type: any, doc: "Shown as text"}
   returns: []
-  review: draft
-  scripting_md: '`text(doc, id, text)` (plain text, shown as typed)'
-  source: engine/src/modules/ScriptBindings.cpp:782
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.text(hud, "score", score)
+- name: rml
+  tip: Replaces what is inside an element with RML markup.
+  doc: For text a player typed, use ui.text, which can't be read as markup.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: rml, type: string, doc: "Markup"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.rml(hud, "hint", input.promptText("{jump} jump"))
+- name: class
+  tip: Adds or removes a class on an element (RCSS styles it).
+  doc: With `on` false or left out, the class is removed.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: name, type: string, doc: "The class"}
+  - {name: on, type: boolean, optional: true, doc: "true adds, false removes"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.class(menu, "start", "selected", true)
+- name: property
+  tip: Sets one RCSS property on an element ("width", "40%").
+  doc: The same as writing it in the element's style.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: name, type: string, doc: "The property: \"width\""}
+  - {name: value, type: string, doc: "Its value: \"40%\""}
+  returns: []
+  errors: ["isn't a valid property", "the document has no element with id"]
+  example: ui.property(hud, "health", "width", math.floor(hp) .. "%")
+- name: animate
+  tip: Glides an element's property to a value over some seconds, with an easing.
+  doc: |
+    Easing is "linear" or "<curve>-in", "<curve>-out", "<curve>-in-out", where curve is
+    quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic or bounce.
+    `repeat` is how many times (1); 0 repeats for ever, and a negative number goes back and
+    forth for ever.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: property, type: string, doc: "An RCSS property: \"opacity\""}
+  - {name: value, type: string, doc: "Where it goes: \"0.2\""}
+  - {name: seconds, type: number, doc: "How long"}
+  - {name: easing, type: string, optional: true, doc: "Default \"cubic-out\""}
+  - {name: repeat, type: integer, optional: true, doc: "Default 1; 0 for ever; negative back and forth"}
+  returns: []
+  errors: ["unknown easing", "isn't a valid property", "can't be animated"]
+  example: ui.animate(hud, "banner", "opacity", "0", 1.5, "sine-in")
+- name: onClick
+  tip: Runs a function when an element (or anything in it) is clicked or tapped.
+  doc: Setting it again for the same element replaces the function.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: fn, type: function, doc: "fn()"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.onClick(menu, "start", function() ui.close(menu) end)
+- name: draggable
+  tip: Lets the player pick an element up and drop it somewhere (inventory slots).
+  doc: A copy follows the pointer and the element stays put until an onDrop handler moves it.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: on, type: boolean, optional: true, doc: "Default true; false stops it"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+- name: onDrop
+  tip: Runs a function when something draggable is dropped on an element.
+  doc: The function gets the dropped element's id and the id of the element it landed on.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  - {name: fn, type: function, doc: "fn(draggedId, targetId)"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.onDrop(bag, "slot3", function(item, slot) ui.rml(bag, slot, item) end)
+- name: profile
+  tip: What screen the menus are for - "phone", "desktop" or "console".
+  doc: Chosen by the device (kke/UiProfile.h); the body classes kke-phone and so on say the same.
+  params: []
+  returns: [{name: profile, type: string, doc: "\"phone\", \"desktop\" or \"console\""}]
+- name: menuOpen
+  tip: True while the game's own menu (title, pause, settings) is open.
+  doc: A script's cards and HUD can step aside while it is.
+  params: []
+  returns: [{name: open, type: boolean, doc: "The game's menu is open"}]

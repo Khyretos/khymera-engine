@@ -3,72 +3,93 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- `box{pos, size, density, material, color, velocity, bounce, friction, static, visible, glass, cloudy, group}` / `sphere{pos, radius, ...}` → id (`visible = false`: collides but isn't drawn, an invisible wall; `glass = true`: see-through, tinted by `color`, `cloudy` 0 clear to 1 milky; the look reaches every player); `showHidden([on])` → on: draw the invisible ones faintly, on this machine (building a level; also a checkbox in the F1 Scripts panel); `remove(id)`, `position(id)`, `velocity(id)`, `setVelocity(id, v)`, `impulse(id, v [, point])`, `raycast(from, dir [, maxDist])` → `{pos, normal, distance, body, material}` or nil, `count()`; joints ("Joints" below): `joint{type, a, b, pos, posB, axis, min, max, frequency, damping, friction}` → joint or nil + reason, `motor(joint, mode [, target, maxForce])`, `jointValue(joint)`, `removeJoint(joint)`
+--- Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes and spheres that fall,
+--- collide, bounce and can be held together with joints. Bodies and joints belong to the script
+--- that made them and go when it reloads; a script can only move, push or remove its own, but it
+--- can read the position and speed of any body (contacts report level bodies too). Each script
+--- can have up to 2,000 bodies and 2,000 joints (ScriptModule::maxBodiesPerScript and
+--- maxJointsPerScript). In multiplayer, an sv_ script's bodies are built on every player's machine.
 physics = {}
 
----
-function physics.box() end
+--- A box-shaped rigid body. Every field is optional. It is drawn in `color` unless `visible`
+--- is false (an invisible wall: it still collides) or `glass` is true (see-through, tinted by
+--- `color`); how it looks reaches every player.
+---@param opts {pos?: Vec, size?: Vec, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@return BodyId body For the other physics functions
+function physics.box(opts) end
 
----
----@return integer
+--- The number of script-made bodies in the world now, every script's.
+---@return integer n Bodies
 function physics.count() end
 
----
----@param arg1 any
----@param arg2 Vec
----@param arg3 Vec
-function physics.impulse(arg1, arg2, arg3) end
+--- Adds an impulse: the body's speed changes by v divided by its mass. At its centre it only
+--- moves; at another point it also starts to spin.
+---@param body BodyId A body this script made
+---@param v Vec The push, N·s (kg·m/s)
+---@param point? Vec Where to push, world position (default its centre)
+function physics.impulse(body, v, point) end
 
----
----@param opts {axis?: Vec, damping?: number, frequency?: number, friction?: number, max?: any, min?: any, pos?: Vec, posB?: Vec, type?: any}
----@return any
+--- Joins body a to body b, or to the world when b is left out. Points and axes are in world
+--- space, as the bodies stand when it is made. See docs/SCRIPTING.md "Joints" for each type's
+--- fields. Returns nil and a reason when the joint can't be made.
+---@param opts {type?: string, a: BodyId, b?: BodyId, pos?: Vec, posB?: Vec, axis?: Vec, min?: number, max?: number, frequency?: number, damping?: number, friction?: number} The joint
+---@return Handle|nil joint For motor, jointValue and removeJoint
+---@return string|nil reason Why it couldn't be made
 function physics.joint(opts) end
 
----
----@return number
-function physics.jointValue() end
+--- Degrees for a hinge, metres along the axis for a slider, metres for a spring or rope.
+---@param joint Handle From physics.joint
+---@return number value Degrees or metres
+function physics.jointValue(joint) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3? number
----@param arg4? number
-function physics.motor(arg1, arg2, arg3, arg4) end
+--- "velocity": a hinge turns at target degrees a second (a slider moves at target m/s).
+--- "position": drives it to target degrees (slider: metres). "off" lets it go. maxForce caps its
+--- strength (N·m or N); left out, it is as strong as needed, which also pushes a velocity motor
+--- through the joint's limits, so give a limited joint's motor a cap.
+---@param joint Handle A hinge or slider from physics.joint
+---@param mode string "velocity", "position" or "off"
+---@param target? number deg/s or degrees (slider: m/s or metres); default 0
+---@param maxForce? number N·m or N; default 0 = as strong as needed
+function physics.motor(joint, mode, target, maxForce) end
 
----
----@param arg1 integer
----@return Vec
-function physics.position(arg1) end
+--- The centre of any body (a script's, or a level body a contact reported).
+---@param body BodyId Any body
+---@return Vec pos World position, metres
+function physics.position(body) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@param arg3? number
----@return any
-function physics.raycast(arg1, arg2, arg3) end
+--- Casts a ray from a point along a direction and reports the first thing it hits.
+---@param from Vec Start, world position
+---@param dir Vec Direction (its length doesn't matter)
+---@param maxDist? number How far to look, metres (default 100)
+---@return table|nil hit {pos = Vec, normal = Vec, distance = number, body = BodyId, material = integer}, or nil when nothing is hit
+function physics.raycast(from, dir, maxDist) end
 
----
-function physics.remove() end
+--- Takes the body out of the world, on every player's machine; joints on it go too.
+---@param body BodyId A body this script made
+function physics.remove(body) end
 
----
----@param arg1 integer
-function physics.removeJoint(arg1) end
+--- Removes one of this script's joints. A joint that is already gone is ignored.
+---@param joint Handle From physics.joint
+function physics.removeJoint(joint) end
 
----
----@param arg1 any
----@param arg2 Vec
-function physics.setVelocity(arg1, arg2) end
+--- Replaces the body's linear velocity (m/s); it keeps spinning as it was.
+---@param body BodyId A body this script made
+---@param v Vec Metres per second
+function physics.setVelocity(body, v) end
 
----
----@param arg1? boolean
----@return boolean
-function physics.showHidden(arg1) end
+--- Shows the invisible walls (visible = false) as faint outlines on this machine only; the
+--- F1 Scripts panel has the same checkbox. Without an argument it only reads the setting.
+---@param on? boolean Show them or not; omit to read
+---@return boolean on Whether they are shown now
+function physics.showHidden(on) end
 
----
-function physics.sphere() end
+--- A sphere-shaped rigid body. Takes the same fields as physics.box, with radius in place of size.
+---@param opts {pos?: Vec, radius?: number, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@return BodyId body For the other physics functions
+function physics.sphere(opts) end
 
----
----@param arg1 integer
----@return Vec
-function physics.velocity(arg1) end
+--- The linear velocity of any body.
+---@param body BodyId Any body
+---@return Vec v Metres per second
+function physics.velocity(body) end
 

@@ -17,7 +17,7 @@ functions:
   doc: The info of every save, newest first, for a Load menu.
   params: []
   returns: [{name: infos, type: "table[]", doc: "Each {slot, title, time (seconds since 1970), version, playtime (seconds), bytes}"}]
-  example: for _, s in ipairs(saves.list()) do print(s.slot, s.title, os.date("%c", s.time)) end
+  example: for _, s in ipairs(saves.list()) do print(s.slot, s.title, math.floor(s.playtime / 60) .. " min played") end
 - name: migrate
   tip: Registers how a version-from save becomes version from + 1.
   doc: fn(data) brings data saved at version from up to from + 1; it returns the new data, or changes the table and returns nothing. saves.read runs every step needed in order.

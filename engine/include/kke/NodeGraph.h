@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Diagnostic.h"
 #include "kke/LuaApi.h"
 
 #include <glm/glm.hpp>
@@ -231,6 +232,8 @@ struct GraphIssue {
     int node = 0;         // 0: the graph as a whole
     bool error = true;    // false: a hint (a node not connected yet)
     std::string message;
+    std::string code;     // stable id, G001... (docs/LUA_CHECK.md "Node graphs")
+    std::string pin;      // the input pin it is about, "" for the node as a whole
 };
 
 struct CompiledGraph {
@@ -243,6 +246,13 @@ struct CompiledGraph {
 };
 
 CompiledGraph compileGraph(const NodeGraph& graph, const NodeLibrary& library, const CompileOptions& options);
+
+// The graph's problems as the editor shows them (kke/Diagnostic.h): source
+// "node-graph", file `graphName`, with nodeId and pin set, line 0. A hint
+// (not connected yet) is Severity::Hint. With Lua on, LuaChecker can add the
+// checker's findings in the generated Lua, mapped back to nodes
+// (kke/LuaCheck.h checkCompiledGraph).
+std::vector<Diagnostic> graphDiagnostics(const CompiledGraph& compiled, const std::string& graphName);
 
 // A typed value as Lua source ("3" -> 3, "hi" -> "hi", "1 2 3" -> Vec(1, 2, 3)).
 // False when `text` isn't a value of `type` (a number that isn't one).

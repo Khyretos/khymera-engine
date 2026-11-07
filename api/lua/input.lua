@@ -3,88 +3,114 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- `define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`, `"rb"`, `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...), `pressed(id)`, `held(id)`, `value(id)`; actions show up in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md) "Button prompts"): `style([player])` → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"` or `"touch"`, the device the player uses now; `prompt(action or button [, label, player])` → RML with the button's picture (for `ui.rml`); `promptText("{jump} jump, {sprint} run" [, player])` → RML; `glyph(action or button [, player or style])` → the picture's path (for your own `<img>`), or nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws by itself. Touch gestures ([INPUT.md](INPUT.md) "Touch screens"): `gesture(name, action)` presses the action for a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right` or `two_finger_tap`; `gestures()` → this frame's `{kind, x, y}`.
+--- Actions (kke/InputMap.h): a script names an action and its default key and pad button, then
+--- asks whether it was pressed this frame, is held, or how far (a trigger, a stick). Players can
+--- rebind every action in the settings, so ask about actions, never keys. Button prompts show the
+--- key or button for an action as the player's current device draws it. Haptics rumble the
+--- player's pads (docs/INPUT.md "Haptics"). Player numbers start at 1; left out, it is player 1.
 input = {}
 
----
----@param arg1 string
----@param arg2? string
----@param arg3? string
----@param arg4? string
-function input.define(arg1, arg2, arg3, arg4) end
+--- Adds an action to the game's input map, listed in the rebinding screen under "Scripts".
+--- Defining an action that already exists does nothing (the player's bindings stay). Keys are
+--- SDL key names ("Space", "E", "Left Shift"); pad buttons are a, b, x, y, lb, rb, lt, rt, start,
+--- back, ls, rs, dpad_up, dpad_down, dpad_left, dpad_right.
+---@param id string The action's name: "jump"
+---@param label? string What the rebinding screen shows (default the id)
+---@param key? string Default key (SDL name)
+---@param pad? string Default pad button or trigger
+function input.define(id, label, key, pad) end
 
----
----@param arg1 string
----@param arg2 string
-function input.gesture(arg1, arg2) end
+--- Binds a gesture to an action: tap, double_tap, long_press, swipe_up, swipe_down, swipe_left,
+--- swipe_right or two_finger_tap (docs/INPUT.md "Touch screens").
+---@param gesture string The gesture's name
+---@param action string The action it presses
+function input.gesture(gesture, action) end
 
----
----@return any
+--- Every gesture recognised this frame.
+---@return table[] list {kind = "tap", x = pixels, y = pixels} each
 function input.gestures() end
 
----
----@param arg1 string
----@param arg2? string
----@return string
-function input.glyph(arg1, arg2) end
+--- The path of the picture for the action (or named button) in the player's style, or in a given
+--- style ("xbox", "playstation", "keyboard"...).
+---@param action string An action, or a button name
+---@param playerOrStyle? integer|string A player number, or a style name
+---@return string|nil path Image path
+---@return string|nil reason Nothing bound for this device, or the button's text
+function input.glyph(action, playerOrStyle) end
 
----
----@param arg1 any
----@param arg2? number
-function input.haptic(arg1, arg2) end
+--- A one-shot from the presets: impact, light, explosion, footstep, heartbeat, alarm, shoot,
+--- brake, engine, rain. One-shots add up and clip at full strength.
+---@param preset string A preset name
+---@param strength? number Default 1
+---@param player? integer Default 1
+function input.haptic(preset, strength, player) end
 
----
----@param arg1 string
----@param arg2 number
-function input.hapticLevel(arg1, arg2) end
+--- A named source that keeps going at `level` until set to 0, shaped like the preset of the same
+--- name (an "engine" hums). Set it each time the level changes.
+---@param preset string A preset name; also names the source
+---@param level number 0..1; 0 stops it
+---@param player? integer Default 1
+function input.hapticLevel(preset, level, player) end
 
----
----@param arg1 string
----@return boolean
-function input.held(arg1) end
+--- Whether player 1 holds the action now.
+---@param id string An action
+---@return boolean held Down now
+function input.held(id) end
 
----
----@param arg1 string
----@return boolean
-function input.pressed(arg1) end
+--- Whether player 1 pressed the action this frame (once per press).
+---@param id string An action
+---@return boolean pressed Went down this frame
+function input.pressed(id) end
 
----
----@param arg1 string
----@param arg2? string
----@return string
-function input.prompt(arg1, arg2) end
+--- Markup for ui.rml showing the key or button bound to an action (or a named button) as the
+--- player's device draws it, with an optional label. In documents, <prompt action="jump"
+--- label="Jump"/> redraws by itself when the device changes.
+---@param action string An action, or a button name
+---@param label? string Words next to the picture
+---@param player? integer Default 1
+---@return string rml RML markup
+function input.prompt(action, label, player) end
 
----
----@param arg1 string
----@return string
-function input.promptText(arg1) end
+--- Each {action} becomes that action's button picture; the words after a placeholder, up to the
+--- next one, become its label. Redo it in the InputStyle hook when the player switches devices.
+---@param text string "{move} move  {jump} jump"
+---@param player? integer Default 1
+---@return string rml RML markup
+function input.promptText(text, player) end
 
----
----@param arg1 number
----@param arg2? number
----@param arg3? number
-function input.rumble(arg1, arg2, arg3) end
+--- The low (heavy) and high (buzzy) motors at these strengths for `seconds`.
+---@param low number 0..1
+---@param high? number 0..1 (default the same as low)
+---@param seconds? number Default 0.2
+---@param player? integer Default 1
+function input.rumble(low, high, seconds, player) end
 
----
----@param arg1 number
----@param arg2? number
----@param arg3? number
-function input.rumbleTriggers(arg1, arg2, arg3) end
+--- The left and right trigger motors at these strengths for `seconds`.
+---@param left number 0..1
+---@param right? number 0..1 (default the same as left)
+---@param seconds? number Default 0.2
+---@param player? integer Default 1
+function input.rumbleTriggers(left, right, seconds, player) end
 
----
-function input.stopHaptics() end
+--- Ends every one-shot and level for the player at once.
+---@param player? integer Default 1
+function input.stopHaptics(player) end
 
----
----@return string
-function input.style() end
+--- "keyboard", "xbox", "playstation", "switch", "steamdeck", "steamcontroller" or "touch": the
+--- device the player touched last. The InputStyle hook runs when it changes.
+---@param player? integer Default 1
+---@return string style The prompt style
+function input.style(player) end
 
----
----@param arg1 string
----@return number
-function input.value(arg1) end
+--- The action's analogue value for player 1 (a key or button is 0 or 1).
+---@param id string An action
+---@return number value 0..1
+function input.value(id) end
 
----
----@param arg1? number
----@return number
-function input.vibration(arg1) end
+--- Scales everything the player's pads do (the setting controls.vibration). Some players can't
+--- use rumble: offer this in your options. Without a number it only reads.
+---@param scale? number 0 off, 1 normal, up to 1.5; omit to read
+---@param player? integer Default 1
+---@return number scale The strength now
+function input.vibration(scale, player) end
 

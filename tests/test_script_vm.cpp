@@ -107,6 +107,59 @@ TEST(ScriptVM, EndlessLoopIsStopped) {
     EXPECT_EQ(globalNumber(vm, "after"), 42.0);
 }
 
+// The editor's Problems panel jumps to the loop the budget stopped (kke/Diagnostic.h).
+TEST(ScriptVM, RunawayStopSaysWhere) {
+    ScriptVM::Limits lim;
+    lim.instructionsPerCall = 2'000'000;
+    ScriptVM vm(lim);
+    ASSERT_TRUE(vm.runString("local n = 0\nhook.Add(\"Think\", \"spin\", function()\n  while true do\n    n = n + 1\n  end\nend)\n", "games/x/spin.lua"));
+    vm.callHook("Think", 0.1);
+    ASSERT_FALSE(vm.errors().empty());
+    const ScriptVM::Error& e = vm.errors().back();
+    EXPECT_EQ(e.kind, ScriptVM::Error::Kind::Runaway);
+    EXPECT_EQ(e.file, "games/x/spin.lua");
+    EXPECT_GE(e.line, 3);
+    EXPECT_LE(e.line, 5);
+    EXPECT_EQ(e.message.rfind("games/x/spin.lua:", 0), 0u) << e.message; // file:line: first, for log readers
+    const Diagnostic d = ScriptVM::toDiagnostic(e);
+    EXPECT_EQ(d.source, "lua-runtime");
+    EXPECT_EQ(d.code, "R001");
+    EXPECT_EQ(d.file, "games/x/spin.lua");
+    EXPECT_EQ(d.range.line, e.line);
+    EXPECT_EQ(d.severity, Severity::Error);
+    EXPECT_EQ(d.message.find("games/x/spin.lua"), std::string::npos) << d.message; // the place is in the range, not the text
+    EXPECT_FALSE(d.tip.empty());
+}
+
+TEST(ScriptVM, ErrorsBecomeDiagnostics) {
+    ScriptVM vm;
+    ASSERT_TRUE(vm.runString("function boom()\n  local t = nil\n  return t.x\nend\nhook.Add(\"Think\", \"b\", function() boom() end)\n", "games/x/boom.lua"));
+    vm.callHook("Think", 0.1);
+    ASSERT_EQ(vm.diagnostics().size(), 1u);
+    const Diagnostic d = vm.diagnostics()[0];
+    EXPECT_EQ(d.code, "R003");
+    EXPECT_EQ(d.file, "games/x/boom.lua");
+    EXPECT_EQ(d.range.line, 3);
+    EXPECT_NE(d.message.find("attempt to index"), std::string::npos) << d.message;
+    // The traceback's Lua frames come along as related places: boom, then the hook.
+    ASSERT_FALSE(d.related.empty());
+    EXPECT_EQ(d.related[0].file, "games/x/boom.lua");
+    EXPECT_EQ(d.related[0].line, 3);
+
+    ScriptVM::Limits lim;
+    lim.memoryBytes = 4u * 1024u * 1024u;
+    ScriptVM hog(lim);
+    EXPECT_FALSE(hog.runString("local t = {} for i = 1, 1e8 do t[i] = string.rep('x', 100) .. i end", "hog.lua"));
+    ASSERT_FALSE(hog.errors().empty());
+    EXPECT_EQ(hog.errors().back().kind, ScriptVM::Error::Kind::OutOfMemory);
+    EXPECT_EQ(ScriptVM::toDiagnostic(hog.errors().back()).code, "R002");
+
+    ScriptVM y;
+    EXPECT_FALSE(y.runString("coroutine.yield()", "y.lua"));
+    ASSERT_FALSE(y.errors().empty());
+    EXPECT_EQ(ScriptVM::toDiagnostic(y.errors().back()).code, "R004");
+}
+
 TEST(ScriptVM, MemoryIsCapped) {
     ScriptVM::Limits lim;
     lim.memoryBytes = 4u * 1024u * 1024u;

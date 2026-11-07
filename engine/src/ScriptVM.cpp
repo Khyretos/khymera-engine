@@ -231,6 +231,14 @@ void* allocate(void* ud, void* ptr, size_t osize, size_t nsize) {
 void countHook(lua_State* L, lua_Debug*) {
     ScriptVM* vm = vmOf(L);
     if (vm->chargeBudget(1000) && !vm->stopping()) return;
+    if (!vm->stopping()) {
+        // Where the loop is, for the report (the editor jumps there).
+        lua_Debug ar;
+        if (lua_getstack(L, 0, &ar) && lua_getinfo(L, "Sl", &ar) && ar.source && ar.source[0] == '@')
+            vm->stoppedAt(ar.source + 1, ar.currentline);
+        else
+            vm->stoppedAt({}, 0);
+    }
     vm->beginStop();
     if (lua_isyieldable(L)) {
         lua_yield(L, 0);
@@ -375,10 +383,95 @@ ScriptVM::~ScriptVM() {
     m_idleThreads.clear();
 }
 
-void ScriptVM::reportError(const std::string& source, const std::string& message) {
+namespace {
+
+// "path/to/x.lua:12: attempt to ..." -> path, 12. Lua puts the chunk's name
+// first; the first ":<digits>:" on the first line ends it (so a Windows
+// "C:\\..." path still works).
+bool locationOf(const std::string& message, std::string& file, int& line) {
+    const std::size_t eol = std::min(message.find('\n'), message.size());
+    for (std::size_t i = 0; i < eol; ++i) {
+        if (message[i] != ':' || i == 0) continue;
+        std::size_t j = i + 1;
+        while (j < eol && message[j] >= '0' && message[j] <= '9') ++j;
+        if (j > i + 1 && j < eol && message[j] == ':') {
+            file = message.substr(0, i);
+            line = std::stoi(message.substr(i + 1, j - i - 1));
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+void ScriptVM::reportError(const std::string& source, const std::string& message, Error::Kind kind) {
     if (m_errors.size() >= 200) m_errors.erase(m_errors.begin()); // a hook failing every frame mustn't grow forever
-    m_errors.push_back({source, message});
+    Error e{source, message, {}, 0, kind};
+    if (!locationOf(message, e.file, e.line)) e.file = source;
+    m_errors.push_back(e);
     if (printSink) printSink(source, "ERROR: " + message);
+}
+
+Diagnostic ScriptVM::toDiagnostic(const Error& e) {
+    Diagnostic d;
+    d.source = "lua-runtime";
+    d.file = e.file.empty() ? e.source : e.file;
+    d.range = {e.line, e.line > 0 ? 1 : 0, e.line, e.line > 0 ? 1 : 0};
+    d.severity = Severity::Error;
+    // The first line says it; the traceback goes in related places.
+    const std::size_t eol = e.message.find('\n');
+    d.message = e.message.substr(0, eol);
+    if (std::string f; e.line > 0 && locationOf(d.message, f, d.range.line)) {
+        const std::size_t cut = d.message.find(':', f.size() + 1);
+        if (cut != std::string::npos) d.message = d.message.substr(cut + 1);
+        if (!d.message.empty() && d.message[0] == ' ') d.message.erase(0, 1);
+    }
+    switch (e.kind) {
+    case Error::Kind::Runaway:
+        d.code = "R001";
+        d.tip = "Ran too long and was stopped: look for a loop that never ends.";
+        break;
+    case Error::Kind::OutOfMemory:
+        d.code = "R002";
+        d.tip = "The script used up its memory and was stopped.";
+        break;
+    case Error::Kind::BadYield:
+        d.code = "R004";
+        d.tip = "coroutine.yield only works inside a coroutine (coroutine.wrap).";
+        break;
+    case Error::Kind::Error:
+        d.code = "R003";
+        d.tip = "The script stopped with an error here.";
+        break;
+    }
+    if (eol != std::string::npos) {
+        // traceback lines: "\tpath:12: in function 'f'"
+        std::size_t at = eol + 1;
+        while (at < e.message.size()) {
+            std::size_t end = e.message.find('\n', at);
+            if (end == std::string::npos) end = e.message.size();
+            std::string l = e.message.substr(at, end - at);
+            while (!l.empty() && (l[0] == '\t' || l[0] == ' ')) l.erase(0, 1);
+            std::string f;
+            int ln = 0;
+            if (locationOf(l, f, ln) && f != "[C]") {
+                const std::size_t cut = l.find(':', f.size() + 1);
+                std::string what = cut == std::string::npos ? l : l.substr(cut + 1);
+                if (!what.empty() && what[0] == ' ') what.erase(0, 1);
+                d.related.push_back({f, ln, 1, what});
+            }
+            at = end + 1;
+        }
+    }
+    return d;
+}
+
+std::vector<Diagnostic> ScriptVM::diagnostics() const {
+    std::vector<Diagnostic> out;
+    out.reserve(m_errors.size());
+    for (const Error& e : m_errors) out.push_back(toDiagnostic(e));
+    return out;
 }
 
 void ScriptVM::switchSource(const std::string& source) {
@@ -439,7 +532,7 @@ bool ScriptVM::resume(int nargs, int nresults, const std::string& source) {
         if (m_stopping) {
             stopScript(culprit);
         } else {
-            reportError(culprit, "coroutine.yield() outside a coroutine (make one with coroutine.wrap)");
+            reportError(culprit, "coroutine.yield() outside a coroutine (make one with coroutine.wrap)", Error::Kind::BadYield);
         }
         lua_pop(m_L, 1);
     } else {
@@ -454,7 +547,8 @@ bool ScriptVM::resume(int nargs, int nresults, const std::string& source) {
             if (lua_pcall(m_L, 2, 1, 0) == LUA_OK && lua_isstring(m_L, -1)) text = lua_tostring(m_L, -1);
             lua_pop(m_L, 1);
         }
-        reportError(m_current.empty() ? source : m_current, text);
+        reportError(m_current.empty() ? source : m_current, text,
+                    status == LUA_ERRMEM ? Error::Kind::OutOfMemory : Error::Kind::Error);
         lua_pop(m_L, 1);                  // co
     }
     // A call that returned left nothing behind (its to-be-closed variables
@@ -472,9 +566,14 @@ bool ScriptVM::resume(int nargs, int nresults, const std::string& source) {
 }
 
 void ScriptVM::stopScript(const std::string& source) {
-    reportError(source, "ran too long (over " + std::to_string(m_limits.instructionsPerCall) +
+    // "file:line: " first, where the budget ran out: the editor's Problems
+    // panel (and any log reader) jumps to the loop.
+    const std::string where = m_stopFile.empty() ? std::string() : m_stopFile + ":" + std::to_string(m_stopLine) + ": ";
+    reportError(source, where + "ran too long (over " + std::to_string(m_limits.instructionsPerCall) +
                             " instructions in one call: an endless loop?) and was stopped. Its hooks and timers "
-                            "were removed; fix it and save (or Reload) to run it again.");
+                            "were removed; fix it and save (or Reload) to run it again.", Error::Kind::Runaway);
+    m_stopFile.clear();
+    m_stopLine = 0;
     const std::string prev = m_current;
     m_current.clear();
     unload(source);

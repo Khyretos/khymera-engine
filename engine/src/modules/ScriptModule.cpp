@@ -40,6 +40,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <regex>
 
 namespace kke {
 
@@ -96,7 +97,14 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
     const std::string name = source.empty() ? "script" : std::filesystem::path(source).filename().string();
     m_console.push_back("[" + name + "] " + text);
     if (m_console.size() > 300) m_console.erase(m_console.begin());
-    if (text.rfind("ERROR:", 0) == 0) log::get("Scripts")->error("{}: {}", name, text.substr(7));
+    if (text.rfind("ERROR:", 0) == 0) {
+        // "path:12: what went wrong" goes out as it is, so log readers (the
+        // editor's Problems panel) see file:line first and can jump there.
+        static const std::regex located(R"(^\S+:\d+: )");
+        const std::string msg = text.substr(7);
+        if (std::regex_search(msg, located)) log::get("Scripts")->error("{}", msg);
+        else log::get("Scripts")->error("{}: {}", name, msg);
+    }
     else log::get("Scripts")->info("{}: {}", name, text);
 }
 

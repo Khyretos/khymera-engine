@@ -3,86 +3,108 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- `impact(pos, material, intensity)` (material id or name), `materials()` → `{Stone = 1, Wood = 2, ...}`; the game's own files ([AUDIO.md](AUDIO.md) "Sounds and music from scripts"): `sound(file)` → id, `play(sound, {pos, volume, pitch, loop, near, range, fade, category})` → voice, `stop(voice [, fade])`, `move`, `volume(voice, v [, seconds])`, `playing`; `music(file or nil [, {fade, volume}])` crossfades; `bus(category [, v [, seconds]])`, `snapshot({music = 0.4, ...} [, seconds])`, `duck(by, target [, {volume, attack, release}])`, `clearDucks()`
+--- Sound (kke/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
+--- path or by the id audio.sound gives. A sound with a `pos` is heard from there, fading with
+--- distance; without one it plays flat (UI, voice-over). Each sound has a category (effects,
+--- footsteps, voice, ambience, ui, music, alerts) that the player's volume settings and the game's
+--- own buses scale. The mixer plays 32 voices at once; the quietest give way. Each script can play
+--- 64 sounds at a time (ScriptModule::maxSoundsPerScript).
 audio = {}
 
----
----@param arg1 any
----@param arg2 number
----@param arg3? number
----@return number
-function audio.bus(arg1, arg2, arg3) end
+--- The game's own volume for a category (effects, footsteps, voice, ambience, ui, music,
+--- alerts), on top of the player's volume settings, gliding over `seconds`. Without a volume it
+--- only reads.
+---@param category string A category name
+---@param volume? number 0 silent, 1 normal; omit to read
+---@param seconds? number Glide time (default 0)
+---@return number volume Where it is going
+function audio.bus(category, volume, seconds) end
 
----
+--- Every category plays at its own volume again.
 function audio.clearDucks() end
 
----
----@param arg1 any
----@param arg2 any
----@param arg3? table
-function audio.duck(arg1, arg2, arg3) end
+--- While `by` is playing, `target` drops to `volume`. Setting a pair again changes it. 32 rules at most.
+---@param by string The category that ducks: "voice"
+---@param target string The category that drops: "music"
+---@param opts? {volume?: number, attack?: number, release?: number} How
+function audio.duck(by, target, opts) end
 
----
----@param arg1 Vec
----@param arg2? integer
----@param arg3? number
-function audio.impact(arg1, arg2, arg3) end
+--- The engine's own impact synth (kke/ImpactSynth.h), the sound of that material being hit this hard.
+---@param pos Vec Where
+---@param material? integer|string An id or name from audio.materials()
+---@param intensity? number 0..1 (default 0.7)
+function audio.impact(pos, material, intensity) end
 
----
----@return any
+--- Every material the impact sounds know; physics bodies take the id as `material`.
+---@return table materials {name = id}
 function audio.materials() end
 
----
----@param arg1 any
----@param arg2 Vec
-function audio.move(arg1, arg2) end
+--- Sets where the voice is heard from.
+---@param voice Handle From audio.play
+---@param pos Vec World position
+function audio.move(voice, pos) end
 
----
----@param arg1 any
----@param arg2? table
----@return any
-function audio.music(arg1, arg2) end
+--- The game's one music track. A new one crossfades over `fade` seconds; nil fades it out. For
+--- music in layers that follows the game, see music.* (kke/MusicDirector.h).
+---@param sound integer|string|nil An id from audio.sound, a file path, or nil to stop
+---@param opts? {fade?: number, volume?: number} How
+---@return boolean|nil ok true when it started (nothing when stopping)
+---@return string|nil reason Why it couldn't play
+function audio.music(sound, opts) end
 
----
----@param arg1 any
----@param opts? {category?: any, loop?: boolean, pos?: any}
----@return any
-function audio.play(arg1, opts) end
+--- Plays a sound once (or looping). With `pos` it is heard from there and fades with distance
+--- between `near` and `range`; it gets the "effects" category unless told otherwise. Without
+--- `pos` it plays flat as "ui". Returns nil and why when it isn't played (too quiet or far, or
+--- quieter than the 32 playing).
+---@param sound integer|string An id from audio.sound, or a file path
+---@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number} How it plays
+---@return Handle|nil voice For stop, move, volume, playing
+---@return string|nil reason Why it wasn't played
+function audio.play(sound, opts) end
 
----
----@return boolean
-function audio.playing() end
+--- False once the sound ended or was stopped (or dropped for louder ones).
+---@param voice Handle From audio.play
+---@return boolean playing Still playing
+function audio.playing(voice) end
 
----
-function audio.removeReverbZone() end
+--- The place sounds as the probed room alone again.
+---@param zone Handle From audio.reverbZone
+function audio.removeReverbZone(zone) end
 
----
----@return any
+--- What the listener hears now, from the zones and the probed room.
+---@return number rt60 Seconds
+---@return number wet 0..1
+---@return integer zone The zone heard, 0 = the probed room alone
 function audio.reverb() end
 
----
----@param opts {damping?: number, fade?: number, pos?: Vec, preDelay?: number, preset?: string, priority?: number, radius?: number, rt60?: number, size?: any, wet?: number}
----@return integer
+--- A box (`size`) or sphere (`radius`) where sounds get this reverb, fading in over `fade` metres
+--- at its edge. Presets: outdoors, room, bathroom, hall, cathedral, cave, sewer, arena, forest,
+--- underwater; rt60, wet, damping and preDelay change the preset's. Where zones overlap, the
+--- higher priority wins.
+---@param opts {pos?: Vec, size?: Vec, radius?: number, fade?: number, preset?: string, rt60?: number, wet?: number, damping?: number, preDelay?: number, priority?: integer} The zone
+---@return Handle zone For removeReverbZone
 function audio.reverbZone(opts) end
 
----
----@param arg1 table
----@param arg2? number
-function audio.snapshot(arg1, arg2) end
+--- Every category not named goes back to 1. "effects" sets footsteps, ambience and alerts too,
+--- unless they are named as well.
+---@param volumes table {music = 0.4, effects = 0, ...}
+---@param seconds? number Glide time (default 0.5)
+function audio.snapshot(volumes, seconds) end
 
----
----@param arg1 string
----@return any
-function audio.sound(arg1) end
+--- The same file always gives the same id. Up to 1024 different sounds.
+---@param file string Path inside the game's folder: "sounds/bonk.wav"
+---@return integer|nil sound For play and music
+---@return string|nil reason Not found, or not a file this engine reads
+function audio.sound(file) end
 
----
----@param arg1 any
----@param arg2? number
-function audio.stop(arg1, arg2) end
+--- Stops the voice. A sound that already ended is fine.
+---@param voice Handle From audio.play
+---@param fade? number Seconds to fade out (default 0: at once)
+function audio.stop(voice, fade) end
 
----
----@param arg1 any
----@param arg2 number
----@param arg3? number
-function audio.volume(arg1, arg2, arg3) end
+--- Changes the voice's volume, 0..4, over `seconds` (0 is at once).
+---@param voice Handle From audio.play
+---@param volume number 0..4
+---@param seconds? number Default 0
+function audio.volume(voice, volume, seconds) end
 

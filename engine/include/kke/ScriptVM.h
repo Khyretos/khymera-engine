@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Diagnostic.h"
 #include "kke/LuaApi.h"
 
 #include <glm/glm.hpp>
@@ -12,6 +13,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct lua_State;
@@ -59,7 +61,18 @@ public:
     struct Error {
         std::string source;   // script path, "console", or "engine"
         std::string message;  // with file:line and a traceback when there is one
+        // Where it happened (from the message's "file:line:", or where the
+        // budget stopped a runaway script); line 0 when nobody knows.
+        std::string file;
+        int line = 0;
+        enum class Kind { Error, Runaway, OutOfMemory, BadYield } kind = Kind::Error;
     };
+    // An error as the editor's Problems panel and code view show it
+    // (kke/Diagnostic.h): source "lua-runtime", codes R001 runaway (stopped
+    // by the instruction budget), R002 out of memory, R003 error, R004
+    // coroutine.yield where there's no coroutine.
+    static Diagnostic toDiagnostic(const Error& e);
+    std::vector<Diagnostic> diagnostics() const;
 
     ScriptVM();
     explicit ScriptVM(const Limits& limits);
@@ -177,11 +190,12 @@ public:
     static nlohmann::json toJson(lua_State* L, int index);
 
     // Used by the internals; public for the C trampolines.
-    void reportError(const std::string& source, const std::string& message);
+    void reportError(const std::string& source, const std::string& message, Error::Kind kind = Error::Kind::Error);
     void resetBudget();
     bool chargeBudget(uint64_t n) { m_budgetUsed += n; return m_budgetUsed <= m_limits.instructionsPerCall; }
     bool stopping() const { return m_stopping; }
     void beginStop() { m_stopping = true; }
+    void stoppedAt(std::string file, int line) { m_stopFile = std::move(file); m_stopLine = line; }
     void switchSource(const std::string& source);
     size_t& memUsedRef() { return m_memUsed; }
 
@@ -211,6 +225,8 @@ private:
     uint64_t m_budgetUsed = 0;
     double m_now = 0.0;
     bool m_stopping = false;
+    std::string m_stopFile; // where the budget stopped the running script
+    int m_stopLine = 0;
     std::string m_current;
     // determinism: ok (CPU time per script, for the profiler panel)
     std::chrono::steady_clock::time_point m_switchedAt = std::chrono::steady_clock::now();

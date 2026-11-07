@@ -21,7 +21,7 @@ It writes these files to `build-cov/coverage/`:
 
 | file | what |
 |---|---|
-| `totals.txt` | one line: lines, functions, branches, regions |
+| `totals.txt` | lines, functions, branches, regions, and lines per part (logic, gpu, modules) |
 | `summary.txt` | llvm-cov's table, one row per file |
 | `files.csv` | per file: lines, functions, branches and regions, each counted and covered |
 | `gaps.csv` | the same rows, with the most lines no test runs first: the work list |
@@ -48,14 +48,16 @@ The run below used clang 18, a Debug build and `kke_tests` only, in the cloud wi
 
 | part | lines | covered |
 |---|---|---|
-| logic | 84,002 | **88.7%** |
-| GPU code | 18,791 | 13.0% |
-| game modules | 22,221 | 2.3% |
-| **all** | 125,014 | **62.0%** (functions 64.7%, branches 54.6%) |
+| logic | 84,687 | **88.7%** |
+| GPU code | 18,791 | 10.2% |
+| game modules | 22,226 | 2.3% |
+| **all** | 125,704 | **61.7%** (functions 64.4%, branches 54.2%) |
 
-Of 2,289 tests, 5 failed in this build:
+This is the second run, with the Lua checker added (its own files are 85-95% covered). The first run, before the checker, gave logic 88.7% and all 62.0%; GPU code read 13.0% there because more GL tests could run.
 
-- **4 GL tests**: their shaders were not built, because only the `kke_tests` target was built. Build all targets.
+Of 2,282 tests, 3 failed in this build:
+
+- **2 GL tests** (`GlShaderCross`): their shaders were not built, because only the `kke_tests` target was built. Build all targets.
 - **`MpmWater.AnIceCubeKeepsItsShape`**: the lowest point came out at 0.0532 against a 0.05 limit, under clang at -O0. GCC builds pass it. The tolerance is tight for the compiler.
 
 The biggest gaps in the logic part are in `gaps.csv`. These are the ones the next test rounds take first:

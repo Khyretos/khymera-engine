@@ -16,7 +16,8 @@ then:
     tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also runs games headless (needs a display)
     tools/coverage/report.py build-cov --no-run        # report the .profraw files already there
 
-Writes <build>/coverage/summary.txt, files.csv (one row per source file:
+Writes <build>/coverage/totals.txt (with the logic, gpu and modules parts),
+summary.txt, files.csv (one row per source file:
 lines, functions, branches, regions) and gaps.csv (files sorted by how many
 lines no test runs), so the gaps can be worked through biggest first.
 llvm-profdata and llvm-cov come with clang (Apache-2.0 with LLVM exception).
@@ -27,6 +28,7 @@ import csv
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +37,18 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # What the report is about: the engine's own code. Tests, tools, games and
 # third-party code are left out (they are not what the tests test).
 IGNORE = r"(_deps/|external/|/tests/|/benchmarks/|/games/|/tools/|lua-pkg/|sqlite|/usr/)"
+# The three parts of the engine (docs/COVERAGE.md "Reading the numbers"), so a
+# GPU pass at 0% doesn't hide a physics file at 60%. Unit tests should reach
+# nearly all of "logic"; "gpu" and "modules" need a GPU or a running game.
+GPU = re.compile(r"(Pass\.(cpp|h)$|Vulkan|Renderer|SwapChain|Window\.cpp|Texture\.cpp|Textures\.(cpp|h)|Gpu|Fsr|Rml"
+                 r"|Xr\.cpp|RayScene|RaySelfTest|SphereImpostors|LogoIntro|TerrainLook|ParticleEffects|Buffer\.cpp"
+                 r"|Mesh\.cpp|DebugUi|GlFrame|LightingBuffer|VirtualTexture|TextureStreaming|ShadowMap|PipelineCache"
+                 r"|Pipeline\.cpp|SubmitNow|RefractionRays|SkyRenderer|OceanRenderer|ShaderUtils|/rhi/|SystemInfo|TouchOverlay)")
+MODULES = re.compile(r"(engine/src/modules/|Application\.cpp)")
+
+
+def part(path):
+    return "modules" if MODULES.search(path) else "gpu" if GPU.search(path) else "logic"
 
 
 def tool(name):
@@ -147,6 +161,12 @@ def main():
     line = (f"lines {t['lines']['percent']:.1f}% ({t['lines']['covered']}/{t['lines']['count']}), "
             f"functions {t['functions']['percent']:.1f}%, branches {t['branches']['percent']:.1f}%, "
             f"regions {t['regions']['percent']:.1f}% over {len(rows)} files")
+    parts = {}
+    for r in rows:
+        p = parts.setdefault(part(r["file"]), [0, 0])
+        p[0] += r["lines"]
+        p[1] += r["lines_covered"]
+    line += "\n" + ", ".join(f"{k} {c / n * 100:.1f}% of {n} lines" for k, (n, c) in sorted(parts.items()) if n)
     print(line)
     with open(os.path.join(out, "totals.txt"), "w") as f:
         f.write(line + "\n")

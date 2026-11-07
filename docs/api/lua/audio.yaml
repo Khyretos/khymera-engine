@@ -1,301 +1,195 @@
 table: audio
-module: ''
-tip: ''
-doc: '`impact(pos, material, intensity)` (material id or name), `materials()` → `{Stone = 1, Wood = 2, ...}`; the
-  game''s own files ([AUDIO.md](AUDIO.md) "Sounds and music from scripts"): `sound(file)` → id, `play(sound, {pos,
-  volume, pitch, loop, near, range, fade, category})` → voice, `stop(voice [, fade])`, `move`, `volume(voice, v
-  [, seconds])`, `playing`; `music(file or nil [, {fade, volume}])` crossfades; `bus(category [, v [, seconds]])`,
-  `snapshot({music = 0.4, ...} [, seconds])`, `duck(by, target [, {volume, attack, release}])`, `clearDucks()`'
+module: ScriptBindings
+tip: Sounds - play files in 3D or flat, music, mixing buses, ducking and reverb.
+doc: |
+  Sound (kke/AudioModule.h). Sound files (WAV, FLAC, MP3) live in the game's folder; play them by
+  path or by the id audio.sound gives. A sound with a `pos` is heard from there, fading with
+  distance; without one it plays flat (UI, voice-over). Each sound has a category (effects,
+  footsteps, voice, ambience, ui, music, alerts) that the player's volume settings and the game's
+  own buses scale. The mixer plays 32 voices at once; the quietest give way. Each script can play
+  64 sounds at a time (ScriptModule::maxSoundsPerScript).
+page: docs/AUDIO.md
 functions:
-- name: bus
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`bus(category [, v [, seconds]])`'
-  source: engine/src/modules/ScriptBindings.cpp:1474
-- name: clearDucks
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`clearDucks()`'
-  source: engine/src/modules/ScriptBindings.cpp:1523
-- name: duck
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: table
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`duck(by, target [, {volume, attack, release}])`'
-  errors_seen:
-  - 'audio.duck: a category can''t duck itself'
-  - 'audio.duck: 32 duck rules at most'
-  source: engine/src/modules/ScriptBindings.cpp:1509
-- name: impact
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: integer
-    doc: ''
-    optional: true
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`impact(pos, material, intensity)` (material id or name)'
-  source: engine/src/modules/ScriptModule.cpp:700
-- name: materials
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`materials()` → `{Stone = 1, Wood = 2, ...}`; the game''s own files ([AUDIO.md](AUDIO.md) "Sounds
-    and music from scripts"):'
-  source: engine/src/modules/ScriptModule.cpp:713
-- name: move
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`move`'
-  source: engine/src/modules/ScriptBindings.cpp:1434
-- name: music
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`music(file or nil [, {fade, volume}])` crossfades'
-  source: engine/src/modules/ScriptBindings.cpp:1449
-- name: play
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: category
-      type: any
-      optional: true
-      doc: ''
-    - name: loop
-      type: boolean
-      optional: true
-      doc: ''
-    - name: pos
-      type: any
-      optional: true
-      doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`play(sound, {pos, volume, pitch, loop, near, range, fade, category})` → voice'
-  errors_seen:
-  - 'audio.play: this script already plays %d sounds (maxSoundsPerScript)'
-  - 'audio.play: the second argument is a table {pos =, volume =, loop =, ...}'
-  source: engine/src/modules/ScriptBindings.cpp:1372
-- name: playing
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`playing`'
-  source: engine/src/modules/ScriptBindings.cpp:1444
-- name: removeReverbZone
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  errors_seen:
-  - 'audio.removeReverbZone: %d is not a zone this script made'
-  source: engine/src/modules/ScriptBindings.cpp:1554
-- name: reverb
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1564
-- name: reverbZone
-  tip: ''
-  doc: ''
-  params:
-  - name: opts
-    type: table
-    doc: ''
-    fields:
-    - name: damping
-      type: number
-      optional: true
-      doc: ''
-    - name: fade
-      type: number
-      optional: true
-      doc: ''
-    - name: pos
-      type: Vec
-      optional: true
-      doc: ''
-    - name: preDelay
-      type: number
-      optional: true
-      doc: ''
-    - name: preset
-      type: string
-      optional: true
-      doc: ''
-    - name: priority
-      type: number
-      optional: true
-      doc: ''
-    - name: radius
-      type: number
-      optional: true
-      doc: ''
-    - name: rt60
-      type: number
-      optional: true
-      doc: ''
-    - name: size
-      type: any
-      optional: true
-      doc: ''
-    - name: wet
-      type: number
-      optional: true
-      doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'audio.reverbZone: unknown preset ''%s'' (%s)'
-  source: engine/src/modules/ScriptBindings.cpp:1528
-- name: snapshot
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`snapshot({music = 0.4, ...} [, seconds])`'
-  errors_seen:
-  - 'audio.snapshot: keys are category names'
-  - 'audio.snapshot: a category''s volume is a number'
-  source: engine/src/modules/ScriptBindings.cpp:1482
 - name: sound
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
+  tip: Loads a sound file once; returns its id, or nil and why.
+  doc: The same file always gives the same id. Up to 1024 different sounds.
+  params: [{name: file, type: string, doc: "Path inside the game's folder: \"sounds/bonk.wav\""}]
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`sound(file)` → id'
-  errors_seen:
-  - 'audio.sound: 1024 different sounds are loaded already'
-  source: engine/src/modules/ScriptBindings.cpp:1350
+  - {name: sound, type: integer|nil, doc: "For play and music"}
+  - {name: reason, type: string|nil, doc: "Not found, or not a file this engine reads"}
+  errors: ["must be a relative path inside the game's folder", "1024 different sounds are loaded already"]
+  example: local bonk = audio.sound("sounds/bonk.wav")
+- name: play
+  tip: Plays a sound, in 3D at a place or flat; returns the voice, or nil and why.
+  doc: |
+    Plays a sound once (or looping). With `pos` it is heard from there and fades with distance
+    between `near` and `range`; it gets the "effects" category unless told otherwise. Without
+    `pos` it plays flat as "ui". Returns nil and why when it isn't played (too quiet or far, or
+    quieter than the 32 playing).
+  params:
+  - {name: sound, type: integer|string, doc: "An id from audio.sound, or a file path"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How it plays"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "Where it is heard from; left out: flat"}
+    - {name: volume, type: number, optional: true, default: "1", doc: "0..4"}
+    - {name: pitch, type: number, optional: true, default: "1", doc: "2 is an octave up"}
+    - {name: loop, type: boolean, optional: true, default: "false", doc: "Play until stopped"}
+    - {name: category, type: string, optional: true, doc: "effects, footsteps, voice, ambience, ui, music, alerts"}
+    - {name: near, type: number, optional: true, default: "1", doc: "Metres: full volume inside"}
+    - {name: range, type: number, optional: true, default: "60", doc: "Metres: silent beyond"}
+    - {name: fade, type: number, optional: true, default: "0", doc: "Seconds to fade in"}
+  returns:
+  - {name: voice, type: Handle|nil, doc: "For stop, move, volume, playing"}
+  - {name: reason, type: string|nil, doc: "Why it wasn't played"}
+  errors: ["not a sound (use audio.sound)", "isn't a sound category", "this script already plays 64 sounds"]
+  example: audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})
 - name: stop
-  tip: ''
-  doc: ''
+  tip: Stops one of this script's sounds, at once or with a fade.
+  doc: Stops the voice. A sound that already ended is fine.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
+  - {name: voice, type: Handle, doc: "From audio.play"}
+  - {name: fade, type: number, optional: true, doc: "Seconds to fade out (default 0: at once)"}
   returns: []
-  review: draft
-  scripting_md: '`stop(voice [, fade])`'
-  source: engine/src/modules/ScriptBindings.cpp:1426
+  errors: ["not a sound this script played", "another script's sound"]
+- name: move
+  tip: Moves one of this script's 3D sounds (a sound that follows something).
+  doc: Sets where the voice is heard from.
+  params:
+  - {name: voice, type: Handle, doc: "From audio.play"}
+  - {name: pos, type: Vec, doc: "World position"}
+  returns: []
+  errors: ["not a sound this script played"]
 - name: volume
-  tip: ''
-  doc: ''
+  tip: Glides one of this script's sounds to a volume.
+  doc: Changes the voice's volume, 0..4, over `seconds` (0 is at once).
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
+  - {name: voice, type: Handle, doc: "From audio.play"}
+  - {name: volume, type: number, doc: "0..4"}
+  - {name: seconds, type: number, optional: true, doc: "Default 0"}
   returns: []
-  review: draft
-  scripting_md: '`volume(voice, v [, seconds])`'
-  source: engine/src/modules/ScriptBindings.cpp:1439
+  errors: ["not a sound this script played"]
+- name: playing
+  tip: Whether one of this script's sounds is still playing.
+  doc: False once the sound ended or was stopped (or dropped for louder ones).
+  params: [{name: voice, type: Handle, doc: "From audio.play"}]
+  returns: [{name: playing, type: boolean, doc: "Still playing"}]
+  errors: ["not a sound this script played"]
+- name: music
+  tip: Plays one looping music track (crossfades from the last); nil fades out.
+  doc: |
+    The game's one music track. A new one crossfades over `fade` seconds; nil fades it out. For
+    music in layers that follows the game, see music.* (kke/MusicDirector.h).
+  params:
+  - {name: sound, type: integer|string|nil, doc: "An id from audio.sound, a file path, or nil to stop"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: fade, type: number, optional: true, default: "1.5", doc: "Crossfade seconds"}
+    - {name: volume, type: number, optional: true, default: "0.8", doc: "Its volume"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "true when it started (nothing when stopping)"}
+  - {name: reason, type: string|nil, doc: "Why it couldn't play"}
+  example: audio.music("music/theme.ogg", {fade = 3})
+- name: bus
+  tip: Sets a sound category's game volume (over the player's settings); returns it.
+  doc: |
+    The game's own volume for a category (effects, footsteps, voice, ambience, ui, music,
+    alerts), on top of the player's volume settings, gliding over `seconds`. Without a volume it
+    only reads.
+  params:
+  - {name: category, type: string, doc: "A category name"}
+  - {name: volume, type: number, optional: true, doc: "0 silent, 1 normal; omit to read"}
+  - {name: seconds, type: number, optional: true, doc: "Glide time (default 0)"}
+  returns: [{name: volume, type: number, doc: "Where it is going"}]
+  errors: ["isn't a sound category"]
+- name: snapshot
+  tip: Sets several categories' volumes at once (a pause menu, underwater).
+  doc: |
+    Every category not named goes back to 1. "effects" sets footsteps, ambience and alerts too,
+    unless they are named as well.
+  params:
+  - {name: volumes, type: table, doc: "{music = 0.4, effects = 0, ...}"}
+  - {name: seconds, type: number, optional: true, doc: "Glide time (default 0.5)"}
+  returns: []
+  errors: ["keys are category names", "a category's volume is a number"]
+  example: audio.snapshot({music = 0.3, effects = 0.2}, 1)
+- name: duck
+  tip: Lowers one category while another plays (music under dialogue).
+  doc: While `by` is playing, `target` drops to `volume`. Setting a pair again changes it. 32 rules at most.
+  params:
+  - {name: by, type: string, doc: "The category that ducks: \"voice\""}
+  - {name: target, type: string, doc: "The category that drops: \"music\""}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: volume, type: number, optional: true, default: "0.35", doc: "How low target goes"}
+    - {name: attack, type: number, optional: true, default: "0.08", doc: "Seconds to drop"}
+    - {name: release, type: number, optional: true, default: "0.6", doc: "Seconds to come back"}
+  returns: []
+  errors: ["a category can't duck itself", "32 duck rules at most"]
+  example: audio.duck("voice", "music", {volume = 0.3})
+- name: clearDucks
+  tip: Removes every ducking rule.
+  doc: Every category plays at its own volume again.
+  params: []
+  returns: []
+- name: impact
+  tip: Plays a made-up hit sound for a material at a place (no file needed).
+  doc: The engine's own impact synth (kke/ImpactSynth.h), the sound of that material being hit this hard.
+  params:
+  - {name: pos, type: Vec, doc: "Where"}
+  - {name: material, type: integer|string, optional: true, doc: "An id or name from audio.materials()"}
+  - {name: intensity, type: number, optional: true, doc: "0..1 (default 0.7)"}
+  returns: []
+  example: audio.impact(hit.pos, "Wood", 0.9)
+- name: materials
+  tip: The sound materials by name, with their ids ({Stone = 1, Wood = 2...}).
+  doc: Every material the impact sounds know; physics bodies take the id as `material`.
+  params: []
+  returns: [{name: materials, type: table, doc: "{name = id}"}]
+- name: reverbZone
+  tip: Makes a place echo like a room, hall or cave; returns its id.
+  doc: |
+    A box (`size`) or sphere (`radius`) where sounds get this reverb, fading in over `fade` metres
+    at its edge. Presets: outdoors, room, bathroom, hall, cathedral, cave, sewer, arena, forest,
+    underwater; rt60, wet, damping and preDelay change the preset's. Where zones overlap, the
+    higher priority wins.
+  params:
+  - name: opts
+    type: table
+    doc: "The zone"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Its centre"}
+    - {name: size, type: Vec, optional: true, doc: "A box this big; left out: a sphere"}
+    - {name: radius, type: number, optional: true, default: "5", doc: "The sphere's radius"}
+    - {name: fade, type: number, optional: true, default: "2", doc: "Metres it fades in over"}
+    - {name: preset, type: string, optional: true, default: "\"room\"", doc: "A preset name"}
+    - {name: rt60, type: number, optional: true, doc: "Seconds the echo takes to die (0.05..20)"}
+    - {name: wet, type: number, optional: true, doc: "How much echo, 0..1"}
+    - {name: damping, type: number, optional: true, doc: "0 bright to 1 dull"}
+    - {name: preDelay, type: number, optional: true, doc: "Seconds before the echo (0..0.5)"}
+    - {name: priority, type: integer, optional: true, default: "0", doc: "Higher wins where zones overlap"}
+  returns: [{name: zone, type: Handle, doc: "For removeReverbZone"}]
+  errors: ["unknown preset"]
+  example: audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = "hall"}
+- name: removeReverbZone
+  tip: Removes a reverb zone this script made.
+  doc: The place sounds as the probed room alone again.
+  params: [{name: zone, type: Handle, doc: "From audio.reverbZone"}]
+  returns: []
+  errors: ["not a zone this script made"]
+- name: reverb
+  tip: The reverb the listener hears now (rt60, wet, zone).
+  doc: What the listener hears now, from the zones and the probed room.
+  params: []
+  returns:
+  - {name: rt60, type: number, doc: "Seconds"}
+  - {name: wet, type: number, doc: "0..1"}
+  - {name: zone, type: integer, doc: "The zone heard, 0 = the probed room alone"}
