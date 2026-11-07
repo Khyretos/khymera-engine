@@ -810,3 +810,80 @@ TEST(AnimRig, CanonicalNamesPairVrmAndMakeHuman) {
     EXPECT_EQ(m.matched, 3);
     EXPECT_EQ(m.sourceOf[0], 0);
 }
+
+// ---------------------------------------------------------------------
+// Mirroring and bone aliases (the AnimPlayer round, docs/ANIMATION_PLAYER.md)
+
+namespace {
+
+// A pelvis with a thigh each side (+X is the character's left: it faces +Z).
+kke::ModelData mirrorRig(const char* left = "thigh_l", const char* right = "thigh_r") {
+    kke::ModelData m;
+    kke::ModelBone pelvis;
+    pelvis.name = "pelvis";
+    pelvis.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0));
+    m.bones.push_back(pelvis);
+    kke::ModelBone l;
+    l.name = left;
+    l.parent = 0;
+    l.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.1f, 0, 0));
+    m.bones.push_back(l);
+    kke::ModelBone r = l;
+    r.name = right;
+    r.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(-0.1f, 0, 0));
+    m.bones.push_back(r);
+    return m;
+}
+
+} // namespace
+
+TEST(AnimMirror, PairsBonesBySide) {
+    const kke::ModelData m = mirrorRig();
+    const std::vector<int> p = kke::mirrorBones(m);
+    EXPECT_EQ(p, (std::vector<int>{0, 2, 1}));
+    // A rig whose names nothing recognises pairs once they're named.
+    const kke::ModelData odd = mirrorRig("Leg_A", "Leg_B");
+    EXPECT_EQ(kke::mirrorBones(odd), (std::vector<int>{0, 1, 2}));
+    EXPECT_EQ(kke::mirrorBones(odd, {{"Leg_A", "thigh_l"}, {"Leg_B", "thigh_r"}}), (std::vector<int>{0, 2, 1}));
+}
+
+TEST(AnimMirror, TheOtherSideMovesAndTwistsTurnTheOtherWay) {
+    const kke::ModelData m = mirrorRig();
+    kke::ModelAnimation clip;
+    clip.name = "Kick";
+    clip.duration = 0.0f;
+    // The left thigh swings forward (about X) and twists (about Y); the pelvis slides left.
+    const glm::mat4 swing = glm::rotate(glm::mat4(1.0f), glm::radians(30.0f), glm::vec3(1, 0, 0)) *
+                            glm::rotate(glm::mat4(1.0f), glm::radians(20.0f), glm::vec3(0, 1, 0));
+    clip.frames.push_back({glm::translate(glm::mat4(1.0f), glm::vec3(0.2f, 1, 0)), m.bones[1].localRest * swing, m.bones[2].localRest});
+    const kke::ModelAnimation mir = kke::mirrorAnimation(m, clip);
+    EXPECT_EQ(mir.name, "Kick_Mirror");
+    ASSERT_EQ(mir.frames.size(), 1u);
+    const auto& f = mir.frames[0];
+    EXPECT_NEAR(f[0][3].x, -0.2f, 1e-5f); // the pelvis slides right instead
+    EXPECT_NEAR(f[0][3].y, 1.0f, 1e-5f);
+    // Left thigh at rest, right thigh swung forward with the twist the other way.
+    const glm::quat left = glm::quat_cast(glm::mat3(f[1]));
+    EXPECT_NEAR(std::abs(left.w), 1.0f, 1e-5f);
+    const glm::mat4 want = m.bones[2].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(30.0f), glm::vec3(1, 0, 0)) *
+                           glm::rotate(glm::mat4(1.0f), glm::radians(-20.0f), glm::vec3(0, 1, 0));
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(f[2][c][r], want[c][r], 1e-5f) << c << "," << r;
+    // Mirroring twice gives the clip back.
+    const kke::ModelAnimation back = kke::mirrorAnimation(m, mir);
+    for (size_t b = 0; b < 3; ++b)
+        for (int c = 0; c < 4; ++c)
+            for (int r = 0; r < 4; ++r) EXPECT_NEAR(back.frames[0][b][c][r], clip.frames[0][b][c][r], 1e-5f);
+}
+
+TEST(AnimMirror, AliasesLetOddRigsRetarget) {
+    const kke::ModelData a = mirrorRig();
+    const kke::ModelData odd = mirrorRig("Leg_A", "Leg_B");
+    EXPECT_EQ(kke::matchBones(a, odd).matched, 1); // only the pelvis
+    const kke::BoneMatch m = kke::matchBones(a, odd, {}, {{"Leg_A", "thigh_l"}, {"Leg_B", "thigh_r"}});
+    EXPECT_EQ(m.matched, 3);
+    EXPECT_EQ(m.sourceOf[1], 1);
+    EXPECT_TRUE(kke::isHumanBoneName("index_02_l"));
+    EXPECT_TRUE(kke::isHumanBoneName("spine_03"));
+    EXPECT_FALSE(kke::isHumanBoneName("upperarm_twist_01_l"));
+}

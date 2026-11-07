@@ -3,6 +3,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cstring>
 #include <cctype>
 #include <cmath>
 #include <string>
@@ -665,9 +666,12 @@ glm::vec3 modelForward(const ModelData& model) {
 
 // Canonical names for a skeleton's bones; a "root" is the pelvis on a
 // skeleton that has none (MakeHuman's hips are its root).
-static std::vector<std::string> canonicalNames(const ModelData& model) {
+static std::vector<std::string> canonicalNames(const ModelData& model, const BoneAliases& aliases = BoneAliases{}) {
     std::vector<std::string> names;
-    for (const ModelBone& b : model.bones) names.push_back(canonicalBoneName(b.name));
+    for (const ModelBone& b : model.bones) {
+        const auto alias = aliases.find(b.name);
+        names.push_back(alias != aliases.end() ? canonicalBoneName(alias->second) : canonicalBoneName(b.name));
+    }
     if (std::find(names.begin(), names.end(), "pelvis") == names.end())
         for (std::string& n : names)
             if (n == "root") {
@@ -677,9 +681,11 @@ static std::vector<std::string> canonicalNames(const ModelData& model) {
     return names;
 }
 
-BoneMatch matchBones(const ModelData& source, const ModelData& target) {
+BoneMatch matchBones(const ModelData& source, const ModelData& target) { return matchBones(source, target, BoneAliases{}, BoneAliases{}); }
+
+BoneMatch matchBones(const ModelData& source, const ModelData& target, const BoneAliases& sourceAliases, const BoneAliases& targetAliases) {
     std::unordered_map<std::string, int> byName;
-    const std::vector<std::string> sourceNames = canonicalNames(source), targetNames = canonicalNames(target);
+    const std::vector<std::string> sourceNames = canonicalNames(source, sourceAliases), targetNames = canonicalNames(target, targetAliases);
     for (size_t i = 0; i < source.bones.size(); ++i) byName.emplace(sourceNames[i], static_cast<int>(i));
     BoneMatch m;
     m.sourceOf.assign(target.bones.size(), -1);
@@ -863,6 +869,87 @@ size_t appendClipsByBoneName(ModelData& rig, const ModelData& source) {
         rig.animations.push_back(std::move(out));
     }
     return source.animations.size();
+}
+
+} // namespace kke
+
+namespace kke {
+
+bool isHumanBoneName(const std::string& n) {
+    static const char* const kCentre[] = {"root", "pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02", "head"};
+    for (const char* c : kCentre)
+        if (n == c) return true;
+    if (n.size() < 3 || n[n.size() - 2] != '_' || (n.back() != 'l' && n.back() != 'r')) return false;
+    const std::string base = n.substr(0, n.size() - 2);
+    static const char* const kLimb[] = {"clavicle", "upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball"};
+    for (const char* c : kLimb)
+        if (base == c) return true;
+    for (const char* f : {"thumb", "index", "middle", "ring", "pinky"})
+        for (const char* k : {"_01", "_02", "_03"})
+            if (base == std::string(f) + k) return true;
+    return false;
+}
+
+std::vector<int> mirrorBones(const ModelData& model, const BoneAliases& aliases) {
+    const std::vector<std::string> names = canonicalNames(model, aliases);
+    std::unordered_map<std::string, int> byName;
+    for (size_t b = 0; b < names.size(); ++b) byName.emplace(names[b], static_cast<int>(b));
+    // The other side's name: a "_l" / "_r" end (canonical names put the side
+    // last: thigh_l, index_01_r), else a "left" / "right" part.
+    auto other = [](const std::string& n) -> std::string {
+        const size_t len = n.size();
+        if (len > 2 && n[len - 2] == '_' && (n[len - 1] == 'l' || n[len - 1] == 'r')) return n.substr(0, len - 1) + (n[len - 1] == 'l' ? "r" : "l");
+        for (const auto& [a, b] : {std::pair<const char*, const char*>{"left", "right"}, {"right", "left"}})
+            if (const size_t p = n.find(a); p != std::string::npos) return n.substr(0, p) + b + n.substr(p + std::strlen(a));
+        return std::string();
+    };
+    std::vector<int> partner(names.size());
+    for (size_t b = 0; b < names.size(); ++b) {
+        partner[b] = static_cast<int>(b);
+        const std::string o = other(names[b]);
+        if (o.empty()) continue;
+        if (auto it = byName.find(o); it != byName.end()) partner[b] = it->second;
+    }
+    return partner;
+}
+
+ModelAnimation mirrorAnimation(const ModelData& model, const ModelAnimation& clip, const BoneAliases& aliases) {
+    ModelAnimation out;
+    out.name = clip.name + "_Mirror";
+    out.duration = clip.duration;
+    out.sampleRate = clip.sampleRate;
+    const size_t n = model.bones.size();
+    const std::vector<int> partner = mirrorBones(model, aliases);
+    // The reflection through the character's middle plane (model space).
+    const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), modelForward(model)));
+    glm::mat4 reflect(1.0f);
+    for (int c = 0; c < 3; ++c)
+        for (int r = 0; r < 3; ++r) reflect[c][r] -= 2.0f * side[c] * side[r];
+    std::vector<glm::mat4> rest(n), restInv(n), world(n), mirrored(n);
+    for (size_t b = 0; b < n; ++b) {
+        const int p = model.bones[b].parent;
+        rest[b] = p >= 0 ? rest[static_cast<size_t>(p)] * model.bones[b].localRest : model.bones[b].localRest;
+        restInv[b] = glm::inverse(rest[b]);
+    }
+    out.frames.reserve(clip.frames.size());
+    for (const std::vector<glm::mat4>& frame : clip.frames) {
+        for (size_t b = 0; b < n; ++b) {
+            const glm::mat4 local = b < frame.size() ? frame[b] : model.bones[b].localRest;
+            const int p = model.bones[b].parent;
+            world[b] = p >= 0 ? world[static_cast<size_t>(p)] * local : local;
+        }
+        for (size_t b = 0; b < n; ++b) {
+            const size_t q = static_cast<size_t>(partner[b]);
+            mirrored[b] = reflect * (world[q] * restInv[q]) * reflect * rest[b];
+        }
+        std::vector<glm::mat4> locals(n);
+        for (size_t b = 0; b < n; ++b) {
+            const int p = model.bones[b].parent;
+            locals[b] = p >= 0 ? glm::inverse(mirrored[static_cast<size_t>(p)]) * mirrored[b] : mirrored[b];
+        }
+        out.frames.push_back(std::move(locals));
+    }
+    return out;
 }
 
 } // namespace kke

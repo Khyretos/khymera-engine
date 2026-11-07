@@ -51,6 +51,26 @@ circle.
 When the target is out of reach, the distance is clamped to the arm's
 length, so the arm points straight at it instead of breaking.
 
+## Clips played from code
+
+Playing clips on a real skeleton, from Lua: a mixer that blends idle,
+walk, jog and sprint on one number, punches on an upper-body layer, a
+sword swing and its mirror image, and transitions written as JSON. No
+graph to build: `anim.play` when something happens, and the player fades
+it in ([ANIMATION_PLAYER.md](../ANIMATION_PLAYER.md)).
+
+![Three mannequins: one runs and punches, one swings a sword, one flinches](media/anim_player.jpg)
+
+```lua title="anim_player.lua"
+--8<-- "docs/cookbook/recipes/anim_player.lua"
+```
+
+[Download anim_player.lua](recipes/anim_player.lua){ .md-button }
+
+`fromStart` restarts a clip that is still showing without a pop: the old
+run fades out as a copy while the new one fades in. That is what makes a
+second punch right after the first look right.
+
 ## On a skeleton: the mannequin
 
 The cookbook game's `Mannequin` module (`games/cookbook/Mannequin.cpp`)

@@ -145,6 +145,7 @@ nav:
       - State machines: STATE_MACHINES.md
       - Melee combat and crowds: COMBAT.md
       - Hitboxes: HITBOXES.md
+      - Animation player: ANIMATION_PLAYER.md
       - Procedural animation: PROCEDURAL_ANIMATION.md
       - Equipment and body awareness: EQUIPMENT.md
       - Input: INPUT.md

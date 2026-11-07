@@ -54,19 +54,40 @@ void poseToLocals(const Pose& pose, std::vector<glm::mat4>& locals) {
 AnimationSet::AnimationSet(const ModelData& model) {
     m_rest.reserve(model.bones.size());
     for (const ModelBone& b : model.bones) m_rest.push_back(decompose(b.localRest));
-    for (const ModelAnimation& a : model.animations) {
-        Clip c;
-        c.name = a.name;
-        c.duration = a.duration;
-        c.sampleRate = a.sampleRate > 0.0f ? a.sampleRate : 30.0f;
-        c.frames.reserve(a.frames.size());
-        for (const auto& frame : a.frames) {
-            Pose p(frame.size());
-            for (size_t b = 0; b < frame.size(); ++b) p[b] = decompose(frame[b]);
-            c.frames.push_back(std::move(p));
+    for (const ModelAnimation& a : model.animations) m_clips.push_back(makeClip(a));
+}
+
+AnimationSet::Clip AnimationSet::makeClip(const ModelAnimation& a) {
+    Clip c;
+    c.name = a.name;
+    c.duration = a.duration;
+    c.sampleRate = a.sampleRate > 0.0f ? a.sampleRate : 30.0f;
+    c.frames.reserve(a.frames.size());
+    for (const auto& frame : a.frames) {
+        Pose p(frame.size());
+        for (size_t b = 0; b < frame.size(); ++b) p[b] = decompose(frame[b]);
+        c.frames.push_back(std::move(p));
+    }
+    return c;
+}
+
+size_t AnimationSet::appendClips(const ModelData& model, size_t first) {
+    size_t added = 0;
+    for (size_t i = first; i < model.animations.size(); ++i) {
+        Clip c = makeClip(model.animations[i]);
+        if (m_rootBone >= 0) takeRootMotion(model, c);
+        if (m_packOptions && !c.frames.empty()) {
+            PackedClip p;
+            if (packFrames(c.frames, c.name, c.duration, c.sampleRate, *m_packOptions, p, nullptr)) {
+                c.packed = std::make_shared<const PackedClip>(std::move(p));
+                c.frames.clear();
+                c.frames.shrink_to_fit();
+            }
         }
         m_clips.push_back(std::move(c));
+        ++added;
     }
+    return added;
 }
 
 void AnimationSet::unpack(Clip& c) {
@@ -76,6 +97,7 @@ void AnimationSet::unpack(Clip& c) {
 }
 
 size_t AnimationSet::compress(const AnimCompressionOptions& options, AnimCompressionStats* stats) {
+    m_packOptions = std::make_shared<const AnimCompressionOptions>(options); // clips appended later pack the same way
     size_t packed = 0;
     for (Clip& c : m_clips) {
         if (c.packed || c.frames.empty()) continue;
@@ -119,23 +141,26 @@ void AnimationSet::sample(int clip, float time, bool loop, Pose& out) const {
 void AnimationSet::extractRootMotion(const ModelData& model, int bone) {
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || m_rootBone >= 0) return;
     m_rootBone = bone;
+    for (Clip& c : m_clips) takeRootMotion(model, c);
+}
+
+void AnimationSet::takeRootMotion(const ModelData& model, Clip& c) const {
+    const int bone = m_rootBone;
     // The parents' rest transform takes the bone's local travel to model space.
     glm::mat4 parent(1.0f);
     std::vector<int> chain;
     for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
     for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[*it].localRest;
     const glm::mat4 toLocal = glm::inverse(parent);
-    for (Clip& c : m_clips) {
-        c.root.clear();
-        unpack(c);
-        if (c.frames.empty()) continue;
-        const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][bone].t, 1.0f));
-        for (Pose& f : c.frames) {
-            glm::vec3 p = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
-            const glm::vec3 travel(p.x - start.x, 0.0f, p.z - start.z);
-            c.root.push_back(travel);
-            f[bone].t = glm::vec3(toLocal * glm::vec4(p - travel, 1.0f));
-        }
+    c.root.clear();
+    unpack(c);
+    if (c.frames.empty()) return;
+    const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][bone].t, 1.0f));
+    for (Pose& f : c.frames) {
+        glm::vec3 p = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
+        const glm::vec3 travel(p.x - start.x, 0.0f, p.z - start.z);
+        c.root.push_back(travel);
+        f[bone].t = glm::vec3(toLocal * glm::vec4(p - travel, 1.0f));
     }
 }
 

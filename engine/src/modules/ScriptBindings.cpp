@@ -300,8 +300,9 @@ void ScriptModule::bindModels() {
             for (size_t b = 0; b < skeleton.bones.size(); ++b)
                 if (canonicalBoneName(skeleton.bones[b].name) == "pelvis") clean.inPlaceBone = int(b);
         for (const ModelAnimation& c : src->animations) skeleton.animations.push_back(cleanAnimation(c, clean));
-        const BoneMatch match = matchBones(skeleton, *t);
-        if (match.matched == 0) return luaL_error(L, "models.retarget: no bone of model %d matches one of model %d by name", int(source), int(target));
+        const BoneMatch match = matchBones(skeleton, *t, models->boneAliases(source), models->boneAliases(target));
+        if (match.matched == 0)
+            return luaL_error(L, "models.retarget: no bone of model %d matches one of model %d by name (models.boneNames can name them)", int(source), int(target));
         std::vector<ModelAnimation> clips = retargetAnimations(skeleton, *t, match);
         const int count = static_cast<int>(clips.size());
         const int first = models->addAnimations(target, std::move(clips));

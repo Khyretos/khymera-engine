@@ -234,6 +234,8 @@ private:
 
     void bindAll();
     void bindModels();
+    void bindAnim();       // anim.* (ScriptAnim.cpp)
+    void fireAnimHooks();  // AnimEvent hooks from anim.* players
     void bindBreakables();
     void bindUi();
     void bindScenes();

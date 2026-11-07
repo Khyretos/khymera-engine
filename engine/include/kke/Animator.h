@@ -64,6 +64,11 @@ public:
     // doesn't lift the body twice. Returns how many clips it changed.
     int removeLift(const ModelData& model, int bone, const std::string& clipPart);
     bool hasRootMotion() const { return m_rootBone >= 0; }
+    // Adds `model`'s clips from index `first` on (ModelModule::addAnimations:
+    // a retargeted library, mirrored clips) to this set, so players already
+    // playing it can play them too. Root motion and packing apply to them
+    // the way they did to the others. Returns how many were added.
+    size_t appendClips(const ModelData& model, size_t first);
 
     // Packs every clip (kke/AnimCompress.h): translation, rotation and scale
     // tracks with only the keys the curve needs, 16 bits each. The frames
@@ -85,10 +90,13 @@ private:
         std::vector<glm::vec3> root; // travel since frame 0, per frame (root motion)
     };
     static void unpack(Clip& c); // back to frames, to edit them
+    static Clip makeClip(const ModelAnimation& a);
+    void takeRootMotion(const ModelData& model, Clip& c) const; // m_rootBone's travel into c.root
     glm::vec3 rootAt(const Clip& c, float time) const; // time within [0, duration]
     std::vector<Clip> m_clips;
     Pose m_rest;
     int m_rootBone = -1;
+    std::shared_ptr<const AnimCompressionOptions> m_packOptions; // set by compress(): appendClips packs too
 };
 
 // Clips spread along one parameter (usually speed): idle at 0, walk at

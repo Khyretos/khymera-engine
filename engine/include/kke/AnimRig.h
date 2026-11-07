@@ -9,6 +9,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace kke {
@@ -208,6 +209,13 @@ struct BoneMatch {
     int matched = 0;
 };
 std::string canonicalBoneName(const std::string& name);
+// The shared humanoid skeleton every rig is matched through: true for the
+// canonical names (UE mannequin style) canonicalBoneName gives a person's
+// bones: root, pelvis, spine_01..05, neck_01/02, head, and per side
+// (_l/_r) clavicle, upperarm, lowerarm, hand, thigh, calf, foot, ball and
+// the fingers thumb/index/middle/ring/pinky _01.._03. A bone that is none
+// of these (a twist bone, a prop socket) retargets only by its exact name.
+bool isHumanBoneName(const std::string& canonical);
 // Which way the character faces in its model space (horizontal unit
 // vector), from where its left and right thighs (or upper arms) are in
 // the rest pose. UAL's mannequin faces -Z, Synty characters +Z: a
@@ -215,6 +223,25 @@ std::string canonicalBoneName(const std::string& name);
 // model so this points where the character walks. (0,0,1) if unknown.
 glm::vec3 modelForward(const ModelData& model);
 BoneMatch matchBones(const ModelData& source, const ModelData& target);
+// The same, with names a rig's own file gives bones that the forgiving
+// match can't place (a "Hip_Ctrl" that is the pelvis): file name -> the
+// canonical name it stands for (canonicalBoneName's: "pelvis", "thigh_l",
+// "upperarm_r", "hand_l"...). Either map may be empty.
+using BoneAliases = std::unordered_map<std::string, std::string>;
+BoneMatch matchBones(const ModelData& source, const ModelData& target, const BoneAliases& sourceAliases, const BoneAliases& targetAliases);
+
+// ---------------------------------------------------------------------
+// Mirroring: a clip played on the other side (a left-handed swing from a
+// right-handed one, a turn left from a turn right). Bones pair up by
+// canonical name (thigh_l <-> thigh_r, index_01_l <-> index_01_r); each
+// bone takes its partner's *change from rest*, reflected through the
+// character's own middle plane (from modelForward), so it works whatever
+// way the rig's bone axes point, as long as the rest pose is symmetric.
+// Bones without a partner (spine, head) mirror onto themselves; root
+// travel to the side flips too.
+// Each bone's partner (itself when it has none).
+std::vector<int> mirrorBones(const ModelData& model, const BoneAliases& aliases = BoneAliases{});
+ModelAnimation mirrorAnimation(const ModelData& model, const ModelAnimation& clip, const BoneAliases& aliases = BoneAliases{});
 // Every source clip as a clip for the target skeleton.
 std::vector<ModelAnimation> retargetAnimations(const ModelData& source, const ModelData& target, const BoneMatch& match, bool matchRest = true);
 

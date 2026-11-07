@@ -910,6 +910,7 @@ void ScriptModule::bindAll() {
     }
 #endif
     bindModels();
+    bindAnim();
     bindBreakables();
     bindUi();
     bindScenes();
@@ -999,6 +1000,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
     }
 #endif
+    fireAnimHooks(); // anim.* players' events
     // Animation events (models.event) of the models scripts spawned.
     if (auto* models = m_app->getModule<ModelModule>(); models && !m_models.empty() && m_vm->hookCount("AnimEvent") > 0) {
         for (const ModelModule::ClipEventHit& hit : models->clipEvents()) {

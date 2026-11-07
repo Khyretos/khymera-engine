@@ -52,6 +52,8 @@ namespace kke {
 //   ModelId tree = models.load("assets/synty/.../SM_Tree.fbx");
 //   models.spawn(tree, glm::translate(glm::mat4(1), {3, 0, 0}));
 class SkinWorkers;
+class AnimPlayer;
+class AnimationSet;
 class GpuCuller;
 
 class ModelModule : public Module, public IRayContributor, public ISettingsListener {
@@ -145,6 +147,29 @@ public:
     // Plays one of the model's clips (ModelData::animations); -1 stops and
     // returns to the rest pose.
     void playAnimation(InstanceId instance, int clip, bool loop = true, float speed = 1.0f);
+    // The instance's AnimPlayer (kke/AnimPlayer.h, docs/ANIMATION_PLAYER.md):
+    // clips played from code with fades, layers, masks, mixers and events.
+    // Made on first use; from then on it poses the instance every update
+    // (procedural modifiers still run after it). playAnimation() hands the
+    // instance back to plain clips and drops the player. Null for an
+    // instance without bones. The pointer lives as long as the instance
+    // or until playAnimation / releaseAnimPlayer.
+    AnimPlayer* animPlayer(InstanceId instance);
+    AnimPlayer* findAnimPlayer(InstanceId instance) const; // no making
+    void releaseAnimPlayer(InstanceId instance);
+    // The model's clips as TRS poses, shared by every player of the model
+    // (made on first use, packed; addAnimations adds its clips to it, so
+    // running players can play retargeted or mirrored clips at once).
+    std::shared_ptr<AnimationSet> animationSet(ModelId model);
+    // Bone names this model's file uses that retargeting and mirroring
+    // can't place by themselves: file name -> canonical name ("pelvis",
+    // "thigh_l"...; kke::BoneAliases in kke/AnimRig.h). Replaces the old map.
+    void setBoneAliases(ModelId model, std::unordered_map<std::string, std::string> aliases);
+    const std::unordered_map<std::string, std::string>& boneAliases(ModelId model) const;
+    // What players passed during the last update(): events and end
+    // events ("end"), each instance's in order.
+    struct PlayerEventHit { InstanceId instance; int state; std::string key; std::string name; bool end; };
+    const std::vector<PlayerEventHit>& playerEvents() const { return m_playerEvents; }
     // Animation events (kke/AnimEvents.h) on a model's clip: `name` at
     // `seconds` into clip `clip`, for every instance that plays it.
     // clearClipEvents(model, -1) removes all of the model's.
@@ -329,6 +354,8 @@ private:
         std::vector<GpuMesh> meshes;
         std::vector<GpuMaterial> materials;
         std::vector<std::vector<AnimEvent>> clipEvents; // per clip (addClipEvent), seconds
+        std::shared_ptr<AnimationSet> animSet;          // animationSet(): made on first use
+        std::unordered_map<std::string, std::string> boneAliases; // setBoneAliases
         bool lodsBuilt = false; // ensureLods has run (the first time an instance was small enough to want a level)
         bool anyLod = false;    // some part got a level, or there is an impostor
         // A baked impostor (ensureLods looks): its atlas as a set-2 surface (colour, normals), where it sits.
@@ -410,6 +437,8 @@ private:
         float clipTime = 0.0f, clipSpeed = 1.0f;
         bool clipLoop = true;
         bool clipStarted = false; // playAnimation() since the last update: events at 0 fire
+        std::shared_ptr<AnimationSet> animSet; // the set `player` plays (kept alive with it)
+        std::shared_ptr<AnimPlayer> player;    // animPlayer(): poses the instance instead of `clip`
         uint64_t skinnedFrame = ~0ull;
         uint64_t batchedFrame = ~0ull; // drawn instanced in this view this frame (see render())
         mutable uint64_t occlusionPass = ~0ull; // the draw `occluded` was worked out for (ENG-F13)
@@ -601,6 +630,7 @@ private:
     uint64_t m_standInScene = 0; // RayScene::id() of the scene m_standIns' geometry lives in
     void advanceClips(const UpdateContext& ctx);
     std::vector<ClipEventHit> m_clipEvents;
+    std::vector<PlayerEventHit> m_playerEvents;
     std::vector<const AnimEvent*> m_passedEvents;
     // False only when the instance certainly can't be seen through `f`.
     bool mightBeVisible(const Instance& inst, const struct Frustum& f) const;

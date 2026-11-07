@@ -1,4 +1,6 @@
 #include "kke/modules/ModelModule.h"
+#include "kke/AnimCompress.h"
+#include "kke/AnimPlayer.h"
 #include "kke/Platform.h"
 
 #include "kke/DevTools.h"
@@ -559,6 +561,7 @@ int ModelModule::addAnimations(ModelId id, std::vector<ModelAnimation> clips) {
     const int first = static_cast<int>(lm.data.animations.size());
     for (ModelAnimation& c : clips) lm.data.animations.push_back(std::move(c));
     lm.clipEvents.resize(lm.data.animations.size());
+    if (lm.animSet) lm.animSet->appendClips(lm.data, static_cast<size_t>(first)); // players already running can play them too
     return first;
 }
 
@@ -830,6 +833,8 @@ void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed)
     if (it == m_instances.end()) return;
     const ModelData& data = m_models[it->second.model]->data;
     Instance& inst = it->second;
+    inst.player.reset(); // plain clips again
+    inst.animSet.reset();
     inst.clip = (clip >= 0 && clip < static_cast<int>(data.animations.size())) ? clip : -1;
     inst.clipTime = 0.0f;
     inst.clipLoop = loop;
@@ -1251,12 +1256,69 @@ void ModelModule::clearClipEvents(ModelId model, int clip) {
     else if (clip < static_cast<int>(events.size())) events[static_cast<size_t>(clip)].clear();
 }
 
+std::shared_ptr<AnimationSet> ModelModule::animationSet(ModelId model) {
+    auto it = m_models.find(model);
+    if (it == m_models.end() || it->second->data.bones.empty()) return nullptr;
+    LoadedModel& lm = *it->second;
+    if (!lm.animSet) {
+        lm.animSet = std::make_shared<AnimationSet>(lm.data);
+        lm.animSet->compress(AnimCompressionOptions{}); // within 0.5 mm and 0.05 degrees, about 9x smaller (docs/ANIMATION_COMPRESSION.md)
+    }
+    return lm.animSet;
+}
+
+void ModelModule::setBoneAliases(ModelId model, std::unordered_map<std::string, std::string> aliases) {
+    if (auto it = m_models.find(model); it != m_models.end()) it->second->boneAliases = std::move(aliases);
+}
+
+const std::unordered_map<std::string, std::string>& ModelModule::boneAliases(ModelId model) const {
+    static const std::unordered_map<std::string, std::string> none;
+    auto it = m_models.find(model);
+    return it == m_models.end() ? none : it->second->boneAliases;
+}
+
+AnimPlayer* ModelModule::animPlayer(InstanceId id) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.locals.empty()) return nullptr;
+    Instance& inst = it->second;
+    if (!inst.player) {
+        inst.animSet = animationSet(inst.model);
+        if (!inst.animSet) return nullptr;
+        inst.player = std::make_shared<AnimPlayer>(*inst.animSet);
+        inst.clip = -1; // the player poses it now, never a shared clip
+        reassignPose(id, inst);
+    }
+    return inst.player.get();
+}
+
+AnimPlayer* ModelModule::findAnimPlayer(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it == m_instances.end() ? nullptr : it->second.player.get();
+}
+
+void ModelModule::releaseAnimPlayer(InstanceId id) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || !it->second.player) return;
+    it->second.player.reset();
+    it->second.animSet.reset();
+}
+
 void ModelModule::advanceClips(const UpdateContext& ctx) {
     m_clipEvents.clear();
+    m_playerEvents.clear();
     // Clips keep playing under a world override: a stand-up blends the
     // override from the ragdoll pose to boneLocals(), which has to move.
     for (auto& [id, rigged] : m_rigged) {
         Instance& inst = *rigged;
+        if (inst.player) {
+            // Callbacks in update() are game code: they may touch other
+            // instances, but not remove this one (they run from here).
+            std::shared_ptr<AnimPlayer> player = inst.player;
+            player->update(ctx.dt);
+            poseToLocals(player->pose(), inst.locals);
+            for (const AnimPlayer::Fired& f : player->events()) m_playerEvents.push_back({id, f.state, f.key, f.name, f.end});
+            continue;
+        }
         if (inst.clip < 0) continue;
         const LoadedModel& lm = *m_models[inst.model];
         const ModelAnimation& anim = lm.data.animations[inst.clip];

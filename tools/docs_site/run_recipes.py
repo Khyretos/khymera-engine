@@ -58,6 +58,7 @@ SPECIAL = {
     "round.lua": {"shot": 3},
     "launch_pad.lua": {"shot": 6.3},
     "walls.lua": {"camera": ("0 4.5 7.5", "0 0.6 0"), "shot": 2},
+    "anim_player.lua": {"camera": ("0 2.0 1.2", "0 1.0 -4"), "shot": 5.5},
     "cutscene.lua": {"shot": 4},
 }
 
