@@ -404,6 +404,10 @@ public:
     void setHairVolume(HairId id, float volume, float cohesion);
     // Settings::clothSubstepFocus at run time.
     void setClothSubstepFocus(bool on);
+    // Settings::clothSubsteps at run time (1..16): a game setting for
+    // slower machines. 6 keeps pressed layers apart; 3 is cheaper on the
+    // worst frames (a cape's p95 about a third lower) and lets more through.
+    void setClothSubsteps(int substeps);
     float hairMotion(HairId id) const;
     HairStats hairStats(HairId id) const;
 

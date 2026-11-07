@@ -125,6 +125,7 @@ private:
     float m_hairDetail = 1.0f;                   // HairRenderer::setDetail: the share of hairs drawn
     float m_hairVolume = 0.0f, m_hairCohesion = 0.0f; // RigidWorld::setHairVolume (0 = off, as the styles ship)
     bool m_clothFocus = true;                    // RigidWorld::setClothSubstepFocus
+    int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
     void applyHairSettings();
     double m_hairUploadMs = 0.0;
     Scene m_scene = Scene::Fabrics;

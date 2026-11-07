@@ -2114,6 +2114,7 @@ int ClothSystem::beginStep() {
         c.touchedSolid = false;
         c.stats.crossingsUndone = 0;
     }
+    m_touched = false;
     const int sub = m_calm < kCalmUpdates ? m_substeps : 1;
     if (sub != m_sub) {
         m_sub = sub;
@@ -2121,6 +2122,8 @@ int ClothSystem::beginStep() {
     }
     return m_sub;
 }
+
+void ClothSystem::setSubsteps(int n) { m_substeps = std::clamp(n, 1, 16); } // the next update picks it up
 
 bool ClothSystem::tangledAt(uint8_t streak) const { return m_substeps == 1 && streak >= kTangledSteps; }
 
@@ -2154,7 +2157,10 @@ void ClothSystem::endStep() {
         protectAll(locks);
         m_between = false;
         m_protectedAfterStep = true;
-        m_calm = m_undid ? 0u : std::min(m_calm + 1u, 1u << 20);
+        // Once nothing touches anything (a sheet thrown up again, a cape
+        // swinging free) there is nothing to press layers together: no
+        // need to wait the half second out in sub-steps.
+        m_calm = m_undid ? 0u : !m_touched ? std::max(m_calm, kCalmUpdates) : std::min(m_calm + 1u, 1u << 20);
         m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
     m_lastMs = m_stepMs;
@@ -2223,6 +2229,7 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     std::vector<JPH::BodyID> sleep;
     for (Cloth* c : m_active) {
         if (c->stats.crossingsUndone > 0) m_undid = true;
+        if (c->stats.selfContacts > 0) m_touched = true;
         for (size_t i = 0; i < c->pos.size(); ++i) {
             // (Counted once per update, however many sub-steps it has.)
             if (m_between) {

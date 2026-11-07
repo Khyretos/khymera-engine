@@ -178,6 +178,7 @@ void ClothDemoModule::clear() {
     m_world = std::make_unique<kke::RigidWorld>();
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
     m_world->setClothSubstepFocus(m_clothFocus);
+    m_world->setClothSubsteps(m_clothSubsteps);
     kke::RigidWorld::BodyDesc g;
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
@@ -902,6 +903,8 @@ void ClothDemoModule::buildPanel() {
                [this] { m_world->setClothSubstepFocus(m_clothFocus); });
     top.note("On: between sub-steps the pass looks only near where cloth touched lately (about a third less work in a heap or on a cape). Off: everywhere.")
         .showIf([this] { return m_scene != Scene::Hair && m_protection == kke::ClothProtection::Full; });
+    top.slider("Sub-steps while undoing crossings", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothSubsteps; }), 1, 6,
+               [this] { m_world->setClothSubsteps(m_clothSubsteps); });
     top.button("Drop again", [this] { redrop(); });
     top.toggle("Tour the scenes", &m_tour);
 

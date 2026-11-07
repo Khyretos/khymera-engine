@@ -57,6 +57,7 @@ public:
     void setHairOnCloth(uint32_t id, bool on);     // RigidWorld::setHairOnCloth
     void setHairVolume(uint32_t id, float volume, float cohesion); // RigidWorld::setHairVolume
     void setFocus(bool on) { m_focus = on; }       // RigidWorld::setClothSubstepFocus
+    void setSubsteps(int n);                       // RigidWorld::setClothSubsteps
     float hairMotion(uint32_t id) const;
     void resetHair(uint32_t id);
     void removeHair(uint32_t id);
@@ -231,6 +232,7 @@ private:
     void heatPatches(Cloth& c); // after a pass: what it moved makes its patches busy, the rest cool down
     uint32_t m_calm = 1u << 20; // updates in a row in which the pass undid no crossing
     bool m_undid = false;      // this update's passes undid a crossing
+    bool m_touched = false;    // this update's passes found any contact at all
     void setIterations();
     bool tangledAt(uint8_t streak) const;
     double m_stepMs = 0.0, m_lastMs = 0.0;

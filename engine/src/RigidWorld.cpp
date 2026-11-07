@@ -1777,6 +1777,10 @@ void RigidWorld::setHairOnCloth(HairId id, bool on) {
 void RigidWorld::setHairVolume(HairId id, float volume, float cohesion) {
     if (m->cloth) m->cloth->setHairVolume(id, volume, cohesion);
 }
+void RigidWorld::setClothSubsteps(int substeps) {
+    m->settings.clothSubsteps = substeps;
+    if (m->cloth) m->cloth->setSubsteps(substeps);
+}
 void RigidWorld::setClothSubstepFocus(bool on) {
     m->settings.clothSubstepFocus = on;
     if (m->cloth) m->cloth->setFocus(on);

@@ -183,6 +183,20 @@ time the cloud's medians are noisy (the cape went from about 7.9 to
 60 fps frame are soucouyant's `kke_bench --filter cloth_` with
 KKE_CLOTH_FOCUS=0 and 1.
 
+**Worst frames.** What still costs is the half second of six passes a
+step that starts after any crossing is undone: on the cape a single fold
+flipping through is enough (cloud, per step: about 5 ms before, 30-80 ms
+for the next few updates). Starting them later or with fewer sub-steps
+was tried and lets layers through (three sheets over a ball: 92 edges
+through each other became 336-522), so the default stays.
+`RigidWorld::setClothSubsteps()` (the demo's "Sub-steps while undoing
+crossings") is the game setting for slower machines: at 3 the cape's p95
+step is about a third lower. Sub-steps now also stop as soon as nothing
+touches anything (a sheet thrown up again), instead of after half a
+second: there a 64 x 64 sheet's step went from about 8 ms back to 2.6 ms
+in the cloud. Making each pass cheaper (the cape's search looks at about
+16 grid entries for every pair it keeps) is the next lever.
+
 ### Clothes on a moving body
 
 A skinned character is thousands of triangles that change shape every
