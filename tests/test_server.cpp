@@ -750,6 +750,100 @@ TEST(DedicatedServer, VerifiedBoardsOnlyTakeRunsTheGameEarnsAgain) {
     for (const auto& f : std::filesystem::directory_iterator(c.saveDir + "/runs")) kept += f.path().extension() == ".kkereplay";
     EXPECT_EQ(kept, 3u);
 }
+
+TEST(RunSender, SendsARunOverUdpAndSaysHowItWent) {
+    // What a game does to send a time trial: its own connection, parts paced out, the verdict back.
+    ServerConfig c = testConfig("dedicated_run_sender");
+    c.roles = { "players", "leaderboard" };
+    c.game = "racegame";
+    c.maxPlayers = 4;
+    c.verify.command = { fakeVerifier(c.saveDir) };
+    c.verify.boards = { VerifiedBoard{ "kompas-oval", "finish.s0", 1000.0, true, { { "race", "oval/kompas/3" } } } };
+    EnetTransport udp;
+    std::unique_ptr<DedicatedServer> server;
+    for (uint16_t port = 47330; port < 47350 && !server; ++port) {
+        c.port = port;
+        auto s = std::make_unique<DedicatedServer>(c, udp);
+        std::vector<std::string> errors;
+        if (s->start(errors)) server = std::move(s);
+    }
+    ASSERT_TRUE(server) << "no free UDP port";
+    std::atomic<bool> stop{ false };
+    std::thread run([&] {
+        const auto t0 = std::chrono::steady_clock::now();
+        while (!stop) {
+            server->update(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    });
+    const std::string address = "127.0.0.1:" + std::to_string(c.port);
+    auto drive = [](RunSender& s, double seconds) {
+        const auto t0 = std::chrono::steady_clock::now();
+        std::vector<RunSender::State> seen;
+        for (double now = 0.0; s.busy() && now < seconds; now = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) {
+            s.update(now);
+            if (seen.empty() || seen.back() != s.state()) seen.push_back(s.state());
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return seen;
+    };
+    // Bad addresses and board names say so at once.
+    RunSender bad;
+    std::string why;
+    EXPECT_FALSE(bad.start("host:notaport", "racegame", "Ann", "kompas-oval", "x", &why));
+    EXPECT_NE(why.find("host:port"), std::string::npos) << why;
+    EXPECT_FALSE(bad.start(address, "racegame", "Ann", "Not A Board!", "x", &why));
+    EXPECT_NE(why.find("board name"), std::string::npos) << why;
+    EXPECT_EQ(bad.state(), RunSender::State::Idle);
+    EXPECT_EQ(bad.statusText(), "");
+    // An honest run, many parts long: connecting, sending, checking, verified with its place.
+    std::vector<kke::Replay::Claim> honest{ { 5, "race", "oval/kompas/3" } };
+    for (uint64_t f = 6; f < 100; ++f) honest.push_back({ f, "lap.s0", std::to_string(f) + ".5" });
+    honest.push_back({ 110, "finish.s0", "61.402" });
+    RunSender ann;
+    ASSERT_TRUE(ann.start(address, "racegame", "Ann", "kompas-oval", runText(honest), &why)) << why;
+    EXPECT_EQ(ann.state(), RunSender::State::Connecting);
+    EXPECT_NE(ann.statusText().find("Connecting"), std::string::npos);
+    const auto seen = drive(ann, 30.0);
+    ASSERT_EQ(ann.state(), RunSender::State::Verified) << ann.statusText();
+    EXPECT_NE(std::find(seen.begin(), seen.end(), RunSender::State::Sending), seen.end());
+    EXPECT_NE(std::find(seen.begin(), seen.end(), RunSender::State::Verifying), seen.end());
+    EXPECT_EQ(ann.result().score, 61402);
+    EXPECT_EQ(ann.statusText(), "Verified: place 1 on kompas-oval");
+    EXPECT_EQ(ann.board(), "kompas-oval");
+    // A doctored run is rejected, with the server's reason.
+    RunSender bob;
+    ASSERT_TRUE(bob.start(address, "racegame", "Bob", "kompas-oval", runText({ { 5, "race", "oval/kompas/3" }, { 50, "cheat", "1" }, { 110, "finish.s0", "12.000" } }), &why)) << why;
+    drive(bob, 30.0);
+    ASSERT_EQ(bob.state(), RunSender::State::Rejected) << bob.statusText();
+    EXPECT_NE(bob.statusText().find("Not verified: "), std::string::npos);
+    // A board this server doesn't verify is refused.
+    RunSender cat;
+    ASSERT_TRUE(cat.start(address, "racegame", "Cat", "other-board", runText(honest), &why)) << why;
+    drive(cat, 30.0);
+    EXPECT_EQ(cat.state(), RunSender::State::Refused) << cat.statusText();
+    EXPECT_NE(cat.statusText().find("Not sent: "), std::string::npos);
+    // Another game's server, or a wrong password, turns it away; cancel stops a send.
+    RunSender dee;
+    ASSERT_TRUE(dee.start(address, "othergame", "Dee", "kompas-oval", runText(honest), &why)) << why;
+    drive(dee, 30.0);
+    EXPECT_EQ(dee.state(), RunSender::State::Failed) << dee.statusText();
+    EXPECT_NE(dee.statusText().find("Not sent: "), std::string::npos);
+    RunSender eve;
+    ASSERT_TRUE(eve.start(address, "racegame", "Eve", "kompas-oval", runText(honest), &why)) << why;
+    eve.cancel();
+    EXPECT_EQ(eve.state(), RunSender::State::Idle);
+    stop = true;
+    run.join();
+    server->stop();
+    // Nobody answering: it gives up after connectTimeout.
+    RunSender far;
+    far.connectTimeout = 0.3;
+    ASSERT_TRUE(far.start(address, "racegame", "Far", "kompas-oval", runText(honest), &why)) << why;
+    drive(far, 5.0);
+    EXPECT_EQ(far.state(), RunSender::State::Failed);
+    EXPECT_NE(far.statusText().find("no answer"), std::string::npos) << far.statusText();
+}
 #endif
 
 

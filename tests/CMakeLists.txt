@@ -164,6 +164,7 @@ add_executable(kke_tests
     test_button_prompts.cpp
     test_ui_profile.cpp
     test_input_devices.cpp
+    test_input_devices_events.cpp
     test_floating_bodies.cpp
     test_audio.cpp
     test_engine_sound.cpp
@@ -245,7 +246,7 @@ target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}
 target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders") # test_gl_device.cpp
 # Same seed, same run: physics and Lua (docs/DETERMINISM.md).
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
-    target_sources(kke_tests PRIVATE test_determinism.cpp)
+    target_sources(kke_tests PRIVATE test_determinism.cpp test_script_terrain_world.cpp)
 endif()
 # The party game's show, glass and wire format (test_party.cpp).
 if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)

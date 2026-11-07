@@ -511,3 +511,119 @@ TEST(StateMachine, StopExitsEverythingAndStartBeginsAgain) {
     m.start();
     EXPECT_EQ(m.activePath(), "A");
 }
+
+// Every mistake a machine file can hold gets a sentence that says where and what.
+TEST(StateMachine, EveryJsonMistakeIsNamed) {
+    const std::pair<const char*, const char*> cases[] = {
+        { R"([1, 2])", "an object with \"states\"" },
+        { R"({ "states": [ 1 ] })", "a state is an object" },
+        { R"({ "states": [ { "name": "" } ] })", "needs a \"name\"" },
+        { R"({ "states": [ { "name": "A", "history": "sideways" } ] })", "history is \"none\"" },
+        { R"({ "states": [ { "name": "A", "anim": 3 } ] })", "anim is a name" },
+        { R"({ "states": [ { "name": "A", "anim": "idle", "fade": -1 } ] })", "fade is seconds" },
+        { R"({ "states": [ { "name": "A", "anim": "idle", "speed": "fast" } ] })", "speed is a number" },
+        { R"({ "states": [ { "name": "A", "tags": [ "x" ] } ] })", "tags is an object of texts" },
+        { R"({ "states": [ { "name": "A", "initial": 1, "states": [ { "name": "B" } ] } ] })", "initial is the name" },
+        { R"({ "states": [ { "name": "A", "on": [ "x" ] } ] })", "\"on\" maps an event" },
+        { R"({ "states": [ { "name": "A", "always": { "to": "A" } } ] })", "\"always\" is a list" },
+        { R"({ "states": [ { "name": "A", "states": { "name": "B" } } ] })", "\"states\" is a list" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": 5 } } } ] })", "the target is a state's name" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "key": 1 } } } ] })", "key is a blackboard name" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "key": "k", "op": ">" } } } ] })", "a compare needs a \"value\"" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "key": "k", "value": {} } } } ] })", "value is a number" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "op": ">", "value": 1 } } } ] })", "a compare needs a \"key\"" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "when": 3 } } } ] })", "when is the name of a condition" },
+        { R"({ "states": [ { "name": "A", "on": { "x": { "to": "A", "after": -2 } } } ] })", "after is seconds" },
+        { R"({ "states": [ { "name": "A", "on": { "x": 7 } } ] })", "a transition is a state's name or an object" },
+        { R"({ "history": "deep", "states": [ { "name": "A" } ] })", "history goes on a state" },
+        { R"({ "initial": 2, "states": [ { "name": "A" } ] })", "initial is the name of a top-level state" },
+        { R"({ "transitions": {}, "states": [ { "name": "A" } ] })", "\"transitions\" is a list" },
+        { R"({ "transitions": [ { "to": "A" } ], "states": [ { "name": "A" } ] })", "needs \"from\"" },
+        { R"({ "transitions": [ { "from": "Z", "to": "A" } ], "states": [ { "name": "A" } ] })", "there is no state 'Z'" },
+        { R"({ "transitions": [ { "from": "A", "event": "", "to": "A" } ], "states": [ { "name": "A" } ] })", "event is a name" },
+        { R"({ "machine": 1, "states": [ { "name": "A" } ] })", "unknown key 'machine'" },
+    };
+    for (const auto& [text, words] : cases) {
+        std::string error;
+        EXPECT_FALSE(Definition::fromJson(json::parse(text), error)) << text;
+        EXPECT_NE(error.find(words), std::string::npos) << text << "\n  said: " << error;
+    }
+    // Nested past the depth limit.
+    json deep = { { "name", "S0" } };
+    for (int i = 1; i <= Definition::kMaxDepth + 2; ++i) deep = { { "name", "S" + std::to_string(i) }, { "states", json::array({ deep }) } };
+    std::string error;
+    EXPECT_FALSE(Definition::fromJson(json{ { "states", json::array({ deep }) } }, error));
+    EXPECT_NE(error.find("nested too deep"), std::string::npos) << error;
+    // "from": "*" is anywhere; a machine-wide transition with an event works.
+    auto def = parse(R"({ "name": "m", "transitions": [ { "from": "*", "event": "reset", "to": "A" } ],
+                          "states": [ { "name": "A", "on": { "go": "B" } }, { "name": "B", "anim": "walk", "fade": 0.1, "speed": 2, "loop": false } ] })");
+    ASSERT_TRUE(def);
+    StateMachine m(def);
+    m.start();
+    m.send("go");
+    EXPECT_TRUE(m.isIn("B"));
+    m.send("reset");
+    EXPECT_TRUE(m.isIn("A"));
+    EXPECT_EQ(def->toJson()["states"][1]["speed"], 2.0); // round trips what it was given
+    EXPECT_EQ(def->toJson()["states"][1]["loop"], false);
+}
+
+// The C++ side: by-name helpers, and finalize() catching what code can get wrong.
+TEST(StateMachine, CodeBuiltMachinesAreCheckedWhenFinalized) {
+    auto def = std::make_shared<Definition>();
+    const StateId body = def->add("Body", kRoot, Kind::Compound);
+    EXPECT_NE(def->add("Idle", "Body"), kNoState);
+    EXPECT_NE(def->add("Hurt", "Body"), kNoState);
+    EXPECT_EQ(def->add("Lost", "Nowhere"), kNoState); // no such parent
+    EXPECT_GE(def->on("Idle", "hit", "Hurt"), 0);
+    const StateId idle = def->find("Body.Idle"), hurt = def->find("Hurt");
+    def->setHistory(body, History::Shallow);
+    def->setAnim(hurt, "flinch", 0.05f, false, 1.5f);
+    def->push(idle, "menu", hurt);
+    def->pop(hurt, "back");
+    std::string error;
+    ASSERT_TRUE(def->finalize(error)) << error;
+    EXPECT_EQ(def->state(hurt).anim, "flinch");
+    EXPECT_FALSE(def->state(hurt).loop);
+    StateMachine m(def);
+    m.start();
+    EXPECT_TRUE(m.send("menu"));
+    EXPECT_TRUE(m.isIn("Hurt"));
+    EXPECT_EQ(m.stackDepth(), 1u);
+    EXPECT_TRUE(m.send("back"));
+    EXPECT_TRUE(m.isIn("Idle"));
+
+    // A transition with no event and no condition would fire every step.
+    auto loop = std::make_shared<Definition>();
+    const StateId a = loop->add("A");
+    Transition t;
+    t.from = a;
+    t.to = a;
+    loop->add(t);
+    EXPECT_FALSE(loop->finalize(error));
+    EXPECT_NE(error.find("fire every step"), std::string::npos) << error;
+    // To a state that doesn't exist, and to the root.
+    auto bad = std::make_shared<Definition>();
+    const StateId b = bad->add("B");
+    Transition far;
+    far.from = b;
+    far.to = 42;
+    far.event = bad->eventId("x");
+    bad->add(far);
+    EXPECT_FALSE(bad->finalize(error));
+    EXPECT_NE(error.find("doesn't exist"), std::string::npos) << error;
+    auto rooted = std::make_shared<Definition>();
+    const StateId c = rooted->add("C");
+    rooted->on(c, "x", kRoot);
+    EXPECT_FALSE(rooted->finalize(error));
+    EXPECT_NE(error.find("root itself"), std::string::npos) << error;
+    // An empty machine, and a state made parallel that ended up with no children (a plain state then).
+    auto empty = std::make_shared<Definition>();
+    EXPECT_FALSE(empty->finalize(error));
+    EXPECT_NE(error.find("no states"), std::string::npos) << error;
+    auto lone = std::make_shared<Definition>();
+    const StateId p = lone->add("P");
+    lone->setKind(p, Kind::Parallel);
+    ASSERT_TRUE(lone->finalize(error)) << error;
+    EXPECT_EQ(lone->state(p).kind, Kind::Leaf);
+}

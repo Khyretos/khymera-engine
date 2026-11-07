@@ -1,0 +1,212 @@
+// terrain.* from Lua with a physics world: collision bodies, saving, erosion,
+// rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
+#include "kke/RigidWorld.h"
+#include "kke/ScriptTerrain.h"
+#include "kke/ScriptVM.h"
+#include "kke/Terrain.h"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <filesystem>
+#include <string>
+#include <thread>
+
+namespace {
+
+std::string lastError(const kke::ScriptVM& vm) { return vm.errors().empty() ? std::string() : vm.errors().back().message; }
+
+kke::RigidWorld::Settings single() {
+    kke::RigidWorld::Settings s;
+    s.threads = 0;
+    return s;
+}
+
+// Runs the test in a folder of its own: terrain.save writes terrain/<name>.kkterrain there.
+struct InTempDir {
+    std::filesystem::path before = std::filesystem::current_path();
+    std::filesystem::path dir;
+    explicit InTempDir(const char* name) : dir(std::filesystem::temp_directory_path() / name) {
+        std::filesystem::remove_all(dir);
+        std::filesystem::create_directories(dir);
+        std::filesystem::current_path(dir);
+    }
+    ~InTempDir() {
+        std::filesystem::current_path(before);
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+    }
+};
+
+} // namespace
+
+TEST(ScriptTerrain, CollisionFollowsEditsAfterTheDelay) {
+    kke::RigidWorld world(single());
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, &world);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true, rock = false, rockSlope = 2 })", "w.lua")) << lastError(vm);
+    // The body is there at once (the next line may place things on it), one heightfield.
+    const uint32_t first = st.collisionBody();
+    ASSERT_NE(first, kke::RigidWorld::kNoBody);
+    EXPECT_EQ(world.bodyCount(), 1u);
+    EXPECT_FALSE(st.terrain()->autoRock);
+    EXPECT_FLOAT_EQ(st.terrain()->rockSlope, 5.0f); // clamped to 5..89
+    // A brush stroke waits for the strokes to stop (collisionDelay) before the body is rebuilt.
+    ASSERT_TRUE(vm.runString("terrain.raise(Vec(0, 0, 0), 8, 3)", "w.lua")) << lastError(vm);
+    st.update(st.collisionDelay * 0.5f, glm::vec3(0.0f));
+    EXPECT_EQ(st.collisionBody(), first);
+    st.update(st.collisionDelay, glm::vec3(0.0f));
+    EXPECT_NE(st.collisionBody(), first);
+    EXPECT_EQ(world.bodyCount(), 1u); // the old one went
+    // A hole rebuilds at once (whatever stands there falls in now).
+    const uint32_t second = st.collisionBody();
+    ASSERT_TRUE(vm.runString("local n = terrain.hole(Vec(20, 0, 20), 3); assert(n > 0 and terrain.info().holes == n and terrain.isHole(20, 20))", "w.lua")) << lastError(vm);
+    EXPECT_NE(st.collisionBody(), second);
+    // terrain.remove takes the body away with the land.
+    ASSERT_TRUE(vm.runString("terrain.remove(); assert(not terrain.exists())", "w.lua")) << lastError(vm);
+    EXPECT_EQ(world.bodyCount(), 0u);
+}
+
+TEST(ScriptTerrain, SavedTerrainComesBackAndBadNamesAreRefused) {
+    InTempDir tmp("kke_script_terrain_save");
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        local none, why = terrain.save("early")
+        assert(none == nil and why:find("no terrain"), why)
+        assert(terrain.create{ size = 32, resolution = 33, seed = 3, height = 10,
+                               layers = { { color = Vec(0.1, 0.9, 0.1) }, nil, { color = Vec(0.4, 0.4, 0.4) } } })
+        terrain.raise(Vec(0, 0, 0), 4, 5)
+        h = terrain.height(0, 0)
+        local path = assert(terrain.save("island_1"))
+        assert(path == "terrain/island_1.kkterrain", path)
+        terrain.remove()
+        assert(terrain.create{ saved = "island_1" })
+        assert(math.abs(terrain.height(0, 0) - h) < 1e-4)
+        local missing, why2 = terrain.create{ saved = "nope" }
+        assert(missing == nil and why2:find("nope"), why2)
+    )", "w.lua")) << lastError(vm);
+    EXPECT_TRUE(std::filesystem::is_regular_file(tmp.dir / "terrain" / "island_1.kkterrain"));
+    EXPECT_FLOAT_EQ(st.terrain()->layers[0].color.g, 0.9f);
+    for (const char* bad : { "terrain.save('../up')", "terrain.save('a.b')", "terrain.save('')", "terrain.create{ saved = 'x/y' }" }) {
+        EXPECT_FALSE(vm.runString(bad, "w.lua")) << bad;
+        EXPECT_NE(lastError(vm).find("plain name"), std::string::npos) << bad << ": " << lastError(vm);
+    }
+}
+
+TEST(ScriptTerrain, ErosionRiversAndBiomesFromLua) {
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(terrain.create{ size = 128, resolution = 129, seed = 9, height = 30, ridged = true, octaves = 4, roughness = 0.45, feature = 60 })
+        local before = terrain.height(10, 10)
+        terrain.erode{ droplets = 4000, seed = 2, lifetime = 30, radius = 2, capacity = 4 }
+        terrain.erode() -- the defaults
+        changed = terrain.height(10, 10) ~= before
+        -- A river from the highest corner runs down; layer = false leaves the paint alone.
+        local best, top = nil, -1e9
+        for x = -60, 60, 10 do for z = -60, 60, 10 do
+            local y = terrain.height(x, z)
+            if y > top then best, top = Vec(x, y, z), y end
+        end end
+        local path = terrain.river{ source = best, width = 3, depth = 1, layer = "dirt", length = 400 }
+        assert(#path >= 2, #path)
+        assert(path[#path].y <= path[1].y + 1e-3)
+        local dry = terrain.river{ source = best, layer = false }
+        assert(#dry >= 1)
+        terrain.biomes{ seed = 4, scale = 0.01, blend = 2,
+            { layer = "snow", height = { 15, 1000 } },
+            { layer = 4, slope = { 35, 90 } },
+            { layer = "dirt", moisture = { 0.6, 1 } } }
+    )", "w.lua")) << lastError(vm);
+    EXPECT_FALSE(vm.runString("terrain.biomes{ seed = 1 }", "w.lua"));
+    EXPECT_NE(lastError(vm).find("at least one rule"), std::string::npos) << lastError(vm);
+    EXPECT_FALSE(vm.runString("terrain.biomes{ { layer = 'lava' } }", "w.lua"));
+    EXPECT_FALSE(vm.runString("terrain.erode()", "other.lua")); // not its terrain
+    EXPECT_NE(lastError(vm).find("belongs to w.lua"), std::string::npos) << lastError(vm);
+}
+
+TEST(ScriptTerrain, WaterWetsTheGroundUnderIt) {
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    EXPECT_EQ(st.waterAdded({ -5.0f, -5.0f }, { 5.0f, 5.0f }, 1.0f, [](const glm::vec2&, float&) { return false; }), 0u); // no terrain
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true })", "w.lua")) << lastError(vm);
+    // A pond at 0.5 m over flat ground at 0: everything inside is under water.
+    EXPECT_EQ(st.waterAdded({ -5.0f, -5.0f }, { 5.0f, 5.0f }, 1.0f,
+                            [](const glm::vec2& p, float& level) {
+                                level = 0.5f;
+                                return glm::length(p) < 4.0f;
+                            }),
+              0u); // nothing was scattered to take away
+    EXPECT_GT(st.terrain()->wetAt(0.0f, 0.0f), 0.5f);
+    EXPECT_EQ(st.terrain()->wetAt(25.0f, 25.0f), 0.0f);
+}
+
+TEST(ScriptTerrain, StreamedTilesLoadAroundTheCameraFromLua) {
+    kke::RigidWorld world(single());
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, &world);
+    st.bind(vm);
+    // What a stream refuses, as false and why.
+    ASSERT_TRUE(vm.runString(R"(
+        assert(terrain.streamInfo() == nil)
+        local function refused(t, words)
+            local ok, why = terrain.stream(t)
+            assert(ok == false and why:find(words, 1, true), tostring(why))
+        end
+        refused({ tile = 4 }, "8 to 8192")
+        refused({ tile = 64, resolution = 3 }, "resolution is")
+        refused({ tile = 64, resolution = 33, loadRadius = 0 }, "loadRadius")
+        refused({ tile = 64, resolution = 33, x = { -300, 300 }, z = { -300, 300 } }, "too many tiles")
+        refused({ tile = 64, resolution = 33, files = "../elsewhere" }, "relative path")
+    )", "w.lua")) << lastError(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(terrain.stream{ tile = 64, resolution = 33, base = 2, seed = 5, height = 12, feature = 120,
+                               octaves = 3, roughness = 0.5, ridged = false, x = { 2, -2 }, z = { -2, 2 },
+                               loadRadius = 70, unloadRadius = 90, requiredRadius = 20 })
+        -- Nothing is in yet: heights are nil, ground is unchanged.
+        local y, on = terrain.height(1, 1)
+        assert(y == nil and on == false)
+        assert(terrain.normal(1, 1) == nil)
+        assert(terrain.ground(Vec(1, 7, 1)).y == 7)
+    )", "w.lua")) << lastError(vm);
+    // Another script can't take it over, nor make a terrain beside it.
+    ASSERT_TRUE(vm.runString("local ok, why = terrain.stream{ tile = 64 }; assert(not ok and why:find('belongs to w.lua'))", "b.lua")) << lastError(vm);
+    EXPECT_FALSE(vm.runString("terrain.create{ flat = true }", "w.lua"));
+    EXPECT_NE(lastError(vm).find("streamed"), std::string::npos) << lastError(vm);
+    // Tiles load on worker threads; give them a few seconds at most.
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (std::chrono::steady_clock::now() < until) {
+        st.update(1.0f / 60.0f, glm::vec3(1.0f, 0.0f, 1.0f));
+        if (st.stream()->ready() && st.streamedTiles() >= 4) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    ASSERT_GE(st.streamedTiles(), 4u);
+    EXPECT_EQ(world.bodyCount(), st.streamedTiles()); // a heightfield per tile
+    ASSERT_TRUE(vm.runString(R"(
+        local info = terrain.streamInfo()
+        assert(info.ready and info.loaded >= 4 and info.progress == 1, info.loaded)
+        assert(#info.tiles == info.loaded)
+        local y, on = terrain.height(Vec(1, 0, 1))
+        assert(on and y > -50 and y < 50, tostring(y))
+        assert(terrain.normal(1, 1).y > 0)
+        assert(math.abs(terrain.ground(Vec(1, 99, 1)).y - y) < 1e-4)
+    )", "w.lua")) << lastError(vm);
+    // Moving far away lets the near tiles go, and their bodies with them.
+    for (int i = 0; i < 600 && st.streamedTiles() > 0 && st.stream()->tilesLoaded() > 0; ++i) {
+        st.update(1.0f / 60.0f, glm::vec3(1000.0f, 0.0f, 1000.0f));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    EXPECT_EQ(world.bodyCount(), st.streamedTiles());
+    // Only the owner stops it.
+    ASSERT_TRUE(vm.runString("terrain.streamStop()", "b.lua"));
+    EXPECT_NE(st.stream(), nullptr);
+    ASSERT_TRUE(vm.runString("terrain.streamStop(); assert(terrain.streamInfo() == nil)", "w.lua")) << lastError(vm);
+    EXPECT_EQ(world.bodyCount(), 0u);
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ flat = true, size = 16, resolution = 17 })", "w.lua")) << lastError(vm);
+    ASSERT_TRUE(vm.runString("local ok, why = terrain.stream{ tile = 64 }; assert(not ok and why:find('one or the other'))", "w.lua")) << lastError(vm);
+}
