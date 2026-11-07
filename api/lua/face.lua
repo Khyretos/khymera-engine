@@ -3,50 +3,58 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Facial animation on a skinned model's blend shapes (kke/FaceRig.h, docs/FACIAL_ANIMATION.md).
+--- Ask for an expression ("happy", "angry"), a mouth shape ("aa") or a line of speech and the
+--- face eases there: emotions in about a quarter of a second, mouths and blinks faster. Blend
+--- shape names are recognised in the common rigs (ARKit, VRM, VRoid, Oculus visemes). It blinks
+--- by itself. Works on models a script spawned.
 face = {}
 
----
----@param arg1 any
----@param arg2? boolean
-function face.autoBlink(arg1, arg2) end
+--- Off for a stare, or a face asleep.
+---@param inst InstanceId The model
+---@param on boolean Blinks by itself
+function face.autoBlink(inst, on) end
 
----
-function face.blink() end
+--- Besides the automatic blinking.
+---@param inst InstanceId The model
+function face.blink(inst) end
 
----
-function face.clear() end
+--- Every expression, morph and mouth shape eases back to 0.
+---@param inst InstanceId The model
+function face.clear(inst) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3? number
----@return boolean
-function face.expression(arg1, arg2, arg3) end
+--- Several expressions mix; set one to 0 to let it go.
+---@param inst InstanceId The model
+---@param name string From face.expressions
+---@param weight? number 0..1 (default 1)
+---@return boolean ok The model can do it
+function face.expression(inst, name, weight) end
 
----
----@return any
-function face.expressions() end
+--- The expressions and mouth shapes its blend shapes allow.
+---@param inst InstanceId A model this script spawned
+---@return string[] names Expression names
+function face.expressions(inst) end
 
----
----@param arg1 any
----@param arg2 number
-function face.level(arg1, arg2) end
+--- For voice chat or audio with no text.
+---@param inst InstanceId The model
+---@param level number 0 silent, 1 loud
+function face.level(inst, level) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3 number
----@return boolean
-function face.morph(arg1, arg2, arg3) end
+--- For shapes no expression covers.
+---@param inst InstanceId The model
+---@param name string A blend shape
+---@param weight number 0..1
+---@return boolean ok The model has it
+function face.morph(inst, name, weight) end
 
----
----@return any
-function face.morphs() end
+--- For face.morph.
+---@param inst InstanceId A model this script spawned
+---@return string[] names Blend shape names
+function face.morphs(inst) end
 
----
----@param arg1 any
----@param arg2 string
----@param arg3 number
-function face.say(arg1, arg2, arg3) end
+--- Use the line's audio length for the seconds.
+---@param inst InstanceId The model
+---@param text string What is said
+---@param seconds number How long
+function face.say(inst, text, seconds) end
 

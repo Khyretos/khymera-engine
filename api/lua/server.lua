@@ -3,33 +3,35 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- What only a dedicated server's scripts can do (docs/SERVER_HOSTING.md). Players are numbered
+--- 1..255 as the PlayerJoin hook gives them. server.score and server.top exist only when the
+--- server keeps leaderboards.
 server = {}
 
----
----@param arg1 integer
----@param arg2? string
----@return boolean
-function server.kick(arg1, arg2) end
+--- The player sees the reason.
+---@param player integer 1..255
+---@param reason? string Default "kicked by the server"
+---@return boolean ok There was such a player
+function server.kick(player, reason) end
 
----
----@return string
+--- Set in the server's config.
+---@return string name The server's name
 function server.name() end
 
----
----@param arg1 string
-function server.say(arg1) end
+--- Up to 512 bytes; longer text is cut.
+---@param text string The message
+function server.say(text) end
 
----
----@param arg1 string
----@param arg2 string
----@param arg3 number
----@return boolean
-function server.score(arg1, arg2, arg3) end
+--- A shared leaderboard hears of it only once the script's call succeeded.
+---@param board string The board's name
+---@param player integer|string A player here, or a name
+---@param score integer A whole number
+---@return boolean in It is on the board
+function server.score(board, player, score) end
 
----
----@param arg1 string
----@param arg2? integer
----@return any
-function server.top(arg1, arg2) end
+--- n is 1..100.
+---@param board string The board's name
+---@param n? integer How many (default 10)
+---@return table[] list {name, score} each
+function server.top(board, n) end
 

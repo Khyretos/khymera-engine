@@ -3,58 +3,72 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Pathfinding ("Finding the way" below): `build({radius, height, climb, slope, cell, tile, dynamic})` → true, info, `path(from, to)` → points, partial, `walkable(from, to)`, `nearest(pos [, reach])`, `move(from, to)`, `random(centre, radius)`, `obstacle{pos, size, yaw}` or `{pos, radius, height}` → id, `remove(id)`, `ready()`
+--- Navigation (Recast/Detour, kke/ai/NavMesh.h, docs/AI.md "Navigation"). nav.build makes a
+--- navmesh from every static body in the level (scenes, terrain, physics.box{static = true});
+--- then paths go round walls, climb steps, take jumps and ladders you link, and avoid
+--- obstacles you add while the game runs. Ground can cost more (mud, water) so paths prefer
+--- roads. Everything but nav.build and nav.cost needs a navmesh.
 nav = {}
 
----
----@param opts? {areas?: any, dynamic?: boolean, links?: any}
----@return any
+--- The agent's size decides where it fits. info is {polygons, triangles, tiles, ms, links}.
+--- Building again replaces the mesh (and the crowd on it). areas give ground a name for
+--- nav.cost; links are jumps, ladders and drops.
+---@param opts? {radius?: number, height?: number, climb?: number, slope?: number, cell?: number, tile?: number, dynamic?: boolean, areas?: table[], links?: table[]} The agent and the mesh
+---@return boolean|nil ok true when built
+---@return table|string info {polygons, triangles, tiles, ms, links}, or why not
 function nav.build(opts) end
 
----
----@param arg1 string
----@param arg2 number
-function nav.cost(arg1, arg2) end
+--- Areas are named in nav.build's areas. Can be set before or after building.
+---@param area string The area's name
+---@param cost number 0.01..10000
+function nav.cost(area, cost) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@return Vec
-function nav.move(arg1, arg2) end
+--- Like walking into a wall at an angle; for moving a character by hand.
+---@param from Vec On the mesh
+---@param to Vec Where it wants to be
+---@return Vec pos Where it ends up
+function nav.move(from, to) end
 
----
----@param arg1 Vec
----@param arg2? number
----@return Vec
-function nav.nearest(arg1, arg2) end
+--- For snapping a click or a spawn point onto walkable ground.
+---@param pos Vec A point
+---@param reach? number Metres to look (default 2)
+---@return Vec|nil point On the mesh, or nil
+function nav.nearest(pos, reach) end
 
----
----@param opts {height?: number, pos?: Vec, radius?: number, size?: any, yaw?: number}
----@return any
+--- A box {pos (its middle), size, yaw degrees} or a post {pos (its foot), radius, height}. Needs
+--- a dynamic navmesh. 256 per script (ScriptModule::maxNavObstaclesPerScript).
+---@param opts {pos?: Vec, size?: Vec, yaw?: number, radius?: number, height?: number} The obstacle
+---@return integer|nil id For nav.remove
+---@return string|nil reason Why it was refused
 function nav.obstacle(opts) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@return any
-function nav.path(arg1, arg2) end
+--- The second result is true when it only gets close (the goal can't be reached); the third
+--- lists the corners where a link (jump, ladder) starts, which ends at the next corner.
+---@param from Vec Start
+---@param to Vec Goal
+---@return Vec[]|nil points Corners, start to goal
+---@return boolean|string partial Only gets close (or why there's no path)
+---@return integer[] links Corner numbers where links start
+function nav.path(from, to) end
 
----
----@param arg1 Vec
----@param arg2 number
----@return Vec
-function nav.random(arg1, arg2) end
+--- The same points every run (seeded), so replays and bots stay the same.
+---@param centre Vec Around here
+---@param radius number Metres, 0.1..500
+---@return Vec|nil point A point, or nil
+function nav.random(centre, radius) end
 
----
----@return boolean
+--- After a nav.build that worked.
+---@return boolean ready A navmesh exists
 function nav.ready() end
 
----
-function nav.remove() end
+--- Paths can go through again from the next frame.
+---@param id integer From nav.obstacle
+function nav.remove(id) end
 
----
----@param arg1 Vec
----@param arg2 Vec
----@return any
-function nav.walkable(arg1, arg2) end
+--- The fraction is 0..1 of the way.
+---@param from Vec Start
+---@param to Vec End
+---@return boolean clear The whole way
+---@return number fraction How far it gets, 0..1
+function nav.walkable(from, to) end
 

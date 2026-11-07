@@ -1,198 +1,129 @@
 table: net
-module: ''
-tip: ''
-doc: '`role()` (`"offline"`, `"host"`, `"client"`), `isServer()`, `connected()`, `playerId()`, `players()` → `{
-  {id, name}, ... }`, `send(name, data)`: from a client to the host, from the host to every client; `data` is nil,
-  a boolean, number, string or a table of those (about 500 bytes encoded, one network event); `call(name, data [,
-  function(ok, answer) end])` → sent? and `handle(name, function(data, from) end)`: a question to the host and its
-  answer ("Calls" below); `table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`,
-  `:rows()`, `:count()`, `:clear()`) and `watch(name [, filter] [, function(event, key, row, old) end])` → a view
-  (`:rows()`, `:get(key)`, `:ready()`, `:count()`, `:stop()`) ("Synced tables" below)'
+module: ScriptModule
+tip: Multiplayer - messages, calls the server answers, synced tables, groups (rooms).
+doc: |
+  Networking for scripts (docs/NETWORKING.md, docs/SCRIPTING.md "Online"). Scripts whose file
+  starts with sv_ run where the game's truth is kept (the host, or kke_server); the others run on
+  every player's machine. net.send passes messages (the NetMessage hook gets them), net.call asks
+  the server and gets exactly one answer later, synced tables share state everyone watches, and
+  groups split one server into rooms. Messages are plain values, about 400 bytes encoded. The
+  same code works offline: the sv_ scripts then run on this machine.
+page: docs/SCRIPTING.md
 functions:
-- name: call
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: any
-    doc: ''
-  - name: arg3
-    type: function
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`call(name, data [, function(ok, answer) end])` → sent? and'
-  errors_seen:
-  - 'net.call: %s'
-  source: engine/src/ScriptCalls.cpp:91
-- name: connected
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`connected()`'
-  source: engine/src/modules/ScriptBindings.cpp:1137
-- name: group
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1169
-- name: handle
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: function
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`handle(name, function(data, from) end)`: a question to the host and its answer ("Calls" below)'
-  source: engine/src/ScriptCalls.cpp:120
-- name: isServer
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`isServer()`'
-  source: engine/src/modules/ScriptBindings.cpp:1136
-- name: playerId
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`playerId()`'
-  source: engine/src/modules/ScriptBindings.cpp:1138
-- name: players
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`players()` → `{ {id, name}, ... }`'
-  source: engine/src/modules/ScriptBindings.cpp:1140
 - name: role
-  tip: ''
-  doc: ''
+  tip: How this machine plays - "offline", "host", "client" or "server".
+  doc: '"server" in a dedicated kke_server.'
   params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`role()` (`"offline"`, `"host"`, `"client"`)'
-  source: engine/src/modules/ScriptBindings.cpp:1132
+  returns: [{name: role, type: string, doc: "\"offline\", \"host\", \"client\" or \"server\""}]
+- name: isServer
+  tip: True where the game's truth is kept (offline, host or server).
+  doc: Only there can synced tables change.
+  params: []
+  returns: [{name: yes, type: boolean, doc: "This machine decides"}]
+- name: connected
+  tip: True while connected to a game (or, on a server, while it runs).
+  doc: Offline it is false.
+  params: []
+  returns: [{name: connected, type: boolean, doc: "Online"}]
+- name: playerId
+  tip: This machine's player id (1..255; 0 on a dedicated server).
+  doc: The id the other players' net.players() lists for you.
+  params: []
+  returns: [{name: id, type: integer, doc: "The player id"}]
+- name: players
+  tip: The other players, {id, name} each (on a server also pos).
+  doc: Not including this machine's player.
+  params: []
+  returns: [{name: list, type: "table[]", doc: "{id, name, pos} each"}]
 - name: send
-  tip: ''
-  doc: ''
+  tip: Sends a named message - client to host, host or server to every player (or one).
+  doc: |
+    The receiver's scripts get the NetMessage hook (name, data, from). The name is 1..64
+    characters; data is plain values (no functions). Returns false when not connected. Inside a
+    net.handle that fails, its sends are not sent. On a server a third argument sends to one
+    player.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`send(name, data)`: from a client to the host, from the host to every client; `data` is nil, a
-    boolean, number, string or a table of those (about 500 bytes encoded, one network event)'
-  errors_seen:
-  - 'net.send: the name must be 1-64 characters'
-  - 'net.send: %s'
-  source: engine/src/modules/ScriptBindings.cpp:1194
-- name: setGroup
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1165
-- name: showGroups
-  tip: ''
-  doc: ''
+  - {name: name, type: string, doc: "The message's name"}
+  - {name: data, type: any, doc: "Plain values: numbers, text, booleans, Vec, tables of them"}
+  - {name: player, type: integer, optional: true, doc: "Server only: to this player"}
+  returns: [{name: sent, type: boolean, doc: "It was sent"}]
+  errors: ["the name must be 1-64 characters", "the value is too big or has a function"]
+  example: net.send("court", {court = 3, players = {"Kees", "Ann"}})
+- name: call
+  tip: Asks the server something; the callback gets exactly one answer later (ok, answer).
+  doc: |
+    ok is true with what the handler returned, or false with why: its own reason, no handler,
+    the handler failed, the server is busy, no answer in 10 s, or the connection went. Returns
+    false and never answers when it can't be sent. 64 calls can wait at once.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1173
-- name: solid
-  tip: ''
-  doc: ''
+  - {name: name, type: string, doc: "The handler's name"}
+  - {name: data, type: any, doc: "Plain values"}
+  - {name: fn, type: function, optional: true, doc: "fn(ok, answer)"}
+  returns: [{name: sent, type: boolean, doc: "It was sent"}]
+  example: |
+    net.call("join_court", {court = 3}, function(ok, answer)
+      if ok then print("my seat:", answer.seat) else print("no:", answer) end
+    end)
+- name: handle
+  tip: Answers net.call by name (in an sv_ script); nil removes the handler.
+  doc: |
+    fn(data, from) returns the answer, or nil and why. When it refuses or fails, what it sent,
+    saved and changed in synced tables is undone (on kke_server also spawns, kicks and scores).
+    One handler per name.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
+  - {name: name, type: string, doc: "The call's name"}
+  - {name: fn, type: function|nil, doc: "fn(data, from) -> answer, or nil and why"}
   returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1187
+  example: net.handle("join_court", function(data, from) return {seat = 1} end)
 - name: table
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`,
-    `:rows()`, `:count()`, `:clear()`) and'
-  errors_seen:
-  - 'net.table: a name is 1-%d characters'
-  - 'net.table: only the host or server keeps synced tables (players watch them with net.watch)'
-  source: engine/src/ScriptTables.cpp:199
+  tip: A synced table everyone can watch (sv_ scripts only); rows with :set, :get, :remove.
+  doc: |
+    Keys are whole numbers or text, a row is plain values. Watchers get the rows once, then only
+    the changes, once a frame. Only where the sv_ scripts run can it change.
+  params: [{name: name, type: string, doc: "The table's name"}]
+  returns: [{name: tbl, type: table, doc: "The synced table"}]
+  errors: ["only the host or server keeps synced tables (players watch them with net.watch)"]
+  example: |
+    local courts = net.table("courts")
+    courts:set(3, {court = 3, score = "0-0"})
 - name: watch
-  tip: ''
-  doc: ''
+  tip: Watches a synced table's rows (with a filter); the callback gets each change.
+  doc: |
+    fn(event, key, row, old) with event "insert", "update", "delete", "ready" (the first rows
+    are in) or "error". A filter {court = 3} keeps the rows whose fields are equal. The view's
+    :rows() and :get(key) read its copy.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`watch(name [, filter] [, function(event, key, row, old) end])` → a view (`:rows()`, `:get(key)`,
-    `:ready()`, `:count()`, `:stop()`) ("Synced tables" below)'
-  errors_seen:
-  - 'net.watch: a filter is { field = value } with plain values (numbers, text, true/false)'
-  - 'net.watch: the second argument is a filter table or the callback'
-  - 'net.watch: ''%s'' isn''t a table name, or the filter has more than %d fields'
-  source: engine/src/ScriptTables.cpp:215
+  - {name: name, type: string, doc: "The table's name"}
+  - {name: filter, type: table, optional: true, doc: "{field = value}"}
+  - {name: fn, type: function, optional: true, doc: "fn(event, key, row, old)"}
+  returns: [{name: view, type: table, doc: "The view"}]
+  errors: ["a filter is { field = value } with plain values", "isn't a table name, or the filter has too many fields"]
+- name: setGroup
+  tip: Puts a player in a group (a room, a court); host or server only.
+  doc: A player is sent the players and bodies of their group and the ones they show. 0 is the default group.
+  params:
+  - {name: player, type: integer, doc: "The player"}
+  - {name: group, type: integer, doc: "0..65535"}
+  returns: []
+  errors: ["only the host puts players in groups", "a group is 0 to 65535"]
+- name: group
+  tip: The group a player is in (0 by default).
+  doc: Readable everywhere.
+  params: [{name: player, type: integer, doc: "The player"}]
+  returns: [{name: group, type: integer, doc: "0..65535"}]
+- name: showGroups
+  tip: Lets a player also see other groups (a spectator watching court 3); host or server only.
+  doc: A list of up to 64 groups; nil shows only their own.
+  params:
+  - {name: player, type: integer, doc: "The player"}
+  - {name: groups, type: "integer[]", optional: true, doc: "Groups to see"}
+  returns: []
+  errors: ["only the host puts players in groups", "a group is 0 to 65535"]
+- name: solid
+  tip: Whether a player has a body in the server's physics (spectators walk through the ball).
+  doc: Host or server only.
+  params:
+  - {name: player, type: integer, doc: "The player"}
+  - {name: solid, type: boolean, doc: "true: collides"}
+  returns: []
+  errors: ["only the host puts players in groups"]

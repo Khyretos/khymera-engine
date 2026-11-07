@@ -3,72 +3,92 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- `role()` (`"offline"`, `"host"`, `"client"`), `isServer()`, `connected()`, `playerId()`, `players()` → `{ {id, name}, ... }`, `send(name, data)`: from a client to the host, from the host to every client; `data` is nil, a boolean, number, string or a table of those (about 500 bytes encoded, one network event); `call(name, data [, function(ok, answer) end])` → sent? and `handle(name, function(data, from) end)`: a question to the host and its answer ("Calls" below); `table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`, `:rows()`, `:count()`, `:clear()`) and `watch(name [, filter] [, function(event, key, row, old) end])` → a view (`:rows()`, `:get(key)`, `:ready()`, `:count()`, `:stop()`) ("Synced tables" below)
+--- Networking for scripts (docs/NETWORKING.md, docs/SCRIPTING.md "Online"). Scripts whose file
+--- starts with sv_ run where the game's truth is kept (the host, or kke_server); the others run on
+--- every player's machine. net.send passes messages (the NetMessage hook gets them), net.call asks
+--- the server and gets exactly one answer later, synced tables share state everyone watches, and
+--- groups split one server into rooms. Messages are plain values, about 400 bytes encoded. The
+--- same code works offline: the sv_ scripts then run on this machine.
 net = {}
 
----
----@param arg1 any
----@param arg2 any
----@param arg3 function
----@return boolean
-function net.call(arg1, arg2, arg3) end
+--- ok is true with what the handler returned, or false with why: its own reason, no handler,
+--- the handler failed, the server is busy, no answer in 10 s, or the connection went. Returns
+--- false and never answers when it can't be sent. 64 calls can wait at once.
+---@param name string The handler's name
+---@param data any Plain values
+---@param fn? function fn(ok, answer)
+---@return boolean sent It was sent
+function net.call(name, data, fn) end
 
----
----@return boolean
+--- Offline it is false.
+---@return boolean connected Online
 function net.connected() end
 
----
----@param arg1 integer
----@return integer
-function net.group(arg1) end
+--- Readable everywhere.
+---@param player integer The player
+---@return integer group 0..65535
+function net.group(player) end
 
----
----@param arg1 any
----@param arg2 function
-function net.handle(arg1, arg2) end
+--- fn(data, from) returns the answer, or nil and why. When it refuses or fails, what it sent,
+--- saved and changed in synced tables is undone (on kke_server also spawns, kicks and scores).
+--- One handler per name.
+---@param name string The call's name
+---@param fn function|nil fn(data, from) -> answer, or nil and why
+function net.handle(name, fn) end
 
----
----@return boolean
+--- Only there can synced tables change.
+---@return boolean yes This machine decides
 function net.isServer() end
 
----
----@return integer
+--- The id the other players' net.players() lists for you.
+---@return integer id The player id
 function net.playerId() end
 
----
----@return any
+--- Not including this machine's player.
+---@return table[] list {id, name, pos} each
 function net.players() end
 
----
----@return string
+--- "server" in a dedicated kke_server.
+---@return string role "offline", "host", "client" or "server"
 function net.role() end
 
----
----@param arg1 string
----@return boolean
-function net.send(arg1) end
+--- The receiver's scripts get the NetMessage hook (name, data, from). The name is 1..64
+--- characters; data is plain values (no functions). Returns false when not connected. Inside a
+--- net.handle that fails, its sends are not sent. On a server a third argument sends to one
+--- player.
+---@param name string The message's name
+---@param data any Plain values: numbers, text, booleans, Vec, tables of them
+---@param player? integer Server only: to this player
+---@return boolean sent It was sent
+function net.send(name, data, player) end
 
----
-function net.setGroup() end
+--- A player is sent the players and bodies of their group and the ones they show. 0 is the default group.
+---@param player integer The player
+---@param group integer 0..65535
+function net.setGroup(player, group) end
 
----
----@param arg1 any
----@param arg2 table
-function net.showGroups(arg1, arg2) end
+--- A list of up to 64 groups; nil shows only their own.
+---@param player integer The player
+---@param groups? integer[] Groups to see
+function net.showGroups(player, groups) end
 
----
----@param arg1 any
----@param arg2? boolean
-function net.solid(arg1, arg2) end
+--- Host or server only.
+---@param player integer The player
+---@param solid boolean true: collides
+function net.solid(player, solid) end
 
----
----@param arg1 string
----@return any
-function net.table(arg1) end
+--- Keys are whole numbers or text, a row is plain values. Watchers get the rows once, then only
+--- the changes, once a frame. Only where the sv_ scripts run can it change.
+---@param name string The table's name
+---@return table tbl The synced table
+function net.table(name) end
 
----
----@param arg1 string
----@param arg2? table
----@return any
-function net.watch(arg1, arg2) end
+--- fn(event, key, row, old) with event "insert", "update", "delete", "ready" (the first rows
+--- are in) or "error". A filter {court = 3} keeps the rows whose fields are equal. The view's
+--- :rows() and :get(key) read its copy.
+---@param name string The table's name
+---@param filter? table {field = value}
+---@param fn? function fn(event, key, row, old)
+---@return table view The view
+function net.watch(name, filter, fn) end
 

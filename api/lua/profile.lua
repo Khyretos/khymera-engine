@@ -3,46 +3,55 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- The profiler ([PROFILING.md](PROFILING.md)): `capture([seconds, path])` records zones, frame times, GPU time and memory to a trace file Perfetto opens and returns its path (or nil and why), `stop()` ends one now, `active()`; `push(name)` / `pop()` put a zone round part of your script; `modules([limit])` → the slowest modules' CPU ms, `{name=, avg=, max=, last=}`; `frame()` → average and worst frame ms.
+--- The profiler (kke/Profiler.h, docs/PROFILING.md). Read where the frame's time goes (CPU by
+--- module, GPU by pass, averages over the last 120 frames, in milliseconds), mark your own script's
+--- zones, and record a trace that Perfetto (ui.perfetto.dev) opens. At 60 fps a frame has 16.7 ms.
 profile = {}
 
----
----@return boolean
+--- Between profile.capture and its end.
+---@return boolean active Recording
 function profile.active() end
 
----
----@param arg1? boolean
----@return any
-function profile.allocations(arg1) end
+--- Counting costs a little, so it is off until profile.allocations(true). Averages over 120
+--- frames; the second result lists up to 16 modules as {name, count, bytes}.
+---@param on? boolean Turn counting on or off
+---@return table frame {count, bytes, worst}
+---@return table[] modules {name, count, bytes} each
+function profile.allocations(on) end
 
----
----@param arg1? number
----@param arg2? string
----@return string
-function profile.capture(arg1, arg2) end
+--- Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).
+---@param seconds? number 0..600 (default 5)
+---@param path? string Where to write it (default a new file)
+---@return string|nil path The trace file
+---@return string|nil reason Why not
+function profile.capture(seconds, path) end
 
----
----@return number
+--- The GPU frame comes a few frames late and is nil until the GPU has timed one.
+---@return number avg Average ms over 120 frames
+---@return number worst Worst ms
+---@return number last The last frame's ms
+---@return number|nil gpu The GPU's ms, or nil
 function profile.frame() end
 
----
----@param arg1? integer
----@return any
-function profile.gpu(arg1) end
+--- Over the last 120 frames; empty where the GPU can't time passes. limit is 1..64.
+---@param limit? integer How many (default 8)
+---@return table[] list {name = "Water.render", avg, max, last} each
+function profile.gpu(limit) end
 
----
----@param arg1? integer
----@return any
-function profile.modules(arg1) end
+--- Over the last 120 frames. limit is 1..64 (8 by default).
+---@param limit? integer How many (default 8)
+---@return table[] list {name = "Physics.update", avg, max, last} each
+function profile.modules(limit) end
 
----
+--- Every push needs its pop in the same frame.
 function profile.pop() end
 
----
----@param arg1 string
-function profile.push(arg1) end
+--- Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name".
+---@param name string The zone's name
+function profile.push(name) end
 
----
----@return string
+--- Without a capture running there is nothing to save.
+---@return string|nil path The trace file
+---@return string|nil reason Why not
 function profile.stop() end
 

@@ -1,117 +1,71 @@
 table: face
-module: ''
-tip: ''
-doc: ''
+module: ScriptBindings
+tip: Faces - expressions, lip sync from text or a voice's loudness, and blinking.
+doc: |
+  Facial animation on a skinned model's blend shapes (kke/FaceRig.h, docs/FACIAL_ANIMATION.md).
+  Ask for an expression ("happy", "angry"), a mouth shape ("aa") or a line of speech and the
+  face eases there: emotions in about a quarter of a second, mouths and blinks faster. Blend
+  shape names are recognised in the common rigs (ARKit, VRM, VRoid, Oculus visemes). It blinks
+  by itself. Works on models a script spawned.
+page: docs/FACIAL_ANIMATION.md
 functions:
-- name: autoBlink
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:513
-- name: blink
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:508
-- name: clear
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:517
-- name: expression
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:486
 - name: expressions
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:462
-- name: level
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:504
-- name: morph
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:492
+  tip: What this model's face can do ({"happy", "blink", "aa", ...}).
+  doc: The expressions and mouth shapes its blend shapes allow.
+  params: [{name: inst, type: InstanceId, doc: "A model this script spawned"}]
+  returns: [{name: names, type: "string[]", doc: "Expression names"}]
 - name: morphs
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:474
-- name: say
-  tip: ''
-  doc: ''
+  tip: The model's blend shapes by their own names ({"smile", "jawOpen", ...}).
+  doc: For face.morph.
+  params: [{name: inst, type: InstanceId, doc: "A model this script spawned"}]
+  returns: [{name: names, type: "string[]", doc: "Blend shape names"}]
+- name: expression
+  tip: Eases the face to an expression ("happy", 0..1); false when the model can't do it.
+  doc: Several expressions mix; set one to 0 to let it go.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: name, type: string, doc: "From face.expressions"}
+  - {name: weight, type: number, optional: true, doc: "0..1 (default 1)"}
+  returns: [{name: ok, type: boolean, doc: "The model can do it"}]
+  example: face.expression(hero, "happy", 0.8)
+- name: morph
+  tip: Sets one blend shape directly (any spelling of its name), 0..1; false if there is none.
+  doc: For shapes no expression covers.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: name, type: string, doc: "A blend shape"}
+  - {name: weight, type: number, doc: "0..1"}
+  returns: [{name: ok, type: boolean, doc: "The model has it"}]
+- name: say
+  tip: Moves the mouth through the vowels of a text for some seconds (lip sync without audio).
+  doc: Use the line's audio length for the seconds.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: text, type: string, doc: "What is said"}
+  - {name: seconds, type: number, doc: "How long"}
   returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:498
+  example: face.say(hero, "Welcome to the village!", 2.4)
+- name: level
+  tip: The mouth follows a voice's loudness, 0..1 (call it every frame while it talks).
+  doc: For voice chat or audio with no text.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: level, type: number, doc: "0 silent, 1 loud"}
+  returns: []
+- name: blink
+  tip: Blinks once now.
+  doc: Besides the automatic blinking.
+  params: [{name: inst, type: InstanceId, doc: "The model"}]
+  returns: []
+- name: autoBlink
+  tip: Turns the automatic blinking on or off (on by default).
+  doc: Off for a stare, or a face asleep.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: on, type: boolean, doc: "Blinks by itself"}
+  returns: []
+- name: clear
+  tip: Puts the face back to neutral.
+  doc: Every expression, morph and mouth shape eases back to 0.
+  params: [{name: inst, type: InstanceId, doc: "The model"}]
+  returns: []

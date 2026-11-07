@@ -1,192 +1,124 @@
 table: nav
-module: ''
-tip: ''
-doc: 'Pathfinding ("Finding the way" below): `build({radius, height, climb, slope, cell, tile, dynamic})` → true,
-  info, `path(from, to)` → points, partial, `walkable(from, to)`, `nearest(pos [, reach])`, `move(from, to)`, `random(centre,
-  radius)`, `obstacle{pos, size, yaw}` or `{pos, radius, height}` → id, `remove(id)`, `ready()`'
+module: ScriptModule
+tip: Pathfinding - a navmesh from the level, paths, area costs, links and moving obstacles.
+doc: |
+  Navigation (Recast/Detour, kke/ai/NavMesh.h, docs/AI.md "Navigation"). nav.build makes a
+  navmesh from every static body in the level (scenes, terrain, physics.box{static = true});
+  then paths go round walls, climb steps, take jumps and ladders you link, and avoid
+  obstacles you add while the game runs. Ground can cost more (mud, water) so paths prefer
+  roads. Everything but nav.build and nav.cost needs a navmesh.
+page: docs/AI.md
 functions:
 - name: build
-  tip: ''
-  doc: ''
+  tip: Builds the navmesh from the level's static bodies; returns true and info, or nil and why.
+  doc: |
+    The agent's size decides where it fits. info is {polygons, triangles, tiles, ms, links}.
+    Building again replaces the mesh (and the crowd on it). areas give ground a name for
+    nav.cost; links are jumps, ladders and drops.
   params:
   - name: opts
     type: table
-    doc: ''
-    fields:
-    - name: areas
-      type: any
-      optional: true
-      doc: ''
-    - name: dynamic
-      type: boolean
-      optional: true
-      doc: ''
-    - name: links
-      type: any
-      optional: true
-      doc: ''
     optional: true
+    doc: "The agent and the mesh"
+    fields:
+    - {name: radius, type: number, optional: true, default: "0.35", doc: "How close to walls it walks, m"}
+    - {name: height, type: number, optional: true, default: "1.6", doc: "How low a roof it walks under, m"}
+    - {name: climb, type: number, optional: true, default: "0.45", doc: "Step height, m"}
+    - {name: slope, type: number, optional: true, default: "45", doc: "Steepest walkable slope, degrees"}
+    - {name: cell, type: number, optional: true, default: "0.25", doc: "Resolution, m (smaller: finer, slower)"}
+    - {name: tile, type: number, optional: true, default: "16", doc: "Tile size, m (dynamic meshes)"}
+    - {name: dynamic, type: boolean, optional: true, default: "true", doc: "Allows nav.obstacle"}
+    - {name: areas, type: "table[]", optional: true, doc: "{pos, size, area = \"mud\"} each"}
+    - {name: links, type: "table[]", optional: true, doc: "{from, to, both = true, radius = 0.6, kind = \"jump\"|\"ladder\"|\"drop\"} each"}
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`build({radius, height, climb, slope, cell, tile, dynamic})` → true, info'
-  errors_seen:
-  - 'nav.build: this game has no physics world to build from'
-  - 'nav.build: at most 62 area names'
-  - 'nav.build: link %d''s kind is \"%s\"; it is \"jump\", \"ladder\" or \"drop\"'
-  - 'nav.build: the argument is a table {radius =, height =, climb =, ...}'
-  source: engine/src/modules/ScriptBindings.cpp:1582
+  - {name: ok, type: boolean|nil, doc: "true when built"}
+  - {name: info, type: table|string, doc: "{polygons, triangles, tiles, ms, links}, or why not"}
+  errors: ["this game has no physics world to build from", "at most 62 area names", "a link's kind is jump, ladder or drop"]
+  example: |
+    local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = "jump"}}}
+    print(ok, info.polygons, info.ms)
 - name: cost
-  tip: ''
-  doc: ''
+  tip: What a metre of an area costs a path (1 plain ground, 3 mud, 50 only if there's no other way).
+  doc: Areas are named in nav.build's areas. Can be set before or after building.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
+  - {name: area, type: string, doc: "The area's name"}
+  - {name: cost, type: number, doc: "0.01..10000"}
   returns: []
-  review: draft
-  errors_seen:
-  - 'nav.cost: at most 62 area names'
-  source: engine/src/modules/ScriptBindings.cpp:1698
-- name: move
-  tip: ''
-  doc: ''
+  errors: ["at most 62 area names"]
+  example: nav.cost("mud", 3)
+- name: ready
+  tip: True when there is a navmesh.
+  doc: After a nav.build that worked.
+  params: []
+  returns: [{name: ready, type: boolean, doc: "A navmesh exists"}]
+- name: path
+  tip: The way from one point to another as corner points, or nil when either is off the mesh.
+  doc: |
+    The second result is true when it only gets close (the goal can't be reached); the third
+    lists the corners where a link (jump, ladder) starts, which ends at the next corner.
   params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
+  - {name: from, type: Vec, doc: "Start"}
+  - {name: to, type: Vec, doc: "Goal"}
   returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  scripting_md: '`move(from, to)`'
-  source: engine/src/modules/ScriptBindings.cpp:1759
+  - {name: points, type: "Vec[]|nil", doc: "Corners, start to goal"}
+  - {name: partial, type: boolean|string, doc: "Only gets close (or why there's no path)"}
+  - {name: links, type: "integer[]", doc: "Corner numbers where links start"}
+  errors: ["there's no navmesh yet (call nav.build first)"]
+  example: local points = nav.path(models.position(guard), Vec(10, 0, 4))
+- name: walkable
+  tip: Whether a straight walk from one point to another stays on the mesh, and how far it gets.
+  doc: The fraction is 0..1 of the way.
+  params:
+  - {name: from, type: Vec, doc: "Start"}
+  - {name: to, type: Vec, doc: "End"}
+  returns:
+  - {name: clear, type: boolean, doc: "The whole way"}
+  - {name: fraction, type: number, doc: "How far it gets, 0..1"}
 - name: nearest
-  tip: ''
-  doc: ''
+  tip: The closest point on the mesh, within reach (2 m), or nil.
+  doc: For snapping a click or a spawn point onto walkable ground.
   params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  scripting_md: '`nearest(pos [, reach])`'
-  source: engine/src/modules/ScriptBindings.cpp:1747
+  - {name: pos, type: Vec, doc: "A point"}
+  - {name: reach, type: number, optional: true, doc: "Metres to look (default 2)"}
+  returns: [{name: point, type: Vec|nil, doc: "On the mesh, or nil"}]
+- name: move
+  tip: Where sliding along the ground from one point towards another ends.
+  doc: Like walking into a wall at an angle; for moving a character by hand.
+  params:
+  - {name: from, type: Vec, doc: "On the mesh"}
+  - {name: to, type: Vec, doc: "Where it wants to be"}
+  returns: [{name: pos, type: Vec, doc: "Where it ends up"}]
+- name: random
+  tip: A reachable point about that far from a centre, or nil (for wandering).
+  doc: The same points every run (seeded), so replays and bots stay the same.
+  params:
+  - {name: centre, type: Vec, doc: "Around here"}
+  - {name: radius, type: number, doc: "Metres, 0.1..500"}
+  returns: [{name: point, type: Vec|nil, doc: "A point, or nil"}]
+  example: crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))
 - name: obstacle
-  tip: ''
-  doc: ''
+  tip: Adds a box or post paths go round from the next frame; returns its id, or nil and why.
+  doc: |
+    A box {pos (its middle), size, yaw degrees} or a post {pos (its foot), radius, height}. Needs
+    a dynamic navmesh. 256 per script (ScriptModule::maxNavObstaclesPerScript).
   params:
   - name: opts
     type: table
-    doc: ''
+    doc: "The obstacle"
     fields:
-    - name: height
-      type: number
-      optional: true
-      doc: ''
-    - name: pos
-      type: Vec
-      optional: true
-      doc: ''
-    - name: radius
-      type: number
-      optional: true
-      doc: ''
-    - name: size
-      type: any
-      optional: true
-      doc: ''
-    - name: yaw
-      type: number
-      optional: true
-      doc: ''
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where"}
+    - {name: size, type: Vec, optional: true, doc: "Makes it a box this big"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Box turn, degrees"}
+    - {name: radius, type: number, optional: true, default: "0.5", doc: "Post radius"}
+    - {name: height, type: number, optional: true, default: "2", doc: "Post height"}
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`obstacle{pos, size, yaw}` or `{pos, radius, height}` → id'
-  errors_seen:
-  - 'nav.obstacle: this navmesh was built with dynamic = false'
-  - 'nav.obstacle: this script already has %d obstacles (maxNavObstaclesPerScript)'
-  source: engine/src/modules/ScriptBindings.cpp:1783
-- name: path
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`path(from, to)` → points, partial'
-  source: engine/src/modules/ScriptBindings.cpp:1716
-- name: random
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  scripting_md: '`random(centre, radius)`'
-  source: engine/src/modules/ScriptBindings.cpp:1764
-- name: ready
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`ready()`'
-  source: engine/src/modules/ScriptBindings.cpp:1711
+  - {name: id, type: integer|nil, doc: "For nav.remove"}
+  - {name: reason, type: string|nil, doc: "Why it was refused"}
+  errors: ["this navmesh was built with dynamic = false", "this script already has 256 obstacles (maxNavObstaclesPerScript)"]
+  example: local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}
 - name: remove
-  tip: ''
-  doc: ''
-  params: []
+  tip: Removes an obstacle this script added.
+  doc: Paths can go through again from the next frame.
+  params: [{name: id, type: integer, doc: "From nav.obstacle"}]
   returns: []
-  review: draft
-  scripting_md: '`remove(id)`'
-  errors_seen:
-  - 'nav.remove: %d is not an obstacle this script added'
-  source: engine/src/modules/ScriptBindings.cpp:1812
-- name: walkable
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`walkable(from, to)`'
-  source: engine/src/modules/ScriptBindings.cpp:1739
+  errors: ["is not an obstacle this script added"]

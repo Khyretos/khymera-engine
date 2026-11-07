@@ -1,122 +1,78 @@
 table: profile
-module: ''
-tip: ''
-doc: 'The profiler ([PROFILING.md](PROFILING.md)): `capture([seconds, path])` records zones, frame times, GPU time
-  and memory to a trace file Perfetto opens and returns its path (or nil and why), `stop()` ends one now, `active()`;
-  `push(name)` / `pop()` put a zone round part of your script; `modules([limit])` → the slowest modules'' CPU ms,
-  `{name=, avg=, max=, last=}`; `frame()` → average and worst frame ms.'
+module: ScriptProfile
+tip: Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures.
+doc: |
+  The profiler (kke/Profiler.h, docs/PROFILING.md). Read where the frame's time goes (CPU by
+  module, GPU by pass, averages over the last 120 frames, in milliseconds), mark your own script's
+  zones, and record a trace that Perfetto (ui.perfetto.dev) opens. At 60 fps a frame has 16.7 ms.
+page: docs/PROFILING.md
 functions:
-- name: active
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`active()`'
-  source: engine/src/modules/ScriptProfile.cpp:53
-- name: allocations
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptProfile.cpp:124
-- name: capture
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: number
-    doc: ''
-    optional: true
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`capture([seconds, path])` records zones, frame times, GPU time and memory to a trace file Perfetto
-    opens and returns its path (or nil and why)'
-  errors_seen:
-  - 'profile.capture: seconds %f is outside 0..600'
-  source: engine/src/modules/ScriptProfile.cpp:21
 - name: frame
-  tip: ''
-  doc: ''
+  tip: Frame times in ms - the average and worst of 120 frames, the last one, and the GPU's.
+  doc: The GPU frame comes a few frames late and is nil until the GPU has timed one.
   params: []
   returns:
-  - type: number
-    doc: ''
-  review: draft
-  scripting_md: '`frame()` → average and worst frame ms.'
-  source: engine/src/modules/ScriptProfile.cpp:154
-- name: gpu
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptProfile.cpp:101
+  - {name: avg, type: number, doc: "Average ms over 120 frames"}
+  - {name: worst, type: number, doc: "Worst ms"}
+  - {name: last, type: number, doc: "The last frame's ms"}
+  - {name: gpu, type: number|nil, doc: "The GPU's ms, or nil"}
+  example: |
+    local avg, worst = profile.frame()
+    ui.text(hud, "fps", string.format("%.1f ms (worst %.1f)", avg, worst))
 - name: modules
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
+  tip: The slowest engine modules' CPU time, slowest first ({name, avg, max, last} in ms).
+  doc: Over the last 120 frames. limit is 1..64 (8 by default).
+  params: [{name: limit, type: integer, optional: true, doc: "How many (default 8)"}]
+  returns: [{name: list, type: "table[]", doc: "{name = \"Physics.update\", avg, max, last} each"}]
+- name: gpu
+  tip: The slowest GPU passes, slowest first ({name, avg, max, last} in ms).
+  doc: Over the last 120 frames; empty where the GPU can't time passes. limit is 1..64.
+  params: [{name: limit, type: integer, optional: true, doc: "How many (default 8)"}]
+  returns: [{name: list, type: "table[]", doc: "{name = \"Water.render\", avg, max, last} each"}]
+- name: allocations
+  tip: Memory allocations per frame ({count, bytes, worst}) and the modules that make most.
+  doc: |
+    Counting costs a little, so it is off until profile.allocations(true). Averages over 120
+    frames; the second result lists up to 16 modules as {name, count, bytes}.
+  params: [{name: on, type: boolean, optional: true, doc: "Turn counting on or off"}]
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`modules([limit])` → the slowest modules'' CPU ms, `{name=, avg=, max=, last=}`'
-  source: engine/src/modules/ScriptProfile.cpp:79
-- name: pop
-  tip: ''
-  doc: ''
-  params: []
-  returns: []
-  review: draft
-  scripting_md: '`pop()` put a zone round part of your script'
-  errors_seen:
-  - 'profile.pop: no profile.push is open'
-  source: engine/src/modules/ScriptProfile.cpp:68
+  - {name: frame, type: table, doc: "{count, bytes, worst}"}
+  - {name: modules, type: "table[]", doc: "{name, count, bytes} each"}
 - name: push
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
+  tip: Opens a named zone round part of your script, shown in a capture next to the engine's.
+  doc: Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name".
+  params: [{name: name, type: string, doc: "The zone's name"}]
   returns: []
-  review: draft
-  scripting_md: '`push(name)`'
-  errors_seen:
-  - 'profile.push: more than 64 zones open (a missing profile.pop?)'
-  source: engine/src/modules/ScriptProfile.cpp:61
+  errors: ["more than 64 zones open (a missing profile.pop?)"]
+  example: |
+    profile.push("pathfinding")
+    -- the slow part
+    profile.pop()
+- name: pop
+  tip: Closes the zone the last profile.push opened.
+  doc: Every push needs its pop in the same frame.
+  params: []
+  returns: []
+  errors: ["no profile.push is open"]
+- name: capture
+  tip: Records a trace for some seconds (5) that Perfetto opens; returns its path, or nil and why.
+  doc: Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).
+  params:
+  - {name: seconds, type: number, optional: true, doc: "0..600 (default 5)"}
+  - {name: path, type: string, optional: true, doc: "Where to write it (default a new file)"}
+  returns:
+  - {name: path, type: string|nil, doc: "The trace file"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+  errors: ["seconds is outside 0..600"]
 - name: stop
-  tip: ''
-  doc: ''
+  tip: Ends a capture now and saves it; returns the path, or nil and why.
+  doc: Without a capture running there is nothing to save.
   params: []
   returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`stop()` ends one now'
-  source: engine/src/modules/ScriptProfile.cpp:39
+  - {name: path, type: string|nil, doc: "The trace file"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+- name: active
+  tip: True while a capture is recording.
+  doc: Between profile.capture and its end.
+  params: []
+  returns: [{name: active, type: boolean, doc: "Recording"}]

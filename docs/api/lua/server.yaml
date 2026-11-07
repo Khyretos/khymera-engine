@@ -1,78 +1,44 @@
 table: server
-module: ''
-tip: ''
-doc: ''
+module: ServerScripts
+tip: Dedicated server scripts only - the server's name, messages, kicks and leaderboards.
+doc: |
+  What only a dedicated server's scripts can do (docs/SERVER_HOSTING.md). Players are numbered
+  1..255 as the PlayerJoin hook gives them. server.score and server.top exist only when the
+  server keeps leaderboards.
+page: docs/SERVER_HOSTING.md
 functions:
-- name: kick
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/server/ServerScripts.cpp:531
 - name: name
-  tip: ''
-  doc: ''
+  tip: The server's name, as players see it in the server list.
+  doc: Set in the server's config.
   params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  source: engine/src/server/ServerScripts.cpp:523
+  returns: [{name: name, type: string, doc: "The server's name"}]
 - name: say
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: string
-    doc: ''
+  tip: Sends a message every player sees from the server.
+  doc: Up to 512 bytes; longer text is cut.
+  params: [{name: text, type: string, doc: "The message"}]
   returns: []
-  review: draft
-  source: engine/src/server/ServerScripts.cpp:524
+  example: server.say("The round starts in 30 seconds")
+- name: kick
+  tip: Removes a player from the server, with a reason; false for no such player.
+  doc: The player sees the reason.
+  params:
+  - {name: player, type: integer, doc: "1..255"}
+  - {name: reason, type: string, optional: true, doc: "Default \"kicked by the server\""}
+  returns: [{name: ok, type: boolean, doc: "There was such a player"}]
 - name: score
-  tip: ''
-  doc: ''
+  tip: Puts a score on a leaderboard for a player; true when it made the board.
+  doc: A shared leaderboard hears of it only once the script's call succeeded.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'server.score: no player %d here'
-  - 'server.score: ''%s'' isn''t a board name'
-  - 'server.score: needs a player and a whole number score'
-  source: engine/src/server/ServerScripts.cpp:544
+  - {name: board, type: string, doc: "The board's name"}
+  - {name: player, type: integer|string, doc: "A player here, or a name"}
+  - {name: score, type: integer, doc: "A whole number"}
+  returns: [{name: in, type: boolean, doc: "It is on the board"}]
+  errors: ["no player here", "isn't a board name", "needs a player and a whole number score"]
+  example: server.score("laps", player, laps)
 - name: top
-  tip: ''
-  doc: ''
+  tip: A leaderboard's best scores, best first ({name, score} each, 10 by default).
+  doc: n is 1..100.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: integer
-    doc: ''
-    optional: true
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/server/ServerScripts.cpp:571
+  - {name: board, type: string, doc: "The board's name"}
+  - {name: n, type: integer, optional: true, doc: "How many (default 10)"}
+  returns: [{name: list, type: "table[]", doc: "{name, score} each"}]

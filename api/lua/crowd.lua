@@ -3,57 +3,67 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Crowd simulation (Detour crowd, kke/ai/Crowd.h, docs/AI.md "Crowds"). Agents walk the navmesh
+--- to where they are sent, avoiding each other and the obstacles. Give an agent a model and its
+--- walk and idle clips, and it is moved, turned and animated by itself; models of the same clip
+--- share their skinning, so thousands draw cheaply. Needs nav.build first; building again removes
+--- the crowd. 1,024 agents at most.
 crowd = {}
 
----
----@param arg1 Vec
----@param opts? {model?: any, share?: any}
----@return any
-function crowd.add(arg1, opts) end
+--- walk and idle name the model's clips (models.clips). share = false gives the model its own
+--- skinning instead of sharing poses with its copies.
+---@param pos Vec Where it starts (on the mesh)
+---@param opts? {radius?: number, height?: number, speed?: number, accel?: number, separation?: number, quality?: integer, model?: InstanceId, walk?: string, idle?: string, share?: boolean} The agent
+---@return integer|nil id The agent
+---@return string|nil reason Full, or off the navmesh
+function crowd.add(pos, opts) end
 
----
----@param arg1 any
----@param arg2? number
----@return boolean
-function crowd.arrived(arg1, arg2) end
+--- Also true for an agent that was never sent anywhere.
+---@param id integer The agent
+---@param within? number Metres (default 0.5)
+---@return boolean arrived It is there
+function crowd.arrived(id, within) end
 
----
----@return integer
+--- 1,024 at most.
+---@return integer n Agents
 function crowd.count() end
 
----
----@param arg1 any
----@param arg2 Vec
----@return boolean
-function crowd.go(arg1, arg2) end
+--- It plans its own path and walks it.
+---@param id integer The agent
+---@param pos Vec Where to go
+---@return boolean ok It is on its way
+function crowd.go(id, pos) end
 
----
----@param arg1 Vec
----@return integer
-function crowd.goAll(arg1) end
+--- Agents whose target is off the mesh don't count.
+---@param pos Vec Where to go
+---@return integer sent Agents on their way
+function crowd.goAll(pos) end
 
----
----@return any
+--- In the order they were added.
+---@return integer[] ids Agent ids
 function crowd.list() end
 
----
----@return Vec
-function crowd.position() end
+--- On the navmesh.
+---@param id integer The agent
+---@return Vec pos World position
+function crowd.position(id) end
 
----
-function crowd.remove() end
+--- The model is not removed; do that with models.remove.
+---@param id integer The agent
+function crowd.remove(id) end
 
----
----@param arg1 any
----@param arg2 Vec
----@return boolean
-function crowd.steer(arg1, arg2) end
+--- It still avoids the others. False if the agent can't take it.
+---@param id integer The agent
+---@param v Vec m/s
+---@return boolean ok Taken
+function crowd.steer(id, v) end
 
----
-function crowd.stop() end
+--- crowd.go starts it again.
+---@param id integer The agent
+function crowd.stop(id) end
 
----
----@return Vec
-function crowd.velocity() end
+--- Use its length to drive a walk-run mixer.
+---@param id integer The agent
+---@return Vec v m/s
+function crowd.velocity(id) end
 

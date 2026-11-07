@@ -3,8 +3,8 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 344,
-  "draft": 213,
+  "documented": 402,
+  "draft": 155,
   "missing": 1
  },
  "tables": [
@@ -4262,48 +4262,110 @@
   {
    "id": "lua-table:crowd",
    "name": "crowd",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "ScriptModule",
+   "tip": "Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other's way.",
+   "doc": "Crowd simulation (Detour crowd, kke/ai/Crowd.h, docs/AI.md \"Crowds\"). Agents walk the navmesh\nto where they are sent, avoiding each other and the obstacles. Give an agent a model and its\nwalk and idle clips, and it is moved, turned and animated by itself; models of the same clip\nshare their skinning, so thousands draw cheaply. Needs nav.build first; building again removes\nthe crowd. 1,024 agents at most.\n",
+   "page": "docs/AI.md",
    "functions": [
     {
      "id": "lua:crowd.add",
      "name": "add",
      "qualified": "crowd.add",
-     "signature": "crowd.add(arg1, opts?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.add(pos, opts?) -> id, reason",
+     "tip": "Adds an agent at a point on the navmesh (with a model to animate); returns its id, or nil and why.",
+     "doc": "walk and idle name the model's clips (models.clips). share = false gives the model its own\nskinning instead of sharing poses with its copies.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where it starts (on the mesh)"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "The agent",
        "fields": [
         {
-         "name": "model",
-         "type": "any",
+         "name": "radius",
+         "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "0.35",
+         "doc": "Metres"
+        },
+        {
+         "name": "height",
+         "type": "number",
+         "optional": true,
+         "default": "1.7",
+         "doc": "Metres"
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "default": "1.4",
+         "doc": "m/s (1.4 walk, 3.5 jog)"
+        },
+        {
+         "name": "accel",
+         "type": "number",
+         "optional": true,
+         "default": "8",
+         "doc": "m/s²"
+        },
+        {
+         "name": "separation",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "How hard it keeps its distance (0 not at all)"
+        },
+        {
+         "name": "quality",
+         "type": "integer",
+         "optional": true,
+         "default": "2",
+         "doc": "Avoidance, 0 cheap to 3 best"
+        },
+        {
+         "name": "model",
+         "type": "InstanceId",
+         "optional": true,
+         "doc": "A model this script spawned, moved with it"
+        },
+        {
+         "name": "walk",
+         "type": "string",
+         "optional": true,
+         "doc": "Its walking clip"
+        },
+        {
+         "name": "idle",
+         "type": "string",
+         "optional": true,
+         "doc": "Its standing clip"
         },
         {
          "name": "share",
-         "type": "any",
+         "type": "boolean",
          "optional": true,
-         "doc": ""
+         "default": "true",
+         "doc": "Share skinning with its copies"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer|nil",
+       "doc": "The agent"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Full, or off the navmesh"
       }
      ],
      "side": "client",
@@ -4311,85 +4373,91 @@
       "engine/src/modules/ScriptBindings.cpp:1836"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
+     "errors": [
+      "there's no navmesh yet (call nav.build first)",
+      "is not one a script spawned",
+      "the model has no clip named"
+     ]
     },
     {
      "id": "lua:crowd.arrived",
      "name": "arrived",
      "qualified": "crowd.arrived",
-     "signature": "crowd.arrived(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.arrived(id, within?) -> arrived",
+     "tip": "True when an agent is within a distance (0.5 m) of where it was sent.",
+     "doc": "Also true for an agent that was never sent anywhere.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
       },
       {
-       "name": "arg2",
+       "name": "within",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Metres (default 0.5)"
       }
      ],
      "returns": [
       {
+       "name": "arrived",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is there"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1938"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.count",
      "name": "count",
      "qualified": "crowd.count",
-     "signature": "crowd.count() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.count() -> n",
+     "tip": "How many agents there are, every script's.",
+     "doc": "1,024 at most.",
      "params": [],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Agents"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1942"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.go",
      "name": "go",
      "qualified": "crowd.go",
-     "signature": "crowd.go(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.go(id, pos) -> ok",
+     "tip": "Sends an agent somewhere on the navmesh; false when the point is off it.",
+     "doc": "It plans its own path and walks it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where to go"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is on its way"
       }
      ],
      "side": "client",
@@ -4397,161 +4465,186 @@
       "engine/src/modules/ScriptBindings.cpp:1909"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "crowd.go(npc, Vec(20, 0, -4))"
     },
     {
      "id": "lua:crowd.goAll",
      "name": "goAll",
      "qualified": "crowd.goAll",
-     "signature": "crowd.goAll(arg1) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.goAll(pos) -> sent",
+     "tip": "Sends every agent of this script to one place (they spread round it); returns how many went.",
+     "doc": "Agents whose target is off the mesh don't count.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where to go"
       }
      ],
      "returns": [
       {
+       "name": "sent",
        "type": "integer",
-       "doc": ""
+       "doc": "Agents on their way"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1914"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.list",
      "name": "list",
      "qualified": "crowd.list",
-     "signature": "crowd.list() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.list() -> ids",
+     "tip": "Every agent's id, every script's.",
+     "doc": "In the order they were added.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ids",
+       "type": "integer[]",
+       "doc": "Agent ids"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1946"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.position",
      "name": "position",
      "qualified": "crowd.position",
-     "signature": "crowd.position() -> Vec",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "crowd.position(id) -> pos",
+     "tip": "Where an agent is now.",
+     "doc": "On the navmesh.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
+      }
+     ],
      "returns": [
       {
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "World position"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1930"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.remove",
      "name": "remove",
      "qualified": "crowd.remove",
-     "signature": "crowd.remove()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "crowd.remove(id)",
+     "tip": "Removes an agent (its model stays where it is and animates on its own).",
+     "doc": "The model is not removed; do that with models.remove.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1900"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "is not a crowd agent (crowd.add)"
+     ]
     },
     {
      "id": "lua:crowd.steer",
      "name": "steer",
      "qualified": "crowd.steer",
-     "signature": "crowd.steer(arg1, arg2) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "crowd.steer(id, v) -> ok",
+     "tip": "Moves an agent at a velocity instead of to a point (a player-steered agent).",
+     "doc": "It still avoids the others. False if the agent can't take it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
       },
       {
-       "name": "arg2",
+       "name": "v",
        "type": "Vec",
-       "doc": ""
+       "doc": "m/s"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "Taken"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1922"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.stop",
      "name": "stop",
      "qualified": "crowd.stop",
-     "signature": "crowd.stop()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "crowd.stop(id)",
+     "tip": "Stops an agent where it is.",
+     "doc": "crowd.go starts it again.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1926"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:crowd.velocity",
      "name": "velocity",
      "qualified": "crowd.velocity",
-     "signature": "crowd.velocity() -> Vec",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "crowd.velocity(id) -> v",
+     "tip": "How fast and which way an agent moves now (m/s).",
+     "doc": "Use its length to drive a walk-run mixer.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The agent"
+      }
+     ],
      "returns": [
       {
+       "name": "v",
        "type": "Vec",
-       "doc": ""
+       "doc": "m/s"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1934"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },
@@ -5079,28 +5172,28 @@
   {
    "id": "lua-table:face",
    "name": "face",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "ScriptBindings",
+   "tip": "Faces - expressions, lip sync from text or a voice's loudness, and blinking.",
+   "doc": "Facial animation on a skinned model's blend shapes (kke/FaceRig.h, docs/FACIAL_ANIMATION.md).\nAsk for an expression (\"happy\", \"angry\"), a mouth shape (\"aa\") or a line of speech and the\nface eases there: emotions in about a quarter of a second, mouths and blinks faster. Blend\nshape names are recognised in the common rigs (ARKit, VRM, VRoid, Oculus visemes). It blinks\nby itself. Works on models a script spawned.\n",
+   "page": "docs/FACIAL_ANIMATION.md",
    "functions": [
     {
      "id": "lua:face.autoBlink",
      "name": "autoBlink",
      "qualified": "face.autoBlink",
-     "signature": "face.autoBlink(arg1, arg2?)",
-     "tip": "",
-     "doc": "",
+     "signature": "face.autoBlink(inst, on)",
+     "tip": "Turns the automatic blinking on or off (on by default).",
+     "doc": "Off for a stare, or a face asleep.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "on",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "Blinks by itself"
       }
      ],
      "returns": [],
@@ -5108,70 +5201,80 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:513"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.blink",
      "name": "blink",
      "qualified": "face.blink",
-     "signature": "face.blink()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "face.blink(inst)",
+     "tip": "Blinks once now.",
+     "doc": "Besides the automatic blinking.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:508"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.clear",
      "name": "clear",
      "qualified": "face.clear",
-     "signature": "face.clear()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "face.clear(inst)",
+     "tip": "Puts the face back to neutral.",
+     "doc": "Every expression, morph and mouth shape eases back to 0.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:517"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.expression",
      "name": "expression",
      "qualified": "face.expression",
-     "signature": "face.expression(arg1, arg2, arg3?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "face.expression(inst, name, weight?) -> ok",
+     "tip": "Eases the face to an expression (\"happy\", 0..1); false when the model can't do it.",
+     "doc": "Several expressions mix; set one to 0 to let it go.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "From face.expressions"
       },
       {
-       "name": "arg3",
+       "name": "weight",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "0..1 (default 1)"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "The model can do it"
       }
      ],
      "side": "client",
@@ -5179,46 +5282,52 @@
       "engine/src/modules/ScriptBindings.cpp:486"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "face.expression(hero, \"happy\", 0.8)"
     },
     {
      "id": "lua:face.expressions",
      "name": "expressions",
      "qualified": "face.expressions",
-     "signature": "face.expressions() -> any",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "face.expressions(inst) -> names",
+     "tip": "What this model's face can do ({\"happy\", \"blink\", \"aa\", ...}).",
+     "doc": "The expressions and mouth shapes its blend shapes allow.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A model this script spawned"
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "names",
+       "type": "string[]",
+       "doc": "Expression names"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:462"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.level",
      "name": "level",
      "qualified": "face.level",
-     "signature": "face.level(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "face.level(inst, level)",
+     "tip": "The mouth follows a voice's loudness, 0..1 (call it every frame while it talks).",
+     "doc": "For voice chat or audio with no text.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "level",
        "type": "number",
-       "doc": ""
+       "doc": "0 silent, 1 loud"
       }
      ],
      "returns": [],
@@ -5226,89 +5335,94 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:504"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.morph",
      "name": "morph",
      "qualified": "face.morph",
-     "signature": "face.morph(arg1, arg2, arg3) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "face.morph(inst, name, weight) -> ok",
+     "tip": "Sets one blend shape directly (any spelling of its name), 0..1; false if there is none.",
+     "doc": "For shapes no expression covers.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "A blend shape"
       },
       {
-       "name": "arg3",
+       "name": "weight",
        "type": "number",
-       "doc": ""
+       "doc": "0..1"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "The model has it"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:492"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.morphs",
      "name": "morphs",
      "qualified": "face.morphs",
-     "signature": "face.morphs() -> any",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "face.morphs(inst) -> names",
+     "tip": "The model's blend shapes by their own names ({\"smile\", \"jawOpen\", ...}).",
+     "doc": "For face.morph.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A model this script spawned"
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "names",
+       "type": "string[]",
+       "doc": "Blend shape names"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:474"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:face.say",
      "name": "say",
      "qualified": "face.say",
-     "signature": "face.say(arg1, arg2, arg3)",
-     "tip": "",
-     "doc": "",
+     "signature": "face.say(inst, text, seconds)",
+     "tip": "Moves the mouth through the vowels of a text for some seconds (lip sync without audio).",
+     "doc": "Use the line's audio length for the seconds.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
       },
       {
-       "name": "arg2",
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "What is said"
       },
       {
-       "name": "arg3",
+       "name": "seconds",
        "type": "number",
-       "doc": ""
+       "doc": "How long"
       }
      ],
      "returns": [],
@@ -5317,7 +5431,7 @@
       "engine/src/modules/ScriptBindings.cpp:498"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "face.say(hero, \"Welcome to the village!\", 2.4)"
     }
    ]
   },
@@ -8917,49 +9031,99 @@
   {
    "id": "lua-table:nav",
    "name": "nav",
-   "module": "",
-   "tip": "",
-   "doc": "Pathfinding (\"Finding the way\" below): `build({radius, height, climb, slope, cell, tile, dynamic})` → true, info, `path(from, to)` → points, partial, `walkable(from, to)`, `nearest(pos [, reach])`, `move(from, to)`, `random(centre, radius)`, `obstacle{pos, size, yaw}` or `{pos, radius, height}` → id, `remove(id)`, `ready()`",
+   "module": "ScriptModule",
+   "tip": "Pathfinding - a navmesh from the level, paths, area costs, links and moving obstacles.",
+   "doc": "Navigation (Recast/Detour, kke/ai/NavMesh.h, docs/AI.md \"Navigation\"). nav.build makes a\nnavmesh from every static body in the level (scenes, terrain, physics.box{static = true});\nthen paths go round walls, climb steps, take jumps and ladders you link, and avoid\nobstacles you add while the game runs. Ground can cost more (mud, water) so paths prefer\nroads. Everything but nav.build and nav.cost needs a navmesh.\n",
+   "page": "docs/AI.md",
    "functions": [
     {
      "id": "lua:nav.build",
      "name": "build",
      "qualified": "nav.build",
-     "signature": "nav.build(opts?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.build(opts?) -> ok, info",
+     "tip": "Builds the navmesh from the level's static bodies; returns true and info, or nil and why.",
+     "doc": "The agent's size decides where it fits. info is {polygons, triangles, tiles, ms, links}.\nBuilding again replaces the mesh (and the crowd on it). areas give ground a name for\nnav.cost; links are jumps, ladders and drops.\n",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "The agent and the mesh",
        "fields": [
         {
-         "name": "areas",
-         "type": "any",
+         "name": "radius",
+         "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "0.35",
+         "doc": "How close to walls it walks, m"
+        },
+        {
+         "name": "height",
+         "type": "number",
+         "optional": true,
+         "default": "1.6",
+         "doc": "How low a roof it walks under, m"
+        },
+        {
+         "name": "climb",
+         "type": "number",
+         "optional": true,
+         "default": "0.45",
+         "doc": "Step height, m"
+        },
+        {
+         "name": "slope",
+         "type": "number",
+         "optional": true,
+         "default": "45",
+         "doc": "Steepest walkable slope, degrees"
+        },
+        {
+         "name": "cell",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "Resolution, m (smaller: finer, slower)"
+        },
+        {
+         "name": "tile",
+         "type": "number",
+         "optional": true,
+         "default": "16",
+         "doc": "Tile size, m (dynamic meshes)"
         },
         {
          "name": "dynamic",
          "type": "boolean",
          "optional": true,
-         "doc": ""
+         "default": "true",
+         "doc": "Allows nav.obstacle"
+        },
+        {
+         "name": "areas",
+         "type": "table[]",
+         "optional": true,
+         "doc": "{pos, size, area = \"mud\"} each"
         },
         {
          "name": "links",
-         "type": "any",
+         "type": "table[]",
          "optional": true,
-         "doc": ""
+         "doc": "{from, to, both = true, radius = 0.6, kind = \"jump\"|\"ladder\"|\"drop\"} each"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean|nil",
+       "doc": "true when built"
+      },
+      {
+       "name": "info",
+       "type": "table|string",
+       "doc": "{polygons, triangles, tiles, ms, links}, or why not"
       }
      ],
      "side": "client",
@@ -8967,25 +9131,30 @@
       "engine/src/modules/ScriptBindings.cpp:1582"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
+     "errors": [
+      "this game has no physics world to build from",
+      "at most 62 area names",
+      "a link's kind is jump, ladder or drop"
+     ]
     },
     {
      "id": "lua:nav.cost",
      "name": "cost",
      "qualified": "nav.cost",
-     "signature": "nav.cost(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.cost(area, cost)",
+     "tip": "What a metre of an area costs a path (1 plain ground, 3 mud, 50 only if there's no other way).",
+     "doc": "Areas are named in nav.build's areas. Can be set before or after building.",
      "params": [
       {
-       "name": "arg1",
+       "name": "area",
        "type": "string",
-       "doc": ""
+       "doc": "The area's name"
       },
       {
-       "name": "arg2",
+       "name": "cost",
        "type": "number",
-       "doc": ""
+       "doc": "0.01..10000"
       }
      ],
      "returns": [],
@@ -8994,123 +9163,136 @@
       "engine/src/modules/ScriptBindings.cpp:1698"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "nav.cost(\"mud\", 3)",
+     "errors": [
+      "at most 62 area names"
+     ]
     },
     {
      "id": "lua:nav.move",
      "name": "move",
      "qualified": "nav.move",
-     "signature": "nav.move(arg1, arg2) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.move(from, to) -> pos",
+     "tip": "Where sliding along the ground from one point towards another ends.",
+     "doc": "Like walking into a wall at an angle; for moving a character by hand.",
      "params": [
       {
-       "name": "arg1",
+       "name": "from",
        "type": "Vec",
-       "doc": ""
+       "doc": "On the mesh"
       },
       {
-       "name": "arg2",
+       "name": "to",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where it wants to be"
       }
      ],
      "returns": [
       {
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where it ends up"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1759"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:nav.nearest",
      "name": "nearest",
      "qualified": "nav.nearest",
-     "signature": "nav.nearest(arg1, arg2?) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.nearest(pos, reach?) -> point",
+     "tip": "The closest point on the mesh, within reach (2 m), or nil.",
+     "doc": "For snapping a click or a spawn point onto walkable ground.",
      "params": [
       {
-       "name": "arg1",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "A point"
       },
       {
-       "name": "arg2",
+       "name": "reach",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Metres to look (default 2)"
       }
      ],
      "returns": [
       {
-       "type": "Vec",
-       "doc": ""
+       "name": "point",
+       "type": "Vec|nil",
+       "doc": "On the mesh, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1747"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:nav.obstacle",
      "name": "obstacle",
      "qualified": "nav.obstacle",
-     "signature": "nav.obstacle(opts) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.obstacle(opts) -> id, reason",
+     "tip": "Adds a box or post paths go round from the next frame; returns its id, or nil and why.",
+     "doc": "A box {pos (its middle), size, yaw degrees} or a post {pos (its foot), radius, height}. Needs\na dynamic navmesh. 256 per script (ScriptModule::maxNavObstaclesPerScript).\n",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "doc": "The obstacle",
        "fields": [
-        {
-         "name": "height",
-         "type": "number",
-         "optional": true,
-         "doc": ""
-        },
         {
          "name": "pos",
          "type": "Vec",
          "optional": true,
-         "doc": ""
-        },
-        {
-         "name": "radius",
-         "type": "number",
-         "optional": true,
-         "doc": ""
+         "default": "Vec(0, 0, 0)",
+         "doc": "Where"
         },
         {
          "name": "size",
-         "type": "any",
+         "type": "Vec",
          "optional": true,
-         "doc": ""
+         "doc": "Makes it a box this big"
         },
         {
          "name": "yaw",
          "type": "number",
          "optional": true,
-         "doc": ""
+         "default": "0",
+         "doc": "Box turn, degrees"
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "Post radius"
+        },
+        {
+         "name": "height",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "Post height"
         }
        ]
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "id",
+       "type": "integer|nil",
+       "doc": "For nav.remove"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why it was refused"
       }
      ],
      "side": "client",
@@ -9118,31 +9300,46 @@
       "engine/src/modules/ScriptBindings.cpp:1783"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
+     "errors": [
+      "this navmesh was built with dynamic = false",
+      "this script already has 256 obstacles (maxNavObstaclesPerScript)"
+     ]
     },
     {
      "id": "lua:nav.path",
      "name": "path",
      "qualified": "nav.path",
-     "signature": "nav.path(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.path(from, to) -> points, partial, links",
+     "tip": "The way from one point to another as corner points, or nil when either is off the mesh.",
+     "doc": "The second result is true when it only gets close (the goal can't be reached); the third\nlists the corners where a link (jump, ladder) starts, which ends at the next corner.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "from",
        "type": "Vec",
-       "doc": ""
+       "doc": "Start"
       },
       {
-       "name": "arg2",
+       "name": "to",
        "type": "Vec",
-       "doc": ""
+       "doc": "Goal"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "points",
+       "type": "Vec[]|nil",
+       "doc": "Corners, start to goal"
+      },
+      {
+       "name": "partial",
+       "type": "boolean|string",
+       "doc": "Only gets close (or why there's no path)"
+      },
+      {
+       "name": "links",
+       "type": "integer[]",
+       "doc": "Corner numbers where links start"
       }
      ],
      "side": "client",
@@ -9150,31 +9347,35 @@
       "engine/src/modules/ScriptBindings.cpp:1716"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
+     "errors": [
+      "there's no navmesh yet (call nav.build first)"
+     ]
     },
     {
      "id": "lua:nav.random",
      "name": "random",
      "qualified": "nav.random",
-     "signature": "nav.random(arg1, arg2) -> Vec",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.random(centre, radius) -> point",
+     "tip": "A reachable point about that far from a centre, or nil (for wandering).",
+     "doc": "The same points every run (seeded), so replays and bots stay the same.",
      "params": [
       {
-       "name": "arg1",
+       "name": "centre",
        "type": "Vec",
-       "doc": ""
+       "doc": "Around here"
       },
       {
-       "name": "arg2",
+       "name": "radius",
        "type": "number",
-       "doc": ""
+       "doc": "Metres, 0.1..500"
       }
      ],
      "returns": [
       {
-       "type": "Vec",
-       "doc": ""
+       "name": "point",
+       "type": "Vec|nil",
+       "doc": "A point, or nil"
       }
      ],
      "side": "client",
@@ -9182,114 +9383,130 @@
       "engine/src/modules/ScriptBindings.cpp:1764"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))"
     },
     {
      "id": "lua:nav.ready",
      "name": "ready",
      "qualified": "nav.ready",
-     "signature": "nav.ready() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.ready() -> ready",
+     "tip": "True when there is a navmesh.",
+     "doc": "After a nav.build that worked.",
      "params": [],
      "returns": [
       {
+       "name": "ready",
        "type": "boolean",
-       "doc": ""
+       "doc": "A navmesh exists"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1711"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:nav.remove",
      "name": "remove",
      "qualified": "nav.remove",
-     "signature": "nav.remove()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "nav.remove(id)",
+     "tip": "Removes an obstacle this script added.",
+     "doc": "Paths can go through again from the next frame.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "From nav.obstacle"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1812"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "is not an obstacle this script added"
+     ]
     },
     {
      "id": "lua:nav.walkable",
      "name": "walkable",
      "qualified": "nav.walkable",
-     "signature": "nav.walkable(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "nav.walkable(from, to) -> clear, fraction",
+     "tip": "Whether a straight walk from one point to another stays on the mesh, and how far it gets.",
+     "doc": "The fraction is 0..1 of the way.",
      "params": [
       {
-       "name": "arg1",
+       "name": "from",
        "type": "Vec",
-       "doc": ""
+       "doc": "Start"
       },
       {
-       "name": "arg2",
+       "name": "to",
        "type": "Vec",
-       "doc": ""
+       "doc": "End"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "clear",
+       "type": "boolean",
+       "doc": "The whole way"
+      },
+      {
+       "name": "fraction",
+       "type": "number",
+       "doc": "How far it gets, 0..1"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1739"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },
   {
    "id": "lua-table:net",
    "name": "net",
-   "module": "",
-   "tip": "",
-   "doc": "`role()` (`\"offline\"`, `\"host\"`, `\"client\"`), `isServer()`, `connected()`, `playerId()`, `players()` → `{ {id, name}, ... }`, `send(name, data)`: from a client to the host, from the host to every client; `data` is nil, a boolean, number, string or a table of those (about 500 bytes encoded, one network event); `call(name, data [, function(ok, answer) end])` → sent? and `handle(name, function(data, from) end)`: a question to the host and its answer (\"Calls\" below); `table(name)` → a synced table (host/server only: `:set(key, row)`, `:get(key)`, `:remove(key)`, `:rows()`, `:count()`, `:clear()`) and `watch(name [, filter] [, function(event, key, row, old) end])` → a view (`:rows()`, `:get(key)`, `:ready()`, `:count()`, `:stop()`) (\"Synced tables\" below)",
+   "module": "ScriptModule",
+   "tip": "Multiplayer - messages, calls the server answers, synced tables, groups (rooms).",
+   "doc": "Networking for scripts (docs/NETWORKING.md, docs/SCRIPTING.md \"Online\"). Scripts whose file\nstarts with sv_ run where the game's truth is kept (the host, or kke_server); the others run on\nevery player's machine. net.send passes messages (the NetMessage hook gets them), net.call asks\nthe server and gets exactly one answer later, synced tables share state everyone watches, and\ngroups split one server into rooms. Messages are plain values, about 400 bytes encoded. The\nsame code works offline: the sv_ scripts then run on this machine.\n",
+   "page": "docs/SCRIPTING.md",
    "functions": [
     {
      "id": "lua:net.call",
      "name": "call",
      "qualified": "net.call",
-     "signature": "net.call(arg1, arg2, arg3) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "net.call(name, data, fn?) -> sent",
+     "tip": "Asks the server something; the callback gets exactly one answer later (ok, answer).",
+     "doc": "ok is true with what the handler returned, or false with why: its own reason, no handler,\nthe handler failed, the server is busy, no answer in 10 s, or the connection went. Returns\nfalse and never answers when it can't be sent. 64 calls can wait at once.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "name",
+       "type": "string",
+       "doc": "The handler's name"
       },
       {
-       "name": "arg2",
+       "name": "data",
        "type": "any",
-       "doc": ""
+       "doc": "Plain values"
       },
       {
-       "name": "arg3",
+       "name": "fn",
        "type": "function",
-       "doc": ""
+       "optional": true,
+       "doc": "fn(ok, answer)"
       }
      ],
      "returns": [
       {
+       "name": "sent",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was sent"
       }
      ],
      "side": "both",
@@ -9297,20 +9514,21 @@
       "engine/src/ScriptCalls.cpp:91"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "net.call(\"join_court\", {court = 3}, function(ok, answer)\n  if ok then print(\"my seat:\", answer.seat) else print(\"no:\", answer) end\nend)\n"
     },
     {
      "id": "lua:net.connected",
      "name": "connected",
      "qualified": "net.connected",
-     "signature": "net.connected() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "net.connected() -> connected",
+     "tip": "True while connected to a game (or, on a server, while it runs).",
+     "doc": "Offline it is false.",
      "params": [],
      "returns": [
       {
+       "name": "connected",
        "type": "boolean",
-       "doc": ""
+       "doc": "Online"
       }
      ],
      "side": "both",
@@ -9324,27 +9542,27 @@
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 10
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:net.group",
      "name": "group",
      "qualified": "net.group",
-     "signature": "net.group(arg1) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "net.group(player) -> group",
+     "tip": "The group a player is in (0 by default).",
+     "doc": "Readable everywhere.",
      "params": [
       {
-       "name": "arg1",
+       "name": "player",
        "type": "integer",
-       "doc": ""
+       "doc": "The player"
       }
      ],
      "returns": [
       {
+       "name": "group",
        "type": "integer",
-       "doc": ""
+       "doc": "0..65535"
       }
      ],
      "side": "both",
@@ -9352,26 +9570,25 @@
       "engine/src/server/ServerScripts.cpp:499",
       "engine/src/modules/ScriptBindings.cpp:1169"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:net.handle",
      "name": "handle",
      "qualified": "net.handle",
-     "signature": "net.handle(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "net.handle(name, fn)",
+     "tip": "Answers net.call by name (in an sv_ script); nil removes the handler.",
+     "doc": "fn(data, from) returns the answer, or nil and why. When it refuses or fails, what it sent,\nsaved and changed in synced tables is undone (on kke_server also spawns, kicks and scores).\nOne handler per name.\n",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "name",
+       "type": "string",
+       "doc": "The call's name"
       },
       {
-       "name": "arg2",
-       "type": "function",
-       "doc": ""
+       "name": "fn",
+       "type": "function|nil",
+       "doc": "fn(data, from) -> answer, or nil and why"
       }
      ],
      "returns": [],
@@ -9380,20 +9597,21 @@
       "engine/src/ScriptCalls.cpp:120"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "net.handle(\"join_court\", function(data, from) return {seat = 1} end)"
     },
     {
      "id": "lua:net.isServer",
      "name": "isServer",
      "qualified": "net.isServer",
-     "signature": "net.isServer() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "net.isServer() -> yes",
+     "tip": "True where the game's truth is kept (offline, host or server).",
+     "doc": "Only there can synced tables change.",
      "params": [],
      "returns": [
       {
+       "name": "yes",
        "type": "boolean",
-       "doc": ""
+       "doc": "This machine decides"
       }
      ],
      "side": "both",
@@ -9401,21 +9619,21 @@
       "engine/src/server/ServerScripts.cpp:441",
       "engine/src/modules/ScriptBindings.cpp:1136"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:net.playerId",
      "name": "playerId",
      "qualified": "net.playerId",
-     "signature": "net.playerId() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "net.playerId() -> id",
+     "tip": "This machine's player id (1..255; 0 on a dedicated server).",
+     "doc": "The id the other players' net.players() lists for you.",
      "params": [],
      "returns": [
       {
+       "name": "id",
        "type": "integer",
-       "doc": ""
+       "doc": "The player id"
       }
      ],
      "side": "both",
@@ -9429,21 +9647,21 @@
        "path": "docs/cookbook/recipes/net_scores/scores.lua",
        "line": 16
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:net.players",
      "name": "players",
      "qualified": "net.players",
-     "signature": "net.players() -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "net.players() -> list",
+     "tip": "The other players, {id, name} each (on a server also pos).",
+     "doc": "Not including this machine's player.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{id, name, pos} each"
       }
      ],
      "side": "both",
@@ -9451,21 +9669,21 @@
       "engine/src/server/ServerScripts.cpp:445",
       "engine/src/modules/ScriptBindings.cpp:1140"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:net.role",
      "name": "role",
      "qualified": "net.role",
-     "signature": "net.role() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "net.role() -> role",
+     "tip": "How this machine plays - \"offline\", \"host\", \"client\" or \"server\".",
+     "doc": "\"server\" in a dedicated kke_server.",
      "params": [],
      "returns": [
       {
+       "name": "role",
        "type": "string",
-       "doc": ""
+       "doc": "\"offline\", \"host\", \"client\" or \"server\""
       }
      ],
      "side": "both",
@@ -9479,27 +9697,38 @@
        "path": "docs/cookbook/recipes/net_scores/scores.lua",
        "line": 31
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:net.send",
      "name": "send",
      "qualified": "net.send",
-     "signature": "net.send(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "net.send(name, data, player?) -> sent",
+     "tip": "Sends a named message - client to host, host or server to every player (or one).",
+     "doc": "The receiver's scripts get the NetMessage hook (name, data, from). The name is 1..64\ncharacters; data is plain values (no functions). Returns false when not connected. Inside a\nnet.handle that fails, its sends are not sent. On a server a third argument sends to one\nplayer.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The message's name"
+      },
+      {
+       "name": "data",
+       "type": "any",
+       "doc": "Plain values: numbers, text, booleans, Vec, tables of them"
+      },
+      {
+       "name": "player",
+       "type": "integer",
+       "optional": true,
+       "doc": "Server only: to this player"
       }
      ],
      "returns": [
       {
+       "name": "sent",
        "type": "boolean",
-       "doc": ""
+       "doc": "It was sent"
       }
      ],
      "side": "both",
@@ -9508,6 +9737,11 @@
       "engine/src/modules/ScriptBindings.cpp:1194"
      ],
      "stability": "stable",
+     "example": "net.send(\"court\", {court = 3, players = {\"Kees\", \"Ann\"}})",
+     "errors": [
+      "the name must be 1-64 characters",
+      "the value is too big or has a function"
+     ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/net_scores/scores.lua",
@@ -9517,17 +9751,27 @@
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 10
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:net.setGroup",
      "name": "setGroup",
      "qualified": "net.setGroup",
-     "signature": "net.setGroup()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "net.setGroup(player, group)",
+     "tip": "Puts a player in a group (a room, a court); host or server only.",
+     "doc": "A player is sent the players and bodies of their group and the ones they show. 0 is the default group.",
+     "params": [
+      {
+       "name": "player",
+       "type": "integer",
+       "doc": "The player"
+      },
+      {
+       "name": "group",
+       "type": "integer",
+       "doc": "0..65535"
+      }
+     ],
      "returns": [],
      "side": "both",
      "sources": [
@@ -9535,25 +9779,29 @@
       "engine/src/modules/ScriptBindings.cpp:1165"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "only the host puts players in groups",
+      "a group is 0 to 65535"
+     ]
     },
     {
      "id": "lua:net.showGroups",
      "name": "showGroups",
      "qualified": "net.showGroups",
-     "signature": "net.showGroups(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "net.showGroups(player, groups?)",
+     "tip": "Lets a player also see other groups (a spectator watching court 3); host or server only.",
+     "doc": "A list of up to 64 groups; nil shows only their own.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "player",
+       "type": "integer",
+       "doc": "The player"
       },
       {
-       "name": "arg2",
-       "type": "table",
-       "doc": ""
+       "name": "groups",
+       "type": "integer[]",
+       "optional": true,
+       "doc": "Groups to see"
       }
      ],
      "returns": [],
@@ -9563,26 +9811,28 @@
       "engine/src/modules/ScriptBindings.cpp:1173"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "only the host puts players in groups",
+      "a group is 0 to 65535"
+     ]
     },
     {
      "id": "lua:net.solid",
      "name": "solid",
      "qualified": "net.solid",
-     "signature": "net.solid(arg1, arg2?)",
-     "tip": "",
-     "doc": "",
+     "signature": "net.solid(player, solid)",
+     "tip": "Whether a player has a body in the server's physics (spectators walk through the ball).",
+     "doc": "Host or server only.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "player",
+       "type": "integer",
+       "doc": "The player"
       },
       {
-       "name": "arg2",
+       "name": "solid",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "doc": "true: collides"
       }
      ],
      "returns": [],
@@ -9592,26 +9842,29 @@
       "engine/src/modules/ScriptBindings.cpp:1187"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "only the host puts players in groups"
+     ]
     },
     {
      "id": "lua:net.table",
      "name": "table",
      "qualified": "net.table",
-     "signature": "net.table(arg1) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "net.table(name) -> tbl",
+     "tip": "A synced table everyone can watch (sv_ scripts only); rows with :set, :get, :remove.",
+     "doc": "Keys are whole numbers or text, a row is plain values. Watchers get the rows once, then only\nthe changes, once a frame. Only where the sv_ scripts run can it change.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The table's name"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "tbl",
+       "type": "table",
+       "doc": "The synced table"
       }
      ],
      "side": "both",
@@ -9619,32 +9872,42 @@
       "engine/src/ScriptTables.cpp:199"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local courts = net.table(\"courts\")\ncourts:set(3, {court = 3, score = \"0-0\"})\n",
+     "errors": [
+      "only the host or server keeps synced tables (players watch them with net.watch)"
+     ]
     },
     {
      "id": "lua:net.watch",
      "name": "watch",
      "qualified": "net.watch",
-     "signature": "net.watch(arg1, arg2?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "net.watch(name, filter?, fn?) -> view",
+     "tip": "Watches a synced table's rows (with a filter); the callback gets each change.",
+     "doc": "fn(event, key, row, old) with event \"insert\", \"update\", \"delete\", \"ready\" (the first rows\nare in) or \"error\". A filter {court = 3} keeps the rows whose fields are equal. The view's\n:rows() and :get(key) read its copy.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The table's name"
       },
       {
-       "name": "arg2",
+       "name": "filter",
        "type": "table",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "{field = value}"
+      },
+      {
+       "name": "fn",
+       "type": "function",
+       "optional": true,
+       "doc": "fn(event, key, row, old)"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "view",
+       "type": "table",
+       "doc": "The view"
       }
      ],
      "side": "both",
@@ -9652,7 +9915,10 @@
       "engine/src/ScriptTables.cpp:215"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "a filter is { field = value } with plain values",
+      "isn't a table name, or the filter has too many fields"
+     ]
     }
    ]
   },
@@ -12240,84 +12506,96 @@
   {
    "id": "lua-table:profile",
    "name": "profile",
-   "module": "",
-   "tip": "",
-   "doc": "The profiler ([PROFILING.md](PROFILING.md)): `capture([seconds, path])` records zones, frame times, GPU time and memory to a trace file Perfetto opens and returns its path (or nil and why), `stop()` ends one now, `active()`; `push(name)` / `pop()` put a zone round part of your script; `modules([limit])` → the slowest modules' CPU ms, `{name=, avg=, max=, last=}`; `frame()` → average and worst frame ms.",
+   "module": "ScriptProfile",
+   "tip": "Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures.",
+   "doc": "The profiler (kke/Profiler.h, docs/PROFILING.md). Read where the frame's time goes (CPU by\nmodule, GPU by pass, averages over the last 120 frames, in milliseconds), mark your own script's\nzones, and record a trace that Perfetto (ui.perfetto.dev) opens. At 60 fps a frame has 16.7 ms.\n",
+   "page": "docs/PROFILING.md",
    "functions": [
     {
      "id": "lua:profile.active",
      "name": "active",
      "qualified": "profile.active",
-     "signature": "profile.active() -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.active() -> active",
+     "tip": "True while a capture is recording.",
+     "doc": "Between profile.capture and its end.",
      "params": [],
      "returns": [
       {
+       "name": "active",
        "type": "boolean",
-       "doc": ""
+       "doc": "Recording"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptProfile.cpp:53"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:profile.allocations",
      "name": "allocations",
      "qualified": "profile.allocations",
-     "signature": "profile.allocations(arg1?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.allocations(on?) -> frame, modules",
+     "tip": "Memory allocations per frame ({count, bytes, worst}) and the modules that make most.",
+     "doc": "Counting costs a little, so it is off until profile.allocations(true). Averages over 120\nframes; the second result lists up to 16 modules as {name, count, bytes}.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "on",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Turn counting on or off"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "frame",
+       "type": "table",
+       "doc": "{count, bytes, worst}"
+      },
+      {
+       "name": "modules",
+       "type": "table[]",
+       "doc": "{name, count, bytes} each"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptProfile.cpp:124"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:profile.capture",
      "name": "capture",
      "qualified": "profile.capture",
-     "signature": "profile.capture(arg1?, arg2?) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.capture(seconds?, path?) -> path, reason",
+     "tip": "Records a trace for some seconds (5) that Perfetto opens; returns its path, or nil and why.",
+     "doc": "Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).",
      "params": [
       {
-       "name": "arg1",
+       "name": "seconds",
        "type": "number",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "0..600 (default 5)"
       },
       {
-       "name": "arg2",
+       "name": "path",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Where to write it (default a new file)"
       }
      ],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "path",
+       "type": "string|nil",
+       "doc": "The trace file"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
@@ -12325,20 +12603,38 @@
       "engine/src/modules/ScriptProfile.cpp:21"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "seconds is outside 0..600"
+     ]
     },
     {
      "id": "lua:profile.frame",
      "name": "frame",
      "qualified": "profile.frame",
-     "signature": "profile.frame() -> number",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.frame() -> avg, worst, last, gpu",
+     "tip": "Frame times in ms - the average and worst of 120 frames, the last one, and the GPU's.",
+     "doc": "The GPU frame comes a few frames late and is nil until the GPU has timed one.",
      "params": [],
      "returns": [
       {
+       "name": "avg",
        "type": "number",
-       "doc": ""
+       "doc": "Average ms over 120 frames"
+      },
+      {
+       "name": "worst",
+       "type": "number",
+       "doc": "Worst ms"
+      },
+      {
+       "name": "last",
+       "type": "number",
+       "doc": "The last frame's ms"
+      },
+      {
+       "name": "gpu",
+       "type": "number|nil",
+       "doc": "The GPU's ms, or nil"
       }
      ],
      "side": "client",
@@ -12346,33 +12642,34 @@
       "engine/src/modules/ScriptProfile.cpp:154"
      ],
      "stability": "stable",
+     "example": "local avg, worst = profile.frame()\nui.text(hud, \"fps\", string.format(\"%.1f ms (worst %.1f)\", avg, worst))\n",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 358
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:profile.gpu",
      "name": "gpu",
      "qualified": "profile.gpu",
-     "signature": "profile.gpu(arg1?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.gpu(limit?) -> list",
+     "tip": "The slowest GPU passes, slowest first ({name, avg, max, last} in ms).",
+     "doc": "Over the last 120 frames; empty where the GPU can't time passes. limit is 1..64.",
      "params": [
       {
-       "name": "arg1",
+       "name": "limit",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "How many (default 8)"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{name = \"Water.render\", avg, max, last} each"
       }
      ],
      "side": "client",
@@ -12389,28 +12686,28 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 368
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:profile.modules",
      "name": "modules",
      "qualified": "profile.modules",
-     "signature": "profile.modules(arg1?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.modules(limit?) -> list",
+     "tip": "The slowest engine modules' CPU time, slowest first ({name, avg, max, last} in ms).",
+     "doc": "Over the last 120 frames. limit is 1..64 (8 by default).",
      "params": [
       {
-       "name": "arg1",
+       "name": "limit",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "How many (default 8)"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{name = \"Physics.update\", avg, max, last} each"
       }
      ],
      "side": "client",
@@ -12423,16 +12720,15 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 369
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:profile.pop",
      "name": "pop",
      "qualified": "profile.pop",
      "signature": "profile.pop()",
-     "tip": "",
-     "doc": "",
+     "tip": "Closes the zone the last profile.push opened.",
+     "doc": "Every push needs its pop in the same frame.",
      "params": [],
      "returns": [],
      "side": "client",
@@ -12440,20 +12736,22 @@
       "engine/src/modules/ScriptProfile.cpp:68"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "no profile.push is open"
+     ]
     },
     {
      "id": "lua:profile.push",
      "name": "push",
      "qualified": "profile.push",
-     "signature": "profile.push(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.push(name)",
+     "tip": "Opens a named zone round part of your script, shown in a capture next to the engine's.",
+     "doc": "Close it with profile.pop. Zones nest, 64 deep at most; shown as \"lua- name\".",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The zone's name"
       }
      ],
      "returns": [],
@@ -12462,28 +12760,36 @@
       "engine/src/modules/ScriptProfile.cpp:61"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "profile.push(\"pathfinding\")\n-- the slow part\nprofile.pop()\n",
+     "errors": [
+      "more than 64 zones open (a missing profile.pop?)"
+     ]
     },
     {
      "id": "lua:profile.stop",
      "name": "stop",
      "qualified": "profile.stop",
-     "signature": "profile.stop() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "profile.stop() -> path, reason",
+     "tip": "Ends a capture now and saves it; returns the path, or nil and why.",
+     "doc": "Without a capture running there is nothing to save.",
      "params": [],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "path",
+       "type": "string|nil",
+       "doc": "The trace file"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptProfile.cpp:39"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },
@@ -13493,76 +13799,77 @@
   {
    "id": "lua-table:server",
    "name": "server",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "ServerScripts",
+   "tip": "Dedicated server scripts only - the server's name, messages, kicks and leaderboards.",
+   "doc": "What only a dedicated server's scripts can do (docs/SERVER_HOSTING.md). Players are numbered\n1..255 as the PlayerJoin hook gives them. server.score and server.top exist only when the\nserver keeps leaderboards.\n",
+   "page": "docs/SERVER_HOSTING.md",
    "functions": [
     {
      "id": "lua:server.kick",
      "name": "kick",
      "qualified": "server.kick",
-     "signature": "server.kick(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "server.kick(player, reason?) -> ok",
+     "tip": "Removes a player from the server, with a reason; false for no such player.",
+     "doc": "The player sees the reason.",
      "params": [
       {
-       "name": "arg1",
+       "name": "player",
        "type": "integer",
-       "doc": ""
+       "doc": "1..255"
       },
       {
-       "name": "arg2",
+       "name": "reason",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default \"kicked by the server\""
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "There was such a player"
       }
      ],
      "side": "server",
      "sources": [
       "engine/src/server/ServerScripts.cpp:531"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:server.name",
      "name": "name",
      "qualified": "server.name",
-     "signature": "server.name() -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "server.name() -> name",
+     "tip": "The server's name, as players see it in the server list.",
+     "doc": "Set in the server's config.",
      "params": [],
      "returns": [
       {
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The server's name"
       }
      ],
      "side": "server",
      "sources": [
       "engine/src/server/ServerScripts.cpp:523"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:server.say",
      "name": "say",
      "qualified": "server.say",
-     "signature": "server.say(arg1)",
-     "tip": "",
-     "doc": "",
+     "signature": "server.say(text)",
+     "tip": "Sends a message every player sees from the server.",
+     "doc": "Up to 512 bytes; longer text is cut.",
      "params": [
       {
-       "name": "arg1",
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The message"
       }
      ],
      "returns": [],
@@ -13571,36 +13878,37 @@
       "engine/src/server/ServerScripts.cpp:524"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "server.say(\"The round starts in 30 seconds\")"
     },
     {
      "id": "lua:server.score",
      "name": "score",
      "qualified": "server.score",
-     "signature": "server.score(arg1, arg2, arg3) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "server.score(board, player, score) -> in",
+     "tip": "Puts a score on a leaderboard for a player; true when it made the board.",
+     "doc": "A shared leaderboard hears of it only once the script's call succeeded.",
      "params": [
       {
-       "name": "arg1",
+       "name": "board",
        "type": "string",
-       "doc": ""
+       "doc": "The board's name"
       },
       {
-       "name": "arg2",
-       "type": "string",
-       "doc": ""
+       "name": "player",
+       "type": "integer|string",
+       "doc": "A player here, or a name"
       },
       {
-       "name": "arg3",
-       "type": "number",
-       "doc": ""
+       "name": "score",
+       "type": "integer",
+       "doc": "A whole number"
       }
      ],
      "returns": [
       {
+       "name": "in",
        "type": "boolean",
-       "doc": ""
+       "doc": "It is on the board"
       }
      ],
      "side": "server",
@@ -13608,40 +13916,45 @@
       "engine/src/server/ServerScripts.cpp:544"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "server.score(\"laps\", player, laps)",
+     "errors": [
+      "no player here",
+      "isn't a board name",
+      "needs a player and a whole number score"
+     ]
     },
     {
      "id": "lua:server.top",
      "name": "top",
      "qualified": "server.top",
-     "signature": "server.top(arg1, arg2?) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "server.top(board, n?) -> list",
+     "tip": "A leaderboard's best scores, best first ({name, score} each, 10 by default).",
+     "doc": "n is 1..100.",
      "params": [
       {
-       "name": "arg1",
+       "name": "board",
        "type": "string",
-       "doc": ""
+       "doc": "The board's name"
       },
       {
-       "name": "arg2",
+       "name": "n",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "How many (default 10)"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "list",
+       "type": "table[]",
+       "doc": "{name, score} each"
       }
      ],
      "side": "server",
      "sources": [
       "engine/src/server/ServerScripts.cpp:571"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     }
    ]
   },

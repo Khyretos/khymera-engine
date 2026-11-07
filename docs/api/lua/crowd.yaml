@@ -1,143 +1,96 @@
 table: crowd
-module: ''
-tip: ''
-doc: ''
+module: ScriptModule
+tip: Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other's way.
+doc: |
+  Crowd simulation (Detour crowd, kke/ai/Crowd.h, docs/AI.md "Crowds"). Agents walk the navmesh
+  to where they are sent, avoiding each other and the obstacles. Give an agent a model and its
+  walk and idle clips, and it is moved, turned and animated by itself; models of the same clip
+  share their skinning, so thousands draw cheaply. Needs nav.build first; building again removes
+  the crowd. 1,024 agents at most.
+page: docs/AI.md
 functions:
 - name: add
-  tip: ''
-  doc: ''
+  tip: Adds an agent at a point on the navmesh (with a model to animate); returns its id, or nil and why.
+  doc: |
+    walk and idle name the model's clips (models.clips). share = false gives the model its own
+    skinning instead of sharing poses with its copies.
   params:
-  - name: arg1
-    type: Vec
-    doc: ''
+  - {name: pos, type: Vec, doc: "Where it starts (on the mesh)"}
   - name: opts
     type: table
-    doc: ''
+    optional: true
+    doc: "The agent"
     fields:
-    - name: model
-      type: any
-      optional: true
-      doc: ''
-    - name: share
-      type: any
-      optional: true
-      doc: ''
-    optional: true
+    - {name: radius, type: number, optional: true, default: "0.35", doc: "Metres"}
+    - {name: height, type: number, optional: true, default: "1.7", doc: "Metres"}
+    - {name: speed, type: number, optional: true, default: "1.4", doc: "m/s (1.4 walk, 3.5 jog)"}
+    - {name: accel, type: number, optional: true, default: "8", doc: "m/s²"}
+    - {name: separation, type: number, optional: true, default: "2", doc: "How hard it keeps its distance (0 not at all)"}
+    - {name: quality, type: integer, optional: true, default: "2", doc: "Avoidance, 0 cheap to 3 best"}
+    - {name: model, type: InstanceId, optional: true, doc: "A model this script spawned, moved with it"}
+    - {name: walk, type: string, optional: true, doc: "Its walking clip"}
+    - {name: idle, type: string, optional: true, doc: "Its standing clip"}
+    - {name: share, type: boolean, optional: true, default: "true", doc: "Share skinning with its copies"}
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  errors_seen:
-  - 'crowd.add: there''s no navmesh yet (call nav.build first)'
-  - 'crowd.add: the crowd couldn''t start on this navmesh'
-  - 'crowd.add: model %d is not one a script spawned'
-  - 'crowd.add: the model has no clip named ''%s'' (see models.clips)'
-  source: engine/src/modules/ScriptBindings.cpp:1836
-- name: arrived
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: number
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1938
-- name: count
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1942
-- name: go
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1909
-- name: goAll
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: Vec
-    doc: ''
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1914
-- name: list
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1946
-- name: position
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1930
+  - {name: id, type: integer|nil, doc: "The agent"}
+  - {name: reason, type: string|nil, doc: "Full, or off the navmesh"}
+  errors: ["there's no navmesh yet (call nav.build first)", "is not one a script spawned", "the model has no clip named"]
+  example: local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = "Walk", idle = "Idle", speed = 1.2})
 - name: remove
-  tip: ''
-  doc: ''
-  params: []
+  tip: Removes an agent (its model stays where it is and animates on its own).
+  doc: The model is not removed; do that with models.remove.
+  params: [{name: id, type: integer, doc: "The agent"}]
   returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1900
-- name: steer
-  tip: ''
-  doc: ''
+  errors: ["is not a crowd agent (crowd.add)"]
+- name: go
+  tip: Sends an agent somewhere on the navmesh; false when the point is off it.
+  doc: It plans its own path and walks it.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1922
+  - {name: id, type: integer, doc: "The agent"}
+  - {name: pos, type: Vec, doc: "Where to go"}
+  returns: [{name: ok, type: boolean, doc: "It is on its way"}]
+  example: crowd.go(npc, Vec(20, 0, -4))
+- name: goAll
+  tip: Sends every agent of this script to one place (they spread round it); returns how many went.
+  doc: Agents whose target is off the mesh don't count.
+  params: [{name: pos, type: Vec, doc: "Where to go"}]
+  returns: [{name: sent, type: integer, doc: "Agents on their way"}]
+- name: steer
+  tip: Moves an agent at a velocity instead of to a point (a player-steered agent).
+  doc: It still avoids the others. False if the agent can't take it.
+  params:
+  - {name: id, type: integer, doc: "The agent"}
+  - {name: v, type: Vec, doc: "m/s"}
+  returns: [{name: ok, type: boolean, doc: "Taken"}]
 - name: stop
-  tip: ''
-  doc: ''
-  params: []
+  tip: Stops an agent where it is.
+  doc: crowd.go starts it again.
+  params: [{name: id, type: integer, doc: "The agent"}]
   returns: []
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1926
+- name: position
+  tip: Where an agent is now.
+  doc: On the navmesh.
+  params: [{name: id, type: integer, doc: "The agent"}]
+  returns: [{name: pos, type: Vec, doc: "World position"}]
 - name: velocity
-  tip: ''
-  doc: ''
+  tip: How fast and which way an agent moves now (m/s).
+  doc: Use its length to drive a walk-run mixer.
+  params: [{name: id, type: integer, doc: "The agent"}]
+  returns: [{name: v, type: Vec, doc: "m/s"}]
+- name: arrived
+  tip: True when an agent is within a distance (0.5 m) of where it was sent.
+  doc: Also true for an agent that was never sent anywhere.
+  params:
+  - {name: id, type: integer, doc: "The agent"}
+  - {name: within, type: number, optional: true, doc: "Metres (default 0.5)"}
+  returns: [{name: arrived, type: boolean, doc: "It is there"}]
+- name: count
+  tip: How many agents there are, every script's.
+  doc: 1,024 at most.
   params: []
-  returns:
-  - type: Vec
-    doc: ''
-  review: draft
-  source: engine/src/modules/ScriptBindings.cpp:1934
+  returns: [{name: n, type: integer, doc: "Agents"}]
+- name: list
+  tip: Every agent's id, every script's.
+  doc: In the order they were added.
+  params: []
+  returns: [{name: ids, type: "integer[]", doc: "Agent ids"}]
