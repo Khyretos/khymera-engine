@@ -146,6 +146,19 @@ public:
     void setStartOnTitle(bool enabled) { m_startOnTitle = enabled; }
     // The small line over the title ("KREATIVE KOMPAS ENGINE").
     void setBrand(std::string brand) { m_brand = std::move(brand); m_dirty = true; }
+    // How wide the menu's rows are. By default every row is `width` dp and
+    // grows when a label and its value don't fit side by side (a long monitor
+    // name): then all rows and the menu box widen together to the widest
+    // one, up to `maxScreen` of the window. Only past that does a value wrap,
+    // and the row grows taller to hold it. grow = false keeps `width` fixed
+    // (a long value wraps inside its row instead).
+    struct MenuWidth {
+        float width = 380.0f;
+        bool grow = true;
+        float maxScreen = 0.86f;
+    };
+    void setMenuWidth(MenuWidth w) { m_menuWidth = w; m_fitDirty = true; }
+    const MenuWidth& menuWidth() const { return m_menuWidth; }
 
     // --- State ---------------------------------------------------------
     Page page() const { return m_page; }
@@ -182,6 +195,14 @@ public:
     // Shows the menu document closed. Show() makes a document visible, so the menu is hidden after it: hidden first, its
     // dimmed backdrop stayed over the game and every other UI while no menu was open.
     static void showClosed(Rml::ElementDocument* doc);
+    // Sizes the menu document's rows (.item, .text under #rows) and its box
+    // (#menu) to fit their text as MenuWidth says, and returns the row width
+    // in dp. A value element with a data-options attribute (options split by
+    // '\n', a Choice row) is sized for its widest option, so cycling through
+    // them doesn't make the menu jump.
+    static float fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& w);
+    // The menu document's RML (for the tests).
+    static const char* menuRml();
 
 private:
     struct Row {
@@ -294,6 +315,10 @@ private:
     long long m_dragRow = -1;
     float m_held[2] = {}, m_repeatAt[2] = {}, m_vHeld[2] = {}, m_vRepeatAt[2] = {};
     std::string m_hintShown;
+    MenuWidth m_menuWidth;
+    bool m_fitDirty = true;
+    int m_fitWidthPx = 0;
+    float m_fitDp = 0.0f;
 
     struct HostedGame {          // a friend hosting this game, on the title
         std::string label, address;

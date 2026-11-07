@@ -86,6 +86,15 @@ shell->blockPause = [this] { return m_cutscene; };
   `showIf`.
 - `setStartOnTitle(false)` starts straight in the game (a tool, or a game
   with its own start screen).
+- Rows fit their text. Every row is 380dp wide; when a label and its
+  value don't fit side by side (a long monitor name, a long translation),
+  all rows and the menu box widen together to the widest one, up to 86% of
+  the window. A Choice row is sized for its widest option, so cycling
+  through the options doesn't make the menu jump. Past the cap the value
+  wraps inside its row, which grows taller; it never runs into the next
+  row. `setMenuWidth({ 380.0f, false })` keeps the width fixed (the value
+  wraps instead), `setMenuWidth({ 480.0f })` starts wider, and
+  `maxScreen` changes the cap (`tests/test_menu_fit.cpp`).
 - With a `kke::DemoPanelModule` the pause menu has a "Demo settings" row
   that opens the panel; the panel's View/Back and Esc go to the pause
   menu, F3 still toggles it ([DEMO_PANEL.md](DEMO_PANEL.md)).

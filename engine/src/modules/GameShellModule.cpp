@@ -18,6 +18,8 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ElementText.h>
+#include <RmlUi/Core/ElementUtilities.h>
 #include <RmlUi/Core/EventListener.h>
 #include <SDL3/SDL.h>
 
@@ -60,13 +62,14 @@ const char* kShellRml = R"(
         #brand { font-size: 13dp; letter-spacing: 6dp; color: #ffcf5c; }
         #title { font-size: 44dp; font-weight: bold; line-height: 50dp; margin: 4dp 0 2dp 0; }
         #subtitle { font-size: 15dp; color: #aab3cc; margin-bottom: 16dp; }
-        .item { width: 380dp; max-width: 96%; padding: 9dp 20dp; margin: 4dp 0; font-size: 17dp; color: #d6dcef; cursor: pointer;
+        .item { display: flow-root; width: 380dp; max-width: 96%; padding: 9dp 20dp; margin: 4dp 0; font-size: 17dp; color: #d6dcef; cursor: pointer;
                 border-left: 3dp #00000000; border-radius: 0 6dp 6dp 0;
                 decorator: linear-gradient(90deg, #1b2440cc, #1b244000);
                 transition: padding-left border-color color 0.15s cubic-out; }
         .item:hover, .item.focused { padding-left: 32dp; color: #ffffff; border-left-color: #ffcf5c;
                                      decorator: linear-gradient(90deg, #3a4a86ee, #3a4a8600); }
-        .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; }
+        .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; white-space: nowrap; }
+        #menu.wrap .item .value { white-space: normal; text-align: right; }
         .item .value img { font-size: 14dp; }
         .item .arrow { color: #ffcf5c; }
         .item.locked, .item.locked:hover { padding-left: 20dp; color: #6b7390; cursor: arrow; border-left-color: #00000000;
@@ -424,6 +427,97 @@ void GameShellModule::showClosed(Rml::ElementDocument* doc) {
     if (!doc) return;
     doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     showDocument(doc, false);
+}
+
+const char* GameShellModule::menuRml() { return kShellRml; }
+
+namespace {
+
+// The text written directly in an element (its label), not in its children.
+std::string ownText(Rml::Element* el) {
+    std::string text;
+    for (int i = 0; i < el->GetNumChildren(); ++i)
+        if (auto* t = rmlui_dynamic_cast<Rml::ElementText*>(el->GetChild(i))) text += t->GetText();
+    return text;
+}
+
+Rml::Element* childWithClass(Rml::Element* el, const char* cls) {
+    for (int i = 0; i < el->GetNumChildren(); ++i)
+        if (el->GetChild(i)->IsClassSet(cls)) return el->GetChild(i);
+    return nullptr;
+}
+
+Rml::Element* withOptions(Rml::Element* el) {
+    if (el->HasAttribute("data-options")) return el;
+    for (int i = 0; i < el->GetNumChildren(); ++i)
+        if (Rml::Element* e = withOptions(el->GetChild(i))) return e;
+    return nullptr;
+}
+
+} // namespace
+
+float GameShellModule::fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& w) {
+    Rml::Element* menu = doc ? doc->GetElementById("menu") : nullptr;
+    Rml::Element* rows = doc ? doc->GetElementById("rows") : nullptr;
+    Rml::Context* ctx = doc ? doc->GetContext() : nullptr;
+    if (!menu || !rows || !ctx) return w.width;
+    const float dp = std::max(ctx->GetDensityIndependentPixelRatio(), 0.01f);
+    // The box around the rows: their 20dp side padding and room for the scroll bar (440dp box, 380dp rows).
+    constexpr float kBoxExtra = 60.0f;
+    // Between a label and its value, and the focused row's extra left padding (32dp instead of 20dp).
+    constexpr float kGap = 24.0f, kFocusShift = 12.0f;
+
+    float neededDp = 0.0f;
+    if (w.grow) {
+        // Measure the values on one line, in rows far wider than any text: a float is never
+        // wider than its row, so in the current rows a long value would measure short.
+        menu->SetClass("wrap", false);
+        menu->SetProperty("max-width", "none");
+        menu->SetProperty("width", "100000px");
+        for (int i = 0; i < rows->GetNumChildren(); ++i)
+            if (rows->GetChild(i)->IsClassSet("item")) rows->GetChild(i)->SetProperty("width", "90000px");
+        doc->UpdateDocument();
+        for (int i = 0; i < rows->GetNumChildren(); ++i) {
+            Rml::Element* row = rows->GetChild(i);
+            if (!row->IsClassSet("item") || row->IsClassSet("hidden")) continue;
+            float px = static_cast<float>(Rml::ElementUtilities::GetStringWidth(row, ownText(row)));
+            if (Rml::Element* value = childWithClass(row, "value")) {
+                float valuePx = value->GetOffsetWidth();
+                if (Rml::Element* opts = withOptions(value)) {
+                    // Swap the shown option's width for the widest option's.
+                    const Rml::String all = opts->GetAttribute<Rml::String>("data-options", "");
+                    int widest = 0;
+                    size_t start = 0;
+                    while (start <= all.size()) {
+                        size_t end = all.find('\n', start);
+                        if (end == Rml::String::npos) end = all.size();
+                        widest = std::max(widest, Rml::ElementUtilities::GetStringWidth(opts, Rml::StringView(all.data() + start, all.data() + end)));
+                        start = end + 1;
+                    }
+                    const int current = Rml::ElementUtilities::GetStringWidth(opts, ownText(opts));
+                    valuePx += static_cast<float>(std::max(widest - current, 0));
+                }
+                px += kGap * dp + valuePx;
+            }
+            neededDp = std::max(neededDp, px / dp + kFocusShift + 2.0f); // +2: rounding of the measured widths
+        }
+    }
+    // The widest the box may be on this window.
+    const float capDp = static_cast<float>(ctx->GetDimensions().x) * w.maxScreen / dp - kBoxExtra;
+    const float rowDp = w.grow ? std::max(w.width, std::min(neededDp, capDp)) : w.width;
+    // A value that is still too wide wraps, inside its row (the rows are flow roots, so they grow taller).
+    menu->SetClass("wrap", !w.grow || neededDp > capDp);
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%.1fdp", static_cast<double>(rowDp + kBoxExtra));
+    menu->SetProperty("width", buf);
+    std::snprintf(buf, sizeof(buf), "%.1f%%", static_cast<double>(w.maxScreen * 100.0f));
+    menu->SetProperty("max-width", buf);
+    std::snprintf(buf, sizeof(buf), "%.1fdp", static_cast<double>(rowDp));
+    for (int i = 0; i < rows->GetNumChildren(); ++i) {
+        Rml::Element* row = rows->GetChild(i);
+        if (row->IsClassSet("item") || row->IsClassSet("text")) row->SetProperty("width", buf);
+    }
+    return rowDp;
 }
 
 void GameShellModule::shutdown() {
@@ -1215,7 +1309,14 @@ void GameShellModule::buildPage() {
         m_rows[i].fill = m_doc->GetElementById("f" + id);
         m_rows[i].shown.clear();
         m_rows[i].shownFill = -1.0f;
+        // The widest choice sizes the row (fitMenuWidth), not the one shown now.
+        if (m_rows[i].kind == Row::Kind::Choice && m_rows[i].value && m_rows[i].locked.empty()) {
+            std::string all;
+            for (const std::string& o : m_rows[i].options) all += (all.empty() ? "" : "\n") + o;
+            m_rows[i].value->SetAttribute("data-options", all);
+        }
     }
+    m_fitDirty = true;
     if (Rml::Element* e = m_doc->GetElementById("brand")) e->SetInnerRML(escapeRmlText(m_brand));
     if (Rml::Element* e = m_doc->GetElementById("title")) e->SetInnerRML(escapeRmlText(title));
     if (Rml::Element* e = m_doc->GetElementById("subtitle")) {
@@ -1255,6 +1356,7 @@ void GameShellModule::refresh() {
         Row& r = m_rows[i];
         if (!r.el) continue;
         const bool vis = rowVisible(r);
+        if (r.el->IsClassSet("hidden") == vis) m_fitDirty = true; // a row came or went
         r.el->SetClass("hidden", !vis);
         r.el->SetClass("focused", i == m_focus && vis);
         if (!vis) {
@@ -1298,7 +1400,10 @@ void GameShellModule::refresh() {
         if (r.value && shown != r.shown) {
             r.shown = shown;
             if (r.kind == Row::Kind::Toggle) r.value->SetClass("on", shown == "on");
-            else r.value->SetInnerRML(shown);
+            else {
+                r.value->SetInnerRML(shown);
+                m_fitDirty = true;
+            }
         }
         if (r.fill && fill >= 0.0f && std::abs(fill - r.shownFill) > 1e-4f) {
             r.shownFill = fill;
@@ -1308,6 +1413,19 @@ void GameShellModule::refresh() {
         }
     }
     if (focusLost) move(1);
+
+    // Rows as wide as their text (a long monitor name), again when the window or the menu size changes.
+    if (Rml::Context* ctx = m_doc->GetContext()) {
+        const int widthPx = ctx->GetDimensions().x;
+        const float dp = ctx->GetDensityIndependentPixelRatio();
+        if (widthPx != m_fitWidthPx || dp != m_fitDp) m_fitDirty = true;
+        if (m_fitDirty) {
+            m_fitWidthPx = widthPx;
+            m_fitDp = dp;
+            m_fitDirty = false;
+            fitMenuWidth(m_doc, m_menuWidth);
+        }
+    }
 
     // The line at the bottom: how to use the menu with what the player holds,
     // or what the focused game mode is.
