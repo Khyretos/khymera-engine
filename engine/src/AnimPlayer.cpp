@@ -70,21 +70,36 @@ void AnimFade::advance(float dt) {
 
 // ---------------------------------------------------------------- AnimState
 
+// A mixer keeps its normalized time (its phase), not seconds: its length
+// changes whenever its weights do, and seconds / a new length would jump
+// the phase (the children's feet racing to catch up when the speed changed).
+float AnimState::time() const { return isMixer() ? m_phase * length() : m_time; }
+
 float AnimState::normalizedTime() const {
+    if (isMixer()) return m_phase;
     const float len = length();
     return len > 0.0f ? m_time / len : 0.0f;
 }
 
-void AnimState::setTime(float seconds) {
-    m_time = seconds;
-    m_movedFrom = -1.0f;
+void AnimState::setNormalizedTime(float t) {
+    if (isMixer()) m_phase = t;
+    else m_time = t * length();
 }
 
-void AnimState::setNormalizedTime(float t) { setTime(t * length()); }
+void AnimState::setTime(float seconds) {
+    if (isMixer()) {
+        const float len = length();
+        m_phase = len > 0.0f ? seconds / len : 0.0f;
+    } else {
+        m_time = seconds;
+    }
+    m_moved = false;
+}
 
 void AnimState::moveTime(float seconds) {
-    if (m_movedFrom < 0.0f) m_movedFrom = m_time;
-    m_time = seconds;
+    if (!m_moved) m_movedFrom = normalizedTime();
+    setTime(seconds);
+    m_moved = true;
 }
 
 float AnimState::length() const {
@@ -248,8 +263,10 @@ AnimState* AnimPlayer::play(int clip, const AnimPlay& how) {
 }
 
 AnimState* AnimPlayer::play(const std::string& clipOrKey, const AnimPlay& how) {
-    if (AnimState* s = find(clipOrKey)) return play(*s, how);
+    // A transition first: its state has the same name, and playing that
+    // state directly would skip the transition's layer, fade and rules.
     if (transition(clipOrKey)) return playTransition(clipOrKey);
+    if (AnimState* s = find(clipOrKey)) return play(*s, how);
     return play(findClip(clipOrKey), how);
 }
 
@@ -684,11 +701,10 @@ void AnimPlayer::fireEvents(AnimState& s, float before, float after) {
 
 void AnimPlayer::syncTo(AnimState& s, float normalized, bool fire) {
     if (s.isMixer()) computeMix(s);
-    const float len = s.length();
-    const float before = s.m_movedFrom >= 0.0f && len > 0.0f ? s.m_movedFrom / len : s.normalizedTime();
+    const float before = s.m_moved ? s.m_movedFrom : s.normalizedTime();
     s.m_lastNormalized = before;
-    s.m_time = normalized * len;
-    s.m_movedFrom = -1.0f;
+    s.setNormalizedTime(normalized);
+    s.m_moved = false;
     if (fire && s.weight() > 0.0f) fireEvents(s, before, normalized);
     for (size_t i = 0; i < s.m_children.size(); ++i) {
         AnimState& c = *s.m_children[i];
@@ -699,20 +715,25 @@ void AnimPlayer::syncTo(AnimState& s, float normalized, bool fire) {
 
 void AnimPlayer::advance(AnimState& s, float dt, bool fire) {
     if (s.isMixer()) computeMix(s);
-    const float len = s.length();
     const float now = s.normalizedTime();
     if (!s.m_playing) {
         s.m_lastNormalized = now;
         s.m_lastDt = 0.0f;
-        s.m_movedFrom = -1.0f;
+        s.m_moved = false;
         return;
     }
-    const float before = s.m_movedFrom >= 0.0f && len > 0.0f ? s.m_movedFrom / len : now;
+    const float before = s.m_moved ? s.m_movedFrom : now;
     s.m_lastNormalized = before;
-    s.m_movedFrom = -1.0f;
+    s.m_moved = false;
     const float step = dt * s.speed;
     s.m_lastDt = step;
-    s.m_time += step;
+    if (s.isMixer()) {
+        // The phase moves by this step over the length the weights give now.
+        const float len = s.length();
+        s.m_phase += len > 0.0f ? step / len : 0.0f;
+    } else {
+        s.m_time += step;
+    }
     const float after = s.normalizedTime();
     if (fire) fireEvents(s, before, after);
     // Children: synchronised ones follow the mixer's normalized time (so

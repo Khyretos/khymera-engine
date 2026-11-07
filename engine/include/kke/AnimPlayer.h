@@ -93,7 +93,7 @@ public:
     // Seconds since the start, at speed 1 this is clip seconds. Unwrapped:
     // a looping state keeps counting up (normalizedTime 2.5 = halfway
     // through the third time round).
-    float time() const { return m_time; }
+    float time() const;
     float normalizedTime() const;
     // Jump there. Events between are *not* fired (Animancer's Time);
     // moveTime fires the ones it passes going forward (MoveTime).
@@ -172,7 +172,9 @@ private:
     float m_lastNormalized = 0.0f; // this update's normalized time before advancing (events)
     bool m_playing = false;
     bool m_started = false; // played since the last update: events at 0 fire
-    float m_movedFrom = -1.0f; // moveTime: where it moved from (events next update), -1 = none
+    float m_phase = 0.0f;      // mixers: normalized time (see time())
+    float m_movedFrom = 0.0f;  // moveTime: the normalized time it moved from (events next update)
+    bool m_moved = false;
     AnimFade m_fade;
     std::vector<AnimEvent> m_events;
     PoseSource m_source;

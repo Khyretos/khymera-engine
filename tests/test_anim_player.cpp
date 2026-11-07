@@ -452,3 +452,59 @@ TEST(AnimPlayer, FindsClipsByTheirWholeNameBeforeAPart) {
     EXPECT_EQ(p.findClip("Crouch"), 0);            // a part
     EXPECT_EQ(p.findClip("Swim"), -1);
 }
+
+// Kees's hand test (round 2): a mixer whose weights change mid-cycle kept
+// its time in seconds, so a new length jumped the phase and the feet raced.
+TEST(AnimPlayer, MixerPhaseStaysPutWhenTheWeightsChange) {
+    const kke::ModelData m = model();
+    kke::AnimationSet set(m);
+    kke::AnimPlayer p(set);
+    kke::AnimState* mix = p.linearMixer("mix", {{"Walk", 0.0f}, {"Long", 1.0f}}); // 1 s and 2 s
+    mix->bindParameter("speed");
+    p.play(*mix, fade(0.0f));
+    run(p, 3.5f);
+    EXPECT_NEAR(mix->normalizedTime(), 3.5f, 1e-3f);
+    float before = mix->normalizedTime();
+    for (int i = 0; i < 100; ++i) {
+        p.setParameter("speed", static_cast<float>(i % 10) / 9.0f); // weights swing every frame
+        p.update(0.01f);
+        const float step = mix->normalizedTime() - before;
+        EXPECT_GT(step, 0.0f);
+        EXPECT_LE(step, 0.01f / 1.0f + 1e-5f); // never more than the shortest child allows
+        EXPECT_NEAR(mix->child(0)->normalizedTime(), mix->normalizedTime(), 1e-4f);
+        before = mix->normalizedTime();
+    }
+    // Time in seconds still reads as the phase times the current length.
+    EXPECT_NEAR(mix->time(), mix->normalizedTime() * mix->length(), 1e-4f);
+    mix->setNormalizedTime(0.25f);
+    EXPECT_FLOAT_EQ(mix->normalizedTime(), 0.25f);
+}
+
+// Kees's hand test (round 2): playing a transition by name the second time
+// found its state and played that plainly: wrong layer, default fade.
+TEST(AnimPlayer, ATransitionPlaysAsATransitionEveryTime) {
+    const kke::ModelData m = model();
+    kke::AnimationSet set(m);
+    kke::AnimPlayer p(set);
+    std::string error;
+    ASSERT_TRUE(p.loadTransitions(R"({"transitions": [
+        {"name": "idle", "clip": "Idle", "fade": 0.4},
+        {"name": "talk", "clip": "Walk", "fade": 0.6},
+        {"name": "flinch", "clip": "Sweep", "layer": 1, "fade": 0.05, "mode": "fromStart", "loop": false}],
+        "fades": [{"from": "idle", "to": "talk", "fade": 0.0}]})", &error)) << error;
+    p.layer(1).additive = true;
+    p.play("idle", 0.0f);
+    run(p, 0.5f);
+    for (int round = 0; round < 3; ++round) {
+        kke::AnimState* f = p.play("flinch", 0.0f);
+        ASSERT_NE(f, nullptr);
+        EXPECT_EQ(f->layer()->index(), 1) << round;
+        EXPECT_FALSE(f->loop);
+        kke::AnimState* talk = p.play("talk", 0.25f); // the rule: no fade from idle
+        p.update(0.01f);
+        EXPECT_NEAR(talk->weight(), 1.0f, 1e-5f) << round;
+        EXPECT_EQ(p.layer(0).current(), talk);
+        p.play("idle", 0.0f);
+        run(p, 0.3f);
+    }
+}
