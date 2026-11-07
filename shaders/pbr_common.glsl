@@ -54,7 +54,11 @@ float computeShadow(vec4 posLightSpace) {
     vec2 tile = lighting.shadowTiles[c].xy, tileSize = lighting.shadowTiles[c].zw;
     vec2 shadowUV = (projCoords.xy * so.xy + so.zw) * 0.5 + 0.5;
     // The same bias in texels in every cascade: so.x is how many times finer it is.
-    float ref = projCoords.z - 0.00025 / so.x;
+    // A receiver past the light's far plane (depth > 1) compares as just inside it: a caster in the
+    // map still shadows it, an empty (cleared to 1.0) texel leaves it lit. Unclamped, every empty
+    // texel called it shadowed: a big flat ground seen from high up got a dark slab where it ran
+    // past that depth (games/crowd_demo's plane).
+    float ref = min(projCoords.z, 0.99999) - 0.00025 / so.x;
     vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));
     // The taps stay inside this cascade's tile so none reads another cascade or view.
     vec2 tileMin = tile + texelSize * 1.5;

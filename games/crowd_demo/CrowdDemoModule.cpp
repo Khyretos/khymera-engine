@@ -337,7 +337,9 @@ void CrowdDemoModule::buildPlane() {
     // A checkerboard of 20 m squares (scale at a glance), at most 200 a side.
     const float squares = std::min(200.0f, std::ceil(side * 1.2f / 20.0f));
     makeGround(side * 1.2f, 0.0f, squares, glm::vec3(0.40f, 0.42f, 0.40f), glm::vec3(0.50f, 0.51f, 0.48f));
-    makeGround(side * 8.0f, -0.05f, 1.0f, glm::vec3(0.33f, 0.36f, 0.31f), glm::vec3(0.33f, 0.36f, 0.31f));
+    // Beyond it, 0.3 m lower: at 5 cm the far ground won the depth test over the checkerboard
+    // in patches when seen from high up (the plane's far plane is kilometres away).
+    makeGround(side * 8.0f, -0.3f, 1.0f, glm::vec3(0.33f, 0.36f, 0.31f), glm::vec3(0.33f, 0.36f, 0.31f));
     m_crowd->startPlane(p);
 }
 
