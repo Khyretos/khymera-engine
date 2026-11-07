@@ -231,3 +231,63 @@ TEST(ScriptWater, FoamGathersOnTheOutsideOfBendsAndInRapids) {
     ScriptWater::riverSurface({ a, b, straight }, 2.0f, positions, indices, nullptr, 0.0f, ScriptWater::kRiverAcross);
     EXPECT_EQ(positions.size(), size_t(3 * ScriptWater::kRiverAcross));
 }
+
+// Kees, 2026-11-07: the river ran about twice too fast. Its waves travelled at the
+// open sea's speed (about 2 m/s for the 2 m waves a river's mesh draws, across the
+// current); now 0.3 of it, and the current on flat ground is 0.6 m/s.
+TEST(ScriptWater, ARiversWavesTravelSlowerThanTheSeas) {
+    OceanWaves sea;
+    sea.setWind(2.0f, 0.5f, 0.3f);
+    std::vector<glm::vec4> full, slow;
+    sea.toGpu(full);
+    sea.speed = 0.5f;
+    sea.toGpu(slow);
+    for (int i = 0; i < OceanWaves::kMaxWaves; ++i) EXPECT_NEAR(slow[5][i], full[5][i] * 0.5f, 1e-5f);
+    sea.speed = 0.0f; // a pattern that stands still
+    const glm::vec3 a = sea.displacement({ 3.0f, 4.0f }, 0.0f), b = sea.displacement({ 3.0f, 4.0f }, 5.0f);
+    EXPECT_NEAR(glm::length(a - b), 0.0f, 1e-5f);
+
+    Fixture f;
+    ASSERT_TRUE(f.run("water.river{path = {Vec(0, 5, 0), Vec(20, 5, 0), Vec(40, 5, 0)}, width = 7, wind = 1.5, direction = 30}"));
+    ASSERT_EQ(f.water.lakes().size(), size_t(1));
+    const ScriptWater::Lake& river = *f.water.lakes()[0];
+    EXPECT_FLOAT_EQ(river.flow, ScriptWater::kRiverFlow);
+    EXPECT_FLOAT_EQ(river.waveSpeed, ScriptWater::kRiverWaveSpeed);
+    f.water.update(0.0f);
+    std::vector<glm::vec4> gpu;
+    river.waves.toGpu(gpu);
+    for (int i = 0; i < int(river.waves.waves().size()); ++i) {
+        const float c = gpu[5][i] / gpu[i].z; // phase speed omega / k
+        EXPECT_LT(c, 0.8f) << "wave " << i;
+    }
+}
+
+// How fast a river runs is the game's (water.river / water.set flow, waveSpeed) times
+// the player's "River flow speed" (graphics.waterFlow): 0 holds it still.
+TEST(ScriptWater, ARiversFlowIsTheGamesTimesThePlayers) {
+    Fixture f;
+    ASSERT_TRUE(f.run("id = water.river{path = {Vec(0, 5, 0), Vec(20, 5, 0), Vec(40, 5, 0)}, width = 6, wind = 3, flow = 1, waveSpeed = 0.5}"));
+    const ScriptWater::Lake& river = *f.water.lakes()[0];
+    EXPECT_FLOAT_EQ(river.flow, 1.0f);
+    EXPECT_FLOAT_EQ(river.waveSpeed, 0.5f);
+    f.water.setFlowSetting(2.0f);
+    f.water.update(0.0f);
+    EXPECT_FLOAT_EQ(river.waves.speed, 1.0f);
+    f.water.setFlowSetting(5.0f); // out of range: twice at most
+    EXPECT_FLOAT_EQ(f.water.flowSetting(), 2.0f);
+
+    f.water.setFlowSetting(0.0f);
+    f.water.update(0.3f);
+    float h0 = 0, h1 = 0;
+    ASSERT_TRUE(f.water.height({ 20.0f, 0.5f }, h0));
+    f.water.update(0.7f);
+    ASSERT_TRUE(f.water.height({ 20.0f, 0.5f }, h1));
+    EXPECT_NEAR(h0, h1, 1e-5f); // still water: neither the waves nor the drift move
+
+    ASSERT_TRUE(f.run("water.set(id, {flow = 0.3, waveSpeed = 0.1})"));
+    EXPECT_FLOAT_EQ(river.flow, 0.3f);
+    EXPECT_FLOAT_EQ(river.waveSpeed, 0.1f);
+    ASSERT_TRUE(f.run("water.set(id, {flow = 50, waveSpeed = -1})"));
+    EXPECT_FLOAT_EQ(river.flow, 10.0f);
+    EXPECT_FLOAT_EQ(river.waveSpeed, 0.0f);
+}

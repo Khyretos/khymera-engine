@@ -151,6 +151,14 @@ print(terrain.scattered())                 -- how many things in all
   scattered there before the water came is taken away, so the order in a
   script doesn't matter. The wet ground is drawn dark and glossy (the
   player's "Wet banks and shallows" setting, `graphics.waterShore`).
+- How fast a river runs: `water.river{flow = 0.6}` is the current down the
+  middle on flat ground in m/s (faster down steep stretches, up to 2.5 times,
+  and 40 % slower at the banks); a calm lowland stream runs 0.3 to 1 m/s.
+  `waveSpeed = 0.3` is how fast its waves travel on their own, times the open
+  sea's (the mesh's waves stand in for short ripples, which are slow; at the
+  sea's speed they would run about 2 m/s across the current). `water.set(id,
+  {flow = .., waveSpeed = ..})` changes both while the game runs. The player's
+  "River flow speed" setting (`graphics.waterFlow`, 0 still to 2 twice) scales both.
 - It returns the group's number and how many it placed. A game has at
   most 50,000 scattered things (`ScriptTerrain::maxScattered`). Each is
   an ordinary model instance, drawn instanced and culled outside the

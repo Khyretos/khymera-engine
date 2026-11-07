@@ -904,6 +904,19 @@ void GameShellModule::buildPage() {
         heading("WATER");
         weatherRow("Shore foam", &s.graphics.waterFoam);
         weatherRow("Wet banks and shallows", &s.graphics.waterShore);
+        {
+            // How fast rivers run (and their ripples travel): slower, still, or up to twice the game's.
+            Row r;
+            r.kind = Row::Kind::SliderF;
+            r.label = "River flow speed";
+            r.f = [&s] { return &s.graphics.waterFlow; };
+            r.min = 0.0f;
+            r.max = 2.0f;
+            r.step = 0.25f;
+            r.format = "%.2fx";
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
         // Texture streaming (ENG-F61): lower detail or a memory cap for slower cards; off loads every texture whole.
         // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
         // (or the Renderer row) brings it back.

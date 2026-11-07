@@ -24,6 +24,7 @@ void SettingsModule::init(Application& app) {
     const auto& g = m_settings.graphics;
     if (g.waterFoam < 1.0f || g.waterShore < 1.0f)
         log::get(name())->info("water's edge: foam {:.2f}, wet banks and shallows {:.2f}", g.waterFoam, g.waterShore);
+    if (g.waterFlow != 1.0f) log::get(name())->info("river flow speed {:.2f}x", g.waterFlow);
 }
 
 void SettingsModule::apply() {
@@ -53,7 +54,7 @@ void SettingsModule::apply() {
         m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
     }
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
-    m_app->lighting().water = { g.waterFoam, g.waterShore }; // ENG-F87: the water's edge
+    m_app->lighting().water = { g.waterFoam, g.waterShore, g.waterFlow }; // ENG-F87: the water's edge, how fast rivers run
     m_app->setGlowLight(m_app->glowLightGame(), g.glowLight);   // glowing materials lighting the probes
     m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume, g.cloudGlow };
     m_app->virtualTextureQuality() = VirtualTextureQuality{ g.virtualTexturing, g.virtualTextureMb };

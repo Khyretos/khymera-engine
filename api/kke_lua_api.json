@@ -18120,7 +18120,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:344"
+      "engine/src/ScriptWater.cpp:372"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end"
@@ -18153,7 +18153,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:336"
+      "engine/src/ScriptWater.cpp:364"
      ],
      "stability": "stable"
     },
@@ -18252,7 +18252,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:199"
+      "engine/src/ScriptWater.cpp:241"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -18283,7 +18283,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:354"
+      "engine/src/ScriptWater.cpp:382"
      ],
      "stability": "stable"
     },
@@ -18304,7 +18304,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:329"
+      "engine/src/ScriptWater.cpp:357"
      ],
      "stability": "stable"
     },
@@ -18337,8 +18337,15 @@
          "name": "flow",
          "type": "number",
          "optional": true,
-         "default": "0.8",
-         "doc": "m/s down the middle, 0..10"
+         "default": "0.6",
+         "doc": "m/s down the middle on flat ground, 0..10 (a calm stream 0.3..1)"
+        },
+        {
+         "name": "waveSpeed",
+         "type": "number",
+         "optional": true,
+         "default": "0.3",
+         "doc": "How fast its waves travel, times the open sea's, 0..2"
         },
         {
          "name": "ripples",
@@ -18400,7 +18407,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:247"
+      "engine/src/ScriptWater.cpp:291"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -18420,8 +18427,8 @@
      "name": "set",
      "qualified": "water.set",
      "signature": "water.set(id, opts)",
-     "tip": "Changes a lake's level or waves (wind, direction, choppiness).",
-     "doc": "Changes the waves, and for a lake its level (a river's path holds its heights).",
+     "tip": "Changes a lake's level or waves (wind, direction, choppiness), or a river's flow.",
+     "doc": "Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.",
      "params": [
       {
        "name": "id",
@@ -18456,6 +18463,18 @@
          "type": "number",
          "optional": true,
          "doc": "0..1"
+        },
+        {
+         "name": "flow",
+         "type": "number",
+         "optional": true,
+         "doc": "Rivers: m/s down the middle, 0..10"
+        },
+        {
+         "name": "waveSpeed",
+         "type": "number",
+         "optional": true,
+         "doc": "Rivers: how fast the waves travel, times the sea's, 0..2"
         }
        ]
       }
@@ -18463,7 +18482,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:319"
+      "engine/src/ScriptWater.cpp:342"
      ],
      "stability": "stable",
      "errors": [

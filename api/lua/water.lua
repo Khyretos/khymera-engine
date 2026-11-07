@@ -35,12 +35,12 @@ function water.remove(id) end
 --- A flowing river along a path of points that sit at the water's height (terrain.river returns
 --- one). It flows down the middle at flow m/s on flat ground, faster down slopes and slower at the
 --- banks; foam gathers in bends and rapids.
----@param opts {path: Vec[], width?: number, flow?: number, ripples?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number} The river
+---@param opts {path: Vec[], width?: number, flow?: number, waveSpeed?: number, ripples?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number} The river
 ---@return Handle id For water.set and water.remove
 function water.river(opts) end
 
---- Changes the waves, and for a lake its level (a river's path holds its heights).
+--- Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.
 ---@param id Handle From water.lake or water.river
----@param opts {level?: number, wind?: number, direction?: number, choppiness?: number} What to change
+---@param opts {level?: number, wind?: number, direction?: number, choppiness?: number, flow?: number, waveSpeed?: number} What to change
 function water.set(id, opts) end
 

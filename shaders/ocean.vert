@@ -75,7 +75,7 @@ void gerstner(vec2 p, vec2 at, out vec3 disp, out vec3 n, out float crest, out f
     }
 }
 
-const float kFlowPeriod = 2.0; // ScriptWater::kFlowPeriod
+const float kFlowPeriod = 3.0; // ScriptWater::kFlowPeriod
 
 void main() {
     vec2 p = inPosition.xz + pc.misc.yz;

@@ -4,6 +4,7 @@
 // camera. The whole level is Lua (scripts/biomes.lua); no player.
 #include "kke/Application.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -25,6 +26,9 @@ int main() {
         app.addModule<kke::RigidBodyModule>(); // the terrain's collision and the trunks
         app.addModule<kke::ModelModule>();     // the packs' trees, rocks and flowers
         app.addModule<kke::UiModule>();
+        // The shared pause menu (docs/GAME_SHELL.md): Esc or Start pauses the flight and
+        // opens Settings (the WATER and WEATHER sliders) instead of quitting.
+        app.addModule<kke::GameShellModule>("Biomes", "Meadow, alpine valley, desert").setStartOnTitle(false); // the flight starts at once
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
         const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);

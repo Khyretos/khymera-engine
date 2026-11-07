@@ -80,6 +80,9 @@ public:
     // y the height above the waves' level, the colour's red each vertex's
     // cell size (for the shader's wave fade). Draw it with cameraPos 0.
     OceanRenderer(Application& app, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, float cellSize);
+    // Swaps that surface for a new one (a river whose flow changed): the old one is
+    // handed back once the frames in flight are done with it.
+    void setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
     void drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos);
     // The hulls the water stays out of this frame (at most kMaxMasks; the rest are
     // ignored). Set before drawOcean each frame they move; an empty list clears them.

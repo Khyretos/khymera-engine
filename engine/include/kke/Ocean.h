@@ -34,6 +34,10 @@ public:
     std::vector<GerstnerWave>& waves() { return m_waves; }
     const std::vector<GerstnerWave>& waves() const { return m_waves; }
     float seaLevel = 0.0f;
+    // How fast the waves travel, times their deep-water speed (1 = the open sea's).
+    // A river's mesh waves stand in for ripples shorter than it can draw, which
+    // travel slower (ScriptWater sets it); 0 = the pattern stands still.
+    float speed = 1.0f;
 
     // Builds a swell from wind: wave heights and lengths scale with wind
     // speed (roughly Pierson-Moskowitz), directions spread +-40 degrees.

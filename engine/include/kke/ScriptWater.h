@@ -9,6 +9,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -25,6 +26,10 @@ struct RenderContext;
 
 class ScriptWater {
 public:
+    // water.river's defaults: the current down the middle on flat ground (m/s; a calm
+    // lowland stream runs about 0.3 to 1) and how fast its waves travel (see Lake::waveSpeed).
+    static constexpr float kRiverFlow = 0.6f;
+    static constexpr float kRiverWaveSpeed = 0.3f;
     struct Lake {
         int id = 0;
         std::string owner;      // the script that made it
@@ -39,6 +44,11 @@ public:
         float halfWidth = 0.0f;
         float ripples = 1.0f; // the small per-pixel ripples on a flowing river (0 = none, 2 = twice as rough)
         float flow = 0.0f; // m/s down the middle on flat ground (faster down slopes, slower at the banks)
+        // How fast a river's waves travel on their own, times the open sea's. The mesh's
+        // waves stand in for ripples shorter than it can draw (a metre or two long at the
+        // sea's speed would run at about 2 m/s, across the current), which go slower.
+        float waveSpeed = kRiverWaveSpeed;
+        float builtFlow = -1.0f; // the flow its drawn surface was made with (flow times the player's setting)
         // The water's edge (water.river / water.lake foam, shallows, bank): foam along the
         // shore and in bends and rapids (0 none .. 4), the bed showing through near the bank
         // (0 .. 2), and how high up the bank the ground is wet (m).
@@ -63,7 +73,12 @@ public:
     // level near a point): ScriptModule marks the terrain wet there and clears what grew in it.
     using WaterAdded = std::function<void(const glm::vec2& lo, const glm::vec2& hi, float bank, const Level& level)>;
     void setOnWater(WaterAdded added) { m_onWater = std::move(added); }
-    void update(float dt) { m_time += dt; }
+    // Time moves on; rivers follow the player's flow setting (Lighting::water.flow).
+    void update(float dt);
+    // The player's river flow setting (graphics.waterFlow, 0 still .. 2 twice): read from
+    // the app's lighting each update; set here without one (tests).
+    void setFlowSetting(float scale) { m_flowSetting = std::clamp(scale, 0.0f, 2.0f); }
+    float flowSetting() const { return m_flowSetting; }
     void render(const RenderContext& ctx);
     void release(const std::string& source);
     void clear() { m_lakes.clear(); }
@@ -100,7 +115,7 @@ public:
     // Flowing ripples: the waves are read upstream by how far the water
     // came, in two cycles half a period apart, each faded out as it
     // restarts (ocean.vert does the same). Offsets in seconds of flow.
-    static constexpr float kFlowPeriod = 2.0f;
+    static constexpr float kFlowPeriod = 3.0f; // shaders/ocean.vert's too
     struct FlowBlend {
         float a, b, weightA;
     };
@@ -108,6 +123,8 @@ public:
 
 private:
     Lake* find(int id);
+    // A river's drawn surface, made again (its velocities baked in) with flow x the setting.
+    void buildRiver(Lake& l);
     void shape(Lake& l); // waves from wind, direction and choppiness
 
     Application* m_app;
@@ -116,6 +133,7 @@ private:
     std::vector<std::unique_ptr<Lake>> m_lakes;
     int m_nextId = 1;
     float m_time = 0.0f;
+    float m_flowSetting = 1.0f;
 };
 
 } // namespace kke

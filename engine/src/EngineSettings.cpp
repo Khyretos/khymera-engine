@@ -41,6 +41,7 @@ void EngineSettings::sanitize() {
     graphics.brightness = std::clamp(graphics.brightness, 0.0f, 3.0f);
     for (float* w : { &graphics.weatherParticles, &graphics.weatherSurfaces, &graphics.weatherClouds, &graphics.waterFoam, &graphics.waterShore, &graphics.glowLight, &graphics.skyTwinkle, &graphics.cloudDetail, &graphics.cloudShadows, &graphics.cloudVolume, &graphics.cloudGlow })
         *w = std::isfinite(*w) ? std::clamp(*w, 0.0f, 1.0f) : 1.0f;
+    graphics.waterFlow = std::isfinite(graphics.waterFlow) ? std::clamp(graphics.waterFlow, 0.0f, 2.0f) : 1.0f;
     if (graphics.shadingRate != "game" && graphics.shadingRate != "off" && graphics.shadingRate != "foveated" && graphics.shadingRate != "adaptive" &&
         graphics.shadingRate != "both")
         graphics.shadingRate = "game";
@@ -85,7 +86,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
            graphics.volumetricFog == o.graphics.volumetricFog && graphics.smaa == o.graphics.smaa && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodFade == o.graphics.lodFade && graphics.textureStreaming == o.graphics.textureStreaming && graphics.textureDetail == o.graphics.textureDetail && graphics.textureMemoryMb == o.graphics.textureMemoryMb && graphics.virtualTexturing == o.graphics.virtualTexturing && graphics.virtualTextureMb == o.graphics.virtualTextureMb && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.probeVisibility == o.graphics.probeVisibility && graphics.glowLight == o.graphics.glowLight && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.frameGeneration == o.graphics.frameGeneration && graphics.brightness == o.graphics.brightness &&
            graphics.weatherParticles == o.graphics.weatherParticles && graphics.weatherSurfaces == o.graphics.weatherSurfaces &&
-           graphics.weatherClouds == o.graphics.weatherClouds && graphics.waterFoam == o.graphics.waterFoam && graphics.waterShore == o.graphics.waterShore &&
+           graphics.weatherClouds == o.graphics.weatherClouds && graphics.waterFoam == o.graphics.waterFoam && graphics.waterShore == o.graphics.waterShore && graphics.waterFlow == o.graphics.waterFlow &&
            graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows && graphics.cloudVolume == o.graphics.cloudVolume && graphics.cloudGlow == o.graphics.cloudGlow &&
            graphics.shadingRate == o.graphics.shadingRate && graphics.shadingRateStrength == o.graphics.shadingRateStrength &&
            graphics.renderer == o.graphics.renderer && graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
@@ -114,7 +115,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
         {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"textureStreaming", s.graphics.textureStreaming}, {"textureDetail", s.graphics.textureDetail}, {"textureMemoryMb", s.graphics.textureMemoryMb}, {"virtualTexturing", s.graphics.virtualTexturing}, {"virtualTextureMb", s.graphics.virtualTextureMb}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"probeVisibility", s.graphics.probeVisibility}, {"glowLight", s.graphics.glowLight}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds},
-        {"waterFoam", s.graphics.waterFoam}, {"waterShore", s.graphics.waterShore},
+        {"waterFoam", s.graphics.waterFoam}, {"waterShore", s.graphics.waterShore}, {"waterFlow", s.graphics.waterFlow},
         {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows}, {"cloudVolume", s.graphics.cloudVolume}, {"cloudGlow", s.graphics.cloudGlow},
         {"shadingRate", s.graphics.shadingRate}, {"shadingRateStrength", s.graphics.shadingRateStrength},
         {"renderer", s.graphics.renderer}, {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
@@ -196,6 +197,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "weatherClouds", s.graphics.weatherClouds);
     readIfPresent(g, "waterFoam", s.graphics.waterFoam);
     readIfPresent(g, "waterShore", s.graphics.waterShore);
+    readIfPresent(g, "waterFlow", s.graphics.waterFlow);
     readIfPresent(g, "skyTwinkle", s.graphics.skyTwinkle);
     readIfPresent(g, "cloudDetail", s.graphics.cloudDetail);
     readIfPresent(g, "cloudShadows", s.graphics.cloudShadows);

@@ -76,6 +76,11 @@ OceanRenderer::OceanRenderer(Application& app, const std::vector<Vertex>& vertic
     makePipeline(app);
 }
 
+void OceanRenderer::setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices) {
+    if (m_grid) m_app->retire(std::move(m_grid));
+    m_grid = std::make_unique<Mesh>(m_app->gpu(), vertices, indices);
+}
+
 OceanRenderer::~OceanRenderer() {
     // Frames in flight may still read them: handed back once the GPU is done (releaseBindGroup).
     for (rhi::BindGroup& g : m_maskGroups)

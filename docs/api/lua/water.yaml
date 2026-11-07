@@ -65,7 +65,8 @@ functions:
     fields:
     - {name: path, type: "Vec[]", doc: "At least 2 points (terrain.river's)"}
     - {name: width, type: number, optional: true, default: "6", doc: "Metres, 0.5..200"}
-    - {name: flow, type: number, optional: true, default: "0.8", doc: "m/s down the middle, 0..10"}
+    - {name: flow, type: number, optional: true, default: "0.6", doc: "m/s down the middle on flat ground, 0..10 (a calm stream 0.3..1)"}
+    - {name: waveSpeed, type: number, optional: true, default: "0.3", doc: "How fast its waves travel, times the open sea's, 0..2"}
     - {name: ripples, type: number, optional: true, default: "1", doc: "Small ripples, 0 none .. 4"}
     - {name: wind, type: number, optional: true, default: "1", doc: "m/s, 0..30"}
     - {name: direction, type: number, optional: true, doc: "Wind direction, degrees"}
@@ -79,8 +80,8 @@ functions:
     local path = terrain.river{source = Vec(-60, 30, 0), width = 8}
     water.river{path = path, width = 8, flow = 1.2}
 - name: set
-  tip: Changes a lake's level or waves (wind, direction, choppiness).
-  doc: Changes the waves, and for a lake its level (a river's path holds its heights).
+  tip: Changes a lake's level or waves (wind, direction, choppiness), or a river's flow.
+  doc: Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.
   params:
   - {name: id, type: Handle, doc: "From water.lake or water.river"}
   - name: opts
@@ -91,5 +92,7 @@ functions:
     - {name: wind, type: number, optional: true, doc: "m/s, 0..30"}
     - {name: direction, type: number, optional: true, doc: "Degrees"}
     - {name: choppiness, type: number, optional: true, doc: "0..1"}
+    - {name: flow, type: number, optional: true, doc: "Rivers: m/s down the middle, 0..10"}
+    - {name: waveSpeed, type: number, optional: true, doc: "Rivers: how fast the waves travel, times the sea's, 0..2"}
   returns: []
   errors: ["no such lake"]

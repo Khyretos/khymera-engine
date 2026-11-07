@@ -330,6 +330,24 @@ TEST(EngineSettings, TheWatersEdgeCanBeTurnedDownOrOff) {
     EXPECT_FLOAT_EQ(wild.graphics.waterShore, 0.0f);
 }
 
+// River flow speed (Kees, 2026-11-07): 0 (still) .. 2 (twice the game's), 1 by default, kept and clamped.
+TEST(EngineSettings, RiverFlowSpeedIsKeptAndClamped) {
+    EngineSettings s;
+    EXPECT_FLOAT_EQ(s.graphics.waterFlow, 1.0f);
+    s.graphics.waterFlow = 0.5f;
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_EQ(back, s);
+    EXPECT_FLOAT_EQ(back.graphics.waterFlow, 0.5f);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterFlow": 7}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.waterFlow, 2.0f);
+    wild = kke::settingsFromJson(R"({"graphics": {"waterFlow": -1}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.waterFlow, 0.0f);
+    s.graphics.waterFlow = 1.5f;
+    EXPECT_NE(back, s);
+}
+
 // The sliders reach the shaders: the lighting block's cloudGlow (its last vec4) carries
 // foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
 TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {

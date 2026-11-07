@@ -20,6 +20,13 @@ ScriptWater::Lake::~Lake() = default;
 ScriptWater::ScriptWater(Application* app) : m_app(app) {}
 ScriptWater::~ScriptWater() = default;
 
+void ScriptWater::update(float dt) {
+    m_time += dt;
+    if (m_app) setFlowSetting(std::isfinite(m_app->lighting().water.flow) ? m_app->lighting().water.flow : 1.0f);
+    for (auto& l : m_lakes)
+        if (l->river()) l->waves.speed = l->waveSpeed * m_flowSetting;
+}
+
 ScriptWater::Lake* ScriptWater::find(int id) {
     for (auto& l : m_lakes)
         if (l->id == id) return l.get();
@@ -150,7 +157,7 @@ bool ScriptWater::height(const glm::vec2& xz, float& out) const {
         if (l->river()) {
             float level = 0.0f;
             glm::vec2 v(0.0f);
-            if (!riverLevel(l->path, l->halfWidth, xz, level, &v, l->flow)) continue;
+            if (!riverLevel(l->path, l->halfWidth, xz, level, &v, l->flow * m_flowSetting)) continue;
             // The river's waves sit at level 0; flowing, read upstream as ocean.vert does.
             const FlowBlend f = flowBlend(m_time);
             const float ripple = glm::dot(v, v) > 0.0f
@@ -167,6 +174,39 @@ bool ScriptWater::height(const glm::vec2& xz, float& out) const {
     return false;
 }
 
+void ScriptWater::buildRiver(Lake& l) {
+    if (!m_app) return;
+    const float flow = l.flow * m_flowSetting;
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+    std::vector<glm::vec2> velocity;
+    // At 1 m/s, then scaled: never quite 0, so still water (flow or the setting at 0)
+    // keeps its per-pixel ripples (ocean.vert reads a vertex with no velocity as the sea's).
+    riverSurface(l.path, l.halfWidth, positions, indices, &velocity, 1.0f, kRiverAcross);
+    for (glm::vec2& v : velocity) v *= std::max(flow, 1e-4f);
+    // A cell is the ribbon's step across (for the waves' fade).
+    const float cell = 2.0f * l.halfWidth / float(kRiverAcross - 1);
+    std::vector<Vertex> vertices;
+    vertices.reserve(positions.size());
+    const size_t n = l.path.size();
+    for (size_t i = 0; i < positions.size(); ++i) {
+        const size_t at = i / size_t(kRiverAcross);
+        const float u = float(i % size_t(kRiverAcross)) / float(kRiverAcross - 1) * 2.0f - 1.0f;
+        const glm::vec3& before = l.path[at > 0 ? at - 1 : 0];
+        const glm::vec3& after = l.path[at + 1 < n ? at + 1 : at];
+        float ground = 0.0f;
+        const bool shore = m_ground && m_ground(glm::vec2(positions[i].x, positions[i].z), ground);
+        // normal: how deep, the shallows, extra foam (ocean.vert's fragShore); b: 2 + foam; g: ripples; uv: the flow.
+        // The rapids' foam is where the water runs fast for this river, whatever the setting.
+        const glm::vec3 edgeData(shore ? positions[i].y - ground : 1000.0f, shore ? l.shallows : 0.0f,
+                                 riverFoam(before, l.path[at], after, u, l.flow));
+        vertices.push_back(Vertex{ positions[i], glm::vec3(cell, l.ripples, 2.0f + l.foam), edgeData, velocity[i] });
+    }
+    if (l.renderer) l.renderer->setSurface(vertices, indices);
+    else l.renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
+    l.builtFlow = flow;
+}
+
 void ScriptWater::release(const std::string& source) {
     m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [&](const std::unique_ptr<Lake>& l) { return l->owner == source; }),
                   m_lakes.end());
@@ -175,6 +215,8 @@ void ScriptWater::release(const std::string& source) {
 void ScriptWater::render(const RenderContext& ctx) {
     for (auto& l : m_lakes) {
         if (!l->renderer) continue;
+        // The flow is in the river's vertices: made again when it or the player's setting changed.
+        if (l->river() && l->builtFlow != l->flow * m_flowSetting) buildRiver(*l);
         l->renderer->drawOcean(ctx, l->waves, m_time, glm::vec3(0.0f)); // rivers' and lakes' vertices are in the world
     }
 }
@@ -242,7 +284,9 @@ void ScriptWater::bind(ScriptVM& vm) {
         m_lakes.push_back(std::move(l));
         return 1;
     });
-    // water.river{path = {Vec, ...}, width, flow, ripples, wind, direction, choppiness, foam, shallows, bank} -> id
+    // water.river{path = {Vec, ...}, width, flow, waveSpeed, ripples, wind, direction, choppiness, foam, shallows, bank} -> id
+    // flow: m/s down the middle on flat ground (kRiverFlow); waveSpeed: how fast its waves
+    // travel, times the sea's (kRiverWaveSpeed). The player's graphics.waterFlow scales both.
     // The path is terrain.river's (its points sit at the water's height).
     vm.registerFunction("water", "river", [this, &vm, read, edge](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -267,7 +311,9 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->halfWidth = std::clamp(ScriptVM::fieldNumber(L, 1, "width", 6.0f), 0.5f, 200.0f) * 0.5f * 1.4f;
         l->wind = 1.0f;
         l->choppiness = 0.2f;
-        l->flow = std::clamp(ScriptVM::fieldNumber(L, 1, "flow", 0.8f), 0.0f, 10.0f);
+        l->flow = std::clamp(ScriptVM::fieldNumber(L, 1, "flow", kRiverFlow), 0.0f, 10.0f);
+        l->waveSpeed = std::clamp(ScriptVM::fieldNumber(L, 1, "waveSpeed", kRiverWaveSpeed), 0.0f, 2.0f);
+        l->waves.speed = l->waveSpeed * m_flowSetting;
         l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 1.0f), 0.0f, 4.0f);
         read(L, 1, *l);
         edge(L, 1, *l);
@@ -287,41 +333,23 @@ void ScriptWater::bind(ScriptVM& vm) {
             m_onWater(glm::vec2(lo.x, lo.z) - glm::vec2(reach), glm::vec2(hi.x, hi.z) + glm::vec2(reach), l->bank,
                       [path, reach](const glm::vec2& xz, float& out) { return riverLevel(path, reach, xz, out); });
         }
-        if (m_app) {
-            std::vector<glm::vec3> positions;
-            std::vector<uint32_t> indices;
-            std::vector<glm::vec2> velocity;
-            riverSurface(l->path, l->halfWidth, positions, indices, &velocity, l->flow, kRiverAcross);
-            // A cell is the ribbon's step across (for the waves' fade).
-            const float cell = 2.0f * l->halfWidth / float(kRiverAcross - 1);
-            std::vector<Vertex> vertices;
-            vertices.reserve(positions.size());
-            const size_t n = l->path.size();
-            for (size_t i = 0; i < positions.size(); ++i) {
-                const size_t at = i / size_t(kRiverAcross);
-                const float u = float(i % size_t(kRiverAcross)) / float(kRiverAcross - 1) * 2.0f - 1.0f;
-                const glm::vec3& before = l->path[at > 0 ? at - 1 : 0];
-                const glm::vec3& after = l->path[at + 1 < n ? at + 1 : at];
-                float ground = 0.0f;
-                const bool shore = m_ground && m_ground(glm::vec2(positions[i].x, positions[i].z), ground);
-                // normal: how deep, the shallows, extra foam (ocean.vert's fragShore); b: 2 + foam; g: ripples; uv: the flow.
-                const glm::vec3 edgeData(shore ? positions[i].y - ground : 1000.0f, shore ? l->shallows : 0.0f,
-                                         riverFoam(before, l->path[at], after, u, l->flow));
-                vertices.push_back(Vertex{ positions[i], glm::vec3(cell, l->ripples, 2.0f + l->foam), edgeData, velocity[i] });
-            }
-            l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
-        }
+        buildRiver(*l);
         lua_pushinteger(L, l->id);
         m_lakes.push_back(std::move(l));
         return 1;
     });
-    // water.set(id, {level, wind, direction, choppiness})
+    // water.set(id, {level, wind, direction, choppiness}); a river's also {flow, waveSpeed}
     vm.registerFunction("water", "set", [this, read](lua_State* L) {
         Lake* l = find(int(luaL_checkinteger(L, 1)));
         if (!l) return luaL_error(L, "water.set: no lake %d", int(luaL_checkinteger(L, 1)));
         luaL_checktype(L, 2, LUA_TTABLE);
         read(L, 2, *l);
-        if (l->river()) l->waves.seaLevel = 0.0f; // its path holds the heights
+        if (l->river()) {
+            l->waves.seaLevel = 0.0f; // its path holds the heights
+            l->flow = std::clamp(ScriptVM::fieldNumber(L, 2, "flow", l->flow), 0.0f, 10.0f); // drawn again next frame
+            l->waveSpeed = std::clamp(ScriptVM::fieldNumber(L, 2, "waveSpeed", l->waveSpeed), 0.0f, 2.0f);
+            l->waves.speed = l->waveSpeed * m_flowSetting;
+        }
         shape(*l);
         return 0;
     });

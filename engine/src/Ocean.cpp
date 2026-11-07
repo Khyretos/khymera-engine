@@ -10,9 +10,9 @@ constexpr float kG = 9.81f;
 constexpr float kTwoPi = 6.2831853f;
 
 struct WaveTerms { float k, omega, q; };
-WaveTerms terms(const GerstnerWave& w, size_t count) {
+WaveTerms terms(const GerstnerWave& w, size_t count, float speed) {
     float k = kTwoPi / std::max(0.01f, w.wavelength);
-    float omega = std::sqrt(kG * k); // deep-water dispersion
+    float omega = std::sqrt(kG * k) * std::max(speed, 0.0f); // deep-water dispersion, times OceanWaves::speed
     // Q per wave so the summed steepness never loops the surface over itself.
     float q = w.amplitude > 0.0f ? w.steepness / (k * w.amplitude * static_cast<float>(count)) : 0.0f;
     return { k, omega, q };
@@ -21,12 +21,12 @@ WaveTerms terms(const GerstnerWave& w, size_t count) {
 
 OceanWaves::OceanWaves() { setWind(6.0f, 0.3f); }
 
-void OceanWaves::setWind(float speed, float dir, float choppiness) {
+void OceanWaves::setWind(float wind, float dir, float choppiness) {
     m_waves.clear();
     // Dominant wavelength grows with the square of wind speed (fully
     // developed sea); amplitude ~ wavelength / 30, then a spread of
     // shorter, smaller waves around it.
-    const float lambda0 = std::max(2.0f, 0.5f * speed * speed);
+    const float lambda0 = std::max(2.0f, 0.5f * wind * wind);
     const float spread[kMaxWaves] = { 0.0f, 0.55f, -0.45f, 0.9f };
     const float lengthScale[kMaxWaves] = { 1.0f, 0.61f, 0.37f, 0.19f };
     for (int i = 0; i < kMaxWaves; ++i) {
@@ -44,7 +44,7 @@ void OceanWaves::setWind(float speed, float dir, float choppiness) {
 glm::vec3 OceanWaves::displacement(const glm::vec2& xz, float t) const {
     glm::vec3 d(0.0f, seaLevel, 0.0f);
     for (const GerstnerWave& w : m_waves) {
-        WaveTerms tw = terms(w, m_waves.size());
+        WaveTerms tw = terms(w, m_waves.size(), speed);
         float theta = tw.k * glm::dot(w.direction, xz) - tw.omega * t + w.phase;
         float c = std::cos(theta), s = std::sin(theta);
         d.x += tw.q * w.amplitude * w.direction.x * c;
@@ -81,7 +81,7 @@ void OceanWaves::toGpu(std::vector<glm::vec4>& out) const {
     out.assign(7, glm::vec4(0.0f));
     for (int i = 0; i < kMaxWaves && i < static_cast<int>(m_waves.size()); ++i) {
         const GerstnerWave& w = m_waves[i];
-        WaveTerms tw = terms(w, m_waves.size());
+        WaveTerms tw = terms(w, m_waves.size(), speed);
         out[i] = glm::vec4(w.direction, tw.k, w.amplitude);
         out[4][i] = tw.q;
         out[5][i] = tw.omega;

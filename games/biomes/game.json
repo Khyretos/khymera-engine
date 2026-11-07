@@ -13,6 +13,7 @@
   "modules": [
     "Audio",
     "Input",
+    "GameShell",
     "Models",
     "RigidBodies",
     "Scripts",

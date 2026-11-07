@@ -9,6 +9,9 @@ A camera flies through three landscapes, one after another:
 | 3 | **Arid desert** | sharp ridges and canyons, red rock on the slopes, sand, hardpan where it is wetter, a sulphur spring, cacti, dead trees, a rock arch |
 
 Space holds the current biome: its flight plays again instead of moving on.
+Esc (Start on a controller) pauses the flight and opens the shared pause menu
+(docs/GAME_SHELL.md): Settings has the WATER sliders (shore foam, wet banks and
+shallows, river flow speed) and the WEATHER ones, and they apply at once.
 
 It is the ENG-F87 showcase, and it puts the terrain features to work together
 (ENG-F76, F77, F79, F83; [docs/TERRAIN.md](../../docs/TERRAIN.md)):
@@ -90,9 +93,3 @@ The script reads its switches with `kke.option` (`KKE_OPTION_BIOME`,
 `_SECONDS`, `_HOUR`, `_WEATHER`, `_PROBES`, `_COMPARE`; docs/TEST_HARNESS.md),
 so `KKE_OPTION_BIOME=2 ./build/bin/biomes` also starts in the alpine valley
 and stays there.
-
-## Not yet
-
-- The rivers' water ripples but doesn't flow yet (no current along the
-  channel, no foam where it drops): it is the lakes' water laid along the
-  path.
