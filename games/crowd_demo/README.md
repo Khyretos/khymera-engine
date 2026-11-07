@@ -51,4 +51,5 @@ start on each side and walk through each other.
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
 | `KKE_CROWD_VIEW=street\|plaza\|free` | the camera |
+| `KKE_CROWD_PANEL=0` | start with the panel hidden (videos, screenshots) |
 | `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |

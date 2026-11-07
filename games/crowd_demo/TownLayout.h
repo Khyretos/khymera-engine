@@ -27,12 +27,17 @@ struct TownPiece {
     bool stretch = false;  // a tile: scaled to fill exactly tile x tile metres
     int stackOn = -1;      // >= 0: on top of that piece (pos.y is ignored; floors of a building)
     bool keepPivot = false; // placed by its own pivot, not its bounds (parts made to sit on another: the walk light on its pole)
+    float fitHeight = 0.0f; // > 0: scaled evenly to this height in metres (a piece from another pack, whatever its units)
+    // When `model` isn't installed: this one instead, `fallbackScale` times, `fallbackLift` metres higher.
+    std::string fallback;
+    float fallbackScale = 1.0f;
+    float fallbackLift = 0.0f;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
 struct TownSignal {
-    glm::vec3 pos{ 0.0f }; // the lens's middle
-    float yaw = 0.0f;      // degrees, as TownPiece
+    glm::vec3 pos{ 0.0f }; // the lens's middle, on the light box's face
+    float yaw = 0.0f;      // degrees, as TownPiece: the lens faces its local +z
     int group = 0;         // the crossings it shows
 };
 

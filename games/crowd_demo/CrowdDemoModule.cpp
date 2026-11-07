@@ -137,7 +137,7 @@ void CrowdDemoModule::bakeBodies() {
     log->info("{} people baked, {} colour variants each", m_variants.size(), m_variants.empty() ? 0u : m_variants.front());
 }
 
-kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model) {
+kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
     auto it = m_modelIds.find(model);
     if (it != m_modelIds.end()) return it->second;
     kke::ModelModule::ModelId id = 0;
@@ -151,6 +151,8 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model) {
         } catch (const std::exception& e) {
             kke::log::get(name())->warn("{}: {}", model, e.what());
         }
+    } else if (optional) {
+        kke::log::get(name())->info("{} is not in the asset folder (its stand-in is used)", model);
     } else {
         kke::log::get(name())->warn("{} is not in the asset folder", model);
     }
@@ -203,11 +205,12 @@ void CrowdDemoModule::makeSignals() {
         kke::ModelData d;
         d.materials.resize(1);
         d.materials[0].baseColor = colour * 0.3f;
-        d.materials[0].emissive = colour * 6.0f;
+        // Bright enough to glow, not so bright that the tone map bleaches red to peach.
+        d.materials[0].emissive = colour * 2.0f;
         d.meshes.resize(1);
         kke::ModelMesh& m = d.meshes[0];
-        // A box 0.2 x 0.2, 0.4 deep (through the light box: seen from both kerbs).
-        const glm::vec3 h(0.1f, 0.1f, 0.2f);
+        // A panel 0.28 x 0.28, 1.6 cm thick, on the light box's face.
+        const glm::vec3 h(0.14f, 0.14f, 0.008f);
         const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
         for (const glm::vec3& f : n) {
             // Two axes across the face, so u x v = f (counter-clockwise seen from outside).
@@ -228,8 +231,8 @@ void CrowdDemoModule::makeSignals() {
         m_modelIds[key] = id;
         return id;
     };
-    const kke::ModelModule::ModelId red = lens("crowd_signal_red", glm::vec3(1.0f, 0.12f, 0.05f));
-    const kke::ModelModule::ModelId green = lens("crowd_signal_green", glm::vec3(0.15f, 1.0f, 0.35f));
+    const kke::ModelModule::ModelId red = lens("crowd_signal_red", glm::vec3(1.0f, 0.02f, 0.0f));
+    const kke::ModelModule::ModelId green = lens("crowd_signal_green", glm::vec3(0.05f, 1.0f, 0.25f));
     for (const TownSignal& sg : m_layout.signals) {
         const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), sg.pos), glm::radians(sg.yaw), glm::vec3(0, 1, 0));
         Signal s{ m_models->spawn(red, t), m_models->spawn(green, t), sg.group };
@@ -275,14 +278,21 @@ void CrowdDemoModule::buildTown() {
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
-            const TownPiece& p = m_layout.pieces[k];
-            const kke::ModelModule::ModelId id = modelFor(p.model);
+            TownPiece p = m_layout.pieces[k];
+            kke::ModelModule::ModelId id = modelFor(p.model, !p.fallback.empty());
+            if (!id && !p.fallback.empty()) {
+                id = modelFor(p.fallback);
+                p.scale = p.fallbackScale;
+                p.pos.y += p.fallbackLift;
+                p.fitHeight = 0.0f;
+            }
             if (!id) continue;
             const kke::ModelData* d = m_models->model(id);
             if (!d) continue;
             // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
             const glm::vec3 size = d->boundsMax - d->boundsMin;
             glm::vec3 scale(p.scale);
+            if (p.fitHeight > 0.0f) scale = glm::vec3(p.fitHeight / std::max(size.y, 0.001f));
             if (p.stretch) scale = glm::vec3(5.0f / std::max(size.x, 0.01f), 1.0f, 5.0f / std::max(size.z, 0.01f));
             const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
             glm::vec3 pos = p.pos;
@@ -584,6 +594,8 @@ void CrowdDemoModule::benchStep(float dt) {
 void CrowdDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
+    // Videos and screenshots without it.
+    if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && std::atoi(v) == 0) panel->setVisible(false);
     auto town = [this] { return m_scene == Scene::Town; };
     auto plane = [this] { return m_scene == Scene::Plane; };
     kke::BigCrowdModule::Settings& cs = m_crowd->settings();

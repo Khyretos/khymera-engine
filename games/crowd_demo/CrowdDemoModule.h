@@ -54,7 +54,7 @@ private:
     void makeSignals();
     void updateSignals();
     void makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b);
-    kke::ModelModule::ModelId modelFor(const std::string& name);
+    kke::ModelModule::ModelId modelFor(const std::string& name, bool optional = false); // optional: no warning when missing
     void buildPanel();
     bool directCamera(kke::Camera& camera, float dt);
     void setView(View view);

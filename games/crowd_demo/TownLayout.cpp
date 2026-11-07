@@ -212,9 +212,11 @@ TownLayout buildTown(const TownOptions& o) {
                     b.add("SM_Prop_LightPole_Base_02", pole, yaw);
                     const int box = b.add("SM_Prop_LightPole_CrossLights_01", pole + glm::vec3(0.0f, kPavementTop, 0.0f), yaw);
                     b.out.pieces[static_cast<size_t>(box)].keepPivot = true;
-                    // The box spans x 0..0.46, y 2.45..2.85 from its pivot: the lens in its middle, through it.
+                    // From its pivot the box's face (0.46 x 0.40) is at x 0.24, y 2.65, facing +z at
+                    // z 0.28 (its clamp round the pole at z 0): the lens sits on that face.
                     const float r = glm::radians(yaw);
-                    const glm::vec3 lens(0.235f * std::cos(r), 2.65f + kPavementTop, -0.235f * std::sin(r));
+                    const glm::vec2 local(0.24f, 0.292f); // x, z
+                    const glm::vec3 lens(local.x * std::cos(r) + local.y * std::sin(r), 2.65f + kPavementTop, -local.x * std::sin(r) + local.y * std::cos(r));
                     b.out.signals.push_back({ pole + lens, yaw, (s == 0 || s == 2) ? 1 : 0 });
                 }
                 // A chat on the pavement now and then.
@@ -306,10 +308,15 @@ TownLayout buildTown(const TownOptions& o) {
                     for (const glm::vec2& p : { glm::vec2(20.5f, 21.0f), glm::vec2(23.0f, 9.0f) }) {
                         const glm::vec3 c = at(bx, bz, p.x, p.y);
                         b.add("SM_Prop_PicnicTable_01", c, 0.0f);
-                        // The pack's umbrella is a walking one (1.6 m across, its crook at the bottom), open
-                        // and upright: at 1.8x it is a 2.9 m parasol whose stick stands in the table, its
-                        // rim about 2.8 m up, clear of the heads.
-                        b.add("SM_Prop_Umbrella_01", c + glm::vec3(0.0f, 1.01f, 0.0f), 0.0f, 1.8f);
+                        // A café parasol (POLYGON Shops) through the table, 2.6 m tall. Without that pack,
+                        // City's walking umbrella (1.6 m across, its crook at the bottom), open and upright
+                        // at 1.8x: a 2.9 m parasol whose stick stands on the table, its rim about 2.8 m up.
+                        const int parasol = b.add("SM_Prop_Cafe_Parasol_01", c, 0.0f);
+                        TownPiece& pp = b.out.pieces[static_cast<size_t>(parasol)];
+                        pp.fitHeight = 2.6f;
+                        pp.fallback = "SM_Prop_Umbrella_01";
+                        pp.fallbackScale = 1.8f;
+                        pp.fallbackLift = 1.01f;
                         for (float sx : { -0.55f, 0.55f })
                             for (float sz : { -0.62f, 0.62f })
                                 b.spot(c + glm::vec3(sx, 0.0f, sz), kke::CrowdAction::SitTalk, 0.0f, 1, 15.0f, 45.0f, sz > 0.0f ? glm::pi<float>() : 0.0f);
