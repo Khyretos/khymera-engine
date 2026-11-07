@@ -45,7 +45,7 @@ KKE_BENCHMARK=1 ./cloth_demo                              # tours every scene an
 
 | Variable | Effect |
 |---|---|
-| `KKE_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair` | Start in that scene |
+| `KKE_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor` | Start in that scene |
 | `KKE_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
 | `KKE_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
 | `KKE_CLOTH_COUNT`, `KKE_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
@@ -96,6 +96,7 @@ no simulation, the hair turns with the head as styled) and "Hair detail"
 | 4 | Cape | A runner with a satin cape running through a linen curtain. The cape is skinned to the body, and back-stops keep it off the back. |
 | 5 | Stress | Sheets of cotton over balls, dropped again every 5 s. Set the count and resolution in the panel. |
 | 6 | Hair | A hairdresser's catalog on heads that turn, nod and now and then shake, in gusting wind. Show picks the page: types 3A to 4C (ringlets to tight coils that shrink and spring), hairstyles (afro, puff, high-top fade, twist-out, bantu knots), braids and locs (box braids, cornrows, locs, two-strand twists), types 1A to 2C, or the classic long, wavy, curly and short. Set the guides per head and the hairs drawn per guide in the panel. |
+| 7 | Tailor | A T-shirt made from its pattern ([CLOTH.md](../../docs/CLOTH.md), "Making clothes"): the flat front and back sewn shut on a mannequin, shoulders first, then welded and worn while the arms go down (and up, with "Arms down" off). The panel's Tailor section has the fabric, room round the body, sleeve, length, neckline dip and sewing time; "Sew again" (or drop again) makes it anew. |
 
 ## How it works
 
@@ -220,6 +221,7 @@ turns the actions into scene changes, drops and toggles.
 |---|---|---|
 | Cloth, fabrics, clipping protection | `kke/Cloth.h`, `RigidWorld::addCloth` | [CLOTH.md](../../docs/CLOTH.md) |
 | Hair: guide strands, styles, scalp | `kke/Hair.h`, `RigidWorld::addHair` | [HAIR.md](../../docs/HAIR.md) |
+| Clothes from sewing patterns | `kke/Garment.h` | [CLOTH.md](../../docs/CLOTH.md) |
 | Hair drawn on the GPU | `kke/HairRenderer.h` (`shaders/hair.*`) | [HAIR.md](../../docs/HAIR.md) |
 | Rigid bodies, kinematic and cloth-only colliders | `kke/RigidWorld.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
 | Meshes drawn from code, fabric shader, sphere impostors | `kke/SphereImpostors.h` (`DynamicMeshRenderer`, `SphereImpostorRenderer`) | [CLOTH.md](../../docs/CLOTH.md) |

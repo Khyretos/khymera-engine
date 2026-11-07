@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Cloth.h"
+#include "kke/Garment.h"
 #include "kke/HairRenderer.h"
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
@@ -17,7 +18,7 @@ class OrbitCameraModule;
 namespace kke_cloth {
 
 // Cloth and hair (kke/Cloth.h, kke/Hair.h, docs/CLOTH.md, docs/HAIR.md),
-// six scenes (1-6, Tab, or KKE_CLOTH_SCENE=fabrics|bed|nets|cape|stress|hair):
+// seven scenes (1-7, Tab, or KKE_CLOTH_SCENE=fabrics|bed|nets|cape|stress|hair|tailor):
 //  - Fabrics: silk, cotton, denim, wool, leather and satin, each dropped
 //    on a little table and hanging as a banner in gusty wind.
 //  - Bed: a wool blanket, a silk sheet and a denim throw dropped on a bed:
@@ -32,6 +33,10 @@ namespace kke_cloth {
 //    every Andre Walker type 1A to 4C, and hairstyles (afro, puff, high-top
 //    fade, twist-out, bantu knots); KKE_HAIR_GUIDES and KKE_HAIR_PER_GUIDE
 //    set the cost, KKE_HAIR_STYLES=4c,afro picks the heads.
+//  - Tailor: a T-shirt made from its pattern (kke/Garment.h) on a
+//    mannequin: the flat front and back sewn shut before your eyes, then
+//    worn, the arms going down and up. Room, sleeve, length, neckline and
+//    fabric are knobs; "Sew again" makes it anew.
 // KKE_CLOTH_PROTECTION=full|basic|off, KKE_CLOTH_TOUR=1 (cycles the scenes;
 // on by itself under KKE_BENCHMARK), KKE_CLOTH_WIND=<m/s>.
 class ClothDemoModule : public kke::Module {
@@ -44,7 +49,7 @@ public:
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
 
-    enum class Scene { Fabrics, Bed, Nets, Cape, Stress, Hair };
+    enum class Scene { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor };
 
 private:
     struct Piece {
@@ -98,6 +103,9 @@ private:
     void buildCape();
     void buildStress();
     void buildHair();
+    void buildTailor();
+    void stepTailor(float dt);
+    void finishSewing();
     void stepHeads(float dt);
     void redrop();
     void stepRunner(float dt);
@@ -128,6 +136,17 @@ private:
     int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
     void applyHairSettings();
     double m_hairUploadMs = 0.0;
+    // The tailor: the pattern's knobs, the sewing under way, the mannequin.
+    kke::GarmentStyle m_style;
+    int m_fabricIndex = -1; // clothFabricNames(); -1: cotton
+    float m_sewSeconds = 1.2f;  // SewOptions::seconds (the shoulders; twice that for all)
+    bool m_armsDown = true;     // once it's on, the arms go down (and up again when off)
+    float m_armAngle = 0.0f;    // 0 straight out .. 1.15 rad down
+    kke::GarmentBuild m_garment;
+    kke::GarmentSewing m_sewing;
+    std::vector<kke::RigidWorld::BodyId> m_mannequin; // torso, left arm, right arm, head
+    std::unique_ptr<kke::DynamicMeshRenderer> m_mannequinMesh;
+    std::string m_tailorNote;
     Scene m_scene = Scene::Fabrics;
     kke::ClothProtection m_protection = kke::ClothProtection::Full;
 

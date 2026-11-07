@@ -249,6 +249,60 @@ triangles into the mattress and pillows once it has all settled:
   and the cover loses its grip and creeps off the bed. While a cover
   moves, a solid's edge can still show through it by a few millimetres.
 
+## Making clothes
+
+`kke/Garment.h` makes clothes the way a tailor does: flat panels cut to
+an outline, placed round the body, and seams that say which edge is sewn
+to which. The ideas follow GarmentCode (Korosteleva and Sorkine-Hornung
+2023, MIT). Nobody has to draw a pattern: a template is cut to a body and
+shaped with four knobs.
+
+```cpp
+#include "kke/Garment.h"
+
+kke::GarmentStyle style;          // what a non-tailor changes (m)
+style.ease = 0.08f;               // room round the body (0 skin tight)
+style.sleeve = 0.45f;             // past the shoulder joint: 0.24 short, 0.5 long
+style.length = 0.15f;             // past the hips (negative: cropped)
+style.neckline = 0.35f;           // the front neckline's dip
+kke::GarmentPattern p = kke::garmentTemplate("tshirt", kke::measureBody(model, skin), style);
+kke::GarmentBuild g = kke::buildGarment(p);          // panels cut into even triangles
+std::vector<glm::vec3> sewn = kke::sewGarment(world, g); // body colliders already in `world`
+kke::ClothDesc d;
+d.mesh = kke::weldGarment(g, sewn);                   // one mesh, rest pose = the sewn shape
+kke::skinGarment(d, model, kke::dressingPose(model)); // follows the bones
+d.protection = kke::ClothProtection::Full;
+world.addCloth(d);
+```
+
+- **Cutting.** `buildGarment()` fills each panel with nearly equilateral
+  triangles (a lattice inside, Delaunay at the edges) and gives the two
+  edges of every seam the same number of vertices, so they sew vertex to
+  vertex. Edges can curve (a neckline, an armhole). Mistakes in a pattern
+  (a missing panel, a seam on an edge that isn't there) land in
+  `problems` and are left out, never a crash.
+- **Sewing.** Each stitch is a zero-length edge whose rest length starts
+  at the gap and is drawn shut (`RigidWorld::setClothSewing`), shoulders
+  first, down to the hem. The cloth is weightless and heavily damped
+  while it sews, as a dummy holds the pieces: without the damping a 1 %
+  pull per step moved panels 31 cm and the shirt crumpled. It holds shut
+  a moment, then the seams are welded before gravity comes on, so the
+  weight can't pull them open again (long shirts opened up to 18 mm
+  before). `GarmentSewing` does the same a step at a time, to watch.
+- **Wearing.** `skinGarment()` ties each vertex to the bones nearest it
+  in the dressing pose (arms straight out), free to swing a few
+  centimetres; with full protection the shirt follows the arms down on a
+  MakeHuman body at most 0.8 mm into it (tests/test_garment.cpp).
+- **Patterns as files.** `garmentPatternToJson()` and
+  `garmentPatternFromJson()`: the editor's files and a mod's garments.
+- **Templates:** `tshirt`, `skirt`, `tube` (a sleeve, a scarf).
+
+The cloth demo's Tailor scene (7) shows it: the shirt sewn on a
+mannequin, then worn while the arms go down and up, with the knobs and
+the fabric in the panel. A worn shirt is about 1,400 vertices; with full
+protection and the sleeves pressed to the sides it is the costliest cloth
+in the demo (see "What it costs"), Basic is the cheap setting.
+
 ## What it costs
 
 `kke_bench --filter cloth_` (one thread, the solver's 6 sub-steps, 60 steps a

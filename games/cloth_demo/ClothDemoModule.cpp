@@ -27,8 +27,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair" };
-constexpr int kSceneCount = 6;
+const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair", "Tailor" };
+constexpr int kSceneCount = 7;
 constexpr float kTourSeconds = 14.0f;
 
 // The hair catalog's pages: which heads (hairstyleOnHead names).
@@ -163,12 +163,16 @@ void ClothDemoModule::clear() {
         std::vector<Solid> solids;
         std::unique_ptr<Runner> runner;
         std::vector<std::unique_ptr<Head>> heads;
+        std::unique_ptr<kke::DynamicMeshRenderer> mannequin;
     };
+    if (m_world) m_sewing.end(*m_world);
+    m_mannequin.clear();
     auto last = std::make_shared<Last>();
     last->cloth = std::move(m_cloth);
     last->solids = std::move(m_solids);
     last->runner = std::move(m_runner);
     last->heads = std::move(m_heads);
+    last->mannequin = std::move(m_mannequinMesh);
     m_cloth.clear();
     m_solids.clear();
     m_heads.clear();
@@ -263,6 +267,7 @@ void ClothDemoModule::setScene(Scene s) {
     case Scene::Cape: buildCape(); break;
     case Scene::Stress: buildStress(); break;
     case Scene::Hair: buildHair(); break;
+    case Scene::Tailor: buildTailor(); break;
     }
     const std::string what = std::string("cloth scene ") + kSceneNames[int(s)] + ", protection " + protectionName(m_protection);
     if (s == Scene::Hair) {
@@ -585,6 +590,10 @@ void ClothDemoModule::stepHeads(float dt) {
 }
 
 void ClothDemoModule::redrop() {
+    if (m_scene == Scene::Tailor) {
+        setScene(Scene::Tailor); // sew it again
+        return;
+    }
     for (auto& p : m_cloth) m_world->resetCloth(p->id);
     for (auto& h : m_heads) m_world->resetHair(h->hair);
     for (const Ball& b : m_balls) m_world->remove(b.body);
@@ -594,6 +603,115 @@ void ClothDemoModule::redrop() {
 
 void ClothDemoModule::applyProtection() {
     setScene(m_scene); // tethers and back-stops are built with the cloth: rebuild
+}
+
+// The tailor: a T-shirt from its pattern (kke/Garment.h) on a mannequin
+// the size garmentTemplate() cuts for by default (an adult about 1.75 m).
+// The flat front and back start either side of it and are sewn shut, the
+// shoulders first, weightless; then the seams are welded and it's worn:
+// gravity on, full protection, and the arms go down and up again.
+namespace {
+constexpr float kShoulderY = 1.40f, kArmPivot = 0.12f, kArmLength = 0.5f, kArmRadius = 0.055f;
+constexpr float kTorsoRadius = 0.11f, kHipY = 0.95f, kTorsoTop = 1.36f;
+constexpr float kArmsDownAngle = 1.15f; // rad below straight out (about 66 degrees)
+} // namespace
+
+void ClothDemoModule::buildTailor() {
+    m_mannequinMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_armAngle = 0.0f;
+    const auto fabrics = kke::clothFabricNames();
+    if (m_fabricIndex < 0) // the first time: cotton, a T-shirt's fabric
+        m_fabricIndex = int(std::find(fabrics.begin(), fabrics.end(), std::string("cotton")) - fabrics.begin());
+    // Torso, left arm, right arm, head: kinematic, cloth-only (like a
+    // character's body proxies, kke/BodyProxies.h).
+    for (int i = 0; i < 4; ++i) {
+        kke::RigidWorld::BodyDesc b;
+        b.shape = i == 3 ? kke::RigidWorld::Shape::Sphere : kke::RigidWorld::Shape::Capsule;
+        b.motion = kke::RigidWorld::Motion::Kinematic;
+        b.clothOnly = true;
+        b.radius = i == 0 ? kTorsoRadius : i < 3 ? kArmRadius : 0.1f;
+        b.halfHeight = i == 0 ? 0.5f * (kTorsoTop - kHipY) : 0.5f * kArmLength;
+        m_mannequin.push_back(m_world->add(b));
+    }
+    stepTailor(0.0f);
+    // The stand: a pole and a foot, solid.
+    addSolidBox(glm::vec3(0.0f, 0.45f, 0.0f), glm::vec3(0.02f, 0.45f, 0.02f), glm::vec3(0.25f, 0.2f, 0.16f), 0.5f, false);
+    addSolidBox(glm::vec3(0.0f, 0.02f, 0.0f), glm::vec3(0.22f, 0.02f, 0.22f), glm::vec3(0.25f, 0.2f, 0.16f), 0.5f);
+
+    const std::string fabric = fabrics[size_t(std::clamp(m_fabricIndex, 0, int(fabrics.size()) - 1))];
+    kke::GarmentPattern pattern = kke::garmentTemplate("tshirt", {}, m_style);
+    pattern.fabric = fabric;
+    m_garment = kke::buildGarment(pattern, 0.025f);
+    kke::SewOptions o;
+    o.seconds = m_sewSeconds;
+    o.fabric = kke::clothFabric(fabric);
+    m_sewing.begin(*m_world, m_garment, o);
+    // Draw the sewing cloth (GarmentSewing added it; Basic protection).
+    auto p = std::make_unique<Piece>();
+    p->id = m_sewing.cloth();
+    p->fabric = o.fabric;
+    p->mesh = m_garment.mesh;
+    p->label = "shirt (sewing)";
+    p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_cloth.push_back(std::move(p));
+    m_tailorNote = "Sewing: " + std::to_string(m_garment.stitches.size()) + " stitches, shoulders first";
+    m_gusts = false;
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, 1.15f, 0.0f), 2.6f, -0.15f, 0.5f + glm::pi<float>());
+}
+
+void ClothDemoModule::finishSewing() {
+    std::vector<glm::vec3> pos;
+    m_world->clothPositions(m_sewing.cloth(), pos);
+    float gap = 0.0f;
+    for (const auto& [a, b] : m_garment.stitches) gap = std::max(gap, glm::length(pos[a] - pos[b]));
+    const kke::Fabric fabric = m_cloth.front()->fabric;
+    m_sewing.end(*m_world);
+    // The sewing piece's mesh may still be drawing in frames in flight.
+    m_app->renderer().retire(std::shared_ptr<void>(std::move(m_cloth.front())));
+    m_cloth.erase(m_cloth.begin());
+    kke::ClothDesc d;
+    d.mesh = kke::weldGarment(m_garment, pos);
+    d.fabric = fabric;
+    addCloth(d, "shirt");
+    char buf[160];
+    std::snprintf(buf, sizeof(buf), "Sewn: stitches %.1f mm apart at the end, welded into %zu vertices. Worn now.", 1000.0 * double(gap),
+                  d.mesh.positions.size());
+    m_tailorNote = buf;
+    kke::log::get(name())->info("tailor: {}", m_tailorNote);
+}
+
+void ClothDemoModule::stepTailor(float dt) {
+    // The arms go down once the shirt is worn (and back up when told).
+    const bool worn = !m_sewing.active();
+    const float target = worn && m_armsDown ? kArmsDownAngle : 0.0f;
+    const float speed = 0.6f; // rad/s: slow enough to see the sleeves follow
+    if (dt > 0.0f) m_armAngle += std::clamp(target - m_armAngle, -speed * dt, speed * dt);
+    struct Part { glm::vec3 a, b; float r; };
+    Part parts[3];
+    parts[0] = { glm::vec3(0.0f, kHipY, 0.0f), glm::vec3(0.0f, kTorsoTop, 0.0f), kTorsoRadius };
+    for (int k = 0; k < 2; ++k) {
+        const float s = k == 0 ? 1.0f : -1.0f; // left (+X), right
+        const glm::vec3 pivot(s * kArmPivot, kShoulderY, 0.0f);
+        const glm::vec3 dir(s * std::cos(m_armAngle), -std::sin(m_armAngle), 0.0f);
+        parts[1 + k] = { pivot, pivot + dir * kArmLength, kArmRadius };
+    }
+    const glm::vec3 head(0.0f, 1.62f, 0.0f);
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    const glm::vec3 wood(0.78f, 0.7f, 0.58f);
+    for (int i = 0; i < 3; ++i) {
+        const Part& p = parts[i];
+        const glm::vec3 mid = 0.5f * (p.a + p.b);
+        const glm::quat q = fromTo(glm::vec3(0, 1, 0), glm::normalize(p.b - p.a));
+        if (dt > 0.0f) m_world->moveKinematic(m_mannequin[size_t(i)], mid, q, dt);
+        else m_world->setTransform(m_mannequin[size_t(i)], mid, q);
+        addCapsule(v, idx, p.a, p.b, p.r, wood, 16);
+    }
+    if (dt <= 0.0f) m_world->setTransform(m_mannequin[3], head, glm::quat(1, 0, 0, 0));
+    addCapsule(v, idx, glm::vec3(0.0f, kTorsoTop, 0.0f), head, 0.045f, wood, 12); // neck
+    addCapsule(v, idx, head, head, 0.1f, wood, 20);
+    m_mannequinMesh->upload(v, idx);
+    if (dt > 0.0f && m_sewing.active() && !m_sewing.update(*m_world, dt)) finishSewing();
 }
 
 // The runner: a mannequin jogging a circle (legs and arms swinging), its
@@ -701,6 +819,7 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         m_world->setClothJoints(m_cloth.front()->id, { m_runner->torso });
     }
     if (m_scene == Scene::Stress && m_sceneTime > 5.0f) redrop();
+    if (m_scene == Scene::Tailor) stepTailor(dt);
     stepHeads(dt);
     m_world->step(dt);
     if (m_runner && std::getenv("DBGCAPE")) {
@@ -797,6 +916,7 @@ void ClothDemoModule::render(const kke::RenderContext& ctx) {
     for (Solid& s : m_solids) s.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, s.roughness);
     for (auto& p : m_cloth) p->mesh3d->drawCloth(ctx, p->fabric);
     if (m_runner) m_runner->body->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
+    if (m_mannequinMesh) m_mannequinMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
     for (auto& h : m_heads) {
         h->mesh->draw(ctx, h->now * glm::inverse(h->bind), 0.0f, 0.6f);
         h->drawn->draw(ctx);
@@ -810,6 +930,7 @@ void ClothDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     for (Solid& s : m_solids) s.mesh->drawShadow(ctx);
     for (auto& p : m_cloth) p->mesh3d->drawShadow(ctx);
     if (m_runner) m_runner->body->drawShadow(ctx);
+    if (m_mannequinMesh) m_mannequinMesh->drawShadow(ctx);
     const glm::vec3 towardsLight = -m_app->lighting().lights[0].direction;
     for (auto& h : m_heads) {
         h->mesh->drawShadow(ctx, h->now * glm::inverse(h->bind));
@@ -832,7 +953,7 @@ void ClothDemoModule::defineInput() {
     action("cloth.redrop", "Drop again", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_SOUTH);
     action("cloth.protection", "Clipping protection: Full, Basic, Off", SDL_SCANCODE_P, SDL_GAMEPAD_BUTTON_WEST);
     action("cloth.gusts", "Gusts on / off", SDL_SCANCODE_G, SDL_GAMEPAD_BUTTON_NORTH);
-    // Keys 1-6 pick a scene directly (a controller steps with the shoulders).
+    // Keys 1-7 pick a scene directly (a controller steps with the shoulders).
     for (int i = 0; i < kSceneCount; ++i) {
         const std::string id = "cloth.scene" + std::to_string(i + 1);
         m.defineAction({ id, kSceneNames[i], "Cloth" });
@@ -881,6 +1002,7 @@ void ClothDemoModule::buildPanel() {
         case Scene::Nets: return std::string("A hammock catching balls, a tennis net stopping shots.");
         case Scene::Cape: return std::string("A satin cape on a runner, through a linen curtain.");
         case Scene::Stress: return std::string("Sheets of cotton over balls, dropped again every 5 s.");
+        case Scene::Tailor: return std::string("A T-shirt from its pattern: sewn shut on the mannequin, then worn. ") + m_tailorNote;
         case Scene::Hair: {
             std::string names;
             for (const auto& h : m_heads) names += (names.empty() ? "" : ", ") + h->label;
@@ -927,6 +1049,18 @@ void ClothDemoModule::buildPanel() {
     stress.slider("Sheets", &m_stressCount, 1, 100);
     stress.slider("Vertices per side", &m_stressRes, 8, 64);
     stress.button("Rebuild", [this] { setScene(Scene::Stress); });
+
+    auto& tailor = panel->section("Tailor");
+    tailor.sectionIf(is(Scene::Tailor));
+    tailor.choice("Fabric", &m_fabricIndex, kke::clothFabricNames(), [this] { setScene(Scene::Tailor); });
+    tailor.slider("Room round the body", &m_style.ease, 0.0f, 0.12f, "%.2f m", {}, 0.01f);
+    tailor.slider("Sleeve (past the shoulder)", &m_style.sleeve, 0.05f, 0.45f, "%.2f m", {}, 0.01f);
+    tailor.slider("Length (past the hips)", &m_style.length, -0.15f, 0.25f, "%.2f m", {}, 0.01f);
+    tailor.slider("Neckline dip", &m_style.neckline, 0.0f, 0.6f, "%.2f", {}, 0.05f);
+    tailor.slider("Sewing time (shoulders)", &m_sewSeconds, 0.6f, 4.0f, "%.1f s", {}, 0.1f);
+    tailor.button("Sew again", [this] { setScene(Scene::Tailor); });
+    tailor.toggle("Arms down", &m_armsDown);
+    tailor.note("The knobs take effect when it's sewn again. Sewing is weightless (a dummy holds the pieces); once welded it hangs with full clipping protection.");
 
     auto& hair = panel->section("Hair");
     hair.sectionIf(is(Scene::Hair));
