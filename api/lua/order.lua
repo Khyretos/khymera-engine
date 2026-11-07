@@ -3,70 +3,96 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Orders (kke/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do.
+--- Each order goes to one unit, a list, or whoever is selected; a group moves in formation. The
+--- hooks Ordered and OrderDone follow every order, from the player, a script or a node graph. Up
+--- to 256 units in one order.
 order = {}
 
---- They go for this target
-function order.attack() end
+--- They pick their own way to fight it.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param target Thing The target
+---@return boolean ok The order was valid and given
+function order.attack(units, target) end
 
---- What someone was told to do: "move", "sit", ... (nothing if no order)
----@return string
-function order.current() end
+--- Its order now, not the queued ones.
+---@param unit Thing Who
+---@return string|nil order The order's name
+function order.current(unit) end
 
---- Ends someone's order (for units a script moves): the next queued order starts
----@param arg1 any
----@param arg2? boolean
----@return boolean
-function order.done(arg1, arg2) end
+--- The OrderDone hook gets ok. Returns false if it had no order.
+---@param unit Thing Who
+---@param ok? boolean It worked (default true)
+---@return boolean had It had an order
+function order.done(unit, ok) end
 
---- They let go of what they carry
-function order.drop() end
+--- Where they stand.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@return boolean ok The order was valid and given
+function order.drop(units) end
 
---- They bring this thing back to the player
-function order.fetch() end
+--- The thing must be something they can carry.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param thing Thing What to bring
+---@return boolean ok The order was valid and given
+function order.fetch(units, thing) end
 
---- Everyone on this one target and nothing else until it is down
-function order.focus() end
+--- Unlike attack, they ignore other threats meanwhile.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param target Thing The target
+---@return boolean ok The order was valid and given
+function order.focus(units, target) end
 
---- They stay with someone (the player if nobody is given), never in their way
-function order.follow() end
+--- They keep a little distance and spread around the leader.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param leader? Thing Default the player
+---@return boolean ok The order was valid and given
+function order.follow(units, leader) end
 
---- No more orders: they do what they like
-function order.free() end
+--- Their queued orders go too.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@return boolean ok The order was valid and given
+function order.free(units) end
 
---- Sends them to a place; a group spreads out there (formation: "wedge", "line", "column", "circle")
----@param arg1 any
----@param arg2 Vec
----@param arg3? string
-function order.move(arg1, arg2, arg3) end
+--- Formations: "wedge" (default), "line", "column", "circle".
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param pos Vec Where
+---@param formation? string Default "wedge"
+---@return boolean ok The order was valid and given
+function order.move(units, pos, formation) end
 
---- The player pets them: they stand still and enjoy it
-function order.pet() end
+--- For pets and companions.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@return boolean ok The order was valid and given
+function order.pet(units) end
 
---- The player, who gives the orders
----@return any
+--- Orders a script gives count as the player's.
+---@return Thing|nil player The player
 function order.player() end
 
---- They gather around the player (or a place)
----@param arg1 any
----@param arg2 Vec
----@param arg3? string
-function order.regroup(arg1, arg2, arg3) end
+--- Then they stay there.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param pos? Vec Where (default the player)
+---@return boolean ok The order was valid and given
+function order.regroup(units, pos) end
 
---- Everyone the player has selected: { thing, ... }
----@return any
+--- The default for every order's units.
+---@return Thing[] units The selected things
 function order.selected() end
 
---- They sit down
-function order.sit() end
+--- Until they get another order.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@return boolean ok The order was valid and given
+function order.sit(units) end
 
---- They stay where they are (or go to a place and stay there), and defend it
----@param arg1 any
----@param arg2 Vec
----@param arg3? string
-function order.stay(arg1, arg2, arg3) end
+--- Without a place, where each one stands now.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param pos? Vec Where to hold
+---@return boolean ok The order was valid and given
+function order.stay(units, pos) end
 
---- Who or what someone's order is about
----@return any
-function order.target() end
+--- The leader, target or thing of its order now.
+---@param unit Thing Who
+---@return Thing|nil target The target
+function order.target(unit) end
 

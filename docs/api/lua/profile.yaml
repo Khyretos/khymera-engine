@@ -55,7 +55,7 @@ functions:
   returns: []
   errors: ["no profile.push is open"]
 - name: capture
-  tip: Records a trace for some seconds (5) that Perfetto opens; returns its path, or nil and why.
+  tip: Records a trace (5 s) that Perfetto opens; returns its path, or nil and why.
   doc: Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).
   params:
   - {name: seconds, type: number, optional: true, doc: "0..600 (default 5)"}

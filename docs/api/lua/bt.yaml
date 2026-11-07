@@ -1,179 +1,97 @@
 table: bt
-module: ''
-tip: ''
-doc: 'Behaviour trees ([AI.md](AI.md) "Behaviour trees"): `create(node [, {seed}])` → tree (a node is `{"sequence",
-  child, ...}`, `{"reactive_selector", ...}`, `{"repeat", 3, child}`, `{"cooldown", 5, child}`, `{"check", key,
-  "<", 30}`, `{"condition", fn}`, `{"action", fn [, onAbort]}`, `{"wait", s}`, `{"set", key, v}`...; leaves are
-  `function(bb, dt)`), `define(name, node)` (a tree other trees use by name), `tick(tree, dt)` → `"success"`, `"failure"`
-  or `"running"`, `set(tree, key, v)`, `get(tree, key)`, `reset(tree)`, `destroy(tree)`, `status(tree)`, `describe(tree)`
-  → text, `exists(tree)`, `count()`'
+module: ScriptBehavior
+tip: Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame.
+doc: |
+  Behaviour trees (kke/ai/BehaviorTree.h, docs/AI.md "Behaviour trees"): scripted behaviour
+  with steps and fallbacks ("try melee, else ranged, else flee"). A tree is a nested table
+  whose first item is the node type: composites (sequence, selector, reactive_sequence,
+  reactive_selector, parallel, random_selector, random_sequence), decorators (inverter,
+  succeeder, failer, repeat, retry, until_fail, cooldown, timeout, delay) and leaves (action,
+  condition, check, set, wait, chance, success, failure, subtree). Every node answers
+  "success", "failure" or "running"; nodes share a blackboard. 512 trees at most.
+page: docs/AI.md
 functions:
-- name: count
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`count()`'
-  source: engine/src/ScriptBehavior.cpp:490
 - name: create
-  tip: ''
-  doc: ''
+  tip: Makes a behaviour tree from nested tables; returns its id.
+  doc: |
+    Actions are function(bb, dt) returning "success", "failure" or "running"; conditions are
+    function(bb) returning true or false. seed makes random nodes repeatable.
   params:
-  - name: arg1
-    type: table
-    doc: ''
+  - {name: tree, type: table, doc: "{\"selector\", child, child, ...}"}
   - name: opts
     type: table
-    doc: ''
+    optional: true
+    doc: "Options"
     fields:
-    - name: seed
-      type: number
-      optional: true
-      doc: ''
-    optional: true
-  returns:
-  - type: integer
-    doc: ''
-  review: draft
-  scripting_md: '`create(node [, {seed}])` → tree (a node is `{"sequence", child, ...}`, `{"reactive_selector",
-    ...}`, `{"repeat", 3, child}`, `{"cooldown", 5, child}`, `{"check", key, "<", 30}`, `{"condition", fn}`, `{"action",
-    fn [, onAbort]}`, `{"wait", s}`, `{"set", key, v}`...; leaves are `function(bb, dt)`)'
-  errors_seen:
-  - 'bt.create: %d trees already (bt.destroy the ones you don''t need)'
-  - 'bt.create: %s'
-  source: engine/src/ScriptBehavior.cpp:373
+    - {name: seed, type: integer, optional: true, default: "1", doc: "For the random nodes"}
+  returns: [{name: tree, type: integer, doc: "The tree"}]
+  errors: ["trees already (bt.destroy the ones you don't need)"]
+  example: |
+    local guard = bt.create({"selector",
+      {"sequence", {"check", "seesPlayer"}, {"action", function(bb, dt) return "running" end}},
+      {"wait", 2}})
 - name: define
-  tip: ''
-  doc: ''
+  tip: Names a tree other trees use as "name" or {"subtree", "name"}.
+  doc: For parts many trees share (a "flee" branch).
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: table
-    doc: ''
+  - {name: name, type: string, doc: "The tree's name"}
+  - {name: tree, type: table, doc: "Nested node tables"}
   returns: []
-  review: draft
-  scripting_md: '`define(name, node)` (a tree other trees use by name)'
-  errors_seen:
-  - 'bt.define: %s'
-  - 'bt.define: %s'
-  source: engine/src/ScriptBehavior.cpp:402
-- name: describe
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`describe(tree)` → text'
-  source: engine/src/ScriptBehavior.cpp:522
-- name: destroy
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`destroy(tree)`'
-  errors_seen:
-  - 'bt.destroy: this tree is ticking'
-  source: engine/src/ScriptBehavior.cpp:476
-- name: exists
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: '`exists(tree)`'
-  source: engine/src/ScriptBehavior.cpp:485
-- name: get
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  scripting_md: '`get(tree, key)`'
-  source: engine/src/ScriptBehavior.cpp:508
-- name: reset
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  returns: []
-  review: draft
-  scripting_md: '`reset(tree)`'
-  errors_seen:
-  - 'bt.reset: this tree is ticking'
-  - 'bt.reset: %s'
-  source: engine/src/ScriptBehavior.cpp:462
-- name: set
-  tip: ''
-  doc: ''
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  returns: []
-  review: draft
-  scripting_md: '`set(tree, key, v)`'
-  errors_seen:
-  - 'bt.set: a value is a number, boolean, string or Vec(x, y, z)'
-  source: engine/src/ScriptBehavior.cpp:495
-- name: status
-  tip: ''
-  doc: ''
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`status(tree)`'
-  source: engine/src/ScriptBehavior.cpp:516
 - name: tick
-  tip: ''
-  doc: ''
+  tip: Runs a tree for one frame; returns "success", "failure" or "running".
+  doc: A running node is ticked again next frame where it left off. Not from inside the tree's own leaves.
   params:
-  - name: arg1
-    type: integer
-    doc: ''
-    optional: true
-  - name: arg2
-    type: number
-    doc: ''
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  scripting_md: '`tick(tree, dt)` → `"success"`, `"failure"` or `"running"`'
-  errors_seen:
-  - 'bt.tick: the time step must be a number'
-  - 'bt.tick: this tree is already ticking (a leaf function called bt.tick on its own tree)'
-  - 'bt.tick: %s'
-  source: engine/src/ScriptBehavior.cpp:442
+  - {name: tree, type: integer, doc: "The tree"}
+  - {name: dt, type: number, doc: "Seconds this frame"}
+  returns: [{name: status, type: string, doc: "\"success\", \"failure\" or \"running\""}]
+  errors: ["the time step must be a number", "this tree is already ticking"]
+  example: hook.Add("Think", "guard", function(dt) bt.tick(guard, dt) end)
+- name: reset
+  tip: Starts a tree over; running nodes get their abort callback.
+  doc: Not while the tree is ticking.
+  params: [{name: tree, type: integer, doc: "The tree"}]
+  returns: []
+  errors: ["this tree is ticking"]
+- name: destroy
+  tip: Removes a tree.
+  doc: Not while it is ticking.
+  params: [{name: tree, type: integer, doc: "The tree"}]
+  returns: []
+  errors: ["this tree is ticking"]
+- name: exists
+  tip: True when the id is a tree that still exists.
+  doc: False after bt.destroy or when its script reloaded.
+  params: [{name: tree, type: integer, doc: "The tree"}]
+  returns: [{name: exists, type: boolean, doc: "It exists"}]
+- name: count
+  tip: How many trees exist now, every script's.
+  doc: 512 at most.
+  params: []
+  returns: [{name: n, type: integer, doc: "Trees"}]
+- name: set
+  tip: Stores a value on a tree's blackboard (nil removes it).
+  doc: check nodes and the tree's functions read it.
+  params:
+  - {name: tree, type: integer, doc: "The tree"}
+  - {name: key, type: string, doc: "The value's name"}
+  - {name: value, type: number|boolean|string|Vec|nil, doc: "The value, or nil"}
+  returns: []
+  errors: ["a value is a number, boolean, string or Vec(x, y, z)"]
+  example: bt.set(guard, "seesPlayer", true)
+- name: get
+  tip: A value from a tree's blackboard, or nil.
+  doc: As bt.set or a set node stored it.
+  params:
+  - {name: tree, type: integer, doc: "The tree"}
+  - {name: key, type: string, doc: "The value's name"}
+  returns: [{name: value, type: any, doc: "The value, or nil"}]
+- name: status
+  tip: What the tree answered on its last tick ("success", "failure", "running").
+  doc: Without ticking it again.
+  params: [{name: tree, type: integer, doc: "The tree"}]
+  returns: [{name: status, type: string, doc: "Its last answer"}]
+- name: describe
+  tip: The tree as readable text, each node with its last answer (for debugging).
+  doc: Print it, or show it in a debug panel.
+  params: [{name: tree, type: integer, doc: "The tree"}]
+  returns: [{name: text, type: string, doc: "Lines of text"}]

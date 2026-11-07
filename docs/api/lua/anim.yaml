@@ -10,7 +10,7 @@ doc: |
 page: docs/ANIMATION_PLAYER.md
 functions:
 - name: play
-  tip: Plays a clip, transition or mixer on a model, fading from what played; returns its state id.
+  tip: Plays a clip, transition or mixer, fading from what played; returns its state id.
   doc: |
     A part of a clip's name is enough ("Walk" finds "Walk_Loop"). The third argument is a fade
     in seconds or a table. mode: fixedSpeed (default), fixedDuration, fromStart (restart; a
@@ -160,7 +160,7 @@ functions:
   errors: ["'at' is a fraction of the clip, 0 to 1"]
   example: anim.event(hero, "Walk", 0.25, "footstep")
 - name: transitions
-  tip: Loads named transitions (clip, fade, mode, events) from a file or JSON; true, or nil and why.
+  tip: Loads named transitions (clip, fade, events) from a file or JSON; true, or nil and why.
   doc: |
     {"transitions": [{name, clip, fade, mode, curve, speed, layer, loop, start, end,
     events: [{at, name}]}], "fades": [{from, to, fade, mode}]}. anim.play then plays a

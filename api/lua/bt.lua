@@ -3,59 +3,69 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Behaviour trees ([AI.md](AI.md) "Behaviour trees"): `create(node [, {seed}])` → tree (a node is `{"sequence", child, ...}`, `{"reactive_selector", ...}`, `{"repeat", 3, child}`, `{"cooldown", 5, child}`, `{"check", key, "<", 30}`, `{"condition", fn}`, `{"action", fn [, onAbort]}`, `{"wait", s}`, `{"set", key, v}`...; leaves are `function(bb, dt)`), `define(name, node)` (a tree other trees use by name), `tick(tree, dt)` → `"success"`, `"failure"` or `"running"`, `set(tree, key, v)`, `get(tree, key)`, `reset(tree)`, `destroy(tree)`, `status(tree)`, `describe(tree)` → text, `exists(tree)`, `count()`
+--- Behaviour trees (kke/ai/BehaviorTree.h, docs/AI.md "Behaviour trees"): scripted behaviour
+--- with steps and fallbacks ("try melee, else ranged, else flee"). A tree is a nested table
+--- whose first item is the node type: composites (sequence, selector, reactive_sequence,
+--- reactive_selector, parallel, random_selector, random_sequence), decorators (inverter,
+--- succeeder, failer, repeat, retry, until_fail, cooldown, timeout, delay) and leaves (action,
+--- condition, check, set, wait, chance, success, failure, subtree). Every node answers
+--- "success", "failure" or "running"; nodes share a blackboard. 512 trees at most.
 bt = {}
 
----
----@return integer
+--- 512 at most.
+---@return integer n Trees
 function bt.count() end
 
----
----@param arg1 table
----@param opts? {seed?: number}
----@return integer
-function bt.create(arg1, opts) end
+--- Actions are function(bb, dt) returning "success", "failure" or "running"; conditions are
+--- function(bb) returning true or false. seed makes random nodes repeatable.
+---@param tree table {"selector", child, child, ...}
+---@param opts? {seed?: integer} Options
+---@return integer tree The tree
+function bt.create(tree, opts) end
 
----
----@param arg1 string
----@param arg2 table
-function bt.define(arg1, arg2) end
+--- For parts many trees share (a "flee" branch).
+---@param name string The tree's name
+---@param tree table Nested node tables
+function bt.define(name, tree) end
 
----
----@return string
-function bt.describe() end
+--- Print it, or show it in a debug panel.
+---@param tree integer The tree
+---@return string text Lines of text
+function bt.describe(tree) end
 
----
----@param arg1? integer
-function bt.destroy(arg1) end
+--- Not while it is ticking.
+---@param tree integer The tree
+function bt.destroy(tree) end
 
----
----@param arg1 integer
----@return boolean
-function bt.exists(arg1) end
+--- False after bt.destroy or when its script reloaded.
+---@param tree integer The tree
+---@return boolean exists It exists
+function bt.exists(tree) end
 
----
----@param arg1 any
----@param arg2 string
----@return any
-function bt.get(arg1, arg2) end
+--- As bt.set or a set node stored it.
+---@param tree integer The tree
+---@param key string The value's name
+---@return any value The value, or nil
+function bt.get(tree, key) end
 
----
----@param arg1? integer
-function bt.reset(arg1) end
+--- Not while the tree is ticking.
+---@param tree integer The tree
+function bt.reset(tree) end
 
----
----@param arg1 any
----@param arg2 string
-function bt.set(arg1, arg2) end
+--- check nodes and the tree's functions read it.
+---@param tree integer The tree
+---@param key string The value's name
+---@param value number|boolean|string|Vec|nil The value, or nil
+function bt.set(tree, key, value) end
 
----
----@return string
-function bt.status() end
+--- Without ticking it again.
+---@param tree integer The tree
+---@return string status Its last answer
+function bt.status(tree) end
 
----
----@param arg1? integer
----@param arg2 number
----@return string
-function bt.tick(arg1, arg2) end
+--- A running node is ticked again next frame where it left off. Not from inside the tree's own leaves.
+---@param tree integer The tree
+---@param dt number Seconds this frame
+---@return string status "success", "failure" or "running"
+function bt.tick(tree, dt) end
 

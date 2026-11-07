@@ -38,7 +38,7 @@ functions:
     local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = "jump"}}}
     print(ok, info.polygons, info.ms)
 - name: cost
-  tip: What a metre of an area costs a path (1 plain ground, 3 mud, 50 only if there's no other way).
+  tip: What a metre of an area costs a path (1 plain ground, 3 mud, 50 only as a last resort).
   doc: Areas are named in nav.build's areas. Can be set before or after building.
   params:
   - {name: area, type: string, doc: "The area's name"}

@@ -3,56 +3,68 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Game rules (kke/RulesScript.h, docs/SCRIPTING.md "Game rules", docs/ANTI_CHEAT.md). A rule
+--- says: when these conditions hold (or always), these must hold too. Facts are numbers by name
+--- (true and "yes" are 1, false and "no" 0, unset facts 0). The same rules run in every game's
+--- scripts, on the dedicated server (to refuse a client's claim in net.handle) and as node graph
+--- blocks. A game_rules.json (or .yml) next to the scripts is loaded first. A script's own rules
+--- go when it unloads.
 rules = {}
 
---- A rule of the game: when these are so (blank: always), these must be so too. "fuel > 0, in_plane == 1"; a rule with the same name is replaced
----@param arg1 string
-function rules.add(arg1) end
+--- Conditions are text with commas ("in_plane == 1, fuel > 0") or lists of texts, comparing a
+--- fact with ==, !=, <, <=, >, >=. A bad condition is an error and changes nothing.
+---@param name string The rule's name
+---@param when string|string[]|nil When it applies (empty: always)
+---@param need string|string[] What must hold then
+function rules.add(name, when, need) end
 
---- The first rule that doesn't hold, and why (empty if they all do)
----@return string
+--- "rule name: detail".
+---@return string text The broken rule, or ""
 function rules.broken() end
 
---- Checks these facts ({ flying = 1, fuel = 0 }): ok, { {rule=, detail=}, ... }
----@param arg1 table
----@return boolean
-function rules.check(arg1) end
+--- For a client's claim in a net.handle handler: return nil, why to refuse it. Only number and
+--- boolean values count. The facts set with rules.set are not used.
+---@param facts table {flying = 1, fuel = 0}
+---@return boolean ok Every rule holds
+---@return table[] broken {rule, detail} each
+function rules.check(facts) end
 
---- Forgets every rule and fact
+--- The game's own rules too.
 function rules.clear() end
 
---- What a fact is now (0 if it was never set)
----@param arg1 string
----@return number
-function rules.fact(arg1) end
+--- As a number.
+---@param fact string The fact
+---@return number value Its value
+function rules.fact(fact) end
 
---- The rules as JSON (what game_rules.json holds)
----@return string
+--- For saving rules made in the editor.
+---@return string text JSON
 function rules.json() end
 
---- A fact must stay between Low and High (a rule)
----@param arg1 string
----@param arg2 string
----@param arg3 number
----@param arg4 number
-function rules.limit(arg1, arg2, arg3, arg4) end
+--- The same name replaces the rule.
+---@param name string The rule's name
+---@param fact string The fact (letters, digits, _)
+---@param min number Low
+---@param max number High
+function rules.limit(name, fact, min, max) end
 
---- Replaces the rules with JSON or YAML text; false and why when it can't
----@param arg1 string
----@return any
-function rules.load(arg1) end
+--- {"rules": [...]}. Loaded rules belong to the game, not to a script.
+---@param text string JSON or YAML
+---@return boolean ok Loaded
+---@return string|nil reason What is wrong with it
+function rules.load(text) end
 
---- Yes if every rule holds for the facts as they are now
----@return boolean
+--- rules.broken says which one doesn't.
+---@return boolean ok Every rule holds
 function rules.ok() end
 
---- Takes a rule away
----@param arg1 string
----@return boolean
-function rules.remove(arg1) end
+--- Also a rule the game's file made.
+---@param name string The rule's name
+---@return boolean removed There was one
+function rules.remove(name) end
 
---- Says how things are now, for the rules (yes is 1, no is 0)
----@param arg1 string
-function rules.set(arg1) end
+--- rules.ok and rules.broken check the facts as set.
+---@param fact string The fact
+---@param value? number|boolean|string Default 1
+function rules.set(fact, value) end
 

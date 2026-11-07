@@ -3,8 +3,8 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 402,
-  "draft": 155,
+  "documented": 440,
+  "draft": 117,
   "missing": 1
  },
  "tables": [
@@ -1677,7 +1677,7 @@
      "name": "play",
      "qualified": "anim.play",
      "signature": "anim.play(inst, what, how?) -> state",
-     "tip": "Plays a clip, transition or mixer on a model, fading from what played; returns its state id.",
+     "tip": "Plays a clip, transition or mixer, fading from what played; returns its state id.",
      "doc": "A part of a clip's name is enough (\"Walk\" finds \"Walk_Loop\"). The third argument is a fade\nin seconds or a table. mode: fixedSpeed (default), fixedDuration, fromStart (restart; a\ncopy fades out so a second punch never pops), normalizedSpeed, normalizedDuration,\nnormalizedFromStart (fade as a fraction of the clip). curve: linear, smooth, easeIn, easeOut.\n",
      "params": [
       {
@@ -1992,7 +1992,7 @@
      "name": "transitions",
      "qualified": "anim.transitions",
      "signature": "anim.transitions(inst, source) -> ok, reason",
-     "tip": "Loads named transitions (clip, fade, mode, events) from a file or JSON; true, or nil and why.",
+     "tip": "Loads named transitions (clip, fade, events) from a file or JSON; true, or nil and why.",
      "doc": "{\"transitions\": [{name, clip, fade, mode, curve, speed, layer, loop, start, end,\nevents: [{at, name}]}], \"fades\": [{from, to, fade, mode}]}. anim.play then plays a\ntransition by its name with its own settings.\n",
      "params": [
       {
@@ -3146,63 +3146,66 @@
   {
    "id": "lua-table:bt",
    "name": "bt",
-   "module": "",
-   "tip": "",
-   "doc": "Behaviour trees ([AI.md](AI.md) \"Behaviour trees\"): `create(node [, {seed}])` → tree (a node is `{\"sequence\", child, ...}`, `{\"reactive_selector\", ...}`, `{\"repeat\", 3, child}`, `{\"cooldown\", 5, child}`, `{\"check\", key, \"<\", 30}`, `{\"condition\", fn}`, `{\"action\", fn [, onAbort]}`, `{\"wait\", s}`, `{\"set\", key, v}`...; leaves are `function(bb, dt)`), `define(name, node)` (a tree other trees use by name), `tick(tree, dt)` → `\"success\"`, `\"failure\"` or `\"running\"`, `set(tree, key, v)`, `get(tree, key)`, `reset(tree)`, `destroy(tree)`, `status(tree)`, `describe(tree)` → text, `exists(tree)`, `count()`",
+   "module": "ScriptBehavior",
+   "tip": "Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame.",
+   "doc": "Behaviour trees (kke/ai/BehaviorTree.h, docs/AI.md \"Behaviour trees\"): scripted behaviour\nwith steps and fallbacks (\"try melee, else ranged, else flee\"). A tree is a nested table\nwhose first item is the node type: composites (sequence, selector, reactive_sequence,\nreactive_selector, parallel, random_selector, random_sequence), decorators (inverter,\nsucceeder, failer, repeat, retry, until_fail, cooldown, timeout, delay) and leaves (action,\ncondition, check, set, wait, chance, success, failure, subtree). Every node answers\n\"success\", \"failure\" or \"running\"; nodes share a blackboard. 512 trees at most.\n",
+   "page": "docs/AI.md",
    "functions": [
     {
      "id": "lua:bt.count",
      "name": "count",
      "qualified": "bt.count",
-     "signature": "bt.count() -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.count() -> n",
+     "tip": "How many trees exist now, every script's.",
+     "doc": "512 at most.",
      "params": [],
      "returns": [
       {
+       "name": "n",
        "type": "integer",
-       "doc": ""
+       "doc": "Trees"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptBehavior.cpp:490"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.create",
      "name": "create",
      "qualified": "bt.create",
-     "signature": "bt.create(arg1, opts?) -> integer",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.create(tree, opts?) -> tree",
+     "tip": "Makes a behaviour tree from nested tables; returns its id.",
+     "doc": "Actions are function(bb, dt) returning \"success\", \"failure\" or \"running\"; conditions are\nfunction(bb) returning true or false. seed makes random nodes repeatable.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "tree",
        "type": "table",
-       "doc": ""
+       "doc": "{\"selector\", child, child, ...}"
       },
       {
        "name": "opts",
        "type": "table",
-       "doc": "",
+       "optional": true,
+       "doc": "Options",
        "fields": [
         {
          "name": "seed",
-         "type": "number",
+         "type": "integer",
          "optional": true,
-         "doc": ""
+         "default": "1",
+         "doc": "For the random nodes"
         }
-       ],
-       "optional": true
+       ]
       }
      ],
      "returns": [
       {
+       "name": "tree",
        "type": "integer",
-       "doc": ""
+       "doc": "The tree"
       }
      ],
      "side": "client",
@@ -3210,25 +3213,28 @@
       "engine/src/ScriptBehavior.cpp:373"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local guard = bt.create({\"selector\",\n  {\"sequence\", {\"check\", \"seesPlayer\"}, {\"action\", function(bb, dt) return \"running\" end}},\n  {\"wait\", 2}})\n",
+     "errors": [
+      "trees already (bt.destroy the ones you don't need)"
+     ]
     },
     {
      "id": "lua:bt.define",
      "name": "define",
      "qualified": "bt.define",
-     "signature": "bt.define(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.define(name, tree)",
+     "tip": "Names a tree other trees use as \"name\" or {\"subtree\", \"name\"}.",
+     "doc": "For parts many trees share (a \"flee\" branch).",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The tree's name"
       },
       {
-       "name": "arg2",
+       "name": "tree",
        "type": "table",
-       "doc": ""
+       "doc": "Nested node tables"
       }
      ],
      "returns": [],
@@ -3236,43 +3242,47 @@
      "sources": [
       "engine/src/ScriptBehavior.cpp:402"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.describe",
      "name": "describe",
      "qualified": "bt.describe",
-     "signature": "bt.describe() -> string",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "bt.describe(tree) -> text",
+     "tip": "The tree as readable text, each node with its last answer (for debugging).",
+     "doc": "Print it, or show it in a debug panel.",
+     "params": [
+      {
+       "name": "tree",
+       "type": "integer",
+       "doc": "The tree"
+      }
+     ],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "Lines of text"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptBehavior.cpp:522"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.destroy",
      "name": "destroy",
      "qualified": "bt.destroy",
-     "signature": "bt.destroy(arg1?)",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.destroy(tree)",
+     "tip": "Removes a tree.",
+     "doc": "Not while it is ticking.",
      "params": [
       {
-       "name": "arg1",
+       "name": "tree",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "doc": "The tree"
       }
      ],
      "returns": [],
@@ -3281,80 +3291,81 @@
       "engine/src/ScriptBehavior.cpp:476"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "this tree is ticking"
+     ]
     },
     {
      "id": "lua:bt.exists",
      "name": "exists",
      "qualified": "bt.exists",
-     "signature": "bt.exists(arg1) -> boolean",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.exists(tree) -> exists",
+     "tip": "True when the id is a tree that still exists.",
+     "doc": "False after bt.destroy or when its script reloaded.",
      "params": [
       {
-       "name": "arg1",
+       "name": "tree",
        "type": "integer",
-       "doc": ""
+       "doc": "The tree"
       }
      ],
      "returns": [
       {
+       "name": "exists",
        "type": "boolean",
-       "doc": ""
+       "doc": "It exists"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptBehavior.cpp:485"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.get",
      "name": "get",
      "qualified": "bt.get",
-     "signature": "bt.get(arg1, arg2) -> any",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.get(tree, key) -> value",
+     "tip": "A value from a tree's blackboard, or nil.",
+     "doc": "As bt.set or a set node stored it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tree",
+       "type": "integer",
+       "doc": "The tree"
       },
       {
-       "name": "arg2",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The value's name"
       }
      ],
      "returns": [
       {
+       "name": "value",
        "type": "any",
-       "doc": ""
+       "doc": "The value, or nil"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptBehavior.cpp:508"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.reset",
      "name": "reset",
      "qualified": "bt.reset",
-     "signature": "bt.reset(arg1?)",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.reset(tree)",
+     "tip": "Starts a tree over; running nodes get their abort callback.",
+     "doc": "Not while the tree is ticking.",
      "params": [
       {
-       "name": "arg1",
+       "name": "tree",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "doc": "The tree"
       }
      ],
      "returns": [],
@@ -3363,25 +3374,32 @@
       "engine/src/ScriptBehavior.cpp:462"
      ],
      "stability": "stable",
-     "review": "draft"
+     "errors": [
+      "this tree is ticking"
+     ]
     },
     {
      "id": "lua:bt.set",
      "name": "set",
      "qualified": "bt.set",
-     "signature": "bt.set(arg1, arg2)",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.set(tree, key, value)",
+     "tip": "Stores a value on a tree's blackboard (nil removes it).",
+     "doc": "check nodes and the tree's functions read it.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "tree",
+       "type": "integer",
+       "doc": "The tree"
       },
       {
-       "name": "arg2",
+       "name": "key",
        "type": "string",
-       "doc": ""
+       "doc": "The value's name"
+      },
+      {
+       "name": "value",
+       "type": "number|boolean|string|Vec|nil",
+       "doc": "The value, or nil"
       }
      ],
      "returns": [],
@@ -3390,53 +3408,62 @@
       "engine/src/ScriptBehavior.cpp:495"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "bt.set(guard, \"seesPlayer\", true)",
+     "errors": [
+      "a value is a number, boolean, string or Vec(x, y, z)"
+     ]
     },
     {
      "id": "lua:bt.status",
      "name": "status",
      "qualified": "bt.status",
-     "signature": "bt.status() -> string",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "bt.status(tree) -> status",
+     "tip": "What the tree answered on its last tick (\"success\", \"failure\", \"running\").",
+     "doc": "Without ticking it again.",
+     "params": [
+      {
+       "name": "tree",
+       "type": "integer",
+       "doc": "The tree"
+      }
+     ],
      "returns": [
       {
+       "name": "status",
        "type": "string",
-       "doc": ""
+       "doc": "Its last answer"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/ScriptBehavior.cpp:516"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:bt.tick",
      "name": "tick",
      "qualified": "bt.tick",
-     "signature": "bt.tick(arg1?, arg2) -> string",
-     "tip": "",
-     "doc": "",
+     "signature": "bt.tick(tree, dt) -> status",
+     "tip": "Runs a tree for one frame; returns \"success\", \"failure\" or \"running\".",
+     "doc": "A running node is ticked again next frame where it left off. Not from inside the tree's own leaves.",
      "params": [
       {
-       "name": "arg1",
+       "name": "tree",
        "type": "integer",
-       "doc": "",
-       "optional": true
+       "doc": "The tree"
       },
       {
-       "name": "arg2",
+       "name": "dt",
        "type": "number",
-       "doc": ""
+       "doc": "Seconds this frame"
       }
      ],
      "returns": [
       {
+       "name": "status",
        "type": "string",
-       "doc": ""
+       "doc": "\"success\", \"failure\" or \"running\""
       }
      ],
      "side": "client",
@@ -3444,7 +3471,11 @@
       "engine/src/ScriptBehavior.cpp:442"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "hook.Add(\"Think\", \"guard\", function(dt) bt.tick(guard, dt) end)",
+     "errors": [
+      "the time step must be a number",
+      "this tree is already ticking"
+     ]
     }
    ]
   },
@@ -4272,7 +4303,7 @@
      "name": "add",
      "qualified": "crowd.add",
      "signature": "crowd.add(pos, opts?) -> id, reason",
-     "tip": "Adds an agent at a point on the navmesh (with a model to animate); returns its id, or nil and why.",
+     "tip": "Adds an agent on the navmesh (with a model to animate); returns its id, or nil and why.",
      "doc": "walk and idle name the model's clips (models.clips). share = false gives the model its own\nskinning instead of sharing poses with its copies.\n",
      "params": [
       {
@@ -4472,7 +4503,7 @@
      "name": "goAll",
      "qualified": "crowd.goAll",
      "signature": "crowd.goAll(pos) -> sent",
-     "tip": "Sends every agent of this script to one place (they spread round it); returns how many went.",
+     "tip": "Sends this script's agents to one place (they spread round it); returns how many went.",
      "doc": "Agents whose target is off the mesh don't count.",
      "params": [
       {
@@ -9143,7 +9174,7 @@
      "name": "cost",
      "qualified": "nav.cost",
      "signature": "nav.cost(area, cost)",
-     "tip": "What a metre of an area costs a path (1 plain ground, 3 mud, 50 only if there's no other way).",
+     "tip": "What a metre of an area costs a path (1 plain ground, 3 mud, 50 only as a last resort).",
      "doc": "Areas are named in nav.build's areas. Can be set before or after building.",
      "params": [
       {
@@ -9925,39 +9956,68 @@
   {
    "id": "lua-table:order",
    "name": "order",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "OrderScript",
+   "tip": "Orders for units and companions - move, follow, attack, fetch, sit, with formations.",
+   "doc": "Orders (kke/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do.\nEach order goes to one unit, a list, or whoever is selected; a group moves in formation. The\nhooks Ordered and OrderDone follow every order, from the player, a script or a node graph. Up\nto 256 units in one order.\n",
+   "page": "docs/COMMANDS.md",
    "functions": [
     {
      "id": "lua:order.attack",
      "name": "attack",
      "qualified": "order.attack",
-     "signature": "order.attack()",
-     "tip": "",
-     "doc": "They go for this target",
-     "params": [],
-     "returns": [],
+     "signature": "order.attack(units?, target) -> ok",
+     "tip": "Units go for a target.",
+     "doc": "They pick their own way to fight it.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      },
+      {
+       "name": "target",
+       "type": "Thing",
+       "doc": "The target"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:50"
      ],
      "stability": "stable",
-     "node": "Attack",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things",
+      "needs a thing to go for"
+     ],
+     "node": "Attack"
     },
     {
      "id": "lua:order.current",
      "name": "current",
      "qualified": "order.current",
-     "signature": "order.current() -> string",
-     "tip": "",
-     "doc": "What someone was told to do: \"move\", \"sit\", ... (nothing if no order)",
-     "params": [],
+     "signature": "order.current(unit) -> order",
+     "tip": "What a unit was told to do (\"move\", \"sit\"...), or nil with no order.",
+     "doc": "Its order now, not the queued ones.",
+     "params": [
+      {
+       "name": "unit",
+       "type": "Thing",
+       "doc": "Who"
+      }
+     ],
      "returns": [
       {
-       "type": "string",
-       "doc": ""
+       "name": "order",
+       "type": "string|nil",
+       "doc": "The order's name"
       }
      ],
      "side": "client",
@@ -9965,33 +10025,33 @@
       "engine/src/OrderScript.cpp:58"
      ],
      "stability": "stable",
-     "node": "Order of",
-     "review": "draft"
+     "node": "Order of"
     },
     {
      "id": "lua:order.done",
      "name": "done",
      "qualified": "order.done",
-     "signature": "order.done(arg1, arg2?) -> boolean",
-     "tip": "",
-     "doc": "Ends someone's order (for units a script moves): the next queued order starts",
+     "signature": "order.done(unit, ok?) -> had",
+     "tip": "Ends a unit's order (for units a script moves); the next queued one starts.",
+     "doc": "The OrderDone hook gets ok. Returns false if it had no order.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "unit",
+       "type": "Thing",
+       "doc": "Who"
       },
       {
-       "name": "arg2",
+       "name": "ok",
        "type": "boolean",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "It worked (default true)"
       }
      ],
      "returns": [
       {
+       "name": "had",
        "type": "boolean",
-       "doc": ""
+       "doc": "It had an order"
       }
      ],
      "side": "client",
@@ -9999,157 +10059,279 @@
       "engine/src/OrderScript.cpp:62"
      ],
      "stability": "stable",
-     "node": "Order done",
-     "review": "draft"
+     "node": "Order done"
     },
     {
      "id": "lua:order.drop",
      "name": "drop",
      "qualified": "order.drop",
-     "signature": "order.drop()",
-     "tip": "",
-     "doc": "They let go of what they carry",
-     "params": [],
-     "returns": [],
+     "signature": "order.drop(units?) -> ok",
+     "tip": "Units let go of what they carry.",
+     "doc": "Where they stand.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:53"
      ],
      "stability": "stable",
-     "node": "Drop it",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things"
+     ],
+     "node": "Drop it"
     },
     {
      "id": "lua:order.fetch",
      "name": "fetch",
      "qualified": "order.fetch",
-     "signature": "order.fetch()",
-     "tip": "",
-     "doc": "They bring this thing back to the player",
-     "params": [],
-     "returns": [],
+     "signature": "order.fetch(units?, thing) -> ok",
+     "tip": "Units bring a thing back to the player.",
+     "doc": "The thing must be something they can carry.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      },
+      {
+       "name": "thing",
+       "type": "Thing",
+       "doc": "What to bring"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:52"
      ],
      "stability": "stable",
-     "node": "Fetch",
-     "review": "draft"
+     "example": "order.fetch(dog, ball)",
+     "errors": [
+      "a thing or a table of things",
+      "needs a thing to go for"
+     ],
+     "node": "Fetch"
     },
     {
      "id": "lua:order.focus",
      "name": "focus",
      "qualified": "order.focus",
-     "signature": "order.focus()",
-     "tip": "",
-     "doc": "Everyone on this one target and nothing else until it is down",
-     "params": [],
-     "returns": [],
+     "signature": "order.focus(units?, target) -> ok",
+     "tip": "Everyone on one target and nothing else until it is down.",
+     "doc": "Unlike attack, they ignore other threats meanwhile.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      },
+      {
+       "name": "target",
+       "type": "Thing",
+       "doc": "The target"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:51"
      ],
      "stability": "stable",
-     "node": "Focus fire",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things",
+      "needs a thing to go for"
+     ],
+     "node": "Focus fire"
     },
     {
      "id": "lua:order.follow",
      "name": "follow",
      "qualified": "order.follow",
-     "signature": "order.follow()",
-     "tip": "",
-     "doc": "They stay with someone (the player if nobody is given), never in their way",
-     "params": [],
-     "returns": [],
+     "signature": "order.follow(units?, leader?) -> ok",
+     "tip": "Units stay with someone (the player if nobody is given), never in their way.",
+     "doc": "They keep a little distance and spread around the leader.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      },
+      {
+       "name": "leader",
+       "type": "Thing",
+       "optional": true,
+       "doc": "Default the player"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:46"
      ],
      "stability": "stable",
-     "node": "Follow",
-     "review": "draft"
+     "example": "order.follow(dog)",
+     "errors": [
+      "a thing or a table of things"
+     ],
+     "node": "Follow"
     },
     {
      "id": "lua:order.free",
      "name": "free",
      "qualified": "order.free",
-     "signature": "order.free()",
-     "tip": "",
-     "doc": "No more orders: they do what they like",
-     "params": [],
-     "returns": [],
+     "signature": "order.free(units?) -> ok",
+     "tip": "No more orders - units do what they like.",
+     "doc": "Their queued orders go too.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:57"
      ],
      "stability": "stable",
-     "node": "At ease",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things"
+     ],
+     "node": "At ease"
     },
     {
      "id": "lua:order.move",
      "name": "move",
      "qualified": "order.move",
-     "signature": "order.move(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "Sends them to a place; a group spreads out there (formation: \"wedge\", \"line\", \"column\", \"circle\")",
+     "signature": "order.move(units?, pos, formation?) -> ok",
+     "tip": "Sends units to a place; a group spreads out there in a formation.",
+     "doc": "Formations: \"wedge\" (default), \"line\", \"column\", \"circle\".",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
+       "doc": "Where"
       },
       {
-       "name": "arg3",
+       "name": "formation",
        "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Default \"wedge\""
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:44"
      ],
      "stability": "stable",
-     "node": "Send to",
-     "review": "draft"
+     "example": "order.move(order.selected(), Vec(10, 0, 4), \"line\")",
+     "errors": [
+      "a thing or a table of things",
+      "where to?",
+      "the place must be real numbers"
+     ],
+     "node": "Send to"
     },
     {
      "id": "lua:order.pet",
      "name": "pet",
      "qualified": "order.pet",
-     "signature": "order.pet()",
-     "tip": "",
-     "doc": "The player pets them: they stand still and enjoy it",
-     "params": [],
-     "returns": [],
+     "signature": "order.pet(units?) -> ok",
+     "tip": "The player pets them - they stand still and enjoy it.",
+     "doc": "For pets and companions.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:55"
      ],
      "stability": "stable",
-     "node": "Pet",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things"
+     ],
+     "node": "Pet"
     },
     {
      "id": "lua:order.player",
      "name": "player",
      "qualified": "order.player",
-     "signature": "order.player() -> any",
-     "tip": "",
-     "doc": "The player, who gives the orders",
+     "signature": "order.player() -> player",
+     "tip": "The player, who gives the orders.",
+     "doc": "Orders a script gives count as the player's.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "player",
+       "type": "Thing|nil",
+       "doc": "The player"
       }
      ],
      "side": "client",
@@ -10157,133 +10339,164 @@
       "engine/src/OrderScript.cpp:64"
      ],
      "stability": "stable",
-     "node": "The player",
-     "review": "draft"
+     "node": "The player"
     },
     {
      "id": "lua:order.regroup",
      "name": "regroup",
      "qualified": "order.regroup",
-     "signature": "order.regroup(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "They gather around the player (or a place)",
+     "signature": "order.regroup(units?, pos?) -> ok",
+     "tip": "Units gather round the player (or a place).",
+     "doc": "Then they stay there.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
-       "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Where (default the player)"
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:56"
      ],
      "stability": "stable",
-     "node": "Regroup",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things",
+      "the place must be real numbers"
+     ],
+     "node": "Regroup"
     },
     {
      "id": "lua:order.selected",
      "name": "selected",
      "qualified": "order.selected",
-     "signature": "order.selected() -> any",
-     "tip": "",
-     "doc": "Everyone the player has selected: { thing, ... }",
+     "signature": "order.selected() -> units",
+     "tip": "Everyone the player has selected now.",
+     "doc": "The default for every order's units.",
      "params": [],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "units",
+       "type": "Thing[]",
+       "doc": "The selected things"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:66"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:order.sit",
      "name": "sit",
      "qualified": "order.sit",
-     "signature": "order.sit()",
-     "tip": "",
-     "doc": "They sit down",
-     "params": [],
-     "returns": [],
+     "signature": "order.sit(units?) -> ok",
+     "tip": "Units sit down.",
+     "doc": "Until they get another order.",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:54"
      ],
      "stability": "stable",
+     "errors": [
+      "a thing or a table of things"
+     ],
      "node": "Sit",
      "examples": [
       {
        "path": "games/pet_companion/scripts/pet.lua",
        "line": 12
       }
-     ],
-     "review": "draft"
+     ]
     },
     {
      "id": "lua:order.stay",
      "name": "stay",
      "qualified": "order.stay",
-     "signature": "order.stay(arg1, arg2, arg3?)",
-     "tip": "",
-     "doc": "They stay where they are (or go to a place and stay there), and defend it",
+     "signature": "order.stay(units?, pos?) -> ok",
+     "tip": "Units hold where they are (or go to a place and stay), and defend it.",
+     "doc": "Without a place, where each one stands now.",
      "params": [
       {
-       "name": "arg1",
-       "type": "any",
-       "doc": ""
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
       },
       {
-       "name": "arg2",
+       "name": "pos",
        "type": "Vec",
-       "doc": ""
-      },
-      {
-       "name": "arg3",
-       "type": "string",
-       "doc": "",
-       "optional": true
+       "optional": true,
+       "doc": "Where to hold"
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/OrderScript.cpp:48"
      ],
      "stability": "stable",
-     "node": "Hold position",
-     "review": "draft"
+     "errors": [
+      "a thing or a table of things",
+      "the place must be real numbers"
+     ],
+     "node": "Hold position"
     },
     {
      "id": "lua:order.target",
      "name": "target",
      "qualified": "order.target",
-     "signature": "order.target() -> any",
-     "tip": "",
-     "doc": "Who or what someone's order is about",
-     "params": [],
+     "signature": "order.target(unit) -> target",
+     "tip": "Who or what a unit's order is about, or nil.",
+     "doc": "The leader, target or thing of its order now.",
+     "params": [
+      {
+       "name": "unit",
+       "type": "Thing",
+       "doc": "Who"
+      }
+     ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "target",
+       "type": "Thing|nil",
+       "doc": "The target"
       }
      ],
      "side": "client",
@@ -10291,8 +10504,7 @@
       "engine/src/OrderScript.cpp:60"
      ],
      "stability": "stable",
-     "node": "Order target",
-     "review": "draft"
+     "node": "Order target"
     }
    ]
   },
@@ -12570,7 +12782,7 @@
      "name": "capture",
      "qualified": "profile.capture",
      "signature": "profile.capture(seconds?, path?) -> path, reason",
-     "tip": "Records a trace for some seconds (5) that Perfetto opens; returns its path, or nil and why.",
+     "tip": "Records a trace (5 s) that Perfetto opens; returns its path, or nil and why.",
      "doc": "Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).",
      "params": [
       {
@@ -13049,22 +13261,33 @@
   {
    "id": "lua-table:rules",
    "name": "rules",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "RulesScript",
+   "tip": "Game rules - facts and the rules they must keep (flying needs fuel), checked anywhere.",
+   "doc": "Game rules (kke/RulesScript.h, docs/SCRIPTING.md \"Game rules\", docs/ANTI_CHEAT.md). A rule\nsays: when these conditions hold (or always), these must hold too. Facts are numbers by name\n(true and \"yes\" are 1, false and \"no\" 0, unset facts 0). The same rules run in every game's\nscripts, on the dedicated server (to refuse a client's claim in net.handle) and as node graph\nblocks. A game_rules.json (or .yml) next to the scripts is loaded first. A script's own rules\ngo when it unloads.\n",
+   "page": "docs/SCRIPTING.md",
    "functions": [
     {
      "id": "lua:rules.add",
      "name": "add",
      "qualified": "rules.add",
-     "signature": "rules.add(arg1)",
-     "tip": "",
-     "doc": "A rule of the game: when these are so (blank: always), these must be so too. \"fuel > 0, in_plane == 1\"; a rule with the same name is replaced",
+     "signature": "rules.add(name, when, need)",
+     "tip": "A rule - when these hold (blank, always), these must too; the same name replaces it.",
+     "doc": "Conditions are text with commas (\"in_plane == 1, fuel > 0\") or lists of texts, comparing a\nfact with ==, !=, <, <=, >, >=. A bad condition is an error and changes nothing.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The rule's name"
+      },
+      {
+       "name": "when",
+       "type": "string|string[]|nil",
+       "doc": "When it applies (empty: always)"
+      },
+      {
+       "name": "need",
+       "type": "string|string[]",
+       "doc": "What must hold then"
       }
      ],
      "returns": [],
@@ -13073,21 +13296,25 @@
       "engine/src/RulesScript.cpp:42"
      ],
      "stability": "stable",
-     "node": "Rule",
-     "review": "draft"
+     "example": "rules.add(\"flying needs fuel\", \"flying == 1\", \"in_plane == 1, fuel > 0\")",
+     "errors": [
+      "a rule needs a name and something it must have"
+     ],
+     "node": "Rule"
     },
     {
      "id": "lua:rules.broken",
      "name": "broken",
      "qualified": "rules.broken",
-     "signature": "rules.broken() -> string",
-     "tip": "",
-     "doc": "The first rule that doesn't hold, and why (empty if they all do)",
+     "signature": "rules.broken() -> text",
+     "tip": "The first rule that doesn't hold and why (\"\" if they all do).",
+     "doc": "\"rule name: detail\".",
      "params": [],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "The broken rule, or \"\""
       }
      ],
      "side": "client",
@@ -13095,27 +13322,32 @@
       "engine/src/RulesScript.cpp:55"
      ],
      "stability": "stable",
-     "node": "Broken rule",
-     "review": "draft"
+     "node": "Broken rule"
     },
     {
      "id": "lua:rules.check",
      "name": "check",
      "qualified": "rules.check",
-     "signature": "rules.check(arg1) -> boolean",
-     "tip": "",
-     "doc": "Checks these facts ({ flying = 1, fuel = 0 }): ok, { {rule=, detail=}, ... }",
+     "signature": "rules.check(facts) -> ok, broken",
+     "tip": "Checks a table of facts against the rules; returns ok and the broken ones.",
+     "doc": "For a client's claim in a net.handle handler: return nil, why to refuse it. Only number and\nboolean values count. The facts set with rules.set are not used.\n",
      "params": [
       {
-       "name": "arg1",
+       "name": "facts",
        "type": "table",
-       "doc": ""
+       "doc": "{flying = 1, fuel = 0}"
       }
      ],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "Every rule holds"
+      },
+      {
+       "name": "broken",
+       "type": "table[]",
+       "doc": "{rule, detail} each"
       }
      ],
      "side": "client",
@@ -13123,42 +13355,42 @@
       "engine/src/RulesScript.cpp:59"
      ],
      "stability": "stable",
-     "review": "draft"
+     "example": "local ok, broken = rules.check({flying = 1, fuel = 0})\nif not ok then print(broken[1].rule, broken[1].detail) end\n"
     },
     {
      "id": "lua:rules.clear",
      "name": "clear",
      "qualified": "rules.clear",
      "signature": "rules.clear()",
-     "tip": "",
-     "doc": "Forgets every rule and fact",
+     "tip": "Forgets every rule and fact.",
+     "doc": "The game's own rules too.",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/RulesScript.cpp:60"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:rules.fact",
      "name": "fact",
      "qualified": "rules.fact",
-     "signature": "rules.fact(arg1) -> number",
-     "tip": "",
-     "doc": "What a fact is now (0 if it was never set)",
+     "signature": "rules.fact(fact) -> value",
+     "tip": "What a fact is now (0 if it was never set).",
+     "doc": "As a number.",
      "params": [
       {
-       "name": "arg1",
+       "name": "fact",
        "type": "string",
-       "doc": ""
+       "doc": "The fact"
       }
      ],
      "returns": [
       {
+       "name": "value",
        "type": "number",
-       "doc": ""
+       "doc": "Its value"
       }
      ],
      "side": "client",
@@ -13166,57 +13398,56 @@
       "engine/src/RulesScript.cpp:52"
      ],
      "stability": "stable",
-     "node": "Fact",
-     "review": "draft"
+     "node": "Fact"
     },
     {
      "id": "lua:rules.json",
      "name": "json",
      "qualified": "rules.json",
-     "signature": "rules.json() -> string",
-     "tip": "",
-     "doc": "The rules as JSON (what game_rules.json holds)",
+     "signature": "rules.json() -> text",
+     "tip": "The rules as JSON text (what game_rules.json holds).",
+     "doc": "For saving rules made in the editor.",
      "params": [],
      "returns": [
       {
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "JSON"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/RulesScript.cpp:61"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:rules.limit",
      "name": "limit",
      "qualified": "rules.limit",
-     "signature": "rules.limit(arg1, arg2, arg3, arg4)",
-     "tip": "",
-     "doc": "A fact must stay between Low and High (a rule)",
+     "signature": "rules.limit(name, fact, min, max)",
+     "tip": "A rule that a fact stays between a low and a high value.",
+     "doc": "The same name replaces the rule.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The rule's name"
       },
       {
-       "name": "arg2",
+       "name": "fact",
        "type": "string",
-       "doc": ""
+       "doc": "The fact (letters, digits, _)"
       },
       {
-       "name": "arg3",
+       "name": "min",
        "type": "number",
-       "doc": ""
+       "doc": "Low"
       },
       {
-       "name": "arg4",
+       "name": "max",
        "type": "number",
-       "doc": ""
+       "doc": "High"
       }
      ],
      "returns": [],
@@ -13225,48 +13456,57 @@
       "engine/src/RulesScript.cpp:47"
      ],
      "stability": "stable",
-     "node": "Keep between",
-     "review": "draft"
+     "example": "rules.limit(\"speed limit\", \"speed\", 0, 12)",
+     "errors": [
+      "the fact needs a name of letters, digits and _ and Low can't be more than High"
+     ],
+     "node": "Keep between"
     },
     {
      "id": "lua:rules.load",
      "name": "load",
      "qualified": "rules.load",
-     "signature": "rules.load(arg1) -> any",
-     "tip": "",
-     "doc": "Replaces the rules with JSON or YAML text; false and why when it can't",
+     "signature": "rules.load(text) -> ok, reason",
+     "tip": "Replaces the rules with JSON or YAML text; true, or false and why.",
+     "doc": "{\"rules\": [...]}. Loaded rules belong to the game, not to a script.",
      "params": [
       {
-       "name": "arg1",
+       "name": "text",
        "type": "string",
-       "doc": ""
+       "doc": "JSON or YAML"
       }
      ],
      "returns": [
       {
-       "type": "any",
-       "doc": ""
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Loaded"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "What is wrong with it"
       }
      ],
      "side": "client",
      "sources": [
       "engine/src/RulesScript.cpp:62"
      ],
-     "stability": "stable",
-     "review": "draft"
+     "stability": "stable"
     },
     {
      "id": "lua:rules.ok",
      "name": "ok",
      "qualified": "rules.ok",
-     "signature": "rules.ok() -> boolean",
-     "tip": "",
-     "doc": "Yes if every rule holds for the facts as they are now",
+     "signature": "rules.ok() -> ok",
+     "tip": "True if every rule holds for the facts as they are now.",
+     "doc": "rules.broken says which one doesn't.",
      "params": [],
      "returns": [
       {
+       "name": "ok",
        "type": "boolean",
-       "doc": ""
+       "doc": "Every rule holds"
       }
      ],
      "side": "client",
@@ -13274,27 +13514,27 @@
       "engine/src/RulesScript.cpp:54"
      ],
      "stability": "stable",
-     "node": "Rules kept?",
-     "review": "draft"
+     "node": "Rules kept?"
     },
     {
      "id": "lua:rules.remove",
      "name": "remove",
      "qualified": "rules.remove",
-     "signature": "rules.remove(arg1) -> boolean",
-     "tip": "",
-     "doc": "Takes a rule away",
+     "signature": "rules.remove(name) -> removed",
+     "tip": "Takes a rule away; true if there was one.",
+     "doc": "Also a rule the game's file made.",
      "params": [
       {
-       "name": "arg1",
+       "name": "name",
        "type": "string",
-       "doc": ""
+       "doc": "The rule's name"
       }
      ],
      "returns": [
       {
+       "name": "removed",
        "type": "boolean",
-       "doc": ""
+       "doc": "There was one"
       }
      ],
      "side": "client",
@@ -13302,21 +13542,26 @@
       "engine/src/RulesScript.cpp:57"
      ],
      "stability": "stable",
-     "node": "Drop rule",
-     "review": "draft"
+     "node": "Drop rule"
     },
     {
      "id": "lua:rules.set",
      "name": "set",
      "qualified": "rules.set",
-     "signature": "rules.set(arg1)",
-     "tip": "",
-     "doc": "Says how things are now, for the rules (yes is 1, no is 0)",
+     "signature": "rules.set(fact, value?)",
+     "tip": "Says how a fact is now (true and \"yes\" are 1, false and \"no\" 0; no value is 1).",
+     "doc": "rules.ok and rules.broken check the facts as set.",
      "params": [
       {
-       "name": "arg1",
+       "name": "fact",
        "type": "string",
-       "doc": ""
+       "doc": "The fact"
+      },
+      {
+       "name": "value",
+       "type": "number|boolean|string",
+       "optional": true,
+       "doc": "Default 1"
       }
      ],
      "returns": [],
@@ -13325,8 +13570,8 @@
       "engine/src/RulesScript.cpp:50"
      ],
      "stability": "stable",
-     "node": "Set fact",
-     "review": "draft"
+     "example": "rules.set(\"flying\", true)",
+     "node": "Set fact"
     }
    ]
   },

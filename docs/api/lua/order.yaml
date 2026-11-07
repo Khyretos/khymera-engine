@@ -1,181 +1,192 @@
 table: order
-module: ''
-tip: ''
-doc: ''
+module: OrderScript
+tip: Orders for units and companions - move, follow, attack, fetch, sit, with formations.
+doc: |
+  Orders (kke/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do.
+  Each order goes to one unit, a list, or whoever is selected; a group moves in formation. The
+  hooks Ordered and OrderDone follow every order, from the player, a script or a node graph. Up
+  to 256 units in one order.
+page: docs/COMMANDS.md
 functions:
-- name: attack
-  tip: ''
-  doc: They go for this target
-  params: []
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: needs a thing to %s'
-  source: engine/src/OrderScript.cpp:50
-- name: current
-  tip: ''
-  doc: 'What someone was told to do: "move", "sit", ... (nothing if no order)'
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  source: engine/src/OrderScript.cpp:58
-- name: done
-  tip: ''
-  doc: 'Ends someone''s order (for units a script moves): the next queued order starts'
-  params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: boolean
-    doc: ''
-    optional: true
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  source: engine/src/OrderScript.cpp:62
-- name: drop
-  tip: ''
-  doc: They let go of what they carry
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/OrderScript.cpp:53
-- name: fetch
-  tip: ''
-  doc: They bring this thing back to the player
-  params: []
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: needs a thing to %s'
-  source: engine/src/OrderScript.cpp:52
-- name: focus
-  tip: ''
-  doc: Everyone on this one target and nothing else until it is down
-  params: []
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: needs a thing to %s'
-  source: engine/src/OrderScript.cpp:51
-- name: follow
-  tip: ''
-  doc: They stay with someone (the player if nobody is given), never in their way
-  params: []
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: needs a thing to %s'
-  source: engine/src/OrderScript.cpp:46
-- name: free
-  tip: ''
-  doc: 'No more orders: they do what they like'
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/OrderScript.cpp:57
 - name: move
-  tip: ''
-  doc: 'Sends them to a place; a group spreads out there (formation: "wedge", "line", "column", "circle")'
+  tip: Sends units to a place; a group spreads out there in a formation.
+  doc: 'Formations: "wedge" (default), "line", "column", "circle".'
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
+  - &id001
+    name: units
+    type: Thing|Thing[]
     optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: the place must be real numbers'
-  - 'order.move: where to?'
-  source: engine/src/OrderScript.cpp:44
-- name: pet
-  tip: ''
-  doc: 'The player pets them: they stand still and enjoy it'
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/OrderScript.cpp:55
-- name: player
-  tip: ''
-  doc: The player, who gives the orders
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/OrderScript.cpp:64
-- name: regroup
-  tip: ''
-  doc: They gather around the player (or a place)
+    doc: 'One unit or a list (default: whoever is selected)'
+  - name: pos
+    type: Vec
+    doc: Where
+  - name: formation
+    type: string
+    optional: true
+    doc: Default "wedge"
+  returns: &id002
+  - name: ok
+    type: boolean
+    doc: The order was valid and given
+  errors:
+  - a thing or a table of things
+  - where to?
+  - the place must be real numbers
+  example: order.move(order.selected(), Vec(10, 0, 4), "line")
+- name: follow
+  tip: Units stay with someone (the player if nobody is given), never in their way.
+  doc: They keep a little distance and spread around the leader.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
-    type: Vec
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
+  - *id001
+  - name: leader
+    type: Thing
     optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: the place must be real numbers'
-  - 'order.move: where to?'
-  source: engine/src/OrderScript.cpp:56
-- name: selected
-  tip: ''
-  doc: 'Everyone the player has selected: { thing, ... }'
-  params: []
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/OrderScript.cpp:66
-- name: sit
-  tip: ''
-  doc: They sit down
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/OrderScript.cpp:54
+    doc: Default the player
+  returns: *id002
+  errors: &id003
+  - a thing or a table of things
+  example: order.follow(dog)
 - name: stay
-  tip: ''
-  doc: They stay where they are (or go to a place and stay there), and defend it
+  tip: Units hold where they are (or go to a place and stay), and defend it.
+  doc: Without a place, where each one stands now.
   params:
-  - name: arg1
-    type: any
-    doc: ''
-  - name: arg2
+  - *id001
+  - name: pos
     type: Vec
-    doc: ''
-  - name: arg3
-    type: string
-    doc: ''
     optional: true
-  returns: []
-  review: draft
-  errors_seen:
-  - 'order.%s: the place must be real numbers'
-  - 'order.move: where to?'
-  source: engine/src/OrderScript.cpp:48
+    doc: Where to hold
+  returns: *id002
+  errors:
+  - a thing or a table of things
+  - the place must be real numbers
+- name: attack
+  tip: Units go for a target.
+  doc: They pick their own way to fight it.
+  params:
+  - *id001
+  - name: target
+    type: Thing
+    doc: The target
+  returns: *id002
+  errors:
+  - a thing or a table of things
+  - needs a thing to go for
+- name: focus
+  tip: Everyone on one target and nothing else until it is down.
+  doc: Unlike attack, they ignore other threats meanwhile.
+  params:
+  - *id001
+  - name: target
+    type: Thing
+    doc: The target
+  returns: *id002
+  errors:
+  - a thing or a table of things
+  - needs a thing to go for
+- name: fetch
+  tip: Units bring a thing back to the player.
+  doc: The thing must be something they can carry.
+  params:
+  - *id001
+  - name: thing
+    type: Thing
+    doc: What to bring
+  returns: *id002
+  errors:
+  - a thing or a table of things
+  - needs a thing to go for
+  example: order.fetch(dog, ball)
+- name: drop
+  tip: Units let go of what they carry.
+  doc: Where they stand.
+  params:
+  - *id001
+  returns: *id002
+  errors: *id003
+- name: sit
+  tip: Units sit down.
+  doc: Until they get another order.
+  params:
+  - *id001
+  returns: *id002
+  errors: *id003
+- name: pet
+  tip: The player pets them - they stand still and enjoy it.
+  doc: For pets and companions.
+  params:
+  - *id001
+  returns: *id002
+  errors: *id003
+- name: regroup
+  tip: Units gather round the player (or a place).
+  doc: Then they stay there.
+  params:
+  - *id001
+  - name: pos
+    type: Vec
+    optional: true
+    doc: Where (default the player)
+  returns: *id002
+  errors:
+  - a thing or a table of things
+  - the place must be real numbers
+- name: free
+  tip: No more orders - units do what they like.
+  doc: Their queued orders go too.
+  params:
+  - *id001
+  returns: *id002
+  errors: *id003
+- name: current
+  tip: What a unit was told to do ("move", "sit"...), or nil with no order.
+  doc: Its order now, not the queued ones.
+  params:
+  - name: unit
+    type: Thing
+    doc: Who
+  returns:
+  - name: order
+    type: string|nil
+    doc: The order's name
 - name: target
-  tip: ''
-  doc: Who or what someone's order is about
+  tip: Who or what a unit's order is about, or nil.
+  doc: The leader, target or thing of its order now.
+  params:
+  - name: unit
+    type: Thing
+    doc: Who
+  returns:
+  - name: target
+    type: Thing|nil
+    doc: The target
+- name: done
+  tip: Ends a unit's order (for units a script moves); the next queued one starts.
+  doc: The OrderDone hook gets ok. Returns false if it had no order.
+  params:
+  - name: unit
+    type: Thing
+    doc: Who
+  - name: ok
+    type: boolean
+    optional: true
+    doc: It worked (default true)
+  returns:
+  - name: had
+    type: boolean
+    doc: It had an order
+- name: player
+  tip: The player, who gives the orders.
+  doc: Orders a script gives count as the player's.
   params: []
   returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/OrderScript.cpp:60
+  - name: player
+    type: Thing|nil
+    doc: The player
+- name: selected
+  tip: Everyone the player has selected now.
+  doc: The default for every order's units.
+  params: []
+  returns:
+  - name: units
+    type: Thing[]
+    doc: The selected things

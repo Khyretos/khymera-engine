@@ -10,7 +10,7 @@ doc: |
 page: docs/AI.md
 functions:
 - name: add
-  tip: Adds an agent at a point on the navmesh (with a model to animate); returns its id, or nil and why.
+  tip: Adds an agent on the navmesh (with a model to animate); returns its id, or nil and why.
   doc: |
     walk and idle name the model's clips (models.clips). share = false gives the model its own
     skinning instead of sharing poses with its copies.
@@ -51,7 +51,7 @@ functions:
   returns: [{name: ok, type: boolean, doc: "It is on its way"}]
   example: crowd.go(npc, Vec(20, 0, -4))
 - name: goAll
-  tip: Sends every agent of this script to one place (they spread round it); returns how many went.
+  tip: Sends this script's agents to one place (they spread round it); returns how many went.
   doc: Agents whose target is off the mesh don't count.
   params: [{name: pos, type: Vec, doc: "Where to go"}]
   returns: [{name: sent, type: integer, doc: "Agents on their way"}]

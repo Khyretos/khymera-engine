@@ -1,137 +1,92 @@
 table: rules
-module: ''
-tip: ''
-doc: ''
+module: RulesScript
+tip: Game rules - facts and the rules they must keep (flying needs fuel), checked anywhere.
+doc: |
+  Game rules (kke/RulesScript.h, docs/SCRIPTING.md "Game rules", docs/ANTI_CHEAT.md). A rule
+  says: when these conditions hold (or always), these must hold too. Facts are numbers by name
+  (true and "yes" are 1, false and "no" 0, unset facts 0). The same rules run in every game's
+  scripts, on the dedicated server (to refuse a client's claim in net.handle) and as node graph
+  blocks. A game_rules.json (or .yml) next to the scripts is loaded first. A script's own rules
+  go when it unloads.
+page: docs/SCRIPTING.md
 functions:
 - name: add
-  tip: ''
-  doc: 'A rule of the game: when these are so (blank: always), these must be so too. "fuel > 0, in_plane == 1";
-    a rule with the same name is replaced'
+  tip: A rule - when these hold (blank, always), these must too; the same name replaces it.
+  doc: |
+    Conditions are text with commas ("in_plane == 1, fuel > 0") or lists of texts, comparing a
+    fact with ==, !=, <, <=, >, >=. A bad condition is an error and changes nothing.
   params:
-  - name: arg1
-    type: string
-    doc: ''
+  - {name: name, type: string, doc: "The rule's name"}
+  - {name: when, type: "string|string[]|nil", doc: "When it applies (empty: always)"}
+  - {name: need, type: "string|string[]", doc: "What must hold then"}
   returns: []
-  review: draft
-  scripting_md: rules.add(name, when, need)
-  errors_seen:
-  - 'rules.add(\"%s\"): %s'
-  source: engine/src/RulesScript.cpp:42
-- name: broken
-  tip: ''
-  doc: The first rule that doesn't hold, and why (empty if they all do)
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  source: engine/src/RulesScript.cpp:55
-- name: check
-  tip: ''
-  doc: 'Checks these facts ({ flying = 1, fuel = 0 }): ok, { {rule=, detail=}, ... }'
-  params:
-  - name: arg1
-    type: table
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: rules.check(facts)→ ok, { {rule=, detail=}, ... }
-  source: engine/src/RulesScript.cpp:59
-- name: clear
-  tip: ''
-  doc: Forgets every rule and fact
-  params: []
-  returns: []
-  review: draft
-  source: engine/src/RulesScript.cpp:60
-- name: fact
-  tip: ''
-  doc: What a fact is now (0 if it was never set)
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: number
-    doc: ''
-  review: draft
-  source: engine/src/RulesScript.cpp:52
-- name: json
-  tip: ''
-  doc: The rules as JSON (what game_rules.json holds)
-  params: []
-  returns:
-  - type: string
-    doc: ''
-  review: draft
-  source: engine/src/RulesScript.cpp:61
+  errors: ["a rule needs a name and something it must have"]
+  example: rules.add("flying needs fuel", "flying == 1", "in_plane == 1, fuel > 0")
 - name: limit
-  tip: ''
-  doc: A fact must stay between Low and High (a rule)
+  tip: A rule that a fact stays between a low and a high value.
+  doc: The same name replaces the rule.
   params:
-  - name: arg1
-    type: string
-    doc: ''
-  - name: arg2
-    type: string
-    doc: ''
-  - name: arg3
-    type: number
-    doc: ''
-  - name: arg4
-    type: number
-    doc: ''
+  - {name: name, type: string, doc: "The rule's name"}
+  - {name: fact, type: string, doc: "The fact (letters, digits, _)"}
+  - {name: min, type: number, doc: "Low"}
+  - {name: max, type: number, doc: "High"}
   returns: []
-  review: draft
-  scripting_md: rules.limit(name, fact, min, max)
-  errors_seen:
-  - 'rules.limit(\"%s\"): the fact needs a name of letters, digits and _ and Low can''t be more than High'
-  source: engine/src/RulesScript.cpp:47
-- name: load
-  tip: ''
-  doc: Replaces the rules with JSON or YAML text; false and why when it can't
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: any
-    doc: ''
-  review: draft
-  source: engine/src/RulesScript.cpp:62
-- name: ok
-  tip: ''
-  doc: Yes if every rule holds for the facts as they are now
-  params: []
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: rules.ok()→ bool / `rules.broken()` → text
-  source: engine/src/RulesScript.cpp:54
-- name: remove
-  tip: ''
-  doc: Takes a rule away
-  params:
-  - name: arg1
-    type: string
-    doc: ''
-  returns:
-  - type: boolean
-    doc: ''
-  review: draft
-  scripting_md: rules.remove(name)/ `rules.clear()` / `rules.json()` / `rules.load(text)`
-  source: engine/src/RulesScript.cpp:57
+  errors: ["the fact needs a name of letters, digits and _ and Low can't be more than High"]
+  example: rules.limit("speed limit", "speed", 0, 12)
 - name: set
-  tip: ''
-  doc: Says how things are now, for the rules (yes is 1, no is 0)
+  tip: Says how a fact is now (true and "yes" are 1, false and "no" 0; no value is 1).
+  doc: rules.ok and rules.broken check the facts as set.
   params:
-  - name: arg1
-    type: string
-    doc: ''
+  - {name: fact, type: string, doc: "The fact"}
+  - {name: value, type: number|boolean|string, optional: true, doc: "Default 1"}
   returns: []
-  review: draft
-  scripting_md: rules.set(fact, value)/ `rules.fact(fact)`
-  source: engine/src/RulesScript.cpp:50
+  example: rules.set("flying", true)
+- name: fact
+  tip: What a fact is now (0 if it was never set).
+  doc: As a number.
+  params: [{name: fact, type: string, doc: "The fact"}]
+  returns: [{name: value, type: number, doc: "Its value"}]
+- name: ok
+  tip: True if every rule holds for the facts as they are now.
+  doc: rules.broken says which one doesn't.
+  params: []
+  returns: [{name: ok, type: boolean, doc: "Every rule holds"}]
+- name: broken
+  tip: The first rule that doesn't hold and why ("" if they all do).
+  doc: '"rule name: detail".'
+  params: []
+  returns: [{name: text, type: string, doc: "The broken rule, or \"\""}]
+- name: check
+  tip: Checks a table of facts against the rules; returns ok and the broken ones.
+  doc: |
+    For a client's claim in a net.handle handler: return nil, why to refuse it. Only number and
+    boolean values count. The facts set with rules.set are not used.
+  params: [{name: facts, type: table, doc: "{flying = 1, fuel = 0}"}]
+  returns:
+  - {name: ok, type: boolean, doc: "Every rule holds"}
+  - {name: broken, type: "table[]", doc: "{rule, detail} each"}
+  example: |
+    local ok, broken = rules.check({flying = 1, fuel = 0})
+    if not ok then print(broken[1].rule, broken[1].detail) end
+- name: remove
+  tip: Takes a rule away; true if there was one.
+  doc: Also a rule the game's file made.
+  params: [{name: name, type: string, doc: "The rule's name"}]
+  returns: [{name: removed, type: boolean, doc: "There was one"}]
+- name: clear
+  tip: Forgets every rule and fact.
+  doc: The game's own rules too.
+  params: []
+  returns: []
+- name: json
+  tip: The rules as JSON text (what game_rules.json holds).
+  doc: For saving rules made in the editor.
+  params: []
+  returns: [{name: text, type: string, doc: "JSON"}]
+- name: load
+  tip: Replaces the rules with JSON or YAML text; true, or false and why.
+  doc: '{"rules": [...]}. Loaded rules belong to the game, not to a script.'
+  params: [{name: text, type: string, doc: "JSON or YAML"}]
+  returns:
+  - {name: ok, type: boolean, doc: "Loaded"}
+  - {name: reason, type: string|nil, doc: "What is wrong with it"}
