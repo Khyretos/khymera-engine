@@ -1,0 +1,100 @@
+#version 450
+// Big crowds (kke::BigCrowdModule): which people each pass draws, and how.
+// A pass is a view or one of its shadow cascades. For each person: the level
+// of detail from its size on its view's screen (three meshes, then a card),
+// then whether its sphere is in the pass's frustum. Every (body, level) is
+// one indirect draw; its people are listed together, so the vertex shaders
+// find them at gl_InstanceIndex. Three steps, as kke::GpuCuller:
+//   mode 1  count each draw's people
+//   mode 2  list them (the count before them is where their run starts)
+//   mode 3  write each draw's VkDrawIndexedIndirectCommand
+layout(local_size_x = 256) in;
+
+struct Agent { vec4 posYaw; uint look; float phase; float fromPhase; float spare; };
+struct Body { uvec4 info; vec4 card; vec4 cardLay; vec4 cull; };
+struct Pass {
+    vec4 planes[6];
+    vec4 eye;   // xyz the view's camera, w its proj[1][1] (screen size of a metre at 1 m, times 2)
+    vec4 flags; // x 1 = a shadow pass, y the finest level it skips beyond (shadows of far people), z its view
+};
+
+layout(std430, set = 0, binding = 0) readonly buffer Agents { Agent agents[]; };
+layout(std430, set = 0, binding = 1) readonly buffer Bodies { Body bodies[]; };
+layout(std430, set = 0, binding = 2) readonly buffer Passes { Pass passes[]; };
+layout(std430, set = 0, binding = 3) buffer Counts { uint counts[]; };   // pass, body, level
+layout(std430, set = 0, binding = 4) buffer Cursors { uint cursors[]; };
+layout(std430, set = 0, binding = 5) writeonly buffer Visible { uint visible[]; };
+layout(std430, set = 0, binding = 6) readonly buffer Draws { uvec4 draws[]; }; // x body * levels + level, y index count, z first index, w vertex offset
+layout(std430, set = 0, binding = 7) writeonly buffer Commands { uint commands[]; };
+layout(std430, set = 0, binding = 8) readonly buffer GroupFirst { uint groupFirst[]; }; // per body: its people's first place in a pass's list
+layout(std430, set = 0, binding = 9) buffer Stats { uint stats[]; };  // the first view's people per level
+
+layout(push_constant) uniform Push {
+    uint agentCount, bodyCount, passCount, capacity;
+    uint drawCount, mode, levels, cards; // levels: 0 = only the full mesh; cards: 0 = the last mesh level for the far ones
+    vec4 lod;   // x, y, z: the screen heights (fraction) below which level 1, 2 and the card take over; w bias (times the size)
+    vec4 range; // x farthest drawn (metres), y farthest shadow (metres)
+} pc;
+
+const uint kLevels = 4u;
+
+// The level for a person in pass p, or ~0u when the pass doesn't draw them.
+uint classify(uint i, uint p) {
+    Agent a = agents[i];
+    Body b = bodies[a.look & 255u];
+    Pass ps = passes[p];
+    float h = b.cardLay.w;
+    vec3 c = a.posYaw.xyz + vec3(0.0, h * 0.5, 0.0);
+    float r = b.cull.x;
+    for (int k = 0; k < 6; ++k)
+        if (dot(ps.planes[k].xyz, c) + ps.planes[k].w < -r) return ~0u;
+    float dist = max(distance(ps.eye.xyz, c), 0.1);
+    if (dist > pc.range.x) return ~0u;
+    // Its height as a fraction of the view's height.
+    float size = h * ps.eye.w * 0.5 / dist * pc.lod.w;
+    uint level = 0u;
+    if (pc.levels > 0u) {
+        if (size < pc.lod.x) level = 1u;
+        if (size < pc.lod.y) level = 2u;
+        if (size < pc.lod.z) level = pc.cards > 0u ? 3u : 2u;
+    }
+    if (ps.flags.x > 0.5) {
+        if (level > uint(ps.flags.y) || dist > pc.range.y) return ~0u;
+    }
+    return level;
+}
+
+void main() {
+    if (pc.mode == 3u) {
+        uint d = gl_GlobalInvocationID.x, p = gl_GlobalInvocationID.y;
+        if (d >= pc.drawCount || p >= pc.passCount) return;
+        uvec4 dr = draws[d];
+        uint body = dr.x / kLevels, level = dr.x % kLevels;
+        uint base = p * pc.bodyCount * kLevels + body * kLevels;
+        uint first = p * pc.capacity + groupFirst[body];
+        for (uint l = 0u; l < level; ++l) first += counts[base + l];
+        uint o = (p * pc.drawCount + d) * 5u;
+        commands[o + 0u] = dr.y;               // indexCount
+        commands[o + 1u] = counts[base + level]; // instanceCount
+        commands[o + 2u] = dr.z;               // firstIndex
+        commands[o + 3u] = dr.w;               // vertexOffset
+        commands[o + 4u] = first;              // firstInstance
+        return;
+    }
+    uint i = gl_GlobalInvocationID.x, p = gl_GlobalInvocationID.y;
+    if (i >= pc.agentCount || p >= pc.passCount) return;
+    uint level = classify(i, p);
+    if (level == ~0u) return;
+    uint body = agents[i].look & 255u;
+    uint slot = p * pc.bodyCount * kLevels + body * kLevels + level;
+    if (pc.mode == 1u) {
+        atomicAdd(counts[slot], 1u);
+        return;
+    }
+    uint k = atomicAdd(cursors[slot], 1u);
+    uint first = p * pc.capacity + groupFirst[body];
+    uint base = p * pc.bodyCount * kLevels + body * kLevels;
+    for (uint l = 0u; l < level; ++l) first += counts[base + l];
+    visible[first + k] = i;
+    if (p == 0u) atomicAdd(stats[level], 1u);
+}

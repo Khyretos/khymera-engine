@@ -1,0 +1,274 @@
+#pragma once
+
+// Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million
+// animated people, drawn by kke::BigCrowdModule.
+//
+// What a person costs decides how many there can be. A ModelModule instance
+// is a whole character (its own pose, skinning, buffers): fine for the
+// dozens a game plays with, too much for a town of thousands. Here a person
+// is 32 bytes on the GPU (where it stands, which way it faces, which body,
+// which colours, what it is doing and how far into it), and everything else
+// is shared by every person with the same body:
+//
+//   - its clips baked once into skin matrices (the "palette"), read by the
+//     vertex shader: no CPU pose, no skinning pass;
+//   - three mesh levels of detail (full, about a third, about an eighth);
+//   - a card for the far ones: pictures of the body from 25 directions in a
+//     few walk poses, storing the surface's UV and normal, so the same card
+//     shows any of the body's colour variants and is lit like the mesh.
+//
+// This file is the CPU side, and runs anywhere (unit tests): baking a body
+// (bakeCrowdBody) and the town's walkers (CrowdTown). The GPU side and the
+// stress plane's simulation (a compute shader) are in BigCrowdModule.
+
+#include "kke/ModelAsset.h"
+
+#include <glm/glm.hpp>
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+class TaskPool;
+
+// Mesh levels of detail; the card is the level after them.
+constexpr int kCrowdMeshLevels = 3;
+constexpr int kCrowdCardLevel = kCrowdMeshLevels;
+constexpr int kCrowdLevels = kCrowdMeshLevels + 1;
+
+// What a person does: each is one baked clip of the body (a body that lacks
+// one does Idle instead).
+enum class CrowdAction : uint8_t { Idle, Walk, Run, Talk, Sit, SitTalk, Dance, Cheer, Count };
+constexpr int kCrowdActions = static_cast<int>(CrowdAction::Count);
+const char* crowdActionName(CrowdAction action);
+// The clip names tried for an action, in order (case-insensitive, the part
+// after any "Armature|"): Universal Animation Library names first.
+const std::vector<std::string>& crowdClipNames(CrowdAction action);
+
+// One vertex of a baked body (40 bytes): bone indices and weights in bytes.
+struct CrowdVertex {
+    glm::vec3 position{ 0.0f };
+    glm::vec3 normal{ 0.0f, 1.0f, 0.0f };
+    glm::vec2 uv{ 0.0f };
+    uint8_t joints[4] = { 0, 0, 0, 0 };
+    uint8_t weights[4] = { 255, 0, 0, 0 }; // sum to 255
+};
+static_assert(sizeof(CrowdVertex) == 40, "shaders/crowd.vert reads 40-byte vertices");
+
+struct CrowdClipBake {
+    std::string name;        // the source clip ("" = none: the action plays Idle)
+    uint32_t firstFrame = 0; // into the body's palette, in frames
+    uint32_t frames = 0;
+    float fps = 30.0f;
+    float duration = 0.0f;
+    float speed = 0.0f;      // metres per second its feet move at (walks, runs), 0 = standing
+    bool loop = true;
+    uint32_t cardPose = 0;   // its first pose on the card
+    uint32_t cardPoses = 1;  // poses spread over the clip (walks), else 1
+};
+
+struct CrowdBakeOptions {
+    float fps = 30.0f;                         // palette frames per second (the shader blends neighbours)
+    std::array<float, kCrowdMeshLevels> ratios{ 1.0f, 0.35f, 0.12f }; // triangles kept per level
+    std::array<float, kCrowdMeshLevels> maxError{ 0.0f, 0.04f, 0.12f }; // of the body's size
+    bool cards = true;
+    int cardViews = 5;     // views per side over the upper half sphere (5 x 5)
+    int cardSize = 40;     // pixels per view
+    int cardWalkPoses = 8; // walk poses on the card
+    int supersample = 2;
+};
+
+// A body ready for the GPU. Faces +Z with its feet at y = 0, in metres.
+struct CrowdBodyBake {
+    std::string name;
+    std::vector<CrowdVertex> vertices;
+    std::vector<uint32_t> indices; // every level's triangles one after another
+    struct Range {
+        uint32_t first = 0, count = 0;
+    };
+    std::array<Range, kCrowdMeshLevels> levels;
+    uint32_t bones = 0;
+    // Skin matrices, frame after frame, bone after bone: three vec4 rows each
+    // (row r of the 3x4 matrix: x' = dot(row0, vec4(p, 1)) ...).
+    std::vector<glm::vec4> palette;
+    std::array<CrowdClipBake, kCrowdActions> clips;
+    std::string albedo;   // the body's texture as the file names it ("" = none)
+    float height = 1.8f;  // standing, metres
+    float radius = 1.0f;  // a sphere round (0, height / 2, 0) holding every pose (culling)
+    // The card: views x views directions, cardPoses poses side by side.
+    glm::vec3 cardCentre{ 0.0f, 0.9f, 0.0f };
+    float cardRadius = 1.0f;
+    int cardViews = 0, cardSize = 0, cardPoses = 0;
+    std::vector<uint8_t> cardNormal; // RGBA8: normal * 0.5 + 0.5, alpha = coverage
+    std::vector<uint8_t> cardUv;     // RGBA8: u as 16 bits (R high, G low), v the same in B, A
+    int cardWidth() const { return cardPoses * cardViews * cardSize; }
+    int cardHeight() const { return cardViews * cardSize; }
+    size_t triangleCount(int level) const { return levels[static_cast<size_t>(level)].count / 3; }
+};
+
+// Bakes `body` (a skinned model) with the clips of `clips` (any skeleton:
+// retargeted by bone name; pass the body itself when it has its own).
+// Throws std::runtime_error when the body has no skin or too many bones (255).
+CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clips, const CrowdBakeOptions& options = {});
+
+// The skin matrix rows of `bake` for an action at `seconds` (nearest frame), as the shader reads them.
+const glm::vec4* crowdPaletteFrame(const CrowdBodyBake& bake, CrowdAction action, float seconds);
+// A vertex posed as the shader does (nearest frame): for tests and the card baker.
+glm::vec3 crowdSkinPosition(const CrowdBodyBake& bake, const glm::vec4* frame, const CrowdVertex& v);
+
+// The 16-bit UV pair a card texel stores, and back.
+void crowdPackUv(const glm::vec2& uv, uint8_t out[4]);
+glm::vec2 crowdUnpackUv(const uint8_t in[4]);
+
+// One person, as the GPU reads them (32 bytes; shaders/crowd_common.glsl).
+struct CrowdAgentGpu {
+    glm::vec4 posYaw{ 0.0f }; // feet, yaw in radians (0 = facing +Z, turning towards +X)
+    uint32_t look = 0;        // body | layer << 8 | action << 16 | fromAction << 20 | blend << 24
+    float phase = 0.0f;       // seconds into the action's clip
+    float fromPhase = 0.0f;   // the action it's fading out of: seconds into its clip
+    float spare = 0.0f;
+};
+static_assert(sizeof(CrowdAgentGpu) == 32, "shaders/crowd_common.glsl's Agent");
+uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend);
+
+// ---------------------------------------------------------------- the town's walkers
+
+// Where a town's people can walk: points on the pavement joined by links.
+// A link over a road is a crossing: it opens when its light is green.
+struct CrowdWalkMap {
+    struct Node {
+        glm::vec3 pos{ 0.0f };
+        float width = 2.0f; // of the walkway here: walkers spread over it
+    };
+    struct Link {
+        uint32_t a = 0, b = 0;
+        int crossing = -1; // -1 a pavement; else the light group (0 or 1) it crosses with
+    };
+    std::vector<Node> nodes;
+    std::vector<Link> links;
+    uint32_t addNode(const glm::vec3& pos, float width = 2.0f);
+    void link(uint32_t a, uint32_t b, int crossing = -1);
+};
+
+// A place people stop at: a bench to sit on, a corner to chat at, a
+// busker's audience, a shop window.
+struct CrowdSpot {
+    glm::vec3 pos{ 0.0f };
+    float yaw = 0.0f;           // which way people there face (radians), for benches
+    CrowdAction action = CrowdAction::Idle;
+    float spread = 0.0f;        // people stand within this radius (0: on the point, a seat)
+    int capacity = 1;
+    float minStay = 8.0f, maxStay = 25.0f; // seconds
+    glm::vec3 lookAt{ 0.0f };   // spread > 0: they face it (a busker), when set
+    bool faceCentre = false;    // spread > 0: they face the middle (a chat circle)
+};
+
+struct CrowdTownSettings {
+    float walkSpeed = 1.05f;     // m/s, the middle of the walkers' speeds (a brisk 120 steps a minute on the library walk)
+    float speedSpread = 0.25f;   // +- this fraction
+    float runnerShare = 0.03f;   // of the walkers who jog
+    float stopChance = 0.35f;    // at the end of a walk: to a spot near there instead of walking on
+    float chatChance = 0.06f;    // two walkers meeting stop to chat, per second they're close
+    float avoidance = 1.0f;      // how hard they keep apart (0 = walk through each other)
+    float personalSpace = 0.55f; // metres between two people's middles they keep
+    float lightSeconds = 18.0f;  // each crossing light's green
+    float fadeSeconds = 0.25f;   // between two clips
+};
+
+// The walkers of a town: a fixed-tick simulation on the CPU, every walker
+// in two phases (decide in parallel from last tick's state, then apply), so
+// worker threads never race and the result doesn't depend on how many there
+// are. Same seed, same map, same ticks: the same town (docs/DETERMINISM.md).
+class CrowdTown {
+public:
+    struct Walker {
+        glm::vec3 pos{ 0.0f }, prevPos{ 0.0f };
+        glm::vec2 vel{ 0.0f };
+        float yaw = 0.0f, prevYaw = 0.0f;
+        float speed = 1.3f;       // its own walking speed
+        float lane = 0.0f;        // -1..1 across the walkway
+        uint32_t body = 0, layer = 0;
+        uint32_t node = 0;        // the node it walks to next
+        uint32_t from = 0;        // the node it came from
+        uint32_t goal = 0;        // the node it's going to in the end
+        int spot = -1;            // the spot it's going to or at
+        int seat = -1;            // its place at the spot
+        int partner = -1;         // chatting with
+        glm::vec3 target{ 0.0f }; // where it walks now (a lane on the way to `node`, or its place)
+        uint8_t state = 0;        // CrowdTown::State
+        float timer = 0.0f;       // seconds left of a stop
+        CrowdAction action = CrowdAction::Idle, fromAction = CrowdAction::Idle;
+        float phase = 0.0f, fromPhase = 0.0f, blend = 1.0f;
+        float clipRate = 1.0f;
+        bool waiting = false;     // at a red light
+        bool runner = false;
+        bool seated = false;      // arrived at its spot
+    };
+
+    void setMap(CrowdWalkMap map);
+    const CrowdWalkMap& map() const { return m_map; }
+    void setSpots(std::vector<CrowdSpot> spots);
+    const std::vector<CrowdSpot>& spots() const { return m_spots; }
+    CrowdTownSettings& settings() { return m_settings; }
+    // Per body, per action: its clip's (seconds long, metres per second its
+    // feet move at): walks play at the speed the walker goes, so feet don't slide.
+    using BodyClips = std::array<glm::vec2, kCrowdActions>;
+    void setBodyClips(std::vector<BodyClips> clips) { m_bodyClips = std::move(clips); }
+    static BodyClips clipsOf(const CrowdBodyBake& bake);
+
+    // `count` walkers with bodies 0..bodies-1 and their `layers` colour
+    // variants (per body), placed along the pavements.
+    void populate(uint32_t count, const std::vector<uint32_t>& layersPerBody, uint64_t seed);
+    void clear() { m_walkers.clear(); }
+    size_t size() const { return m_walkers.size(); }
+    const std::vector<Walker>& walkers() const { return m_walkers; }
+
+    // One tick. `pool` may be null (one thread).
+    void step(float dt, TaskPool* pool = nullptr);
+    // The walkers as the GPU reads them, `alpha` of the way from the last tick to this one.
+    void write(std::vector<CrowdAgentGpu>& out, float alpha) const;
+    // The light of crossing group 0 is green (group 1 is green when it isn't).
+    bool lightGreen(int group) const;
+    uint64_t ticks() const { return m_ticks; }
+    // A hash of every walker's state (determinism tests).
+    uint64_t stateHash() const;
+
+    enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting };
+
+private:
+    void route();
+    void aimAtNode(Walker& w) const;
+    float clipDuration(const Walker& w, CrowdAction a) const;
+    uint32_t nextHop(uint32_t from, uint32_t goal) const;
+    void pickGoal(Walker& w, uint64_t& rng);
+    void setAction(Walker& w, CrowdAction a);
+    void buildGrid();
+    template <class F> void forNeighbours(const glm::vec3& p, float radius, F&& f) const;
+
+    CrowdWalkMap m_map;
+    std::vector<CrowdSpot> m_spots;
+    std::vector<std::vector<int32_t>> m_seats; // per spot, per place: the walker there or on the way (-1 free)
+    std::vector<uint32_t> m_spotNode; // per spot: the pavement node it is reached from
+    std::vector<std::vector<uint32_t>> m_spotsNear; // per node: spots within reach
+    std::vector<std::vector<uint32_t>> m_adjacent;  // per node: links
+    std::vector<uint16_t> m_next;   // nodes x nodes: the next node on the shortest way (0xFFFF = none)
+    CrowdTownSettings m_settings;
+    std::vector<BodyClips> m_bodyClips;
+    std::vector<int32_t> m_chat; // phase 1: the walker each would stop to chat with (-1 none)
+    std::vector<Walker> m_walkers;
+    std::vector<glm::vec2> m_steer; // phase 1's result per walker
+    // A grid of who stands where (counting sort, rebuilt each tick).
+    float m_cell = 2.0f;
+    glm::vec2 m_gridMin{ 0.0f };
+    glm::ivec2 m_gridSize{ 1 };
+    std::vector<uint32_t> m_cellStart, m_cellItems;
+    double m_time = 0.0;
+    uint64_t m_ticks = 0;
+    uint64_t m_seed = 1;
+};
+
+} // namespace kke

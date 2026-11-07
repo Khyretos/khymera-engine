@@ -14,6 +14,7 @@ set(ENGINE_SOURCES
     src/rhi/GlShaderCross.cpp
     src/rhi/GlDevice.cpp
     src/GlFrame.cpp
+    src/BigCrowd.cpp
     src/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp
@@ -326,6 +327,7 @@ set(ENGINE_SOURCES
     src/modules/PhysicsModuleRubble.cpp
     src/modules/PhysicsModuleMotion.cpp
     src/modules/SettingsModule.cpp
+    src/modules/BigCrowdModule.cpp
     src/modules/ModelModule.cpp
     src/modules/ThumbnailModule.cpp
     src/Thumbnails.cpp

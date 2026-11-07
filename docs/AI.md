@@ -222,6 +222,10 @@ hills.
 
 ## Crowds
 
+For thousands to millions of background people (a town's passers-by, a
+stadium) see [BIG_CROWDS.md](BIG_CROWDS.md): `kke::BigCrowdModule` draws
+them on the GPU and `kke::CrowdTown` walks a town's pavements.
+
 `kke::ai::Crowd` (kke/ai/Crowd.h, ENG-F73) runs DetourCrowd on a
 `NavMesh`: up to `maxAgents` agents, each with a target (`moveTo`) or a
 velocity (`setVelocity`), steering with obstacle avoidance (four quality

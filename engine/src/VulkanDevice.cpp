@@ -572,6 +572,9 @@ void VulkanDevice::createLogicalDevice() {
     // instance the culling pass wrote. Without it the CPU path draws.
     deviceFeatures.drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance;
     m_drawIndirectFirstInstance = supportedFeatures.drawIndirectFirstInstance == VK_TRUE;
+    // Big crowds (kke::BigCrowdModule): one call draws every body at a level of detail; a loop without it.
+    deviceFeatures.multiDrawIndirect = supportedFeatures.multiDrawIndirect;
+    m_multiDrawIndirect = supportedFeatures.multiDrawIndirect == VK_TRUE;
     // Texture streaming (ENG-F61): model.frag writes which resolution it wanted into a buffer.
     deviceFeatures.fragmentStoresAndAtomics = supportedFeatures.fragmentStoresAndAtomics;
     m_fragmentStores = supportedFeatures.fragmentStoresAndAtomics == VK_TRUE;

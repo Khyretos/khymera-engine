@@ -1455,6 +1455,10 @@ if(KKE_ENABLE_JOLT)
     add_subdirectory(games/cloth_demo)
 endif()
 
+# Crowds: thousands of POLYGON City people in a town, a plane of millions
+# (games/crowd_demo/README.md, docs/BIG_CROWDS.md).
+add_subdirectory(games/crowd_demo)
+
 # Duel: a one-on-one fist fight on kke::Combatant (games/duel/README.md).
 # Jolt: the ring, the fighters and knockdown ragdolls.
 if(KKE_ENABLE_JOLT)

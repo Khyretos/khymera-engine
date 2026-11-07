@@ -31,6 +31,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [JIGGLE.md](JIGGLE.md) | Jiggle physics for bones, skin and soft bodies |
 | [AUTO_RIG.md](AUTO_RIG.md) | Auto-rigging: a skeleton and skin weights for a body that has none (an OBJ), so it plays UAL clips |
 | [PHYSICS_BRIDGE.md](PHYSICS_BRIDGE.md) | How FEMFX deformable pieces and Jolt rigid bodies and characters meet |
+| [BIG_CROWDS.md](BIG_CROWDS.md) | Big crowds: thousands to millions of animated people on the GPU, a town's walkers, the stress plane, settings and benchmark |
 | [CLOTH.md](CLOTH.md) | Cloth: capes, flags, blankets, nets; fabric presets, no-clipping protection levels, what it costs |
 | [HAIR.md](HAIR.md) | Hair: guide strands on Jolt soft bodies, styles, drawn on the GPU, no clipping into the head, what it costs |
 | [VEHICLES.md](VEHICLES.md) | Cars and other wheeled vehicles on Jolt: suspension, tyres, engine, gearbox, drifting, damage |

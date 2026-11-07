@@ -11,7 +11,16 @@ layout(location = 7) in vec3 fragOverlayNormal;
 layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
 
+#ifdef KKE_CROWD
+// Big crowds (kke::BigCrowdModule, shaders/crowd.frag): every body's colour
+// variants are layers of one array; the layer comes per person.
+layout(location = 9) flat in float fragLayer;
+layout(set = 2, binding = 0) uniform sampler2DArray albedoLayers;
+#define ALBEDO_SAMPLE(uv) texture(albedoLayers, vec3(uv, fragLayer))
+#else
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
+#define ALBEDO_SAMPLE(uv) texture(albedoTexture, uv)
+#endif
 layout(set = 2, binding = 1) uniform sampler2D normalTexture;    // tangent space, OpenGL (+Y up)
 layout(set = 2, binding = 2) uniform sampler2D roughnessTexture; // red channel
 layout(set = 2, binding = 3) uniform sampler2D metallicTexture;  // red channel
@@ -89,7 +98,7 @@ void main() {
     writeTextureFeedback(fragUV);
 #endif
     float specAA = specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
-    vec4 texel = texture(albedoTexture, fragUV);
+    vec4 texel = ALBEDO_SAMPLE(fragUV);
     vec3 N = normalize(fragNormalWorld);
     // Derivatives in uniform control flow: perturb always, then choose.
     vec4 nTexel = texture(normalTexture, fragUV);

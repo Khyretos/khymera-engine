@@ -1,0 +1,168 @@
+#version 450
+// Big crowds (kke::BigCrowdModule): the stress plane's people, moved on the
+// GPU. Each walks to a goal, may stop there a while (talks, dances, cheers),
+// then picks another; with collision on they keep their distance, finding
+// their neighbours in a grid (each cell holds a few people):
+//   mode 0  empty the grid
+//   mode 1  put everyone in their cell (last frame's places)
+//   mode 2  move everyone, from last frame's places only (so the order
+//           people are moved in changes nothing)
+layout(local_size_x = 256) in;
+
+struct Agent { vec4 posYaw; uint look; float phase; float fromPhase; float spare; };
+struct Clip { uvec4 frames; vec4 time; };
+struct Sim {
+    vec4 move;  // xy velocity, zw goal
+    vec4 state; // x own speed, y seconds left of a stop (0 = walking), z group (0/1 in the crossing), w seed
+};
+
+layout(std430, set = 0, binding = 0) buffer Agents { Agent agents[]; };
+layout(std430, set = 0, binding = 1) readonly buffer PrevAgents { Agent prev[]; };
+layout(std430, set = 0, binding = 2) buffer Sims { Sim sims[]; };
+layout(std430, set = 0, binding = 3) buffer CellCounts { uint cellCount[]; };
+layout(std430, set = 0, binding = 4) buffer CellItems { uint cellItems[]; };
+layout(std430, set = 0, binding = 5) readonly buffer Clips { Clip clips[]; };
+
+layout(push_constant) uniform Push {
+    uint count, cellsX, cellsZ, cellCap;
+    uint mode, frame, collide, scenario; // scenario 0 wander, 1 two crowds crossing
+    vec4 time;  // x dt, y seconds, z halfSide the plane's side, w ground height
+    vec4 grid;  // x cell size, y personal space (m), z avoidance strength, w stop chance at a goal
+} pc;
+
+const uint kActions = 8u;
+const uint kIdle = 0u, kWalk = 1u, kRun = 2u, kTalk = 3u, kDance = 6u, kCheer = 7u;
+
+uint hash(uint x) {
+    x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+    return x;
+}
+float rand01(uint x) { return float(hash(x) >> 8) / 16777216.0; }
+
+ivec2 cellOf(vec2 p) {
+    float halfSide = pc.time.z;
+    ivec2 c = ivec2(floor((p + vec2(halfSide)) / pc.grid.x));
+    return clamp(c, ivec2(0), ivec2(int(pc.cellsX) - 1, int(pc.cellsZ) - 1));
+}
+
+void setAction(inout Agent a, uint action, float clipLength) {
+    uint now = (a.look >> 16u) & 15u;
+    if (now == action) return;
+    a.fromPhase = a.phase;
+    a.phase = action == kWalk || action == kRun ? a.spare * clipLength : 0.0;
+    a.look = (a.look & 0x0000FFFFu) | (action << 16u) | (now << 20u); // blend 0
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (pc.mode == 0u) {
+        if (i < pc.cellsX * pc.cellsZ) cellCount[i] = 0u;
+        return;
+    }
+    if (i >= pc.count) return;
+    if (pc.mode == 1u) {
+        ivec2 c = cellOf(prev[i].posYaw.xz);
+        uint cell = uint(c.y) * pc.cellsX + uint(c.x);
+        uint k = atomicAdd(cellCount[cell], 1u);
+        if (k < pc.cellCap) cellItems[cell * pc.cellCap + k] = i;
+        return;
+    }
+    float dt = pc.time.x;
+    Agent a = prev[i];
+    Sim s = sims[i];
+    vec2 pos = a.posYaw.xz;
+    float halfSide = pc.time.z;
+    uint seed = floatBitsToUint(s.state.w);
+    uint body = a.look & 255u;
+
+    // A stop: count down, then a new goal.
+    vec2 want = vec2(0.0);
+    if (s.state.y > 0.0) {
+        s.state.y = max(0.0, s.state.y - dt);
+        if (s.state.y == 0.0) {
+            uint r = hash(seed ^ pc.frame * 0x9e3779b9u);
+            if (pc.scenario == 1u) s.move.zw = vec2(-sign(pos.x) * halfSide * 0.9, pos.y + (rand01(r) - 0.5) * 20.0);
+            else s.move.zw = (vec2(rand01(r), rand01(r ^ 0x68e31da4u)) * 2.0 - 1.0) * halfSide * 0.95;
+        }
+    } else {
+        vec2 to = s.move.zw - pos;
+        float len = length(to);
+        if (len < 1.0) {
+            uint r = hash(seed ^ (pc.frame * 0x85ebca6bu));
+            if (pc.scenario == 0u && rand01(r) < pc.grid.w) {
+                s.state.y = 4.0 + rand01(r ^ 0x1234567u) * 14.0;
+            } else if (pc.scenario == 1u) {
+                s.move.zw = vec2(-sign(s.move.z) * halfSide * 0.9, s.move.w);
+            } else {
+                s.move.zw = (vec2(rand01(r ^ 0x9e37u), rand01(r ^ 0x7f4a7c15u)) * 2.0 - 1.0) * halfSide * 0.95;
+            }
+        } else {
+            want = to / len * s.state.x;
+        }
+    }
+
+    // Keep apart: last frame's neighbours in the 3 x 3 cells around.
+    vec2 push = vec2(0.0);
+    if (pc.collide != 0u) {
+        float space = pc.grid.y;
+        ivec2 c = cellOf(pos);
+        vec2 dir = length(want) > 0.05 ? normalize(want) : vec2(0.0);
+        for (int dz = -1; dz <= 1; ++dz)
+            for (int dx = -1; dx <= 1; ++dx) {
+                ivec2 cc = c + ivec2(dx, dz);
+                if (cc.x < 0 || cc.y < 0 || cc.x >= int(pc.cellsX) || cc.y >= int(pc.cellsZ)) continue;
+                uint cell = uint(cc.y) * pc.cellsX + uint(cc.x);
+                uint n = min(cellCount[cell], pc.cellCap);
+                for (uint k = 0u; k < n; ++k) {
+                    uint j = cellItems[cell * pc.cellCap + k];
+                    if (j == i) continue;
+                    vec2 d = pos - prev[j].posYaw.xz;
+                    float dist = length(d);
+                    if (dist >= space * 2.0) continue;
+                    if (dist < 1e-4) { d = vec2(sin(float(i)), cos(float(i))); dist = 1e-4; }
+                    push += d / dist * (1.0 - dist / (space * 2.0));
+                    if (dist < space) push += d / dist * 2.5 * (1.0 - dist / space); // inside their space: firmer
+                    // Someone ahead: lean to the right, so two people pass.
+                    if (dot(-d, dir) > 0.0 && dist < space * 1.6) push += vec2(dir.y, -dir.x) * 0.3 * (1.0 - dist / (space * 1.6));
+                }
+            }
+        push *= pc.grid.z * 1.6;
+    }
+    vec2 v = s.state.y > 0.0 ? push * 0.3 : want + push;
+    float ease = min(1.0, dt * 6.0);
+    s.move.xy = mix(s.move.xy, v, ease);
+    float sp = length(s.move.xy);
+    float top = max(s.state.x, 0.5) * 1.5;
+    if (sp > top) { s.move.xy *= top / sp; sp = top; }
+    pos += s.move.xy * dt;
+    pos = clamp(pos, vec2(-halfSide), vec2(halfSide));
+    a.posYaw.xz = pos;
+    a.posYaw.y = pc.time.w;
+    if (sp > 0.15) {
+        float target = atan(s.move.x, s.move.y);
+        float turn = target - a.posYaw.w;
+        turn = turn - 6.2831853 * floor((turn + 3.14159265) / 6.2831853);
+        a.posYaw.w += clamp(turn, -5.0 * dt, 5.0 * dt);
+    }
+
+    // The clip: walking or running at the speed it goes, else what it stops for.
+    uint action;
+    if (s.state.y > 0.0) {
+        uint r = hash(seed) % 4u;
+        action = r == 0u ? kIdle : r == 1u ? kTalk : r == 2u ? kDance : kCheer;
+    } else {
+        action = sp > 0.2 ? (s.state.x > 2.4 ? kRun : kWalk) : kIdle;
+    }
+    Clip clip = clips[body * kActions + action];
+    setAction(a, action, clip.time.y);
+    float rate = 1.0;
+    if ((action == kWalk || action == kRun) && clip.time.z > 0.1) rate = clamp(sp / clip.time.z, 0.4, 1.8);
+    a.phase += dt * rate;
+    if (a.phase > clip.time.y * 64.0) a.phase = mod(a.phase, max(clip.time.y, 1e-3));
+    a.fromPhase += dt;
+    float blend = float(a.look >> 24u) / 255.0;
+    blend = min(1.0, blend + dt / 0.25);
+    a.look = (a.look & 0x00FFFFFFu) | (uint(blend * 255.0 + 0.5) << 24u);
+    agents[i] = a;
+    sims[i] = s;
+}

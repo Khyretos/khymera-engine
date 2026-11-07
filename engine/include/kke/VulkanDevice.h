@@ -103,6 +103,8 @@ public:
     bool softwareRays() const { return m_softwareRays; }
     // Indirect draws may start at any instance (GPU culling needs it).
     bool drawIndirectFirstInstance() const { return m_drawIndirectFirstInstance; }
+    // Several indirect draws in one call (big crowds: every body's people at one level of detail).
+    bool multiDrawIndirect() const { return m_multiDrawIndirect; }
     // Fragment shaders may write storage buffers (texture streaming's feedback, ENG-F61).
     bool fragmentStores() const { return m_fragmentStores; }
     // Variable-rate shading (ENG-F06, kke/ShadingRate.h): the 3D pass has a
@@ -185,6 +187,7 @@ private:
     bool m_portabilitySubset = false;
     bool m_softwareRays = false;
     bool m_drawIndirectFirstInstance = false;
+    bool m_multiDrawIndirect = false;
     bool m_fragmentStores = false;
     std::unordered_map<VkRenderPass, VkSampleCountFlagBits> m_passSamples;
 

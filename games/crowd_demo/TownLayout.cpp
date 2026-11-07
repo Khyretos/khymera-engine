@@ -1,0 +1,323 @@
+#include "TownLayout.h"
+
+#include "kke/Random.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <functional>
+#include <glm/gtc/constants.hpp>
+#include <utility>
+
+namespace kke_crowd {
+
+namespace {
+
+constexpr int kBlockTiles = 6; // pavement ring + 4 x 4 inside
+constexpr int kRoadTiles = 2;
+constexpr float kPavementTop = 0.03f; // SM_Env_Sidewalk_01's top
+constexpr float kRingInset = 2.7f;    // the pavement's walking line, from the kerb
+constexpr float kRingWidth = 2.6f;    // walkers spread over this much of it
+
+enum class Block { Shops, Tower, Hall, Park, Plaza };
+
+// Degrees that turn a piece's front (+Z) to face `dir` (one of the four axes).
+float facing(const glm::vec2& dir) { return glm::degrees(std::atan2(dir.x, dir.y)); }
+
+struct Builder {
+    TownLayout out;
+    float T = 5.0f;
+    int N = 0;          // tiles per side
+    float half = 0.0f;
+    kke::Rng rng;
+
+    explicit Builder(const TownOptions& o) : T(o.tile), rng(o.seed) {}
+
+    glm::vec3 tileCentre(int i, int j) const { return { -half + (static_cast<float>(i) + 0.5f) * T, 0.0f, -half + (static_cast<float>(j) + 0.5f) * T }; }
+    int add(const std::string& model, glm::vec3 pos, float yaw = 0.0f, float scale = 1.0f) {
+        TownPiece p;
+        p.model = model;
+        p.pos = pos;
+        p.yaw = yaw;
+        p.scale = scale;
+        out.pieces.push_back(p);
+        return static_cast<int>(out.pieces.size() - 1);
+    }
+    int tile(const std::string& model, int i, int j, float yaw = 0.0f) {
+        const int k = add(model, tileCentre(i, j), yaw);
+        out.pieces[static_cast<size_t>(k)].stretch = true;
+        return k;
+    }
+    int floorOn(const std::string& model, int below, float yaw) {
+        TownPiece p;
+        p.model = model;
+        p.pos = out.pieces[static_cast<size_t>(below)].pos;
+        p.yaw = yaw;
+        p.stackOn = below;
+        out.pieces.push_back(p);
+        return static_cast<int>(out.pieces.size() - 1);
+    }
+    void spot(glm::vec3 pos, kke::CrowdAction action, float spread, int capacity, float minStay, float maxStay, float yaw = 0.0f,
+              glm::vec3 lookAt = glm::vec3(0.0f), bool faceCentre = false) {
+        kke::CrowdSpot s;
+        s.pos = pos;
+        s.pos.y = kPavementTop;
+        s.action = action;
+        s.spread = spread;
+        s.capacity = capacity;
+        s.minStay = minStay;
+        s.maxStay = maxStay;
+        s.yaw = yaw;
+        s.lookAt = lookAt;
+        s.faceCentre = faceCentre;
+        out.spots.push_back(s);
+    }
+    // A bench at `pos` facing `dir`, and its two seats.
+    void bench(glm::vec3 pos, glm::vec2 dir) {
+        const float yaw = facing(dir);
+        add("SM_Prop_ParkBench_01", pos, yaw);
+        const glm::vec2 side(dir.y, -dir.x);
+        for (float s : { -0.5f, 0.5f }) {
+            const glm::vec3 seat = pos + glm::vec3(side.x * s + dir.x * 0.12f, 0.0f, side.y * s + dir.y * 0.12f);
+            spot(seat, kke::CrowdAction::Sit, 0.0f, 1, 12.0f, 40.0f, glm::radians(yaw));
+        }
+    }
+};
+
+} // namespace
+
+TownLayout buildTown(const TownOptions& o) {
+    Builder b(o);
+    const int blocks = std::max(1, o.blocks);
+    b.N = blocks * kBlockTiles + (blocks + 1) * kRoadTiles;
+    b.out.extent = static_cast<float>(b.N) * b.T;
+    b.half = b.out.extent * 0.5f;
+    b.out.pavementY = kPavementTop;
+    const float T = b.T;
+    const int pitch = kBlockTiles + kRoadTiles;
+
+    // Which block is what: the plaza in the middle, the hall and towers at the corners, parks between.
+    std::vector<Block> kind(static_cast<size_t>(blocks * blocks), Block::Shops);
+    auto kindAt = [&](int bx, int bz) -> Block& { return kind[static_cast<size_t>(bz * blocks + bx)]; };
+    if (blocks >= 3) {
+        kindAt(blocks / 2, blocks / 2) = Block::Plaza;
+        kindAt(0, 0) = Block::Tower;
+        kindAt(blocks - 1, blocks - 1) = Block::Tower;
+        kindAt(blocks - 1, 0) = Block::Hall;
+        kindAt(0, blocks - 1) = Block::Tower;
+        kindAt(blocks / 2 - 1, blocks / 2 + 1) = Block::Park;
+        kindAt(blocks / 2 + 1, blocks / 2 - 1) = Block::Park;
+    }
+
+    // ---- the ground: roads and pavements, tile by tile
+    auto roadPos = [&](int i) { return i < kRoadTiles || (i - kRoadTiles) % pitch >= kBlockTiles; };
+    auto local = [&](int i) { return (i - kRoadTiles) % pitch; }; // inside a block: 0..5
+    // A crossing's road tiles: beside a block's first or last row (a corner of the block), between two blocks.
+    auto crossingRow = [&](int j) { return !roadPos(j) && (local(j) == 0 || local(j) == kBlockTiles - 1); };
+    auto innerRoad = [&](int i) { return roadPos(i) && i >= kRoadTiles && i < b.N - kRoadTiles; };
+    for (int j = 0; j < b.N; ++j)
+        for (int i = 0; i < b.N; ++i) {
+            const bool ri = roadPos(i), rj = roadPos(j);
+            if (!ri && !rj) {
+                b.tile("SM_Env_Sidewalk_01", i, j);
+                continue;
+            }
+            if (ri && rj) {
+                b.tile("SM_Env_Road_Bare_01", i, j);
+                continue;
+            }
+            // A road running along Z (ri) or along X (rj); zebra crossings where the pavements meet across it.
+            if (ri && innerRoad(i) && crossingRow(j)) b.tile("SM_Env_Road_Crossing_01", i, j, 0.0f);
+            else if (rj && innerRoad(j) && crossingRow(i)) b.tile("SM_Env_Road_Crossing_01", i, j, 90.0f);
+            else b.tile("SM_Env_Road_01", i, j, ri ? 0.0f : 90.0f);
+        }
+
+    // ---- each block: its pavement ring's walking line, its buildings, its props and spots
+    // Block-local position (metres from the block's corner) to the world.
+    std::vector<std::array<uint32_t, 20>> rings(static_cast<size_t>(blocks * blocks));
+    auto corner = [&](int bx, int bz) {
+        const glm::vec3 c = b.tileCentre(kRoadTiles + bx * pitch, kRoadTiles + bz * pitch);
+        return glm::vec3(c.x - T * 0.5f, 0.0f, c.z - T * 0.5f);
+    };
+    const float side = static_cast<float>(kBlockTiles) * T; // 30 m
+    auto ringCoord = [&](int k) { return std::clamp(T * 0.5f + T * static_cast<float>(k), kRingInset, side - kRingInset); };
+    auto at = [&](int bx, int bz, float lx, float lz) {
+        const glm::vec3 c = corner(bx, bz);
+        return glm::vec3(c.x + lx, kPavementTop, c.z + lz);
+    };
+    kke::CrowdWalkMap& map = b.out.map;
+    for (int bz = 0; bz < blocks; ++bz)
+        for (int bx = 0; bx < blocks; ++bx) {
+            // The ring: 20 nodes, tile by tile round the block (south side west to east, then up the east...).
+            std::array<uint32_t, 20>& ring = rings[static_cast<size_t>(bz * blocks + bx)];
+            int n = 0;
+            for (int k = 0; k < 6; ++k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, ringCoord(k), kRingInset), kRingWidth);
+            for (int k = 1; k < 6; ++k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, side - kRingInset, ringCoord(k)), kRingWidth);
+            for (int k = 4; k >= 0; --k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, ringCoord(k), side - kRingInset), kRingWidth);
+            for (int k = 4; k >= 1; --k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, kRingInset, ringCoord(k)), kRingWidth);
+            for (int k = 0; k < 20; ++k) map.link(ring[static_cast<size_t>(k)], ring[static_cast<size_t>((k + 1) % 20)]);
+        }
+    // Ring node at block-local tile (lx, lz) on the ring.
+    auto ringNode = [&](int bx, int bz, int lx, int lz) -> uint32_t {
+        const std::array<uint32_t, 20>& ring = rings[static_cast<size_t>(bz * blocks + bx)];
+        if (lz == 0) return ring[static_cast<size_t>(lx)];
+        if (lx == 5) return ring[static_cast<size_t>(5 + lz)];
+        if (lz == 5) return ring[static_cast<size_t>(10 + (5 - lx))];
+        return ring[static_cast<size_t>(15 + (5 - lz))];
+    };
+    // Crossings at every corner, to the next block east (walking along X: light group 0) and north (group 1).
+    for (int bz = 0; bz < blocks; ++bz)
+        for (int bx = 0; bx < blocks; ++bx) {
+            if (bx + 1 < blocks)
+                for (int lz : { 0, 5 }) map.link(ringNode(bx, bz, 5, lz), ringNode(bx + 1, bz, 0, lz), 0);
+            if (bz + 1 < blocks)
+                for (int lx : { 0, 5 }) map.link(ringNode(bx, bz, lx, 5), ringNode(bx, bz + 1, lx, 0), 1);
+        }
+
+    const std::array<const char*, 5> shops{ "SM_Bld_Shop_01", "SM_Bld_Shop_02", "SM_Bld_Shop_04", "SM_Bld_Shop_05", "SM_Bld_Shop_06" };
+    const std::array<const char*, 3> flats{ "SM_Bld_Apartment_01", "SM_Bld_Apartment_02", "SM_Bld_Apartment_03" };
+    const std::array<const char*, 3> trees{ "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03" };
+    for (int bz = 0; bz < blocks; ++bz)
+        for (int bx = 0; bx < blocks; ++bx) {
+            const Block k = kindAt(bx, bz);
+            const glm::vec3 mid = at(bx, bz, side * 0.5f, side * 0.5f);
+            // The four sides: outward direction, and block-local point on the kerb line at distance d along it.
+            struct Side {
+                glm::vec2 out;
+                std::function<glm::vec3(float along, float in)> p;
+            };
+            const std::array<Side, 4> sides{ {
+                { { 0, -1 }, [&, bx, bz](float a, float in) { return at(bx, bz, a, in); } },
+                { { 1, 0 }, [&, bx, bz](float a, float in) { return at(bx, bz, side - in, a); } },
+                { { 0, 1 }, [&, bx, bz](float a, float in) { return at(bx, bz, side - a, side - in); } },
+                { { -1, 0 }, [&, bx, bz](float a, float in) { return at(bx, bz, in, side - a); } },
+            } };
+            // Kerb-side props along the ring: lamps, trees, bins, a hydrant; benches facing the walkway.
+            for (int s = 0; s < 4; ++s) {
+                const Side& sd = sides[static_cast<size_t>(s)];
+                const glm::vec2 in(-sd.out.x, -sd.out.y);
+                b.add("SM_Prop_LightPole_Base_01", sd.p(7.5f, 0.45f), facing(sd.out) + 90.0f);
+                b.add("SM_Prop_LightPole_Base_01", sd.p(22.5f, 0.45f), facing(sd.out) + 90.0f);
+                if (k != Block::Plaza) b.add(trees[b.rng.below(3)], sd.p(15.0f, 0.8f), b.rng.range(0.0f, 360.0f));
+                b.add(b.rng.chance(0.5f) ? "SM_Prop_Trashbin_01" : "SM_Prop_Trashbin_02", sd.p(10.6f, 0.5f), facing(in));
+                if (s == 0 || s == 2) b.add("SM_Prop_Hydrant_01", sd.p(19.5f, 0.45f), facing(in));
+                if (s == 1) b.add("SM_Prop_Mailbox_01", sd.p(12.0f, 0.5f), facing(in));
+                b.bench(sd.p(18.0f, 0.62f), in);
+                // Crossing lights at the corners where people cross.
+                b.add("SM_Prop_LightPole_Base_02", sd.p(2.0f, 0.35f), facing(sd.out));
+                // A chat on the pavement now and then.
+                b.spot(sd.p(5.0f, kRingInset), kke::CrowdAction::Talk, 0.7f, 3, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
+                if (s == 0 && (bx + bz) % 2 == 0) {
+                    b.add("SM_Prop_BusStop_01", sd.p(25.0f, 0.75f), facing(in));
+                    b.spot(sd.p(25.0f, 2.3f), kke::CrowdAction::Idle, 1.4f, 5, 15.0f, 45.0f, 0.0f, sd.p(25.0f, -3.0f));
+                }
+            }
+            switch (k) {
+            case Block::Shops: {
+                // Shops round the inside, one to three floors of flats above. Each side has two shops and the
+                // corner shop at its end (its first tile is the side before's corner).
+                for (int s = 0; s < 4; ++s) {
+                    const Side& sd = sides[static_cast<size_t>(s)];
+                    for (int t = 2; t <= 4; ++t) {
+                        const float along = T * (static_cast<float>(t) + 0.5f);
+                        glm::vec3 pos = sd.p(along, T * 1.5f);
+                        pos.y = kPavementTop;
+                        const bool cornerTile = t == 4; // each side owns the corner at its end
+                        const float yaw = facing(sd.out);
+                        int below = b.add(cornerTile ? "SM_Bld_Shop_Corner_01" : shops[b.rng.below(static_cast<uint32_t>(shops.size()))], pos, yaw);
+                        const int floors = b.rng.range(1, 4);
+                        for (int f = 0; f < floors; ++f) below = b.floorOn(flats[b.rng.below(3)], below, yaw);
+                        // People stop to look in the window.
+                        if (!cornerTile && b.rng.chance(0.6f))
+                            b.spot(sd.p(along, kRingInset + 1.0f), kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, sd.p(along, T + 0.3f) + glm::vec3(0, 1.4f, 0));
+                    }
+                }
+                break;
+            }
+            case Block::Tower: {
+                glm::vec3 pos = mid;
+                pos.y = kPavementTop;
+                b.add(b.rng.chance(0.5f) ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01", pos, 90.0f * static_cast<float>(b.rng.below(4)), 100.0f);
+                for (int s = 0; s < 4; ++s) {
+                    const Side& sd = sides[static_cast<size_t>(s)];
+                    b.add("SM_Prop_Planter_01", sd.p(10.0f, 5.6f), facing(sd.out));
+                    b.add("SM_Prop_Planter_01", sd.p(20.0f, 5.6f), facing(sd.out));
+                    b.spot(sd.p(15.0f, 4.2f), kke::CrowdAction::Talk, 0.9f, 4, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
+                }
+                break;
+            }
+            case Block::Hall: {
+                glm::vec3 pos = mid;
+                pos.y = kPavementTop;
+                b.add("SM_Bld_CityHall_01", pos, 0.0f, 100.0f);
+                b.spot(sides[0].p(15.0f, 4.0f), kke::CrowdAction::Cheer, 2.0f, 10, 10.0f, 30.0f, 0.0f, mid + glm::vec3(0, 3.0f, 0));
+                break;
+            }
+            case Block::Park:
+            case Block::Plaza: {
+                // Paths: a 4 x 4 grid of nodes inside, joined to the ring.
+                std::array<std::array<uint32_t, 4>, 4> inner{};
+                for (int j = 0; j < 4; ++j)
+                    for (int i = 0; i < 4; ++i)
+                        inner[static_cast<size_t>(j)][static_cast<size_t>(i)] =
+                            map.addNode(at(bx, bz, T * (static_cast<float>(i) + 1.5f), T * (static_cast<float>(j) + 1.5f)), 3.0f);
+                for (int j = 0; j < 4; ++j)
+                    for (int i = 0; i < 4; ++i) {
+                        const uint32_t n = inner[static_cast<size_t>(j)][static_cast<size_t>(i)];
+                        if (i + 1 < 4) map.link(n, inner[static_cast<size_t>(j)][static_cast<size_t>(i + 1)]);
+                        if (j + 1 < 4) map.link(n, inner[static_cast<size_t>(j + 1)][static_cast<size_t>(i)]);
+                    }
+                for (int t = 0; t < 4; ++t) {
+                    map.link(inner[0][static_cast<size_t>(t)], ringNode(bx, bz, t + 1, 0));
+                    map.link(inner[3][static_cast<size_t>(t)], ringNode(bx, bz, t + 1, 5));
+                    map.link(inner[static_cast<size_t>(t)][0], ringNode(bx, bz, 0, t + 1));
+                    map.link(inner[static_cast<size_t>(t)][3], ringNode(bx, bz, 5, t + 1));
+                }
+                if (k == Block::Park) {
+                    // Trees between the paths, benches facing them, a few groups chatting on the grass.
+                    for (float tx : { 10.0f, 20.0f })
+                        for (float tz : { 10.0f, 20.0f }) b.add(trees[b.rng.below(3)], at(bx, bz, tx, tz), b.rng.range(0.0f, 360.0f));
+                    // (The paths run along 7.5, 12.5, 17.5 and 22.5 m: everything else stands between them.)
+                    b.bench(at(bx, bz, 10.0f, 15.0f), { 1, 0 });
+                    b.bench(at(bx, bz, 20.0f, 15.0f), { -1, 0 });
+                    b.add("SM_Prop_PotPlant_02", at(bx, bz, 15.0f, 15.0f), 0.0f);
+                    b.spot(at(bx, bz, 15.0f, 10.0f), kke::CrowdAction::Talk, 1.0f, 4, 10.0f, 35.0f, 0.0f, glm::vec3(0.0f), true);
+                    b.spot(at(bx, bz, 15.0f, 20.0f), kke::CrowdAction::Dance, 1.6f, 6, 10.0f, 30.0f);
+                } else {
+                    // The plaza: a busker and an audience, a hot dog stand, tables under umbrellas, benches.
+                    b.out.plaza = mid;
+                    const glm::vec3 busker = at(bx, bz, 15.0f, 15.0f);
+                    b.spot(busker, kke::CrowdAction::Dance, 0.0f, 1, 30.0f, 90.0f, 0.0f);
+                    b.spot(busker + glm::vec3(0, 0, -4.5f), kke::CrowdAction::Cheer, 2.6f, 16, 10.0f, 40.0f, 0.0f, busker + glm::vec3(0, 1.2f, 0));
+                    b.add("SM_Prop_HotdogStand_01", at(bx, bz, 8.0f, 22.0f), 180.0f);
+                    b.spot(at(bx, bz, 8.0f, 19.0f), kke::CrowdAction::Idle, 1.0f, 4, 6.0f, 20.0f, 0.0f, at(bx, bz, 8.0f, 22.0f) + glm::vec3(0, 1.2f, 0));
+                    for (const glm::vec2& p : { glm::vec2(20.5f, 21.0f), glm::vec2(23.0f, 9.0f) }) {
+                        const glm::vec3 c = at(bx, bz, p.x, p.y);
+                        b.add("SM_Prop_PicnicTable_01", c, 0.0f);
+                        b.add("SM_Prop_Umbrella_01", c, 0.0f);
+                        for (float sx : { -0.55f, 0.55f })
+                            for (float sz : { -0.62f, 0.62f })
+                                b.spot(c + glm::vec3(sx, 0.0f, sz), kke::CrowdAction::SitTalk, 0.0f, 1, 15.0f, 45.0f, sz > 0.0f ? glm::pi<float>() : 0.0f);
+                    }
+                    b.bench(at(bx, bz, 7.5f, 9.0f), { 0, 1 });
+                    b.bench(at(bx, bz, 22.5f, 15.5f), { -1, 0 });
+                    for (float t : { 6.5f, 23.5f }) b.add("SM_Prop_Planter_02", at(bx, bz, t, 6.5f), 0.0f);
+                    b.add("SM_Prop_PotPlant_01", at(bx, bz, 6.5f, 23.5f), 0.0f);
+                    b.add("SM_Prop_PotPlant_01", at(bx, bz, 23.5f, 23.5f), 0.0f);
+                }
+                break;
+            }
+            }
+        }
+
+    // The street-level camera: along the pavement of the road north of the second row, west to east, and back along the next.
+    const int row = std::min(1, blocks - 1);
+    const float zA = corner(0, row).z + side + 1.0f; // on the road, by the kerb
+    const float zB = corner(0, std::min(row + 1, blocks - 1)).z + side + 1.0f;
+    b.out.streetPath = { glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zA), glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zA),
+                         glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zB), glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zB) };
+    if (blocks < 3) b.out.plaza = glm::vec3(0.0f, kPavementTop, 0.0f);
+    return std::move(b.out);
+}
+
+} // namespace kke_crowd

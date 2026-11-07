@@ -1,0 +1,131 @@
+# Big crowds
+
+Thousands to millions of animated people (ENG-F73 part 2). `kke::ai::Crowd`
+and the Lua `crowd.*` (AI.md "Crowds") steer up to 1024 agents on a navmesh,
+each a ModelModule instance with a shared pose. That is the right tool for
+the people a game talks to. For everyone else, the town's passers-by, a
+stadium, an army on the horizon, there is `kke::BigCrowdModule`: a person is
+32 bytes, the GPU poses, culls and draws them, and a million fit.
+
+The demo is `games/crowd_demo` (README there): a POLYGON City town of
+thousands and a plane of up to two million.
+
+## How it works
+
+**Baking a body** (`kke::bakeCrowdBody`, kke/BigCrowd.h). Once, at load:
+
+- the clips (any skeleton: retargeted by bone name, AnimRig) are sampled at
+  30 frames a second into skin matrices, three `vec4` rows per bone per
+  frame (the palette); travel is taken out of each clip and kept as its
+  speed (metres a second its feet move at), so a walk plays at the speed the
+  person goes and the feet don't slide;
+- the mesh is merged into one, weights into four bytes, and simplified into
+  three levels of detail (meshoptimizer, as `MeshLod`): 100 %, 35 %, 12 %;
+- a card: the body seen from 5 x 5 directions over the upper hemisphere
+  (hemi-octahedral, as `Impostor`), in ten poses (standing, eight of the
+  walk, sitting). The card stores the body's own UV and normal per pixel, not
+  a colour, so every colour variant of the body draws from the same card,
+  lit by the same light as the meshes.
+
+Eight actions: idle, walk, run, talk, sit, sit and talk, dance, cheer
+(`kke::CrowdAction`). A body without one plays its idle.
+
+**A person** (`kke::CrowdAgentGpu`, 32 bytes): feet position and yaw; body,
+colour variant, action and the action it's fading from with the fade; the
+two clips' phases.
+
+**Every frame** (`BigCrowdModule::computeEveryFrame`), on the GPU:
+
+1. last frame's people are copied aside (motion vectors, and the plane's step);
+2. the people are sent (a game moving them on the CPU, `setPeople`), or the
+   GPU moves them itself (`startPlane`, `shaders/crowd_sim.comp`: a grid of
+   1 m cells, each person pushed off its neighbours and stepping to the
+   right of anyone in its way);
+3. `shaders/crowd_cull.comp`, for each pass (the view and each shadow
+   cascade): the frustum test and a level from the person's height on the
+   screen, then the people listed by body and level and one
+   `VkDrawIndexedIndirectCommand` per body and level;
+4. the draws: one multi-draw-indirect call for the meshes and one for the
+   cards per pass (or one call per body and level on a GPU without
+   multi-draw); the vertex shader reads the person, blends the two frames
+   of each clip and the two clips of a fade, and skins.
+
+The CPU's work doesn't grow with the crowd beyond the upload of `setPeople`
+(32 bytes a person): no per-person draw, matrix or skinning on the CPU.
+
+## The town's people (kke::CrowdTown)
+
+The CPU side for a crowd that lives somewhere: a walk map (points on the
+pavements and the links between them; a link over a road is a crossing with
+a light), places to stop (`kke::CrowdSpot`: a bench seat, a busker's
+audience, a queue, a shop window, a chat circle) and the walkers.
+
+A tick has two phases, after the research report's "two-phase tick": every
+walker decides from last tick's state in parallel (where it wants to go,
+who is too close, whether it'll stop to chat), then the decisions that
+touch others (a seat, a chat partner) and the moves are applied in order.
+No thread races, and the result doesn't depend on how many threads ran it:
+same seed, map and ticks, same town (tests/test_big_crowd.cpp). The demo
+ticks at 30 Hz and draws between the last two ticks.
+
+What they do: walk to a goal along the shortest way (crossings cost a
+little more, so they keep to the pavement when it's as short), wait at a red
+light, now and then stop at a place near their goal (sit, queue, watch,
+cheer, dance), stop to chat when two meet, keep their distance, jog
+(3 %).
+
+## Settings (every cost is one)
+
+`BigCrowdModule::Settings`, all live:
+
+| Setting | Default | What it costs |
+| --- | --- | --- |
+| `levels` | on | off: everyone at full detail (the GPU's vertex work grows with the crowd) |
+| `cards` | on | off: the farthest at the coarsest mesh instead of a card |
+| `lodBias` | 1.0 | > 1 keeps finer levels farther |
+| `lodSizes` | 10 %, 4.5 %, 2.2 % | screen height below which levels 1, 2 and the card take over |
+| `shadows` | 2 (full and mid levels) | 0 none, 1 nearest, 3 every mesh level; cards never cast |
+| `shadowDistance` | 80 m | |
+| `drawDistance` | 3000 m | |
+| `motionVectors` | on | FSR's per-person motion; off: FSR sees them as still (ghosting) |
+
+`CrowdTownSettings`: walking speed and its spread, joggers, how often people
+stop and chat, how hard they keep apart and how far, the crossing lights'
+green.
+
+The defaults are the best look that holds 60 fps on soucouyant's RX 9070 XT
+at 1440p with the town's 3000 people; the plane's sizes past 250,000 are
+there to find the limit.
+
+## Benchmark
+
+```sh
+KKE_CROWD_BENCH=crowd_bench.csv ./crowd_demo
+```
+
+runs the town at 1000 to 20,000 people and the plane at 10,000 to two
+million (collision on, then a million and two million with it off, and the
+two-crowds scenario), 3 s to settle and 6 s measured each, writes one row a
+run (average, 95th percentile and worst frame against the 16.7 ms a 60 fps
+frame has, GPU time, people per level, triangles, draw calls, the town's
+tick) and quits. On soucouyant it runs on Hyprland workspace 7 (a real GPU;
+Xvfb only has llvmpipe).
+
+## Limits and what's next
+
+- At most 255 bodies, 255 colour layers, 255 bones a body; colour layers
+  share one size (the largest, at most 1024).
+- People don't collide with the town's props or walls: they walk its
+  pavements, which are kept clear (props stand at the kerb).
+- The plane's collision is people with people (a grid of last frame's
+  places); its people don't plan paths.
+- Not yet: networking a town's people (the seed and the tick are enough to
+  replay one, as `kke::CrowdTown` is deterministic), the editor's view of
+  them, motion matching between clips.
+
+## Files
+
+`engine/include/kke/BigCrowd.h`, `engine/src/BigCrowd.cpp` (baking, the
+town), `engine/include/kke/modules/BigCrowdModule.h`,
+`engine/src/modules/BigCrowdModule.cpp` (the GPU), `shaders/crowd*.{vert,frag,comp,glsl}`,
+`tests/test_big_crowd.cpp`, `games/crowd_demo/`.

@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -254,6 +255,9 @@ public:
         glm::vec2 jitterNdc{0.0f};
     };
     void setObjectMotionWriter(std::function<void(const ObjectMotionPass&)> writer) { m_objectMotion = std::move(writer); }
+    // More writers after that one (kke::BigCrowdModule's people), each under its owner's key; an empty
+    // function removes it.
+    void setExtraObjectMotionWriter(const void* owner, std::function<void(const ObjectMotionPass&)> writer);
     // What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.
     Upscaler upscaledWith() const { return m_upscaledWith; }
     // Size of the 3D image: extent() times the render scale.
@@ -447,6 +451,7 @@ private:
     bool m_fsr2HavePrev = false;
     bool m_fsr2Ran = false; // this frame's scene is already at display size
     std::function<void(const ObjectMotionPass&)> m_objectMotion;
+    std::vector<std::pair<const void*, std::function<void(const ObjectMotionPass&)>>> m_extraObjectMotion;
     float m_upscaleSharpness = 0.2f;
     std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) };
 

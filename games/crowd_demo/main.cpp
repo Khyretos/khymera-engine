@@ -1,0 +1,45 @@
+#include "kke/Application.h"
+#include "kke/modules/BigCrowdModule.h"
+#include "kke/modules/DebugControlModule.h"
+#include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/GameShellModule.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/StatsModule.h"
+#include "kke/modules/UiModule.h"
+
+#include "CrowdDemoModule.h"
+
+#include <iostream>
+
+// Crowds: thousands of POLYGON City people in a small town, and a plane of
+// up to two million the GPU moves itself (kke::BigCrowdModule,
+// docs/BIG_CROWDS.md, games/crowd_demo/README.md).
+int main() {
+    try {
+        kke::Application app("Kreative Kompas Engine - Crowds", 1280, 720);
+        // A low, warm sun: long enough shadows to see every walker's (assets/moods/golden_hour.yaml).
+        app.setMood("golden_hour");
+        app.camera().farPlane = 800.0f;
+        app.addModule<kke::InputModule>("crowd_demo_input.json");
+        app.addModule<kke::UiModule>();
+        // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
+        app.addModule<kke::GameShellModule>("Crowds", "A town of thousands, a plane of millions");
+        // The free camera (Camera: Free): mouse or a controller's sticks.
+        auto& orbit = app.addModule<kke::OrbitCameraModule>(/*distance=*/60.0f, /*pitch=*/-0.5f, /*yaw=*/0.6f, glm::vec3(0.0f, 0.0f, 0.0f));
+        orbit.setPadControls(true);
+        orbit.setDistanceLimits(2.0f, 3000.0f);
+        app.addModule<kke::ModelModule>();
+        app.addModule<kke::BigCrowdModule>();
+        app.addModule<kke_crowd::CrowdDemoModule>();
+        app.addModule<kke::DemoPanelModule>("Crowds");
+        app.addModule<kke::DebugControlModule>().setUiVisible(false);
+        app.addModule<kke::StatsModule>();
+        app.run();
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal error: " << e.what() << std::endl;
+        return 1;
+    }
+    return 0;
+}

@@ -81,6 +81,7 @@ add_executable(kke_tests
     test_hitbox_history.cpp
     test_sidekick.cpp
     test_mesh_lod.cpp
+    test_big_crowd.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp

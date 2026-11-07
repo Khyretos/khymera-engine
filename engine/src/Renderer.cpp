@@ -949,7 +949,14 @@ void Renderer::beginOverlayPass() {
         f.reset = !m_fsr2HavePrev;
         f.fsr3 = useFsr3();
         f.depthFullView = t.depthView;
-        f.objects = m_objectMotion;
+        if (m_extraObjectMotion.empty()) {
+            f.objects = m_objectMotion;
+        } else {
+            f.objects = [this](const ObjectMotionPass& pass) {
+                if (m_objectMotion) m_objectMotion(pass);
+                for (const auto& w : m_extraObjectMotion) w.second(pass);
+            };
+        }
         if (m_fsr2->record(cmd, m_currentFrame, f)) {
             m_postSource = m_fsr2->output();
             m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
@@ -1259,6 +1266,11 @@ void Renderer::endFrame() {
     }
 
     m_currentFrame = (m_currentFrame + 1) % kMaxFramesInFlight;
+}
+
+void Renderer::setExtraObjectMotionWriter(const void* owner, std::function<void(const ObjectMotionPass&)> writer) {
+    std::erase_if(m_extraObjectMotion, [owner](const auto& w) { return w.first == owner; });
+    if (writer) m_extraObjectMotion.emplace_back(owner, std::move(writer));
 }
 
 } // namespace kke
