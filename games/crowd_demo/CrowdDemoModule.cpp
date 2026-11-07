@@ -194,12 +194,73 @@ void CrowdDemoModule::makeGround(float side, float y, float squares, glm::vec3 a
     m_instances.push_back(m_models->spawn(id));
 }
 
+// The walk lights' lenses: a small glowing box, one model red and one green
+// (a model's glow is shared by its copies), both at every signal, one shown.
+void CrowdDemoModule::makeSignals() {
+    if (m_layout.signals.empty()) return;
+    auto lens = [&](const char* key, glm::vec3 colour) {
+        if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
+        kke::ModelData d;
+        d.materials.resize(1);
+        d.materials[0].baseColor = colour * 0.3f;
+        d.materials[0].emissive = colour * 6.0f;
+        d.meshes.resize(1);
+        kke::ModelMesh& m = d.meshes[0];
+        // A box 0.2 x 0.2, 0.4 deep (through the light box: seen from both kerbs).
+        const glm::vec3 h(0.1f, 0.1f, 0.2f);
+        const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+        for (const glm::vec3& f : n) {
+            // Two axes across the face, so u x v = f (counter-clockwise seen from outside).
+            const glm::vec3 u = std::fabs(f.y) > 0.5f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+            const glm::vec3 v = glm::cross(f, u);
+            const uint32_t base = static_cast<uint32_t>(m.vertices.size());
+            for (const glm::vec2 c : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) }) {
+                kke::ModelVertex mv;
+                mv.position = (f + u * c.x + v * c.y) * h;
+                mv.normal = f;
+                m.vertices.push_back(mv);
+            }
+            for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) m.indices.push_back(base + k);
+        }
+        d.boundsMin = -h;
+        d.boundsMax = h;
+        const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+        m_modelIds[key] = id;
+        return id;
+    };
+    const kke::ModelModule::ModelId red = lens("crowd_signal_red", glm::vec3(1.0f, 0.12f, 0.05f));
+    const kke::ModelModule::ModelId green = lens("crowd_signal_green", glm::vec3(0.15f, 1.0f, 0.35f));
+    for (const TownSignal& sg : m_layout.signals) {
+        const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), sg.pos), glm::radians(sg.yaw), glm::vec3(0, 1, 0));
+        Signal s{ m_models->spawn(red, t), m_models->spawn(green, t), sg.group };
+        m_instances.push_back(s.red);
+        m_instances.push_back(s.green);
+        m_signals.push_back(s);
+    }
+    m_signalGreen = -1;
+}
+
+// Each crossing's lens shows its light: green to walk, red to wait.
+void CrowdDemoModule::updateSignals() {
+    if (m_signals.empty()) return;
+    const int green0 = m_town.lightGreen(0) ? 1 : 0;
+    if (green0 == m_signalGreen) return;
+    m_signalGreen = green0;
+    for (const Signal& s : m_signals) {
+        const bool go = m_town.lightGreen(s.group);
+        m_models->setVisible(s.green, go);
+        m_models->setVisible(s.red, !go);
+    }
+}
+
 // ---------------------------------------------------------------- scenes
 
 void CrowdDemoModule::clearScene() {
     for (kke::ModelModule::InstanceId i : m_instances)
         if (i) m_models->remove(i);
     m_instances.clear();
+    m_signals.clear();
+    m_signalGreen = -1;
     m_crowd->stop();
     m_town.clear();
     m_agents.clear();
@@ -230,9 +291,10 @@ void CrowdDemoModule::buildTown() {
             glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
             t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
             t = glm::scale(t, scale);
-            t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+            if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
             m_instances.push_back(m_models->spawn(id, t));
         }
+        makeSignals();
     } else {
         // No pack: the town's ground as a grey board (the people still walk its pavements).
         makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
@@ -374,6 +436,7 @@ void CrowdDemoModule::measure(float /*dt*/) {
 
 void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     stepTown(ctx.dt);
+    updateSignals();
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
 }

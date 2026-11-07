@@ -82,10 +82,10 @@ cheer, dance), stop to chat when two meet, keep their distance, jog
 | --- | --- | --- |
 | `levels` | on | off: everyone at full detail (the GPU's vertex work grows with the crowd) |
 | `cards` | on | off: the farthest at the coarsest mesh instead of a card |
-| `lodBias` | 1.0 | > 1 keeps finer levels farther |
+| `lodBias` | 2.0 | > 1 keeps finer levels farther (1.0 = the full mesh until a person is 10 % of the screen) |
 | `lodSizes` | 10 %, 4.5 %, 2.2 % | screen height below which levels 1, 2 and the card take over |
-| `shadows` | 2 (full and mid levels) | 0 none, 1 nearest, 3 every mesh level; cards never cast |
-| `shadowDistance` | 80 m | |
+| `shadows` | 3 (every mesh level) | 0 none, 1 nearest, 2 the two nearest; cards never cast |
+| `shadowDistance` | 150 m | |
 | `drawDistance` | 3000 m | |
 | `motionVectors` | on | FSR's per-person motion; off: FSR sees them as still (ghosting) |
 
@@ -110,6 +110,21 @@ run (average, 95th percentile and worst frame against the 16.7 ms a 60 fps
 frame has, GPU time, people per level, triangles, draw calls, the town's
 tick) and quits. On soucouyant it runs on Hyprland workspace 7 (a real GPU;
 Xvfb only has llvmpipe).
+
+Measured on soucouyant (RX 9070 XT, 2560x1440, the old defaults: detail
+x1.0, shadows on the two nearest levels to 80 m), average frame against
+16.7 ms:
+
+| Run | avg ms | p95 ms |
+| --- | --- | --- |
+| Town 1,000 / 3,000 / 10,000 / 20,000 | 2.22 / 2.25 / 2.31 / 2.55 | 2.65 at 3,000, 3.46 at 20,000 |
+| Plane 100k / 250k / 500k, collision | 1.90 / 2.68 / 3.98 | |
+| Plane 1M collision / no collision | 6.68 / 5.85 | |
+| Plane 2M no collision | 10.46 | 11.81 |
+
+That is under a seventh of the frame for the town, so the defaults were
+raised to detail x2.0 and shadows from every mesh level to 150 m (the 60 fps
+rule: the best look that holds 60 fps).
 
 ## Limits and what's next
 

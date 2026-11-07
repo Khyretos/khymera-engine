@@ -93,11 +93,13 @@ public:
         bool show = true;
         bool levels = true;          // levels of detail (off: every person the full mesh)
         bool cards = true;           // the farthest a card (off: the coarsest mesh)
-        float lodBias = 1.0f;        // > 1 keeps finer levels farther
+        // Defaults: the best look that holds 60 fps (town of 3000 at 1440p on an RX 9070 XT
+        // measured 2.3 ms of 16.7 at 1.0 / 2 / 80 m, so they were raised; docs/BIG_CROWDS.md).
+        float lodBias = 2.0f;        // > 1 keeps finer levels farther
         // A person's height as a fraction of the screen's below which level 1, 2 and the card take over.
         glm::vec3 lodSizes{ 0.10f, 0.045f, 0.022f };
-        int shadows = 2;             // 0 none, 1 the nearest level, 2 the two nearest, 3 every mesh level
-        float shadowDistance = 80.0f;
+        int shadows = 3;             // 0 none, 1 the nearest level, 2 the two nearest, 3 every mesh level
+        float shadowDistance = 150.0f;
         float drawDistance = 3000.0f;
         bool motionVectors = true;   // for FSR's upscaling (the people's own motion)
         float roughness = 0.8f;

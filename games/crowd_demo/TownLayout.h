@@ -26,12 +26,21 @@ struct TownPiece {
     float scale = 1.0f;    // times the pack's own (cm-sized source files: 100)
     bool stretch = false;  // a tile: scaled to fill exactly tile x tile metres
     int stackOn = -1;      // >= 0: on top of that piece (pos.y is ignored; floors of a building)
+    bool keepPivot = false; // placed by its own pivot, not its bounds (parts made to sit on another: the walk light on its pole)
+};
+
+// A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
+struct TownSignal {
+    glm::vec3 pos{ 0.0f }; // the lens's middle
+    float yaw = 0.0f;      // degrees, as TownPiece
+    int group = 0;         // the crossings it shows
 };
 
 struct TownLayout {
     std::vector<TownPiece> pieces;
     kke::CrowdWalkMap map;
     std::vector<kke::CrowdSpot> spots;
+    std::vector<TownSignal> signals;
     float extent = 0.0f;   // the town's side, metres (centred on 0)
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).

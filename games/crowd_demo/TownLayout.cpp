@@ -204,7 +204,19 @@ TownLayout buildTown(const TownOptions& o) {
                 if (s == 1) b.add("SM_Prop_Mailbox_01", sd.p(12.0f, 0.5f), facing(in));
                 b.bench(sd.p(18.0f, 0.62f), in);
                 // Crossing lights at the corners where people cross.
-                b.add("SM_Prop_LightPole_Base_02", sd.p(2.0f, 0.35f), facing(sd.out));
+                // Crossing lights at the corners: a pole, its walk-light box and the lens that turns red or green.
+                // Sides 0 and 2 face roads along X (crossed walking along Z: group 1), sides 1 and 3 the others.
+                {
+                    const glm::vec3 pole = sd.p(2.0f, 0.35f);
+                    const float yaw = facing(sd.out);
+                    b.add("SM_Prop_LightPole_Base_02", pole, yaw);
+                    const int box = b.add("SM_Prop_LightPole_CrossLights_01", pole + glm::vec3(0.0f, kPavementTop, 0.0f), yaw);
+                    b.out.pieces[static_cast<size_t>(box)].keepPivot = true;
+                    // The box spans x 0..0.46, y 2.45..2.85 from its pivot: the lens in its middle, through it.
+                    const float r = glm::radians(yaw);
+                    const glm::vec3 lens(0.235f * std::cos(r), 2.65f + kPavementTop, -0.235f * std::sin(r));
+                    b.out.signals.push_back({ pole + lens, yaw, (s == 0 || s == 2) ? 1 : 0 });
+                }
                 // A chat on the pavement now and then.
                 b.spot(sd.p(5.0f, kRingInset), kke::CrowdAction::Talk, 0.7f, 3, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
                 if (s == 0 && (bx + bz) % 2 == 0) {
@@ -294,7 +306,10 @@ TownLayout buildTown(const TownOptions& o) {
                     for (const glm::vec2& p : { glm::vec2(20.5f, 21.0f), glm::vec2(23.0f, 9.0f) }) {
                         const glm::vec3 c = at(bx, bz, p.x, p.y);
                         b.add("SM_Prop_PicnicTable_01", c, 0.0f);
-                        b.add("SM_Prop_Umbrella_01", c, 0.0f);
+                        // The pack's umbrella is a walking one (1.6 m across, its crook at the bottom), open
+                        // and upright: at 1.8x it is a 2.9 m parasol whose stick stands in the table, its
+                        // rim about 2.8 m up, clear of the heads.
+                        b.add("SM_Prop_Umbrella_01", c + glm::vec3(0.0f, 1.01f, 0.0f), 0.0f, 1.8f);
                         for (float sx : { -0.55f, 0.55f })
                             for (float sz : { -0.62f, 0.62f })
                                 b.spot(c + glm::vec3(sx, 0.0f, sz), kke::CrowdAction::SitTalk, 0.0f, 1, 15.0f, 45.0f, sz > 0.0f ? glm::pi<float>() : 0.0f);
@@ -312,8 +327,9 @@ TownLayout buildTown(const TownOptions& o) {
 
     // The street-level camera: along the pavement of the road north of the second row, west to east, and back along the next.
     const int row = std::min(1, blocks - 1);
-    const float zA = corner(0, row).z + side + 1.0f; // on the road, by the kerb
-    const float zB = corner(0, std::min(row + 1, blocks - 1)).z + side + 1.0f;
+    // In the first lane (3.5 m from the kerb): clear of the lamps' arms and the corner poles.
+    const float zA = corner(0, row).z + side + 3.5f;
+    const float zB = corner(0, std::min(row + 1, blocks - 1)).z + side + 3.5f;
     b.out.streetPath = { glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zA), glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zA),
                          glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zB), glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zB) };
     if (blocks < 3) b.out.plaza = glm::vec3(0.0f, kPavementTop, 0.0f);

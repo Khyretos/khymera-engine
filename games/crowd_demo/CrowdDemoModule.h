@@ -51,6 +51,8 @@ private:
     void setScene(Scene scene);
     void populateTown();
     void startPlane();
+    void makeSignals();
+    void updateSignals();
     void makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b);
     kke::ModelModule::ModelId modelFor(const std::string& name);
     void buildPanel();
@@ -72,6 +74,12 @@ private:
     std::map<std::string, kke::ModelModule::ModelId> m_modelIds;
     std::vector<kke::ModelModule::InstanceId> m_instances;
     std::vector<uint32_t> m_variants; // per body
+    struct Signal {
+        kke::ModelModule::InstanceId red = 0, green = 0;
+        int group = 0;
+    };
+    std::vector<Signal> m_signals;
+    int m_signalGreen = -1; // group 0's light as last shown
 
     Scene m_scene = Scene::Town;
     View m_view = View::FlyOver;
