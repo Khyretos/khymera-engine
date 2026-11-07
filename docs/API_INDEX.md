@@ -60,9 +60,10 @@ functions:
 Rules that `--check` enforces:
 
 - every function has a `doc`;
-- every `tip` is under 90 characters;
+- every `tip` is 90 characters or less;
 - every param has a `doc`;
 - every type is known (Lua's own types, the `_types.yaml` names, `HookName`, `|` for either and `[]` for a list).
+- `returns` lists as many values as the binding gives back at most. The check reads the binding's `return N;` lines, and skips a binding that returns through a helper (`return fail(...)`). Where the code is right to give back more than the docs list, put `returns_vary: true` on the function.
 
 `optional: true` means the Lua code really treats the argument as optional (`luaL_opt*` or a nil check). A default the node editor fills in doesn't make it optional.
 

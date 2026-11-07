@@ -34,7 +34,8 @@ function twod.aseprite(name, file, opts) end
 ---@param columns integer Cells across
 ---@param rows integer Cells down
 ---@param opts? {smooth?: boolean, normal?: string} Options
----@return string atlas The name
+---@return string|nil atlas The name
+---@return string|nil reason The image is not there
 function twod.atlas(name, image, columns, rows, opts) end
 
 --- Sleeping bodies cost nothing until something touches them.
@@ -54,10 +55,13 @@ function twod.background(r, g, b, a) end
 ---@return integer body The body
 function twod.body(opts) end
 
---- The width follows the window. World units, y up.
----@param x number Where it looks
----@param y number Where it looks
+--- The width follows the window. World units, y up. With no arguments it only reads.
+---@param x? number Where it looks
+---@param y? number Where it looks
 ---@param height? number Units shown top to bottom (default 12)
+---@return number x Where it looks now
+---@return number y Where it looks now
+---@return number height Units shown
 function twod.camera(x, y, height) end
 
 --- speed is how hard they met (for a sound or damage); 0 is a tile, -n the twod.body n.
@@ -70,9 +74,11 @@ function twod.contacts() end
 ---@param at? Vec World point
 function twod.force(id, force, at) end
 
---- Units per second squared.
----@param x number Across
----@param y number Up
+--- Units per second squared. With x, y it sets them first.
+---@param x? number Across
+---@param y? number Up
+---@return number x Across
+---@return number y Up
 function twod.gravity(x, y) end
 
 --- twod.ray sees the twod.body bodies instead.

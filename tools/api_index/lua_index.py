@@ -163,6 +163,17 @@ def check_entry(where, e, known_types, problems, draft):
 
 # --- building -------------------------------------------------------------
 
+def check_returns(where, f, guess, problems, draft):
+    """The most values the binding gives back (its `return N;` lines) must be what the docs list."""
+    counts = guess.get("returns") or []
+    if draft or not counts or guess.get("returns_other") or f.get("returns_vary"):
+        return
+    listed = len(f.get("returns", []))
+    if max(counts) != listed:
+        problems.append(f"{where}: the code gives back up to {max(counts)} value(s), the docs list {listed} "
+                        "(returns_vary: true if that is right)")
+
+
 def signature(table, f):
     params = []
     for p in f.get("params", []):
@@ -210,6 +221,7 @@ def build():
             elif not draft:
                 counts["documented"] += 1
             check_entry(fid, f, known_types, problems, draft)
+            check_returns(fid, f, b.get("guess") or {}, problems, draft)
             entry = {
                 "id": fid,
                 "name": n,

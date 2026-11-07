@@ -9,21 +9,32 @@ doc: |
 page: docs/TWO_D.md
 functions:
 - name: camera
-  tip: Points the 2D view at x, y, showing height world units top to bottom (12).
-  doc: The width follows the window. World units, y up.
+  tip: Points the 2D view at x, y, showing height units top to bottom; returns all three.
+  doc: The width follows the window. World units, y up. With no arguments it only reads.
   params:
   - name: x
     type: number
     doc: Where it looks
+    optional: true
   - name: y
     type: number
     doc: Where it looks
+    optional: true
   - name: height
     type: number
     doc: Units shown top to bottom
     optional: true
     default: '12'
-  returns: []
+  returns:
+  - name: x
+    type: number
+    doc: Where it looks now
+  - name: y
+    type: number
+    doc: Where it looks now
+  - name: height
+    type: number
+    doc: Units shown
   example: twod.camera(hero_x, 6, 14)
 - name: background
   tip: Fills the screen with a colour first (a 2D game over no 3D scene).
@@ -46,7 +57,7 @@ functions:
   returns: []
   example: twod.background(0.1, 0.12, 0.2)
 - name: atlas
-  tip: Names a sprite sheet or tileset image cut into columns x rows cells; returns the name.
+  tip: Names a sprite sheet or tileset of columns x rows cells; returns the name, or nil and why.
   doc: Cell 0 is the top-left, then left to right, top to bottom. Pixel art is drawn crisp; smooth = true for painted
     art. normal names a normal map laid out as the image.
   params:
@@ -78,9 +89,12 @@ functions:
       optional: true
   returns:
   - name: atlas
-    type: string
+    type: string|nil
     doc: The name
-  example: twod.atlas("tiles", "art/tiles.png", 8, 8)
+  - name: reason
+    type: string|nil
+    doc: The image is not there
+  example: assert(twod.atlas("tiles", "art/tiles.png", 8, 8))
 - name: tilemap
   tip: A tile level from rows of text and a legend; solid tiles collide. Returns its id.
   doc: The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps;
@@ -487,16 +501,25 @@ functions:
     type: table[]
     doc: '{a, b} each'
 - name: gravity
-  tip: Sets gravity for bodies and rigid bodies (0, -30 by default).
-  doc: Units per second squared.
+  tip: Reads or sets gravity for bodies and rigid bodies (0, -30 by default).
+  doc: Units per second squared. With x, y it sets them first.
   params:
+  - name: x
+    type: number
+    doc: Across
+    optional: true
+  - name: y
+    type: number
+    doc: Up
+    optional: true
+  returns:
   - name: x
     type: number
     doc: Across
   - name: y
     type: number
     doc: Up
-  returns: []
+  example: twod.gravity(0, -20) -- the moon
 - name: ray
   tip: The first tile or body a ray hits - point and body id (0 a tile), or nil.
   doc: Sees twod.body bodies; twod.hit sees rigid bodies.

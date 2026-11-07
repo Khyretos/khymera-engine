@@ -17617,8 +17617,8 @@
      "id": "lua:twod.atlas",
      "name": "atlas",
      "qualified": "twod.atlas",
-     "signature": "twod.atlas(name, image, columns, rows, opts?) -> atlas",
-     "tip": "Names a sprite sheet or tileset image cut into columns x rows cells; returns the name.",
+     "signature": "twod.atlas(name, image, columns, rows, opts?) -> atlas, reason",
+     "tip": "Names a sprite sheet or tileset of columns x rows cells; returns the name, or nil and why.",
      "doc": "Cell 0 is the top-left, then left to right, top to bottom. Pixel art is drawn crisp; smooth = true for painted art. normal names a normal map laid out as the image.",
      "params": [
       {
@@ -17666,8 +17666,13 @@
      "returns": [
       {
        "name": "atlas",
-       "type": "string",
+       "type": "string|nil",
        "doc": "The name"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "The image is not there"
       }
      ],
      "side": "client",
@@ -17675,7 +17680,7 @@
       "engine/src/ScriptTwoD.cpp:1408"
      ],
      "stability": "stable",
-     "example": "twod.atlas(\"tiles\", \"art/tiles.png\", 8, 8)",
+     "example": "assert(twod.atlas(\"tiles\", \"art/tiles.png\", 8, 8))",
      "examples": [
       {
        "path": "games/two_d_demo/scripts/cave.lua",
@@ -17833,19 +17838,21 @@
      "id": "lua:twod.camera",
      "name": "camera",
      "qualified": "twod.camera",
-     "signature": "twod.camera(x, y, height?)",
-     "tip": "Points the 2D view at x, y, showing height world units top to bottom (12).",
-     "doc": "The width follows the window. World units, y up.",
+     "signature": "twod.camera(x?, y?, height?) -> x, y, height",
+     "tip": "Points the 2D view at x, y, showing height units top to bottom; returns all three.",
+     "doc": "The width follows the window. World units, y up. With no arguments it only reads.",
      "params": [
       {
        "name": "x",
        "type": "number",
-       "doc": "Where it looks"
+       "doc": "Where it looks",
+       "optional": true
       },
       {
        "name": "y",
        "type": "number",
-       "doc": "Where it looks"
+       "doc": "Where it looks",
+       "optional": true
       },
       {
        "name": "height",
@@ -17855,7 +17862,23 @@
        "default": "12"
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "Where it looks now"
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "Where it looks now"
+      },
+      {
+       "name": "height",
+       "type": "number",
+       "doc": "Units shown"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1391"
@@ -17926,10 +17949,24 @@
      "id": "lua:twod.gravity",
      "name": "gravity",
      "qualified": "twod.gravity",
-     "signature": "twod.gravity(x, y)",
-     "tip": "Sets gravity for bodies and rigid bodies (0, -30 by default).",
-     "doc": "Units per second squared.",
+     "signature": "twod.gravity(x?, y?) -> x, y",
+     "tip": "Reads or sets gravity for bodies and rigid bodies (0, -30 by default).",
+     "doc": "Units per second squared. With x, y it sets them first.",
      "params": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "Across",
+       "optional": true
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "Up",
+       "optional": true
+      }
+     ],
+     "returns": [
       {
        "name": "x",
        "type": "number",
@@ -17941,12 +17978,12 @@
        "doc": "Up"
       }
      ],
-     "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptTwoD.cpp:1740"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "example": "twod.gravity(0, -20) -- the moon"
     },
     {
      "id": "lua:twod.hit",

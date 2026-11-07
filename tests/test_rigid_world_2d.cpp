@@ -350,3 +350,86 @@ TEST(ScriptTwoDRigid, LuaCratesJointsRaysAndASpriteThatTurnsWithItsBody) {
     EXPECT_EQ(td.rigid().count(), 0u);
     EXPECT_EQ(td.stateHash(), 0u);
 }
+
+// Every twod function a game calls, through Lua: forces, joints of each kind,
+// sensors, triggers, tile animation, sprite changes, gravity, and the errors.
+TEST(ScriptTwoDRigid, LuaReachesEveryRigidAndSpriteCall) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString(R"(
+        map = twod.tilemap { legend = "#~", rows = { "~........~", "##########" } }
+        twod.tileAnim(map, 2, { frames = { 1, 2, 1 }, fps = 4, seconds = { 0.5 } })
+        twod.tileAnim(map, 2) -- stops it
+        twod.tileAnim(map, 2, { frames = { 1, 2 } })
+        local gx, gy = twod.gravity()
+        assert(gx == 0 and gy == -30, gy)
+        assert(select(2, twod.gravity(0, -20)) == -20)
+        crate = twod.rigid { pos = Vec(2, 3), size = Vec(1, 1) }
+        wheel = twod.rigid { pos = Vec(5, 3), shape = "circle", radius = 0.4, kind = "dynamic" }
+        lift = twod.rigid { pos = Vec(8, 2), size = Vec(2, 0.3), kind = "kinematic" }
+        tri = twod.rigid { pos = Vec(3, 6), shape = "polygon", points = { Vec(0, 0), Vec(1, 0), Vec(0, 1) } }
+        twod.shape(crate, { shape = "box", size = Vec(0.5, 0.5), offset = Vec(0.5, 0.5), turn = 0.3 })
+        gate = twod.rigid { pos = Vec(6, 1.5), size = Vec(1, 1), kind = "static", sensor = true }
+        twod.speed(wheel, Vec(-3, 0))
+        assert(twod.speed(wheel).x == -3)
+        twod.force(crate, Vec(0, 50))
+        twod.force(crate, Vec(5, 0), Vec(2.4, 3.4))
+        twod.torque(crate, 2)
+        twod.twist(tri, 0.5)
+        assert(twod.awake(crate))
+        twod.moveTo(lift, Vec(8, 2.5))
+        twod.moveTo(lift, Vec(8, 2.5), 0.1)
+        hinge = twod.joint { type = "hinge", a = crate, b = 0, anchor = Vec(2, 3), limit = { -0.5, 0.5 }, motor = { 1, 20 } }
+        twod.joint { type = "weld", a = tri, b = crate }
+        twod.joint { type = "slider", a = lift, axis = Vec(0, 1), limit = { 0, 3 } }
+        twod.joint { type = "wheel", a = wheel, axis = Vec(0, 1), motor = { 2 } }
+        twod.joint { type = "rope", a = wheel, b = crate, length = 3 }
+        twod.joint { type = "spring", a = wheel, b = tri, hertz = 4, damping = 0.5 }
+        twod.motor(hinge, -1, 10)
+        twod.motor(hinge, 0)
+        hero = twod.body { pos = Vec(4, 3), size = Vec(0.8, 0.8) }
+        coin = twod.body { pos = Vec(4, 1.5), size = Vec(0.5, 0.5), solid = false, static = true }
+        torch = twod.light { pos = Vec(1, 2), radius = 4 }
+        twod.lightAt(torch, Vec(4, 2))
+        spr = twod.sprite { pos = Vec(0, 0) }
+        twod.set(spr, { pos = Vec(3, 3), size = Vec(2, 2), frame = 4, flip = true, z = 3, rotation = 0.2, visible = false, color = { 1, 0, 0 } })
+        twod.animate(spr, { frames = { 0, 1 } })
+        twod.animate(spr) -- stops it
+        assert(twod.ray(Vec(0, 9), Vec(1, 0), 0.5) == nil) -- nothing up there
+    )", "game.lua")) << err();
+    for (int i = 0; i < 120; ++i) {
+        td.fixedUpdate(1.0f / 60.0f);
+        td.update(1.0f / 60.0f);
+        ASSERT_TRUE(vm.runString(R"(
+            for _, s in ipairs(twod.sensed()) do assert(s.sensor == gate and type(s.begin) == "boolean"); sensedAny = true end
+            for _, o in ipairs(twod.overlaps()) do assert(#o == 2); overlapAny = true end
+        )", "game.lua")) << err();
+    }
+    ASSERT_TRUE(vm.runString(R"(
+        assert(sensedAny, "the wheel rolls through the gate sensor")
+        assert(overlapAny, "the hero lands on the coin trigger")
+        local angle, speed = twod.jointAngle(hinge)
+        assert(angle >= -0.51 and angle <= 0.51, angle)
+        assert(type(speed) == "number")
+        local p, n, id = twod.hit(Vec(0.5, 5), Vec(0.5, -1))
+        assert(p and id == 0 and n.y > 0.9) -- the floor tiles
+    )", "game.lua")) << err();
+    // What a script gets wrong, said plainly.
+    const std::pair<const char*, const char*> mistakes[] = {
+        { "twod.rigid{ pos = Vec(0, 0), kind = 'floaty' }", "is not dynamic, static or kinematic" },
+        { "twod.joint{ type = 'glue', a = crate }", "is not hinge, rope, spring, weld, slider or wheel" },
+        { "twod.motor(999, 1)", "no joint 999" },
+        { "twod.jointAngle(999)", "no joint 999" },
+        { "twod.tileAnim(999, 1, {})", "no tilemap 999" },
+        { "twod.set(999, {})", "twod.set" },
+        { "twod.shape(crate, { shape = 'polygon', points = { Vec(0, 0) } })", "can't be made" },
+    };
+    for (const auto& [code, words] : mistakes) {
+        EXPECT_FALSE(vm.runString(code, "game.lua")) << code;
+        EXPECT_NE(err().find(words), std::string::npos) << code << ": " << err();
+    }
+    // A missing atlas image is nil and why, not an error.
+    ASSERT_TRUE(vm.runString("local a, why = twod.atlas('x', 'nope.png', 2, 2); assert(a == nil and why:find('nope.png'), why)", "game.lua")) << err();
+}

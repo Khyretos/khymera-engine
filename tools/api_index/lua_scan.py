@@ -145,8 +145,11 @@ def guess(body):
         fields.setdefault(idx, {}).setdefault(name, FIELD_TYPE[m.group(1)])
     pushes = sorted({t for pat, t in PUSH if pat.search(body)})
     returns = sorted({int(x) for x in re.findall(r"\breturn\s+(\d+)\s*;", body)})
+    # A return that isn't a plain count (return fail(...), return helper(L, ...)): the count can't be read.
+    returns_other = bool(re.search(r"\breturn\s+(?!\d+\s*;)(?!luaL_error\b)(?!luaL_argerror\b)[A-Za-z_]", body))
     errors = [m.group(1) for m in ERROR.finditer(body)]
-    return {"args": args, "fields": fields, "pushes": pushes, "returns": returns, "errors": errors[:6]}
+    return {"args": args, "fields": fields, "pushes": pushes, "returns": returns, "returns_other": returns_other,
+            "errors": errors[:6]}
 
 
 def scan(root=ROOT):
