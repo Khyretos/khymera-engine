@@ -2,6 +2,7 @@
 
 #include "kke/Module.h"
 #include "kke/Capabilities.h"
+#include "kke/HeldKeys.h"
 #include "kke/TouchGestures.h"
 #include <glm/glm.hpp>
 
@@ -88,6 +89,7 @@ private:
     glm::vec3 m_target;
 
     Controls m_controls = Controls::Viewer;
+    HeldKeys m_keys; // tape-played keys too (editor controls)
     float m_minDistance = 0.5f;
     float m_maxDistance = 30.0f;
     float m_minPitch = -(1.5707963f - 0.05f), m_maxPitch = 1.5707963f - 0.05f; // clear of the poles

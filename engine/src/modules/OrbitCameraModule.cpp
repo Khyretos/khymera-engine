@@ -131,17 +131,18 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
     // whenever one of its windows merely has focus (BUG-041).
     if (editor && !ImGui::GetIO().WantTextInput) {
-        const bool* keys = SDL_GetKeyboardState(nullptr);
+        const bool* state = SDL_GetKeyboardState(nullptr);
+        auto keys = [&](SDL_Scancode sc) { return state[sc] || m_keys.held(sc); };
         glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
         glm::vec3 flatRight = glm::normalize(glm::vec3(right.x, 0.0f, right.z));
         glm::vec3 move(0.0f);
-        if (keys[SDL_SCANCODE_W]) move += flatForward;
-        if (keys[SDL_SCANCODE_S]) move -= flatForward;
-        if (keys[SDL_SCANCODE_D]) move += flatRight;
-        if (keys[SDL_SCANCODE_A]) move -= flatRight;
-        if (keys[SDL_SCANCODE_E]) move.y += 1.0f;
-        if (keys[SDL_SCANCODE_Q]) move.y -= 1.0f;
-        float speed = std::max(2.0f, m_distance) * (keys[SDL_SCANCODE_LSHIFT] ? 3.0f : 1.0f);
+        if (keys(SDL_SCANCODE_W)) move += flatForward;
+        if (keys(SDL_SCANCODE_S)) move -= flatForward;
+        if (keys(SDL_SCANCODE_D)) move += flatRight;
+        if (keys(SDL_SCANCODE_A)) move -= flatRight;
+        if (keys(SDL_SCANCODE_E)) move.y += 1.0f;
+        if (keys(SDL_SCANCODE_Q)) move.y -= 1.0f;
+        float speed = std::max(2.0f, m_distance) * (keys(SDL_SCANCODE_LSHIFT) ? 3.0f : 1.0f);
         camera.target += move * speed * ctx.dt;
     }
 
@@ -179,6 +180,7 @@ void OrbitCameraModule::nudge(float yawRadians, float pitchRadians, float zoomFa
 }
 
 void OrbitCameraModule::onEvent(const SDL_Event& event) {
+    m_keys.onEvent(event);
     switch (event.type) {
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_MOTION:
