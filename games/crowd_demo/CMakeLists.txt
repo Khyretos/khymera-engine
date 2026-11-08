@@ -1,4 +1,4 @@
-kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp CrowdWorld.cpp)
+kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp TownLife.cpp CrowdWorld.cpp)
 target_link_libraries(crowd_demo PRIVATE kke_engine)
 # The island and the sky (scripts/island.lua).
 target_compile_definitions(crowd_demo PRIVATE

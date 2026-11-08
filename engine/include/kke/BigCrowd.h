@@ -130,7 +130,7 @@ struct CrowdAgentGpu {
     uint32_t look = 0;        // body | layer << 8 | action << 16 | fromAction << 20 | blend << 24
     float phase = 0.0f;       // seconds into the action's clip
     float fromPhase = 0.0f;   // the action it's fading out of: seconds into its clip
-    float spare = 0.0f;
+    float spare = 0.0f;       // below 0: not drawn (indoors); the plane keeps a random 0..1 here
 };
 static_assert(sizeof(CrowdAgentGpu) == 32, "shaders/crowd_common.glsl's Agent");
 uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend);
@@ -165,6 +165,12 @@ struct CrowdSpot {
     float minStay = 8.0f, maxStay = 25.0f; // seconds
     glm::vec3 lookAt{ 0.0f };   // spread > 0: they face it (a busker), when set
     bool faceCentre = false;    // spread > 0: they face the middle (a chat circle)
+    // Only someone sent there takes it (CrowdTown::claimSpot: the busker's pitch, behind the
+    // hot dog stand); passers-by never stop at it.
+    bool staffOnly = false;
+    // >= 0: passers-by stop here only while someone is at that spot (the busker's audience
+    // when the busker is playing, the queue when the stand has someone serving).
+    int needs = -1;
 };
 
 struct CrowdTownSettings {
@@ -207,6 +213,8 @@ public:
         bool waiting = false;     // at a red light
         bool runner = false;
         bool seated = false;      // arrived at its spot
+        bool hidden = false;      // indoors (kke::LifeSim): not moved, not drawn
+        bool directed = false;    // sent somewhere (sendTo, claimSpot): no wandering on
     };
 
     void setMap(CrowdWalkMap map);
@@ -214,6 +222,7 @@ public:
     void setSpots(std::vector<CrowdSpot> spots);
     const std::vector<CrowdSpot>& spots() const { return m_spots; }
     CrowdTownSettings& settings() { return m_settings; }
+    const CrowdTownSettings& settings() const { return m_settings; }
     // Per body, per action: its clip's (seconds long, metres per second its
     // feet move at): walks play at the speed the walker goes, so feet don't slide.
     using BodyClips = std::array<glm::vec2, kCrowdActions>;
@@ -237,7 +246,30 @@ public:
     // A hash of every walker's state (determinism tests).
     uint64_t stateHash() const;
 
-    enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting };
+    // Directing walkers from outside (kke::LifeSim, docs/LIVING_TOWN.md): a
+    // walker can go into a building (hidden: not moved, not drawn, skipped by
+    // everyone's avoidance), come out at a node, be sent to a node (it walks
+    // there by the shortest way, waits at the lights, and stands there:
+    // Arrived), or take a place at a spot until released. A walker nobody
+    // directs wanders as before. Call these between steps.
+    bool hidden(size_t i) const { return i < m_walkers.size() && m_walkers[i].hidden; }
+    void hide(size_t i);
+    // Out at `node` (its door), standing; the next sendTo or release says where to.
+    void show(size_t i, uint32_t node);
+    void sendTo(size_t i, uint32_t node);
+    // Walks to a free place at `spot` and stays until released; false when the spot is full.
+    bool claimSpot(size_t i, int spot);
+    // Lets go of a directed walker: it leaves its spot and wanders on.
+    void release(size_t i);
+    bool arrived(size_t i) const { return i < m_walkers.size() && m_walkers[i].state == Arrived; }
+    // Whether someone has a place at `spot` now (taken or on the way).
+    bool spotTaken(int spot) const;
+    // Metres along the walkways from one node to another (the way walkers take; 0 when there is none),
+    // and how many crossings with lights it takes.
+    float routeLength(uint32_t from, uint32_t to, int* crossings = nullptr) const;
+    uint32_t nearestNode(const glm::vec3& pos) const;
+
+    enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting, Arrived };
 
 private:
     void route();

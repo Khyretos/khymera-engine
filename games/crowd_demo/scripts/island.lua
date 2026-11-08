@@ -8,6 +8,7 @@
 --   hook "CrowdIsland" (on, flat, size, seed): make the island (or take it away when `on` is false),
 --     its plain `flat` metres round the middle, `size` metres across
 --   hook "CrowdSky" (weather, clouds): weather.set(weather), sky.cloudVolume(clouds) (0 flat, 1 3D)
+--   hook "CrowdClock" (on, hour): the day/night clock lights the town at that hour (or lets go)
 --
 -- Trees come from Synty's NatureBiomes packs when installed (MeadowForest low down, AlpineMountain
 -- pines higher up), else POLYGON City's three trees; the land, its paint and the sea are there either way.
@@ -108,4 +109,17 @@ end)
 hook.Add("CrowdSky", "island.sky", function(name, clouds)
   if weather then weather.set(name, 0) end
   if sky and sky.cloudVolume then sky.cloudVolume(clouds) end
+end)
+
+-- The living town's clock (docs/LIVING_TOWN.md): CrowdDemoModule keeps the time (kke::LifeSim) and
+-- sets the hour every frame; here the engine's day/night clock takes over the light (sun, sky, moon
+-- at night) when `on`, and lets go when not (the panel's Light row takes over again).
+hook.Add("CrowdClock", "island.clock", function(on, hour)
+  if not clock then return end
+  if on then
+    clock.set(hour)
+    clock.pause() -- frozen: the town's clock moves it, at whatever speed the panel says
+  else
+    clock.stop()
+  end
 end)
