@@ -96,6 +96,14 @@ private:
     std::vector<Mark> m_marks;
     struct Last { uint32_t source; glm::vec3 position; };
     std::vector<Last> m_last;
+    // Marks by grid cell (made in update): smell looks only at the cells in
+    // reach, not every mark of every animal. Marks after m_gridCount (dropped
+    // since) are looked at one by one.
+    static constexpr float kCell = 16.0f;
+    struct CellMark { int64_t cell; uint32_t mark; };
+    std::vector<CellMark> m_grid;
+    size_t m_gridCount = 0;
+    void rebuildGrid();
 };
 
 // What an agent knows about one other thing.
@@ -107,6 +115,7 @@ struct Awareness {
     float lastSensedAt = -1e9f;
     uint8_t sensedBy = SenseNone; // which senses fed it this tick
     bool spotted = false;     // crossed the spotted threshold (and not yet lost)
+    mutable int8_t attitude = -1; // AiWorld's cache of how its owner feels about it (-1: not worked out)
 };
 
 // Awareness thresholds: rising through `spotted` fires Spotted; falling

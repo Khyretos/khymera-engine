@@ -1,0 +1,164 @@
+{
+  "_doc": "The animals of the crowd demo's edge (docs/WILDLIFE.md). Paths are under assets/unity-store (Kees's Unity Asset Store packs, never in the repo). Each species: its kke::ai species id, how many, in how many groups (herds, packs), where it lives, the model, the clip files (globs, each with its .kke-clips.json), colour variants (textures on the model's UVs), standing height in metres, and per crowd action the clip names tried in order. Edit freely: a species whose files are missing is left out.",
+  "forest": "Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack",
+  "polyperfect": "Low Poly Animated Animals/Assets/polyperfect/Low Poly Animated Animals",
+  "species": [
+    {
+      "id": "deer", "count": 24, "groups": 3, "lives": "forest", "height": 1.75,
+      "model": "{forest}/Deer/Models/Poly Art/Deer.FBX",
+      "clips": [ "{forest}/Deer/Anims/*.FBX" ],
+      "textures": [ "{forest}/Deer/Materials/Poly Art/Textures/Deer Common.psd", "{forest}/Deer/Materials/Poly Art/Textures/Deer Common 2.psd",
+                    "{forest}/Deer/Materials/Poly Art/Textures/Deer Fawn.psd", "{forest}/Deer/Materials/Poly Art/Textures/Deer Elk.psd" ],
+      "actions": { "idle": [ "DIdle 1" ], "walk": [ "DWalk" ], "trot": [ "DTrot" ], "run": [ "DRun" ], "eat": [ "DEat" ], "drink": [ "DDrink" ],
+                   "sleep": [ "DSleep" ], "rest": [ "DLie" ], "look": [ "DIdle Look" ], "sniff": [ "DIdle Head Shake" ], "groom": [ "DIdle Scratch" ],
+                   "attack": [ "DAttack Horns 1" ], "swim": [ "DSwimming" ], "die": [ "DDeath Side" ] },
+      "speeds": { "walk": 1.3, "trot": 3.5, "run": 9.0, "swim": 1.2 }
+    },
+    {
+      "id": "moose", "count": 4, "groups": 4, "lives": "lake", "height": 2.3,
+      "model": "{forest}/Moose/Models/Poly Art/Moose.FBX",
+      "clips": [ "{forest}/Moose/Anims/*.FBX" ],
+      "textures": [ "{forest}/Moose/Materials/PolyArt/Moose Common.psd", "{forest}/Moose/Materials/PolyArt/Moose Common 2.psd", "{forest}/Moose/Materials/PolyArt/Moose Black.psd" ],
+      "actions": { "idle": [ "MIdle 1" ], "walk": [ "MWalk" ], "trot": [ "MTrot" ], "run": [ "MRun" ], "eat": [ "MEat" ], "drink": [ "MDrink" ],
+                   "sleep": [ "MSleep" ], "rest": [ "MLie" ], "look": [ "MIdle Look" ], "sniff": [ "MIdle Look2" ], "groom": [ "MIdle Head Shake" ],
+                   "call": [ "MIdle Head Shake" ], "attack": [ "MAttack Horns 1" ], "swim": [ "MSwim Forward" ], "die": [ "MDeath Side" ] },
+      "speeds": { "walk": 1.2, "trot": 3.0, "run": 7.0, "swim": 1.0 }
+    },
+    {
+      "id": "boar", "count": 12, "groups": 2, "lives": "forest", "height": 0.95,
+      "model": "{forest}/Boar/Models/Poly Art/Boar.FBX",
+      "clips": [ "{forest}/Boar/Anims/*.FBX" ],
+      "textures": [ "{forest}/Boar/Materials/Poly Art/Boar Brown.psd", "{forest}/Boar/Materials/Poly Art/Boar Grey.psd", "{forest}/Boar/Materials/Poly Art/Boar Black.psd", "{forest}/Boar/Materials/Poly Art/Boar Fawn.psd" ],
+      "actions": { "idle": [ "BIdle" ], "walk": [ "BWalk" ], "trot": [ "BTrot" ], "run": [ "BRun" ], "eat": [ "BEat" ], "drink": [ "BDrink" ],
+                   "sleep": [ "BSleep" ], "rest": [ "BSit" ], "look": [ "BIdle Look" ], "sniff": [ "BIdle SmallShake" ], "groom": [ "BIdle Big Shake" ],
+                   "attack": [ "BAttack Fangs 1" ], "swim": [ "BSwim" ], "die": [ "BDeath Side" ] },
+      "speeds": { "walk": 1.0, "trot": 2.8, "run": 7.5, "swim": 1.0 }
+    },
+    {
+      "id": "wolf", "count": 7, "groups": 1, "lives": "far", "height": 0.9,
+      "model": "{forest}/Wolf/Models/Wolf Pa v2.FBX",
+      "clips": [ "{forest}/Wolf/Animations v2/Idles/*.fbx", "{forest}/Wolf/Animations v2/Locomotion/*.fbx", "{forest}/Wolf/Animations v2/Actions/*.fbx",
+                 "{forest}/Wolf/Animations v2/Swim/*.fbx", "{forest}/Wolf/Animations v2/Attacks/*.fbx", "{forest}/Wolf/Animations v2/Deaths/*.fbx", "{forest}/Wolf/Anims/*.FBX" ],
+      "textures": [ "{forest}/Wolf/Materials & Textures/Poly Art/Old Materials/Wolf Grey.psd", "{forest}/Wolf/Materials & Textures/Poly Art/Old Materials/Wolf Brown.psd",
+                    "{forest}/Wolf/Materials & Textures/Poly Art/Old Materials/Wolf Black.psd", "{forest}/Wolf/Materials & Textures/Poly Art/Old Materials/Wolf White.psd" ],
+      "actions": { "idle": [ "Wolfr_Idle", "C_Idle01" ], "walk": [ "Wolfr_Walk_Forward" ], "trot": [ "Wolfr_Trot_Forward" ], "run": [ "Wolfr_Run_Forward" ],
+                   "eat": [ "Wolfr_Eat", "C_Eat" ], "drink": [ "Wolfr_Drink", "C_Drink" ], "sleep": [ "Wolfr_Sleep_Idle" ], "rest": [ "Wolfr_Lie_01" ],
+                   "sit": [ "Wolfr_Sit_01" ], "look": [ "Wolfr_Idle Look Left" ], "sniff": [ "Wolfr_Idle_Smell", "Wolfr_Smell" ], "groom": [ "Wolfr_Idle_Scratch" ],
+                   "call": [ "Wolfr_Howl", "C_Hawl" ], "attack": [ "Wolfr_Attack_Bite_Forward", "C_Attack_Bite_Left" ], "swim": [ "Wolfr_Swim_Forward" ],
+                   "die": [ "Wolfr_Death_01", "C_Death1" ] },
+      "speeds": { "walk": 1.6, "trot": 3.4, "run": 10.0, "swim": 1.2 }
+    },
+    {
+      "id": "bear", "count": 3, "groups": 3, "lives": "hills", "height": 1.35,
+      "model": "{forest}/Bear/Bear (Legacy)/Model/Bear.FBX",
+      "clips": [ "{forest}/Bear/Bear (Legacy)/Anims/*.FBX", "{forest}/Bear/Bear (Legacy)/Anims/*.fbx" ],
+      "textures": [ "{forest}/Bear/Materials/Poly Art/Textures/Bear Brown.psd", "{forest}/Bear/Materials/Poly Art/Textures/Bear Grizly.psd", "{forest}/Bear/Materials/Poly Art/Textures/Bear Black.psd" ],
+      "actions": { "idle": [ "Be_Idle 01" ], "walk": [ "Be_Walk" ], "trot": [ "Be_Trot" ], "run": [ "Be_Run" ], "eat": [ "Be_Eat Loop", "Be_Eat" ],
+                   "drink": [ "Be_Drink Loop", "Be_Drink" ], "sleep": [ "Be_Sleep Idle" ], "rest": [ "Be_Sit Idle 01" ], "look": [ "Be_Idle Look Left" ],
+                   "sniff": [ "Be_Idle Smell" ], "groom": [ "Be_Stand Idle Scratch Neck" ], "call": [ "Be_Roar", "Be_Stand Roar" ],
+                   "attack": [ "Be_Attack Paws" ], "swim": [ "Be_Swim" ], "die": [ "Be_Death1" ] },
+      "speeds": { "walk": 1.1, "trot": 3.0, "run": 9.0, "swim": 1.0 }
+    },
+    {
+      "id": "fox", "count": 6, "groups": 6, "lives": "edge", "height": 0.5, "burrow": true,
+      "model": "{forest}/Fox/Models/Fox.FBX",
+      "clips": [ "{forest}/Fox/Anims/*.FBX" ],
+      "textures": [ "{forest}/Fox/Textures/Fox Orange 1.psd", "{forest}/Fox/Textures/Fox Black.psd", "{forest}/Fox/Textures/Fox Snow.psd" ],
+      "actions": { "idle": [ "Fox_Idle01" ], "walk": [ "Fox_Walk" ], "trot": [ "Fox_Trot" ], "run": [ "Fox_Run" ], "eat": [ "Fox_Eat" ], "drink": [ "Fox_Drink" ],
+                   "sleep": [ "Fox_Sleep" ], "rest": [ "Fox_Lie01" ], "sit": [ "Fox_Sit" ], "look": [ "Fox_Idle02" ], "sniff": [ "Fox_Dig" ], "groom": [ "Fox_Idle03" ],
+                   "call": [ "Fox_Bark" ], "attack": [ "Fox_Attack_Jump", "Fox_Attack_Bite_Left" ], "swim": [ "Fox_Swim" ], "die": [ "Fox_Death1" ] },
+      "speeds": { "walk": 1.2, "trot": 3.0, "run": 9.5, "swim": 1.0 }
+    },
+    {
+      "id": "rabbit", "count": 40, "groups": 8, "lives": "meadow", "height": 0.32, "burrow": true,
+      "model": "{forest}/Rabbit/Models/PolyArt/Rabbit PA.FBX",
+      "clips": [ "{forest}/Rabbit/Anims/*.FBX" ],
+      "textures": [ "{forest}/Rabbit/Textures/Poly Art/Rabbit Common.psd", "{forest}/Rabbit/Textures/Poly Art/Rabbit Brown.psd", "{forest}/Rabbit/Textures/Poly Art/Rabbit Gray.psd",
+                    "{forest}/Rabbit/Textures/Poly Art/Rabbit Brown White.psd" ],
+      "actions": { "idle": [ "Rab_Idle01" ], "walk": [ "Rab_Walk" ], "trot": [ "Rab_Trot" ], "run": [ "Rab_Run" ], "eat": [ "Rab_Eat" ], "drink": [ "Rab_Drink" ],
+                   "sleep": [ "Rab_Sleep" ], "rest": [ "Rab_Lie01" ], "look": [ "Rab_Idle_Stand", "Rab_Idle_Look" ], "sniff": [ "Rab_Dig" ],
+                   "groom": [ "Rab_Grooming_Loop01", "Rab_Idle_Grooming" ], "attack": [ "Rab_Attack_Foot" ], "swim": [ "Rab_Swim_Forward" ], "die": [ "Rab_Death01" ] },
+      "speeds": { "walk": 0.8, "trot": 2.5, "run": 8.0, "swim": 0.6 }
+    },
+    {
+      "id": "raccoon", "count": 6, "groups": 6, "lives": "edge", "height": 0.4,
+      "model": "{forest}/Raccoon/Models/Poly Art/Raccoon PA.FBX",
+      "clips": [ "{forest}/Raccoon/Anims/*.FBX", "{forest}/Raccoon/Anims/*.fbx" ],
+      "textures": [ "{forest}/Raccoon/Materials & Textures/Poly Art/Rac-PA-Common.psd", "{forest}/Raccoon/Materials & Textures/Poly Art/Rac_PA_Brown.png",
+                    "{forest}/Raccoon/Materials & Textures/Poly Art/Rac_PA_Gray.png" ],
+      "actions": { "idle": [ "Rac_Idle01" ], "walk": [ "Rac_Walk 1", "Raccoon Walk 1" ], "trot": [ "Rac_Trot Forward" ], "run": [ "Rac_Run Forward" ],
+                   "eat": [ "Rac_Action_Eat" ], "drink": [ "Rac_Action_Drink" ], "sleep": [ "Rac_Sleep" ], "rest": [ "Rac_Lie 1" ], "sit": [ "Rac_Sit" ],
+                   "look": [ "Rac_Stand Idle", "Rac_Idle Look Right" ], "sniff": [ "Rac_Idle Smell" ], "groom": [ "Rac_Idle Scratch" ], "attack": [ "Rac_Attack Paws" ],
+                   "swim": [ "Rac_Swim Forward" ], "die": [ "Rac_Death1" ] },
+      "speeds": { "walk": 0.9, "trot": 2.2, "run": 5.5, "swim": 0.8 }
+    },
+    {
+      "id": "cougar", "count": 2, "groups": 2, "lives": "hills", "height": 0.85,
+      "model": "{forest}/Cougar/Models/Cougar.FBX",
+      "clips": [ "{forest}/Cougar/Anims/*.FBX", "{forest}/Cougar/Anims/*.fbx", "{forest}/Cougar/Anims/Sneak/*.fbx", "{forest}/Cougar/Anims/Sneak/*.FBX" ],
+      "textures": [ "{forest}/Cougar/Textures/Cougar.psd" ],
+      "actions": { "idle": [ "Coug_Idle01" ], "walk": [ "Coug_Walk" ], "trot": [ "Coug_Trot" ], "run": [ "Coug_Run" ], "eat": [ "Coug_Eat" ], "drink": [ "Coug_Drink" ],
+                   "sleep": [ "Coug_Sleep" ], "rest": [ "Coug_Lie01" ], "sit": [ "Coug_Sit" ], "look": [ "Coug_Idle02" ], "sniff": [ "Coug_Sneak_Idle01" ],
+                   "groom": [ "Coug_Idle03" ], "call": [ "Coug_Roar" ], "attack": [ "Coug_Attack_Jump", "Coug_Attack_Claws" ], "swim": [ "Coug_Swim" ], "die": [ "Coug_Death1" ] },
+      "speeds": { "walk": 1.1, "trot": 3.0, "run": 11.0, "swim": 1.0 }
+    },
+    {
+      "id": "squirrel", "count": 20, "groups": 10, "lives": "forest", "height": 0.22,
+      "model": "{polyperfect}/Meshes/Animals/Squirrel/SKM_Squirrel_Animations.fbx",
+      "clips": [],
+      "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Squirrel_Idle" ], "walk": [ "Squirrel_Walk" ], "run": [ "Squirrel_Run" ], "look": [ "Squirrel_Idle_2" ], "attack": [ "Squirrel_Attack" ], "die": [ "Squirrel_Death" ] },
+      "speeds": { "walk": 0.9, "run": 6.0 }
+    },
+    {
+      "id": "beaver", "count": 4, "groups": 1, "lives": "lake", "height": 0.4,
+      "model": "{polyperfect}/Meshes/Animals/Beaver/SKM_Beaver_Animations.fbx",
+      "clips": [],
+      "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Beaver_Idle" ], "walk": [ "Beaver_Walk" ], "run": [ "Beaver_Run" ], "attack": [ "Beaver_Attack" ], "die": [ "Beaver_Death" ] },
+      "speeds": { "walk": 0.7, "run": 3.5 }
+    },
+    {
+      "id": "sheep", "count": 18, "groups": 1, "lives": "farm", "height": 1.0,
+      "model": "{polyperfect}/Meshes/Animals/Sheep/SKM_Sheep_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Sheep_Idle" ], "walk": [ "Sheep_Walk" ], "run": [ "Sheep_Run" ], "eat": [ "Sheep_Eat" ], "sleep": [ "Sheep_Sleep" ], "rest": [ "Sheep_Sleep_Stand" ],
+                   "look": [ "Sheep_Idle_2" ], "attack": [ "Sheep_Attack" ], "die": [ "Sheep_Death" ] },
+      "speeds": { "walk": 1.1, "run": 5.5 }
+    },
+    {
+      "id": "cow", "count": 8, "groups": 1, "lives": "farm", "height": 1.5,
+      "model": "{polyperfect}/Meshes/Animals/Cow/SKM_Cow_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Cow_Idle1" ], "walk": [ "Cow_Walk" ], "run": [ "Cow_Run" ], "eat": [ "Cow_Eat" ], "sleep": [ "Cow_Sleep" ], "rest": [ "Cow_Sleep_Stand" ],
+                   "look": [ "Cow_Idle_2" ], "attack": [ "Cow_Attack" ], "die": [ "Cow_Death" ] },
+      "speeds": { "walk": 1.0, "run": 4.0 }
+    },
+    {
+      "id": "pig", "count": 6, "groups": 1, "lives": "farm", "height": 0.8,
+      "model": "{polyperfect}/Meshes/Animals/Pig/SKM_Pig_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Pig_Idle_Breathing" ], "walk": [ "Pig_Walk" ], "run": [ "Pig_Run" ], "eat": [ "Pig_Eat" ], "sleep": [ "Pig_Sleep" ], "rest": [ "Pig_Sleep_Stand" ],
+                   "look": [ "Pig_idle_2" ], "attack": [ "Pig_Attack" ], "die": [ "Pig_Death" ] },
+      "speeds": { "walk": 0.9, "run": 3.5 }
+    },
+    {
+      "id": "horse", "count": 4, "groups": 1, "lives": "farm", "height": 1.8,
+      "model": "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Horse_Idle" ], "walk": [ "Horse_Walk" ], "run": [ "Horse_Run" ], "eat": [ "Horse_Eating" ], "sleep": [ "Horse_Sleeping" ], "rest": [ "Horse_Sleep_Stand" ],
+                   "attack": [ "Horse_Attack" ], "die": [ "Horse_Death" ] },
+      "speeds": { "walk": 1.5, "run": 8.0 }
+    },
+    {
+      "id": "chicken", "count": 14, "groups": 1, "lives": "farm", "height": 0.45,
+      "model": "{polyperfect}/Meshes/Animals/Rooster/SKM_Rooster_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Rooster_Idle_Breathing" ], "walk": [ "Rooster_Walk" ], "run": [ "Rooster_Run" ], "eat": [ "Rooster_Eat" ], "sleep": [ "Rooster_Sleep" ],
+                   "rest": [ "Rooster_Sleep_Stand" ], "look": [ "Rooster_Idle_2" ], "call": [ "Rooster_Idle_Roast" ], "attack": [ "Rooster_Attack" ], "die": [ "Rooster_Death" ] },
+      "speeds": { "walk": 0.6, "run": 3.0 }
+    },
+    {
+      "id": "goose", "count": 6, "groups": 1, "lives": "farm", "height": 0.8,
+      "model": "{polyperfect}/Meshes/Animals/Goose/SKM_Goose_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "actions": { "idle": [ "Goose_Idle" ], "walk": [ "Goose_Walk" ], "run": [ "Goose_Run" ], "eat": [ "Goose_Eat" ], "sleep": [ "Goose_Sleep" ], "rest": [ "Goose_Sleep_Stand" ],
+                   "look": [ "Goose_Idle_2" ], "attack": [ "Goose_Attack" ], "die": [ "Goose_Death" ] },
+      "speeds": { "walk": 0.8, "run": 4.0 }
+    }
+  ]
+}

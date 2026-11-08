@@ -410,6 +410,7 @@ void fireAiEvents(ScriptVM& vm, const std::vector<AiEvent>& events) {
         case AiEvent::Kind::ActionChanged: name = "StartsDoing"; break;
         case AiEvent::Kind::Crossing: name = "Crosses"; break;
         case AiEvent::Kind::Landed: name = "Lands"; break;
+        case AiEvent::Kind::Called: name = "Calls"; break;
         }
         if (!name || vm.hookCount(name) == 0) continue;
         vm.callHookWith(name, [&](lua_State* L) {
@@ -434,6 +435,12 @@ void fireAiEvents(ScriptVM& vm, const std::vector<AiEvent>& events) {
             case AiEvent::Kind::ActionChanged:
                 lua_pushstring(L, e.action.c_str());
                 lua_setfield(L, -2, "action");
+                break;
+            case AiEvent::Kind::Called:
+                ScriptVM::pushVec3(L, e.position);
+                lua_setfield(L, -2, "where");
+                lua_pushstring(L, e.action.c_str());
+                lua_setfield(L, -2, "why");
                 break;
             case AiEvent::Kind::Crossing:
                 lua_pushstring(L, e.action.c_str());

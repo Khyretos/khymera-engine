@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/ai/Emotion.h"
 #include "kke/ai/Learning.h"
 #include "kke/ai/NavMesh.h"
 #include "kke/ai/Perception.h"
@@ -80,6 +81,19 @@ struct NeedDef {
     float start = 0.2f;
 };
 
+// When a species is up and about (Species::activity): the "awake" input
+// over the day (AiWorld::hour), and the "sleep" action when it is not.
+enum class Activity : uint8_t {
+    Always,   // no day: rests when tired (the farm's animals)
+    Day,      // up at dawn, asleep after dusk (deer, rabbits, squirrels, most birds)
+    Night,    // out at dusk, back at dawn (foxes, raccoons, badgers, owls)
+    Twilight, // busiest at dawn and dusk, some of the night too (wolves, cougars, moose)
+};
+const char* activityName(Activity a);
+bool activityFromName(const std::string& name, Activity& out);
+// 0 asleep .. 1 wide awake for that activity at `hour` (0..24).
+float activityAwake(Activity a, float hour);
+
 struct Species {
     std::string id;     // "sheep"
     std::string label;  // "Sheep"
@@ -112,6 +126,18 @@ struct Species {
     // Smells to others this strongly (0 = no scent trail).
     float scent = 1.0f;
     std::vector<NeedDef> needs{ { "hunger", 1.0f / 240.0f, 0.3f }, { "thirst", 1.0f / 360.0f, 0.2f }, { "tiredness", 1.0f / 600.0f, 0.1f } };
+    // Its day (docs/AI.md "Emotions and the day"). Not Always: a "sleep"
+    // action that wins when it should be asleep, at a place of `sleepsAt`
+    // ("den", "burrow", "nest") near home when there is one.
+    Activity activity = Activity::Always;
+    std::vector<std::string> sleepsAt;
+    // Plays with its own kind when content and awake (a "play" action): cubs, foxes, otters.
+    bool plays = false;
+    // Calls (a howl, a roar, a bugle): a "call" action when lonely, angry at
+    // something near, or (callsAtDusk) as the light goes. It's a noise this
+    // many metres loud (0: never calls); its own kind that hear it may answer.
+    float callLoudness = 0.0f;
+    bool callsAtDusk = false;
     // Empty: defaultActions(*this) when defined.
     std::vector<UtilityAction> actions;
 };
@@ -122,6 +148,12 @@ struct Species {
 std::vector<UtilityAction> defaultActions(const Species& s);
 // sheep, cow, pig, chicken, horse, goose, cat, dog, fox, farmer: the farm.
 std::vector<Species> builtinSpecies();
+// The wild (docs/AI.md "Emotions and the day"): deer, moose, boar, wolf,
+// bear, fox (the night fox, hunting rabbits as well as hens), rabbit,
+// raccoon, cougar, squirrel, beaver, and person (a walker the wild keeps
+// clear of; an actor). Each with its day, den, calls and play. Not defined
+// by default: AiWorld::defineSpecies them (the crowd demo's edge does).
+std::vector<Species> forestSpecies();
 
 // From / to JSON (the same shape in YAML). Missing keys keep defaults.
 bool speciesFromJson(const nlohmann::json& j, Species& out, std::string* error = nullptr);
@@ -168,6 +200,11 @@ struct Agent {
     bool hasLookAt = false;
 
     Temperament mood;           // starts as the species' temperament
+    EmotionState emotions;      // how it feels (kke/ai/Emotion.h), every perception tick
+    float hurt = 0.0f;          // pain (AiWorld::hurt), fades over about ten seconds
+    float lastCall = -1e9f;     // when it last called (AiWorld::time)
+    float heardCall = -1e9f;    // when it last heard its own kind call
+    float wokeAt = -1e9f;       // a noise or a touch woke it: wide awake for 20 s after
     Conspicuity conspicuity;
     bool autoConspicuity = true; // derive visibility from speed
     std::vector<std::pair<std::string, float>> needs;
@@ -224,6 +261,7 @@ struct AiEvent {
         ActionChanged, // who switched to `action`
         Crossing,      // who set off over a navmesh link: `action` is "jump", "ladder" or "drop", from `from` to `position`
         Landed,        // who reached the far end of the link (at `position`)
+        Called,        // who called (howled, roared) at position: `action` is why ("lonely", "dusk", "angry", "answer")
     };
     Kind kind = Kind::Spotted;
     AgentId who = 0;
@@ -282,6 +320,9 @@ public:
     float need(AgentId id, const std::string& name) const; // -1 when unknown
     bool setNeed(AgentId id, const std::string& name, float value);
     bool setMood(AgentId id, const Temperament& t);
+    // Pain (0..1 more), from a bite or a fall: it frightens, angers the
+    // aggressive, and fades. The game deals damage; this is how it feels.
+    bool hurt(AgentId id, float amount);
     // A custom input for this agent's considerations (see Agent::inputs).
     bool setInput(AgentId id, const std::string& name, float value);
 
@@ -323,6 +364,8 @@ public:
     float learnedWeight = 1.5f;
 
     // ---- Running
+    // The time of day (0..24) the species' activity is read at; the game sets it (its clock).
+    float hour = 12.0f;
     float perceptionInterval = 0.1f; // seconds (staggered across agents)
     float thinkInterval = 0.25f;
     void update(float dt);
@@ -335,6 +378,8 @@ public:
     float input(AgentId id, const std::string& name) const;
     std::vector<float> actionScores(AgentId id) const;
     std::string actionName(AgentId id) const;
+    // What it makes of its moment right now (the emotions' input).
+    Appraisal appraise(const Agent& a) const;
     // One line: "sheep 12 flee 0.83 (fear 0.9) from 3".
     std::string describe(AgentId id) const;
 
@@ -355,6 +400,9 @@ private:
     bool pickFleeGoal(Agent& a, const glm::vec3& threat, glm::vec3& out);
     const Awareness* strongest(const Agent& a, Attitude kind, float* score = nullptr) const;
     const Place* nearestPlace(const Agent& a, const std::vector<std::string>& kinds, float maxDistance) const;
+    const std::vector<size_t>* placesOf(const std::string& kind) const; // indices into m_places, nullptr: none
+    Attitude attitudeOf(const Agent& a, const Awareness& m) const;      // cached on the memory until the next perception
+    void forgetAttitudes();
     float computeInput(const Agent& a, const std::string& name) const;
     LearnedPolicy& policyFor(int species); // made (and fitted to its actions) on first use
     std::vector<float> learnedFeatures(const Agent& a, const LearnedPolicy& p) const;
@@ -365,6 +413,14 @@ private:
     uint64_t m_seed; // as made: training seeds come from it
     double m_time = 0.0;
     std::vector<Species> m_species;
+    // How each species stands to each other one by their lists (friends,
+    // hunts, hostileTo, fears; "*" too), species x species, made on first
+    // use after the species change: attitude() is the AI's hottest call.
+    enum class Relation : uint8_t { None, Friend, Hunt, Hostile, Fear };
+    mutable std::vector<Relation> m_relations;
+    mutable size_t m_relationsFor = 0; // species count it was made for (0: stale)
+    mutable std::unordered_map<std::string, std::vector<size_t>> m_placesByKind;
+    mutable bool m_placesIndexed = false;
     std::unordered_map<int, LearnedPolicy> m_policies; // by species index
     std::vector<Agent> m_agents;
     std::unordered_map<AgentId, size_t> m_index;

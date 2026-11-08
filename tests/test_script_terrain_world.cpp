@@ -12,6 +12,7 @@
 #include <string>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -210,4 +211,44 @@ TEST(ScriptTerrain, StreamedTilesLoadAroundTheCameraFromLua) {
     EXPECT_EQ(world.bodyCount(), 0u);
     ASSERT_TRUE(vm.runString("assert(terrain.create{ flat = true, size = 16, resolution = 17 })", "w.lua")) << lastError(vm);
     ASSERT_TRUE(vm.runString("local ok, why = terrain.stream{ tile = 64 }; assert(not ok and why:find('one or the other'))", "w.lua")) << lastError(vm);
+}
+
+// Grazing (ScriptTerrain::graze, docs/WILDLIFE.md): a bite shortens the
+// grass round an animal, only grass, never below the stub, and it grows back.
+TEST(ScriptTerrain, GrazedGrassGrowsBack) {
+    kke::RigidWorld world(single());
+    kke::ScriptVM vm;
+    kke::ScriptTerrain st(nullptr, &world);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true, rock = false })", "w.lua")) << lastError(vm);
+    // terrain.grass's tufts need the GPU's models; the same group without them.
+    kke::Terrain::ScatterRule rule;
+    rule.density = 150.0f; // 1.5 a square metre, under the cap
+    rule.maxCount = 20000;
+    rule.seed = 3;
+    const std::vector<kke::Terrain::Placement> tufts = st.terrain()->scatter(rule);
+    ASSERT_GT(tufts.size(), 100u);
+    st.addGrass(tufts);
+    const glm::vec3 mid = st.terrain()->corner() + glm::vec3(32.0f, 0.0f, 32.0f);
+    const float x = mid.x, z = mid.z;
+    const float before = st.grassAt(x, z, 3.0f);
+    ASSERT_GT(before, 5.0f);
+    EXPECT_EQ(st.grazedCount(), 0u);
+    // Two bites of 0.5: the tufts are down to their stubs, the grass round them untouched.
+    const float eaten = st.graze(x, z, 3.0f, 0.5f) + st.graze(x, z, 3.0f, 0.5f);
+    EXPECT_NEAR(eaten, 0.85f * before, 0.01f * before); // all but the stub of each
+    EXPECT_NEAR(st.grassAt(x, z, 3.0f), 0.0f, 1e-4f);
+    EXPECT_GT(st.grassAt(x + 10.0f, z + 10.0f, 3.0f), 5.0f);
+    EXPECT_EQ(st.graze(x, z, 3.0f, 0.5f), 0.0f); // nothing left to eat
+    const size_t bitten = st.grazedCount();
+    EXPECT_GT(bitten, 5u);
+    // From Lua too.
+    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + std::to_string(x - 10.0f) + ", " + std::to_string(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
+    // Half the regrowth time: half back; all of it: whole again and forgotten.
+    st.grassRegrowth = 0.1f;
+    st.update(4.25f, glm::vec3(0.0f));
+    EXPECT_NEAR(st.grassAt(x, z, 3.0f), before * 0.5f, 0.05f * before);
+    st.update(10.0f, glm::vec3(0.0f));
+    EXPECT_NEAR(st.grassAt(x, z, 3.0f), before, 1e-3f * before);
+    EXPECT_EQ(st.grazedCount(), 0u);
 }

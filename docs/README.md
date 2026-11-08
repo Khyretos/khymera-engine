@@ -33,6 +33,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [PHYSICS_BRIDGE.md](PHYSICS_BRIDGE.md) | How FEMFX deformable pieces and Jolt rigid bodies and characters meet |
 | [BIG_CROWDS.md](BIG_CROWDS.md) | Big crowds: thousands to millions of animated people on the GPU, a town's walkers, the stress plane, settings and benchmark |
 | [LIVING_TOWN.md](LIVING_TOWN.md) | A living town (kke::LifeSim): homes, jobs, shifts and a plan for every day for a crowd's people, the clock and the sky, what's next (needs, shops, friends, wildlife) |
+| [WILDLIFE.md](WILDLIFE.md) | Wildlife round the crowd demo's town: species, their hours and feelings, grazing that eats the grass, hunting and kills dragged home, burrows |
 | [CLOTH.md](CLOTH.md) | Cloth: capes, flags, blankets, nets; fabric presets, no-clipping protection levels, what it costs |
 | [HAIR.md](HAIR.md) | Hair: guide strands on Jolt soft bodies, styles, drawn on the GPU, no clipping into the head, what it costs |
 | [VEHICLES.md](VEHICLES.md) | Cars and other wheeled vehicles on Jolt: suspension, tyres, engine, gearbox, drifting, damage |

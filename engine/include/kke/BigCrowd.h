@@ -40,14 +40,20 @@ constexpr int kCrowdMeshLevels = 3;
 constexpr int kCrowdCardLevel = kCrowdMeshLevels;
 constexpr int kCrowdLevels = kCrowdMeshLevels + 1;
 
-// What a person does: each is one baked clip of the body (a body that lacks
-// one does Idle instead).
-enum class CrowdAction : uint8_t { Idle, Walk, Run, Talk, Sit, SitTalk, Dance, Cheer, Count };
+// What a person (or an animal) does: each is one baked clip of the body (a
+// body that lacks one does Idle instead). Sixteen at most: the look packs
+// the action in four bits (CrowdAgentGpu::look). The last eight are mostly
+// for animals (docs/WILDLIFE.md): Trot, Eat (graze), Drink, Sleep, Look
+// (alert, head up), Call (a howl, a roar), Attack, Swim.
+enum class CrowdAction : uint8_t { Idle, Walk, Run, Talk, Sit, SitTalk, Dance, Cheer, Trot, Eat, Drink, Sleep, Look, Call, Attack, Swim, Count };
 constexpr int kCrowdActions = static_cast<int>(CrowdAction::Count);
 const char* crowdActionName(CrowdAction action);
+static_assert(static_cast<int>(CrowdAction::Count) <= 16, "the look packs an action in four bits");
 // The clip names tried for an action, in order (case-insensitive, the part
 // after any "Armature|"): Universal Animation Library names first.
 const std::vector<std::string>& crowdClipNames(CrowdAction action);
+// True for the actions that travel (Walk, Run, Trot, Swim): their clips get a speed.
+bool crowdActionMoves(CrowdAction action);
 
 // One vertex of a baked body (40 bytes): bone indices and weights in bytes.
 struct CrowdVertex {
@@ -80,7 +86,22 @@ struct CrowdBakeOptions {
     int cardSize = 40;     // pixels per view
     int cardWalkPoses = 8; // walk poses on the card
     int supersample = 2;
+    // Per action, clip names tried before crowdClipNames (an animal's own:
+    // "Wolfr_Idle", "C_Eat"): the same rules, empty = only the defaults.
+    std::array<std::vector<std::string>, kCrowdActions> clipNames{};
+    // Per action, metres a second its feet move at when the clip can't tell
+    // (in place, and no human feet to measure): 0 = measure, or standing.
+    std::array<float, kCrowdActions> speeds{};
+    // > 0: the body is scaled to stand this tall (metres, its idle's first
+    // frame): an animal whose file is in centimetres or the wrong size.
+    float height = 0.0f;
 };
+
+// `body` with the clips of every one of `sources` added (each retargeted by
+// bone name onto the body's skeleton; a source that matches fewer than 8
+// bones is skipped): an animal whose clips come one file an action
+// (Malbers' "Bear Idle.FBX", "Bear Walk.FBX", ...). Clips keep their names.
+ModelData withClipsFrom(const ModelData& body, const std::vector<const ModelData*>& sources);
 
 // A body ready for the GPU. Faces +Z with its feet at y = 0, in metres.
 struct CrowdBodyBake {

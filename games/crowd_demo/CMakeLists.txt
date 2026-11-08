@@ -1,15 +1,19 @@
-kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp TownLife.cpp CrowdWorld.cpp)
+kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp TownLife.cpp CrowdWorld.cpp Wildlife.cpp)
 target_link_libraries(crowd_demo PRIVATE kke_engine)
 # The island and the sky (scripts/island.lua).
 target_compile_definitions(crowd_demo PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
-    GAME_SCRIPTS_INSTALLED="games/crowd_demo/scripts")
+    GAME_SCRIPTS_INSTALLED="games/crowd_demo/scripts"
+    CROWD_DATA_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    CROWD_DATA_INSTALLED="games/crowd_demo/data")
 file(GLOB CROWD_SCRIPT_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*)
 foreach(f ${CROWD_SCRIPT_FILES})
     get_filename_component(fname ${f} NAME)
     engine_copy_runtime_file(crowd_demo ${f} games/crowd_demo/scripts/${fname})
 endforeach()
 
+# The edge's animals (data/wildlife.json: which models and clips from the Unity packs).
+engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife.json games/crowd_demo/data/wildlife.json)
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/crowd_demo/game.json)
 # The town's pieces (ModelModule) and the people (BigCrowdModule).
 foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert

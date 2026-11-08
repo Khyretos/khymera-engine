@@ -18,6 +18,8 @@
 #include <lauxlib.h>
 #include <lua.h>
 
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -173,6 +175,111 @@ void ScriptTerrain::removeGroup(ScatterGroup& g) {
     g.instances.clear();
     g.bodies.clear();
     g.placed.clear();
+    g.grazed.clear();
+    g.bitten.clear();
+    g.cells.clear();
+    g.cellsX = g.cellsZ = 0;
+}
+
+glm::mat4 ScriptTerrain::shown(const ScatterGroup& g, size_t i) {
+    const glm::mat4 m = g.placed[i].transform();
+    if (i >= g.grazed.size() || g.grazed[i] >= 1.0f) return m;
+    return m * glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, std::max(0.15f, g.grazed[i]), 1.0f));
+}
+
+void ScriptTerrain::indexGrass(ScatterGroup& g) {
+    if (g.cellsX > 0 || g.placed.empty()) return;
+    glm::vec2 lo(g.placed[0].position.x, g.placed[0].position.z), hi = lo;
+    for (const Terrain::Placement& p : g.placed) {
+        lo = glm::min(lo, glm::vec2(p.position.x, p.position.z));
+        hi = glm::max(hi, glm::vec2(p.position.x, p.position.z));
+    }
+    g.cellLo = lo;
+    g.cellsX = int((hi.x - lo.x) / kGrazeCell) + 1;
+    g.cellsZ = int((hi.y - lo.y) / kGrazeCell) + 1;
+    g.cells.assign(size_t(g.cellsX) * size_t(g.cellsZ), {});
+    for (size_t i = 0; i < g.placed.size(); ++i) {
+        const int cx = int((g.placed[i].position.x - lo.x) / kGrazeCell), cz = int((g.placed[i].position.z - lo.y) / kGrazeCell);
+        g.cells[size_t(cz) * size_t(g.cellsX) + size_t(cx)].push_back(uint32_t(i));
+    }
+}
+
+float ScriptTerrain::graze(float x, float z, float radius, float bite) {
+    float eaten = 0.0f;
+    if (radius <= 0.0f || bite <= 0.0f) return 0.0f;
+    const float r2 = radius * radius;
+    for (ScatterGroup& g : m_groups) {
+        if (!g.grass || g.placed.empty()) continue;
+        indexGrass(g);
+        const int x0 = std::max(0, int((x - radius - g.cellLo.x) / kGrazeCell)), x1 = std::min(g.cellsX - 1, int((x + radius - g.cellLo.x) / kGrazeCell));
+        const int z0 = std::max(0, int((z - radius - g.cellLo.y) / kGrazeCell)), z1 = std::min(g.cellsZ - 1, int((z + radius - g.cellLo.y) / kGrazeCell));
+        for (int cz = z0; cz <= z1; ++cz)
+            for (int cx = x0; cx <= x1; ++cx)
+                for (uint32_t i : g.cells[size_t(cz) * size_t(g.cellsX) + size_t(cx)]) {
+                    const glm::vec3& at = g.placed[i].position;
+                    const float dx = at.x - x, dz = at.z - z;
+                    if (dx * dx + dz * dz > r2) continue;
+                    if (g.grazed.empty()) g.grazed.assign(g.placed.size(), 1.0f);
+                    float& left = g.grazed[i];
+                    if (left <= 0.15f) continue;
+                    if (left >= 1.0f) g.bitten.push_back(i);
+                    const float before = left;
+                    left = std::max(0.15f, left - bite);
+                    eaten += before - left;
+                    if (m_models && i < g.instances.size()) m_models->setTransform(g.instances[i], shown(g, i));
+                }
+    }
+    return eaten;
+}
+
+void ScriptTerrain::regrow(float dt) {
+    if (grassRegrowth <= 0.0f || dt <= 0.0f) return;
+    for (ScatterGroup& g : m_groups) {
+        size_t keep = 0;
+        for (uint32_t i : g.bitten) {
+            if (i >= g.grazed.size()) continue;
+            float& left = g.grazed[i];
+            left = std::min(1.0f, left + grassRegrowth * dt);
+            if (m_models && i < g.instances.size()) m_models->setTransform(g.instances[i], shown(g, i));
+            if (left < 1.0f) g.bitten[keep++] = i;
+        }
+        g.bitten.resize(keep);
+    }
+}
+
+int ScriptTerrain::addGrass(std::vector<Terrain::Placement> placed) {
+    ScatterGroup g;
+    g.id = m_nextGroup++;
+    g.grass = true;
+    g.placed = std::move(placed);
+    m_groups.push_back(std::move(g));
+    return m_groups.back().id;
+}
+
+size_t ScriptTerrain::grazedCount() const {
+    size_t n = 0;
+    for (const ScatterGroup& g : m_groups) n += g.bitten.size();
+    return n;
+}
+
+float ScriptTerrain::grassAt(float x, float z, float radius) {
+    float have = 0.0f;
+    const float r2 = radius * radius;
+    for (ScatterGroup& g : m_groups) {
+        if (!g.grass || g.placed.empty()) continue;
+        indexGrass(g);
+        const int x0 = std::max(0, int((x - radius - g.cellLo.x) / kGrazeCell)), x1 = std::min(g.cellsX - 1, int((x + radius - g.cellLo.x) / kGrazeCell));
+        const int z0 = std::max(0, int((z - radius - g.cellLo.y) / kGrazeCell)), z1 = std::min(g.cellsZ - 1, int((z + radius - g.cellLo.y) / kGrazeCell));
+        for (int cz = z0; cz <= z1; ++cz)
+            for (int cx = x0; cx <= x1; ++cx)
+                for (uint32_t i : g.cells[size_t(cz) * size_t(g.cellsX) + size_t(cx)]) {
+                    const glm::vec3& at = g.placed[i].position;
+                    const float dx = at.x - x, dz = at.z - z;
+                    if (dx * dx + dz * dz > r2) continue;
+                    have += i < g.grazed.size() ? (g.grazed[i] - 0.15f) / 0.85f : 1.0f;
+                }
+    }
+    return have;
 }
 
 void ScriptTerrain::addBody(ScatterGroup& g, const Terrain::Placement& p) {
@@ -204,7 +311,7 @@ void ScriptTerrain::reground(const Terrain::Rect& r) {
             if (p.position.x < x0 || p.position.x > x1 || p.position.z < z0 || p.position.z > z1) continue;
             p.position.y = m_terrain->heightAt(p.position.x, p.position.z);
             if (g.align) p.up = m_terrain->normalAt(p.position.x, p.position.z);
-            if (m_models && i < g.instances.size()) m_models->setTransform(g.instances[i], p.transform());
+            if (m_models && i < g.instances.size()) m_models->setTransform(g.instances[i], shown(g, i));
 #if KKE_ENABLE_JOLT
             if (m_world && i < g.bodies.size())
                 m_world->setTransform(g.bodies[i], p.position + glm::vec3(0.0f, g.solidHalfHeight * p.scale, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
@@ -260,8 +367,17 @@ size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float
                 g.placed[keep] = g.placed[i];
                 if (i < g.instances.size()) g.instances[keep] = g.instances[i];
                 if (i < g.bodies.size()) g.bodies[keep] = g.bodies[i];
+                if (i < g.grazed.size()) g.grazed[keep] = g.grazed[i];
             }
             ++keep;
+        }
+        if (keep != g.placed.size() && g.grass) { // the indices moved: find the bitten ones again
+            g.cells.clear();
+            g.cellsX = g.cellsZ = 0;
+            if (g.grazed.size() > keep) g.grazed.resize(keep);
+            g.bitten.clear();
+            for (size_t i = 0; i < g.grazed.size(); ++i)
+                if (g.grazed[i] < 1.0f) g.bitten.push_back(uint32_t(i));
         }
         g.placed.resize(keep);
         if (g.instances.size() > keep) g.instances.resize(keep);
@@ -316,6 +432,7 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         m_stream->update(dt, camera);
     }
     if (!m_terrain) return;
+    regrow(dt);
     if (m_collisionDirty) {
         m_sinceEdit += dt;
         m_dirtyFor += dt;
@@ -407,7 +524,7 @@ void ScriptTerrain::settle(ScatterGroup& g, const std::vector<int>& stepOf, bool
         const float y = m_terrain->drawnHeightAt(p.position.x, p.position.z, c.x0, c.z0, stepOf[chunk]);
         if (std::fabs(y - p.position.y) < 1e-3f) continue;
         p.position.y = y;
-        if (move && m_models && k < g.instances.size()) m_models->setTransform(g.instances[k], p.transform());
+        if (move && m_models && k < g.instances.size()) m_models->setTransform(g.instances[k], shown(g, k));
     }
 }
 
@@ -1127,7 +1244,9 @@ void ScriptTerrain::bind(ScriptVM& vm) {
             lua_setfield(L, 1, "scale");
         }
         lua_pop(L, 1);
-        return scatterLua(L, t, model, data, 1.0f, 0.15f);
+        const int pushed = scatterLua(L, t, model, data, 1.0f, 0.15f);
+        if (!m_groups.empty()) m_groups.back().grass = true; // animals can graze it (graze)
+        return pushed;
     });
     // terrain.unscatter(group): takes those things away again
     vm.registerFunction("terrain", "unscatter", [this, mine](lua_State* L) {
@@ -1140,6 +1259,14 @@ void ScriptTerrain::bind(ScriptVM& vm) {
             return 0;
         }
     return luaL_error(L, "terrain.unscatter: %d is not a scatter group", int(id));
+    });
+    // terrain.graze(x, z, radius, bite) or (pos, radius, bite) -> tufts eaten:
+    // grazing (ScriptTerrain::graze); the grass grows back by itself
+    vm.registerFunction("terrain", "graze", [this, xz](lua_State* L) {
+    const glm::vec2 p = xz(L, 1);
+    const int at = lua_type(L, 1) == LUA_TNUMBER ? 3 : 2;
+    lua_pushnumber(L, lua_Number(graze(p.x, p.y, float(luaL_optnumber(L, at, 1.0)), float(luaL_optnumber(L, at + 1, 0.3)))));
+    return 1;
     });
     vm.registerFunction("terrain", "scattered", [this](lua_State* L) {
     lua_pushinteger(L, lua_Integer(scatteredCount()));

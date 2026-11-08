@@ -132,6 +132,7 @@ set(ENGINE_SOURCES
     src/ai/NavMesh.cpp
     src/ai/Crowd.cpp
     src/ai/Species.cpp
+    src/ai/Emotion.cpp
     src/ai/AiWorld.cpp
     src/ai/AiScript.cpp
     src/ai/Clips.cpp

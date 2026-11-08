@@ -76,11 +76,27 @@ void ScentField::update(float dt) {
         m.position += flat(wind) * dt;
     }
     m_marks.erase(std::remove_if(m_marks.begin(), m_marks.end(), [](const Mark& m) { return m.strength <= 0.0f; }), m_marks.end());
+    rebuildGrid();
+}
+
+namespace {
+int64_t cellKey(int32_t x, int32_t z) { return (int64_t(x) << 32) ^ int64_t(uint32_t(z)); }
+int32_t cellOf(float v, float cell) { return int32_t(std::floor(v / cell)); }
+} // namespace
+
+void ScentField::rebuildGrid() {
+    m_grid.clear();
+    m_grid.reserve(m_marks.size());
+    for (size_t i = 0; i < m_marks.size(); ++i)
+        m_grid.push_back({ cellKey(cellOf(m_marks[i].position.x, kCell), cellOf(m_marks[i].position.z, kCell)), uint32_t(i) });
+    std::sort(m_grid.begin(), m_grid.end(), [](const CellMark& a, const CellMark& b) { return a.cell != b.cell ? a.cell < b.cell : a.mark < b.mark; });
+    m_gridCount = m_marks.size();
 }
 
 void ScentField::forget(uint32_t source) {
     m_marks.erase(std::remove_if(m_marks.begin(), m_marks.end(), [source](const Mark& m) { return m.source == source; }), m_marks.end());
     m_last.erase(std::remove_if(m_last.begin(), m_last.end(), [source](const Last& l) { return l.source == source; }), m_last.end());
+    rebuildGrid();
 }
 
 void ScentField::smell(const glm::vec3& nose, const Senses& s, std::vector<Smelled>& out) const {
@@ -88,7 +104,28 @@ void ScentField::smell(const glm::vec3& nose, const Senses& s, std::vector<Smell
     const glm::vec3 windFlat = flat(wind);
     const float windSpeed = std::sqrt(glm::dot(windFlat, windFlat));
     const size_t first = out.size();
-    for (const Mark& m : m_marks) {
+    // The marks in reach: those in the grid cells round the nose (the furthest
+    // any mark carries, downwind in a strong wind), and any dropped since the
+    // grid was made; in the order they were dropped, as if every one was read.
+    const float reach = baseRange * s.smell * (1.0f + std::min(windSpeed, 4.0f) * 0.5f);
+    thread_local std::vector<uint32_t> near;
+    near.clear();
+    if (m_gridCount <= m_marks.size() && m_grid.size() == m_gridCount) {
+        const int32_t x0 = cellOf(nose.x - reach, kCell), x1 = cellOf(nose.x + reach, kCell);
+        const int32_t z0 = cellOf(nose.z - reach, kCell), z1 = cellOf(nose.z + reach, kCell);
+        for (int32_t x = x0; x <= x1; ++x)
+            for (int32_t z = z0; z <= z1; ++z) {
+                const int64_t key = cellKey(x, z);
+                auto it = std::lower_bound(m_grid.begin(), m_grid.end(), key, [](const CellMark& c, int64_t k) { return c.cell < k; });
+                for (; it != m_grid.end() && it->cell == key; ++it) near.push_back(it->mark);
+            }
+        std::sort(near.begin(), near.end());
+        for (size_t i = m_gridCount; i < m_marks.size(); ++i) near.push_back(uint32_t(i));
+    } else {
+        for (size_t i = 0; i < m_marks.size(); ++i) near.push_back(uint32_t(i));
+    }
+    for (uint32_t index : near) {
+        const Mark& m = m_marks[index];
         glm::vec3 d = flat(nose - m.position);
         const float dist = std::sqrt(glm::dot(d, d));
         float range = baseRange * s.smell * m.strength;

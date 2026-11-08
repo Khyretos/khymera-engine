@@ -350,7 +350,7 @@ hook.Add("Arrived", "fetch", function(e) if e.thing then ai.follow(e.who, player
 Events: `Spotted {who, what}`, `LostSight {who, what}`, `Heard {who,
 where, by}`, `Scared {who, of}`, `Calmed {who}`, `Attacks {who, target}`,
 `Arrived {who, at, thing}`, `StartsDoing {who, action}`, `Crosses {who,
-kind, from, to}`, `Lands {who, kind, at}`.
+kind, from, to}`, `Lands {who, kind, at}`, `Calls {who, where, why}` (a howl or roar: why is lonely, dusk, angry or answer).
 
 ## The three play-to-make levels
 
@@ -411,11 +411,38 @@ Reinforcement learning, where an animal learns from rewards instead of
 from examples, is not built yet. It would use the same features and
 actions.
 
+## Emotions and the day
+
+Animals of the wild (`forestSpecies()`: deer, moose, boar, wolf, bear, fox,
+rabbit, raccoon, cougar, squirrel, beaver) have an `activity`: `day`,
+`night`, `twilight` (dawn and dusk) or `always`. `AiWorld::hour` is the
+time of day; the input `awake` is how much this is its time (a smooth curve,
+1 for 20 s after something woke it). Out of its hours the `sleep` action
+(weight 1.6) walks it to its den (`sleepsAt` places, "<id>_den" by default)
+and it sleeps there. Asleep: no sight, hearing at 0.6, and only a predator,
+something hostile or a strange noise wakes it, not its own herd. Hunger
+above 0.85 gets it up.
+
+Each agent has six feelings (`kke/ai/Emotion.h`, `Agent::emotions`): content,
+playful, curious, lonely, afraid, angry, each 0..1. Every perception tick
+`appraise()` reads the moment (threat, something hostile, something new,
+alone, friends near, needs, awake, pain from `AiWorld::hurt`) and each
+feeling moves towards its target at its own pace: fear and anger rise in a
+moment and fade over half a minute, loneliness creeps up and goes as soon as
+the herd is back. The inputs `feel_<name>` read them; lingering fear keeps
+a wild animal `alert`. Three actions use them: `play` (round a mate, when
+playful), `call` (a howl or roar: lonely, at dusk, angry, or answering one
+of its kind, with a 40 s rest) and `sleep`. Species keys: `activity`,
+`sleepsAt`, `plays`, `callLoudness`, `callsAtDusk`. The crowd demo's wild
+edge uses all of it ([WILDLIFE.md](WILDLIFE.md)).
+
 ## Performance
 
 Perception runs 10 times a second and decisions 4 times a second per
 agent, spread over frames; movement runs every frame. Neighbour queries
-use a uniform grid (`SpatialGrid`).
+use a uniform grid (`SpatialGrid`), scents a grid of 16 m cells, places an
+index by kind, and who-feels-what-about-whom is kept per pair of species.
+184 wild animals cost about 0.4 ms of a 60 fps frame on the cloud Xeon.
 
 ## Not yet
 

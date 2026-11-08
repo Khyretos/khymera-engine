@@ -185,6 +185,15 @@ It takes `terrain.scatter`'s fields (the model aside) with grass defaults
 `blades` per tuft (7). Each tuft gets a slightly different shade. 11,000
 tufts over a 30 m circle draw in a few instanced calls.
 
+Animals can eat it. `terrain.graze(x, z, radius, bite)` (or `(pos, radius,
+bite)`) shortens every tuft within `radius` by `bite` of its height, down to
+a stub (15%), and returns how much was eaten in whole tufts; the grass grows
+back by itself, all of it in ten minutes (`ScriptTerrain::grassRegrowth`).
+From C++: `ScriptTerrain::graze`, `grassAt(x, z, radius)` (how much stands
+there) and `grazedCount()`. Only grass is eaten, never what
+`terrain.scatter` placed. The crowd demo's deer, sheep and rabbits crop
+their meadows with it ([WILDLIFE.md](WILDLIFE.md)).
+
 Everything with `sway` above 0 bends in the wind
 (`shaders/wind_sway.glsl`): tips move most, roots stay, each plant has its
 own phase so a field ripples instead of waving in step, and the shadows

@@ -13,10 +13,13 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/ScriptTerrain.h"
 #include "kke/ScriptVM.h"
+#include "kke/Terrain.h"
 #include "kke/storage/SqliteStore.h"
 
 #include <SDL3/SDL.h>
+#include <lua.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -26,6 +29,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
+#include <string>
 #include <filesystem>
 #include <numeric>
 #include <optional>
@@ -89,6 +94,14 @@ void CrowdDemoModule::findAssets() {
     const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     if (!animDir.empty()) m_ualFile = (fs::path(animDir) / "UAL1_Standard.fbx").string();
     m_city = !m_packDir.empty() && m_catalog.find("SM_Env_Road_01") && m_catalog.find("SK_Character_Male_Hoodie");
+    // The wild edge's animals: Kees's Unity Asset Store packs, unpacked (never in the repo).
+    m_unityDir = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_DIR" }, base ? base : "");
+    {
+        std::error_code ec;
+        const std::string data = fs::is_directory(CROWD_DATA_SOURCE, ec) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
+        std::string error;
+        if (!loadWildManifest(data + "/wildlife.json", m_wildManifest, &error)) kke::log::get(name())->warn("wildlife: {}", error);
+    }
     kke::log::get(name())->info("POLYGON City {} (asset folder '{}'), animation library '{}'", m_city ? "found" : "NOT found", m_packDir, m_ualFile);
 }
 
@@ -152,6 +165,84 @@ void CrowdDemoModule::bakeBodies() {
     }
     m_town.setBodyClips(std::move(clips));
     log->info("{} people baked, {} colour variants each", m_variants.size(), m_variants.empty() ? 0u : m_variants.front());
+}
+
+// The edge's animals (data/wildlife.json), each species one body: its model,
+// the clips from its clip files retargeted onto it, scaled to its height,
+// its colour variants. A species whose files aren't here lives on unseen.
+void CrowdDemoModule::bakeAnimals() {
+    auto log = kke::log::get(name());
+    const size_t n = m_wildManifest.species.size();
+    m_wildKinds.assign(n, {});
+    if (m_unityDir.empty()) {
+        log->info("wildlife: no Unity packs (assets/unity-store or KKE_UNITY_DIR): the animals are simulated, not drawn");
+        return;
+    }
+    std::vector<kke::CrowdBodyBake> bakes(n);
+    std::vector<std::string> errors(n);
+    std::vector<std::vector<std::string>> variants(n);
+    {
+        kke::TaskPool pool(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
+        pool.run(n, [&](size_t i) {
+            const WildSpeciesDef& d = m_wildManifest.species[i];
+            const std::string model = (fs::path(m_unityDir) / d.model).string();
+            std::error_code ec;
+            if (d.model.empty() || !fs::exists(model, ec)) {
+                errors[i] = "no " + d.model;
+                return;
+            }
+            try {
+                const kke::ModelData body = kke::loadModel(model);
+                // One file an action (Malbers): each take named for its file when it has no clip list.
+                std::vector<kke::ModelData> files;
+                for (const std::string& pattern : d.clips)
+                    for (const std::string& f : wildGlob(m_unityDir, pattern)) {
+                        kke::ModelData c = kke::loadModel(f);
+                        if (c.animations.size() == 1 && !fs::exists(kke::clipListPath(f), ec)) c.animations.front().name = fs::path(f).stem().string();
+                        files.push_back(std::move(c));
+                    }
+                std::vector<const kke::ModelData*> sources;
+                for (const kke::ModelData& f : files) sources.push_back(&f);
+                const kke::ModelData full = sources.empty() ? body : kke::withClipsFrom(body, sources);
+                kke::CrowdBakeOptions o;
+                o.clipNames = d.actions;
+                o.speeds = d.speeds;
+                o.height = d.height;
+                bakes[i] = kke::bakeCrowdBody(full, full, o);
+                bakes[i].name = d.id;
+                for (const std::string& t : d.textures) {
+                    const std::string tex = (fs::path(m_unityDir) / t).string();
+                    if (fs::exists(tex, ec)) variants[i].push_back(tex);
+                }
+            } catch (const std::exception& e) {
+                errors[i] = e.what();
+            }
+        });
+    }
+    int drawn = 0;
+    for (size_t i = 0; i < n; ++i) {
+        Wildlife::Kind& k = m_wildKinds[i];
+        k.id = m_wildManifest.species[i].id;
+        if (!errors[i].empty()) {
+            log->warn("wildlife: {} not drawn ({})", k.id, errors[i]);
+            continue;
+        }
+        k.clips = bakes[i].clips;
+        std::string have;
+        for (size_t a = 0; a < kke::kCrowdActions; ++a)
+            if (k.clips[a].frames > 0) have += std::string(have.empty() ? "" : ", ") + kke::crowdActionName(static_cast<kke::CrowdAction>(a));
+        const float height = bakes[i].height;
+        const int id = m_crowd->addBody(std::move(bakes[i]), variants[i]);
+        if (id < 0) {
+            log->warn("wildlife: {} not drawn (the crowd has no room for its body)", k.id);
+            continue;
+        }
+        k.body = id;
+        k.layers = m_crowd->variantCounts()[static_cast<size_t>(id)];
+        ++drawn;
+        log->info("wildlife: {} baked, {:.2f} m, {} colours, clips: {}", k.id, height, k.layers, have);
+    }
+    log->info("wildlife: {} of {} species drawn", drawn, n);
 }
 
 kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
@@ -284,6 +375,9 @@ void CrowdDemoModule::clearScene() {
     m_crowd->stop();
     m_town.clear();
     m_agents.clear();
+    m_wild.clear();
+    m_edgePlaced = false;
+    m_poles.clear();
 }
 
 void CrowdDemoModule::buildTown() {
@@ -292,7 +386,16 @@ void CrowdDemoModule::buildTown() {
     m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
     // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
     if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
+    startEdge(); // the island digs the lake and grows the meadows it names
     islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
+    // What the follow camera keeps clear of.
+    for (const TownPiece& p : m_layout.pieces) {
+        const float r = p.model.find("Tree") != std::string::npos        ? 1.6f
+                        : p.model.find("LightPole") != std::string::npos ? 0.35f
+                        : p.model.find("Hydrant") != std::string::npos   ? 0.3f
+                                                                          : 0.0f;
+        if (r > 0.0f) m_poles.emplace_back(p.pos.x + p.nudge.x, p.pos.z + p.nudge.z, r);
+    }
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
@@ -337,6 +440,7 @@ void CrowdDemoModule::buildTown() {
     kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
                                 m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
     populateTown();
+    if (!m_island) placeEdge(); // on the flat ground (with the island: once it stands, applyIsland)
 }
 
 void CrowdDemoModule::populateTown() {
@@ -355,6 +459,7 @@ void CrowdDemoModule::populateTown() {
     else m_life.clear();
     m_tickLeft = 0.0f;
     m_town.write(m_agents, 1.0f);
+    if (m_edgePlaced) m_wild.write(m_agents);
     m_crowd->setPeople(m_agents);
 }
 
@@ -677,7 +782,42 @@ void CrowdDemoModule::applyIsland() {
     m_benchSettle = true; // a long frame: not one to measure
     // determinism: ok (how long it took, for the log)
     const auto start = std::chrono::steady_clock::now();
+    // The wild ring for the town's island (nil: none).
+    const bool edge = m_scene == Scene::Town && m_wildOn && !m_edge.meadows.empty();
+    if (m_scripts->vm().hookCount("CrowdEdge") > 0)
+        m_scripts->vm().callHookWith("CrowdEdge", [this, edge](lua_State* L) {
+            if (!edge) {
+                lua_pushnil(L);
+                return 1;
+            }
+            auto circle = [L](float x, float z, float r) {
+                lua_createtable(L, 3, 0);
+                lua_pushnumber(L, static_cast<lua_Number>(x));
+                lua_rawseti(L, -2, 1);
+                lua_pushnumber(L, static_cast<lua_Number>(z));
+                lua_rawseti(L, -2, 2);
+                lua_pushnumber(L, static_cast<lua_Number>(r));
+                lua_rawseti(L, -2, 3);
+            };
+            lua_createtable(L, 0, 3);
+            circle(m_edge.lake.x, m_edge.lake.y, m_edge.lakeRadius);
+            lua_setfield(L, -2, "lake");
+            lua_createtable(L, static_cast<int>(m_edge.buildings.size()), 0);
+            for (size_t i = 0; i < m_edge.buildings.size(); ++i) {
+                circle(m_edge.buildings[i].pos.x, m_edge.buildings[i].pos.y, m_edge.buildings[i].radius);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            }
+            lua_setfield(L, -2, "pads");
+            lua_createtable(L, static_cast<int>(m_edge.meadows.size()), 0);
+            for (size_t i = 0; i < m_edge.meadows.size(); ++i) {
+                circle(m_edge.meadows[i].x, m_edge.meadows[i].y, m_edge.meadows[i].z);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            }
+            lua_setfield(L, -2, "meadows");
+            return 1;
+        });
     m_scripts->vm().callHook("CrowdIsland", m_island, static_cast<double>(m_islandFlat), static_cast<double>(m_islandSize), 7.0);
+    if (m_island && m_scene == Scene::Town) placeEdge();
     // determinism: ok (log only)
     const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
     if (m_island)
@@ -705,6 +845,11 @@ void CrowdDemoModule::init(kke::Application& app) {
     m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
     findAssets();
     bakeBodies();
+    if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
+    if (m_wildOn) bakeAnimals();
+    else m_wildKinds.assign(m_wildManifest.species.size(), {});
+    m_wild.setKinds(m_wildKinds, m_wildManifest);
     if (const char* v = std::getenv("KKE_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, std::atoi(v));
     if (const char* v = std::getenv("KKE_CROWD_PLANE"); v && *v) {
         const uint32_t want = static_cast<uint32_t>(std::max(0, std::atoi(v)));
@@ -795,6 +940,8 @@ void CrowdDemoModule::stepTown(float dt) {
         m_tickMs = std::chrono::duration<float, std::milli>(end - start).count() / static_cast<float>(ticks);
     }
     m_town.write(m_agents, std::clamp(m_tickLeft / kTick, 0.0f, 1.0f));
+    stepWild(dt);
+    if (m_edgePlaced) m_wild.write(m_agents);
     m_crowd->setPeople(m_agents);
 }
 
@@ -915,6 +1062,7 @@ std::string CrowdDemoModule::frameLine() const {
     std::string s = fmt("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", avg, 100.0 * avg / kBudgetMs, p95);
     if (!gpu.empty()) s += fmt(", GPU %.1f ms", mean(gpu));
     if (m_scene == Scene::Town) s += fmt(", town tick %.2f ms", m_tickMs);
+    if (m_scene == Scene::Town && m_edgePlaced) s += fmt(", wildlife %.2f ms", m_wildMs);
     return s;
 }
 
@@ -1040,6 +1188,31 @@ void CrowdDemoModule::followNext() {
 }
 
 bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
+    if (m_followAnimal >= 0) {
+        // An animal: low behind it, closer for a small one.
+        const std::vector<Wildlife::Animal>& all = m_wild.animals();
+        const Wildlife::Animal* a = nullptr;
+        for (const Wildlife::Animal& x : all)
+            if (x.id == static_cast<uint32_t>(m_followAnimal)) a = &x;
+        if (!a) {
+            followNextAnimal(); // gone (eaten and cleared away): the next one
+            return true;
+        }
+        const kke::ai::Agent* ag = m_wild.ai().agent(a->id);
+        const float h = m_wildManifest.species[static_cast<size_t>(a->kind)].height;
+        const glm::vec3 focus = a->drawn;
+        const float yaw = ag ? glm::radians(ag->yaw) : 0.0f;
+        glm::vec3 eye = focus - glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)) * (2.5f + 2.5f * h) + glm::vec3(0.0f, 0.8f + 1.3f * h, 0.0f);
+        eye.y = std::max(eye.y, groundAt(eye.x, eye.z) + 0.6f); // never under a hill
+        if (!m_followEyeSet) {
+            m_followEye = eye;
+            m_followEyeSet = true;
+        }
+        m_followEye = glm::mix(m_followEye, eye, 1.0f - std::exp(-dt * 2.0f));
+        camera.position = m_followEye;
+        camera.target = focus + glm::vec3(0.0f, 0.6f * h, 0.0f);
+        return true;
+    }
     if (!m_lifeOn || m_life.size() == 0) return false;
     if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_life.size()) followNext();
     if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_agents.size()) return false;
@@ -1059,6 +1232,7 @@ bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
         const float yaw = m_agents[i].posYaw.w;
         eye = focus - glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)) * 5.5f + glm::vec3(0.0f, 3.2f, 0.0f);
     }
+    eye = clearEye(focus, eye); // no lamp post or tree between the camera and them
     if (!m_followEyeSet) {
         m_followEye = eye;
         m_followEyeSet = true;
@@ -1135,6 +1309,159 @@ void CrowdDemoModule::loadTown() {
     kke::log::get(name())->info("life: {}", m_lifeMessage);
 }
 
+// ---------------------------------------------------------------- the wild edge
+
+void CrowdDemoModule::startEdge() {
+    m_edge = WildEdge{};
+    m_edgePlaced = false;
+    if (!m_wildOn || m_wildManifest.species.empty()) return;
+    m_edge = makeWildEdge(m_wildManifest, m_layout.extent * 0.5f, 7);
+}
+
+float CrowdDemoModule::groundAt(float x, float z) const {
+    if (!m_island || !m_scripts) return 0.0f;
+    kke::ScriptTerrain* st = m_scripts->terrain();
+    return st && st->terrain() ? st->terrain()->heightAt(x, z) : 0.0f;
+}
+
+float CrowdDemoModule::clockHour() const { return m_lifeOn && m_life.size() > 0 ? m_life.hour() : m_wildHour; }
+
+void CrowdDemoModule::placeEdge() {
+    if (!m_wildOn || m_edge.meadows.empty() || m_scene != Scene::Town) return;
+    auto log = kke::log::get(name());
+    // The farm and the cottages (POLYGON Farm), each on the lowest ground under it: no corner in the air.
+    int built = 0;
+    for (const WildEdge::Building& b : m_edge.buildings) {
+        const kke::ModelModule::ModelId id = modelFor(b.model, true);
+        const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+        if (!d) continue;
+        float y = groundAt(b.pos.x, b.pos.y);
+        for (int k = 0; k < 8; ++k) {
+            const float a = static_cast<float>(k) * 0.785398f;
+            y = std::min(y, groundAt(b.pos.x + std::sin(a) * b.radius * 0.7f, b.pos.y + std::cos(a) * b.radius * 0.7f));
+        }
+        const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(b.pos.x, y - 0.05f, b.pos.y));
+        t = glm::rotate(t, glm::radians(b.yaw), glm::vec3(0, 1, 0));
+        t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+        m_instances.push_back(m_models->spawn(id, t));
+        ++built;
+    }
+    m_wild.settings().density = static_cast<float>(m_wildDensity) / 100.0f;
+    m_wild.setGround([this](float x, float z) { return groundAt(x, z); });
+    kke::ScriptTerrain* st = m_island && m_scripts ? m_scripts->terrain() : nullptr;
+    if (st && st->terrain())
+        m_wild.setGrazing({ [st](float x, float z, float r, float bite) { return st->graze(x, z, r, bite); },
+                            [st](float x, float z, float r) { return st->grassAt(x, z, r); } });
+    else
+        m_wild.setGrazing({});
+    m_wild.populate(m_edge, 7, clockHour());
+    m_edgePlaced = true;
+    log->info("wild edge: {} buildings, {} animals, a lake {:.0f} m across, {} meadows", built, m_wild.size(), m_edge.lakeRadius * 2.0f,
+              m_edge.meadows.size());
+    if (const char* v = std::getenv("KKE_WILD_FOLLOW"); v && std::atoi(v) != 0) {
+        followNextAnimal();
+        setView(View::Follow);
+    }
+    m_town.write(m_agents, 1.0f);
+    m_wild.write(m_agents);
+    m_crowd->setPeople(m_agents);
+}
+
+void CrowdDemoModule::stepWild(float dt) {
+    if (!m_edgePlaced || m_scene != Scene::Town) return;
+    const float step = std::min(dt, 0.1f);
+    if (!(m_lifeOn && m_life.size() > 0)) m_wildHour = std::fmod(m_wildHour + step * 30.0f / 3600.0f, 24.0f);
+    // The walkers out at the edge of town, as people the wild sees.
+    m_nearEdge.clear();
+    const float edge = m_layout.extent * 0.5f - 12.0f;
+    for (size_t i = 0; i < m_town.size() && i < m_agents.size() && m_nearEdge.size() < 48; ++i) {
+        const glm::vec3 p(m_agents[i].posYaw);
+        if (!m_town.hidden(i) && std::max(std::fabs(p.x), std::fabs(p.z)) > edge) m_nearEdge.push_back(p);
+    }
+    // determinism: ok (measures the wild's step for the panel)
+    const auto start = std::chrono::steady_clock::now();
+    m_wild.step(step, clockHour(), m_nearEdge);
+    // determinism: ok (measures the wild's step for the panel)
+    m_wildMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
+    m_censusClock -= dt;
+    if (m_censusClock <= 0.0f) { // the panel's count, twice a second
+        m_censusClock = 0.5f;
+        m_wildCensus = m_wild.census();
+    }
+}
+
+void CrowdDemoModule::followNextAnimal() {
+    const std::vector<Wildlife::Animal>& all = m_wild.animals();
+    if (all.empty()) {
+        m_followAnimal = -1;
+        return;
+    }
+    // The next one after the last, awake and in sight (asleep in a burrow is a dull shot).
+    size_t start = 0;
+    for (size_t i = 0; i < all.size(); ++i)
+        if (static_cast<int>(all[i].id) > m_followAnimal) {
+            start = i;
+            break;
+        }
+    int fallback = -1;
+    for (size_t k = 0; k < all.size(); ++k) {
+        const Wildlife::Animal& a = all[(start + k) % all.size()];
+        if (a.dead || a.hidden) continue;
+        if (m_wild.kinds()[static_cast<size_t>(a.kind)].body < 0) continue;
+        const kke::ai::Agent* ag = m_wild.ai().agent(a.id);
+        if (ag && ag->anim != "sleep") {
+            m_followAnimal = static_cast<int>(a.id);
+            m_followEyeSet = false;
+            return;
+        }
+        if (fallback < 0) fallback = static_cast<int>(a.id);
+    }
+    m_followAnimal = fallback;
+    m_followEyeSet = false;
+}
+
+std::string CrowdDemoModule::wildLine(size_t k) const {
+    if (m_followAnimal < 0 || m_view != View::Follow) return {};
+    const std::vector<Wildlife::Animal>& all = m_wild.animals();
+    for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].id == static_cast<uint32_t>(m_followAnimal)) {
+            const std::vector<std::string> card = m_wild.describe(i);
+            return k < card.size() ? card[k] : std::string();
+        }
+    return {};
+}
+
+glm::vec3 CrowdDemoModule::clearEye(const glm::vec3& focus, const glm::vec3& eye) const {
+    const glm::vec2 f(focus.x, focus.z);
+    const glm::vec2 off(eye.x - focus.x, eye.z - focus.z);
+    const float reach = glm::length(off) + 2.0f;
+    std::vector<glm::vec3> near;
+    for (const glm::vec3& p : m_poles)
+        if (glm::length(glm::vec2(p.x, p.y) - f) < reach + p.z) near.push_back(p);
+    if (near.empty()) return eye;
+    // How far along f -> f + o the first pole in the way stands (1 = none in the way).
+    auto blocked = [&](glm::vec2 o) {
+        float first = 1.0f;
+        const float len2 = glm::dot(o, o);
+        for (const glm::vec3& p : near) {
+            const glm::vec2 c(p.x, p.y);
+            const float t = std::clamp(glm::dot(c - f, o) / std::max(len2, 1e-4f), 0.0f, 1.0f);
+            if (glm::length(f + o * t - c) < p.z + 0.4f && t > 0.08f) first = std::min(first, t);
+        }
+        return first;
+    };
+    // Swung a little each way, nearest first; else brought in short of the nearest pole.
+    for (float deg : { 0.0f, 20.0f, -20.0f, 40.0f, -40.0f, 60.0f, -60.0f }) {
+        const float a = glm::radians(deg);
+        const glm::vec2 o(off.x * std::cos(a) - off.y * std::sin(a), off.x * std::sin(a) + off.y * std::cos(a));
+        if (blocked(o) >= 1.0f) return { focus.x + o.x, eye.y, focus.z + o.y };
+    }
+    const float t = blocked(off);
+    const float keep = std::max(1.5f / std::max(glm::length(off), 0.01f), t - 0.8f / std::max(glm::length(off), 0.01f));
+    return { focus.x + off.x * keep, eye.y, focus.z + off.y * keep };
+}
+
 // ---------------------------------------------------------------- the panel
 
 void CrowdDemoModule::buildPanel() {
@@ -1187,6 +1514,7 @@ void CrowdDemoModule::buildPanel() {
     });
     life.showIf([this] { return m_lifeOn; });
     life.button("Follow someone (next)", [this] {
+        m_followAnimal = -1;
         followNext();
         setView(View::Follow);
     });
@@ -1213,6 +1541,57 @@ void CrowdDemoModule::buildPanel() {
     people.slider("Stop to chat", &ts.chatChance, 0.0f, 0.3f, "%.2f");
     people.slider("Crossing light (s)", &ts.lightSeconds, 6.0f, 40.0f, "%.0f");
     people.note("People walk the pavements, wait for green at the crossings, sit on benches, watch the busker, queue at the hot dog stand and stop to talk.");
+
+    auto& wild = panel->section("Wild edge");
+    wild.sectionIf(town);
+    wild.toggle("Wildlife", &m_wildOn, [this] {
+        if (m_wildOn && std::none_of(m_wildKinds.begin(), m_wildKinds.end(), [](const Wildlife::Kind& k) { return k.body >= 0; })) bakeAnimals();
+        m_wild.setKinds(m_wildKinds, m_wildManifest);
+        m_followAnimal = -1;
+        setScene(m_scene);
+    });
+    wild.slider("Animals (%)", &m_wildDensity, 25, 300, [this] {
+        if (!m_edgePlaced) return;
+        m_wild.settings().density = static_cast<float>(m_wildDensity) / 100.0f;
+        m_followAnimal = -1;
+        m_wild.populate(m_edge, 7, clockHour());
+    });
+    wild.showIf([this] { return m_wildOn; });
+    wild.toggle("Hunting", &m_wild.settings().hunting);
+    wild.showIf([this] { return m_wildOn; });
+    wild.toggle("Kills dragged home", &m_wild.settings().drag);
+    wild.showIf([this] { return m_wildOn; });
+    wild.toggle("Births at dawn", &m_wild.settings().births);
+    wild.showIf([this] { return m_wildOn; });
+    wild.text([this] {
+        if (!m_edgePlaced) return std::string(m_wildOn ? "The edge is made with the island" : "Off: the town alone");
+        std::string s = fmt("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : fmt("%02.0f:%02.0f", std::floor(m_wildHour), std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f)));
+        return s + fmt(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", m_wildMs, m_wild.grassEaten(), m_wild.meadowsOpen());
+    });
+    wild.button("Follow an animal (next)", [this] {
+        followNextAnimal();
+        setView(View::Follow);
+    });
+    wild.showIf([this] { return m_edgePlaced; });
+    for (size_t k = 0; k < 8; ++k) {
+        wild.text([this, k] { return wildLine(k); });
+        wild.showIf([this, k] { return !wildLine(k).empty(); });
+    }
+    for (size_t k = 0; k < 18; ++k) {
+        wild.text([this, k] {
+            return m_edgePlaced && k < m_wildCensus.size() ? m_wildCensus[k] : std::string();
+        });
+        wild.showIf([this, k] { return m_edgePlaced && k < m_wildCensus.size(); });
+    }
+    wild.text([this] { return m_edgePlaced && !m_wild.chronicle().empty() ? std::string("Lately:") : std::string(); });
+    wild.showIf([this] { return m_edgePlaced && !m_wild.chronicle().empty(); });
+    for (size_t k = 0; k < 6; ++k) {
+        wild.text([this, k] { return m_edgePlaced && k < m_wild.chronicle().size() ? m_wild.chronicle()[k] : std::string(); });
+        wild.showIf([this, k] { return m_edgePlaced && k < m_wild.chronicle().size(); });
+    }
+    wild.note("Round the town: meadows, forest, a lake and a farm with cottages. Each animal has its day (asleep in its den at its hours), needs and "
+              "feelings that outlast what caused them; wolves, foxes, bears and the cougar hunt and drag their kills home, grazers crop the grass "
+              "(it grows back), rabbits and foxes go underground.");
 
     auto& stress = panel->section("Plane");
     stress.sectionIf(plane);
