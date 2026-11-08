@@ -830,6 +830,20 @@ void CrowdDemoModule::applySky() {
     m_skyPending = false;
     m_clockOn = false; // a new mood: the town's clock lights the scene again on the next frame (applyClock)
     m_app->setMood(kLights[static_cast<size_t>(std::clamp(m_lightChoice, 0, static_cast<int>(kLights.size()) - 1))]);
+    // The lights' moods bring a photo sky (Poly Haven HDRI) with its own clouds painted in: the engine's
+    // clouds and weather draw over its own sky only, so with the photo the sky never changes. The engine sky
+    // takes the photo's colours (the same analysis the photo sky gives fog and reflections), and its sun.
+    kke::Sky& sky = m_app->lighting().sky;
+    if (m_skyChoice == 0 && sky.kind == kke::Sky::Kind::Image) {
+        std::string error;
+        if (const auto photo = kke::SkyImage::cached(sky.image, &error)) {
+            const kke::SkyImage::Analysis& a = photo->analysis();
+            sky.zenith = a.zenith * sky.intensity;
+            sky.horizon = a.horizon * sky.intensity;
+            sky.ground = a.ground * sky.intensity;
+        }
+        sky.kind = kke::Sky::Kind::Gradient;
+    }
     m_scripts->vm().callHook("CrowdSky", std::string(kWeathers[static_cast<size_t>(std::clamp(m_weatherChoice, 0, static_cast<int>(kWeathers.size()) - 1))]),
                              m_cloudChoice != 0 ? 1.0 : 0.0);
 }
@@ -890,6 +904,7 @@ void CrowdDemoModule::init(kke::Application& app) {
             std::fclose(f);
         }
     }
+    if (const char* v = std::getenv("KKE_CROWD_SKY"); v && *v) m_skyChoice = std::string(v) == "photo" ? 1 : 0;
     // A run of every size: KKE_CROWD_BENCH=<file.csv> (docs/BIG_CROWDS.md, "Benchmark").
     if (const char* v = std::getenv("KKE_CROWD_BENCH"); v && *v) {
         m_benchFile = v;
@@ -1613,6 +1628,10 @@ void CrowdDemoModule::buildPanel() {
         applySky();
     });
     world.choice("Light", &m_lightChoice, { "Clear day", "Morning", "Golden hour", "Sunset" }, [this] {
+        m_skyPending = true;
+        applySky();
+    });
+    world.choice("Sky", &m_skyChoice, { "Engine (weather and clouds)", "Photo (fixed clouds)" }, [this] {
         m_skyPending = true;
         applySky();
     });

@@ -185,6 +185,7 @@ private:
     int m_weatherChoice = 1;       // index into kWeathers: partly cloudy
     int m_cloudChoice = 1;         // 0 flat, 1 3D
     int m_lightChoice = 0;         // index into kLights
+    int m_skyChoice = 0;           // 0 the engine sky (weather and clouds show), 1 the light's photo sky
     int m_fpsMode = 1;            // the big frame-rate readout (kke/FpsCounter.h): on in this demo
     bool m_fpsApplied = false;
     int m_switchAt = -1;   // KKE_CROWD_SWITCH=<frame>: the other scene at that frame (the bench's town-to-plane switch, for tests)
