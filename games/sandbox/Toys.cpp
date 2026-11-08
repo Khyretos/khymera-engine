@@ -783,7 +783,7 @@ void SandboxModule::fireGun() {
     if (!aim.hit) return;
     m_debug->line(muzzle, aim.point, glm::vec3(1.0f, 0.9f, 0.5f), 0.015f);
     const Object* o = find(aim.thing);
-    strike(aim.thing, aim.point, dir * kGunPush, o ? soundFor(o->asset) : kke::AudioMaterialTable::Dirt);
+    strike(aim.thing, aim.point, dir * kGunPush, o ? soundFor(o->asset) : static_cast<uint32_t>(kke::AudioMaterialTable::Dirt));
 }
 
 // ---------------------------------------------------------------- fire
