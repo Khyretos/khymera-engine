@@ -143,7 +143,7 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
             ASSERT_EQ(a.moreClips.size(), 1u);
             EXPECT_EQ(a.moreClips[0].filename(), "SKM_Wolf_Animations_Howl.fbx");
         }
-        if (a.label == "Lion Male (polyperfect)") EXPECT_TRUE(a.moreClips.empty()); // the female is another animal
+        if (a.label == "Lion Male (polyperfect)") { EXPECT_TRUE(a.moreClips.empty()); } // the female is another animal
         if (a.label == "Fox (MalberS)") {
             EXPECT_EQ(a.model.filename(), "Fox.FBX"); // not the 4x4 or the corgi
             std::vector<std::string> clips;
