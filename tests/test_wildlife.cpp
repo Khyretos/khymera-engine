@@ -385,6 +385,6 @@ TEST(Wildlife, NoSpeciesUsesItsClipFileAsItsBody) {
     for (const WildSpeciesDef& d : m.species) {
         EXPECT_FALSE(d.model.empty()) << d.id;
         for (const std::string& c : d.clips) EXPECT_NE(c, d.model) << d.id << ": the model is also one of its clip files";
-        if (d.id == "horse") EXPECT_NE(d.model.find("_Rig.fbx"), std::string::npos) << "the horse's skin is in SKM_Horse_Rig.fbx";
+        if (d.id == "horse") { EXPECT_NE(d.model.find("_Rig.fbx"), std::string::npos) << "the horse's skin is in SKM_Horse_Rig.fbx"; }
     }
 }
