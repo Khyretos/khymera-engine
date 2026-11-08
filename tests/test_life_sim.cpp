@@ -379,7 +379,7 @@ TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
     // Lying still the night through: nobody drifts off the bed, the ground isn't under them.
     step(4.5f);
     for (size_t i = 0; i < life.size(); ++i)
-        if (life.residents()[i].home == cottageAt && isOneOf(spotOf(i), cottage.beds)) EXPECT_NEAR(town.walkers()[i].pos.y, 1.8f, 1e-4f);
+        if (life.residents()[i].home == cottageAt && isOneOf(spotOf(i), cottage.beds)) { EXPECT_NEAR(town.walkers()[i].pos.y, 1.8f, 1e-4f); }
 
     // 21:00: the cafe's evening staff behind the counter, the cottage's people home on the couch or in bed.
     step(21.0f);
@@ -518,8 +518,9 @@ TEST(LifeSim, TheCrowdDemosTownComesToLife) {
         EXPECT_LT(p.node, d.layout.map.nodes.size());
     }
     for (size_t k = 0; k < kinds.size(); ++k)
-        if (static_cast<kke::LifePlaceKind>(k) != kke::LifePlaceKind::Farm) // the wild edge's (CrowdDemoModule::addEdgeLife)
+        if (static_cast<kke::LifePlaceKind>(k) != kke::LifePlaceKind::Farm) { // the wild edge's (CrowdDemoModule::addEdgeLife)
             EXPECT_GT(kinds[k], 0) << kke::lifePlaceKindName(static_cast<kke::LifePlaceKind>(k));
+        }
     int homesRoom = 0;
     for (const kke::LifePlace& p : d.life.places()) homesRoom += p.homes;
     EXPECT_GT(homesRoom, 1000); // households: most of 3000 people live in town

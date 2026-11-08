@@ -3106,7 +3106,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:231"
+      "engine/src/ScriptBreakables.cpp:330"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3215,7 +3215,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:92",
+      "engine/src/ScriptBreakables.cpp:191",
       "engine/src/modules/ScriptBindings.cpp:606"
      ],
      "stability": "stable",
@@ -3258,7 +3258,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:142",
+      "engine/src/ScriptBreakables.cpp:241",
       "engine/src/modules/ScriptBindings.cpp:687"
      ],
      "stability": "stable",
@@ -3283,7 +3283,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:150",
+      "engine/src/ScriptBreakables.cpp:249",
       "engine/src/modules/ScriptBindings.cpp:695"
      ],
      "stability": "stable"
@@ -3311,7 +3311,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:146",
+      "engine/src/ScriptBreakables.cpp:245",
       "engine/src/modules/ScriptBindings.cpp:691"
      ],
      "stability": "stable",
@@ -3346,7 +3346,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:138",
+      "engine/src/ScriptBreakables.cpp:237",
       "engine/src/modules/ScriptBindings.cpp:679"
      ],
      "stability": "stable",
@@ -3383,7 +3383,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:225"
+      "engine/src/ScriptBreakables.cpp:324"
      ],
      "stability": "experimental",
      "errors": [
@@ -3473,7 +3473,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:155"
+      "engine/src/ScriptBreakables.cpp:254"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -3511,7 +3511,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:217"
+      "engine/src/ScriptBreakables.cpp:316"
      ],
      "stability": "experimental",
      "errors": [
@@ -5379,7 +5379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:174"
+      "engine/src/modules/EditorModule.cpp:178"
      ],
      "stability": "stable",
      "examples": [
@@ -5443,7 +5443,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:155"
+      "engine/src/modules/EditorModule.cpp:159"
      ],
      "stability": "stable",
      "errors": [
@@ -5511,7 +5511,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:135"
+      "engine/src/modules/EditorModule.cpp:139"
      ],
      "stability": "stable",
      "errors": [
@@ -5542,7 +5542,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:105"
+      "engine/src/modules/EditorModule.cpp:109"
      ],
      "stability": "stable"
     },
@@ -5606,7 +5606,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:111"
+      "engine/src/modules/EditorModule.cpp:115"
      ],
      "stability": "stable",
      "errors": [
@@ -5637,7 +5637,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:173"
+      "engine/src/modules/EditorModule.cpp:177"
      ],
      "stability": "stable",
      "examples": [
@@ -5669,7 +5669,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:176"
+      "engine/src/modules/EditorModule.cpp:180"
      ],
      "stability": "stable",
      "examples": [
@@ -5696,7 +5696,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:172"
+      "engine/src/modules/EditorModule.cpp:176"
      ],
      "stability": "stable",
      "examples": [
@@ -15572,7 +15572,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15600,7 +15600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15628,7 +15628,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15656,7 +15656,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15684,7 +15684,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable",
      "examples": [
@@ -15726,7 +15726,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:356"
+      "engine/src/ScriptWeather.cpp:357"
      ],
      "stability": "stable",
      "example": "sky.life{meteors = 15, milkyWay = 1.5, cloudVolume = 1}",
@@ -15765,7 +15765,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15793,7 +15793,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15821,7 +15821,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     },
@@ -15849,7 +15849,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:338"
+      "engine/src/ScriptWeather.cpp:339"
      ],
      "stability": "stable"
     }
@@ -21708,7 +21708,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:210"
+      "engine/src/ScriptWeather.cpp:211"
      ],
      "stability": "stable"
     },
@@ -21736,7 +21736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:323"
+      "engine/src/ScriptWeather.cpp:324"
      ],
      "stability": "stable",
      "errors": [
@@ -21785,7 +21785,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:234"
+      "engine/src/ScriptWeather.cpp:235"
      ],
      "stability": "stable",
      "example": "weather.config{transitions = {clear = {partly_cloudy = 3, fog = 1}, fog = {clear = 1}}}"
@@ -21807,7 +21807,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:206"
+      "engine/src/ScriptWeather.cpp:207"
      ],
      "stability": "stable"
     },
@@ -21923,7 +21923,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:224"
+      "engine/src/ScriptWeather.cpp:225"
      ],
      "stability": "stable",
      "example": "weather.define{name = \"sandstorm\", fog = 0.8, wind = 20, gust = 0.6, saturation = 0.6, temperature = 38}"
@@ -21951,7 +21951,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:272"
+      "engine/src/ScriptWeather.cpp:273"
      ],
      "stability": "stable",
      "example": "weather.ground(1, 0)"
@@ -21973,7 +21973,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:384"
+      "engine/src/ScriptWeather.cpp:385"
      ],
      "stability": "stable"
     },
@@ -22001,7 +22001,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:316"
+      "engine/src/ScriptWeather.cpp:317"
      ],
      "stability": "stable",
      "errors": [
@@ -22038,7 +22038,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:242"
+      "engine/src/ScriptWeather.cpp:243"
      ],
      "stability": "stable",
      "example": "weather.random(300, 900, 60)"
@@ -22077,7 +22077,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:194"
+      "engine/src/ScriptWeather.cpp:195"
      ],
      "stability": "stable",
      "example": "weather.set(\"storm\", 60)",
@@ -22111,7 +22111,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:202"
+      "engine/src/ScriptWeather.cpp:203"
      ],
      "stability": "stable"
     },
@@ -22132,7 +22132,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:277"
+      "engine/src/ScriptWeather.cpp:278"
      ],
      "stability": "stable",
      "example": "if weather.state().wetness > 0.5 then play.say(\"Soaked again.\") end"
@@ -22148,7 +22148,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:390"
+      "engine/src/ScriptWeather.cpp:391"
      ],
      "stability": "stable"
     },
@@ -22176,7 +22176,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:322"
+      "engine/src/ScriptWeather.cpp:323"
      ],
      "stability": "stable",
      "errors": [
@@ -22201,7 +22201,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:261"
+      "engine/src/ScriptWeather.cpp:262"
      ],
      "stability": "stable",
      "errors": [
@@ -22225,7 +22225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:214"
+      "engine/src/ScriptWeather.cpp:215"
      ],
      "stability": "stable"
     },
@@ -22246,7 +22246,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWeather.cpp:254"
+      "engine/src/ScriptWeather.cpp:255"
      ],
      "stability": "stable",
      "errors": [
