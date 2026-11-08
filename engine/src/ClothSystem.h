@@ -246,6 +246,7 @@ private:
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
     void heatPatches(Cloth& c); // after a pass: what it moved makes its patches busy, the rest cool down
     uint32_t m_calm = 1u << 20; // updates in a row in which the pass undid no crossing
+    uint32_t m_calmNeeded = 30; // updates of m_calm before sub-steps stop (kCalmUpdates; longer where layers cross again at once)
     bool m_undid = false;      // this update's passes undid a crossing
     bool m_touched = false;    // this update's passes found any contact at all
     void setIterations();

@@ -527,7 +527,21 @@ void RigidWorld::addVelocity(BodyId body, const glm::vec3& dv) {
     m->bodies().AddLinearVelocity(id, toJ(dv));
 }
 void RigidWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
-    m->bodies().MoveKinematic(JPH::BodyID(body), toJR(position), toJ(glm::normalize(rotation)), dt);
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    // Told to stay where it is (a mannequin's arms that have come down,
+    // moved every frame anyway): stopped, not moved, so it can fall asleep.
+    // Moved by zero, Jolt woke it and so everything it touches: a shirt on
+    // it was woken the update after it fell asleep, again and again.
+    JPH::RVec3 at;
+    JPH::Quat turn;
+    m->bodies().GetPositionAndRotation(id, at, turn);
+    const JPH::Quat to = toJ(glm::normalize(rotation));
+    if ((at - toJR(position)).LengthSq() < 1e-14 && std::abs(std::abs(turn.Dot(to)) - 1.0f) < 1e-7f) {
+        m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+        return;
+    }
+    m->bodies().MoveKinematic(id, toJR(position), to, dt);
 }
 void RigidWorld::setMotion(BodyId body, Motion motion) {
     JPH::BodyID id(body);

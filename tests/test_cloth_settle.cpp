@@ -172,6 +172,7 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
     kke::RigidWorld::Settings st;
     st.threads = 0;
     kke::RigidWorld w(st);
+    if (const char* e = std::getenv("KKE_SHIRT_SUB")) w.setClothSubsteps(std::atoi(e));
     const float shoulderY = 1.40f, pivot = std::getenv("KKE_SHIRT_PIVOT") ? float(std::atof(std::getenv("KKE_SHIRT_PIVOT"))) : 0.17f, armLength = 0.5f;
     auto capsule = [&](float r, float half) {
         kke::RigidWorld::BodyDesc b;
@@ -229,6 +230,19 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
             const kke::ClothStats s = w.clothStats(id);
             std::printf("    v %.4f %.4f %.4f contacts %u undone %u\n", double(v.x), double(v.y), double(v.z), s.selfContacts, s.crossingsUndone);
         }
+        if (std::getenv("KKE_SHIRT_STEPS") && i >= total - (std::getenv("KKE_SHIRT_STEPS")[0] == 'L' ? 900 : 90)) {
+            static std::vector<glm::vec3> last;
+            w.clothPositions(id, p);
+            if (last.size() == p.size()) {
+                float best = 0.0f;
+                size_t at = 0;
+                for (size_t k = 0; k < p.size(); ++k)
+                    if (glm::length(p[k] - last[k]) > best) { best = glm::length(p[k] - last[k]); at = k; }
+                const kke::ClothStats s = w.clothStats(id);
+                std::printf("    step %d fastest v%zu %.0f mm/s at %.3f %.3f %.3f contacts %u undone %u asleep %d\n", i, at, double(best * 60000.0f), double(p[at].x), double(p[at].y), double(p[at].z), s.selfContacts, s.crossingsUndone, int(s.sleeping));
+            }
+            last = p;
+        }
         if (i < total - 2 * 60) continue;
         const kke::ClothStats s = w.clothStats(id);
         contacts += s.selfContacts;
@@ -258,6 +272,9 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
     const int through = selfCrossings(d.mesh, p, &creases);
     // Tangles (not creases) are what shows: none expected.
     EXPECT_LE(through - creases, 2) << "the shirt is tangled";
+    // The arms keep being "moved" to where they are every step, as a game
+    // does: that must not keep waking it (RigidWorld::moveKinematic).
+    EXPECT_TRUE(w.clothStats(id).sleeping) << "the shirt should come to rest";
     std::printf("shirt, arms down, last 2 s: untangled %.2f a step, contacts %.0f, crossings undone %.2f a step, mean speed %.1f mm/s, %d edges through itself (%d of them creases), asleep %s\n", untangled / n, contacts / n,
                 undone / n, 1000.0 * speed / (n - 1), through, creases, w.clothStats(id).sleeping ? "yes" : "no");
 }

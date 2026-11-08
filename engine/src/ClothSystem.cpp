@@ -56,6 +56,8 @@ constexpr float kFlatEnough = 1.5f;
 // at a time: fixed all at once afterwards, the solver springs back from
 // the fix and the layers work their way through each other.
 constexpr uint32_t kCalmUpdates = 30; // updates with no crossing undone before sub-steps stop
+constexpr uint32_t kRecrossWithin = 8; // updates after the sub-steps stop in which a crossing again keeps them on longer
+constexpr uint32_t kCalmMost = 1920;   // updates: the longest that can be (32 s)
 // A cloth under Full protection is put to sleep once it has stayed put
 // for a second: over each half second, on average it moved less than
 // kSettledMean and no vertex more than kSettledMost (net, so a vertex
@@ -2184,9 +2186,9 @@ int ClothSystem::beginStep() {
         c.stats.untangled = 0;
     }
     m_touched = false;
-    const int sub = m_calm < kCalmUpdates ? m_substeps : 1;
+    const int sub = m_calm < m_calmNeeded ? m_substeps : 1;
     if (sub != m_sub) {
-        m_sub = sub;
+            m_sub = sub;
         setIterations();
     }
     return m_sub;
@@ -2229,7 +2231,14 @@ void ClothSystem::endStep() {
         // Once nothing touches anything (a sheet thrown up again, a cape
         // swinging free) there is nothing to press layers together: no
         // need to wait the half second out in sub-steps.
-        m_calm = m_undid ? 0u : !m_touched ? std::max(m_calm, kCalmUpdates) : std::min(m_calm + 1u, 1u << 20);
+        // Layers that cross again as soon as the sub-steps stop (a shirt's
+        // armpit, pinched between arm and side) were put back with a jolt
+        // every half second, and the whole shirt shook from it: each time
+        // that happens the sub-steps stay on twice as long, up to half a
+        // minute, and back to kCalmUpdates once all has been quiet that long.
+        if (m_undid && m_sub == 1 && m_calm < m_calmNeeded + kRecrossWithin) m_calmNeeded = std::min(m_calmNeeded * 2u, kCalmMost);
+        else if (m_calm >= m_calmNeeded + kCalmMost) m_calmNeeded = kCalmUpdates;
+        m_calm = m_undid ? 0u : !m_touched ? std::max(m_calm, m_calmNeeded) : std::min(m_calm + 1u, 1u << 20);
         m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
     m_lastMs = m_stepMs;

@@ -215,6 +215,17 @@ sharp crease at the mesh's resolution, not a tangle: pushed out, it folds
 back again. `KKE_CLOTH_UNTANGLE_CREASES=1` undoes those too, and
 `KKE_CLOTH_UNTANGLE=0` turns untangling off.
 
+Layers that cross again as soon as the sub-steps stop (a shirt's armpit,
+pinched between the arm and the side) used to get snapped back every half
+second, which shook the whole shirt. Each time that happens, the sub-steps
+now stay on twice as long, up to 32 s.
+
+A body held still by `moveKinematic` (a game "moving" a mannequin's arm to
+where it already is, every frame) is stopped rather than moved, so it and
+the cloth on it can fall asleep. Moving it by zero woke everything it
+touched, so a worn shirt woke the update after it fell asleep and flicked
+its hem.
+
 Once a cloth is nearly at rest with no wind on it, it loses a little speed
 every update (calm damping), so it stops within a few seconds. A gust or a
 hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
