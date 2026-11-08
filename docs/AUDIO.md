@@ -81,7 +81,9 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
 - **Try it:** `KKE_AUDIO_TOUR=1 ./kke_demo` plays every material in turn,
   walking around you (front, right, back, left). The Audio panel (F1) has
   volumes per category, "hear each material" buttons, and the visualizer
-  settings. `KKE_AUDIO=off` disables the output device.
+  settings. `KKE_AUDIO=off` disables the output device. A run with a fixed
+  frame time (`KKE_FIXED_DT`) is silent too, so sound follows the game's
+  clock; `KKE_AUDIO=on` opens the device anyway.
 - **The audio demo** (`./audio_demo`): ten stations side by side, one
   per case: open field, small stone room, great hall, padded room, the
   same knock behind wood, glass and stone, a sound round through a door,

@@ -5,6 +5,7 @@
 
 #include "kke/Application.h"
 #include "kke/AudioDiffraction.h"
+#include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
@@ -87,6 +88,13 @@ void routeAlsaMessages() {
 #endif
 } // namespace
 
+bool AudioModule::wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv) {
+    const auto is = [audioEnv](const char* v) { return audioEnv && std::strcmp(audioEnv, v) == 0; };
+    if (!openDevice || is("off") || is("0")) return false;
+    if (is("on") || is("1")) return true;
+    return !(fixedDtEnv && *fixedDtEnv);
+}
+
 AudioModule::AudioModule() : AudioModule(Settings{}) {}
 AudioModule::AudioModule(const Settings& s) : settings(s) {}
 AudioModule::~AudioModule() {
@@ -132,8 +140,10 @@ void AudioModule::init(Application& app) {
     m_bank = std::make_unique<ImpactBank>(m_materials, settings.sampleRate);
     auto log = log::get(name());
 
-    const char* env = std::getenv("KKE_AUDIO");
-    const bool wantDevice = settings.openDevice && !(env && (std::strcmp(env, "off") == 0 || std::strcmp(env, "0") == 0));
+    const char* fixedDt = dev::env("KKE_FIXED_DT");
+    const bool wantDevice = wantsDevice(settings.openDevice, std::getenv("KKE_AUDIO"), fixedDt);
+    if (settings.openDevice && !wantDevice && fixedDt && *fixedDt)
+        log->info("Fixed frame time: no output device, sound follows the game clock (KKE_AUDIO=on to hear it anyway)");
     if (wantDevice) {
 #if defined(__linux__)
         routeAlsaMessages();

@@ -123,6 +123,21 @@ TEST(AudioMixer, OcclusionMuffles) {
     EXPECT_LT(walled, clear * 0.3 * 0.3 * 0.5); // gain^2 would be 0.09; the filter takes at least half again
 }
 
+// A run with a fixed frame time (KKE_FIXED_DT) mixes on the game clock:
+// with a sound card open, the music's bars ran on real time, so a recipe
+// drawn faster than real time quit before its "tense" segment began.
+TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
+    EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, nullptr));
+    EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, ""));
+    EXPECT_FALSE(AudioModule::wantsDevice(true, nullptr, "60"));
+    EXPECT_TRUE(AudioModule::wantsDevice(true, "on", "60"));
+    EXPECT_TRUE(AudioModule::wantsDevice(true, "1", "60"));
+    EXPECT_FALSE(AudioModule::wantsDevice(true, "off", nullptr));
+    EXPECT_FALSE(AudioModule::wantsDevice(true, "0", nullptr));
+    EXPECT_FALSE(AudioModule::wantsDevice(false, "on", nullptr)); // a game that never wants a device
+    EXPECT_FALSE(AudioModule::wantsDevice(false, nullptr, nullptr));
+}
+
 // The settings menu's volumes reach the mixer (they used to be stored
 // and never applied).
 TEST(AudioModule, PlayerVolumesSetMixerGains) {

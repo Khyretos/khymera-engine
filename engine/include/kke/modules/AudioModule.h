@@ -46,7 +46,7 @@ public:
     struct Settings {
         int sampleRate = 48000;
         int maxVoices = 32;
-        bool openDevice = true;          // false (or KKE_AUDIO=off): always silent mode
+        bool openDevice = true;          // false (or KKE_AUDIO=off): always silent mode (see wantsDevice)
         float impactThreshold = 0.8f;    // m/s: slower contacts make no sound
         float impactFullSpeed = 9.0f;    // m/s: loudest impact
         int maxImpactsPerFrame = 8;      // strongest first
@@ -99,6 +99,13 @@ public:
     SpatialMode spatialMode() const { return settings.spatial; }
     // Whether this build has an HRTF backend (Steam Audio) at all.
     static bool hrtfAvailable();
+    // Whether to open the output device. Never without openDevice or with
+    // KKE_AUDIO (audioEnv) "off"/"0"; "on"/"1" does; otherwise a fixed frame time
+    // (KKE_FIXED_DT, fixedDtEnv) keeps the run silent, so sound plays on
+    // the game's clock and not the sound card's: music bars, stingers and
+    // the end of a sound land in the same frame on every machine, however
+    // much faster or slower than real time the frames are drawn.
+    static bool wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv);
     AudioMaterialTable& materials() { return m_materials; }
     ImpactBank& impacts() { return *m_bank; }
     bool deviceRunning() const { return m_deviceRunning; }
