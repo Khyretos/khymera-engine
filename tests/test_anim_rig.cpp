@@ -65,7 +65,7 @@ ModelData arms() {
 
 Pose restPose(const ModelData& m) { return kke::AnimationSet(m).restPose(); }
 
-glm::vec3 pos(const ModelData& m, const Pose& p, int b) { return glm::vec3(kke::poseToModel(m, p)[b][3]); }
+glm::vec3 pos(const ModelData& m, const Pose& p, int b) { return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(b)][3]); }
 
 } // namespace
 
@@ -150,7 +150,7 @@ TEST(AnimRig, FeetTiltWithTheSlope) {
         }
         const std::vector<glm::mat4> before = kke::poseToModel(m, restPose(m));
         const std::vector<glm::mat4> after = kke::poseToModel(m, p);
-        const glm::quat delta = glm::quat_cast(glm::mat3(after[l.end])) * glm::inverse(glm::quat_cast(glm::mat3(before[l.end])));
+        const glm::quat delta = glm::quat_cast(glm::mat3(after[static_cast<size_t>(l.end)])) * glm::inverse(glm::quat_cast(glm::mat3(before[static_cast<size_t>(l.end)])));
         const glm::vec3 footUp = delta * glm::vec3(0, 1, 0);
         const float expected = std::min(slope, 30.0f);
         EXPECT_NEAR(glm::degrees(std::acos(glm::clamp(footUp.y, -1.0f, 1.0f))), expected, 1.0f) << "slope " << slope;
@@ -299,7 +299,7 @@ TEST(AnimRig, SyntyDogWalkPlaysInPlaceIfInstalled) {
         const kke::ModelAnimation& a = m.animations.front();
         auto worldOf = [&](const std::vector<glm::mat4>& locals) {
             std::vector<glm::mat4> w(m.bones.size());
-            for (size_t b = 0; b < m.bones.size(); ++b) w[b] = m.bones[b].parent >= 0 ? w[m.bones[b].parent] * locals[b] : locals[b];
+            for (size_t b = 0; b < m.bones.size(); ++b) w[b] = m.bones[b].parent >= 0 ? w[static_cast<size_t>(m.bones[b].parent)] * locals[b] : locals[b];
             return w;
         };
         const auto first = worldOf(a.frames.front()), last = worldOf(a.frames.back());
@@ -316,7 +316,7 @@ TEST(AnimRig, SyntyDogWalkPlaysInPlaceIfInstalled) {
     ASSERT_FALSE(raw.animations.empty());
     o.clipsInPlace = true;
     const ModelData inPlace = kke::loadModel(clip.string(), o);
-    std::printf("dog walk: travels %.3f m as authored, %.3f m in place\n", maxTravel(raw), maxTravel(inPlace));
+    std::printf("dog walk: travels %.3f m as authored, %.3f m in place\n", static_cast<double>(maxTravel(raw)), static_cast<double>(maxTravel(inPlace)));
     EXPECT_LT(maxTravel(inPlace), 0.03f);
 }
 
@@ -492,7 +492,7 @@ std::vector<glm::mat4> chain(const ModelData& m, const std::vector<glm::mat4>& l
     return w;
 }
 
-glm::vec3 between(const std::vector<glm::mat4>& w, int from, int to) { return glm::normalize(glm::vec3(w[to][3]) - glm::vec3(w[from][3])); }
+glm::vec3 between(const std::vector<glm::mat4>& w, int from, int to) { return glm::normalize(glm::vec3(w[static_cast<size_t>(to)][3]) - glm::vec3(w[static_cast<size_t>(from)][3])); }
 
 } // namespace
 
@@ -662,7 +662,7 @@ TEST(AnimRig, RootMotionPlaysInPlaceAndReportsTravel) {
     walk.name = "Walk";
     walk.duration = 1.0f;
     walk.sampleRate = 30.0f;
-    for (int f = 0; f <= 30; ++f) walk.frames.push_back({ at(0, 0, 1.5f * f / 30.0f) }); // 1.5 m per cycle
+    for (int f = 0; f <= 30; ++f) walk.frames.push_back({ at(0, 0, 1.5f * static_cast<float>(f) / 30.0f) }); // 1.5 m per cycle
     m.animations.push_back(walk);
     kke::AnimationSet set(m);
     set.extractRootMotion(m, 0);
@@ -779,9 +779,9 @@ TEST(AnimRig, HumanArmElbowOnlyBendsForward) {
                     goal.elbowToward = hint;
                     kke::solveHumanArm(m, p, arm, goal);
                     const std::vector<glm::mat4> w = kke::poseToModel(m, p);
-                    const glm::vec3 s = glm::vec3(w[r.upper][3]), e = glm::vec3(w[r.lower][3]), h = glm::vec3(w[r.end][3]);
+                    const glm::vec3 s = glm::vec3(w[static_cast<size_t>(r.upper)][3]), e = glm::vec3(w[static_cast<size_t>(r.lower)][3]), h = glm::vec3(w[static_cast<size_t>(r.end)][3]);
                     // The hinge as the upper arm carries it: the forearm turns about it the positive (forward) way.
-                    const glm::vec3 hinge = glm::normalize(glm::mat3(w[r.upper]) * arm.upperHinge);
+                    const glm::vec3 hinge = glm::normalize(glm::mat3(w[static_cast<size_t>(r.upper)]) * arm.upperHinge);
                     const float bend = glm::dot(glm::cross(glm::normalize(e - s), glm::normalize(h - e)), hinge);
                     EXPECT_GE(bend, -1e-3f) << "yaw " << yaw << " pitch " << pitch << " reach " << reach;
                     // The elbow is a hinge: the forearm stays in the plane the hinge allows.

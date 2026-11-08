@@ -120,7 +120,7 @@ void RollbackFightModule::updateHud() {
     if (link && link->stats() && link->phase() == kke::net::RollbackLink::Phase::Playing) {
         const kke::RollbackStats& st = *link->stats();
         char line[200];
-        std::snprintf(line, sizeof line, "%.0f ms  ·  rollbacks %llu (deepest %d frames)  ·  waited %llu  ·  watching %d", link->rttMs(),
+        std::snprintf(line, sizeof line, "%.0f ms  ·  rollbacks %llu (deepest %d frames)  ·  waited %llu  ·  watching %d", static_cast<double>(link->rttMs()),
                       static_cast<unsigned long long>(st.rollbacks), st.maxRollbackDepth, static_cast<unsigned long long>(st.stalls + link->skippedTicks()),
                       link->spectators());
         net = line;

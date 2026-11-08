@@ -160,7 +160,7 @@ SoundBuffer synthesizeImpact(const AudioMaterial& m, const ImpactParams& p, int 
     const double nyquistGuard = 0.45 * double(sampleRate);
     float amp = 1.0f;
     for (size_t i = 0; i < m.modeRatios.size(); ++i, amp *= bright) {
-        const double f = double(m.baseFrequency) / double(size) * double(m.modeRatios[i]) * (1.0 + 0.03 * rng.signedUnit());
+        const double f = double(m.baseFrequency) / double(size) * double(m.modeRatios[i]) * (1.0 + 0.03 * static_cast<double>(rng.signedUnit()));
         const float a = amp * (1.0f + 0.25f * rng.signedUnit());
         const float phase = rng.unit() * glm::two_pi<float>();
         if (f >= nyquistGuard || f <= 0.0) continue;
@@ -169,9 +169,9 @@ SoundBuffer synthesizeImpact(const AudioMaterial& m, const ImpactParams& p, int 
         // Recursive sine oscillator: one multiply-add per sample instead of
         // a sin() call. y[k] = 2cos(w) y[k-1] - y[k-2].
         const double c = 2.0 * std::cos(w);
-        double y1 = std::sin(phase - w), y2 = std::sin(phase - 2.0 * w);
+        double y1 = std::sin(static_cast<double>(phase) - w), y2 = std::sin(static_cast<double>(phase) - 2.0 * w);
         const double envStep = std::exp(-double(ln1000) / (double(decayI) * double(sampleRate)));
-        double env = a;
+        double env = static_cast<double>(a);
         for (size_t k = 0; k < n && env > 1e-5; ++k) {
             const double y = c * y1 - y2;
             y2 = y1;

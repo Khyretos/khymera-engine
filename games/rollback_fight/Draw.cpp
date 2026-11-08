@@ -64,8 +64,8 @@ struct Pose {
 float progress(const Fighter& f, const AttackInfo& a) {
     // 0 at the start, 1 when the attack is fully out, back to 0 by the end of the recovery
     const float t = static_cast<float>(f.actionFrame);
-    if (t < a.startup) return t / static_cast<float>(a.startup);
-    if (t < a.startup + a.active) return 1.0f;
+    if (t < static_cast<float>(a.startup)) return t / static_cast<float>(a.startup);
+    if (t < static_cast<float>(a.startup + a.active)) return 1.0f;
     return std::max(0.0f, 1.0f - (t - static_cast<float>(a.startup + a.active)) / static_cast<float>(a.recovery));
 }
 

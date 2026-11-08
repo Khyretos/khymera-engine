@@ -133,7 +133,7 @@ TEST_F(RmlDataBinding, ShrinkingListByOneLogsNothing) {
     std::vector<Toast> five(5, Toast{ "x", "loot" });
     set(five);
     for (int n = 4; n >= 0; --n) {
-        set(std::vector<Toast>(n, Toast{ "x", "warn" }));
+        set(std::vector<Toast>(static_cast<size_t>(n), Toast{ "x", "warn" }));
         EXPECT_EQ(rows("toast"), n);
     }
 }

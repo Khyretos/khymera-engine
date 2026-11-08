@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
         }
         bytesIn += plain.size();
     }
-    std::printf("kke_cook: %zu file(s), %.1f MB, cooked into %s%s\n", files.size() - static_cast<size_t>(failed), bytesIn / (1024.0 * 1024.0),
+    std::printf("kke_cook: %zu file(s), %.1f MB, cooked into %s%s\n", files.size() - static_cast<size_t>(failed), static_cast<double>(bytesIn) / (1024.0 * 1024.0),
                 out.string().c_str(), failed ? " (some failed, see above)" : "");
     return failed ? 1 : 0;
 }

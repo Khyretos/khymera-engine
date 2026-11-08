@@ -374,7 +374,7 @@ MpmWater::GpuCheck MpmWater::checkGpuStep(float dt) {
     for (size_t p = 0; p < m_x.size(); ++p) {
         const float d = glm::length(m_x[p] - cpu[p]);
         check.maxDifference = std::max(check.maxDifference, d);
-        sum += d;
+        sum += static_cast<double>(d);
     }
     check.meanDifference = static_cast<float>(sum / double(m_x.size()));
     if (m_params.thermal)

@@ -213,7 +213,7 @@ LongAxis findLongAxis(const std::vector<glm::vec3>& points) {
         if (end < 0) continue;
         glm::vec3 off = p - center;
         off[a] = 0.0f;
-        wide[end] += glm::length(off);
+        wide[end] += static_cast<double>(glm::length(off));
         ++count[end];
     }
     const double w0 = count[0] ? wide[0] / count[0] : 0.0, w1 = count[1] ? wide[1] / count[1] : 0.0;

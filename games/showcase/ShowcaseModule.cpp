@@ -307,7 +307,7 @@ void ShowcaseModule::buildLevel() {
     wallWithGate(layout::kGateEast.y, false, 30.0f);
     // Stairs up to a 2 m platform (0.25 m steps: the controller climbs them).
     for (int s = 0; s < 8; ++s)
-        addStaticBox({ { -8.0f, 0.125f + s * 0.25f, -2.0f - s * 0.4f }, { 1.5f, 0.125f + s * 0.25f, 0.2f }, accent }, v, idx);
+        addStaticBox({ { -8.0f, 0.125f + static_cast<float>(s) * 0.25f, -2.0f - static_cast<float>(s) * 0.4f }, { 1.5f, 0.125f + static_cast<float>(s) * 0.25f, 0.2f }, accent }, v, idx);
     addStaticBox({ { -8.0f, 1.0f, -7.0f }, { 3.0f, 1.0f, 2.0f }, wall }, v, idx);
     // A ramp (about 20 degrees) down the other side.
     {
@@ -334,7 +334,7 @@ void ShowcaseModule::buildLevel() {
         m_rigid->world().add(d);
     }
     // Pillars to walk around and hide the camera behind (spring arm).
-    for (int k = 0; k < 4; ++k) addStaticBox({ { -14.0f + k * 2.5f, 1.5f, -14.0f }, { 0.4f, 1.5f, 0.4f }, wall }, v, idx);
+    for (int k = 0; k < 4; ++k) addStaticBox({ { -14.0f + static_cast<float>(k) * 2.5f, 1.5f, -14.0f }, { 0.4f, 1.5f, 0.4f }, wall }, v, idx);
     // A low roof (1.2 m clearance) on corner posts: crouch (C) to get under.
     addStaticBox({ { 10.0f, 1.35f, 6.0f }, { 1.5f, 0.15f, 1.5f }, accent }, v, idx);
     for (glm::vec2 c : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
@@ -469,13 +469,13 @@ void ShowcaseModule::visitScene(size_t index) {
     }
     if (e.file.hasAmbient) m_ambient = std::max({ e.file.ambient.r, e.file.ambient.g, e.file.ambient.b });
     for (int i = 0; i < 2; ++i) {
-        kke::Light& l = m_app->lighting().lights[2 + i];
+        kke::Light& l = m_app->lighting().lights[static_cast<size_t>(2 + i)];
         l.enabled = i < static_cast<int>(e.file.lights.size());
         if (!l.enabled) continue;
         l.isDirectional = false;
-        l.position = e.origin + e.file.lights[i].position;
-        l.color = e.file.lights[i].color;
-        l.intensity = e.file.lights[i].intensity;
+        l.position = e.origin + e.file.lights[static_cast<size_t>(i)].position;
+        l.color = e.file.lights[static_cast<size_t>(i)].color;
+        l.intensity = e.file.lights[static_cast<size_t>(i)].intensity;
         l.castsShadows = true; // a scene's lamps cast shadows (ENG-G04)
     }
     m_status = e.file.name + (e.loaded.missing.empty() ? std::string() : " (" + std::to_string(e.loaded.missing.size()) + " assets missing: install its packs)");
@@ -492,7 +492,7 @@ void ShowcaseModule::spawnCrates() {
             kke::RigidWorld::BodyDesc d;
             d.halfExtents = glm::vec3(0.3f);
             d.density = 250.0f; // wood
-            d.position = glm::vec3(4.0f + (k + row * 0.5f) * 0.62f, 0.3f + row * 0.6f, -3.0f);
+            d.position = glm::vec3(4.0f + (static_cast<float>(k) + static_cast<float>(row) * 0.5f) * 0.62f, 0.3f + static_cast<float>(row) * 0.6f, -3.0f);
             d.material = 2;
             m_crates.push_back({ m_rigid->world().add(d), d.halfExtents, n++ % 2 });
         }
@@ -500,7 +500,7 @@ void ShowcaseModule::spawnCrates() {
         kke::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(0.6f);
         d.density = 60.0f;
-        d.position = glm::vec3(-2.0f + k * 1.6f, 0.6f, 10.0f);
+        d.position = glm::vec3(-2.0f + static_cast<float>(k) * 1.6f, 0.6f, 10.0f);
         m_crates.push_back({ m_rigid->world().add(d), d.halfExtents, 2 });
     }
     spawnPoolFloaters(n);
@@ -1554,7 +1554,7 @@ void ShowcaseModule::batchCrates() {
     v.clear();
     i.clear();
     const kke::RigidWorld& w = m_rigid->world();
-    for (const Crate& c : m_crates) appendBox(w.transform(c.body), c.half, m_cubeColors[c.cube], v, i);
+    for (const Crate& c : m_crates) appendBox(w.transform(c.body), c.half, m_cubeColors[static_cast<size_t>(c.cube)], v, i);
     m_crateBatchIndices = i.size();
     if (!i.empty()) m_crateBatch->upload(v, i);
 }
@@ -1634,18 +1634,18 @@ void ShowcaseModule::renderUi() {
     ImGui::SetNextWindowCollapsed(narrow, ImGuiCond_FirstUseEver);
     ImGui::Begin("KKE Showcase");
     ImGui::TextWrapped("%s", m_status.c_str());
-    ImGui::Text("%.0f FPS", m_fps);
+    ImGui::Text("%.0f FPS", static_cast<double>(m_fps));
     kke::RigidWorld& w = m_rigid->world();
     const kke::Locomotion::State ls = m_loco->state();
     // Measured: scripted moves (wall run, vault) have no physics velocity.
-    ImGui::Text("Speed %.1f m/s  %s", m_loco->groundSpeed(),
+    ImGui::Text("Speed %.1f m/s  %s", static_cast<double>(m_loco->groundSpeed()),
                 ls == kke::Locomotion::State::Hang      ? "hanging"
                 : ls == kke::Locomotion::State::Leap    ? "leaping"
                 : ls == kke::Locomotion::State::WallRun ? "wall running"
                 : w.characterOnGround(m_player)         ? "on ground"
                                                         : "in the air");
     const glm::vec3 feet = w.characterPosition(m_player);
-    ImGui::Text("At %.1f %.1f %.1f, %s (%.1f m)", feet.x, feet.y, feet.z, m_crouch ? "crouched" : "standing", w.characterHeight(m_player));
+    ImGui::Text("At %.1f %.1f %.1f, %s (%.1f m)", static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z), m_crouch ? "crouched" : "standing", static_cast<double>(w.characterHeight(m_player)));
     if (m_wantCrouch != m_crouch) ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "No room to stand up");
     ImGui::Text("Rigid bodies %zu (%zu awake), %.2f ms", w.bodyCount(), w.activeBodyCount(), w.lastStepMs());
     if (ImGui::CollapsingHeader("Controls", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -1696,8 +1696,8 @@ void ShowcaseModule::renderUi() {
         ImGui::Text("State: %s", kStates[static_cast<int>(m_loco->state())]);
         const kke::Locomotion::Sensor& sensor = m_sprint ? m_loco->settings().sprintSensor : m_loco->settings().walkSensor;
         kke::Locomotion::Obstacle ahead = m_loco->probe(m_loco->facing(), sensor);
-        ImGui::Text("Ahead: %s (%.2f m high, %.2f m deep)", kKinds[static_cast<int>(ahead.kind)], ahead.height,
-                    ahead.depth > 100.0f ? 0.0f : ahead.depth);
+        ImGui::Text("Ahead: %s (%.2f m high, %.2f m deep)", kKinds[static_cast<int>(ahead.kind)], static_cast<double>(ahead.height),
+                    ahead.depth > 100.0f ? static_cast<double>(0.0f) : static_cast<double>(ahead.depth));
         kke::Locomotion::Settings& ms = m_loco->settings();
         ImGui::SliderFloat("Turn rate", &ms.turnRate, 90.0f, 1440.0f, "%.0f deg/s");
         ImGui::SliderFloat("Sprint turn rate", &ms.sprintTurnRate, 90.0f, 1440.0f, "%.0f deg/s");
@@ -1711,7 +1711,7 @@ void ShowcaseModule::renderUi() {
         const kke::ResourceBudget& b = m_app->resourceBudget();
         ImGui::Text("%d worker thread(s) of %u cores, frame cap %s, now %.0f", b.workerThreads, kke::usableCpuCount(),
                     b.frameRateLimit > 0.0f ? std::to_string(static_cast<int>(b.frameRateLimit)).c_str() : "vsync/none",
-                    m_app->effectiveFrameRateLimit());
+                    static_cast<double>(m_app->effectiveFrameRateLimit()));
         if (kke::SettingsModule* sm = m_app->getModule<kke::SettingsModule>()) {
             kke::EngineSettings::Performance& p = sm->settings().performance;
             bool changed = ImGui::Checkbox("Use everything (all cores, no caps)", &p.useEverything);
@@ -1738,7 +1738,7 @@ void ShowcaseModule::renderUi() {
     if (ImGui::CollapsingHeader("Character")) {
         ImGui::Checkbox("Feet on the ground (foot IK)", &m_footIk);
         ImGui::Checkbox("Hands on edges (hand IK)", &m_handIk);
-        ImGui::Text("Lean %.1f degrees", glm::length(m_ik.leanDegrees()));
+        ImGui::Text("Lean %.1f degrees", static_cast<double>(glm::length(m_ik.leanDegrees())));
         scanCatalog();
         const char* current = m_character.empty() ? "UAL mannequin" : m_character.c_str();
         if (ImGui::BeginCombo("Character", current)) {
@@ -1757,7 +1757,7 @@ void ShowcaseModule::renderUi() {
         ImGui::SliderFloat("Ambient", &m_ambient, 0.0f, 1.0f);
     }
     if (m_lava && ImGui::CollapsingHeader("Lava")) {
-        ImGui::Text("Block: %s, %.0f %% left", m_lava->blockName(), m_lava->blockLeft() * 100.0f);
+        ImGui::Text("Block: %s, %.0f %% left", m_lava->blockName(), static_cast<double>(m_lava->blockLeft() * 100.0f));
         ImGui::Text("Liquid: %zu / %zu particles, %.2f ms a step", m_lava->particles(), m_lava->budget(), m_lava->stepMs());
         if (ImGui::Button("Next block")) m_lava->next();
         ImGui::TextDisabled("Runs only while a camera is within 18 m.");

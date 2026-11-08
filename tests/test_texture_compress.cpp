@@ -19,7 +19,7 @@ std::vector<uint8_t> card(uint32_t w, uint32_t h) {
             t[0] = uint8_t(255 * x / (w - 1));
             t[1] = uint8_t(255 * y / (h - 1));
             t[2] = x < w / 2 ? 40 : 220;
-            const float dx = float(x) - w / 2.0f, dy = float(y) - h / 2.0f;
+            const float dx = float(x) - static_cast<float>(w) / 2.0f, dy = float(y) - static_cast<float>(h) / 2.0f;
             t[3] = dx * dx + dy * dy < float(w * w) / 16.0f ? 0 : 255;
         }
     return p;
@@ -29,10 +29,10 @@ double psnr(const uint8_t* a, const uint8_t* b, size_t texels, int channels) {
     double se = 0.0;
     for (size_t i = 0; i < texels; ++i)
         for (int c = 0; c < channels; ++c) {
-            const double d = double(a[i * 4 + c]) - double(b[i * 4 + c]);
+            const double d = double(a[i * 4 + static_cast<size_t>(c)]) - double(b[i * 4 + static_cast<size_t>(c)]);
             se += d * d;
         }
-    const double mse = se / double(texels * channels);
+    const double mse = se / double(texels * static_cast<size_t>(channels));
     return mse == 0.0 ? 99.0 : 10.0 * std::log10(255.0 * 255.0 / mse);
 }
 

@@ -36,7 +36,7 @@ void OceanWaves::setWind(float wind, float dir, float choppiness) {
         w.wavelength = lambda0 * lengthScale[i];
         w.amplitude = w.wavelength / 30.0f * (i == 0 ? 1.0f : 0.8f);
         w.steepness = choppiness;
-        w.phase = i * 1.7f;
+        w.phase = static_cast<float>(i) * 1.7f;
         m_waves.push_back(w);
     }
 }
@@ -80,9 +80,9 @@ glm::vec3 OceanWaves::velocity(const glm::vec2& xz, float t) const {
 void OceanWaves::toGpu(std::vector<glm::vec4>& out) const {
     out.assign(7, glm::vec4(0.0f));
     for (int i = 0; i < kMaxWaves && i < static_cast<int>(m_waves.size()); ++i) {
-        const GerstnerWave& w = m_waves[i];
+        const GerstnerWave& w = m_waves[static_cast<size_t>(i)];
         WaveTerms tw = terms(w, m_waves.size(), speed);
-        out[i] = glm::vec4(w.direction, tw.k, w.amplitude);
+        out[static_cast<size_t>(i)] = glm::vec4(w.direction, tw.k, w.amplitude);
         out[4][i] = tw.q;
         out[5][i] = tw.omega;
         out[6][i] = w.phase;

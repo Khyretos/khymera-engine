@@ -178,18 +178,18 @@ void AnimationSet::takeRootMotion(const ModelData& model, Clip& c) const {
     // The parents' rest transform takes the bone's local travel to model space.
     glm::mat4 parent(1.0f);
     std::vector<int> chain;
-    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
-    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[*it].localRest;
+    for (int p = model.bones[static_cast<size_t>(bone)].parent; p >= 0; p = model.bones[static_cast<size_t>(p)].parent) chain.push_back(p);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[static_cast<size_t>(*it)].localRest;
     const glm::mat4 toLocal = glm::inverse(parent);
     c.root.clear();
     unpack(c);
     if (c.frames.empty()) return;
-    const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][bone].t, 1.0f));
+    const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][static_cast<size_t>(bone)].t, 1.0f));
     for (Pose& f : c.frames) {
-        glm::vec3 p = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
+        glm::vec3 p = glm::vec3(parent * glm::vec4(f[static_cast<size_t>(bone)].t, 1.0f));
         const glm::vec3 travel(p.x - start.x, 0.0f, p.z - start.z);
         c.root.push_back(travel);
-        f[bone].t = glm::vec3(toLocal * glm::vec4(p - travel, 1.0f));
+        f[static_cast<size_t>(bone)].t = glm::vec3(toLocal * glm::vec4(p - travel, 1.0f));
     }
 }
 
@@ -197,18 +197,18 @@ int AnimationSet::removeLift(const ModelData& model, int bone, const std::string
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return 0;
     glm::mat4 parent(1.0f);
     std::vector<int> chain;
-    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
-    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[*it].localRest;
+    for (int p = model.bones[static_cast<size_t>(bone)].parent; p >= 0; p = model.bones[static_cast<size_t>(p)].parent) chain.push_back(p);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[static_cast<size_t>(*it)].localRest;
     const glm::mat4 toLocal = glm::inverse(parent);
     int changed = 0;
     for (Clip& c : m_clips) {
         if ((c.frames.empty() && !c.packed) || c.name.find(clipPart) == std::string::npos) continue;
         unpack(c);
-        const float startY = (parent * glm::vec4(c.frames[0][bone].t, 1.0f)).y;
+        const float startY = (parent * glm::vec4(c.frames[0][static_cast<size_t>(bone)].t, 1.0f)).y;
         for (Pose& f : c.frames) {
-            glm::vec3 p = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
+            glm::vec3 p = glm::vec3(parent * glm::vec4(f[static_cast<size_t>(bone)].t, 1.0f));
             p.y = startY;
-            f[bone].t = glm::vec3(toLocal * glm::vec4(p, 1.0f));
+            f[static_cast<size_t>(bone)].t = glm::vec3(toLocal * glm::vec4(p, 1.0f));
         }
         ++changed;
     }
@@ -291,8 +291,8 @@ glm::vec3 AnimationSet::rootAt(const Clip& c, float t) const {
 }
 
 glm::vec3 AnimationSet::rootTravel(int clip, float from, float to, bool loop) const {
-    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || m_clips[clip].root.empty()) return glm::vec3(0.0f);
-    const Clip& c = m_clips[clip];
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || m_clips[static_cast<size_t>(clip)].root.empty()) return glm::vec3(0.0f);
+    const Clip& c = m_clips[static_cast<size_t>(clip)];
     if (c.layer && c.layer->trimmed()) { // the travel inside the trim; a whole cycle is the trim's
         const float s = c.layer->trimStart;
         auto at = [&](float t, bool wrap) { return rootAt(c, s + clipTime(t, c.duration, wrap)); };
@@ -410,12 +410,12 @@ void Animator::play(int state, float fade, bool restart) {
 
 void Animator::addEvent(int state, float fraction, const std::string& name) {
     if (state < 0 || state >= static_cast<int>(m_states.size())) return;
-    addAnimEvent(m_states[state].events, std::clamp(fraction, 0.0f, 1.0f), name);
+    addAnimEvent(m_states[static_cast<size_t>(state)].events, std::clamp(fraction, 0.0f, 1.0f), name);
 }
 
 void Animator::setProgress(float fraction) {
     if (m_current < 0) return;
-    const State& s = m_states[m_current];
+    const State& s = m_states[static_cast<size_t>(m_current)];
     m_time = std::clamp(fraction, 0.0f, 1.0f) * stateDuration(s);
     m_phase = std::clamp(fraction, 0.0f, 1.0f);
     m_held = true;
@@ -444,7 +444,7 @@ float Animator::stateDuration(const State& s) const {
 
 bool Animator::finished() const {
     if (m_current < 0) return true;
-    const State& s = m_states[m_current];
+    const State& s = m_states[static_cast<size_t>(m_current)];
     return !s.loop && m_time >= stateDuration(s);
 }
 
@@ -503,7 +503,7 @@ void Animator::update(float dt) {
             phase = s.loop ? phase - std::floor(phase) : std::min(phase, 1.0f);
         }
     };
-    const State& cur = m_states[m_current];
+    const State& cur = m_states[static_cast<size_t>(m_current)];
     auto travel = [&](const State& s, float before, float after) {
         return s.clip >= 0 ? m_set->rootTravel(s.clip, before * s.speed, after * s.speed, s.loop) : glm::vec3(0.0f);
     };
@@ -530,7 +530,7 @@ void Animator::update(float dt) {
     m_rootDelta = travel(cur, curBefore, m_time);
     evaluate(cur, m_time, m_phase, m_scratchA);
     if (m_previous >= 0 && m_fade < m_fadeLength) {
-        const State& prev = m_states[m_previous];
+        const State& prev = m_states[static_cast<size_t>(m_previous)];
         const float prevBefore = m_prevTime;
         advance(prev, m_prevTime, m_prevPhase);
         const glm::vec3 prevDelta = travel(prev, prevBefore, m_prevTime);

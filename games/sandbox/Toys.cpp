@@ -16,6 +16,7 @@
 
 #include "kke/Application.h"
 #include "kke/Breakables.h"
+#include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
@@ -1336,8 +1337,8 @@ void SandboxModule::toysUi() {
     const ImVec2 c(size.x * 0.5f, size.y * 0.5f);
     const float s = ImGui::GetFontSize() / 13.0f;
     if (m_captured) {
-        fg->AddCircle(c, 5.0f * s, IM_COL32(20, 20, 30, 200), 0, 4.0f * s);
-        fg->AddCircle(c, 5.0f * s, IM_COL32(255, 255, 255, 230), 0, 2.0f * s);
+        fg->AddCircle(c, 5.0f * s, kke::ui::rgba(20, 20, 30, 200), 0, 4.0f * s);
+        fg->AddCircle(c, 5.0f * s, kke::ui::rgba(255, 255, 255, 230), 0, 2.0f * s);
     }
     // Next to a tool lying on the ground: what E does (the nearest, as pickUpNearby).
     const glm::vec3 feet = m_walker.feet();
@@ -1356,9 +1357,9 @@ void SandboxModule::toysUi() {
         const std::string text = std::string("E / Y: pick up ") + what;
         const ImVec2 ts = ImGui::CalcTextSize(text.c_str());
         const ImVec2 at(c.x - ts.x * 0.5f, c.y + 40.0f * s);
-        fg->AddRectFilled(ImVec2(at.x - 8.0f * s, at.y - 4.0f * s), ImVec2(at.x + ts.x + 8.0f * s, at.y + ts.y + 4.0f * s), IM_COL32(20, 20, 30, 190),
+        fg->AddRectFilled(ImVec2(at.x - 8.0f * s, at.y - 4.0f * s), ImVec2(at.x + ts.x + 8.0f * s, at.y + ts.y + 4.0f * s), kke::ui::rgba(20, 20, 30, 190),
                           6.0f * s);
-        fg->AddText(at, IM_COL32(255, 235, 150, 255), text.c_str());
+        fg->AddText(at, kke::ui::rgba(255, 235, 150, 255), text.c_str());
     }
 }
 

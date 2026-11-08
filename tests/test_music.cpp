@@ -287,7 +287,7 @@ public:
     double endTime(uint32_t id) const { // when fading kills it
         double t = std::numeric_limits<double>::infinity();
         for (const auto& [killer, fade] : voices.at(id).killers)
-            if (!voices.at(killer).stopped) t = std::min(t, startTime(killer) + fade);
+            if (!voices.at(killer).stopped) t = std::min(t, startTime(killer) + static_cast<double>(fade));
         return t;
     }
     double position(uint32_t id) const override {
@@ -955,8 +955,8 @@ TEST(MusicDirector, ATransitionOnTheRealMixerLandsOnTheBarLineToTheSample) {
     std::vector<float> block(2 * 441);
     long frame = 0;
     bool asked = false;
-    while (frame < 4.4 * kRate) {
-        if (!asked && frame > 2.3 * kRate) {
+    while (static_cast<double>(frame) < 4.4 * kRate) {
+        if (!asked && static_cast<double>(frame) > 2.3 * kRate) {
             ASSERT_TRUE(director.play("loud")); // 2.3 s in: the next bar line is at 4.0 s
             asked = true;
         }

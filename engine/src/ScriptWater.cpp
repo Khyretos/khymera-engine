@@ -105,7 +105,7 @@ void ScriptWater::riverSurface(const std::vector<glm::vec3>& path, float halfWid
     }
     for (uint32_t i = 0; i + 1 < uint32_t(path.size()); ++i)
         for (uint32_t k = 0; k + 1 < uint32_t(kAcross); ++k) {
-            const uint32_t a = i * kAcross + k, b = a + 1, c = a + kAcross, d = c + 1;
+            const uint32_t a = i * static_cast<uint32_t>(kAcross) + k, b = a + 1, c = a + static_cast<uint32_t>(kAcross), d = c + 1;
             indices.insert(indices.end(), { a, c, b, b, c, d });
         }
 }
@@ -409,7 +409,7 @@ void ScriptWater::bind(ScriptVM& vm) {
     // water.height(x, z) -> the surface's height there now, or nil (no lake)
     vm.registerFunction("water", "height", [this](lua_State* L) {
         float h = 0.0f;
-        if (height(glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2))), h)) lua_pushnumber(L, h);
+        if (height(glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2))), h)) lua_pushnumber(L, static_cast<lua_Number>(h));
         else lua_pushnil(L);
         return 1;
     });
@@ -420,7 +420,7 @@ void ScriptWater::bind(ScriptVM& vm) {
                                 ? glm::vec3(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)), float(luaL_checknumber(L, 3)))
                                 : ScriptVM::toVec3(L, 1);
         float h = 0.0f;
-        if (height(glm::vec2(p.x, p.z), h)) lua_pushnumber(L, h - p.y);
+        if (height(glm::vec2(p.x, p.z), h)) lua_pushnumber(L, static_cast<lua_Number>(h - p.y));
         else lua_pushnil(L);
         return 1;
     });

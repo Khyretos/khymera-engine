@@ -89,7 +89,7 @@ std::unique_ptr<rhi::Texture> loadTexture(rhi::Device& device, const std::string
     int w = 0, h = 0, n = 0;
     stbi_uc* pixels = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &n, 4);
     if (!pixels) return nullptr;
-    std::vector<uint8_t> all(pixels, pixels + size_t(w) * h * 4);
+    std::vector<uint8_t> all(pixels, pixels + size_t(w) * static_cast<size_t>(h) * 4);
     stbi_image_free(pixels);
     uint32_t levels = 1, lw = uint32_t(w), lh = uint32_t(h);
     size_t at = 0;
@@ -166,10 +166,10 @@ int run(const Options& o) {
         std::vector<Vertex> ground(4);
         const glm::vec3 corners[4] = { { -g, 0, -g }, { g, 0, -g }, { g, 0, g }, { -g, 0, g } };
         for (int i = 0; i < 4; ++i) {
-            ground[i].position = corners[i];
-            ground[i].color = corners[i];
-            ground[i].normal = { 0, 1, 0 };
-            ground[i].uv = glm::vec2(corners[i].x, corners[i].z) / g;
+            ground[static_cast<size_t>(i)].position = corners[i];
+            ground[static_cast<size_t>(i)].color = corners[i];
+            ground[static_cast<size_t>(i)].normal = { 0, 1, 0 };
+            ground[static_cast<size_t>(i)].uv = glm::vec2(corners[i].x, corners[i].z) / g;
         }
         const uint32_t groundIdx[6] = { 0, 2, 1, 0, 3, 2 };
         GpuMesh groundMesh;
@@ -249,8 +249,8 @@ int run(const Options& o) {
         const glm::mat4 view = glm::lookAt(eye, target, glm::vec3(0, 1, 0));
         const glm::mat4 proj = engineProjection(o.fov, float(o.width) / float(o.height), 0.1f, radius * 40.0f);
         const glm::mat4 viewProj = proj * view;
-        std::printf("gl_view: model bounds (%.3f %.3f %.3f)..(%.3f %.3f %.3f), eye %.3f,%.3f,%.3f at %.3f,%.3f,%.3f\n", lo.x, lo.y, lo.z, hi.x, hi.y,
-                    hi.z, eye.x, eye.y, eye.z, target.x, target.y, target.z);
+        std::printf("gl_view: model bounds (%.3f %.3f %.3f)..(%.3f %.3f %.3f), eye %.3f,%.3f,%.3f at %.3f,%.3f,%.3f\n", static_cast<double>(lo.x), static_cast<double>(lo.y), static_cast<double>(lo.z), static_cast<double>(hi.x), static_cast<double>(hi.y),
+                    static_cast<double>(hi.z), static_cast<double>(eye.x), static_cast<double>(eye.y), static_cast<double>(eye.z), static_cast<double>(target.x), static_cast<double>(target.y), static_cast<double>(target.z));
 
         // The sun (lights[0]) and its shadow over the ground square.
         const uint32_t shadowSize = 2048;

@@ -103,11 +103,11 @@ int cookOne(const fs::path& src, const Options& o, size_t& before, size_t& after
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     // What the GPU would hold: RGBA8 with a full mip chain is 4/3 of level 0.
-    const size_t rgba = size_t(w) * h * 4 * 4 / 3;
+    const size_t rgba = size_t(w) * static_cast<size_t>(h) * 4 * 4 / 3;
     before += rgba;
     after += file.size();
-    std::printf("%s  %dx%d %s  %.1f MB -> %.1f MB  %.0f ms\n", out.string().c_str(), w, h, srgb ? "colour" : "data", rgba / 1048576.0,
-                file.size() / 1048576.0, ms);
+    std::printf("%s  %dx%d %s  %.1f MB -> %.1f MB  %.0f ms\n", out.string().c_str(), w, h, srgb ? "colour" : "data", static_cast<double>(rgba) / 1048576.0,
+                static_cast<double>(file.size()) / 1048576.0, ms);
     return 0;
 }
 
@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
             ++failures;
         }
     }
-    if (before) std::printf("%zu image(s): GPU memory %.1f MB -> %.1f MB\n", files, before / 1048576.0, after / 1048576.0);
+    if (before) std::printf("%zu image(s): GPU memory %.1f MB -> %.1f MB\n", files, static_cast<double>(before) / 1048576.0, static_cast<double>(after) / 1048576.0);
     else std::printf("%zu image(s), all up to date\n", files);
     return failures ? 1 : 0;
 }

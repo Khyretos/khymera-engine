@@ -12,7 +12,7 @@ TEST(TaskPool, RunsEveryTaskOnce) {
         // Many short runs back to back: a worker that wakes late must not
         // run a finished call's task, nor miss the next call's.
         for (int round = 0; round < 500; ++round) {
-            const size_t count = 1 + round % 37;
+            const size_t count = static_cast<size_t>(1 + round % 37);
             std::vector<std::atomic<int>> hits(count);
             pool.run(count, [&](size_t i) { hits[i].fetch_add(1); });
             for (size_t i = 0; i < count; ++i) ASSERT_EQ(hits[i].load(), 1) << "workers " << workers << ", round " << round;

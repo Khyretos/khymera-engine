@@ -1,4 +1,5 @@
 #include "kke/HumanLook.h"
+#include "kke/Bytes.h"
 
 #include <nlohmann/json.hpp>
 
@@ -24,7 +25,7 @@ constexpr int kSteps = 254; // even, so a two-sided slider's 0 and a macro's 0.5
 uint16_t packKey(const HumanPack& pack) {
     uint32_t h = 2166136261u;
     for (const HumanModifier& m : pack.modifiers()) {
-        for (unsigned char c : m.name) h = (h ^ c) * 16777619u;
+        for (unsigned char c : kke::bytes(m.name)) h = (h ^ c) * 16777619u;
         h = (h ^ 0xFFu) * 16777619u;
     }
     return static_cast<uint16_t>(h ^ (h >> 16));
@@ -219,7 +220,7 @@ bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& lo
     if (!take(13)) return fail("the code is cut short");
     glm::vec3* colours[] = { &out.skin, &out.eyes, &out.hairRoot, &out.hairTip };
     for (int c = 0; c < 4; ++c)
-        for (int k = 0; k < 3; ++k) (*colours[c])[k] = b[3 + c * 3 + k] / 255.0f;
+        for (int k = 0; k < 3; ++k) (*colours[c])[k] = b[static_cast<size_t>(3 + c * 3 + k)] / 255.0f;
     out.hairLength = b[15] / 255.0f * 2.0f;
     if (!take(1)) return fail("the code is cut short");
     const size_t hairLen = b[p - 1];

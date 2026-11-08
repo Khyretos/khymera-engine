@@ -1,6 +1,7 @@
 #include "CommandInput.h"
 
 #include "kke/Application.h"
+#include "kke/SdlMouseIds.h"
 #include "kke/modules/InputModule.h"
 
 #include <algorithm>
@@ -66,7 +67,7 @@ void CommandInput::onEvent(const SDL_Event& e) {
         if (e.button.button == SDL_BUTTON_LEFT) {
             m_press = Press{};
             m_press.down = true;
-            m_press.touch = e.button.which == SDL_TOUCH_MOUSEID;
+            m_press.touch = e.button.which == kke::kTouchMouseId;
             m_press.start = m_press.pos = m_mouse;
             m_press.blocked = overUi && overUi(m_mouse);
         }

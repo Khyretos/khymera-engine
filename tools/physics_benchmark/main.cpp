@@ -259,20 +259,20 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
     }
 
     FmSceneSetupParams sceneParams;
-    sceneParams.maxTetMeshBuffers = static_cast<uint>(numTetObjects);
-    sceneParams.maxTetMeshes = static_cast<uint>(numTetObjects);
+    sceneParams.maxTetMeshBuffers = static_cast<JPH::uint>(numTetObjects);
+    sceneParams.maxTetMeshes = static_cast<JPH::uint>(numTetObjects);
     sceneParams.maxRigidBodies = 1;
-    sceneParams.maxDistanceContacts = static_cast<uint>(numTetObjects) * 16;
-    sceneParams.maxVolumeContacts = static_cast<uint>(numTetObjects) * 16;
-    sceneParams.maxVolumeContactVerts = static_cast<uint>(numTetObjects) * 16;
-    sceneParams.maxDeformationConstraints = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxDistanceContacts = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxVolumeContacts = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxVolumeContactVerts = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxDeformationConstraints = static_cast<JPH::uint>(numTetObjects) * 16;
     sceneParams.maxGlueConstraints = 0;
     sceneParams.maxPlaneConstraints = 0;
     sceneParams.maxRigidBodyAngleConstraints = 0;
-    sceneParams.maxBroadPhasePairs = static_cast<uint>(numTetObjects) * 16;
-    sceneParams.maxRigidBodyBroadPhasePairs = static_cast<uint>(numTetObjects) * 16;
-    sceneParams.maxSceneVerts = static_cast<uint>(numTetObjects) * 4 + 16;
-    sceneParams.maxTetMeshBufferFeatures = static_cast<uint>(numTetObjects) * 256;
+    sceneParams.maxBroadPhasePairs = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxRigidBodyBroadPhasePairs = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxSceneVerts = static_cast<JPH::uint>(numTetObjects) * 4 + 16;
+    sceneParams.maxTetMeshBufferFeatures = static_cast<JPH::uint>(numTetObjects) * 256;
     sceneParams.maxConstraintSolverDataSize = 1 << 24;
     sceneParams.numWorkerThreads = numWorkers;
     sceneParams.rigidBodiesExternal = false;

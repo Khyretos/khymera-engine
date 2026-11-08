@@ -318,7 +318,7 @@ void RollbackFightModule::tickOnline() {
 }
 
 void RollbackFightModule::update(const kke::UpdateContext& ctx) {
-    m_now += ctx.dt;
+    m_now += static_cast<double>(ctx.dt);
     if (m_online && m_mode != Mode::None) m_online->update(m_now); // between ticks too: packets in sooner
     draw(ctx.dt);
     placeCamera(ctx.dt);

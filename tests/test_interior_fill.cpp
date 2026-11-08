@@ -33,14 +33,14 @@ void openBottomPillar(std::vector<glm::vec3>& p, std::vector<uint32_t>& idx) {
 
 // FEMFX's face numbering (PhysicsModule::prepareRenderData): face f is
 // ids[3-f], ids[(5-f)%4], ids[(f+2)%4], opposite corner f.
-std::array<uint32_t, 3> faceOf(const std::array<uint32_t, 4>& t, int f) { return { t[3 - f], t[(5 - f) % 4], t[(f + 2) % 4] }; }
+std::array<uint32_t, 3> faceOf(const std::array<uint32_t, 4>& t, int f) { return { t[static_cast<size_t>(3 - f)], t[static_cast<size_t>((5 - f) % 4)], t[static_cast<size_t>((f + 2) % 4)] }; }
 
 std::vector<uint8_t> rgbaImage(int w, int h, const std::function<glm::u8vec4(int, int)>& px) {
-    std::vector<uint8_t> img(static_cast<size_t>(w) * h * 4);
+    std::vector<uint8_t> img(static_cast<size_t>(w) * static_cast<size_t>(h) * 4);
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
             glm::u8vec4 c = px(x, y);
-            for (int k = 0; k < 4; ++k) img[(static_cast<size_t>(y) * w + x) * 4 + k] = c[k];
+            for (int k = 0; k < 4; ++k) img[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 4 + static_cast<size_t>(k)] = c[k];
         }
     return img;
 }
@@ -67,7 +67,7 @@ TEST(InteriorFill, OpenBottomPillarHasNoHollowCore) {
     std::vector<uint32_t> idx;
     openBottomPillar(p, idx);
     kke::VoxelTetMesh v = kke::voxelizeToTets(p, idx, 0.125f, 10000);
-    EXPECT_EQ(v.solidCells, static_cast<size_t>(v.dims.x) * v.dims.y * v.dims.z);
+    EXPECT_EQ(v.solidCells, static_cast<size_t>(v.dims.x) * static_cast<size_t>(v.dims.y) * static_cast<size_t>(v.dims.z));
     float volume = 0.0f;
     for (const auto& t : v.mesh.tets) volume += kke::tetVolume(v.mesh.vertices[t[0]], v.mesh.vertices[t[1]], v.mesh.vertices[t[2]], v.mesh.vertices[t[3]]);
     EXPECT_NEAR(volume, 0.5f * 2.0f * 0.5f, 1e-3f);
@@ -135,11 +135,11 @@ TEST(InteriorFill, FracturedPiecesAreClosedAndFaceOutwards) {
             std::sort(k.begin(), k.end());
             if (use[{ chunk, k }] != 1) continue; // inside the piece
             const glm::vec3 a = m.vertices[face[0]], b = m.vertices[face[1]], c = m.vertices[face[2]];
-            const glm::vec3 opposite = m.vertices[m.tets[t][f]];
+            const glm::vec3 opposite = m.vertices[m.tets[t][static_cast<size_t>(f)]];
             ++total;
             if (glm::dot(glm::cross(b - a, c - a), (a + b + c) / 3.0f - opposite) > 0.0f) ++outward;
             for (int e = 0; e < 3; ++e) {
-                uint32_t u = face[e], w = face[(e + 1) % 3];
+                uint32_t u = face[static_cast<size_t>(e)], w = face[static_cast<size_t>((e + 1) % 3)];
                 auto& bal = edges[chunk];
                 if (u < w) ++bal[{ u, w }];
                 else --bal[{ w, u }];
@@ -195,10 +195,10 @@ double surfaceMismatch(const CrackedCube& c, const kke::TriangleSoup& soup, cons
     double wrong = 0.0, total = 0.0;
     for (size_t t = 0; t < soup.triangleCount(); ++t) {
         const uint32_t mine = c.baked.cut.chunkOfTet[e.tet[t * 3]];
-        const double a = triArea(soup, t);
+        const double a = static_cast<double>(triArea(soup, t));
         total += a;
         for (int k = 0; k < 6; ++k)
-            if (c.baked.cut.chunkOfTet[at.tet[t * 6 + k]] != mine) wrong += a / 6.0;
+            if (c.baked.cut.chunkOfTet[at.tet[t * 6 + static_cast<size_t>(k)]] != mine) wrong += a / 6.0;
     }
     return wrong / total;
 }
@@ -210,7 +210,7 @@ TEST(InteriorFill, SurfaceIsCutExactlyAtTheCracks) {
         ASSERT_GT(c.baked.pieces, 3u);
         const kke::TetMeshData& m = c.baked.cut.mesh;
         double before = 0.0;
-        for (size_t t = 0; t < c.soup.triangleCount(); ++t) before += triArea(c.soup, t);
+        for (size_t t = 0; t < c.soup.triangleCount(); ++t) before += static_cast<double>(triArea(c.soup, t));
         // Old way: whole triangles, each with the piece under its centre.
         const double oldMismatch = surfaceMismatch(c, c.soup, kke::embedTriangles(m, c.soup.positions));
 
@@ -218,7 +218,7 @@ TEST(InteriorFill, SurfaceIsCutExactlyAtTheCracks) {
         std::vector<uint32_t> piece = kke::splitSoupAtPieces(soup, m, c.baked.cut.chunkOfTet, c.baked.seeds, 1000000);
         ASSERT_EQ(piece.size(), soup.triangleCount());
         double after = 0.0;
-        for (size_t t = 0; t < soup.triangleCount(); ++t) after += triArea(soup, t);
+        for (size_t t = 0; t < soup.triangleCount(); ++t) after += static_cast<double>(triArea(soup, t));
         EXPECT_NEAR(after, before, before * 1e-4) << "cutting must not lose or add surface";
         const kke::TetEmbedding e = kke::embedTrianglesInPieces(m, soup.positions, c.baked.cut.chunkOfTet, piece);
         for (size_t t = 0; t < piece.size(); ++t) ASSERT_EQ(c.baked.cut.chunkOfTet[e.tet[t * 3]], piece[t]);
@@ -262,7 +262,7 @@ TEST(InteriorFill, UniformTextureGivesDeeperSameHue) {
     EXPECT_NEAR(f.color.r, f.dominant.r * kke::kInteriorDarken, 0.02f);
     // tint x texel (both linear) = the deeper colour.
     for (int c = 0; c < 3; ++c) {
-        const float texel = lin(img[c] / 255.0f);
+        const float texel = lin(img[static_cast<size_t>(c)] / 255.0f);
         EXPECT_NEAR(lin(f.tint[c]) * texel, lin(f.color[c]), 0.01f);
     }
 }

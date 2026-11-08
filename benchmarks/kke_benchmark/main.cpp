@@ -28,6 +28,7 @@
 //       Results go to --out, default RUN_DIR's parent folder.
 
 #include "kke/BenchmarkReport.h"
+#include "kke/Bytes.h"
 #include "kke/DataFile.h"
 
 #include <SDL3/SDL.h>
@@ -235,7 +236,7 @@ uint32_t crc32Of(const std::string& data) {
         return t;
     }();
     uint32_t c = 0xFFFFFFFFu;
-    for (unsigned char b : data) c = table[(c ^ b) & 0xFF] ^ (c >> 8);
+    for (unsigned char b : kke::bytes(data)) c = table[(c ^ b) & 0xFF] ^ (c >> 8);
     return c ^ 0xFFFFFFFFu;
 }
 

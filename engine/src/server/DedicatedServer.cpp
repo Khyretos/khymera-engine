@@ -899,7 +899,7 @@ void DedicatedServer::dropStalledCrashUploads() {
             CrashResult r;
             r.upload = it->second.upload;
             r.reason = std::to_string(it->second.parts.size() - it->second.received) + " part(s) never came; send it again";
-            m_net->sendEventTo(it->first, kEventCrashResult, encode(r));
+            m_net->sendEventTo(static_cast<uint8_t>(it->first), kEventCrashResult, encode(r));
             m_crashRefused[it->first] = it->second.upload;
         }
         it = m_crashInbox.erase(it);
@@ -920,7 +920,7 @@ void DedicatedServer::collectVerifiedRuns() {
             r.upload = it->second.upload;
             r.status = RunResult::Status::Refused;
             r.reason = std::to_string(it->second.parts.size() - it->second.received) + " part(s) of the run never came; send it again";
-            m_net->sendEventTo(it->first, kEventRunResult, encode(r));
+            m_net->sendEventTo(static_cast<uint8_t>(it->first), kEventRunResult, encode(r));
             m_runRefused[it->first] = it->second.upload;
         }
         it = m_runInbox.erase(it);
@@ -946,7 +946,7 @@ void DedicatedServer::collectVerifiedRuns() {
             warning("verified runs: " + v.playerName + " on " + v.board + ": rejected: " + v.reason + " (kept: " + v.replayPath + ")");
         }
         // Only to the same player: an id can belong to someone else after a leave and a join.
-        if (m_net && playerName(player) == v.playerName) m_net->sendEventTo(player, kEventRunResult, encode(r));
+        if (m_net && playerName(player) == v.playerName) m_net->sendEventTo(static_cast<uint8_t>(player), kEventRunResult, encode(r));
     }
 }
 

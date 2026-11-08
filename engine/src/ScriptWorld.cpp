@@ -35,8 +35,8 @@ public:
         lua_pushstring(L, c.data.c_str());
         lua_setfield(L, -2, "data");
         const struct { const char* key; double v; } numbers[] = {
-            { "minX", c.min.x }, { "minZ", c.min.y }, { "maxX", c.max.x }, { "maxZ", c.max.y },
-            { "x", 0.5 * (static_cast<double>(c.min.x) + c.max.x) }, { "z", 0.5 * (static_cast<double>(c.min.y) + c.max.y) },
+            { "minX", static_cast<double>(c.min.x) }, { "minZ", static_cast<double>(c.min.y) }, { "maxX", static_cast<double>(c.max.x) }, { "maxZ", static_cast<double>(c.max.y) },
+            { "x", 0.5 * (static_cast<double>(c.min.x) + static_cast<double>(c.max.x)) }, { "z", 0.5 * (static_cast<double>(c.min.y) + static_cast<double>(c.max.y)) },
         };
         for (const auto& n : numbers) {
             lua_pushnumber(L, n.v);

@@ -101,7 +101,7 @@ AudioModule::~AudioModule() {
 }
 
 void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused) {
-    auto gain = [](int percent) { return std::clamp(percent, 0, 100) / 100.0f; };
+    auto gain = [](int percent) { return static_cast<float>(std::clamp(percent, 0, 100)) / 100.0f; };
     const bool muted = volumes.muteWhenUnfocused && !focused;
     mixer.masterGain = muted ? 0.0f : gain(volumes.master);
     const float effects = gain(volumes.effects);
@@ -506,7 +506,7 @@ void AudioModule::handleContacts() {
         const uint64_t lo = std::min(c->a, c->b), hi = std::max(c->a, c->b);
         const uint64_t key = (hi << 32) | lo;
         auto it = m_pairLastSound.find(key);
-        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < settings.pairCooldown)) {
+        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < static_cast<double>(settings.pairCooldown))) {
             ++m_impactsSkipped;
             continue;
         }
@@ -607,7 +607,7 @@ void AudioModule::updateOcclusion(float dt) {
 }
 
 void AudioModule::update(const UpdateContext& ctx) {
-    m_time += ctx.dt;
+    m_time += static_cast<double>(ctx.dt);
     m_raysLastFrame = std::exchange(m_raysThisFrame, 0);
     Listener l;
     if (listenerOverride) {
@@ -780,9 +780,9 @@ void AudioModule::renderUi() {
     if (!ImGui::Begin(ui::title(fa::VolumeHigh, "Audio").c_str())) { ImGui::End(); return; }
     ImGui::TextWrapped("Output: %s", m_deviceName.c_str());
     ImGui::Text("Voices: %zu / %d  (dropped %llu, stolen %llu)", m_mixer->voiceCount(), m_mixer->maxVoices(),
-                (unsigned long long)m_mixer->droppedCount(), (unsigned long long)m_mixer->stolenCount());
-    ImGui::Text("Impacts: %llu played, %llu skipped; breaks: %llu", (unsigned long long)m_impactsPlayed,
-                (unsigned long long)m_impactsSkipped, (unsigned long long)m_breaksPlayed);
+                static_cast<unsigned long long>(m_mixer->droppedCount()), static_cast<unsigned long long>(m_mixer->stolenCount()));
+    ImGui::Text("Impacts: %llu played, %llu skipped; breaks: %llu", static_cast<unsigned long long>(m_impactsPlayed),
+                static_cast<unsigned long long>(m_impactsSkipped), static_cast<unsigned long long>(m_breaksPlayed));
     ImGui::Text("Impact cache: %zu sounds, %.1f KB", m_bank->cachedCount(), double(m_bank->cachedBytes()) / 1024.0);
     ImGui::SliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
     ui::tip("Loudness of everything the game plays. 1 is as mixed.");
@@ -816,7 +816,7 @@ void AudioModule::renderUi() {
     ui::tip("Short sounds for UI actions (earcons), also for players who cannot see the screen.");
     ImGui::SameLine();
     if (ui::button(fa::TowerBroadcast, "Ping surroundings", "Play a ping that echoes off what is around you, to hear the space.")) ping();
-    ImGui::Text("Footsteps: %llu", (unsigned long long)m_footsteps);
+    ImGui::Text("Footsteps: %llu", static_cast<unsigned long long>(m_footsteps));
     ImGui::Checkbox("Sound tour (materials around you)", &tour);
     ui::tip("Sounds what each nearby surface is made of, one after another.");
     if (auto* vis = m_app->getModule<SoundVisualizerModule>()) {

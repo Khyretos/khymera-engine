@@ -26,7 +26,7 @@ bool readColor(const nlohmann::json& v, const std::string& field, glm::vec3& out
     if (v.is_string()) {
         const std::string s = v.get<std::string>();
         if (s.size() == 7 && s[0] == '#' && std::all_of(s.begin() + 1, s.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; })) {
-            for (int i = 0; i < 3; ++i) out[i] = srgbToLinear(static_cast<float>(std::stoi(s.substr(1 + i * 2, 2), nullptr, 16)) / 255.0f);
+            for (int i = 0; i < 3; ++i) out[i] = srgbToLinear(static_cast<float>(std::stoi(s.substr(static_cast<size_t>(1 + i * 2), 2), nullptr, 16)) / 255.0f);
             return true;
         }
     } else if (v.is_array() && v.size() == 3 && std::all_of(v.begin(), v.end(), [](const nlohmann::json& x) { return x.is_number(); })) {

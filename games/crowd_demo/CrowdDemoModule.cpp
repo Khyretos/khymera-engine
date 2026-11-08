@@ -1070,10 +1070,10 @@ std::string CrowdDemoModule::frameLine() const {
     std::vector<float> gpu;
     for (float g : m_gpuMs)
         if (g >= 0.0f) gpu.push_back(g);
-    std::string s = kke::formatf("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", avg, 100.0 * avg / kBudgetMs, p95);
-    if (!gpu.empty()) s += kke::formatf(", GPU %.1f ms", mean(gpu));
-    if (m_scene == Scene::Town) s += kke::formatf(", town tick %.2f ms", m_tickMs);
-    if (m_scene == Scene::Town && m_edgePlaced) s += kke::formatf(", wildlife %.2f ms", m_wildMs);
+    std::string s = kke::formatf("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", static_cast<double>(avg), 100.0 * static_cast<double>(avg) / static_cast<double>(kBudgetMs), static_cast<double>(p95));
+    if (!gpu.empty()) s += kke::formatf(", GPU %.1f ms", static_cast<double>(mean(gpu)));
+    if (m_scene == Scene::Town) s += kke::formatf(", town tick %.2f ms", static_cast<double>(m_tickMs));
+    if (m_scene == Scene::Town && m_edgePlaced) s += kke::formatf(", wildlife %.2f ms", static_cast<double>(m_wildMs));
     return s;
 }
 
@@ -1106,8 +1106,8 @@ void CrowdDemoModule::benchStep(float dt) {
     const float mx = m_benchFrames.empty() ? 0.0f : *std::max_element(m_benchFrames.begin(), m_benchFrames.end());
     char row[512];
     std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f\n", r.scene == Scene::Town ? "town" : "plane", r.people,
-                  r.collide ? 1 : 0, r.scenario, m_benchFrames.size(), avg, p95, mx, avg / kBudgetMs, mean(m_benchGpu), st.drawn[0], st.drawn[1], st.drawn[2],
-                  st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? m_tickMs : 0.0f);
+                  r.collide ? 1 : 0, r.scenario, m_benchFrames.size(), static_cast<double>(avg), static_cast<double>(p95), static_cast<double>(mx), static_cast<double>(avg / kBudgetMs), static_cast<double>(mean(m_benchGpu)), st.drawn[0], st.drawn[1], st.drawn[2],
+                  st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? static_cast<double>(m_tickMs) : static_cast<double>(0.0f));
     if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) {
         std::fputs(row, f);
         std::fclose(f);

@@ -5,6 +5,7 @@
 #include "kke/Application.h"
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
+#include "kke/SdlMouseIds.h"
 #include "kke/Subtitles.h"
 #include "kke/LateFiles.h"
 #include "kke/Log.h"
@@ -756,7 +757,7 @@ void UiModule::syncSubtitles() {
     Rml::Element* box = m_subtitleDoc->GetElementById("subtitles");
     if (!box) return;
     char style[160];
-    std::snprintf(style, sizeof(style), "font-size: %.1fdp; background-color: #000000%02x;", 22.0f * m_subtitleSize,
+    std::snprintf(style, sizeof(style), "font-size: %.1fdp; background-color: #000000%02x;", static_cast<double>(22.0f * m_subtitleSize),
                   static_cast<unsigned>(std::clamp(m_subtitleBackground, 0.0f, 1.0f) * 255.0f + 0.5f));
     // The words in the player's language: English text that has a translation, or "@key". (Bracketing a
     // sound caption comes after, or its key would no longer match.)
@@ -856,13 +857,13 @@ void UiModule::onEvent(const SDL_Event& event) {
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
-                    m_draggingPanel->SetProperty("left", std::to_string(newLeftPx / ctxSize.x * 100.0f) + "%");
-                    m_draggingPanel->SetProperty("top", std::to_string(newTopPx / ctxSize.y * 100.0f) + "%");
+                    m_draggingPanel->SetProperty("left", std::to_string(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
+                    m_draggingPanel->SetProperty("top", std::to_string(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
                 }
             }
             break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-            if (event.button.which != SDL_TOUCH_MOUSEID && event.button.button == SDL_BUTTON_LEFT && m_frameSize.x > 0.0f &&
+            if (event.button.which != kke::kTouchMouseId && event.button.button == SDL_BUTTON_LEFT && m_frameSize.x > 0.0f &&
                 m_frameSize.y > 0.0f)
                 showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.button.x * ppp / m_frameSize.x, event.button.y * ppp / m_frameSize.y));
             int button = sdlButtonToRmlButton(event.button.button);
@@ -934,7 +935,7 @@ void UiModule::onEvent(const SDL_Event& event) {
             showScreenButtonPressed(event.tfinger.fingerID, nullptr);
             break;
         case SDL_EVENT_MOUSE_BUTTON_UP: {
-            if (event.button.which != SDL_TOUCH_MOUSEID && event.button.button == SDL_BUTTON_LEFT) showScreenButtonPressed(~uint64_t{0}, nullptr);
+            if (event.button.which != kke::kTouchMouseId && event.button.button == SDL_BUTTON_LEFT) showScreenButtonPressed(~uint64_t{0}, nullptr);
             int button = sdlButtonToRmlButton(event.button.button);
             if (button >= 0) m_context->ProcessMouseButtonUp(button, modifiers);
             // Ends the drag unconditionally on any button-up, even if

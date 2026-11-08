@@ -378,7 +378,7 @@ void VoiceModule::playOut(float dt) {
 }
 
 void VoiceModule::update(const UpdateContext& ctx) {
-    m_time += ctx.dt;
+    m_time += static_cast<double>(ctx.dt);
 #ifdef __EMSCRIPTEN__
     if (m_capture) m_capture->mic.drain([this](const float* x, size_t n) { m_captured->push(x, n); });
 #endif
@@ -389,13 +389,13 @@ void VoiceModule::update(const UpdateContext& ctx) {
         clearSpeakers();
     }
     if (m_toneHz > 0.0f) { // KKE_VOICE_TONE: a test tone, 1 s on, 1 s off, as if spoken
-        m_toneBacklog += ctx.dt * voice::kSampleRate;
+        m_toneBacklog += static_cast<double>(ctx.dt * voice::kSampleRate);
         std::vector<float> tone(static_cast<size_t>(m_toneBacklog));
         m_toneBacklog -= double(tone.size());
         const bool on = std::fmod(m_time, 2.0) < 1.0;
         for (float& x : tone) {
             x = on ? 0.3f * static_cast<float>(std::sin(m_tonePhase)) : 0.0f;
-            m_tonePhase = std::fmod(m_tonePhase + 2.0 * 3.14159265358979 * m_toneHz / voice::kSampleRate, 2.0 * 3.14159265358979);
+            m_tonePhase = std::fmod(m_tonePhase + 2.0 * 3.14159265358979 * static_cast<double>(m_toneHz) / voice::kSampleRate, 2.0 * 3.14159265358979);
         }
         m_captured->push(tone.data(), tone.size());
     }

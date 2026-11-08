@@ -64,10 +64,10 @@ nlohmann::json stats(std::vector<double> v) {
 double lowFps(std::vector<double> ms, double fraction) {
     if (ms.empty()) return 0.0;
     std::sort(ms.begin(), ms.end(), std::greater<double>());
-    const size_t n = std::max<size_t>(1, static_cast<size_t>(ms.size() * fraction));
+    const size_t n = std::max<size_t>(1, static_cast<size_t>(static_cast<double>(ms.size()) * fraction));
     double total = 0.0;
     for (size_t i = 0; i < n; ++i) total += ms[i];
-    return total > 0.0 ? 1000.0 * n / total : 0.0;
+    return total > 0.0 ? 1000.0 * static_cast<double>(n) / total : 0.0;
 }
 
 } // namespace
@@ -157,7 +157,7 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
         m_frameT.push_back(m_frame.t - m_measureStart);
         m_gpuMs.push_back(m_frame.gpuMs);
         std::array<float, kStageCount> st{};
-        for (int s = 0; s < kStageCount; ++s) st[s] = static_cast<float>(m_frame.stageMs[s]);
+        for (int s = 0; s < kStageCount; ++s) st[static_cast<size_t>(s)] = static_cast<float>(m_frame.stageMs[static_cast<size_t>(s)]);
         m_stageMs.push_back(st);
         m_residentMb.push_back(static_cast<float>(residentMb));
         m_isHitch.push_back(hitch ? 1 : 0);
@@ -168,13 +168,13 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
 
         std::fill(m_moduleFrameMs.begin(), m_moduleFrameMs.end(), 0.0);
         for (const ModuleTime& m : m_frame.modules) {
-            ModuleTotal& t = m_moduleTotals[m.module];
+            ModuleTotal& t = m_moduleTotals[static_cast<size_t>(m.module)];
             t.totalMs += m.ms;
             if (m.ms > t.maxMs) {
                 t.maxMs = m.ms;
                 t.maxStage = m.stage;
             }
-            m_moduleFrameMs[m.module] += m.ms;
+            m_moduleFrameMs[static_cast<size_t>(m.module)] += m.ms;
         }
         for (size_t i = 0; i < m_moduleFrameMs.size(); ++i) m_moduleFramePeak[i] = std::max(m_moduleFramePeak[i], m_moduleFrameMs[i]);
 
@@ -203,9 +203,9 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
             int worst = -1;
             double worstExtra = 0.0, accounted = 0.0;
             for (int s = 0; s < kStageCount; ++s) {
-                accounted += m_frame.stageMs[s];
-                const double usual = n ? m_stageTotal[s] / n : 0.0;
-                const double extra = m_frame.stageMs[s] - usual;
+                accounted += m_frame.stageMs[static_cast<size_t>(s)];
+                const double usual = n ? m_stageTotal[static_cast<size_t>(s)] / static_cast<double>(n) : 0.0;
+                const double extra = m_frame.stageMs[static_cast<size_t>(s)] - usual;
                 if (extra > worstExtra) {
                     worstExtra = extra;
                     worst = s;
@@ -218,23 +218,23 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
                               unaccounted);
                 h.cause = buf;
             } else {
-                const double usual = n ? m_stageTotal[worst] / n : 0.0;
-                std::snprintf(buf, sizeof(buf), "%s took %.1f ms (usually %.1f ms)", stageName(worst), m_frame.stageMs[worst], usual);
+                const double usual = n ? m_stageTotal[static_cast<size_t>(worst)] / static_cast<double>(n) : 0.0;
+                std::snprintf(buf, sizeof(buf), "%s took %.1f ms (usually %.1f ms)", stageName(worst), m_frame.stageMs[static_cast<size_t>(worst)], usual);
                 h.cause = buf;
                 if (worst == GpuWait) h.cause += ": the GPU was behind";
                 // The module call that dominated that stage, if one did.
                 const ModuleTime* top = nullptr;
                 for (const ModuleTime& m : m_frame.modules)
                     if (stageOfCall(m.stage) == worst && (!top || m.ms > top->ms)) top = &m;
-                if (top && top->ms > 0.5 * m_frame.stageMs[worst]) {
-                    std::snprintf(buf, sizeof(buf), ", mostly %s %s() %.1f ms", m_moduleNames[top->module].c_str(), top->stage, top->ms);
+                if (top && top->ms > 0.5 * m_frame.stageMs[static_cast<size_t>(worst)]) {
+                    std::snprintf(buf, sizeof(buf), ", mostly %s %s() %.1f ms", m_moduleNames[static_cast<size_t>(top->module)].c_str(), top->stage, top->ms);
                     h.cause += buf;
                 }
             }
             if (!h.events.empty()) h.cause += "; also this frame: " + h.events.front();
             if (m_hitches.size() < kMaxHitchesKept) m_hitches.push_back(std::move(h));
         }
-        for (int s = 0; s < kStageCount; ++s) m_stageTotal[s] += m_frame.stageMs[s];
+        for (int s = 0; s < kStageCount; ++s) m_stageTotal[static_cast<size_t>(s)] += m_frame.stageMs[static_cast<size_t>(s)];
         if (m_options.screenshots) pickShots(m_frame.t - m_measureStart, wallMs);
     }
     if (excluded) {
@@ -351,7 +351,7 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     // leave the frame statistics): a slow machine that took pictures still
     // ran for as long as it was asked.
     s["seconds"] = round3((total + m_excludedMs) / 1000.0);
-    s["fps_avg"] = round3(total > 0.0 ? 1000.0 * m_frameMs.size() / total : 0.0);
+    s["fps_avg"] = round3(total > 0.0 ? 1000.0 * static_cast<double>(m_frameMs.size()) / total : 0.0);
     s["fps_1pct_low"] = round3(lowFps(m_frameMs, 0.01));
     s["fps_0_1pct_low"] = round3(lowFps(m_frameMs, 0.001));
     s["frame_ms"] = stats(m_frameMs);
@@ -379,7 +379,7 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     for (int st = 0; st < kStageCount; ++st) {
         std::vector<double> v;
         v.reserve(m_stageMs.size());
-        for (const auto& f : m_stageMs) v.push_back(f[st]);
+        for (const auto& f : m_stageMs) v.push_back(static_cast<double>(f[static_cast<size_t>(st)]));
         stages[stageName(st)] = stats(v);
     }
     j["stages_ms"] = stages;
@@ -420,13 +420,13 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
                 gpuSum += m_gpuMs[i];
                 ++gpuN;
             }
-            for (int st = 0; st < kStageCount; ++st) stSum[st] += m_stageMs[i][st];
+            for (int st = 0; st < kStageCount; ++st) stSum[static_cast<size_t>(st)] += static_cast<double>(m_stageMs[i][static_cast<size_t>(st)]);
             hitches += m_isHitch[i];
         }
         const double n = static_cast<double>(i - j0);
         json row = { second, round3(sum > 0.0 ? 1000.0 * n / sum : 0.0), round3(sum / n), round3(max), gpuN ? json(round3(gpuSum / gpuN)) : json(nullptr) };
-        for (int st = 0; st < kStageCount; ++st) row.push_back(round3(stSum[st] / n));
-        row.push_back(round3(m_residentMb[i - 1]));
+        for (int st = 0; st < kStageCount; ++st) row.push_back(round3(stSum[static_cast<size_t>(st)] / n));
+        row.push_back(round3(static_cast<double>(m_residentMb[i - 1])));
         row.push_back(hitches);
         rows.push_back(row);
     }
@@ -436,9 +436,9 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     json hitches = json::array();
     for (const Hitch& h : m_hitches) {
         json st = json::object();
-        for (int k = 0; k < kStageCount; ++k) st[stageName(k)] = round3(h.stageMs[k]);
+        for (int k = 0; k < kStageCount; ++k) st[stageName(k)] = round3(h.stageMs[static_cast<size_t>(k)]);
         json top = json::array();
-        for (const ModuleTime& m : h.topModules) top.push_back({ { "module", m_moduleNames[m.module] }, { "call", m.stage }, { "ms", round3(m.ms) } });
+        for (const ModuleTime& m : h.topModules) top.push_back({ { "module", m_moduleNames[static_cast<size_t>(m.module)] }, { "call", m.stage }, { "ms", round3(m.ms) } });
         hitches.push_back({ { "t_s", round3(h.tSeconds) },
                             { "time", localTime(h.epochMs) },
                             { "frame_ms", round3(h.frameMs) },

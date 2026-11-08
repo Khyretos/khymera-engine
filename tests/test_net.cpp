@@ -599,7 +599,7 @@ TEST(NetSession, BodiesArriveByPriorityWithinOnePacket) {
     m.server.setBodies(bodies);
     m.run(0.5);
     for (int f = 0; f < 60; ++f) {
-        for (uint16_t i = 0; i < 10; ++i) bodies[i].position.y = 0.5f + 0.01f * f; // the awake ones move
+        for (uint16_t i = 0; i < 10; ++i) bodies[i].position.y = 0.5f + 0.01f * static_cast<float>(f); // the awake ones move
         m.server.setBodies(bodies);
         m.step();
     }

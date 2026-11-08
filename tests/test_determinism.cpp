@@ -137,6 +137,6 @@ TEST(Determinism, LuaRepeatsTickForTickFromTheSameSessionSeed) {
     const auto b = scriptRun(99);
     ASSERT_EQ(a.size(), static_cast<size_t>(kTicks));
     EXPECT_FALSE(a.back().empty());
-    for (int i = 0; i < kTicks; ++i) ASSERT_EQ(a.at(i), b.at(i)) << "the same seed diverged at tick " << i;
+    for (size_t i = 0; i < a.size(); ++i) ASSERT_EQ(a.at(i), b.at(i)) << "the same seed diverged at tick " << i;
     EXPECT_NE(a.back(), scriptRun(100).back());
 }

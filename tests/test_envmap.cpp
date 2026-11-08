@@ -139,8 +139,8 @@ TEST(EnvMapPrefilter, ASunSpotWidensWithRoughness) {
     // The brightest texel dims as the spot spreads. Not checked on the last
     // level: its 4 x 2 texel centres lie 45 degrees or more from the spot, so
     // its maximum says where the centres fall, not how wide the lobe is.
-    for (int l = 1; l + 1 < m.levelCount(); ++l) EXPECT_LT(peak[l], peak[l - 1]) << "level " << l;
-    for (int l = 1; l + 1 < m.levelCount(); ++l) EXPECT_GT(spread[l], spread[l - 1]) << "level " << l;
+    for (size_t l = 1; l + 1 < static_cast<size_t>(m.levelCount()); ++l) EXPECT_LT(peak[l], peak[l - 1]) << "level " << l;
+    for (size_t l = 1; l + 1 < static_cast<size_t>(m.levelCount()); ++l) EXPECT_GT(spread[l], spread[l - 1]) << "level " << l;
     EXPECT_GE(spread.back(), spread[spread.size() - 2]);
 }
 

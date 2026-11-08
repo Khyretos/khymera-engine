@@ -65,12 +65,12 @@ TEST(Ragdoll, JointAnchorsSitAtTheBones) {
     for (size_t i = 0; i < d.joints.size(); ++i)
         if (d.joints[i].hinge && d.joints[i].bodyB == d.findBody("calf_l")) { knee = static_cast<int>(i); break; }
     ASSERT_GE(knee, 0);
-    glm::vec3 calf = glm::vec3(world[m.findBone("calf_l")][3]);
-    glm::vec3 calfR = glm::vec3(world[m.findBone("calf_r")][3]);
-    float d0 = std::min(glm::distance(d.joints[knee].anchor, calf), glm::distance(d.joints[knee].anchor, calfR));
+    glm::vec3 calf = glm::vec3(world[static_cast<size_t>(m.findBone("calf_l"))][3]);
+    glm::vec3 calfR = glm::vec3(world[static_cast<size_t>(m.findBone("calf_r"))][3]);
+    float d0 = std::min(glm::distance(d.joints[static_cast<size_t>(knee)].anchor, calf), glm::distance(d.joints[static_cast<size_t>(knee)].anchor, calfR));
     EXPECT_NEAR(d0, 0.0f, 1e-5f);
     // knee hinge axis is the character's left-right axis
-    EXPECT_NEAR(std::abs(d.joints[knee].hingeAxis.x), 1.0f, 1e-4f);
+    EXPECT_NEAR(std::abs(d.joints[static_cast<size_t>(knee)].hingeAxis.x), 1.0f, 1e-4f);
 }
 
 TEST(Ragdoll, BindThenPoseAtBindTransformsIsIdentity) {
@@ -94,9 +94,9 @@ TEST(Ragdoll, MovingABodyMovesOnlyItsBonesAndChildren) {
     for (const auto& b : d.bodies) bodies.push_back(b.transform);
     int la = d.findBody("lowerarm_l");
     ASSERT_GE(la, 0);
-    bodies[la] = glm::translate(glm::mat4(1.0f), glm::vec3(0, -0.5f, 0)) * bodies[la];
+    bodies[static_cast<size_t>(la)] = glm::translate(glm::mat4(1.0f), glm::vec3(0, -0.5f, 0)) * bodies[static_cast<size_t>(la)];
     auto posed = kke::poseFromRagdoll(m, bind, bodies, glm::mat4(1.0f));
-    auto delta = [&](const char* bone) { int b = m.findBone(bone); return glm::vec3(posed[b][3]) - glm::vec3(world[b][3]); };
+    auto delta = [&](const char* bone) { int b = m.findBone(bone); return glm::vec3(posed[static_cast<size_t>(b)][3]) - glm::vec3(world[static_cast<size_t>(b)][3]); };
     EXPECT_NEAR(glm::length(delta("lowerarm_l") - glm::vec3(0, -0.5f, 0)), 0.0f, 1e-5f);
     EXPECT_NEAR(glm::length(delta("Hand_L") - glm::vec3(0, -0.5f, 0)), 0.0f, 1e-5f);
     EXPECT_NEAR(glm::length(delta("finger_01_l") - glm::vec3(0, -0.5f, 0)), 0.0f, 1e-5f); // unmapped: follows parent
@@ -122,7 +122,7 @@ TEST(Ragdoll, OlderSyntyBoneNamesStillMakeARagdoll) {
 
 TEST(Ragdoll, MissingBoneReportsWhich) {
     kke::ModelData m = tPoseSkeleton();
-    m.bones[m.findBone("calf_r")].name = "shin_right";
+    m.bones[static_cast<size_t>(m.findBone("calf_r"))].name = "shin_right";
     std::string missing;
     kke::RagdollDesc d = kke::buildHumanoidRagdoll(m, worldOf(m), 70.0f, &missing);
     EXPECT_TRUE(d.bodies.empty());
@@ -172,10 +172,10 @@ TEST(Ragdoll, JointLimitsFollowTheBuildPose) {
     auto world = worldOf(m);
     for (const char* bone : { "calf_l" }) {
         const int c = m.findBone(bone);
-        const glm::vec3 knee0(world[c][3]);
+        const glm::vec3 knee0(world[static_cast<size_t>(c)][3]);
         const int foot = m.findBone("Foot_L");
-        const glm::vec3 shin = glm::vec3(world[foot][3]) - knee0;
-        world[foot][3] = glm::vec4(knee0 + glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0)) * shin, 1.0f);
+        const glm::vec3 shin = glm::vec3(world[static_cast<size_t>(foot)][3]) - knee0;
+        world[static_cast<size_t>(foot)][3] = glm::vec4(knee0 + glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0)) * shin, 1.0f);
     }
     kke::RagdollDesc bentDesc = kke::buildHumanoidRagdoll(m, world);
     for (const auto& j : bentDesc.joints) {
@@ -267,7 +267,7 @@ TEST(Ragdoll, QuadrupedFromAQuaterniusRig) {
         ASSERT_NE(d.findJoint(name), nullptr) << name;
         const kke::RagdollJoint& j = *d.findJoint(name);
         ASSERT_TRUE(j.hinge) << name;
-        const glm::vec3 lowerNow = glm::normalize(glm::vec3(d.bodies[j.bodyB].transform[3]) - j.anchor);
+        const glm::vec3 lowerNow = glm::normalize(glm::vec3(d.bodies[static_cast<size_t>(j.bodyB)].transform[3]) - j.anchor);
         const glm::vec3 folded = glm::angleAxis(glm::radians(60.0f), j.hingeAxis) * lowerNow;
         const bool front = name[5] == 'f';
         if (front) EXPECT_LT(folded.z - lowerNow.z, -0.3f) << name;
@@ -312,7 +312,7 @@ TEST(Ragdoll, QuadrupedNeckRangeIsCentredOnTheRestPose) {
     }
     kke::RagdollDesc d = kke::buildQuadrupedRagdoll(m, world);
     const kke::RagdollJoint& neck = *d.findJoint("neck");
-    const glm::vec3 now = glm::normalize(glm::vec3(d.bodies[neck.bodyB].transform[3]) - neck.anchor);
+    const glm::vec3 now = glm::normalize(glm::vec3(d.bodies[static_cast<size_t>(neck.bodyB)].transform[3]) - neck.anchor);
     const float fromNeutral = glm::degrees(std::acos(glm::clamp(glm::dot(now, neck.swingAxis), -1.0f, 1.0f)));
     EXPECT_NEAR(fromNeutral, 40.0f, 3.0f);
     EXPECT_LT(neck.swingAxis.z, 0.9f);

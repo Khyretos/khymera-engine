@@ -182,7 +182,7 @@ public:
     uint64_t version() const { return m_version; }
 
 private:
-    size_t idx(int x, int y, int z) const { return (static_cast<size_t>(z) * m_dims.y + y) * m_dims.x + x; }
+    size_t idx(int x, int y, int z) const { return (static_cast<size_t>(z) * static_cast<size_t>(m_dims.y) + static_cast<size_t>(y)) * static_cast<size_t>(m_dims.x) + static_cast<size_t>(x); }
     glm::vec3 center(int x, int y, int z) const { return m_origin + (glm::vec3(x, y, z) + 0.5f) * m_cell; }
     float at(const std::vector<float>& f, int x, int y, int z) const;
     float trilinear(const std::vector<float>& f, const glm::vec3& p) const;

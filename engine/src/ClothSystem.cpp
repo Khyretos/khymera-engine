@@ -109,7 +109,7 @@ JPH::Mat44 toJ(const glm::mat4& m) {
 }
 glm::mat4 toG(const JPH::RMat44& m) {
     glm::mat4 out(1.0f);
-    for (int c = 0; c < 3; ++c) out[c] = glm::vec4(toG(m.GetColumn3(c)), 0.0f);
+    for (int c = 0; c < 3; ++c) out[c] = glm::vec4(toG(m.GetColumn3(static_cast<JPH::uint>(c))), 0.0f);
     const JPH::RVec3 t = m.GetTranslation();
     out[3] = glm::vec4(float(t.GetX()), float(t.GetY()), float(t.GetZ()), 1.0f);
     return out;
@@ -616,7 +616,7 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
         size_t segs = 0;
         for (size_t i = 0; i + 1 < n; ++i)
             if ((i + 1) % per != 0 && i % per >= 1) {
-                seg += glm::length(rest[i + 1] - rest[i]);
+                seg += static_cast<double>(glm::length(rest[i + 1] - rest[i]));
                 ++segs;
             }
         c.meanEdge = segs ? float(seg / double(segs)) : 0.02f;
@@ -1330,7 +1330,7 @@ void ClothSystem::protect() {
             box.hi = glm::ivec3(0); // valid for now: placed below
             {
                 const glm::vec3 ext = m_triHi[g] - m_triLo[g];
-                w.sized += std::max(ext.x, std::max(ext.y, ext.z));
+                w.sized += static_cast<double>(std::max(ext.x, std::max(ext.y, ext.z)));
             }
             ++w.boxes;
         }
@@ -1596,7 +1596,7 @@ void ClothSystem::searchOnCpu(size_t triTotal, size_t edgeTotal, float cell) {
         if (m_edgeMoves[ge] & 2) {
             m_edgeBox[ge].lo = m_edgeBox[ge].hi = glm::ivec3(0); // placed below
             const glm::vec3 ext = m_edgeHi[ge] - m_edgeLo[ge];
-            edgeSized += std::max(ext.x, std::max(ext.y, ext.z));
+            edgeSized += static_cast<double>(std::max(ext.x, std::max(ext.y, ext.z)));
             ++edgeBoxes;
         }
     }
@@ -1671,7 +1671,7 @@ bool ClothSystem::searchOnGpu(size_t triTotal, size_t edgeTotal, float cell) {
     for (size_t ge = 0; ge < edgeTotal; ++ge) {
         if (!m_edgeLooked[ge]) continue;
         const glm::vec3 ext = m_edgeHi[ge] - m_edgeLo[ge];
-        sized += std::max(ext.x, std::max(ext.y, ext.z));
+        sized += static_cast<double>(std::max(ext.x, std::max(ext.y, ext.z)));
         ++boxes;
     }
     const float edgeInv = 1.0f / std::max(cell, boxes ? float(sized / double(boxes)) : cell);
@@ -2100,7 +2100,7 @@ void ClothSystem::hairAsAWhole(const std::vector<uint32_t>& parts, float dt) {
     size_t used = 0;
     for (size_t i = 0; i < cells; ++i)
         if (m_hairGrid[i * 4] > 0.0f) {
-            sum += m_hairGrid[i * 4];
+            sum += static_cast<double>(m_hairGrid[i * 4]);
             ++used;
         }
     const float mean = used ? float(sum / double(used)) : 1.0f;
@@ -2709,7 +2709,7 @@ bool ClothSystem::settle(Cloth& c) {
     for (size_t i = 0; i < n; ++i) {
         if (c.invMass[i] <= 0.0f) continue;
         const float d = glm::length(c.pos[i] - c.settleFrom[i]);
-        sum += d;
+        sum += static_cast<double>(d);
         most = std::max(most, d);
         ++moving;
     }

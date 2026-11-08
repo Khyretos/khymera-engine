@@ -629,7 +629,7 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
         lua_rawgeti(L, -1, 1);
         lua_rawgeti(L, -2, 2);
         rule.minScale = float(luaL_optnumber(L, -2, 0.8));
-        rule.maxScale = float(luaL_optnumber(L, -1, rule.minScale));
+        rule.maxScale = float(luaL_optnumber(L, -1, static_cast<lua_Number>(rule.minScale)));
         lua_pop(L, 2);
     } else if (lua_isnumber(L, -1)) {
         rule.minScale = rule.maxScale = float(lua_tonumber(L, -1));
@@ -893,7 +893,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_setfield(L, -2, "loaded");
     lua_pushinteger(L, lua_Integer(m_stream->tilesLoading()));
     lua_setfield(L, -2, "loading");
-    lua_pushnumber(L, m_stream->progress());
+    lua_pushnumber(L, static_cast<lua_Number>(m_stream->progress()));
     lua_setfield(L, -2, "progress");
     lua_pushboolean(L, m_stream->ready());
     lua_setfield(L, -2, "ready");
@@ -918,11 +918,11 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     vm.registerFunction("terrain", "info", [this, need](lua_State* L) {
     const Terrain& t = need(L, "terrain.info");
     lua_newtable(L);
-    lua_pushnumber(L, t.size());
+    lua_pushnumber(L, static_cast<lua_Number>(t.size()));
     lua_setfield(L, -2, "size");
     lua_pushinteger(L, t.samples());
     lua_setfield(L, -2, "resolution");
-    lua_pushnumber(L, t.spacing());
+    lua_pushnumber(L, static_cast<lua_Number>(t.spacing()));
     lua_setfield(L, -2, "spacing");
     ScriptVM::pushVec3(L, t.corner());
     lua_setfield(L, -2, "corner");
@@ -944,12 +944,12 @@ void ScriptTerrain::bind(ScriptVM& vm) {
             lua_pushboolean(L, 0);
             return 2;
         }
-        lua_pushnumber(L, h);
+        lua_pushnumber(L, static_cast<lua_Number>(h));
         lua_pushboolean(L, 1);
         return 2;
     }
     const Terrain& t = need(L, "terrain.height");
-    lua_pushnumber(L, t.heightAt(p.x, p.y));
+    lua_pushnumber(L, static_cast<lua_Number>(t.heightAt(p.x, p.y)));
     lua_pushboolean(L, t.contains(p.x, p.y));
     return 2;
     });
@@ -966,7 +966,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     });
     vm.registerFunction("terrain", "slope", [need, xz](lua_State* L) {
     const glm::vec2 p = xz(L, 1);
-    lua_pushnumber(L, need(L, "terrain.slope").slopeAt(p.x, p.y));
+    lua_pushnumber(L, static_cast<lua_Number>(need(L, "terrain.slope").slopeAt(p.x, p.y)));
     return 1;
     });
     // terrain.ground(pos) -> pos with y on the ground (for placing things)
@@ -1089,7 +1089,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     vm.registerFunction("terrain", "flatten", [this, mine, radiusArg](lua_State* L) {
     Terrain& t = mine(L, "terrain.flatten");
     const glm::vec3 at = ScriptVM::toVec3(L, 1);
-    touched(t.flatten(at, radiusArg(L, 2, "terrain.flatten"), float(luaL_optnumber(L, 3, at.y)), float(luaL_optnumber(L, 4, 1.0))));
+    touched(t.flatten(at, radiusArg(L, 2, "terrain.flatten"), float(luaL_optnumber(L, 3, static_cast<lua_Number>(at.y))), float(luaL_optnumber(L, 4, 1.0))));
     return 0;
     });
     // terrain.paint(pos, radius, layer [, strength 0..1])
@@ -1211,7 +1211,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.30f, 0.50f, 0.16f));
         const int blades = int(std::clamp(ScriptVM::fieldNumber(L, 1, "blades", 7.0f), 1.0f, 32.0f));
         char key[96];
-        std::snprintf(key, sizeof key, "kke:grass:%.3f:%.3f:%.3f:%.3f:%d", height, color.r, color.g, color.b, blades);
+        std::snprintf(key, sizeof key, "kke:grass:%.3f:%.3f:%.3f:%.3f:%d", static_cast<double>(height), static_cast<double>(color.r), static_cast<double>(color.g), static_cast<double>(color.b), blades);
         const uint32_t model = m_models->add(makeGrassTuft(height, color, blades), key);
         const ModelData* data = m_models->model(model);
         if (!data) return luaL_error(L, "terrain.grass: the tuft model couldn't be made");

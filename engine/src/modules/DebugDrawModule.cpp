@@ -45,7 +45,7 @@ void DebugDrawModule::gridXZ(const glm::vec3& center, float halfSize, float step
     if (step <= 0.0f) return;
     int n = static_cast<int>(halfSize / step);
     for (int i = -n; i <= n; ++i) {
-        float o = i * step;
+        float o = static_cast<float>(i) * step;
         line(center + glm::vec3(o, 0, -halfSize), center + glm::vec3(o, 0, halfSize), color, thickness);
         line(center + glm::vec3(-halfSize, 0, o), center + glm::vec3(halfSize, 0, o), color, thickness);
     }

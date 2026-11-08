@@ -132,7 +132,7 @@ void SyntySceneModule::init(kke::Application& app) {
 
     // --- the level: a 20x20 m floor of 5x5 tiles, walls, stairs, props
     for (int x = -2; x < 2; ++x) {
-        for (int z = -2; z < 2; ++z) place("StaticMeshes/SM_Buildings_Floor_5x5_01.fbx", glm::vec3(x * 5.0f + 2.5f, -0.1f, z * 5.0f + 2.5f));
+        for (int z = -2; z < 2; ++z) place("StaticMeshes/SM_Buildings_Floor_5x5_01.fbx", glm::vec3(static_cast<float>(x) * 5.0f + 2.5f, -0.1f, static_cast<float>(z) * 5.0f + 2.5f));
     }
     place("StaticMeshes/SM_Buildings_Wall_5x3_01.fbx", glm::vec3(-7.5f, 0, -10), 0);
     place("StaticMeshes/SM_Buildings_WallDoor_5x3_01.fbx", glm::vec3(-2.5f, 0, -10), 0);
@@ -180,7 +180,7 @@ void SyntySceneModule::init(kke::Application& app) {
         c.behavior = specs[i].behavior;
         c.model = load(specs[i].file);
         if (!c.model) continue;
-        c.position = glm::vec3((i - 1.5f) * 1.6f, 0.0f, 0.0f);
+        c.position = glm::vec3((static_cast<float>(i) - 1.5f) * 1.6f, 0.0f, 0.0f);
         c.instance = m_models->spawn(c.model, glm::translate(glm::mat4(1.0f), c.position));
         if (c.behavior == "clip") m_models->playAnimation(c.instance, 0, true);
         m_characters.push_back(c);
@@ -232,7 +232,7 @@ void SyntySceneModule::rotateBone(Character& c, const char* boneName, glm::vec3 
     r = glm::rotate(r, glm::radians(euler.x), glm::vec3(1, 0, 0));
     r = glm::rotate(r, glm::radians(euler.y), glm::vec3(0, 1, 0));
     r = glm::rotate(r, glm::radians(euler.z), glm::vec3(0, 0, 1));
-    (*locals)[b] = d->bones[b].localRest * r;
+    (*locals)[static_cast<size_t>(b)] = d->bones[static_cast<size_t>(b)].localRest * r;
 }
 
 void SyntySceneModule::update(const kke::UpdateContext& ctx) {
@@ -296,7 +296,7 @@ void SyntySceneModule::blendToAnimation(Character& c, float dt) {
     std::vector<glm::mat4> animated(d->bones.size());
     for (size_t b = 0; b < animated.size(); ++b) {
         const int p = d->bones[b].parent;
-        animated[b] = p >= 0 ? animated[p] * (*locals)[b] : (*locals)[b];
+        animated[b] = p >= 0 ? animated[static_cast<size_t>(p)] * (*locals)[b] : (*locals)[b];
     }
     m_models->setBoneWorldOverride(c.instance, kke::blendPoses(c.blendFrom, animated, w));
 }
@@ -399,7 +399,7 @@ void SyntySceneModule::standUp(Character& c) {
     const int pelvis = c.ragdollDesc.findBody("pelvis");
     if (d && pelvis >= 0 && m_physics->ragdollBodyTransforms(c.ragdoll, bodies)) {
         glm::mat4 t = m_models->transform(c.instance);
-        const glm::vec3 landed(bodies[pelvis][3]);
+        const glm::vec3 landed(bodies[static_cast<size_t>(pelvis)][3]);
         t[3] = glm::vec4(landed.x, t[3].y, landed.z, 1.0f);
         m_models->setTransform(c.instance, t);
         c.blendFrom = kke::poseFromRagdoll(*d, c.binding, bodies, glm::inverse(t));

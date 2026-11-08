@@ -39,7 +39,7 @@ struct OceanRenderer::Shared {
 OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float farExtent) : m_app(&app), m_cellSize(extent / static_cast<float>(cells)) {
     std::vector<Vertex> verts;
     std::vector<uint32_t> idx;
-    verts.reserve(static_cast<size_t>(cells + 1) * (cells + 1));
+    verts.reserve(static_cast<size_t>(cells + 1) * (static_cast<size_t>(cells + 1)));
     const float half = extent * 0.5f;
     // Inside `inner` the grid is even; beyond, each step grows so the last
     // vertex lands at farExtent / 2: f(u) = u + k (|u| - inner)^2.
@@ -57,13 +57,13 @@ OceanRenderer::OceanRenderer(Application& app, int cells, float extent, float fa
     auto cellAt = [&](float u) { return graded(std::abs(u) + m_cellSize * 0.5f) - graded(std::max(std::abs(u) - m_cellSize * 0.5f, 0.0f)); };
     for (int z = 0; z <= cells; ++z)
         for (int x = 0; x <= cells; ++x) {
-            const float ux = x * m_cellSize - half, uz = z * m_cellSize - half;
+            const float ux = static_cast<float>(x) * m_cellSize - half, uz = static_cast<float>(z) * m_cellSize - half;
             const float cell = std::max(cellAt(ux), cellAt(uz));
             verts.push_back(Vertex{ { graded(ux), 0.0f, graded(uz) }, glm::vec3(cell, 1.0f, 1.0f), { 0, 1, 0 }, { 0, 0 } });
         }
     for (int z = 0; z < cells; ++z)
         for (int x = 0; x < cells; ++x) {
-            uint32_t a = z * (cells + 1) + x, b = a + 1, c = a + (cells + 1), d = c + 1;
+            uint32_t a = static_cast<uint32_t>(z * (cells + 1) + x), b = a + 1, c = a + (static_cast<uint32_t>(cells + 1)), d = c + 1;
             idx.insert(idx.end(), { a, c, b, b, c, d });
         }
     m_grid = std::make_unique<Mesh>(app.gpu(), verts, idx);
@@ -123,7 +123,7 @@ void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves,
     std::vector<glm::vec4> gpu;
     waves.toGpu(gpu);
     OceanPush pc{};
-    for (int i = 0; i < 7; ++i) pc.data[i] = gpu[i];
+    for (int i = 0; i < 7; ++i) pc.data[i] = gpu[static_cast<size_t>(i)];
     // Snap the grid origin to whole cells: vertices always sample the same
     // wave positions as the camera moves, so the surface never "swims".
     glm::vec2 origin(std::floor(cameraPos.x / m_cellSize) * m_cellSize, std::floor(cameraPos.z / m_cellSize) * m_cellSize);

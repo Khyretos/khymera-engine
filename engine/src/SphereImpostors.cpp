@@ -45,7 +45,7 @@ void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sp
     static const glm::vec2 corners[6] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } };
     for (size_t i = 0; i < spheres.size(); ++i) {
         const Sphere& s = spheres[i];
-        for (int k = 0; k < 6; ++k) m_scratch[i * 6 + k] = Vertex{ s.center, s.color, glm::vec3(s.radius, s.glow, s.roughness), corners[k] };
+        for (int k = 0; k < 6; ++k) m_scratch[i * 6 + static_cast<size_t>(k)] = Vertex{ s.center, s.color, glm::vec3(s.radius, s.glow, s.roughness), corners[k] };
     }
     uint32_t f = ctx.frameIndex;
     if (m_capacity[f] < m_scratch.size()) {

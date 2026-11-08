@@ -46,10 +46,10 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
     }
 
     std::vector<float> flat(samples.begin(), samples.end());
-    float avg = std::accumulate(flat.begin(), flat.end(), 0.0f) / flat.size();
+    float avg = std::accumulate(flat.begin(), flat.end(), 0.0f) / static_cast<float>(flat.size());
     float maxV = *std::max_element(flat.begin(), flat.end());
 
-    ImGui::Text("%s: %.2f %s (avg)  %.2f %s (max)", label, avg, unit, maxV, unit);
+    ImGui::Text("%s: %.2f %s (avg)  %.2f %s (max)", label, static_cast<double>(avg), unit, static_cast<double>(maxV), unit);
     ImGui::PlotLines(("##" + std::string(label)).c_str(), flat.data(), static_cast<int>(flat.size()),
                       0, nullptr, 0.0f, maxV * 1.2f, ImVec2(280, 50));
 }
@@ -61,15 +61,15 @@ void StatsModule::shadingRateUi() {
     if (m_app->glTier() || !r.shadingRateAvailable()) return;
     ImGui::Separator();
     const ShadingRateParams p = r.shadingRate();
-    ImGui::Text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), p.strength);
+    ImGui::Text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), static_cast<double>(p.strength));
     bool tiles = r.shadingRateTiles();
     if (ImGui::Checkbox("Show shading tiles", &tiles)) r.setShadingRateTiles(tiles);
     ui::tip("Over the picture: yellow tiles shade once per 2 pixels, orange per 2x2, red per 4x4 or more. Two frames late.");
     r.setShadingRateStatsForPanel(true); // the share below; off again when the panel closes (update())
     const Renderer::ShadingRateStats& st = r.shadingRateStats();
     if (p.mode == ShadingRateMode::Off || !st.valid) return;
-    ImGui::Text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", st.shaded * 100.0f, st.full * 100.0f, st.half * 100.0f,
-                st.quarter * 100.0f);
+    ImGui::Text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", static_cast<double>(st.shaded * 100.0f), static_cast<double>(st.full * 100.0f), static_cast<double>(st.half * 100.0f),
+                static_cast<double>(st.quarter * 100.0f));
 }
 
 // Drawn with the panel hidden too, so a picture can show them alone (KKE_VRS_TILES=1, shading.rate{tiles=true}).
@@ -86,7 +86,7 @@ void StatsModule::renderUiOverlay() {
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
     auto colour = [](uint8_t rate) -> ImU32 {
         const uint32_t bits = shadingrate::log2Width(rate) + shadingrate::log2Height(rate);
-        return bits == 0 ? 0u : bits == 1 ? IM_COL32(255, 230, 0, 70) : bits == 2 ? IM_COL32(255, 140, 0, 80) : IM_COL32(255, 30, 30, 90);
+        return bits == 0 ? 0u : bits == 1 ? kke::ui::rgba(255, 230, 0, 70) : bits == 2 ? kke::ui::rgba(255, 140, 0, 80) : kke::ui::rgba(255, 30, 30, 90);
     };
     // Runs of the same rate along each row: one rectangle each.
     for (uint32_t y = 0; y < st.tiles.height; ++y) {
@@ -108,7 +108,7 @@ void StatsModule::renderUi() {
     ImGui::Begin(ui::title(fa::Gauge, "Performance").c_str());
 
     float fps = m_lastDt > 0.0f ? 1.0f / m_lastDt : 0.0f;
-    ImGui::Text("FPS: %.1f", fps);
+    ImGui::Text("FPS: %.1f", static_cast<double>(fps));
     ImGui::Separator();
 
     plotWithStats("CPU frame time", m_cpuFrameTimesMs, "ms");

@@ -79,7 +79,7 @@ public:
     // time since the main loop started. epochMs: wall-clock time now, in
     // ms since 1970 (to line hitches up with the log's time stamps).
     void beginFrame(double tSeconds, double epochMs);
-    void addStage(Stage s, double ms) { m_frame.stageMs[s] += ms; }
+    void addStage(Stage s, double ms) { m_frame.stageMs[static_cast<size_t>(s)] += ms; }
     // One module lifecycle call ("update", "render", ...; a string literal).
     void addModule(int module, const char* stage, double ms);
     // Something that happened this frame, kept with a hitch if there is

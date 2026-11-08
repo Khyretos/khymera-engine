@@ -228,7 +228,7 @@ TEST(ParticleSim, TrailsRememberThePath) {
     for (int i = 0; i < 20; ++i) sim.update(0.05f); // 1 s: ten points, eight kept
     const auto& q = sim.particles()[0];
     EXPECT_EQ(static_cast<int>(q.trailCount), ParticleSim::Particle::kTrailPoints);
-    for (int k = 0; k + 1 < q.trailCount; ++k) EXPECT_GT(q.trailPoints[k].x, q.trailPoints[k + 1].x) << k; // newest first
+    for (size_t k = 0; k + 1 < q.trailCount; ++k) EXPECT_GT(q.trailPoints[k].x, q.trailPoints[k + 1].x) << k; // newest first
     EXPECT_LE(q.trailPoints[0].x, q.position.x);
     EXPECT_NEAR(q.trailPoints[0].x - q.trailPoints[q.trailCount - 1].x, 0.7f, 0.06f);
     ParticleSim::Particle none = still();

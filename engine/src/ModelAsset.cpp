@@ -257,7 +257,7 @@ std::vector<ClipCut> readClipList(const std::string& listPath) {
 modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>& bytes, const ModelLoadOptions& options) {
     ufbx_load_opts opts{};
     opts.target_axes = ufbx_axes_right_handed_y_up;
-    opts.target_unit_meters = 1.0f;
+    opts.target_unit_meters = static_cast<ufbx_real>(1.0f);
     // Bake the unit/axis conversion into geometry and node transforms,
     // so nothing downstream has to know the file was centimeters Z-up.
     opts.space_conversion = UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY;
@@ -481,7 +481,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                                     }
                                     if (mesh->vertex_uv.exists) {
                                         ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, ix);
-                                        v.uv = glm::vec2(uv.x, 1.0f - uv.y); // FBX is bottom-left origin, Vulkan top-left
+                                        v.uv = glm::vec2(uv.x, static_cast<ufbx_real>(1.0f) - uv.y); // FBX is bottom-left origin, Vulkan top-left
                                     }
                                     if (skin) {
                                         const ufbx_skin_vertex& sv = skin->vertices.data[mesh->vertex_indices.data[ix]];
@@ -500,8 +500,8 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                                         for (const auto& pick : top) total += pick.first;
                                         for (uint32_t w = 0; w < 4; ++w) {
                                             bool used = total > 0.0f;
-                                            v.joints[w] = used ? static_cast<uint32_t>(top[w].second) : 0u;
-                                            v.weights[w] = used ? top[w].first / total : 0.0f;
+                                            v.joints[static_cast<glm::length_t>(w)] = used ? static_cast<uint32_t>(top[w].second) : 0u;
+                                            v.weights[static_cast<glm::length_t>(w)] = used ? top[w].first / total : 0.0f;
                                         }
                                         if (total <= 0.0f) v.weights[0] = 1.0f; // unweighted vertex: follow bone 0
                                         if (fixBind) {
@@ -541,7 +541,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
     // ---- animations (skinned models only), sampled per bone
     if (options.loadAnimations && !model.bones.empty()) {
         std::vector<const ufbx_node*> nodeOfBone(model.bones.size(), nullptr);
-        for (auto& [node, index] : boneIndex) nodeOfBone[index] = node;
+        for (auto& [node, index] : boneIndex) nodeOfBone[static_cast<size_t>(index)] = node;
         // One clip: the stack's curves from t0 to t1 (seconds on the file's
         // timeline), sampled per bone.
         auto sample = [&](const ufbx_anim_stack* stack, double t0, double t1, std::string name) {
@@ -550,10 +550,10 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             anim.sampleRate = options.animationSampleRate;
             anim.duration = static_cast<float>(std::max(0.0, t1 - t0));
             int frameCount = std::max(1, static_cast<int>(anim.duration * anim.sampleRate + 0.5f) + 1);
-            anim.frames.resize(frameCount);
+            anim.frames.resize(static_cast<size_t>(frameCount));
             for (int f = 0; f < frameCount; ++f) {
                 double t = std::min(t1, t0 + f / static_cast<double>(anim.sampleRate));
-                auto& locals = anim.frames[f];
+                auto& locals = anim.frames[static_cast<size_t>(f)];
                 locals.resize(model.bones.size());
                 for (size_t b = 0; b < model.bones.size(); ++b) {
                     const ufbx_node* node = nodeOfBone[b];
@@ -786,7 +786,7 @@ std::vector<glm::mat4> computeRestPose(const ModelData& model) {
     std::vector<glm::mat4> world(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) {
         int p = model.bones[b].parent;
-        world[b] = p >= 0 ? world[p] * model.bones[b].localRest : model.bones[b].localRest;
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * model.bones[b].localRest : model.bones[b].localRest;
     }
     return world;
 }
@@ -858,7 +858,7 @@ std::vector<glm::mat4> computeSkinMatrices(const ModelData& model, const std::ve
     std::vector<glm::mat4> world(model.bones.size()), skin(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) {
         int p = model.bones[b].parent;
-        world[b] = p >= 0 ? world[p] * locals[b] : locals[b];
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * locals[b] : locals[b];
         skin[b] = world[b] * model.bones[b].inverseBind;
     }
     return skin;

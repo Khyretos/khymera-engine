@@ -274,7 +274,7 @@ glm::mat4 SceneFile::placement(const SceneObject& o, const glm::vec3& bmin, cons
     // Grid cells step along the object's own (rotated) X/Z axes, so a
     // rotated fence line stays a line.
     const glm::mat4 rot = glm::rotate(glm::mat4(1.0f), glm::radians(o.yaw), glm::vec3(0, 1, 0));
-    const glm::vec3 step = glm::vec3(rot * glm::vec4(cell.x * o.gridStep.x, 0.0f, cell.y * o.gridStep.y, 0.0f));
+    const glm::vec3 step = glm::vec3(rot * glm::vec4(static_cast<float>(cell.x) * o.gridStep.x, 0.0f, static_cast<float>(cell.y) * o.gridStep.y, 0.0f));
     glm::mat4 t = glm::translate(glm::mat4(1.0f), o.position + step) * rot;
     t = glm::scale(t, o.scale);
     if (o.pivot) return t;

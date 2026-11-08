@@ -38,7 +38,7 @@ struct Canvas {
     int w, h;
     std::vector<float> depth; // nearest z (bigger = nearer the viewer)
     std::vector<glm::vec3> colour;
-    Canvas(int width, int height) : w(width), h(height), depth(static_cast<size_t>(width) * height, -1e9f), colour(depth.size(), glm::vec3(0.0f)) {}
+    Canvas(int width, int height) : w(width), h(height), depth(static_cast<size_t>(width) * static_cast<size_t>(height), -1e9f), colour(depth.size(), glm::vec3(0.0f)) {}
 };
 
 void triangle(Canvas& c, const glm::vec3 p[3], const glm::vec3 n[3], const glm::vec3& base) {
@@ -49,20 +49,20 @@ void triangle(Canvas& c, const glm::vec3 p[3], const glm::vec3 n[3], const glm::
     const glm::vec3 light = glm::normalize(glm::vec3(-0.45f, 0.55f, 0.7f));
     for (int y = std::max(0, static_cast<int>(std::floor(minY))); y <= std::min(c.h - 1, static_cast<int>(std::ceil(maxY))); ++y)
         for (int x = std::max(0, static_cast<int>(std::floor(minX))); x <= std::min(c.w - 1, static_cast<int>(std::ceil(maxX))); ++x) {
-            const float fx = x + 0.5f, fy = y + 0.5f;
+            const float fx = static_cast<float>(x) + 0.5f, fy = static_cast<float>(y) + 0.5f;
             const float w0 = ((p[1].x - fx) * (p[2].y - fy) - (p[2].x - fx) * (p[1].y - fy)) / area;
             const float w1 = ((p[2].x - fx) * (p[0].y - fy) - (p[0].x - fx) * (p[2].y - fy)) / area;
             const float w2 = 1.0f - w0 - w1;
             if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) continue;
             const float z = w0 * p[0].z + w1 * p[1].z + w2 * p[2].z;
-            float& d = c.depth[static_cast<size_t>(y) * c.w + x];
+            float& d = c.depth[static_cast<size_t>(y) * static_cast<size_t>(c.w) + static_cast<size_t>(x)];
             if (z <= d) continue;
             d = z;
             glm::vec3 nrm = glm::normalize(w0 * n[0] + w1 * n[1] + w2 * n[2]);
             if (nrm.z < 0.0f) nrm = -nrm; // the inside of a skirt seen through its open hem
             const float lit = 0.38f + 0.62f * std::max(0.0f, glm::dot(nrm, light));
             const float rim = std::pow(1.0f - std::max(0.0f, nrm.z), 3.0f) * 0.25f; // a lighter edge keeps the silhouette readable
-            c.colour[static_cast<size_t>(y) * c.w + x] = glm::min(base * lit + glm::vec3(rim), glm::vec3(1.0f));
+            c.colour[static_cast<size_t>(y) * static_cast<size_t>(c.w) + static_cast<size_t>(x)] = glm::min(base * lit + glm::vec3(rim), glm::vec3(1.0f));
         }
 }
 
@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
                     float covered = 0.0f;
                     for (int sy = 0; sy < kSuper; ++sy)
                         for (int sx = 0; sx < kSuper; ++sx) {
-                            const size_t at = static_cast<size_t>(y * kSuper + sy) * big + (x * kSuper + sx);
+                            const size_t at = static_cast<size_t>(y * kSuper + sy) * big + (static_cast<size_t>(x * kSuper + sx));
                             if (canvas.depth[at] > -1e8f) {
                                 sum += canvas.colour[at];
                                 covered += 1.0f;
@@ -144,7 +144,7 @@ int main(int argc, char** argv) {
                         }
                     if (covered <= 0.0f) continue;
                     const glm::vec3 c = glm::clamp(sum / covered, 0.0f, 1.0f); // the model's colours are sRGB already
-                    unsigned char* px = &rgba[(static_cast<size_t>(y) * kSize + x) * 4];
+                    unsigned char* px = &rgba[(static_cast<size_t>(y) * kSize + static_cast<size_t>(x)) * 4];
                     for (int k = 0; k < 3; ++k) px[k] = static_cast<unsigned char>(std::lround(c[k] * 255.0f));
                     px[3] = static_cast<unsigned char>(std::lround(255.0f * covered / (kSuper * kSuper)));
                 }

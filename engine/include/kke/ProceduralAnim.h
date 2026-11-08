@@ -259,7 +259,7 @@ public:
     explicit ProceduralGait(std::vector<LegDesc> legs, const Settings& settings = Settings{});
     bool valid() const { return !m_legs.empty(); }
     int legCount() const { return static_cast<int>(m_legs.size()); }
-    const LegDesc& leg(int i) const { return m_legs[i]; }
+    const LegDesc& leg(int i) const { return m_legs[static_cast<size_t>(i)]; }
 
     // Plants every foot at rest under `body` (world transform: position on
     // the ground, rotation = heading). Also call after a teleport.
@@ -268,7 +268,7 @@ public:
     // world velocity (m/s), `turnRate` its yaw speed (degrees/s, + = left).
     void update(const glm::mat4& body, const glm::vec3& velocity, float turnRate, const SurfaceQuery& ground, float dt);
 
-    const Foot& foot(int i) const { return m_feet[i]; }
+    const Foot& foot(int i) const { return m_feet[static_cast<size_t>(i)]; }
     // The body as drawn: `body` from update() raised or lowered to the
     // ground under the feet, bobbing, pitched, rolled and leaning.
     const glm::mat4& bodyPose() const { return m_bodyPose; }
@@ -446,7 +446,7 @@ public:
     // GettingUp: 0..1 blend from the ragdoll pose back to the clip
     // (blendPoses(ragdollPose, animPose, getUpBlend())).
     float getUpBlend() const;
-    float jointStrength(int joint) const { return m_strength[joint]; }
+    float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
     float balance() const { return m_balance; }
     // Seconds in the current state.
     float stateTime() const { return m_time; }

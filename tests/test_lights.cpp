@@ -52,15 +52,15 @@ TEST(Lights, NoRangeAndDirectionalReachEverywhere) {
 TEST(Lights, PointShadowSlotsGoToTheFirstCastingLights) {
     Lighting lighting;
     for (int i : {2, 5, 7, 9, 11}) {
-        lighting.lights[i] = pointAt(glm::vec3(float(i), 0.0f, 0.0f), 0.0f);
-        lighting.lights[i].castsShadows = true;
+        lighting.lights[static_cast<size_t>(i)] = pointAt(glm::vec3(float(i), 0.0f, 0.0f), 0.0f);
+        lighting.lights[static_cast<size_t>(i)].castsShadows = true;
     }
     lighting.lights[3] = pointAt(glm::vec3(0.0f), 0.0f); // no shadows
     lighting.lights[0].castsShadows = true;              // the sun: cascades, never a point slot
     const auto slots = lighting.pointShadowSlots();
     for (int i = 0; i < Lighting::kMaxLights; ++i) {
         const int want = i == 2 ? 0 : i == 5 ? 1 : i == 7 ? 2 : i == 9 ? 3 : -1; // 11 is the fifth: no slot left
-        EXPECT_EQ(slots[i], want) << "light " << i;
+        EXPECT_EQ(slots[static_cast<size_t>(i)], want) << "light " << i;
     }
     lighting.shadowsEnabled = false;
     for (int s : lighting.pointShadowSlots()) EXPECT_EQ(s, -1);
@@ -95,7 +95,7 @@ TEST(ScriptLights, ASwitchedOffLightKeepsItsSlot) {
     Lighting lighting;
     ScriptLights sl;
     const int a = sl.add(lighting, "a.lua", {});
-    lighting.lights[a].enabled = false; // light.set(id, {on = false})
+    lighting.lights[static_cast<size_t>(a)].enabled = false; // light.set(id, {on = false})
     const int b = sl.add(lighting, "a.lua", {});
     EXPECT_NE(a, b);
     EXPECT_EQ(sl.count("a.lua"), 2u);
@@ -145,9 +145,9 @@ TEST(ScriptLights, ReleaseAllTakesOnlyThatScriptsLights) {
     const int b1 = sl.add(lighting, "b.lua", {});
     const int a2 = sl.add(lighting, "a.lua", {});
     sl.releaseAll(lighting, "a.lua");
-    EXPECT_FALSE(lighting.lights[a1].enabled);
-    EXPECT_FALSE(lighting.lights[a2].enabled);
-    EXPECT_TRUE(lighting.lights[b1].enabled);
+    EXPECT_FALSE(lighting.lights[static_cast<size_t>(a1)].enabled);
+    EXPECT_FALSE(lighting.lights[static_cast<size_t>(a2)].enabled);
+    EXPECT_TRUE(lighting.lights[static_cast<size_t>(b1)].enabled);
     EXPECT_EQ(sl.count("a.lua"), 0u);
     EXPECT_EQ(sl.count("b.lua"), 1u);
     EXPECT_TRUE(sl.owns(b1, "b.lua"));
@@ -160,8 +160,8 @@ TEST(ScriptLights, ClearTakesEveryScriptsLights) {
     const int a = sl.add(lighting, "a.lua", {});
     const int b = sl.add(lighting, "b.lua", {});
     sl.clear(lighting);
-    EXPECT_FALSE(lighting.lights[a].enabled);
-    EXPECT_FALSE(lighting.lights[b].enabled);
+    EXPECT_FALSE(lighting.lights[static_cast<size_t>(a)].enabled);
+    EXPECT_FALSE(lighting.lights[static_cast<size_t>(b)].enabled);
     EXPECT_TRUE(lighting.lights[3].enabled);
     EXPECT_TRUE(lighting.lights[0].enabled);
     EXPECT_EQ(sl.count("a.lua") + sl.count("b.lua"), 0u);
@@ -171,7 +171,7 @@ TEST(ScriptLights, AnotherScriptNeverTakesASwitchedOffLight) {
     Lighting lighting;
     ScriptLights sl;
     const int a = sl.add(lighting, "a.lua", {});
-    lighting.lights[a].enabled = false; // a.lua switched it off; it is still a.lua's
+    lighting.lights[static_cast<size_t>(a)].enabled = false; // a.lua switched it off; it is still a.lua's
     const int b = sl.add(lighting, "b.lua", {});
     EXPECT_NE(a, b);
     EXPECT_TRUE(sl.owns(a, "a.lua"));

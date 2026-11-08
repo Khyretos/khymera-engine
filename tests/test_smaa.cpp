@@ -73,8 +73,8 @@ TEST(Smaa, BlendingKeepsTheImageAsBrightOverall) {
     double before = 0.0, after = 0.0;
     for (int y = 0; y < img.height; ++y)
         for (int x = 0; x < img.width; ++x) {
-            before += img.light(x, y).x;
-            after += out[static_cast<size_t>(y * img.width + x)].x;
+            before += static_cast<double>(img.light(x, y).x);
+            after += static_cast<double>(out[static_cast<size_t>(y * img.width + x)].x);
         }
     EXPECT_NEAR(after / before, 1.0, 0.02);
 }
@@ -98,8 +98,8 @@ TEST(Smaa, CloserToTheTrueCoverageThanAliased) {
                         dark += py > slope * px + offset;
                     }
                 const double truth = 1.0 - 0.98 * dark / 256.0;
-                aliased += std::pow(img.light(x, y).x - truth, 2.0);
-                blended += std::pow(out[static_cast<size_t>(y * img.width + x)].x - truth, 2.0);
+                aliased += std::pow(static_cast<double>(img.light(x, y).x) - truth, 2.0);
+                blended += std::pow(static_cast<double>(out[static_cast<size_t>(y * img.width + x)].x) - truth, 2.0);
             }
         EXPECT_LT(blended, aliased * 0.6) << "slope " << slope;
     }

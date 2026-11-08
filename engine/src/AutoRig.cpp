@@ -73,18 +73,18 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
     std::array<int, 2> clav{}, upper{}, lower{}, hand{}, thigh{}, calf{}, foot{}, ball{}, fingerTip{}, toeTip{};
     for (int s = 0; s < 2; ++s) {
         const std::string sfx = sides[s];
-        clav[s] = find("clavicle" + sfx);
-        upper[s] = find("upperarm" + sfx);
-        lower[s] = find("lowerarm" + sfx);
-        hand[s] = find("hand" + sfx);
-        thigh[s] = find("thigh" + sfx);
-        calf[s] = find("calf" + sfx);
-        foot[s] = find("foot" + sfx);
-        ball[s] = find("ball" + sfx);
-        fingerTip[s] = find("middle_04" + sfx); // UAL's middle_04_leaf; may be missing
-        toeTip[s] = -1;
+        clav[static_cast<size_t>(s)] = find("clavicle" + sfx);
+        upper[static_cast<size_t>(s)] = find("upperarm" + sfx);
+        lower[static_cast<size_t>(s)] = find("lowerarm" + sfx);
+        hand[static_cast<size_t>(s)] = find("hand" + sfx);
+        thigh[static_cast<size_t>(s)] = find("thigh" + sfx);
+        calf[static_cast<size_t>(s)] = find("calf" + sfx);
+        foot[static_cast<size_t>(s)] = find("foot" + sfx);
+        ball[static_cast<size_t>(s)] = find("ball" + sfx);
+        fingerTip[static_cast<size_t>(s)] = find("middle_04" + sfx); // UAL's middle_04_leaf; may be missing
+        toeTip[static_cast<size_t>(s)] = -1;
         for (size_t i = 0; i < n; ++i) // ball's child (UAL's ball_leaf), if any
-            if (ball[s] >= 0 && reference.bones[i].parent == ball[s]) toeTip[s] = static_cast<int>(i);
+            if (ball[static_cast<size_t>(s)] >= 0 && reference.bones[i].parent == ball[static_cast<size_t>(s)]) toeTip[static_cast<size_t>(s)] = static_cast<int>(i);
     }
     for (int b : { pelvis, spine1, spine2, spine3, neck, head, clav[0], clav[1], upper[0], upper[1], lower[0], lower[1], hand[0], hand[1], thigh[0],
                    thigh[1], calf[0], calf[1], foot[0], foot[1], ball[0], ball[1] })
@@ -176,7 +176,7 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
     // 2a. Legs: hip, knee, ankle in the middle of that leg at their height.
     for (int si = 0; si < 2; ++si) {
         const float side = si == 0 ? 1.0f : -1.0f;
-        for (int b : { thigh[si], calf[si], foot[si] }) {
+        for (int b : { thigh[static_cast<size_t>(si)], calf[static_cast<size_t>(si)], foot[static_cast<size_t>(si)] }) {
             const float y = scaled(b).y;
             glm::vec3 c;
             if (!slabCentroid([&](const glm::vec3& p, float slab) { return lat(p) * side > 0.005f * s && std::abs(lat(p)) < 0.3f * s && std::abs(p.y - y) < slab; }, c)) {
@@ -220,12 +220,12 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
         for (int it = 0; it < 32; ++it) axis = glm::normalize(cov * axis);
         glm::vec3 dir(axis);
         if (glm::dot(dir, left * side) < 0.0f) dir = -dir;
-        shoulder[size_t(si)] = c + dir * glm::dot(scaled(upper[si]) - c, dir);
+        shoulder[size_t(si)] = c + dir * glm::dot(scaled(upper[static_cast<size_t>(si)]) - c, dir);
         float reach = 0.0f;
         for (const glm::vec3& p : points)
             if (isArm(p)) reach = std::max(reach, glm::dot(p - shoulder[size_t(si)], dir));
-        const glm::vec3 rs = refPos[size_t(upper[si])], re = refPos[size_t(lower[si])], rw = refPos[size_t(hand[si])];
-        const float refArm = fingerTip[si] >= 0 ? glm::distance(rs, refPos[size_t(fingerTip[si])]) : (glm::distance(rs, re) + glm::distance(re, rw)) * 1.42f;
+        const glm::vec3 rs = refPos[size_t(upper[static_cast<size_t>(si)])], re = refPos[size_t(lower[static_cast<size_t>(si)])], rw = refPos[size_t(hand[static_cast<size_t>(si)])];
+        const float refArm = fingerTip[static_cast<size_t>(si)] >= 0 ? glm::distance(rs, refPos[size_t(fingerTip[static_cast<size_t>(si)])]) : (glm::distance(rs, re) + glm::distance(re, rw)) * 1.42f;
         const float fElbow = glm::distance(rs, re) / refArm, fWrist = (glm::distance(rs, re) + glm::distance(re, rw)) / refArm;
         auto ring = [&](float t) {
             glm::vec3 r;
@@ -236,9 +236,9 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
         };
         elbow[size_t(si)] = ring(reach * fElbow);
         wrist[size_t(si)] = ring(reach * fWrist);
-        place(upper[si], shoulder[size_t(si)]);
-        place(lower[si], elbow[size_t(si)]);
-        place(hand[si], wrist[size_t(si)]);
+        place(upper[static_cast<size_t>(si)], shoulder[size_t(si)]);
+        place(lower[static_cast<size_t>(si)], elbow[size_t(si)]);
+        place(hand[static_cast<size_t>(si)], wrist[size_t(si)]);
         report.armDropDegrees[si] = glm::degrees(std::asin(std::clamp(-dir.y, -1.0f, 1.0f)));
     }
 
@@ -250,10 +250,10 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
         const int p = reference.bones[b].parent;
         if (p >= 0) adjust[b] = adjust[size_t(p)]; // children follow the turned arm
         for (int si = 0; si < 2; ++si) {
-            if (static_cast<int>(b) == upper[si])
-                adjust[b] = fromTo(refPos[size_t(lower[si])] - refPos[size_t(upper[si])], elbow[size_t(si)] - shoulder[size_t(si)]);
-            if (static_cast<int>(b) == lower[si])
-                adjust[b] = fromTo(refPos[size_t(hand[si])] - refPos[size_t(lower[si])], wrist[size_t(si)] - elbow[size_t(si)]);
+            if (static_cast<int>(b) == upper[static_cast<size_t>(si)])
+                adjust[b] = fromTo(refPos[size_t(lower[static_cast<size_t>(si)])] - refPos[size_t(upper[static_cast<size_t>(si)])], elbow[size_t(si)] - shoulder[size_t(si)]);
+            if (static_cast<int>(b) == lower[static_cast<size_t>(si)])
+                adjust[b] = fromTo(refPos[size_t(hand[static_cast<size_t>(si)])] - refPos[size_t(lower[static_cast<size_t>(si)])], wrist[size_t(si)] - elbow[size_t(si)]);
         }
         rotA[b] = glm::normalize(adjust[b] * refRot[b]);
         if (placed[b]) continue;
@@ -273,16 +273,16 @@ AutoRigReport rig(ModelData& body, const ModelData& reference, const AutoRigOpti
     seg(head, posA[size_t(head)], headTop, 0);
     for (int si = 0; si < 2; ++si) {
         const int side = si == 0 ? 1 : -1;
-        const glm::vec3 handEnd = fingerTip[si] >= 0 ? posA[size_t(fingerTip[si])] : posA[size_t(hand[si])] + (wrist[size_t(si)] - elbow[size_t(si)]) * 0.7f;
-        const glm::vec3 toeEnd = toeTip[si] >= 0 ? posA[size_t(toeTip[si])] : posA[size_t(ball[si])] + refForward * 0.07f * s;
-        seg(clav[si], posA[size_t(clav[si])], posA[size_t(upper[si])], side);
-        seg(upper[si], posA[size_t(upper[si])], posA[size_t(lower[si])], side);
-        seg(lower[si], posA[size_t(lower[si])], posA[size_t(hand[si])], side);
-        seg(hand[si], posA[size_t(hand[si])], handEnd, side);
-        seg(thigh[si], posA[size_t(thigh[si])], posA[size_t(calf[si])], side);
-        seg(calf[si], posA[size_t(calf[si])], posA[size_t(foot[si])], side);
-        seg(foot[si], posA[size_t(foot[si])], posA[size_t(ball[si])], side);
-        seg(ball[si], posA[size_t(ball[si])], toeEnd, side);
+        const glm::vec3 handEnd = fingerTip[static_cast<size_t>(si)] >= 0 ? posA[size_t(fingerTip[static_cast<size_t>(si)])] : posA[size_t(hand[static_cast<size_t>(si)])] + (wrist[size_t(si)] - elbow[size_t(si)]) * 0.7f;
+        const glm::vec3 toeEnd = toeTip[static_cast<size_t>(si)] >= 0 ? posA[size_t(toeTip[static_cast<size_t>(si)])] : posA[size_t(ball[static_cast<size_t>(si)])] + refForward * 0.07f * s;
+        seg(clav[static_cast<size_t>(si)], posA[size_t(clav[static_cast<size_t>(si)])], posA[size_t(upper[static_cast<size_t>(si)])], side);
+        seg(upper[static_cast<size_t>(si)], posA[size_t(upper[static_cast<size_t>(si)])], posA[size_t(lower[static_cast<size_t>(si)])], side);
+        seg(lower[static_cast<size_t>(si)], posA[size_t(lower[static_cast<size_t>(si)])], posA[size_t(hand[static_cast<size_t>(si)])], side);
+        seg(hand[static_cast<size_t>(si)], posA[size_t(hand[static_cast<size_t>(si)])], handEnd, side);
+        seg(thigh[static_cast<size_t>(si)], posA[size_t(thigh[static_cast<size_t>(si)])], posA[size_t(calf[static_cast<size_t>(si)])], side);
+        seg(calf[static_cast<size_t>(si)], posA[size_t(calf[static_cast<size_t>(si)])], posA[size_t(foot[static_cast<size_t>(si)])], side);
+        seg(foot[static_cast<size_t>(si)], posA[size_t(foot[static_cast<size_t>(si)])], posA[size_t(ball[static_cast<size_t>(si)])], side);
+        seg(ball[static_cast<size_t>(si)], posA[size_t(ball[static_cast<size_t>(si)])], toeEnd, side);
     }
     const size_t ns = segs.size();
     auto allowed = [&](const glm::vec3& p, const Segment& sg) {

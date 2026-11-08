@@ -39,7 +39,7 @@ bool load(const fs::path& p, Image& out) {
     int channels = 0;
     unsigned char* data = stbi_load(p.string().c_str(), &out.w, &out.h, &channels, 4);
     if (!data) return false;
-    out.rgba.assign(data, data + static_cast<size_t>(out.w) * out.h * 4);
+    out.rgba.assign(data, data + static_cast<size_t>(out.w) * static_cast<size_t>(out.h) * 4);
     stbi_image_free(data);
     return true;
 }

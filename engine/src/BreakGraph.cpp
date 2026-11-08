@@ -17,19 +17,19 @@ BreakGraph::BreakGraph(const TetMeshData& mesh, std::vector<uint32_t> chunkOfTet
         for (int f = 0; f < 4; ++f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = mesh.tets[t][i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = mesh.tets[t][static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             auto it = open.find(k);
             if (it == open.end()) { open.emplace(k, std::make_pair(t, f)); continue; }
-            m_neighbour[t][f] = it->second.first;
-            m_neighbour[it->second.first][it->second.second] = t;
+            m_neighbour[t][static_cast<size_t>(f)] = it->second.first;
+            m_neighbour[it->second.first][static_cast<size_t>(it->second.second)] = t;
             open.erase(it);
         }
     m_border.assign(nt, 0);
     m_exterior.assign(nt, 0);
     for (uint32_t t = 0; t < nt; ++t)
         for (int f = 0; f < 4; ++f) {
-            uint32_t n = m_neighbour[t][f];
+            uint32_t n = m_neighbour[t][static_cast<size_t>(f)];
             if (n == UINT32_MAX) m_exterior[t] |= static_cast<uint8_t>(1u << f);
             else if (m_chunk[n] != m_chunk[t]) {
                 m_border[t] = 1;
@@ -52,7 +52,7 @@ bool BreakGraph::report(uint32_t tet, float stress, const std::function<bool(uin
     if (!m_border[tet] || !(stress > m_threshold[tet])) return false;
     bool fresh = false;
     for (int f = 0; f < 4; ++f) {
-        uint32_t n = m_neighbour[tet][f];
+        uint32_t n = m_neighbour[tet][static_cast<size_t>(f)];
         if (n == UINT32_MAX || m_chunk[n] == m_chunk[tet] || !sameBody(n)) continue;
         fresh |= m_broken.insert(key(m_chunk[tet], m_chunk[n])).second;
     }
@@ -86,7 +86,7 @@ std::vector<std::vector<uint32_t>> BreakGraph::groups(const std::vector<uint32_t
     for (uint32_t t : bodyTets) parent.emplace(m_chunk[t], m_chunk[t]);
     for (uint32_t t : bodyTets)
         for (int f = 0; f < 4; ++f) {
-            uint32_t n = m_neighbour[t][f];
+            uint32_t n = m_neighbour[t][static_cast<size_t>(f)];
             if (n == UINT32_MAX || !sameBody(n)) continue;
             uint32_t a = m_chunk[t], b = m_chunk[n];
             if (a == b || isBroken(a, b)) continue;

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -194,7 +195,7 @@ TEST(SceneBake, DamagedBytesAreRefusedNeverReadOutOfBounds) {
     }
     size_t accepted = 0;
     for (size_t i = 0; i < good.size(); ++i) {
-        for (uint8_t flip : {0x01, 0x80, 0xff}) {
+        for (uint8_t flip : std::initializer_list<uint8_t>{ 0x01, 0x80, 0xff }) {
             std::string bad = good;
             bad[i] = static_cast<char>(static_cast<uint8_t>(bad[i]) ^ flip);
             if (SceneFile::fromBaked(bad.data(), bad.size(), out)) ++accepted; // e.g. a changed float: still a scene

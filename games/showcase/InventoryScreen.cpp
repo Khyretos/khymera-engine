@@ -82,7 +82,7 @@ void ShowcaseModule::buildInventoryScreen() {
         in.addBinding(IM::bind(d.id, IM::key(d.a)));
         in.addBinding(IM::bind(d.id, IM::key(d.b)));
         in.addBinding(IM::bind(d.id, IM::pad(d.pad)));
-        in.addBinding(IM::bind(d.id, IM::padAxis(d.axis, d.sign)));
+        in.addBinding(IM::bind(d.id, IM::padAxis(d.axis, static_cast<int8_t>(d.sign))));
     }
     for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("inv.pick", IM::key(k)));
     in.addBinding(IM::bind("inv.pick", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));

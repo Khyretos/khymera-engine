@@ -78,6 +78,10 @@ enum class Colour : uint8_t {
     Warn, Info, Cyan, Magenta, Teal, Lime, Periwinkle, Slate, Count
 };
 uint32_t colour(Colour c, float alpha = 1.0f);
+// Any colour, packed as ImGui packs IM_COL32 (red in the low byte): the
+// macro has C casts in it, which -Wold-style-cast reports in C++. Not
+// converted for an sRGB swapchain, like IM_COL32.
+constexpr uint32_t rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 255) { return (a << 24) | (b << 16) | (g << 8) | r; }
 
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };

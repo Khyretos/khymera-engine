@@ -22,14 +22,14 @@ std::vector<float> run(EngineSound& e, float rpm, float throttle, float slide, f
 
 float rms(const std::vector<float>& s) {
     double sum = 0.0;
-    for (float v : s) sum += double(v) * v;
+    for (float v : s) sum += double(v) * static_cast<double>(v);
     return float(std::sqrt(sum / double(s.size())));
 }
 
 // Energy above ~700 Hz: the difference between each sample and the next.
 float highs(const std::vector<float>& s) {
     double sum = 0.0;
-    for (size_t i = 1; i < s.size(); ++i) sum += double(s[i] - s[i - 1]) * (s[i] - s[i - 1]);
+    for (size_t i = 1; i < s.size(); ++i) sum += double(s[i] - s[i - 1]) * (static_cast<double>(s[i] - s[i - 1]));
     return float(std::sqrt(sum / double(s.size())));
 }
 
@@ -39,7 +39,7 @@ int period(const std::vector<float>& s, int minLag, int maxLag) {
     double bestSum = -1e30;
     for (int lag = minLag; lag <= maxLag; ++lag) {
         double sum = 0.0;
-        for (size_t i = 0; i + size_t(lag) < s.size(); ++i) sum += double(s[i]) * s[i + size_t(lag)];
+        for (size_t i = 0; i + size_t(lag) < s.size(); ++i) sum += double(s[i]) * static_cast<double>(s[i + size_t(lag)]);
         if (sum > bestSum) {
             bestSum = sum;
             best = lag;

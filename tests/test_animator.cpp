@@ -29,7 +29,7 @@ kke::ModelData model() {
     kke::ModelAnimation sweep;
     sweep.name = "Sweep";
     sweep.duration = 1.0f;
-    for (int f = 0; f <= 30; ++f) sweep.frames.push_back({ glm::rotate(glm::mat4(1.0f), glm::radians(90.0f * f / 30.0f), glm::vec3(0, 1, 0)) });
+    for (int f = 0; f <= 30; ++f) sweep.frames.push_back({ glm::rotate(glm::mat4(1.0f), glm::radians(90.0f * static_cast<float>(f) / 30.0f), glm::vec3(0, 1, 0)) });
     m.animations.push_back(sweep);
     // Moves the bone up 1 m.
     kke::ModelAnimation up;
@@ -133,7 +133,7 @@ TEST(Animator, RemoveLiftKeepsTheHeightOnly) {
     climb.name = "ClimbUp_2m";
     climb.duration = 1.0f;
     for (int f = 0; f <= 30; ++f) {
-        const float k = std::sin(3.14159265f * f / 30.0f);
+        const float k = std::sin(3.14159265f * static_cast<float>(f) / 30.0f);
         climb.frames.push_back({ glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.8f + 1.5f * k, 0.3f * k)) });
     }
     m.animations.push_back(climb);
@@ -209,7 +209,7 @@ TEST(BlendSpace2D, SmoothRoundTheCircleAndNoIdleAtFullSpeed) {
     std::vector<float> w, before;
     float worstStep = 0.0f, worstIdle = 0.0f;
     for (int i = 0; i <= 720; ++i) {
-        const float a = glm::radians(i * 0.5f);
+        const float a = glm::radians(static_cast<float>(i) * 0.5f);
         kke::blendSpace2DWeights(s, glm::vec2(std::sin(a), std::cos(a)) * 2.0f, w);
         if (!before.empty())
             for (size_t j = 0; j < w.size(); ++j) worstStep = std::max(worstStep, std::fabs(w[j] - before[j]));

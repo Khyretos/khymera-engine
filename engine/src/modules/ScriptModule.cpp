@@ -365,7 +365,7 @@ void ScriptModule::bindAll() {
         return 0;
     });
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
-    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, m_dt); return 1; });
+    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
     bindOptions(vm);
 
     bindCamera(); // camera.*: ScriptCamera.cpp
@@ -606,7 +606,7 @@ void ScriptModule::bindAll() {
         });
         vm.registerFunction("input", "pressed", [in](lua_State* L) { lua_pushboolean(L, in->map(0).pressed(luaL_checkstring(L, 1))); return 1; });
         vm.registerFunction("input", "held", [in](lua_State* L) { lua_pushboolean(L, in->map(0).held(luaL_checkstring(L, 1))); return 1; });
-        vm.registerFunction("input", "value", [in](lua_State* L) { lua_pushnumber(L, in->map(0).state(luaL_checkstring(L, 1)).value); return 1; });
+        vm.registerFunction("input", "value", [in](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(in->map(0).state(luaL_checkstring(L, 1)).value)); return 1; });
         // Button prompts (kke/ButtonPrompts.h): what the player is holding,
         // and pictures of the buttons to press on it.
         auto playerArg = [in](lua_State* L, int idx) {
@@ -618,7 +618,7 @@ void ScriptModule::bindAll() {
         vm.registerFunction("input", "rumble", [in, playerArg](lua_State* L) {
             HapticPulse p;
             p.low = static_cast<float>(luaL_checknumber(L, 1));
-            p.high = static_cast<float>(luaL_optnumber(L, 2, p.low));
+            p.high = static_cast<float>(luaL_optnumber(L, 2, static_cast<lua_Number>(p.low)));
             p.seconds = static_cast<float>(luaL_optnumber(L, 3, 0.2));
             p.decay = 0.0f;
             in->haptics(playerArg(L, 4)).play(p);
@@ -627,7 +627,7 @@ void ScriptModule::bindAll() {
         vm.registerFunction("input", "rumbleTriggers", [in, playerArg](lua_State* L) {
             HapticPulse p;
             p.leftTrigger = static_cast<float>(luaL_checknumber(L, 1));
-            p.rightTrigger = static_cast<float>(luaL_optnumber(L, 2, p.leftTrigger));
+            p.rightTrigger = static_cast<float>(luaL_optnumber(L, 2, static_cast<lua_Number>(p.leftTrigger)));
             p.seconds = static_cast<float>(luaL_optnumber(L, 3, 0.2));
             p.decay = 0.0f;
             in->haptics(playerArg(L, 4)).play(p);
@@ -659,9 +659,9 @@ void ScriptModule::bindAll() {
                 lua_createtable(L, 0, 3);
                 lua_pushstring(L, TouchGesture::name(gs[i].kind));
                 lua_setfield(L, -2, "kind");
-                lua_pushnumber(L, gs[i].pos.x);
+                lua_pushnumber(L, static_cast<lua_Number>(gs[i].pos.x));
                 lua_setfield(L, -2, "x");
-                lua_pushnumber(L, gs[i].pos.y);
+                lua_pushnumber(L, static_cast<lua_Number>(gs[i].pos.y));
                 lua_setfield(L, -2, "y");
                 lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
             }
@@ -683,7 +683,7 @@ void ScriptModule::bindAll() {
         vm.registerFunction("input", "vibration", [in, playerArg](lua_State* L) {
             HapticMixer& h = in->haptics(playerArg(L, 2));
             if (lua_isnumber(L, 1)) h.setScale(static_cast<float>(lua_tonumber(L, 1)));
-            lua_pushnumber(L, h.scale());
+            lua_pushnumber(L, static_cast<lua_Number>(h.scale()));
             return 1;
         });
         vm.registerFunction("input", "style", [in, playerArg](lua_State* L) {
@@ -832,7 +832,7 @@ void ScriptModule::bindAll() {
             lua_setfield(L, -2, "pos");
             ScriptVM::pushVec3(L, h.normal);
             lua_setfield(L, -2, "normal");
-            lua_pushnumber(L, h.distance);
+            lua_pushnumber(L, static_cast<lua_Number>(h.distance));
             lua_setfield(L, -2, "distance");
             lua_pushinteger(L, lua_Integer(h.body));
             lua_setfield(L, -2, "body");
@@ -925,7 +925,7 @@ void ScriptModule::bindAll() {
             return 0;
         });
         vm.registerFunction("physics", "jointValue", [rbm, ownedJoint](lua_State* L) {
-            lua_pushnumber(L, rbm->world().jointValue(ownedJoint(L, 1, "physics.jointValue")));
+            lua_pushnumber(L, static_cast<lua_Number>(rbm->world().jointValue(ownedJoint(L, 1, "physics.jointValue"))));
             return 1;
         });
         vm.registerFunction("physics", "removeJoint", [this, rbm](lua_State* L) {
@@ -977,14 +977,14 @@ uint64_t ScriptModule::stateHash() const { return m_twod ? m_twod->stateHash() :
 
 void ScriptModule::update(const UpdateContext& ctx) {
     m_dt = ctx.dt;
-    m_time = ctx.totalTime;
+    m_time = static_cast<double>(ctx.totalTime);
     if (!m_inited) {
         m_inited = true;
         m_vm->callHook("Init");
     }
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.
-    bool rescan = dev::kEnabled && (m_scanTimer -= ctx.dt) <= 0.0;
+    bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;
 #if KKE_ENABLE_NET
     // Hosting, joining or leaving changes which scripts run here (sv_*).
     if (auto* net = m_app->getModule<NetModule>(); net && net->authority() != m_authority) {
@@ -1015,7 +1015,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 lua_setfield(L, -2, "a");
                 lua_pushinteger(L, lua_Integer(c.b));
                 lua_setfield(L, -2, "b");
-                lua_pushnumber(L, c.speed);
+                lua_pushnumber(L, static_cast<lua_Number>(c.speed));
                 lua_setfield(L, -2, "speed");
                 lua_pushinteger(L, lua_Integer(c.materialA));
                 lua_setfield(L, -2, "materialA");

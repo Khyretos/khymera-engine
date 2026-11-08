@@ -6,6 +6,13 @@
 
 namespace kke::voice {
 
+namespace {
+// opus_encoder_ctl(enc, OPUS_SET_X(value)) without the macro: OPUS_SET_X
+// checks the value's type with C casts ((opus_int32)(x)), which
+// -Wold-style-cast reports. An opus_int32 parameter checks the same.
+void setOption(OpusEncoder* enc, int request, opus_int32 value) { opus_encoder_ctl(enc, request, value); }
+} // namespace
+
 VoiceEncoder::VoiceEncoder() {
     int err = OPUS_OK;
     m_enc = opus_encoder_create(kSampleRate, 1, OPUS_APPLICATION_VOIP, &err);
@@ -14,10 +21,10 @@ VoiceEncoder::VoiceEncoder() {
         m_enc = nullptr;
         return;
     }
-    opus_encoder_ctl(m_enc, OPUS_SET_BITRATE(24000));
-    opus_encoder_ctl(m_enc, OPUS_SET_INBAND_FEC(1));
-    opus_encoder_ctl(m_enc, OPUS_SET_PACKET_LOSS_PERC(10));
-    opus_encoder_ctl(m_enc, OPUS_SET_SIGNAL(OPUS_SIGNAL_VOICE));
+    setOption(m_enc, OPUS_SET_BITRATE_REQUEST, 24000);
+    setOption(m_enc, OPUS_SET_INBAND_FEC_REQUEST, 1);
+    setOption(m_enc, OPUS_SET_PACKET_LOSS_PERC_REQUEST, 10);
+    setOption(m_enc, OPUS_SET_SIGNAL_REQUEST, OPUS_SIGNAL_VOICE);
 }
 
 VoiceEncoder::~VoiceEncoder() {
@@ -25,11 +32,11 @@ VoiceEncoder::~VoiceEncoder() {
 }
 
 void VoiceEncoder::setBitrate(int bps) {
-    if (m_enc) opus_encoder_ctl(m_enc, OPUS_SET_BITRATE(std::clamp(bps, 6000, 96000)));
+    if (m_enc) setOption(m_enc, OPUS_SET_BITRATE_REQUEST, std::clamp(bps, 6000, 96000));
 }
 
 void VoiceEncoder::setExpectedLoss(int percent) {
-    if (m_enc) opus_encoder_ctl(m_enc, OPUS_SET_PACKET_LOSS_PERC(std::clamp(percent, 0, 100)));
+    if (m_enc) setOption(m_enc, OPUS_SET_PACKET_LOSS_PERC_REQUEST, std::clamp(percent, 0, 100));
 }
 
 std::vector<uint8_t> VoiceEncoder::encode(const float* frame) {

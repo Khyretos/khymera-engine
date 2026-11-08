@@ -368,7 +368,7 @@ SkySH SkySH::project(Fn&& radiance, int thetaSteps, int phiSteps) {
     const float fix = 4.0f * pi / total;
     const float a[9] = { 1.0f, 2.0f / 3.0f, 2.0f / 3.0f, 2.0f / 3.0f, 0.25f, 0.25f, 0.25f, 0.25f, 0.25f };
     SkySH out;
-    for (int i = 0; i < 9; ++i) out.c[i] = L[i] * fix * a[i];
+    for (int i = 0; i < 9; ++i) out.c[static_cast<size_t>(i)] = L[static_cast<size_t>(i)] * fix * a[i];
     return out;
 }
 

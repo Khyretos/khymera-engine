@@ -33,12 +33,12 @@ inline kke::ModelData humanoidSkeleton() {
     add("head", neck, { 0, 0.1f, 0 });
     for (int side : { 1, -1 }) {
         bool left = side > 0;
-        int cl = add(left ? "clavicle_l" : "clavicle_r", s3, { side * 0.05f, 0.1f, 0 });
-        int ua = add(left ? "UpperArm_L" : "UpperArm_R", cl, { side * 0.12f, 0, 0 });
-        int la = add(left ? "lowerarm_l" : "lowerarm_r", ua, { side * 0.28f, 0, 0 });
-        int hand = add(left ? "Hand_L" : "Hand_R", la, { side * 0.25f, 0, 0 });
-        add(left ? "finger_01_l" : "finger_01_r", hand, { side * 0.06f, 0, 0 });
-        int th = add(left ? "Thigh_L" : "Thigh_R", pelvis, { side * 0.1f, -0.05f, 0 });
+        int cl = add(left ? "clavicle_l" : "clavicle_r", s3, { static_cast<float>(side) * 0.05f, 0.1f, 0 });
+        int ua = add(left ? "UpperArm_L" : "UpperArm_R", cl, { static_cast<float>(side) * 0.12f, 0, 0 });
+        int la = add(left ? "lowerarm_l" : "lowerarm_r", ua, { static_cast<float>(side) * 0.28f, 0, 0 });
+        int hand = add(left ? "Hand_L" : "Hand_R", la, { static_cast<float>(side) * 0.25f, 0, 0 });
+        add(left ? "finger_01_l" : "finger_01_r", hand, { static_cast<float>(side) * 0.06f, 0, 0 });
+        int th = add(left ? "Thigh_L" : "Thigh_R", pelvis, { static_cast<float>(side) * 0.1f, -0.05f, 0 });
         int ca = add(left ? "calf_l" : "calf_r", th, { 0, -0.45f, 0 });
         add(left ? "Foot_L" : "Foot_R", ca, { 0, -0.42f, 0 });
     }
@@ -54,7 +54,7 @@ inline kke::ModelData quadrupedSkeleton(bool tail = true) {
         kke::ModelBone b;
         b.name = name;
         b.parent = parent;
-        b.localRest = glm::translate(glm::mat4(1.0f), parent >= 0 ? at - world[parent] : at);
+        b.localRest = glm::translate(glm::mat4(1.0f), parent >= 0 ? at - world[static_cast<size_t>(parent)] : at);
         m.bones.push_back(b);
         world.push_back(at);
         return static_cast<int>(m.bones.size()) - 1;

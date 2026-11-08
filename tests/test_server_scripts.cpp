@@ -329,7 +329,7 @@ TEST(ServerScripts, PlayersPushWhatScriptsSpawn) {
     // Walk through where the ball is, from the left.
     for (int i = 0; i < 90; ++i) {
         NetPlayerState st;
-        st.position = { -2.0f + i * (4.0f / 90.0f), 0.0f, 0.0f };
+        st.position = { -2.0f + static_cast<float>(i) * (4.0f / 90.0f), 0.0f, 0.0f };
         st.velocity = { 3.0f, 0.0f, 0.0f };
         g.client->setLocalState(st);
         g.run(1.0 / 60.0);

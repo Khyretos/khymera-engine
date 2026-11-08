@@ -246,14 +246,14 @@ struct XrSession::Impl {
 
     ~Impl() {
         for (int i = 0; i < 2; ++i) {
-            if (readBuffers[i]) vkDestroyBuffer(device, readBuffers[i], nullptr);
-            if (readMemory[i]) vkFreeMemory(device, readMemory[i], nullptr);
+            if (readBuffers[static_cast<size_t>(i)]) vkDestroyBuffer(device, readBuffers[static_cast<size_t>(i)], nullptr);
+            if (readMemory[static_cast<size_t>(i)]) vkFreeMemory(device, readMemory[static_cast<size_t>(i)], nullptr);
         }
         if (panelBuffer) vkDestroyBuffer(device, panelBuffer, nullptr);
         if (panelMemory) vkFreeMemory(device, panelMemory, nullptr);
         for (int i = 0; i < 2; ++i) {
-            if (gripSpaces[i]) xrDestroySpace(gripSpaces[i]);
-            if (aimSpaces[i]) xrDestroySpace(aimSpaces[i]);
+            if (gripSpaces[static_cast<size_t>(i)]) xrDestroySpace(gripSpaces[static_cast<size_t>(i)]);
+            if (aimSpaces[static_cast<size_t>(i)]) xrDestroySpace(aimSpaces[static_cast<size_t>(i)]);
         }
         for (XrHandTrackerEXT t : handTrackers)
             if (t && destroyHandTracker) destroyHandTracker(t);

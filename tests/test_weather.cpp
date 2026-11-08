@@ -212,7 +212,7 @@ TEST(Weather, TheWindGustsAroundItsMeanAndBlowsTheWayItIsToldTo) {
     for (int i = 0; i < steps; ++i) {
         w.update(0.05f);
         const WeatherState& s = w.state();
-        sum += s.windSpeed;
+        sum += static_cast<double>(s.windSpeed);
         lowest = std::min(lowest, s.windSpeed);
         highest = std::max(highest, s.windSpeed);
         EXPECT_NEAR(glm::length(s.windVector), s.windSpeed, 1e-3f);
@@ -542,7 +542,7 @@ TEST(WeatherLook, SnowLiesOnFacesThatPointUpAndSpreadsWithTheCover) {
     int prev = -1;
     for (float cover : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
         int white = 0;
-        for (int i = 0; i < 100; ++i) white += snowAmount(cover, 1.0f, i / 100.0f) > 0.5f;
+        for (int i = 0; i < 100; ++i) white += snowAmount(cover, 1.0f, static_cast<float>(i) / 100.0f) > 0.5f;
         EXPECT_GT(white, prev) << cover;
         prev = white;
     }
@@ -558,8 +558,8 @@ TEST(WeatherLook, PuddlesNeedSoakedFlatGround) {
 TEST(WeatherLook, CloudsCoverAsMuchSkyAsTheWeatherSays) {
     auto covered = [](float clouds) {
         int n = 0;
-        for (int i = 0; i < 1000; ++i) n += cloudDensity(clouds, i / 1000.0f) > 0.5f;
-        return n / 1000.0f;
+        for (int i = 0; i < 1000; ++i) n += cloudDensity(clouds, static_cast<float>(i) / 1000.0f) > 0.5f;
+        return static_cast<float>(n) / 1000.0f;
     };
     EXPECT_EQ(covered(0.0f), 0.0f);
     EXPECT_GT(covered(1.0f), 0.99f) << "overcast";

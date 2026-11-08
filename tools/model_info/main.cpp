@@ -32,8 +32,8 @@ int main(int argc, char** argv) {
         kke::ModelData m = kke::loadModel(argv[1], options);
         std::printf("%s\n  %zu mesh part(s), %zu triangles, %zu material(s), %zu bone(s), %zu animation(s)\n", argv[1], m.meshes.size(),
                     m.triangleCount(), m.materials.size(), m.bones.size(), m.animations.size());
-        std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", m.boundsMin.x, m.boundsMin.y, m.boundsMin.z, m.boundsMax.x, m.boundsMax.y,
-                    m.boundsMax.z);
+        std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", static_cast<double>(m.boundsMin.x), static_cast<double>(m.boundsMin.y), static_cast<double>(m.boundsMin.z), static_cast<double>(m.boundsMax.x), static_cast<double>(m.boundsMax.y),
+                    static_cast<double>(m.boundsMax.z));
         for (const auto& mat : m.materials) std::printf("  material '%s' texture '%s'\n", mat.name.c_str(), mat.albedoTexture.c_str());
         bool bones = false, parts = false, skin = false, scene = false;
         for (int a = 2; a < argc; ++a) {
@@ -124,8 +124,8 @@ int main(int argc, char** argv) {
         if (bones) {
             const std::vector<glm::mat4> rest = kke::computeRestPose(m); // where each bone is in the rest pose (model space)
             for (size_t b = 0; b < m.bones.size(); ++b)
-                std::printf("  bone %zu '%s' parent %d at (%.3f %.3f %.3f)\n", b, m.bones[b].name.c_str(), m.bones[b].parent, rest[b][3].x, rest[b][3].y,
-                            rest[b][3].z);
+                std::printf("  bone %zu '%s' parent %d at (%.3f %.3f %.3f)\n", b, m.bones[b].name.c_str(), m.bones[b].parent, static_cast<double>(rest[b][3].x), static_cast<double>(rest[b][3].y),
+                            static_cast<double>(rest[b][3].z));
         }
         if (parts)
             for (const kke::ModelMesh& mesh : m.meshes) {
@@ -135,13 +135,13 @@ int main(int argc, char** argv) {
                     mx = glm::max(mx, v.position);
                 }
                 std::printf("  part '%s' %zu tris, material %u, (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", mesh.name.c_str(), mesh.indices.size() / 3,
-                            mesh.material, mn.x, mn.y, mn.z, mx.x, mx.y, mx.z);
+                            mesh.material, static_cast<double>(mn.x), static_cast<double>(mn.y), static_cast<double>(mn.z), static_cast<double>(mx.x), static_cast<double>(mx.y), static_cast<double>(mx.z));
             }
         if (std::FILE* list = std::fopen(kke::clipListPath(argv[1]).c_str(), "rb")) {
             std::fclose(list);
             std::printf("  clips cut by %s\n", kke::clipListPath(argv[1]).c_str());
         }
-        for (const auto& a : m.animations) std::printf("  clip '%s' %.2f s\n", a.name.c_str(), a.duration);
+        for (const auto& a : m.animations) std::printf("  clip '%s' %.2f s\n", a.name.c_str(), static_cast<double>(a.duration));
     } catch (const std::exception& e) {
         std::printf("error: %s\n", e.what());
         return 1;

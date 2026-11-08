@@ -17,7 +17,7 @@ namespace {
 SoundHandle sine(float freq, float seconds, int rate = 48000, float amp = 0.5f) {
     auto b = std::make_shared<SoundBuffer>();
     b->sampleRate = rate;
-    b->samples.resize(size_t(seconds * rate));
+    b->samples.resize(size_t(seconds * static_cast<float>(rate)));
     for (size_t i = 0; i < b->samples.size(); ++i) b->samples[i] = amp * std::sin(glm::two_pi<float>() * freq * float(i) / float(rate));
     return b;
 }
@@ -27,7 +27,7 @@ Energy mixEnergy(AudioMixer& m, int frames) {
     std::vector<float> out(size_t(frames) * 2);
     m.mix(out.data(), frames);
     Energy e;
-    for (int i = 0; i < frames; ++i) { e.left += out[2 * i] * out[2 * i]; e.right += out[2 * i + 1] * out[2 * i + 1]; }
+    for (int i = 0; i < frames; ++i) { e.left += static_cast<double>(out[static_cast<size_t>(2 * i)] * out[static_cast<size_t>(2 * i)]); e.right += static_cast<double>(out[static_cast<size_t>(2 * i + 1)] * out[static_cast<size_t>(2 * i + 1)]); }
     return e;
 }
 
@@ -47,11 +47,11 @@ float brightness(const SoundBuffer& b) {
     const size_t n = std::min(b.samples.size(), size_t(b.sampleRate / 20));
     double num = 0, den = 0;
     for (float f = 25.0f; f < 16000.0f; f += 25.0f) {
-        const double w = glm::two_pi<double>() * f / b.sampleRate;
+        const double w = glm::two_pi<double>() * static_cast<double>(f) / b.sampleRate;
         double re = 0, im = 0;
-        for (size_t i = 0; i < n; ++i) { re += b.samples[i] * std::cos(w * i); im += b.samples[i] * std::sin(w * i); }
+        for (size_t i = 0; i < n; ++i) { re += static_cast<double>(b.samples[i]) * std::cos(w * static_cast<double>(i)); im += static_cast<double>(b.samples[i]) * std::sin(w * static_cast<double>(i)); }
         const double mag = std::sqrt(re * re + im * im);
-        num += f * mag;
+        num += static_cast<double>(f) * mag;
         den += mag;
     }
     return den > 0 ? float(num / den) : 0.0f;
@@ -200,7 +200,7 @@ TEST(AudioMixer, OutputStaysInRangeWithManyVoices) {
     AudioMixer m(48000, 64);
     for (int i = 0; i < 64; ++i) {
         VoiceDesc d;
-        d.sound = sine(100.0f + 37.0f * i, 0.2f, 48000, 1.0f);
+        d.sound = sine(100.0f + 37.0f * static_cast<float>(i), 0.2f, 48000, 1.0f);
         d.spatial = false;
         m.play(d);
     }

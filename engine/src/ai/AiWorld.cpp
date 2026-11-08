@@ -389,7 +389,7 @@ void AiWorld::rebuildGrid() {
 void AiWorld::update(float dt) {
     if (!(dt > 0.0f)) return;
     dt = std::min(dt, 0.25f); // a hitch doesn't teleport anyone
-    m_time += dt;
+    m_time += static_cast<double>(dt);
     rebuildGrid();
     m_scent.update(dt);
     for (const Agent& a : m_agents) {

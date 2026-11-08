@@ -920,11 +920,11 @@ void ScriptVM::registerFunction(const std::string& table, const std::string& nam
 
 void ScriptVM::pushVec3(lua_State* L, const glm::vec3& v) {
     lua_createtable(L, 0, 3);
-    lua_pushnumber(L, v.x);
+    lua_pushnumber(L, static_cast<lua_Number>(v.x));
     lua_setfield(L, -2, "x");
-    lua_pushnumber(L, v.y);
+    lua_pushnumber(L, static_cast<lua_Number>(v.y));
     lua_setfield(L, -2, "y");
-    lua_pushnumber(L, v.z);
+    lua_pushnumber(L, static_cast<lua_Number>(v.z));
     lua_setfield(L, -2, "z");
     lua_getfield(L, LUA_REGISTRYINDEX, "kke.Vec");
     lua_setmetatable(L, -2);

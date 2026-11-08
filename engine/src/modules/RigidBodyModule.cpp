@@ -95,7 +95,7 @@ bool RigidBodyModule::ragdollBodyTransforms(RagdollHandle handle, std::vector<gl
 void RigidBodyModule::pushRagdollBody(RagdollHandle handle, int body, const glm::vec3& deltaVelocity) {
     const std::vector<RigidWorld::BodyId> bodies = m_world->ragdollBodies(handle);
     if (body < 0 || body >= static_cast<int>(bodies.size())) return;
-    m_world->addVelocity(bodies[body], deltaVelocity);
+    m_world->addVelocity(bodies[static_cast<size_t>(body)], deltaVelocity);
 }
 
 bool RigidBodyModule::driveRagdoll(RagdollHandle handle, const RagdollDrive& drive) { return m_world->driveRagdoll(handle, drive); }

@@ -718,7 +718,7 @@ void ParticleEffects::buildTrails(std::vector<TrailPiece>& out, Kind kind) const
         int count = 0;
         points[count++] = p.position;
         for (int k = 0; k < p.trailCount; ++k)
-            if (glm::length(p.trailPoints[k] - points[count - 1]) > 1e-4f) points[count++] = p.trailPoints[k];
+            if (glm::length(p.trailPoints[static_cast<size_t>(k)] - points[count - 1]) > 1e-4f) points[count++] = p.trailPoints[static_cast<size_t>(k)];
         if (count < 2) continue;
         const glm::vec3 up(0.0f, 1.0f, 0.0f);
         const float last = static_cast<float>(count - 1);

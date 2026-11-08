@@ -480,8 +480,8 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
         const glm::vec3 d = s.position - c.accepted.position;
         const float horizontal = glm::length(glm::vec2(d.x, d.z));
         const bool teleport = (s.flags & kPlayerTeleported) != 0 && m_now - c.lastTeleport >= limits.teleportCooldown;
-        const bool ok = teleport || (horizontal <= limits.horizontalSpeed * dt + limits.slack &&
-                                     d.y <= limits.riseSpeed * dt + limits.slack && -d.y <= limits.fallSpeed * dt + limits.slack);
+        const bool ok = teleport || (static_cast<double>(horizontal) <= static_cast<double>(limits.horizontalSpeed) * dt + static_cast<double>(limits.slack) &&
+                                     static_cast<double>(d.y) <= static_cast<double>(limits.riseSpeed) * dt + static_cast<double>(limits.slack) && static_cast<double>(-d.y) <= static_cast<double>(limits.fallSpeed) * dt + static_cast<double>(limits.slack));
         if (!ok) return correct(c);
         if (!teleport && checkMove && !checkMove(c.id, c.accepted, s, dt)) {
             ++m_refusedMoves;

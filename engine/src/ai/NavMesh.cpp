@@ -602,7 +602,7 @@ bool NavMesh::load(std::span<const uint8_t> bytes, std::string* error) {
         if (error) *error = "not a saved navmesh (wrong magic or version)";
         return false;
     }
-    auto* data = static_cast<unsigned char*>(dtAlloc(int(size), DT_ALLOC_PERM));
+    auto* data = static_cast<unsigned char*>(dtAlloc(static_cast<size_t>(int(size)), DT_ALLOC_PERM));
     if (!data) {
         if (error) *error = "out of memory";
         return false;

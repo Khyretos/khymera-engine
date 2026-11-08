@@ -679,7 +679,7 @@ Rml::CompiledShaderHandle RmlVulkanRenderInterface::CompileShader(const Rml::Str
             float w = x * x * (3.0f - 2.0f * x);
             for (int c = 0; c < 4; ++c) color[c] = color[c] + (stops[s].color[c] / 255.0f - color[c]) * w;
         }
-        for (int c = 0; c < 4; ++c) ramp[i * 4 + c] = static_cast<uint8_t>(std::clamp(color[c], 0.0f, 1.0f) * 255.0f + 0.5f);
+        for (int c = 0; c < 4; ++c) ramp[i * 4 + static_cast<uint32_t>(c)] = static_cast<uint8_t>(std::clamp(color[c], 0.0f, 1.0f) * 255.0f + 0.5f);
     }
     g.ramp = createTextureFromPixels(ramp.data(), kRampSize, 1);
 

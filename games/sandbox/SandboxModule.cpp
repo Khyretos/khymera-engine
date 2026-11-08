@@ -4,6 +4,7 @@
 #include "kke/Breakables.h"
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
+#include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/FracturePattern.h"
 #include "kke/InteriorColor.h"
@@ -299,7 +300,7 @@ const kke::CatalogPack* SandboxModule::packOf(const std::string& asset, const st
 void SandboxModule::applyLook() {
     std::string overlay;
     for (const kke::CatalogPack& p : m_catalog.packs) {
-        if (m_overlay > 0 && m_overlay <= static_cast<int>(p.overlayTextures.size())) { overlay = p.overlayTextures[m_overlay - 1]; break; }
+        if (m_overlay > 0 && m_overlay <= static_cast<int>(p.overlayTextures.size())) { overlay = p.overlayTextures[static_cast<size_t>(m_overlay - 1)]; break; }
     }
     m_models->setWorldOverlay(overlay, m_overlayTile, m_overlayStrength);
 }
@@ -713,7 +714,7 @@ void SandboxModule::beginPlacing(const std::string& asset, float yawDegrees, uin
         m_ghost = m_models->spawn(model);
         if (block && block->kind == kke::PlayBlockKind::Animal) m_models->setOverlayEnabled(m_ghost, false);
         if (const kke::CatalogPack* p = packOf(asset, pack); p && m_variant > 0 && m_variant < static_cast<int>(p->textureVariants.size()))
-            m_models->setTextureOverride(m_ghost, p->textureVariants[m_variant]);
+            m_models->setTextureOverride(m_ghost, p->textureVariants[static_cast<size_t>(m_variant)]);
     }
     m_ghostModel = model;
     m_ghostValid = false;
@@ -904,7 +905,7 @@ void SandboxModule::drawGizmo() {
     } else if (m_gizmo == Gizmo::Rotate) {
         const int segments = 48;
         for (int i = 0; i < segments; ++i) {
-            const float a0 = glm::two_pi<float>() * i / segments, a1 = glm::two_pi<float>() * (i + 1) / segments;
+            const float a0 = glm::two_pi<float>() * static_cast<float>(i) / segments, a1 = glm::two_pi<float>() * (static_cast<float>(i + 1)) / segments;
             m_debug->line(pivot + glm::vec3(std::sin(a0), 0, std::cos(a0)) * size, pivot + glm::vec3(std::sin(a1), 0, std::cos(a1)) * size,
                           col(Handle::Ring, { 0.3f, 0.9f, 0.3f }), w, true);
         }
@@ -963,13 +964,13 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
         }
         kke::Lighting& lighting = m_app->lighting();
         for (int i = 0; i < 2; ++i) {
-            kke::Light& l = lighting.lights[2 + i];
+            kke::Light& l = lighting.lights[static_cast<size_t>(2 + i)];
             l.enabled = i < static_cast<int>(m_pointLights.size());
             if (!l.enabled) continue;
             l.isDirectional = false;
-            l.position = m_pointLights[i].position;
-            l.color = m_pointLights[i].color;
-            l.intensity = m_pointLights[i].intensity;
+            l.position = m_pointLights[static_cast<size_t>(i)].position;
+            l.color = m_pointLights[static_cast<size_t>(i)].color;
+            l.intensity = m_pointLights[static_cast<size_t>(i)].intensity;
             l.castsShadows = true; // a level's lamps cast shadows (ENG-G04)
             if (!play) m_debug->cross(l.position, i == m_selectedLight ? 0.5f : 0.3f, kLightColor);
         }
@@ -1743,7 +1744,7 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
             kke::log::get(name())->info("'{}': pivot placement / non-uniform scale is kept as bounds placement / uniform scale here", so.asset);
         for (int gz = 0; gz < so.gridCount.y; ++gz)
             for (int gx = 0; gx < so.gridCount.x; ++gx) {
-                const glm::vec3 step = glm::vec3(rot * glm::vec4(gx * so.gridStep.x, 0.0f, gz * so.gridStep.y, 0.0f));
+                const glm::vec3 step = glm::vec3(rot * glm::vec4(static_cast<float>(gx) * so.gridStep.x, 0.0f, static_cast<float>(gz) * so.gridStep.y, 0.0f));
                 Object* o = spawnObject(so.asset, so.position + step, so.yaw, 0, so.pack);
                 if (!o) { ++missing; continue; }
                 o->scale = so.scale.x;
@@ -2627,9 +2628,9 @@ void SandboxModule::padCursorUi() {
     const float s = ImGui::GetFontSize() / 13.0f;
     const ImVec2 c = ImGui::GetIO().MousePos;
     ImDrawList* fg = ImGui::GetForegroundDrawList();
-    fg->AddCircle(c, 15.0f * s, IM_COL32(20, 20, 30, 220), 0, 6.0f * s);
-    fg->AddCircle(c, 15.0f * s, IM_COL32(255, 230, 120, 255), 0, 3.0f * s);
-    if (m_padPressing) fg->AddCircleFilled(c, 8.0f * s, IM_COL32(255, 230, 120, 255));
+    fg->AddCircle(c, 15.0f * s, kke::ui::rgba(20, 20, 30, 220), 0, 6.0f * s);
+    fg->AddCircle(c, 15.0f * s, kke::ui::rgba(255, 230, 120, 255), 0, 3.0f * s);
+    if (m_padPressing) fg->AddCircleFilled(c, 8.0f * s, kke::ui::rgba(255, 230, 120, 255));
 }
 
 // Build mode on a controller: the left stick is the mouse pointer and A

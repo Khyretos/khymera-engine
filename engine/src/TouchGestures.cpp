@@ -105,7 +105,7 @@ void GestureRecognizer::fingerDown(uint64_t id, const glm::vec2& pos, double t) 
     if (m_tracks.size() == 2) {
         // A second finger: neither makes one-finger gestures now; maybe a two-finger tap.
         for (Track& tr : m_tracks) tr.paired = true;
-        m_pairStill = t - m_tracks[0].down <= settings.tapTime && !m_tracks[0].moved;
+        m_pairStill = t - m_tracks[0].down <= static_cast<double>(settings.tapTime) && !m_tracks[0].moved;
         m_pairDown = t;
         m_pairUps = 0;
     } else if (m_tracks.size() > 2) {
@@ -130,15 +130,15 @@ void GestureRecognizer::fingerUp(uint64_t id, double t) {
     const Track done = *tr;
     m_tracks.erase(m_tracks.begin() + (tr - m_tracks.data()));
     if (done.paired) {
-        if (m_pairStill && !done.moved && ++m_pairUps == 2 && t - m_pairDown <= settings.tapTime * 1.6) emit(TouchGesture::Kind::TwoFingerTap, done.start);
+        if (m_pairStill && !done.moved && ++m_pairUps == 2 && t - m_pairDown <= static_cast<double>(settings.tapTime) * 1.6) emit(TouchGesture::Kind::TwoFingerTap, done.start);
         if (m_tracks.empty()) m_pairStill = false;
         return;
     }
     const double held = t - done.down;
     const glm::vec2 d = done.pos - done.start;
-    if (!done.moved && !done.longFired && held <= settings.tapTime) {
+    if (!done.moved && !done.longFired && held <= static_cast<double>(settings.tapTime)) {
         emit(TouchGesture::Kind::Tap, done.start);
-        if (m_lastTap >= 0.0 && t - m_lastTap <= settings.doubleTapTime && glm::length(done.start - m_lastTapPos) <= settings.doubleTapRadius) {
+        if (m_lastTap >= 0.0 && t - m_lastTap <= static_cast<double>(settings.doubleTapTime) && glm::length(done.start - m_lastTapPos) <= settings.doubleTapRadius) {
             emit(TouchGesture::Kind::DoubleTap, done.start);
             m_lastTap = -1.0; // a third tap starts a new pair
         } else {
@@ -147,7 +147,7 @@ void GestureRecognizer::fingerUp(uint64_t id, double t) {
         }
         return;
     }
-    if (held <= settings.swipeTime && glm::length(d) >= settings.swipeDistance) {
+    if (held <= static_cast<double>(settings.swipeTime) && glm::length(d) >= settings.swipeDistance) {
         const float ax = std::abs(d.x), ay = std::abs(d.y);
         if (ax >= 2.0f * ay) emit(d.x > 0.0f ? TouchGesture::Kind::SwipeRight : TouchGesture::Kind::SwipeLeft, done.start);
         else if (ay >= 2.0f * ax) emit(d.y > 0.0f ? TouchGesture::Kind::SwipeDown : TouchGesture::Kind::SwipeUp, done.start); // screen y points down
@@ -156,7 +156,7 @@ void GestureRecognizer::fingerUp(uint64_t id, double t) {
 
 void GestureRecognizer::update(double t) {
     for (Track& tr : m_tracks)
-        if (!tr.paired && !tr.moved && !tr.longFired && t - tr.down >= settings.longPressTime) {
+        if (!tr.paired && !tr.moved && !tr.longFired && t - tr.down >= static_cast<double>(settings.longPressTime)) {
             tr.longFired = true;
             emit(TouchGesture::Kind::LongPress, tr.start);
         }

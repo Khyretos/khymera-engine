@@ -338,7 +338,7 @@ public:
     void reset();
 
 private:
-    size_t id(int x, int y, int z) const { return (static_cast<size_t>(z) * (m_p.cells.y + 1) + y) * (m_p.cells.x + 1) + x; }
+    size_t id(int x, int y, int z) const { return (static_cast<size_t>(z) * (static_cast<size_t>(m_p.cells.y + 1)) + static_cast<size_t>(y)) * (static_cast<size_t>(m_p.cells.x + 1)) + static_cast<size_t>(x); }
     void substep(float h, std::vector<Ball>& balls);
     Params m_p;
     std::vector<glm::vec3> m_rest, m_x, m_prev, m_goal;

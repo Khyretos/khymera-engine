@@ -311,7 +311,7 @@ struct WebSocketTransport::Impl {
     bool flush(Conn& c) {
         size_t sent = 0;
         while (sent < c.out.size()) {
-            const auto n = ::send(c.socket, reinterpret_cast<const char*>(c.out.data() + sent), static_cast<int>(c.out.size() - sent), kSendFlags);
+            const auto n = ::send(c.socket, reinterpret_cast<const char*>(c.out.data() + sent), static_cast<size_t>(static_cast<int>(c.out.size() - sent)), kSendFlags);
             if (n > 0) {
                 sent += static_cast<size_t>(n);
                 continue;
@@ -341,7 +341,7 @@ struct WebSocketTransport::Impl {
 
     void reject(Socket s, const char* status) {
         const std::string r = std::string("HTTP/1.1 ") + status + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        ::send(s, r.data(), static_cast<int>(r.size()), kSendFlags);
+        ::send(s, r.data(), static_cast<size_t>(static_cast<int>(r.size())), kSendFlags);
         closeSocket(s);
     }
 

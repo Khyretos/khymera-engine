@@ -881,7 +881,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 lua_rawseti(L, mapsT, ++mapCount);
             }
             lua_setfield(L, -2, "maps");
-            lua_pushnumber(L, z);
+            lua_pushnumber(L, static_cast<lua_Number>(z));
             lua_setfield(L, -2, "z");
             pushProperties(L, l.properties);
             lua_setfield(L, -2, "props");
@@ -905,7 +905,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 lua_setfield(L, -2, "pos");
                 ScriptVM::pushVec3(L, glm::vec3(o.width * px, o.height * px, 0.0f));
                 lua_setfield(L, -2, "size");
-                lua_pushnumber(L, -rad);
+                lua_pushnumber(L, static_cast<lua_Number>(-rad));
                 lua_setfield(L, -2, "rotation");
                 lua_pushboolean(L, o.point);
                 lua_setfield(L, -2, "point");
@@ -956,18 +956,18 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     lua_settop(L, result);
     pushProperties(L, map.properties);
     lua_setfield(L, result, "props");
-    lua_pushnumber(L, float(map.width) * unit);
+    lua_pushnumber(L, static_cast<lua_Number>(float(map.width) * unit));
     lua_setfield(L, result, "width");
-    lua_pushnumber(L, float(map.height) * unit);
+    lua_pushnumber(L, static_cast<lua_Number>(float(map.height) * unit));
     lua_setfield(L, result, "height");
-    lua_pushnumber(L, unit);
+    lua_pushnumber(L, static_cast<lua_Number>(unit));
     lua_setfield(L, result, "tile");
     ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
     lua_setfield(L, result, "origin");
     if (map.background) {
         lua_createtable(L, 4, 0);
         for (int k = 0; k < 4; ++k) {
-            lua_pushnumber(L, srgbToLinear(*map.background)[k]);
+            lua_pushnumber(L, static_cast<lua_Number>(srgbToLinear(*map.background)[k]));
             lua_rawseti(L, -2, k + 1);
         }
         lua_setfield(L, result, "background");
@@ -1227,7 +1227,7 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
                 lua_rawseti(L, mapsT, ++mapCount);
             }
             lua_setfield(L, -2, "maps");
-            lua_pushnumber(L, z);
+            lua_pushnumber(L, static_cast<lua_Number>(z));
             lua_setfield(L, -2, "z");
             lua_setfield(L, layersT, l.identifier.c_str());
         }
@@ -1251,18 +1251,18 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
     lua_setfield(L, result, "levels");
     ScriptVM::pushVec3(L, glm::vec3(float(level->worldX) * px, -float(level->worldY + level->height) * px, 0.0f));
     lua_setfield(L, result, "worldPos");
-    lua_pushnumber(L, float(level->width) * px);
+    lua_pushnumber(L, static_cast<lua_Number>(float(level->width) * px));
     lua_setfield(L, result, "width");
-    lua_pushnumber(L, levelH * px);
+    lua_pushnumber(L, static_cast<lua_Number>(levelH * px));
     lua_setfield(L, result, "height");
-    lua_pushnumber(L, unit);
+    lua_pushnumber(L, static_cast<lua_Number>(unit));
     lua_setfield(L, result, "tile");
     ScriptVM::pushVec3(L, glm::vec3(origin, 0.0f));
     lua_setfield(L, result, "origin");
     if (level->background) {
         lua_createtable(L, 4, 0);
         for (int k = 0; k < 4; ++k) {
-            lua_pushnumber(L, srgbToLinear(*level->background)[k]);
+            lua_pushnumber(L, static_cast<lua_Number>(srgbToLinear(*level->background)[k]));
             lua_rawseti(L, -2, k + 1);
         }
         lua_setfield(L, result, "background");
@@ -1393,9 +1393,9 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             m_camera = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
             if (lua_gettop(L) >= 3) m_viewHeight = std::clamp(float(luaL_checknumber(L, 3)), 0.5f, 10000.0f);
         }
-        lua_pushnumber(L, m_camera.x);
-        lua_pushnumber(L, m_camera.y);
-        lua_pushnumber(L, m_viewHeight);
+        lua_pushnumber(L, static_cast<lua_Number>(m_camera.x));
+        lua_pushnumber(L, static_cast<lua_Number>(m_camera.y));
+        lua_pushnumber(L, static_cast<lua_Number>(m_viewHeight));
         return 3;
     });
     // twod.background(r, g, b [, a]): fill the screen first (a 2D game over no 3D scene); a = 0 draws over the 3D view
@@ -1694,16 +1694,16 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     vm.registerFunction("twod", "velocity", [bodyArg](lua_State* L) {
         Body2D& b = bodyArg(L, "twod.velocity");
         if (lua_gettop(L) >= 3) b.velocity = glm::vec2(float(luaL_checknumber(L, 2)), float(luaL_checknumber(L, 3)));
-        lua_pushnumber(L, b.velocity.x);
-        lua_pushnumber(L, b.velocity.y);
+        lua_pushnumber(L, static_cast<lua_Number>(b.velocity.x));
+        lua_pushnumber(L, static_cast<lua_Number>(b.velocity.y));
         return 2;
     });
     // twod.position(id [, x, y]) -> x, y (a body)
     vm.registerFunction("twod", "position", [bodyArg](lua_State* L) {
         Body2D& b = bodyArg(L, "twod.position");
         if (lua_gettop(L) >= 3) b.position = glm::vec2(float(luaL_checknumber(L, 2)), float(luaL_checknumber(L, 3)));
-        lua_pushnumber(L, b.position.x);
-        lua_pushnumber(L, b.position.y);
+        lua_pushnumber(L, static_cast<lua_Number>(b.position.x));
+        lua_pushnumber(L, static_cast<lua_Number>(b.position.y));
         return 2;
     });
     // twod.state(id) -> {ground, slope, normal, ceiling, wall}: what it touched last step
@@ -1742,8 +1742,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             m_world.gravity = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
             m_rigid.setGravity(m_world.gravity);
         }
-        lua_pushnumber(L, m_world.gravity.x);
-        lua_pushnumber(L, m_world.gravity.y);
+        lua_pushnumber(L, static_cast<lua_Number>(m_world.gravity.x));
+        lua_pushnumber(L, static_cast<lua_Number>(m_world.gravity.y));
         return 2;
     });
     // twod.ray(from, dir, length) -> hit point (Vec) and body id (0 = a tile), or nil
@@ -1842,15 +1842,15 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     // twod.where(id) -> pos, angle; twod.where(id, pos [, angle]): put it there (a teleport)
     vm.registerFunction("twod", "where", [this, rigidArg](lua_State* L) {
         const int id = rigidArg(L, "twod.where");
-        if (lua_gettop(L) >= 2) m_rigid.setTransform(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))));
+        if (lua_gettop(L) >= 2) m_rigid.setTransform(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, static_cast<lua_Number>(m_rigid.angle(id)))));
         ScriptVM::pushVec3(L, glm::vec3(m_rigid.position(id), 0.0f));
-        lua_pushnumber(L, m_rigid.angle(id));
+        lua_pushnumber(L, static_cast<lua_Number>(m_rigid.angle(id)));
         return 2;
     });
     // twod.moveTo(id, pos [, angle]): a kinematic body (a lift, a moving platform) gets there by the next tick
     vm.registerFunction("twod", "moveTo", [this, rigidArg](lua_State* L) {
         const int id = rigidArg(L, "twod.moveTo");
-        m_rigid.moveTo(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, m_rigid.angle(id))), m_fixedDt);
+        m_rigid.moveTo(id, glm::vec2(ScriptVM::toVec3(L, 2)), float(luaL_optnumber(L, 3, static_cast<lua_Number>(m_rigid.angle(id)))), m_fixedDt);
         return 0;
     });
     // twod.speed(id [, Vec]) -> Vec: how fast it moves (units per second)
@@ -1864,7 +1864,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     vm.registerFunction("twod", "spin", [this, rigidArg](lua_State* L) {
         const int id = rigidArg(L, "twod.spin");
         if (lua_gettop(L) >= 2) m_rigid.setSpin(id, float(luaL_checknumber(L, 2)));
-        lua_pushnumber(L, m_rigid.spin(id));
+        lua_pushnumber(L, static_cast<lua_Number>(m_rigid.spin(id)));
         return 1;
     });
     // twod.push(id, Vec [, at]): an impulse (a kick, a blast); twod.force(id, Vec [, at]): a force for the next tick
@@ -1893,7 +1893,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     // twod.mass(id) -> mass; twod.awake(id) -> bool
     vm.registerFunction("twod", "mass", [this, rigidArg](lua_State* L) {
-        lua_pushnumber(L, m_rigid.mass(rigidArg(L, "twod.mass")));
+        lua_pushnumber(L, static_cast<lua_Number>(m_rigid.mass(rigidArg(L, "twod.mass"))));
         return 1;
     });
     vm.registerFunction("twod", "awake", [this, rigidArg](lua_State* L) {
@@ -1972,8 +1972,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     // twod.jointAngle(joint) -> radians (a hinge), speed (radians or units per second)
     vm.registerFunction("twod", "jointAngle", [this, jointArg](lua_State* L) {
         const int j = jointArg(L, "twod.jointAngle");
-        lua_pushnumber(L, m_rigid.jointAngle(j));
-        lua_pushnumber(L, m_rigid.jointSpeed(j));
+        lua_pushnumber(L, static_cast<lua_Number>(m_rigid.jointAngle(j)));
+        lua_pushnumber(L, static_cast<lua_Number>(m_rigid.jointSpeed(j)));
         return 2;
     });
     // twod.contacts() -> {{a, b, point, normal, speed}}: rigid bodies that started touching this tick
@@ -1991,7 +1991,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             lua_setfield(L, -2, "point");
             ScriptVM::pushVec3(L, glm::vec3(c.normal, 0.0f));
             lua_setfield(L, -2, "normal");
-            lua_pushnumber(L, c.speed);
+            lua_pushnumber(L, static_cast<lua_Number>(c.speed));
             lua_setfield(L, -2, "speed");
             lua_rawseti(L, -2, i++);
         }

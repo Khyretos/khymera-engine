@@ -516,7 +516,7 @@ std::vector<Case> makeCases() {
                 const glm::vec3 from((q.next() - 0.5f) * 12.0f, 8.0f, (q.next() - 0.5f) * 12.0f);
                 const glm::vec3 dir = glm::normalize(glm::vec3((q.next() - 0.5f) * 0.6f, -1.0f, (q.next() - 0.5f) * 0.6f));
                 const auto hit = w->raycast(from, dir, 50.0f);
-                if (hit.hit) sum += hit.distance;
+                if (hit.hit) sum += static_cast<double>(hit.distance);
             }
             return sum;
         });
@@ -546,7 +546,7 @@ std::vector<Case> makeCases() {
         auto f = std::make_shared<kke::ParticleFluid>(p, 2000);
         for (int x = 0; x < 10; ++x)
             for (int y = 0; y < 20; ++y)
-                for (int z = 0; z < 10; ++z) f->add(glm::vec3(x - 4.5f, y + 2.0f, z - 4.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
+                for (int z = 0; z < 10; ++z) f->add(glm::vec3(static_cast<float>(x) - 4.5f, static_cast<float>(y) + 2.0f, static_cast<float>(z) - 4.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
         for (int i = 0; i < 30; ++i) f->step(1.0f / 60.0f); // past the first free fall
         return std::function<double()>([f] {
             f->step(1.0f / 60.0f);
@@ -565,7 +565,7 @@ std::vector<Case> makeCases() {
         auto f = std::make_shared<kke::ParticleFluid>(p, 8000);
         for (int x = 0; x < 20; ++x)
             for (int y = 0; y < 20; ++y)
-                for (int z = 0; z < 20; ++z) f->add(glm::vec3(x - 9.5f, y + 2.0f, z - 9.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
+                for (int z = 0; z < 20; ++z) f->add(glm::vec3(static_cast<float>(x) - 9.5f, static_cast<float>(y) + 2.0f, static_cast<float>(z) - 9.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
         for (int i = 0; i < 30; ++i) f->step(1.0f / 60.0f);
         return std::function<double()>([f] {
             f->step(1.0f / 60.0f);

@@ -87,11 +87,11 @@ glm::vec2 tileSteps(const float* luma, uint32_t width, uint32_t height) {
         for (uint32_t x = 0; x < width; ++x) {
             const float v = luma[size_t(y) * width + x];
             if (x + 1 < width) {
-                sx += std::abs(luma[size_t(y) * width + x + 1] - v);
+                sx += static_cast<double>(std::abs(luma[size_t(y) * width + x + 1] - v));
                 ++nx;
             }
             if (y + 1 < height) {
-                sy += std::abs(luma[size_t(y + 1) * width + x] - v);
+                sy += static_cast<double>(std::abs(luma[size_t(y + 1) * width + x] - v));
                 ++ny;
             }
         }

@@ -297,7 +297,7 @@ void bindAi(ScriptVM& vm, AiWorld& world, LocateFn locate) {
             f = [w](lua_State* L) {
                 const float v = w->need(thingArg(L, 1), luaL_checkstring(L, 2));
                 if (v < 0.0f) lua_pushnil(L);
-                else lua_pushnumber(L, v);
+                else lua_pushnumber(L, static_cast<lua_Number>(v));
                 return 1;
             };
         } else if (n == "doing") {

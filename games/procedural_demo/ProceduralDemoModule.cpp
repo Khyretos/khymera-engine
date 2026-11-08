@@ -355,8 +355,8 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makePerson() const {
     const glm::vec3 skin(0.87f, 0.69f, 0.55f), shirt(0.2f, 0.38f, 0.66f), trousers(0.2f, 0.2f, 0.26f), shoes(0.12f, 0.1f, 0.09f);
     for (int side : { 1, -1 }) {
         const bool left = side > 0;
-        const int ua = addBone(m, left ? "UpperArm_L" : "UpperArm_R", s3, { side * 0.2f, 0.05f, 0 });
-        const int la = addBone(m, left ? "lowerarm_l" : "lowerarm_r", ua, { side * 0.03f, -0.28f, -0.01f });
+        const int ua = addBone(m, left ? "UpperArm_L" : "UpperArm_R", s3, { static_cast<float>(side) * 0.2f, 0.05f, 0 });
+        const int la = addBone(m, left ? "lowerarm_l" : "lowerarm_r", ua, { static_cast<float>(side) * 0.03f, -0.28f, -0.01f });
         const int hand = addBone(m, left ? "Hand_L" : "Hand_R", la, { 0, -0.25f, 0.03f });
         (left ? c.armL : c.armR) = ua;
         c.parts.push_back({ ua, la, 0.05f, glm::vec3(1.0f), glm::vec3(0.0f), shirt });
@@ -365,7 +365,7 @@ ProceduralDemoModule::Creature ProceduralDemoModule::makePerson() const {
     }
     for (int side : { 1, -1 }) {
         const bool left = side > 0;
-        const int th = addBone(m, left ? "Thigh_L" : "Thigh_R", pelvis, { side * 0.1f, -0.05f, 0 });
+        const int th = addBone(m, left ? "Thigh_L" : "Thigh_R", pelvis, { static_cast<float>(side) * 0.1f, -0.05f, 0 });
         const int ca = addBone(m, left ? "calf_l" : "calf_r", th, { 0, -0.45f, 0.03f });
         const int ft = addBone(m, left ? "Foot_L" : "Foot_R", ca, { 0, -0.43f, -0.03f });
         c.legs.push_back({ th, ca, ft });
@@ -506,14 +506,14 @@ kke::Pose ProceduralDemoModule::animatedPose(Creature& c, float dt, const glm::m
         // Arms swing against the legs, more the faster it goes.
         const float amount = glm::radians(30.0f) * std::min(1.0f, c.speed / 1.6f);
         const float s = std::sin(glm::two_pi<float>() * c.gait.phase());
-        pose[c.armL].r = glm::normalize(pose[c.armL].r * glm::angleAxis(-s * amount, glm::vec3(1, 0, 0)));
-        pose[c.armR].r = glm::normalize(pose[c.armR].r * glm::angleAxis(s * amount, glm::vec3(1, 0, 0)));
+        pose[static_cast<size_t>(c.armL)].r = glm::normalize(pose[static_cast<size_t>(c.armL)].r * glm::angleAxis(-s * amount, glm::vec3(1, 0, 0)));
+        pose[static_cast<size_t>(c.armR)].r = glm::normalize(pose[static_cast<size_t>(c.armR)].r * glm::angleAxis(s * amount, glm::vec3(1, 0, 0)));
     }
     const glm::mat4 toModel = glm::inverse(modelWorld);
     if (c.tail.valid()) {
         // A wag, faster when the camera is close.
         const std::vector<glm::mat4> w = kke::poseToModel(c.rig, pose);
-        const glm::vec3 rootPos = positionOf(w[c.tail.bones.front()]);
+        const glm::vec3 rootPos = positionOf(w[static_cast<size_t>(c.tail.bones.front())]);
         const float near = glm::length(m_app->camera().position - c.position) < 4.0f ? 1.0f : 0.0f;
         const float wag = std::sin(c.time * (7.0f + 7.0f * near)) * (0.1f + 0.08f * near);
         const glm::vec3 target = rootPos + glm::vec3(wag, 0.12f, -0.2f);

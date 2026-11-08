@@ -80,10 +80,10 @@ void flatShape(kke::DynamicMeshRenderer& r, float y, float radius, int sides, co
     std::vector<uint32_t> idx;
     v.push_back({ glm::vec3(0, y, 0), color, glm::vec3(0, 1, 0), glm::vec2(0) });
     for (int i = 0; i < sides; ++i) {
-        const float a = 6.2831853f * (i + 0.5f) / sides;
+        const float a = 6.2831853f * (static_cast<float>(i) + 0.5f) / static_cast<float>(sides);
         const float rr = sides == 4 ? radius * 1.41421356f : radius;
         v.push_back({ glm::vec3(std::cos(a) * rr, y, std::sin(a) * rr), color, glm::vec3(0, 1, 0), glm::vec2(0) });
-        const uint32_t a0 = 1 + i, a1 = 1 + (i + 1) % sides;
+        const uint32_t a0 = static_cast<uint32_t>(1 + i), a1 = static_cast<uint32_t>(1 + (i + 1) % sides);
         idx.insert(idx.end(), { 0u, a1, a0 });
     }
     r.upload(v, idx);
@@ -161,7 +161,7 @@ void JiggleDemoModule::findHead(const kke::ModelData& body) {
     glm::dvec4 atb(0.0);
     for (const kke::ModelVertex& v : head->vertices) {
         if (v.position.y < top - 0.1f) continue;
-        const glm::dvec4 row(2.0 * v.position.x, 2.0 * v.position.y, 2.0 * v.position.z, 1.0);
+        const glm::dvec4 row(2.0 * static_cast<double>(v.position.x), 2.0 * static_cast<double>(v.position.y), 2.0 * static_cast<double>(v.position.z), 1.0);
         ata += glm::outerProduct(row, row);
         atb += row * static_cast<double>(glm::dot(v.position, v.position));
     }
@@ -401,7 +401,7 @@ void JiggleDemoModule::dropBall(float radius, float height) {
     b.mass = 0.3f * std::pow(radius / 0.1f, 3.0f);
     b.restitution = 0.55f;
     m_balls.push_back(b);
-    m_ballColors.push_back(kBallColors[m_colorIndex++ % (sizeof(kBallColors) / sizeof(kBallColors[0]))]);
+    m_ballColors.push_back(kBallColors[static_cast<size_t>(m_colorIndex++) % (sizeof(kBallColors) / sizeof(kBallColors[0]))]);
 }
 
 void JiggleDemoModule::updateJelly(float dt) {

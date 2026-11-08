@@ -174,8 +174,8 @@ void ScriptModule::syncNetRole() {
 void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc) {
 #if KKE_ENABLE_NET && KKE_ENABLE_JOLT
     auto* net = m_app->getModule<NetModule>();
-    const size_t mine = std::count_if(m_bodies.begin(), m_bodies.end(), [](const Body& b) { return b.source == kNetSource; }) +
-                        std::count_if(m_breakables.begin(), m_breakables.end(), [](const Breakable& b) { return b.source == kNetSource; });
+    const size_t mine = static_cast<size_t>(std::count_if(m_bodies.begin(), m_bodies.end(), [](const Body& b) { return b.source == kNetSource; }) +
+                                            std::count_if(m_breakables.begin(), m_breakables.end(), [](const Breakable& b) { return b.source == kNetSource; }));
     if (mine >= maxBodiesPerScript + maxBreakablesPerScript) {
         log::get(name())->error("the host's scripts spawned more than {} objects; object {} (kind {:#x}) not built", mine, id, kind);
         return;

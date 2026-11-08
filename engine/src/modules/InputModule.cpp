@@ -5,6 +5,7 @@
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/SdlMouseIds.h"
 
 #include <nlohmann/json.hpp>
 
@@ -459,7 +460,7 @@ void InputModule::animateVirtualDevices(float t) {
     auto s16 = [](float v) { return static_cast<Sint16>(std::clamp(v, -1.0f, 1.0f) * 32767.0f); };
     for (const Virtual& v : m_virtual) {
         if (!v.joy) continue;
-        const float ph = t * (v.index ? 0.6f : 1.0f) + v.index * 1.7f;
+        const float ph = t * (v.index ? 0.6f : 1.0f) + static_cast<float>(v.index) * 1.7f;
         if (v.pad) {
             // Right stick (the left one navigates menus).
             SDL_SetJoystickVirtualAxis(v.joy, SDL_GAMEPAD_AXIS_RIGHTX, s16(std::sin(ph)));
@@ -470,7 +471,7 @@ void InputModule::animateVirtualDevices(float t) {
             static const int safe[] = { SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
                                         SDL_GAMEPAD_BUTTON_MISC1, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1,
                                         SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 };
-            const int b = safe[static_cast<int>(t * 2.0f) % std::size(safe)];
+            const int b = safe[static_cast<size_t>(static_cast<int>(t * 2.0f)) % std::size(safe)];
             for (int k = 0; k < SDL_GAMEPAD_BUTTON_COUNT; ++k) SDL_SetJoystickVirtualButton(v.joy, k, k == b);
             const float gyro[3] = { 0.3f * std::sin(ph), 1.5f * std::cos(ph * 0.5f), 0.0f }; // rad/s
             const float accel[3] = { 0.0f, 9.81f, 0.0f };
@@ -482,7 +483,7 @@ void InputModule::animateVirtualDevices(float t) {
             SDL_SetJoystickVirtualAxis(v.joy, 1, s16(std::sin(ph * 1.3f)));
             SDL_SetJoystickVirtualAxis(v.joy, 2, s16(std::sin(ph * 0.4f)));
             SDL_SetJoystickVirtualAxis(v.joy, 3, s16(-1.0f + std::fmod(t * 0.2f, 2.0f))); // throttle sweep
-            const int b = static_cast<int>(t * 3.0f + v.index * 5) % 24;
+            const int b = static_cast<int>(t * 3.0f + static_cast<float>(v.index * 5)) % 24;
             for (int k = 0; k < 24; ++k) SDL_SetJoystickVirtualButton(v.joy, k, k == b);
             static const Uint8 hats[] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
             SDL_SetJoystickVirtualHat(v.joy, 0, hats[static_cast<int>(t) % 4]);
@@ -651,7 +652,7 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
         if (e.button.button != SDL_BUTTON_LEFT) return false;
         glm::vec2 n;
         if (!normalized(e.button.windowID, e.button.x, e.button.y, n) || onUi(n)) return false;
-        if (e.button.which == SDL_TOUCH_MOUSEID) {
+        if (e.button.which == kke::kTouchMouseId) {
             // SDL's mouse made from the first finger: the finger's own
             // events above decide; the copy mustn't click in the game.
             m_touchMouse = m_touch.wouldTake(n * frame);
@@ -660,14 +661,14 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
         return m_touch.editing() && m_touch.fingerDown(kMouse, n * frame);
     }
     case SDL_EVENT_MOUSE_MOTION: {
-        if (e.motion.which == SDL_TOUCH_MOUSEID) return m_touchMouse;
+        if (e.motion.which == kke::kTouchMouseId) return m_touchMouse;
         if (!m_touch.owns(kMouse)) return false;
         glm::vec2 n;
         return normalized(e.motion.windowID, e.motion.x, e.motion.y, n) && m_touch.fingerMove(kMouse, n * frame);
     }
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (e.button.button != SDL_BUTTON_LEFT) return false;
-        if (e.button.which == SDL_TOUCH_MOUSEID) {
+        if (e.button.which == kke::kTouchMouseId) {
             const bool mine = m_touchMouse;
             m_touchMouse = false;
             return mine;
@@ -724,7 +725,7 @@ bool InputModule::save() const {
 }
 
 void InputModule::frameStart(const UpdateContext& ctx) {
-    m_now = ctx.totalTime;
+    m_now = static_cast<double>(ctx.totalTime);
     if (!m_lateSpec.empty() && m_now >= m_lateAt) {
         attachVirtualDevices(m_lateSpec);
         m_lateSpec.clear();
@@ -819,7 +820,7 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
         float nx = 0.0f, ny = 0.0f;
         HeldScreenButton b;
         if (!windowPoint(event.button.windowID, event.button.x, event.button.y, nx, ny) || !find(nx, ny, b)) return false;
-        if (event.button.which == SDL_TOUCH_MOUSEID) {
+        if (event.button.which == kke::kTouchMouseId) {
             m_touchMouseOnButton = true; // the finger's own event pressed it
         } else {
             press(b, true);
@@ -829,11 +830,11 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
     }
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (event.button.button != SDL_BUTTON_LEFT) return false;
-        if (event.button.which == SDL_TOUCH_MOUSEID && m_touchMouseOnButton) {
+        if (event.button.which == kke::kTouchMouseId && m_touchMouseOnButton) {
             m_touchMouseOnButton = false;
             return true;
         }
-        if (event.button.which != SDL_TOUCH_MOUSEID && m_mouseButton) {
+        if (event.button.which != kke::kTouchMouseId && m_mouseButton) {
             press(*m_mouseButton, false);
             m_mouseButton.reset();
             return true;
@@ -874,14 +875,14 @@ void InputModule::onEvent(const SDL_Event& event) {
         if (!event.key.repeat) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (event.button.which != SDL_TOUCH_MOUSEID) notePromptDevice(0, true, PromptStyle::Keyboard);
+        if (event.button.which != kke::kTouchMouseId) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
     case SDL_EVENT_MOUSE_WHEEL:
-        if (event.wheel.which != SDL_TOUCH_MOUSEID) notePromptDevice(0, true, PromptStyle::Keyboard);
+        if (event.wheel.which != kke::kTouchMouseId) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
     case SDL_EVENT_MOUSE_MOTION:
         // A real push of the mouse, not a jitter or a finger's emulated one.
-        if (event.motion.which != SDL_TOUCH_MOUSEID && std::abs(event.motion.xrel) + std::abs(event.motion.yrel) > 6.0f)
+        if (event.motion.which != kke::kTouchMouseId && std::abs(event.motion.xrel) + std::abs(event.motion.yrel) > 6.0f)
             notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
     case SDL_EVENT_FINGER_DOWN: notePromptDevice(0, false, PromptStyle::Touch); break;

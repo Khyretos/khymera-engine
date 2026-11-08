@@ -51,7 +51,7 @@ void BackdropModule::init(kke::Application& app) {
         float a = static_cast<float>(i) / count * 6.2831853f;
         float h = 0.6f + 0.35f * static_cast<float>(i % 3);
         m_blocks.push_back({ glm::vec3(std::cos(a) * 3.2f, h * 0.5f, std::sin(a) * 3.2f), glm::vec3(0.8f, h, 0.8f),
-                             static_cast<float>(i) / (count - 1), 0.25f + 0.1f * static_cast<float>(i % 4), 10.0f + 6.0f * i });
+                             static_cast<float>(i) / (count - 1), 0.25f + 0.1f * static_cast<float>(i % 4), 10.0f + 6.0f * static_cast<float>(i) });
         m_meshes.push_back(makeBox(app, colors[i]));
     }
     app.camera().target = glm::vec3(0.0f, 0.6f, 0.0f);

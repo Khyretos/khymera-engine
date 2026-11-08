@@ -726,11 +726,11 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
                                                                          static_cast<JPH::CollisionGroup::SubGroupID>(j.bodyB));
     // Limbs that already overlap (an arm resting against the torso) would
     // be pushed apart violently: they don't collide either.
-    std::vector<glm::vec3> lo(n), hi(n);
-    for (int i = 0; i < n; ++i) orientedBounds(desc.bodies[i].transform, desc.bodies[i].halfExtents * 0.9f, lo[i], hi[i]);
+    std::vector<glm::vec3> lo(static_cast<size_t>(n)), hi(static_cast<size_t>(n));
+    for (int i = 0; i < n; ++i) orientedBounds(desc.bodies[static_cast<size_t>(i)].transform, desc.bodies[static_cast<size_t>(i)].halfExtents * 0.9f, lo[static_cast<size_t>(i)], hi[static_cast<size_t>(i)]);
     for (int a = 0; a < n; ++a)
         for (int b = a + 1; b < n; ++b)
-            if (glm::all(glm::lessThan(lo[a], hi[b])) && glm::all(glm::lessThan(lo[b], hi[a])))
+            if (glm::all(glm::lessThan(lo[static_cast<size_t>(a)], hi[static_cast<size_t>(b)])) && glm::all(glm::lessThan(lo[static_cast<size_t>(b)], hi[static_cast<size_t>(a)])))
                 rd.filter->DisableCollision(static_cast<JPH::CollisionGroup::SubGroupID>(a), static_cast<JPH::CollisionGroup::SubGroupID>(b));
 
     auto fail = [&](const char*) {
@@ -739,7 +739,7 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
         return RagdollId(0);
     };
     for (int i = 0; i < n; ++i) {
-        const RagdollBody& b = desc.bodies[i];
+        const RagdollBody& b = desc.bodies[static_cast<size_t>(i)];
         JPH::BoxShapeSettings box(toJ(glm::max(b.halfExtents, glm::vec3(0.01f))),
                                   std::min(0.05f, glm::min(glm::min(b.halfExtents.x, b.halfExtents.y), b.halfExtents.z) * 0.5f));
         JPH::ShapeSettings::ShapeResult shape = box.Create();
@@ -760,13 +760,13 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
         rd.mass.push_back(std::max(0.1f, b.mass));
     }
     for (const RagdollJoint& j : desc.joints) {
-        const glm::vec3 centerB(desc.bodies[j.bodyB].transform[3]);
+        const glm::vec3 centerB(desc.bodies[static_cast<size_t>(j.bodyB)].transform[3]);
         const glm::vec3 along = unitOr(centerB - j.anchor, glm::vec3(0, -1, 0));
         // Muscle tone: auto scales with the lighter body, so small animals
         // aren't stiff and big ones aren't floppy.
         const float friction = j.frictionTorque >= 0.0f
                                    ? j.frictionTorque
-                                   : 0.5f + 0.4f * std::min(desc.bodies[j.bodyA].mass, desc.bodies[j.bodyB].mass);
+                                   : 0.5f + 0.4f * std::min(desc.bodies[static_cast<size_t>(j.bodyA)].mass, desc.bodies[static_cast<size_t>(j.bodyB)].mass);
         JPH::Ref<JPH::TwoBodyConstraintSettings> settings;
         if (j.hinge) {
             JPH::HingeConstraintSettings* h = new JPH::HingeConstraintSettings;
@@ -820,7 +820,7 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
         // more solver passes, or limits give on impact.
         settings->mNumVelocityStepsOverride = 20;
         settings->mNumPositionStepsOverride = 8;
-        JPH::TwoBodyConstraint* c = m->bodies().CreateConstraint(settings, JPH::BodyID(rd.bodies[j.bodyA]), JPH::BodyID(rd.bodies[j.bodyB]));
+        JPH::TwoBodyConstraint* c = m->bodies().CreateConstraint(settings, JPH::BodyID(rd.bodies[static_cast<size_t>(j.bodyA)]), JPH::BodyID(rd.bodies[static_cast<size_t>(j.bodyB)]));
         if (!c) return fail("joint");
         rd.joints.emplace_back(c);
         rd.jointBodies.emplace_back(j.bodyA, j.bodyB);
@@ -856,7 +856,7 @@ size_t RigidWorld::ragdollCount() const { return m->ragdolls.size(); }
 float RigidWorld::ragdollHingeAngle(RagdollId id, int joint) const {
     auto it = m->ragdolls.find(id);
     if (it == m->ragdolls.end() || joint < 0 || joint >= static_cast<int>(it->second.joints.size())) return 0.0f;
-    const JPH::Constraint* c = it->second.joints[joint].GetPtr();
+    const JPH::Constraint* c = it->second.joints[static_cast<size_t>(joint)].GetPtr();
     if (c->GetSubType() != JPH::EConstraintSubType::Hinge) return 0.0f;
     return glm::degrees(static_cast<const JPH::HingeConstraint*>(c)->GetCurrentAngle());
 }
@@ -873,8 +873,8 @@ bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
         const auto [a, b] = rd.jointBodies[j];
         // Body B relative to body A, as the animation has them (Jolt's
         // SetTargetOrientationBS: R_B = R_A * q), like JPH::Ragdoll does.
-        const glm::quat q = glm::normalize(glm::inverse(rotationOf(drive.targets[a])) * rotationOf(drive.targets[b]));
-        const float torque = drive.torquePerKg * std::max(rd.mass[a], rd.mass[b]) * strength;
+        const glm::quat q = glm::normalize(glm::inverse(rotationOf(drive.targets[static_cast<size_t>(a)])) * rotationOf(drive.targets[static_cast<size_t>(b)]));
+        const float torque = drive.torquePerKg * std::max(rd.mass[static_cast<size_t>(a)], rd.mass[static_cast<size_t>(b)]) * strength;
         const JPH::EMotorState state = strength > 1e-3f ? JPH::EMotorState::Position : JPH::EMotorState::Off;
         anyMotor = anyMotor || state != JPH::EMotorState::Off;
         JPH::Constraint* c = rd.joints[j].GetPtr();
@@ -904,7 +904,7 @@ bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
     rd.assisted.clear();
     if (assist > 0.0f)
         for (int b : drive.assistBodies)
-            if (b >= 0 && static_cast<size_t>(b) < nb) rd.assisted.emplace_back(b, drive.targets[b]);
+            if (b >= 0 && static_cast<size_t>(b) < nb) rd.assisted.emplace_back(b, drive.targets[static_cast<size_t>(b)]);
     if (anyMotor || assist > 0.0f)
         for (BodyId b : rd.bodies) m->bodies().ActivateBody(JPH::BodyID(b));
     return true;
@@ -1317,7 +1317,7 @@ RigidWorld::ShapeHit RigidWorld::sweepCapsule(const glm::vec3& a0, const glm::ve
 }
 
 void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
-    c.time += dt;
+    c.time += static_cast<double>(dt);
     if (c.kinematic) {
         c.input.jump = false; // placed by the caller (vaults, climbs): no jump left over for later
         return;
@@ -1374,7 +1374,7 @@ void RigidWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
     constexpr float reach = 0.15f, share = 0.35f;
     const glm::vec3 gravity = toG(system.GetGravity());
     for (const auto& [index, target] : rd.assisted) {
-        const JPH::BodyID body(rd.bodies[index]);
+        const JPH::BodyID body(rd.bodies[static_cast<size_t>(index)]);
         JPH::RVec3 pos;
         JPH::Quat rot;
         bodies().GetPositionAndRotation(body, pos, rot);
@@ -1410,7 +1410,7 @@ void RigidWorld::step(float dt) {
     if (m->cloth) m->cloth->endStep();
     m->lastDt = dt;
     for (auto& [id, v] : m->vehicles) m->updateTyres(v, dt);
-    m->simulatedTime += dt;
+    m->simulatedTime += static_cast<double>(dt);
     m->stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
 
@@ -1420,7 +1420,7 @@ namespace {
 
 glm::mat4 toG(JPH::RMat44Arg t) {
     glm::mat4 out(1.0f);
-    for (int c = 0; c < 3; ++c) out[c] = glm::vec4(toG(t.GetColumn3(c)), 0.0f);
+    for (int c = 0; c < 3; ++c) out[c] = glm::vec4(toG(t.GetColumn3(static_cast<JPH::uint>(c))), 0.0f);
     const JPH::RVec3 p = t.GetTranslation();
     out[3] = glm::vec4(float(p.GetX()), float(p.GetY()), float(p.GetZ()), 1.0f);
     return out;

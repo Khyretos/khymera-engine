@@ -20,7 +20,7 @@ kke::ParticleFluid makeBlock() {
     kke::ParticleFluid f(p, 1000);
     for (int x = 0; x < 6; ++x)
         for (int y = 0; y < 6; ++y)
-            for (int z = 0; z < 6; ++z) f.add(glm::vec3(x - 2.5f, y + 2.0f, z - 2.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
+            for (int z = 0; z < 6; ++z) f.add(glm::vec3(static_cast<float>(x) - 2.5f, static_cast<float>(y) + 2.0f, static_cast<float>(z) - 2.5f) * 0.08f, glm::vec3(0.0f), 20.0f);
     return f;
 }
 
@@ -101,7 +101,7 @@ kke::ParticleFluid makeColumn() {
     kke::ParticleFluid f(p, 2000);
     for (int x = 0; x < 11; ++x)
         for (int y = 0; y < 11; ++y)
-            for (int z = 0; z < 11; ++z) f.add(glm::vec3(x - 5.0f, y + 1.0f, z - 5.0f) * 0.08f, glm::vec3(0.0f), 20.0f + x * 50.0f);
+            for (int z = 0; z < 11; ++z) f.add(glm::vec3(static_cast<float>(x) - 5.0f, static_cast<float>(y) + 1.0f, static_cast<float>(z) - 5.0f) * 0.08f, glm::vec3(0.0f), 20.0f + static_cast<float>(x) * 50.0f);
     return f;
 }
 

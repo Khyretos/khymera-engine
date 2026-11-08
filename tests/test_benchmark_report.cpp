@@ -67,7 +67,7 @@ TEST(BenchmarkReport, Percentile) {
     EXPECT_DOUBLE_EQ(kke::percentile({ 5, 1, 3, 2, 4 }, 100), 5.0);
     EXPECT_DOUBLE_EQ(kke::percentile({ 5, 1, 3, 2, 4 }, 0), 1.0);
     std::vector<double> v(100);
-    for (int i = 0; i < 100; ++i) v[i] = i + 1;
+    for (int i = 0; i < 100; ++i) v[static_cast<size_t>(i)] = i + 1;
     EXPECT_DOUBLE_EQ(kke::percentile(v, 95), 95.0);
 }
 

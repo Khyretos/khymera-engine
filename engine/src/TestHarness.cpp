@@ -389,7 +389,7 @@ ImageDiff compareImages(const std::vector<uint8_t>& a, uint32_t aw, uint32_t ah,
     for (size_t p = 0; p < pixels; ++p) {
         bool over = false;
         for (int c = 0; c < 3; ++c) {
-            const int diff = std::abs(static_cast<int>(a[p * 4 + c]) - static_cast<int>(b[p * 4 + c]));
+            const int diff = std::abs(static_cast<int>(a[p * 4 + static_cast<size_t>(c)]) - static_cast<int>(b[p * 4 + static_cast<size_t>(c)]));
             sumAbs += diff;
             sumSq += static_cast<double>(diff) * diff;
             d.maxAbs = std::max(d.maxAbs, diff);
@@ -413,8 +413,8 @@ std::vector<uint8_t> diffImage(const std::vector<uint8_t>& a, const std::vector<
     std::vector<uint8_t> out(pixels * 4);
     for (size_t p = 0; p < pixels; ++p) {
         bool over = false;
-        for (int c = 0; c < 3; ++c) over = over || std::abs(static_cast<int>(a[p * 4 + c]) - static_cast<int>(b[p * 4 + c])) > tolerance;
-        for (int c = 0; c < 3; ++c) out[p * 4 + c] = over ? (c == 1 ? 0 : 255) : static_cast<uint8_t>(a[p * 4 + c] / 4);
+        for (int c = 0; c < 3; ++c) over = over || std::abs(static_cast<int>(a[p * 4 + static_cast<size_t>(c)]) - static_cast<int>(b[p * 4 + static_cast<size_t>(c)])) > tolerance;
+        for (int c = 0; c < 3; ++c) out[p * 4 + static_cast<size_t>(c)] = over ? (c == 1 ? 0 : 255) : static_cast<uint8_t>(a[p * 4 + static_cast<size_t>(c)] / 4);
         out[p * 4 + 3] = 255;
     }
     return out;
@@ -556,7 +556,7 @@ bool Replay::load(const std::string& path, std::string* error) {
 
 double Replay::seconds() const {
     double t = 0.0;
-    for (float dt : dts) t += dt;
+    for (float dt : dts) t += static_cast<double>(dt);
     return t;
 }
 

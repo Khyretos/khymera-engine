@@ -397,7 +397,7 @@ void BigCrowdModule::buildBodies() {
             log::get(name())->warn("can't read {}: that layer is white", m_layerPaths[i]);
             continue;
         }
-        images[i].assign(px, px + size_t(iw) * ih * 4);
+        images[i].assign(px, px + size_t(iw) * static_cast<size_t>(ih) * 4);
         stbi_image_free(px);
         sizes[i] = glm::uvec2(static_cast<uint32_t>(iw), static_cast<uint32_t>(ih));
         w = std::max(w, sizes[i].x);
@@ -899,7 +899,7 @@ void BigCrowdModule::writeSets() {
 
 void BigCrowdModule::update(const UpdateContext& ctx) {
     m_simDt += ctx.dt;
-    m_simTime += ctx.dt;
+    m_simTime += static_cast<double>(ctx.dt);
     m_stats.people = m_count;
     m_stats.gpuMoved = m_plane;
 }

@@ -162,8 +162,8 @@ public:
         }
         if (a.playing() && m_winner < 0) {
             char line[96];
-            std::snprintf(line, sizeof(line), "RED %.0f  %s  %.0f BLUE%s", m_rate[0], m_rate[0] > m_rate[1] + 0.5f ? "<<" : m_rate[1] > m_rate[0] + 0.5f ? ">>" : "==",
-                          m_rate[1], std::abs(m_pos) > kWin * 0.6f ? "  ·  Hold on!" : "");
+            std::snprintf(line, sizeof(line), "RED %.0f  %s  %.0f BLUE%s", static_cast<double>(m_rate[0]), m_rate[0] > m_rate[1] + 0.5f ? "<<" : m_rate[1] > m_rate[0] + 0.5f ? ">>" : "==",
+                          static_cast<double>(m_rate[1]), std::abs(m_pos) > kWin * 0.6f ? "  ·  Hold on!" : "");
             a.status(line);
         }
     }

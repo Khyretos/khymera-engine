@@ -443,7 +443,7 @@ ShowcaseModule::Item* ShowcaseModule::slotById(const std::string& id) {
     int index = std::atoi(id.c_str() + 1);
     std::vector<Item>& list = (id[0] == 'e') ? m_equipment : m_bag;
     if (index < 0 || index >= static_cast<int>(list.size())) return nullptr;
-    return &list[index];
+    return &list[static_cast<size_t>(index)];
 }
 
 void ShowcaseModule::moveItem(const std::string& from, const std::string& to) {
@@ -602,7 +602,7 @@ void ShowcaseModule::addToast(const std::string& text, const std::string& kind) 
 
 void ShowcaseModule::castAbility(int index) {
     if (index < 0 || index >= static_cast<int>(m_abilities.size())) return;
-    Ability& a = m_abilities[index];
+    Ability& a = m_abilities[static_cast<size_t>(index)];
     if (a.cooldown > 0.0f) {
         addToast(a.name + " is not ready", "warn");
         return;
@@ -619,9 +619,9 @@ void ShowcaseModule::castAbility(int index) {
         int amount = static_cast<int>((a.name == "Slash" ? 18 : 42) * (crit ? 2.0f : 1.0f) * (0.85f + random01() * 0.3f));
         bool show = m_settings->settings().gameplay.showDamageNumbers;
         if (show) m_damage.push_back({ amount, 44.0f + random01() * 12.0f, 38.0f + random01() * 10.0f, 1.1f, crit });
-        m_xp += amount * 0.5f;
-        if (m_xp >= m_xpNext) {
-            m_xp -= m_xpNext;
+        m_xp += static_cast<float>(amount) * 0.5f;
+        if (m_xp >= static_cast<float>(m_xpNext)) {
+            m_xp -= static_cast<float>(m_xpNext);
             ++m_level;
             addToast("Level up! You are now level " + std::to_string(m_level), "xp");
         }
@@ -749,7 +749,7 @@ void ShowcaseModule::buildDialogModel() {
 void ShowcaseModule::startDialogNode(int node) {
     if (node < 0 || node >= static_cast<int>(m_nodes.size())) node = 0;
     m_node = node;
-    const DialogNode& n = m_nodes[node];
+    const DialogNode& n = m_nodes[static_cast<size_t>(node)];
     m_speaker = n.speaker;
     m_role = n.role;
     m_portrait = n.portrait;
@@ -773,7 +773,7 @@ void ShowcaseModule::finishTyping() {
 
 void ShowcaseModule::chooseDialog(int index) {
     if (m_typing || index < 0 || index >= static_cast<int>(m_choices.size())) return;
-    const Choice& choice = m_choices[index];
+    const Choice& choice = m_choices[static_cast<size_t>(index)];
     if (choice.leave || choice.next < 0) {
         m_messages.push_back({ "", "You leave the forge.", "#8b93aa", true });
         m_dialogModel.DirtyVariable("messages");
@@ -856,19 +856,19 @@ void ShowcaseModule::updateLoading(float dt) {
         // Uneven speed per stage, like real loading.
         float speed = 14.0f + 10.0f * std::sin(static_cast<float>(m_stepIndex) * 2.1f);
         m_progress = std::min(100.0f, m_progress + speed * dt);
-        int step = std::min(static_cast<int>(m_progress / 100.0f * m_steps.size()), static_cast<int>(m_steps.size()));
+        int step = std::min(static_cast<int>(m_progress / 100.0f * static_cast<float>(m_steps.size())), static_cast<int>(m_steps.size()));
         if (step != m_stepIndex) {
             m_stepIndex = step;
             m_loadingModel.DirtyVariable("step_index");
         }
-        m_stage = m_progress >= 100.0f ? "Ready" : (m_steps[std::min<size_t>(m_stepIndex, m_steps.size() - 1)] + "…");
+        m_stage = m_progress >= 100.0f ? "Ready" : (m_steps[std::min<size_t>(static_cast<size_t>(m_stepIndex), m_steps.size() - 1)] + "…");
         m_loadingModel.DirtyVariable("progress");
         m_loadingModel.DirtyVariable("stage");
     }
     if ((m_tipTimer += dt) > 5.0f) {
         m_tipTimer = 0.0f;
         m_tipIndex = (m_tipIndex + 1) % static_cast<int>(m_tips.size());
-        m_tip = m_tips[m_tipIndex];
+        m_tip = m_tips[static_cast<size_t>(m_tipIndex)];
         m_loadingModel.DirtyVariable("tip");
     }
 }
@@ -929,7 +929,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     m_fpsAccum += ctx.dt;
     ++m_fpsFrames;
     if (m_fpsAccum >= 0.5f) {
-        m_fps = static_cast<int>(m_fpsFrames / m_fpsAccum + 0.5f);
+        m_fps = static_cast<int>(static_cast<float>(m_fpsFrames) / m_fpsAccum + 0.5f);
         m_fpsAccum = 0.0f;
         m_fpsFrames = 0;
         m_menuModel.DirtyVariable("fps");

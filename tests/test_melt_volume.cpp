@@ -35,7 +35,7 @@ TEST(MeltVolume, SurfaceIsClosedAroundTheSolid) {
     const auto& ix = v.meshIndices();
     for (size_t t = 0; t < ix.size(); t += 3)
         for (int e = 0; e < 3; ++e) {
-            uint32_t a = ix[t + e], b = ix[t + (e + 1) % 3];
+            uint32_t a = ix[t + static_cast<size_t>(e)], b = ix[t + static_cast<size_t>((e + 1) % 3)];
             ++edges[{ std::min(a, b), std::max(a, b) }];
         }
     for (const auto& [e, n] : edges) EXPECT_EQ(n, 2);
@@ -58,7 +58,7 @@ TEST(MeltVolume, HotLiquidMeltsItAndMeltBecomesLiquid) {
     fluid.addCollider([&](const glm::vec3& p, glm::vec3& n) { return v.signedDistance(p, n); });
     // A blanket of 1200 C "lava" on top.
     for (int x = -4; x <= 4; ++x)
-        for (int z = -4; z <= 4; ++z) fluid.add(glm::vec3(x * 0.06f, 0.65f, z * 0.06f), glm::vec3(0.0f), 1200.0f, 0);
+        for (int z = -4; z <= 4; ++z) fluid.add(glm::vec3(static_cast<float>(x) * 0.06f, 0.65f, static_cast<float>(z) * 0.06f), glm::vec3(0.0f), 1200.0f, 0);
     const size_t lava = fluid.size();
     size_t emitted = 0;
     for (int i = 0; i < 120; ++i) {

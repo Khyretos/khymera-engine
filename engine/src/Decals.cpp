@@ -56,9 +56,9 @@ float hash(int x, int y, uint32_t seed) {
 
 // Smooth value noise, 0..1, with `cells` across the texture (wraps).
 float noise(float u, float v, int cells, uint32_t seed) {
-    const float x = u * cells, y = v * cells;
+    const float x = u * static_cast<float>(cells), y = v * static_cast<float>(cells);
     const int x0 = static_cast<int>(std::floor(x)), y0 = static_cast<int>(std::floor(y));
-    const float fx = x - x0, fy = y - y0;
+    const float fx = x - static_cast<float>(x0), fy = y - static_cast<float>(y0);
     const float sx = fx * fx * (3.0f - 2.0f * fx), sy = fy * fy * (3.0f - 2.0f * fy);
     auto at = [&](int i, int j) { return hash(((i % cells) + cells) % cells, ((j % cells) + cells) % cells, seed); };
     const float a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
@@ -109,7 +109,7 @@ Texel texelOf(const std::string& name, float u, float v) {
         float d = 1.0f;
         for (int k = 0; k < 7; ++k) {
             const float base = hash(k, 0, 31u) * 6.2831853f;
-            const float wobble = 0.25f * (fbm(r * 0.5f + 0.1f * k, 0.3f * k, 32u) - 0.5f);
+            const float wobble = 0.25f * (fbm(r * 0.5f + 0.1f * static_cast<float>(k), 0.3f * static_cast<float>(k), 32u) - 0.5f);
             float diff = std::abs(std::remainder(a - base - wobble * r * 3.0f, 6.2831853f));
             const float len = 0.55f + 0.4f * hash(k, 1, 31u);
             if (r > len) diff += (r - len) * 4.0f;

@@ -11,7 +11,7 @@ namespace kke {
 
 MeltVolume::MeltVolume(const glm::ivec3& dims, const glm::vec3& origin, float cellSize)
     : m_dims(glm::max(dims, glm::ivec3(1))), m_origin(origin), m_cell(cellSize) {
-    const size_t n = static_cast<size_t>(m_dims.x) * m_dims.y * m_dims.z;
+    const size_t n = static_cast<size_t>(m_dims.x) * static_cast<size_t>(m_dims.y) * static_cast<size_t>(m_dims.z);
     m_density.assign(n, 0.0f);
     m_temp.assign(n, 20.0f);
     m_meltAccum.assign(n, 0.0f);
@@ -210,11 +210,11 @@ void MeltVolume::rebuildDistance() {
     // outside is empty), so the sweeps need no bounds checks, with the 13
     // neighbour offsets and weights worked out once: ~0.3 ms for 24^3.
     const glm::ivec3 P = m_dims + 2;
-    const size_t n = static_cast<size_t>(P.x) * P.y * P.z;
+    const size_t n = static_cast<size_t>(P.x) * static_cast<size_t>(P.y) * static_cast<size_t>(P.z);
     const float big = 1e6f;
     m_distIn.assign(n, 0.0f);  // distance to nearest empty (for solids); outside is empty
     m_distOut.assign(n, big);  // distance to nearest solid (for empties)
-    auto pid = [&](int x, int y, int z) { return (static_cast<size_t>(z + 1) * P.y + (y + 1)) * P.x + (x + 1); };
+    auto pid = [&](int x, int y, int z) { return (static_cast<size_t>(z + 1) * static_cast<size_t>(P.y) + (static_cast<size_t>(y + 1))) * static_cast<size_t>(P.x) + (static_cast<size_t>(x + 1)); };
     for (int z = 0; z < m_dims.z; ++z)
         for (int y = 0; y < m_dims.y; ++y)
             for (int x = 0; x < m_dims.x; ++x) {
@@ -241,10 +241,10 @@ void MeltVolume::rebuildDistance() {
             for (int yi = 0; yi < m_dims.y; ++yi) {
                 const int z = forward ? zi : m_dims.z - 1 - zi, y = forward ? yi : m_dims.y - 1 - yi;
                 size_t v = pid(forward ? 0 : m_dims.x - 1, y, z);
-                for (int xi = 0; xi < m_dims.x; ++xi, v += s) {
+                for (int xi = 0; xi < m_dims.x; ++xi, v += static_cast<size_t>(s)) {
                     float cur = data[v];
                     if (cur == 0.0f) continue;
-                    for (int j = 0; j < 13; ++j) cur = std::min(cur, data[v + s * offset[j]] + weight[j]);
+                    for (int j = 0; j < 13; ++j) cur = std::min(cur, data[v + static_cast<size_t>(s * offset[j])] + weight[j]);
                     data[v] = cur;
                 }
             }
@@ -338,7 +338,7 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                     sum += m_temp[w];
                     ++n;
                 }
-                if (n) m_scratch[v] = m_temp[v] + cond * (sum / n - m_temp[v]);
+                if (n) m_scratch[v] = m_temp[v] + cond * (sum / static_cast<float>(n) - m_temp[v]);
             }
     m_temp.swap(m_scratch);
     // 3. Melting with latent heat, and emission of the melt.
@@ -367,7 +367,7 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                 if (wasSolid != (m_density[v] > 0.5f)) m_distanceDirty = true;
                 while (m_meltAccum[v] >= particleShare) {
                     m_meltAccum[v] -= particleShare;
-                    glm::vec3 jitter(std::fmod(v * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(v * 0.382f, 1.0f) - 0.5f);
+                    glm::vec3 jitter(std::fmod(static_cast<float>(v) * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(static_cast<float>(v) * 0.382f, 1.0f) - 0.5f);
                     if (!fluid.add(toWorld(center(x, y, z) + jitter * m_cell * 0.5f), m_velocity, mat.liquidTemperature, mat.liquidMaterial)) break;
                     ++emitted;
                 }
@@ -850,7 +850,7 @@ bool MeltVolume::rebuildMesh() {
     // Sample lattice = voxel centres, padded by one empty sample each side
     // so the surface closes. Lattice point (i,j,k) in [-1, dims].
     const glm::ivec3 L = m_dims + 2;
-    auto lid = [&](int x, int y, int z) { return (static_cast<uint64_t>(z + 1) * L.y + (y + 1)) * L.x + (x + 1); };
+    auto lid = [&](int x, int y, int z) { return (static_cast<uint64_t>(z + 1) * static_cast<uint64_t>(L.y) + (static_cast<uint64_t>(y + 1))) * static_cast<uint64_t>(L.x) + (static_cast<uint64_t>(x + 1)); };
     std::unordered_map<uint64_t, uint32_t> edgeVert;
     edgeVert.reserve(4096);
     const float meltSpan = std::max(1.0f, m_material.meltingPoint - m_startTemperature);

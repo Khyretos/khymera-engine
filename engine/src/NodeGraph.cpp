@@ -1,4 +1,5 @@
 #include "kke/NodeGraph.h"
+#include "kke/Bytes.h"
 #include "kke/PlayBlocks.h"
 
 #include <nlohmann/json.hpp>
@@ -378,7 +379,7 @@ bool goodVariableName(const std::string& name, std::string* error) {
     };
     if (name.empty() || name.size() > 32) return fail("A variable's name is 1 to 32 letters long");
     if (name.front() == ' ' || name.back() == ' ') return fail("A variable's name can't start or end with a space");
-    for (unsigned char c : name)
+    for (unsigned char c : kke::bytes(name))
         if (!(std::isalnum(c) || c == ' ' || c == '_')) return fail("A variable's name is letters, numbers, spaces and _");
     return true;
 }
@@ -902,7 +903,7 @@ std::string luaNumber(double v) {
 
 std::string luaString(const std::string& s) {
     std::string out = "\"";
-    for (unsigned char c : s) {
+    for (unsigned char c : kke::bytes(s)) {
         switch (c) {
         case '"': out += "\\\""; break;
         case '\\': out += "\\\\"; break;

@@ -311,7 +311,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     }
     const std::array<int, Lighting::kMaxLights> slots = lighting.pointShadowSlots();
     for (int i = 0; i < Lighting::kMaxLights; ++i) {
-        const Light& src = lighting.lights[i];
+        const Light& src = lighting.lights[static_cast<size_t>(i)];
         GPULight& dst = data.lights[i];
         if (!src.enabled) {
             dst.colorIntensity.a = 0.0f; // the shader's own "disabled" convention
@@ -324,7 +324,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         }
         dst.colorIntensity = glm::vec4(src.color, src.intensity);
         // x = range (Light::falloffAt), y = its point-shadow slot, -1 when it has none or none is drawn this frame.
-        dst.params = glm::vec4(src.range, pointViewProjs ? static_cast<float>(slots[i]) : -1.0f, 0.0f, 0.0f);
+        dst.params = glm::vec4(src.range, pointViewProjs ? static_cast<float>(slots[static_cast<size_t>(i)]) : -1.0f, 0.0f, 0.0f);
     }
     data.ambient = glm::vec4(lighting.ambientColor, lighting.shadowsEnabled ? 1.0f : 0.0f); // a = shadows on/off, read by cube.frag
     data.cameraPos = glm::vec4(cameraPos, 0.0f);
@@ -334,7 +334,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     SkySH flat;
     if (!sky) flat = SkySH::constant(lighting.ambientColor);
     const SkySH& sh = sky ? sky->ambient : flat;
-    for (int i = 0; i < 9; ++i) data.ambientSH[i] = glm::vec4(sh.c[i], 0.0f);
+    for (int i = 0; i < 9; ++i) data.ambientSH[i] = glm::vec4(sh.c[static_cast<size_t>(i)], 0.0f);
     if (sky) {
         // Shaders that take one ambient colour (translucent, fluid) get the average.
         data.ambient = glm::vec4(sky->ambientAverage, data.ambient.a);

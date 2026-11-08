@@ -744,7 +744,7 @@ void Application::playIntro() {
             m_renderer->endFrame();
         }
         if (m_frameRateLimit > 0.0f)
-            std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / m_frameRateLimit));
+            std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
     }
     vkDeviceWaitIdle(device().device());
 }
@@ -1177,7 +1177,7 @@ void Application::run() {
     }
     if (!m_glFrame) Profiler::get().setCounterSource([this](Profiler& p) {
         const uint32_t gpu = p.intern("GPU frame ms"), rss = p.intern("Process memory MB"), vram = p.intern("GPU memory MB");
-        if (const float g = m_renderer->lastGpuFrameTimeMs(); g >= 0.0f) p.counter(gpu, g);
+        if (const float g = m_renderer->lastGpuFrameTimeMs(); g >= 0.0f) p.counter(gpu, static_cast<double>(g));
         if (const double r = platform::residentMemoryMb(); r > 0.0) p.counter(rss, r);
         VkPhysicalDeviceMemoryProperties props{};
         vkGetPhysicalDeviceMemoryProperties(device().physicalDevice(), &props);
@@ -1352,7 +1352,7 @@ void Application::run() {
             limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
         m_effectiveLimit = limit;
         if (limit > 0.0f) {
-            auto frameEnd = lastFrameTime + std::chrono::duration<double>(1.0 / limit);
+            auto frameEnd = lastFrameTime + std::chrono::duration<double>(1.0 / static_cast<double>(limit));
             std::this_thread::sleep_until(frameEnd);
         }
         if (m_bench) {
@@ -1361,7 +1361,7 @@ void Application::run() {
             m_bench->addStage(BenchRecorder::Record, msSince(f.benchAfterUpdate, f.benchBeforeBegin) + msSince(f.benchAfterBegin, f.benchBeforeEnd));
             m_bench->addStage(BenchRecorder::Present, msSince(f.benchBeforeEnd, f.benchAfterEnd));
             m_bench->addStage(BenchRecorder::Idle, msSince(f.benchAfterEnd, benchIdleEnd));
-            m_bench->setFrameInfo(f.gpuMs, static_cast<int>(m_fixedStepsLastFrame), static_cast<int>(f.stepCap));
+            m_bench->setFrameInfo(static_cast<double>(f.gpuMs), static_cast<int>(m_fixedStepsLastFrame), static_cast<int>(f.stepCap));
         }
         Profiler::get().endFrame(std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - f.now).count());
         // KKE_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
@@ -1424,13 +1424,13 @@ void Application::run() {
         float totalTime = std::chrono::duration<float>(now - startTime).count();
         if (m_harness && m_harness->fixedDt) { // repeatable runs: frame time from the frame count
             dt = *m_harness->fixedDt;
-            totalTime = static_cast<float>(static_cast<double>(m_harness->frame) * dt);
+            totalTime = static_cast<float>(static_cast<double>(m_harness->frame) * static_cast<double>(dt));
         }
         if (m_replay->playing && m_replay->frame < m_replay->playback.dts.size()) { // a replay: the recorded time steps
             dt = m_replay->playback.dts[static_cast<size_t>(m_replay->frame)];
             totalTime = static_cast<float>(m_replay->time);
         }
-        m_replay->time += dt;
+        m_replay->time += static_cast<double>(dt);
         if (m_replay->record) m_replay->recording.dts.push_back(dt);
         m_now = totalTime;
         lastFrameTime = now;
@@ -1718,10 +1718,10 @@ void Application::run() {
         std::array<glm::vec4, ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces> pointTiles{};
         for (uint32_t t = 0; t < ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces; ++t) pointTiles[t] = m_pointShadowMap->tileRect(t);
         for (int l = 0; l < Lighting::kMaxLights; ++l) {
-            if (pointSlots[l] < 0) continue;
-            const Light& light = m_lighting.lights[l];
+            if (pointSlots[static_cast<size_t>(l)] < 0) continue;
+            const Light& light = m_lighting.lights[static_cast<size_t>(l)];
             for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f)
-                pointViewProjs[static_cast<uint32_t>(pointSlots[l]) * ShadowMap::kPointFaces + f] =
+                pointViewProjs[static_cast<uint32_t>(pointSlots[static_cast<size_t>(l)]) * ShadowMap::kPointFaces + f] =
                     ShadowMap::pointFaceViewProj(light.position, f, light.shadowRange, m_pointShadowMap->tileResolution());
         }
 
@@ -2044,9 +2044,9 @@ void Application::run() {
                 if (anyPointShadow) {
                     shadowCtx.renderPass = m_pointShadowMap->renderPass();
                     for (int l = 0; l < Lighting::kMaxLights; ++l) {
-                        if (pointSlots[l] < 0) continue;
+                        if (pointSlots[static_cast<size_t>(l)] < 0) continue;
                         for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f) {
-                            const uint32_t t = static_cast<uint32_t>(pointSlots[l]) * ShadowMap::kPointFaces + f;
+                            const uint32_t t = static_cast<uint32_t>(pointSlots[static_cast<size_t>(l)]) * ShadowMap::kPointFaces + f;
                             m_pointShadowMap->beginTile(cmd, t);
                             shadowCtx.lightViewProj = pointViewProjs[t];
                             shadowCtx.viewIndex = 0;
@@ -2763,7 +2763,7 @@ void Application::stepLiveLightProbes(float dt) {
         const float keep = live.keep, budget = live.budgetMs * 4.0f;
         live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
             const Stopwatch watch;
-            while (job->done < total && watch.ms() < budget && !job->stop) {
+            while (job->done < total && watch.ms() < static_cast<double>(budget) && !job->stop) {
                 const double start = watch.ms();
                 const size_t n = job->grid.relightRange(job->scene, settings, job->next, 1, keep, &job->stop);
                 if (n == 0) break; // stopped halfway through a probe: it keeps its old light
@@ -2780,7 +2780,7 @@ void Application::stepLiveLightProbes(float dt) {
     }
     const Stopwatch watch;
     size_t done = 0;
-    while (done < total && (fixedCount ? done < 64 : watch.ms() < live.budgetMs)) {
+    while (done < total && (fixedCount ? done < 64 : watch.ms() < static_cast<double>(live.budgetMs))) {
         const size_t n = std::min<size_t>(4, total - live.next);
         m_lightProbeGrid.relightRange(live.scene, live.settings, live.next, n, live.keep);
         done += n;

@@ -1,6 +1,7 @@
 #include "kke/FaceRig.h"
 
 #include "kke/Bidi.h"
+#include "kke/Bytes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,7 +46,7 @@ const char* const kVowelOrder[] = { "aa", "oh", "ee", "ih", "ou" };
 
 std::string FaceRig::key(const std::string& name) {
     std::string out;
-    for (unsigned char c : name)
+    for (unsigned char c : kke::bytes(name))
         if (c != '_' && c != '-' && c != ' ' && c != '.') out.push_back(static_cast<char>(std::tolower(c)));
     return out;
 }

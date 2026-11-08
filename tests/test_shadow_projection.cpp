@@ -54,7 +54,7 @@ std::array<glm::vec3, 8> sliceCorners(const glm::vec3& eye, const glm::vec3& fwd
     int i = 0;
     for (float d : { n, f })
         for (float sx : { -1.0f, 1.0f })
-            for (float sy : { -1.0f, 1.0f }) c[i++] = eye + fwd * d + right * (sx * d * tanY * aspect) + up * (sy * d * tanY);
+            for (float sy : { -1.0f, 1.0f }) c[static_cast<size_t>(i++)] = eye + fwd * d + right * (sx * d * tanY * aspect) + up * (sy * d * tanY);
     return c;
 }
 

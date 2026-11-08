@@ -960,7 +960,7 @@ std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const
     std::vector<glm::mat4> world(data.bones.size());
     for (size_t b = 0; b < data.bones.size(); ++b) {
         int p = data.bones[b].parent;
-        world[b] = p >= 0 ? world[p] * inst.locals[b] : inst.locals[b];
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * inst.locals[b] : inst.locals[b];
     }
     return world;
 }
@@ -1290,7 +1290,7 @@ void ModelModule::update(const UpdateContext& ctx) {
         const Camera& cam = m_app->camera();
         const float tanHalf = std::tan(glm::radians(cam.fovDegrees) * 0.5f);
         for (const auto& group : m_drawGroups.groups()) {
-            LoadedModel& lm = *m_models.at(group.key.model);
+            LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
             for (Instance* member : group.members) {
                 if (lm.lodsBuilt) break; // built (now or before): the rest of the group needn't be looked at
                 const Instance& inst = *member;
@@ -1405,7 +1405,7 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
         }
         if (inst.clip < 0) continue;
         const LoadedModel& lm = *m_models[inst.model];
-        const ModelAnimation& anim = lm.data.animations[inst.clip];
+        const ModelAnimation& anim = lm.data.animations[static_cast<size_t>(inst.clip)];
         if (static_cast<size_t>(inst.clip) < lm.clipEvents.size() && !lm.clipEvents[static_cast<size_t>(inst.clip)].empty()) {
             m_passedEvents.clear();
             passedEvents(lm.clipEvents[static_cast<size_t>(inst.clip)], inst.clipTime, std::max(0.0f, ctx.dt * inst.clipSpeed), anim.duration,
@@ -1684,7 +1684,7 @@ void ModelModule::rebuildGpuLayout() {
     uint32_t base = 0;
     for (uint32_t g = 0; g < groups.size(); ++g) {
         const auto& group = groups[g];
-        const LoadedModel& lm = *m_models.at(group.key.model);
+        const LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
         const uint32_t levels = lm.anyLod ? m_gpuLevels : 1;
         layout.groups[g] = glm::uvec2(base, levels);
         base += static_cast<uint32_t>(group.members.size());
@@ -2036,8 +2036,8 @@ void ModelModule::lodDumpCheck() {
             if (!(slot.info.y & kGpuCullDrawn)) continue;
             float fade;
             std::memcpy(&fade, &rows[s][2], sizeof(float));
-            std::fprintf(f, "%u %u %d %.9g %.9g %.9g %.9g %.9g\n", s, rows[s][0], static_cast<int>(rows[s][1]), fade, slot.sphere.x, slot.sphere.y,
-                         slot.sphere.z, slot.sphere.w);
+            std::fprintf(f, "%u %u %d %.9g %.9g %.9g %.9g %.9g\n", s, rows[s][0], static_cast<int>(rows[s][1]), static_cast<double>(fade), static_cast<double>(slot.sphere.x), static_cast<double>(slot.sphere.y),
+                         static_cast<double>(slot.sphere.z), static_cast<double>(slot.sphere.w));
         }
         std::fclose(f);
         log::get(name())->info("KKE_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
@@ -2249,7 +2249,7 @@ void ModelModule::ensureLods(LoadedModel& lm) {
     if (lm.impostor) {
         // Its copies leave GPU culling (refreshDrawEntry): cards are drawn on the CPU path.
         for (const auto& group : m_drawGroups.groups())
-            if (m_models.at(group.key.model).get() == &lm)
+            if (m_models.at(static_cast<uint32_t>(group.key.model)).get() == &lm)
                 for (Instance* member : group.members) refreshDrawEntry(*member);
     }
     const size_t slots = m_lodSwitch.size();
@@ -2284,7 +2284,7 @@ void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool f
     // Group by group (kke/DrawGroups.h): a model without levels is skipped
     // whole, its instances never touched (their level is always 0).
     for (const auto& group : m_drawGroups.groups()) {
-        const LoadedModel& lm = *m_models.at(group.key.model);
+        const LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
         if (!lm.anyLod) continue;
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
             if (m_gpuCulling && (group.flags[gi] & kDrawGpu)) continue; // its level is picked on the GPU
@@ -3077,7 +3077,7 @@ void ModelModule::render(const RenderContext& ctx) {
         for (size_t b = 0; b < data.bones.size(); ++b) {
             int p = data.bones[b].parent;
             if (p < 0) continue;
-            glm::vec3 a = glm::vec3(inst.transform * world[p][3]);
+            glm::vec3 a = glm::vec3(inst.transform * world[static_cast<size_t>(p)][3]);
             glm::vec3 c = glm::vec3(inst.transform * world[b][3]);
             glm::vec3 d = c - a;
             float len = glm::length(d);

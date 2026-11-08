@@ -30,6 +30,10 @@ STRICT = [
     "-Wformat=2", "-Wnull-dereference", "-Wextra-semi", "-Wunreachable-code", "-Wcast-qual",
     "-Wrange-loop-analysis", "-Wloop-analysis", "-Wcomma", "-Wconditional-uninitialized",
     "-Wsometimes-uninitialized", "-Wdeprecated", "-Wmissing-noreturn", "-Wunused-lambda-capture",
+    # Conversions that change a value or its sign without saying so (and the
+    # C casts that say so without saying which conversion): an int index
+    # into a vector, a size_t into an int, a float silently made a double.
+    "-Wconversion", "-Wsign-conversion", "-Wdouble-promotion", "-Wold-style-cast",
 ]
 DROP = {"-c", "-MD", "-Werror"}
 WARN = re.compile(r"(/[^:]+):(\d+):(\d+): warning: (.*) \[(-W[^\]]+)\]")
@@ -55,6 +59,7 @@ def main():
     ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--only", default="", help="only files whose path contains this")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--extra", default="", help="more warning flags, comma-separated (to measure one before adding it)")
     a = ap.parse_args()
     db = json.load(open(os.path.join(a.build, "compile_commands.json")))
     ours = ("/engine/", "/games/", "/tools/", "/tests/")
@@ -67,7 +72,7 @@ def main():
         return 2
 
     def run(e):
-        return subprocess.run(command(e, STRICT), cwd=e["directory"], capture_output=True, text=True).stderr
+        return subprocess.run(command(e, STRICT + [f for f in a.extra.split(",") if f]), cwd=e["directory"], capture_output=True, text=True).stderr
 
     found = collections.OrderedDict()
     with cf.ThreadPoolExecutor(a.j) as ex:

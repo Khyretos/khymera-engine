@@ -157,7 +157,7 @@ void ServerScripts::update(double now, float dt) {
                     lua_setfield(L, -2, "a");
                     lua_pushinteger(L, lua_Integer(c.b));
                     lua_setfield(L, -2, "b");
-                    lua_pushnumber(L, c.speed);
+                    lua_pushnumber(L, static_cast<lua_Number>(c.speed));
                     lua_setfield(L, -2, "speed");
                     lua_pushinteger(L, lua_Integer(c.materialA));
                     lua_setfield(L, -2, "materialA");
@@ -434,7 +434,7 @@ void ServerScripts::bind() {
         return 0;
     });
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
-    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, m_dt); return 1; });
+    vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
 
     // net.* as in a game (docs/SCRIPTING.md), from the server's side.
     vm.registerFunction("net", "role", [](lua_State* L) { lua_pushstring(L, "server"); return 1; });
@@ -687,7 +687,7 @@ void ServerScripts::bindPhysics() {
         lua_setfield(L, -2, "pos");
         ScriptVM::pushVec3(L, h.normal);
         lua_setfield(L, -2, "normal");
-        lua_pushnumber(L, h.distance);
+        lua_pushnumber(L, static_cast<lua_Number>(h.distance));
         lua_setfield(L, -2, "distance");
         lua_pushinteger(L, lua_Integer(h.body));
         lua_setfield(L, -2, "body");

@@ -28,7 +28,7 @@ struct Rng {
 std::array<uint32_t, 3> faceKey(const std::array<uint32_t, 4>& tet, int face) {
     std::array<uint32_t, 3> k{};
     int j = 0;
-    for (int i = 0; i < 4; ++i) if (i != face) k[j++] = tet[i];
+    for (int i = 0; i < 4; ++i) if (i != face) k[static_cast<size_t>(j++)] = tet[static_cast<size_t>(i)];
     std::sort(k.begin(), k.end());
     return k;
 }
@@ -104,7 +104,7 @@ std::vector<uint32_t> fractureChunks(const TetMeshData& mesh, FracturePattern pa
             float angle = std::atan2(v, u) + ringPhase[ring] + 0.25f * std::sin(r * 7.0f + ringPhase[ring]);
             float a01 = angle / 6.2831853f;
             a01 -= std::floor(a01);
-            int sector = static_cast<int>(a01 * sectors) % sectors;
+            int sector = static_cast<int>(a01 * static_cast<float>(sectors)) % sectors;
             chunk[t] = static_cast<uint32_t>(ring * 1000 + sector);
         }
         return chunk;

@@ -45,8 +45,8 @@ std::string base64(const std::string& bytes) {
     static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string out;
     for (size_t i = 0; i < bytes.size(); i += 3) {
-        const unsigned n = (static_cast<unsigned char>(bytes[i]) << 16) | (i + 1 < bytes.size() ? static_cast<unsigned char>(bytes[i + 1]) << 8 : 0) |
-                           (i + 2 < bytes.size() ? static_cast<unsigned char>(bytes[i + 2]) : 0);
+        const auto byte = [&](size_t k) -> unsigned { return k < bytes.size() ? static_cast<unsigned char>(bytes[k]) : 0u; };
+        const unsigned n = (byte(i) << 16) | (byte(i + 1) << 8) | byte(i + 2);
         out += t[(n >> 18) & 63];
         out += t[(n >> 12) & 63];
         out += i + 1 < bytes.size() ? t[(n >> 6) & 63] : '=';

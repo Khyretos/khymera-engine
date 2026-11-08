@@ -285,7 +285,7 @@ void SecureTransport::onReceived(PeerId id, Peer& p, const NetEvent& e, std::vec
     };
     if (d.size() < kOverhead || d[0] != kData) return reject();
     uint64_t counter = 0;
-    for (int i = 0; i < 8; ++i) counter |= static_cast<uint64_t>(d[1 + i]) << (8 * i);
+    for (int i = 0; i < 8; ++i) counter |= static_cast<uint64_t>(d[static_cast<size_t>(1 + i)]) << (8 * i);
     if (counter == 0) return reject();
     // Replays: the reliable channel only ever goes up; the unreliable one
     // may arrive out of order, within a 64-packet window.
@@ -361,7 +361,7 @@ void SecureTransport::send(PeerId peer, Channel channel, const uint8_t* data, si
     const uint64_t counter = ++p.sendCounter[ch];
     std::vector<uint8_t> packet(kOverhead + size);
     packet[0] = kData;
-    for (int i = 0; i < 8; ++i) packet[1 + i] = static_cast<uint8_t>(counter >> (8 * i));
+    for (int i = 0; i < 8; ++i) packet[static_cast<size_t>(1 + i)] = static_cast<uint8_t>(counter >> (8 * i));
     uint8_t nonce[24];
     nonceFor(nonce, counter, static_cast<uint8_t>(ch));
     crypto_aead_lock(packet.data() + kOverhead, packet.data() + 9, p.sendKey.data(), nonce, packet.data(), 9, data, size);

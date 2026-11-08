@@ -3,6 +3,7 @@
 // (InputDevices.cpp; docs/INPUT.md). SDL's virtual joysticks stand in for
 // hardware, so this runs on any machine.
 #include "kke/InputDevices.h"
+#include "kke/SdlMouseIds.h"
 #include "kke/TestHarness.h"
 
 #include <SDL3/SDL.h>
@@ -125,7 +126,7 @@ TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
     EXPECT_EQ(d.value({ SourceKind::MouseMotion, 0, 0, 0 }, nullptr), 0.0f);
     EXPECT_EQ(d.value({ SourceKind::MouseWheel, 0, 0, 0 }, nullptr), 0.0f);
     // Touch-made mouse events are left to the touch code.
-    SDL_Event touchClick = mouseButton(SDL_BUTTON_LEFT, true, SDL_TOUCH_MOUSEID);
+    SDL_Event touchClick = mouseButton(SDL_BUTTON_LEFT, true, kke::kTouchMouseId);
     d.handleEvent(touchClick);
     EXPECT_EQ(d.value({ SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }, nullptr), 0.0f);
     // Losing the window's focus lets go of every key and button.

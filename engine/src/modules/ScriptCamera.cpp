@@ -24,7 +24,7 @@ CameraDirector::Shot readShot(lua_State* L, int table, bool& timed) {
     timed = lua_isnumber(L, -1) != 0;
     s.time = timed ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
     lua_pop(L, 1);
-    if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera: fov %f is outside 5..150 degrees", s.fovDegrees);
+    if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
     return s;
 }
 } // namespace
@@ -49,7 +49,7 @@ void ScriptModule::bindCamera() {
         ScriptVM::pushVec3(L, glm::length(f) > 1e-6f ? glm::normalize(f) : glm::vec3(0, 0, -1));
         return 1;
     });
-    vm.registerFunction("camera", "fov", [this](lua_State* L) { lua_pushnumber(L, shownCamera().fovDegrees); return 1; });
+    vm.registerFunction("camera", "fov", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(shownCamera().fovDegrees)); return 1; });
     // camera.range([metres]) -> metres: how far the camera draws (its far plane, 100 by default). Streamed
     // terrain and impostor forests need more; the depth buffer gets coarser the further it reaches.
     vm.registerFunction("camera", "range", [this](lua_State* L) {
@@ -58,7 +58,7 @@ void ScriptModule::bindCamera() {
             if (!(metres >= kMinRange && metres <= kMaxRange)) kke::luaError(L, "camera.range: %f is outside %d..%d metres", metres, int(kMinRange), int(kMaxRange));
             m_app->camera().farPlane = static_cast<float>(metres);
         }
-        lua_pushnumber(L, m_app->camera().farPlane);
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->camera().farPlane));
         return 1;
     });
 
@@ -96,7 +96,7 @@ void ScriptModule::bindCamera() {
         }
         m_director.play(std::move(shots), o);
         m_directorOwner = m_vm->currentSource();
-        lua_pushnumber(L, m_director.duration());
+        lua_pushnumber(L, static_cast<lua_Number>(m_director.duration()));
         return 1;
     });
     // camera.hold(pos, look [, {fov=, blend=}]): one shot until camera.release.
@@ -108,7 +108,7 @@ void ScriptModule::bindCamera() {
         if (lua_istable(L, 3)) {
             s.fovDegrees = ScriptVM::fieldNumber(L, 3, "fov", 0.0f);
             blend = ScriptVM::fieldNumber(L, 3, "blend", blend);
-            if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera.hold: fov %f is outside 5..150 degrees", s.fovDegrees);
+            if (s.fovDegrees != 0.0f && (s.fovDegrees < 5.0f || s.fovDegrees > 150.0f)) kke::luaError(L, "camera.hold: fov %f is outside 5..150 degrees", static_cast<double>(s.fovDegrees));
         }
         m_director.hold(s, blend);
         m_directorOwner = m_vm->currentSource();

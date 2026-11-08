@@ -36,14 +36,14 @@ Image shrink(const uint8_t* rgba, int width, int height, int maxSide) {
     const int f = std::max(1, (std::max(width, height) + maxSide - 1) / maxSide);
     out.w = std::max(1, width / f);
     out.h = std::max(1, height / f);
-    out.rgba.assign(static_cast<size_t>(out.w) * out.h * 4, 0);
+    out.rgba.assign(static_cast<size_t>(out.w) * static_cast<size_t>(out.h) * 4, 0);
     for (int y = 0; y < out.h; ++y) {
         for (int x = 0; x < out.w; ++x) {
             uint32_t sum[4] = { 0, 0, 0, 0 }, n = 0, all = 0;
             for (int dy = 0; dy < f; ++dy) {
                 for (int dx = 0; dx < f; ++dx) {
                     const int sx = std::min(width - 1, x * f + dx), sy = std::min(height - 1, y * f + dy);
-                    const uint8_t* p = rgba + (static_cast<size_t>(sy) * width + sx) * 4;
+                    const uint8_t* p = rgba + (static_cast<size_t>(sy) * static_cast<size_t>(width) + static_cast<size_t>(sx)) * 4;
                     ++all;
                     sum[3] += p[3];
                     if (p[3] < 128) continue;
@@ -51,7 +51,7 @@ Image shrink(const uint8_t* rgba, int width, int height, int maxSide) {
                     ++n;
                 }
             }
-            uint8_t* o = out.rgba.data() + (static_cast<size_t>(y) * out.w + x) * 4;
+            uint8_t* o = out.rgba.data() + (static_cast<size_t>(y) * static_cast<size_t>(out.w) + static_cast<size_t>(x)) * 4;
             for (int c = 0; c < 3; ++c) o[c] = n ? static_cast<uint8_t>(sum[c] / n) : 0;
             o[3] = static_cast<uint8_t>(sum[3] / all);
         }
@@ -62,11 +62,11 @@ Image shrink(const uint8_t* rgba, int width, int height, int maxSide) {
 InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const std::vector<float>& weights) {
     InteriorFill fill;
     if (img.w <= 0 || img.h <= 0) return fill;
-    auto texel = [&](int x, int y) { return img.rgba.data() + (static_cast<size_t>(y) * img.w + x) * 4; };
+    auto texel = [&](int x, int y) { return img.rgba.data() + (static_cast<size_t>(y) * static_cast<size_t>(img.w) + static_cast<size_t>(x)) * 4; };
     auto texelAt = [&](const glm::vec2& uv, int& x, int& y) {
         const float u = uv.x - std::floor(uv.x), v = uv.y - std::floor(uv.y); // repeat addressing
-        x = std::clamp(static_cast<int>(u * img.w), 0, img.w - 1);
-        y = std::clamp(static_cast<int>(v * img.h), 0, img.h - 1);
+        x = std::clamp(static_cast<int>(u * static_cast<float>(img.w)), 0, img.w - 1);
+        y = std::clamp(static_cast<int>(v * static_cast<float>(img.h)), 0, img.h - 1);
     };
 
     // 1. Weighted histogram of where the object samples the texture.
@@ -76,8 +76,8 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
     auto add = [&](const uint8_t* p, double w) {
         if (p[3] < 128 || !(w > 0.0)) return; // cut-out / transparent texels are not the material
         const int b = binOf(p);
-        binWeight[b] += w;
-        binSum[b] += glm::dvec3(toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f)) * w;
+        binWeight[static_cast<size_t>(b)] += w;
+        binSum[static_cast<size_t>(b)] += glm::dvec3(toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f)) * w;
         total += w;
     };
     if (uvs.empty()) {
@@ -86,14 +86,14 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
         for (size_t i = 0; i < uvs.size(); ++i) {
             int x = 0, y = 0;
             texelAt(uvs[i], x, y);
-            add(texel(x, y), i < weights.size() ? weights[i] : 1.0);
+            add(texel(x, y), i < weights.size() ? static_cast<double>(weights[i]) : 1.0);
         }
     }
     if (total <= 0.0) return fill;
     const int dom = static_cast<int>(std::max_element(binWeight.begin(), binWeight.end()) - binWeight.begin());
-    const glm::dvec3 meanLin = binSum[dom] / binWeight[dom];
+    const glm::dvec3 meanLin = binSum[static_cast<size_t>(dom)] / binWeight[static_cast<size_t>(dom)];
     fill.dominant = glm::vec3(toSrgb(float(meanLin.x)), toSrgb(float(meanLin.y)), toSrgb(float(meanLin.z)));
-    fill.coverage = static_cast<float>(binWeight[dom] / total);
+    fill.coverage = static_cast<float>(binWeight[static_cast<size_t>(dom)] / total);
     fill.color = deeperTone(fill.dominant);
 
     // 2. A texel of that colour in the middle of a uniform patch: the
@@ -101,8 +101,8 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
     // the closest to the mean. Mipmapped sampling from a distance then
     // still reads this colour, not a blend with the next swatch.
     const int w = img.w, h = img.h;
-    std::vector<int> sat(static_cast<size_t>(w + 1) * (h + 1), 0);
-    auto at = [&](int x, int y) -> int& { return sat[static_cast<size_t>(y) * (w + 1) + x]; };
+    std::vector<int> sat(static_cast<size_t>(w + 1) * (static_cast<size_t>(h + 1)), 0);
+    auto at = [&](int x, int y) -> int& { return sat[static_cast<size_t>(y) * (static_cast<size_t>(w + 1)) + static_cast<size_t>(x)]; };
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
             const uint8_t* p = texel(x, y);
@@ -129,7 +129,7 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
         }
     }
     if (bestX < 0) return fill; // unreachable: the dominant bin came from these texels
-    fill.uv = glm::vec2((bestX + 0.5f) / w, (bestY + 0.5f) / h);
+    fill.uv = glm::vec2((static_cast<float>(bestX) + 0.5f) / static_cast<float>(w), (static_cast<float>(bestY) + 0.5f) / static_cast<float>(h));
 
     // 3. Vertex colour that turns that texel into the deeper tone (the
     // shader multiplies linear texture by linear vertex colour).

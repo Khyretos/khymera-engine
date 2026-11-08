@@ -163,7 +163,7 @@ RagdollDesc buildHumanoidRagdoll(const ModelData& model, const std::vector<glm::
     const char* required[] = { "Pelvis", "spine_01", "spine_02", "neck_01", "head",
                                "UpperArm_L", "lowerarm_l", "Hand_L", "UpperArm_R", "lowerarm_r", "Hand_R",
                                "Thigh_L", "calf_l", "Foot_L", "Thigh_R", "calf_r", "Foot_R" };
-    auto pos = [&](const char* name) { return glm::vec3(boneWorld[findHumanBone(model, name)][3]); };
+    auto pos = [&](const char* name) { return glm::vec3(boneWorld[static_cast<size_t>(findHumanBone(model, name))][3]); };
     for (const char* name : required) {
         int b = findHumanBone(model, name);
         if (b < 0 || b >= static_cast<int>(boneWorld.size())) {
@@ -272,19 +272,19 @@ RagdollDesc buildQuadrupedRagdoll(const ModelData& model, const std::vector<glm:
     };
     auto build = [&](const std::vector<glm::mat4>& pose) {
         Built b;
-        auto at = [&](const std::string& name) { return glm::vec3(pose[findBoneCI(model, name)][3]); };
+        auto at = [&](const std::string& name) { return glm::vec3(pose[static_cast<size_t>(findBoneCI(model, name))][3]); };
         // Where a bone's tip is now, from where `tip` sits relative to it at rest.
         auto tipOf = [&](const std::string& bone, const glm::vec3& restTip) {
             const int i = findBoneCI(model, bone);
-            return glm::vec3(pose[i] * (glm::inverse(rest[i]) * glm::vec4(restTip, 1.0f)));
+            return glm::vec3(pose[static_cast<size_t>(i)] * (glm::inverse(rest[static_cast<size_t>(i)]) * glm::vec4(restTip, 1.0f)));
         };
         for (int l = 0; l < 4; ++l) {
             b.legTop[l] = at(names.upperLeg[l]);
             b.knee[l] = at(names.lowerLeg[l]);
             const int lower = findBoneCI(model, names.lowerLeg[l]);
-            const glm::vec3 restKnee(rest[lower][3]);
-            const glm::vec3 restTop(rest[findBoneCI(model, names.upperLeg[l])][3]);
-            const glm::vec3 restFoot = has(names.foot[l]) ? glm::vec3(rest[findBoneCI(model, names.foot[l])][3])
+            const glm::vec3 restKnee(rest[static_cast<size_t>(lower)][3]);
+            const glm::vec3 restTop(rest[static_cast<size_t>(findBoneCI(model, names.upperLeg[l]))][3]);
+            const glm::vec3 restFoot = has(names.foot[l]) ? glm::vec3(rest[static_cast<size_t>(findBoneCI(model, names.foot[l]))][3])
                                                           : restKnee + (restKnee - restTop);
             b.legEnd[l] = tipOf(names.lowerLeg[l], restFoot);
         }
@@ -341,13 +341,13 @@ RagdollDesc buildQuadrupedRagdoll(const ModelData& model, const std::vector<glm:
     // A joint's neutral direction: bodyB's direction at rest, in bodyA's
     // frame, turned with bodyA to where it is now.
     auto neutral = [&](int bodyA, int bodyB, const glm::vec3& restAnchor) {
-        const glm::mat3 aRest(r.d.bodies[bodyA].transform), aNow(n.d.bodies[bodyA].transform);
-        const glm::vec3 dirRest = unitOr(glm::vec3(r.d.bodies[bodyB].transform[3]) - restAnchor, -r.up);
+        const glm::mat3 aRest(r.d.bodies[static_cast<size_t>(bodyA)].transform), aNow(n.d.bodies[static_cast<size_t>(bodyA)].transform);
+        const glm::vec3 dirRest = unitOr(glm::vec3(r.d.bodies[static_cast<size_t>(bodyB)].transform[3]) - restAnchor, -r.up);
         return glm::normalize(aNow * (glm::transpose(aRest) * dirRest));
     };
     // The body's side axis as bodyA sees it now.
     auto sideways = [&](int bodyA) {
-        const glm::mat3 aRest(r.d.bodies[bodyA].transform), aNow(n.d.bodies[bodyA].transform);
+        const glm::mat3 aRest(r.d.bodies[static_cast<size_t>(bodyA)].transform), aNow(n.d.bodies[static_cast<size_t>(bodyA)].transform);
         return glm::normalize(aNow * (glm::transpose(aRest) * r.lateral));
     };
     JointMaker j{ n.d };
@@ -371,8 +371,8 @@ RagdollDesc buildQuadrupedRagdoll(const ModelData& model, const std::vector<glm:
         // Front knees fold the hoof backward (0..130), hind hocks fold it
         // forward (0..110); 5 degrees the other way.
         const glm::vec3 side = sideways(bodyA);
-        const glm::vec3 ahead = glm::normalize(glm::cross(side, glm::mat3(n.d.bodies[bodyA].transform) *
-                                                                    (glm::transpose(glm::mat3(r.d.bodies[bodyA].transform)) * r.up)));
+        const glm::vec3 ahead = glm::normalize(glm::cross(side, glm::mat3(n.d.bodies[static_cast<size_t>(bodyA)].transform) *
+                                                                    (glm::transpose(glm::mat3(r.d.bodies[static_cast<size_t>(bodyA)].transform)) * r.up)));
         j.hinge(kneeNames[l], n.legUpper[l], n.legLower[l], n.knee[l], n.knee[l] - n.legTop[l], n.legEnd[l] - n.knee[l],
                 frontLeg ? -ahead : ahead, frontLeg ? side : -side, frontLeg ? 130.0f : 110.0f, 5.0f);
     }
@@ -403,14 +403,14 @@ RagdollSkinBinding bindSkeletonToRagdoll(const ModelData& model, const std::vect
         int bone = findHumanBone(model, boneName);
         int body = ragdoll.findBody(bodyName);
         if (bone < 0 || body < 0 || bone >= static_cast<int>(boneWorld.size())) continue;
-        binding.bodyOfBone[bone] = body;
-        binding.boneOffset[bone] = rigidInverse(ragdoll.bodies[body].transform) * boneWorld[bone];
+        binding.bodyOfBone[static_cast<size_t>(bone)] = body;
+        binding.boneOffset[static_cast<size_t>(bone)] = rigidInverse(ragdoll.bodies[static_cast<size_t>(body)].transform) * boneWorld[static_cast<size_t>(bone)];
     }
     // Unmapped bones keep the local pose they had at bind time (e.g. a
     // waving hand's fingers stay as they were), not necessarily the rest pose.
     for (size_t b = 0; b < model.bones.size(); ++b) {
         int p = model.bones[b].parent;
-        if (binding.bodyOfBone[b] < 0 && p >= 0 && b < boneWorld.size()) binding.restLocal[b] = glm::inverse(boneWorld[p]) * boneWorld[b];
+        if (binding.bodyOfBone[b] < 0 && p >= 0 && b < boneWorld.size()) binding.restLocal[b] = glm::inverse(boneWorld[static_cast<size_t>(p)]) * boneWorld[b];
     }
     return binding;
 }
@@ -422,9 +422,9 @@ std::vector<glm::mat4> poseFromRagdoll(const ModelData& model, const RagdollSkin
         int body = binding.bodyOfBone[b];
         int parent = model.bones[b].parent;
         if (body >= 0 && body < static_cast<int>(bodyWorld.size())) {
-            world[b] = bodyWorld[body] * binding.boneOffset[b];
+            world[b] = bodyWorld[static_cast<size_t>(body)] * binding.boneOffset[b];
         } else if (parent >= 0) {
-            world[b] = world[parent] * binding.restLocal[b];
+            world[b] = world[static_cast<size_t>(parent)] * binding.restLocal[b];
         } else {
             world[b] = glm::inverse(worldToModel) * binding.restLocal[b];
         }

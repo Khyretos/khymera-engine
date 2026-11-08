@@ -118,7 +118,7 @@ TEST(Cookbook, ShakeGrowsWithTraumaSquared) {
     EXPECT_EQ(cookbook::shakeOffset(0.0f, 1.7f), glm::vec3(0.0f));
     float small = 0.0f, big = 0.0f;
     for (int i = 0; i < 200; ++i) {
-        const float t = i * 0.01f;
+        const float t = static_cast<float>(i) * 0.01f;
         small = std::max(small, glm::length(cookbook::shakeOffset(0.5f, t)));
         big = std::max(big, glm::length(cookbook::shakeOffset(1.0f, t)));
     }

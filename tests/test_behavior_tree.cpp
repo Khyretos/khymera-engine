@@ -330,7 +330,7 @@ TEST(BehaviorTree, TimeoutAbortsALongChild) {
         ++ticks;
     }
     EXPECT_EQ(last, F);
-    EXPECT_NEAR(ticks * 0.1f, 1.0f, 0.25f);
+    EXPECT_NEAR(static_cast<float>(ticks) * 0.1f, 1.0f, 0.25f);
     EXPECT_EQ(slow->aborted, 1);
     auto fast = script({ R, S });
     auto t2 = tree(btTimeout(scripted(fast), 1.0f));
@@ -349,7 +349,7 @@ TEST(BehaviorTree, DelayWaitsBeforeTheChildStarts) {
     }
     EXPECT_EQ(s, S);
     EXPECT_EQ(go->ran, 1);
-    EXPECT_NEAR(ticks * 0.1f, 0.5f, 0.15f);
+    EXPECT_NEAR(static_cast<float>(ticks) * 0.1f, 0.5f, 0.15f);
 }
 
 TEST(BehaviorTree, WaitSetCheckAndChance) {

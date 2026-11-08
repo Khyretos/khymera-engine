@@ -84,7 +84,7 @@ struct Rig {
     }
     void step(float dt = 1.0f / 60.0f) {
         touch.apply(map, dt);
-        t += dt;
+        t += static_cast<double>(dt);
         map.update(none, t);
     }
     glm::vec2 at(TouchControl::Kind kind, const std::string& action = {}) const {

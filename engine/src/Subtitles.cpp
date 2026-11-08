@@ -1,4 +1,5 @@
 #include "kke/Subtitles.h"
+#include "kke/Bytes.h"
 
 #include <algorithm>
 
@@ -11,7 +12,7 @@ Subtitles& Subtitles::get() {
 
 float Subtitles::readingTime(const std::string& text) {
     size_t characters = 0;
-    for (unsigned char c : text)
+    for (unsigned char c : kke::bytes(text))
         if ((c & 0xC0) != 0x80) ++characters; // not a continuation byte: one character
     return std::clamp(1.2f + static_cast<float>(characters) / 17.0f, 1.5f, 12.0f);
 }

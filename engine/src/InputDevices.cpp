@@ -1,6 +1,8 @@
 #include "kke/InputDevices.h"
 
+#include "kke/Bytes.h"
 #include "kke/Log.h"
+#include "kke/SdlMouseIds.h"
 #include "kke/TestHarness.h"
 
 #include <nlohmann/json.hpp>
@@ -64,7 +66,7 @@ std::string InputDevices::Device::label() const {
 
 uint32_t InputDevices::hashKey(const std::string& key) {
     uint32_t h = 2166136261u; // FNV-1a: tiny, stable across platforms and runs
-    for (unsigned char c : key) { h ^= c; h *= 16777619u; }
+    for (unsigned char c : kke::bytes(key)) { h ^= c; h *= 16777619u; }
     return h ? h : 1u;
 }
 
@@ -335,9 +337,9 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
     d.numButtons = std::max(0, SDL_GetNumJoystickButtons(d.joystick));
     d.numAxes = std::max(0, SDL_GetNumJoystickAxes(d.joystick));
     d.numHats = std::max(0, SDL_GetNumJoystickHats(d.joystick));
-    d.buttons.assign(d.numButtons, 0);
-    d.axes.assign(d.numAxes, 0.0f);
-    d.hats.assign(d.numHats, 0);
+    d.buttons.assign(static_cast<size_t>(d.numButtons), 0);
+    d.axes.assign(static_cast<size_t>(d.numAxes), 0.0f);
+    d.hats.assign(static_cast<size_t>(d.numHats), 0);
     SDL_PropertiesID props = SDL_GetJoystickProperties(d.joystick);
     d.hasRumble = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
     d.hasLed = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN, false);
@@ -350,8 +352,8 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
             if (SDL_GamepadHasSensor(d.gamepad, SDL_SENSOR_ACCEL)) d.hasAccel = SDL_SetGamepadSensorEnabled(d.gamepad, SDL_SENSOR_ACCEL, true);
         }
         d.numTouchpads = std::max(0, SDL_GetNumGamepadTouchpads(d.gamepad));
-        d.touch.resize(d.numTouchpads);
-        for (int t2 = 0; t2 < d.numTouchpads; ++t2) d.touch[t2].resize(std::max(0, SDL_GetNumGamepadTouchpadFingers(d.gamepad, t2)));
+        d.touch.resize(static_cast<size_t>(d.numTouchpads));
+        for (int t2 = 0; t2 < d.numTouchpads; ++t2) d.touch[static_cast<size_t>(t2)].resize(static_cast<size_t>(std::max(0, SDL_GetNumGamepadTouchpadFingers(d.gamepad, t2))));
     } else {
         d.typeName = "joystick";
     }
@@ -499,7 +501,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP: {
-        if (e.button.which == SDL_TOUCH_MOUSEID || e.button.which == SDL_PEN_MOUSEID) break;
+        if (e.button.which == kke::kTouchMouseId || e.button.which == kke::kPenMouseId) break;
         Device& d = mouseFor(e.button.which);
         if (e.button.button < d.mouseButtons.size()) d.mouseButtons[e.button.button] = e.button.down ? 1 : 0;
         d.lastActivity = t;
@@ -511,7 +513,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
         break;
     }
     case SDL_EVENT_MOUSE_MOTION: {
-        if (e.motion.which == SDL_TOUCH_MOUSEID || e.motion.which == SDL_PEN_MOUSEID) break;
+        if (e.motion.which == kke::kTouchMouseId || e.motion.which == kke::kPenMouseId) break;
         Device& d = mouseFor(e.motion.which);
         d.motion += glm::vec2(e.motion.xrel, e.motion.yrel);
         if (listening && m_captureOptions.allowMouseMotion && m_captureDown.empty()) {
@@ -636,35 +638,35 @@ void InputDevices::poll() {
         bool active = false;
         for (int i = 0; i < d.numButtons; ++i) {
             const uint8_t b = SDL_GetJoystickButton(d.joystick, i) ? 1 : 0;
-            active = active || (b && !d.buttons[i]);
-            d.buttons[i] = b;
+            active = active || (b && !d.buttons[static_cast<size_t>(i)]);
+            d.buttons[static_cast<size_t>(i)] = b;
         }
         for (int i = 0; i < d.numAxes; ++i) {
             const float v = axisValue(SDL_GetJoystickAxis(d.joystick, i));
-            active = active || std::abs(v - d.axes[i]) > 0.25f;
+            active = active || std::abs(v - d.axes[static_cast<size_t>(i)]) > 0.25f;
             // Small moves still count once they've gone far enough from the
             // last "active" reading (slow deliberate stick moves).
-            d.axes[i] = v;
+            d.axes[static_cast<size_t>(i)] = v;
         }
         for (int i = 0; i < d.numHats; ++i) {
             const uint8_t h = SDL_GetJoystickHat(d.joystick, i);
-            active = active || (h && h != d.hats[i]);
-            d.hats[i] = h;
+            active = active || (h && h != d.hats[static_cast<size_t>(i)]);
+            d.hats[static_cast<size_t>(i)] = h;
         }
         if (d.gamepad) {
             for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b) {
                 const uint8_t v = SDL_GetGamepadButton(d.gamepad, static_cast<SDL_GamepadButton>(b)) ? 1 : 0;
-                active = active || (v && !d.padButtons[b]);
-                d.padButtons[b] = v;
+                active = active || (v && !d.padButtons[static_cast<size_t>(b)]);
+                d.padButtons[static_cast<size_t>(b)] = v;
             }
-            for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) d.padAxes[a] = axisValue(SDL_GetGamepadAxis(d.gamepad, static_cast<SDL_GamepadAxis>(a)));
+            for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) d.padAxes[static_cast<size_t>(a)] = axisValue(SDL_GetGamepadAxis(d.gamepad, static_cast<SDL_GamepadAxis>(a)));
             float data[3];
             if (d.hasGyro && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_GYRO, data, 3))
                 d.gyro = glm::degrees(glm::vec3(data[0], data[1], data[2]));
             if (d.hasAccel && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_ACCEL, data, 3)) d.accel = glm::vec3(data[0], data[1], data[2]);
             for (int tp = 0; tp < d.numTouchpads; ++tp)
-                for (size_t f = 0; f < d.touch[tp].size(); ++f) {
-                    Finger& fi = d.touch[tp][f];
+                for (size_t f = 0; f < d.touch[static_cast<size_t>(tp)].size(); ++f) {
+                    Finger& fi = d.touch[static_cast<size_t>(tp)][f];
                     bool down = false;
                     SDL_GetGamepadTouchpadFinger(d.gamepad, tp, static_cast<int>(f), &down, &fi.x, &fi.y, &fi.pressure);
                     active = active || (down && !fi.down);
@@ -775,26 +777,26 @@ bool InputDevices::deviceMatches(const Device& d, const InputSource& s, const st
 float InputDevices::deviceValue(const Device& d, const InputSource& s) const {
     const int c = s.code;
     switch (s.kind) {
-    case SourceKind::Key: return c >= 0 && c < static_cast<int>(d.keys.size()) ? d.keys[c] : 0.0f;
-    case SourceKind::MouseButton: return c >= 0 && c < static_cast<int>(d.mouseButtons.size()) ? d.mouseButtons[c] : 0.0f;
+    case SourceKind::Key: return c >= 0 && c < static_cast<int>(d.keys.size()) ? d.keys[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::MouseButton: return c >= 0 && c < static_cast<int>(d.mouseButtons.size()) ? d.mouseButtons[static_cast<size_t>(c)] : 0.0f;
     case SourceKind::MouseWheel: return c == 0 ? d.wheel.y : d.wheel.x;
     case SourceKind::MouseMotion: return c == 0 ? d.motion.x : d.motion.y;
-    case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? d.padButtons[c] : 0.0f;
-    case SourceKind::GamepadAxis: return c >= 0 && c < SDL_GAMEPAD_AXIS_COUNT ? d.padAxes[c] : 0.0f;
-    case SourceKind::JoyButton: return c >= 0 && c < static_cast<int>(d.buttons.size()) ? d.buttons[c] : 0.0f;
-    case SourceKind::JoyAxis: return c >= 0 && c < static_cast<int>(d.axes.size()) ? d.axes[c] : 0.0f;
+    case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? d.padButtons[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::GamepadAxis: return c >= 0 && c < SDL_GAMEPAD_AXIS_COUNT ? d.padAxes[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::JoyButton: return c >= 0 && c < static_cast<int>(d.buttons.size()) ? d.buttons[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::JoyAxis: return c >= 0 && c < static_cast<int>(d.axes.size()) ? d.axes[static_cast<size_t>(c)] : 0.0f;
     case SourceKind::JoyHat: {
         const int hat = c / 4, dir = c % 4;
         static const uint8_t bits[4] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
-        return hat >= 0 && hat < static_cast<int>(d.hats.size()) && (d.hats[hat] & bits[dir]) ? 1.0f : 0.0f;
+        return hat >= 0 && hat < static_cast<int>(d.hats.size()) && (d.hats[static_cast<size_t>(hat)] & bits[dir]) ? 1.0f : 0.0f;
     }
     case SourceKind::Gyro: return c >= 0 && c < 3 ? d.gyro[c] : 0.0f;
     case SourceKind::Accel: return c >= 0 && c < 3 ? d.accel[c] : 0.0f;
     case SourceKind::TouchX:
     case SourceKind::TouchY: {
         const int tp = c / 8, f = c % 8;
-        if (tp < 0 || tp >= static_cast<int>(d.touch.size()) || f >= static_cast<int>(d.touch[tp].size()) || !d.touch[tp][f].down) return 0.0f;
-        return s.kind == SourceKind::TouchX ? d.touch[tp][f].x : d.touch[tp][f].y;
+        if (tp < 0 || tp >= static_cast<int>(d.touch.size()) || f >= static_cast<int>(d.touch[static_cast<size_t>(tp)].size()) || !d.touch[static_cast<size_t>(tp)][static_cast<size_t>(f)].down) return 0.0f;
+        return s.kind == SourceKind::TouchX ? d.touch[static_cast<size_t>(tp)][static_cast<size_t>(f)].x : d.touch[static_cast<size_t>(tp)][static_cast<size_t>(f)].y;
     }
     default: return 0.0f;
     }
@@ -892,12 +894,12 @@ void InputDevices::beginCapture(const CaptureOptions& options) {
     for (const Device& d : m_devices) {
         if (!d.connected || !d.joystick) continue;
         for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
-            if (d.padButtons[b]) m_captureIgnore.push_back({ SourceKind::GamepadButton, 0, b, 0 });
+            if (d.padButtons[static_cast<size_t>(b)]) m_captureIgnore.push_back({ SourceKind::GamepadButton, 0, b, 0 });
         for (int b = 0; b < d.numButtons; ++b)
-            if (d.buttons[b]) m_captureIgnore.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
+            if (d.buttons[static_cast<size_t>(b)]) m_captureIgnore.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
         for (int h = 0; h < d.numHats; ++h)
             for (int dir = 0; dir < 4; ++dir)
-                if (d.hats[h] & (1 << dir)) m_captureIgnore.push_back({ SourceKind::JoyHat, d.ref, h * 4 + dir, 0 });
+                if (d.hats[static_cast<size_t>(h)] & (1 << dir)) m_captureIgnore.push_back({ SourceKind::JoyHat, d.ref, h * 4 + dir, 0 });
     }
     // Rest positions: raw triggers and some throttles rest at -1 or
     // anywhere, so "moved" means moved from here.
@@ -920,9 +922,9 @@ void InputDevices::captureTick() {
             // Standard-layout buttons bind to "any gamepad" (split screen
             // gives each player their own); everything raw names its device.
             for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
-                if (d.padButtons[b]) { now.push_back({ SourceKind::GamepadButton, 0, b, 0 }); padActive = true; }
+                if (d.padButtons[static_cast<size_t>(b)]) { now.push_back({ SourceKind::GamepadButton, 0, b, 0 }); padActive = true; }
             for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) {
-                const float delta = d.padAxes[a] - restPad[a];
+                const float delta = d.padAxes[static_cast<size_t>(a)] - restPad[static_cast<size_t>(a)];
                 const bool held = isDown({ SourceKind::GamepadAxis, 0, a, static_cast<int8_t>(delta > 0 ? 1 : -1) });
                 if (std::abs(delta) > (held ? 0.35f : 0.6f)) {
                     now.push_back({ SourceKind::GamepadAxis, 0, a, static_cast<int8_t>(delta > 0.0f ? 1 : -1) });
@@ -941,18 +943,18 @@ void InputDevices::captureTick() {
         // SDL doesn't map (extra paddles), i.e. when no standard input moved.
         if (!d.gamepad || !padActive) {
             for (int b = 0; b < d.numButtons; ++b)
-                if (d.buttons[b] && !d.gamepad) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
-                else if (d.buttons[b] && d.gamepad && !padActive) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
+                if (d.buttons[static_cast<size_t>(b)] && !d.gamepad) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
+                else if (d.buttons[static_cast<size_t>(b)] && d.gamepad && !padActive) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
             if (!d.gamepad)
                 for (int a = 0; a < d.numAxes; ++a) {
-                    const float delta = d.axes[a] - (a < static_cast<int>(rest.size()) ? rest[a] : 0.0f);
+                    const float delta = d.axes[static_cast<size_t>(a)] - (a < static_cast<int>(rest.size()) ? rest[static_cast<size_t>(a)] : 0.0f);
                     const InputSource s{ SourceKind::JoyAxis, d.ref, a, static_cast<int8_t>(delta > 0.0f ? 1 : -1) };
                     if (std::abs(delta) > (isDown(s) ? 0.35f : 0.6f)) now.push_back(s);
                 }
             for (int h = 0; h < d.numHats; ++h)
                 for (int dir = 0; dir < 4; ++dir) {
                     static const uint8_t bits[4] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
-                    if (d.hats[h] & bits[dir]) now.push_back({ SourceKind::JoyHat, d.ref, h * 4 + dir, 0 });
+                    if (d.hats[static_cast<size_t>(h)] & bits[dir]) now.push_back({ SourceKind::JoyHat, d.ref, h * 4 + dir, 0 });
                 }
         }
     }

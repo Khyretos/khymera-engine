@@ -335,7 +335,7 @@ void RacingModule::updateHud(float) {
         hint = prompt(std::string("{race.again} race again  ·  {race.new} next track") + (canSendTime() ? "  ·  {race.send} send your time" : ""));
         if (m_runSender.state() != kke::server::RunSender::State::Idle) {
             std::string sent = m_runSender.statusText();
-            if (m_runSender.state() == kke::server::RunSender::State::Verified) sent = "Verified: " + clockText(m_runSender.result().score / 1000.0f) +
+            if (m_runSender.state() == kke::server::RunSender::State::Verified) sent = "Verified: " + clockText(static_cast<float>(m_runSender.result().score) / 1000.0f) +
                                                                                       (m_runSender.result().rank ? ", " + ordinal(static_cast<int>(m_runSender.result().rank)) + " on the board" : "");
             hint = sent + "  ·  " + hint;
         }

@@ -66,9 +66,9 @@ Renderer::~Renderer() {
     if (m_scenePassResume) vkDestroyRenderPass(m_device->device(), m_scenePassResume, nullptr);
     for (VkSemaphore s : m_renderFinished) vkDestroySemaphore(m_device->device(), s, nullptr);
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
-        vkDestroySemaphore(m_device->device(), m_imageAvailable[i], nullptr);
-        vkDestroyFence(m_device->device(), m_inFlightFences[i], nullptr);
-        vkDestroyQueryPool(m_device->device(), m_timestampPools[i], nullptr);
+        vkDestroySemaphore(m_device->device(), m_imageAvailable[static_cast<size_t>(i)], nullptr);
+        vkDestroyFence(m_device->device(), m_inFlightFences[static_cast<size_t>(i)], nullptr);
+        vkDestroyQueryPool(m_device->device(), m_timestampPools[static_cast<size_t>(i)], nullptr);
     }
 }
 
@@ -95,7 +95,7 @@ void Renderer::createSyncObjects() {
     fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
-    for (int i = 0; i < kMaxFramesInFlight; ++i) {
+    for (size_t i = 0; i < size_t{kMaxFramesInFlight}; ++i) {
         VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &m_imageAvailable[i]));
         VK_CHECK(vkCreateFence(m_device->device(), &fenceInfo, nullptr, &m_inFlightFences[i]));
     }
@@ -160,7 +160,7 @@ void Renderer::createQueryPools() {
     m_gpuZoneIds.assign(kMaxFramesInFlight, {});
     m_submitUs.assign(kMaxFramesInFlight, 0.0);
 
-    for (int i = 0; i < kMaxFramesInFlight; ++i) {
+    for (size_t i = 0; i < size_t{kMaxFramesInFlight}; ++i) {
         VK_CHECK(vkCreateQueryPool(m_device->device(), &poolInfo, nullptr, &m_timestampPools[i]));
     }
 }
@@ -331,8 +331,8 @@ bool Renderer::beginFrame() {
             VK_QUERY_RESULT_64_BIT);
         if (qr == VK_SUCCESS) {
             double periodNs = m_device->timestampPeriodNs();
-            m_lastGpuFrameTimeMs = static_cast<float>((timestamps[1] - timestamps[0]) * periodNs / 1'000'000.0);
-            Profiler::get().setGpuFrameMs(m_lastGpuFrameTimeMs);
+            m_lastGpuFrameTimeMs = static_cast<float>((static_cast<double>(timestamps[1] - timestamps[0])) * periodNs / 1'000'000.0);
+            Profiler::get().setGpuFrameMs(static_cast<double>(m_lastGpuFrameTimeMs));
         }
         collectGpuZones(m_currentFrame);
         m_timestampPoolHasData[m_currentFrame] = false; // read once, even if this frame goes no further

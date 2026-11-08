@@ -50,7 +50,7 @@ struct MeshSampler {
         float w[4], sum = 0.0f;
         for (float& x : w) { x = -std::log(std::max(1e-7f, rng.unit())); sum += x; }
         glm::vec3 p(0.0f);
-        for (int i = 0; i < 4; ++i) p += mesh.vertices[mesh.tets[t][i]] * (w[i] / sum);
+        for (int i = 0; i < 4; ++i) p += mesh.vertices[mesh.tets[t][static_cast<size_t>(i)]] * (w[i] / sum);
         return p;
     }
 };
@@ -80,7 +80,7 @@ std::vector<glm::vec3> scatter(const MeshSampler& sampler, Rng& rng, size_t coun
 std::array<uint32_t, 3> faceKey(const std::array<uint32_t, 4>& tet, int face) {
     std::array<uint32_t, 3> k{};
     int j = 0;
-    for (int i = 0; i < 4; ++i) if (i != face) k[j++] = tet[i];
+    for (int i = 0; i < 4; ++i) if (i != face) k[static_cast<size_t>(j++)] = tet[static_cast<size_t>(i)];
     std::sort(k.begin(), k.end());
     return k;
 }
@@ -156,7 +156,7 @@ FractureSeeds makeFractureSeeds(const TetMeshData& mesh, const FractureSeedOptio
             int sectors = 5 + 2 * ring;
             float phase = rng.unit() * 6.2831853f;
             for (int s = 0; s < sectors && out.points.size() < maxPieces; ++s) {
-                float a = phase + (s + 0.35f * rng.signedUnit()) * 6.2831853f / sectors;
+                float a = phase + (static_cast<float>(s) + 0.35f * rng.signedUnit()) * 6.2831853f / static_cast<float>(sectors);
                 float rr = r * (1.0f + 0.18f * rng.signedUnit());
                 glm::vec3 p = center;
                 p[ua] += std::cos(a) * rr;
@@ -217,7 +217,7 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
     };
     double edgeSum = 0.0;
     for (const auto& t : mesh.tets) edgeSum += glm::length(q[t[1]] - q[t[0]]) + glm::length(q[t[2]] - q[t[0]]) + glm::length(q[t[3]] - q[t[0]]);
-    const double L = std::max(1e-9, edgeSum / (3.0 * nTets));
+    const double L = std::max(1e-9, edgeSum / (3.0 * static_cast<double>(nTets)));
 
     // Face adjacency (tet, face) -> neighbour tet.
     std::vector<std::array<uint32_t, 4>> neighbour(nTets, { UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX });
@@ -229,8 +229,8 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
                 auto key = faceKey(mesh.tets[t], f);
                 auto it = open.find(key);
                 if (it == open.end()) { open.emplace(key, std::make_pair(t, f)); continue; }
-                neighbour[t][f] = it->second.first;
-                neighbour[it->second.first][it->second.second] = t;
+                neighbour[t][static_cast<size_t>(f)] = it->second.first;
+                neighbour[it->second.first][static_cast<size_t>(it->second.second)] = t;
                 open.erase(it);
             }
     }
@@ -256,7 +256,7 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
         auto find = [&](uint32_t x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; };
         for (uint32_t t = 0; t < nTets; ++t)
             for (int f = 0; f < 4; ++f) {
-                uint32_t n = neighbour[t][f];
+                uint32_t n = neighbour[t][static_cast<size_t>(f)];
                 if (n != UINT32_MAX && chunk[n] == chunk[t]) { uint32_t a = find(t), b = find(n); if (a != b) parent[a] = b; }
             }
         std::unordered_map<uint32_t, size_t> compSize;
@@ -273,7 +273,7 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
             uint32_t c = find(t);
             if (mainComp[chunk[t]] == c && compSize[c] >= kMinPieceTets) continue;
             for (int f = 0; f < 4; ++f) {
-                uint32_t n = neighbour[t][f];
+                uint32_t n = neighbour[t][static_cast<size_t>(f)];
                 if (n != UINT32_MAX && chunk[n] != chunk[t]) ++votes[c][chunk[n]];
             }
         }
@@ -305,7 +305,7 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
     std::vector<std::vector<dvec3>> surfaceNormals(q.size());
     for (uint32_t t = 0; t < nTets; ++t)
         for (int f = 0; f < 4; ++f) {
-            if (neighbour[t][f] != UINT32_MAX) continue;
+            if (neighbour[t][static_cast<size_t>(f)] != UINT32_MAX) continue;
             auto key = faceKey(mesh.tets[t], f);
             dvec3 n = glm::cross(q[key[1]] - q[key[0]], q[key[2]] - q[key[0]]);
             double len = glm::length(n);
@@ -435,7 +435,7 @@ VoronoiCut cutAlongVoronoi(const TetMeshData& mesh, const FractureSeeds& seeds) 
         std::vector<uint8_t> coarse(nTets, 0), fine(nTets, 0);
         for (uint32_t t = 0; t < nTets; ++t)
             for (int f = 0; f < 4; ++f) {
-                uint32_t n = neighbour[t][f];
+                uint32_t n = neighbour[t][static_cast<size_t>(f)];
                 if (n == UINT32_MAX || chunk[n] == chunk[t]) continue;
                 if (seeds.clusterOfSeed[chunk[t]] != seeds.clusterOfSeed[chunk[n]]) coarse[t] = 1;
                 else fine[t] = 1;
@@ -469,9 +469,9 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
     for (size_t t = 0; t < soup.triangleCount(); ++t) {
         Tri tri;
         for (int k = 0; k < 3; ++k) {
-            tri.p[k] = soup.positions[t * 3 + k];
-            tri.n[k] = soup.normals[t * 3 + k];
-            tri.uv[k] = soup.uvs[t * 3 + k];
+            tri.p[static_cast<size_t>(k)] = soup.positions[t * 3 + static_cast<size_t>(k)];
+            tri.n[static_cast<size_t>(k)] = soup.normals[t * 3 + static_cast<size_t>(k)];
+            tri.uv[static_cast<size_t>(k)] = soup.uvs[t * 3 + static_cast<size_t>(k)];
         }
         pending.push_back(tri);
     }
@@ -481,9 +481,9 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
         TriangleSoup out;
         for (const Tri& t : done)
             for (int k = 0; k < 3; ++k) {
-                out.positions.push_back(t.p[k]);
-                out.normals.push_back(t.n[k]);
-                out.uvs.push_back(t.uv[k]);
+                out.positions.push_back(t.p[static_cast<size_t>(k)]);
+                out.normals.push_back(t.n[static_cast<size_t>(k)]);
+                out.uvs.push_back(t.uv[static_cast<size_t>(k)]);
             }
         soup = std::move(out);
         return piece;
@@ -497,11 +497,11 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
     const glm::vec3 metric = seeds.metric;
     // Linear blend of two corners (normal renormalised).
     auto lerpVertex = [](const Tri& t, int a, int b, float s, glm::vec3& p, glm::vec3& n, glm::vec2& uv) {
-        p = glm::mix(t.p[a], t.p[b], s);
-        n = glm::mix(t.n[a], t.n[b], s);
+        p = glm::mix(t.p[static_cast<size_t>(a)], t.p[static_cast<size_t>(b)], s);
+        n = glm::mix(t.n[static_cast<size_t>(a)], t.n[static_cast<size_t>(b)], s);
         const float len = glm::length(n);
-        n = len > 1e-12f ? n / len : t.n[a];
-        uv = glm::mix(t.uv[a], t.uv[b], s);
+        n = len > 1e-12f ? n / len : t.n[static_cast<size_t>(a)];
+        uv = glm::mix(t.uv[static_cast<size_t>(a)], t.uv[static_cast<size_t>(b)], s);
     };
     auto area2 = [](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) { return glm::length(glm::cross(b - a, c - a)); };
 
@@ -522,7 +522,7 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
         probes.reserve(pending.size() * 4);
         for (const Tri& t : pending) {
             const glm::vec3 c = (t.p[0] + t.p[1] + t.p[2]) / 3.0f;
-            for (int k = 0; k < 3; ++k) probes.push_back(glm::mix(t.p[k], c, 0.01f));
+            for (int k = 0; k < 3; ++k) probes.push_back(glm::mix(t.p[static_cast<size_t>(k)], c, 0.01f));
             probes.push_back(c);
         }
         const TetEmbedding at = embedPoints(mesh, probes);
@@ -544,7 +544,7 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
             if (a < seeds.points.size() && b < seeds.points.size()) {
                 const glm::vec3 sa = seeds.points[a] * metric, sb = seeds.points[b] * metric;
                 for (int k = 0; k < 3; ++k) {
-                    const glm::vec3 q = t.p[k] * metric;
+                    const glm::vec3 q = t.p[static_cast<size_t>(k)] * metric;
                     f[k] = glm::dot(q - sa, q - sa) - glm::dot(q - sb, q - sb); // < 0: a's side
                     neg |= f[k] < 0.0f;
                     pos |= f[k] > 0.0f;
@@ -566,7 +566,7 @@ std::vector<uint32_t> splitSoupAtPieces(TriangleSoup& soup, const TetMeshData& m
                 auto inside = [&](int k) { return side == 0 ? f[k] <= 0.0f : f[k] >= 0.0f; };
                 for (int k = 0; k < 3; ++k) {
                     const int j = (k + 1) % 3;
-                    if (inside(k)) { P[count] = t.p[k]; N[count] = t.n[k]; U[count] = t.uv[k]; ++count; }
+                    if (inside(k)) { P[count] = t.p[static_cast<size_t>(k)]; N[count] = t.n[static_cast<size_t>(k)]; U[count] = t.uv[static_cast<size_t>(k)]; ++count; }
                     if ((f[k] < 0.0f && f[j] > 0.0f) || (f[k] > 0.0f && f[j] < 0.0f)) {
                         lerpVertex(t, k, j, f[k] / (f[k] - f[j]), P[count], N[count], U[count]);
                         ++count;
@@ -612,8 +612,8 @@ TetEmbedding embedTrianglesInPieces(const TetMeshData& mesh, const std::vector<g
         }
         const auto& id = mesh.tets[best];
         for (int k = 0; k < 3; ++k) {
-            e.tet[t * 3 + k] = best;
-            e.weights[t * 3 + k] = barycentric(soupPositions[t * 3 + k], mesh.vertices[id[0]], mesh.vertices[id[1]], mesh.vertices[id[2]],
+            e.tet[t * 3 + static_cast<size_t>(k)] = best;
+            e.weights[t * 3 + static_cast<size_t>(k)] = barycentric(soupPositions[t * 3 + static_cast<size_t>(k)], mesh.vertices[id[0]], mesh.vertices[id[1]], mesh.vertices[id[2]],
                                                mesh.vertices[id[3]]);
         }
     }

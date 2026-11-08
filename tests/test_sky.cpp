@@ -279,7 +279,7 @@ TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
         double sum = 0.0, sum2 = 0.0;
         const int n = 600;
         for (int i = 0; i < n; ++i) {
-            const double b = kke::starTwinkle(twinkle, static_cast<float>(i) / 60.0f, 0.37f, up);
+            const double b = static_cast<double>(kke::starTwinkle(twinkle, static_cast<float>(i) / 60.0f, 0.37f, up));
             sum += b;
             sum2 += b * b;
         }

@@ -49,7 +49,7 @@ ModelData torso() {
     for (int j = 0; j < n; ++j)
         for (int i = 0; i < n; ++i) {
             kke::ModelVertex v;
-            v.position = glm::vec3(-0.25f + 0.5f * i / (n - 1), 1.15f + 0.5f * j / (n - 1), 0.1f);
+            v.position = glm::vec3(-0.25f + 0.5f * static_cast<float>(i) / (n - 1), 1.15f + 0.5f * static_cast<float>(j) / (n - 1), 0.1f);
             v.normal = glm::vec3(0, 0, 1);
             // The right edge column belongs to the arm (an arm against the chest).
             v.joints = glm::uvec4(i == n - 1 ? 2u : 1u, 0u, 0u, 0u);
@@ -58,7 +58,7 @@ ModelData torso() {
         }
     for (int j = 0; j + 1 < n; ++j)
         for (int i = 0; i + 1 < n; ++i) {
-            const uint32_t a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+            const uint32_t a = static_cast<uint32_t>(j * n + i), b = a + 1, c = a + n, d = c + 1;
             mesh.indices.insert(mesh.indices.end(), { a, b, d, a, d, c });
         }
     m.meshes.push_back(mesh);
@@ -213,7 +213,7 @@ TEST(Jiggle, AddedBoneTakesNearbySkinAndChangesNothingAtRest) {
 
     const auto rest = kke::restModelTransforms(m);
     // Local +Y of the new bone points along the axis (forward).
-    EXPECT_GT(glm::dot(glm::normalize(glm::vec3(rest[b][1])), glm::vec3(0, 0, 1)), 0.999f);
+    EXPECT_GT(glm::dot(glm::normalize(glm::vec3(rest[static_cast<size_t>(b)][1])), glm::vec3(0, 0, 1)), 0.999f);
     int taken = 0;
     for (size_t i = 0; i < m.meshes[0].vertices.size(); ++i) {
         const auto& v = m.meshes[0].vertices[i];
@@ -231,7 +231,7 @@ TEST(Jiggle, AddedBoneTakesNearbySkinAndChangesNothingAtRest) {
 
     // Turning the new bone moves only its skin.
     Pose p = restPose(m);
-    p[b].r = glm::angleAxis(0.4f, glm::vec3(1, 0, 0));
+    p[static_cast<size_t>(b)].r = glm::angleAxis(0.4f, glm::vec3(1, 0, 0));
     const auto posed = kke::poseToModel(m, p);
     for (size_t i = 0; i < m.meshes[0].vertices.size(); ++i) {
         const float moved = glm::length(skinned(m, m.meshes[0].vertices[i], posed) - before[i]);
@@ -328,7 +328,7 @@ TEST(Jiggle, JellySurfaceIsClosedAndFacesOut) {
     const auto& idx = jelly.surfaceIndices();
     for (size_t t = 0; t < idx.size(); t += 3)
         for (int e = 0; e < 3; ++e) {
-            uint32_t a = idx[t + e], b = idx[t + (e + 1) % 3];
+            uint32_t a = idx[t + static_cast<size_t>(e)], b = idx[t + static_cast<size_t>((e + 1) % 3)];
             edges[{ std::min(a, b), std::max(a, b) }]++;
         }
     for (const auto& [e, n] : edges) EXPECT_EQ(n, 2);

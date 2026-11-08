@@ -40,10 +40,10 @@ FrameStats::Summary FrameStats::summarize(const std::string& name, const std::ve
         s.physicsMaxMs = std::max(s.physicsMaxMs, f.physicsMs);
         s.bodiesMax = std::max(s.bodiesMax, f.bodies);
     }
-    s.physicsAvgMs /= frames.size();
+    s.physicsAvgMs /= static_cast<double>(frames.size());
     if (gpuCount) s.gpuAvgMs = gpuTotal / gpuCount;
-    s.frameAvgMs = s.seconds * 1000.0 / frames.size();
-    s.fpsAvg = s.seconds > 0.0 ? frames.size() / s.seconds : 0.0;
+    s.frameAvgMs = s.seconds * 1000.0 / static_cast<double>(frames.size());
+    s.fpsAvg = s.seconds > 0.0 ? static_cast<double>(frames.size()) / s.seconds : 0.0;
     s.frameP50Ms = percentile(ms, 50);
     s.frameP95Ms = percentile(ms, 95);
     s.frameP99Ms = percentile(ms, 99);
@@ -52,7 +52,7 @@ FrameStats::Summary FrameStats::summarize(const std::string& name, const std::ve
     const size_t worst = std::max<size_t>(1, ms.size() / 100);
     double worstTotal = 0.0;
     for (size_t i = 0; i < worst; ++i) worstTotal += ms[i];
-    s.low1Fps = worstTotal > 0.0 ? 1000.0 * worst / worstTotal : 0.0;
+    s.low1Fps = worstTotal > 0.0 ? 1000.0 * static_cast<double>(worst) / worstTotal : 0.0;
     return s;
 }
 

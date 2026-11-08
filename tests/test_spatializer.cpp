@@ -35,7 +35,7 @@ struct FakeSpatializer : Spatializer {
 
 double energy(const std::vector<float>& v, int ch) {
     double e = 0.0;
-    for (size_t i = size_t(ch); i < v.size(); i += 2) e += double(v[i]) * v[i];
+    for (size_t i = size_t(ch); i < v.size(); i += 2) e += double(v[i]) * static_cast<double>(v[i]);
     return e;
 }
 } // namespace

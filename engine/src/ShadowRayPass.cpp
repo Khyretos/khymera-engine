@@ -274,7 +274,7 @@ void ShadowRayPass::readTiming(uint32_t slot) {
     uint64_t ticks[2] = {};
     if (vkGetQueryPoolResults(m_device.device(), m_timing, 2 * slot, 2, sizeof(ticks), ticks, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
         return;
-    m_timingSum += static_cast<double>(ticks[1] - ticks[0]) * m_timestampPeriod * 1e-6;
+    m_timingSum += static_cast<double>(ticks[1] - ticks[0]) * static_cast<double>(m_timestampPeriod) * 1e-6;
     ++m_timingCount;
     m_lastMs = static_cast<float>(m_timingSum / m_timingCount); // the average so far in this window: rays.info() has a number from the first frame
     // Log every 120 frames, or every 2 seconds when the game runs slower than 60 fps.

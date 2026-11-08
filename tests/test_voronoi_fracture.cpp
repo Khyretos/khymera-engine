@@ -22,7 +22,7 @@ kke::TetMeshData box(glm::vec3 size, float cell) {
 
 double totalVolume(const kke::TetMeshData& m) {
     double v = 0.0;
-    for (const auto& t : m.tets) v += kke::tetVolume(m.vertices[t[0]], m.vertices[t[1]], m.vertices[t[2]], m.vertices[t[3]]);
+    for (const auto& t : m.tets) v += static_cast<double>(kke::tetVolume(m.vertices[t[0]], m.vertices[t[1]], m.vertices[t[2]], m.vertices[t[3]]));
     return v;
 }
 
@@ -33,7 +33,7 @@ std::map<std::array<uint32_t, 3>, FaceInfo> faces(const kke::TetMeshData& m) {
         for (int f = 0; f < 4; ++f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = m.tets[t][i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = m.tets[t][static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             auto& fi = out[k];
             fi.tet = t;
@@ -43,7 +43,7 @@ std::map<std::array<uint32_t, 3>, FaceInfo> faces(const kke::TetMeshData& m) {
 }
 
 double area(const kke::TetMeshData& m, const std::array<uint32_t, 3>& k) {
-    return 0.5 * glm::length(glm::cross(m.vertices[k[1]] - m.vertices[k[0]], m.vertices[k[2]] - m.vertices[k[0]]));
+    return 0.5 * static_cast<double>(glm::length(glm::cross(m.vertices[k[1]] - m.vertices[k[0]], m.vertices[k[2]] - m.vertices[k[0]])));
 }
 
 kke::FractureSeedOptions opts(kke::FracturePattern p, float chunk, uint32_t seed) {
@@ -95,7 +95,7 @@ TEST(VoronoiFracture, CracksFollowTheVoronoiPlanes) {
         for (int f = 0; f < 4; ++f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = cut.tets[t][i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = cut.tets[t][static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             owners[k].push_back(t);
         }
@@ -110,12 +110,12 @@ TEST(VoronoiFracture, CracksFollowTheVoronoiPlanes) {
         glm::vec3 centre = (cut.vertices[k[0]] + cut.vertices[k[1]] + cut.vertices[k[2]]) / 3.0f;
         double ar = area(cut, k);
         crackArea += ar;
-        weighted += ar * std::fabs(glm::dot(n, centre) - d);
+        weighted += ar * static_cast<double>(std::fabs(glm::dot(n, centre) - d));
         glm::vec3 fn = glm::normalize(glm::cross(cut.vertices[k[1]] - cut.vertices[k[0]], cut.vertices[k[2]] - cut.vertices[k[0]]));
         if (std::max({ std::fabs(fn.x), std::fabs(fn.y), std::fabs(fn.z) }) < 0.97f) obliqueArea += ar;
     }
     ASSERT_GT(crackArea, 0.5);
-    EXPECT_LT(weighted / crackArea, 0.2 * cell);   // on the plane, give or take a fifth of a voxel
+    EXPECT_LT(weighted / crackArea, 0.2 * static_cast<double>(cell));   // on the plane, give or take a fifth of a voxel
     EXPECT_GT(obliqueArea / crackArea, 0.6);
 }
 
@@ -160,7 +160,7 @@ TEST(VoronoiFracture, PiecesAreConnectedLumps) {
         for (int f = 0; f < 4; ++f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = dummy.tets[t][i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = dummy.tets[t][static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             auto it = open.find(k);
             if (it == open.end()) { open[k] = t; continue; }
@@ -196,8 +196,8 @@ TEST(VoronoiFracture, SplintersRunAlongTheGrain) {
     double along = 0.0, across = 0.0;
     for (const auto& [id, e] : ext) {
         glm::vec3 s = e.second - e.first;
-        along += s.x;
-        across += std::max(s.y, s.z);
+        along += static_cast<double>(s.x);
+        across += static_cast<double>(std::max(s.y, s.z));
     }
     EXPECT_GE(ext.size(), 4u);
     EXPECT_GT(along / across, 1.8);
@@ -214,7 +214,7 @@ TEST(VoronoiFracture, GlassShardsGrowAwayFromTheImpact) {
     std::map<uint32_t, glm::vec3> centre;
     for (uint32_t t = 0; t < b.cut.mesh.tets.size(); ++t) {
         const auto& id = b.cut.mesh.tets[t];
-        double v = kke::tetVolume(b.cut.mesh.vertices[id[0]], b.cut.mesh.vertices[id[1]], b.cut.mesh.vertices[id[2]], b.cut.mesh.vertices[id[3]]);
+        double v = static_cast<double>(kke::tetVolume(b.cut.mesh.vertices[id[0]], b.cut.mesh.vertices[id[1]], b.cut.mesh.vertices[id[2]], b.cut.mesh.vertices[id[3]]));
         vol[b.cut.chunkOfTet[t]] += v;
         centre[b.cut.chunkOfTet[t]] += glm::vec3(b.cut.mesh.vertices[id[0]]) * static_cast<float>(v);
     }
@@ -236,7 +236,7 @@ TEST(VoronoiFracture, ClustersMakeInnerCracksTougher) {
     kke::FractureSeedOptions o = opts(kke::FracturePattern::Voronoi, 0.3f, 11);
     o.cellsPerCluster = 4;
     auto b = kke::bakeFracture(m, o);
-    size_t tough = std::count_if(b.cut.tetStrength.begin(), b.cut.tetStrength.end(), [](float s) { return s > 1.0f; });
+    size_t tough = static_cast<size_t>(std::count_if(b.cut.tetStrength.begin(), b.cut.tetStrength.end(), [](float s) { return s > 1.0f; }));
     EXPECT_GT(tough, 0u);
     EXPECT_LT(tough, b.cut.tetStrength.size());
 }

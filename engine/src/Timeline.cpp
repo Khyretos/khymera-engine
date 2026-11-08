@@ -410,14 +410,14 @@ void Timeline::update(float dt, TimelineSink& sink) {
     for (int guard = 0; guard < 16; ++guard) {
         if (v >= 0.0) { // time moves forwards: events fire
             const double target = static_cast<double>(m_time) + v;
-            if (target <= dur) {
+            if (target <= static_cast<double>(dur)) {
                 fireRange(m_time, static_cast<float>(target), include, sink, 0);
                 m_time = static_cast<float>(target);
                 break;
             }
             fireRange(m_time, dur, include, sink, 0);
             include = false;
-            const double left = target - dur;
+            const double left = target - static_cast<double>(dur);
             if (wrap == WrapMode::Once) {
                 m_time = dur;
                 m_playing = false;

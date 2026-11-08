@@ -48,14 +48,14 @@ const std::vector<float>& levelValues(Var v) {
 }
 
 float hat(const std::vector<float>& at, int level, float x) {
-    const float p = at[level];
+    const float p = at[static_cast<size_t>(level)];
     if (x <= p) {
         if (level == 0) return 1.0f;
-        const float lo = at[level - 1];
+        const float lo = at[static_cast<size_t>(level - 1)];
         return x <= lo ? 0.0f : (x - lo) / (p - lo);
     }
     if (level + 1 >= static_cast<int>(at.size())) return 1.0f;
-    const float hi = at[level + 1];
+    const float hi = at[static_cast<size_t>(level + 1)];
     return x >= hi ? 0.0f : (hi - x) / (hi - p);
 }
 
@@ -80,7 +80,7 @@ std::vector<glm::vec3> vertexNormals(const HumanPack& pack, const std::vector<gl
         // A quad's normal from its diagonals (twice its area, for a flat one).
         const glm::vec3 fn = glm::cross(p[v[2]] - p[v[0]], p[v[3]] - p[v[1]]);
         for (int k = 0; k < 4; ++k)
-            if (k < 3 || v[3] != v[2]) n[v[k]] += fn;
+            if (k < 3 || v[3] != v[2]) n[v[static_cast<size_t>(k)]] += fn;
     }
     for (glm::vec3& x : n) {
         const float l = glm::length(x);
@@ -130,7 +130,7 @@ void Human::set(const std::string& modifier, float value) {
         m_values[modifier] = value;
         return;
     }
-    const HumanModifier& mod = m_pack->modifiers()[i];
+    const HumanModifier& mod = m_pack->modifiers()[static_cast<size_t>(i)];
     value = std::clamp(value, mod.min, mod.max);
     const Var var = macroVar(mod.macro);
     if (!isAncestry(var)) {
@@ -152,7 +152,7 @@ void Human::set(const std::string& modifier, float value) {
 float Human::get(const std::string& modifier) const {
     if (auto it = m_values.find(modifier); it != m_values.end()) return it->second;
     const int i = m_pack->findModifier(modifier);
-    return i < 0 ? 0.0f : m_pack->modifiers()[i].defaultValue;
+    return i < 0 ? 0.0f : m_pack->modifiers()[static_cast<size_t>(i)].defaultValue;
 }
 
 void Human::reset() { m_values.clear(); }
@@ -194,7 +194,7 @@ void Human::setAll(const std::map<std::string, float>& values) {
     m_values.clear();
     for (const auto& [name, v] : values) {
         const int i = m_pack->findModifier(name);
-        m_values[name] = i < 0 ? v : std::clamp(v, m_pack->modifiers()[i].min, m_pack->modifiers()[i].max);
+        m_values[name] = i < 0 ? v : std::clamp(v, m_pack->modifiers()[static_cast<size_t>(i)].min, m_pack->modifiers()[static_cast<size_t>(i)].max);
     }
     float sum = 0.0f;
     std::vector<std::string> ancestry;
@@ -212,7 +212,7 @@ std::map<std::string, float> Human::values() const {
     std::map<std::string, float> out;
     for (const auto& [name, v] : m_values) {
         const int i = m_pack->findModifier(name);
-        if (i < 0 || std::abs(v - m_pack->modifiers()[i].defaultValue) > 1e-6f) out[name] = v;
+        if (i < 0 || std::abs(v - m_pack->modifiers()[static_cast<size_t>(i)].defaultValue) > 1e-6f) out[name] = v;
     }
     return out;
 }
@@ -261,7 +261,7 @@ std::vector<glm::vec3> Human::shapedPositions() const {
         for (const MacroTarget& m : m_macroTargets) {
             const float w = macroWeight(m, value.data());
             if (w <= 1e-5f) continue;
-            const HumanTarget& tg = m_pack->targets()[m.target];
+            const HumanTarget& tg = m_pack->targets()[static_cast<size_t>(m.target)];
             for (size_t k = 0; k < tg.verts.size(); ++k) m_macroShape[tg.verts[k]] += tg.offsets[k] * w;
         }
         m_macroKey = key;
@@ -283,7 +283,7 @@ std::vector<glm::vec3> Human::shapedPositions() const {
             w = v;
         }
         if (t < 0) continue;
-        const HumanTarget& tg = m_pack->targets()[t];
+        const HumanTarget& tg = m_pack->targets()[static_cast<size_t>(t)];
         for (size_t k = 0; k < tg.verts.size(); ++k) p[tg.verts[k]] += tg.offsets[k] * w;
     }
     // Stand on y = 0 (MakeHuman centres the body on the origin), so a
@@ -327,7 +327,7 @@ void Human::placeSkeleton(ModelData& model, const std::vector<glm::vec3>& shaped
         const glm::vec3 z = glm::cross(x, y);
         world[b] = glm::mat4(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(head, 1.0f));
         ModelBone& bone = model.bones[b];
-        bone.localRest = d.parent >= 0 ? glm::inverse(world[d.parent]) * world[b] : world[b];
+        bone.localRest = d.parent >= 0 ? glm::inverse(world[static_cast<size_t>(d.parent)]) * world[b] : world[b];
         bone.inverseBind = glm::inverse(world[b]);
     }
 }
@@ -421,7 +421,7 @@ Human::Bake Human::bake(const BakeOptions& options) const {
         for (uint32_t qi : quads) {
             const HumanQuad& q = pack.quads()[qi];
             std::array<uint32_t, 4> c{};
-            for (int k = 0; k < 4; ++k) c[k] = vertexFor(q.verts[k], q.uvs[k]);
+            for (int k = 0; k < 4; ++k) c[static_cast<size_t>(k)] = vertexFor(q.verts[static_cast<size_t>(k)], q.uvs[static_cast<size_t>(k)]);
             mesh.indices.insert(mesh.indices.end(), { c[0], c[1], c[2] });
             if (q.verts[3] != q.verts[2]) mesh.indices.insert(mesh.indices.end(), { c[0], c[2], c[3] });
         }

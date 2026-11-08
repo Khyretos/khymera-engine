@@ -355,7 +355,7 @@ void ScriptModule::bindModels() {
     vm.registerFunction("models", "position", [models, owned](lua_State* L) {
         const glm::mat4 t = models->transform(owned(L, 1, "models.position"));
         ScriptVM::pushVec3(L, glm::vec3(t[3]));
-        lua_pushnumber(L, glm::degrees(std::atan2(t[2].x, t[2].z)));
+        lua_pushnumber(L, static_cast<lua_Number>(glm::degrees(std::atan2(t[2].x, t[2].z))));
         return 2;
     });
     vm.registerFunction("models", "remove", [this, models, owned](lua_State* L) {
@@ -454,7 +454,7 @@ void ScriptModule::bindModels() {
     // models.lodFade([seconds]) -> the cross-fade between levels (docs/LOD.md "Cross-fades"; 0 = switch at once)
     vm.registerFunction("models", "lodFade", [models](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) models->setLodFade(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.0f, 1.0f));
-        lua_pushnumber(L, models->lodFade());
+        lua_pushnumber(L, static_cast<lua_Number>(models->lodFade()));
         return 1;
     });
     // ---- face.*: facial animation on a skinned model's blend shapes (docs/FACIAL_ANIMATION.md)
@@ -1060,7 +1060,7 @@ void ScriptModule::bindScenes() {
     vm.registerFunction("scene", "spawnPoint", [owned](lua_State* L) {
         const Scene& sc = owned(L, "scene.spawnPoint");
         ScriptVM::pushVec3(L, sc.spawn);
-        lua_pushnumber(L, sc.spawnYaw);
+        lua_pushnumber(L, static_cast<lua_Number>(sc.spawnYaw));
         return 2;
     });
 #endif
@@ -1474,7 +1474,7 @@ void ScriptModule::bindAudio() {
     vm.registerFunction("audio", "bus", [audio](lua_State* L) {
         const SoundCategory c = checkCategory(L, 1, "audio.bus");
         if (!lua_isnoneornil(L, 2)) audio->mixer().setBusGain(c, float(luaL_checknumber(L, 2)), float(luaL_optnumber(L, 3, 0.0)));
-        lua_pushnumber(L, audio->mixer().busTarget(c));
+        lua_pushnumber(L, static_cast<lua_Number>(audio->mixer().busTarget(c)));
         return 1;
     });
     // audio.snapshot({music = 0.4, effects = 0, ...} [, seconds]): several buses at once
@@ -1562,8 +1562,8 @@ void ScriptModule::bindAudio() {
     });
     // audio.reverb() -> rt60, wet, zone: what the listener hears now (zone 0 = the probed room alone)
     vm.registerFunction("audio", "reverb", [audio](lua_State* L) {
-        lua_pushnumber(L, audio->reverbNow().rt60);
-        lua_pushnumber(L, audio->reverbNow().wet);
+        lua_pushnumber(L, static_cast<lua_Number>(audio->reverbNow().rt60));
+        lua_pushnumber(L, static_cast<lua_Number>(audio->reverbNow().wet));
         lua_pushinteger(L, lua_Integer(audio->reverbZoneNow()));
         return 3;
     });
@@ -1740,7 +1740,7 @@ void ScriptModule::bindNav() {
         float t = 0.0f;
         const bool clear = need(L, "nav.walkable").walkable(ScriptVM::toVec3(L, 1), ScriptVM::toVec3(L, 2), &t);
         lua_pushboolean(L, clear);
-        lua_pushnumber(L, t);
+        lua_pushnumber(L, static_cast<lua_Number>(t));
         return 2;
     });
     // nav.nearest(pos [, reach]) -> the closest point on the mesh, or nil.
@@ -1980,7 +1980,7 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "rayQuery");
         lua_pushboolean(L, m_app->softwareRays());
         lua_setfield(L, -2, "software");
-        lua_pushnumber(L, m_app->shadowRayMs());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->shadowRayMs()));
         lua_setfield(L, -2, "ms");
         return 1;
     });
@@ -2032,25 +2032,25 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "available");
         lua_pushstring(L, shadingRateModeName(now.mode));
         lua_setfield(L, -2, "mode");
-        lua_pushnumber(L, now.strength);
+        lua_pushnumber(L, static_cast<lua_Number>(now.strength));
         lua_setfield(L, -2, "strength");
         lua_createtable(L, 0, 2);
-        lua_pushnumber(L, now.gaze.x);
+        lua_pushnumber(L, static_cast<lua_Number>(now.gaze.x));
         lua_setfield(L, -2, "x");
-        lua_pushnumber(L, now.gaze.y);
+        lua_pushnumber(L, static_cast<lua_Number>(now.gaze.y));
         lua_setfield(L, -2, "y");
         lua_setfield(L, -2, "gaze");
         lua_pushboolean(L, vulkan && m_app->renderer().shadingRateTiles());
         lua_setfield(L, -2, "tiles");
         if (vulkan && m_app->renderer().shadingRateStats().valid) {
             const Renderer::ShadingRateStats& st = m_app->renderer().shadingRateStats();
-            lua_pushnumber(L, st.shaded);
+            lua_pushnumber(L, static_cast<lua_Number>(st.shaded));
             lua_setfield(L, -2, "shaded");
-            lua_pushnumber(L, st.full);
+            lua_pushnumber(L, static_cast<lua_Number>(st.full));
             lua_setfield(L, -2, "full");
-            lua_pushnumber(L, st.half);
+            lua_pushnumber(L, static_cast<lua_Number>(st.half));
             lua_setfield(L, -2, "half");
-            lua_pushnumber(L, st.quarter);
+            lua_pushnumber(L, static_cast<lua_Number>(st.quarter));
             lua_setfield(L, -2, "quarter");
         }
         return 1;
@@ -2068,9 +2068,9 @@ void ScriptModule::bindWindow() {
             lua_setfield(L, -2, "width");
             lua_pushinteger(L, d.height);
             lua_setfield(L, -2, "height");
-            lua_pushnumber(L, d.refreshRate);
+            lua_pushnumber(L, static_cast<lua_Number>(d.refreshRate));
             lua_setfield(L, -2, "refresh");
-            lua_pushnumber(L, d.scale);
+            lua_pushnumber(L, static_cast<lua_Number>(d.scale));
             lua_setfield(L, -2, "scale");
             lua_pushboolean(L, d.primary);
             lua_setfield(L, -2, "primary");
@@ -2161,7 +2161,7 @@ void ScriptModule::bindWindow() {
     vm.registerFunction("probes", "progress", [this](lua_State* L) {
         const float p = m_app->lightProbeBakeProgress();
         if (p < 0.0f) lua_pushnil(L);
-        else lua_pushnumber(L, p);
+        else lua_pushnumber(L, static_cast<lua_Number>(p));
         return 1;
     });
     vm.registerFunction("probes", "info", [this](lua_State* L) {
@@ -2177,15 +2177,15 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "max");
         lua_pushinteger(L, lua_Integer(g.dims().x) * g.dims().y * g.dims().z);
         lua_setfield(L, -2, "count");
-        lua_pushnumber(L, g.cell().x);
+        lua_pushnumber(L, static_cast<lua_Number>(g.cell().x));
         lua_setfield(L, -2, "spacing");
         lua_pushboolean(L, m_app->lightProbesLive());
         lua_setfield(L, -2, "live");
         lua_pushinteger(L, static_cast<lua_Integer>(m_app->liveProbeSweeps()));
         lua_setfield(L, -2, "sweeps");
-        lua_pushnumber(L, m_app->liveProbeSlowestMs());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->liveProbeSlowestMs()));
         lua_setfield(L, -2, "probeMs");
-        lua_pushnumber(L, m_app->liveProbeWaitMs());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->liveProbeWaitMs()));
         lua_setfield(L, -2, "waitMs");
         // Instant bounce: running now, the last relight's ms, its surface patches, how far a (re)build is (1 = none).
         lua_pushboolean(L, m_app->lightProbesInstant());
@@ -2217,7 +2217,7 @@ void ScriptModule::bindWindow() {
     // at all, up to 16), times the player's "Light from glowing things" setting (graphics.glowLight).
     vm.registerFunction("probes", "glow", [this](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) m_app->setGlowLight(static_cast<float>(luaL_checknumber(L, 1)), m_app->glowLightPlayer());
-        lua_pushnumber(L, m_app->glowLightGame());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->glowLightGame()));
         return 1;
     });
     vm.registerFunction("probes", "clear", [this](lua_State*) {
@@ -2303,7 +2303,7 @@ void ScriptModule::bindWindow() {
     vm.registerFunction("portal", "leak", [this](lua_State* L) {
         float& leak = m_app->lighting().portals.leak;
         if (lua_gettop(L) >= 1) leak = std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.0f, 1.0f);
-        lua_pushnumber(L, leak);
+        lua_pushnumber(L, static_cast<lua_Number>(leak));
         return 1;
     });
     // replay.save(name) -> path: this session so far, to watch again (ENG-F54); nil + reason on failure.

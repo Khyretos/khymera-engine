@@ -127,7 +127,7 @@ void InputSanity::checkAxis(uint32_t control, Axis& a, double time) {
     if (a.reported || mag < settings.steadyMin || mag > settings.steadyMax) return;
     if (time - a.runStart < settings.steadySeconds) return;
     a.reported = true;
-    report(Kind::SteadyAxis, control, time, formatf("held at %.4f with no noise for %.1f s", a.runValue, time - a.runStart));
+    report(Kind::SteadyAxis, control, time, formatf("held at %.4f with no noise for %.1f s", static_cast<double>(a.runValue), time - a.runStart));
 }
 
 void InputSanity::update(double time) {

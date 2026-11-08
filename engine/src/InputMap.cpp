@@ -192,7 +192,7 @@ void InputMap::update(const InputState& state, double now) {
         case Trigger::Press: heldOut[i] = down; fired[i] = rising; break;
         case Trigger::Release: fired[i] = falling; heldOut[i] = fired[i]; break;
         case Trigger::Hold:
-            if (down && duration >= b.holdTime) {
+            if (down && duration >= static_cast<double>(b.holdTime)) {
                 heldOut[i] = true;
                 if (!r.holdFired) { fired[i] = true; r.holdFired = true; }
             }
@@ -205,26 +205,26 @@ void InputMap::update(const InputState& state, double now) {
             }
             if (falling) {
                 if (r.swallowNextTap) r.swallowNextTap = false;
-                else if (duration < b.tapTime) {
+                else if (duration < static_cast<double>(b.tapTime)) {
                     if (hasDoubleTapSibling(i)) { r.pendingTap = true; r.pendingAt = now; }
                     else fired[i] = true;
                 }
             }
-            if (r.pendingTap && !down && now - r.pendingAt > b.doubleTapWindow) {
+            if (r.pendingTap && !down && now - r.pendingAt > static_cast<double>(b.doubleTapWindow)) {
                 r.pendingTap = false;
                 fired[i] = true;
             }
             heldOut[i] = fired[i];
             break;
         case Trigger::DoubleTap:
-            if (rising && now - r.lastTapAt <= b.doubleTapWindow) {
+            if (rising && now - r.lastTapAt <= static_cast<double>(b.doubleTapWindow)) {
                 fired[i] = true;
                 r.lastTapAt = -1e9;
                 r.swallowNextTap = true;
             }
             if (falling) {
                 if (r.swallowNextTap) r.swallowNextTap = false;
-                else if (duration < b.tapTime) r.lastTapAt = now;
+                else if (duration < static_cast<double>(b.tapTime)) r.lastTapAt = now;
             }
             heldOut[i] = fired[i];
             break;

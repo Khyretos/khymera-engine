@@ -28,8 +28,8 @@ namespace {
 std::vector<uint8_t> solidMask(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& tris, const glm::vec3& origin,
                                const glm::vec3& cell, const glm::ivec3& dims) {
     const glm::ivec3 pd = dims + 2;
-    auto index = [&](int x, int y, int z) { return (static_cast<size_t>(z) * pd.y + y) * pd.x + x; };
-    std::vector<uint8_t> state(static_cast<size_t>(pd.x) * pd.y * pd.z, 0); // 0 unknown, 1 surface, 2 outside
+    auto index = [&](int x, int y, int z) { return (static_cast<size_t>(z) * static_cast<size_t>(pd.y) + static_cast<size_t>(y)) * static_cast<size_t>(pd.x) + static_cast<size_t>(x); };
+    std::vector<uint8_t> state(static_cast<size_t>(pd.x) * static_cast<size_t>(pd.y) * static_cast<size_t>(pd.z), 0); // 0 unknown, 1 surface, 2 outside
     auto mark = [&](const glm::vec3& p) {
         glm::ivec3 c = glm::ivec3(glm::floor((p - origin) / cell)) + 1;  // cell: per-axis size
         c = glm::clamp(c, glm::ivec3(1), dims);
@@ -43,7 +43,7 @@ std::vector<uint8_t> solidMask(const std::vector<glm::vec3>& positions, const st
         int n = std::max(1, static_cast<int>(std::ceil(longest / (smallest * 0.5f))));
         for (int i = 0; i <= n; ++i) {
             for (int j = 0; j <= n - i; ++j) {
-                float u = static_cast<float>(i) / n, v = static_cast<float>(j) / n;
+                float u = static_cast<float>(i) / static_cast<float>(n), v = static_cast<float>(j) / static_cast<float>(n);
                 mark(a + (b - a) * u + (c - a) * v);
             }
         }
@@ -149,12 +149,12 @@ VoxelTetMesh voxelizeToTets(const std::vector<glm::vec3>& positions, const std::
     }
 
     const glm::ivec3 pd = dims + 2;
-    auto cellIndex = [&](int x, int y, int z) { return (static_cast<size_t>(z) * pd.y + y) * pd.x + x; };
+    auto cellIndex = [&](int x, int y, int z) { return (static_cast<size_t>(z) * static_cast<size_t>(pd.y) + static_cast<size_t>(y)) * static_cast<size_t>(pd.x) + static_cast<size_t>(x); };
     // Corner vertices on the (dims+1)^3 lattice, created on demand.
     const glm::ivec3 cd = dims + 1;
-    std::vector<uint32_t> corner(static_cast<size_t>(cd.x) * cd.y * cd.z, UINT32_MAX);
+    std::vector<uint32_t> corner(static_cast<size_t>(cd.x) * static_cast<size_t>(cd.y) * static_cast<size_t>(cd.z), UINT32_MAX);
     auto vert = [&](int x, int y, int z) {
-        uint32_t& id = corner[(static_cast<size_t>(z) * cd.y + y) * cd.x + x];
+        uint32_t& id = corner[(static_cast<size_t>(z) * static_cast<size_t>(cd.y) + static_cast<size_t>(y)) * static_cast<size_t>(cd.x) + static_cast<size_t>(x)];
         if (id == UINT32_MAX) {
             id = static_cast<uint32_t>(out.mesh.vertices.size());
             out.mesh.vertices.push_back(origin + glm::vec3(x, y, z) * cell3);
@@ -213,7 +213,7 @@ size_t fitSurfaceToMesh(TetMeshData& tets, const std::vector<glm::vec3>& positio
         for (int f = 0; f < 4; ++f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = t[i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = t[static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             ++faceUse[k];
         }
@@ -278,12 +278,12 @@ void subdivideSoup(TriangleSoup& soup, float maxEdge, size_t maxTriangles) {
         todo.pop_back();
         float l[3];
         for (int e = 0; e < 3; ++e) {
-            glm::vec3 d = P[t[(e + 1) % 3]] - P[t[e]];
+            glm::vec3 d = P[t[static_cast<size_t>((e + 1) % 3)]] - P[t[static_cast<size_t>(e)]];
             l[e] = glm::dot(d, d);
         }
         int e = (l[0] >= l[1] && l[0] >= l[2]) ? 0 : (l[1] >= l[2] ? 1 : 2);
         if (l[e] <= maxEdge2 || done + todo.size() + 1 >= maxTriangles) { emit(t); continue; }
-        uint32_t a = t[e], b = t[(e + 1) % 3], c = t[(e + 2) % 3];
+        uint32_t a = t[static_cast<size_t>(e)], b = t[static_cast<size_t>((e + 1) % 3)], c = t[static_cast<size_t>((e + 2) % 3)];
         uint32_t m = static_cast<uint32_t>(P.size());
         P.push_back((P[a] + P[b]) * 0.5f);
         glm::vec3 n = N[a] + N[b];
@@ -353,13 +353,13 @@ TetEmbedding embedPoints(const TetMeshData& mesh, const std::vector<glm::vec3>& 
     glm::vec3 extent = hi - lo;
     for (;;) {
         const glm::vec3 d = glm::ceil(extent / cell);
-        if (static_cast<double>(d.x) * d.y * d.z <= 2.0e6) break;
+        if (static_cast<double>(d.x) * static_cast<double>(d.y) * static_cast<double>(d.z) <= 2.0e6) break;
         cell *= 1.25f;
     }
     const glm::ivec3 dims = glm::max(glm::ivec3(glm::ceil(extent / cell)), glm::ivec3(1));
-    const size_t cells = static_cast<size_t>(dims.x) * dims.y * dims.z;
+    const size_t cells = static_cast<size_t>(dims.x) * static_cast<size_t>(dims.y) * static_cast<size_t>(dims.z);
     auto cellOf = [&](const glm::vec3& p) { return glm::clamp(glm::ivec3(glm::floor((p - lo) / cell)), glm::ivec3(0), dims - 1); };
-    auto key = [&](const glm::ivec3& c) { return (static_cast<size_t>(c.z) * dims.y + c.y) * dims.x + c.x; };
+    auto key = [&](const glm::ivec3& c) { return (static_cast<size_t>(c.z) * static_cast<size_t>(dims.y) + static_cast<size_t>(c.y)) * static_cast<size_t>(dims.x) + static_cast<size_t>(c.x); };
     // Cell -> tets, as one flat array (count, prefix sum, fill).
     std::vector<uint32_t> start(cells + 1, 0), ids;
     for (int pass = 0; pass < 2; ++pass) {
@@ -394,7 +394,7 @@ TetEmbedding embedPoints(const TetMeshData& mesh, const std::vector<glm::vec3>& 
             const long nb[6] = { x > 0 ? i - sx : -1, x + 1 < dims.x ? i + sx : -1, y > 0 ? i - sy : -1,
                                  y + 1 < dims.y ? i + sy : -1, z > 0 ? i - sz : -1, z + 1 < dims.z ? i + sz : -1 };
             for (long j : nb)
-                if (j >= 0 && source[j] == UINT32_MAX) { source[j] = source[i]; queue.push_back(static_cast<uint32_t>(j)); }
+                if (j >= 0 && source[static_cast<size_t>(j)] == UINT32_MAX) { source[static_cast<size_t>(j)] = source[static_cast<size_t>(i)]; queue.push_back(static_cast<uint32_t>(j)); }
         }
     }
     for (size_t i = 0; i < points.size(); ++i) {

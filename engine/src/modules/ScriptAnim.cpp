@@ -119,17 +119,17 @@ void pushState(lua_State* L, const AnimState& s) {
     lua_setfield(L, -2, "id");
     lua_pushstring(L, s.key().c_str());
     lua_setfield(L, -2, "key");
-    lua_pushnumber(L, s.time());
+    lua_pushnumber(L, static_cast<lua_Number>(s.time()));
     lua_setfield(L, -2, "time");
-    lua_pushnumber(L, s.normalizedTime());
+    lua_pushnumber(L, static_cast<lua_Number>(s.normalizedTime()));
     lua_setfield(L, -2, "normalized");
-    lua_pushnumber(L, s.length());
+    lua_pushnumber(L, static_cast<lua_Number>(s.length()));
     lua_setfield(L, -2, "length");
-    lua_pushnumber(L, s.weight());
+    lua_pushnumber(L, static_cast<lua_Number>(s.weight()));
     lua_setfield(L, -2, "weight");
-    lua_pushnumber(L, s.targetWeight());
+    lua_pushnumber(L, static_cast<lua_Number>(s.targetWeight()));
     lua_setfield(L, -2, "target");
-    lua_pushnumber(L, s.speed);
+    lua_pushnumber(L, static_cast<lua_Number>(s.speed));
     lua_setfield(L, -2, "speed");
     lua_pushboolean(L, s.loop);
     lua_setfield(L, -2, "loop");
@@ -203,7 +203,7 @@ void ScriptModule::bindAnim() {
         AnimLayer& l = p.layer(int(n));
         if (lua_isnoneornil(L, 3)) {
             lua_createtable(L, 0, 3);
-            lua_pushnumber(L, l.weight());
+            lua_pushnumber(L, static_cast<lua_Number>(l.weight()));
             lua_setfield(L, -2, "weight");
             lua_pushboolean(L, l.additive);
             lua_setfield(L, -2, "additive");
@@ -318,7 +318,7 @@ void ScriptModule::bindAnim() {
     });
     // anim.get(inst, name) -> the parameter's value now.
     vm.registerFunction("anim", "get", [player](lua_State* L) {
-        lua_pushnumber(L, player(L, 1, "anim.get").parameter(luaL_checkstring(L, 2)));
+        lua_pushnumber(L, static_cast<lua_Number>(player(L, 1, "anim.get").parameter(luaL_checkstring(L, 2))));
         return 1;
     });
     // anim.weight(inst, manualMixer, child, weight): a manual mixer's child (1-based).

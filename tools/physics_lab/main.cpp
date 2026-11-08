@@ -186,7 +186,7 @@ const Mat kWood{ 600.0f, 1.0e7f, 0.3f, 1500.0f };
 Object* spawn(FmScene* scene, const kke::TetMeshData& m, const glm::vec3& pos, const Mat& mat, const std::vector<uint16_t>& flags,
               const std::vector<float>& strength, const glm::vec3& vel) {
     auto* o = new Object();
-    const uint nv = static_cast<uint>(m.vertices.size()), nt = static_cast<uint>(m.tets.size());
+    const uint nv = static_cast<JPH::uint>(m.vertices.size()), nt = static_cast<JPH::uint>(m.tets.size());
     std::vector<FmVector3> rest(nv);
     for (uint i = 0; i < nv; ++i) rest[i] = FmInitVector3(pos.x + m.vertices[i].x, pos.y + m.vertices[i].y, pos.z + m.vertices[i].z);
     o->tetVertIds.resize(nt);
@@ -428,7 +428,7 @@ int runFracture(const std::string& which, int seeds, int threads) {
                 if (std::getenv("LAB_TRACE") && s == 1 && step % 5 == 0)
                     std::printf("    step %d pieces %zu extent %.2f\n", step, femfxFracture ? size_t(FmGetNumTetMeshes(*obj->buffer)) : lb.parts.size(), femfxFracture ? extent(*obj) : extent(lb));
             }
-            uint pieces = femfxFracture ? FmGetNumTetMeshes(*obj->buffer) : static_cast<uint>(lb.parts.size());
+            uint pieces = femfxFracture ? FmGetNumTetMeshes(*obj->buffer) : static_cast<JPH::uint>(lb.parts.size());
             piecesTotal += pieces;
             if (worst > 100.0f) {
                 ++exploded;

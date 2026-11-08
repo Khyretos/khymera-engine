@@ -14,11 +14,11 @@ struct SrgbTables {
     uint8_t toSrgb[4096];
     SrgbTables() {
         for (int i = 0; i < 256; ++i) {
-            float c = i / 255.0f;
+            float c = static_cast<float>(i) / 255.0f;
             toLinear[i] = c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
         }
         for (int i = 0; i < 4096; ++i) {
-            float l = i / 4095.0f;
+            float l = static_cast<float>(i) / 4095.0f;
             float c = l <= 0.0031308f ? l * 12.92f : 1.055f * std::pow(l, 1.0f / 2.4f) - 0.055f;
             toSrgb[i] = static_cast<uint8_t>(std::clamp(c * 255.0f + 0.5f, 0.0f, 255.0f));
         }

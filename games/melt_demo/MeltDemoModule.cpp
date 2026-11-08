@@ -179,9 +179,9 @@ void MeltDemoModule::reset() {
     // A lava column beside the block, settling as it starts.
     const int side = static_cast<int>(std::ceil(std::cbrt(static_cast<double>(m_fill) / 2.0)));
     for (size_t i = 0; i < m_fill; ++i) {
-        const int x = static_cast<int>(i % side), z = static_cast<int>((i / side) % side), y = static_cast<int>(i / (size_t(side) * side));
+        const int x = static_cast<int>(i % static_cast<size_t>(side)), z = static_cast<int>((i / static_cast<size_t>(side)) % static_cast<size_t>(side)), y = static_cast<int>(i / (size_t(side) * static_cast<size_t>(side)));
         const float d = kParticleRadius * 2.0f;
-        m_fluid->add(glm::vec3(-2.6f + x * d, d * 0.5f + y * d, -2.6f + z * d), glm::vec3(0.0f), m_lavaTemperature, kLava);
+        m_fluid->add(glm::vec3(-2.6f + static_cast<float>(x) * d, d * 0.5f + static_cast<float>(y) * d, -2.6f + static_cast<float>(z) * d), glm::vec3(0.0f), m_lavaTemperature, kLava);
     }
 }
 

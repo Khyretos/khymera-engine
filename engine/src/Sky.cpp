@@ -84,7 +84,7 @@ glm::vec3 SkySH::irradiance(const glm::vec3& n) const {
 
 SkySH SkySH::operator*(float s) const {
     SkySH o;
-    for (int i = 0; i < 9; ++i) o.c[i] = c[i] * s;
+    for (int i = 0; i < 9; ++i) o.c[static_cast<size_t>(i)] = c[static_cast<size_t>(i)] * s;
     return o;
 }
 
@@ -122,7 +122,7 @@ std::unique_ptr<SkyImage> SkyImage::load(const std::string& path, std::string* e
         if (error) *error = "sky image '" + path + "' is " + std::to_string(w) + "x" + std::to_string(h) + "; an equirectangular sky is twice as wide as tall (or less tall, cropped below the horizon)";
         return nullptr;
     }
-    std::vector<float> rgb(px, px + static_cast<size_t>(w) * h * 3);
+    std::vector<float> rgb(px, px + static_cast<size_t>(w) * static_cast<size_t>(h) * 3);
     stbi_image_free(px);
     return std::make_unique<SkyImage>(static_cast<uint32_t>(w), static_cast<uint32_t>(h), std::move(rgb));
 }
@@ -180,7 +180,7 @@ SkyImage::Analysis SkyImage::analyse() const {
     for (uint32_t y = 0; y < m_height; ++y) {
         const float theta = (static_cast<float>(y) + 0.5f) / full * kPi;
         const float elevation = 90.0f - theta * 180.0f / kPi;
-        const double w = std::sin(theta);
+        const double w = static_cast<double>(std::sin(theta));
         for (uint32_t x = 0; x < m_width; ++x) {
             const glm::vec3 c = texel(static_cast<int>(x), static_cast<int>(y));
             const float l = luminance(c);
@@ -218,7 +218,7 @@ SkyImage::Analysis SkyImage::analyse() const {
             const float theta = (static_cast<float>(y) + 0.5f) / full * kPi;
             const float elevation = 90.0f - theta * 180.0f / kPi;
             if (elevation < 0.0f) continue;
-            const double w = std::sin(theta);
+            const double w = static_cast<double>(std::sin(theta));
             for (uint32_t x = 0; x < m_width; ++x) {
                 glm::vec3 c = texel(static_cast<int>(x), static_cast<int>(y));
                 const float l = luminance(c);

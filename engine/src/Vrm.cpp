@@ -247,8 +247,8 @@ VrmAvatar loadVrm(const std::string& path) {
         e.binary = g.value("isBinary", false);
         for (const json& b : g.value("binds", json::array())) {
             const int mesh = b.value("mesh", -1), index = b.value("index", -1);
-            if (mesh < 0 || static_cast<size_t>(mesh) >= morphsOf.size() || index < 0 || static_cast<size_t>(index) >= morphsOf[mesh].size()) continue;
-            for (uint32_t m : morphsOf[mesh][index]) e.binds.push_back({ m, number(b, "weight", 100.0f) / 100.0f });
+            if (mesh < 0 || static_cast<size_t>(mesh) >= morphsOf.size() || index < 0 || static_cast<size_t>(index) >= morphsOf[static_cast<size_t>(mesh)].size()) continue;
+            for (uint32_t m : morphsOf[static_cast<size_t>(mesh)][static_cast<size_t>(index)]) e.binds.push_back({ m, number(b, "weight", 100.0f) / 100.0f });
         }
         a.expressions.push_back(std::move(e));
     }

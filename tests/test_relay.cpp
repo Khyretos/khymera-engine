@@ -118,7 +118,7 @@ TEST(SecureTransport, PlayersJoinAndTalkEncrypted) {
     EXPECT_EQ(wrong.status(), NetClient::Status::Rejected); // the password check still runs, inside the encryption
     NetPlayerState st;
     for (int i = 0; i < 60; ++i) {
-        st.position = { i * 0.05f, 0, 0 };
+        st.position = { static_cast<float>(i) * 0.05f, 0, 0 };
         a.setLocalState(st);
         s.run(1.0 / 60.0);
     }

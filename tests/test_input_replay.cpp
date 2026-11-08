@@ -169,7 +169,7 @@ TEST(NetPrediction, AFairClientIsNeverCorrected) {
     Prediction p(client);
     std::vector<InputFrame> sent;
     for (int t = 0; t < 300; ++t) {
-        sent.push_back(p.tick(input(0, std::sin(t * 0.05f), std::cos(t * 0.03f), t % 50 == 0 ? kButtonUp : 0), kDt));
+        sent.push_back(p.tick(input(0, std::sin(static_cast<float>(t) * 0.05f), std::cos(static_cast<float>(t) * 0.03f), t % 50 == 0 ? kButtonUp : 0), kDt));
         // The server is 10 ticks behind (the round trip).
         if (t >= 10) {
             server.step(sent[static_cast<size_t>(t - 10)], kDt);
@@ -302,8 +302,8 @@ struct ReplayMatch {
         return players.back();
     }
     void step() {
-        now += kDt;
-        net.advance(kDt);
+        now += static_cast<double>(kDt);
+        net.advance(static_cast<double>(kDt));
         server.update(now);
         for (Player& p : players) {
             p.client->update(now);
@@ -324,7 +324,7 @@ struct ReplayMatch {
         ++tick;
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += kDt) step();
+        for (double t = 0; t < seconds; t += static_cast<double>(kDt)) step();
     }
 };
 
@@ -336,7 +336,7 @@ TEST(NetSession, InputReplayTheServerMovesPlayersFromTheirInputs) {
     m.net.conditions.jitterMs = 15.0f;
     m.net.conditions.lossPercent = 10.0f;
     FakeSim local, remote, cheatLocal, cheatRemote;
-    auto weave = [](int t) { return input(0, t < 240 ? std::sin(t * 0.04f) : 0.0f, t < 240 ? 1.0f : 0.0f); };
+    auto weave = [](int t) { return input(0, t < 240 ? std::sin(static_cast<float>(t) * 0.04f) : 0.0f, t < 240 ? 1.0f : 0.0f); };
     auto& fair = m.join(local, remote, weave);
     auto& cheat = m.join(cheatLocal, cheatRemote, [](int t) { return input(0, 0.0f, t < 240 ? 1.0f : 0.0f); });
     cheat.ticksPerStep = 2; // sends two ticks' inputs every tick

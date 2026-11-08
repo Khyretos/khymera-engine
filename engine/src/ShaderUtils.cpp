@@ -17,7 +17,7 @@ VkShaderModule loadShaderModule(VulkanDevice& device, const std::string& path) {
     size_t fileSize = static_cast<size_t>(file.tellg());
     std::vector<char> buffer(fileSize);
     file.seekg(0);
-    file.read(buffer.data(), fileSize);
+    file.read(buffer.data(), static_cast<std::streamsize>(fileSize));
     file.close();
 
     VkShaderModuleCreateInfo createInfo{};
@@ -44,7 +44,7 @@ std::vector<uint32_t> loadSpirv(const std::string& path) {
 
     std::vector<uint32_t> words(fileSize / 4);
     file.seekg(0);
-    file.read(reinterpret_cast<char*>(words.data()), fileSize);
+    file.read(reinterpret_cast<char*>(words.data()), static_cast<std::streamsize>(fileSize));
     return words;
 }
 

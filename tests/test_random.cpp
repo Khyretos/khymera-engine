@@ -116,8 +116,8 @@ TEST(Random, GaussAndGammaHaveTheirShape) {
     constexpr int kN = 40000;
     for (int i = 0; i < kN; ++i) {
         const float g = r.gauss();
-        sum += g;
-        sq += double(g) * g;
+        sum += static_cast<double>(g);
+        sq += double(g) * static_cast<double>(g);
         lo = std::min(lo, g);
         hi = std::max(hi, g);
     }
@@ -131,9 +131,9 @@ TEST(Random, GaussAndGammaHaveTheirShape) {
         for (int i = 0; i < kN; ++i) {
             const float x = r.gamma(shape);
             ASSERT_GE(x, 0.0f);
-            mean += x;
+            mean += static_cast<double>(x);
         }
-        EXPECT_NEAR(mean / kN, shape, 0.05 * shape + 0.02) << "Gamma(k, 1) has mean k; k = " << shape;
+        EXPECT_NEAR(mean / kN, static_cast<double>(shape), 0.05 * static_cast<double>(shape) + 0.02) << "Gamma(k, 1) has mean k; k = " << shape;
     }
     EXPECT_EQ(r.gamma(0.0f), 0.0f);
     // The same seed, the same numbers.

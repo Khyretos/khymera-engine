@@ -38,8 +38,8 @@ std::array<uint8_t, 20> sha1(const void* data, size_t size) {
     for (size_t chunk = 0; chunk < m.size(); chunk += 64) {
         uint32_t w[80];
         for (int i = 0; i < 16; ++i)
-            w[i] = (uint32_t(m[chunk + 4 * i]) << 24) | (uint32_t(m[chunk + 4 * i + 1]) << 16) | (uint32_t(m[chunk + 4 * i + 2]) << 8) |
-                   uint32_t(m[chunk + 4 * i + 3]);
+            w[i] = (uint32_t(m[chunk + static_cast<size_t>(4 * i)]) << 24) | (uint32_t(m[chunk + static_cast<size_t>(4 * i) + 1]) << 16) | (uint32_t(m[chunk + static_cast<size_t>(4 * i) + 2]) << 8) |
+                   uint32_t(m[chunk + static_cast<size_t>(4 * i) + 3]);
         for (int i = 16; i < 80; ++i) w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
         uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
         for (int i = 0; i < 80; ++i) {

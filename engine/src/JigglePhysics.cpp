@@ -89,7 +89,7 @@ int JiggleClock::advance(float dt) {
     if (!(dt > 0.0f)) return 0;
     m_accum += dt;
     int n = static_cast<int>(m_accum / m_step);
-    m_accum -= n * m_step;
+    m_accum -= static_cast<float>(n) * m_step;
     if (n > m_maxSteps) n = m_maxSteps; // a hitch: drop the rest instead of spiralling
     return n;
 }
@@ -98,7 +98,7 @@ std::vector<glm::mat4> restModelTransforms(const ModelData& model) {
     std::vector<glm::mat4> m(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) {
         const int p = model.bones[b].parent;
-        m[b] = p >= 0 ? m[p] * model.bones[b].localRest : model.bones[b].localRest;
+        m[b] = p >= 0 ? m[static_cast<size_t>(p)] * model.bones[b].localRest : model.bones[b].localRest;
     }
     return m;
 }
@@ -112,8 +112,8 @@ JiggleRig::JiggleRig(const ModelData& model, const std::vector<Chain>& chains, f
     for (size_t c = 0; c < chains.size(); ++c) {
         const int root = chains[c].root;
         if (root < 0 || root >= n) continue;
-        std::vector<int> pointOf(n, -1);
-        std::vector<int> childCount(n, 0);
+        std::vector<int> pointOf(static_cast<size_t>(n), -1);
+        std::vector<int> childCount(static_cast<size_t>(n), 0);
         auto add = [&](Point p) {
             m_points.push_back(p);
             return static_cast<int>(m_points.size()) - 1;
@@ -121,36 +121,36 @@ JiggleRig::JiggleRig(const ModelData& model, const std::vector<Chain>& chains, f
         Point r;
         r.bone = root;
         r.chain = static_cast<int>(c);
-        pointOf[root] = add(r);
+        pointOf[static_cast<size_t>(root)] = add(r);
         for (int b = root + 1; b < n; ++b) {
-            const int parent = model.bones[b].parent;
-            if (parent < 0 || pointOf[parent] < 0) continue;
+            const int parent = model.bones[static_cast<size_t>(b)].parent;
+            if (parent < 0 || pointOf[static_cast<size_t>(parent)] < 0) continue;
             Point p;
             p.bone = b;
-            p.parent = pointOf[parent];
+            p.parent = pointOf[static_cast<size_t>(parent)];
             p.chain = static_cast<int>(c);
-            p.restLength = glm::length(glm::vec3(rest[b][3]) - glm::vec3(rest[parent][3]));
-            if (childCount[parent]++ == 0) p.firstChildOf = pointOf[parent];
-            pointOf[b] = add(p);
+            p.restLength = glm::length(glm::vec3(rest[static_cast<size_t>(b)][3]) - glm::vec3(rest[static_cast<size_t>(parent)][3]));
+            if (childCount[static_cast<size_t>(parent)]++ == 0) p.firstChildOf = pointOf[static_cast<size_t>(parent)];
+            pointOf[static_cast<size_t>(b)] = add(p);
         }
         // Virtual tips on every leaf, so the last bone turns too.
         const size_t chainEnd = m_points.size();
         for (size_t i = 0; i < chainEnd; ++i) {
-            if (m_points[i].chain != static_cast<int>(c) || m_points[i].bone < 0 || childCount[m_points[i].bone] > 0) continue;
+            if (m_points[i].chain != static_cast<int>(c) || m_points[i].bone < 0 || childCount[static_cast<size_t>(m_points[i].bone)] > 0) continue;
             const int bone = m_points[i].bone;
             glm::vec3 tip = chains[c].tipOffset;
             if (glm::dot(tip, tip) < 1e-10f) {
                 if (bone == root) continue; // a lone bone with no tip: nothing to point with
                 // Continue the parent segment, in this bone's space.
-                const glm::vec3 head = glm::vec3(rest[bone][3]);
-                const glm::vec3 ext = head + (head - glm::vec3(rest[model.bones[bone].parent][3]));
-                tip = glm::vec3(glm::inverse(rest[bone]) * glm::vec4(ext, 1.0f));
+                const glm::vec3 head = glm::vec3(rest[static_cast<size_t>(bone)][3]);
+                const glm::vec3 ext = head + (head - glm::vec3(rest[static_cast<size_t>(model.bones[static_cast<size_t>(bone)].parent)][3]));
+                tip = glm::vec3(glm::inverse(rest[static_cast<size_t>(bone)]) * glm::vec4(ext, 1.0f));
             }
             Point t;
             t.parent = static_cast<int>(i);
             t.chain = static_cast<int>(c);
             t.tipLocal = tip;
-            t.restLength = glm::length(glm::mat3(rest[bone]) * tip);
+            t.restLength = glm::length(glm::mat3(rest[static_cast<size_t>(bone)]) * tip);
             t.firstChildOf = static_cast<int>(i);
             m_points.push_back(t);
         }
@@ -169,8 +169,8 @@ void JiggleRig::stepOnce(float h, float t, const std::vector<JiggleCollider>& co
             p.offsetPrev = p.offsetCur = glm::vec3(0.0f);
             continue;
         }
-        const JiggleSettings& s = m_chains[p.chain].settings;
-        Point& q = m_points[p.parent];
+        const JiggleSettings& s = m_chains[static_cast<size_t>(p.chain)].settings;
+        Point& q = m_points[static_cast<size_t>(p.parent)];
         const glm::vec3 v = p.pos - p.prev;
         const glm::vec3 vq = q.pos - q.prev;
         p.prev = p.pos;
@@ -178,7 +178,7 @@ void JiggleRig::stepOnce(float h, float t, const std::vector<JiggleCollider>& co
 
         // Where the pose wants it: the animated segment, carried along by
         // how the bones above it have already turned.
-        const glm::quat carry = q.parent >= 0 ? m_points[q.parent].delta : glm::quat(1, 0, 0, 0);
+        const glm::quat carry = q.parent >= 0 ? m_points[static_cast<size_t>(q.parent)].delta : glm::quat(1, 0, 0, 0);
         const glm::vec3 seg = carry * (p.animStep - q.animStep);
         const glm::vec3 target = q.pos + seg;
         p.pos = glm::mix(p.pos, target, pull(s, glm::length(p.pos - target), p.restLength));
@@ -220,7 +220,7 @@ void JiggleRig::apply(const ModelData& model, Pose& pose, const glm::mat4& toWor
     float moved = 0.0f;
     for (Point& p : m_points) {
         p.animPrevFrame = p.animNow;
-        const glm::vec3 local = p.bone >= 0 ? glm::vec3(mm[p.bone][3]) : glm::vec3(mm[m_points[p.parent].bone] * glm::vec4(p.tipLocal, 1.0f));
+        const glm::vec3 local = p.bone >= 0 ? glm::vec3(mm[static_cast<size_t>(p.bone)][3]) : glm::vec3(mm[static_cast<size_t>(m_points[static_cast<size_t>(p.parent)].bone)] * glm::vec4(p.tipLocal, 1.0f));
         p.animNow = glm::vec3(toWorld * glm::vec4(local, 1.0f));
         moved = std::max(moved, glm::length(p.animNow - p.animPrevFrame));
     }
@@ -258,25 +258,25 @@ void JiggleRig::apply(const ModelData& model, Pose& pose, const glm::mat4& toWor
     const glm::mat4 toModel = glm::inverse(toWorld);
     for (Point& c : m_points) {
         if (c.firstChildOf < 0) continue;
-        Point& owner = m_points[c.firstChildOf];
+        Point& owner = m_points[static_cast<size_t>(c.firstChildOf)];
         const int b = owner.bone;
         if (b < 0) continue;
-        const JiggleSettings& s = m_chains[owner.chain].settings;
-        const int parent = model.bones[b].parent;
-        const glm::mat4 parentM = parent >= 0 ? mm[parent] : glm::mat4(1.0f);
-        BoneTRS& trs = pose[b];
+        const JiggleSettings& s = m_chains[static_cast<size_t>(owner.chain)].settings;
+        const int parent = model.bones[static_cast<size_t>(b)].parent;
+        const glm::mat4 parentM = parent >= 0 ? mm[static_cast<size_t>(parent)] : glm::mat4(1.0f);
+        BoneTRS& trs = pose[static_cast<size_t>(b)];
         // Refresh this bone from its (possibly just changed) parent.
-        mm[b] = parentM * compose(trs);
+        mm[static_cast<size_t>(b)] = parentM * compose(trs);
         // Head: follows its point (stretch moves it), root stays animated.
         if (owner.parent >= 0 && s.stretch > 0.0f) {
             const glm::vec3 headModel = glm::vec3(toModel * glm::vec4(owner.rendered, 1.0f));
             const glm::vec3 t = glm::vec3(glm::inverse(parentM) * glm::vec4(headModel, 1.0f));
             trs.t = glm::mix(trs.t, t, s.blend);
-            mm[b] = parentM * compose(trs);
+            mm[static_cast<size_t>(b)] = parentM * compose(trs);
         }
-        const glm::vec3 childLocal = c.bone >= 0 ? pose[c.bone].t : c.tipLocal;
-        const glm::vec3 head = glm::vec3(mm[b][3]);
-        const glm::vec3 dAnim = glm::vec3(mm[b] * glm::vec4(childLocal, 1.0f)) - head;
+        const glm::vec3 childLocal = c.bone >= 0 ? pose[static_cast<size_t>(c.bone)].t : c.tipLocal;
+        const glm::vec3 head = glm::vec3(mm[static_cast<size_t>(b)][3]);
+        const glm::vec3 dAnim = glm::vec3(mm[static_cast<size_t>(b)] * glm::vec4(childLocal, 1.0f)) - head;
         const glm::vec3 dSim = glm::vec3(toModel * glm::vec4(c.rendered, 1.0f)) - head;
         const glm::quat r = glm::slerp(glm::quat(1, 0, 0, 0), rotationBetween(dAnim, dSim), s.blend);
         const glm::quat parentRot = rotationOf(parentM);
@@ -295,7 +295,7 @@ void JiggleRig::apply(const ModelData& model, Pose& pose, const glm::mat4& toWor
                 trs.s = trs.s * sc;
             }
         }
-        mm[b] = parentM * compose(trs);
+        mm[static_cast<size_t>(b)] = parentM * compose(trs);
         // Children of this bone that aren't in the rig still need the new
         // parent: poseToModel() by the caller recomputes those.
     }
@@ -305,7 +305,7 @@ float JiggleRig::maxSwingDegrees() const {
     float most = 0.0f;
     for (const Point& p : m_points) {
         if (p.parent < 0) continue;
-        const Point& q = m_points[p.parent];
+        const Point& q = m_points[static_cast<size_t>(p.parent)];
         const glm::vec3 a = p.rendered - q.rendered, b = p.animNow - q.animNow;
         const float la = glm::length(a), lb = glm::length(b);
         if (la < 1e-6f || lb < 1e-6f) continue;
@@ -318,7 +318,7 @@ float JiggleRig::maxStretchNow() const {
     float most = 0.0f;
     for (const Point& p : m_points) {
         if (p.parent < 0 || p.restLength <= 1e-6f) continue;
-        most = std::max(most, std::abs(glm::length(p.rendered - m_points[p.parent].rendered) / p.restLength - 1.0f));
+        most = std::max(most, std::abs(glm::length(p.rendered - m_points[static_cast<size_t>(p.parent)].rendered) / p.restLength - 1.0f));
     }
     return most;
 }
@@ -334,12 +334,12 @@ int addJiggleBone(ModelData& model, int parent, const std::string& name, const g
     const glm::mat4 restNew = glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(rotationBetween(glm::vec3(0, 1, 0), ax));
     // Mesh geometry space -> model space at rest (the same for every bone
     // of a well-formed rig; the parent's is the one that matters here).
-    const glm::mat4 geomToModel = rest[parent] * model.bones[parent].inverseBind;
+    const glm::mat4 geomToModel = rest[static_cast<size_t>(parent)] * model.bones[static_cast<size_t>(parent)].inverseBind;
 
     ModelBone bone;
     bone.name = name;
     bone.parent = parent;
-    bone.localRest = glm::inverse(rest[parent]) * restNew;
+    bone.localRest = glm::inverse(rest[static_cast<size_t>(parent)]) * restNew;
     bone.inverseBind = glm::inverse(restNew) * geomToModel;
     model.bones.push_back(bone);
     const int index = static_cast<int>(model.bones.size()) - 1;
@@ -349,7 +349,7 @@ int addJiggleBone(ModelData& model, int parent, const std::string& name, const g
 
     // Which bones count as "this body part": the parent and its ancestors.
     std::vector<uint8_t> allowed(model.bones.size(), 0);
-    for (int b = parent; b >= 0; b = model.bones[b].parent) allowed[b] = 1;
+    for (int b = parent; b >= 0; b = model.bones[static_cast<size_t>(b)].parent) allowed[static_cast<size_t>(b)] = 1;
     const float r = std::max(radius, 1e-4f);
     for (ModelMesh& mesh : model.meshes) {
         if (!mesh.skinned) continue;
@@ -456,7 +456,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
     if (pelvis < 0 || thighL < 0 || thighR < 0) return out;
 
     std::vector<glm::mat4> rest = restModelTransforms(model);
-    auto at = [&](int b) { return glm::vec3(rest[b][3]); };
+    auto at = [&](int b) { return glm::vec3(rest[static_cast<size_t>(b)][3]); };
     const glm::vec3 fwd = modelForward(model);
     glm::vec3 left = at(thighL) - at(thighR);
     left.y = 0.0f;
@@ -475,11 +475,11 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
                 if (v.weights[i] > v.weights[d]) d = i;
             const int b = static_cast<int>(v.joints[d]);
             if (b < 0 || b >= static_cast<int>(model.bones.size())) continue;
-            skin.push_back({ glm::vec3(rest[b] * model.bones[b].inverseBind * glm::vec4(v.position, 1.0f)), b });
+            skin.push_back({ glm::vec3(rest[static_cast<size_t>(b)] * model.bones[static_cast<size_t>(b)].inverseBind * glm::vec4(v.position, 1.0f)), b });
         }
     }
     auto isUnder = [&](int b, int ancestor) {
-        for (; b >= 0; b = model.bones[b].parent)
+        for (; b >= 0; b = model.bones[static_cast<size_t>(b)].parent)
             if (b == ancestor) return true;
         return false;
     };
@@ -488,7 +488,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
         float best = -1e9f;
         bool ok = false;
         for (const SkinPoint& s : skin) {
-            const bool mine = s.bone == bone || (childrenToo && model.bones[s.bone].parent == bone) || (s.bone >= 0 && isUnder(bone, s.bone) && s.bone != 0);
+            const bool mine = s.bone == bone || (childrenToo && model.bones[static_cast<size_t>(s.bone)].parent == bone) || (s.bone >= 0 && isUnder(bone, s.bone) && s.bone != 0);
             if (!mine) continue;
             if (s.p.y < yMin || s.p.y > yMax) continue;
             const float side = glm::dot(s.p - at(pelvis), left) * sideSign;
@@ -616,7 +616,7 @@ JiggleSkin::JiggleSkin(const ModelData& model, std::vector<Zone> zones, const st
     for (size_t i = 0; i < m_zones.size() && i < modelPositions.size(); ++i) {
         Zone& z = m_zones[i];
         if (z.bone < 0 || z.bone >= static_cast<int>(rest.size())) continue;
-        z.local = glm::vec3(glm::inverse(rest[z.bone]) * glm::vec4(modelPositions[i], 1.0f));
+        z.local = glm::vec3(glm::inverse(rest[static_cast<size_t>(z.bone)]) * glm::vec4(modelPositions[i], 1.0f));
     }
     m_zones.erase(std::remove_if(m_zones.begin(), m_zones.end(), [&](const Zone& z) { return z.bone < 0 || z.bone >= static_cast<int>(rest.size()); }),
                   m_zones.end());
@@ -630,7 +630,7 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
     for (size_t i = 0; i < m_zones.size(); ++i) {
         State& s = m_state[i];
         s.animPrev = s.animNow;
-        s.animNow = glm::vec3(toWorld * mm[m_zones[i].bone] * glm::vec4(m_zones[i].local, 1.0f));
+        s.animNow = glm::vec3(toWorld * mm[static_cast<size_t>(m_zones[i].bone)] * glm::vec4(m_zones[i].local, 1.0f));
         if (!m_initialized || glm::length(s.animNow - s.animPrev) > 1.5f) {
             s.pos = s.prev = s.animPrev = s.animNow;
             s.offPrev = s.offCur = glm::vec3(0.0f);
@@ -640,7 +640,7 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
     const int steps = m_clock.advance(dt);
     const float h = m_clock.step();
     for (int k = 0; k < steps; ++k) {
-        const float t0 = static_cast<float>(k) / steps, t1 = static_cast<float>(k + 1) / steps;
+        const float t0 = static_cast<float>(k) / static_cast<float>(steps), t1 = static_cast<float>(k + 1) / static_cast<float>(steps);
         for (size_t i = 0; i < m_zones.size(); ++i) {
             const Zone& z = m_zones[i];
             const JiggleSettings& js = z.settings;
@@ -664,7 +664,7 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
     const float a = m_clock.alpha();
     for (size_t i = 0; i < m_zones.size(); ++i) {
         const State& s = m_state[i];
-        m_out[i].center = glm::vec3(mm[m_zones[i].bone] * glm::vec4(m_zones[i].local, 1.0f));
+        m_out[i].center = glm::vec3(mm[static_cast<size_t>(m_zones[i].bone)] * glm::vec4(m_zones[i].local, 1.0f));
         m_out[i].radius = m_zones[i].radius;
         m_out[i].offset = toModel * (glm::mix(s.offPrev, s.offCur, a) * m_zones[i].settings.blend);
     }
@@ -690,7 +690,7 @@ JellyBody::JellyBody(const Params& p) : m_p(p) { reset(); }
 void JellyBody::reset() {
     m_p.cells = glm::max(m_p.cells, glm::ivec3(1));
     const glm::ivec3 n = m_p.cells + 1;
-    const size_t count = static_cast<size_t>(n.x) * n.y * n.z;
+    const size_t count = static_cast<size_t>(n.x) * static_cast<size_t>(n.y) * static_cast<size_t>(n.z);
     m_rest.resize(count);
     m_pinned.assign(count, 0);
     for (int z = 0; z < n.z; ++z)
@@ -703,7 +703,7 @@ void JellyBody::reset() {
     m_x = m_prev = m_rest;
     m_goal.assign(count, glm::vec3(0.0f));
     m_goalW.assign(count, 0.0f);
-    m_cellRot.assign(static_cast<size_t>(m_p.cells.x) * m_p.cells.y * m_p.cells.z, glm::quat(1, 0, 0, 0));
+    m_cellRot.assign(static_cast<size_t>(m_p.cells.x) * static_cast<size_t>(m_p.cells.y) * static_cast<size_t>(m_p.cells.z), glm::quat(1, 0, 0, 0));
     m_particleMass = m_p.mass / static_cast<float>(count);
     m_accum = 0.0f;
 }
@@ -817,7 +817,7 @@ void JellyBody::substep(float h, std::vector<Ball>& balls) {
             const glm::vec3 f = (b.pos - m_p.min) / (m_p.max - m_p.min) * glm::vec3(c);
             if (f.x < 0.0f || f.z < 0.0f || f.x > static_cast<float>(c.x) || f.z > static_cast<float>(c.z)) continue;
             const int x0 = std::min(static_cast<int>(f.x), c.x - 1), z0 = std::min(static_cast<int>(f.z), c.z - 1);
-            const float tx = f.x - x0, tz = f.z - z0;
+            const float tx = f.x - static_cast<float>(x0), tz = f.z - static_cast<float>(z0);
             const size_t ids[4] = { id(x0, c.y, z0), id(x0 + 1, c.y, z0), id(x0, c.y, z0 + 1), id(x0 + 1, c.y, z0 + 1) };
             const float w[4] = { (1 - tx) * (1 - tz), tx * (1 - tz), (1 - tx) * tz, tx * tz };
             float top = 0.0f;
@@ -840,7 +840,7 @@ void JellyBody::substep(float h, std::vector<Ball>& balls) {
             for (int k = 0; k < 4; ++k)
                 if (!m_pinned[ids[k]]) m_x[ids[k]].y -= pen * (1.0f - share) * w[k] / std::max(w2, 1e-6f);
             // Rolling on jelly is sticky.
-            const glm::vec3 moved = b.pos - ballPrev[&b - balls.data()];
+            const glm::vec3 moved = b.pos - ballPrev[static_cast<size_t>(&b - balls.data())];
             b.pos.x -= moved.x * 0.02f;
             b.pos.z -= moved.z * 0.02f;
         }
@@ -914,8 +914,8 @@ void JellyBody::buildSurface(int res) {
     const float round = 0.18f * std::min({ size.x, size.y, size.z });
     const glm::vec3 inner = glm::max(size * 0.5f - glm::vec3(round), glm::vec3(0.0f));
     auto vertex = [&](const glm::vec3& cube, const glm::vec2& uv) {
-        const auto key = std::make_tuple(static_cast<int>(std::lround((cube.x + 1) * res)), static_cast<int>(std::lround((cube.y + 1) * res)),
-                                         static_cast<int>(std::lround((cube.z + 1) * res)));
+        const auto key = std::make_tuple(static_cast<int>(std::lround((cube.x + 1) * static_cast<float>(res))), static_cast<int>(std::lround((cube.y + 1) * static_cast<float>(res))),
+                                         static_cast<int>(std::lround((cube.z + 1) * static_cast<float>(res))));
         if (auto it = weld.find(key); it != weld.end()) return it->second;
         const glm::vec3 local = cube * (size * 0.5f);
         const glm::vec3 core = glm::clamp(local, -inner, inner);
@@ -934,16 +934,16 @@ void JellyBody::buildSurface(int res) {
         const float sgn = face % 2 ? -1.0f : 1.0f;
         const glm::vec3 n = axes[a] * sgn;
         const glm::vec3 u = axes[(a + 1) % 3], v = glm::cross(n, u);
-        std::vector<uint32_t> grid((res + 1) * (res + 1));
+        std::vector<uint32_t> grid(static_cast<size_t>((res + 1) * (res + 1)));
         for (int j = 0; j <= res; ++j)
             for (int i = 0; i <= res; ++i) {
-                const float fu = -1.0f + 2.0f * i / res, fv = -1.0f + 2.0f * j / res;
-                grid[j * (res + 1) + i] = vertex(n + u * fu + v * fv, glm::vec2(static_cast<float>(i) / res, static_cast<float>(j) / res));
+                const float fu = -1.0f + 2.0f * static_cast<float>(i) / static_cast<float>(res), fv = -1.0f + 2.0f * static_cast<float>(j) / static_cast<float>(res);
+                grid[static_cast<size_t>(j * (res + 1) + i)] = vertex(n + u * fu + v * fv, glm::vec2(static_cast<float>(i) / static_cast<float>(res), static_cast<float>(j) / static_cast<float>(res)));
             }
         for (int j = 0; j < res; ++j)
             for (int i = 0; i < res; ++i) {
-                const uint32_t i00 = grid[j * (res + 1) + i], i10 = grid[j * (res + 1) + i + 1];
-                const uint32_t i01 = grid[(j + 1) * (res + 1) + i], i11 = grid[(j + 1) * (res + 1) + i + 1];
+                const uint32_t i00 = grid[static_cast<size_t>(j * (res + 1) + i)], i10 = grid[static_cast<size_t>(j * (res + 1) + i + 1)];
+                const uint32_t i01 = grid[static_cast<size_t>((j + 1) * (res + 1) + i)], i11 = grid[static_cast<size_t>((j + 1) * (res + 1) + i + 1)];
                 // u x v = n: counter-clockwise seen from outside.
                 m_surfIdx.insert(m_surfIdx.end(), { i00, i10, i11, i00, i11, i01 });
             }
@@ -963,7 +963,7 @@ void JellyBody::deform() {
     const int cx = m_p.cells.x, cy = m_p.cells.y;
     for (size_t v = 0; v < m_embed.size(); ++v) {
         const Embed& e = m_embed[v];
-        const int x = static_cast<int>(e.cell % cx), y = static_cast<int>((e.cell / cx) % cy), z = static_cast<int>(e.cell / (cx * cy));
+        const int x = static_cast<int>(e.cell % static_cast<uint32_t>(cx)), y = static_cast<int>((e.cell / static_cast<uint32_t>(cx)) % static_cast<uint32_t>(cy)), z = static_cast<int>(e.cell / (static_cast<uint32_t>(cx * cy)));
         const glm::vec3 w = e.w;
         auto at = [&](int dx, int dy, int dz) { return m_x[id(x + dx, y + dy, z + dz)]; };
         const glm::vec3 x00 = glm::mix(at(0, 0, 0), at(1, 0, 0), w.x), x10 = glm::mix(at(0, 1, 0), at(1, 1, 0), w.x);

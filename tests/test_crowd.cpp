@@ -80,12 +80,12 @@ TEST(Crowd, AgentsCrossThroughTheGapWithoutPilingUp) {
             const glm::vec3 d = crowd.position(ids[a]) - crowd.position(ids[b]);
             const float dist = std::sqrt(d.x * d.x + d.z * d.z);
             if (dist < 0.25f)
-                std::printf("close: %zu (%.2f %.2f, arrived %d) %zu (%.2f %.2f, arrived %d)\n", a, crowd.position(ids[a]).x, crowd.position(ids[a]).z,
-                            crowd.arrived(ids[a]) ? 1 : 0, b, crowd.position(ids[b]).x, crowd.position(ids[b]).z, crowd.arrived(ids[b]) ? 1 : 0);
+                std::printf("close: %zu (%.2f %.2f, arrived %d) %zu (%.2f %.2f, arrived %d)\n", a, static_cast<double>(crowd.position(ids[a]).x), static_cast<double>(crowd.position(ids[a]).z),
+                            crowd.arrived(ids[a]) ? 1 : 0, b, static_cast<double>(crowd.position(ids[b]).x), static_cast<double>(crowd.position(ids[b]).z), crowd.arrived(ids[b]) ? 1 : 0);
             closest = std::min(closest, dist);
         }
     EXPECT_GT(closest, 0.25f) << "agents of radius 0.35 squeeze a little in a jam, never into each other";
-    std::printf("[ crowd    ] 200 agents: %.3f ms per update on average, worst %.3f ms; closest pair %.2f m\n", totalMs / steps, worstMs, closest);
+    std::printf("[ crowd    ] 200 agents: %.3f ms per update on average, worst %.3f ms; closest pair %.2f m\n", totalMs / steps, worstMs, static_cast<double>(closest));
     EXPECT_LT(totalMs / steps, 4.0) << "a debug build on a slow CI box still has room";
 }
 
@@ -103,6 +103,6 @@ TEST(Crowd, IdsVelocityAndRemoval) {
     crowd.remove(a);
     EXPECT_FALSE(crowd.alive(a));
     EXPECT_EQ(crowd.count(), 0u);
-    for (int i = 0; i < 4; ++i) EXPECT_NE(crowd.add(glm::vec3(-10.0f + i, 0.0f, 10.0f)), 0u);
+    for (int i = 0; i < 4; ++i) EXPECT_NE(crowd.add(glm::vec3(-10.0f + static_cast<float>(i), 0.0f, 10.0f)), 0u);
     EXPECT_EQ(crowd.add(glm::vec3(-5.0f, 0.0f, 10.0f)), 0u) << "full";
 }

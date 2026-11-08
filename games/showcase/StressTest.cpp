@@ -104,7 +104,7 @@ void ShowcaseModule::updateStressTest(float dt) {
     kke::RigidWorld& w = m_rigid->world();
     kke::FrameStats::Frame f;
     f.frameMs = frameMs;
-    f.gpuMs = m_app->renderer().lastGpuFrameTimeMs();
+    f.gpuMs = static_cast<double>(m_app->renderer().lastGpuFrameTimeMs());
     f.physicsMs = w.lastStepMs();
     f.bodies = static_cast<int>(w.bodyCount());
 #if KKE_ENABLE_FEMFX

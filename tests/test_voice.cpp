@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <memory>
 #include <random>
 #include <string>
@@ -44,7 +45,7 @@ TEST(JitterBuffer, WaitsForACushionThenPlaysInOrder) {
 
 TEST(JitterBuffer, ConcealsALostFrameWithTheNextOnesHelp) {
     JitterBuffer jb;
-    for (uint16_t s : { 1, 2, 4, 5 }) jb.push(s, frame(static_cast<uint8_t>(s)));
+    for (uint16_t s : std::initializer_list<uint16_t>{ 1, 2, 4, 5 }) jb.push(s, frame(static_cast<uint8_t>(s)));
     EXPECT_EQ(jb.pop().data[0], 1);
     EXPECT_EQ(jb.pop().data[0], 2);
     const auto lost = jb.pop();
@@ -64,7 +65,7 @@ TEST(JitterBuffer, ConcealsALostFrameWithTheNextOnesHelp) {
 
 TEST(JitterBuffer, SurvivesSequenceWrapAndNewSpurts) {
     JitterBuffer jb;
-    for (uint16_t s : { 65534, 65535, 0, 1 }) jb.push(s, frame(static_cast<uint8_t>(s & 0xFF)));
+    for (uint16_t s : std::initializer_list<uint16_t>{ 65534, 65535, 0, 1 }) jb.push(s, frame(static_cast<uint8_t>(s & 0xFF)));
     std::vector<uint8_t> got;
     for (int i = 0; i < 4; ++i) got.push_back(jb.pop().data[0]);
     EXPECT_EQ(got, (std::vector<uint8_t>{ 0xFE, 0xFF, 0, 1 }));
@@ -246,11 +247,34 @@ TEST(VoiceCodec, OpusRoundTripSoundsLikeTheInputAndConcealsLoss) {
             ASSERT_TRUE(dec.decode(frames[size_t(f)], out.data()));
         }
         if (f > 10)
-            for (float x : out) energy += double(x) * x;
+            for (float x : out) energy += double(x) * static_cast<double>(x);
     }
     const double rms = std::sqrt(energy / (39.0 * kFrameSamples));
     EXPECT_NEAR(rms, 0.4 / std::sqrt(2.0), 0.08); // the tone came through at about its level
     EXPECT_FALSE(dec.decode({ 0xFF, 0xFF, 0xFF }, out.data()) && false); // damaged input: no crash
+}
+
+// setBitrate reaches the encoder (it is set without Opus's OPUS_SET_*
+// macros): the same tone at 6 kbit/s takes far fewer bytes than at 64.
+TEST(VoiceCodec, TheBitrateChangesTheSizeOfAFrame) {
+    const auto bytesAt = [](int bps) {
+        VoiceEncoder enc;
+        enc.setBitrate(bps);
+        std::vector<float> in(kFrameSamples);
+        double phase = 0;
+        size_t total = 0;
+        for (int f = 0; f < 25; ++f) {
+            for (float& x : in) {
+                x = static_cast<float>(0.4 * std::sin(phase) + 0.1 * std::sin(phase * 7.3));
+                phase += 2.0 * 3.14159265 * 220.0 / kSampleRate;
+            }
+            total += enc.encode(in.data()).size();
+        }
+        return total;
+    };
+    const size_t low = bytesAt(6000), high = bytesAt(64000);
+    EXPECT_GT(low, 0u);
+    EXPECT_LT(low * 3, high) << low << " bytes at 6 kbit/s, " << high << " at 64";
 }
 
 // ---------------------------------------------------------------- the cleaner
@@ -258,7 +282,7 @@ TEST(VoiceCodec, OpusRoundTripSoundsLikeTheInputAndConcealsLoss) {
 namespace {
 double rmsDb(const float* x, size_t n) {
     double e = 0;
-    for (size_t i = 0; i < n; ++i) e += double(x[i]) * x[i];
+    for (size_t i = 0; i < n; ++i) e += double(x[i]) * static_cast<double>(x[i]);
     return 10.0 * std::log10(e / double(n) + 1e-20);
 }
 } // namespace

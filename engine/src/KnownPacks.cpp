@@ -1,5 +1,6 @@
 #include "kke/KnownPacks.h"
 #include "kke/AssetCatalog.h"
+#include "kke/Bytes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -115,7 +116,7 @@ std::string packKey(const std::string& nameOrFolder) {
     static const std::regex kVersion(R"([_ .-]?v[0-9]+([._][0-9]+)*$)", std::regex::icase);
     std::string base = std::regex_replace(packBaseName(nameOrFolder), kVersion, "");
     std::string key;
-    for (unsigned char c : base)
+    for (unsigned char c : kke::bytes(base))
         if (std::isalnum(c)) key += static_cast<char>(std::tolower(c));
     // "Pack" on the end is spelling, not a name: Synty sells "POLYGON -
     // Dungeon Pack" and it unzips as POLYGON_Dungeon (soucouyant), while

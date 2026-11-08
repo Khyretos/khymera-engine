@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
                 continue;
             }
             std::printf("%s -> %s (%zu objects, %.1f KB -> %.1f KB)\n", used.generic_string().c_str(), kkb.c_str(), scene.objects.size(),
-                        text.size() / 1024.0, bytes.size() / 1024.0);
+                        static_cast<double>(text.size()) / 1024.0, static_cast<double>(bytes.size()) / 1024.0);
             ++baked;
         } catch (const std::exception& e) {
             std::fprintf(stderr, "%s\n", e.what());

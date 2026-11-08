@@ -6,8 +6,8 @@ namespace kke {
 int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& desc) {
     // Slot 0 is the sun and 1 the mood's fill light: the mood and the clock set (and switch off) those every frame.
     for (int i = 2; i < Lighting::kMaxLights; ++i) {
-        if (lighting.lights[i].enabled || std::find_if(m_entries.begin(), m_entries.end(), [slot=i](const Entry& e){ return e.slot == slot; }) != m_entries.end()) continue;
-        Light& l = lighting.lights[i];
+        if (lighting.lights[static_cast<size_t>(i)].enabled || std::find_if(m_entries.begin(), m_entries.end(), [slot=i](const Entry& e){ return e.slot == slot; }) != m_entries.end()) continue;
+        Light& l = lighting.lights[static_cast<size_t>(i)];
         l = Light{};
         l.enabled = true;
         l.isDirectional = false;

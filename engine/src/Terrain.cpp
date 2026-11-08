@@ -705,7 +705,7 @@ namespace {
 float fbm(const GradientNoise& gn, const Terrain::Noise& noise, double x, double z, float feature, float* range) {
     const int octaves = std::clamp(noise.octaves, 1, 10);
     const float rough = std::clamp(noise.roughness, 0.05f, 0.95f);
-    double freq = 1.0 / feature;
+    double freq = 1.0 / static_cast<double>(feature);
     float amp = 1.0f, sum = 0.0f, total = 0.0f;
     for (int o = 0; o < octaves; ++o) {
         // Wrapped to the noise's 256-cell period first, so far from the origin the float keeps its precision.
@@ -727,7 +727,7 @@ float tileFeature(const Terrain::Noise& noise) { return noise.feature > 0.0f ? n
 float Terrain::tileNoiseHeight(const Noise& noise, int64_t gx, int64_t gz, float spacing) {
     const GradientNoise gn(noise.seed);
     float range = 1.0f;
-    const float sum = fbm(gn, noise, static_cast<double>(gx) * spacing, static_cast<double>(gz) * spacing, tileFeature(noise), &range);
+    const float sum = fbm(gn, noise, static_cast<double>(gx) * static_cast<double>(spacing), static_cast<double>(gz) * static_cast<double>(spacing), tileFeature(noise), &range);
     // Fixed scaling: plain noise is about -range..range, ridged 0..range (it is rarely near either end).
     const float t = noise.ridged ? sum / range : 0.5f + 0.5f * sum / range;
     return std::max(0.0f, noise.height) * t;
@@ -739,7 +739,7 @@ void Terrain::generateTile(const Noise& noise, int64_t x0, int64_t z0) {
     for (int z = 0; z < m_n; ++z)
         for (int x = 0; x < m_n; ++x) {
             float range = 1.0f;
-            const float sum = fbm(gn, noise, static_cast<double>(x0 + x) * s, static_cast<double>(z0 + z) * s, feature, &range);
+            const float sum = fbm(gn, noise, static_cast<double>(x0 + x) * static_cast<double>(s), static_cast<double>(z0 + z) * static_cast<double>(s), feature, &range);
             m_heights[size_t(z) * size_t(m_n) + size_t(x)] = height * (noise.ridged ? sum / range : 0.5f + 0.5f * sum / range);
         }
     m_tiled = true;

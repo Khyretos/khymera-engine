@@ -488,7 +488,7 @@ void VirtualTexture::invalidate(const glm::vec2& uvMin, const glm::vec2& uvMax) 
         const double perTexel = double(1u << s.page.mip) / texels;
         const double u0 = (double(s.page.x) * vt::kPage - vt::kBorder) * perTexel, v0 = (double(s.page.y) * vt::kPage - vt::kBorder) * perTexel;
         const double size = double(vt::kSlot) * perTexel;
-        if (u0 > uvMax.x || v0 > uvMax.y || u0 + size < uvMin.x || v0 + size < uvMin.y) continue;
+        if (u0 > static_cast<double>(uvMax.x) || v0 > static_cast<double>(uvMax.y) || u0 + size < static_cast<double>(uvMin.x) || v0 + size < static_cast<double>(uvMin.y)) continue;
         s.stale = true;
     }
 }

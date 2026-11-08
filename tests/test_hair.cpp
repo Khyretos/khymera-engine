@@ -577,7 +577,7 @@ TEST(Hair, VolumeKeepsStrandsApart) {
         return d / float(n);
     };
     const float none = spread(0.0f, 0.0f), full = spread(1.0f, 0.0f), both = spread(1.0f, 1.0f);
-    std::printf("tips' spread: %.3f m plain, %.3f m with volume, %.3f m with volume and cohesion\n", none, full, both);
+    std::printf("tips' spread: %.3f m plain, %.3f m with volume, %.3f m with volume and cohesion\n", static_cast<double>(none), static_cast<double>(full), static_cast<double>(both));
     EXPECT_GT(full, none * 1.05f) << "volume should spread the hair";
     EXPECT_GT(both, none);
 }

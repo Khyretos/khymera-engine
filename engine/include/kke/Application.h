@@ -144,10 +144,10 @@ struct Lighting {
         std::array<int, kMaxLights> slots{};
         int next = 0;
         for (int i = 0; i < kMaxLights; ++i) {
-            if (shadowsEnabled && lights[i].castsPointShadow() && next < static_cast<int>(ShadowMap::kMaxPointShadows)) {
-                slots[i] = next++;
+            if (shadowsEnabled && lights[static_cast<size_t>(i)].castsPointShadow() && next < static_cast<int>(ShadowMap::kMaxPointShadows)) {
+                slots[static_cast<size_t>(i)] = next++;
             } else {
-                slots[i] = -1;
+                slots[static_cast<size_t>(i)] = -1;
             }
         }
         return slots;

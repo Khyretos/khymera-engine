@@ -582,14 +582,14 @@ bool NetModule::stepPlayer(const net::InputFrame& in, float frameDt) {
     // must step the same dt. A press on a frame between ticks waits for the next.
     const float tickDt = 1.0f / static_cast<float>(std::max<uint16_t>(1, m_client->tickHz()));
     m_pendingUp = m_pendingUp || (in.buttons & net::kButtonUp) != 0;
-    m_tickClock += frameDt;
+    m_tickClock += static_cast<double>(frameDt);
     int ticks = 0;
-    while (m_tickClock >= tickDt && ticks < 15) {
+    while (m_tickClock >= static_cast<double>(tickDt) && ticks < 15) {
         net::InputFrame f = in;
         f.buttons = static_cast<uint8_t>((in.buttons & ~net::kButtonUp) | (m_pendingUp ? net::kButtonUp : 0));
         m_pendingUp = false;
         m_prediction->tick(f, tickDt);
-        m_tickClock -= tickDt;
+        m_tickClock -= static_cast<double>(tickDt);
         ++ticks;
     }
     if (ticks == 15) m_tickClock = 0.0; // a long stall: don't try to run it all
@@ -1108,7 +1108,7 @@ void NetModule::update(const UpdateContext& ctx) {
             m_visibility->update(t, players);
         }
         m_server->update(t);
-        runReplayedPlayers(ctx.dt);
+        runReplayedPlayers(static_cast<double>(ctx.dt));
         m_remote = m_server->players(t);
     } else if (m_client) {
         m_client->setProfile(playerName, playerCharacter); // ... and after joining
@@ -1360,7 +1360,7 @@ void NetModule::renderUi() {
         directoryUi();
     } else {
         if (ui::button(fa::RightFromBracket, m_role == Role::Host ? "Stop hosting" : "Leave", m_role == Role::Host ? "Stop the game for everyone." : "Leave the game.")) leave();
-        ImGui::Text("Up %.1f kbit/s, down %.1f kbit/s", m_upKbps, m_downKbps);
+        ImGui::Text("Up %.1f kbit/s, down %.1f kbit/s", static_cast<double>(m_upKbps), static_cast<double>(m_downKbps));
         for (const auto& [slot, g] : m_localGuests) {
             const uint8_t id = localPlayerId(slot);
             if (id) ImGui::Text("On this screen: %u %s", id, g.name.c_str());
@@ -1368,7 +1368,7 @@ void NetModule::renderUi() {
         }
         if (m_client) {
             const auto st = m_client->stats();
-            ImGui::Text("Host: RTT %.0f ms, loss %.1f%%", st.rttMs, st.lossPercent);
+            ImGui::Text("Host: RTT %.0f ms, loss %.1f%%", static_cast<double>(st.rttMs), static_cast<double>(st.lossPercent));
             if (m_client->inputReplay()) ImGui::Text("Input replay: %zu corrections", predictionCorrections());
         }
         if (ImGui::BeginTable("peers", 3, ImGuiTableFlags_SizingStretchProp)) {
@@ -1383,9 +1383,9 @@ void NetModule::renderUi() {
                 if (m_server) {
                     const auto st = m_server->stats(p.id);
                     ImGui::TableNextColumn();
-                    ImGui::Text("%.0f ms", st.rttMs);
+                    ImGui::Text("%.0f ms", static_cast<double>(st.rttMs));
                     ImGui::TableNextColumn();
-                    ImGui::Text("%.1f%%", st.lossPercent);
+                    ImGui::Text("%.1f%%", static_cast<double>(st.lossPercent));
                 } else {
                     ImGui::TableNextColumn();
                     ImGui::TextDisabled("-");

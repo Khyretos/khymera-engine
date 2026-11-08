@@ -317,8 +317,8 @@ TEST(MocapClean, SmoothingTakesTheJitterAndKeepsTheMotion) {
     ASSERT_EQ(out.size(), frames.size());
     double rawJitter = 0.0, cleanJitter = 0.0;
     for (size_t f = 10; f < 140; ++f) {
-        rawJitter += std::abs(frames[f][0].t.y - 1.0f);
-        cleanJitter += std::abs(out[f][0].t.y - 1.0f);
+        rawJitter += static_cast<double>(std::abs(frames[f][0].t.y - 1.0f));
+        cleanJitter += static_cast<double>(std::abs(out[f][0].t.y - 1.0f));
     }
     EXPECT_LT(cleanJitter, rawJitter * 0.5) << "the noise is much smaller";
     for (size_t f = 10; f < 140; ++f) {
@@ -500,7 +500,7 @@ struct Walker {
                     foot.z = plant + 0.015f + (kSpeed - 0.03f) * s;
                     foot.y += 0.12f * std::sin(3.14159265f * s0);
                 }
-                const glm::vec3 hip(p[0].t + p[legs[k].upper].t);
+                const glm::vec3 hip(p[0].t + p[static_cast<size_t>(legs[k].upper)].t);
                 solveTwoBone(model, p, legs[k], foot, hip + glm::vec3(0.0f, -0.4f, 0.5f));
             }
             frames.push_back(std::move(p));

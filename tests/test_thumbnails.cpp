@@ -156,8 +156,8 @@ TEST(Thumbnails, ToneMapsHdrPixelsToSrgbBytes) {
     std::vector<uint8_t> out(3 * 4, 7);
     thumbnailToDisplay(half.data(), 3, post, out.data());
     const int want[3][4] = { { 128, 128, 128, 255 }, { 207, 177, 116, 128 }, { 0, 0, 0, 0 } };
-    for (int p = 0; p < 3; ++p)
-        for (int c = 0; c < 4; ++c) EXPECT_NEAR(out[p * 4 + c], want[p][c], 1) << "pixel " << p << " channel " << c;
+    for (size_t p = 0; p < 3; ++p)
+        for (size_t c = 0; c < 4; ++c) EXPECT_NEAR(out[p * 4 + c], want[p][c], 1) << "pixel " << p << " channel " << c;
 }
 
 TEST(Thumbnails, ClampsAlpha) {

@@ -76,10 +76,10 @@ TEST(Human, TwoSidedSlidersPickTheirSide) {
     kke::Human h(pack());
     const auto weights = h.targetWeights(); // a copy: begin and end must come from one vector
     EXPECT_TRUE(std::none_of(weights.begin(), weights.end(),
-                             [&](auto tw) { return pack().targets()[tw.first].name.rfind("nose/", 0) == 0; }));
+                             [&](auto tw) { return pack().targets()[static_cast<size_t>(tw.first)].name.rfind("nose/", 0) == 0; }));
     auto weightOf = [&](const std::string& target) {
         for (auto [t, w] : h.targetWeights())
-            if (pack().targets()[t].name == target) return w;
+            if (pack().targets()[static_cast<size_t>(t)].name == target) return w;
         return 0.0f;
     };
     h.set("nose/nose-hump-decr|incr", 0.75f);
@@ -104,7 +104,7 @@ TEST(Human, MacroWeightsAddUp) {
     // combination: their weights share out 1 between them.
     float universal = 0.0f, ancestry = 0.0f;
     for (auto [t, w] : h.targetWeights()) {
-        const std::string& n = pack().targets()[t].name;
+        const std::string& n = pack().targets()[static_cast<size_t>(t)].name;
         if (n.rfind("macrodetails/universal-", 0) == 0) universal += w;
         if (n.rfind("macrodetails/a", 0) == 0 || n.rfind("macrodetails/caucasian", 0) == 0) ancestry += w;
     }
@@ -180,8 +180,9 @@ TEST(Human, BakeIsASkinnedModelWhoseRestPoseIsTheShape) {
     ASSERT_GE(head, 0);
     ASSERT_GE(neck, 0);
     const auto world = kke::computeRestPose(m);
-    EXPECT_GT(world[head][3].y, world[neck][3].y);
-    EXPECT_GT(world[head][3].y, m.boundsMin.y + 0.8f * (m.boundsMax.y - m.boundsMin.y));
+    const glm::mat4& headAt = world[static_cast<size_t>(head)];
+    EXPECT_GT(headAt[3].y, world[static_cast<size_t>(neck)][3].y);
+    EXPECT_GT(headAt[3].y, m.boundsMin.y + 0.8f * (m.boundsMax.y - m.boundsMin.y));
 }
 
 TEST(Human, ReshapeMatchesAFreshBake) {

@@ -26,13 +26,13 @@ namespace {
 
 std::string fmt2(float v) {
     char b[32];
-    std::snprintf(b, sizeof(b), "%+.2f", v);
+    std::snprintf(b, sizeof(b), "%+.2f", static_cast<double>(v));
     return b;
 }
 
 std::string pct(float v) {
     char b[32];
-    std::snprintf(b, sizeof(b), "%.1f%%", v);
+    std::snprintf(b, sizeof(b), "%.1f%%", static_cast<double>(v));
     return b;
 }
 
@@ -56,7 +56,7 @@ std::string triggerLabel(const Binding& b) {
     switch (b.trigger) {
     case Trigger::Press: return "press";
     case Trigger::Release: return "release";
-    case Trigger::Hold: std::snprintf(buf, sizeof(buf), "hold %.2fs", b.holdTime); return buf;
+    case Trigger::Hold: std::snprintf(buf, sizeof(buf), "hold %.2fs", static_cast<double>(b.holdTime)); return buf;
     case Trigger::Tap: return "tap";
     case Trigger::DoubleTap: return "double tap";
     case Trigger::Continuous: return "while held";
@@ -404,33 +404,33 @@ void InputScreen::refreshLive() {
     }
     if (d->kind == kke::InputDevices::Kind::Mouse) {
         static const char* names[] = { "", "Left", "Middle", "Right", "Back", "Forward" };
-        for (int b = 1; b <= 5; ++b) m_buttons.push_back({ names[b], d->mouseButtons[b] != 0 });
+        for (int b = 1; b <= 5; ++b) m_buttons.push_back({ names[b], d->mouseButtons[static_cast<size_t>(b)] != 0 });
         return;
     }
     if (d->gamepad) {
         for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
             if (SDL_GamepadHasButton(d->gamepad, static_cast<SDL_GamepadButton>(b)))
-                m_padButtons.push_back({ kPadButtonShort[b], d->padButtons[b] != 0 });
+                m_padButtons.push_back({ kPadButtonShort[b], d->padButtons[static_cast<size_t>(b)] != 0 });
         static const char* an[] = { "Left X", "Left Y", "Right X", "Right Y", "LT", "RT" };
         for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
-            if (SDL_GamepadHasAxis(d->gamepad, static_cast<SDL_GamepadAxis>(a))) m_axes.push_back(axisView(an[a], d->padAxes[a], a < 4));
+            if (SDL_GamepadHasAxis(d->gamepad, static_cast<SDL_GamepadAxis>(a))) m_axes.push_back(axisView(an[a], d->padAxes[static_cast<size_t>(a)], a < 4));
     }
-    for (int b = 0; b < d->numButtons; ++b) m_buttons.push_back({ std::to_string(b + 1), d->buttons[b] != 0 });
-    for (int a = 0; a < d->numAxes; ++a) m_axes.push_back(axisView("Raw axis " + std::to_string(a + 1), d->axes[a]));
+    for (int b = 0; b < d->numButtons; ++b) m_buttons.push_back({ std::to_string(b + 1), d->buttons[static_cast<size_t>(b)] != 0 });
+    for (int a = 0; a < d->numAxes; ++a) m_axes.push_back(axisView("Raw axis " + std::to_string(a + 1), d->axes[static_cast<size_t>(a)]));
     static const char* hd[] = { "Up", "Right", "Down", "Left" };
     static const uint8_t bits[] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
     for (int h = 0; h < d->numHats; ++h)
-        for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], (d->hats[h] & bits[k]) != 0 });
+        for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], (d->hats[static_cast<size_t>(h)] & bits[k]) != 0 });
     char buf[200];
     if (d->hasGyro || d->hasAccel) {
-        std::snprintf(buf, sizeof(buf), "Gyro (deg/s)  pitch %+7.1f  yaw %+7.1f  roll %+7.1f      Accel (m/s2)  %+5.2f %+5.2f %+5.2f", d->gyro.x, d->gyro.y,
-                      d->gyro.z, d->accel.x, d->accel.y, d->accel.z);
+        std::snprintf(buf, sizeof(buf), "Gyro (deg/s)  pitch %+7.1f  yaw %+7.1f  roll %+7.1f      Accel (m/s2)  %+5.2f %+5.2f %+5.2f", static_cast<double>(d->gyro.x), static_cast<double>(d->gyro.y),
+                      static_cast<double>(d->gyro.z), static_cast<double>(d->accel.x), static_cast<double>(d->accel.y), static_cast<double>(d->accel.z));
         m_sensors = buf;
     }
     for (size_t t = 0; t < d->touch.size(); ++t)
         for (size_t f = 0; f < d->touch[t].size(); ++f)
             if (d->touch[t][f].down) {
-                std::snprintf(buf, sizeof(buf), "Pad %zu finger %zu: %.2f, %.2f  ", t + 1, f + 1, d->touch[t][f].x, d->touch[t][f].y);
+                std::snprintf(buf, sizeof(buf), "Pad %zu finger %zu: %.2f, %.2f  ", t + 1, f + 1, static_cast<double>(d->touch[t][f].x), static_cast<double>(d->touch[t][f].y));
                 m_touch += buf;
             }
 }

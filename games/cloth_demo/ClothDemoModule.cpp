@@ -871,9 +871,9 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             glm::vec3 cen(0); float lo = 9, spread = 0; for (auto& x : q) { cen += x; lo = std::min(lo, x.y); }
             cen /= float(q.size()); for (auto& x : q) spread = std::max(spread, glm::length(x - cen));
             const glm::vec3 l = glm::vec3(glm::inverse(m_runner->torso) * glm::vec4(cen, 1));
-            char b[160]; std::snprintf(b, sizeof b, " CEN %.2f %.2f %.2f lo %.2f spread %.2f", l.x, l.y, l.z, lo, spread); line += b;
+            char b[160]; std::snprintf(b, sizeof b, " CEN %.2f %.2f %.2f lo %.2f spread %.2f", static_cast<double>(l.x), static_cast<double>(l.y), static_cast<double>(l.z), static_cast<double>(lo), static_cast<double>(spread)); line += b;
         }
-        std::fprintf(stderr, "T %.3f ang %.2f%s\n", m_sceneTime, m_runner->angle, line.c_str());
+        std::fprintf(stderr, "T %.3f ang %.2f%s\n", static_cast<double>(m_sceneTime), static_cast<double>(m_runner->angle), line.c_str());
     }
     m_stepMs = m_stepMs * 0.95 + m_world->lastStepMs() * 0.05;
     m_protectMs = m_protectMs * 0.95 + m_world->lastClothMs() * 0.05;

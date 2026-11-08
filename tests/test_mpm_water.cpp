@@ -315,7 +315,7 @@ glm::vec3 extentOf(const kke::MpmWater& w, bool solidOnly) {
 
 float enthalpy(const kke::MpmWater& w) { // temperature plus latent heat taken in, summed
     double sum = 0.0;
-    for (size_t i = 0; i < w.size(); ++i) sum += w.temperatures()[i] + w.params().latentHeat * w.meltFractions()[i];
+    for (size_t i = 0; i < w.size(); ++i) sum += static_cast<double>(w.temperatures()[i] + w.params().latentHeat * w.meltFractions()[i]);
     return float(sum / double(w.size()));
 }
 
@@ -344,7 +344,7 @@ TEST(MpmWater, AnIceCubeKeepsItsShape) {
     for (size_t i = 0; i < n; ++i) {
         const size_t j = (i * 37 + 11) % n;
         const float d0 = glm::length(start[i] - start[j]);
-        if (d0 > 0.02f) change += std::fabs(glm::length(w.positions()[i] - w.positions()[j]) - d0) / d0;
+        if (d0 > 0.02f) change += static_cast<double>(std::fabs(glm::length(w.positions()[i] - w.positions()[j]) - d0) / d0);
     }
     EXPECT_LT(change / double(n), 0.08);
     float lowest = 1.0f;
@@ -375,7 +375,7 @@ TEST(MpmWater, IceMeltsInWarmWaterAndCoolsIt) {
     const float h0 = enthalpy(w);
     auto meanOf = [&](const std::vector<float>& v, size_t from, size_t to) {
         double sum = 0.0;
-        for (size_t i = from; i < to; ++i) sum += v[i];
+        for (size_t i = from; i < to; ++i) sum += static_cast<double>(v[i]);
         return float(sum / double(to - from));
     };
     run(w, 1.0f);

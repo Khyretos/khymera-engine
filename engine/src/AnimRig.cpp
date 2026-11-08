@@ -52,7 +52,7 @@ glm::quat rotationBetween(glm::vec3 from, glm::vec3 to) {
 // Turns bone `b` by the model-space rotation `worldDelta`, keeping the
 // pose local (the change is re-expressed in the bone's own space).
 void rotateInModel(Pose& pose, int b, const glm::quat& boneWorld, const glm::quat& worldDelta) {
-    pose[b].r = glm::normalize(pose[b].r * (glm::inverse(boneWorld) * worldDelta * boneWorld));
+    pose[static_cast<size_t>(b)].r = glm::normalize(pose[static_cast<size_t>(b)].r * (glm::inverse(boneWorld) * worldDelta * boneWorld));
 }
 
 float acosClamped(float x) { return std::acos(glm::clamp(x, -1.0f, 1.0f)); }
@@ -63,7 +63,7 @@ std::vector<glm::mat4> poseToModel(const ModelData& model, const Pose& pose) {
     std::vector<glm::mat4> world(model.bones.size());
     for (size_t b = 0; b < model.bones.size() && b < pose.size(); ++b) {
         const int p = model.bones[b].parent;
-        world[b] = p >= 0 ? world[p] * compose(pose[b]) : compose(pose[b]);
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * compose(pose[b]) : compose(pose[b]);
     }
     return world;
 }
@@ -85,9 +85,9 @@ void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain,
                   float weight) {
     if (!chain.valid() || weight <= 0.0f) return;
     std::vector<glm::mat4> world = poseToModel(model, pose);
-    const glm::vec3 a = positionOf(world[chain.upper]);
-    const glm::vec3 b = positionOf(world[chain.lower]);
-    const glm::vec3 c = positionOf(world[chain.end]);
+    const glm::vec3 a = positionOf(world[static_cast<size_t>(chain.upper)]);
+    const glm::vec3 b = positionOf(world[static_cast<size_t>(chain.lower)]);
+    const glm::vec3 c = positionOf(world[static_cast<size_t>(chain.end)]);
     const glm::vec3 t = glm::mix(c, targetIn, glm::clamp(weight, 0.0f, 1.0f));
     const float lab = glm::length(b - a), lcb = glm::length(c - b);
     if (lab < 1e-5f || lcb < 1e-5f) return;
@@ -105,16 +105,16 @@ void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain,
     if (glm::length(axis) > 1e-6f) {
         axis = glm::normalize(axis);
         // Positive angles bend toward the pole side.
-        const glm::quat upperWorld = rotationOf(world[chain.upper]);
-        const glm::quat lowerWorld = rotationOf(world[chain.lower]);
+        const glm::quat upperWorld = rotationOf(world[static_cast<size_t>(chain.upper)]);
+        const glm::quat lowerWorld = rotationOf(world[static_cast<size_t>(chain.lower)]);
         rotateInModel(pose, chain.upper, upperWorld, glm::angleAxis(acAb1 - acAb0, axis));
         rotateInModel(pose, chain.lower, lowerWorld, glm::angleAxis(baBc1 - baBc0, axis));
     }
 
     // 2. Swing the whole chain so its end points at the target.
     world = poseToModel(model, pose);
-    const glm::vec3 c2 = positionOf(world[chain.end]);
-    rotateInModel(pose, chain.upper, rotationOf(world[chain.upper]), rotationBetween(c2 - a, t - a));
+    const glm::vec3 c2 = positionOf(world[static_cast<size_t>(chain.end)]);
+    rotateInModel(pose, chain.upper, rotationOf(world[static_cast<size_t>(chain.upper)]), rotationBetween(c2 - a, t - a));
 }
 
 // ---------------------------------------------------------------------
@@ -170,15 +170,15 @@ HumanArm makeHumanArm(const ModelData& model, const TwoBoneChain& chain, const T
     }
     std::vector<glm::mat4> world(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b)
-        world[b] = model.bones[b].parent >= 0 ? world[model.bones[b].parent] * model.bones[b].localRest : model.bones[b].localRest;
+        world[b] = model.bones[b].parent >= 0 ? world[static_cast<size_t>(model.bones[b].parent)] * model.bones[b].localRest : model.bones[b].localRest;
     const glm::vec3 up(0, 1, 0), leftDir = glm::cross(up, arm.forward);
-    const glm::vec3 s = positionOf(world[chain.upper]), e = positionOf(world[chain.lower]), h = positionOf(world[chain.end]);
-    arm.left = arm.otherShoulder >= 0 ? glm::dot(s - positionOf(world[arm.otherShoulder]), leftDir) > 0.0f : glm::dot(s, leftDir) > 0.0f;
+    const glm::vec3 s = positionOf(world[static_cast<size_t>(chain.upper)]), e = positionOf(world[static_cast<size_t>(chain.lower)]), h = positionOf(world[static_cast<size_t>(chain.end)]);
+    arm.left = arm.otherShoulder >= 0 ? glm::dot(s - positionOf(world[static_cast<size_t>(arm.otherShoulder)]), leftDir) > 0.0f : glm::dot(s, leftDir) > 0.0f;
     // The elbow's hinge: bending turns the forearm toward the front, so
     // the axis is the bone's direction crossed with forward (at rest a
     // person's arms hang or stretch out sideways: the axis is well defined).
     auto local = [&](int bone, const glm::vec3& dir, glm::vec3& axis, glm::vec3& hinge) {
-        const glm::quat inv = glm::inverse(rotationOf(world[bone]));
+        const glm::quat inv = glm::inverse(rotationOf(world[static_cast<size_t>(bone)]));
         glm::vec3 hw = glm::cross(glm::normalize(dir), arm.forward);
         if (glm::length(hw) < 1e-4f) hw = glm::cross(glm::normalize(dir), up);
         axis = glm::normalize(inv * dir);
@@ -203,17 +203,17 @@ struct ArmPlan {
 ArmPlan planHumanArm(const std::vector<glm::mat4>& world, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits) {
     ArmPlan p;
     const TwoBoneChain& c = arm.chain;
-    glm::vec3 S = positionOf(world[c.upper]);
-    const glm::vec3 handNow = positionOf(world[c.end]);
+    glm::vec3 S = positionOf(world[static_cast<size_t>(c.upper)]);
+    const glm::vec3 handNow = positionOf(world[static_cast<size_t>(c.end)]);
     const float w = glm::clamp(goal.weight, 0.0f, 1.0f);
-    const float lab = glm::length(positionOf(world[c.lower]) - S), lcb = glm::length(handNow - positionOf(world[c.lower]));
+    const float lab = glm::length(positionOf(world[static_cast<size_t>(c.lower)]) - S), lcb = glm::length(handNow - positionOf(world[static_cast<size_t>(c.lower)]));
     if (lab < 1e-5f || lcb < 1e-5f) return p;
 
     // The chest's frame: out along the shoulders' line (a turned torso
     // turns it), up, forward.
     const glm::vec3 up(0, 1, 0);
     glm::vec3 outDir;
-    if (arm.otherShoulder < 0 || !across(S - positionOf(world[arm.otherShoulder]), up, outDir)) {
+    if (arm.otherShoulder < 0 || !across(S - positionOf(world[static_cast<size_t>(arm.otherShoulder)]), up, outDir)) {
         const glm::vec3 leftDir = glm::normalize(glm::cross(up, arm.forward));
         outDir = arm.left ? leftDir : -leftDir;
     }
@@ -306,9 +306,9 @@ ArmPoints humanArmPoints(const std::vector<glm::mat4>& world, const HumanArm& ar
     ArmPoints out;
     if (!arm.valid()) return out;
     const TwoBoneChain& c = arm.chain;
-    out.shoulder = positionOf(world[c.upper]);
-    out.elbow = positionOf(world[c.lower]);
-    out.hand = positionOf(world[c.end]);
+    out.shoulder = positionOf(world[static_cast<size_t>(c.upper)]);
+    out.elbow = positionOf(world[static_cast<size_t>(c.lower)]);
+    out.hand = positionOf(world[static_cast<size_t>(c.end)]);
     if (goal.weight <= 0.0f) return out;
     const ArmPlan p = planHumanArm(world, arm, goal, limits);
     if (!p.ok) return out;
@@ -324,8 +324,8 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     const TwoBoneChain& c = arm.chain;
     if (!arm.valid()) return out;
     std::vector<glm::mat4> world = poseToModel(model, pose);
-    out.hand = positionOf(world[c.end]);
-    out.handRotation = rotationOf(world[c.end]);
+    out.hand = positionOf(world[static_cast<size_t>(c.end)]);
+    out.handRotation = rotationOf(world[static_cast<size_t>(c.end)]);
     const float w = glm::clamp(goal.weight, 0.0f, 1.0f);
     if (w <= 0.0f) return out;
     const ArmPlan plan = planHumanArm(world, arm, goal, limits);
@@ -373,8 +373,8 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     pose[static_cast<size_t>(c.lower)].r = glm::normalize(lowerLocal);
     pose[static_cast<size_t>(c.end)].r = glm::normalize(handLocal);
     world = poseToModel(model, pose);
-    out.hand = positionOf(world[c.end]);
-    out.handRotation = rotationOf(world[c.end]);
+    out.hand = positionOf(world[static_cast<size_t>(c.end)]);
+    out.handRotation = rotationOf(world[static_cast<size_t>(c.end)]);
     return out;
 }
 
@@ -431,7 +431,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     float soleAbove[2] = { 0.0f, 0.0f }; // how high the animated sole is off its floor
     bool found[2] = { false, false };
     for (int i = 0; i < 2; ++i) {
-        feet[i] = positionOf(world[legs[i]->end]);
+        feet[i] = positionOf(world[static_cast<size_t>(legs[i]->end)]);
         const glm::vec3 ball = m_ball[i] >= 0 ? positionOf(world[static_cast<size_t>(m_ball[i])]) : feet[i];
         soleAbove[i] = std::max(0.0f, std::min(feet[i].y - m_ankleRest[i], ball.y - m_ballRest[i]));
         if (weight <= 0.0f || !ground) continue;
@@ -484,20 +484,20 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     if (level && std::abs(m_pelvisOffset) < 1e-5f && std::abs(m_footOffset[0]) < 1e-5f && std::abs(m_footOffset[1]) < 1e-5f) return;
 
     // Lower the pelvis (in its parent's space).
-    const int parent = model.bones[m_pelvis].parent;
-    const glm::mat4 parentWorld = parent >= 0 ? world[parent] : glm::mat4(1.0f);
-    const glm::vec3 pelvisPos = positionOf(world[m_pelvis]) + glm::vec3(0.0f, m_pelvisOffset, 0.0f);
-    pose[m_pelvis].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(pelvisPos, 1.0f));
+    const int parent = model.bones[static_cast<size_t>(m_pelvis)].parent;
+    const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
+    const glm::vec3 pelvisPos = positionOf(world[static_cast<size_t>(m_pelvis)]) + glm::vec3(0.0f, m_pelvisOffset, 0.0f);
+    pose[static_cast<size_t>(m_pelvis)].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(pelvisPos, 1.0f));
 
     // Then each leg reaches its foot's ground.
     const std::vector<glm::mat4> lowered = poseToModel(model, pose);
     for (int i = 0; i < 2; ++i) {
-        const glm::vec3 hip = positionOf(lowered[legs[i]->upper]);
-        const glm::vec3 knee = positionOf(lowered[legs[i]->lower]);
+        const glm::vec3 hip = positionOf(lowered[static_cast<size_t>(legs[i]->upper)]);
+        const glm::vec3 knee = positionOf(lowered[static_cast<size_t>(legs[i]->lower)]);
         const glm::vec3 target = feet[i] + glm::vec3(0.0f, m_footOffset[i], 0.0f);
         // Keep the knee bending the way the animation bends it; a
         // straight leg bends forward.
-        glm::vec3 bend = knee - (hip + positionOf(lowered[legs[i]->end])) * 0.5f;
+        glm::vec3 bend = knee - (hip + positionOf(lowered[static_cast<size_t>(legs[i]->end)])) * 0.5f;
         if (glm::length(bend) < 1e-3f) bend = glm::vec3(0.0f, 0.0f, 1.0f);
         solveTwoBone(model, pose, *legs[i], target, knee + glm::normalize(bend) * 0.5f);
     }
@@ -509,11 +509,11 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     // toes down into it.
     const std::vector<glm::mat4> solved = poseToModel(model, pose);
     for (int i = 0; i < 2; ++i) {
-        const int foot = legs[i]->end, parentBone = model.bones[foot].parent;
+        const int foot = legs[i]->end, parentBone = model.bones[static_cast<size_t>(foot)].parent;
         const glm::quat tilt = rotationBetween(up, m_footNormal[i]);
-        const glm::quat footModel = tilt * rotationOf(world[foot]);
-        const glm::quat parentModel = parentBone >= 0 ? rotationOf(solved[parentBone]) : glm::quat(1, 0, 0, 0);
-        pose[foot].r = glm::normalize(glm::inverse(parentModel) * footModel);
+        const glm::quat footModel = tilt * rotationOf(world[static_cast<size_t>(foot)]);
+        const glm::quat parentModel = parentBone >= 0 ? rotationOf(solved[static_cast<size_t>(parentBone)]) : glm::quat(1, 0, 0, 0);
+        pose[static_cast<size_t>(foot)].r = glm::normalize(glm::inverse(parentModel) * footModel);
     }
 }
 
@@ -758,7 +758,7 @@ std::string canonicalBoneName(const std::string& name) {
 glm::vec3 modelForward(const ModelData& model) {
     std::vector<glm::mat4> world(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b)
-        world[b] = model.bones[b].parent >= 0 ? world[model.bones[b].parent] * model.bones[b].localRest : model.bones[b].localRest;
+        world[b] = model.bones[b].parent >= 0 ? world[static_cast<size_t>(model.bones[b].parent)] * model.bones[b].localRest : model.bones[b].localRest;
     auto find = [&](const char* name) {
         for (size_t i = 0; i < model.bones.size(); ++i)
             if (canonicalBoneName(model.bones[i].name) == name) return static_cast<int>(i);
@@ -767,7 +767,7 @@ glm::vec3 modelForward(const ModelData& model) {
     for (auto [l, r] : { std::pair{ "thigh_l", "thigh_r" }, std::pair{ "upperarm_l", "upperarm_r" } }) {
         const int li = find(l), ri = find(r);
         if (li < 0 || ri < 0) continue;
-        glm::vec3 left = positionOf(world[li]) - positionOf(world[ri]);
+        glm::vec3 left = positionOf(world[static_cast<size_t>(li)]) - positionOf(world[static_cast<size_t>(ri)]);
         left.y = 0.0f;
         if (glm::length(left) < 1e-4f) continue;
         // Facing +Z, a character's left is +X (Y up, right-handed).
@@ -829,7 +829,7 @@ PoseRetarget::PoseRetarget(const ModelData& source, const ModelData& target, con
     auto restWorld = [](const ModelData& m) {
         std::vector<glm::mat4> w(m.bones.size());
         for (size_t b = 0; b < m.bones.size(); ++b)
-            w[b] = m.bones[b].parent >= 0 ? w[m.bones[b].parent] * m.bones[b].localRest : m.bones[b].localRest;
+            w[b] = m.bones[b].parent >= 0 ? w[static_cast<size_t>(m.bones[b].parent)] * m.bones[b].localRest : m.bones[b].localRest;
         return w;
     };
     const std::vector<glm::mat4> srcRest = restWorld(source);

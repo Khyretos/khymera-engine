@@ -124,7 +124,7 @@ std::vector<uint8_t> greyImage(const uint8_t* rgba, int w, int h, int channel) {
     const std::string header = "P5\n" + std::to_string(w) + " " + std::to_string(h) + "\n255\n";
     std::vector<uint8_t> out(header.begin(), header.end());
     out.reserve(out.size() + static_cast<size_t>(w) * static_cast<size_t>(h));
-    for (size_t i = 0, n = static_cast<size_t>(w) * static_cast<size_t>(h); i < n; ++i) out.push_back(rgba[i * 4 + channel]);
+    for (size_t i = 0, n = static_cast<size_t>(w) * static_cast<size_t>(h); i < n; ++i) out.push_back(rgba[i * 4 + static_cast<size_t>(channel)]);
     return out;
 }
 

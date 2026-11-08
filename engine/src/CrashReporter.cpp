@@ -582,7 +582,7 @@ bool install(const Options& options) {
     struct sigaction action{};
     action.sa_sigaction = onSignal;
     sigemptyset(&action.sa_mask);
-    action.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESETHAND;
+    action.sa_flags = static_cast<int>(SA_SIGINFO | SA_ONSTACK | SA_RESETHAND);
     for (int sig : kSignals) sigaction(sig, &action, &g_old[sig]);
     g_oldTerminate = std::set_terminate(onTerminate);
     g_installed = true;

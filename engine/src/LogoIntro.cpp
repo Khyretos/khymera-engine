@@ -176,15 +176,15 @@ void LogoIntro::buildTitleTexture() {
         for (const char* c = lines[l].text; *c; ++c) {
             int advance = 0, lsb = 0;
             stbtt_GetCodepointHMetrics(&info, *c, &advance, &lsb);
-            x += advance * scale + lines[l].tracking * lines[l].pixelHeight;
-            if (c[1]) x += stbtt_GetCodepointKernAdvance(&info, c[0], c[1]) * scale;
+            x += static_cast<float>(advance) * scale + lines[l].tracking * lines[l].pixelHeight;
+            if (c[1]) x += static_cast<float>(stbtt_GetCodepointKernAdvance(&info, c[0], c[1])) * scale;
         }
         widths[l] = static_cast<int>(std::ceil(x - lines[l].tracking * lines[l].pixelHeight));
         heights[l] = static_cast<int>(std::ceil(lines[l].pixelHeight));
     }
     const int width = std::max(widths[0], widths[1]) + 2 * pad;
     const int height = heights[0] + gap + heights[1] + 2 * pad;
-    std::vector<uint8_t> rgba(static_cast<size_t>(width) * height * 4, 0);
+    std::vector<uint8_t> rgba(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0);
     for (size_t i = 0; i < rgba.size(); i += 4) rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
 
     int top = pad;
@@ -195,8 +195,8 @@ void LogoIntro::buildTitleTexture() {
         // Caps only: centre the cap height in the line box.
         int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
         stbtt_GetCodepointBox(&info, 'H', &x0, &y0, &x1, &y1);
-        const float capHeight = y1 * scale;
-        const float baseline = top + (heights[l] + capHeight) * 0.5f;
+        const float capHeight = static_cast<float>(y1) * scale;
+        const float baseline = static_cast<float>(top) + (static_cast<float>(heights[l]) + capHeight) * 0.5f;
         float x = static_cast<float>(pad + (width - 2 * pad - widths[l]) / 2);
         for (const char* c = lines[l].text; *c; ++c) {
             int advance = 0, lsb = 0;
@@ -205,23 +205,23 @@ void LogoIntro::buildTitleTexture() {
             stbtt_GetCodepointBitmapBox(&info, *c, scale, scale, &bx0, &by0, &bx1, &by1);
             const int gw = bx1 - bx0, gh = by1 - by0;
             if (gw > 0 && gh > 0) {
-                std::vector<unsigned char> glyph(static_cast<size_t>(gw) * gh);
+                std::vector<unsigned char> glyph(static_cast<size_t>(gw) * static_cast<size_t>(gh));
                 stbtt_MakeCodepointBitmap(&info, glyph.data(), gw, gh, gw, scale, scale, *c);
                 const int ox = static_cast<int>(std::lround(x)) + bx0, oy = static_cast<int>(std::lround(baseline)) + by0;
                 for (int gy = 0; gy < gh; ++gy)
                     for (int gx = 0; gx < gw; ++gx) {
                         const int px = ox + gx, py = oy + gy;
                         if (px < 0 || py < 0 || px >= width || py >= height) continue;
-                        uint8_t& a = rgba[(static_cast<size_t>(py) * width + px) * 4 + 3];
-                        a = std::max(a, glyph[static_cast<size_t>(gy) * gw + gx]);
+                        uint8_t& a = rgba[(static_cast<size_t>(py) * static_cast<size_t>(width) + static_cast<size_t>(px)) * 4 + 3];
+                        a = std::max(a, glyph[static_cast<size_t>(gy) * static_cast<size_t>(gw) + static_cast<size_t>(gx)]);
                     }
             }
-            x += advance * scale + lines[l].tracking * lines[l].pixelHeight;
-            if (c[1]) x += stbtt_GetCodepointKernAdvance(&info, c[0], c[1]) * scale;
+            x += static_cast<float>(advance) * scale + lines[l].tracking * lines[l].pixelHeight;
+            if (c[1]) x += static_cast<float>(stbtt_GetCodepointKernAdvance(&info, c[0], c[1])) * scale;
         }
         top += heights[l] + gap;
     }
-    m_titleSplit = (pad + heights[0] + gap * 0.5f) / static_cast<float>(height);
+    m_titleSplit = (static_cast<float>(pad + heights[0]) + gap * 0.5f) / static_cast<float>(height);
     m_titleSize = { static_cast<float>(width), static_cast<float>(height) };
     m_titleTexture = std::make_unique<Texture>(m_app.device(), rgba.data(), static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 }

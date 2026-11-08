@@ -28,6 +28,15 @@ TEST(EditorUi, StatusAndKindColoursAreDistinct) {
             EXPECT_NE(ui::colour(ui::Colour(a)), ui::colour(ui::Colour(b))) << a << " and " << b;
 }
 
+// ui::rgba packs as ImGui does (IM_COL32), checked against ImGui's own
+// converter rather than the macro, which has C casts in it.
+TEST(EditorUi, RgbaPacksAsImGuiDoes) {
+    EXPECT_EQ(kke::ui::rgba(255, 0, 0, 255), ImGui::ColorConvertFloat4ToU32(ImVec4(1, 0, 0, 1)));
+    EXPECT_EQ(kke::ui::rgba(0, 255, 0, 0), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 1, 0, 0)));
+    EXPECT_EQ(kke::ui::rgba(0, 0, 255, 128), ImGui::ColorConvertFloat4ToU32(ImVec4(0, 0, 1, 128.0f / 255.0f)));
+    EXPECT_EQ(kke::ui::rgba(20, 20, 30), ImGui::ColorConvertFloat4ToU32(ImVec4(20.0f / 255.0f, 20.0f / 255.0f, 30.0f / 255.0f, 1)));
+}
+
 TEST(EditorUi, IconNamesMatchTheFonts) {
     // Spot checks against the fonts' own names (tools/editor/gen_icons.py).
     EXPECT_EQ(icons::fa::Camera.code, 0xF030u);

@@ -260,8 +260,8 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
     std::vector<uint32_t> sheetIdx;
     for (int z = 0; z <= 4; ++z)
         for (int x = 0; x <= 4; ++x) {
-            sheetBefore.push_back(glm::vec3(x * 1.5f - 3.0f, 0.0f, z * 1.5f - 3.0f));
-            sheetAfter.push_back(glm::vec3(x * 1.5f - 3.0f, 0.6f * std::sin(x * 1.3f + z), z * 1.5f - 3.0f) + glm::vec3(4.0f, 1.0f, -2.0f));
+            sheetBefore.push_back(glm::vec3(static_cast<float>(x) * 1.5f - 3.0f, 0.0f, static_cast<float>(z) * 1.5f - 3.0f));
+            sheetAfter.push_back(glm::vec3(static_cast<float>(x) * 1.5f - 3.0f, 0.6f * std::sin(static_cast<float>(x) * 1.3f + static_cast<float>(z)), static_cast<float>(z) * 1.5f - 3.0f) + glm::vec3(4.0f, 1.0f, -2.0f));
         }
     for (int z = 0; z < 4; ++z)
         for (int x = 0; x < 4; ++x) {

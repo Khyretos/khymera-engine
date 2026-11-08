@@ -29,7 +29,7 @@ public:
 
     size_t tetCount() const { return m_chunk.size(); }
     uint32_t chunkOf(uint32_t tet) const { return m_chunk[tet]; }
-    uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][face]; } // UINT32_MAX = outside
+    uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][static_cast<size_t>(face)]; } // UINT32_MAX = outside
     bool isBorderTet(uint32_t tet) const { return m_border[tet] != 0; }
     // Bit f set: face f of the tet was on the outside of the whole object.
     uint8_t originalExterior(uint32_t tet) const { return m_exterior[tet]; }

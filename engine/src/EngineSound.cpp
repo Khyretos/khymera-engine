@@ -148,7 +148,7 @@ void EngineSound::render(float* out, size_t count, int sampleRate) {
 
         // Firings: revs/60 turns a second, half the cylinders fire each turn.
         const float fire = rpm / 60.0f * cyl * 0.5f;
-        m_phase += fire / sr / (1.0f + m_p.unevenness * m_cylTime[m_cylinder]);
+        m_phase += static_cast<double>(fire / sr / (1.0f + m_p.unevenness * m_cylTime[m_cylinder]));
         if (m_phase >= 1.0) {
             m_phase -= 1.0;
             m_cylinder = (m_cylinder + 1) % m_p.cylinders;

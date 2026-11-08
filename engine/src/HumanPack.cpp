@@ -136,8 +136,8 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
             pack.m_quads.resize(n);
             for (uint32_t i = 0; i < n; ++i) {
                 for (int k = 0; k < 4; ++k) {
-                    pack.m_quads[i].verts[k] = v[4 * i + k];
-                    pack.m_quads[i].uvs[k] = t[4 * i + k];
+                    pack.m_quads[i].verts[static_cast<size_t>(k)] = v[4 * i + static_cast<uint32_t>(k)];
+                    pack.m_quads[i].uvs[static_cast<size_t>(k)] = t[4 * i + static_cast<uint32_t>(k)];
                 }
                 pack.m_quads[i].group = g[i];
             }
@@ -195,7 +195,7 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
     const size_t nverts = pack.m_positions.size();
     for (const HumanQuad& q : pack.m_quads)
         for (int k = 0; k < 4; ++k)
-            if (q.verts[k] >= nverts || (!pack.m_uvs.empty() && q.uvs[k] >= pack.m_uvs.size()))
+            if (q.verts[static_cast<size_t>(k)] >= nverts || (!pack.m_uvs.empty() && q.uvs[static_cast<size_t>(k)] >= pack.m_uvs.size()))
                 throw std::runtime_error(name + ": a face points past the mesh");
     for (const HumanTarget& t : pack.m_targets)
         if (!t.verts.empty() && t.verts.back() >= nverts) throw std::runtime_error(name + ": target " + t.name + " points past the mesh");

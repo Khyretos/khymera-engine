@@ -51,7 +51,7 @@ AcousticRayFn openField() {
 
 double energy(const std::vector<float>& v, size_t from, size_t to) {
     double e = 0.0;
-    for (size_t i = from; i < to && i < v.size(); ++i) e += double(v[i]) * v[i];
+    for (size_t i = from; i < to && i < v.size(); ++i) e += double(v[i]) * static_cast<double>(v[i]);
     return e;
 }
 
@@ -217,7 +217,7 @@ TEST(Binaural, SourceOnTheRightIsLouderAndEarlierInTheRightEar) {
     double best = -1e30;
     for (int lag = -10; lag <= 60; ++lag) {
         double c = 0.0;
-        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * left[size_t(i + lag)];
+        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * static_cast<double>(left[size_t(i + lag)]);
         if (c > best) { best = c; bestLag = lag; }
     }
     const float expected = AudioMixer::interauralDelay(glm::half_pi<float>()) * 48000.0f;
@@ -390,7 +390,7 @@ TEST(Mixer, EchoArrivesLateFromTheWallsSide) {
     }
     auto channel = [&](int ch, size_t from, size_t to) {
         double e = 0.0;
-        for (size_t f = from; f < to; ++f) e += double(out[2 * f + size_t(ch)]) * out[2 * f + size_t(ch)];
+        for (size_t f = from; f < to; ++f) e += double(out[2 * f + size_t(ch)]) * static_cast<double>(out[2 * f + size_t(ch)]);
         return e;
     };
     // Silence between the burst and the echo, then the echo, mostly right.

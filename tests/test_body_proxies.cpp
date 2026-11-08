@@ -152,8 +152,8 @@ TEST(BodyProxies, HoldClothUpOnTheShoulders) {
             for (const glm::vec3& v : p) highestAtOneSecond = std::max(highestAtOneSecond, v.y - bake.model.boundsMin.y);
     }
     const float height = top - bake.model.boundsMin.y;
-    std::printf("after a second the sheet's top is %.2f m over the floor (the body %.2f m tall); deepest into a capsule %.1f mm\n", highestAtOneSecond, height,
-                1000.0f * deepest);
+    std::printf("after a second the sheet's top is %.2f m over the floor (the body %.2f m tall); deepest into a capsule %.1f mm\n", static_cast<double>(highestAtOneSecond), static_cast<double>(height),
+                static_cast<double>(1000.0f * deepest));
     EXPECT_GT(highestAtOneSecond, 0.9f * height) << "the sheet should lie on the head and shoulders, not fall through them";
     EXPECT_LT(deepest, 0.01f) << "cloth went into the body";
     colliders.remove(w);

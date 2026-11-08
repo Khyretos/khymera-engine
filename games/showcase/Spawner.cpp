@@ -359,8 +359,8 @@ void ShowcaseModule::spawnRowAt(int row, const glm::vec3& at, const glm::vec3& t
         const glm::vec3 base = towerBase;
         for (int level = 0; level < 6; ++level)
             for (int k = 0; k < 2; ++k) {
-                const glm::vec3 off = level % 2 == 0 ? glm::vec3(k * 0.52f - 0.26f, 0, 0) : glm::vec3(0, 0, k * 0.52f - 0.26f);
-                spawnProp(PropShape::Box, glm::vec3(0.25f), 700.0f, metal, kMetal, base + off + glm::vec3(0, 0.26f + level * 0.52f, 0), 0.6f);
+                const glm::vec3 off = level % 2 == 0 ? glm::vec3(static_cast<float>(k) * 0.52f - 0.26f, 0, 0) : glm::vec3(0, 0, static_cast<float>(k) * 0.52f - 0.26f);
+                spawnProp(PropShape::Box, glm::vec3(0.25f), 700.0f, metal, kMetal, base + off + glm::vec3(0, 0.26f + static_cast<float>(level) * 0.52f, 0), 0.6f);
             }
         break;
     }

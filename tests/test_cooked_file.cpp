@@ -51,8 +51,8 @@ TEST(CookedFile, ReadAssetFileReadsPlainAndCookedAndTraces) {
     const std::vector<uint8_t> plain = { 1, 2, 3, 4, 5 };
     std::vector<uint8_t> c;
     ASSERT_TRUE(cooked::cook(plain, c));
-    std::ofstream(dir / "plain.png", std::ios::binary).write(reinterpret_cast<const char*>(plain.data()), plain.size());
-    std::ofstream(dir / "cooked.png", std::ios::binary).write(reinterpret_cast<const char*>(c.data()), c.size());
+    std::ofstream(dir / "plain.png", std::ios::binary).write(reinterpret_cast<const char*>(plain.data()), static_cast<std::streamsize>(plain.size()));
+    std::ofstream(dir / "cooked.png", std::ios::binary).write(reinterpret_cast<const char*>(c.data()), static_cast<std::streamsize>(c.size()));
     const fs::path trace = dir / "trace.txt";
     fs::remove(trace);
     // SDL_getenv reads SDL's copy of the environment, which setenv() no

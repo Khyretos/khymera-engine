@@ -510,7 +510,7 @@ void CharacterCreatorModule::buildModel() {
     c.BindEventCallback("cloth_colour", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const int i = args.empty() ? -1 : args[0].Get<int>();
         if (i < 0 || i >= static_cast<int>(m_clothSwatches.size())) return;
-        const glm::vec3 dye{ m_clothSwatches[i].r, m_clothSwatches[i].g, m_clothSwatches[i].b };
+        const glm::vec3 dye{ m_clothSwatches[static_cast<size_t>(i)].r, m_clothSwatches[static_cast<size_t>(i)].g, m_clothSwatches[static_cast<size_t>(i)].b };
         for (HumanLook::Worn& w : m_look.clothes)
             if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) w.colour = dye;
         applyColours(); // no new fitting: only the dye
@@ -518,23 +518,23 @@ void CharacterCreatorModule::buildModel() {
     c.BindEventCallback("skin", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const int i = args.empty() ? -1 : args[0].Get<int>();
         if (i < 0 || i >= static_cast<int>(m_skinSwatches.size())) return;
-        m_look.skin = { m_skinSwatches[i].r, m_skinSwatches[i].g, m_skinSwatches[i].b };
+        m_look.skin = { m_skinSwatches[static_cast<size_t>(i)].r, m_skinSwatches[static_cast<size_t>(i)].g, m_skinSwatches[static_cast<size_t>(i)].b };
         applyColours();
     });
     c.BindEventCallback("eyes", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const int i = args.empty() ? -1 : args[0].Get<int>();
         if (i < 0 || i >= static_cast<int>(m_eyeSwatches.size())) return;
-        m_look.eyes = { m_eyeSwatches[i].r, m_eyeSwatches[i].g, m_eyeSwatches[i].b };
+        m_look.eyes = { m_eyeSwatches[static_cast<size_t>(i)].r, m_eyeSwatches[static_cast<size_t>(i)].g, m_eyeSwatches[static_cast<size_t>(i)].b };
         applyColours();
     });
     c.BindEventCallback("reset_slider", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const int i = args.empty() ? -1 : args[0].Get<int>();
         if (i < 0 || i >= static_cast<int>(m_sliders.size())) return;
         pushUndo();
-        const int m = m_pack->findModifier(m_sliders[i].name);
-        const float def = m >= 0 ? m_pack->modifiers()[m].defaultValue : 0.0f;
-        m_human->set(m_sliders[i].name, def);
-        if (!m_sliders[i].pair.empty()) m_human->set(m_sliders[i].pair, def);
+        const int m = m_pack->findModifier(m_sliders[static_cast<size_t>(i)].name);
+        const float def = m >= 0 ? m_pack->modifiers()[static_cast<size_t>(m)].defaultValue : 0.0f;
+        m_human->set(m_sliders[static_cast<size_t>(i)].name, def);
+        if (!m_sliders[static_cast<size_t>(i)].pair.empty()) m_human->set(m_sliders[static_cast<size_t>(i)].pair, def);
         m_shapeDirty = true;
         fillSliders();
     });
@@ -542,7 +542,7 @@ void CharacterCreatorModule::buildModel() {
         pushUndo();
         for (const SliderView& s : m_sliders) {
             const int m = m_pack->findModifier(s.name);
-            const float def = m >= 0 ? m_pack->modifiers()[m].defaultValue : 0.0f;
+            const float def = m >= 0 ? m_pack->modifiers()[static_cast<size_t>(m)].defaultValue : 0.0f;
             m_human->set(s.name, def);
             if (!s.pair.empty()) m_human->set(s.pair, def);
         }
@@ -705,7 +705,7 @@ std::string CharacterCreatorModule::outfitKey() const {
     std::string key;
     char colour[48];
     for (const HumanLook::Worn& w : m_look.clothes) {
-        std::snprintf(colour, sizeof colour, "|%.3f,%.3f,%.3f;", w.colour.r, w.colour.g, w.colour.b);
+        std::snprintf(colour, sizeof colour, "|%.3f,%.3f,%.3f;", static_cast<double>(w.colour.r), static_cast<double>(w.colour.g), static_cast<double>(w.colour.b));
         key += w.id + colour;
     }
     return key;

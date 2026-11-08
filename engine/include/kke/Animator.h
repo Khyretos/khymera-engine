@@ -50,8 +50,8 @@ public:
     size_t clipCount() const { return m_clips.size(); }
     // First clip whose name contains `part` (e.g. "Walk_Loop"), or -1.
     int find(const std::string& part) const;
-    const std::string& clipName(int clip) const { return m_clips[clip].name; }
-    float duration(int clip) const { return m_clips[clip].duration; }
+    const std::string& clipName(int clip) const { return m_clips[static_cast<size_t>(clip)].name; }
+    float duration(int clip) const { return m_clips[static_cast<size_t>(clip)].duration; }
     const Pose& restPose() const { return m_rest; }
     // Pose at `time` seconds (wrapped when looping, clamped otherwise).
     void sample(int clip, float time, bool loop, Pose& out) const;
@@ -112,7 +112,7 @@ public:
     // motion and lift removal still work: they unpack the clips they edit.
     // Returns how many clips were packed; `stats` adds up their sizes.
     size_t compress(const AnimCompressionOptions& options, AnimCompressionStats* stats = nullptr);
-    bool isPacked(int clip) const { return clip >= 0 && clip < static_cast<int>(m_clips.size()) && m_clips[clip].packed != nullptr; }
+    bool isPacked(int clip) const { return clip >= 0 && clip < static_cast<int>(m_clips.size()) && m_clips[static_cast<size_t>(clip)].packed != nullptr; }
     // Model-space travel between two clip times (seconds, unwrapped:
     // a looping clip adds a whole cycle's travel per wrap).
     glm::vec3 rootTravel(int clip, float from, float to, bool loop) const;

@@ -29,7 +29,7 @@ int walk(FootstepDetector& d, float seconds, float period, float lift, float spe
 
 double rms(const SoundBuffer& b) {
     double s = 0.0;
-    for (float x : b.samples) s += double(x) * x;
+    for (float x : b.samples) s += double(x) * static_cast<double>(x);
     return b.samples.empty() ? 0.0 : std::sqrt(s / double(b.samples.size()));
 }
 

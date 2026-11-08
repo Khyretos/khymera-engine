@@ -48,7 +48,7 @@ kke::ModelData animal() {
 }
 
 kke::Pose rest(const kke::ModelData& m) { return kke::AnimationSet(m).restPose(); }
-glm::vec3 posOf(const kke::ModelData& m, const kke::Pose& p, int b) { return glm::vec3(kke::poseToModel(m, p)[b][3]); }
+glm::vec3 posOf(const kke::ModelData& m, const kke::Pose& p, int b) { return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(b)][3]); }
 
 auto flatGround(float y = 0.0f) {
     return [y](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
@@ -77,8 +77,8 @@ TEST(ProceduralAnim, TrotMovesDiagonalPairsTogether) {
     // A walk always has three feet down: duty 0.75, four distinct beats.
     const kke::GaitPattern walk = kke::gaitPattern(kke::Gait::Walk, 4);
     EXPECT_FLOAT_EQ(walk.duty, 0.75f);
-    for (int i = 0; i < 4; ++i)
-        for (int j = i + 1; j < 4; ++j) EXPECT_NE(walk.phase[i], walk.phase[j]);
+    for (size_t i = 0; i < 4; ++i)
+        for (size_t j = i + 1; j < 4; ++j) EXPECT_NE(walk.phase[i], walk.phase[j]);
 }
 
 TEST(ProceduralAnim, SixLegsRunOnAlternatingTripods) {
@@ -118,18 +118,18 @@ TEST(ProceduralAnim, PlantedFeetStayPutWhileTheBodyMoves) {
     const float dt = 1.0f / 60.0f;
     std::vector<glm::vec3> last(4);
     std::vector<bool> wasPlanted(4, true);
-    for (int i = 0; i < 4; ++i) last[i] = gait.foot(i).position;
+    for (int i = 0; i < 4; ++i) last[static_cast<size_t>(i)] = gait.foot(i).position;
     int landings = 0;
     for (int f = 0; f < 240; ++f) {
         p += v * dt;
         gait.update(bodyAt(p), v, 0.0f, ground, dt);
         for (int i = 0; i < 4; ++i) {
             const auto& foot = gait.foot(i);
-            if (foot.planted && wasPlanted[i]) { EXPECT_LT(glm::length(foot.position - last[i]), 1e-5f) << "foot " << i << " slid"; }
+            if (foot.planted && wasPlanted[static_cast<size_t>(i)]) { EXPECT_LT(glm::length(foot.position - last[static_cast<size_t>(i)]), 1e-5f) << "foot " << i << " slid"; }
             if (foot.landed) ++landings;
             EXPECT_GE(foot.position.y, -1e-4f);
-            last[i] = foot.position;
-            wasPlanted[i] = foot.planted;
+            last[static_cast<size_t>(i)] = foot.position;
+            wasPlanted[static_cast<size_t>(i)] = foot.planted;
         }
     }
     EXPECT_GT(landings, 8); // it actually walked
@@ -246,7 +246,7 @@ TEST(ProceduralAnim, ApplyGaitPutsRigFeetOnThePlan) {
     kke::applyGait(m, pose, chains, 0, gait, bodyAt(p));
     for (int i = 0; i < 4; ++i) {
         const glm::vec3 want = gait.foot(i).position - p; // model space = world minus the body
-        EXPECT_LT(glm::length(posOf(m, pose, chains[i].end) - want), 0.01f) << "leg " << i;
+        EXPECT_LT(glm::length(posOf(m, pose, chains[static_cast<size_t>(i)].end) - want), 0.01f) << "leg " << i;
     }
 }
 
