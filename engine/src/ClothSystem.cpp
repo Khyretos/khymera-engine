@@ -2107,12 +2107,12 @@ void ClothSystem::hairAsAWhole(const std::vector<uint32_t>& parts, float dt) {
             }
             if (cohesion > 0.0f && rho > 1e-6f) c->vel[v] += (0.5f * cohesion) * (gridVel / rho - c->vel[v]);
             if (volume > 0.0f && rho > mean) {
-                // Down the gradient, by up to a fifth of a cell a step where it is crowded.
+                // Down the gradient, by up to 0.3 of a cell a step where it is crowded.
                 const glm::vec3 push = -grad / std::max(rho, 1e-6f); // per cell
                 const float pl = glm::length(push);
                 if (pl > 1e-6f) {
                     const float crowd = std::min(1.0f, (rho - mean) / mean);
-                    c->vel[v] += push / pl * (0.2f * volume * crowd * std::min(pl, 1.0f) * h / dt);
+                    c->vel[v] += push / pl * (0.3f * volume * crowd * std::min(pl, 1.0f) * h / dt);
                 }
             }
         }

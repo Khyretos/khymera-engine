@@ -62,9 +62,14 @@ HairStyle hairType(char kind, char grade) {
         s.segments = 16;
         s.bend = lerp(8.0f, 3.0f);
         s.density = lerp(0.004f, 0.005f);
-        s.hairWidth = lerp(0.0006f, 0.001f);
+        s.hairWidth = lerp(0.0008f, 0.0011f);
         s.shine = lerp(0.8f, 0.5f);
         s.clump = lerp(0.15f, 0.3f);
+        // Full enough that no scalp shows (it looked bald at 32 hairs a guide,
+        // 0.6 mm), and holding a little of its combed shape, off the face.
+        s.hairsPerGuide = 48;
+        s.spread = 1.3f;
+        s.hold = 0.3f;
         if (g == 2) {
             s.curl = 1.5f;
             s.curlRadius = 0.008f;
@@ -82,6 +87,10 @@ HairStyle hairType(char kind, char grade) {
         s.clump = lerp(0.4f, 0.5f);
         s.frizz = lerp(0.0008f, 0.002f);
         s.shine = lerp(0.55f, 0.45f);
+        s.hairWidth = 0.001f;
+        s.hairsPerGuide = 48;
+        s.spread = 1.3f;
+        s.hold = 0.3f;
         break;
     case '3': // ringlets, as wide as sidewalk chalk (A) to a pencil (C)
         s.length = lerp(0.35f, 0.2f);
@@ -312,11 +321,22 @@ std::vector<glm::vec3> hairRestPose(const HairDesc& desc) {
         if (tie >= 0) {
             tiedLine(desc, desc.ties[size_t(tie)], g, p, segLen, line);
         } else {
+            // Parted off the face: a root towards the front is combed back
+            // and out to its own side as well, so the hair frames the face
+            // instead of hanging over it.
+            glm::vec3 comb = desc.comb;
+            if (glm::length(desc.comb) > 1e-6f && desc.headRadius > 0.0f) {
+                const glm::vec3 back = glm::normalize(desc.comb);
+                glm::vec3 out = root - desc.headCenter;
+                out -= gravity * glm::dot(out, gravity) + back * glm::dot(out, back); // sideways only
+                const float front = std::clamp(-glm::dot(glm::normalize(root - desc.headCenter), back), 0.0f, 1.0f);
+                if (glm::length(out) > 1e-6f) comb += glm::normalize(out) * (glm::length(desc.comb) * 1.2f * front);
+            }
             // Out of the follicle the hair leans over into the way it
             // falls, so it lies on the scalp (a gel style, with a long
             // droop, stands up).
             {
-                const glm::vec3 fall = glm::normalize(gravity + desc.comb + gravity * 1e-4f);
+                const glm::vec3 fall = glm::normalize(gravity + comb + gravity * 1e-4f);
                 glm::vec3 along = fall - dir * glm::dot(fall, dir);
                 const float lift = std::clamp(s.droop * 3.0f, 0.25f, 1.0f);
                 if (glm::length(along) > 0.1f) dir = glm::normalize(glm::mix(glm::normalize(along), dir, lift));
@@ -327,7 +347,8 @@ std::vector<glm::vec3> hairRestPose(const HairDesc& desc) {
             for (int i = 1; i <= segs; ++i) {
                 // Combed (desc.comb) while it lies on the head, then it falls.
                 const float onHead = std::clamp(1.0f - float(i - 1) * segLen / std::max(1.5f * desc.headRadius, 1e-3f), 0.0f, 1.0f);
-                const glm::vec3 fallTo = glm::normalize(gravity + desc.comb * onHead + gravity * 1e-4f);
+                // (Below the head it keeps a little of it: hair falls behind the shoulders.)
+                const glm::vec3 fallTo = glm::normalize(gravity + comb * std::max(onHead, 0.4f) + gravity * 1e-4f);
                 dir = glm::normalize(glm::mix(dir, fallTo, turn) + dir * 1e-4f);
                 glm::vec3 q = p + dir * segLen;
                 for (int k = 0; k < 3 && desc.headRadius > 0.0f; ++k) {

@@ -155,7 +155,10 @@ void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4&
     FrameHeader h;
     h.head = glm::mat4(glm::mat3(head));
     h.counts = glm::vec4(float(m_strands.pointsPerHair()), float(m_strands.strandVertices()), st.hairWidth, 0.0f);
-    h.shape = glm::vec4(st.clump, st.frizz, std::max(st.hairWidth * 3.0f, 0.004f), float(std::clamp(st.plait, 0, 3)));
+    // Volume: the clump turned below zero, so the tips spread wider than the roots
+    // (hair_common.glsl: offset x (1 - clump s)).
+    const float clump = st.plait > 0 ? st.clump : st.clump + (-1.0f - st.clump) * m_volume;
+    h.shape = glm::vec4(clump, st.frizz, std::max(st.hairWidth * 3.0f, 0.004f), float(std::clamp(st.plait, 0, 3)));
     h.rootColor = glm::vec4(st.rootColor, 1.0f);
     h.tipColor = glm::vec4(st.tipColor, st.shine);
     h.look = glm::vec4(st.shift, 0.35f, float(m_stride), std::sqrt(float(m_stride)));

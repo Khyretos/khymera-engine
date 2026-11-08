@@ -48,6 +48,11 @@ public:
     // away heads draw fewer by themselves (level of detail).
     void setDetail(float detail);
     float detail() const { return m_detail; }
+    // 0..1 (HairStyle::volume, set with RigidWorld::setHairVolume): the
+    // drawn hairs fan out from their guides towards the tips, up to twice
+    // as wide, so the hair looks fuller (the guides are pushed apart too).
+    void setVolume(float volume) { m_volume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume); }
+    float volume() const { return m_volume; }
     void draw(const RenderContext& ctx);
     void drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight);
     size_t hairs() const { return m_strands.hairs(); }
@@ -79,6 +84,7 @@ private:
     bool m_built = false;             // compute() has run since build()
     uint32_t m_builtStride = 0;       // the level of detail it built
     float m_detail = 1.0f;
+    float m_volume = 0.0f;
     float m_lastPixel = 0.0f;         // from the last draw(), for the next compute()
     glm::vec3 m_lastCamera{0.0f};
     std::vector<float> m_frameBytes; // header + guides, as uploaded

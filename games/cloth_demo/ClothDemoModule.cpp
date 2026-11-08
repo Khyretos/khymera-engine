@@ -933,6 +933,7 @@ void ClothDemoModule::applyHairSettings() {
         m_world->setHairMotion(h->hair, m_hairMotion);
         m_world->setHairVolume(h->hair, m_hairVolume, m_hairCohesion);
         h->drawn->setDetail(m_hairDetail);
+        h->drawn->setVolume(m_hairVolume);
     }
 }
 
