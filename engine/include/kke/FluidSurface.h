@@ -10,6 +10,7 @@
 #include <vk_mem_alloc.h>
 
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -48,6 +49,7 @@ public:
     explicit FluidSurfaceRenderer(Application& app);
     ~FluidSurfaceRenderer();
 
+    // Uploaded as it is, one instance a particle (shaders/fluid_particle.vert reads this layout).
     struct Particle {
         glm::vec3 center;
         float radius;        // drawn radius (usually ~1.5x the simulation radius)
@@ -55,10 +57,18 @@ public:
         float glow = 0.0f;   // clear water: how much `color` tints the water seen through it (0 = none)
         float foam = 0.0f;   // clear water: 0 = clear .. 1 = white water (spray, breaking waves)
     };
+    // How the depth is smoothed (shaders/fluid_blur.comp).
+    //  Bilateral:   neighbours count less the more their depth differs; a
+    //               bump as high as depthFalloff survives (lumpy, gel-like).
+    //  NarrowRange: Truong & Yuksel 2018: neighbours within depthFalloff
+    //               count fully, ones behind it are dropped, ones in front
+    //               clamped. Flat water comes out flat, edges stay sharp.
+    enum class Filter : uint8_t { Bilateral, NarrowRange };
     struct Settings {
         float blurWorldRadius = 0.06f;   // metres: how much neighbouring particles merge
         float depthFalloff = 0.05f;      // metres: depth step that counts as a separate surface
         int blurIterations = 2;
+        Filter filter = Filter::Bilateral; // water_demo picks NarrowRange; lava and the melt demo keep the look they had
         // Clear water: drawn with drawWater() (renderTranslucent), not draw().
         bool clearWater = false;
         float particleVolume = 0.0f;     // m^3 of water a particle stands for (MpmWater: cellSize^3 / 8); 0 = its drawn sphere's
@@ -100,7 +110,6 @@ private:
     // particle vertices, one buffer per frame in flight
     std::unique_ptr<Buffer> m_buffers[Renderer::kMaxFramesInFlight];
     size_t m_capacity[Renderer::kMaxFramesInFlight] = {};
-    std::vector<Vertex> m_scratch;
     bool m_hasContent = false;
     glm::mat4 m_invProj{1.0f}, m_invView{1.0f};
 };

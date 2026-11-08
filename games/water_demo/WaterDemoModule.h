@@ -56,6 +56,9 @@ private:
     void readInput();
     void buildPanel();
     void buildTank();
+    // The panel's Water detail and filter into the cell size and both surfaces' settings.
+    void applyDetail();
+    void applySurfaceSettings();
     void clearCrates();
 
     kke::Application* m_app = nullptr;
@@ -76,6 +79,10 @@ private:
     std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch, m_iceScratch;
 
     float m_cell = 0.0f;          // the water's grid spacing (KKE_WATER_CELL; by default finer on a GPU)
+    float m_cellCm = 0.0f;        // the panel's "Water detail" (cm): becomes m_cell at the next reset
+    // The water surface's depth filter: narrow-range (flat water, sharp
+    // edges) or the older bilateral one (KKE_WATER_FILTER=bilateral). Ice is always bilateral.
+    bool m_narrowRange = true;
     bool m_smoothSurface = true;  // clear water vs. the raw particles
     bool m_iceAsSurface = true;   // ice as one frosted surface (blocks with edges) vs. a ball a particle
     float m_iceSmoothing = 0.6f;  // the ice surface's blur, in cells (less than the water's: ice keeps its edges)

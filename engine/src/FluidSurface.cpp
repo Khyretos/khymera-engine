@@ -6,13 +6,17 @@
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
-#include <cmath>
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 
 namespace kke {
 
 namespace {
-struct BlurPush { glm::ivec2 dir; float projScale; float worldRadius; float depthFalloff; };
+static_assert(offsetof(FluidSurfaceRenderer::Particle, radius) == 12 && offsetof(FluidSurfaceRenderer::Particle, glow) == 28 &&
+                  offsetof(FluidSurfaceRenderer::Particle, foam) == 32 && sizeof(FluidSurfaceRenderer::Particle) == 36,
+              "shaders/fluid_particle.vert reads Particle as vec4 (centre, radius), vec4 (colour, glow), float foam");
+struct BlurPush { glm::ivec2 dir; float projScale; float worldRadius; float depthFalloff; int32_t mode; };
 struct CompositePush { glm::mat4 invProj; glm::mat4 invView; };
 struct WaterPush { glm::mat4 invProj; glm::vec4 toWorld[3]; glm::vec4 deepRefract; };
 static_assert(sizeof(WaterPush) == 128, "fluid_water.frag's push constants");
@@ -121,7 +125,12 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     pc.colorAttachmentCount = 2;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
     pc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
-    m_particlePipeline = std::make_unique<Pipeline>(app.device(), m_pass, "shaders/impostor.vert.spv", "shaders/fluid_depth.frag.spv", pc);
+    // One instance a particle, read straight from the caller's Particle array.
+    pc.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(Particle), true } };
+    pc.customVertexAttributes = { { 0, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, center)) },
+                                  { 1, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, color)) },
+                                  { 2, 0, rhi::VertexFormat::Float, static_cast<uint32_t>(offsetof(Particle, foam)) } };
+    m_particlePipeline = std::make_unique<Pipeline>(app.device(), m_pass, "shaders/fluid_particle.vert.spv", "shaders/fluid_depth.frag.spv", pc);
 
     PipelineConfig cc;
     cc.useVertexInput = false;
@@ -165,7 +174,9 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     tc.dstColorBlendFactor = rhi::BlendFactor::One;
     tc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
     tc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
-    m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/impostor.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
+    tc.customVertexBindings = pc.customVertexBindings;
+    tc.customVertexAttributes = pc.customVertexAttributes;
+    m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/fluid_particle.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
     PipelineConfig wc = cc;
     wc.blendEnable = true;
     wc.premultipliedAlpha = true;
@@ -290,20 +301,15 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         destroyTargets();
         createTargets(ctx.extent);
     }
-    // Particles -> quads (same packing as SphereImpostorRenderer).
-    static const glm::vec2 corners[6] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } };
-    m_scratch.resize(particles.size() * 6);
-    for (size_t i = 0; i < particles.size(); ++i) {
-        const Particle& p = particles[i];
-        for (int k = 0; k < 6; ++k) m_scratch[i * 6 + k] = Vertex{ p.center, p.color, glm::vec3(p.radius, p.glow, p.foam), corners[k] };
-    }
+    // The particles as they are: one instance each (fluid_particle.vert).
     const uint32_t f = ctx.frameIndex;
-    if (m_capacity[f] < m_scratch.size()) {
-        m_capacity[f] = std::max<size_t>(m_scratch.size() * 3 / 2, 6 * 512);
-        m_buffers[f] = std::make_unique<Buffer>(m_app.device(), m_capacity[f] * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    const uint32_t count = static_cast<uint32_t>(particles.size());
+    if (m_capacity[f] < particles.size()) {
+        m_capacity[f] = std::max<size_t>(particles.size() * 3 / 2, 512);
+        m_buffers[f] = std::make_unique<Buffer>(m_app.device(), m_capacity[f] * sizeof(Particle), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                                                 VMA_MEMORY_USAGE_CPU_TO_GPU);
     }
-    m_buffers[f]->upload(m_scratch.data(), m_scratch.size() * sizeof(Vertex));
+    m_buffers[f]->upload(particles.data(), particles.size() * sizeof(Particle));
 
     // 1. Spheres -> linear depth + colour.
     VkClearValue clears[3];
@@ -329,7 +335,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     VkBuffer vb = m_buffers[f]->handle();
     VkDeviceSize off = 0;
     vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
-    vkCmdDraw(ctx.cmd, static_cast<uint32_t>(m_scratch.size()), 1, 0, 0);
+    vkCmdDraw(ctx.cmd, 6, count, 0, 0);
     vkCmdEndRenderPass(ctx.cmd);
 
     // 1b. Clear water: how much water each pixel looks through.
@@ -347,7 +353,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         const glm::vec4 params(m_settings.particleVolume, 0.0f, 0.0f, 0.0f);
         vkCmdPushConstants(ctx.cmd, m_thickPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
         vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
-        vkCmdDraw(ctx.cmd, static_cast<uint32_t>(m_scratch.size()), 1, 0, 0);
+        vkCmdDraw(ctx.cmd, 6, count, 0, 0);
         vkCmdEndRenderPass(ctx.cmd);
     }
 
@@ -374,7 +380,8 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
             // Alternate H-then-V and V-then-H between iterations: always
             // ending on the same direction left streaks along it.
             const bool horizontal = (pass == 0) == (it % 2 == 0);
-            BlurPush bp{ horizontal ? glm::ivec2(1, 0) : glm::ivec2(0, 1), projScale, m_settings.blurWorldRadius, m_settings.depthFalloff };
+            BlurPush bp{ horizontal ? glm::ivec2(1, 0) : glm::ivec2(0, 1), projScale, m_settings.blurWorldRadius, m_settings.depthFalloff,
+                         m_settings.filter == Filter::NarrowRange ? 1 : 0 };
             VkDescriptorSet set = pass == 0 ? m_blurAB : m_blurBA;
             vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_blurPipelineLayout, 0, 1, &set, 0, nullptr);
             vkCmdPushConstants(ctx.cmd, m_blurPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(bp), &bp);

@@ -38,12 +38,15 @@ cmake --build build --target water_demo
 cd build/bin
 ./water_demo
 KKE_SKIP_INTRO=1 ./water_demo           # skip the logo intro
-KKE_WATER_CELL=0.04 ./water_demo        # finer water (8x the particles of 8 cm)
+KKE_WATER_CELL=0.05 ./water_demo        # coarser, cheaper water (the old default)
+KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks)
 ```
 
 | Variable | Effect |
 |---|---|
-| `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.05 on a GPU (~77,000 particles), 0.07 on the CPU (~28,000). Halving it gives 8x the particles |
+| `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.035 on a GPU, 0.07 on the CPU. Halving it gives 8x the particles. Also the panel's "Water detail" slider (2.5 to 7 cm; the scene starts again) |
+| `KKE_WATER_FILTER=bilateral` | the older bilateral surface filter instead of the narrow-range one (A/B; also a panel toggle) |
+| `KKE_WATER_VIEW=close` | start the camera low and close over the water, as a player looks at a puddle |
 | `KKE_MPM_GPU=0` / `1` | keep the water on the CPU / put it on the GPU even on a software one (lavapipe) |
 | `KKE_WATER_SCENE=ice` | start in the ice scene (also a panel button): warm water a hand deep, a freezer under the left third (-30 C), a hot plate under the right third (90 C) and an ice ring dropped in. The left freezes into a slab, the ring melts where the warm water touches it, and more rings drop from the panel. Melting and freezing step on the CPU |
 | `KKE_MPM_GPU_CHECK=1` | every 120th step runs on both the GPU and the CPU from the same state and logs how far apart the particles end up (`check:` lines) |
@@ -65,7 +68,29 @@ Actions (rebindable in `water_demo_input.json`, keyboard or controller):
 
 The panel (F3, or a controller's View button) has the same buttons, the
 water's thickness (viscosity: 0 is water, 0.01 is syrup), how murky it is,
-how strongly it bends what's behind, and the live numbers.
+how strongly it bends what's behind, the water detail (cell size), the
+surface filter and the live numbers.
+
+## Why it looked like slime (2026-11-08)
+
+Two causes, both measured:
+
+- **The grid was too coarse for the pool.** MPM water loses wave energy
+  to its grid: a wave needs several cells per wavelength and depth. In the
+  ice scene the water is 12 cm deep, only ~2.4 cells of 5 cm. A slosh test
+  (1.2 m channel, 12 cm deep, `MpmWaterWaves.AWaveInAShallowPoolKeepsRunning`)
+  keeps 23% of its wave after 4 s at 5 cm and 41% at 3.5 cm (2.5 cm: 47%).
+  So the default on a GPU is now 3.5 cm. A lower sound speed, FLIP blending
+  and bulk viscosity were tried and did not help; a pressure projection on
+  the collocated grid made checkerboard modes (needs a staggered MAC grid,
+  Stomakhin 2014: a possible later round).
+- **The surface added lumps.** The bilateral blur keeps bumps the size of a
+  particle, it stopped at 20 px close up, and the water was milky. The
+  surface now uses the narrow-range filter (Truong & Yuksel, I3D 2018):
+  depths further than a cell and a half behind are left out, nearer ones
+  are clamped, so flat water reads flat and edges stay sharp. The blur
+  reaches its world-size radius at any distance (taps spread out past 24),
+  and the water absorbs less and has a darker deep colour.
 
 ## How it fits together
 

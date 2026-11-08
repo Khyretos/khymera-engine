@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -241,6 +242,57 @@ TEST(MpmWater, ADamBreakFrontRunsAsFastAsRealWater) {
     EXPECT_LT(z2, 3.0f);
     EXPECT_GT(z3, 3.4f);
     EXPECT_LT(z3, 4.4f);
+}
+
+// What made the ice scene's water look like goo: a wave in a hand-deep
+// pool (the scene's 12 cm) lasts only as long as the grid resolves it. The
+// grid smooths everything under about three cells, so at 5 cm cells a
+// slosh across a 1.2 m channel is mostly gone after two swings, where real
+// water (viscosity 1e-6 m^2/s) would barely have lost any. At 3.5 cm cells
+// (water_demo's default on a GPU) it keeps going about as long as at 2.5.
+namespace {
+// The slosh's size (left end's mean height minus the right end's, doubled)
+// at its start and its largest over 4.0 .. 4.8 s (two swings on).
+std::pair<float, float> sloshOf(float cell) {
+    kke::MpmWater::Params p;
+    p.boundsMin = glm::vec3(0.0f);
+    p.boundsMax = glm::vec3(1.2f, 0.6f, 0.1f);
+    p.cellSize = cell;
+    p.soundSpeed = 24.0f;
+    p.tension = 0.0f;
+    kke::MpmWater w(p);
+    w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.16f, 0.1f)); // 16 cm on the left, 8 on the right: 12 on average
+    w.fill(glm::vec3(0.6f, 0.0f, 0.0f), glm::vec3(1.2f, 0.08f, 0.1f));
+    auto slosh = [&] {
+        double l = 0.0, r = 0.0;
+        int nl = 0, nr = 0;
+        for (const glm::vec3& x : w.positions()) {
+            if (x.x < 0.3f) {
+                l += x.y;
+                ++nl;
+            } else if (x.x > 0.9f) {
+                r += x.y;
+                ++nr;
+            }
+        }
+        return float(2.0 * (l / nl - r / nr));
+    };
+    const float start = slosh();
+    float later = 0.0f;
+    for (int i = 1; i <= 576; ++i) { // 4.8 s at 120 Hz
+        w.step(1.0f / 120.0f);
+        if (i >= 480) later = std::max(later, std::fabs(slosh()));
+    }
+    return { start, later };
+}
+} // namespace
+
+TEST(MpmWaterWaves, AWaveInAShallowPoolKeepsRunning) {
+    const auto [start5, later5] = sloshOf(0.05f);
+    const auto [start35, later35] = sloshOf(0.035f);
+    EXPECT_GT(start35, 0.06f);
+    EXPECT_GT(later35, 0.33f * start35) << "3.5 cm cells keep the wave going";
+    EXPECT_LT(later5 / start5, 0.85f * later35 / start35) << "5 cm cells smooth it away faster";
 }
 
 namespace {

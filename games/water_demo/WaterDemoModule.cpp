@@ -72,32 +72,34 @@ void WaterDemoModule::init(kke::Application& app) {
     // On a GPU with a queue for it (not a software one: KKE_MPM_GPU=1
     // forces it, =0 keeps it on the CPU).
     m_gpu = kke::MpmWaterGpu::create(app.device());
-    // KKE_WATER_CELL=metres: the water's grid spacing. 5 cm on a GPU
-    // (~77,000 particles), 7 cm on the CPU (~28,000).
-    m_cell = m_gpu ? 0.05f : 0.07f;
+    // KKE_WATER_CELL=metres: the water's grid spacing. 3.5 cm on a GPU
+    // (the dam: ~225,000 particles; the ice scene's pool: ~100,000), 7 cm on
+    // the CPU (~28,000). At 5 cm a wave in the ice scene's hand-deep pool
+    // was gone within two sloshes (the grid smooths everything under ~3
+    // cells away, which reads as goo); at 3.5 cm it runs on as at 2.5 cm
+    // (tests/test_mpm_water.cpp, AWaveInAShallowPoolKeepsRunning).
+    m_cell = m_gpu ? 0.035f : 0.07f;
     // Stiffer water bounces less (a dropped block rebounds 29% of its fall at 12 m/s, 20% at 40): the GPU has the room for twice the substeps.
     m_stiffness = m_gpu ? 24.0f : 12.0f;
     if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(std::atof(e)), 0.02f, 0.2f);
+    m_cellCm = m_cell * 100.0f;
+    if (const char* e = std::getenv("KKE_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
     if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
     m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
     kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
     s.clearWater = true;
-    s.particleVolume = m_cell * m_cell * m_cell / 8.0f;
-    s.blurWorldRadius = m_cell * m_smoothing;
-    s.depthFalloff = m_cell * 1.5f;
-    // A tank is shallow: far more colour per metre than real water (whose
-    // blue needs metres) so 30 cm of it reads as a pool's cyan.
-    s.absorption = glm::vec3(2.0f, 0.55f, 0.35f);
-    s.deepColor = glm::vec3(0.03f, 0.16f, 0.2f);
-    // Ice (the ice scene): an opaque surface of its own, pale and frosted, blurred less than the water
-    // so a block keeps its edges; the water in front still refracts it.
+    // Real water takes out about 0.45 red, 0.09 green, 0.06 blue a metre:
+    // a hand of it is nearly clear. Twice that here, so a 30 cm tank still
+    // shows a hint of blue-green; it was 2.0 / 0.55 / 0.35 with a bright deep
+    // colour, which read as milky, like slime ("Murk" in the panel).
+    s.absorption = glm::vec3(0.9f, 0.2f, 0.12f);
+    s.deepColor = glm::vec3(0.012f, 0.05f, 0.065f);
+    // Ice (the ice scene): an opaque surface of its own, pale and frosted;
+    // the water in front still refracts it.
     m_iceSurface = std::make_unique<kke::FluidSurfaceRenderer>(app);
-    kke::FluidSurfaceRenderer::Settings& ice = m_iceSurface->settings();
-    ice.blurWorldRadius = m_cell * m_iceSmoothing;
-    ice.depthFalloff = m_cell * 0.8f;
-    ice.blurIterations = 1;
+    applySurfaceSettings();
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
@@ -138,6 +140,34 @@ void WaterDemoModule::buildTank() {
     wall(glm::vec3(hi.x, hi.y, lo.z), glm::vec3(hi.x + kWall, kWaterTop, hi.z), stone, false);                                   // the water's lid
     appendBox(v, idx, glm::vec3(-8.0f, -0.3f, -8.0f), glm::vec3(8.0f, -kWall, 8.0f), ground);
     m_tank->upload(v, idx);
+}
+
+void WaterDemoModule::applySurfaceSettings() {
+    const kke::FluidSurfaceRenderer::Filter filter =
+        m_narrowRange ? kke::FluidSurfaceRenderer::Filter::NarrowRange : kke::FluidSurfaceRenderer::Filter::Bilateral;
+    if (m_surface) {
+        kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
+        s.filter = filter;
+        s.particleVolume = m_cell * m_cell * m_cell / 8.0f;
+        s.blurWorldRadius = m_cell * m_smoothing;
+        s.depthFalloff = m_cell * 1.5f;
+        s.blurIterations = m_narrowRange ? 3 : 2;
+    }
+    if (m_iceSurface) {
+        // Ice keeps the bilateral filter (the look Kees OK'd): a narrow
+        // range on its steep blocky faces drew vertical streaks.
+        kke::FluidSurfaceRenderer::Settings& ice = m_iceSurface->settings();
+        ice.filter = kke::FluidSurfaceRenderer::Filter::Bilateral;
+        ice.blurWorldRadius = m_cell * m_iceSmoothing;
+        ice.depthFalloff = m_cell * 0.8f;
+        ice.blurIterations = 1;
+    }
+}
+
+void WaterDemoModule::applyDetail() {
+    m_cell = std::clamp(m_cellCm, 2.0f, 10.0f) * 0.01f;
+    applySurfaceSettings();
+    m_ice ? resetIce() : reset();
 }
 
 void WaterDemoModule::clearCrates() {
@@ -457,16 +487,21 @@ void WaterDemoModule::buildPanel() {
                       static_cast<double>(lo), static_cast<double>(hi));
         return std::string(buf);
     }).showIf([this] { return m_ice; });
+    // Smaller cells: finer water (waves and ripples last, thin layers flow)
+    // for more particles and GPU time.
+    s.slider("Water detail (cell size; starts again)", &m_cellCm, 2.5f, 7.0f, "%.1f cm", [this] { applyDetail(); }, 0.5f);
+    s.toggle("Narrow-range surface filter (off: the older bilateral one)", &m_narrowRange, [this] { applySurfaceSettings(); })
+        .showIf([this] { return m_smoothSurface; });
     s.toggle("Clear water", &m_smoothSurface);
     s.toggle("Ice as a surface (off: a ball a particle)", &m_iceAsSurface).showIf([this] { return m_ice && m_smoothSurface; });
     s.slider("Ice smoothing", &m_iceSmoothing, 0.2f, 1.5f, "%.2f cells",
-             [this] { if (m_iceSurface) m_iceSurface->settings().blurWorldRadius = m_cell * m_iceSmoothing; }, 0.05f)
+             [this] { applySurfaceSettings(); }, 0.05f)
         .showIf([this] { return m_ice && m_smoothSurface && m_iceAsSurface; });
     s.slider("Thickness (viscosity)", &m_viscosity, 0.0f, 0.02f, "%.3f m2/s", [this] { m_water->setViscosity(m_viscosity); }, 0.001f);
     s.slider("Stiffness (sound speed)", &m_stiffness, 8.0f, 40.0f, "%.0f m/s", [this] { m_water->setSoundSpeed(m_stiffness); }, 1.0f);
     s.slider("Cohesion (pull)", &m_cohesion, 0.0f, 0.03f, "%.3f", [this] { m_water->setTension(m_cohesion); }, 0.001f);
     s.slider("Surface smoothing", &m_smoothing, 0.3f, 2.0f, "%.2f cells",
-             [this] { if (m_surface) m_surface->settings().blurWorldRadius = m_cell * m_smoothing; }, 0.05f)
+             [this] { applySurfaceSettings(); }, 0.05f)
         .showIf([this] { return m_smoothSurface; });
     s.slider("Murk (red)", kke::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().absorption.x : nullptr; }), 0.0f, 3.0f,
              "%.2f /m", {}, 0.05f)
@@ -478,7 +513,7 @@ void WaterDemoModule::buildPanel() {
     s.text([this] {
         char buf[220];
         const kke::MpmWater::Stats& st = m_water->stats();
-        std::snprintf(buf, sizeof(buf), "%zu particles, %.0f cm cells, on the %s: %.2f ms a step (%d substeps)", m_water->size(),
+        std::snprintf(buf, sizeof(buf), "%zu particles, %.1f cm cells, on the %s: %.2f ms a step (%d substeps)", m_water->size(),
                       static_cast<double>(m_cell * 100.0f), m_water->onGpu() ? "GPU" : "CPU", m_stepMs, st.substeps);
         return std::string(buf);
     });

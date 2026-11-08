@@ -10,7 +10,9 @@
 
 #include "WaterDemoModule.h"
 
+#include <cstdlib>
 #include <iostream>
+#include <string>
 
 // A tank of water with crates in it: kke::MpmWater + kke::WaterBodyLink +
 // kke::FluidSurfaceRenderer's clear water. See WaterDemoModule.h.
@@ -23,7 +25,11 @@ int main() {
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Water", "Break a dam, float crates, make waves");
-        app.addModule<kke::OrbitCameraModule>(/*distance=*/4.6f, /*pitch=*/-0.5f, /*yaw=*/3.5f, glm::vec3(0.0f, 0.4f, 0.0f))
+        // KKE_WATER_VIEW=close: low over the water, as a player looks at a puddle (look checks).
+        const char* view = std::getenv("KKE_WATER_VIEW");
+        const bool close = view && std::string(view) == "close";
+        app.addModule<kke::OrbitCameraModule>(/*distance=*/close ? 1.5f : 4.6f, /*pitch=*/close ? -0.22f : -0.5f, /*yaw=*/3.5f,
+                                              close ? glm::vec3(-0.3f, 0.1f, 0.0f) : glm::vec3(0.0f, 0.4f, 0.0f))
             .setPadControls(true); // right stick turns, d-pad zooms
         app.addModule<kke::RigidBodyModule>();
         app.addModule<kke_water::WaterDemoModule>();
