@@ -226,10 +226,10 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             torn = m_pieces->stats().torn;
         }
 #endif
-        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%, weight {:.2f} ms, melt {:.2f} ms, "
+        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%{}, weight {:.2f} ms, melt {:.2f} ms, "
                                         "fluid {:.2f} ms; pieces {} (broke up {}, tore {}), {:.2f} ms",
                                         double(m_steps) / 60.0, double(m_block->solidFraction() * 100.0f), m_block->fallingVoxels(), w.crushed, w.broken,
-                                        double(w.worst * 100.0f), w.ms, m_meltMs, m_fluidMs, pieces, crumbled, torn, m_piecesMs);
+                                        double(w.worst * 100.0f), w.worst > 10.0f ? " (a neck melted to a sliver: it gives)" : "", w.ms, m_meltMs, m_fluidMs, pieces, crumbled, torn, m_piecesMs);
     }
     // KKE_MELT_FILL: the numbers, every 300 steps (5 s).
     if (m_fill > 0 && (logWeight ? m_steps : ++m_steps) % 300 == 0) {
@@ -440,10 +440,15 @@ void MeltDemoModule::buildPanel() {
     s.slider("Strength", &m_strengthScale, 0.1f, 4.0f, "x%.2f", applyWeight, 0.05f).showIf([this] { return m_carriesWeight; });
     s.choice("Joint size", &m_brick, { "5 cm (finer)", "7.5 cm (cheaper)" }, applyWeight).showIf([this] { return m_carriesWeight; });
     s.text([this] {
-        char buf[220];
+        char buf[320];
         const kke::MeltVolume::WeightStats& w = m_block->weightStats();
-        std::snprintf(buf, sizeof(buf), "%zu pieces, %zu joints; worst at %.0f%% of what it holds. Crushed %zu, broke %zu. %.2f ms (of 16.7 ms a frame at 60 fps)",
-                      w.nodes, w.bonds, static_cast<double>(w.worst * 100.0f), w.crushed, w.broken, m_weightMs);
+        // Past 10x it's a neck melted down to a voxel or two carrying what
+        // stands on it (bending on a sliver): it gives this step.
+        char worst[80];
+        if (w.worst > 10.0f) std::snprintf(worst, sizeof(worst), "worst over 1000%% (a neck melted to a sliver: it gives)");
+        else std::snprintf(worst, sizeof(worst), "worst at %.0f%% of what it holds", static_cast<double>(w.worst * 100.0f));
+        std::snprintf(buf, sizeof(buf), "%zu pieces, %zu joints; %s. Crushed %zu, broke %zu. %.2f ms (of 16.7 ms a frame at 60 fps)", w.nodes, w.bonds, worst,
+                      w.crushed, w.broken, m_weightMs);
         return std::string(buf);
     }).showIf([this] { return m_carriesWeight; });
 #if KKE_ENABLE_JOLT
