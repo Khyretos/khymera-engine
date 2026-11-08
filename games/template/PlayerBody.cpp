@@ -655,10 +655,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
 }
 
 // The clips are made against their own ledge; the world's is wherever it
-// is. A hand or foot that ends up in the top (a little below it) goes up
-// onto it, one deep in the block goes out to its face, and a hand the
-// mantle's track says holds the edge but floats just above it goes down
-// onto it. Everything else stays the clip's.
+// is. A foot that ends up in the top (a little below it) goes up onto it,
+// one deep in the block out to its face. A hand deeper in than a grip (a
+// wrist wrapped over the edge) comes up only by the extra, one deep in
+// goes out to the face, one the mantle's track says holds the edge but
+// floats above it comes down to it. Hanging hands stay the clip's.
+// Everything else stays the clip's.
 void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose) {
     if (m_limb[0] == -2) {
         const char* names[4] = { "hand_l", "hand_r", "foot_l", "foot_r" };
@@ -690,10 +692,16 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
     constexpr float kWrist = 0.03f; // a resting wrist above what the hand is on
     constexpr float kShallow = 0.35f; // deeper than this in: out to the face, not up onto the top
     constexpr float kMinHandMove = 0.015f; // m
+    constexpr float kGrip = 0.15f;  // a gripping wrist this far below the top (plus kWrist) is still the clip's grip
+    constexpr float kFloat = 0.05f; // a holding wrist up to this far above the top is fine
+    // Hanging: the hang clips are fitted to the edge at load (alignHangClips);
+    // the hands stay the clip's, only the feet are kept out of the wall.
+    const bool hanging = loco.state() == kke::Locomotion::State::Hang;
     for (int l = 0; l < 4; ++l) {
         const int b = m_limb[l];
         if (b < 0 || static_cast<size_t>(b) >= model.size()) continue;
         const bool hand = l < 2;
+        if (hand && hanging) continue;
         const auto side = static_cast<kke::CharacterIk::Side>(l % 2);
         const glm::vec3 p(toWorld * model[static_cast<size_t>(b)][3]);
         const float above = hand ? kWrist : m_ankleRest; // the bone above what it rests on
@@ -716,16 +724,25 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
         kke::RigidWorld::RayHit face;
         if (haveFace) face = world.raycast(p + out * 0.6f, -out, 0.6f);
         const bool behind = face.hit && face.distance < 0.6f && std::abs(face.normal.y) < 0.5f;
+        if (hand) {
+            // A hand gripping an edge wraps over it: its wrist sits up to
+            // kGrip below the top, just behind the face. That is the clip's
+            // grip, not a hand in the wall: only deeper than that is
+            // corrected, and only by the part that is too deep (lifting a
+            // gripping hand onto the top bends the wrist up and back).
+            if (onTop && sink > kGrip && sink < kShallow) {
+                moveHand(p + glm::vec3(0.0f, sink - kGrip, 0.0f));
+            } else if (behind && (!onTop || sink >= kShallow)) {
+                moveHand(face.point + face.normal * 0.04f);
+            } else if (track && track->contactAt(static_cast<uint8_t>(l), clipTime) && onTop && sink < -kFloat && sink > -0.2f) {
+                moveHand(p + glm::vec3(0.0f, sink + kFloat, 0.0f)); // holds the edge but floats above it: down to it
+            }
+            continue;
+        }
         if (onTop && sink > 0.0f && sink < kShallow) {
-            const glm::vec3 at(p.x, down.point.y, p.z);
-            if (hand) moveHand(at + glm::vec3(0.0f, kWrist, 0.0f));
-            else m_ik.foot(side, at, down.normal);
+            m_ik.foot(side, glm::vec3(p.x, down.point.y, p.z), down.normal);
         } else if (behind && (!onTop || sink >= kShallow)) {
-            const glm::vec3 at = face.point + face.normal * (hand ? 0.04f : 0.0f);
-            if (hand) moveHand(at);
-            else m_ik.foot(side, at, face.normal);
-        } else if (hand && track && track->contactAt(static_cast<uint8_t>(l), clipTime) && onTop && sink > -0.15f) {
-            moveHand(glm::vec3(p.x, down.point.y + kWrist, p.z)); // holds the edge: on it, not above it
+            m_ik.foot(side, face.point, face.normal);
         }
     }
 }

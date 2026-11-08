@@ -161,9 +161,14 @@ Locomotion ends the climb there. The starter game then (`PlayerBody::contactIk`)
 - switches the feet's ground pull off at once in climbs, hangs and vaults
   (`CharacterIk::feetOnGround(false, true)`; fading, it dragged the rising
   body and arms down into the top);
-- lifts a hand or foot a little below the top onto it, pushes one deep in
-  the block out to its face, and puts a hand the track says holds the
-  edge, but floats just above it, onto it.
+- lifts a foot a little below the top onto it and pushes one deep in the
+  block out to its face;
+- leaves a gripping hand alone (a wrist wrapped over the edge sits up to
+  15 cm below the top), lifts a deeper one only by the extra, pushes one
+  deep in out to the face, and brings a holding hand that floats more
+  than 5 cm above the edge down to it. Moved hands keep the clip's elbow.
+  Hanging hands stay the clip's (the hang clips are fitted at load).
+  `KKE_CONTACT_IK=0` turns all of this off to compare.
 
 The starter game also picks the vault by the **lead foot** (the GASP
 chooser idea): `SafetyVault` or its mirror, whichever has the foot that
