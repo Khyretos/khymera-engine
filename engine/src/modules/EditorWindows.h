@@ -11,4 +11,5 @@ inline constexpr const char* kProblems = "###Problems";
 inline constexpr const char* kOutput = "###Output";
 inline constexpr const char* kAnimation = "###Animation";
 inline constexpr const char* kMachine = "###StateMachine";
+inline constexpr const char* kClips = "###ClipViewer";
 } // namespace kke::editor_windows

@@ -9,6 +9,7 @@
 // kke/EditorAnim.h (tested); this file draws.
 #include "kke/modules/EditorModule.h"
 
+#include "EditorAnimSources.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/EditorAnim.h"
@@ -37,14 +38,6 @@ namespace kke {
 
 namespace nf = ui::icons::nf;
 using namespace editor_windows;
-
-// One player the picker can show.
-struct AnimSource {
-    std::string key;   // "w:Player" (a game's, by name) or "m:12" (a model a script placed)
-    std::string label;
-    AnimPlayer* player = nullptr;
-    uint64_t instance = 0;
-};
 
 struct AnimViewState {
     std::string picked;       // AnimSource::key
@@ -152,12 +145,12 @@ AnimViewState& EditorModule::animView() const {
 
 // Every player there is now: the ones games named (kke/LiveWatch.h), then the
 // models scripts placed that have one (anim.*), by instance.
-static std::vector<AnimSource> animSources(Application* app) {
+std::vector<AnimSource> animSources(Application* app) {
     std::vector<AnimSource> out;
     std::vector<uint64_t> named;
     for (const watch::Player& w : watch::players()) {
         if (!w.player) continue;
-        out.push_back(AnimSource{ "w:" + w.name, w.name, w.player, w.instance });
+        out.push_back(AnimSource{ "w:" + w.name, w.name, w.player, w.instance, w.clips, w.rig });
         if (w.instance) named.push_back(w.instance);
     }
     if (auto* models = app ? app->getModule<ModelModule>() : nullptr) {
@@ -167,7 +160,9 @@ static std::vector<AnimSource> animSources(Application* app) {
             if (!p) continue;
             const std::string path = models->modelPath(models->instanceModel(id));
             const std::string stem = path.empty() ? std::string("model") : std::filesystem::path(path).stem().string();
-            out.push_back(AnimSource{ "m:" + std::to_string(id), stem + " #" + std::to_string(id), p, uint64_t(id) });
+            const auto model = models->instanceModel(id);
+            out.push_back(AnimSource{ "m:" + std::to_string(id), stem + " #" + std::to_string(id), p, uint64_t(id), models->animationSet(model).get(),
+                                      models->model(model) });
         }
     }
     return out;
@@ -214,7 +209,7 @@ void EditorModule::applyTallPanel() {
     const bool tall = m_tallPanel;
     // The bottom panel is the dock node the Problems window sits in (any of
     // its tabs would do): its height is kept in SizeRef, the middle takes the rest.
-    for (const char* id : { kAnimation, kMachine, kProblems, kOutput }) {
+    for (const char* id : { kAnimation, kMachine, kClips, kProblems, kOutput }) {
         ImGuiWindow* w = nullptr;
         for (ImGuiWindow* win : GImGui->Windows)
             if (std::strstr(win->Name, id) && !(win->Flags & ImGuiWindowFlags_ChildWindow && !win->DockNode)) {

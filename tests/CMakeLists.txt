@@ -120,6 +120,7 @@ add_executable(kke_tests
     test_editor_view.cpp
     test_editor_anim.cpp
     test_anim_edits.cpp
+    test_editor_clip.cpp
     test_editor_graph.cpp
     test_editor_machine.cpp
     test_triangle_bvh.cpp

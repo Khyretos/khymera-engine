@@ -82,6 +82,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // A player or state machine by (part of) its name: the Animation / State Machine panel shows it once it exists.
         if (const char* a = dev::env("KKE_EDITOR_ANIM"); a && *a) watchFor(true, a);
         if (const char* m = dev::env("KKE_EDITOR_MACHINE"); m && *m) watchFor(false, m);
+        if (const char* c = dev::env("KKE_EDITOR_CLIP"); c && *c) watchForClip(c);
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;
@@ -341,6 +342,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     ImGui::DockBuilderDockWindow(kOutput, bottom);
     ImGui::DockBuilderDockWindow(kAnimation, bottom);
     ImGui::DockBuilderDockWindow(kMachine, bottom);
+    ImGui::DockBuilderDockWindow(kClips, bottom);
     // A docked window is drawn as a child of its dock node's host
     // (ImGuiWindowFlags_ChildWindow), so a docked panel is told apart from a
     // real child window by its dock id.
@@ -351,7 +353,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
             std::strcmp(w->Name, "Debug##Default") == 0 || std::strncmp(w->Name, "WindowOverViewport", 18) == 0)
             continue;
         if (std::strstr(w->Name, "###SideBar") || std::strstr(w->Name, "###Inspector") || std::strstr(w->Name, "###Problems") ||
-            std::strstr(w->Name, "###Output") || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine))
+            std::strstr(w->Name, "###Output") || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) || std::strstr(w->Name, kClips))
             continue;
         ImGui::DockBuilderDockWindow(w->Name, bottom);
     }
@@ -369,8 +371,8 @@ void EditorModule::inspectorPanel() {
     }
     if (graphInspector()) {
         // The Graph tab shows: its picked node.
-    } else if (animInspector() || machineInspector()) {
-        // A state picked in the Animation or State Machine panel.
+    } else if (animInspector() || machineInspector() || clipInspector()) {
+        // A state picked in the Animation or State Machine panel, a bone, fix or note in the clip viewer.
     } else if (!m_hasSelection) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
@@ -419,6 +421,11 @@ bool EditorModule::save(std::string* message) {
                 msg += "; mood not saved: " + moodError;
             }
         }
+        if (ok && clipEditsDirty()) {
+            std::string clipMsg;
+            ok = saveClipEdits(&clipMsg);
+            msg += "; " + clipMsg;
+        }
         if (ok) m_undo.markSaved();
     } else {
         msg = "Not saved: " + error;
@@ -453,8 +460,8 @@ void EditorModule::renderUi() {
     // first drawn, and tab them in with Problems once the layout is there.
     if (!m_newPanelsChecked) {
         m_newPanelsChecked = true;
-        const char* ids[] = { kAnimation, kMachine };
-        for (int i = 0; i < 2; ++i) m_dockNew[i] = ImGui::FindWindowSettingsByID(ImHashStr(ids[i])) == nullptr;
+        const char* ids[] = { kAnimation, kMachine, kClips };
+        for (int i = 0; i < 3; ++i) m_dockNew[i] = ImGui::FindWindowSettingsByID(ImHashStr(ids[i])) == nullptr;
     }
     // First open: no layout saved for the dock space yet, so lay the panels out.
     if (const unsigned dock = m_app->debugUi().dockSpaceId(); dock != 0) {
@@ -491,11 +498,11 @@ void EditorModule::renderUi() {
             }
         }
     }
-    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1])) {
-        const char* ids[] = { kAnimation, kMachine };
+    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2])) {
+        const char* ids[] = { kAnimation, kMachine, kClips };
         ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
         if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < 3; ++i) {
             if (!m_dockNew[i]) continue;
             m_dockNew[i] = false;
             ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(ids[i]));
@@ -509,6 +516,7 @@ void EditorModule::renderUi() {
     outputPanel();
     animationPanel();
     machinePanel();
+    clipPanel();
     if (m_tallFrames > 0) {
         --m_tallFrames;
         applyTallPanel();

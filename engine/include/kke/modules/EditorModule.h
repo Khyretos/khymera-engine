@@ -20,8 +20,12 @@
 #include <string>
 #include <vector>
 
+struct ImDrawList;
+
 namespace kke {
 
+struct AnimEdits;
+struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
 struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
@@ -148,6 +152,19 @@ public:
     void setTallPanel(bool tall);
     // Shows that player (true) or machine (false) as soon as one by that name exists (the next few seconds).
     void watchFor(bool animation, const std::string& name);
+    // The clip viewer (phase 3, docs/EDITOR.md "The clip viewer"): a
+    // character's clips played on it frame by frame, with notes, trims,
+    // bone fixes and joint limits (kke/AnimEdits.h). Shows the panel and
+    // picks the first character whose name has `player` in it (any case; ""
+    // keeps the pick) and its clip as the game names it (AnimPlayer::findClip).
+    bool showClips(const std::string& player = std::string(), const std::string& clip = std::string());
+    // "Player: Walk_Loop frame 17/32"; "" for none.
+    std::string clipShown() const;
+    // "Player" or "Player:Walk_Loop": shows it once it exists (KKE_EDITOR_CLIP).
+    void watchForClip(const std::string& spec);
+    // The clip edits changed since they were saved; saving them (save() does too).
+    bool clipEditsDirty() const;
+    bool saveClipEdits(std::string* message = nullptr);
 
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
@@ -190,6 +207,21 @@ private:
     void machineSide();
     bool machineInspector(); // the picked state or transition of the State Machine panel
     MachineViewState& machineView() const;
+    void clipPanel();
+    void clipFrame(); // the pick, the playhead and the pose on the character, every frame
+    void clipList();
+    void clipTimeline();
+    void clipSide();
+    bool clipInspector(); // the picked bone, fix or note of the clip viewer
+    void inspectClip();
+    bool clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the bones in the scene view; true: a click picked one
+    void loadClipEdits();
+    void setClipEdits(const AnimEdits& edits);
+    void clipEditStep(const std::string& label, const AnimEdits& before); // live, and one undo step
+    void pickClip(int clip);
+    void pickBone(int bone);
+    void addClipFix();
+    ClipViewState& clipView() const;
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -291,14 +323,15 @@ private:
     mutable std::shared_ptr<GraphViewState> m_graphView;
     mutable std::shared_ptr<AnimViewState> m_animView;
     mutable std::shared_ptr<MachineViewState> m_machineView;
-    bool m_showAnimation = true, m_showMachine = true;
+    mutable std::shared_ptr<ClipViewState> m_clipView;
+    bool m_showAnimation = true, m_showMachine = true, m_showClips = true;
     bool m_tallPanel = false;
     int m_tallFrames = 0;
     bool m_newPanelsChecked = false;
-    bool m_dockNew[2] = { false, false }; // Animation, State Machine: no saved place yet
+    bool m_dockNew[3] = { false, false, false }; // Animation, State Machine, Clip Viewer: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).
-    enum class InspectorFor : uint8_t { Scene, Animation, Machine } m_inspectorFor = InspectorFor::Scene;
+    enum class InspectorFor : uint8_t { Scene, Animation, Machine, Clip } m_inspectorFor = InspectorFor::Scene;
     std::string m_inspectorSceneLabel;
 };
 

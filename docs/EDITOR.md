@@ -93,7 +93,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
-`view.graph`, `view.animation`, `view.machine`, `view.tallPanel`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
+`view.graph`, `view.animation`, `view.machine`, `view.clips`, `view.tallPanel`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
 `view.modulePanels`, `layout.reset`, `run.toggle`,
 `run.step`, `problems.clear`, `problems.strict`,
 `problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
@@ -106,7 +106,10 @@ text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
 it. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
 example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
-`KKE_EDITOR_MACHINE` show a player or state machine by name, and
+`KKE_EDITOR_MACHINE` show a player or state machine by name,
+`KKE_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
+clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
+`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it), and
 `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
 ### Problems and Output
@@ -186,8 +189,9 @@ and disabled icons fade.
    - the node graph view, with nodes and pins marked by the graph
      checker (done, below);
    - animation and state machines: the live Animation and State
-     Machine panels (done, below), then a clip viewer (the clips a
-     project uses, bones drawn, frame marks, bone fixes and limits);
+     Machine panels, then the clip viewer (the clips a project uses,
+     bones drawn, notes on frames, bone fixes and joint limits) (done,
+     below);
    - lighting, weather and sky;
    - cloth and hair, then crowds.
 4. **Console and code editor**:
@@ -443,9 +447,114 @@ Known limits:
 - They watch and drive what runs; editing a definition (adding a state,
   moving an arrow) is done in its script for now.
 - Preview of a clip on a character the game animates every frame is
-  taken back by the game at once; Freeze plus scrubbing works on any.
-- The clip viewer (bones drawn, frame marks, bone fixes and limits, the
-  clips a project uses) is the next step.
+  taken back by the game at once; Freeze plus scrubbing works on any. The
+  clip viewer (below) plays any clip on the character itself.
+
+## The clip viewer (phase 3)
+
+The **Clip Viewer** tab in the bottom panel shows a character's clips one
+frame at a time, on the character itself, where it stands in the game
+and in the game's light. It is for finding what looks wrong in a clip,
+noting where, and fixing it without touching the clip's file.
+
+**The clips.** On the left, the ones the game uses come first: the clips
+its scripts and its code name (a quoted name the game's clip lookup would
+turn into that clip: `"Walk_Loop"`, `'Jump_Start'`), and the ones seen
+playing on the character while the editor watched. Hover a clip for where
+the game names it (file and line), its length, and its notes and fixes. The
+game's files are the scripts folder and, when it is a game's own folder
+(it has a `game.json` or `CMakeLists.txt`), the folder above it with the
+game's C++; `KKE_EDITOR_SOURCE=dir1:dir2` adds more. **Look again** after
+changing a script.
+
+**Playing it.** Pick a clip: the character takes its pose (*On the
+character*; off gives it back to the game). Space plays and pauses, the
+arrow keys step a frame, Home and End go to the ends, the large number
+is the frame shown and the last one (frames count from 0). **Speed** plays
+it slower here only, **Loop** starts again at the end, **Mirror** plays it
+on the other side (left and right swap). **Original** shows the clip as
+made, without its trim, fixes and held limits, to compare.
+
+**The timeline.** Click or drag anywhere on it to go to a frame. The
+ruler has the checker's ticks (red past a limit, orange a jump). Under it
+are the notes as flags (red: it looks wrong here), a lane per fixed bone
+with its fixes as bars (the slopes are the eases), and a curve: with a
+bone picked, how far it points away from its rest direction (swing, lime)
+and how far it is turned about itself (twist, periwinkle) through the
+whole clip, its limits dashed and the frames past them red; with none
+picked, how much the whole body turns each frame, so a pop shows as a
+spike. **[** and **]** (or the buttons) trim the clip to start or end at
+the frame shown; the teal ends of the trim can be dragged, and the frames
+left out are shaded. *Play inside the trim* loops only the kept part.
+
+**The bones.** With **Bones** on, the skeleton is drawn over the model in
+the scene view: left bones cyan, right magenta, the middle lime, a bone
+past its limit red, the picked one orange with its own x, y and z axes
+(red, green, blue). Hover a joint for its name, click it to pick it. The
+**Bones** tab on the right has the skeleton as a tree.
+
+**A bone in the inspector.** How far it is turned on this frame against
+its limit, as bars; its **joint limit** (swing and twist in degrees from
+the rest pose) and *Hold in game*: on, the game keeps the bone inside the
+limit on every clip; off, the checker only flags it. Bones without a limit
+of their own have a person's range by their name (a lower arm 160 and
+120, a thigh 155 and 70; the root and pelvis are free); the real UAL1
+clips stay inside these (`tests/test_anim_edits.cpp`).
+
+**Fixes.** *Fix it here* adds a fix on the picked bone around the frame
+shown: it turns the bone (degrees about its own x, y and z) and can move
+it, over a frame range, eased in and out, on top of the clip. Drag the
+numbers and the character shows it at once; *here* sets the range from
+the frame shown; *On* off compares. The game plays it at once too.
+
+**Notes.** The **Notes** tab adds a note on the frame shown ("left elbow
+cracks"); *Looks wrong here* makes it red. Click a note to go there; the
+inspector edits it.
+
+**The checker.** The **Check** tab lists the frames where a bone goes
+past its limit (once per run of frames, at the worst) and where a bone
+turns far more in one frame than in the frames around it (a jump: at
+least 30 degrees, and 3.5 times its neighbours, so a fast swing that
+speeds up and slows down is not one). It runs again whenever the clip or
+the edits change; **Every clip** checks them all and lists the ones with
+findings. Click a finding to go to its frame and bone.
+
+**Where it goes.** Notes, trims, fixes and limits are kept in
+`editor_animation.json` in the scripts folder (the disk in the panel, or
+Ctrl+S with the rest) and every change is one undo step. The game reads
+the file when it starts (`ScriptModule`), and lays the edits over the
+clips as it samples them (`kke/AnimEdits.h`, `AnimationSet::setClipLayer`):
+the clip files never change, a trim changes the clip's length and root
+travel, and held limits apply to every clip. Clips are kept by name and
+bones by name, so the edits follow the clips wherever the game loads
+them: players a game names with its set and rig
+(`kke::watch::add(name, player, instance, &set, &rig)`, as the starter
+game's `PlayerBody` does) and every model's clips in `ModelModule`.
+
+```json
+{ "version": 1,
+  "clips": { "Armature|Sword_Attack": {
+      "trim": [4, 42],
+      "marks": [ { "frame": 12, "text": "right arm snaps forward", "problem": true } ],
+      "fixes": [ { "bone": "upperarm_r", "from": 10, "to": 14, "easeIn": 3, "easeOut": 4, "turn": [0, 0, -20] } ] } },
+  "limits": { "upperarm_r": { "swing": 60, "twist": 110, "enforce": false } } }
+```
+
+The usage scan, model-space bones, mirroring and joint picking are in
+`kke/EditorClip.h` (`tests/test_editor_clip.cpp`); the edits, layers and
+checker in `kke/AnimEdits.h` (`tests/test_anim_edits.cpp`);
+`EditorClipUi.cpp` draws.
+
+Known limits:
+
+- A fix turns about the bone's own axes, typed or dragged as numbers; a
+  turning handle on the bone in the scene view comes later.
+- The viewer poses the character with its own bones (no game IK or foot
+  placement on top), so the clip shows as made.
+- Plain clips a model plays without an AnimPlayer (`playAnimation`) don't
+  get the edits; players do.
+- Mirror shows only in the viewer: a game plays a mirrored clip by adding
+  one (`ModelModule::addAnimations` with `mirrorAnimation`).
 
 ## The inspector (phase 2)
 
@@ -498,6 +607,7 @@ there is something unsaved.
 | Models C++ code placed | position, rotation, scale, tint, visible | no (live only) |
 | Physics bodies | where they are and how they turn (scene view handles) | no (live only) |
 | Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog | yes: the mood, into the game's `moods/` folder |
+| Clips (the clip viewer) | notes, trims, bone fixes, joint limits | yes: `editor_animation.json` in the scripts folder, played live at once |
 
 A placed model is known by its script and the how-manyth `models.spawn`
 of that script it is (`level.lua#3`). Scripts run the same way every

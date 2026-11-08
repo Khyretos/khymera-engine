@@ -570,6 +570,9 @@ void EditorModule::sceneOverlay() {
         box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
     if (m_hasSelection && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
 
+    // The clip viewer's bones over its character (a click on a joint picks the bone).
+    clipOverlay(dl, viewProj, rect);
+
     // The handles.
     bool overHandle = false;
     GizmoTarget target;

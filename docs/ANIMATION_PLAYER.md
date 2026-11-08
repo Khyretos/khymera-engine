@@ -239,6 +239,22 @@ like a clip (Animancer's "controller state").
 `ModelModule::playAnimation` and `models.play` still play one clip the old
 way; calling them hands the instance back from its player.
 
+### Clip edits (the editor's clip viewer)
+
+A trim, bone fixes and held joint limits made in the editor's clip viewer
+(docs/EDITOR.md "The clip viewer") are kept in `editor_animation.json` next
+to the scripts and laid over the clips when the set samples them
+(`kke/AnimEdits.h`); the clip files never change. `ModelModule`'s sets get
+them by themselves. A player a game owns gets them when the game names it
+with its set and the skeleton the set was made from:
+
+```cpp
+m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig); // kke/LiveWatch.h
+```
+
+The edits apply live as they change in the editor; clip states take a
+trimmed length at once (`AnimPlayer::refreshClipLengths`).
+
 ## Compared with Animancer
 
 | Animancer | Here |

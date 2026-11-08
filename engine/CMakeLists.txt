@@ -31,6 +31,7 @@ set(ENGINE_SOURCES
     src/EditorMachine.cpp
     src/LiveWatch.cpp
     src/AnimEdits.cpp
+    src/EditorClip.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp
@@ -336,6 +337,7 @@ set(ENGINE_SOURCES
     src/modules/EditorAnimUi.cpp
     src/modules/EditorGraphUi.cpp
     src/modules/EditorMachineUi.cpp
+    src/modules/EditorClipUi.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
