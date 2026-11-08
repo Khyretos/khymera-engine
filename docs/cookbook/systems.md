@@ -1,8 +1,9 @@
 # Game systems
 
-Five recipes for the parts of a game that aren't the game itself, and that
+Six recipes for the parts of a game that aren't the game itself, and that
 every game needs sooner or later: saving, rules, a run the game can prove,
-the window, and the settings players turn on so they can play at all.
+the window, the settings players turn on so they can play at all, and the
+editor driven from a script.
 
 ## Save and load
 
@@ -110,3 +111,26 @@ motion blur are off; the colour-blind filter, the menu size and the
 captions' size apply to everything. A game's part is its own choices: what flashes, which colours
 mean something, what a blind player needs to hear. See
 [Accessibility](../ACCESSIBILITY.md).
+
+## Editing from a script
+
+The live editor's edits (move a model, recolour a light, undo, save) are
+open to scripts too, the same edits the inspector makes, so a tool or a
+test can make them. The script places a figure and a lamp; **E** moves
+the figure and turns the lamp blue, **Z** undoes, **Y** redoes and **P**
+saves.
+
+![A figure and a lamp, edited from a script](media/editing.jpg)
+
+```lua title="editing.lua"
+--8<-- "docs/cookbook/recipes/editing.lua"
+```
+
+[Download editing.lua](recipes/editing.lua){ .md-button }
+
+An edit is saved under a key that names the script and the how-manyth
+model or light it placed (`editing.lua#1`), into `editor_placed.json`
+next to the scripts. The next start finds the same model and puts it where
+you left it: the saved edit wins over the script's numbers. Developer
+builds only (the editor isn't in a shipped game). See
+[Editor](../EDITOR.md).

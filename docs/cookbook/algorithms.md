@@ -2,7 +2,7 @@
 
 Classic game algorithms, each in one Lua file you can read top to bottom:
 a maze generator, terrain from noise (and the engine's own terrain), A*
-pathfinding and flocking. They
+pathfinding, flocking, and the vector maths under all of them. They
 build with physics boxes and balls so you can walk into the result.
 
 ## Maze generation
@@ -121,5 +121,33 @@ drift after you.
 - Every boid reads every other one, so 30 boids is 870 checks a frame.
   For hundreds, put them in a grid of cells and only check the
   neighbouring cells.
+
+
+## A compass: vector maths
+
+Every position, direction and push in the engine is a `Vec`. A red light
+stands out on the level; once a second the script says how far it is and
+where: straight ahead, behind you, or to one side of where you look.
+
+![A red beacon out on the level](media/compass.jpg)
+
+```lua title="compass.lua"
+--8<-- "docs/cookbook/recipes/compass.lua"
+```
+
+[Download compass.lua](recipes/compass.lua){ .md-button }
+
+- `beacon - player.position()` is the way from you to it; `:length()` is
+  how far. Making `y` 0 first measures along the ground.
+- `:normalized()` keeps the direction and makes it one metre long, so the
+  dot product of two of them is the cosine of the angle between them: 1
+  the same way, 0 at right angles, -1 opposite.
+- The cross product of where you look and where the beacon is points up
+  when the beacon is to your left and down when it is to your right (Y is
+  up). Its `y` alone says which side.
+
+`Vec(x, y, z)` takes `+`, `-`, `*` and `/`, and anywhere a `Vec` is taken a
+table `{1, 2, 3}` works too. See the `Vec` type in the
+[Lua API reference](../reference/lua-api.md).
 
 Next: [animation and IK](animation.md).

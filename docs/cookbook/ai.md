@@ -1,9 +1,10 @@
 # People and creatures
 
-Three recipes for the characters that share the world with the player: a
-guard with a plan, a crowd that finds its way, and villagers who decide
-for themselves. Each builds a navmesh first: the walkable ground round
-everything static, which every path and every agent walks on.
+Four recipes for the characters that share the world with the player: a
+guard with a plan, a crowd that finds its way, villagers who decide for
+themselves, and a dog that does what it's told. The first three build a
+navmesh first: the walkable ground round everything static, which every
+path and every agent walks on.
 
 ## A guard with a behaviour tree
 
@@ -83,3 +84,28 @@ it fears, hunts or likes. `ai.defineSpecies` adds your own. A mind can
 also **learn**: `ai.teach(thing, "flee")` is one example of "in a moment
 like this, do that", and `ai.learn(species)` makes its whole kind follow
 the examples. See [AI](../AI.md).
+
+## Orders for a companion
+
+Orders are what the player tells squad mates, units or a pet: come, sit,
+stay, go there, fetch, attack. This one runs in the pet game
+(`games/pet_companion`, run `./pet_companion` and put the file in its
+`scripts/` folder), where the dog is selected: **J** calls it, **K** sits
+it, **U** makes it stay, **M** sends it to the red light and **O** lets it
+be.
+
+![The dog and the red light it is sent to](media/orders.jpg)
+
+```lua title="orders.lua"
+--8<-- "docs/cookbook/recipes/orders.lua"
+```
+
+[Download orders.lua](recipes/orders.lua){ .md-button }
+
+Every order takes who it is for first: one unit, a list, or `nil` for
+whoever is selected. A group sent somewhere spreads out in a formation
+(`"wedge"`, `"line"`, `"column"`, `"circle"`). The `Ordered` and
+`OrderDone` hooks hear every order, given by a script, the HUD's buttons
+or a node graph. Underneath, a unit is an `ai` mind: an order overrides
+what it would do, and `order.free` hands it back its own life. See
+[Commands](../COMMANDS.md).

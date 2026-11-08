@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include "TestOptional.h"
 
 using namespace kke::server;
 using namespace kke::net;
@@ -164,7 +165,7 @@ TEST(ServerScripts, SpawnsReachPlayersAndMoveInSnapshots) {
     for (const auto& [id, m] : g.spawns) {
         EXPECT_EQ(m.kind, kke::script_net::kSpawnBody);
         const auto b = kke::script_net::decodeBody(m.desc);
-        ASSERT_TRUE(b.has_value());
+        KKE_ASSERT_HAS_VALUE(b);
         if (!b->isStatic) crate = id;
     }
     ASSERT_NE(crate, 0);
@@ -209,7 +210,7 @@ TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
     kke::RigidWorld w;
     kke::ScriptBreakables mine(w);
     const auto desc = kke::script_net::decodeRigidBox(g.spawns.at(paneNet).desc);
-    ASSERT_TRUE(desc.has_value());
+    KKE_ASSERT_HAS_VALUE(desc);
     const uint32_t copy = mine.make(*desc, "(host)");
     ASSERT_NE(copy, 0u);
     mine.rigid().setBreakableFollower(copy, true);
@@ -581,12 +582,12 @@ TEST(ScriptCalls, DamagedBytesAreRefused) {
     using kke::ScriptCalls;
     const auto call = ScriptCalls::encodeCall({ 7, "join", "x" });
     const auto back = ScriptCalls::decodeCall(call);
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->id, 7u);
     EXPECT_EQ(back->name, "join");
     EXPECT_EQ(back->value, "x");
     const auto reply = ScriptCalls::decodeReply(ScriptCalls::encodeReply({ 9, ScriptCalls::Status::Refused, "y" }));
-    ASSERT_TRUE(reply.has_value());
+    KKE_ASSERT_HAS_VALUE(reply);
     EXPECT_EQ(reply->status, ScriptCalls::Status::Refused);
     EXPECT_FALSE(ScriptCalls::decodeCall({ 1, 0, 0, 0 }).has_value());          // no name
     EXPECT_FALSE(ScriptCalls::decodeCall({ 1, 0, 0, 0, 0, 1 }).has_value());    // an empty name
@@ -774,4 +775,44 @@ TEST(SharedLeaderboard, GameServersPostToOneBoardAndPlayersSeeIt) {
     b->stop();
     a->stop();
     boards.stop();
+}
+
+// docs/cookbook/recipes/arena_server/sv_arena.lua, the cookbook's server
+// recipe, run as the page says: a greeting by the server's name, hits
+// counted by the server, the round's score on the board and the best
+// three said to everyone, and a kick for more than ten hits a second.
+TEST(ServerScripts, CookbookArenaRecipe) {
+    const std::string dir = tempDir("arena_recipe");
+    ServerConfig c = scriptsConfig(dir);
+    c.name = "The Pit";
+    std::filesystem::copy_file(std::string(KKE_SOURCE_DIR) + "/docs/cookbook/recipes/arena_server/sv_arena.lua", c.scripts + "/sv_arena.lua");
+    Game g(c);
+    g.join("Runner");
+    g.run(0.5);
+    ASSERT_EQ(g.client->status(), NetClient::Status::Connected);
+    auto said = [&](const std::string& text) {
+        for (const GameEventMsg& e : g.events)
+            if (e.kind == kEventServerMessage && std::string(e.payload.begin(), e.payload.end()).find(text) != std::string::npos) return true;
+        return false;
+    };
+    EXPECT_TRUE(said("Welcome to The Pit, Runner!"));
+
+    // What the player's game would send, as the NetMessage hook gets it.
+    const int id = g.client->playerId();
+    auto message = [&](const char* name) {
+        ASSERT_TRUE(g.server->scripts()->vm().runString("hook.Run('NetMessage', '" + std::string(name) + "', {}, " + std::to_string(id) + ")", "probe"));
+    };
+    for (int i = 0; i < 3; ++i) {
+        message("hit");
+        g.run(0.2);
+    }
+    message("round_over");
+    g.run(0.3);
+    EXPECT_TRUE(said("Best: 1. Runner 3")) << "the server's own count goes on the board";
+
+    // Eleven hits inside a second: kicked, and told why.
+    for (int i = 0; i < 11; ++i) message("hit");
+    g.run(0.5);
+    EXPECT_NE(g.client->status(), NetClient::Status::Connected);
+    EXPECT_NE(g.client->statusText().find("too many hits a second"), std::string::npos) << g.client->statusText();
 }

@@ -27,15 +27,15 @@ The chapters go from simplest to most involved:
 | [Moving things](moving.md) | Tuning the character, a ball you steer, a pet that follows you, patrols, launch pads |
 | [Cameras](cameras.md) | First person, third person, orbit, top-down, isometric, side-on, fixed and cinematic cameras; screen shake |
 | [Gameplay](gameplay.md) | Trigger zones and doors, shooting with rays, explosions, lamps, particle effects, a full round with a HUD, a timer and a saved best |
-| [Algorithms](algorithms.md) | Maze generation, terrain from noise, A* pathfinding, flocking |
+| [Algorithms](algorithms.md) | Maze generation, terrain from noise, A* pathfinding, flocking, a compass in vector maths |
 | [Animation and IK](animation.md) | Procedural motion, springs, two-bone IK, blend spaces, look-at and foot placement on a skeleton |
 | [Physics](physics.md) | Bounce and friction, things that really break, physics from C++ |
-| [Sound](audio.md) | Sound materials, impact sounds, playing your own |
+| [Sound](audio.md) | Sound materials, impact sounds, playing your own, music that follows the game |
 | [The world](world.md) | Water and floating, moods, decals, light through a window, a timeline scene, an endless streamed world, scene files, languages, a talking face |
-| [People and creatures](ai.md) | A guard with a behaviour tree, a market crowd on a navmesh, villagers with minds of their own |
-| [Game systems](systems.md) | Saving and loading with versions, game rules, a replay that proves a run, the window, accessibility settings |
+| [People and creatures](ai.md) | A guard with a behaviour tree, a market crowd on a navmesh, villagers with minds of their own, orders for a dog |
+| [Game systems](systems.md) | Saving and loading with versions, game rules, a replay that proves a run, the window, accessibility settings, the editor from a script |
 | [2D games](twod.md) | 2D physics over the 3D view: a tower to knock down |
-| [Multiplayer](networking.md) | Host and player scripts, messages, a shared scoreboard |
+| [Multiplayer](networking.md) | Host and player scripts, messages, a shared scoreboard, a dedicated server's rules |
 | [Play to make](play-to-make.md) | The same game logic three ways: pictures, a node graph, and Lua |
 | [C++](cpp.md) | Your own module, your own Lua bindings, testing your code |
 

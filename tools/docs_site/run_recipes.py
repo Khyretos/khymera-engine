@@ -45,7 +45,10 @@ CHECKS = {ROOT / "tools" / "docs_site" / "checks" / "load_order.lua": "load-orde
 # "tape" is input-tape lines (docs/TEST_HARNESS.md, "frame kind fields"),
 # "probe" a Lua script run beside the recipe that prints what happened,
 # "expect" regular expressions its output must match, and "frames" how
-# long the run is (the game quits by itself, at a fixed 1/60 s a frame).
+# long the run is (the game quits by itself, at a fixed 1/60 s a frame;
+# its screenshot is the engine's own, KKE_SHOTS, at "shot" seconds).
+# "game": the game it runs in instead of the starter game (its own scripts
+# go along, and its own camera takes the picture).
 # Scancodes: W 26, B 5, E 8, F 9, G 10, H 11, J 13, K 14, M 16, N 17, O 18, P 19, T 23, U 24, L 15, Space 44,
 # Up 82, Right 79, Left Shift 225 (its key code is 1073742049).
 def keypress(frame, scancode, key, hold=6):
@@ -132,6 +135,24 @@ SPECIAL = {
                    "expect": ["He reached the lamp", "The lamp is on", r"Stroll paused at 6\.0 s"]},
     "anim_player.lua": {"camera": ("0 2.0 1.2", "0 1.0 -4"), "shot": 5.5},
     "cutscene.lua": {"shot": 4},
+    "compass.lua": {"frames": 240, "shot": 2,
+                    "probe": "timer.Simple(2.5, function() player.teleport(Vec(8, 1, -9)) end)\n",
+                    "expect": [r"The beacon is at Vec\(8\.000, 1\.500, -10\.000\)",
+                               r"Beacon \d+\.\d m away, (straight ahead|behind you|to your left|to your right) \(\d+ degrees off\)",
+                               r"You're at the beacon"]},
+    "score.lua": {"frames": 420, "tape": keypress(90, 17, 110), "shot": 6,
+                  "probe": "timer.Simple(3, function() player.teleport(Vec(0, 1, -11)) end)\n",
+                  "expect": [r"Now playing \"calm\": 90 bpm, 4 beats a bar", r"Stinger: drip",
+                             r"Off to \"tense\" at the next bar", r"Now playing \"tense\": 120 bpm"]},
+    "editing.lua": {"frames": 300, "tape": keypress(60, 8, 101) + keypress(120, 8, 101) + keypress(170, 29, 122)
+                    + keypress(210, 28, 121) + keypress(250, 19, 112),
+                    "expect": [r"Edited editing\.lua#1 and editing\.lua light#1; unsaved edits: true",
+                               r"Undo: true", r"Redo: true", r"Saved: true \(.*\); unsaved edits: false"]},
+    "orders.lua": {"game": "pet_companion", "frames": 420, "shot": 6,
+                   "tape": keypress(60, 13, 106) + keypress(150, 14, 107) + keypress(240, 16, 109) + keypress(380, 18, 111),
+                   "expect": [r"1 selected", r"Unit \d+ was told to follow", r"Unit \d+ was told to sit",
+                              r"Unit \d+ was told to move", r"Unit \d+ was told to free"]},
+    "arena_server": {"skip": "a dedicated server's script: runs in kke_tests (ServerScripts.CookbookArenaRecipe)"},
 }
 
 SHOT_CAMERA = ("0 5.5 12", "0 0.3 -0.5")
@@ -174,6 +195,10 @@ def run(binary, env, seconds, shot_at, shot_path):
                     proc.wait(timeout=max(seconds, 60) * 10)
                 except subprocess.TimeoutExpired:
                     print(f"   (still running after {max(seconds, 60) * 10:.0f} s: stopped)")
+                raw = shot_path.with_suffix(".raw.png") if shot_path else None
+                if raw and raw.exists():  # the engine's own (KKE_SHOTS), taken at its frame
+                    subprocess.run(["convert", str(raw), "-resize", "960x540", "-quality", "85", str(shot_path)], check=True)
+                    raw.unlink()
             elif shot_path:
                 time.sleep(shot_at)
                 raw = shot_path.with_suffix(".raw.png")
@@ -254,6 +279,15 @@ def main():
                 shutil.copy(what, scripts)
                 env["KKE_SCRIPTS_DIR"] = scripts
                 shot, shot_at = None, 0
+            elif spec.get("game"):
+                game = spec["game"]
+                for f in (ROOT / "games" / game / "scripts").glob("*.lua"):
+                    shutil.copy(f, scripts)
+                shutil.copy(what, scripts)
+                env["KKE_SCRIPTS_DIR"] = scripts
+                shots = args.shots and not spec.get("skip_shot")
+                shot = MEDIA / (pathlib.Path(name).stem + ".jpg")
+                shot_at = spec.get("shot", 5)
             else:
                 shots = args.shots and not spec.get("skip_shot")
                 game = "cookbook" if shots else "starter_game"
@@ -283,7 +317,10 @@ def main():
                 print(f"== {name}: {game} not built")
                 failed.append(name)
                 continue
-            take = args.shots and kind != "check" and (kind != "recipe" or shots) and not env.get("KKE_QUIT_AT_FRAME")
+            take = args.shots and kind != "check" and (kind != "recipe" or shots)
+            if take and env.get("KKE_QUIT_AT_FRAME"):
+                frame = min(int(shot_at * 60), int(env["KKE_QUIT_AT_FRAME"]) - 2)
+                env["KKE_SHOTS"] = f"{frame}:{shot.with_suffix('.raw.png')}"
             log, code = run(binary, env, max(7, shot_at + 1, args.seconds), shot_at, shot if take else None)
         errors = [line for line in log.splitlines() if ERROR.search(line)]
         if kind == "check" and CHECKS[what] not in log:

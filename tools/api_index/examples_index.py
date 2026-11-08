@@ -103,6 +103,10 @@ def build():
             q = f"{m.group(1)}.{m.group(2)}"
             if q in known and q not in fns:
                 fns.append(q)
+        # A table that is called itself (Vec(1, 2, 3)): its one function has no dot.
+        for q in known:
+            if "." not in q and q not in fns and re.search(r"\b" + re.escape(q) + r"\s*\(", code):
+                fns.append(q)
         used_hooks = sorted({h for h in HOOK.findall(code) if h in hooks})
         ch = chapter_of(rel, chapters)
         stem = os.path.splitext(name)[0]

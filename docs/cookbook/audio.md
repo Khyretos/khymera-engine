@@ -35,6 +35,35 @@ set up: it's how `AudioModule` works. The settings players can change
 (volume, the sound visualizer for deaf and hard-of-hearing players,
 mono) are in the settings screen every starter game has.
 
+## Music that follows the game
+
+`music.*` is a music director: a score of **segments** (calm, tense,
+victory...), each a few loops (stems) that play in sync, and rules for
+when to change. Walk toward the red light and the music turns tense on the
+next bar line; an extra layer fades in the closer you get. **N** plays a
+stinger, a one-shot on the next beat.
+
+![The red light the music follows](media/score.jpg)
+
+```lua title="score.lua"
+--8<-- "docs/cookbook/recipes/score.lua"
+```
+
+[Download score.lua](recipes/score.lua){ .md-button }
+
+- A layer with `from` and `full` follows the intensity: silent below
+  `from`, full at `full`. `music.intensity(v)` sets it every frame here,
+  from how near you are; a game would use its tension.
+- `music.play` waits for the moment the transition rules give (the next
+  beat, bar, or the segment's end), to the sample, whatever the frame
+  rate does. `music.playNow` cuts at once.
+- The hooks `MusicSegment`, `MusicBar`, `MusicBeat` and `MusicStinger`
+  follow it: pulse a light on the beat, flash the HUD on a stinger.
+
+The loops here are the engine's ambience recordings standing in for
+stems; a game brings its own. [Audio](../AUDIO.md) has every field of a
+segment, layer and transition, and tempo changes inside a segment.
+
 [Audio](../AUDIO.md) covers the synthesis, spatialization, occlusion and
 the optional Steam Audio backend; [Tutorial 4](../tutorials/04-sound.md)
 adds materials and a pickup chime to the tutorial game.

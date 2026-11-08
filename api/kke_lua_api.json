@@ -102,8 +102,16 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 40
+      },
+      {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 43
+      },
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 11
       },
       {
        "path": "docs/cookbook/recipes/astar.lua",
@@ -115,14 +123,6 @@
       },
       {
        "path": "docs/cookbook/recipes/caterpillar.lua",
-       "line": 26
-      },
-      {
-       "path": "docs/cookbook/recipes/collapse.lua",
-       "line": 30
-      },
-      {
-       "path": "docs/cookbook/recipes/cutscene.lua",
        "line": 26
       }
      ]
@@ -172,7 +172,13 @@
      "sources": [
       "engine/src/ScriptVM.cpp:62"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 39
+      }
+     ]
     },
     {
      "id": "lua:hook.Run",
@@ -244,7 +250,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:437",
-      "engine/src/modules/ScriptModule.cpp:363"
+      "engine/src/modules/ScriptModule.cpp:368"
      ],
      "stability": "stable",
      "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n"
@@ -267,7 +273,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:424",
-      "engine/src/modules/ScriptModule.cpp:352"
+      "engine/src/modules/ScriptModule.cpp:357"
      ],
      "stability": "stable",
      "example": "kke.log(\"score\", score, \"lives\", lives)",
@@ -321,7 +327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:334"
+      "engine/src/modules/ScriptModule.cpp:339"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -353,10 +359,14 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:436",
-      "engine/src/modules/ScriptModule.cpp:362"
+      "engine/src/modules/ScriptModule.cpp:367"
      ],
      "stability": "stable",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 24
+      },
       {
        "path": "docs/cookbook/recipes/effects.lua",
        "line": 24
@@ -376,10 +386,6 @@
       {
        "path": "docs/cookbook/recipes/natural_light.lua",
        "line": 45
-      },
-      {
-       "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
-       "line": 19
       }
      ]
     }
@@ -437,20 +443,24 @@
        "line": 91
       },
       {
+       "path": "docs/cookbook/recipes/compass.lua",
+       "line": 10
+      },
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 78
+      },
+      {
        "path": "docs/cookbook/recipes/launch_pad.lua",
        "line": 19
       },
       {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 61
+      },
+      {
        "path": "docs/cookbook/recipes/rain.lua",
        "line": 8
-      },
-      {
-       "path": "docs/cookbook/recipes/zone_door.lua",
-       "line": 36
-      },
-      {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 118
       }
      ]
     },
@@ -564,8 +574,8 @@
        "line": 19
       },
       {
-       "path": "games/cookbook/scripts/cameras.lua",
-       "line": 31
+       "path": "docs/cookbook/recipes/talking_head.lua",
+       "line": 37
       }
      ]
     }
@@ -611,7 +621,13 @@
       "engine/src/modules/ScriptLocale.cpp:212"
      ],
      "stability": "stable",
-     "example": "accessibility.announce(\"Door unlocked\")"
+     "example": "accessibility.announce(\"Door unlocked\")",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 65
+      }
+     ]
     },
     {
      "id": "lua:accessibility.colorBlind",
@@ -632,7 +648,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:207"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:accessibility.highContrast",
@@ -653,7 +675,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:199"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:accessibility.reduceMotion",
@@ -674,7 +702,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:195"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 43
+      }
+     ]
     },
     {
      "id": "lua:accessibility.screenReader",
@@ -695,7 +729,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:203"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 44
+      }
+     ]
     }
    ]
   },
@@ -749,6 +789,12 @@
      "errors": [
       "an actor's id is a number from 1000000 up (clear of model ids)",
       "isn't a species (ai.species())"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 29
+      }
      ]
     },
     {
@@ -785,7 +831,13 @@
      ],
      "stability": "stable",
      "example": "ai.add(sheep, \"sheep\")",
-     "node": "Bring to life as"
+     "node": "Bring to life as",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 19
+      }
+     ]
     },
     {
      "id": "lua:ai.anims",
@@ -816,6 +868,12 @@
      "errors": [
       "is not a model spawned by a script",
       "the model has no clip named (see models.clips)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 20
+      }
      ]
     },
     {
@@ -1027,7 +1085,13 @@
       "engine/src/ai/AiScript.cpp:48"
      ],
      "stability": "stable",
-     "node": "Follow"
+     "node": "Follow",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 59
+      }
+     ]
     },
     {
      "id": "lua:ai.free",
@@ -1049,7 +1113,13 @@
       "engine/src/ai/AiScript.cpp:58"
      ],
      "stability": "stable",
-     "node": "Do as it likes"
+     "node": "Do as it likes",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 49
+      }
+     ]
     },
     {
      "id": "lua:ai.goTo",
@@ -1247,7 +1317,13 @@
      ],
      "stability": "stable",
      "example": "ai.noise(Vec(4, 0, 2), 25, dog)",
-     "node": "Make a noise"
+     "node": "Make a noise",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 45
+      }
+     ]
     },
     {
      "id": "lua:ai.remove",
@@ -1350,7 +1426,13 @@
      "errors": [
       "isn't a mood (boldness, curiosity, aggression, sociability)"
      ],
-     "node": "Change mood"
+     "node": "Change mood",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 21
+      }
+     ]
     },
     {
      "id": "lua:ai.setNeed",
@@ -2342,7 +2424,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:723"
+      "engine/src/modules/ScriptModule.cpp:728"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2378,7 +2460,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:736"
+      "engine/src/modules/ScriptModule.cpp:741"
      ],
      "stability": "stable",
      "examples": [
@@ -3518,6 +3600,12 @@
      "example": "local guard = bt.create({\"selector\",\n  {\"sequence\", {\"check\", \"seesPlayer\"}, {\"action\", function(bb, dt) return \"running\" end}},\n  {\"wait\", 2}})\n",
      "errors": [
       "trees already (bt.destroy the ones you don't need)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 51
+      }
      ]
     },
     {
@@ -3571,7 +3659,13 @@
      "sources": [
       "engine/src/ScriptBehavior.cpp:522"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 66
+      }
+     ]
     },
     {
      "id": "lua:bt.destroy",
@@ -3777,6 +3871,12 @@
      "errors": [
       "the time step must be a number",
       "this tree is already ticking"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 62
+      }
      ]
     }
    ]
@@ -3838,6 +3938,14 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/compass.lua",
+       "line": 19
+      },
+      {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 10
+      },
+      {
        "path": "docs/cookbook/recipes/glass.lua",
        "line": 19
       },
@@ -3852,14 +3960,6 @@
       {
        "path": "docs/cookbook/recipes/sounds.lua",
        "line": 38
-      },
-      {
-       "path": "docs/cookbook/recipes/throw.lua",
-       "line": 22
-      },
-      {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 84
       }
      ]
     },
@@ -4065,6 +4165,10 @@
      ],
      "stability": "stable",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 9
+      },
       {
        "path": "docs/cookbook/recipes/glass.lua",
        "line": 19
@@ -4729,6 +4833,16 @@
       "there's no navmesh yet (call nav.build first)",
       "is not one a script spawned",
       "the model has no clip named"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 35
+      },
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 14
+      }
      ]
     },
     {
@@ -4762,7 +4876,17 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1938"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 49
+      },
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 44
+      }
+     ]
     },
     {
      "id": "lua:crowd.count",
@@ -4816,7 +4940,17 @@
       "engine/src/modules/ScriptBindings.cpp:1909"
      ],
      "stability": "stable",
-     "example": "crowd.go(npc, Vec(20, 0, -4))"
+     "example": "crowd.go(npc, Vec(20, 0, -4))",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 48
+      },
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:crowd.goAll",
@@ -4891,7 +5025,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1930"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 21
+      }
+     ]
     },
     {
      "id": "lua:crowd.remove",
@@ -5018,7 +5158,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:479"
+      "engine/src/modules/ScriptModule.cpp:484"
      ],
      "stability": "stable"
     },
@@ -5039,7 +5179,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:483"
+      "engine/src/modules/ScriptModule.cpp:488"
      ],
      "stability": "stable"
     },
@@ -5147,10 +5287,16 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:453"
+      "engine/src/modules/ScriptModule.cpp:458"
      ],
      "stability": "stable",
-     "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})"
+     "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 12
+      }
+     ]
     },
     {
      "id": "lua:decal.remove",
@@ -5175,7 +5321,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:475"
+      "engine/src/modules/ScriptModule.cpp:480"
      ],
      "stability": "stable"
     },
@@ -5196,9 +5342,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:487"
+      "engine/src/modules/ScriptModule.cpp:492"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 31
+      }
+     ]
     }
    ]
   },
@@ -5229,7 +5381,13 @@
      "sources": [
       "engine/src/modules/EditorModule.cpp:174"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:editor.light",
@@ -5290,6 +5448,12 @@
      "stability": "stable",
      "errors": [
       "not a light a script placed"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 21
+      }
      ]
     },
     {
@@ -5448,6 +5612,12 @@
      "errors": [
       "no models in this game",
       "not a model a script placed"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 20
+      }
      ]
     },
     {
@@ -5469,7 +5639,13 @@
      "sources": [
       "engine/src/modules/EditorModule.cpp:173"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 25
+      }
+     ]
     },
     {
      "id": "lua:editor.save",
@@ -5495,7 +5671,13 @@
      "sources": [
       "engine/src/modules/EditorModule.cpp:176"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 27
+      }
+     ]
     },
     {
      "id": "lua:editor.undo",
@@ -5516,7 +5698,13 @@
      "sources": [
       "engine/src/modules/EditorModule.cpp:172"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 24
+      }
+     ]
     }
    ]
   },
@@ -5633,7 +5821,13 @@
       "engine/src/modules/ScriptBindings.cpp:486"
      ],
      "stability": "stable",
-     "example": "face.expression(hero, \"happy\", 0.8)"
+     "example": "face.expression(hero, \"happy\", 0.8)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/talking_head.lua",
+       "line": 24
+      }
+     ]
     },
     {
      "id": "lua:face.expressions",
@@ -5660,7 +5854,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:462"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/talking_head.lua",
+       "line": 10
+      }
+     ]
     },
     {
      "id": "lua:face.level",
@@ -5782,7 +5982,13 @@
       "engine/src/modules/ScriptBindings.cpp:498"
      ],
      "stability": "stable",
-     "example": "face.say(hero, \"Welcome to the village!\", 2.4)"
+     "example": "face.say(hero, \"Welcome to the village!\", 2.4)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/talking_head.lua",
+       "line": 25
+      }
+     ]
     }
    ]
   },
@@ -6457,7 +6663,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:543"
+      "engine/src/modules/ScriptModule.cpp:548"
      ],
      "stability": "stable"
     },
@@ -6494,7 +6700,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:556"
+      "engine/src/modules/ScriptModule.cpp:561"
      ],
      "stability": "stable",
      "examples": [
@@ -6532,7 +6738,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:532"
+      "engine/src/modules/ScriptModule.cpp:537"
      ],
      "stability": "stable",
      "errors": [
@@ -6562,7 +6768,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:547"
+      "engine/src/modules/ScriptModule.cpp:552"
      ],
      "stability": "stable"
     },
@@ -6635,7 +6841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:513"
+      "engine/src/modules/ScriptModule.cpp:518"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -6685,7 +6891,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:519"
+      "engine/src/modules/ScriptModule.cpp:524"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -6713,7 +6919,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:537"
+      "engine/src/modules/ScriptModule.cpp:542"
      ],
      "stability": "stable",
      "errors": [
@@ -6737,7 +6943,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:570"
+      "engine/src/modules/ScriptModule.cpp:575"
      ],
      "stability": "stable",
      "examples": [
@@ -6792,7 +6998,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:577"
+      "engine/src/modules/ScriptModule.cpp:582"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -6814,16 +7020,16 @@
        "line": 5
       },
       {
-       "path": "docs/cookbook/recipes/effects.lua",
+       "path": "docs/cookbook/recipes/decals.lua",
        "line": 5
       },
       {
-       "path": "docs/cookbook/recipes/explosion.lua",
-       "line": 6
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 12
       },
       {
-       "path": "docs/cookbook/recipes/glass.lua",
-       "line": 16
+       "path": "docs/cookbook/recipes/effects.lua",
+       "line": 5
       }
      ]
     },
@@ -6849,7 +7055,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:642"
+      "engine/src/modules/ScriptModule.cpp:647"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -6874,7 +7080,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:650"
+      "engine/src/modules/ScriptModule.cpp:655"
      ],
      "stability": "stable"
     },
@@ -6912,7 +7118,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:688"
+      "engine/src/modules/ScriptModule.cpp:693"
      ],
      "stability": "stable",
      "errors": [
@@ -6954,7 +7160,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:665"
+      "engine/src/modules/ScriptModule.cpp:670"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -6990,7 +7196,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:669"
+      "engine/src/modules/ScriptModule.cpp:674"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -7021,7 +7227,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:603"
+      "engine/src/modules/ScriptModule.cpp:608"
      ],
      "stability": "stable",
      "examples": [
@@ -7074,7 +7280,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:602"
+      "engine/src/modules/ScriptModule.cpp:607"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -7092,16 +7298,16 @@
        "line": 29
       },
       {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 8
+      },
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 18
+      },
+      {
        "path": "docs/cookbook/recipes/effects.lua",
        "line": 27
-      },
-      {
-       "path": "docs/cookbook/recipes/explosion.lua",
-       "line": 44
-      },
-      {
-       "path": "docs/cookbook/recipes/glass.lua",
-       "line": 18
       }
      ]
     },
@@ -7140,7 +7346,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:709"
+      "engine/src/modules/ScriptModule.cpp:714"
      ],
      "stability": "stable"
     },
@@ -7173,7 +7379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:715"
+      "engine/src/modules/ScriptModule.cpp:720"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -7219,7 +7425,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:613"
+      "engine/src/modules/ScriptModule.cpp:618"
      ],
      "stability": "stable"
     },
@@ -7258,7 +7464,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:622"
+      "engine/src/modules/ScriptModule.cpp:627"
      ],
      "stability": "stable"
     },
@@ -7280,7 +7486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:674"
+      "engine/src/modules/ScriptModule.cpp:679"
      ],
      "stability": "stable"
     },
@@ -7308,7 +7514,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:684"
+      "engine/src/modules/ScriptModule.cpp:689"
      ],
      "stability": "stable",
      "errors": [
@@ -7344,7 +7550,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:604"
+      "engine/src/modules/ScriptModule.cpp:609"
      ],
      "stability": "stable"
     },
@@ -7378,7 +7584,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:678"
+      "engine/src/modules/ScriptModule.cpp:683"
      ],
      "stability": "stable"
     }
@@ -7409,7 +7615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:447"
+      "engine/src/modules/ScriptModule.cpp:452"
      ],
      "stability": "stable"
     },
@@ -7435,7 +7641,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:427"
+      "engine/src/modules/ScriptModule.cpp:432"
      ],
      "stability": "stable",
      "errors": [
@@ -7517,11 +7723,23 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:394"
+      "engine/src/modules/ScriptModule.cpp:399"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 17
+      },
+      {
+       "path": "docs/cookbook/recipes/compass.lua",
+       "line": 7
+      },
+      {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 10
+      },
       {
        "path": "docs/cookbook/recipes/instant_bounce.lua",
        "line": 24
@@ -7531,8 +7749,8 @@
        "line": 9
       },
       {
-       "path": "docs/cookbook/recipes/settings_menu.lua",
-       "line": 25
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 9
       }
      ]
     },
@@ -7553,7 +7771,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:441"
+      "engine/src/modules/ScriptModule.cpp:446"
      ],
      "stability": "stable",
      "errors": [
@@ -7614,11 +7832,15 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:431"
+      "engine/src/modules/ScriptModule.cpp:436"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 54
+      },
       {
        "path": "docs/cookbook/recipes/instant_bounce.lua",
        "line": 36
@@ -7630,6 +7852,10 @@
       {
        "path": "docs/cookbook/recipes/settings_menu.lua",
        "line": 30
+      },
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 44
       }
      ]
     }
@@ -7716,7 +7942,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:85"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 12
+      }
+     ]
     },
     {
      "id": "lua:loc.languages",
@@ -7737,7 +7969,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:94"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 8
+      }
+     ]
     },
     {
      "id": "lua:loc.load",
@@ -7823,7 +8061,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:117"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 26
+      }
+     ]
     },
     {
      "id": "lua:loc.plural",
@@ -7883,7 +8127,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:112"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 25
+      }
+     ]
     },
     {
      "id": "lua:loc.select",
@@ -7948,7 +8198,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:89"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 33
+      }
+     ]
     },
     {
      "id": "lua:loc.tr",
@@ -7982,7 +8238,13 @@
       "engine/src/modules/ScriptLocale.cpp:61"
      ],
      "stability": "stable",
-     "example": "ui.text(hud, \"greeting\", loc.tr(\"hud.hello\", {name = \"Kees\"}))"
+     "example": "ui.text(hud, \"greeting\", loc.tr(\"hud.hello\", {name = \"Kees\"}))",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 26
+      }
+     ]
     }
    ]
   },
@@ -8130,8 +8392,24 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 30
+      },
+      {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 30
+      },
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 12
+      },
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 13
+      },
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 12
       }
      ]
     },
@@ -8267,16 +8545,24 @@
        "line": 11
       },
       {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 8
+      },
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 28
+      },
+      {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 26
       },
       {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 22
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 10
       },
       {
-       "path": "games/crowd_demo/scripts/island.lua",
-       "line": 32
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 9
       }
      ]
     },
@@ -8461,6 +8747,10 @@
       {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 46
+      },
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 42
       }
      ]
     },
@@ -8510,6 +8800,10 @@
       {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 33
+      },
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 47
       }
      ]
     },
@@ -8546,6 +8840,12 @@
      "stability": "stable",
      "errors": [
       "not a model spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 55
+      }
      ]
     },
     {
@@ -8770,12 +9070,24 @@
        "line": 14
       },
       {
+       "path": "docs/cookbook/recipes/editing.lua",
+       "line": 9
+      },
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 34
+      },
+      {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 32
       },
       {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 55
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 14
+      },
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 10
       }
      ]
     },
@@ -8886,9 +9198,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:382"
+      "engine/src/modules/ScriptModule.cpp:387"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/moods.lua",
+       "line": 8
+      }
+     ]
     },
     {
      "id": "lua:mood.list",
@@ -8907,9 +9225,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:383"
+      "engine/src/modules/ScriptModule.cpp:388"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/moods.lua",
+       "line": 5
+      }
+     ]
     },
     {
      "id": "lua:mood.set",
@@ -8939,11 +9263,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:372"
+      "engine/src/modules/ScriptModule.cpp:377"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/moods.lua",
+       "line": 17
+      },
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 236
@@ -8977,9 +9305,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:167"
+      "engine/src/ScriptMusic.cpp:171"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 35
+      }
+     ]
     },
     {
      "id": "lua:music.beat",
@@ -8998,9 +9332,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:163"
+      "engine/src/ScriptMusic.cpp:167"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 35
+      }
+     ]
     },
     {
      "id": "lua:music.current",
@@ -9019,9 +9359,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:151"
+      "engine/src/ScriptMusic.cpp:155"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 33
+      }
+     ]
     },
     {
      "id": "lua:music.define",
@@ -9071,9 +9417,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:81"
+      "engine/src/ScriptMusic.cpp:85"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 12
+      }
+     ]
     },
     {
      "id": "lua:music.intensity",
@@ -9099,12 +9451,18 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:130"
+      "engine/src/ScriptMusic.cpp:134"
      ],
      "stability": "stable",
      "example": "music.intensity(math.min(1, enemiesNear / 5))",
      "errors": [
       "a number"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 31
+      }
      ]
     },
     {
@@ -9135,7 +9493,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:89"
+      "engine/src/ScriptMusic.cpp:93"
      ],
      "stability": "stable"
     },
@@ -9168,7 +9526,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:140"
+      "engine/src/ScriptMusic.cpp:144"
      ],
      "stability": "stable",
      "errors": [
@@ -9192,9 +9550,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:155"
+      "engine/src/ScriptMusic.cpp:159"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 33
+      }
+     ]
     },
     {
      "id": "lua:music.play",
@@ -9224,10 +9588,16 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:104"
+      "engine/src/ScriptMusic.cpp:108"
      ],
      "stability": "stable",
-     "example": "music.play(\"combat\")"
+     "example": "music.play(\"combat\")",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 25
+      }
+     ]
     },
     {
      "id": "lua:music.playNow",
@@ -9263,7 +9633,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:111"
+      "engine/src/ScriptMusic.cpp:115"
      ],
      "stability": "stable"
     },
@@ -9284,7 +9654,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:159"
+      "engine/src/ScriptMusic.cpp:163"
      ],
      "stability": "stable"
     },
@@ -9305,7 +9675,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:177"
+      "engine/src/ScriptMusic.cpp:181"
      ],
      "stability": "stable"
     },
@@ -9337,9 +9707,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:123"
+      "engine/src/ScriptMusic.cpp:127"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 37
+      }
+     ]
     },
     {
      "id": "lua:music.stop",
@@ -9359,7 +9735,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:119"
+      "engine/src/ScriptMusic.cpp:123"
      ],
      "stability": "stable"
     },
@@ -9385,9 +9761,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptMusic.cpp:172"
+      "engine/src/ScriptMusic.cpp:176"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/score.lua",
+       "line": 41
+      }
+     ]
     }
    ]
   },
@@ -9499,6 +9881,20 @@
       "this game has no physics world to build from",
       "at most 62 area names",
       "a link's kind is jump, ladder or drop"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 22
+      },
+      {
+       "path": "docs/cookbook/recipes/sentry.lua",
+       "line": 7
+      },
+      {
+       "path": "docs/cookbook/recipes/villagers.lua",
+       "line": 7
+      }
      ]
     },
     {
@@ -9667,6 +10063,12 @@
      "errors": [
       "this navmesh was built with dynamic = false",
       "this script already has 256 obstacles (maxNavObstaclesPerScript)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 69
+      }
      ]
     },
     {
@@ -9746,7 +10148,13 @@
       "engine/src/modules/ScriptBindings.cpp:1764"
      ],
      "stability": "stable",
-     "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))"
+     "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 33
+      }
+     ]
     },
     {
      "id": "lua:nav.ready",
@@ -9791,6 +10199,12 @@
      "stability": "stable",
      "errors": [
       "is not an obstacle this script added"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/market.lua",
+       "line": 64
+      }
      ]
     },
     {
@@ -10539,7 +10953,13 @@
      "errors": [
       "a thing or a table of things"
      ],
-     "node": "Follow"
+     "node": "Follow",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 12
+      }
+     ]
     },
     {
      "id": "lua:order.free",
@@ -10571,7 +10991,13 @@
      "errors": [
       "a thing or a table of things"
      ],
-     "node": "At ease"
+     "node": "At ease",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 16
+      }
+     ]
     },
     {
      "id": "lua:order.move",
@@ -10617,7 +11043,13 @@
       "where to?",
       "the place must be real numbers"
      ],
-     "node": "Send to"
+     "node": "Send to",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 15
+      }
+     ]
     },
     {
      "id": "lua:order.pet",
@@ -10731,7 +11163,13 @@
      "sources": [
       "engine/src/OrderScript.cpp:66"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 20
+      }
+     ]
     },
     {
      "id": "lua:order.sit",
@@ -10765,6 +11203,10 @@
      ],
      "node": "Sit",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 13
+      },
       {
        "path": "games/pet_companion/scripts/pet.lua",
        "line": 12
@@ -10808,7 +11250,13 @@
       "a thing or a table of things",
       "the place must be real numbers"
      ],
-     "node": "Hold position"
+     "node": "Hold position",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/orders.lua",
+       "line": 14
+      }
+     ]
     },
     {
      "id": "lua:order.target",
@@ -10965,7 +11413,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:659",
-      "engine/src/modules/ScriptModule.cpp:797"
+      "engine/src/modules/ScriptModule.cpp:802"
      ],
      "stability": "stable",
      "example": "local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}\n",
@@ -10974,6 +11422,10 @@
       "body limit reached"
      ],
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 18
+      },
       {
        "path": "docs/cookbook/recipes/astar.lua",
        "line": 32
@@ -10991,12 +11443,8 @@
        "line": 8
       },
       {
-       "path": "docs/cookbook/recipes/explosion.lua",
-       "line": 21
-      },
-      {
-       "path": "docs/cookbook/recipes/guard_states.lua",
-       "line": 9
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 44
       }
      ]
     },
@@ -11018,7 +11466,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:698",
-      "engine/src/modules/ScriptModule.cpp:838"
+      "engine/src/modules/ScriptModule.cpp:843"
      ],
      "stability": "stable",
      "examples": [
@@ -11057,7 +11505,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:674",
-      "engine/src/modules/ScriptModule.cpp:817"
+      "engine/src/modules/ScriptModule.cpp:822"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -11165,7 +11613,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:842"
+      "engine/src/modules/ScriptModule.cpp:847"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -11199,7 +11647,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:922"
+      "engine/src/modules/ScriptModule.cpp:927"
      ],
      "stability": "stable",
      "errors": [
@@ -11240,7 +11688,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:911"
+      "engine/src/modules/ScriptModule.cpp:916"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -11274,7 +11722,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:671",
-      "engine/src/modules/ScriptModule.cpp:814"
+      "engine/src/modules/ScriptModule.cpp:819"
      ],
      "stability": "stable",
      "examples": [
@@ -11339,11 +11787,19 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:679",
-      "engine/src/modules/ScriptModule.cpp:822"
+      "engine/src/modules/ScriptModule.cpp:827"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/decals.lua",
+       "line": 10
+      },
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 16
+      },
       {
        "path": "docs/cookbook/recipes/shooter.lua",
        "line": 27
@@ -11372,13 +11828,17 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:661",
-      "engine/src/modules/ScriptModule.cpp:805"
+      "engine/src/modules/ScriptModule.cpp:810"
      ],
      "stability": "stable",
      "errors": [
       "not a body spawned by a script"
      ],
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/accessibility.lua",
+       "line": 25
+      },
       {
        "path": "docs/cookbook/recipes/astar.lua",
        "line": 75
@@ -11388,20 +11848,16 @@
        "line": 10
       },
       {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 66
+      },
+      {
        "path": "docs/cookbook/recipes/explosion.lua",
        "line": 13
       },
       {
        "path": "docs/cookbook/recipes/launch_pad.lua",
        "line": 21
-      },
-      {
-       "path": "docs/cookbook/recipes/maze.lua",
-       "line": 56
-      },
-      {
-       "path": "docs/cookbook/recipes/pet.lua",
-       "line": 29
       }
      ]
     },
@@ -11422,7 +11878,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:926"
+      "engine/src/modules/ScriptModule.cpp:931"
      ],
      "stability": "stable"
     },
@@ -11449,7 +11905,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:673",
-      "engine/src/modules/ScriptModule.cpp:816"
+      "engine/src/modules/ScriptModule.cpp:821"
      ],
      "stability": "stable",
      "errors": [
@@ -11506,7 +11962,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:800"
+      "engine/src/modules/ScriptModule.cpp:805"
      ],
      "stability": "stable",
      "examples": [
@@ -11633,7 +12089,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:660",
-      "engine/src/modules/ScriptModule.cpp:798"
+      "engine/src/modules/ScriptModule.cpp:803"
      ],
      "stability": "stable",
      "example": "local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}",
@@ -11655,16 +12111,16 @@
        "line": 21
       },
       {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 59
+      },
+      {
        "path": "docs/cookbook/recipes/explosion.lua",
        "line": 19
       },
       {
        "path": "docs/cookbook/recipes/flocking.lua",
        "line": 15
-      },
-      {
-       "path": "docs/cookbook/recipes/ik_arm.lua",
-       "line": 34
       }
      ]
     },
@@ -11692,7 +12148,7 @@
      "side": "both",
      "sources": [
       "engine/src/server/ServerScripts.cpp:672",
-      "engine/src/modules/ScriptModule.cpp:815"
+      "engine/src/modules/ScriptModule.cpp:820"
      ],
      "stability": "stable",
      "examples": [
@@ -12578,6 +13034,12 @@
      "errors": [
       "normal is zero",
       "room missing"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/window_light.lua",
+       "line": 23
+      }
      ]
     },
     {
@@ -12606,7 +13068,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2303"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/window_light.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:portal.remove",
@@ -13489,7 +13957,13 @@
       "engine/src/modules/ScriptBindings.cpp:2337"
      ],
      "stability": "stable",
-     "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))"
+     "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 26
+      }
+     ]
     },
     {
      "id": "lua:replay.diverged",
@@ -13510,7 +13984,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2353"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 36
+      }
+     ]
     },
     {
      "id": "lua:replay.frame",
@@ -13552,7 +14032,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2323"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 11
+      }
+     ]
     },
     {
      "id": "lua:replay.record",
@@ -13573,7 +14059,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2366"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 14
+      }
+     ]
     },
     {
      "id": "lua:replay.save",
@@ -13608,6 +14100,12 @@
      "stability": "stable",
      "errors": [
       "not a plain name"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/replay.lua",
+       "line": 29
+      }
      ]
     }
    ]
@@ -13654,7 +14152,13 @@
      "errors": [
       "a rule needs a name and something it must have"
      ],
-     "node": "Rule"
+     "node": "Rule",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 17
+      }
+     ]
     },
     {
      "id": "lua:rules.broken",
@@ -13676,7 +14180,13 @@
       "engine/src/RulesScript.cpp:55"
      ],
      "stability": "stable",
-     "node": "Broken rule"
+     "node": "Broken rule",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 36
+      }
+     ]
     },
     {
      "id": "lua:rules.check",
@@ -13709,7 +14219,13 @@
       "engine/src/RulesScript.cpp:59"
      ],
      "stability": "stable",
-     "example": "local ok, broken = rules.check({flying = 1, fuel = 0})\nif not ok then print(broken[1].rule, broken[1].detail) end\n"
+     "example": "local ok, broken = rules.check({flying = 1, fuel = 0})\nif not ok then print(broken[1].rule, broken[1].detail) end\n",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 21
+      }
+     ]
     },
     {
      "id": "lua:rules.clear",
@@ -13814,7 +14330,13 @@
      "errors": [
       "the fact needs a name of letters, digits and _ and Low can't be more than High"
      ],
-     "node": "Keep between"
+     "node": "Keep between",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 18
+      }
+     ]
     },
     {
      "id": "lua:rules.load",
@@ -13868,7 +14390,13 @@
       "engine/src/RulesScript.cpp:54"
      ],
      "stability": "stable",
-     "node": "Rules kept?"
+     "node": "Rules kept?",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 34
+      }
+     ]
     },
     {
      "id": "lua:rules.remove",
@@ -13925,7 +14453,13 @@
      ],
      "stability": "stable",
      "example": "rules.set(\"flying\", true)",
-     "node": "Set fact"
+     "node": "Set fact",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/rules.lua",
+       "line": 31
+      }
+     ]
     }
    ]
   },
@@ -13984,7 +14518,13 @@
       "engine/src/ScriptStore.cpp:287"
      ],
      "stability": "stable",
-     "example": "for _, s in ipairs(saves.list()) do print(s.slot, s.title, math.floor(s.playtime / 60) .. \" min played\") end"
+     "example": "for _, s in ipairs(saves.list()) do print(s.slot, s.title, math.floor(s.playtime / 60) .. \" min played\") end",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 34
+      }
+     ]
     },
     {
      "id": "lua:saves.migrate",
@@ -14011,7 +14551,13 @@
       "engine/src/ScriptStore.cpp:212"
      ],
      "stability": "stable",
-     "example": "saves.migrate(1, function(d) d.hp = d.health; d.health = nil end)"
+     "example": "saves.migrate(1, function(d) d.hp = d.health; d.health = nil end)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 9
+      }
+     ]
     },
     {
      "id": "lua:saves.read",
@@ -14044,7 +14590,13 @@
       "engine/src/ScriptStore.cpp:254"
      ],
      "stability": "stable",
-     "example": "local state, info = saves.read(\"slot 1\")\nif not state then print(\"can't load:\", info) end\n"
+     "example": "local state, info = saves.read(\"slot 1\")\nif not state then print(\"can't load:\", info) end\n",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 15
+      }
+     ]
     },
     {
      "id": "lua:saves.remove",
@@ -14076,7 +14628,13 @@
      "sources": [
       "engine/src/ScriptStore.cpp:303"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 17
+      }
+     ]
     },
     {
      "id": "lua:saves.version",
@@ -14104,7 +14662,13 @@
      "sources": [
       "engine/src/ScriptStore.cpp:200"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 8
+      }
+     ]
     },
     {
      "id": "lua:saves.write",
@@ -14167,6 +14731,12 @@
       "data is nil",
       "the third argument is not a table",
       "data that can't be saved or is too big"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/saves.lua",
+       "line": 13
+      }
      ]
     }
    ]
@@ -14225,7 +14795,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:933"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/scenes.lua",
+       "line": 8
+      }
+     ]
     },
     {
      "id": "lua:scene.load",
@@ -14317,6 +14893,12 @@
      "errors": [
       "a name with a / in it",
       "8 loads already in flight"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/scenes.lua",
+       "line": 18
+      }
      ]
     },
     {
@@ -14338,7 +14920,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1038"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/scenes.lua",
+       "line": 30
+      }
+     ]
     },
     {
      "id": "lua:scene.spawnPoint",
@@ -14370,7 +14958,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1060"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/scenes.lua",
+       "line": 21
+      }
+     ]
     },
     {
      "id": "lua:scene.unload",
@@ -14391,7 +14985,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:1051"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/scenes.lua",
+       "line": 19
+      }
+     ]
     }
    ]
   },
@@ -14434,7 +15034,13 @@
      "sources": [
       "engine/src/server/ServerScripts.cpp:531"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 28
+      }
+     ]
     },
     {
      "id": "lua:server.name",
@@ -14455,7 +15061,13 @@
      "sources": [
       "engine/src/server/ServerScripts.cpp:523"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 13
+      }
+     ]
     },
     {
      "id": "lua:server.say",
@@ -14477,7 +15089,13 @@
       "engine/src/server/ServerScripts.cpp:524"
      ],
      "stability": "stable",
-     "example": "server.say(\"The round starts in 30 seconds\")"
+     "example": "server.say(\"The round starts in 30 seconds\")",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 13
+      }
+     ]
     },
     {
      "id": "lua:server.score",
@@ -14520,6 +15138,12 @@
       "no player here",
       "isn't a board name",
       "needs a player and a whole number score"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 31
+      }
      ]
     },
     {
@@ -14553,7 +15177,13 @@
      "sources": [
       "engine/src/server/ServerScripts.cpp:571"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/arena_server/sv_arena.lua",
+       "line": 34
+      }
+     ]
     }
    ]
   },
@@ -15452,7 +16082,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:185"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:subtitles.enabled",
@@ -15473,7 +16109,13 @@
      "sources": [
       "engine/src/modules/ScriptLocale.cpp:189"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 37
+      }
+     ]
     },
     {
      "id": "lua:subtitles.remove",
@@ -15553,6 +16195,16 @@
      "example": "subtitles.say(\"Over here!\", {speaker = \"Mira\"})",
      "errors": [
       "kind other than speech, sound or note"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/languages.lua",
+       "line": 23
+      },
+      {
+       "path": "docs/cookbook/recipes/talking_head.lua",
+       "line": 26
+      }
      ]
     }
    ]
@@ -17119,6 +17771,12 @@
      "example": "timeline.bind(door, \"hero\", \"position\", function(_, pos) models.move(hero, pos) end)",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 40
+      }
      ]
     },
     {
@@ -17226,9 +17884,15 @@
       "engine/src/ScriptTimeline.cpp:285"
      ],
      "stability": "stable",
-     "example": "local door = timeline.create{duration = 6, tracks = {{target = \"door\", property = \"height\", keys = {{t = 0, v = 0}, {t = 2, v = 3, ease = \"smooth\"}}}}}",
+     "example": "local door = timeline.create{duration = 6, tracks = {{target = \"door\", property = \"height\", keys = {{t = 0, v = 0, ease = \"smooth\"}, {t = 2, v = 3}}}}}",
      "errors": [
       "timelines already (timeline.destroy the ones you are done with)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 17
+      }
      ]
     },
     {
@@ -17433,6 +18097,12 @@
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 56
+      }
      ]
     },
     {
@@ -17457,6 +18127,12 @@
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 65
+      }
      ]
     },
     {
@@ -17509,6 +18185,12 @@
      "errors": [
       "no timeline (destroyed, or its script was reloaded)",
       "wrap is \"once\", \"loop\" or \"pingpong\""
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 60
+      }
      ]
     },
     {
@@ -17539,6 +18221,12 @@
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 65
+      }
      ]
     },
     {
@@ -17563,6 +18251,12 @@
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 65
+      }
      ]
     },
     {
@@ -17732,6 +18426,12 @@
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/stroll.lua",
+       "line": 66
+      }
      ]
     },
     {
@@ -18051,6 +18751,10 @@
      "example": "twod.background(0.1, 0.12, 0.2)",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 7
+      },
+      {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 8
       }
@@ -18183,6 +18887,10 @@
      "example": "twod.camera(hero_x, 6, 14)",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 8
+      },
+      {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 85
       }
@@ -18207,7 +18915,13 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1981"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 43
+      }
+     ]
     },
     {
      "id": "lua:twod.force",
@@ -18279,7 +18993,13 @@
       "engine/src/ScriptTwoD.cpp:1740"
      ],
      "stability": "stable",
-     "example": "twod.gravity(0, -20) -- the moon"
+     "example": "twod.gravity(0, -20) -- the moon",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 9
+      }
+     ]
     },
     {
      "id": "lua:twod.hit",
@@ -18977,7 +19697,13 @@
      "sources": [
       "engine/src/ScriptTwoD.cpp:1609"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 35
+      }
+     ]
     },
     {
      "id": "lua:twod.rigid",
@@ -19134,6 +19860,10 @@
      "stability": "stable",
      "example": "crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 12
+      },
       {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 37
@@ -19825,6 +20555,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/tower.lua",
+       "line": 50
+      },
+      {
        "path": "games/two_d_demo/scripts/cave.lua",
        "line": 84
       }
@@ -20464,7 +21198,13 @@
       "engine/src/ScriptWater.cpp:418"
      ],
      "stability": "stable",
-     "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end"
+     "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/pond.lua",
+       "line": 28
+      }
+     ]
     },
     {
      "id": "lua:water.height",
@@ -20601,6 +21341,10 @@
       "already 16 lakes and rivers"
      ],
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/pond.lua",
+       "line": 6
+      },
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 275
@@ -21543,6 +22287,12 @@
      "stability": "stable",
      "errors": [
       "there is no monitor n"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/window.lua",
+       "line": 11
+      }
      ]
     },
     {
@@ -21565,7 +22315,13 @@
       "engine/src/modules/ScriptBindings.cpp:2059"
      ],
      "stability": "stable",
-     "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n"
+     "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/window.lua",
+       "line": 6
+      }
+     ]
     },
     {
      "id": "lua:window.fullscreen",
@@ -21593,7 +22349,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2370"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/window.lua",
+       "line": 11
+      }
+     ]
     }
    ]
   },
@@ -21723,7 +22485,13 @@
       "engine/src/ScriptWorld.cpp:236"
      ],
      "stability": "stable",
-     "example": "world.focus(\"player\", models.position(hero))"
+     "example": "world.focus(\"player\", models.position(hero))",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 75
+      }
+     ]
     },
     {
      "id": "lua:world.force",
@@ -21777,7 +22545,13 @@
      "sources": [
       "engine/src/ScriptWorld.cpp:261"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 79
+      }
+     ]
     },
     {
      "id": "lua:world.loading",
@@ -21798,7 +22572,13 @@
      "sources": [
       "engine/src/ScriptWorld.cpp:265"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 79
+      }
+     ]
     },
     {
      "id": "lua:world.pin",
@@ -21874,7 +22654,13 @@
       "engine/src/ScriptWorld.cpp:269"
      ],
      "stability": "stable",
-     "example": "if world.ready() then ui.show(loadingScreen, false) end"
+     "example": "if world.ready() then ui.show(loadingScreen, false) end",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 79
+      }
+     ]
     },
     {
      "id": "lua:world.state",
@@ -22038,7 +22824,13 @@
       "engine/src/ScriptWorld.cpp:159"
      ],
      "stability": "stable",
-     "example": "world.stream{grid = {prefix = \"tile\", size = 128, x = {-8, 8}, z = {-8, 8}}, followCamera = true,\n  load = function(cell) return true end, unload = function(cell) end}\n"
+     "example": "world.stream{grid = {prefix = \"tile\", size = 128, x = {-8, 8}, z = {-8, 8}}, followCamera = true,\n  load = function(cell) return true end, unload = function(cell) end}\n",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/endless_field.lua",
+       "line": 32
+      }
+     ]
     },
     {
      "id": "lua:world.unfocus",
