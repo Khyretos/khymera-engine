@@ -116,7 +116,11 @@ An event fires when the state's normalized time passes it, once per pass
 (a looping state every cycle). Every playing state also fires `"end"`
 (`e.isEnd = true`) when it passes its end time (default 1), which is where
 a one-shot hands over to the next clip. A state that is fading out stays
-quiet. `anim.time(hero, state, t)` jumps without firing what it skips;
+quiet.
+A one-shot (`loop = false`) holds its last frame after its end, so on an
+additive or upper-body layer play the next clip or fade the layer out
+(`anim.stop(hero, 1, 0.25)`) from its `"end"` event; otherwise its last
+pose stays on top (a flinch would leave the head bowed). `anim.time(hero, state, t)` jumps without firing what it skips;
 `anim.time(hero, state, t, true)` fires them.
 
 ### Transitions as data

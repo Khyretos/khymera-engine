@@ -73,6 +73,8 @@ hook.Add("AnimEvent", "anim_player", function(e)
     if steps % 20 == 0 then print(steps .. " steps") end
   elseif e.isEnd and e.instance == runner and e.clip:find("Punch") then
     anim.stop(runner, 1, 0.2)                        -- fade the punch layer out
+  elseif e.isEnd and e.instance == guard and e.clip == "flinch" then
+    anim.stop(guard, 1, 0.25)                        -- a one-shot holds its last frame: fade the flinch layer out
   elseif e.isEnd and e.instance == fencer then
     anim.play(fencer, "Sword_Idle", 0.25)
   end
