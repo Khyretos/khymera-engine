@@ -39,8 +39,7 @@ void LocomotionReplay::step(const InputFrame& in, float dt) {
 
 void LocomotionReplay::save(size_t slot) {
     Slot& s = m_slots[slot % m_slots.size()];
-    s.loco.reset();
-    s.loco.emplace(m_loco);
+    s.loco.emplace(m_loco); // emplace drops the old one first
     s.character = m_world.characterState(m_id);
 }
 
