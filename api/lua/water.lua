@@ -39,6 +39,9 @@ function water.remove(id) end
 ---@return Handle id For water.set and water.remove
 function water.river(opts) end
 
+---
+function water.sea() end
+
 --- Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.
 ---@param id Handle From water.lake or water.river
 ---@param opts {level?: number, wind?: number, direction?: number, choppiness?: number, flow?: number, waveSpeed?: number} What to change

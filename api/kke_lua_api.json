@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 551,
+  "functions": 552,
   "documented": 234,
   "draft": 317,
-  "missing": 0
+  "missing": 1
  },
  "tables": [
   {
@@ -243,8 +243,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:349",
-      "engine/src/server/ServerScripts.cpp:437"
+      "engine/src/server/ServerScripts.cpp:437",
+      "engine/src/modules/ScriptModule.cpp:349"
      ],
      "stability": "stable",
      "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n"
@@ -266,8 +266,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:338",
-      "engine/src/server/ServerScripts.cpp:424"
+      "engine/src/server/ServerScripts.cpp:424",
+      "engine/src/modules/ScriptModule.cpp:338"
      ],
      "stability": "stable",
      "example": "kke.log(\"score\", score, \"lives\", lives)",
@@ -331,7 +331,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 129
+       "line": 130
       }
      ]
     },
@@ -352,8 +352,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:348",
-      "engine/src/server/ServerScripts.cpp:436"
+      "engine/src/server/ServerScripts.cpp:436",
+      "engine/src/modules/ScriptModule.cpp:348"
      ],
      "stability": "stable",
      "examples": [
@@ -3554,7 +3554,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 139
+       "line": 140
       }
      ]
     },
@@ -3861,7 +3861,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 328
+       "line": 329
       }
      ],
      "review": "draft"
@@ -4015,7 +4015,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 327
+       "line": 328
       }
      ],
      "review": "draft"
@@ -4610,7 +4610,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:166"
+      "engine/src/modules/EditorModule.cpp:156"
      ],
      "stability": "stable"
     },
@@ -4668,7 +4668,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:147"
+      "engine/src/modules/EditorModule.cpp:137"
      ],
      "stability": "stable",
      "errors": [
@@ -4730,7 +4730,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:127"
+      "engine/src/modules/EditorModule.cpp:117"
      ],
      "stability": "stable",
      "errors": [
@@ -4761,7 +4761,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:97"
+      "engine/src/modules/EditorModule.cpp:87"
      ],
      "stability": "stable"
     },
@@ -4825,7 +4825,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:103"
+      "engine/src/modules/EditorModule.cpp:93"
      ],
      "stability": "stable",
      "errors": [
@@ -4850,7 +4850,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:165"
+      "engine/src/modules/EditorModule.cpp:155"
      ],
      "stability": "stable"
     },
@@ -4876,7 +4876,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:168"
+      "engine/src/modules/EditorModule.cpp:158"
      ],
      "stability": "stable"
     },
@@ -4897,7 +4897,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:164"
+      "engine/src/modules/EditorModule.cpp:154"
      ],
      "stability": "stable"
     }
@@ -7496,6 +7496,10 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 22
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 25
       }
      ]
     },
@@ -7793,7 +7797,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 398
+       "line": 399
       }
      ]
     },
@@ -7994,7 +7998,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 54
+       "line": 55
       }
      ]
     },
@@ -8165,7 +8169,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 235
+       "line": 236
       }
      ]
     }
@@ -8949,8 +8953,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1137",
-      "engine/src/server/ServerScripts.cpp:442"
+      "engine/src/server/ServerScripts.cpp:442",
+      "engine/src/modules/ScriptBindings.cpp:1137"
      ],
      "stability": "stable",
      "examples": [
@@ -8983,8 +8987,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1169",
-      "engine/src/server/ServerScripts.cpp:499"
+      "engine/src/server/ServerScripts.cpp:499",
+      "engine/src/modules/ScriptBindings.cpp:1169"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9032,8 +9036,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1136",
-      "engine/src/server/ServerScripts.cpp:441"
+      "engine/src/server/ServerScripts.cpp:441",
+      "engine/src/modules/ScriptBindings.cpp:1136"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9054,8 +9058,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1138",
-      "engine/src/server/ServerScripts.cpp:443"
+      "engine/src/server/ServerScripts.cpp:443",
+      "engine/src/modules/ScriptBindings.cpp:1138"
      ],
      "stability": "stable",
      "examples": [
@@ -9082,8 +9086,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1140",
-      "engine/src/server/ServerScripts.cpp:445"
+      "engine/src/server/ServerScripts.cpp:445",
+      "engine/src/modules/ScriptBindings.cpp:1140"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9104,8 +9108,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1132",
-      "engine/src/server/ServerScripts.cpp:440"
+      "engine/src/server/ServerScripts.cpp:440",
+      "engine/src/modules/ScriptBindings.cpp:1132"
      ],
      "stability": "stable",
      "examples": [
@@ -9138,8 +9142,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1194",
-      "engine/src/server/ServerScripts.cpp:463"
+      "engine/src/server/ServerScripts.cpp:463",
+      "engine/src/modules/ScriptBindings.cpp:1194"
      ],
      "stability": "stable",
      "examples": [
@@ -9165,8 +9169,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1165",
-      "engine/src/server/ServerScripts.cpp:495"
+      "engine/src/server/ServerScripts.cpp:495",
+      "engine/src/modules/ScriptBindings.cpp:1165"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9193,8 +9197,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1173",
-      "engine/src/server/ServerScripts.cpp:503"
+      "engine/src/server/ServerScripts.cpp:503",
+      "engine/src/modules/ScriptBindings.cpp:1173"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9222,8 +9226,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1187",
-      "engine/src/server/ServerScripts.cpp:517"
+      "engine/src/server/ServerScripts.cpp:517",
+      "engine/src/modules/ScriptBindings.cpp:1187"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9788,8 +9792,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:782",
-      "engine/src/server/ServerScripts.cpp:659"
+      "engine/src/server/ServerScripts.cpp:659",
+      "engine/src/modules/ScriptModule.cpp:782"
      ],
      "stability": "stable",
      "example": "local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}\n",
@@ -9841,8 +9845,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:823",
-      "engine/src/server/ServerScripts.cpp:698"
+      "engine/src/server/ServerScripts.cpp:698",
+      "engine/src/modules/ScriptModule.cpp:823"
      ],
      "stability": "stable",
      "examples": [
@@ -9880,8 +9884,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:802",
-      "engine/src/server/ServerScripts.cpp:674"
+      "engine/src/server/ServerScripts.cpp:674",
+      "engine/src/modules/ScriptModule.cpp:802"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -10097,8 +10101,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:799",
-      "engine/src/server/ServerScripts.cpp:671"
+      "engine/src/server/ServerScripts.cpp:671",
+      "engine/src/modules/ScriptModule.cpp:799"
      ],
      "stability": "stable",
      "examples": [
@@ -10162,8 +10166,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:807",
-      "engine/src/server/ServerScripts.cpp:679"
+      "engine/src/server/ServerScripts.cpp:679",
+      "engine/src/modules/ScriptModule.cpp:807"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -10195,8 +10199,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:790",
-      "engine/src/server/ServerScripts.cpp:661"
+      "engine/src/server/ServerScripts.cpp:661",
+      "engine/src/modules/ScriptModule.cpp:790"
      ],
      "stability": "stable",
      "errors": [
@@ -10272,8 +10276,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:801",
-      "engine/src/server/ServerScripts.cpp:673"
+      "engine/src/server/ServerScripts.cpp:673",
+      "engine/src/modules/ScriptModule.cpp:801"
      ],
      "stability": "stable",
      "errors": [
@@ -10456,8 +10460,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:783",
-      "engine/src/server/ServerScripts.cpp:660"
+      "engine/src/server/ServerScripts.cpp:660",
+      "engine/src/modules/ScriptModule.cpp:783"
      ],
      "stability": "stable",
      "example": "local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}",
@@ -10515,8 +10519,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:800",
-      "engine/src/server/ServerScripts.cpp:672"
+      "engine/src/server/ServerScripts.cpp:672",
+      "engine/src/modules/ScriptModule.cpp:800"
      ],
      "stability": "stable",
      "examples": [
@@ -11576,7 +11580,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 333
+       "line": 334
       }
      ]
     },
@@ -11650,7 +11654,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 360
+       "line": 361
       }
      ]
     },
@@ -11983,7 +11987,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 357
+       "line": 358
       }
      ],
      "review": "draft"
@@ -12021,7 +12025,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 367
+       "line": 368
       }
      ],
      "review": "draft"
@@ -12055,7 +12059,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 368
+       "line": 369
       }
      ],
      "review": "draft"
@@ -12160,7 +12164,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 388
+       "line": 389
       }
      ]
     },
@@ -13513,6 +13517,10 @@
       {
        "path": "docs/cookbook/recipes/natural_light.lua",
        "line": 38
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 110
       }
      ]
     },
@@ -14045,13 +14053,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:911"
+      "engine/src/ScriptTerrain.cpp:914"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 201
+       "line": 202
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 79
       }
      ],
      "review": "draft"
@@ -14196,7 +14208,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 195
+       "line": 196
       }
      ],
      "review": "draft"
@@ -14275,13 +14287,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:870"
+      "engine/src/ScriptTerrain.cpp:873"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 198
+       "line": 199
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 74
       }
      ],
      "review": "draft"
@@ -14302,13 +14318,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:793"
+      "engine/src/ScriptTerrain.cpp:796"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 400
+       "line": 405
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 63
       }
      ],
      "review": "draft"
@@ -14347,7 +14367,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:969"
+      "engine/src/ScriptTerrain.cpp:972"
      ],
      "stability": "stable",
      "examples": [
@@ -14357,7 +14377,11 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 252
+       "line": 253
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 76
       }
      ],
      "review": "draft"
@@ -14412,13 +14436,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1082"
+      "engine/src/ScriptTerrain.cpp:1085"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 232
+       "line": 233
       }
      ],
      "review": "draft"
@@ -14445,7 +14469,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:853"
+      "engine/src/ScriptTerrain.cpp:856"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14466,13 +14490,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:818"
+      "engine/src/ScriptTerrain.cpp:821"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 64
+       "line": 65
       }
      ],
      "review": "draft"
@@ -14510,7 +14534,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1048"
+      "engine/src/ScriptTerrain.cpp:1051"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14531,7 +14555,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:798"
+      "engine/src/ScriptTerrain.cpp:801"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14552,7 +14576,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1060"
+      "engine/src/ScriptTerrain.cpp:1063"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14579,7 +14603,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:986"
+      "engine/src/ScriptTerrain.cpp:989"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14669,7 +14693,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:997"
+      "engine/src/ScriptTerrain.cpp:1000"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14701,7 +14725,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:957"
+      "engine/src/ScriptTerrain.cpp:960"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14722,7 +14746,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:836"
+      "engine/src/ScriptTerrain.cpp:839"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14760,7 +14784,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:976"
+      "engine/src/ScriptTerrain.cpp:979"
      ],
      "stability": "stable",
      "examples": [
@@ -14798,7 +14822,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:952"
+      "engine/src/ScriptTerrain.cpp:955"
      ],
      "stability": "stable",
      "examples": [
@@ -14820,13 +14844,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1145"
+      "engine/src/ScriptTerrain.cpp:1148"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 400
+       "line": 405
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 63
       }
      ],
      "review": "draft"
@@ -14885,13 +14913,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:888"
+      "engine/src/ScriptTerrain.cpp:891"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 199
+       "line": 200
       }
      ],
      "review": "draft"
@@ -14918,7 +14946,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:683"
+      "engine/src/ScriptTerrain.cpp:686"
      ],
      "stability": "stable",
      "review": "draft"
@@ -14948,13 +14976,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1067"
+      "engine/src/ScriptTerrain.cpp:1070"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 44
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 50
       }
      ],
      "review": "draft"
@@ -14975,13 +15007,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1141"
+      "engine/src/ScriptTerrain.cpp:1144"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 393
+       "line": 394
       }
      ],
      "review": "draft"
@@ -15002,7 +15034,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:847"
+      "engine/src/ScriptTerrain.cpp:850"
      ],
      "stability": "stable",
      "review": "draft"
@@ -15035,7 +15067,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:963"
+      "engine/src/ScriptTerrain.cpp:966"
      ],
      "stability": "stable",
      "examples": [
@@ -15148,7 +15180,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:707"
+      "engine/src/ScriptTerrain.cpp:710"
      ],
      "stability": "stable",
      "review": "draft"
@@ -15169,7 +15201,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:766"
+      "engine/src/ScriptTerrain.cpp:769"
      ],
      "stability": "stable",
      "review": "draft"
@@ -15185,7 +15217,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:789"
+      "engine/src/ScriptTerrain.cpp:792"
      ],
      "stability": "stable",
      "review": "draft"
@@ -15207,7 +15239,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1130"
+      "engine/src/ScriptTerrain.cpp:1133"
      ],
      "stability": "stable",
      "review": "draft"
@@ -15228,7 +15260,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1017"
+      "engine/src/ScriptTerrain.cpp:1020"
      ],
      "stability": "stable",
      "review": "draft"
@@ -18120,7 +18152,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:372"
+      "engine/src/ScriptWater.cpp:409"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end"
@@ -18153,7 +18185,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:364"
+      "engine/src/ScriptWater.cpp:401"
      ],
      "stability": "stable"
     },
@@ -18252,7 +18284,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:241"
+      "engine/src/ScriptWater.cpp:249"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -18262,7 +18294,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 274
+       "line": 275
       }
      ]
     },
@@ -18283,7 +18315,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:382"
+      "engine/src/ScriptWater.cpp:419"
      ],
      "stability": "stable"
     },
@@ -18304,9 +18336,19 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:357"
+      "engine/src/ScriptWater.cpp:394"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 403
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 61
+      }
+     ]
     },
     {
      "id": "lua:water.river",
@@ -18407,7 +18449,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:291"
+      "engine/src/ScriptWater.cpp:328"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -18418,9 +18460,31 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 234
+       "line": 235
       }
      ]
+    },
+    {
+     "id": "lua:water.sea",
+     "name": "sea",
+     "qualified": "water.sea",
+     "signature": "water.sea()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWater.cpp:297"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 84
+      }
+     ],
+     "review": "missing"
     },
     {
      "id": "lua:water.set",
@@ -18482,7 +18546,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:342"
+      "engine/src/ScriptWater.cpp:379"
      ],
      "stability": "stable",
      "errors": [
@@ -18755,7 +18819,11 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 236
+       "line": 237
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 109
       }
      ],
      "review": "draft"
