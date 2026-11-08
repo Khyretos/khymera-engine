@@ -1,0 +1,1216 @@
+#include "UnityImportDemoModule.h"
+
+#include "kke/Animator.h"
+#include "kke/Application.h"
+#include "kke/AssetCatalog.h"
+#include "kke/Log.h"
+#include "kke/AnimPlayer.h"
+#include "kke/Mesh.h"
+#include "kke/ModelAsset.h"
+#include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/OrbitCameraModule.h"
+
+#include <SDL3/SDL.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <system_error>
+#include <utility>
+
+namespace fs = std::filesystem;
+using nlohmann::json;
+
+namespace kke_unity {
+
+namespace {
+
+// Where each place is in the one world (metres).
+const glm::vec3 kPlace[UnityImportDemoModule::kAreas] = { { 0.0f, 0.0f, 0.0f }, { 40.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 80.0f }, { -40.0f, 0.0f, 0.0f } };
+const char* const kAreaNames[UnityImportDemoModule::kAreas] = { "Animations", "Models", "Wildlife", "Effects" };
+// The camera starts on the -Z side looking at the mannequin's face (UAL faces -Z): +X is on the left.
+const glm::vec3 kSourceAt{ 1.3f, 0.0f, 0.0f };     // the pack's clip on its own skeleton (left)
+const glm::vec3 kMannequinAt{ -1.3f, 0.0f, 0.0f }; // the same clip on our mannequin (right)
+constexpr float kMeadow = 30.0f;                       // the wildlife field's half size (m)
+constexpr size_t kMaxGrid = 160;                       // models in "whole pack" rows
+
+std::string lower(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return s;
+}
+
+// A clip's name without the "Armature|" an FBX take may carry.
+std::string shortClip(const std::string& name) {
+    const size_t bar = name.rfind('|');
+    return bar == std::string::npos ? name : name.substr(bar + 1);
+}
+
+void box(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
+    const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
+                             { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
+    const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
+    const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
+    for (int f = 0; f < 6; ++f) {
+        const uint32_t base = static_cast<uint32_t>(v.size());
+        for (int k = 0; k < 4; ++k) v.push_back(kke::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
+        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
+    }
+}
+
+// A four-sided stick from a to b (the bones of a file with no mesh).
+void stick(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color) {
+    const glm::vec3 d = b - a;
+    if (glm::length(d) < 1e-4f) return;
+    const glm::vec3 axis = glm::normalize(d);
+    const glm::vec3 side = glm::normalize(glm::cross(axis, std::abs(axis.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
+    const glm::vec3 up = glm::cross(side, axis);
+    const glm::vec3 around[4] = { side, up, -side, -up };
+    for (int f = 0; f < 4; ++f) {
+        const glm::vec3 p = around[f], q = around[(f + 1) % 4];
+        const glm::vec3 n = glm::normalize(p + q);
+        const uint32_t base = static_cast<uint32_t>(v.size());
+        v.push_back(kke::Vertex{ a + p * r, color, n, { 0, 0 } });
+        v.push_back(kke::Vertex{ a + q * r, color, n, { 0, 0 } });
+        v.push_back(kke::Vertex{ b + q * r * 0.6f, color, n, { 0, 0 } });
+        v.push_back(kke::Vertex{ b + p * r * 0.6f, color, n, { 0, 0 } });
+        for (uint32_t k : { 0u, 2u, 1u, 0u, 3u, 2u }) idx.push_back(base + k);
+    }
+}
+
+std::vector<glm::mat4> worldOf(const kke::ModelData& m, const std::vector<glm::mat4>& locals) {
+    std::vector<glm::mat4> world(m.bones.size());
+    for (size_t b = 0; b < m.bones.size(); ++b) {
+        const int p = m.bones[b].parent;
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * locals[b] : locals[b];
+    }
+    return world;
+}
+
+// How fast a clip travels as authored (m/s along the ground): the root
+// chain's widest horizontal move from the first frame to the last. 0 when
+// it plays in place.
+float clipTravelSpeed(const kke::ModelData& m, const kke::ModelAnimation& clip) {
+    if (clip.frames.size() < 2 || clip.duration <= 0.0f || m.bones.empty()) return 0.0f;
+    const std::vector<glm::mat4> a = worldOf(m, clip.frames.front()), b = worldOf(m, clip.frames.back());
+    float best = 0.0f;
+    for (size_t i = 0; i < std::min<size_t>(4, m.bones.size()); ++i) {
+        const glm::vec3 d = glm::vec3(b[i][3]) - glm::vec3(a[i][3]);
+        best = std::max(best, glm::length(glm::vec2(d.x, d.z)));
+    }
+    return best / clip.duration;
+}
+
+// The bones of `m` a person has (pelvis, thighs, hands...), by name.
+int humanBoneCount(const kke::ModelData& m) {
+    int n = 0;
+    for (const kke::ModelBone& b : m.bones)
+        if (kke::isHumanBoneName(kke::canonicalBoneName(b.name))) ++n;
+    return n;
+}
+
+std::string fileLabel(const std::string& relative) { return fs::path(relative).filename().string(); }
+
+// A path the panel can wrap: spaces round the slashes.
+std::string wrappable(const std::string& path) {
+    std::string out;
+    for (char c : path) out += c == '/' ? std::string(" / ") : std::string(1, c);
+    return out;
+}
+
+} // namespace
+
+// ============================================================ setup
+
+void UnityImportDemoModule::init(kke::Application& app) {
+    m_app = &app;
+    m_models = app.getModule<kke::ModelModule>();
+    m_ground = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_sticks = std::make_unique<kke::DynamicMeshRenderer>(app);
+    m_fx = std::make_unique<kke::ParticleEffects>(app, 16000);
+    m_library = std::make_unique<kke::ParticleLibrary>(*m_fx);
+    auto log = kke::log::get(name());
+
+    const char* base = SDL_GetBasePath();
+    const std::string exe = base ? base : "";
+    // Kees's packs: KKE_UNITY_STORE_DIR, else assets/unity-store up from
+    // here or the executable, else KKE_ASSETS_DIR/unity-store.
+    std::vector<std::string> searched;
+    std::string root = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_STORE_DIR" }, exe, &searched);
+    if (root.empty())
+        if (const char* assets = std::getenv("KKE_ASSETS_DIR"); assets && *assets) {
+            std::error_code ec;
+            if (fs::is_directory(fs::path(assets) / "unity-store", ec)) root = (fs::path(assets) / "unity-store").string();
+        }
+    if (root.empty()) {
+        m_status = "No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KKE_UNITY_STORE_DIR.";
+        log->warn("{}", m_status);
+    } else {
+        m_root = root;
+        const auto t0 = std::chrono::steady_clock::now();
+        m_packs = scanStore(m_root);
+        size_t models = 0, clips = 0;
+        for (const StorePack& p : m_packs) {
+            models += p.models.size();
+            clips += p.animations.size();
+        }
+        m_specs = findAnimals(m_packs);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        char buf[256];
+        std::snprintf(buf, sizeof(buf), "%zu packs, %zu model files (%zu with clips), %zu animals (scanned in %.0f ms)", m_packs.size(), models, clips,
+                      m_specs.size(), ms);
+        m_status = buf;
+        log->info("{} in {}", m_status, m_root.string());
+    }
+    for (size_t i = 0; i < m_packs.size(); ++i) {
+        if (!m_packs[i].animations.empty()) m_animPacks.push_back(static_cast<int>(i));
+        if (!m_packs[i].models.empty()) m_modelPacks.push_back(static_cast<int>(i));
+    }
+    if (const char* n = std::getenv("KKE_UNITY_ANIMALS")) m_maxAnimals = std::clamp(std::atoi(n), 0, 400);
+
+    // The nature pack's trees, rocks and shrubs for the meadow.
+    for (const StorePack& p : m_packs) {
+        if (lower(p.name).find("nature") == std::string::npos) continue;
+        for (const std::string& rel : p.models) {
+            const std::string l = lower(fs::path(rel).stem().string());
+            const bool wanted = l.find("tree") != std::string::npos || l.find("rock") != std::string::npos || l.find("shrub") != std::string::npos ||
+                                l.find("grass") != std::string::npos || l.find("poppy") != std::string::npos;
+            const bool spoilt = l.find("cut") != std::string::npos || l.find("stump") != std::string::npos || l.find("logs") != std::string::npos ||
+                                l.find("dead") != std::string::npos || l.find("split") != std::string::npos;
+            if (wanted && !spoilt) m_scenery.push_back(p.dir / rel);
+        }
+    }
+
+    // Our mannequin: Quaternius' Universal Animation Library (CC0, in the repo).
+    if (m_models) {
+        const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);
+        std::error_code ec;
+        const fs::path ual = dir.empty() ? fs::path() : fs::path(dir) / "UAL1_Standard.fbx";
+        if (!ual.empty() && fs::exists(ual, ec)) m_ual = m_models->load(ual.string());
+        if (const kke::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr) m_ualClipCount = static_cast<int>(d->animations.size());
+        else log->warn("assets/animations/UAL1_Standard.fbx not found: nothing to retarget onto");
+        if (m_ual) {
+            m_mannequin = m_models->spawn(m_ual, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt));
+            if (kke::AnimPlayer* p = m_models->animPlayer(m_mannequin)) p->play("Idle_Loop", 0.0f);
+        }
+    }
+
+    loadEffects();
+    buildGround();
+    defineInput();
+    buildPanel();
+
+    // KKE_UNITY_AREA=animations|models|wildlife|effects (or 1-4), and the
+    // first pick in each (KKE_UNITY_PACK, KKE_UNITY_FILE: a part of the name), for checks.
+    int start = 0;
+    if (const char* a = std::getenv("KKE_UNITY_AREA")) {
+        const std::string s = lower(a);
+        for (int i = 0; i < kAreas; ++i)
+            if (s == lower(kAreaNames[i]) || s == std::to_string(i + 1)) start = i;
+    }
+    auto findPack = [&](const std::vector<int>& list) {
+        const char* want = std::getenv("KKE_UNITY_PACK");
+        if (!want) return 0;
+        for (size_t i = 0; i < list.size(); ++i)
+            if (lower(m_packs[static_cast<size_t>(list[i])].name).find(lower(want)) != std::string::npos) return static_cast<int>(i);
+        return 0;
+    };
+    m_animPack = findPack(m_animPacks);
+    m_modelPack = findPack(m_modelPacks);
+    for (size_t i = 0; i < m_effectPacks.size(); ++i)
+        if (const char* want = std::getenv("KKE_UNITY_PACK"); want && lower(m_effectPacks[i].pack).find(lower(want)) != std::string::npos) {
+            m_effectPack = static_cast<int>(i);
+            break;
+        }
+    const char* file = std::getenv("KKE_UNITY_FILE");
+    auto findFile = [&](const std::vector<std::string>& list) {
+        if (!file) return 0;
+        for (size_t i = 0; i < list.size(); ++i)
+            if (lower(list[i]).find(lower(file)) != std::string::npos) return static_cast<int>(i);
+        return 0;
+    };
+    if (!m_animPacks.empty()) m_animFile = findFile(m_packs[static_cast<size_t>(m_animPacks[static_cast<size_t>(m_animPack)])].animations);
+    if (!m_modelPacks.empty()) m_model = findFile(m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])].models);
+    if (!m_effectPacks.empty() && file) {
+        const auto& names = m_effectPacks[static_cast<size_t>(m_effectPack)].names;
+        for (size_t i = 0; i < names.size(); ++i)
+            if (lower(names[i]).find(lower(file)) != std::string::npos) {
+                m_effect = static_cast<int>(i);
+                break;
+            }
+    }
+    if (const char* f = std::getenv("KKE_UNITY_FOCUS")) m_pendingFocus = std::max(0, std::atoi(f)); // picked once that many animals are in
+    loadAnimFile();
+    showModel();
+    goTo(static_cast<Area>(start));
+}
+
+void UnityImportDemoModule::shutdown() {
+    if (m_library) m_library->stopAll();
+    if (m_fx) m_fx->clear();
+}
+
+void UnityImportDemoModule::buildGround() {
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    box(v, idx, glm::vec3(-90.0f, -0.3f, -40.0f), glm::vec3(90.0f, 0.0f, 130.0f), glm::vec3(0.36f, 0.38f, 0.34f));
+    // A stage for the clips, a pedestal for the models, a stone for the effects.
+    box(v, idx, kPlace[0] + glm::vec3(-3.5f, 0.0f, -2.5f), kPlace[0] + glm::vec3(3.5f, 0.06f, 2.5f), glm::vec3(0.55f, 0.5f, 0.45f));
+    box(v, idx, kPlace[0] + kSourceAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kSourceAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.62f, 0.42f, 0.3f));
+    box(v, idx, kPlace[0] + kMannequinAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kMannequinAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.3f, 0.45f, 0.6f));
+    box(v, idx, kPlace[1] + glm::vec3(-12.0f, 0.0f, -26.0f), kPlace[1] + glm::vec3(12.0f, 0.02f, 3.0f), glm::vec3(0.5f, 0.5f, 0.52f));
+    box(v, idx, kPlace[2] + glm::vec3(-kMeadow - 6.0f, 0.0f, -kMeadow - 6.0f), kPlace[2] + glm::vec3(kMeadow + 6.0f, 0.02f, kMeadow + 6.0f),
+        glm::vec3(0.33f, 0.5f, 0.24f));
+    box(v, idx, kPlace[3] + glm::vec3(-9.0f, 0.0f, -9.0f), kPlace[3] + glm::vec3(9.0f, 0.02f, 9.0f), glm::vec3(0.2f, 0.21f, 0.22f));
+    box(v, idx, kPlace[3] + glm::vec3(-0.4f, 0.0f, -0.4f), kPlace[3] + glm::vec3(0.4f, 0.4f, 0.4f), glm::vec3(0.35f, 0.33f, 0.3f));
+    m_ground->upload(v, idx);
+}
+
+void UnityImportDemoModule::goTo(Area area) {
+    m_area = area;
+    m_areaChoice = static_cast<int>(area);
+    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    if (!orbit) return;
+    const glm::vec3 at = kPlace[static_cast<int>(area)];
+    switch (area) {
+    case Area::Animations: orbit->setView(at + glm::vec3(0.0f, 1.0f, 0.0f), 6.0f, -0.18f, 0.0f); break;
+    case Area::Models: showModel(); break; // frames the model it shows
+    case Area::Wildlife: orbit->setView(at + glm::vec3(0.0f, 1.0f, 0.0f), 42.0f, -0.45f, 0.0f); break;
+    case Area::Effects: orbit->setView(at + glm::vec3(0.0f, 1.2f, 0.0f), 9.0f, -0.25f, 0.0f); break;
+    }
+    if (area == Area::Wildlife && m_focus >= 0) focusAnimal();
+    if (area == Area::Effects) playEffect();
+}
+
+kke::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& pack, const std::string& relative) {
+    if (!m_models) return 0;
+    const fs::path file = pack.dir / relative;
+    if (const ModelId known = m_models->find(file.string())) return known;
+    kke::ModelLoadOptions options;
+    options.allowNoMeshes = true; // clip files: bones and clips only
+    // The texture each material shows in Unity: the pack's .mat files say
+    // (kke-materials.json), whatever path the FBX itself remembers.
+    options.textureOverride = [&pack, relative](const std::string& material) { return textureFor(pack, relative, material); };
+    options.textureSearchPaths = { (pack.dir / "Assets").string() };
+    return m_models->load(file.string(), options);
+}
+
+const StorePack* UnityImportDemoModule::packOf(const fs::path& file) const {
+    const std::string f = file.string();
+    for (const StorePack& p : m_packs) {
+        const std::string d = p.dir.string();
+        if (f.size() > d.size() && f.compare(0, d.size(), d) == 0) return &p;
+    }
+    return nullptr;
+}
+
+std::string UnityImportDemoModule::relativeTo(const StorePack& pack, const fs::path& file) const {
+    std::error_code ec;
+    return fs::relative(file, pack.dir, ec).generic_string();
+}
+
+int UnityImportDemoModule::ourClipsOn(ModelId model) {
+    if (auto it = m_ourClips.find(model); it != m_ourClips.end()) return it->second;
+    int first = -1;
+    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    const kke::ModelData* target = m_models->model(model);
+    if (ual && target && target->isSkinned() && model != m_ual && humanBoneCount(*target) >= 12) {
+        const kke::BoneMatch match = kke::matchBones(*ual, *target);
+        std::vector<kke::ModelAnimation> clips = kke::retargetAnimations(*ual, *target, match, true);
+        clips.resize(std::min<size_t>(clips.size(), static_cast<size_t>(m_ualClipCount)));
+        for (kke::ModelAnimation& c : clips) c.name = "UAL " + shortClip(c.name);
+        if (!clips.empty()) first = m_models->addAnimations(model, std::move(clips));
+    }
+    m_ourClips[model] = first;
+    return first;
+}
+
+// ============================================================ input and panel
+
+void UnityImportDemoModule::defineInput() {
+    auto* in = m_app->getModule<kke::InputModule>();
+    if (!in) return;
+    using IM = kke::InputModule;
+    kke::InputMap& m = in->map(0);
+    auto action = [&](const char* id, const char* label, SDL_Scancode key, int pad) {
+        m.defineAction({ id, label, "Unity import" });
+        m.addBinding(IM::bind(id, IM::key(key)));
+        if (pad >= 0) m.addBinding(IM::bind(id, IM::pad(static_cast<SDL_GamepadButton>(pad))));
+    };
+    action("unity.area", "Next place", SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_NORTH);
+    action("unity.next", "Next clip, model, animal or effect", SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    action("unity.previous", "Previous clip, model, animal or effect", SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    action("unity.nextFile", "Next file or pack", SDL_SCANCODE_RIGHTBRACKET, -1);
+    action("unity.previousFile", "Previous file or pack", SDL_SCANCODE_LEFTBRACKET, -1);
+    action("unity.play", "Play again", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
+    action("unity.animations", "Go to Animations", SDL_SCANCODE_1, -1);
+    action("unity.models", "Go to Models", SDL_SCANCODE_2, -1);
+    action("unity.wildlife", "Go to Wildlife", SDL_SCANCODE_3, -1);
+    action("unity.effects", "Go to Effects", SDL_SCANCODE_4, -1);
+    in->commitDefaults();
+}
+
+void UnityImportDemoModule::readInput() {
+    auto* in = m_app->getModule<kke::InputModule>();
+    if (!in) return;
+    const kke::InputMap& m = in->map(0);
+    if (m.pressed("unity.area")) goTo(static_cast<Area>((static_cast<int>(m_area) + 1) % kAreas));
+    for (int i = 0; i < kAreas; ++i) {
+        static const char* const ids[kAreas] = { "unity.animations", "unity.models", "unity.wildlife", "unity.effects" };
+        if (m.pressed(ids[i])) goTo(static_cast<Area>(i));
+    }
+    const int step = m.pressed("unity.next") ? 1 : m.pressed("unity.previous") ? -1 : 0;
+    const int fileStep = m.pressed("unity.nextFile") ? 1 : m.pressed("unity.previousFile") ? -1 : 0;
+    auto wrap = [](int v, int n) { return n <= 0 ? 0 : ((v % n) + n) % n; };
+    switch (m_area) {
+    case Area::Animations:
+        if (step != 0 && !m_srcClips.empty()) {
+            m_animClip = wrap(m_animClip + step, static_cast<int>(m_srcClips.size()));
+            playAnimClip();
+        }
+        if (fileStep != 0 && !m_animPacks.empty()) {
+            const auto& files = m_packs[static_cast<size_t>(m_animPacks[static_cast<size_t>(m_animPack)])].animations;
+            m_animFile = wrap(m_animFile + fileStep, static_cast<int>(files.size()));
+            loadAnimFile();
+        }
+        if (m.pressed("unity.play")) playAnimClip();
+        break;
+    case Area::Models:
+        if (step != 0 && !m_modelPacks.empty()) {
+            const auto& files = m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])].models;
+            m_model = wrap(m_model + step, static_cast<int>(files.size()));
+            showModel();
+        }
+        if (fileStep != 0 && !m_modelPacks.empty()) {
+            m_modelPack = wrap(m_modelPack + fileStep, static_cast<int>(m_modelPacks.size()));
+            pickModelPack();
+        }
+        break;
+    case Area::Wildlife:
+        if (step != 0 && !m_herd.empty()) {
+            m_focus = m_focus < 0 ? (step > 0 ? 0 : static_cast<int>(m_herd.size()) - 1) : wrap(m_focus + step, static_cast<int>(m_herd.size()));
+            m_focusClip = 0;
+            focusAnimal();
+        }
+        if (m.pressed("unity.play") && m_focus >= 0) focusAnimal();
+        break;
+    case Area::Effects:
+        if (step != 0 && !m_effectPacks.empty()) {
+            m_effect = wrap(m_effect + step, static_cast<int>(m_effectPacks[static_cast<size_t>(m_effectPack)].names.size()));
+            playEffect();
+        }
+        if (fileStep != 0 && !m_effectPacks.empty()) {
+            m_effectPack = wrap(m_effectPack + fileStep, static_cast<int>(m_effectPacks.size()));
+            pickEffectPack();
+        }
+        if (m.pressed("unity.play")) playEffect();
+        break;
+    }
+}
+
+void UnityImportDemoModule::buildPanel() {
+    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    if (!panel) return;
+    auto& s = panel->section("Unity import");
+    s.text("{unity.area} next place  {unity.previous} {unity.next} next item  {unity.previousFile} {unity.nextFile} next file or pack  {unity.play} play again");
+    s.choice("Place", &m_areaChoice, std::vector<std::string>(kAreaNames, kAreaNames + kAreas), [this] { goTo(static_cast<Area>(m_areaChoice)); });
+    s.text([this] { return m_status; });
+    s.note("Kees's Unity Asset Store packs, read by the engine itself: models and clips straight from the FBX files, clip splits and "
+           "textures from the packs' own import settings and materials, particle systems rebuilt for our particle library. Unity scripts, "
+           "shaders and scenes don't come over: their ideas are rebuilt in the engine instead.");
+
+    // ---- Animations
+    auto& a = panel->section("Animations");
+    a.sectionIf([this] { return m_area == Area::Animations; });
+    std::vector<std::string> animPacks;
+    for (int i : m_animPacks) animPacks.push_back(m_packs[static_cast<size_t>(i)].name);
+    a.choice("Pack", &m_animPack, animPacks, [this] { pickAnimPack(); });
+    a.choice("File", [this] { return &m_animFile; },
+             [this] {
+                 std::vector<std::string> out;
+                 if (m_animPacks.empty()) return out;
+                 for (const std::string& f : m_packs[static_cast<size_t>(m_animPacks[static_cast<size_t>(m_animPack)])].animations) out.push_back(fileLabel(f));
+                 return out;
+             },
+             [this] { loadAnimFile(); });
+    a.choice("Clip", [this] { return m_srcClips.empty() ? nullptr : &m_animClip; }, [this] { return m_srcClips; }, [this] { playAnimClip(); });
+    a.slider("Speed", &m_animSpeed, 0.1f, 2.0f, "x%.2f", [this] { playAnimClip(); }, 0.05f);
+    a.toggle("Loop", &m_animLoop, [this] { playAnimClip(); });
+    a.toggle("Rest matching", &m_restMatch, [this] { loadAnimFile(); });
+    a.toggle("Show the bones", &m_showBones);
+    a.text([this] { return m_animInfo; });
+    a.text([this] { return m_animUnmatched; }).showIf([this] { return !m_animUnmatched.empty(); });
+    a.note("Left: the clip on the skeleton it was made for (its own mesh, or its bones as sticks when the file has none). Right: our "
+           "mannequin playing the same clip through the engine's retargeting, bone by bone by name (kke::matchBones, canonicalBoneName).");
+
+    // ---- Models
+    auto& m = panel->section("Models");
+    m.sectionIf([this] { return m_area == Area::Models; });
+    std::vector<std::string> modelPacks;
+    for (int i : m_modelPacks) modelPacks.push_back(m_packs[static_cast<size_t>(i)].name);
+    m.choice("Pack", &m_modelPack, modelPacks, [this] { pickModelPack(); });
+    m.choice("Model", [this] { return &m_model; },
+             [this] {
+                 std::vector<std::string> out;
+                 if (m_modelPacks.empty()) return out;
+                 for (const std::string& f : m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])].models) out.push_back(fileLabel(f));
+                 return out;
+             },
+             [this] { showModel(); });
+    m.choice("Clip", [this] { return m_shownClips.empty() ? nullptr : &m_modelClip; }, [this] { return m_shownClips; },
+             [this] {
+                 if (kke::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(m_modelClip, kke::AnimPlay{});
+             });
+    m.toggle("Turntable", &m_turntable);
+    m.toggle("The whole pack in rows", &m_wholePack, [this] { pickModelPack(); });
+    m.text([this] { return m_modelInfo; });
+    m.text([this] {
+         char buf[96];
+         std::snprintf(buf, sizeof(buf), "%zu of the pack's models out", m_grid.size());
+         return std::string(buf);
+     }).showIf([this] { return m_wholePack; });
+    m.note("A rigged person also gets our UAL clips (\"UAL ...\" in Clip), retargeted onto its skeleton.");
+
+    // ---- Wildlife
+    auto& w = panel->section("Wildlife");
+    w.sectionIf([this] { return m_area == Area::Wildlife; });
+    w.text([this] {
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "%zu animals out of %zu found%s", m_herd.size(), std::min(m_specs.size(), static_cast<size_t>(m_maxAnimals)),
+                      m_nextSpec < std::min(m_specs.size(), static_cast<size_t>(m_maxAnimals)) ? " (loading...)" : "");
+        return std::string(buf);
+    });
+    w.choice("Animal", [this] { m_animalChoice = m_focus + 1; return &m_animalChoice; },
+             [this] {
+                 std::vector<std::string> out{ "(the whole meadow)" };
+                 for (const Beast& b : m_herd) out.push_back(m_specs[static_cast<size_t>(b.spec)].label);
+                 return out;
+             },
+             [this] {
+                 m_focus = m_animalChoice - 1;
+                 m_focusClip = 0;
+                 if (m_focus >= 0) focusAnimal();
+                 else goTo(Area::Wildlife);
+             });
+    w.choice("Its clip", [this] { return m_focus >= 0 ? &m_focusClip : nullptr; },
+             [this] {
+                 std::vector<std::string> out;
+                 if (m_focus < 0 || static_cast<size_t>(m_focus) >= m_herd.size()) return out;
+                 if (const kke::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model))
+                     for (const kke::ModelAnimation& c : d->animations) out.push_back(shortClip(c.name));
+                 return out;
+             },
+             [this] {
+                 if (m_focus < 0) return;
+                 Beast& b = m_herd[static_cast<size_t>(m_focus)];
+                 startDoing(b, Beast::Doing::Shown);
+             });
+    w.toggle("Camera follows it", &m_follow);
+    w.button("Let it roam again", [this] {
+        if (m_focus >= 0) startDoing(m_herd[static_cast<size_t>(m_focus)], Beast::Doing::Idle);
+    });
+    w.button("Whole meadow", [this] {
+        m_focus = -1;
+        goTo(Area::Wildlife);
+    });
+    w.text([this] {
+        if (m_focus < 0 || static_cast<size_t>(m_focus) >= m_herd.size()) return std::string();
+        const Beast& b = m_herd[static_cast<size_t>(m_focus)];
+        const kke::ModelData* d = m_models->model(b.model);
+        char buf[320];
+        std::snprintf(buf, sizeof(buf), "%s: %zu bones, %zu clips. Walks %.2f m/s, runs %.2f m/s (from the clips' own travel). %s",
+                      fs::path(m_specs[static_cast<size_t>(b.spec)].model).filename().string().c_str(), d ? d->bones.size() : 0u,
+                      d ? d->animations.size() : 0u, static_cast<double>(b.walkSpeed), static_cast<double>(b.runSpeed),
+                      m_specs[static_cast<size_t>(b.spec)].moreClips.empty() ? "" : "More clip files load when you pick it.");
+        return std::string(buf);
+    });
+    w.note("Each animal picks idle, walk, run (or fly) from its clip names and wanders; its speed comes from how far the clip moves as "
+           "authored, so the feet don't slide. Sea animals stay out: the meadow has no water.");
+
+    // ---- Effects
+    auto& e = panel->section("Effects");
+    e.sectionIf([this] { return m_area == Area::Effects; });
+    std::vector<std::string> fxPacks;
+    for (const EffectPack& p : m_effectPacks) fxPacks.push_back(p.pack);
+    e.choice("Pack", &m_effectPack, fxPacks, [this] { pickEffectPack(); });
+    e.choice("Effect", [this] { return m_effectPacks.empty() ? nullptr : &m_effect; },
+             [this] {
+                 std::vector<std::string> out;
+                 if (m_effectPacks.empty()) return out;
+                 const EffectPack& p = m_effectPacks[static_cast<size_t>(m_effectPack)];
+                 for (const std::string& n : p.names) out.push_back(n.substr(p.prefix.size()));
+                 return out;
+             },
+             [this] { playEffect(); });
+    e.toggle("Bursts again by themselves", &m_effectRepeat);
+    e.slider("Every", &m_effectEvery, 0.5f, 6.0f, "%.1f s", {}, 0.5f).showIf([this] { return m_effectRepeat; });
+    e.slider("Size", &m_effectScale, 0.25f, 3.0f, "x%.2f", [this] { playEffect(); }, 0.25f);
+    e.toggle("The whole pack in a ring", &m_effectRing, [this] { playEffect(); });
+    e.text([this] {
+        if (m_effectPacks.empty()) return std::string("No converted effects: run tools/unity_store/unity_particles.py on the library.");
+        const EffectPack& p = m_effectPacks[static_cast<size_t>(m_effectPack)];
+        if (p.names.empty()) return std::string();
+        const std::string bare = p.names[static_cast<size_t>(m_effect)].substr(p.prefix.size());
+        // The panel wraps text but has no line breaks: one sentence per line.
+        std::string out = "How it came over:";
+        if (p.report.is_object() && p.report.contains(bare)) {
+            const char* gap = " ";
+            for (const std::string& line : translationLines(p.report[bare])) {
+                out += gap + line;
+                gap = ". ";
+            }
+            out += ".";
+        }
+        return out;
+    });
+    e.text([this] {
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "%zu particles of %zu, %zu emitters running. %s", m_fx->count(), m_fx->capacity(), m_library->running(),
+                      m_effectsLoaded.c_str());
+        return std::string(buf);
+    });
+    e.note("Our particles have no textures or flipbooks yet: each Unity system becomes the nearest kind we draw (smoke, spark, glow, "
+           "flake, ring) with its colours, sizes, speeds, gravity and curves over life. War FX's prefabs are in Unity's binary format "
+           "and are not read yet.");
+}
+
+// ============================================================ Animations
+
+void UnityImportDemoModule::pickAnimPack() {
+    m_animFile = 0;
+    loadAnimFile();
+}
+
+void UnityImportDemoModule::loadAnimFile() {
+    if (!m_models) return;
+    if (m_srcShown) {
+        m_models->remove(m_srcShown);
+        m_srcShown = 0;
+    }
+    m_src = 0;
+    m_srcSet.reset();
+    m_srcClips.clear();
+    m_animClip = 0;
+    m_animInfo.clear();
+    m_animUnmatched.clear();
+    m_retargetedFirst = -1;
+    if (m_animPacks.empty()) {
+        m_animInfo = m_root.empty() ? std::string() : "No pack here has clip files.";
+        return;
+    }
+    const StorePack& pack = m_packs[static_cast<size_t>(m_animPacks[static_cast<size_t>(m_animPack)])];
+    if (pack.animations.empty()) return;
+    m_animFile = std::clamp(m_animFile, 0, static_cast<int>(pack.animations.size()) - 1);
+    const std::string& rel = pack.animations[static_cast<size_t>(m_animFile)];
+    const auto t0 = std::chrono::steady_clock::now();
+    m_src = loadPackModel(pack, rel);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+    if (!src) {
+        m_animInfo = rel + " could not be read (see the log).";
+        return;
+    }
+    for (const kke::ModelAnimation& c : src->animations) m_srcClips.push_back(shortClip(c.name));
+    m_srcSet = m_models->animationSet(m_src);
+
+    // How big the skeleton stands (mocap files come in centimetres or inches).
+    float lo = 0.0f, hi = 0.0f;
+    std::vector<glm::mat4> rest(src->bones.size());
+    for (size_t b = 0; b < src->bones.size(); ++b) rest[b] = src->bones[b].localRest;
+    const std::vector<glm::mat4> world = worldOf(*src, rest);
+    for (size_t b = 0; b < world.size(); ++b) {
+        lo = b == 0 ? world[b][3].y : std::min(lo, world[b][3].y);
+        hi = b == 0 ? world[b][3].y : std::max(hi, world[b][3].y);
+    }
+    const float height = hi - lo;
+    m_stickScale = height > 3.5f || (height > 0.0f && height < 0.4f) ? 1.7f / height : 1.0f;
+
+    if (!src->meshes.empty()) {
+        const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f, 0.0f);
+        m_srcShown = m_models->spawn(m_src, glm::translate(glm::mat4(1.0f), at));
+    }
+
+    // Onto our mannequin, when the skeleton is a person's.
+    m_humanBones = humanBoneCount(*src);
+    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    std::string retarget;
+    if (ual && m_humanBones >= 10 && !src->animations.empty()) {
+        m_match = kke::matchBones(*src, *ual);
+        const std::string key = (pack.dir / rel).string() + (m_restMatch ? "|rest" : "|plain");
+        if (auto it = m_retargeted.find(key); it != m_retargeted.end()) {
+            m_retargetedFirst = it->second;
+        } else {
+            std::vector<kke::ModelAnimation> clips = kke::retargetAnimations(*src, *ual, m_match, m_restMatch);
+            for (kke::ModelAnimation& c : clips) c.name = "unity: " + shortClip(c.name);
+            m_retargetedFirst = clips.empty() ? -1 : m_models->addAnimations(m_ual, std::move(clips));
+            m_retargeted[key] = m_retargetedFirst;
+        }
+        int humanTargets = 0, humanMatched = 0;
+        for (size_t b = 0; b < ual->bones.size(); ++b)
+            if (kke::isHumanBoneName(kke::canonicalBoneName(ual->bones[b].name))) {
+                ++humanTargets;
+                if (m_match.sourceOf[b] >= 0) ++humanMatched;
+            }
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "Mannequin: %d of its %d person bones follow a bone of this file.", humanMatched, humanTargets);
+        retarget = buf;
+        std::string missing;
+        int shown = 0;
+        for (const std::string& n : m_match.unmatchedTarget)
+            if (kke::isHumanBoneName(kke::canonicalBoneName(n)) && shown++ < 10) missing += (missing.empty() ? "" : ", ") + n;
+        if (!missing.empty()) m_animUnmatched = "Left at rest on the mannequin: " + missing + (shown > 10 ? ", ..." : "");
+    } else if (ual) {
+        retarget = m_humanBones < 10 ? "Not a person's skeleton: it plays on its own bones only." : "No clips to retarget.";
+    }
+    char buf[1024];
+    std::snprintf(buf, sizeof(buf), "%s: %zu bones (%d a person's), %zu clips, %zu mesh parts. Read in %.0f ms%s. %s", wrappable(rel).c_str(), src->bones.size(),
+                  m_humanBones, src->animations.size(), src->meshes.size(), ms,
+                  m_stickScale != 1.0f ? ", drawn scaled to stand 1.7 m" : "", retarget.c_str());
+    m_animInfo = buf;
+    playAnimClip();
+}
+
+void UnityImportDemoModule::playAnimClip() {
+    m_srcTime = 0.0f;
+    if (m_srcClips.empty()) {
+        if (kke::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) p->play("Idle_Loop", 0.2f);
+        return;
+    }
+    m_animClip = std::clamp(m_animClip, 0, static_cast<int>(m_srcClips.size()) - 1);
+    kke::AnimPlay how;
+    how.fade = 0.15f;
+    how.speed = m_animSpeed;
+    how.loop = m_animLoop;
+    how.startTime = 0.0f;
+    if (m_srcShown)
+        if (kke::AnimPlayer* p = m_models->animPlayer(m_srcShown)) p->play(m_animClip, how);
+    if (kke::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) {
+        if (m_retargetedFirst >= 0) p->play(m_retargetedFirst + m_animClip, how);
+        else p->play("Idle_Loop", 0.2f);
+    }
+}
+
+void UnityImportDemoModule::drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
+    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+    if (!src || src->bones.empty() || !m_showBones) return;
+    std::vector<glm::mat4> locals(src->bones.size());
+    if (m_srcSet && !m_srcClips.empty() && static_cast<size_t>(m_animClip) < m_srcSet->clipCount()) {
+        kke::Pose pose;
+        m_srcSet->sample(m_animClip, m_srcTime, m_animLoop, pose);
+        kke::poseToLocals(pose, locals);
+    } else {
+        for (size_t b = 0; b < locals.size(); ++b) locals[b] = src->bones[b].localRest;
+    }
+    const std::vector<glm::mat4> world = worldOf(*src, locals);
+    // Over the mesh when the file has one (see its skeleton through it),
+    // else standing on the pad.
+    const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f, 0.0f);
+    const float s = m_srcShown ? 1.0f : m_stickScale;
+    const bool overMesh = m_srcShown != 0;
+    for (size_t b = 0; b < src->bones.size(); ++b) {
+        const int p = src->bones[b].parent;
+        if (p < 0) continue;
+        const glm::vec3 a = at + s * glm::vec3(world[static_cast<size_t>(p)][3]), c = at + s * glm::vec3(world[b][3]);
+        const bool human = kke::isHumanBoneName(kke::canonicalBoneName(src->bones[b].name));
+        // A person's bones (the ones retargeting follows) orange, the rest grey.
+        stick(v, idx, a, c, overMesh ? 0.012f : 0.025f, human ? glm::vec3(0.95f, 0.55f, 0.15f) : glm::vec3(0.6f, 0.6f, 0.62f));
+    }
+}
+
+// ============================================================ Models
+
+void UnityImportDemoModule::pickModelPack() {
+    m_model = 0;
+    clearGrid();
+    showModel();
+}
+
+void UnityImportDemoModule::clearGrid() {
+    for (InstanceId i : m_grid) m_models->remove(i);
+    m_grid.clear();
+    m_gridNext = 0;
+    m_gridX = m_gridZ = m_gridRowDepth = 0.0f;
+}
+
+void UnityImportDemoModule::showModel() {
+    if (!m_models) return;
+    if (m_shown) {
+        m_models->remove(m_shown);
+        m_shown = 0;
+    }
+    m_shownModel = 0;
+    m_shownClips.clear();
+    m_modelClip = 0;
+    m_modelInfo.clear();
+    if (m_modelPacks.empty()) return;
+    const StorePack& pack = m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])];
+    if (pack.models.empty()) return;
+    m_model = std::clamp(m_model, 0, static_cast<int>(pack.models.size()) - 1);
+    const std::string& rel = pack.models[static_cast<size_t>(m_model)];
+    const auto t0 = std::chrono::steady_clock::now();
+    m_shownModel = loadPackModel(pack, rel);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const kke::ModelData* d = m_shownModel ? m_models->model(m_shownModel) : nullptr;
+    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    if (!d) {
+        m_modelInfo = rel + " could not be read (see the log).";
+        return;
+    }
+    const int ours = ourClipsOn(m_shownModel);
+    d = m_models->model(m_shownModel); // addAnimations may have moved it
+    for (const kke::ModelAnimation& c : d->animations) m_shownClips.push_back(shortClip(c.name));
+    // Its textures: from the pack's materials, from the file's own paths, or none.
+    int fromPack = 0, fromFile = 0, none = 0;
+    for (const kke::ModelMaterial& mat : d->materials) {
+        if (!textureFor(pack, rel, mat.name).empty()) ++fromPack;
+        else if (!mat.albedoTexture.empty()) ++fromFile;
+        else ++none;
+    }
+    const glm::vec3 size = d->boundsMax - d->boundsMin;
+    char buf[1024];
+    std::snprintf(buf, sizeof(buf),
+                  "%s: %zu triangles in %zu parts, %.2f x %.2f x %.2f m. %zu materials: %d textured from the pack's materials, %d from "
+                  "the file, %d plain colour. %zu bones, %zu clips. Read in %.0f ms.%s",
+                  wrappable(rel).c_str(), d->triangleCount(), d->meshes.size(), static_cast<double>(size.x), static_cast<double>(size.y),
+                  static_cast<double>(size.z), d->materials.size(), fromPack, fromFile, none, d->bones.size(), d->animations.size(), ms,
+                  d->meshes.empty() ? " No mesh: a clip file (see Animations)." : ours >= 0 ? " A person's skeleton: our UAL clips play on it too." : "");
+    m_modelInfo = buf;
+    if (d->meshes.empty()) return;
+    // Its face to the camera (on the -Z side) to start with.
+    const glm::vec3 forward = kke::modelForward(*d);
+    m_turn = 3.14159265f - std::atan2(forward.x, forward.z);
+    m_shown = m_models->spawn(m_shownModel);
+    if (!d->animations.empty())
+        if (kke::AnimPlayer* p = m_models->animPlayer(m_shown)) {
+            // Its own idle if it has one; else, for a person, our idle (a
+            // file's first take is often just the bind pose: "Take 001");
+            // else its first clip.
+            const int ownClips = ours >= 0 ? ours : static_cast<int>(m_shownClips.size());
+            // The plainest idle: the shortest name ("Idle_Loop" before "Crouch_Idle_Loop").
+            auto idleIn = [&](int from, int to) {
+                int found = -1;
+                for (int i = from; i < to; ++i) {
+                    const std::string& clip = m_shownClips[static_cast<size_t>(i)];
+                    if (lower(clip).find("idle") != std::string::npos && (found < 0 || clip.size() < m_shownClips[static_cast<size_t>(found)].size())) found = i;
+                }
+                return found;
+            };
+            int pick = idleIn(0, ownClips);
+            if (pick < 0 && ours >= 0) pick = idleIn(ours, static_cast<int>(m_shownClips.size()));
+            if (pick < 0) pick = 0;
+            m_modelClip = pick;
+            p->play(pick, kke::AnimPlay{});
+        }
+    if (orbit && m_area == Area::Models && !m_wholePack) {
+        const float extent = std::max(0.5f, glm::length(size));
+        orbit->setView(kPlace[1] + glm::vec3(0.0f, size.y * 0.5f, 0.0f), std::max(2.0f, extent * 1.4f), -0.2f, 0.0f);
+    }
+    if (orbit && m_area == Area::Models && m_wholePack) orbit->setView(kPlace[1] + glm::vec3(0.0f, 1.0f, -10.0f), 26.0f, -0.55f, 0.0f);
+}
+
+void UnityImportDemoModule::growGrid() {
+    if (!m_wholePack || m_modelPacks.empty() || m_grid.size() >= kMaxGrid) return;
+    const StorePack& pack = m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])];
+    const auto start = std::chrono::steady_clock::now();
+    // A few models a frame, about 12 ms of reading at most.
+    while (m_gridNext < pack.models.size() && m_grid.size() < kMaxGrid &&
+           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() < 12.0) {
+        const std::string& rel = pack.models[m_gridNext++];
+        const ModelId id = loadPackModel(pack, rel);
+        const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+        if (!d || d->meshes.empty()) continue;
+        const glm::vec3 size = glm::max(d->boundsMax - d->boundsMin, glm::vec3(0.2f));
+        // Rows 22 m wide behind the turntable, going back.
+        if (m_gridX + size.x > 22.0f && m_gridX > 0.0f) {
+            m_gridX = 0.0f;
+            m_gridZ += m_gridRowDepth + 0.6f;
+            m_gridRowDepth = 0.0f;
+        }
+        const glm::vec3 centre = 0.5f * (d->boundsMin + d->boundsMax);
+        const glm::vec3 at = kPlace[1] + glm::vec3(-11.0f + m_gridX + size.x * 0.5f, 0.0f, -4.0f - m_gridZ - size.z * 0.5f);
+        const InstanceId inst = m_models->spawn(id, glm::translate(glm::mat4(1.0f), at - glm::vec3(centre.x, d->boundsMin.y, centre.z)));
+        if (!d->animations.empty())
+            if (kke::AnimPlayer* p = m_models->animPlayer(inst)) p->play(0, kke::AnimPlay{});
+        m_grid.push_back(inst);
+        m_gridX += size.x + 0.5f;
+        m_gridRowDepth = std::max(m_gridRowDepth, size.z);
+    }
+}
+
+// ============================================================ Wildlife
+
+void UnityImportDemoModule::loadNextAnimal() {
+    if (m_nextSpec >= m_specs.size() || m_nextSpec >= static_cast<size_t>(m_maxAnimals) || !m_models) return;
+    const int specIndex = static_cast<int>(m_nextSpec++);
+    const AnimalSpec& spec = m_specs[static_cast<size_t>(specIndex)];
+    const StorePack* pack = packOf(spec.model);
+    if (!pack) return;
+    const ModelId id = loadPackModel(*pack, relativeTo(*pack, spec.model));
+    const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    if (!d || d->meshes.empty() || d->bones.empty()) return;
+    // Clip files for the same skeleton (MalberS): matched bone by bone by name.
+    std::map<std::string, float> travel; // clip -> m/s as authored
+    auto measure = [&](const fs::path& file) {
+        kke::ModelLoadOptions o;
+        o.allowNoMeshes = true;
+        o.clipsInPlace = false;
+        try {
+            const kke::ModelData m = kke::loadModel(file.string(), o);
+            for (const kke::ModelAnimation& c : m.animations) travel[shortClip(c.name)] = clipTravelSpeed(m, c);
+        } catch (const std::exception&) {
+        }
+    };
+    if (!d->animations.empty()) measure(spec.model);
+    for (const fs::path& file : spec.clipFiles) {
+        if (file == spec.model) continue;
+        const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
+        const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
+        if (!c || c->animations.empty()) continue;
+        kke::ModelData rig;
+        rig.bones = m_models->model(id)->bones;
+        if (kke::appendClipsByBoneName(rig, *c) > 0) {
+            for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
+            m_models->addAnimations(id, std::move(rig.animations));
+            measure(file);
+        }
+    }
+    d = m_models->model(id);
+    if (d->animations.empty()) return;
+    std::vector<std::string> names;
+    for (const kke::ModelAnimation& c : d->animations) names.push_back(shortClip(c.name));
+    Beast b;
+    b.spec = specIndex;
+    b.model = id;
+    b.roles = pickClipRoles(names);
+    if (b.roles.idle < 0 && b.roles.walk < 0 && b.roles.fly < 0) b.roles.idle = 0;
+    const glm::vec3 size = d->boundsMax - d->boundsMin;
+    b.radius = std::max(0.15f, 0.5f * std::max(size.x, size.z));
+    const float length = std::max({ size.x, size.z, 0.2f });
+    auto speedOf = [&](int clip, float fallback) {
+        if (clip < 0) return fallback;
+        const auto it = travel.find(names[static_cast<size_t>(clip)]);
+        return it != travel.end() && it->second > 0.05f ? it->second : fallback;
+    };
+    b.walkSpeed = speedOf(b.roles.walk, 0.8f * length);
+    b.runSpeed = speedOf(b.roles.run, 2.5f * b.walkSpeed);
+    b.flySpeed = speedOf(b.roles.fly, std::max(4.0f, 3.0f * length));
+    const glm::vec3 fwd = kke::modelForward(*d);
+    b.facing = std::atan2(fwd.x, fwd.z);
+    auto u = [this] { return m_rng.range(-1.0f, 1.0f); };
+    b.position = kPlace[2] + glm::vec3(u() * kMeadow * 0.8f, 0.0f, u() * kMeadow * 0.8f);
+    b.yaw = u() * 3.14159f;
+    if (b.roles.fly >= 0) {
+        b.flyRadius = 8.0f + 12.0f * (0.5f + 0.5f * u());
+        b.flyHeight = 5.0f + 5.0f * (0.5f + 0.5f * u());
+        b.flyAngle = u() * 3.14159f;
+    }
+    b.instance = m_models->spawn(id, glm::translate(glm::mat4(1.0f), b.position));
+    m_herd.push_back(b);
+    startDoing(m_herd.back(), b.roles.fly >= 0 ? Beast::Doing::Fly : Beast::Doing::Idle);
+    // KKE_UNITY_FOCUS=n: pick the n-th animal once it is in (pictures).
+    if (m_pendingFocus >= 0 && static_cast<int>(m_herd.size()) == m_pendingFocus + 1) {
+        m_focus = m_pendingFocus;
+        m_pendingFocus = -1;
+        if (m_area == Area::Wildlife) focusAnimal();
+    }
+}
+
+void UnityImportDemoModule::loadNextScenery() {
+    if (m_nextScenery >= m_scenery.size() || !m_models) return;
+    const fs::path file = m_scenery[m_nextScenery++];
+    const StorePack* pack = packOf(file);
+    if (!pack) return;
+    const ModelId id = loadPackModel(*pack, relativeTo(*pack, file));
+    const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    if (!d || d->meshes.empty()) return;
+    const std::string l = lower(file.stem().string());
+    const bool small = l.find("grass") != std::string::npos || l.find("poppy") != std::string::npos || l.find("shrub") != std::string::npos;
+    const bool tree = l.find("tree") != std::string::npos;
+    const int copies = small ? 14 : tree ? 7 : 4;
+    auto u = [this] { return m_rng.range(-1.0f, 1.0f); };
+    for (int i = 0; i < copies; ++i) {
+        // Trees round the edge, small things anywhere.
+        glm::vec3 at;
+        if (tree) {
+            const float a = u() * 3.14159f, r = kMeadow * (0.85f + 0.2f * (0.5f + 0.5f * u()));
+            at = kPlace[2] + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+        } else {
+            at = kPlace[2] + glm::vec3(u() * kMeadow, 0.0f, u() * kMeadow);
+        }
+        const float s = 0.85f + 0.3f * (0.5f + 0.5f * u());
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), at);
+        t = glm::rotate(t, u() * 3.14159f, glm::vec3(0, 1, 0));
+        m_props.push_back(m_models->spawn(id, glm::scale(t, glm::vec3(s))));
+    }
+}
+
+void UnityImportDemoModule::startDoing(Beast& b, Beast::Doing doing) {
+    b.doing = doing;
+    auto u = [this] { return m_rng.range(0.0f, 1.0f); };
+    kke::AnimPlayer* p = m_models->animPlayer(b.instance);
+    if (!p) return;
+    kke::AnimPlay how;
+    how.fade = 0.3f;
+    how.loop = true;
+    switch (doing) {
+    case Beast::Doing::Idle:
+        b.timer = 3.0f + 6.0f * u();
+        if (b.roles.idle >= 0) p->play(b.roles.idle, how);
+        else if (b.roles.walk >= 0) p->play(b.roles.walk, how);
+        break;
+    case Beast::Doing::Walk:
+    case Beast::Doing::Run: {
+        const float a = u() * 6.2831853f, r = kMeadow * 0.85f * std::sqrt(u());
+        b.target = kPlace[2] + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+        b.timer = 25.0f; // give up and rest if it never gets there
+        const int clip = doing == Beast::Doing::Run && b.roles.run >= 0 ? b.roles.run : b.roles.walk;
+        if (clip >= 0) p->play(clip, how);
+        break;
+    }
+    case Beast::Doing::Fly:
+        b.timer = 1e9f;
+        p->play(b.roles.fly, how);
+        break;
+    case Beast::Doing::Shown: {
+        const kke::ModelData* d = m_models->model(b.model);
+        if (d && !d->animations.empty()) p->play(std::clamp(m_focusClip, 0, static_cast<int>(d->animations.size()) - 1), how);
+        break;
+    }
+    }
+}
+
+void UnityImportDemoModule::roam(Beast& b, float dt) {
+    b.timer -= dt;
+    switch (b.doing) {
+    case Beast::Doing::Idle:
+        if (b.timer <= 0.0f && (b.roles.walk >= 0 || b.roles.run >= 0)) {
+            auto u = [this] { return m_rng.range(0.0f, 1.0f); };
+            startDoing(b, b.roles.run >= 0 && (b.roles.walk < 0 || u() < 0.3f) ? Beast::Doing::Run : Beast::Doing::Walk);
+        }
+        break;
+    case Beast::Doing::Walk:
+    case Beast::Doing::Run: {
+        const float speed = b.doing == Beast::Doing::Run && b.roles.run >= 0 ? b.runSpeed : b.walkSpeed;
+        const glm::vec3 to = b.target - b.position;
+        const float dist = glm::length(glm::vec2(to.x, to.z));
+        if (dist < std::max(0.5f, b.radius) || b.timer <= 0.0f) {
+            startDoing(b, Beast::Doing::Idle);
+            break;
+        }
+        // Turn toward the target (faster when running), then go the way it faces.
+        const float want = std::atan2(to.x, to.z);
+        float diff = std::remainder(want - b.yaw, 6.2831853f);
+        const float turn = (b.doing == Beast::Doing::Run ? 2.2f : 1.4f) * dt;
+        diff = std::clamp(diff, -turn, turn);
+        b.yaw += diff;
+        const float ahead = std::max(0.0f, std::cos(want - b.yaw));
+        b.position += glm::vec3(std::sin(b.yaw), 0.0f, std::cos(b.yaw)) * speed * ahead * dt;
+        break;
+    }
+    case Beast::Doing::Fly: {
+        b.flyAngle += b.flySpeed / b.flyRadius * dt;
+        b.position = kPlace[2] + glm::vec3(std::cos(b.flyAngle) * b.flyRadius, b.flyHeight, std::sin(b.flyAngle) * b.flyRadius);
+        b.yaw = std::atan2(-std::sin(b.flyAngle), std::cos(b.flyAngle)); // along the circle
+        break;
+    }
+    case Beast::Doing::Shown: break;
+    }
+}
+
+void UnityImportDemoModule::focusAnimal() {
+    if (m_focus < 0 || static_cast<size_t>(m_focus) >= m_herd.size()) return;
+    Beast& b = m_herd[static_cast<size_t>(m_focus)];
+    loadMoreClips(b);
+    startDoing(b, Beast::Doing::Shown);
+    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
+        const kke::ModelData* d = m_models->model(b.model);
+        const float size = d ? glm::length(d->boundsMax - d->boundsMin) : 1.0f;
+        orbit->setView(b.position + glm::vec3(0.0f, 0.4f * size, 0.0f), std::max(2.5f, 1.8f * size), -0.2f, b.yaw + b.facing + 0.6f);
+    }
+}
+
+void UnityImportDemoModule::loadMoreClips(Beast& b) {
+    AnimalSpec& spec = m_specs[static_cast<size_t>(b.spec)];
+    if (spec.moreClips.empty()) return;
+    const StorePack* pack = packOf(spec.model);
+    const kke::ModelData* d = m_models->model(b.model);
+    if (!pack || !d) return;
+    kke::ModelData rig;
+    rig.bones = d->bones;
+    for (const fs::path& file : spec.moreClips) {
+        const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
+        if (const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) kke::appendClipsByBoneName(rig, *c);
+    }
+    spec.moreClips.clear();
+    for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
+    if (!rig.animations.empty()) m_models->addAnimations(b.model, std::move(rig.animations));
+}
+
+// ============================================================ Effects
+
+void UnityImportDemoModule::loadEffects() {
+    size_t total = 0;
+    for (const StorePack& p : m_packs) {
+        if (p.effects.empty()) continue;
+        std::ifstream in(p.effects);
+        const json effects = json::parse(in, nullptr, false);
+        if (!effects.is_object()) continue;
+        EffectPack ep;
+        ep.pack = p.name;
+        ep.prefix = p.name + ": ";
+        const json named = prefixEffects(effects, ep.prefix);
+        std::string error;
+        if (!m_library->add(named, &error)) {
+            // One bad effect sinks the whole file: add the good ones one by one.
+            kke::log::get(name())->warn("{}: {}", p.name, error);
+            for (const auto& [n, e] : named.items()) {
+                json one = json::object();
+                one[n] = e;
+                m_library->add(one, nullptr);
+            }
+        }
+        for (const auto& [n, e] : named.items())
+            if (!isSubEffect(n) && m_library->has(n)) ep.names.push_back(n);
+        std::sort(ep.names.begin(), ep.names.end());
+        if (!p.report.empty()) {
+            std::ifstream r(p.report);
+            ep.report = json::parse(r, nullptr, false);
+        }
+        total += ep.names.size();
+        if (!ep.names.empty()) m_effectPacks.push_back(std::move(ep));
+    }
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "%zu effects from %zu packs.", total, m_effectPacks.size());
+    m_effectsLoaded = buf;
+}
+
+void UnityImportDemoModule::pickEffectPack() {
+    m_effect = 0;
+    playEffect();
+}
+
+void UnityImportDemoModule::playEffect() {
+    m_library->stopAll();
+    m_fx->clear();
+    m_streams.clear();
+    m_effectClock = 0.0f;
+    if (m_effectPacks.empty()) return;
+    const EffectPack& p = m_effectPacks[static_cast<size_t>(m_effectPack)];
+    if (p.names.empty()) return;
+    m_effect = std::clamp(m_effect, 0, static_cast<int>(p.names.size()) - 1);
+    auto one = [&](const std::string& n, const glm::vec3& at) {
+        kke::ParticleLibrary::Spot spot;
+        spot.position = at;
+        spot.scale = m_effectScale;
+        spot.floor = 0.0f;
+        if (m_library->looping(n)) m_streams.push_back(m_library->start(n, spot));
+        else m_library->play(n, spot);
+    };
+    if (!m_effectRing) {
+        one(p.names[static_cast<size_t>(m_effect)], kPlace[3] + glm::vec3(0.0f, 0.42f, 0.0f));
+        return;
+    }
+    for (size_t i = 0; i < p.names.size(); ++i) {
+        const float a = 6.2831853f * static_cast<float>(i) / static_cast<float>(p.names.size());
+        one(p.names[i], kPlace[3] + glm::vec3(std::cos(a) * 7.0f, 0.05f, std::sin(a) * 7.0f));
+    }
+}
+
+// ============================================================ every frame
+
+void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
+    const float dt = ctx.dt;
+    m_clock += dt;
+    readInput();
+
+    // Bring the meadow in a little at a time: one animal and one kind of plant a frame.
+    loadNextAnimal();
+    loadNextScenery();
+    growGrid();
+
+    // Animations: the stick figure keeps its own clock.
+    if (!m_srcClips.empty()) m_srcTime += dt * m_animSpeed;
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    drawSticks(v, idx);
+    m_sticks->upload(v, idx);
+
+    // Models: the turntable.
+    if (m_shown && m_turntable) m_turn += dt * 0.5f;
+    if (m_shown) {
+        if (const kke::ModelData* d = m_models->model(m_shownModel)) {
+            const glm::vec3 centre = 0.5f * (d->boundsMin + d->boundsMax);
+            glm::mat4 t = glm::translate(glm::mat4(1.0f), kPlace[1] + glm::vec3(0.0f, 0.02f, 0.0f));
+            t = glm::rotate(t, m_turn, glm::vec3(0, 1, 0));
+            m_models->setTransform(m_shown, glm::translate(t, -glm::vec3(centre.x, d->boundsMin.y, centre.z)));
+        }
+    }
+
+    // Wildlife: wander, keep apart, stay on the meadow.
+    for (Beast& b : m_herd) roam(b, dt);
+    for (size_t i = 0; i < m_herd.size(); ++i)
+        for (size_t j = i + 1; j < m_herd.size(); ++j) {
+            Beast &a = m_herd[i], &c = m_herd[j];
+            if (a.doing == Beast::Doing::Fly || c.doing == Beast::Doing::Fly) continue;
+            glm::vec2 d(c.position.x - a.position.x, c.position.z - a.position.z);
+            const float dist = glm::length(d), need = a.radius + c.radius;
+            if (dist >= need || dist < 1e-4f) continue;
+            const glm::vec2 push = d / dist * (need - dist) * 0.5f;
+            if (a.doing != Beast::Doing::Shown) a.position -= glm::vec3(push.x, 0.0f, push.y);
+            if (c.doing != Beast::Doing::Shown) c.position += glm::vec3(push.x, 0.0f, push.y);
+        }
+    for (Beast& b : m_herd) {
+        if (b.doing != Beast::Doing::Fly) {
+            b.position.x = std::clamp(b.position.x, kPlace[2].x - kMeadow, kPlace[2].x + kMeadow);
+            b.position.z = std::clamp(b.position.z, kPlace[2].z - kMeadow, kPlace[2].z + kMeadow);
+        }
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position);
+        m_models->setTransform(b.instance, glm::rotate(t, b.yaw - b.facing, glm::vec3(0, 1, 0)));
+    }
+    if (m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
+        if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
+            const Beast& b = m_herd[static_cast<size_t>(m_focus)];
+            const kke::ModelData* d = m_models->model(b.model);
+            orbit->setTarget(b.position + glm::vec3(0.0f, d ? 0.4f * (d->boundsMax.y - d->boundsMin.y) : 0.5f, 0.0f));
+        }
+
+    // Effects: bursts again now and then (streams keep going by themselves).
+    m_effectClock += dt;
+    if (m_area == Area::Effects && m_effectRepeat && m_effectClock >= m_effectEvery && !m_effectPacks.empty()) {
+        m_effectClock = 0.0f;
+        const EffectPack& p = m_effectPacks[static_cast<size_t>(m_effectPack)];
+        auto again = [&](const std::string& n, const glm::vec3& at) {
+            if (m_library->looping(n)) return;
+            kke::ParticleLibrary::Spot spot;
+            spot.position = at;
+            spot.scale = m_effectScale;
+            m_library->play(n, spot);
+        };
+        if (!m_effectRing && !p.names.empty()) again(p.names[static_cast<size_t>(m_effect)], kPlace[3] + glm::vec3(0.0f, 0.42f, 0.0f));
+        if (m_effectRing)
+            for (size_t i = 0; i < p.names.size(); ++i) {
+                const float a = 6.2831853f * static_cast<float>(i) / static_cast<float>(p.names.size());
+                again(p.names[i], kPlace[3] + glm::vec3(std::cos(a) * 7.0f, 0.05f, std::sin(a) * 7.0f));
+            }
+    }
+    m_library->update(dt);
+}
+
+void UnityImportDemoModule::render(const kke::RenderContext& ctx) {
+    m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+    m_sticks->draw(ctx, glm::mat4(1.0f), 0.0f, 0.5f);
+}
+
+void UnityImportDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+    m_ground->drawShadow(ctx);
+    m_sticks->drawShadow(ctx);
+}
+
+void UnityImportDemoModule::renderTranslucent(const kke::RenderContext& ctx) { m_fx->draw(ctx); }
+
+} // namespace kke_unity

@@ -75,6 +75,8 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/tennis/Swing.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Bot.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/NetTennis.cpp
+    test_unity_store.cpp
+    ${CMAKE_SOURCE_DIR}/games/unity_import_demo/UnityStore.cpp
     test_flight.cpp
     ${CMAKE_SOURCE_DIR}/games/flying_demo/Flight.cpp
     ${CMAKE_SOURCE_DIR}/games/flying_demo/Course.cpp
@@ -298,6 +300,8 @@ target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SO
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
 # The crowd demo's town and its life (test_life_sim.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/crowd_demo)
+# The Unity import demo's pack library (test_unity_store.cpp).
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/unity_import_demo)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
 file(GLOB KKE_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)

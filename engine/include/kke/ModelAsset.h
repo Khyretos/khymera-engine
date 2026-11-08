@@ -160,6 +160,12 @@ struct ModelLoadOptions {
     // Asked first for a material that names no texture (by material name);
     // return "" for none. AssetCatalog::namedTexture fits here.
     std::function<std::string(const std::string& material)> textureForMaterial;
+    // Asked first for every material, by name, before any rule above; a
+    // non-empty image path replaces whatever texture the file names (found
+    // or not). For packs whose real textures live in their own material
+    // files, not in the model: a Unity pack's .mat (kke-materials.json,
+    // tools/unity_store/unity_materials.py). Return "" to keep the file's.
+    std::function<std::string(const std::string& material)> textureOverride;
     // Asked for every mesh part by its name ("SM_Env_Tree_01_LOD0") and
     // half (FoliagePart); a non-empty image path gives that part a
     // material of its own with that texture. Synty's MaterialList files

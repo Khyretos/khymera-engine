@@ -1,0 +1,103 @@
+# Unity import demo
+
+Unity Asset Store packs as the engine reads them, in one world with four
+places. Nothing here runs Unity code: models and clips come straight from
+the FBX files (ufbx), and what the packs' Unity import settings and
+materials say is read by our own tools into small JSON files beside them.
+What only Unity can run (C# scripts, its shaders, scenes, prefab logic)
+does not come over; where an idea is worth having, it is rebuilt in the
+engine instead (RayFire's ideas went to the destruction work, for one).
+
+- **Animations.** Pick a pack, a clip file and a clip. On the left the
+  clip plays on the skeleton it was made for: the file's own mesh, or
+  its bones as sticks when the file has none (most clip packs). A
+  person's bones are orange, the rest grey. On the right our UAL
+  mannequin plays the same clip through the engine's retargeting
+  (`kke::matchBones`, `kke::retargetAnimations`, with rest matching on
+  or off). The panel says how many of the mannequin's bones found a
+  partner in the file and which were left at rest. An animal's clips
+  play on its own skeleton only.
+- **Models.** Every model file of a pack, one on a turntable or the
+  whole pack in rows. Textures come from the pack's own Unity materials
+  (`kke-materials.json`, through `ModelLoadOptions::textureOverride`),
+  so a model shows the texture Unity shows even when its FBX remembers
+  some other path. The panel counts triangles, parts, size, bones, clips
+  and where each material's texture came from. A rigged person also gets
+  our UAL clips ("UAL ..." in the clip list) retargeted onto it.
+- **Wildlife.** The animal packs' animals (polyperfect's Low Poly
+  Animated Animals, MalberS' Poly Art forest animals) roam a meadow among
+  the nature pack's trees, rocks and shrubs. Each one picks its idle,
+  walk, run (or trot) and fly clips by name and wanders; it moves as fast
+  as its clip travelled when it was made, so feet don't slide. Birds
+  circle overhead. Pick an animal to follow it and play any of its clips
+  (MalberS animals load the rest of their clip files then).
+- **Effects.** The packs' particle systems, rebuilt as
+  `kke::ParticleLibrary` effects by `tools/unity_store/unity_particles.py`.
+  Each Unity system became the nearest kind our particles draw (smoke,
+  spark, glow, flake, ring) with its colours, sizes, speeds, gravity and
+  curves over life; a death sub-emitter became an `onDeath` effect. The
+  panel lists, per system, what it became and why, and what was left out.
+
+Start here to see whether a store pack is worth using in a game, to check
+a clip on our skeleton before using it, or to see how much of an effect
+pack our particles can rebuild.
+
+## Run it
+
+The packs are paid and never in the repository. Unpack them once
+(no Unity needed) and write the sidecar files:
+
+```bash
+python3 tools/unity_store/unpack_unitypackage.py <folder of .unitypackage files> assets/unity-store
+python3 tools/unity_store/unity_import.py assets/unity-store       # clip lists, controller graphs
+python3 tools/unity_store/unity_materials.py assets/unity-store    # kke-materials.json per pack
+python3 tools/unity_store/unity_particles.py assets/unity-store    # kke-effects.json per pack
+cmake --build build --target unity_import_demo
+cd build/bin
+KKE_UNITY_STORE_DIR=/path/to/assets/unity-store ./unity_import_demo
+```
+
+The demo finds `assets/unity-store` up from the working folder or the
+executable, else `KKE_UNITY_STORE_DIR`, else `KKE_ASSETS_DIR/unity-store`.
+Without any packs it opens with an empty world and says where to put
+them. The mannequin is `assets/animations/UAL1_Standard.fbx` (CC0, in the
+repository).
+
+The first visit to a model or animal reads its FBX (a big one takes a
+second); the model cache keeps it, so the next run is quick. The meadow
+fills in one animal a frame.
+
+| Variable | Effect |
+|---|---|
+| `KKE_UNITY_STORE_DIR=<folder>` | where the unpacked packs are |
+| `KKE_UNITY_AREA=animations\|models\|wildlife\|effects` (or 1-4) | the place to start in |
+| `KKE_UNITY_PACK=<part of a name>` | the pack picked first in every place |
+| `KKE_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
+| `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
+| `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
+| `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
+
+## Controls
+
+| Action | Keyboard / mouse | Controller |
+|---|---|---|
+| Next place | Tab, or 1-4 for one | Y |
+| Next / previous clip, model, animal or effect | Right / Left | RB / LB |
+| Next / previous file (Animations) or pack (Models, Effects) | ] / [ | the panel |
+| Play again | Space | A |
+| Turn the camera | drag with the mouse | right stick |
+| Zoom | mouse wheel | d-pad up / down |
+| Settings and choices | F3, then the arrow keys, or click | View |
+
+## What comes over and what doesn't
+
+| Unity | Here |
+|---|---|
+| FBX meshes, skeletons, skins, takes | read as they are (ASCII FBX 6.1 too: the CMU mocap packs) |
+| A model's clip splits (Idle, Walk, ... cut from one take by frame range) | `<file>.kke-clips.json` from its `.meta`, read by `loadModel` |
+| Humanoid clips | retargeted by bone name onto any of our characters |
+| Materials | the albedo texture each one shows (`kke-materials.json`); Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
+| Animator controllers | `<file>.kke-graph.json` (states, blend trees, transitions) for later use with `kke::AnimPlayer`; not played here |
+| Particle systems in text prefabs | rebuilt as our effects; textures, flipbooks, mesh particles drawn as our kinds |
+| Particle systems in binary prefabs (War FX) | not read yet |
+| Scripts, scenes, shaders | not used: ideas are rebuilt in the engine |

@@ -127,4 +127,48 @@ for dp, _, fs in os.walk(root):
                 json.dump(out, open(p + '.kke-graph.json', 'w'), indent=1); n_ctl += 1
         except Exception as e:
             n_err += 1; print('ERR', rel(p), type(e).__name__, str(e)[:120])
-print('clip sidecars', n_clip, 'graphs', n_ctl, 'errors', n_err)
+# ---- materials: which texture each material shows, per pack (kke-materials.json)
+TEX_KEYS = ('_MainTex', '_BaseMap', '_BaseColorMap', '_MainTexture', '_Albedo', '_AlbedoMap', '_Diffuse', '_BaseTexture')
+n_mat = 0
+for pack in sorted(os.listdir(root)):
+    pack_dir = os.path.join(root, pack)
+    if not os.path.isdir(pack_dir):
+        continue
+    mats, tex_of_guid = {}, {}
+    for dp, _, fs in os.walk(pack_dir):
+        for f in fs:
+            if not f.endswith('.mat'):
+                continue
+            p = os.path.join(dp, f)
+            try:
+                txt = open(p, encoding='utf-8', errors='replace').read()
+            except OSError:
+                continue
+            tex = ''
+            for key in TEX_KEYS:
+                m = re.search(r'- ' + re.escape(key) + r':\s*\n\s*m_Texture: \{fileID: \d+, guid: ([0-9a-f]{32})', txt)
+                if m and guid_path.get(m.group(1)):
+                    tex = os.path.relpath(guid_path[m.group(1)], pack_dir)
+                    break
+            name = re.search(r'm_Name: (.*)', txt)
+            g = re.search(r'^guid: ([0-9a-f]{32})', open(p + '.meta', encoding='utf-8', errors='replace').read(), re.M) if os.path.exists(p + '.meta') else None
+            if tex:
+                mats[(name.group(1).strip() if name else os.path.splitext(f)[0])] = tex
+                if g:
+                    tex_of_guid[g.group(1)] = tex
+    by_model = {}
+    for dp, _, fs in os.walk(pack_dir):
+        for f in fs:
+            if not f.lower().endswith('.fbx.meta'):
+                continue
+            txt = open(os.path.join(dp, f), encoding='utf-8', errors='replace').read()
+            remap = {}
+            for name, guid in re.findall(r'type: UnityEngine:Material\s*\n\s*assembly: [^\n]*\n\s*name: ([^\n]*)\n\s*second: \{fileID: \d+, guid: ([0-9a-f]{32})', txt):
+                if guid in tex_of_guid:
+                    remap[name.strip()] = tex_of_guid[guid]
+            if remap:
+                by_model[os.path.relpath(os.path.join(dp, f[:-5]), pack_dir)] = remap
+    if mats or by_model:
+        json.dump({'byName': mats, 'byModel': by_model}, open(os.path.join(pack_dir, 'kke-materials.json'), 'w'), indent=1)
+        n_mat += 1
+print('clip sidecars', n_clip, 'graphs', n_ctl, 'errors', n_err, 'packs with materials', n_mat)
