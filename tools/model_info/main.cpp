@@ -2,16 +2,25 @@
 // parts, triangles, materials/textures, bones, animation clips (name,
 // length). For checking a pack before building with it. --bones lists
 // every bone with its parent and rest position; --parts lists
-// every mesh part with its bounds (where a car's wheels are).
+// every mesh part with its bounds (where a car's wheels are); --skin
+// checks each skinned part's weights (a vertex no bone holds, a bone
+// index past the skeleton: the shards that fly off a broken import);
+// --scene shows what the FBX itself says (units, axes, nodes, mirrored
+// nodes, blend shapes) before the engine converts it.
 #include "kke/ModelAsset.h"
 
+#include <glm/glm.hpp>
+#include <ufbx.h>
+
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <algorithm>
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::printf("usage: kke_model_info <model.fbx|.obj> [--bones] [--parts]\n");
+        std::printf("usage: kke_model_info <model.fbx|.obj> [--bones] [--parts] [--skin] [--scene]\n");
         return 2;
     }
     try {
@@ -25,11 +34,71 @@ int main(int argc, char** argv) {
         std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", m.boundsMin.x, m.boundsMin.y, m.boundsMin.z, m.boundsMax.x, m.boundsMax.y,
                     m.boundsMax.z);
         for (const auto& mat : m.materials) std::printf("  material '%s' texture '%s'\n", mat.name.c_str(), mat.albedoTexture.c_str());
-        bool bones = false, parts = false;
+        bool bones = false, parts = false, skin = false, scene = false;
         for (int a = 2; a < argc; ++a) {
             if (std::strcmp(argv[a], "--parts") == 0) parts = true;
+            else if (std::strcmp(argv[a], "--skin") == 0) skin = true;
+            else if (std::strcmp(argv[a], "--scene") == 0) scene = true;
             else bones = true;
         }
+        if (scene) {
+            ufbx_load_opts opts{};
+            opts.ignore_animation = true;
+            opts.load_external_files = false;
+            ufbx_error error;
+            if (ufbx_scene* s = ufbx_load_file(argv[1], &opts, &error)) {
+                size_t mirrored = 0, blendShapes = 0, skinned = 0, faces = 0;
+                for (size_t i = 0; i < s->nodes.count; ++i) {
+                    const ufbx_node* n = s->nodes.data[i];
+                    if (n->node_to_world.m00 * (n->node_to_world.m11 * n->node_to_world.m22 - n->node_to_world.m12 * n->node_to_world.m21) -
+                            n->node_to_world.m01 * (n->node_to_world.m10 * n->node_to_world.m22 - n->node_to_world.m12 * n->node_to_world.m20) +
+                            n->node_to_world.m02 * (n->node_to_world.m10 * n->node_to_world.m21 - n->node_to_world.m11 * n->node_to_world.m20) <
+                        0.0)
+                        ++mirrored;
+                }
+                for (size_t i = 0; i < s->meshes.count; ++i) {
+                    const ufbx_mesh* m = s->meshes.data[i];
+                    faces += m->num_faces;
+                    skinned += m->skin_deformers.count > 0 ? 1 : 0;
+                    blendShapes += m->blend_deformers.count;
+                }
+                std::printf("  fbx: unit %.4f m (original %.4f m), up axis %d, front %d, %zu nodes (%zu mirrored), %zu meshes (%zu skinned, %zu faces), "
+                            "%zu blend deformers, %zu skin clusters\n",
+                            s->settings.unit_meters, s->settings.original_unit_meters, static_cast<int>(s->settings.axes.up),
+                            static_cast<int>(s->settings.axes.front), s->nodes.count, mirrored, s->meshes.count, skinned, faces, blendShapes,
+                            s->skin_clusters.count);
+                for (size_t i = 0; i < s->nodes.count; ++i) {
+                    const ufbx_node* n = s->nodes.data[i];
+                    if (n->is_root || !n->parent || !n->parent->is_root) continue;
+                    std::printf("  top node '%s' scale (%.3f %.3f %.3f)%s\n", n->name.data, n->local_transform.scale.x, n->local_transform.scale.y,
+                                n->local_transform.scale.z, n->mesh ? " mesh" : "");
+                }
+                ufbx_free_scene(s);
+            } else {
+                std::printf("  fbx: not read (%s)\n", error.description.data);
+            }
+        }
+        if (skin)
+            for (const kke::ModelMesh& mesh : m.meshes) {
+                if (!mesh.skinned) {
+                    std::printf("  skin '%s': not skinned\n", mesh.name.c_str());
+                    continue;
+                }
+                size_t unheld = 0, past = 0, badSum = 0;
+                unsigned maxJoint = 0;
+                for (const kke::ModelVertex& v : mesh.vertices) {
+                    const float sum = v.weights.x + v.weights.y + v.weights.z + v.weights.w;
+                    if (sum < 1e-4f) ++unheld;
+                    else if (std::abs(sum - 1.0f) > 0.01f) ++badSum;
+                    for (int k = 0; k < 4; ++k)
+                        if (v.weights[k] > 0.0f) {
+                            maxJoint = std::max(maxJoint, v.joints[k]);
+                            if (v.joints[k] >= m.bones.size()) ++past;
+                        }
+                }
+                std::printf("  skin '%s': %zu vertices, %zu held by no bone, %zu weights not summing to 1, %zu past the skeleton, highest bone %u\n",
+                            mesh.name.c_str(), mesh.vertices.size(), unheld, badSum, past, maxJoint);
+            }
         if (bones) {
             const std::vector<glm::mat4> rest = kke::computeRestPose(m); // where each bone is in the rest pose (model space)
             for (size_t b = 0; b < m.bones.size(); ++b)

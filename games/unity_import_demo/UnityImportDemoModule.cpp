@@ -10,8 +10,10 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/StatsModule.h"
 
 #include <SDL3/SDL.h>
+#include <imgui.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -21,6 +23,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <system_error>
 #include <utility>
 
@@ -248,6 +252,10 @@ void UnityImportDemoModule::init(kke::Application& app) {
     loadAnimFile();
     showModel();
     goTo(static_cast<Area>(start));
+    // Pictures and tests: KKE_UNITY_BROWSER=1 opens the file browser, KKE_UNITY_DRONE=1 starts in the drone.
+    // (On the first update: the demo panel hides the developer panels in its own init, after this one.)
+    if (const char* b = std::getenv("KKE_UNITY_BROWSER"); b && std::atoi(b) != 0) m_browserAtStart = true;
+    if (const char* d = std::getenv("KKE_UNITY_DRONE"); d && std::atoi(d) != 0) setDrone(true);
 }
 
 void UnityImportDemoModule::shutdown() {
@@ -353,6 +361,28 @@ void UnityImportDemoModule::defineInput() {
     action("unity.models", "Go to Models", SDL_SCANCODE_2, -1);
     action("unity.wildlife", "Go to Wildlife", SDL_SCANCODE_3, -1);
     action("unity.effects", "Go to Effects", SDL_SCANCODE_4, -1);
+    action("unity.browse", "Browse files (tree)", SDL_SCANCODE_B, SDL_GAMEPAD_BUTTON_BACK);
+    action("unity.drone", "Drone camera on or off", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_LEFT_STICK);
+    // The drone: WASD or the left stick, Q/E or the triggers, look with a
+    // mouse drag or the right stick, Shift or the right stick's press for speed.
+    auto axis = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadAxis padAxis, int8_t half) {
+        kke::ActionDef def{ id, label, "Drone camera" };
+        def.type = kke::ActionType::Axis1D;
+        m.defineAction(def);
+        if (key != SDL_SCANCODE_UNKNOWN) m.addBinding(IM::bind(id, IM::key(key)));
+        m.addBinding(IM::bind(id, IM::padAxis(padAxis, half)));
+    };
+    axis("drone.forward", "Fly forward", SDL_SCANCODE_W, SDL_GAMEPAD_AXIS_LEFTY, -1);
+    axis("drone.back", "Fly back", SDL_SCANCODE_S, SDL_GAMEPAD_AXIS_LEFTY, 1);
+    axis("drone.left", "Fly left", SDL_SCANCODE_A, SDL_GAMEPAD_AXIS_LEFTX, -1);
+    axis("drone.right", "Fly right", SDL_SCANCODE_D, SDL_GAMEPAD_AXIS_LEFTX, 1);
+    axis("drone.up", "Fly up", SDL_SCANCODE_E, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    axis("drone.down", "Fly down", SDL_SCANCODE_Q, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
+    axis("drone.lookLeft", "Look left", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTX, -1);
+    axis("drone.lookRight", "Look right", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTX, 1);
+    axis("drone.lookUp", "Look up", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTY, -1);
+    axis("drone.lookDown", "Look down", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTY, 1);
+    action("drone.fast", "Fly fast", SDL_SCANCODE_LSHIFT, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
     in->commitDefaults();
 }
 
@@ -360,6 +390,10 @@ void UnityImportDemoModule::readInput() {
     auto* in = m_app->getModule<kke::InputModule>();
     if (!in) return;
     const kke::InputMap& m = in->map(0);
+    if (m.pressed("unity.browse")) setBrowserOpen(!m_browserOpen);
+    if (m.pressed("unity.drone")) setDrone(!m_drone);
+    // While the browser's search box has the keyboard, keys are for typing.
+    if (m_browserOpen && ImGui::GetIO().WantTextInput) return;
     if (m.pressed("unity.area")) goTo(static_cast<Area>((static_cast<int>(m_area) + 1) % kAreas));
     for (int i = 0; i < kAreas; ++i) {
         static const char* const ids[kAreas] = { "unity.animations", "unity.models", "unity.wildlife", "unity.effects" };
@@ -420,6 +454,11 @@ void UnityImportDemoModule::buildPanel() {
     auto& s = panel->section("Unity import");
     s.text("{unity.area} next place  {unity.previous} {unity.next} next item  {unity.previousFile} {unity.nextFile} next file or pack  {unity.play} play again");
     s.choice("Place", &m_areaChoice, std::vector<std::string>(kAreaNames, kAreaNames + kAreas), [this] { goTo(static_cast<Area>(m_areaChoice)); });
+    s.button("Browse files as a tree (B)", [this] { setBrowserOpen(!m_browserOpen); });
+    s.button("Drone camera on or off (C)", [this] { setDrone(!m_drone); });
+    s.text("Drone: WASD or the left stick fly, Q/E or the triggers go down and up, drag the mouse or the right stick to look, Shift is "
+           "faster, the wheel sets the speed.")
+        .showIf([this] { return m_drone; });
     s.text([this] { return m_status; });
     s.note("Kees's Unity Asset Store packs, read by the engine itself: models and clips straight from the FBX files, clip splits and "
            "textures from the packs' own import settings and materials, particle systems rebuilt for our particle library. Unity scripts, "
@@ -1127,6 +1166,10 @@ void UnityImportDemoModule::playEffect() {
 void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_clock += dt;
+    if (m_browserAtStart) {
+        m_browserAtStart = false;
+        setBrowserOpen(true);
+    }
     readInput();
 
     // Bring the meadow in a little at a time: one animal and one kind of plant a frame.
@@ -1200,6 +1243,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
             }
     }
     m_library->update(dt);
+    if (m_drone) flyDrone(dt);
 }
 
 void UnityImportDemoModule::render(const kke::RenderContext& ctx) {
@@ -1213,5 +1257,321 @@ void UnityImportDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void UnityImportDemoModule::renderTranslucent(const kke::RenderContext& ctx) { m_fx->draw(ctx); }
+
+} // namespace kke_unity
+
+// ============================================================ file browser
+
+namespace kke_unity {
+namespace {
+
+// A pack's files as folders and files, built from their relative paths.
+struct FolderNode {
+    std::map<std::string, FolderNode> folders;
+    std::vector<std::pair<std::string, int>> files; // name, index into the pack's list
+    int count = 0;
+};
+
+bool matches(const std::string& path, const std::string& filter) {
+    return filter.empty() || lower(path).find(lower(filter)) != std::string::npos;
+}
+
+FolderNode folderTree(const std::vector<std::string>& paths, const std::string& filter) {
+    FolderNode root;
+    for (size_t i = 0; i < paths.size(); ++i) {
+        if (!matches(paths[i], filter)) continue;
+        std::string rest = paths[i].rfind("Assets/", 0) == 0 ? paths[i].substr(7) : paths[i];
+        FolderNode* at = &root;
+        ++at->count;
+        for (size_t slash = rest.find('/'); slash != std::string::npos; slash = rest.find('/')) {
+            at = &at->folders[rest.substr(0, slash)];
+            ++at->count;
+            rest = rest.substr(slash + 1);
+        }
+        at->files.emplace_back(rest, static_cast<int>(i));
+    }
+    return root;
+}
+
+// Folders first (a single child folder folds into its parent: "Assets/
+// Kevin Iglesias/Human Animations" is one row), then the files.
+void drawFolder(const FolderNode& node, bool openAll, int selected, const std::function<void(int)>& pick) {
+    for (const auto& [name, child] : node.folders) {
+        std::string label = name;
+        const FolderNode* inner = &child;
+        while (inner->files.empty() && inner->folders.size() == 1) {
+            label += " / " + inner->folders.begin()->first;
+            inner = &inner->folders.begin()->second;
+        }
+        if (openAll) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+        char text[512];
+        std::snprintf(text, sizeof(text), "%s  (%d)###%s", label.c_str(), inner->count, label.c_str());
+        if (ImGui::TreeNodeEx(text, ImGuiTreeNodeFlags_SpanAvailWidth)) {
+            drawFolder(*inner, openAll, selected, pick);
+            ImGui::TreePop();
+        }
+    }
+    for (const auto& [name, index] : node.files) {
+        ImGui::PushID(index);
+        if (ImGui::Selectable(name.c_str(), index == selected)) pick(index);
+        if (index == selected && ImGui::IsWindowAppearing()) ImGui::SetScrollHereY();
+        ImGui::PopID();
+    }
+}
+
+void drawClips(const char* title, const std::vector<std::string>& clips, int selected, const std::function<void(int)>& pick) {
+    if (clips.empty()) return;
+    ImGui::SeparatorText(title);
+    for (size_t i = 0; i < clips.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i) + 100000);
+        if (ImGui::Selectable(clips[i].c_str(), static_cast<int>(i) == selected)) pick(static_cast<int>(i));
+        ImGui::PopID();
+    }
+}
+
+} // namespace
+
+void UnityImportDemoModule::setBrowserOpen(bool open) {
+    if (open == m_browserOpen) return;
+    m_browserOpen = open;
+    // ImGui only draws while the developer panels show: show them with
+    // the browser, and hide the other developer panels meanwhile.
+    if (open) {
+        m_hiddenPanels.clear();
+        auto hide = [&](kke::Module* m) {
+            if (m && m != this) {
+                m_hiddenPanels.emplace_back(m, m->uiVisible());
+                m->setUiVisible(false);
+            }
+        };
+        hide(m_app->getModule<kke::OrbitCameraModule>());
+        hide(m_app->getModule<kke::ModelModule>());
+        hide(m_app->getModule<kke::InputModule>());
+        hide(m_app->getModule<kke::StatsModule>());
+        m_hiddenPanels.emplace_back(nullptr, m_app->debugUi().visible());
+        m_app->debugUi().setVisible(true);
+        m_browserFocusFilter = true;
+    } else {
+        for (auto& [m, visible] : m_hiddenPanels) {
+            if (m) m->setUiVisible(visible);
+            else m_app->debugUi().setVisible(visible);
+        }
+        m_hiddenPanels.clear();
+    }
+}
+
+void UnityImportDemoModule::renderUi() {
+    if (m_browserOpen) drawBrowser();
+}
+
+void UnityImportDemoModule::drawBrowser() {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + 12.0f, vp->WorkPos.y + 60.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(420.0f, vp->WorkSize.y - 120.0f), ImGuiCond_FirstUseEver);
+    bool open = true;
+    char title[96];
+    std::snprintf(title, sizeof(title), "Browse: %s (B closes)###unity-browser", kAreaNames[static_cast<int>(m_area)]);
+    if (!ImGui::Begin(title, &open)) {
+        ImGui::End();
+        if (!open) setBrowserOpen(false);
+        return;
+    }
+    for (int i = 0; i < kAreas; ++i) {
+        if (i) ImGui::SameLine();
+        if (ImGui::RadioButton(kAreaNames[i], static_cast<int>(m_area) == i)) goTo(static_cast<Area>(i));
+    }
+    char filter[128];
+    std::snprintf(filter, sizeof(filter), "%s", m_filter.c_str());
+    if (m_browserFocusFilter) {
+        ImGui::SetKeyboardFocusHere();
+        m_browserFocusFilter = false;
+    }
+    ImGui::SetNextItemWidth(-1.0f);
+    if (ImGui::InputTextWithHint("##filter", "Search (part of a name or folder)", filter, sizeof(filter))) m_filter = filter;
+    const bool openAll = !m_filter.empty();
+
+    ImGui::BeginChild("tree", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing() * 0.0f - 170.0f), ImGuiChildFlags_Borders);
+    auto packNode = [&](const std::string& name, int count, bool current) {
+        if (openAll && count > 0) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+        char text[256];
+        std::snprintf(text, sizeof(text), "%s  (%d)###pack-%s", name.c_str(), count, name.c_str());
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth;
+        if (current) flags |= ImGuiTreeNodeFlags_DefaultOpen;
+        return ImGui::TreeNodeEx(text, flags);
+    };
+    auto countOf = [&](const std::vector<std::string>& paths) {
+        int n = 0;
+        for (const std::string& p : paths) n += matches(p, m_filter) ? 1 : 0;
+        return n;
+    };
+    switch (m_area) {
+    case Area::Animations:
+        for (size_t k = 0; k < m_animPacks.size(); ++k) {
+            const StorePack& pack = m_packs[static_cast<size_t>(m_animPacks[k])];
+            const int n = countOf(pack.animations);
+            if (openAll && n == 0) continue;
+            if (packNode(pack.name, n, static_cast<int>(k) == m_animPack)) {
+                const int selected = static_cast<int>(k) == m_animPack ? m_animFile : -1;
+                drawFolder(folderTree(pack.animations, m_filter), openAll, selected, [this, k](int i) {
+                    m_animPack = static_cast<int>(k);
+                    m_animFile = i;
+                    loadAnimFile();
+                });
+                ImGui::TreePop();
+            }
+        }
+        break;
+    case Area::Models:
+        for (size_t k = 0; k < m_modelPacks.size(); ++k) {
+            const StorePack& pack = m_packs[static_cast<size_t>(m_modelPacks[k])];
+            const int n = countOf(pack.models);
+            if (openAll && n == 0) continue;
+            if (packNode(pack.name, n, static_cast<int>(k) == m_modelPack)) {
+                const int selected = static_cast<int>(k) == m_modelPack ? m_model : -1;
+                drawFolder(folderTree(pack.models, m_filter), openAll, selected, [this, k](int i) {
+                    if (m_modelPack != static_cast<int>(k)) clearGrid();
+                    m_modelPack = static_cast<int>(k);
+                    m_model = i;
+                    showModel();
+                });
+                ImGui::TreePop();
+            }
+        }
+        break;
+    case Area::Wildlife: {
+        std::map<std::string, std::vector<int>> byPack;
+        for (size_t i = 0; i < m_herd.size(); ++i) {
+            const AnimalSpec& spec = m_specs[static_cast<size_t>(m_herd[i].spec)];
+            if (matches(spec.label, m_filter)) byPack[spec.pack].push_back(static_cast<int>(i));
+        }
+        for (const auto& [pack, beasts] : byPack) {
+            const bool current = m_focus >= 0 && std::find(beasts.begin(), beasts.end(), m_focus) != beasts.end();
+            if (packNode(pack, static_cast<int>(beasts.size()), current || byPack.size() == 1)) {
+                for (int i : beasts) {
+                    ImGui::PushID(i);
+                    if (ImGui::Selectable(m_specs[static_cast<size_t>(m_herd[static_cast<size_t>(i)].spec)].label.c_str(), i == m_focus)) {
+                        m_focus = i;
+                        m_focusClip = 0;
+                        focusAnimal();
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::TreePop();
+            }
+        }
+        if (ImGui::Selectable("(the whole meadow)", m_focus < 0)) {
+            m_focus = -1;
+            goTo(Area::Wildlife);
+        }
+        break;
+    }
+    case Area::Effects:
+        for (size_t k = 0; k < m_effectPacks.size(); ++k) {
+            const EffectPack& pack = m_effectPacks[k];
+            std::vector<std::string> bare;
+            for (const std::string& n : pack.names) bare.push_back(n.substr(pack.prefix.size()));
+            const int n = countOf(bare);
+            if (openAll && n == 0) continue;
+            if (packNode(pack.pack, n, static_cast<int>(k) == m_effectPack)) {
+                const int selected = static_cast<int>(k) == m_effectPack ? m_effect : -1;
+                drawFolder(folderTree(bare, m_filter), openAll, selected, [this, k](int i) {
+                    m_effectPack = static_cast<int>(k);
+                    m_effect = i;
+                    playEffect();
+                });
+                ImGui::TreePop();
+            }
+        }
+        break;
+    }
+    ImGui::EndChild();
+
+    // What is shown now and its clips.
+    ImGui::BeginChild("clips", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+    switch (m_area) {
+    case Area::Animations:
+        drawClips("Clips in this file", m_srcClips, m_animClip, [this](int i) {
+            m_animClip = i;
+            playAnimClip();
+        });
+        break;
+    case Area::Models:
+        drawClips("Clips on this model", m_shownClips, m_modelClip, [this](int i) {
+            m_modelClip = i;
+            if (kke::AnimPlayer* p = m_shown ? m_models->animPlayer(m_shown) : nullptr) p->play(i, kke::AnimPlay{});
+        });
+        break;
+    case Area::Wildlife:
+        if (m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
+            if (const kke::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model)) {
+                std::vector<std::string> clips;
+                for (const kke::ModelAnimation& c : d->animations) clips.push_back(shortClip(c.name));
+                drawClips("Its clips", clips, m_focusClip, [this](int i) {
+                    m_focusClip = i;
+                    startDoing(m_herd[static_cast<size_t>(m_focus)], Beast::Doing::Shown);
+                });
+            }
+        break;
+    case Area::Effects: ImGui::TextWrapped("Click an effect to play it at the stone."); break;
+    }
+    ImGui::EndChild();
+    ImGui::End();
+    if (!open) setBrowserOpen(false);
+}
+
+// ============================================================ drone camera
+
+void UnityImportDemoModule::setDrone(bool on) {
+    if (on == m_drone) return;
+    m_drone = on;
+    kke::Camera& cam = m_app->camera();
+    if (on) {
+        m_dronePos = cam.position;
+        const glm::vec3 f = glm::normalize(cam.target - cam.position);
+        m_droneYaw = std::atan2(f.x, f.z);
+        m_dronePitch = std::asin(std::clamp(f.y, -1.0f, 1.0f));
+        return;
+    }
+    // Back to orbiting: around the point a few metres ahead of the drone.
+    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
+        const glm::vec3 f(std::sin(m_droneYaw) * std::cos(m_dronePitch), std::sin(m_dronePitch), std::cos(m_droneYaw) * std::cos(m_dronePitch));
+        const float distance = 8.0f;
+        // The orbit camera's yaw 0 looks along +Z from the -Z side, like ours.
+        orbit->setView(m_dronePos + f * distance, distance, m_dronePitch, m_droneYaw);
+    }
+}
+
+void UnityImportDemoModule::flyDrone(float dt) {
+    auto* in = m_app->getModule<kke::InputModule>();
+    const kke::Window::MouseState& mouse = m_app->window().mouseState();
+    const bool uiMouse = ImGui::GetIO().WantCaptureMouse || m_app->uiCapturesMouse();
+    float look = 0.0f, lookUp = 0.0f;
+    if (!uiMouse && (mouse.leftButtonDown || mouse.rightButtonDown)) {
+        look -= mouse.deltaX * 0.004f;
+        lookUp -= mouse.deltaY * 0.004f;
+    }
+    glm::vec3 move(0.0f);
+    bool fast = false;
+    if (in) {
+        const kke::InputMap& m = in->map(0);
+        move.z = m.axis("drone.forward") - m.axis("drone.back");
+        move.x = m.axis("drone.right") - m.axis("drone.left");
+        move.y = m.axis("drone.up") - m.axis("drone.down");
+        look -= (m.axis("drone.lookRight") - m.axis("drone.lookLeft")) * 2.2f * dt;
+        lookUp += (m.axis("drone.lookUp") - m.axis("drone.lookDown")) * 1.6f * dt;
+        fast = m.held("drone.fast");
+    }
+    if (!uiMouse && mouse.scrollDelta != 0.0f) m_droneSpeed = std::clamp(m_droneSpeed * std::pow(1.15f, mouse.scrollDelta), 1.0f, 80.0f);
+    m_droneYaw += look;
+    m_dronePitch = std::clamp(m_dronePitch + lookUp, -1.5f, 1.5f);
+    const glm::vec3 forward(std::sin(m_droneYaw), 0.0f, std::cos(m_droneYaw));
+    const glm::vec3 right(-forward.z, 0.0f, forward.x);
+    const float speed = m_droneSpeed * (fast ? 4.0f : 1.0f);
+    m_dronePos += (forward * move.z + right * move.x + glm::vec3(0.0f, move.y, 0.0f)) * speed * dt;
+    m_dronePos.y = std::max(m_dronePos.y, 0.3f); // never under the ground
+    kke::Camera& cam = m_app->camera();
+    cam.position = m_dronePos;
+    cam.target = m_dronePos + glm::vec3(std::sin(m_droneYaw) * std::cos(m_dronePitch), std::sin(m_dronePitch), std::cos(m_droneYaw) * std::cos(m_dronePitch));
+}
 
 } // namespace kke_unity

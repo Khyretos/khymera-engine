@@ -76,6 +76,13 @@ fills in one animal a frame.
 | `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
+| `KKE_UNITY_BROWSER=1` | open the file browser at the start |
+| `KKE_UNITY_DRONE=1` | start in the drone camera |
+
+`tools/unity_store/unity_probe.py <library> build/bin/kke_model_info > report.txt`
+writes a read-only report of what the packs hold and how our loader reads
+them (Unity's import scale, FBX units, skins, bones, prefab scales,
+materials): names and numbers only, so it can be shared without the packs.
 
 ## Controls
 
@@ -87,6 +94,9 @@ fills in one animal a frame.
 | Play again | Space | A |
 | Turn the camera | drag with the mouse | right stick |
 | Zoom | mouse wheel | d-pad up / down |
+| Browse every pack as a tree of folders and files, with a search box | B | Back |
+| Drone camera on or off | C | left stick press |
+| Drone: fly / up and down / look / faster | WASD / Q E / drag the mouse / Shift (wheel sets the speed) | left stick / triggers / right stick / right stick press |
 | Settings and choices | F3, then the arrow keys, or click | View |
 
 ## What comes over and what doesn't

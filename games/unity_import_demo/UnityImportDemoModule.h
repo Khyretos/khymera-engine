@@ -40,6 +40,10 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void renderTranslucent(const kke::RenderContext& ctx) override;
     void shutdown() override;
+    // The file browser (B): an ImGui window with each place's packs as a
+    // tree of folders and files, and the clips of what is shown.
+    void renderUi() override;
+    bool playerUi() const override { return m_browserOpen; }
 
     enum class Area { Animations, Models, Wildlife, Effects };
     static constexpr int kAreas = 4;
@@ -79,6 +83,21 @@ private:
     ModelId m_ual = 0;
     int m_ualClipCount = 0;
     std::map<ModelId, int> m_ourClips; // model -> first UAL clip retargeted onto it (-1: not a person)
+
+    // ---- File browser
+    void setBrowserOpen(bool open);
+    void drawBrowser();
+    bool m_browserOpen = false;
+    bool m_browserFocusFilter = false, m_browserAtStart = false;
+    std::string m_filter;
+    std::vector<std::pair<kke::Module*, bool>> m_hiddenPanels; // developer panels hidden while the browser shows
+
+    // ---- Drone camera (C): fly anywhere, look with a mouse drag or the right stick.
+    void setDrone(bool on);
+    void flyDrone(float dt);
+    bool m_drone = false;
+    glm::vec3 m_dronePos{0.0f};
+    float m_droneYaw = 0.0f, m_dronePitch = 0.0f, m_droneSpeed = 8.0f;
 
     // ---- Animations
     void pickAnimPack();
