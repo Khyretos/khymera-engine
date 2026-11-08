@@ -1,5 +1,7 @@
 #include "kke/ClusteredLights.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -41,7 +43,7 @@ std::vector<std::vector<uint32_t>> clusterLights(const ClusterGrid& grid, const 
                     lo = glm::min(lo, p);
                     hi = glm::max(hi, p);
                 }
-                std::vector<uint32_t>& list = cells[static_cast<size_t>((cz * grid.y + cy) * grid.x + cx)];
+                std::vector<uint32_t>& list = cells[toIndex((cz * grid.y + cy) * grid.x + cx)];
                 for (size_t i = 0; i < lights.size() && list.size() < grid.maxPerCluster; ++i) {
                     const glm::vec3 nearest = glm::clamp(centres[i], lo, hi);
                     const glm::vec3 d = centres[i] - nearest;

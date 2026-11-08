@@ -27,7 +27,7 @@ void gatherBlock(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t 
     for (uint32_t y = 0; y < 4; ++y)
         for (uint32_t x = 0; x < 4; ++x) {
             const uint32_t sx = std::min(bx * 4 + x, width - 1), sy = std::min(by * 4 + y, height - 1);
-            std::memcpy(out + (y * 4 + x) * 4, rgba + (static_cast<size_t>(sy) * width + sx) * 4, 4);
+            std::memcpy(out + (static_cast<size_t>(y) * 4 + x) * 4, rgba + (static_cast<size_t>(sy) * width + sx) * 4, 4);
         }
 }
 
@@ -69,7 +69,7 @@ void decodeBc7(const uint8_t* blocks, uint32_t width, uint32_t height, uint8_t* 
             bc7decomp::unpack_bc7(blocks + (size_t(by) * bw + bx) * 16, texels);
             for (uint32_t y = 0; y < 4 && by * 4 + y < height; ++y)
                 for (uint32_t x = 0; x < 4 && bx * 4 + x < width; ++x)
-                    std::memcpy(rgba + ((size_t(by) * 4 + y) * width + bx * 4 + x) * 4, &texels[y * 4 + x], 4);
+                    std::memcpy(rgba + ((size_t(by) * 4 + y) * width + static_cast<size_t>(bx) * 4 + x) * 4, &texels[y * 4 + x], 4);
         }
 }
 

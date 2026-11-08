@@ -5,6 +5,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/Concat.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
@@ -447,17 +448,15 @@ void DemoPanelModule::build() {
             case Row::Kind::SliderF:
             case Row::Kind::SliderI:
                 open(i, "slider");
-                rml += "<span class=\"label\" id=\"l" + id + "\">" + escapeRmlText(r.label) + "</span><span class=\"value\" id=\"v" + id +
-                       "\"></span><div class=\"bar\" id=\"b" + id + "\"><div class=\"fill\" id=\"f" + id + "\"></div></div></div>";
+                kke::append(rml, "<span class=\"label\" id=\"l", id, "\">", escapeRmlText(r.label), "</span><span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
                 break;
             case Row::Kind::Choice:
                 open(i, "choice");
-                rml += "<span class=\"label\" id=\"l" + id + "\">" + escapeRmlText(r.label) + "</span><span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v" +
-                       id + "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>";
+                kke::append(rml, "<span class=\"label\" id=\"l", id, "\">", escapeRmlText(r.label), "</span><span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v", id, "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>");
                 break;
             case Row::Kind::Toggle:
                 open(i, "toggle");
-                rml += "<span class=\"box\" id=\"v" + id + "\"></span><span id=\"l" + id + "\">" + escapeRmlText(r.label) + "</span></div>";
+                kke::append(rml, "<span class=\"box\" id=\"v", id, "\"></span><span id=\"l", id, "\">", escapeRmlText(r.label), "</span></div>");
                 break;
             case Row::Kind::Button:
                 open(i, "button");

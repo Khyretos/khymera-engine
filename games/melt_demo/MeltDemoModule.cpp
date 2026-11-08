@@ -41,7 +41,7 @@ constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets
 
 float rand01(uint32_t& s) {
     s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-    return (s >> 8) * (1.0f / 16777216.0f);
+    return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
 } // namespace

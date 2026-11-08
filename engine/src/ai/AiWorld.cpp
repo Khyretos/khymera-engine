@@ -91,6 +91,7 @@ const Species* AiWorld::speciesOf(AgentId id) const {
 
 std::vector<std::string> AiWorld::speciesIds() const {
     std::vector<std::string> out;
+    out.reserve(m_species.size());
     for (const Species& s : m_species) out.push_back(s.id);
     return out;
 }
@@ -606,6 +607,7 @@ const Place* AiWorld::nearestPlace(const Agent& a, const std::vector<std::string
 LearnedPolicy& AiWorld::policyFor(int species) {
     const Species& s = m_species[size_t(species)];
     std::vector<std::string> actions;
+    actions.reserve(s.actions.size());
     for (const UtilityAction& a : s.actions) actions.push_back(a.name);
     LearnedPolicy& p = m_policies[species];
     if (p.actions() != actions) {
@@ -1108,10 +1110,7 @@ void AiWorld::act(Agent& a, float dt) {
     };
     const bool attacking = a.attackTimer > s.attackCooldown - 0.4f;
 
-    if (behavior == "idle") {
-        steer = brake();
-        anim = "idle";
-    } else if (behavior == "wander") {
+    if (behavior == "wander") {
         if (flatDistance(a.position, a.home) > s.homeRadius) steer = seek(m, a.home);
         else steer = wander(m, a.wanderAngle, dt, random01());
         speed = s.walkSpeed * 0.8f;
@@ -1372,7 +1371,7 @@ void AiWorld::act(Agent& a, float dt) {
             steer = brake();
             anim = "idle";
         }
-    } else {
+    } else { // "idle", and a behaviour this doesn't know
         steer = brake();
         anim = "idle";
     }

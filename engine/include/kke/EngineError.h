@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <exception>
 #include <string>
 #include <utility>
@@ -12,7 +13,7 @@ namespace kke {
 // std::exception the engine had no chance to classify — see EngineError
 // below for how a module (or, once it exists, the Lua binding layer) can
 // be specific instead.
-enum class ErrorSource {
+enum class ErrorSource : uint8_t {
     Unknown,
     Engine, // a bug in this engine's own C++ code
     Script  // a bug in game/script code — the case a non-programmer needs a plain-language message for

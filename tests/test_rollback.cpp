@@ -1,4 +1,5 @@
 // Rollback netcode (kke/Rollback.h, ENG-F55).
+#include "kke/Bytes.h"
 #include "kke/Rollback.h"
 
 #include <gtest/gtest.h>
@@ -28,7 +29,7 @@ struct Toy {
 
     void step(const std::vector<Bytes>& in) {
         for (size_t p = 0; p < 2; ++p) {
-            const int push = static_cast<int8_t>(in[p][0]);
+            const int push = kke::int8Value(in[p][0]);
             s.vel[p] = std::clamp(s.vel[p] + push, -10, 10);
             s.pos[p] += s.vel[p];
             if (in[p][1] & 1) s.vel[p] = 0; // the brake
@@ -68,6 +69,7 @@ Toy::State reference(int frames, int delay) {
     Toy t;
     for (int f = 0; f < frames; ++f) {
         std::vector<Bytes> in;
+        in.reserve(2);
         for (int p = 0; p < 2; ++p) in.push_back(f >= delay ? pressed(p, f - delay) : Bytes{ 0, 0 });
         t.step(in);
     }
@@ -216,6 +218,7 @@ TEST(Rollback, AGuessThatWasRightCostsNothingAndOneThatWasWrongIsReplayed) {
     EXPECT_EQ(out[0].frame, 0) << "back to before the mistake";
     // frames 0, 1, 2 re-run (Advance 0 right after the load, a Save before each of the others), then the new frame 3
     std::vector<std::pair<char, int>> shape;
+    shape.reserve(out.size());
     for (const auto& r : out) shape.emplace_back("SLA"[static_cast<int>(r.kind)], r.frame);
     const std::vector<std::pair<char, int>> expected = { { 'L', 0 }, { 'A', 0 }, { 'S', 1 }, { 'A', 1 }, { 'S', 2 }, { 'A', 2 }, { 'S', 3 }, { 'A', 3 } };
     EXPECT_EQ(shape, expected);
@@ -415,7 +418,7 @@ TEST(Rollback, PacketsThatAreNotValidAreRefusedAndChangeNothing) {
     ASSERT_TRUE(a.receive(good));
     EXPECT_EQ(a.stats().packetsReceived, 1u);
     const int confirmedBefore = a.confirmedFrame();
-    auto refused = [&](Bytes p, const char* what) {
+    auto refused = [&](const Bytes& p, const char* what) {
         const uint64_t before = a.stats().packetsRefused;
         EXPECT_FALSE(a.receive(p)) << what;
         EXPECT_EQ(a.stats().packetsRefused, before + 1) << what;

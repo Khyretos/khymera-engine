@@ -132,7 +132,7 @@ void MotionBlurPass::ensureImage(VkExtent2D extent) {
 void MotionBlurPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView current, VkImageLayout currentLayout, VkImageView depth,
                             uint32_t depthSamples, VkExtent2D extent, const glm::mat4& reproject, const glm::mat4& proj, bool moved) {
     ensureImage(extent);
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const std::array<VkDescriptorImageInfo, 3> info{ { { m_nearest, current, currentLayout },
                                                        { m_nearest, depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
                                                        { VK_NULL_HANDLE, m_result.view, VK_IMAGE_LAYOUT_GENERAL } } };

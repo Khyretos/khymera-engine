@@ -1,5 +1,6 @@
 #include "kke/MpmWater.h"
 
+#include "kke/Index.h"
 #include "kke/Log.h"
 #include "kke/MpmWaterGpu.h"
 #include "kke/TaskPool.h"
@@ -86,7 +87,7 @@ float rand01(uint32_t& s) {
     s ^= s << 13;
     s ^= s >> 17;
     s ^= s << 5;
-    return (s >> 8) * (1.0f / 16777216.0f);
+    return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
 } // namespace
@@ -487,7 +488,7 @@ void MpmWater::substep(float dt) {
         for (size_t p = 0; p < n; ++p) m_order[cursor[blockOf(p)]++] = static_cast<uint32_t>(p);
     }
     const int layers = hi.z - lo.z + 1;
-    const size_t rowLen = size_t(hi.x - lo.x + 1);
+    const size_t rowLen = toIndex(hi.x - lo.x + 1);
     auto node = [&](int x, int y, int z) { return (size_t(z) * size_t(m_dims.y) + size_t(y)) * size_t(m_dims.x) + size_t(x); };
 
     // 3. Clear the nodes this substep uses.

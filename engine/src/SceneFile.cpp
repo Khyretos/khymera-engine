@@ -1,5 +1,6 @@
 #include "kke/SceneFile.h"
 
+#include "kke/Concat.h"
 #include "kke/DataFile.h"
 #include "kke/Hash.h"
 #include "kke/Log.h"
@@ -116,7 +117,7 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
         if (c == "mesh") so.collision = SceneObject::Collision::Mesh;
         else if (c == "box") so.collision = SceneObject::Collision::Box;
         else if (c == "none") so.collision = SceneObject::Collision::None;
-        else throw std::runtime_error(where + ": \"collision\" is \"mesh\", \"box\" or \"none\", not \"" + c + "\"");
+        else throw std::runtime_error(concat(where, ": \"collision\" is \"mesh\", \"box\" or \"none\", not \"", c, "\""));
         so.pivot = o.value("pivot", false);
         if (o.contains("grid")) {
             const nlohmann::json& g = o["grid"];

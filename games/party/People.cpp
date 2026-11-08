@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 
 namespace party {
@@ -35,7 +36,7 @@ const PersonAsset kPeople[] = {
 constexpr int kPeopleCount = static_cast<int>(sizeof(kPeople) / sizeof(kPeople[0]));
 
 // The animator's states, added in this order on every one.
-enum State { Move = 0, JumpUp, Fall, Land, Dive, Hit, Cheer, Push, Pull };
+enum State : uint8_t { Move = 0, JumpUp, Fall, Land, Dive, Hit, Cheer, Push, Pull };
 
 } // namespace
 

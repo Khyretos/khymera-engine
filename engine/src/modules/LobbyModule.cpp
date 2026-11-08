@@ -1,6 +1,7 @@
 #include "kke/modules/LobbyModule.h"
 
 #include "kke/Application.h"
+#include "kke/Concat.h"
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
@@ -17,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <typeindex>
@@ -25,7 +27,7 @@ namespace kke {
 
 namespace {
 
-enum Bits : unsigned { kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kConfirm = 16, kBack = 32, kStart = 64 };
+constexpr unsigned kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kConfirm = 16, kBack = 32, kStart = 64;
 constexpr unsigned kDirections = kUp | kDown | kLeft | kRight;
 
 std::string hex(const glm::vec3& c) {
@@ -671,7 +673,7 @@ void LobbyModule::refreshUi() {
             sv.prompt = "Press " + join + (keyboardFree ? " or " + enter : std::string()) + " to join";
         } else if (i == 0 && s.device == Lobby::Device::Any) {
             sv.waiting = true;
-            sv.prompt = touch ? std::string("Tap here to play") : "Press " + join + " or " + enter;
+            sv.prompt = touch ? std::string("Tap here to play") : kke::concat("Press ", join, " or ", enter);
         }
         if (s.joined && !sv.waiting) {
             const std::vector<Lobby::Row> rows = l.rows(i);

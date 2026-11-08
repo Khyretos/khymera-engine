@@ -1,5 +1,7 @@
 #include "kke/Cloth.h"
 
+#include "kke/Index.h"
+
 #include <glm/geometric.hpp>
 
 #include <algorithm>
@@ -67,7 +69,7 @@ ClothMesh clothGrid(const glm::vec3& center, float width, float height, int colu
     m.rows = rows;
     const glm::vec3 r = glm::normalize(right), d = glm::normalize(down);
     const glm::vec3 origin = center - r * (width * 0.5f) - d * (height * 0.5f);
-    m.positions.reserve(static_cast<size_t>(columns * rows));
+    m.positions.reserve(toIndex(columns * rows));
     for (int y = 0; y < rows; ++y)
         for (int x = 0; x < columns; ++x) {
             const float u = width * float(x) / float(columns - 1), v = height * float(y) / float(rows - 1);

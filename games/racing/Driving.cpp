@@ -48,7 +48,7 @@ Touch readTouch() {
             else if (f.x > 0.75f) t.throttle = 1.0f;
             else t.brake = 1.0f;
         }
-        SDL_free(fingers);
+        SDL_free(reinterpret_cast<void*>(fingers));
     }
     SDL_free(ids);
     return t;

@@ -161,10 +161,10 @@ void ScreenGiPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::S
         return;
     }
     const bool ms = scene.depthSamples > 1;
-    const VkPipeline p = pipeline(ms);
+    const auto p = pipeline(ms);
 
     // This slot's set: the slot's previous frame has finished (Renderer::beginFrame waited on it).
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     std::array<VkDescriptorImageInfo, 4> info{ { { m_nearest, scene.color, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
                                                  { m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
                                                  { VK_NULL_HANDLE, m_light.view, VK_IMAGE_LAYOUT_GENERAL },

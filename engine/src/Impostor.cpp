@@ -1,5 +1,7 @@
 #include "kke/Impostor.h"
 
+#include "kke/Index.h"
+
 #include <nlohmann/json.hpp>
 #include <stb_image.h>
 #include <stb_image_write.h>
@@ -56,7 +58,7 @@ struct Image {
         uv -= glm::floor(uv);
         const int x = std::min(w - 1, static_cast<int>(uv.x * static_cast<float>(w))), y = std::min(h - 1, static_cast<int>(uv.y * static_cast<float>(h)));
         const uint8_t* p = &rgba[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 4];
-        return { toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f), p[3] / 255.0f };
+        return { toLinear(static_cast<float>(p[0]) / 255.0f), toLinear(static_cast<float>(p[1]) / 255.0f), toLinear(static_cast<float>(p[2]) / 255.0f), static_cast<float>(p[3]) / 255.0f };
     }
 };
 
@@ -179,22 +181,22 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
             std::vector<uint8_t> filled(static_cast<size_t>(fs) * static_cast<size_t>(fs));
             for (int y = 0; y < fs; ++y)
                 for (int x = 0; x < fs; ++x)
-                    filled[static_cast<size_t>(y * fs + x)] = a.normal[((static_cast<size_t>(fj * fs + y)) * side + static_cast<size_t>(fi * fs + x)) * 4 + 3] != 0;
+                    filled[toIndex(y * fs + x)] = a.normal[((static_cast<size_t>(fj * fs + y)) * side + static_cast<size_t>(fi * fs + x)) * 4 + 3] != 0;
             for (int pass = 0; pass < std::max(0, options.dilate); ++pass) {
                 std::vector<uint8_t> next = filled;
                 for (int y = 0; y < fs; ++y)
                     for (int x = 0; x < fs; ++x) {
-                        if (filled[static_cast<size_t>(y * fs + x)]) continue;
+                        if (filled[toIndex(y * fs + x)]) continue;
                         for (const glm::ivec2 o : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
                             const int nx = x + o.x, ny = y + o.y;
-                            if (nx < 0 || ny < 0 || nx >= fs || ny >= fs || !filled[static_cast<size_t>(ny * fs + nx)]) continue;
+                            if (nx < 0 || ny < 0 || nx >= fs || ny >= fs || !filled[toIndex(ny * fs + nx)]) continue;
                             const size_t dst = ((static_cast<size_t>(fj * fs + y)) * side + static_cast<size_t>(fi * fs + x)) * 4;
                             const size_t src = ((static_cast<size_t>(fj * fs + ny)) * side + static_cast<size_t>(fi * fs + nx)) * 4;
                             for (int k = 0; k < 3; ++k) {
                                 a.albedo[dst + static_cast<size_t>(k)] = a.albedo[src + static_cast<size_t>(k)];
                                 a.normal[dst + static_cast<size_t>(k)] = a.normal[src + static_cast<size_t>(k)];
                             }
-                            next[static_cast<size_t>(y * fs + x)] = 1; // alpha stays 0: still not covered
+                            next[toIndex(y * fs + x)] = 1; // alpha stays 0: still not covered
                             break;
                         }
                     }

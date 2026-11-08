@@ -15,10 +15,12 @@
 #include "Track.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -111,7 +113,7 @@ public:
     void renderTranslucent(const kke::RenderContext& ctx) override;
     void shutdown() override;
 
-    enum class Phase { Lobby, Countdown, Racing, Finished };
+    enum class Phase : uint8_t { Lobby, Countdown, Racing, Finished };
 
 private:
     struct Shell; // Crumple.cpp

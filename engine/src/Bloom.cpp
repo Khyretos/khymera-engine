@@ -1,12 +1,14 @@
 #include "kke/Bloom.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 
 namespace kke {
 
 glm::vec3 BloomImage::at(int x, int y) const {
-    return light[static_cast<size_t>(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))];
+    return light[toIndex(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))];
 }
 
 glm::vec3 BloomImage::sample(float x, float y) const {
@@ -32,7 +34,7 @@ BloomImage bloomDownsample(const BloomImage& src, bool karis) {
     BloomImage out;
     out.width = std::max(src.width / 2, 1);
     out.height = std::max(src.height / 2, 1);
-    out.light.resize(static_cast<size_t>(out.width * out.height));
+    out.light.resize(toIndex(out.width * out.height));
     for (int y = 0; y < out.height; ++y)
         for (int x = 0; x < out.width; ++x) {
             // The 13 taps around the 2x2 block this pixel covers (bilinear: each tap averages 2x2 texels).
@@ -51,7 +53,7 @@ BloomImage bloomDownsample(const BloomImage& src, bool karis) {
                 sum += boxes[q] * w;
                 total += w;
             }
-            out.light[static_cast<size_t>(y * out.width + x)] = sum / total;
+            out.light[toIndex(y * out.width + x)] = sum / total;
         }
     return out;
 }
@@ -68,7 +70,7 @@ BloomImage bloomUpsample(const BloomImage& fine, const BloomImage& coarse) {
                 for (int dx = -1; dx <= 1; ++dx)
                     t += coarse.sample(cx + static_cast<float>(dx), cy + static_cast<float>(dy)) *
                          static_cast<float>((2 - std::abs(dx)) * (2 - std::abs(dy)));
-            out.light[static_cast<size_t>(y * fine.width + x)] += t / 16.0f;
+            out.light[toIndex(y * fine.width + x)] += t / 16.0f;
         }
     return out;
 }

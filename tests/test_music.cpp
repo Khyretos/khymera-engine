@@ -1,4 +1,5 @@
 // Adaptive music (kke/MusicDirector.h, AudioMixer::playScheduled, ENG-F39).
+#include "kke/Index.h"
 #include "kke/MusicDirector.h"
 
 #include <gtest/gtest.h>
@@ -39,7 +40,7 @@ std::vector<float> render(AudioMixer& m, int frames, int block = 441) {
     for (int done = 0; done < frames;) {
         const int n = std::min(block, frames - done);
         m.mix(out.data(), n);
-        for (int i = 0; i < n; ++i) left.push_back(out[static_cast<size_t>(2 * i)]);
+        for (int i = 0; i < n; ++i) left.push_back(out[kke::toIndex(2 * i)]);
         done += n;
     }
     return left;
@@ -952,7 +953,7 @@ TEST(MusicDirector, ATransitionOnTheRealMixerLandsOnTheBarLineToTheSample) {
     ASSERT_TRUE(director.play("calm"));
     // a game loop: a frame of 7.3 ms at a time, the mixer called in blocks as the audio thread would
     std::vector<float> all;
-    std::vector<float> block(2 * 441);
+    std::vector<float> block(size_t{2} * 441);
     long frame = 0;
     bool asked = false;
     while (static_cast<double>(frame) < 4.4 * kRate) {
@@ -961,7 +962,7 @@ TEST(MusicDirector, ATransitionOnTheRealMixerLandsOnTheBarLineToTheSample) {
             asked = true;
         }
         mixer.mix(block.data(), 441);
-        for (int i = 0; i < 441; ++i) all.push_back(block[static_cast<size_t>(2 * i)]);
+        for (int i = 0; i < 441; ++i) all.push_back(block[kke::toIndex(2 * i)]);
         frame += 441;
         director.update(441.0f / kRate);
     }

@@ -10,7 +10,7 @@ namespace kke {
 // marching the depth), Kke (screen first, then rays through simple stand-ins
 // for what is off screen, within a budget) or Classic (rays through the full
 // geometry).
-enum class Reflections { Off, Screen, Kke, Classic };
+enum class Reflections : uint8_t { Off, Screen, Kke, Classic };
 // "off", "screen", "kke", "classic"; anything else gives `fallback`.
 Reflections reflectionsFromName(const std::string& name, Reflections fallback);
 

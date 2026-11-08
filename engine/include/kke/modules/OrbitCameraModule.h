@@ -6,6 +6,8 @@
 #include "kke/TouchGestures.h"
 #include <glm/glm.hpp>
 
+#include <cstdint>
+
 namespace kke {
 
 // A generic mouse-driven orbit camera: left-drag to orbit, right-drag to
@@ -45,7 +47,7 @@ public:
     // Editor: left click is free for the tool (select/place), so orbit is
     // right-drag, pan is middle-drag, and WASD moves the target across
     // the ground (Shift = faster, Q/E = down/up), scaled by distance.
-    enum class Controls { Viewer, Editor };
+    enum class Controls : uint8_t { Viewer, Editor };
     void setControls(Controls c) { m_controls = c; }
     void setDistanceLimits(float minDistance, float maxDistance) { m_minDistance = minDistance; m_maxDistance = maxDistance; }
     // Radians; negative looks down. E.g. (-1.45, -0.12) keeps the view

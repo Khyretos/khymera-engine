@@ -114,7 +114,7 @@ public:
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
         if (a > b) std::swap(a, b);
         switch (a) {
-        case Layers::kStatic: return b == Layers::kMoving || b == Layers::kCloth || b == Layers::kQuery || b == Layers::kDebris;
+        case Layers::kStatic:
         case Layers::kMoving: return b == Layers::kMoving || b == Layers::kCloth || b == Layers::kQuery || b == Layers::kDebris;
         case Layers::kCloth: return b == Layers::kClothCollider;
         case Layers::kDebris: return b == Layers::kDebris;

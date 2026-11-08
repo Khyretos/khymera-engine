@@ -46,7 +46,7 @@ void captureCallback(ma_device* device, void*, const void* input, ma_uint32 fram
 #endif
 
 constexpr double kSpeakingSeconds = 0.3;
-constexpr size_t kMinCushion = 2 * voice::kFrameSamples; // decoded audio kept ahead of the mixer, at least
+constexpr size_t kMinCushion = size_t{2} * voice::kFrameSamples; // decoded audio kept ahead of the mixer, at least
 
 } // namespace
 
@@ -216,7 +216,7 @@ void VoiceModule::sendCaptured() {
     // ahead (the game hitched), the oldest goes, so the echo canceller's
     // reference stays within its reach.
     if (m_played && m_played->buffered() > size_t(4 * voice::kFrameSamples) + m_captured->buffered()) {
-        std::vector<float> drop(m_played->buffered() - 2 * voice::kFrameSamples - m_captured->buffered());
+        std::vector<float> drop(m_played->buffered() - size_t{2} * voice::kFrameSamples - m_captured->buffered());
         m_played->read(drop.data(), drop.size());
     }
     // Everything the microphone gave since last frame, 20 ms at a time.

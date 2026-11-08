@@ -453,6 +453,7 @@ TEST(WorldStreamer, EventsComeInOrderAndAreTakenOnce) {
     r.run(3);
     const auto events = r.streamer.takeEvents();
     std::vector<std::string> shape;
+    shape.reserve(events.size());
     for (const StreamEvent& e : events) shape.push_back(std::string(e.kind == StreamEvent::Kind::Loaded ? "+" : e.kind == StreamEvent::Kind::Unloaded ? "-" : "?") + e.name);
     ASSERT_GE(shape.size(), 4u);
     EXPECT_EQ(shape[0], "+" + cellName(0));

@@ -8,6 +8,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/TaskPool.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -50,7 +51,7 @@ public:
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
 
-    enum class Scene { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor };
+    enum class Scene : uint8_t { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor };
 
 private:
     struct Piece {

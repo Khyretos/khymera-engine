@@ -154,7 +154,7 @@ TEST(SoftwareBvh, RoomToGrowSpreadsOutAndTakesNewTrianglesOnARefit) {
     // as kke::DynamicMeshRenderer leaves them. They must not pile into one leaf...
     Soup s = soup(600, 33);
     Soup now = s;
-    std::fill(now.idx.begin() + 300 * 3, now.idx.end(), 0u);
+    std::fill(now.idx.begin() + std::ptrdiff_t{300} * 3, now.idx.end(), 0u);
     RefitBvh bvh = buildRefitBvh(now.p, now.idx);
     ASSERT_EQ(bvh.prims.size(), 600u);
     uint32_t biggest = 0;

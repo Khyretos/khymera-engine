@@ -221,8 +221,9 @@ private:
     // Where bean `index` stands when the rope has moved by `pos`.
     static glm::vec3 slot(int index, float pos) {
         const float side = index % 2 ? 1.0f : -1.0f;
-        const float k = static_cast<float>(index / 2);
-        return { side * (kFront + k * kSpacing) + pos, 0.02f, (index / 2) % 2 ? 0.25f : -0.25f };
+        const int place = index / 2; // how far down the rope, one player each side
+        const float k = static_cast<float>(place);
+        return { side * (kFront + k * kSpacing) + pos, 0.02f, place % 2 ? 0.25f : -0.25f };
     }
 };
 

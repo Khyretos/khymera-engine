@@ -35,7 +35,7 @@ namespace kke::packs {
 //   sessionContent() / compare()  what a multiplayer session runs, so a
 //               joining player can be told what they're missing
 
-enum class Kind { Dlc, Mod };
+enum class Kind : uint8_t { Dlc, Mod };
 const char* toString(Kind k);
 
 // Semantic-ish version: "1", "1.2", "1.2.3" (missing parts are 0; any
@@ -54,7 +54,7 @@ struct Version {
 //   "~ lib_core"            required, but no load-order constraint
 // Operators: <, <=, =, >=, >. Ids are letters, digits, '.', '-', '_'.
 struct Dependency {
-    enum class Type { Required, Optional, Incompatible, NoOrder };
+    enum class Type : uint8_t { Required, Optional, Incompatible, NoOrder };
     Type type = Type::Required;
     std::string id;
     std::string op;               // "" when any version will do
@@ -65,7 +65,7 @@ struct Dependency {
 };
 
 // Whether everyone in a multiplayer session needs the pack.
-enum class Multiplayer {
+enum class Multiplayer : uint8_t {
     Everyone, // default: gameplay content; every player needs the same pack (and version)
     Local,    // cosmetic, UI, audio: only this machine, never checked on join
 };

@@ -1,5 +1,7 @@
 #include "kke/ColorLut.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -10,12 +12,12 @@ namespace kke {
 ColorLut ColorLut::identity(int size) {
     ColorLut lut;
     lut.size = size;
-    lut.table.resize(static_cast<size_t>(size * size * size));
+    lut.table.resize(toIndex(size * size * size));
     const float d = 1.0f / static_cast<float>(size - 1);
     for (int b = 0; b < size; ++b)
         for (int g = 0; g < size; ++g)
             for (int r = 0; r < size; ++r)
-                lut.table[static_cast<size_t>((b * size + g) * size + r)] =
+                lut.table[toIndex((b * size + g) * size + r)] =
                     glm::vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)) * d;
     return lut;
 }
@@ -25,7 +27,7 @@ glm::vec3 ColorLut::apply(const glm::vec3& c) const {
     const glm::vec3 p = glm::clamp(c, 0.0f, 1.0f) * static_cast<float>(size - 1);
     const glm::ivec3 i = glm::min(glm::ivec3(p), glm::ivec3(size - 2));
     const glm::vec3 f = p - glm::vec3(i);
-    auto at = [&](int dr, int dg, int db) { return table[static_cast<size_t>(((i.z + db) * size + i.y + dg) * size + i.x + dr)]; };
+    auto at = [&](int dr, int dg, int db) { return table[toIndex(((i.z + db) * size + i.y + dg) * size + i.x + dr)]; };
     // The tetrahedron of the cell's six that holds f (Kasson et al. 1995), by the order of its coordinates.
     const glm::vec3 c000 = at(0, 0, 0), c111 = at(1, 1, 1);
     if (f.x >= f.y) {
@@ -60,7 +62,7 @@ bool parseCubeLut(const std::string& text, ColorLut& out, std::string& error) {
                 error = "line " + std::to_string(lineNo) + ": LUT_3D_SIZE must be 2..65";
                 return false;
             }
-            lut.table.reserve(static_cast<size_t>(lut.size * lut.size * lut.size));
+            lut.table.reserve(toIndex(lut.size * lut.size * lut.size));
         } else if (word == "DOMAIN_MIN") {
             ls >> lo.x >> lo.y >> lo.z;
         } else if (word == "DOMAIN_MAX") {
@@ -85,7 +87,7 @@ bool parseCubeLut(const std::string& text, ColorLut& out, std::string& error) {
         error = "no LUT_3D_SIZE";
         return false;
     }
-    if (lut.table.size() != static_cast<size_t>(lut.size * lut.size * lut.size)) {
+    if (lut.table.size() != toIndex(lut.size * lut.size * lut.size)) {
         error = "LUT_3D_SIZE " + std::to_string(lut.size) + " needs " + std::to_string(lut.size * lut.size * lut.size) + " entries, the file has " +
                 std::to_string(lut.table.size());
         return false;

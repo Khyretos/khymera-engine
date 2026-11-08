@@ -42,7 +42,7 @@ struct License {
     std::optional<seal::Signature> signature;
 };
 
-enum class Status { Valid, BadSignature, WrongGame, Expired, NewMachine, Malformed };
+enum class Status : uint8_t { Valid, BadSignature, WrongGame, Expired, NewMachine, Malformed };
 const char* toString(Status s);
 
 struct Check {

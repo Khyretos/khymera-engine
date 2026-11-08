@@ -19,7 +19,9 @@
 #include "Geometry.h"
 
 #include "kke/Application.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/InputModule.h"
 #if KKE_ENABLE_FEMFX
 #include "kke/modules/PhysicsBridgeModule.h"
@@ -186,7 +188,7 @@ float ShowcaseModule::groundHeight(float x, float z) const {
     const float gz = std::clamp((z + kWorldHalf) / kTerrainStep, 0.0f, static_cast<float>(m_terrainN - 1) - 0.001f);
     const int ix = static_cast<int>(gx), iz = static_cast<int>(gz);
     const float fx = gx - static_cast<float>(ix), fz = gz - static_cast<float>(iz);
-    auto at = [&](int i, int k) { return m_terrain[static_cast<size_t>(k * m_terrainN + i)]; };
+    auto at = [&](int i, int k) { return m_terrain[kke::toIndex(k * m_terrainN + i)]; };
     // The mesh's triangles split each cell along the same diagonal.
     if (fx + fz <= 1.0f) return at(ix, iz) + (at(ix + 1, iz) - at(ix, iz)) * fx + (at(ix, iz + 1) - at(ix, iz)) * fz;
     return at(ix + 1, iz + 1) + (at(ix, iz + 1) - at(ix + 1, iz + 1)) * (1.0f - fx) + (at(ix + 1, iz) - at(ix + 1, iz + 1)) * (1.0f - fz);
@@ -212,16 +214,16 @@ void ShowcaseModule::buildWorld() {
     m_world = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
     const int n = static_cast<int>(2.0f * kWorldHalf / kTerrainStep) + 1;
     m_terrainN = n;
-    m_terrain.assign(static_cast<size_t>(n * n), 0.0f);
+    m_terrain.assign(kke::toIndex(n * n), 0.0f);
     for (int k = 0; k < n; ++k)
         for (int i = 0; i < n; ++i)
-            m_terrain[static_cast<size_t>(k * n + i)] = worldHeight(-kWorldHalf + kTerrainStep * static_cast<float>(i), -kWorldHalf + kTerrainStep * static_cast<float>(k));
+            m_terrain[kke::toIndex(k * n + i)] = worldHeight(-kWorldHalf + kTerrainStep * static_cast<float>(i), -kWorldHalf + kTerrainStep * static_cast<float>(k));
 
     std::vector<kke::Vertex> v;
     std::vector<uint32_t> idx;
-    v.reserve(static_cast<size_t>(n * n) + 4096);
-    idx.reserve(static_cast<size_t>((n - 1) * (n - 1) * 6) + 8192);
-    auto h = [&](int i, int k) { return m_terrain[static_cast<size_t>(std::clamp(k, 0, n - 1) * n + std::clamp(i, 0, n - 1))]; };
+    v.reserve(kke::toIndex(n * n) + 4096);
+    idx.reserve(kke::toIndex((n - 1) * (n - 1) * 6) + 8192);
+    auto h = [&](int i, int k) { return m_terrain[kke::toIndex(std::clamp(k, 0, n - 1) * n + std::clamp(i, 0, n - 1))]; };
     for (int k = 0; k < n; ++k)
         for (int i = 0; i < n; ++i) {
             const float x = -kWorldHalf + kTerrainStep * static_cast<float>(i), z = -kWorldHalf + kTerrainStep * static_cast<float>(k);
@@ -503,7 +505,7 @@ void ShowcaseModule::updateMap(float dt) {
         m_mapHeldDir = dir;
         m_mapRepeat = 0.4f;
         step = dir;
-    } else if (dir != 0 && (m_mapRepeat -= dt) <= 0.0f) {
+    } else if (dir != 0 && kke::tickDown(m_mapRepeat, dt)) {
         m_mapRepeat = 0.15f;
         step = dir;
     }

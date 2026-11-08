@@ -49,7 +49,7 @@ namespace texstream {
 
 // What a texture never goes below: its levels from here down fit in this
 // (Wicked's 64 KB, the usual alignment of a texture in video memory).
-inline constexpr size_t kTailBytes = 64 * 1024;
+inline constexpr size_t kTailBytes = size_t{64} * 1024;
 
 // The largest power of two in a feedback mask (resolutions ORed together), 0 for none.
 uint32_t requestedResolution(uint32_t mask);

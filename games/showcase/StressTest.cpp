@@ -120,7 +120,7 @@ void ShowcaseModule::updateStressTest(float dt) {
         m_stressSpawn += dt * kRainPerSecond;
         auto rnd = [this] {
             m_stressRandom = m_stressRandom * 1664525u + 1013904223u;
-            return (m_stressRandom >> 8) / 16777216.0f;
+            return static_cast<float>(m_stressRandom >> 8) / 16777216.0f;
         };
         while (m_stressSpawn >= 1.0f && m_stressRained < kRainCrates) {
             m_stressSpawn -= 1.0f;
@@ -140,7 +140,7 @@ void ShowcaseModule::updateStressTest(float dt) {
                                       kYard + glm::vec3(3.5f, 1.0f, -2.0f) };
         while (m_stressShot >= 1.0f) {
             m_stressShot -= 1.0f;
-            const float side = -1.5f + (m_stressShots % 3) * 1.5f;
+            const float side = -1.5f + static_cast<float>(m_stressShots % 3) * 1.5f;
             if (m_femfx) stressShoot(kYard + glm::vec3(side, 2.5f, 7.0f), targets[m_stressShots % 3]);
             else stressShoot(kRainCenter + glm::vec3(side, 2.5f, 7.0f), kRainCenter + glm::vec3(side * 0.5f, 0.6f, 0.0f));
             ++m_stressShots;

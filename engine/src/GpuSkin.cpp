@@ -51,7 +51,7 @@ void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPu
     glm::vec3 d(0.0f);
     const glm::vec4* zones = data + static_cast<size_t>(pc.boneCount) * kSkinVec4sPerBone;
     for (uint32_t z = 0; z < pc.zoneCount; ++z) {
-        const glm::vec4 centre = zones[z * kSkinVec4sPerZone];
+        const glm::vec4 centre = zones[static_cast<size_t>(z) * kSkinVec4sPerZone];
         const glm::vec3 e = p - glm::vec3(centre);
         const float r2 = centre.w * centre.w;
         const float l2 = glm::dot(e, e);

@@ -152,8 +152,8 @@ std::u32string reorderLine(const std::u32string& input, Direction base) {
         if (t == Cls::AL) t = Cls::R;
     // W4: one separator between two numbers of the same kind joins them.
     for (size_t i = 1; i + 1 < n; ++i) {
-        if (types[i] == Cls::ES && types[i - 1] == Cls::EN && types[i + 1] == Cls::EN) types[i] = Cls::EN;
-        else if (types[i] == Cls::CS && types[i - 1] == Cls::EN && types[i + 1] == Cls::EN) types[i] = Cls::EN;
+        const bool separator = types[i] == Cls::ES || types[i] == Cls::CS;
+        if (separator && types[i - 1] == Cls::EN && types[i + 1] == Cls::EN) types[i] = Cls::EN;
         else if (types[i] == Cls::CS && types[i - 1] == Cls::AN && types[i + 1] == Cls::AN) types[i] = Cls::AN;
     }
     // W5: terminators next to a European digit are part of the number.

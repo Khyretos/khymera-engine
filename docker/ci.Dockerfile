@@ -1,6 +1,7 @@
 # CI toolchain image for the Forgejo workflows (.forgejo/workflows/ci.yml and
 # release.yml), which run on the soucouyant runner. Everything the jobs used to
 # apt-get install on every run is baked in here once: GCC 13 + CMake + Ninja,
+# clang 18 and clang-tidy 18 (the static-analysis job, docs/QUALITY.md),
 # Vulkan (headers, lavapipe, validation layers), the X11/Wayland/audio dev
 # headers, Xvfb for the headless demo runs, lcov, MinGW-w64 + Wine for the
 # Windows package, and the Android SDK with NDK r28c. Node is there because
@@ -23,6 +24,7 @@ RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-in
         unzip zip xz-utils file procps sudo python3 python3-yaml \
         libvulkan-dev vulkan-tools mesa-vulkan-drivers vulkan-validationlayers \
         glslang-tools spirv-tools \
+        clang-18 clang-tidy-18 \
         libfreetype-dev libudev-dev libdbus-1-dev \
         fonts-noto-core fonts-noto-color-emoji \
         xvfb xdotool imagemagick lcov \

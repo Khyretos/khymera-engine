@@ -5,11 +5,7 @@
 #include "kke/CookedFile.h"
 #include "kke/SpriteCatalog.h"
 
-// STB_IMAGE_IMPLEMENTATION must be defined in exactly one translation
-// unit across the whole project — confirmed via a real grep that no
-// other file already does this before adding it here. This is the
-// natural, and currently only, consumer of stb_image in this codebase.
-#define STB_IMAGE_IMPLEMENTATION
+// The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
 #include <SDL3/SDL.h>
 #include <RmlUi/Core/Dictionary.h>
@@ -668,18 +664,18 @@ Rml::CompiledShaderHandle RmlVulkanRenderInterface::CompileShader(const Rml::Str
     // Bake the stops into a ramp over [t0, t1], interpolating between
     // neighbours with smoothstep exactly like RmlUi's GL3 shader does.
     constexpr uint32_t kRampSize = 256;
-    std::vector<uint8_t> ramp(kRampSize * 4);
+    std::vector<uint8_t> ramp(static_cast<size_t>(kRampSize) * 4);
     for (uint32_t i = 0; i < kRampSize; ++i) {
         float t = g.t0 + (g.t1 - g.t0) * (static_cast<float>(i) / (kRampSize - 1));
         float color[4];
-        for (int c = 0; c < 4; ++c) color[c] = stops[0].color[c] / 255.0f;
+        for (int c = 0; c < 4; ++c) color[c] = static_cast<float>(stops[0].color[c]) / 255.0f;
         for (size_t s = 1; s < stops.size(); ++s) {
             float a = stops[s - 1].position.number, b = stops[s].position.number;
             float x = b > a ? std::clamp((t - a) / (b - a), 0.0f, 1.0f) : (t >= b ? 1.0f : 0.0f);
             float w = x * x * (3.0f - 2.0f * x);
-            for (int c = 0; c < 4; ++c) color[c] = color[c] + (stops[s].color[c] / 255.0f - color[c]) * w;
+            for (int c = 0; c < 4; ++c) color[c] = color[c] + (static_cast<float>(stops[s].color[c]) / 255.0f - color[c]) * w;
         }
-        for (int c = 0; c < 4; ++c) ramp[i * 4 + static_cast<uint32_t>(c)] = static_cast<uint8_t>(std::clamp(color[c], 0.0f, 1.0f) * 255.0f + 0.5f);
+        for (int c = 0; c < 4; ++c) ramp[i * 4 + static_cast<uint32_t>(c)] = static_cast<uint8_t>(std::lround(std::clamp(color[c], 0.0f, 1.0f) * 255.0f));
     }
     g.ramp = createTextureFromPixels(ramp.data(), kRampSize, 1);
 

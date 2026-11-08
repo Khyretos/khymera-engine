@@ -1,3 +1,4 @@
+#include "kke/Index.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVM.h"
@@ -231,9 +232,9 @@ TEST(Terrain, DrawnHeightIsTheCoarseMeshesOwnSurface) {
 TEST(Terrain, LoadsAGreyscaleImage) {
     const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_terrain_test.png";
     // A left-to-right ramp, black to white.
-    std::vector<uint8_t> px(64 * 64);
+    std::vector<uint8_t> px(size_t{64} * 64);
     for (int y = 0; y < 64; ++y)
-        for (int x = 0; x < 64; ++x) px[size_t(y * 64 + x)] = uint8_t(x * 255 / 63);
+        for (int x = 0; x < 64; ++x) px[kke::toIndex(y * 64 + x)] = uint8_t(x * 255 / 63);
     ASSERT_TRUE(stbi_write_png(file.string().c_str(), 64, 64, 1, px.data(), 64));
     Terrain t(100.0f, 33);
     std::string err;
@@ -637,7 +638,7 @@ TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
     v.clear();
     idx.clear();
     t.buildMesh(0, 0, 32, 32, 1, 0.0f, v, idx);
-    EXPECT_EQ(idx.size(), full - 6 * 3);
+    EXPECT_EQ(idx.size(), full - size_t{6} * 3);
     // isHole agrees with the triangles: on each side of the sample, and not two cells away.
     EXPECT_TRUE(t.isHole(-16.0f + 10.3f, -16.0f + 10.6f));
     EXPECT_TRUE(t.isHole(-16.0f + 9.6f, -16.0f + 9.3f));

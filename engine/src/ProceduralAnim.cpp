@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <deque>
 
 namespace kke {
@@ -105,6 +106,7 @@ float slope(const std::vector<float>& x, const std::vector<float>& y) {
 
 BoneMask boneMask(const ModelData& model, const std::vector<std::string>& roots, float weight, bool children) {
     std::vector<std::string> want;
+    want.reserve(roots.size());
     for (const std::string& r : roots) want.push_back(canonicalBoneName(r));
     BoneMask mask(model.bones.size(), 0.0f);
     std::vector<bool> in(model.bones.size(), false);
@@ -312,6 +314,7 @@ void solveChain(const ModelData& model, Pose& pose, const IkChain& chain, const 
         if (b < 0 || b >= static_cast<int>(pose.size())) return;
     std::vector<glm::mat4> world = poseToModel(model, pose);
     std::vector<glm::vec3> pts;
+    pts.reserve(chain.bones.size());
     for (int b : chain.bones) pts.push_back(positionOf(world[static_cast<size_t>(b)]));
     const glm::vec3 t = glm::mix(pts.back(), target, glm::clamp(weight, 0.0f, 1.0f));
     solve(pts, t);
@@ -443,7 +446,7 @@ GaitPattern gaitPattern(Gait gait, int n) {
         return p;
     }
     if (n == 4) {
-        enum { FL, FR, BL, BR };
+        enum : uint8_t { FL, FR, BL, BR };
         switch (p.gait) {
         case Gait::Trot: case Gait::Tripod:
             p.gait = Gait::Trot;
@@ -506,7 +509,7 @@ GaitPattern gaitPattern(Gait gait, int n) {
         }
         // Alternating tripods (tetrapods for eight legs): neighbours opposite.
         p.gait = Gait::Tripod;
-        for (int i = 0; i < n; ++i) p.phase[static_cast<size_t>(i)] = ((i / 2 + i % 2) % 2) * 0.5f;
+        for (int i = 0; i < n; ++i) p.phase[static_cast<size_t>(i)] = static_cast<float>((i / 2 + i % 2) % 2) * 0.5f;
         p.duty = 0.5f;
         return p;
     }
@@ -756,6 +759,7 @@ glm::vec3 ProceduralGait::knee(int i) const {
 
 std::vector<TwoBoneChain> quadrupedLegChains(const ModelData& model, const QuadrupedBones& bones) {
     std::vector<TwoBoneChain> chains;
+    chains.reserve(4);
     for (int i = 0; i < 4; ++i) chains.push_back(findChain(model, bones.upperLeg[i], bones.lowerLeg[i], bones.foot[i]));
     return chains;
 }

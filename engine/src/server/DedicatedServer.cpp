@@ -628,7 +628,7 @@ bool DedicatedServer::onServiceEvent(const net::GameEventMsg& e) {
         const auto s = decodeServiceSubmit(e.payload);
         if (!s || !Leaderboard::validBoardName(s->board)) return true;
         const uint64_t now = unixTime();
-        const uint64_t when = s->time > now + 86400 || s->time + 86400 * 365 < now ? now : s->time; // a clock far off: now
+        const uint64_t when = s->time > now + 86400 || s->time + uint64_t{86400} * 365 < now ? now : s->time; // a clock far off: now
         m_leaderboards.submit(s->board, s->player, s->score, when);
         // Every linked game server's copy of that board follows.
         const ServiceReply r{ 0, LeaderboardReply{ s->board, m_leaderboards.top(s->board, kMaxLeaderboardReply), {} } };

@@ -19,6 +19,7 @@
 #include "../Shatter.h"
 
 #include "kke/ImpactSynth.h"
+#include "kke/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -189,7 +190,8 @@ public:
         }
         // Shards: Voronoi cells round where it was stepped on, each a thin
         // prism that falls (a Jolt convex hull).
-        const glm::vec2 impact(static_cast<float>(y / 1000) / 100.0f - 1.0f, static_cast<float>(y % 1000) / 100.0f - 1.0f);
+        const auto packedX = y / 1000, packedY = y % 1000; // two numbers 0..200 sent as one
+        const glm::vec2 impact(static_cast<float>(packedX) / 100.0f - 1.0f, static_cast<float>(packedY) / 100.0f - 1.0f);
         ShardDesc sd;
         sd.halfSize = glm::vec2(kPaneHalf);
         sd.impact = impact;
@@ -314,7 +316,7 @@ private:
     float m_endZ = 0.0f;
 
     float rowZ(int row) const { return m_rowZ[static_cast<size_t>(row)]; }
-    bool paneBroken(int row, int col) const { return m_panes[static_cast<size_t>(row * kCols + col)].broken; }
+    bool paneBroken(int row, int col) const { return m_panes[kke::toIndex(row * kCols + col)].broken; }
 };
 
 } // namespace

@@ -31,7 +31,7 @@ glm::vec3 principalAxis(const std::vector<glm::vec3>& points, const glm::vec3& c
 // The value with `share` of `values` at or below it (values are sorted in place).
 float percentile(std::vector<float>& values, float share) {
     if (values.empty()) return 0.0f;
-    const size_t k = std::min(values.size() - 1, size_t(std::max(0.0f, share) * float(values.size() - 1) + 0.5f));
+    const size_t k = std::min(values.size() - 1, static_cast<size_t>(std::lround(std::max(0.0f, share) * static_cast<float>(values.size() - 1))));
     std::nth_element(values.begin(), values.begin() + long(k), values.end());
     return values[k];
 }

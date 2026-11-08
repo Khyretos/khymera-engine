@@ -292,6 +292,7 @@ void FlyingModule::updateHud(float) {
     std::vector<RowHud> rows;
     if (flying && m_mode != Mode::Free) {
         std::vector<const Pilot*> order;
+        order.reserve(m_pilots.size());
         for (const Pilot& p : m_pilots) order.push_back(&p);
         std::stable_sort(order.begin(), order.end(), [this](const Pilot* a, const Pilot* b) { return progress(*a) > progress(*b); });
         for (size_t i = 0; i < order.size(); ++i) {

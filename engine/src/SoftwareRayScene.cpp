@@ -248,7 +248,7 @@ void SoftwareRayScene::remove(Geometry geometry) {
     g.dynamic = dynamic;
     g.empty = true;
     // Packed again when that much is dead (or with the next geometry that comes).
-    if (m_deadBytes > 16u * 1024u * 1024u) m_dirty = true;
+    if (m_deadBytes > VkDeviceSize{16} * 1024u * 1024u) m_dirty = true;
 }
 
 void SoftwareRayScene::setBounds(Geometry geometry, const glm::vec3& lo, const glm::vec3& hi) {

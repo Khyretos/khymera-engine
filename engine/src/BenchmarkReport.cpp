@@ -70,6 +70,7 @@ std::string BenchmarkReport::toText() const {
     section("System", system);
     section("Config", config);
     std::vector<KeyValue> res;
+    res.reserve(results.size());
     for (const auto& [k, v] : results) res.emplace_back(k, fmt(v));
     section("Results", res);
     if (!samples.empty()) {

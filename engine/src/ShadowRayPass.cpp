@@ -70,6 +70,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
     std::vector<VkDescriptorPoolSize> sizes;
+    sizes.reserve(types.size());
     for (VkDescriptorType t : types) sizes.push_back({ t, n });
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -190,7 +191,7 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::
                             glm::vec4(rays.ambient, rays.classic ? 1.0f : 0.0f) };
     slot.params->upload(&params, sizeof(params));
 
-    const VkDescriptorSet set = m_sets[s];
+    const auto set = m_sets[s];
     const VkDescriptorImageInfo depth{ m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
     const VkDescriptorImageInfo out{ VK_NULL_HANDLE, m_image.view, VK_IMAGE_LAYOUT_GENERAL };
     const VkDescriptorBufferInfo pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };

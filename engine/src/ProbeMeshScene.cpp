@@ -49,7 +49,7 @@ const ProbeMeshScene::Image* ProbeMeshScene::image(const std::string& path) {
                     for (int sy = y * step; sy < std::min(h, (y + 1) * step); ++sy)
                         for (int sx = x * step; sx < std::min(w, (x + 1) * step); ++sx) {
                             const uint8_t* p = px + (size_t(sy) * size_t(w) + size_t(sx)) * 4;
-                            sum += glm::vec3(toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f));
+                            sum += glm::vec3(toLinear(static_cast<float>(p[0]) / 255.0f), toLinear(static_cast<float>(p[1]) / 255.0f), toLinear(static_cast<float>(p[2]) / 255.0f));
                             ++count;
                         }
                     img->linear[size_t(y) * size_t(img->width) + size_t(x)] = count ? sum / float(count) : glm::vec3(1.0f);

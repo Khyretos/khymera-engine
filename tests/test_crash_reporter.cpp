@@ -3,7 +3,9 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -203,10 +205,13 @@ int crashInChild(const fs::path& dir, F crash) {
 TEST(CrashReporter, ABadPointerLeavesAReportAndStillKillsTheProcess) {
     const fs::path dir = freshFolder("kke_crash_segv");
     const int status = crashInChild(dir, [] {
-        // A volatile pointer (not a pointer to volatile): the compiler can't
-        // assume it is null, so the write really happens and faults.
-        int* volatile p = nullptr;
-        *p = 1;
+        // An address in the first page, which is never mapped (Linux's
+        // mmap_min_addr, macOS's page zero), read through a volatile so
+        // neither the compiler nor the analyzer can fold it: the write
+        // really happens and faults.
+        const volatile uintptr_t bad = 16;
+        const uintptr_t address = bad;
+        *std::bit_cast<int*>(address) = 1;
     });
     ASSERT_TRUE(WIFSIGNALED(status)) << "the child must still die by the signal";
     EXPECT_EQ(WTERMSIG(status), SIGSEGV);
@@ -216,7 +221,7 @@ TEST(CrashReporter, ABadPointerLeavesAReportAndStillKillsTheProcess) {
     EXPECT_NE(text.find("kke crash report"), std::string::npos);
     EXPECT_NE(text.find("app: Crash Test Game"), std::string::npos);
     EXPECT_NE(text.find("engine: kke test"), std::string::npos);
-    EXPECT_NE(text.find("reason: SIGSEGV (invalid memory access) at 0x0"), std::string::npos);
+    EXPECT_NE(text.find("reason: SIGSEGV (invalid memory access) at 0x10"), std::string::npos); // the address written to: 16
     EXPECT_NE(text.find("scene: level 4"), std::string::npos);
     EXPECT_EQ(text.find("level 3"), std::string::npos); // replaced
     EXPECT_NE(text.find("gpu: Test GPU"), std::string::npos);
@@ -270,10 +275,13 @@ TEST(CrashReporter, WindowsChild) {
     kke::crash::setContext("scene", "level 4");
     const std::string h = how;
     if (h == "segv") {
-        // A volatile pointer (not a pointer to volatile): the compiler can't
-        // assume it is null, so the write really happens and faults.
-        int* volatile p = nullptr;
-        *p = 1;
+        // An address in the first page, which is never mapped (Linux's
+        // mmap_min_addr, macOS's page zero), read through a volatile so
+        // neither the compiler nor the analyzer can fold it: the write
+        // really happens and faults.
+        const volatile uintptr_t bad = 16;
+        const uintptr_t address = bad;
+        *std::bit_cast<int*>(address) = 1;
     } else if (h == "abort") {
         std::abort();
     } else if (h == "throw") {
@@ -315,7 +323,7 @@ TEST(CrashReporter, OnWindowsABadPointerLeavesAReportAndAMinidump) {
     ASSERT_EQ(files.size(), 1u);
     const std::string text = slurp(files[0]);
     EXPECT_NE(text.find("app: Crash Test Game"), std::string::npos);
-    EXPECT_NE(text.find("reason: EXCEPTION_ACCESS_VIOLATION (invalid memory access), writing at 0x0"), std::string::npos) << text;
+    EXPECT_NE(text.find("reason: EXCEPTION_ACCESS_VIOLATION (invalid memory access), writing at 0x10"), std::string::npos) << text; // the address written to: 16
     EXPECT_NE(text.find("scene: level 4"), std::string::npos);
     EXPECT_NE(text.find("kke_tests.exe+0x"), std::string::npos) << "the backtrace names the module";
     EXPECT_NE(text.find("before the crash 777"), std::string::npos);

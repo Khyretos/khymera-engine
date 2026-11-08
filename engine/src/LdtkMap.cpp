@@ -1,5 +1,7 @@
 #include "kke/LdtkMap.h"
 
+#include "kke/Concat.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -257,7 +259,7 @@ bool loadLdtk(const std::filesystem::path& file, const TiledReader& read, LdtkPr
             for (auto it = layers->rbegin(); it != layers->rend(); ++it) { // bottom first
                 LdtkLayer layerOut;
                 if (!layer(*it, intNames, layerOut, error)) {
-                    error = "level '" + level.identifier + "': " + error;
+                    error = concat("level '", level.identifier, "': ", error);
                     return false;
                 }
                 level.layers.push_back(std::move(layerOut));

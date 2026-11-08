@@ -7,6 +7,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -38,7 +39,7 @@ const std::vector<Breed>& breeds();
 int breedIndex(const std::string& id); // -1 when unknown
 
 // What the dog's body is doing; the brain (AiWorld) and the game pick it.
-enum class DogAct {
+enum class DogAct : uint8_t {
     Move,    // stand, walk, run by speed
     Sit,
     Sleep,
@@ -151,7 +152,7 @@ private:
     int m_lean[2] = { -1, -1 }; // running round a bend: left, right
     DogAct m_act = DogAct::Move;
     float m_actTime = 0.0f;
-    enum class Posture { Stand, Sitting, Sit, Rising, Lying, Lie, Waking } m_posture = Posture::Stand;
+    enum class Posture : uint8_t { Stand, Sitting, Sit, Rising, Lying, Lie, Waking } m_posture = Posture::Stand;
 
     // Layers.
     kke::LegPlacer m_legs;

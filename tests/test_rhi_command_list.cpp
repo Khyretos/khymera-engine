@@ -43,9 +43,9 @@ public:
 } // namespace
 
 TEST(RhiCommandList, VulkanHandlesSurviveTheTrip) {
-    const VkDescriptorSet set = rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234abcdull);
+    const auto set = rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234abcdull);
     EXPECT_EQ(rhi::VulkanCommandList::group(set).handle, 0x1234abcdull);
-    const VkBuffer buffer = rhi::VulkanCommandList::fromHandle<VkBuffer>(0xfeedull);
+    const auto buffer = rhi::VulkanCommandList::fromHandle<VkBuffer>(0xfeedull);
     EXPECT_EQ(rhi::VulkanCommandList::buffer(buffer).handle, 0xfeedull);
     EXPECT_EQ(rhi::VulkanCommandList::toHandle(VkDescriptorSet{}), 0u);
 }

@@ -11,7 +11,7 @@
 
 namespace kke {
 
-enum class GpuBackend; // kke/GlFrame.h
+enum class GpuBackend : uint8_t; // kke/GlFrame.h
 
 class Window {
 public:

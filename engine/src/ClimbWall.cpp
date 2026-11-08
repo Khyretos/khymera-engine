@@ -1,5 +1,7 @@
 #include "kke/ClimbWall.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 #include <queue>
@@ -194,7 +196,7 @@ void ClimbWall::buildSurface() {
         profile[static_cast<size_t>(r)] = profile[static_cast<size_t>(r - 1)] + std::tan(glm::radians(m_lean[static_cast<size_t>(r)])) * d.cell;
 
     const uint32_t seed = d.seed * 7919u + 17u;
-    m_z.assign(static_cast<size_t>(m_rows * m_cols), 0.0f);
+    m_z.assign(toIndex(m_rows * m_cols), 0.0f);
     for (int r = 0; r < m_rows; ++r) {
         const float yy = static_cast<float>(r) * d.cell;
         // Calm near the ground and at the lip, so standing and topping out are clean.
@@ -202,7 +204,7 @@ void ClimbWall::buildSurface() {
         for (int c = 0; c < m_cols; ++c) {
             const float x = -d.width * 0.5f + static_cast<float>(c) * d.cell;
             const float relief = d.bumpiness * fbm(x * 0.9f, yy * 0.9f, seed, 3) + d.buttress * valueNoise(x * 0.2f, yy * 0.06f, seed + 999u);
-            m_z[static_cast<size_t>(r * m_cols + c)] = profile[static_cast<size_t>(r)] + relief * calm;
+            m_z[toIndex(r * m_cols + c)] = profile[static_cast<size_t>(r)] + relief * calm;
         }
     }
 }
@@ -213,7 +215,7 @@ float ClimbWall::surfaceZ(float x, float y) const {
     const float fy = std::clamp(y / m_desc.cell, 0.0f, static_cast<float>(m_rows - 1) - 1e-4f);
     const int c = static_cast<int>(fx), r = static_cast<int>(fy);
     const float tx = fx - static_cast<float>(c), ty = fy - static_cast<float>(r);
-    auto at = [&](int rr, int cc) { return m_z[static_cast<size_t>(rr * m_cols + cc)]; };
+    auto at = [&](int rr, int cc) { return m_z[toIndex(rr * m_cols + cc)]; };
     const float a = at(r, c) + (at(r, c + 1) - at(r, c)) * tx;
     const float b = at(r + 1, c) + (at(r + 1, c + 1) - at(r + 1, c)) * tx;
     return a + (b - a) * ty;
@@ -548,7 +550,7 @@ ClimbMesh ClimbWall::buildMesh() const {
     const uint32_t seed = d.seed * 3u + 11u;
     auto point = [&](int r, int c) {
         return glm::vec3(-d.width * 0.5f + static_cast<float>(c) * d.cell, std::min(static_cast<float>(r) * d.cell, d.height),
-                         m_z[static_cast<size_t>(r * m_cols + c)]);
+                         m_z[toIndex(r * m_cols + c)]);
     };
     auto rock = [&](const glm::vec3& p, float lean) {
         const float v = fbm(p.x * 0.35f, p.y * 0.35f, seed, 2) * 0.5f + 0.5f;

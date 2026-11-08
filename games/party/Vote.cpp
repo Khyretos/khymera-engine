@@ -8,6 +8,7 @@
 
 #include "PartyModule.h"
 
+#include "kke/Bytes.h"
 #include "kke/ImpactSynth.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
@@ -180,9 +181,9 @@ void PartyModule::applyVote(const netparty::Vote& v) {
     m_vote.left = static_cast<float>(v.secondsLeft);
     for (const netparty::Ballot& ballot : v.ballots)
         if (Bean* b = beanOfNet(ballot.player); b && static_cast<size_t>(b->index) < m_vote.votes.size() && (b->remote || ballot.choice >= 0))
-            m_vote.votes[static_cast<size_t>(b->index)] = ballot.choice;
+            m_vote.votes[static_cast<size_t>(b->index)] = kke::int8Value(ballot.choice);
     if (v.winner >= 0 && m_vote.winner < 0 && v.winner < static_cast<int>(m_vote.games.size())) {
-        m_vote.winner = v.winner;
+        m_vote.winner = kke::int8Value(v.winner);
         m_vote.decidedAt = m_phaseTime;
         std::string title = m_vote.games[static_cast<size_t>(v.winner)];
         for (const auto& g : m_games)
@@ -198,7 +199,7 @@ void PartyModule::applyBallot(const netparty::Ballot& ballot) {
     Bean* b = beanOfNet(ballot.player);
     if (!b || !b->remote || static_cast<size_t>(b->index) >= m_vote.votes.size()) return;
     if (ballot.choice < 0 || ballot.choice >= static_cast<int>(m_vote.games.size())) return;
-    m_vote.votes[static_cast<size_t>(b->index)] = ballot.choice;
+    m_vote.votes[static_cast<size_t>(b->index)] = kke::int8Value(ballot.choice);
     sendVote();
 }
 

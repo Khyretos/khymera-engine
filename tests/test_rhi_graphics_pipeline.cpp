@@ -3,6 +3,7 @@
 
 #include "kke/ShaderUtils.h"
 #include "kke/rhi/GraphicsPipeline.h"
+#include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/rhi/VulkanPipelineState.h"
 
@@ -139,7 +140,7 @@ TEST(RhiGraphicsPipeline, ASpirvFileThatIsMissingOrNotWholeWordsThrows) {
 }
 
 TEST(RhiGraphicsPipeline, ABorrowedLayoutNamesTheHandleAndLeavesItAlone) {
-    const VkDescriptorSetLayout handle = reinterpret_cast<VkDescriptorSetLayout>(static_cast<uintptr_t>(0x1234));
+    const auto handle = rhi::VulkanCommandList::fromHandle<VkDescriptorSetLayout>(0x1234);
     {
         const std::unique_ptr<rhi::VulkanBindGroupLayout> layout = rhi::VulkanBindGroupLayout::borrowed(handle);
         ASSERT_NE(layout, nullptr);

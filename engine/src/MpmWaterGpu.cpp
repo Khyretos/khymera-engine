@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <string>
 
 namespace kke {
@@ -34,7 +35,7 @@ constexpr size_t kHeatWords = (3 + 2 * MpmWaterGpu::kMaxHeatZones + MpmWater::kM
 constexpr uint32_t kBindings = 8;
 constexpr uint32_t kMaxGroupsX = 65535;
 
-enum Pass { kP2g, kGrid, kBodies, kG2p, kPasses };
+enum Pass : uint8_t { kP2g, kGrid, kBodies, kG2p, kPasses };
 const char* const kShaders[kPasses] = { "shaders/mpm_p2g.comp.spv", "shaders/mpm_grid.comp.spv", "shaders/mpm_bodies.comp.spv",
                                         "shaders/mpm_g2p.comp.spv" };
 
@@ -349,9 +350,10 @@ std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(VulkanDevice& device) {
         return nullptr;
     }
     auto impl = std::make_unique<Impl>(device);
-    const bool own = device.computeQueue() != VK_NULL_HANDLE;
+    const std::optional<uint32_t> compute = device.queueFamilies().compute;
+    const bool own = compute && device.computeQueue() != VK_NULL_HANDLE;
     impl->queue = own ? device.computeQueue() : device.graphicsQueue();
-    impl->family = own ? *device.queueFamilies().compute : *device.queueFamilies().graphics;
+    impl->family = own ? *compute : device.queueFamilies().graphicsFamily();
     impl->init();
     log::get("MpmWater")->info("water on the GPU ({} queue)", own ? "its own" : "the graphics");
     return std::shared_ptr<MpmWaterGpu>(new MpmWaterGpu(std::move(impl)));

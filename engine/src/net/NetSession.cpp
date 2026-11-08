@@ -1218,6 +1218,7 @@ bool NetClient::body(uint16_t id, double now, NetBodyState& out) const {
 
 std::vector<uint16_t> NetClient::bodyIds() const {
     std::vector<uint16_t> ids;
+    ids.reserve(m_bodies.size());
     for (const auto& kv : m_bodies) ids.push_back(kv.first);
     return ids;
 }

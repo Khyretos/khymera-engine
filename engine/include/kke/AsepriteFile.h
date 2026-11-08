@@ -28,7 +28,7 @@ struct AsepriteFile {
     struct Tag {
         std::string name;
         int from = 0, to = 0;  // frames, inclusive
-        enum class Direction { Forward, Reverse, PingPong, PingPongReverse } direction = Direction::Forward;
+        enum class Direction : uint8_t { Forward, Reverse, PingPong, PingPongReverse } direction = Direction::Forward;
         int repeat = 0;        // 0: forever
         // The frames it plays in order, one loop (a ping-pong goes there and back without repeating its ends).
         std::vector<int> sequence() const;

@@ -79,8 +79,9 @@ void DebugDrawModule::capsule(const glm::vec3& a, const glm::vec3& b, float radi
     for (const glm::vec3& across : { side, other }) {
         for (int end = 0; end < 2; ++end) {
             const glm::vec3 c = end ? b : a, out = end ? axis : -axis;
+            constexpr float kHalf = static_cast<float>(kSides) / 2.0f; // the cap is half a circle
             for (int i = 0; i < kSides / 2; ++i) {
-                const float t0 = 3.14159265f * static_cast<float>(i) / (kSides / 2), t1 = 3.14159265f * static_cast<float>(i + 1) / (kSides / 2);
+                const float t0 = 3.14159265f * static_cast<float>(i) / kHalf, t1 = 3.14159265f * static_cast<float>(i + 1) / kHalf;
                 line(c + (across * std::cos(t0) + out * std::sin(t0)) * radius, c + (across * std::cos(t1) + out * std::sin(t1)) * radius, color,
                      thickness, onTop);
             }

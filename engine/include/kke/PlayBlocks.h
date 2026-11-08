@@ -15,7 +15,7 @@ namespace kke {
 // rendering or physics, so the three levels (Simple palette, node graph,
 // Lua) can share it and it is unit-tested (tests/test_play_blocks.cpp).
 
-enum class PlayBlockKind {
+enum class PlayBlockKind : uint8_t {
     Character, // placed in the world; ragdolls when hit
     Prop,      // placed in the world
     Tool,      // held: what a click does (the bat)
@@ -184,7 +184,7 @@ public:
     const SwingSettings& settings() const { return m_settings; }
 
 private:
-    enum class Phase { Idle, Swing, Hold };
+    enum class Phase : uint8_t { Idle, Swing, Hold };
     float angleAt(float t) const;        // t = seconds into the swing
     float angularSpeedAt(float t) const; // degrees per second at t
 

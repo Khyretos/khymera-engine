@@ -3,6 +3,7 @@
 #include "kke/AnimRig.h"
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -93,7 +94,7 @@ std::string outfitKey(const Outfit& o) {
     std::string key;
     for (const glm::vec3& c : { o.skin, o.top, o.bottom, o.shoes })
         for (int i = 0; i < 3; ++i) {
-            const int v = static_cast<int>(glm::clamp(c[i], 0.0f, 2.0f) * 255.0f + 0.5f);
+            const int v = static_cast<int>(std::lround(glm::clamp(c[i], 0.0f, 2.0f) * 255.0f));
             key += "0123456789abcdef"[(v >> 8) & 15];
             key += "0123456789abcdef"[(v >> 4) & 15];
             key += "0123456789abcdef"[v & 15];

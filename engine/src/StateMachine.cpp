@@ -1,6 +1,8 @@
 #include "kke/StateMachine.h"
 
 #include "kke/Animator.h"
+#include "kke/Concat.h"
+#include "kke/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -238,7 +240,7 @@ bool Definition::finalize(std::string& error) {
     m_eventStates.assign(m_events.size() + 1, {});
     for (StateId s : m_deepFirst) {
         for (int idx : m_states[size_t(s)].transitions) {
-            std::vector<StateId>& list = m_eventStates[size_t(m_transitions[size_t(idx)].event + 1)];
+            std::vector<StateId>& list = m_eventStates[toIndex(m_transitions[size_t(idx)].event + 1)];
             if (list.empty() || list.back() != s) list.push_back(s);
         }
     }
@@ -552,7 +554,7 @@ std::shared_ptr<Definition> Definition::fromJson(const json& spec, std::string& 
             const std::string from = t["from"].get<std::string>();
             const StateId f = from == "*" ? kRoot : def->find(from);
             if (f == kNoState) {
-                error = where + ": there is no state '" + from + "'";
+                error = concat(where, ": there is no state '", from, "'");
                 return nullptr;
             }
             json rest = t;

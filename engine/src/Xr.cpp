@@ -575,6 +575,7 @@ bool XrSession::Impl::makeActions(std::string* error) {
 
 void XrSession::Impl::suggest(const char* profile, const std::vector<std::pair<XrAction, std::string>>& bindings) {
     std::vector<XrActionSuggestedBinding> b;
+    b.reserve(bindings.size());
     for (const auto& [a, p] : bindings) b.push_back({ a, path(p.c_str()) });
     XrInteractionProfileSuggestedBinding s = made<XrInteractionProfileSuggestedBinding>(XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING);
     s.interactionProfile = path(profile);
@@ -822,7 +823,7 @@ bool XrSession::Impl::blitInto(VkCommandBuffer cmd, VkImage src, const VkRect2D&
     XrSwapchainImageWaitInfo wait = made<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO);
     wait.timeout = 1000000000; // 1 s in nanoseconds
     if (XR_FAILED(xrWaitSwapchainImage(c.swapchain, &wait))) return false;
-    const VkImage dst = c.images[c.acquired].image;
+    const auto dst = c.images[c.acquired].image;
 
     VkImageMemoryBarrier b = vkMade<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
     b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;

@@ -78,7 +78,7 @@ VkDescriptorSet RefractionRays::update(uint32_t frame, const RayScene& scene, co
                             glm::vec4(ambient, classic ? 1.0f : 0.0f) };
     slot.params->upload(&params, sizeof(params));
 
-    const VkAccelerationStructureKHR tlas = scene.topLevel(s);
+    const auto tlas = scene.topLevel(s);
     VkWriteDescriptorSetAccelerationStructureKHR asw{};
     asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
     asw.accelerationStructureCount = 1;

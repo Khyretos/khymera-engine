@@ -334,12 +334,15 @@ FetchContent_MakeAvailable(nlohmann_json)
 # FlatBuffers — baked data (.kkb, docs/BAKING_DATA.md): scenes checked once
 # by kke_bakedata and read in place at load, verified first. Apache-2.0.
 # Only its header-only runtime is used, vendored in external/flatbuffers:
-# the generated readers are committed (engine/src/baked/, from
+# the generated readers are committed (engine/generated/baked/, from
 # engine/schemas/ by tools/bakedata/regen_schemas.sh), so no build,
 # Android's included, needs flatc.
 # ---------------------------------------------------------------------------
 add_library(kke_flatbuffers INTERFACE)
-target_include_directories(kke_flatbuffers SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/external/flatbuffers/include)
+# The generated readers sit outside engine/src and come in as system
+# headers: generated code, like the vendored runtime, isn't ours to lint.
+target_include_directories(kke_flatbuffers SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/external/flatbuffers/include
+                                                            ${CMAKE_CURRENT_SOURCE_DIR}/engine/generated)
 
 # ---------------------------------------------------------------------------
 # spdlog — the engine's one logging library. Async by design (see

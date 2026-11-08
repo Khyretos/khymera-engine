@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>
@@ -20,6 +22,10 @@ namespace kke::rhi {
 using namespace gl;
 
 namespace {
+
+// GL takes a buffer offset in a pointer argument and reads the pointer's
+// value as the offset: the bits are carried, never dereferenced.
+const void* bufferOffset(uint64_t offset) { return std::bit_cast<const void*>(static_cast<uintptr_t>(offset)); }
 
 struct GlBuffer final : Buffer {
     const Api* api = nullptr;
@@ -251,7 +257,7 @@ public:
         prepareDraw(vertexOffset, firstInstance);
         gl.BindBuffer(kElementArrayBuffer, m_index); // into the pipeline's VAO
         const uint64_t indexSize = m_indexType == kUnsignedShort ? 2 : 4;
-        const auto at = reinterpret_cast<const void*>(static_cast<uintptr_t>(m_indexOffset + uint64_t(firstIndex) * indexSize));
+        const void* at = bufferOffset(m_indexOffset + uint64_t(firstIndex) * indexSize);
         gl.DrawElementsInstanced(m_pipeline->topology, static_cast<GLsizei>(indices), m_indexType, at, static_cast<GLsizei>(instances));
     }
 
@@ -298,7 +304,7 @@ private:
             const uint64_t at = uint64_t(int64_t(m_vertexBuffers[a.binding].offset) + a.offset + shift);
             gl.BindBuffer(kArrayBuffer, m_vertexBuffers[a.binding].name);
             gl.VertexAttribPointer(a.location, components, type, normalized, static_cast<GLsizei>(b->stride),
-                                   reinterpret_cast<const void*>(static_cast<uintptr_t>(at)));
+                                   bufferOffset(at));
         }
         m_attributesDirty = false;
         m_lastVertexOffset = vertexOffset;
@@ -533,10 +539,10 @@ std::unique_ptr<Texture> GlDevice::createTexture(const TextureDesc& desc, const 
     }
     gl.TexParameteri(kTexture2d, kTextureMaxLevel, static_cast<GLint>(levels - 1));
     gl.GenSamplers(1, &t->sampler);
-    gl.SamplerParameteri(t->sampler, kTextureWrapS, desc.wrap == Wrap::Clamp ? kClampToEdge : kRepeat);
-    gl.SamplerParameteri(t->sampler, kTextureWrapT, desc.wrap == Wrap::Repeat ? kRepeat : kClampToEdge);
-    gl.SamplerParameteri(t->sampler, kTextureMagFilter, desc.nearest ? kNearest : kLinear);
-    gl.SamplerParameteri(t->sampler, kTextureMinFilter, desc.nearest ? kNearest : desc.blendLevels ? kLinearMipmapLinear : kLinearMipmapNearest);
+    gl.SamplerParameteri(t->sampler, kTextureWrapS, static_cast<GLint>(desc.wrap == Wrap::Clamp ? kClampToEdge : kRepeat));
+    gl.SamplerParameteri(t->sampler, kTextureWrapT, static_cast<GLint>(desc.wrap == Wrap::Repeat ? kRepeat : kClampToEdge));
+    gl.SamplerParameteri(t->sampler, kTextureMagFilter, static_cast<GLint>(desc.nearest ? kNearest : kLinear));
+    gl.SamplerParameteri(t->sampler, kTextureMinFilter, static_cast<GLint>(desc.nearest ? kNearest : desc.blendLevels ? kLinearMipmapLinear : kLinearMipmapNearest));
     if (desc.anisotropic && !desc.nearest && m->caps.maxAnisotropy > 1.0f) // 8x, as the Vulkan device
         gl.SamplerParameterf(t->sampler, kTextureMaxAnisotropy, std::min(8.0f, m->caps.maxAnisotropy));
     return t;
@@ -836,7 +842,7 @@ std::vector<uint8_t> GlDevice::readPixels(const Target& t) {
         std::vector<uint16_t> half(size_t(t.width) * t.height * 4);
         gl.ReadPixels(0, 0, static_cast<GLsizei>(t.width), static_cast<GLsizei>(t.height), kRgba, kHalfFloat, half.data());
         for (size_t i = 0; i < half.size(); ++i)
-            out[i] = static_cast<uint8_t>(std::clamp(glm::unpackHalf1x16(half[i]), 0.0f, 1.0f) * 255.0f + 0.5f);
+            out[i] = static_cast<uint8_t>(std::lround(std::clamp(glm::unpackHalf1x16(half[i]), 0.0f, 1.0f) * 255.0f));
     } else {
         gl.ReadPixels(0, 0, static_cast<GLsizei>(t.width), static_cast<GLsizei>(t.height), kRgba, kUnsignedByte, out.data());
     }

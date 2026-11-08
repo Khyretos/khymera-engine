@@ -12,6 +12,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,7 +52,7 @@ const std::vector<ShipClass>& shipClasses();
 
 // One class's art, loaded once and shared by every ship of that class.
 struct ShipArt {
-    enum class Role { Hull, Mast, Sail, Rigging };
+    enum class Role : uint8_t { Hull, Mast, Sail, Rigging };
     struct Part {
         kke::ModelModule::ModelId model = 0;
         Role role = Role::Hull;

@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <vector>
 
 namespace kke {
@@ -34,7 +35,7 @@ public:
         NightSky night; // stars and moon
     };
 
-    enum class Event { Dawn, Dusk, Hour };
+    enum class Event : uint8_t { Dawn, Dusk, Hour };
     struct Crossed {
         Event event;
         int hour; // the hour just reached (Hour), or the clock's hour then (Dawn, Dusk)

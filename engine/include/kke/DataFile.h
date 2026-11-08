@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -28,7 +29,7 @@ namespace kke::datafile {
 // levels is refused: mods come from strangers, and a few lines of YAML can
 // otherwise expand into billions of values.
 
-enum class Format { Json, Yaml };
+enum class Format : uint8_t { Json, Yaml };
 
 // By extension: .json, .yml, .yaml (any case). Nothing for others.
 std::optional<Format> formatOf(const std::filesystem::path& file);

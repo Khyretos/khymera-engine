@@ -353,7 +353,7 @@ TEST(Jiggle, JellyNeverSwallowsBalls) {
     uint32_t seed = 12345;
     auto r01 = [&] {
         seed = seed * 1664525u + 1013904223u;
-        return (seed >> 8) * (1.0f / 16777216.0f);
+        return static_cast<float>(seed >> 8) * (1.0f / 16777216.0f);
     };
     for (int f = 0; f < 600; ++f) {
         if (f % 20 == 0 && balls.size() < 14) {

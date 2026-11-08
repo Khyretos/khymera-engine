@@ -27,7 +27,7 @@ void XrModule::init(Application& app) {
     Renderer& renderer = app.renderer();
     VulkanDevice& device = renderer.device();
     std::string error;
-    if (!m_session->bind(device.instance(), device.physicalDevice(), device.device(), device.queueFamilies().graphics.value(), 0,
+    if (!m_session->bind(device.instance(), device.physicalDevice(), device.device(), device.queueFamilies().graphicsFamily(), 0,
                          renderer.overlayTarget().colorFormat, &error)) {
         log::get("XR")->warn("no headset: {}; the game runs flat", error);
         m_session.reset();

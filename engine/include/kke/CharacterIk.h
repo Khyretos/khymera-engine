@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 
@@ -33,7 +34,7 @@ namespace kke {
 // hanging; docs/PROCEDURAL_ANIMATION.md has the walkthrough.
 class CharacterIk {
 public:
-    enum Side : int { Left = 0, Right = 1 };
+    enum Side : uint8_t { Left = 0, Right = 1 };
 
     struct Settings {
         float handBlend = 16.0f;     // 1/s: a hand contact fading in or out

@@ -44,6 +44,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -409,7 +410,7 @@ RunResult runDemo(const Demo& d, const fs::path& exeDir, const fs::path& reportD
     const char* args[] = { exeUtf8.c_str(), nullptr };
     SDL_IOStream* log = SDL_IOFromFile(utf8(logFile).c_str(), "wb");
     SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, const_cast<char**>(args));
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, reinterpret_cast<void*>(const_cast<char**>(args)));
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
     const std::string cwd = utf8(exeDir);
     SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, cwd.c_str());
@@ -452,7 +453,7 @@ RunResult runDemo(const Demo& d, const fs::path& exeDir, const fs::path& reportD
         }
         if (t > limit + 10.0) {
             SDL_KillProcess(process, true);
-            exited = SDL_WaitProcess(process, true, &code);
+            if (!SDL_WaitProcess(process, true, &code)) code = -1; // not even reaped: no exit code to report
             break;
         }
         SDL_Delay(100);
@@ -564,9 +565,7 @@ bool writable(const fs::path& dir) {
     return true;
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
+int run(int argc, char** argv) {
 #if defined(_WIN32)
     SetConsoleOutputCP(CP_UTF8); // paths and GPU names print as UTF-8
 #endif
@@ -895,4 +894,18 @@ int main(int argc, char** argv) {
     }
     SDL_Quit();
     return finish(ok + missing == static_cast<int>(runs.size()) ? 0 : 3);
+}
+
+} // namespace
+
+// Anything run() throws is reported, not left to end the process unexplained.
+int main(int argc, char** argv) {
+    try {
+        return run(argc, argv);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "kke_benchmark: %s\n", e.what());
+    } catch (...) {
+        std::fprintf(stderr, "kke_benchmark: stopped by an unknown error\n");
+    }
+    return 1;
 }

@@ -1,5 +1,6 @@
 #include "kke/Terrain.h"
 
+#include "kke/Index.h"
 #include "kke/RigidWorld.h"
 
 #include <stb_image.h>
@@ -37,7 +38,7 @@ public:
         std::iota(m_perm.begin(), m_perm.begin() + 256, 0);
         uint64_t s = seed;
         for (int i = 255; i > 0; --i) std::swap(m_perm[size_t(i)], m_perm[size_t(mix(s) % uint64_t(i + 1))]);
-        for (int i = 0; i < 256; ++i) m_perm[size_t(256 + i)] = m_perm[size_t(i)];
+        for (int i = 0; i < 256; ++i) m_perm[toIndex(256 + i)] = m_perm[size_t(i)];
     }
     // About -1..1.
     float operator()(float x, float y) const {
@@ -51,7 +52,7 @@ public:
             const float* d = g[m_perm[size_t(h)] & 7];
             return d[0] * dx + d[1] * dy;
         };
-        const int a = m_perm[size_t(xi)] + yi, b = m_perm[size_t(xi + 1)] + yi;
+        const int a = m_perm[size_t(xi)] + yi, b = m_perm[toIndex(xi + 1)] + yi;
         const float n00 = grad(a, u, v), n10 = grad(b, u - 1.0f, v);
         const float n01 = grad(a + 1, u, v - 1.0f), n11 = grad(b + 1, u - 1.0f, v - 1.0f);
         const float su = fade(u), sv = fade(v);

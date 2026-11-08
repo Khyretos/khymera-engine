@@ -113,7 +113,7 @@ private:
 class TableClient {
 public:
     struct Change {
-        enum class Kind { Insert, Update, Delete, Ready, Error };
+        enum class Kind : uint8_t { Insert, Update, Delete, Ready, Error };
         uint32_t watch = 0;
         Kind kind = Kind::Insert;
         std::string key, row, old; // Error: row is the reason

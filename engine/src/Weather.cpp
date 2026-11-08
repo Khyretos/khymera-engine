@@ -1,5 +1,7 @@
 #include "kke/Weather.h"
 
+#include "kke/Concat.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -117,6 +119,7 @@ const WeatherType* Weather::type(const std::string& name) const {
 
 std::vector<std::string> Weather::typeNames() const {
     std::vector<std::string> out;
+    out.reserve(m_types.size());
     for (const auto& [k, v] : m_types) out.push_back(k);
     return out;
 }
@@ -154,7 +157,7 @@ bool Weather::fromJson(const json& j, std::string* error) {
                 *f.field = it->get<float>();
             }
             std::string why;
-            if (!defineType(t, &why)) return fail(where + ": " + why);
+            if (!defineType(t, &why)) return fail(concat(where, ": ", why));
         }
     }
     if (const auto tr = j.find("transitions"); tr != j.end() && !(tr->is_array() && tr->empty())) {

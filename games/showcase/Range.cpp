@@ -120,7 +120,7 @@ void ShowcaseModule::clearRange() {
 void ShowcaseModule::spawnRange() {
     clearRange();
     kke::RigidWorld& w = m_rigid->world();
-    auto add = [&](RangeKind kind, kke::RigidWorld::BodyDesc d, const glm::vec3& half, const glm::vec3& color) {
+    auto add = [&](RangeKind kind, const kke::RigidWorld::BodyDesc& d, const glm::vec3& half, const glm::vec3& color) {
         const kke::RigidWorld::BodyId id = w.add(d);
         if (id != kke::RigidWorld::kNoBody) m_range.push_back({ id, kind, half, color, -1.0f });
     };

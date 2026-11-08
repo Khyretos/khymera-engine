@@ -173,7 +173,7 @@ void BloomPass::ensureImages(VkExtent2D sceneExtent) {
     allocate(m_downLayout, m_downSets, levels > 0 ? levels - 1 : 0);
     allocate(m_upLayout, m_upSets, levels > 0 ? levels - 1 : 0);
     std::vector<VkDescriptorImageInfo> info;
-    info.reserve(5 * kMaxLevels);
+    info.reserve(size_t{5} * kMaxLevels);
     std::vector<VkWriteDescriptorSet> w;
     auto add = [&](VkDescriptorSet set, uint32_t binding, VkDescriptorType type, VkImageView view) {
         info.push_back({ type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER ? m_linear : VK_NULL_HANDLE, view, VK_IMAGE_LAYOUT_GENERAL });
@@ -191,7 +191,7 @@ void BloomPass::ensureImages(VkExtent2D sceneExtent) {
         add(m_downSets[i - 1], 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, m_downImages[i].view);
     }
     for (uint32_t i = 0; i + 1 < levels; ++i) {
-        const VkImageView coarse = i + 2 < levels ? m_upImages[i + 1].view : m_downImages[levels - 1].view;
+        const auto coarse = i + 2 < levels ? m_upImages[i + 1].view : m_downImages[levels - 1].view;
         add(m_upSets[i], 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, coarse);
         add(m_upSets[i], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, m_downImages[i].view);
         add(m_upSets[i], 2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, m_upImages[i].view);
@@ -208,7 +208,7 @@ VkImageView BloomPass::output() const {
 void BloomPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, VkImageLayout sceneLayout, VkExtent2D extent) {
     ensureImages(extent);
     if (m_levels == 0) return;
-    const VkDescriptorSet first = m_firstDown[frame % Renderer::kMaxFramesInFlight];
+    const auto first = m_firstDown[frame % Renderer::kMaxFramesInFlight];
     const std::array<VkDescriptorImageInfo, 2> info{ { { m_linear, scene, sceneLayout }, { VK_NULL_HANDLE, m_downImages[0].view, VK_IMAGE_LAYOUT_GENERAL } } };
     std::array<VkWriteDescriptorSet, 2> w{};
     for (uint32_t i = 0; i < 2; ++i) {
@@ -254,7 +254,7 @@ void BloomPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, V
     };
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_down);
     for (uint32_t i = 0; i < m_levels; ++i) {
-        const VkDescriptorSet set = i == 0 ? first : m_downSets[i - 1];
+        const auto set = i == 0 ? first : m_downSets[i - 1];
         const glm::vec4 push(i == 0 ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f); // the first halving weighs its boxes
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_downPipelineLayout, 0, 1, &set, 0, nullptr);
         vkCmdPushConstants(cmd, m_downPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);

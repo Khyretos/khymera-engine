@@ -98,7 +98,7 @@ void ScriptStore::bind(ScriptVM& vm) {
         lua_createtable(L, int(items.size()), 0);
         for (size_t i = 0; i < items.size(); ++i) {
             lua_pushlstring(L, items[i].key.data(), items[i].key.size());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -290,7 +290,7 @@ void ScriptStore::bindSaves(ScriptVM& vm) {
         lua_createtable(L, int(all.size()), 0);
         for (size_t i = 0; i < all.size(); ++i) {
             pushInfo(L, all[i]);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

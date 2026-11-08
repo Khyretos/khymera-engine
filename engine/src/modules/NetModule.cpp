@@ -632,7 +632,7 @@ void NetModule::runReplayedPlayers(double frameDt) {
                 if (it == m_replayed.end()) {
                     ReplayedPlayer r;
                     RigidWorld::CharacterDesc cd;
-                    cd.position = replaySpawn ? replaySpawn(p.id) : (m_hasLocal ? m_local.position : glm::vec3(0.0f)) + glm::vec3(1.5f * p.id, 0.0f, 0.0f);
+                    cd.position = replaySpawn ? replaySpawn(p.id) : (m_hasLocal ? m_local.position : glm::vec3(0.0f)) + glm::vec3(1.5f * static_cast<float>(p.id), 0.0f, 0.0f);
                     r.character = w.addCharacter(cd);
                     r.locomotion = std::make_unique<Locomotion>(w, r.character);
                     r.mover = std::make_unique<net::LocomotionReplay>(w, r.character, *r.locomotion);

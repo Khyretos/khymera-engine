@@ -20,6 +20,7 @@
 #include "Geometry.h"
 
 #include "kke/Application.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
 #include "kke/PhysicsWorld.h"
 #include "kke/modules/AudioModule.h"
@@ -120,7 +121,7 @@ std::shared_ptr<const kke::SoundBuffer> synthClicks(std::initializer_list<float>
         for (int i = 0; start + i < n && i < rate / 20; ++i) {
             const float t = static_cast<float>(i) / static_cast<float>(rate);
             const float w = random01(seed) * 2.0f - 1.0f;
-            b.samples[static_cast<size_t>(start + i)] += w * std::exp(-t / 0.0015f) + std::sin(6.2831853f * 2600.0f * t) * 0.5f * std::exp(-t / 0.006f);
+            b.samples[kke::toIndex(start + i)] += w * std::exp(-t / 0.0015f) + std::sin(6.2831853f * 2600.0f * t) * 0.5f * std::exp(-t / 0.006f);
         }
     }
     return finish(b);

@@ -11,6 +11,7 @@
 #include "kke/RigidWorld.h"
 #endif
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,8 +40,8 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
 
 private:
-    enum class Scene { Jelly, Body };
-    enum class Move { Idle, Walk, Jog, Sprint, Tour };
+    enum class Scene : uint8_t { Jelly, Body };
+    enum class Move : uint8_t { Idle, Walk, Jog, Sprint, Tour };
     struct Dancer {
         kke::ModelModule::InstanceId instance = 0;
         bool jiggle = false;

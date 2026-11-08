@@ -114,6 +114,7 @@ void CommandHud::setButtons(std::vector<Button> buttons) {
     std::vector<ButtonView> next;
     // On a touch screen the buttons are tapped themselves: no key under them.
     const bool fingers = touch();
+    next.reserve(buttons.size());
     for (Button& b : buttons) next.push_back({ std::move(b.icon), std::move(b.label), fingers ? std::string() : prompts(b.key), b.on });
     bool same = next.size() == m_buttons.size();
     for (size_t i = 0; same && i < next.size(); ++i)
@@ -128,6 +129,7 @@ void CommandHud::setWheel(std::vector<WheelItem> items) { m_wheel = std::move(it
 
 void CommandHud::setLines(std::vector<Line> lines) {
     std::vector<LineView> next;
+    next.reserve(lines.size());
     for (Line& l : lines) next.push_back({ std::move(l.text), std::move(l.color) });
     bool same = next.size() == m_lines.size();
     for (size_t i = 0; same && i < next.size(); ++i) same = next[i].text == m_lines[i].text && next[i].color == m_lines[i].color;

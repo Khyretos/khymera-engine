@@ -560,7 +560,7 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     const size_t bytes = verts.size() * sizeof(SpriteVertex);
     if (!g.vertices[slot] || g.capacity[slot] < bytes) {
         if (g.vertices[slot]) m_app->retire(std::move(g.vertices[slot]));
-        g.capacity[slot] = std::max<size_t>(bytes * 2, 64 * 1024);
+        g.capacity[slot] = std::max<size_t>(bytes * 2, size_t{64} * 1024);
         g.vertices[slot] = m_app->gpu().createBuffer({ g.capacity[slot], rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     g.vertices[slot]->upload(verts.data(), bytes);
@@ -577,7 +577,8 @@ void ScriptTwoD::render(const RenderContext& ctx) {
         if (l.shadows) {
             if (shadowData.empty()) shadowSegments(edges);
             shadowMap.build(l, edges);
-            shadowSlot = float(shadowData.size() / size_t(ShadowMap2D::kBins) + 1);
+            const size_t rows = shadowData.size() / size_t(ShadowMap2D::kBins); // whole rows of the shadow texture
+            shadowSlot = static_cast<float>(rows + 1);
             shadowData.insert(shadowData.end(), shadowMap.distance.begin(), shadowMap.distance.end());
         }
         lights.lights[3 * i] = glm::vec4(l.position, l.radius, l.height);

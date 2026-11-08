@@ -24,9 +24,11 @@
 #include "Geometry.h"
 
 #include "kke/Application.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
 #include "kke/PhysicsWorld.h"
 #include "kke/SceneLoader.h"
+#include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
@@ -343,15 +345,15 @@ void ShowcaseModule::spawnNature() {
         m_flowers.push_back({ glm::vec3(p.x, groundHeight(p.x, p.y), p.y), k % 3, rng.next() * 6.28f, false });
     }
     // Fresh snow.
-    m_snowPress.assign(static_cast<size_t>(kSnowSide * kSnowSide), 0.0f);
+    m_snowPress.assign(kke::toIndex(kSnowSide * kSnowSide), 0.0f);
     if (m_snowGround.empty()) {
         m_snowGround.resize(m_snowPress.size());
         for (int j = 0; j < kSnowSide; ++j)
             for (int i = 0; i < kSnowSide; ++i)
-                m_snowGround[static_cast<size_t>(j * kSnowSide + i)] =
+                m_snowGround[kke::toIndex(j * kSnowSide + i)] =
                     groundHeight(kSnowOrigin.x + kSnowCell * static_cast<float>(i), kSnowOrigin.y + kSnowCell * static_cast<float>(j));
     }
-    m_snowDirty.assign(static_cast<size_t>(kSnowChunks * kSnowChunks), 1);
+    m_snowDirty.assign(kke::toIndex(kSnowChunks * kSnowChunks), 1);
     m_felled = 0;
     kke::log::get(name())->info("nature: {} trees, {} plants, {} flowers; snow {} x {} cells", m_trees.size(), m_plants.size(), m_flowers.size(), kSnowCells, kSnowCells);
 }
@@ -549,7 +551,7 @@ void ShowcaseModule::updateNature(float dt) {
         if (before < kChopHitAt && m_chop >= kChopHitAt) chopHit();
         if (m_chop >= kChopEnd) m_chop = -1.0f;
     }
-    if (m_pickReach >= 0.0f && (m_pickReach += dt) > 0.6f) m_pickReach = -1.0f;
+    if (m_pickReach >= 0.0f && kke::tickUp(m_pickReach, dt, 0.6f)) m_pickReach = -1.0f;
     for (Tree& t : m_trees) {
         t.shake = std::max(0.0f, t.shake - dt * 2.5f);
         if (t.state == TreeState::Falling) {
@@ -570,7 +572,7 @@ void ShowcaseModule::updateNature(float dt) {
                 if (near < 25.0f) m_shake = std::max(m_shake, 0.6f * (1.0f - near / 25.0f));
                 kke::log::get(name())->info("nature: a tree came down at {:.1f} {:.1f}, {:.1f} m tall", t.base.x, t.base.z, t.height);
             }
-        } else if (t.state == TreeState::Down && (t.downTime += dt) > 1.2f) {
+        } else if (t.state == TreeState::Down && kke::tickUp(t.downTime, dt, 1.2f)) {
             // It lies as logs now: to carry, throw, or split with the axe.
             t.state = TreeState::Gone;
             if (t.instance) m_models->remove(t.instance);
@@ -673,14 +675,14 @@ void ShowcaseModule::stampSnow(const glm::vec2& at, const glm::vec2& half, float
             const float across = d.x * c - d.y * s, along = d.x * s + d.y * c;
             const float r = std::sqrt((across * across) / ((half.x + 0.08f) * (half.x + 0.08f)) + (along * along) / ((half.y + 0.08f) * (half.y + 0.08f)));
             if (r >= 1.0f) continue;
-            float& p = m_snowPress[static_cast<size_t>(j * kSnowSide + i)];
+            float& p = m_snowPress[kke::toIndex(j * kSnowSide + i)];
             const float want = depth * std::min(1.0f, (1.0f - r) * 2.5f);
             if (want <= p) continue;
             p = want;
             // The chunks this vertex belongs to (a vertex on a seam is in two).
             for (int cj = std::max(0, (j - 1) / kSnowChunk); cj <= std::min(kSnowChunks - 1, j / kSnowChunk); ++cj)
                 for (int ci = std::max(0, (i - 1) / kSnowChunk); ci <= std::min(kSnowChunks - 1, i / kSnowChunk); ++ci)
-                    m_snowDirty[static_cast<size_t>(cj * kSnowChunks + ci)] = 1;
+                    m_snowDirty[kke::toIndex(cj * kSnowChunks + ci)] = 1;
         }
 }
 
@@ -694,7 +696,7 @@ void ShowcaseModule::rebuildSnow() {
     auto height = [this](int i, int j) {
         i = std::clamp(i, 0, kSnowSide - 1);
         j = std::clamp(j, 0, kSnowSide - 1);
-        const size_t n = static_cast<size_t>(j * kSnowSide + i);
+        const size_t n = kke::toIndex(j * kSnowSide + i);
         const glm::vec2 p = kSnowOrigin + glm::vec2(static_cast<float>(i), static_cast<float>(j)) * kSnowCell;
         const float r = glm::length(p - kSnow);
         const float thick = kSnowDepth * std::clamp((kSnowR - r) / 8.0f, 0.0f, 1.0f);
@@ -705,7 +707,7 @@ void ShowcaseModule::rebuildSnow() {
     int budget = 6;
     for (int cj = 0; cj < kSnowChunks && budget > 0; ++cj)
         for (int ci = 0; ci < kSnowChunks && budget > 0; ++ci) {
-            const size_t c = static_cast<size_t>(cj * kSnowChunks + ci);
+            const size_t c = kke::toIndex(cj * kSnowChunks + ci);
             if (!m_snowDirty[c]) continue;
             m_snowDirty[c] = 0;
             --budget;
@@ -717,7 +719,7 @@ void ShowcaseModule::rebuildSnow() {
                     const int gi = bi + i, gj = bj + j;
                     const float h = height(gi, gj);
                     const glm::vec3 n = glm::normalize(glm::vec3(height(gi - 1, gj) - height(gi + 1, gj), 2.0f * kSnowCell, height(gi, gj - 1) - height(gi, gj + 1)));
-                    const float press = m_snowPress[static_cast<size_t>(gj * kSnowSide + gi)];
+                    const float press = m_snowPress[kke::toIndex(gj * kSnowSide + gi)];
                     const glm::vec3 color = glm::mix(glm::vec3(0.95f, 0.96f, 0.99f), glm::vec3(0.66f, 0.72f, 0.82f), press);
                     v.push_back({ glm::vec3(kSnowOrigin.x + kSnowCell * static_cast<float>(gi), h, kSnowOrigin.y + kSnowCell * static_cast<float>(gj)), color, n, glm::vec2(0.0f) });
                 }

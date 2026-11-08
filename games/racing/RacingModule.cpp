@@ -361,7 +361,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
                 int count = 0;
                 if (SDL_Finger** f = SDL_GetTouchFingers(ids[d], &count)) {
                     finger = count > 0;
-                    SDL_free(f);
+                    SDL_free(reinterpret_cast<void*>(f));
                 }
             }
             SDL_free(ids);

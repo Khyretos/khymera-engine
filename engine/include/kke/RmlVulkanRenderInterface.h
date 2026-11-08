@@ -6,6 +6,7 @@
 #include "kke/RmlFilters.h"
 
 #include <RmlUi/Core/RenderInterface.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <vk_mem_alloc.h>
 #include <glm/glm.hpp>
 #include <array>

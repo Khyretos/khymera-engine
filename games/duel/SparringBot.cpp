@@ -108,9 +108,14 @@ DuelModule::Intent SparringBot::think(const kke::ai::AiWorld& ai, kke::ai::Agent
         // the more often it goes under them (an uppercut, a knee) or past
         // them (a kick to the body).
         const bool roundGuard = roll() < 0.15f + 0.45f * m_onGuard;
-        if (m_foeBlocks >= 2 && foe.blocking()) in.kick = true;
-        else if (foe.poise() < foe.stats().maxPoise * 0.45f || (open && foe.state() == S::Stunned && roll() < 0.5f)) in.heavy = true;
-        else if (distance > 1.25f && roll() < 0.3f) in.kick = true; // at the edge of reach: a kick reaches further than a punch
+        // A guard that keeps catching punches gets a kick; a shaken foe a
+        // heavy; at the edge of reach a kick, which reaches further than a
+        // punch. (The rolls are taken in this order, as before.)
+        const bool throughGuard = m_foeBlocks >= 2 && foe.blocking();
+        const bool finish = !throughGuard && (foe.poise() < foe.stats().maxPoise * 0.45f || (open && foe.state() == S::Stunned && roll() < 0.5f));
+        const bool atReach = !throughGuard && !finish && distance > 1.25f && roll() < 0.3f;
+        if (finish) in.heavy = true;
+        else if (throughGuard || atReach) in.kick = true;
         else if (roundGuard) {
             const float r = roll();
             if (r < 0.45f) in.heavy = true;

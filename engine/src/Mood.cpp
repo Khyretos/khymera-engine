@@ -1,7 +1,9 @@
 #include "kke/Mood.h"
 
 #include "kke/Application.h"
+#include "kke/Concat.h"
 #include "kke/DataFile.h"
+#include "kke/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +28,7 @@ bool readColor(const nlohmann::json& v, const std::string& field, glm::vec3& out
     if (v.is_string()) {
         const std::string s = v.get<std::string>();
         if (s.size() == 7 && s[0] == '#' && std::all_of(s.begin() + 1, s.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; })) {
-            for (int i = 0; i < 3; ++i) out[i] = srgbToLinear(static_cast<float>(std::stoi(s.substr(static_cast<size_t>(1 + i * 2), 2), nullptr, 16)) / 255.0f);
+            for (int i = 0; i < 3; ++i) out[i] = srgbToLinear(static_cast<float>(std::stoi(s.substr(toIndex(1 + i * 2), 2), nullptr, 16)) / 255.0f);
             return true;
         }
     } else if (v.is_array() && v.size() == 3 && std::all_of(v.begin(), v.end(), [](const nlohmann::json& x) { return x.is_number(); })) {
@@ -142,7 +144,7 @@ void setYaml(std::vector<std::string>& lines, const std::string& section, const 
     if (section.empty()) {
         for (std::string& line : lines)
             if (splitYamlLine(line, indent, k, comment) && indent == 0 && k == key) {
-                line = key + ": " + value + comment;
+                line = concat(key, ": ", value, comment);
                 return;
             }
         lines.push_back(key + ": " + value);
@@ -163,11 +165,11 @@ void setYaml(std::vector<std::string>& lines, const std::string& section, const 
             }
             childIndent = in;
             if (ck == key) {
-                lines[end] = std::string(in, ' ') + key + ": " + value + cc;
+                lines[end] = concat(std::string(in, ' '), key, ": ", value, cc);
                 return;
             }
         }
-        lines.insert(lines.begin() + std::ptrdiff_t(i + 1), std::string(childIndent, ' ') + key + ": " + value);
+        lines.insert(lines.begin() + std::ptrdiff_t(i + 1), concat(std::string(childIndent, ' '), key, ": ", value));
         return;
     }
     lines.push_back(section + ":");
@@ -419,7 +421,7 @@ std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error) 
         for (const fs::path& dir : moodFolders()) {
             if (!datafile::exists(dir, nameOrPath)) continue;
             if (!datafile::load(dir, nameOrPath, loaded, &err)) {
-                if (error) *error = "mood '" + nameOrPath + "': " + err;
+                if (error) *error = concat("mood '", nameOrPath, "': ", err);
                 return std::nullopt;
             }
             found = true;

@@ -60,7 +60,7 @@ struct TiledTileset {
 };
 
 struct TiledLayer {
-    enum class Kind { Tiles, Objects, Image };
+    enum class Kind : uint8_t { Tiles, Objects, Image };
     Kind kind = Kind::Tiles;
     std::string name;
     int x = 0, y = 0;          // tiles: the layer's first cell (infinite maps start anywhere)

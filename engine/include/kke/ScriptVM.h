@@ -51,7 +51,7 @@ namespace kke {
 class ScriptVM {
 public:
     struct Limits {
-        size_t memoryBytes = 64u * 1024u * 1024u;
+        size_t memoryBytes = size_t{64} * 1024u * 1024u;
         uint64_t instructionsPerCall = 20'000'000; // ~0.05-0.3 s of Lua on one core
         bool isolateScripts = true;                // per-script globals (see above)
         // Seeds math.random (docs/DETERMINISM.md). Unset: derived from the
@@ -65,7 +65,7 @@ public:
         // budget stopped a runaway script); line 0 when nobody knows.
         std::string file;
         int line = 0;
-        enum class Kind { Error, Runaway, OutOfMemory, BadYield } kind = Kind::Error;
+        enum class Kind : uint8_t { Error, Runaway, OutOfMemory, BadYield } kind = Kind::Error;
     };
     // An error as the editor's Problems panel and code view show it
     // (kke/Diagnostic.h): source "lua-runtime", codes R001 runaway (stopped

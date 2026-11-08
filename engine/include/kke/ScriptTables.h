@@ -65,7 +65,7 @@ public:
     std::function<void(const std::string& line)> warn;
 
 private:
-    enum class Source { None, Local, Remote };
+    enum class Source : uint8_t { None, Local, Remote };
     struct View {
         int ref = 0; // callback (0: none)
         std::string source;

@@ -249,7 +249,10 @@ LoadedScene loadSceneCollision(const SceneFile& scene, const AssetCatalog& catal
                     ModelLoadOptions opts;
                     opts.loadAnimations = false;
                     d = loadModel(a->path, opts);
-                } catch (const std::exception&) {}
+                } catch (const std::exception& e) {
+                    // Counted as missing below; the reason goes to the log.
+                    log::get("Scene")->warn("scene: {} ({}) didn't load: {}", o.asset, a->path, e.what());
+                }
             }
             if (d.meshes.empty()) out.missing.push_back(o.asset);
             it = cache.emplace(key, std::move(d)).first;

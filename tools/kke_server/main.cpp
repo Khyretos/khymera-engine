@@ -49,7 +49,8 @@ std::string stamp() {
 std::mutex g_out;
 void say(const char* level, const std::string& line) {
     std::lock_guard<std::mutex> lock(g_out);
-    std::cout << stamp() << " " << level << " " << line << std::endl;
+    // Flushed every line: a server's log is read as it happens (journald, docker logs).
+    std::cout << stamp() << " " << level << " " << line << '\n' << std::flush;
 }
 
 // Lines typed on stdin, for the main loop. With no terminal (Docker

@@ -312,8 +312,9 @@ void PartyModule::onNetEvent(const kke::net::GameEventMsg& e) {
         if (const auto p = netparty::decodePhase(e.payload); p && p->round == m_netRound) applyPhase(static_cast<Phase>(std::min<uint8_t>(p->phase, kLastPhase)));
     } else if (e.kind == netparty::kEventResult) {
         const auto r = netparty::decodeResult(e.payload);
-        Bean* b = r && r->round == m_netRound ? beanOfNet(r->player) : nullptr;
-        if (b) {
+        Bean* b = nullptr;
+        if (r.has_value() && r->round == m_netRound) b = beanOfNet(r->player);
+        if (r.has_value() && b) {
             const bool finish = r->kind == netparty::kResultFinish;
             if (netHost()) {
                 // A client's claim: in order of arrival, then to everyone.

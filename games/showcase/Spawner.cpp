@@ -12,6 +12,7 @@
 
 #include "kke/Application.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
@@ -160,7 +161,7 @@ void ShowcaseModule::updateSpawnMenu(float dt) {
         m_spawnHeldDir = dir;
         m_spawnRepeat = 0.4f;
         step = dir;
-    } else if (dir != 0 && (m_spawnRepeat -= dt) <= 0.0f) {
+    } else if (dir != 0 && kke::tickDown(m_spawnRepeat, dt)) {
         m_spawnRepeat = 0.12f;
         step = dir;
     }

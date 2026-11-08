@@ -144,6 +144,7 @@ std::string TouchOverlay::labelOf(const TouchControl& c, bool keepColon) const {
 
 std::vector<std::string> TouchOverlay::labelsOf(const std::vector<TouchControl>& layout) const {
     std::vector<std::string> out;
+    out.reserve(layout.size());
     for (const TouchControl& c : layout) out.push_back(labelOf(c));
     const std::vector<std::string> shortOnes = out;
     for (size_t i = 0; i < layout.size(); ++i)

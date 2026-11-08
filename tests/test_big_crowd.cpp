@@ -1,4 +1,5 @@
 #include "kke/BigCrowd.h"
+#include "kke/Index.h"
 #include "kke/TaskPool.h"
 
 #include <algorithm>
@@ -30,13 +31,13 @@ const kke::CrowdBodyBake& mannequin() {
 kke::CrowdWalkMap blocks() {
     kke::CrowdWalkMap map;
     const int n = 4; // corners per side
-    std::vector<uint32_t> id(n * n);
+    std::vector<uint32_t> id(kke::toIndex(n * n));
     for (int z = 0; z < n; ++z)
-        for (int x = 0; x < n; ++x) id[static_cast<size_t>(z * n + x)] = map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
+        for (int x = 0; x < n; ++x) id[kke::toIndex(z * n + x)] = map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) {
-            if (x + 1 < n) map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>(z * n + x + 1)], (z == 1 && x == 1) ? 0 : -1);
-            if (z + 1 < n) map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>((z + 1) * n + x)], (z == 1 && x == 2) ? 1 : -1);
+            if (x + 1 < n) map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex(z * n + x + 1)], (z == 1 && x == 1) ? 0 : -1);
+            if (z + 1 < n) map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex((z + 1) * n + x)], (z == 1 && x == 2) ? 1 : -1);
         }
     return map;
 }

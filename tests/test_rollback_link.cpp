@@ -31,7 +31,7 @@ struct Toy {
 
     void step(const std::vector<Bytes>& in) {
         for (size_t p = 0; p < in.size() && p < kSeats; ++p) {
-            const int push = static_cast<int8_t>(in[p][0]);
+            const int push = in[p][0] < 128 ? int{ in[p][0] } : int{ in[p][0] } - 256; // the byte as a signed push
             s.vel[p] = std::clamp(s.vel[p] + push, -10, 10);
             s.pos[p] += s.vel[p];
             if (in[p][1] & 1) s.vel[p] = 0;
@@ -226,6 +226,7 @@ TEST(RollbackLink, FourPlayersThroughTheHostConverge) {
         EXPECT_EQ(m->count(RollbackLinkEvent::Kind::Desync), 0);
     }
     std::vector<int> seats;
+    seats.reserve(w.m.size());
     for (auto& m : w.m) seats.push_back(m->link.seat());
     std::sort(seats.begin(), seats.end());
     EXPECT_EQ(seats, (std::vector<int>{ 0, 1, 2, 3 }));

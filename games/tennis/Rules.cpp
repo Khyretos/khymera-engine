@@ -48,10 +48,9 @@ void Score::winGame(int team) {
     m_tiebreak = false;
     const int total = m_games[0] + m_games[1];
     const int n = m_rules.gamesPerSet;
-    bool setOver = false;
-    if (wasTiebreak) setOver = true;
-    else if (m_games[team] >= n && m_games[team] - m_games[other] >= 2) setOver = true;
-    else if (!m_rules.tiebreak && m_games[team] >= n && m_games[team] - m_games[other] >= 2) setOver = true;
+    // A tiebreak ends the set; otherwise it takes n games and two clear
+    // (with tiebreaks on, n-all starts one before that can't be reached).
+    const bool setOver = wasTiebreak || (m_games[team] >= n && m_games[team] - m_games[other] >= 2);
 
     // The serve: after a tiebreak whoever received first in it serves
     // first in the next set; otherwise it goes across after every game.

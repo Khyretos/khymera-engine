@@ -58,7 +58,7 @@ constexpr std::array<float, 5> kLifeSpeeds{ 1.0f, 10.0f, 30.0f, 60.0f, 120.0f };
 
 float percentile(std::vector<float> v, float p) {
     if (v.empty()) return 0.0f;
-    const size_t k = std::min(v.size() - 1, static_cast<size_t>(p * static_cast<float>(v.size() - 1) + 0.5f));
+    const size_t k = std::min(v.size() - 1, static_cast<size_t>(std::lround(p * static_cast<float>(v.size() - 1))));
     std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(k), v.end());
     return v[k];
 }

@@ -6,7 +6,9 @@
 #include "kke/AssetCatalog.h"
 #include "kke/DataFile.h"
 #include "kke/FracturePattern.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/PhysicsBridgeModule.h"
@@ -84,7 +86,7 @@ void ShowcaseModule::init(kke::Application& app) {
         m_net->onCorrection = [this](const glm::vec3& p) { m_loco->teleport(p); };
         // Input replay: players who join start where ours does, side by side.
         setupOnline();
-        m_net->replaySpawn = [this](uint8_t id) { return (m_autopilot ? m_autopilotStart : m_spawn) + glm::vec3(1.2f * id, 0.0f, 0.0f); };
+        m_net->replaySpawn = [this](uint8_t id) { return (m_autopilot ? m_autopilotStart : m_spawn) + glm::vec3(1.2f * static_cast<float>(id), 0.0f, 0.0f); };
     }
 #endif
     // The showcase is a developer demo: its ImGui panel is the UI, so the
@@ -469,7 +471,7 @@ void ShowcaseModule::visitScene(size_t index) {
     }
     if (e.file.hasAmbient) m_ambient = std::max({ e.file.ambient.r, e.file.ambient.g, e.file.ambient.b });
     for (int i = 0; i < 2; ++i) {
-        kke::Light& l = m_app->lighting().lights[static_cast<size_t>(2 + i)];
+        kke::Light& l = m_app->lighting().lights[kke::toIndex(2 + i)];
         l.enabled = i < static_cast<int>(e.file.lights.size());
         if (!l.enabled) continue;
         l.isDirectional = false;
@@ -1152,7 +1154,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     updateInventory(dt);
     updateMap(dt);
     readActions(dt);
-    if (m_toastTime > 0.0f && (m_toastTime -= dt) <= 0.0f) toast("");
+    if (m_toastTime > 0.0f && kke::tickDown(m_toastTime, dt)) toast("");
     updateEngineSound(dt);
     if (m_ride != Ride::None) {
         // Riding: no walking; the camera chases the car or the plane.

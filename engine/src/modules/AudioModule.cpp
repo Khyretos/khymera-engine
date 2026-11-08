@@ -1,3 +1,4 @@
+#include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
 
 #include "WebAudioOutput.h"
@@ -405,7 +406,7 @@ void AudioModule::updateRoom(float dt) {
     // Somewhere new (a teleport, a respawn, the first frame): probe now,
     // four times round, so the room is right before the first sound.
     const bool moved = m_probeCount == 0 || glm::length(at - m_lastProbeAt) > m_tracker.settings.snapDistance;
-    if ((m_roomProbeIn -= dt) > 0.0f && !moved) return;
+    if (!tickDown(m_roomProbeIn, dt) && !moved) return;
     m_roomProbeIn = settings.roomProbeInterval;
     if (!roomRay) return;
     m_lastProbeAt = at;
@@ -624,7 +625,7 @@ void AudioModule::update(const UpdateContext& ctx) {
     handleBreaks();
     if (auto* input = m_app->getModule<InputModule>(); input && input->map(0).action("audio.ping") && input->map(0).pressed("audio.ping"))
         ping();
-    if (tour && (m_tourTimer -= ctx.dt) <= 0.0f) {
+    if (tour && tickDown(m_tourTimer, ctx.dt)) {
         m_tourTimer = 0.6f;
         const glm::vec3 fwd = glm::normalize(l.forward);
         const glm::vec3 right = glm::normalize(glm::cross(fwd, l.up));
@@ -714,7 +715,8 @@ bool AudioModule::stopRecording() {
         log->error("Could not save the recording: {}", error);
         return false;
     }
-    log->info("Saved {:.1f} s of audio to {}", double(samples.size() / 2) / settings.sampleRate, path);
+    const size_t frames = samples.size() / 2; // stereo
+    log->info("Saved {:.1f} s of audio to {}", static_cast<double>(frames) / settings.sampleRate, path);
     return true;
 }
 

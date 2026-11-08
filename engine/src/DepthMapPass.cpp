@@ -94,7 +94,7 @@ void DepthMapPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView depth
     s.size = size;
     s.viewProj = viewProj;
     s.written = true;
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const VkDescriptorImageInfo image{ m_nearest, depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
     const VkDescriptorBufferInfo buffer{ s.buffer->handle(), 0, VK_WHOLE_SIZE };
     std::array<VkWriteDescriptorSet, 2> w{};

@@ -217,7 +217,8 @@ GlFrame::~GlFrame() {
 }
 
 glm::vec4 GlFrame::tileRect(uint32_t cascade) const {
-    return glm::vec4(static_cast<float>(cascade % 2) * 0.5f, static_cast<float>(cascade / 2) * 0.5f, 0.5f, 0.5f);
+    const uint32_t column = cascade % 2, row = cascade / 2; // a 2 x 2 atlas
+    return glm::vec4(static_cast<float>(column) * 0.5f, static_cast<float>(row) * 0.5f, 0.5f, 0.5f);
 }
 
 void GlFrame::setSkyAsync(bool on) { m_resolver.setAsync(on); }

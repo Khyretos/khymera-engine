@@ -134,7 +134,7 @@ struct HairDesc {
     // to it, then a Puff bursts out from there in a ball, a Knot winds
     // round into a knot `size` across and a Hang hangs down from it.
     struct Tie {
-        enum class Shape { Puff, Knot, Hang };
+        enum class Shape : uint8_t { Puff, Knot, Hang };
         glm::vec3 at{0.0f};          // on the scalp (bind pose, world)
         float reach = 1.0f;          // m, over the scalp
         float size = 0.03f;          // m: a knot's width

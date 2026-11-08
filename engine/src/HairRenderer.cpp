@@ -185,7 +185,8 @@ void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4&
     }
     m_centre = guides.empty() ? glm::vec3(0.0f) : 0.5f * (lo + hi);
     m_radius = guides.empty() ? 0.0f : 0.5f * glm::distance(lo, hi);
-    m_strandLength = guides.size() < strand ? 0.0f : length / float(guides.size() / strand);
+    const size_t strands = guides.size() / strand; // whole strands of `strand` points
+    m_strandLength = strands == 0 ? 0.0f : length / static_cast<float>(strands);
     float* p = m_frameBytes.data() + headerFloats;
     for (const glm::vec3& g : guides) {
         *p++ = g.x;

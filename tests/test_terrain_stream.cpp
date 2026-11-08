@@ -1,5 +1,6 @@
 // Streamed terrain tiles (ENG-F78): kke::TerrainStream makes tiles on worker threads, they meet without seams,
 // and chunk detail follows the camera without the main thread cutting meshes.
+#include "kke/Index.h"
 #include "kke/TerrainStream.h"
 
 #include <gtest/gtest.h>
@@ -109,8 +110,8 @@ TEST(TerrainStream, NeighbouringTilesShareTheirEdgeExactly) {
     b->buildMesh(0, 0, last, last, 1, 0.0f, vb, ib);
     const int n = last + 1;
     for (int k = 0; k < n; ++k) {
-        const kke::Vertex& ea = va[size_t(k * n + last)];
-        const kke::Vertex& eb = vb[size_t(k * n)];
+        const kke::Vertex& ea = va[kke::toIndex(k * n + last)];
+        const kke::Vertex& eb = vb[kke::toIndex(k * n)];
         EXPECT_NEAR(ea.position.x, eb.position.x, 1e-3f);
         EXPECT_NEAR(ea.position.y, eb.position.y, 1e-4f);
         EXPECT_NEAR(glm::dot(ea.normal, eb.normal), 1.0f, 1e-4f) << k;

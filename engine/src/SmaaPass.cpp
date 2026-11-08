@@ -133,7 +133,7 @@ void SmaaPass::ensureImages(VkExtent2D extent) {
 
 void SmaaPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, VkExtent2D extent) {
     ensureImages(extent);
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const std::array<VkDescriptorImageInfo, 4> info{ { { m_nearest, scene, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
                                                        { VK_NULL_HANDLE, m_edges.view, VK_IMAGE_LAYOUT_GENERAL },
                                                        { VK_NULL_HANDLE, m_weights.view, VK_IMAGE_LAYOUT_GENERAL },

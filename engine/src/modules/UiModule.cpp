@@ -326,7 +326,7 @@ double UiModule::EngineSystemInterface::GetElapsedTime() {
 bool UiModule::EngineSystemInterface::LogMessage(Rml::Log::Type type, const Rml::String& message) {
     const char* prefix = (type == Rml::Log::LT_ERROR || type == Rml::Log::LT_ASSERT) ? "[rmlui:error] " :
                          (type == Rml::Log::LT_WARNING) ? "[rmlui:warn] " : "[rmlui] ";
-    std::cerr << prefix << message << std::endl;
+    std::cerr << prefix << message << '\n';
     return true;
 }
 
@@ -509,7 +509,7 @@ void UiModule::init(Application& app) {
     // registered and CSS font-family selects between them normally.
     if (!Rml::LoadFontFace("assets/fonts/NotoSans-Regular.ttf")) {
         std::cerr << "[ui] warning: failed to load bundled NotoSans-Regular.ttf — "
-                     "text will not render. Check the working directory (see docs/HISTORY.md)." << std::endl;
+                     "text will not render. Check the working directory (see docs/HISTORY.md)." << '\n';
     }
     // Loaded as a fallback face: RmlUi uses it for any character missing
     // from Noto Sans, which is exactly how emoji end up alongside normal
@@ -536,7 +536,7 @@ void UiModule::init(Application& app) {
         log::get(name())->info("NotoColorEmoji.ttf not here yet: emoji show once the page has fetched it");
 #else
         std::cerr << "[ui] warning: failed to load bundled NotoColorEmoji.ttf — "
-                     "emoji will not render." << std::endl;
+                     "emoji will not render." << '\n';
 #endif
     }
     m_lateFiles = lateFilesArrived();
@@ -577,8 +577,8 @@ void UiModule::init(Application& app) {
     m_subtitleDoc = m_context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
     if (m_subtitleDoc) m_subtitleDoc->Show();
 
-    if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << std::endl;
-    else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << std::endl;
+    if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << '\n';
+    else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << '\n';
 }
 
 // The window's short side at which 1dp == 1px (times m_uiScale). Documents
@@ -758,7 +758,7 @@ void UiModule::syncSubtitles() {
     if (!box) return;
     char style[160];
     std::snprintf(style, sizeof(style), "font-size: %.1fdp; background-color: #000000%02x;", static_cast<double>(22.0f * m_subtitleSize),
-                  static_cast<unsigned>(std::clamp(m_subtitleBackground, 0.0f, 1.0f) * 255.0f + 0.5f));
+                  static_cast<unsigned>(std::lround(std::clamp(m_subtitleBackground, 0.0f, 1.0f) * 255.0f)));
     // The words in the player's language: English text that has a translation, or "@key". (Bracketing a
     // sound caption comes after, or its key would no longer match.)
     Localization& loc = Localization::get();

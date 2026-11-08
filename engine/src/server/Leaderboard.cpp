@@ -101,6 +101,7 @@ bool Leaderboard::reset(const std::string& board) {
 
 std::vector<std::string> Leaderboard::boards() const {
     std::vector<std::string> out;
+    out.reserve(m_boards.size());
     for (const auto& [name, b] : m_boards) out.push_back(name);
     return out;
 }

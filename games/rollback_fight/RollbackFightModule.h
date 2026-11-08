@@ -20,7 +20,9 @@
 #include "kke/modules/ModelModule.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -46,7 +48,7 @@ public:
     uint64_t stateHash() const override;
     void shutdown() override;
 
-    enum class Mode { None, Bot, Local, Lag, Host, Match, Join, Watch };
+    enum class Mode : uint8_t { None, Bot, Local, Lag, Host, Match, Join, Watch };
     void start(Mode mode, const std::string& address = {});
     void stop();
 

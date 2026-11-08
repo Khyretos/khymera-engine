@@ -152,8 +152,8 @@ void SwapChain::create() {
     if (m_readable) createInfo.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
     const auto& qf = m_device.queueFamilies();
-    uint32_t indices[] = { qf.graphics.value(), qf.present.value() };
-    if (qf.graphics.value() != qf.present.value()) {
+    uint32_t indices[] = { qf.graphicsFamily(), qf.presentFamily() };
+    if (qf.graphicsFamily() != qf.presentFamily()) {
         createInfo.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
         createInfo.queueFamilyIndexCount = 2;
         createInfo.pQueueFamilyIndices = indices;

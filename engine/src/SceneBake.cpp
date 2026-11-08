@@ -2,7 +2,7 @@
 
 #include "kke/SceneFile.h"
 
-#include "baked/scene_generated.h"
+#include <baked/scene_generated.h> // generated from engine/schemas/scene.fbs (engine/generated/)
 
 #include <algorithm>
 #include <cctype>
@@ -85,8 +85,10 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         ls.push_back(fb::CreateSceneLight(b, &p, &c, l.intensity));
     }
     std::vector<flatbuffers::Offset<fb::Recipe>> rs;
+    rs.reserve(recipes.size());
     for (const auto& [block, g] : recipes) rs.push_back(fb::CreateRecipe(b, b.CreateString(block), b.CreateString(g.toJson())));
     std::vector<flatbuffers::Offset<flatbuffers::String>> ps;
+    ps.reserve(packs.size());
     for (const std::string& p : packs) ps.push_back(b.CreateString(p));
 
     const auto objsV = b.CreateVector(objs);

@@ -55,7 +55,7 @@ TEST(TextureMips, CoverageKeptDownTheMipChain) {
     // a 0.5 alpha test and the foliage disappears.
     const uint32_t n = 64;
     auto base = makeImage(n, n, [](uint32_t x, uint32_t) { return x % 4 == 0; });
-    const float baseCoverage = kke::alphaCoverage(base.data(), n * n, 0.5f);
+    const float baseCoverage = kke::alphaCoverage(base.data(), static_cast<size_t>(n) * n, 0.5f);
     ASSERT_NEAR(baseCoverage, 0.25f, 1e-6f);
 
     std::vector<uint8_t> plain = base, scaled = base;
@@ -70,8 +70,8 @@ TEST(TextureMips, CoverageKeptDownTheMipChain) {
         scaled.swap(b);
         w = nw;
     }
-    EXPECT_FLOAT_EQ(kke::alphaCoverage(plain.data(), w * w, 0.5f), 0.0f);
-    EXPECT_GE(kke::alphaCoverage(scaled.data(), w * w, 0.5f), 0.25f);
+    EXPECT_FLOAT_EQ(kke::alphaCoverage(plain.data(), static_cast<size_t>(w) * w, 0.5f), 0.0f);
+    EXPECT_GE(kke::alphaCoverage(scaled.data(), static_cast<size_t>(w) * w, 0.5f), 0.25f);
 }
 
 TEST(TextureMips, FullyTransparentLevelStaysTransparent) {

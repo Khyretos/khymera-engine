@@ -36,7 +36,7 @@ namespace kke {
 
 class ScriptStore {
 public:
-    static constexpr size_t kMaxValueBytes = 1024 * 1024; // per saved value, encoded
+    static constexpr size_t kMaxValueBytes = size_t{1024} * 1024; // per saved value, encoded
     static constexpr size_t kMaxKeys = 1000;              // what one store.keys() returns, at most
     static constexpr size_t kMaxSaveBytes = SaveSlots::kMaxData; // one saves.write, encoded
 

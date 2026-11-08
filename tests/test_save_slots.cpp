@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include "TestOptional.h"
 
 using namespace kke;
 
@@ -33,7 +34,7 @@ TEST(SaveSlots, WritesReadsAndListsNewestFirst) {
     ASSERT_TRUE(s.slots.write("auto", "second", "Chapter 2", 4000.0));
 
     const std::optional<SaveFile> one = s.slots.read("slot 1", &err);
-    ASSERT_TRUE(one) << err;
+    KKE_ASSERT_HAS_VALUE(one) << err;
     EXPECT_EQ(one->data, std::string("first\0bytes", 11));
     EXPECT_EQ(one->info.title, "The docks");
     EXPECT_EQ(one->info.version, 1u);
@@ -51,7 +52,7 @@ TEST(SaveSlots, WritesReadsAndListsNewestFirst) {
     // Writing a slot again replaces it; removing empties it.
     s.clock += 1000;
     ASSERT_TRUE(s.slots.write("slot 1", "again", "", 0.0));
-    EXPECT_EQ(s.slots.read("slot 1")->data, "again");
+    EXPECT_EQ(kke::test::must(s.slots.read("slot 1")).data, "again");
     EXPECT_EQ(s.slots.list()[0].slot, "slot 1");
     EXPECT_TRUE(s.slots.exists("slot 1"));
     ASSERT_TRUE(s.slots.remove("slot 1"));
@@ -75,8 +76,8 @@ TEST(SaveSlots, RefusesBadNamesTooMuchDataAndTooManySlots) {
     EXPECT_TRUE(s.slots.write("s1", "replacing is fine", "", 0)); // a used slot can still be written
     // A long title is cut, not refused; NaN play time is 0.
     ASSERT_TRUE(s.slots.write("s2", "x", std::string(500, 't'), std::nan("")));
-    EXPECT_EQ(s.slots.read("s2")->info.title.size(), SaveSlots::kMaxTitle);
-    EXPECT_EQ(s.slots.read("s2")->info.playSeconds, 0.0);
+    EXPECT_EQ(kke::test::must(s.slots.read("s2")).info.title.size(), SaveSlots::kMaxTitle);
+    EXPECT_EQ(kke::test::must(s.slots.read("s2")).info.playSeconds, 0.0);
 }
 
 TEST(SaveSlots, FindsEveryDamagedByte) {
@@ -116,17 +117,17 @@ TEST(SaveSlots, CloudHookUploadsAndImportsTheNewer) {
     // The phone takes it into an empty slot ...
     std::string err;
     EXPECT_EQ(phone.slots.importFile(uploaded[0], &err), SaveSlots::Import::Taken) << err;
-    EXPECT_EQ(phone.slots.read("slot 1")->data, "from the pc");
+    EXPECT_EQ(kke::test::must(phone.slots.read("slot 1")).data, "from the pc");
     EXPECT_EQ(phone.slots.list().size(), 1u);
     // ... not again (the same age), not an older one ...
     EXPECT_EQ(phone.slots.importFile(uploaded[0]), SaveSlots::Import::Older);
     phone.clock += 5000;
     ASSERT_TRUE(phone.slots.write("slot 1", "played on the phone", "Phone", 20));
     EXPECT_EQ(phone.slots.importFile(uploaded[0]), SaveSlots::Import::Older);
-    EXPECT_EQ(phone.slots.read("slot 1")->data, "played on the phone");
+    EXPECT_EQ(kke::test::must(phone.slots.read("slot 1")).data, "played on the phone");
     // ... and the pc takes the phone's newer one.
-    EXPECT_EQ(pc.slots.importFile(*phone.slots.fileOf("slot 1")), SaveSlots::Import::Taken);
-    EXPECT_EQ(pc.slots.read("slot 1")->info.title, "Phone");
+    EXPECT_EQ(pc.slots.importFile(kke::test::must(phone.slots.fileOf("slot 1"))), SaveSlots::Import::Taken);
+    EXPECT_EQ(kke::test::must(pc.slots.read("slot 1")).info.title, "Phone");
     // Damaged files and slot headers are refused.
     std::string bad = uploaded[0];
     bad[bad.size() / 2] ^= 1;

@@ -11,8 +11,7 @@
 
 #include <backends/imgui_impl_vulkan.h>
 #include <stb_image.h>
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include <stb_image_write.h>
+#include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
 
 #include <algorithm>
 #include <array>
@@ -365,11 +364,10 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         while (!m_done.empty()) {
             Loaded l = std::move(m_done.front());
             m_done.pop_front();
-            if (!l.error.empty() || (l.rgba.empty() && !l.model)) {
-                renders.push_back(std::move(l)); // reported below, outside the budget
-            } else if (!l.rgba.empty() && int(uploads.size()) < settings.uploadsPerFrame) {
+            const bool failed = !l.error.empty() || (l.rgba.empty() && !l.model); // reported below, outside the budget
+            if (!failed && !l.rgba.empty() && int(uploads.size()) < settings.uploadsPerFrame) {
                 uploads.push_back(std::move(l));
-            } else if (l.model && int(renders.size()) < settings.rendersPerFrame) {
+            } else if (failed || (l.model && int(renders.size()) < settings.rendersPerFrame)) {
                 renders.push_back(std::move(l));
             } else {
                 keep.push_back(std::move(l));

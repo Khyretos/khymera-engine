@@ -188,9 +188,9 @@ void Renderer::ensureMirror() {
         pi.poolSizeCount = 1;
         pi.pPoolSizes = &size;
         VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_mirrorPool));
-        std::array<VkDescriptorSetLayout, 4 * kMaxFramesInFlight> layouts;
+        std::array<VkDescriptorSetLayout, size_t{4} * kMaxFramesInFlight> layouts;
         layouts.fill(m_mirrorSetLayout);
-        std::array<VkDescriptorSet, 4 * kMaxFramesInFlight> sets{};
+        std::array<VkDescriptorSet, size_t{4} * kMaxFramesInFlight> sets{};
         VkDescriptorSetAllocateInfo ai{};
         ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
         ai.descriptorPool = m_mirrorPool;

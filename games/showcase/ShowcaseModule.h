@@ -29,7 +29,12 @@
 #include "kke/modules/ModelModule.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+// RmlUi's Types.h forward-declares Rml::Texture; with no definition in a file
+// that also sees kke::Texture, clang-tidy (bugprone-forward-declaration-namespace)
+// takes it for a misplaced kke::Texture. The definition settles it.
+#include <RmlUi/Core/Texture.h>
 
+#include <cstdint>
 #include <map>
 #include <string>
 #include <memory>
@@ -47,7 +52,7 @@ namespace kke_showcase {
 // blend, jump, crouch), FEMFX breakables you can shoot (glass, stone,
 // wood), and lighting you can change. Grows as systems land.
 // The spawn menu's rows (Spawner.cpp), in order. The two after the last thing are the clean-up rows.
-enum SpawnRowId : int {
+enum SpawnRowId : uint8_t {
     kRowCrate,
     kRowSmallCrate,
     kRowBigBox,

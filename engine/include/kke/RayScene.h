@@ -47,7 +47,7 @@ class RayScene {
 public:
     static constexpr uint32_t kSlots = 2; // one top-level structure per frame in flight (Renderer::kMaxFramesInFlight)
     using Geometry = uint32_t;
-    enum class Mode { Auto, Hardware, Software }; // Auto: software when VulkanDevice::softwareRays()
+    enum class Mode : uint8_t { Auto, Hardware, Software }; // Auto: software when VulkanDevice::softwareRays()
 
     explicit RayScene(VulkanDevice& device, Mode mode = Mode::Auto);
     bool software() const { return m_software != nullptr; }

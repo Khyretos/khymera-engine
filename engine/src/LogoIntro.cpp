@@ -91,7 +91,7 @@ LogoIntro::LogoIntro(Application& app) : m_app(app), m_device(app.device().devic
         m_pieces.push_back(std::move(gpu));
     }
 
-    const VkRenderPass pass = app.renderer().renderPass();
+    const auto pass = app.renderer().renderPass();
     const uint32_t stages = rhi::kVertex | rhi::kFragment;
 
     PipelineConfig backdrop;
@@ -197,7 +197,8 @@ void LogoIntro::buildTitleTexture() {
         stbtt_GetCodepointBox(&info, 'H', &x0, &y0, &x1, &y1);
         const float capHeight = static_cast<float>(y1) * scale;
         const float baseline = static_cast<float>(top) + (static_cast<float>(heights[l]) + capHeight) * 0.5f;
-        float x = static_cast<float>(pad + (width - 2 * pad - widths[l]) / 2);
+        const int left = pad + (width - 2 * pad - widths[l]) / 2; // centred, on a whole pixel
+        float x = static_cast<float>(left);
         for (const char* c = lines[l].text; *c; ++c) {
             int advance = 0, lsb = 0;
             stbtt_GetCodepointHMetrics(&info, *c, &advance, &lsb);

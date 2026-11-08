@@ -7,6 +7,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -59,7 +60,7 @@ public:
     void onEvent(const SDL_Event& event) override;
 
 private:
-    enum class Kind { Spider, Beetle, Dog, Person };
+    enum class Kind : uint8_t { Spider, Beetle, Dog, Person };
     // A shape drawn between (or at) bones.
     struct Part {
         int a = -1, b = -1;      // capsule from a to b; b < 0 = ellipsoid at a

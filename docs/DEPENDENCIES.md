@@ -211,6 +211,7 @@ you build with them.
 | OpenJDK 17 | `openjdk-17-jdk-headless` | GPL-2.0 with the Classpath Exception | Compiles the APK's Java (SDL's activity and `android/java/`); nothing of it ships |
 | bundletool | `google/bundletool` (github.com releases) | Apache-2.0 | `android/build_apk.py --aab/--store` turns the game into a Google Play App Bundle with it, and `android/install_aab.py` installs one on a phone; in `docker/android.Dockerfile`; nothing of it ships |
 | PyYAML | `python3-yaml` | MIT | `android/build_apk.py --benchmark` reads the benchmark suite (benchmarks/suite.yaml) with it; nothing of it ships |
+| clang 18, clang-tidy 18 | `clang-18`, `clang-tidy-18` | Apache-2.0 with LLVM exception | In the Forgejo CI image (`docker/ci.Dockerfile`) only: the nightly `static-analysis` job builds with clang -Werror and runs clang-tidy and the strict warnings with them ([QUALITY.md](QUALITY.md)); nothing of them ships |
 | glslang, SPIRV-Tools | `glslang-tools`, `spirv-tools` | BSD-3-Clause / Apache-2.0 | Compile shaders to SPIR-V |
 | Wine | `wine64` | LGPL-2.1 | Runs Windows tests in the Windows build container |
 | Node.js 22 | `nodejs.org` | MIT | In the Forgejo CI image (`docker/ci.Dockerfile`) only, because Forgejo's actions (checkout, upload-artifact) run on it; nothing of it ships |

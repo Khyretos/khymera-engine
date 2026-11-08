@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <random>
+#include "TestOptional.h"
 
 using namespace kke::net;
 using Kind = TableClient::Change::Kind;
@@ -207,7 +208,7 @@ TEST(SyncedTables, DamagedBytesAreDropped) {
     EXPECT_FALSE(tables_wire::decodeRows({ 1, 0, 0, 0, 9, 0, 0, 0, 0 }).has_value()); // no such op
     EXPECT_FALSE(tables_wire::decodeSubscribe(tables_wire::subscribe(1, std::string(40, 't'), {}), TableLimits{}).has_value());
     const auto ok = tables_wire::decodeSubscribe(tables_wire::subscribe(5, "t", { { "court", "3" } }), TableLimits{});
-    ASSERT_TRUE(ok.has_value());
+    KKE_ASSERT_HAS_VALUE(ok);
     EXPECT_EQ(ok->sub, 5u);
     EXPECT_EQ(ok->filter.size(), 1u);
 }

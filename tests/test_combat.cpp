@@ -1,4 +1,5 @@
 #include "kke/Combat.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 
@@ -190,7 +191,10 @@ TEST(Combat, SweepHitsAHordeSingleHitsOne) {
         w.get(goblins.back()).place({ -0.45f + 0.45f * static_cast<float>(i), 0, -1.1f }, { 0, 0, 1 });
     }
     // A far-off crowd the grid never tests.
-    for (int i = 0; i < 200; ++i) w.get(w.add(1, CombatStats::grunt())).place({ 40.0f + static_cast<float>(i % 20), 0, static_cast<float>(i / 20) }, { 0, 0, 1 });
+    for (int i = 0; i < 200; ++i) {
+        const glm::vec2 at = kke::test::gridAt(i, 20);
+        w.get(w.add(1, CombatStats::grunt())).place({ 40.0f + at.x, 0, at.y }, { 0, 0, 1 });
+    }
 
     AttackDesc heavy = AttackDesc::heavy();
     heavy.height = 0.9f;

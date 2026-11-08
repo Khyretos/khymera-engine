@@ -5,6 +5,7 @@
 #include <box2d/box2d.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <utility>
@@ -177,6 +178,7 @@ bool makeShape(b2BodyId body, const RigidWorld2D::ShapeDef& s, bool character = 
     case RigidWorld2D::ShapeDef::Type::Polygon: {
         if (s.points.size() < 3 || s.points.size() > size_t(B2_MAX_POLYGON_VERTICES)) return false;
         std::vector<b2Vec2> pts;
+        pts.reserve(s.points.size());
         for (const glm::vec2& p : s.points) pts.push_back(v(p + s.offset));
         const b2Hull hull = b2ComputeHull(pts.data(), int(pts.size()));
         if (hull.count < 3) return false;
@@ -216,7 +218,7 @@ int RigidWorld2D::add(const BodyDef& body, const ShapeDef& shape) {
         if (body.id > 0) return 0; // taken
         while (b2Body_IsValid(m->find(id))) ++id;
     }
-    def.userData = reinterpret_cast<void*>(intptr_t(id));
+    def.userData = std::bit_cast<void*>(static_cast<intptr_t>(id)); // the id itself, not an address
     const b2BodyId b = b2CreateBody(m->world, &def);
     if (!makeShape(b, shape)) {
         b2DestroyBody(b);
@@ -526,6 +528,7 @@ void RigidWorld2D::setTiles(std::span<const Tilemap* const> maps) {
     for (const Tilemap* t : maps)
         for (const Tilemap::Shape& sh : t->solidShapes()) {
             std::vector<b2Vec2> pts;
+            pts.reserve(sh.points.size());
             for (const glm::vec2& p : sh.points) pts.push_back(v(p));
             const b2Hull hull = b2ComputeHull(pts.data(), int(pts.size()));
             if (hull.count < 3) continue;
@@ -555,7 +558,7 @@ void RigidWorld2D::syncCharacters(const World2D& characters, float dt) {
             b2BodyDef def = b2DefaultBodyDef();
             def.type = b2_kinematicBody;
             def.position = v(c.position);
-            def.userData = reinterpret_cast<void*>(intptr_t(-c.id));
+            def.userData = std::bit_cast<void*>(static_cast<intptr_t>(-c.id));
             Impl::Character k{ c.id, b2CreateBody(m->world, &def), c.half };
             ShapeDef box;
             box.size = c.half * 2.0f;

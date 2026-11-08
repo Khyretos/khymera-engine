@@ -84,6 +84,7 @@ fs::path writeTreeObj(const fs::path& dir) {
 
 std::vector<std::string> partNames(const kke::ModelData& m) {
     std::vector<std::string> names;
+    names.reserve(m.meshes.size());
     for (const kke::ModelMesh& mesh : m.meshes) names.push_back(mesh.name);
     std::sort(names.begin(), names.end());
     return names;

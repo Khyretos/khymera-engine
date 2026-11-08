@@ -87,7 +87,7 @@ void InputScreen::defineGameActions() {
     def("reload.quick", "Quick reload (drop mag)", "Combat");
     def("ammo.check", "Check ammo", "Combat");
     def("inventory", "Inventory", "Interface");
-    auto add = [&](Binding b) { m.addBinding(b); };
+    auto add = [&](const Binding& b) { m.addBinding(b); };
     add(InputModule::bind("lean.left", InputModule::key(SDL_SCANCODE_Q), Trigger::Hold));
     add(InputModule::bind("lean.right", InputModule::key(SDL_SCANCODE_E), Trigger::Hold));
     add(InputModule::bind("reload", InputModule::key(SDL_SCANCODE_R), Trigger::Tap));

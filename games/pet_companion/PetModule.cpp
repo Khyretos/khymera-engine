@@ -1207,7 +1207,7 @@ std::string PetModule::doing() const {
         case kke::Intent::Kind::Running: return "running with you";
         default: break;
         }
-    const std::string act = m_ai.actionName(kDog);
+    std::string act = m_ai.actionName(kDog); // not const: returned by move
     if (act == "wander") return "sniffing about";
     if (act == "graze") return "off to its food";
     if (act == "drink") return "off to its water";

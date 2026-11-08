@@ -453,7 +453,8 @@ void ClothDemoModule::buildCape() {
 void ClothDemoModule::buildStress() {
     const int side = int(std::ceil(std::sqrt(float(m_stressCount))));
     for (int i = 0; i < m_stressCount; ++i) {
-        const glm::vec3 at((float(i % side) - float(side - 1) * 0.5f) * 2.3f, 0.0f, (float(i / side) - float(side - 1) * 0.5f) * 2.3f);
+        const int column = i % side, row = i / side;
+        const glm::vec3 at((static_cast<float>(column) - static_cast<float>(side - 1) * 0.5f) * 2.3f, 0.0f, (static_cast<float>(row) - static_cast<float>(side - 1) * 0.5f) * 2.3f);
         addSolidSphere(at + glm::vec3(0.0f, 0.4f, 0.0f), 0.4f, glm::vec3(0.5f), 0.5f);
         kke::ClothDesc d;
         d.mesh = kke::clothGrid(at + glm::vec3(0.0f, 1.3f, 0.0f), 1.6f, 1.6f, m_stressRes, m_stressRes, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));

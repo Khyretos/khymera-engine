@@ -7,6 +7,7 @@
 #include <optional>
 #include <cstdint>
 #include <functional>
+#include <stdexcept>
 #include <string>
 
 #if KKE_ENABLE_GPU_PROFILER
@@ -43,6 +44,14 @@ struct QueueFamilyIndices {
     uint32_t computeIndex = 0;
 
     bool isComplete() const { return graphics.has_value() && present.has_value(); }
+    // The graphics and present families. A device is only made on a GPU
+    // with both (isComplete), so these throw only if asked before that.
+    uint32_t graphicsFamily() const { return required(graphics); }
+    uint32_t presentFamily() const { return required(present); }
+    static uint32_t required(const std::optional<uint32_t>& family) {
+        if (!family) throw std::logic_error("a queue family the device was not made with");
+        return *family;
+    }
 };
 
 // Wraps VkInstance + VkPhysicalDevice + VkDevice + VMA allocator.

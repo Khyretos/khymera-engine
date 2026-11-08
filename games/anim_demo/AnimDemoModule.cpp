@@ -128,7 +128,8 @@ void AnimDemoModule::init(kke::Application& app) {
             kke::Light l;
             l.enabled = true;
             l.isDirectional = false;
-            const float u = (static_cast<float>(i % side) + 0.5f) / static_cast<float>(side), v = (static_cast<float>(i / side) + 0.5f) / static_cast<float>(side);
+            const auto column = i % side, row = i / side;
+            const float u = (static_cast<float>(column) + 0.5f) / static_cast<float>(side), v = (static_cast<float>(row) + 0.5f) / static_cast<float>(side);
             l.position = glm::vec3(-8.5f + 17.0f * u, 0.4f, -8.5f + 17.0f * v);
             const float hue = static_cast<float>(i % 7) / 7.0f;
             l.color = glm::clamp(glm::abs(glm::fract(glm::vec3(hue) + glm::vec3(1.0f, 2.0f / 3.0f, 1.0f / 3.0f)) * 6.0f - 3.0f) - 1.0f, 0.0f, 1.0f);
@@ -415,7 +416,7 @@ std::string AnimDemoModule::weightRow(int row) const {
     const std::string& clip = m_set->clipName(on[static_cast<size_t>(row)].second);
     const size_t bar = clip.rfind('|');
     std::snprintf(buf, sizeof(buf), "%3.0f%%  %-20s %s", static_cast<double>(on[static_cast<size_t>(row)].first * 100.0f),
-                  std::string(static_cast<size_t>(on[static_cast<size_t>(row)].first * 20.0f + 0.5f), '|').c_str(),
+                  std::string(static_cast<size_t>(std::lround(on[static_cast<size_t>(row)].first * 20.0f)), '|').c_str(),
                   clip.substr(bar == std::string::npos ? 0 : bar + 1).c_str());
     return buf;
 }

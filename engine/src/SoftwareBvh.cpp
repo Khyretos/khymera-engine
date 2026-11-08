@@ -120,7 +120,7 @@ bool compressedBvhOccluded(const CompressedBvh& bvh, const glm::vec3& o, const g
             }
             const uint32_t slot = (childBit - 24u) ^ (octinv4 & 255u);
             const uint32_t relative = popc(imask & ~(0xFFFFFFFFu << slot));
-            const size_t at = (childBase + relative) * 5u;
+            const size_t at = (static_cast<size_t>(childBase) + relative) * 5u;
             const glm::vec4 n0 = bvh.nodes[at], n1 = bvh.nodes[at + 1], n2 = bvh.nodes[at + 2], n3 = bvh.nodes[at + 3], n4 = bvh.nodes[at + 4];
             const uint32_t e4 = asUint(n0.w);
             ngroup.x = asUint(n1.x);
@@ -213,7 +213,7 @@ RefitBvh buildRefitBvh(const std::vector<glm::vec3>& positions, const std::vecto
     out.nodes.resize(size_t(bvh.usedNodes) * 2);
     for (uint32_t n = 0; n < bvh.usedNodes; ++n) {
         const auto& node = bvh.bvhNode[n];
-        out.nodes[n * 2] = glm::vec4(node.aabbMin.x, node.aabbMin.y, node.aabbMin.z, asFloat(node.leftFirst));
+        out.nodes[static_cast<size_t>(n) * 2] = glm::vec4(node.aabbMin.x, node.aabbMin.y, node.aabbMin.z, asFloat(node.leftFirst));
         out.nodes[n * 2 + 1] = glm::vec4(node.aabbMax.x, node.aabbMax.y, node.aabbMax.z, asFloat(node.triCount));
     }
     out.prims.assign(bvh.primIdx, bvh.primIdx + bvh.idxCount);
@@ -249,12 +249,12 @@ void refitBvh(RefitBvh& bvh, const std::vector<glm::vec3>& positions, const std:
     for (size_t d = bvh.levels.size() - 1; d-- > 0;) {
         for (uint32_t i = bvh.levels[d]; i < bvh.levels[d + 1]; ++i) {
             const uint32_t n = bvh.order[i];
-            const uint32_t leftFirst = asUint(bvh.nodes[n * 2].w), count = asUint(bvh.nodes[n * 2 + 1].w);
+            const uint32_t leftFirst = asUint(bvh.nodes[static_cast<size_t>(n) * 2].w), count = asUint(bvh.nodes[n * 2 + 1].w);
             glm::vec3 lo(1e30f), hi(-1e30f);
             if (count > 0) {
                 for (uint32_t t = 0; t < count; ++t) {
                     const uint32_t tri = bvh.prims[leftFirst + t];
-                    if (indices[tri * 3] == indices[tri * 3 + 1] && indices[tri * 3] == indices[tri * 3 + 2]) continue; // empty
+                    if (indices[static_cast<size_t>(tri) * 3] == indices[tri * 3 + 1] && indices[static_cast<size_t>(tri) * 3] == indices[tri * 3 + 2]) continue; // empty
                     for (int k = 0; k < 3; ++k) {
                         const glm::vec3 p = vertex(tri, k);
                         lo = glm::min(lo, p);
@@ -262,10 +262,10 @@ void refitBvh(RefitBvh& bvh, const std::vector<glm::vec3>& positions, const std:
                     }
                 }
             } else {
-                lo = glm::min(glm::vec3(bvh.nodes[leftFirst * 2]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2]));
+                lo = glm::min(glm::vec3(bvh.nodes[static_cast<size_t>(leftFirst) * 2]), glm::vec3(bvh.nodes[(static_cast<size_t>(leftFirst) + 1) * 2]));
                 hi = glm::max(glm::vec3(bvh.nodes[leftFirst * 2 + 1]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2 + 1]));
             }
-            bvh.nodes[n * 2] = glm::vec4(lo, bvh.nodes[n * 2].w);
+            bvh.nodes[static_cast<size_t>(n) * 2] = glm::vec4(lo, bvh.nodes[static_cast<size_t>(n) * 2].w);
             bvh.nodes[n * 2 + 1] = glm::vec4(hi, bvh.nodes[n * 2 + 1].w);
         }
     }
@@ -283,16 +283,16 @@ bool refitBvhOccluded(const RefitBvh& bvh, const std::vector<glm::vec3>& positio
     uint32_t n = 0;
     if (!hitsBox(o, rd, tMax, glm::vec3(bvh.nodes[0]), glm::vec3(bvh.nodes[1]))) return false;
     for (;;) {
-        const uint32_t leftFirst = asUint(bvh.nodes[n * 2].w), count = asUint(bvh.nodes[n * 2 + 1].w);
+        const uint32_t leftFirst = asUint(bvh.nodes[static_cast<size_t>(n) * 2].w), count = asUint(bvh.nodes[n * 2 + 1].w);
         if (count > 0) {
             for (uint32_t t = 0; t < count; ++t) {
                 const uint32_t tri = bvh.prims[leftFirst + t];
-                const glm::vec3 a = positions[indices[tri * 3]], b = positions[indices[tri * 3 + 1]], c = positions[indices[tri * 3 + 2]];
+                const glm::vec3 a = positions[indices[static_cast<size_t>(tri) * 3]], b = positions[indices[tri * 3 + 1]], c = positions[indices[tri * 3 + 2]];
                 if (hitsTriangle(o, d, tMax, a, b, c)) return true;
             }
         } else {
-            const bool l = hitsBox(o, rd, tMax, glm::vec3(bvh.nodes[leftFirst * 2]), glm::vec3(bvh.nodes[leftFirst * 2 + 1]));
-            const bool r = hitsBox(o, rd, tMax, glm::vec3(bvh.nodes[(leftFirst + 1) * 2]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2 + 1]));
+            const bool l = hitsBox(o, rd, tMax, glm::vec3(bvh.nodes[static_cast<size_t>(leftFirst) * 2]), glm::vec3(bvh.nodes[leftFirst * 2 + 1]));
+            const bool r = hitsBox(o, rd, tMax, glm::vec3(bvh.nodes[(static_cast<size_t>(leftFirst) + 1) * 2]), glm::vec3(bvh.nodes[(leftFirst + 1) * 2 + 1]));
             if (l && r) {
                 if (stackPtr == kStack) return true;
                 stack[stackPtr++] = leftFirst + 1;
@@ -357,7 +357,7 @@ SunGrid buildSunGrid(const std::vector<std::pair<glm::vec3, glm::vec3>>& bounds,
     g.cells.resize(size_t(cellCount) * 2);
     uint32_t total = 0;
     for (uint32_t c = 0; c < cellCount; ++c) {
-        g.cells[c * 2] = total;
+        g.cells[static_cast<size_t>(c) * 2] = total;
         g.cells[c * 2 + 1] = 0;
         total += counts[c];
     }
@@ -367,7 +367,7 @@ SunGrid buildSunGrid(const std::vector<std::pair<glm::vec3, glm::vec3>>& bounds,
         for (int y = r.y0; y <= r.y1; ++y)
             for (int x = r.x0; x <= r.x1; ++x) {
                 const uint32_t c = static_cast<uint32_t>(y) * g.size + static_cast<uint32_t>(x);
-                g.entries[g.cells[c * 2] + g.cells[c * 2 + 1]++] = static_cast<uint32_t>(i);
+                g.entries[g.cells[static_cast<size_t>(c) * 2] + g.cells[c * 2 + 1]++] = static_cast<uint32_t>(i);
             }
     }
     g.everywhereFirst = total;
@@ -381,7 +381,7 @@ void sunGridCandidates(const SunGrid& g, const glm::vec3& p, std::vector<uint32_
     const float x = std::floor((glm::dot(p, g.u) - g.u0) / g.cell), y = std::floor((glm::dot(p, g.v) - g.v0) / g.cell);
     if (x >= 0.0f && y >= 0.0f && x < static_cast<float>(g.size) && y < static_cast<float>(g.size)) {
         const uint32_t c = static_cast<uint32_t>(y) * g.size + static_cast<uint32_t>(x);
-        out.insert(out.end(), g.entries.begin() + g.cells[c * 2], g.entries.begin() + g.cells[c * 2] + g.cells[c * 2 + 1]);
+        out.insert(out.end(), g.entries.begin() + g.cells[static_cast<size_t>(c) * 2], g.entries.begin() + g.cells[static_cast<size_t>(c) * 2] + g.cells[c * 2 + 1]);
     }
     out.insert(out.end(), g.entries.begin() + g.everywhereFirst, g.entries.begin() + g.everywhereFirst + g.everywhereCount);
 }

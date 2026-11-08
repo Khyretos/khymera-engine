@@ -63,8 +63,8 @@ class DemoPanelModule : public Module {
     struct Row;
 
 public:
-    enum class State { Collapsed, Open, Active };
-    enum class Side { Left, Right };
+    enum class State : uint8_t { Collapsed, Open, Active };
+    enum class Side : uint8_t { Left, Right };
 
     // A live value: the pointer to read and write this frame, or null to
     // hide the row (a setting that only exists in one scene).
@@ -166,7 +166,7 @@ public:
 
 private:
     struct Row {
-        enum class Kind { Heading, Text, Note, Separator, SliderF, SliderI, Choice, Toggle, Button } kind = Kind::Text;
+        enum class Kind : uint8_t { Heading, Text, Note, Separator, SliderF, SliderI, Choice, Toggle, Button } kind = Kind::Text;
         std::string label;
         std::function<std::string()> live;
         Ref<float> f;

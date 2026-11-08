@@ -18,6 +18,7 @@
 #include "HordeModule.h"
 
 #include "kke/Application.h"
+#include "kke/Bytes.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/modules/LobbyModule.h"
@@ -359,7 +360,7 @@ void HordeModule::updateNet(float dt) {
         h.spin = s.aux / 32.0f * 360.0f;
         if (s.extra.size() >= 3) {
             if (s.extra[0] != h.weapon && s.extra[0] < m_roster.weapons.size()) equip(h, s.extra[0]);
-            h.moveState = static_cast<int8_t>(s.extra[1]);
+            h.moveState = kke::int8Value(s.extra[1]); // 255: no move
             h.netProgress = static_cast<float>(s.extra[2]) / 255.0f;
         }
     }
@@ -564,7 +565,7 @@ void HordeModule::onNetEvent(const kke::net::GameEventMsg& e) {
             f->netPos = n.position;
             f->netYaw = n.yaw;
             f->netState = n.state;
-            f->netMove = n.move;
+            f->netMove = kke::int8Value(n.move);
             f->netComboHit = n.comboHit;
             f->health = n.health;
             if (n.dead && !f->dead) {

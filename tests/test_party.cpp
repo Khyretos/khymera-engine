@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include "TestOptional.h"
 
 using namespace party;
 
@@ -172,7 +173,7 @@ TEST(PartyNet, RoundWithEverySeatFitsOneEventAndRoundTrips) {
     const std::vector<uint8_t> bytes = netparty::encode(r);
     EXPECT_LE(bytes.size(), kke::net::kMaxEventBytes);
     const auto back = netparty::decodeRound(bytes);
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->round, 42u);
     EXPECT_EQ(back->index, 3);
     EXPECT_EQ(back->rounds, 8);
@@ -187,18 +188,18 @@ TEST(PartyNet, RoundWithEverySeatFitsOneEventAndRoundTrips) {
 
 TEST(PartyNet, EventsAndPosesRoundTrip) {
     const auto phase = netparty::decodePhase(netparty::encode(netparty::Phase{ 9, 4 }));
-    ASSERT_TRUE(phase.has_value());
+    KKE_ASSERT_HAS_VALUE(phase);
     EXPECT_EQ(phase->round, 9u);
     EXPECT_EQ(phase->phase, 4);
 
     const auto result = netparty::decodeResult(netparty::encode(netparty::Result{ 9, 3, netparty::kResultOut, 5 }));
-    ASSERT_TRUE(result.has_value());
+    KKE_ASSERT_HAS_VALUE(result);
     EXPECT_EQ(result->player, 3);
     EXPECT_EQ(result->kind, netparty::kResultOut);
     EXPECT_EQ(result->order, 5);
 
     const auto game = netparty::decodeGame(netparty::encode(netparty::Game{ 9, 1, -3, 123456 }));
-    ASSERT_TRUE(game.has_value());
+    KKE_ASSERT_HAS_VALUE(game);
     EXPECT_EQ(game->a, -3);
     EXPECT_EQ(game->b, 123456);
 
@@ -224,7 +225,7 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
     v.secondsLeft = 9;
     v.winner = 2;
     const auto vote = netparty::decodeVote(netparty::encode(v));
-    ASSERT_TRUE(vote.has_value());
+    KKE_ASSERT_HAS_VALUE(vote);
     EXPECT_EQ(vote->games, v.games);
     ASSERT_EQ(vote->ballots.size(), 3u);
     EXPECT_EQ(vote->ballots[1].player, 4);
@@ -233,12 +234,12 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
     EXPECT_EQ(vote->secondsLeft, 9);
     EXPECT_EQ(vote->winner, 2);
     const auto ballot = netparty::decodeBallot(netparty::encode(netparty::Ballot{ 3, 5, 1 }));
-    ASSERT_TRUE(ballot.has_value());
+    KKE_ASSERT_HAS_VALUE(ballot);
     EXPECT_EQ(ballot->player, 5);
     EXPECT_EQ(ballot->choice, 1);
     // A push on another machine's bean: the velocity to 1 cm/s, clamped.
     const auto knock = netparty::decodeKnock(netparty::encode(netparty::Knock{ 7, 2, glm::vec3(5.5f, 1.8f, -99.0f), 0.35f }));
-    ASSERT_TRUE(knock.has_value());
+    KKE_ASSERT_HAS_VALUE(knock);
     EXPECT_EQ(knock->round, 7u);
     EXPECT_EQ(knock->player, 2);
     EXPECT_NEAR(knock->velocity.x, 5.5f, 0.011f);

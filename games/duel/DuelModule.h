@@ -14,7 +14,9 @@
 #include "kke/modules/ModelModule.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -157,7 +159,7 @@ private:
     Fighter m_fighters[2];
     std::unique_ptr<kke::DynamicMeshRenderer> m_arena, m_block;
 
-    enum class Phase { Intro, Fight, RoundOver, MatchOver };
+    enum class Phase : uint8_t { Intro, Fight, RoundOver, MatchOver };
     Phase m_phase = Phase::Intro;
     float m_phaseTime = 0.0f;
     int m_round = 1;

@@ -188,7 +188,7 @@ void InputMap::update(const InputState& state, double now) {
         }
         const double duration = now - r.downAt;
         switch (b.trigger) {
-        case Trigger::Continuous: heldOut[i] = down; fired[i] = rising; break;
+        case Trigger::Continuous:
         case Trigger::Press: heldOut[i] = down; fired[i] = rising; break;
         case Trigger::Release: fired[i] = falling; heldOut[i] = fired[i]; break;
         case Trigger::Hold:

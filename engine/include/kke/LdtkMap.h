@@ -66,7 +66,7 @@ struct LdtkEntity {
 };
 
 struct LdtkLayer {
-    enum class Kind { IntGrid, Entities, Tiles, AutoLayer };
+    enum class Kind : uint8_t { IntGrid, Entities, Tiles, AutoLayer };
     Kind kind = Kind::Tiles;
     std::string identifier;
     int columns = 0, rows = 0, gridSize = 16;

@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
+
 namespace kke {
 
 struct ColorGrade;
@@ -14,7 +16,7 @@ struct ColorGrade;
 // ACES gives more contrast (the "movie" look); Reinhard is the engine's
 // original curve. None passes finished display colours through (the logo
 // intro). See docs/RENDERING_PRINCIPLES.md §7.
-enum class ToneMapper : int { AgX = 0, ACES = 1, Reinhard = 2, None = 3 };
+enum class ToneMapper : uint8_t { AgX = 0, ACES = 1, Reinhard = 2, None = 3 };
 
 // The tone-map pass's push constants (shaders/tonemap_post.frag), 64 bytes.
 struct PostParams {

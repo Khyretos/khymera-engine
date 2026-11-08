@@ -77,7 +77,7 @@ Pose panelPose(const PanelFollow& follow, float distance);
 
 // Hand tracking (XR_EXT_hand_tracking): the 26 joints of a hand, in
 // OpenXR's order. Tips are the fingertips; Palm is the palm's centre.
-enum class HandJoint : int {
+enum class HandJoint : uint8_t {
     Palm, Wrist,
     ThumbMetacarpal, ThumbProximal, ThumbDistal, ThumbTip,
     IndexMetacarpal, IndexProximal, IndexIntermediate, IndexDistal, IndexTip,

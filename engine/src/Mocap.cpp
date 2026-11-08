@@ -20,7 +20,7 @@ namespace kke {
 namespace {
 
 constexpr float kDegToRad = 0.01745329252f;
-constexpr size_t kMaxValues = 16u * 1024u * 1024u; // numbers in one file's motion: 64 MB of floats
+constexpr size_t kMaxValues = size_t{16} * 1024u * 1024u; // numbers in one file's motion: 64 MB of floats
 
 // Words, braces and colons, with line numbers for the error messages.
 struct Lexer {

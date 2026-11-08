@@ -23,6 +23,7 @@
 #include "kke/DataFile.h"
 #include "kke/InputDevices.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 
@@ -189,7 +190,7 @@ void RacingModule::startWheelSetup() {
 
 void RacingModule::updateWheelSetup(float dt) {
     if (m_wheelStep < 0) {
-        if (m_wheelDone > 0.0f && (m_wheelDone -= dt) <= 0.0f) m_wheelPrompt.clear();
+        if (m_wheelDone > 0.0f && kke::tickDown(m_wheelDone, dt)) m_wheelPrompt.clear();
         return;
     }
     kke::InputDevices& devices = m_input->devices();

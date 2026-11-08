@@ -1,5 +1,7 @@
 #include "kke/TiledMap.h"
 
+#include "kke/Concat.h"
+
 #include <nlohmann/json.hpp>
 #include <stb_image.h> // its zlib decoder (stbi_zlib_decode_*), for compressed tile layers
 
@@ -524,7 +526,7 @@ bool xmlLayers(const XmlNode& parent, const Inherit& in, const std::filesystem::
                     return true;
                 }
                 if (!decodeGids(d.text, encoding, compression, count, gids, error)) {
-                    error = "layer '" + l.name + "': " + error;
+                    error = concat("layer '", l.name, "': ", error);
                     return false;
                 }
                 return true;
@@ -596,7 +598,7 @@ bool loadTmx(const std::string& text, const std::filesystem::path& file, const T
                 return false;
             }
             if (!XmlReader(*body).document(tsx, error)) {
-                error = "tileset '" + *src + "': " + error;
+                error = concat("tileset '", *src, "': ", error);
                 return false;
             }
             if (!xmlTileset(tsx, path, ts, error)) return false;
@@ -839,7 +841,7 @@ bool loadTmj(const std::string& text, const std::filesystem::path& file, const T
                 if (path.extension() == ".tsx" || path.extension() == ".xml") {
                     XmlNode tsx;
                     if (!XmlReader(*body).document(tsx, error) || !xmlTileset(tsx, path, set, error)) {
-                        error = "tileset '" + src + "': " + error;
+                        error = concat("tileset '", src, "': ", error);
                         return false;
                     }
                 } else {

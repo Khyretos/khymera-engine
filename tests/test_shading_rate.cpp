@@ -100,7 +100,7 @@ TEST(ShadingRate, EachViewHasItsOwnFovea) {
 
 TEST(ShadingRate, AdaptiveKeepsDetailAndCoarsensFlatTiles) {
     const uint32_t n = 8;
-    std::vector<float> flat(n * n), stripes(n * n), ramp(n * n), rows(n * n);
+    std::vector<float> flat(static_cast<size_t>(n) * n), stripes(static_cast<size_t>(n) * n), ramp(static_cast<size_t>(n) * n), rows(static_cast<size_t>(n) * n);
     for (uint32_t y = 0; y < n; ++y)
         for (uint32_t x = 0; x < n; ++x) {
             flat[y * n + x] = perceivedLuma(glm::vec3(0.4f));

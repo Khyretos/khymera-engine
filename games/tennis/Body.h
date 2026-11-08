@@ -13,6 +13,7 @@
 #include "Swing.h"
 
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <map>
 
 #include <memory>
@@ -135,7 +136,7 @@ public:
     Body(const Body&) = delete;
     Body& operator=(const Body&) = delete;
 
-    enum class Mood { Play, Stand, Sit, Cheer, Groan };
+    enum class Mood : uint8_t { Play, Stand, Sit, Cheer, Groan };
     // feet: world; yaw: the way the body faces (sin, 0, cos); velocity:
     // world, for the legs; facingNet: while playing, the feet shuffle
     // sideways instead of turning.

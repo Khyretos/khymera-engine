@@ -1,6 +1,7 @@
 #include "kke/modules/SoundVisualizerModule.h"
 
 #include "kke/Application.h"
+#include "kke/Concat.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
@@ -272,7 +273,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             Rml::Element* e = pooled(m_bars, bars++, "bar");
             e->SetClass("first", first);
             e->SetClass("last", last);
-            e->SetProperty("border-radius", first && last ? round : first ? round + " 0 0 " + round : last ? "0 " + round + " " + round + " 0" : "0");
+            e->SetProperty("border-radius", first && last ? round : first ? concat(round, " 0 0 ", round) : last ? concat("0 ", round, " ", round, " 0") : "0");
             e->SetProperty("display", "block");
             e->SetProperty("left", pxValue(mid.x - len * 0.5f));
             e->SetProperty("top", pxValue(mid.y - w * 0.5f));
@@ -328,7 +329,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
     // Sounds with no place (UI, music): captioned at the bottom, newest lowest.
     std::string bottom;
     if (settings.captions)
-        for (const std::string& t : captions) bottom = "[" + escapeRmlText(t) + "]" + (bottom.empty() ? "" : "<br/>") + bottom;
+        for (const std::string& t : captions) bottom = concat("[", escapeRmlText(t), "]", bottom.empty() ? "" : "<br/>", bottom);
     if (bottom != m_bottomShown) {
         m_bottomEl->SetInnerRML(bottom);
         m_bottomShown = bottom;

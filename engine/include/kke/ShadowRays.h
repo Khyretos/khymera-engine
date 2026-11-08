@@ -16,7 +16,7 @@ namespace kke {
 // The rays are cast after the frame from its depth and read by the next
 // frame's lit shaders (as GI and reflections are), reprojected; where the
 // reprojection fails the shadow map answers.
-enum class ShadowRays { Off, Kke, Classic };
+enum class ShadowRays : uint8_t { Off, Kke, Classic };
 // "off", "kke", "classic"; anything else gives `fallback`. "kke_software"
 // and "classic_software" are KKE and classic through the compute BVH tracer
 // (ENG-F86) even on a GPU with ray query, to compare the two:

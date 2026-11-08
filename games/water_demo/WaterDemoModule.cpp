@@ -36,7 +36,7 @@ constexpr float kStroke = 0.8f;      // seconds a wave's push takes
 
 float rand01(uint32_t& s) {
     s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-    return (s >> 8) * (1.0f / 16777216.0f);
+    return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
 void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color) {

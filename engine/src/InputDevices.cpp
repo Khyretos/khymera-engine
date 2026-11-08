@@ -777,13 +777,13 @@ bool InputDevices::deviceMatches(const Device& d, const InputSource& s, const st
 float InputDevices::deviceValue(const Device& d, const InputSource& s) const {
     const int c = s.code;
     switch (s.kind) {
-    case SourceKind::Key: return c >= 0 && c < static_cast<int>(d.keys.size()) ? d.keys[static_cast<size_t>(c)] : 0.0f;
-    case SourceKind::MouseButton: return c >= 0 && c < static_cast<int>(d.mouseButtons.size()) ? d.mouseButtons[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::Key: return c >= 0 && c < static_cast<int>(d.keys.size()) ? static_cast<float>(d.keys[static_cast<size_t>(c)]) : 0.0f;
+    case SourceKind::MouseButton: return c >= 0 && c < static_cast<int>(d.mouseButtons.size()) ? static_cast<float>(d.mouseButtons[static_cast<size_t>(c)]) : 0.0f;
     case SourceKind::MouseWheel: return c == 0 ? d.wheel.y : d.wheel.x;
     case SourceKind::MouseMotion: return c == 0 ? d.motion.x : d.motion.y;
-    case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? d.padButtons[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? static_cast<float>(d.padButtons[static_cast<size_t>(c)]) : 0.0f;
     case SourceKind::GamepadAxis: return c >= 0 && c < SDL_GAMEPAD_AXIS_COUNT ? d.padAxes[static_cast<size_t>(c)] : 0.0f;
-    case SourceKind::JoyButton: return c >= 0 && c < static_cast<int>(d.buttons.size()) ? d.buttons[static_cast<size_t>(c)] : 0.0f;
+    case SourceKind::JoyButton: return c >= 0 && c < static_cast<int>(d.buttons.size()) ? static_cast<float>(d.buttons[static_cast<size_t>(c)]) : 0.0f;
     case SourceKind::JoyAxis: return c >= 0 && c < static_cast<int>(d.axes.size()) ? d.axes[static_cast<size_t>(c)] : 0.0f;
     case SourceKind::JoyHat: {
         const int hat = c / 4, dir = c % 4;
@@ -943,8 +943,7 @@ void InputDevices::captureTick() {
         // SDL doesn't map (extra paddles), i.e. when no standard input moved.
         if (!d.gamepad || !padActive) {
             for (int b = 0; b < d.numButtons; ++b)
-                if (d.buttons[static_cast<size_t>(b)] && !d.gamepad) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
-                else if (d.buttons[static_cast<size_t>(b)] && d.gamepad && !padActive) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
+                if (d.buttons[static_cast<size_t>(b)]) now.push_back({ SourceKind::JoyButton, d.ref, b, 0 });
             if (!d.gamepad)
                 for (int a = 0; a < d.numAxes; ++a) {
                     const float delta = d.axes[static_cast<size_t>(a)] - (a < static_cast<int>(rest.size()) ? rest[static_cast<size_t>(a)] : 0.0f);

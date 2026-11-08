@@ -1,52 +1,32 @@
 # clang-tidy checks for the engine's own code (docs/QUALITY.md "Static analysis").
-# Bug finders only: every check here points at code that is wrong or slow,
-# not at style. Third-party code (external/, _deps/) is never checked.
+# Bug finders and slow code, no style rules. Third-party code (external/,
+# _deps/) is never checked; every engine, game, tool and test source is,
+# with the headers next to it.
 #
-# Left out after the first full run (2026-11-08, 386 files, every finding read):
-#   misplaced-widening-cast (64): image and grid indices of small ints, and
-#     size_t(i + 1) where i is a size_t already; none can overflow.
-#   incorrect-roundings (16): (x + 0.5) on values clamped to 0 and up,
-#     where it rounds right.
-#   inefficient-string-concatenation (48): error messages and file names,
-#     built once.
-#   inefficient-vector-operation (40): short lists built once (names,
-#     ids, a polygon's points), never per frame.
-#   misc-misplaced-const (45): `const VkImage x` is the const handle we mean.
-# The rest of the first run was fixed, or marked NOLINT with the reason.
+# Every finding is an error: the count stays at 0 (Kees, 2026-11-08: no
+# warning left in, none ignored). The static-analysis CI job runs this
+# nightly. When a check flags code that is right, rewrite the code so it
+# says so (a cast, a named constant, an explicit check) rather than a
+# NOLINT; there are none in the engine.
+#
+# One check is off: bugprone-easily-swappable-parameters flags every
+# function with two parameters of one type, (x, y) and (width, height)
+# included; Kees chose to leave it out (2026-11-08).
 Checks: >
   -*,
   bugprone-*,
   -bugprone-easily-swappable-parameters,
-  -bugprone-narrowing-conversions,
-  -bugprone-implicit-widening-of-multiplication-result,
-  -bugprone-branch-clone,
-  -bugprone-exception-escape,
-  -bugprone-switch-missing-default-case,
-  -bugprone-unchecked-optional-access,
-  -bugprone-integer-division,
-  -bugprone-reserved-identifier,
-  -bugprone-signed-char-misuse,
-  -bugprone-macro-parentheses,
-  -bugprone-assignment-in-if-condition,
-  -bugprone-empty-catch,
-  -bugprone-multi-level-implicit-pointer-conversion,
-  -bugprone-misplaced-widening-cast,
-  -bugprone-incorrect-roundings,
   clang-analyzer-core.*,
   clang-analyzer-cplusplus.*,
   clang-analyzer-deadcode.DeadStores,
   clang-analyzer-unix.Malloc,
   clang-analyzer-unix.MismatchedDeallocator,
   performance-*,
-  -performance-enum-size,
-  -performance-avoid-endl,
-  -performance-no-int-to-ptr,
-  -performance-inefficient-string-concatenation,
-  -performance-inefficient-vector-operation,
   misc-redundant-expression,
   misc-unused-using-decls,
   misc-throw-by-value-catch-by-reference,
-  misc-definitions-in-headers
-WarningsAsErrors: ''
-HeaderFilterRegex: '.*/kk-engine/engine/(include|src)/.*|.*/engine/engine/(include|src)/.*'
+  misc-definitions-in-headers,
+  misc-misplaced-const
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(kk-engine[^/]*|engine)/(engine/(include|src)|games|tests|tools|benchmarks)/.*'
 FormatStyle: none

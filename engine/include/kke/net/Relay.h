@@ -242,7 +242,7 @@ private:
 
 class RelayJoin {
 public:
-    enum class State { Idle, LookingUp, Punching, Direct, Relayed, Failed };
+    enum class State : uint8_t { Idle, LookingUp, Punching, Direct, Relayed, Failed };
 
     explicit RelayJoin(RawSocket& socket) : m_socket(socket) {}
     bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr);

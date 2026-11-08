@@ -227,6 +227,7 @@ void RacingModule::updateHud(float) {
 
     // The running order: the top eight, and every player below that.
     std::vector<const Car*> order;
+    order.reserve(m_cars.size());
     for (const Car& c : m_cars) order.push_back(&c);
     std::sort(order.begin(), order.end(), [](const Car* a, const Car* b) { return a->place < b->place; });
     std::vector<StandingHud> standings;

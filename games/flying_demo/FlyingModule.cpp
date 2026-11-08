@@ -844,7 +844,7 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
                                             : m_mode == Mode::Stunts   ? std::to_string(score(p)) + " points"
                                             : m_mode == Mode::Dogfight ? std::to_string(p.remote ? p.net.kills : p.kills) + " kills, " +
                                                                              std::to_string(p.remote ? p.net.deaths : p.deaths) + " deaths, health " +
-                                                                             std::to_string(static_cast<int>(p.remote ? p.net.health : p.health))
+                                                                             std::to_string(static_cast<int>(p.remote ? static_cast<float>(p.net.health) : p.health))
                                                                        : std::string(p.plane.onGround ? "on the ground" : "flying"));
             }
         }

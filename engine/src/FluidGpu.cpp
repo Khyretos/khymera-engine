@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <string>
 
 namespace kke {
@@ -173,12 +174,12 @@ std::shared_ptr<FluidGpu> FluidGpu::create(VulkanDevice& device) {
     const std::string mode = e ? e : "";
     if (mode == "0" || mode == "off") return nullptr;
     auto impl = std::make_unique<Impl>(device);
-    if (device.computeQueue() != VK_NULL_HANDLE) {
+    if (const std::optional<uint32_t> compute = device.queueFamilies().compute; compute && device.computeQueue() != VK_NULL_HANDLE) {
         impl->queue = device.computeQueue();
-        impl->family = *device.queueFamilies().compute;
+        impl->family = *compute;
     } else if (mode == "shared") {
         impl->queue = device.graphicsQueue();
-        impl->family = *device.queueFamilies().graphics;
+        impl->family = device.queueFamilies().graphicsFamily();
     } else {
         log::get("FluidGpu")->info("no compute queue of its own on this GPU: the liquid's neighbours are found on the CPU (KKE_FLUID_GPU=shared to try the graphics queue)");
         return nullptr;

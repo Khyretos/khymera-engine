@@ -33,14 +33,14 @@ class CommandList;
 }
 
 // Which GPU API the game draws with: Vulkan, desktop GL 3.3 core or GLES 3.0.
-enum class GpuBackend { Vulkan, Gl, Gles };
+enum class GpuBackend : uint8_t { Vulkan, Gl, Gles };
 const char* gpuBackendName(GpuBackend backend); // "Vulkan", "OpenGL", "OpenGL ES"
 
 // What to start with (docs/plans/rhi.md R4). The player's choice is
 // settings.json's graphics.renderer; KKE_RENDERER (development builds) wins
 // over it: "auto" (Vulkan where it starts, else GL, else GLES), "vulkan",
 // "gl" or "gles". Anything else is auto.
-enum class GpuChoice { Auto, Vulkan, Gl, Gles };
+enum class GpuChoice : uint8_t { Auto, Vulkan, Gl, Gles };
 GpuChoice gpuChoiceFromName(const std::string& name);
 const char* gpuChoiceName(GpuChoice choice); // "auto", "vulkan", "gl", "gles"
 struct GpuStart {

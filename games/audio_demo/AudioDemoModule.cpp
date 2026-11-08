@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/ImpactSynth.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
@@ -108,7 +109,7 @@ void AudioDemoModule::box(const glm::vec3& min, const glm::vec3& max, uint32_t m
     if (visible) m_models->spawn(cubeModel(material), glm::scale(glm::translate(glm::mat4(1.0f), centre), size));
 }
 
-void AudioDemoModule::room(const glm::vec3& c, const glm::vec3& inner, float t, uint32_t material, std::vector<Door> doors, bool ceiling) {
+void AudioDemoModule::room(const glm::vec3& c, const glm::vec3& inner, float t, uint32_t material, const std::vector<Door>& doors, bool ceiling) {
     const glm::vec3 h = inner * 0.5f;
     // One wall per side, cut around its doors: pieces between the doors,
     // and a lintel over each.
@@ -466,7 +467,7 @@ void AudioDemoModule::update(const kke::UpdateContext& ctx) {
     m_time += ctx.dt;
     tickStation(ctx.dt);
     measure();
-    if (m_tour && (m_tourLeft -= ctx.dt) <= 0.0f) {
+    if (m_tour && kke::tickDown(m_tourLeft, ctx.dt)) {
         if (m_current + 1 < int(m_stations.size())) {
             enter(m_current + 1);
         } else {
@@ -527,6 +528,7 @@ void AudioDemoModule::buildPanel() {
     s.hint("{audio.prev} {audio.next} station  {audio.again} again  left-drag turns your head, the wheel zooms",
            "{audio.prev} {audio.next} station  {audio.again} again  {camera.orbit} turn your head  {camera.zoom} zoom");
     std::vector<std::string> titles;
+    titles.reserve(m_stations.size());
     for (const Station& st : m_stations) titles.push_back(st.title);
     m_stationIndex = std::max(m_current, 0);
     s.choice("Station", &m_stationIndex, titles, [this] { enter(m_stationIndex); });

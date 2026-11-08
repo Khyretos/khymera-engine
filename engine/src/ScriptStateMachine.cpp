@@ -2,6 +2,7 @@
 #include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
+#include "kke/Concat.h"
 
 #include <lua.h>
 
@@ -53,7 +54,7 @@ bool takeStateFunctions(json& states, std::map<std::string, std::map<std::string
         for (const char* kind : { "enter", "exit", "update" }) {
             if (!s.contains(kind)) continue;
             if (!isFunctionName(s[kind])) {
-                error = where + "[" + std::to_string(k + 1) + "] '" + name + "': " + kind + " is a function";
+                error = kke::concat(where, "[", std::to_string(k + 1), "] '", name, "': ", kind, " is a function");
                 return false;
             }
             out[name][kind] = s[kind].get<std::string>();

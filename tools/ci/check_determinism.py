@@ -60,7 +60,7 @@ INFRASTRUCTURE = {
     "engine/src/InputDevices.cpp": "input timestamps from the operating system",
     "engine/src/modules/InputModule.cpp": "input timestamps from the operating system",
     "engine/include/kke/modules/InputModule.h": "input timestamps",
-    "engine/src/baked/": "generated code",
+    "engine/generated/baked/": "generated code",
     "engine/src/platform/": "secure random bytes for keys and tokens, from the operating system",
 }
 

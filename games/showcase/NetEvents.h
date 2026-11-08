@@ -14,14 +14,13 @@
 
 namespace kke_showcase::netev {
 
-enum EventKind : uint16_t {
-    kEventShoot = 1,    // anyone: a ball from the camera (the host relays it)
-    kEventPush = 2,     // client -> host: push a level crate
-    kEventReset = 3,    // client -> host: the level's crates back
-    kEventSpawnRow = 4, // client -> host: a spawn menu row (made at the client's spot), or "clear"
-    kEventCarry = 5,    // client -> host: picked up / put down a replicated body
-    kEventThrow = 6,    // client -> host: threw what it carried
-};
+// Game event kinds (a uint16_t on the wire, NetModule::sendEvent).
+constexpr uint16_t kEventShoot = 1;    // anyone: a ball from the camera (the host relays it)
+constexpr uint16_t kEventPush = 2;     // client -> host: push a level crate
+constexpr uint16_t kEventReset = 3;    // client -> host: the level's crates back
+constexpr uint16_t kEventSpawnRow = 4; // client -> host: a spawn menu row (made at the client's spot), or "clear"
+constexpr uint16_t kEventCarry = 5;    // client -> host: picked up / put down a replicated body
+constexpr uint16_t kEventThrow = 6;    // client -> host: threw what it carried
 // Spawned-object kind (NetModule::spawn): a spawn menu prop. Script
 // spawns use 0x4Cxx (kke/net/ScriptSpawns.h).
 constexpr uint16_t kSpawnProp = 0x5301;

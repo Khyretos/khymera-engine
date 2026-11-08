@@ -225,7 +225,7 @@ public:
     // FSR 1), FSR 3.1 or FSR 2 (temporal, AMD FidelityFX), FSR 1-style
     // (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in
     // stops: 0 the most, 2 none (0.2 default).
-    enum class Upscaler { Bilinear, Fsr1, Fsr2, Auto, Fsr3 };
+    enum class Upscaler : uint8_t { Bilinear, Fsr1, Fsr2, Auto, Fsr3 };
     void setUpscaler(Upscaler u, float sharpness) {
         m_upscaler = u;
         m_upscaleSharpness = sharpness;
@@ -305,7 +305,7 @@ public:
     // offscreen views of the scene (thumbnails). Caller destroys it.
     // `kind`: Split keeps the colour and depth (stored) for a Resume pass,
     // which loads them instead of clearing.
-    enum class PassKind { Whole, Split, Resume };
+    enum class PassKind : uint8_t { Whole, Split, Resume };
     VkRenderPass createSceneCompatiblePass(VkImageLayout colorFinalLayout, PassKind kind = PassKind::Whole);
     VkExtent2D extent() const { return m_swapChain->extent(); }
     bool hasStencil() const { return m_swapChain->hasStencil(); }

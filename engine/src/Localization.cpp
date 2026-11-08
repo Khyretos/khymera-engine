@@ -1,6 +1,7 @@
 #include "kke/Localization.h"
 
 #include "kke/Bidi.h"
+#include "kke/Concat.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -370,8 +371,7 @@ bool Localization::setLanguage(const std::string& requested) {
     {
         std::lock_guard lock(m_mutex);
         std::string chosen;
-        if (code == "pseudo") chosen = code;
-        else if (m_tables.count(code)) chosen = code;
+        if (code == "pseudo" || m_tables.count(code)) chosen = code;
         else if (m_tables.count(baseCode(code))) chosen = baseCode(code);
         else return false;
         changed = chosen != m_language;
@@ -397,6 +397,7 @@ bool Localization::rtl() const {
 std::vector<Localization::Language> Localization::languages() const {
     std::lock_guard lock(m_mutex);
     std::vector<Language> out;
+    out.reserve(m_tables.size());
     for (const auto& [code, t] : m_tables) out.push_back(t.info);
     return out;
 }
@@ -417,7 +418,7 @@ std::vector<std::string> Localization::systemLanguages() {
             if (locales[i]->country && *locales[i]->country) code += std::string("-") + locales[i]->country;
             out.push_back(normalize(code));
         }
-        SDL_free(locales);
+        SDL_free(reinterpret_cast<void*>(locales));
     }
     if (out.empty()) {
         for (const char* var : { "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" }) {
@@ -699,9 +700,9 @@ std::vector<std::string> Localization::placeholderProblems(const std::string& co
         want.erase("n");
         got.erase("n");
         for (const std::string& p : want)
-            if (!got.count(p)) out.push_back(key + ": lost {" + p + "}");
+            if (!got.count(p)) out.push_back(concat(key, ": lost {", p, "}"));
         for (const std::string& p : got)
-            if (!want.count(p)) out.push_back(key + ": invented {" + p + "}");
+            if (!want.count(p)) out.push_back(concat(key, ": invented {", p, "}"));
     }
     return out;
 }

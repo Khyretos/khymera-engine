@@ -12,6 +12,8 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
+#include "TestOptional.h"
 
 namespace {
 
@@ -66,8 +68,8 @@ const char* kLevel1 = R"({ "identifier": "Level_1", "iid": "l1", "worldX": 64, "
        "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0, "__tilesetDefUid": null, "visible": true, "layerDefUid": 1,
        "intGridCsv": [ 0, 0, 1, 1 ], "autoLayerTiles": [], "gridTiles": [], "entityInstances": [] } ] })";
 
-kke::TiledReader memoryReader(std::map<std::string, std::string> files) {
-    return [files](const std::filesystem::path& p) -> std::optional<std::string> {
+kke::TiledReader memoryReader(std::map<std::string, std::string> byPath) {
+    return [files = std::move(byPath)](const std::filesystem::path& p) -> std::optional<std::string> {
         const auto it = files.find(p.lexically_normal().generic_string());
         if (it == files.end()) return std::nullopt;
         return it->second;
@@ -103,7 +105,7 @@ TEST(LdtkMap, ReadsLevelsLayersTilesEntitiesAndExternalLevels) {
     EXPECT_EQ(player.tileId, 5); // (16, 16) in a 4-wide sheet of 16-pixel tiles
     EXPECT_EQ(player.fields.at("hp").number, 3.0);
     EXPECT_TRUE(player.fields.at("boss").flag);
-    EXPECT_EQ(*player.fields.at("target").point, glm::ivec2(3, 0));
+    EXPECT_EQ(kke::test::must(player.fields.at("target").point), glm::ivec2(3, 0));
     EXPECT_EQ(player.fields.at("friends").items.size(), 2u);
     EXPECT_EQ(player.fields.at("door").text, "door-1");
     EXPECT_TRUE(player.fields.at("key").null);

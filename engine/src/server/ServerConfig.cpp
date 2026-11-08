@@ -1,5 +1,6 @@
 #include "kke/server/ServerConfig.h"
 
+#include "kke/Concat.h"
 #include "kke/DataFile.h"
 #include "kke/TestHarness.h"
 #include "kke/server/Leaderboard.h"
@@ -326,7 +327,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--game") { if (value(v)) game = v; }
         else if (a == "--port" || a == "--directory-port" || a == "--relay-port") {
             uint16_t& target = a == "--port" ? port : a == "--directory-port" ? directoryPort : relayPort;
-            if (value(v) && !parsePort(v, target)) errors.push_back(a + " " + v + ": expected a port, 1 to 65535");
+            if (value(v) && !parsePort(v, target)) errors.push_back(concat(a, " ", v, ": expected a port, 1 to 65535"));
         } else if (a == "--max-players") {
             uint16_t n = 0;
             if (value(v)) {
@@ -356,7 +357,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
                 uint16_t n = 0;
                 const bool parsed = parsePort(v, n) || (count && v == "0");
                 if (parsed && (count ? n <= 1000 : n >= 1 && n <= 10080)) (count ? backups : backupMinutes) = n;
-                else errors.push_back(a + " " + v + (count ? ": expected 0 to 1000" : ": expected 1 to 10080 (a week)"));
+                else errors.push_back(concat(a, " ", v, (count ? ": expected 0 to 1000" : ": expected 1 to 10080 (a week)")));
             }
         }
         else if (a == "--public") isPublic = true;
@@ -380,7 +381,7 @@ bool ServerConfig::validate(std::vector<std::string>& errors) const {
     for (const std::string& r : knownRoles()) known += (known.empty() ? "" : ", ") + r;
     if (roles.empty()) errors.push_back("roles: at least one (" + known + ")");
     for (const std::string& r : roles)
-        if (std::find(knownRoles().begin(), knownRoles().end(), r) == knownRoles().end()) errors.push_back("roles: '" + r + "' isn't one (" + known + ")");
+        if (std::find(knownRoles().begin(), knownRoles().end(), r) == knownRoles().end()) errors.push_back(concat("roles: '", r, "' isn't one (", known, ")"));
     const bool game_ = hasGameSocket();
     if (hasRole("physics") && scene.empty()) errors.push_back("roles: physics needs a scene (the level whose walls it checks moves against)");
     if (fogOfWar && !hasRole("physics")) errors.push_back("fogOfWar: needs the physics role (the level's walls decide who sees whom)");

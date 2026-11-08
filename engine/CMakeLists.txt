@@ -1,5 +1,9 @@
 set(ENGINE_SOURCES
     src/vma_impl.cpp
+    # Header libraries' implementations, each in its own file (third_party_impl/stb_image.cpp says why).
+    third_party_impl/stb_image.cpp
+    third_party_impl/stb_image_write.cpp
+    third_party_impl/cgltf.cpp
     src/Window.cpp
     src/VulkanLibrary.cpp
     src/VulkanDevice.cpp

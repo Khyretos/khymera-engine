@@ -1,5 +1,7 @@
 #include "kke/net/RollbackLink.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -115,7 +117,7 @@ std::vector<RollbackLinkEvent> RollbackLink::takeEvents() {
 
 bool RollbackLink::host(uint16_t port, const std::string& name, std::string* error) {
     leave();
-    const size_t peers = static_cast<size_t>(m_config.rollback.players - 1 + m_config.maxSpectators);
+    const size_t peers = toIndex(m_config.rollback.players - 1 + m_config.maxSpectators);
     if (!m_transport.host(port, std::max<size_t>(peers, 1), error)) return false;
     return listen(name);
 }
@@ -477,6 +479,7 @@ void RollbackLink::handleGuest(const NetEvent& e) {
         const int n = r.u8();
         if (n != players()) return;
         std::vector<std::string> names;
+        names.reserve(static_cast<size_t>(n));
         for (int i = 0; i < n; ++i) names.push_back(r.str(kMaxName));
         if (!r.done()) return;
         m_names = std::move(names);
@@ -488,6 +491,7 @@ void RollbackLink::handleGuest(const NetEvent& e) {
         const int n = r.u8();
         if (n != players()) return;
         std::vector<std::string> names;
+        names.reserve(static_cast<size_t>(n));
         for (int i = 0; i < n; ++i) names.push_back(r.str(kMaxName));
         if (!r.done()) return;
         m_seed = seed;

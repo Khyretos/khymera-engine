@@ -1,3 +1,4 @@
+#include "kke/Index.h"
 #include "kke/ReflectionMarch.h"
 #include "kke/Reflections.h"
 
@@ -22,7 +23,7 @@ struct Scene {
         proj = glm::perspective(glm::radians(60.0f), float(w) / float(h), 0.1f, 100.0f);
         proj[1][1] *= -1.0f; // Vulkan's flipped Y, as the engine draws
         const glm::mat4 inv = glm::inverse(proj);
-        z.resize(static_cast<size_t>(w * h));
+        z.resize(kke::toIndex(w * h));
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
                 const glm::vec2 ndc = (glm::vec2(float(x), float(y)) + 0.5f) / glm::vec2(float(w), float(h)) * 2.0f - 1.0f;
@@ -35,7 +36,7 @@ struct Scene {
                     const glm::vec3 q = d * t;
                     if (std::abs(q.x) < 1.0f && q.y > -1.5f && q.y < 1.0f && t < best) best = t;
                 }
-                z[static_cast<size_t>(y * w + x)] = best < std::numeric_limits<float>::max() ? (d * best).z : 0.0f;
+                z[kke::toIndex(y * w + x)] = best < std::numeric_limits<float>::max() ? (d * best).z : 0.0f;
             }
     }
     kke::ReflectionMarchView view() const {
@@ -44,7 +45,7 @@ struct Scene {
         v.height = h;
         v.proj = proj;
         const Scene* s = this;
-        v.viewZ = [s](int x, int y) { return s->z[static_cast<size_t>(y * s->w + x)]; };
+        v.viewZ = [s](int x, int y) { return s->z[kke::toIndex(y * s->w + x)]; };
         return v;
     }
 };

@@ -141,7 +141,7 @@ void BehindPass::prepare(VkExtent2D sceneExtent) {
 
 void BehindPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::SceneImages& scene, const glm::mat4& proj) {
     if (!m_image || !scene.color || !scene.depth || scene.extent.width != m_extent.width || scene.extent.height != m_extent.height) return;
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const std::array<VkDescriptorImageInfo, 3> info{ { { m_nearest, scene.color, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
                                                        { m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
                                                        { VK_NULL_HANDLE, m_view, VK_IMAGE_LAYOUT_GENERAL } } };

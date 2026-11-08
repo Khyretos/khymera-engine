@@ -77,7 +77,7 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
         if (p[3] < 128 || !(w > 0.0)) return; // cut-out / transparent texels are not the material
         const int b = binOf(p);
         binWeight[static_cast<size_t>(b)] += w;
-        binSum[static_cast<size_t>(b)] += glm::dvec3(toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f)) * w;
+        binSum[static_cast<size_t>(b)] += glm::dvec3(toLinear(static_cast<float>(p[0]) / 255.0f), toLinear(static_cast<float>(p[1]) / 255.0f), toLinear(static_cast<float>(p[2]) / 255.0f)) * w;
         total += w;
     };
     if (uvs.empty()) {
@@ -117,7 +117,7 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
             if (p[3] < 128 || binOf(p) != dom) continue;
             const int x0 = std::max(0, x - r), y0 = std::max(0, y - r), x1 = std::min(w, x + r + 1), y1 = std::min(h, y + r + 1);
             const int score = at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0);
-            const glm::vec3 lin(toLinear(p[0] / 255.0f), toLinear(p[1] / 255.0f), toLinear(p[2] / 255.0f));
+            const glm::vec3 lin(toLinear(static_cast<float>(p[0]) / 255.0f), toLinear(static_cast<float>(p[1]) / 255.0f), toLinear(static_cast<float>(p[2]) / 255.0f));
             const glm::vec3 d = lin - glm::vec3(meanLin);
             const float dist = glm::dot(d, d);
             if (score > bestScore || (score == bestScore && dist < bestDist)) {
@@ -135,7 +135,7 @@ InteriorFill analyse(const Image& img, const std::vector<glm::vec2>& uvs, const 
     // shader multiplies linear texture by linear vertex colour).
     const uint8_t* p = texel(bestX, bestY);
     for (int c = 0; c < 3; ++c) {
-        const float texLin = toLinear(p[c] / 255.0f);
+        const float texLin = toLinear(static_cast<float>(p[c]) / 255.0f);
         const float want = toLinear(fill.color[c]);
         const float t = texLin > 1e-4f ? std::clamp(want / texLin, 0.0f, 1.0f) : 0.0f;
         fill.tint[c] = toSrgb(t);

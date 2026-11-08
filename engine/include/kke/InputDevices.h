@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <unordered_map>
 #include <string>
@@ -128,7 +129,7 @@ public:
         bool escapeCancels = true;
     };
     struct Captured { InputSource source; std::vector<InputSource> modifiers; };
-    enum class CaptureStatus { Idle, Listening, Done, Cancelled };
+    enum class CaptureStatus : uint8_t { Idle, Listening, Done, Cancelled };
     void beginCapture(const CaptureOptions& options);
     void cancelCapture() { m_capture = CaptureStatus::Cancelled; }
     CaptureStatus captureStatus() const { return m_capture; }

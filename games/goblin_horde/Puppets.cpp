@@ -94,7 +94,7 @@ kke::Pose HordeModule::overlay(const Rig& rig, const kke::Pose& base, const kke:
     std::vector<char> above(rig.data.bones.size(), 0);
     for (size_t b = 0; b < rig.data.bones.size() && b < out.size() && b < upper.size(); ++b) {
         const int parent = rig.data.bones[b].parent;
-        above[b] = static_cast<int>(b) == rig.spine || (parent >= 0 && above[static_cast<size_t>(parent)]);
+        above[b] = static_cast<char>(static_cast<int>(b) == rig.spine || (parent >= 0 && above[static_cast<size_t>(parent)]));
         if (!above[b]) continue;
         out[b].t = glm::mix(out[b].t, upper[b].t, weight);
         out[b].r = glm::slerp(out[b].r, upper[b].r, weight);

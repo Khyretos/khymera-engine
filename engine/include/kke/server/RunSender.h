@@ -15,7 +15,7 @@ namespace kke::server {
 
 class RunSender {
 public:
-    enum class State { Idle, Connecting, Sending, Verifying, Verified, Rejected, Refused, Failed };
+    enum class State : uint8_t { Idle, Connecting, Sending, Verifying, Verified, Rejected, Refused, Failed };
 
     RunSender();
     ~RunSender();

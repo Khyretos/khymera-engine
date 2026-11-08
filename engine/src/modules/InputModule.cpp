@@ -422,11 +422,11 @@ void InputModule::attachVirtualDevices(const std::string& spec) {
             d.sensors = sensors;
             // Haptics reach it (ENG-F48): each change is logged, so headless checks can see what a pad would feel.
             d.Rumble = [](void*, Uint16 low, Uint16 high) {
-                log::get("Input")->info("virtual gamepad rumble: low {:.2f} high {:.2f}", low / 65535.0f, high / 65535.0f);
+                log::get("Input")->info("virtual gamepad rumble: low {:.2f} high {:.2f}", static_cast<float>(low) / 65535.0f, static_cast<float>(high) / 65535.0f);
                 return true;
             };
             d.RumbleTriggers = [](void*, Uint16 left, Uint16 right) {
-                if (left || right) log::get("Input")->info("virtual gamepad triggers: left {:.2f} right {:.2f}", left / 65535.0f, right / 65535.0f);
+                if (left || right) log::get("Input")->info("virtual gamepad triggers: left {:.2f} right {:.2f}", static_cast<float>(left) / 65535.0f, static_cast<float>(right) / 65535.0f);
                 return true;
             };
         } else {

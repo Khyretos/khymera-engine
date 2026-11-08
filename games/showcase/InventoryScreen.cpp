@@ -15,7 +15,9 @@
 #include "ShowcaseModule.h"
 
 #include "kke/Application.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -46,7 +48,7 @@ const char* const kSlotTitles[] = { "Head", "Back", "Left hand", "Right hand", "
 
 std::string hexColor(const glm::vec3& c) {
     char buf[16];
-    const auto u = [](float f) { return static_cast<unsigned>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
+    const auto u = [](float f) { return static_cast<unsigned>(std::lround(std::clamp(f, 0.0f, 1.0f) * 255.0f)); };
     std::snprintf(buf, sizeof(buf), "#%02x%02x%02x", u(c.r), u(c.g), u(c.b));
     return buf;
 }
@@ -246,7 +248,10 @@ void ShowcaseModule::invPress() {
     if (m_invX < 0) {
         const kke::EquipSlot slot = kSlotOrder[std::clamp(m_invY, 0, kSlotRows - 1)];
         if (!(def->equipSlots & kke::slotBit(slot))) m_invNote = def->name + " doesn't go there";
-        else if (!(done = m_inv.equip(m_items, m_invMoving, slot))) m_invNote = "No room in the bag for what's there";
+        else {
+            done = m_inv.equip(m_items, m_invMoving, slot);
+            if (!done) m_invNote = "No room in the bag for what's there";
+        }
     } else {
         done = m_inv.move(m_items, m_invMoving, m_invX, m_invY, m_invMovingRotated);
         if (!done) m_invNote = "It doesn't fit there";
@@ -326,7 +331,7 @@ void ShowcaseModule::updateInventory(float dt) {
         m_invHeldDir = dir;
         m_invRepeat = 0.35f;
         step = dir;
-    } else if (dir != glm::ivec2(0) && (m_invRepeat -= dt) <= 0.0f) {
+    } else if (dir != glm::ivec2(0) && kke::tickDown(m_invRepeat, dt)) {
         m_invRepeat = 0.1f;
         step = dir;
     }
@@ -358,21 +363,21 @@ void ShowcaseModule::refreshInventory() {
     const kke::ItemDef* movingDef = moving ? m_items.find(moving->id) : nullptr;
     if (!movingDef) m_invMoving = 0;
     // Cells: the cursor, or where what's being moved would land.
-    m_invCells.assign(static_cast<size_t>(cols * rows), InvCell{});
+    m_invCells.assign(kke::toIndex(cols * rows), InvCell{});
     if (movingDef && m_invX >= 0) {
         const int w = m_invMovingRotated ? movingDef->height : movingDef->width, h = m_invMovingRotated ? movingDef->width : movingDef->height;
         const kke::InventoryItem* there = m_inv.at(m_invX, m_invY);
         const bool merge = there && there->uid != moving->uid && there->id == moving->id && movingDef->maxStack > 1;
         const bool fits = merge || m_inv.fits(*movingDef, m_invX, m_invY, m_invMovingRotated, moving->uid);
         for (int y = m_invY; y < std::min(rows, m_invY + h); ++y)
-            for (int x = m_invX; x < std::min(cols, m_invX + w); ++x) (fits ? m_invCells[static_cast<size_t>(y * cols + x)].ok : m_invCells[static_cast<size_t>(y * cols + x)].bad) = true;
+            for (int x = m_invX; x < std::min(cols, m_invX + w); ++x) (fits ? m_invCells[kke::toIndex(y * cols + x)].ok : m_invCells[kke::toIndex(y * cols + x)].bad) = true;
     } else if (m_invX >= 0) {
         // The whole item under the cursor lights up, or the one cell.
         if (const kke::InventoryItem* it = m_inv.at(m_invX, m_invY)) {
             for (int y = it->y; y < it->y + it->h; ++y)
-                for (int x = it->x; x < it->x + it->w; ++x) m_invCells[static_cast<size_t>(y * cols + x)].cursor = true;
+                for (int x = it->x; x < it->x + it->w; ++x) m_invCells[kke::toIndex(y * cols + x)].cursor = true;
         } else {
-            m_invCells[static_cast<size_t>(m_invY * cols + m_invX)].cursor = true;
+            m_invCells[kke::toIndex(m_invY * cols + m_invX)].cursor = true;
         }
     }
     // Tiles: one per item in the grid.

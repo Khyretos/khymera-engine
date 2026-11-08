@@ -110,7 +110,8 @@ TEST(Hair, WindBlowsItDownwind) {
         h.world.hairPositions(h.hair, p);
         float x = 0.0f;
         for (size_t i = size_t(per) - 1; i < p.size(); i += size_t(per)) x += p[i].x;
-        return x / float(p.size() / size_t(per));
+        const size_t strands = p.size() / size_t(per);
+        return x / static_cast<float>(strands);
     };
     EXPECT_GT(meanTipX(6.0f), meanTipX(0.0f) + 0.03f);
 }

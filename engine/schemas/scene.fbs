@@ -1,6 +1,6 @@
 // A kke.scene baked for loading (docs/BAKING_DATA.md): the same data as
 // scenes/*.scene.json, checked once by kke_bakedata, read without parsing.
-// Regenerate engine/src/baked/scene_generated.h after a change:
+// Regenerate engine/generated/baked/scene_generated.h after a change:
 //   tools/bakedata/regen_schemas.sh
 // Add fields at the end of a table only (old .kkb files stay readable);
 // a change that can't be read that way raises kSceneBakeVersion

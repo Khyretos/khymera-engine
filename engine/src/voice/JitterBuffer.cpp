@@ -35,7 +35,7 @@ void JitterBuffer::push(uint16_t seq, std::vector<uint8_t> data) {
     }
     // Far ahead of what plays: the speaker went quiet and started again
     // (or restarted); start from here rather than wait for the gap.
-    if (u - m_next > m_settings.maxFrames * 4) {
+    if (u - m_next > static_cast<int64_t>(m_settings.maxFrames) * 4) {
         m_frames.clear();
         m_next = u;
         m_playing = false;

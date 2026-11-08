@@ -15,6 +15,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include "TestOptional.h"
 
 namespace {
 
@@ -206,7 +207,7 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     std::ofstream(from) << "# a comment that stays\ntitle: Test\nsky:\n  top: \"#203040\"\n  horizon: \"#8090a0\"\nsun:\n  azimuth: 140   # from the south-east\n  intensity: 2.4\nexposure: 0.95\n";
     std::string error;
     std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
-    ASSERT_TRUE(m) << error;
+    KKE_ASSERT_HAS_VALUE(m) << error;
     m->exposure = 1.4f;
     m->sunAzimuthDegrees = 200.0f;
     m->fillIntensity = 0.3f; // no fill: section added
@@ -221,7 +222,7 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     EXPECT_NE(text.find("exposure: 1.4"), std::string::npos);
     EXPECT_NE(text.find("fill:\n  intensity: 0.3"), std::string::npos);
     std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
-    ASSERT_TRUE(back) << error;
+    KKE_ASSERT_HAS_VALUE(back) << error;
     EXPECT_FLOAT_EQ(back->exposure, 1.4f);
     EXPECT_FLOAT_EQ(back->sunAzimuthDegrees, 200.0f);
     EXPECT_FLOAT_EQ(back->sunIntensity, 2.4f);

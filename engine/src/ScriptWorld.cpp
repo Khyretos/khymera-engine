@@ -1,4 +1,5 @@
 #include "kke/ScriptWorld.h"
+#include "kke/Concat.h"
 #include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
@@ -187,7 +188,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
                 else c.data = c.name;
                 if (cj.contains("persistent") && cj["persistent"].is_boolean()) c.persistent = cj["persistent"].get<bool>();
                 if (!number(cj, "loadRadius", c.loadRadius) || !number(cj, "unloadRadius", c.unloadRadius) || !number(cj, "bias", c.bias)) return fail(L, where + ": radii and bias are numbers");
-                if (!fresh.addCell(c, &error)) return fail(L, where + ": " + error);
+                if (!fresh.addCell(c, &error)) return fail(L, concat(where, ": ", error));
             }
         }
         if (const auto g = j.find("grid"); g != j.end() && g->is_object() && !g->empty()) {
@@ -255,7 +256,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
         lua_createtable(L, static_cast<int>(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
     };
     vm.registerFunction("world", "loaded", [this, pushList](lua_State* L) {

@@ -401,7 +401,7 @@ private:
 
 class NetClient {
 public:
-    enum class Status { Idle, Connecting, Connected, Rejected, Disconnected };
+    enum class Status : uint8_t { Idle, Connecting, Connected, Rejected, Disconnected };
 
     NetClient(ITransport& transport, const NetConfig& config = {});
     ~NetClient();

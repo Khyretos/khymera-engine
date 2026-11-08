@@ -545,7 +545,7 @@ void ScriptModule::bindModels() {
         lua_createtable(L, int(d->animations.size()), 0);
         for (size_t k = 0; k < d->animations.size(); ++k) {
             lua_pushstring(L, d->animations[k].name.c_str());
-            lua_rawseti(L, -2, lua_Integer(k + 1));
+            lua_rawseti(L, -2, lua_Integer(k) + 1);
         }
         return 1;
     });
@@ -946,7 +946,7 @@ void ScriptModule::bindScenes() {
         names.erase(std::unique(names.begin(), names.end()), names.end());
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -1146,7 +1146,7 @@ void ScriptModule::bindNet() {
             lua_setfield(L, -2, "id");
             lua_pushstring(L, players[i].name.c_str());
             lua_setfield(L, -2, "name");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -1724,14 +1724,14 @@ void ScriptModule::bindNav() {
         lua_createtable(L, int(p.points.size()), 0);
         for (size_t i = 0; i < p.points.size(); ++i) {
             ScriptVM::pushVec3(L, p.points[i]);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_pushboolean(L, p.partial);
         // Third: the corners where a link (jump, ladder) starts; it ends at the next corner.
         lua_createtable(L, int(p.linkStarts.size()), 0);
         for (size_t i = 0; i < p.linkStarts.size(); ++i) {
-            lua_pushinteger(L, lua_Integer(p.linkStarts[i] + 1));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_pushinteger(L, lua_Integer(p.linkStarts[i]) + 1);
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 3;
     });
@@ -2074,7 +2074,7 @@ void ScriptModule::bindWindow() {
             lua_setfield(L, -2, "scale");
             lua_pushboolean(L, d.primary);
             lua_setfield(L, -2, "primary");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

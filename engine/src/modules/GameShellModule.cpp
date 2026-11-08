@@ -1,5 +1,7 @@
 #include "kke/Accessibility.h"
 #include "kke/Localization.h"
+#include "kke/Timers.h"
+#include "kke/Concat.h"
 #include "kke/modules/GameShellModule.h"
 
 #include "kke/Application.h"
@@ -1383,6 +1385,7 @@ void GameShellModule::buildPage() {
             if (k > 0) {
                 // Reordering (ENG-G14): this pack loads before the one above it, so that one's files win.
                 std::vector<std::string> order;
+                order.reserve(shown.size());
                 for (const packs::PackManifest* each : shown) order.push_back(each->id);
                 button("Load before " + shown[k - 1]->title, [this, scripts, order, k] {
                     Mods& now = scripts->mods();
@@ -1540,7 +1543,7 @@ void GameShellModule::buildPage() {
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const Row& r = m_rows[i];
         const std::string id = std::to_string(i);
-        const std::string attrs = "id=\"r" + id + "\" data-row=\"" + id + "\"";
+        const std::string attrs = kke::concat("id=\"r", id, "\" data-row=\"", id, "\"");
         if (!r.locked.empty() && r.kind >= Row::Kind::SliderF) {
             rml += "<div class=\"item locked\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\">" + escapeRmlText(r.locked) +
                    "</span></div>";
@@ -1559,24 +1562,20 @@ void GameShellModule::buildPage() {
             break;
         case Row::Kind::Text:
         case Row::Kind::Note:
-            rml += "<div class=\"text\" " + attrs + "><span id=\"v" + id + "\"></span></div>";
+            kke::append(rml, "<div class=\"text\" ", attrs, "><span id=\"v", id, "\"></span></div>");
             break;
         case Row::Kind::Button:
             rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "</div>";
             break;
         case Row::Kind::Toggle:
-            rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\"><span class=\"box\" id=\"v" + id +
-                   "\"></span></span></div>";
+            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"box\" id=\"v", id, "\"></span></span></div>");
             break;
         case Row::Kind::Choice:
-            rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) +
-                   "<span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v" + id +
-                   "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>";
+            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v", id, "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>");
             break;
         case Row::Kind::SliderF:
         case Row::Kind::SliderI:
-            rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\" id=\"v" + id + "\"></span><div class=\"bar\" id=\"b" +
-                   id + "\"><div class=\"fill\" id=\"f" + id + "\"></div></div></div>";
+            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
             break;
         case Row::Kind::Binding:
             if (m_wide) {
@@ -2306,7 +2305,7 @@ void GameShellModule::findFriends(float dt) {
 #if KKE_SHELL_HAS_NET
     NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
     if (net && m_page == Page::Title && net->role() == NetModule::Role::Offline) {
-        if ((m_searchIn -= dt) <= 0.0f) {
+        if (tickDown(m_searchIn, dt)) {
             net->searchLan();
             m_searchIn = 3.0f;
         }
@@ -2330,7 +2329,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
         m_lobbyRowsAdded = true;
         m_lobby->lobby().addOption({ "shell.menu", "Settings and quit", {}, 0, true, [this] { openPause(); }, {} });
     }
-    if (m_openAt > 0.0f && (m_openAt -= ctx.dt) <= 0.0f) {
+    if (m_openAt > 0.0f && tickDown(m_openAt, ctx.dt)) {
         openPause();
         if (m_openPage == Page::Settings || m_openPage == Page::Controls || m_openPage == Page::Mods) {
             m_stack.push_back(Page::Pause);
@@ -2343,7 +2342,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
             }
         }
     }
-    if (m_titleAt > 0.0f && (m_titleAt -= ctx.dt) <= 0.0f && onTitle()) setFrozen(true);
+    if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle()) setFrozen(true);
     findFriends(ctx.dt);
     if (m_touchEditing) {
         if (m_input && m_input->touch().editing()) return;

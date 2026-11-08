@@ -109,7 +109,7 @@ jobs:
     env:
       KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:1
+      image: git.kreative-kompas.com/khyretos/kke-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -184,7 +184,7 @@ jobs:
     env:
       KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:1
+      image: git.kreative-kompas.com/khyretos/kke-ci:2
     steps:
       - uses: actions/checkout@v4
 
@@ -232,7 +232,7 @@ jobs:
     env:
       KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/kke-ci:1
+      image: git.kreative-kompas.com/khyretos/kke-ci:2
     steps:
       - uses: actions/checkout@v4
 

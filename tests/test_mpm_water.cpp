@@ -1,3 +1,4 @@
+#include "kke/Index.h"
 #include "kke/MpmWater.h"
 #include "kke/TaskPool.h"
 #include "SameBits.h"
@@ -36,7 +37,7 @@ float surfaceHeight(const kke::MpmWater& w, float cell) {
     std::vector<float> top(size_t(nx * nz), -1.0f);
     for (const glm::vec3& x : w.positions()) {
         const int i = std::clamp(int((x.x - lo.x) / cell), 0, nx - 1), k = std::clamp(int((x.z - lo.z) / cell), 0, nz - 1);
-        top[size_t(k * nx + i)] = std::max(top[size_t(k * nx + i)], x.y);
+        top[kke::toIndex(k * nx + i)] = std::max(top[kke::toIndex(k * nx + i)], x.y);
     }
     float sum = 0.0f;
     int count = 0;

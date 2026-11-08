@@ -216,7 +216,7 @@ void FormPanel::end() {
     m_events.clear();
 }
 
-size_t FormPanel::add(Kind kind, std::string sig) {
+size_t FormPanel::add(Kind kind, const std::string& sig) {
     const size_t i = m_count++;
     if (i >= m_rows.size()) m_rows.emplace_back();
     Row& r = m_rows[i];

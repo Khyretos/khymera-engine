@@ -8,7 +8,7 @@
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
-// The implementation is compiled once, in RmlVulkanRenderInterface.cpp.
+// The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
 
 #include <algorithm>

@@ -24,6 +24,7 @@
 #include <map>
 #include <random>
 #include <thread>
+#include "TestOptional.h"
 
 using namespace kke::net;
 
@@ -226,12 +227,12 @@ TEST(JoinCodes, AreEasyToTypeAndRead) {
 
     std::string error;
     auto t = parseJoinTarget("k7m-q2p@relay.example.org:4000", "", &error);
-    ASSERT_TRUE(t.has_value()) << error;
+    KKE_ASSERT_HAS_VALUE(t) << error;
     EXPECT_EQ(t->code, "K7MQ2P");
     EXPECT_EQ(t->relayHost, "relay.example.org");
     EXPECT_EQ(t->relayPort, 4000);
     t = parseJoinTarget("K7M-Q2P", "my.relay", &error);
-    ASSERT_TRUE(t.has_value());
+    KKE_ASSERT_HAS_VALUE(t);
     EXPECT_EQ(t->relayPort, kDefaultRelayPort);
     EXPECT_FALSE(parseJoinTarget("K7M-Q2P", "", &error).has_value());
     EXPECT_NE(error.find("relay"), std::string::npos);
@@ -246,14 +247,14 @@ TEST(RelayDatagrams, RoundTripAndRefuseJunk) {
     r.secret[3] = 7;
     r.serverKey[31] = 9;
     const auto rr = relay::decodeRegister(relay::encode(r));
-    ASSERT_TRUE(rr.has_value());
+    KKE_ASSERT_HAS_VALUE(rr);
     EXPECT_EQ(rr->code, "K7MQ2P");
     EXPECT_EQ(rr->secret, r.secret);
     EXPECT_EQ(rr->serverKey, r.serverKey);
 
     relay::Introduce in{ {}, "203.0.113.5", 50000, 27971 };
     const auto ri = relay::decodeIntroduce(relay::encode(in));
-    ASSERT_TRUE(ri.has_value());
+    KKE_ASSERT_HAS_VALUE(ri);
     EXPECT_EQ(ri->clientHost, "203.0.113.5");
     EXPECT_EQ(ri->relayPort, 27971);
 
@@ -346,7 +347,7 @@ TEST(RelayCore, GivesCodesIntroducesAndPassesPacketsOn) {
     auto out = r.take();
     ASSERT_EQ(out.size(), 1u);
     const auto registered = relay::decodeRegistered(out[0].data);
-    ASSERT_TRUE(registered.has_value());
+    KKE_ASSERT_HAS_VALUE(registered);
     EXPECT_EQ(registered->publicHost, "198.51.100.1"); // where it really is, not what it says
     const std::string code = registered->code;
 
@@ -355,11 +356,11 @@ TEST(RelayCore, GivesCodesIntroducesAndPassesPacketsOn) {
     out = r.take();
     ASSERT_EQ(out.size(), 2u);
     const auto found = relay::decodeFound(out[0].data);
-    ASSERT_TRUE(found.has_value());
+    KKE_ASSERT_HAS_VALUE(found);
     EXPECT_EQ(found->serverHost, "198.51.100.1");
     EXPECT_EQ(found->serverKey[0], 0xAB);
     const auto intro = relay::decodeIntroduce(out[1].data);
-    ASSERT_TRUE(intro.has_value());
+    KKE_ASSERT_HAS_VALUE(intro);
     EXPECT_EQ(out[1].host, "198.51.100.1");
     EXPECT_EQ(intro->clientHost, "203.0.113.9");
     EXPECT_EQ(intro->relayPort, 27971);
@@ -398,13 +399,13 @@ TEST(RelayCore, CodesBelongToTheirServer) {
     Relay r;
     r.in(0, "198.51.100.1", 40000, relay::encode(reg("K7MQ2P", 1))); // asks for its old code: free, so granted
     auto out = r.take();
-    ASSERT_EQ(relay::decodeRegistered(out[0].data)->code, "K7MQ2P");
+    ASSERT_EQ(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     r.in(0, "192.0.2.66", 999, relay::encode(reg("K7MQ2P", 2))); // someone else asks for it
     out = r.take();
-    EXPECT_NE(relay::decodeRegistered(out[0].data)->code, "K7MQ2P");
+    EXPECT_NE(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     r.in(0, "198.51.100.77", 40000, relay::encode(reg("K7MQ2P", 1))); // the owner, from a new address
     out = r.take();
-    EXPECT_EQ(relay::decodeRegistered(out[0].data)->code, "K7MQ2P");
+    EXPECT_EQ(kke::test::must(relay::decodeRegistered(out[0].data)).code, "K7MQ2P");
     // A bye with the wrong secret does nothing; the right one frees the code.
     relay::Bye bye;
     bye.secret.fill(2);
@@ -418,7 +419,7 @@ TEST(RelayCore, CodesBelongToTheirServer) {
 TEST(RelayCore, LookupsAreLimitedAndSilentServersForgotten) {
     Relay r;
     r.in(0, "198.51.100.1", 40000, relay::encode(reg()));
-    const std::string code = relay::decodeRegistered(r.take()[0].data)->code;
+    const std::string code = kke::test::must(relay::decodeRegistered(r.take()[0].data)).code;
     // Guessing: a burst, then one a second; over that, no answer at all.
     size_t answers = 0;
     for (int i = 0; i < 50; ++i) {
@@ -444,12 +445,12 @@ TEST(RelayCore, SlotsRunOutAndBandwidthIsCapped) {
     l.bytesPerSecond = 10000;
     Relay r(l);
     r.in(0, "198.51.100.1", 40000, relay::encode(reg()));
-    const std::string code = relay::decodeRegistered(r.take()[0].data)->code;
+    const std::string code = kke::test::must(relay::decodeRegistered(r.take()[0].data)).code;
     for (int i = 0; i < 3; ++i) r.in(0, "203.0.113." + std::to_string(i), 50000, relay::encode(relay::Lookup{ code, "kke" }));
     auto out = r.take();
     EXPECT_TRUE(relay::decodeRefused(out.back().data).has_value()) << "the third player finds the relay full";
     const auto intro = relay::decodeIntroduce(out[1].data);
-    r.in(1, "198.51.100.1", 40000, relay::encode(relay::Open{ intro->token }));
+    r.in(1, "198.51.100.1", 40000, relay::encode(relay::Open{ kke::test::must(intro).token }));
     size_t passed = 0;
     for (int i = 0; i < 100; ++i) {
         r.in(0, "203.0.113.0", 50000, std::vector<uint8_t>(1000, 1));
@@ -524,7 +525,7 @@ void joinByCode(bool forceRelay) {
     joiner.forceRelay = forceRelay;
     enet.onRaw = [&](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) { joiner.onDatagram(h, p, d); };
     const auto target = parseJoinTarget(code, "", &error);
-    ASSERT_TRUE(target.has_value()) << error;
+    KKE_ASSERT_HAS_VALUE(target) << error;
     ASSERT_TRUE(joiner.start(*target, "kke", pump.t(), &error)) << error;
     pump.joiners.push_back({ &joiner, &enet });
     ASSERT_TRUE(pump.until([&] { return joiner.done(); }, 5.0));

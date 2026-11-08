@@ -253,7 +253,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     for (uint32_t i = 0; i < 8; ++i) w[i].binding = 1 + i;
     const bool many = m_manyLights && m_clusterCounts && m_clusterIndices;
     const bool decals = m_decals && m_decalCounts && m_decalIndices && m_decalTextures;
-    const VkBuffer placeholder = m_placeholderBuffer->handle();
+    const auto placeholder = m_placeholderBuffer->handle();
     const std::array<VkBuffer, 6> buffers{ many ? m_manyLights : placeholder,   many ? m_clusterCounts : placeholder,
                                            many ? m_clusterIndices : placeholder, decals ? m_decals : placeholder,
                                            decals ? m_decalCounts : placeholder,  decals ? m_decalIndices : placeholder };

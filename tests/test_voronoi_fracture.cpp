@@ -15,6 +15,7 @@ namespace {
 // brick and glass pane.
 kke::TetMeshData box(glm::vec3 size, float cell) {
     std::vector<glm::vec3> p;
+    p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
     std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     return kke::voxelizeToTets(p, idx, cell, 100000).mesh;

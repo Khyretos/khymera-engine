@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -18,7 +19,7 @@ using nlohmann::json;
 
 // What a timeline reported, waiting for the scripts.
 struct ScriptTimeline::Item {
-    enum class Kind { Event, Marker, Value, Active, Clip, Done, Loop } kind = Kind::Event;
+    enum class Kind : uint8_t { Event, Marker, Value, Active, Clip, Done, Loop } kind = Kind::Event;
     int timeline = 0;
     std::string a, b, c; // event: name, data. marker: name. value: target, property. active: target. clip: target, clip, kind
     float time = 0.0f;   // event or marker time, a clip's local time

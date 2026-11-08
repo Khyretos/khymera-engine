@@ -126,7 +126,7 @@ bool Fsr3FrameGen::ensure(VkExtent2D r, VkExtent2D d, VkFormat format) {
 
 bool Fsr3FrameGen::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     if (!m->haveFi || !m->haveOf || !m->haveShared) return false;
-    const FfxCommandList list = ffxGetCommandListVK(cmd);
+    const auto list = ffxGetCommandListVK(cmd);
     const FfxResource picture = m->resource(in.picture, L"kke picture", FFX_RESOURCE_STATE_COMPUTE_READ);
     const FfxResource flowVector = m->backend.fpGetResource(&m->backend, m->flowVector);
     const FfxResource flowScd = m->backend.fpGetResource(&m->backend, m->flowScd);

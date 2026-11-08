@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <typeindex>
 
@@ -35,12 +36,12 @@ bool envOn(const char* name) {
 }
 
 // The wheel, clockwise from the top.
-enum Wheel { WMove, WAttack, WFocus, WHold, WCover, WRegroup, WFollow, WFormation };
+enum Wheel : uint8_t { WMove, WAttack, WFocus, WHold, WCover, WRegroup, WFollow, WFormation };
 const char* kWheelIcons[] = { "📍", "🎯", "💥", "✋", "🛡", "🔄", "👣", "🔷" };
 const char* kWheelLabels[] = { "Go there", "Attack", "Focus fire", "Hold", "Take cover", "Regroup", "Follow", "Formation" };
 
 // Buttons along the bottom (touch: one tap, one order; mouse and keys too).
-enum Button { BAll, BHold, BCover, BAttack, BFocus, BRegroup, BFormation };
+enum Button : uint8_t { BAll, BHold, BCover, BAttack, BFocus, BRegroup, BFormation };
 
 std::unique_ptr<kke::DynamicMeshRenderer> boxMesh(kke::Application& app, const glm::vec3& color) {
     std::vector<kke::Vertex> v;
@@ -952,9 +953,9 @@ void PlatoonModule::updateBodies(float dt) {
         const std::string& now = s.body->acting();
         const bool oneShot = now == "Pistol_Shoot" || now == "Hit_Chest";
         if (!oneShot || s.body->actionFinished()) {
-            if (speed > 0.3f) s.body->act("");
-            else if (hidden && s.sinceShot > 0.6f) s.body->act("Crouch_Idle_Loop", true, 1.0f, 0.25f);
-            else if (s.sinceShot < 6.0f || a->focus) s.body->act("Pistol_Idle_Loop", true, 1.0f, 0.2f);
+            const bool still = speed <= 0.3f;
+            if (still && hidden && s.sinceShot > 0.6f) s.body->act("Crouch_Idle_Loop", true, 1.0f, 0.25f);
+            else if (still && (s.sinceShot < 6.0f || a->focus)) s.body->act("Pistol_Idle_Loop", true, 1.0f, 0.2f);
             else s.body->act("");
         }
         s.body->update(s.pos, 180.0f - s.yaw, speed, dt);

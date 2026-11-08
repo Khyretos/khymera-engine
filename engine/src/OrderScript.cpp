@@ -194,7 +194,7 @@ OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_
                 lua_createtable(L, int(sel.size()), 0);
                 for (size_t i = 0; i < sel.size(); ++i) {
                     lua_pushinteger(L, lua_Integer(sel[i]));
-                    lua_rawseti(L, -2, lua_Integer(i + 1));
+                    lua_rawseti(L, -2, lua_Integer(i) + 1);
                 }
                 return 1;
             };

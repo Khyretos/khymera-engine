@@ -1,3 +1,4 @@
+#include "kke/Index.h"
 #include "kke/ScreenGi.h"
 
 #include <gtest/gtest.h>
@@ -60,10 +61,10 @@ Frame render(const Scene& s, int w = 320, int h = 180) {
     f.view.width = w;
     f.view.height = h;
     f.view.tanHalfFovY = 0.414f;
-    f.pixels.resize(static_cast<size_t>(w * h));
+    f.pixels.resize(kke::toIndex(w * h));
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
-            f.pixels[static_cast<size_t>(y * w + x)] = cast(s, glm::normalize(kke::screenGiViewPos(f.view, float(x), float(y), 1.0f)));
+            f.pixels[kke::toIndex(y * w + x)] = cast(s, glm::normalize(kke::screenGiViewPos(f.view, float(x), float(y), 1.0f)));
     return f;
 }
 
@@ -71,8 +72,8 @@ Frame render(const Scene& s, int w = 320, int h = 180) {
 kke::ScreenGiView viewOf(const Frame& f) {
     kke::ScreenGiView v = f.view;
     const Frame* fp = &f;
-    v.depth = [fp](int x, int y) { return fp->pixels[static_cast<size_t>(y * fp->view.width + x)].depth; };
-    v.light = [fp](int x, int y) { return fp->pixels[static_cast<size_t>(y * fp->view.width + x)].light; };
+    v.depth = [fp](int x, int y) { return fp->pixels[kke::toIndex(y * fp->view.width + x)].depth; };
+    v.light = [fp](int x, int y) { return fp->pixels[kke::toIndex(y * fp->view.width + x)].light; };
     return v;
 }
 

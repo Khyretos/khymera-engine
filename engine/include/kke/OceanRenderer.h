@@ -28,7 +28,7 @@ struct HullShape {
     float z0 = 0.0f, z1 = 0.0f;  // ship space: the stern and bow ends
     float y0 = 0.0f, y1 = 0.0f;  // the lowest keel and the rail
     std::array<float, kSlices> keel{};                    // the bottom's height at each place (y1 = no hull)
-    std::array<float, kSlices * kLevels> halfWidth{};     // [slice * kLevels + level], 0 = no hull
+    std::array<float, static_cast<size_t>(kSlices) * kLevels> halfWidth{};     // [slice * kLevels + level], 0 = no hull
     bool valid() const { return z1 > z0 && y1 > y0; }
     // From triangles in ship space (indices in threes). Up to `top` (the rail), at most;
     // `inset` metres inside the outside, so its walls hide the seam.

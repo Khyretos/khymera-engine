@@ -47,7 +47,7 @@ glm::mat4 frameYZ(const glm::vec3& origin, glm::vec3 y, glm::vec3 z) {
 
 float percentile(std::vector<float>& v, float fraction) {
     if (v.empty()) return 0.0f;
-    const size_t k = std::min(v.size() - 1, static_cast<size_t>(fraction * static_cast<float>(v.size() - 1) + 0.5f));
+    const size_t k = std::min(v.size() - 1, static_cast<size_t>(std::lround(fraction * static_cast<float>(v.size() - 1))));
     std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(k), v.end());
     return v[k];
 }

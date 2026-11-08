@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/Timers.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/InputModule.h"
@@ -516,7 +517,7 @@ void ShowcaseModule::showInventoryToast(const std::string& text) {
 }
 
 void ShowcaseModule::updateInventoryToast(float dt) {
-    if (m_invToastTtl > 0.0f && (m_invToastTtl -= dt) <= 0.0f) {
+    if (m_invToastTtl > 0.0f && kke::tickDown(m_invToastTtl, dt)) {
         m_invToast.clear();
         m_invModel.DirtyVariable("toast");
     }
@@ -616,7 +617,7 @@ void ShowcaseModule::castAbility(int index) {
     if (a.name == "Mend") m_hp = std::min(static_cast<float>(m_maxHp), m_hp + 35.0f);
     if (a.name == "Slash" || a.name == "Fireball" || a.name == "Frost Nova") {
         bool crit = random01() < 0.25f;
-        int amount = static_cast<int>((a.name == "Slash" ? 18 : 42) * (crit ? 2.0f : 1.0f) * (0.85f + random01() * 0.3f));
+        int amount = static_cast<int>((a.name == "Slash" ? 18.0f : 42.0f) * (crit ? 2.0f : 1.0f) * (0.85f + random01() * 0.3f));
         bool show = m_settings->settings().gameplay.showDamageNumbers;
         if (show) m_damage.push_back({ amount, 44.0f + random01() * 12.0f, 38.0f + random01() * 10.0f, 1.1f, crit });
         m_xp += static_cast<float>(amount) * 0.5f;
@@ -650,7 +651,7 @@ void ShowcaseModule::updateHud(float dt) {
     m_mp = std::min(static_cast<float>(m_maxMp), m_mp + 3.0f * dt);
     m_sp = 70.0f + 30.0f * std::sin(m_hudTime * 0.7f);
     m_hp = std::min(static_cast<float>(m_maxHp), m_hp + 1.5f * dt);
-    if ((m_ghostDelay -= dt) <= 0.0f) m_ghostHp = m_hp;
+    if (kke::tickDown(m_ghostDelay, dt)) m_ghostHp = m_hp;
     else m_ghostHp = std::max(m_ghostHp, m_hp);
     for (Ability& a : m_abilities) a.cooldown = std::max(0.0f, a.cooldown - dt);
     for (Blip& b : m_blips) {
@@ -668,8 +669,8 @@ void ShowcaseModule::updateHud(float dt) {
     m_toasts.erase(std::remove_if(m_toasts.begin(), m_toasts.end(), [](const Toast& t) { return t.ttl <= 0.0f; }), m_toasts.end());
     for (Damage& d : m_damage) d.ttl -= dt;
     m_damage.erase(std::remove_if(m_damage.begin(), m_damage.end(), [](const Damage& d) { return d.ttl <= 0.0f; }), m_damage.end());
-    if (m_hitFlash && (m_hitFlashTtl -= dt) <= 0.0f) m_hitFlash = false;
-    if ((m_nextAutoHit -= dt) <= 0.0f) {
+    if (m_hitFlash && kke::tickDown(m_hitFlashTtl, dt)) m_hitFlash = false;
+    if (kke::tickDown(m_nextAutoHit, dt)) {
         takeHit();
         m_nextAutoHit = 5.0f + random01() * 5.0f;
     }
@@ -820,7 +821,7 @@ void ShowcaseModule::updateDialog(float dt) {
             m_dialogModel.DirtyVariable("typing");
         }
     }
-    if (m_npcReplyTimer > 0.0f && (m_npcReplyTimer -= dt) <= 0.0f) {
+    if (m_npcReplyTimer > 0.0f && kke::tickDown(m_npcReplyTimer, dt)) {
         static const char* kReplies[] = { "Aye.", "Speak up, the bellows are loud!", "Hah! Good one.", "Bring me starsteel and we'll talk." };
         m_messages.push_back({ "Brunhild", kReplies[static_cast<int>(random01() * 3.99f)], "#ffcf5c", false });
         m_dialogModel.DirtyVariable("messages");
@@ -865,7 +866,7 @@ void ShowcaseModule::updateLoading(float dt) {
         m_loadingModel.DirtyVariable("progress");
         m_loadingModel.DirtyVariable("stage");
     }
-    if ((m_tipTimer += dt) > 5.0f) {
+    if (kke::tickUp(m_tipTimer, dt, 5.0f)) {
         m_tipTimer = 0.0f;
         m_tipIndex = (m_tipIndex + 1) % static_cast<int>(m_tips.size());
         m_tip = m_tips[static_cast<size_t>(m_tipIndex)];
@@ -929,7 +930,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     m_fpsAccum += ctx.dt;
     ++m_fpsFrames;
     if (m_fpsAccum >= 0.5f) {
-        m_fps = static_cast<int>(static_cast<float>(m_fpsFrames) / m_fpsAccum + 0.5f);
+        m_fps = static_cast<int>(std::lround(static_cast<float>(m_fpsFrames) / m_fpsAccum));
         m_fpsAccum = 0.0f;
         m_fpsFrames = 0;
         m_menuModel.DirtyVariable("fps");

@@ -1,5 +1,6 @@
 #include "kke/NodeGraph.h"
 #include "kke/Bytes.h"
+#include "kke/Log.h"
 #include "kke/PlayBlocks.h"
 
 #include <nlohmann/json.hpp>
@@ -589,6 +590,7 @@ const NodeDef* NodeGraph::nodeDef(const NodeLibrary& library, const GraphNode& n
 
 std::vector<NodeDef> NodeGraph::blockDefs() const {
     std::vector<NodeDef> out;
+    out.reserve(blocks.size());
     for (const GraphBlock& b : blocks) out.push_back(useDef(b));
     return out;
 }
@@ -1524,8 +1526,9 @@ NodeGraph playBlockRecipe(const PlayBlock& block) {
     if (!block.recipe.empty()) {
         try {
             return NodeGraph::fromJson(block.recipe, block.id);
-        } catch (const std::exception&) {
-            // Checked when the block file was read; never half a recipe.
+        } catch (const std::exception& e) {
+            // Checked when the block file was read, so this is a block changed since: the built-in recipe, never half one.
+            log::get("NodeGraph")->warn("play block '{}': its recipe no longer reads ({}); using the built-in one", block.id, e.what());
         }
     }
     return playBlockRecipe(block.id);

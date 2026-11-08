@@ -242,7 +242,7 @@ void Renderer::recordCapture(VkCommandBuffer cmd) {
     slot.tag = tag;
     slot.pending = true;
 
-    const VkImage image = m_swapChain->image(m_currentImageIndex);
+    const auto image = m_swapChain->image(m_currentImageIndex);
     VkImageMemoryBarrier b{};
     b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -441,8 +441,8 @@ void Renderer::setRenderScale(float scale) {
 VkExtent2D Renderer::renderExtent() const {
     VkExtent2D e = headsetOutput() ? m_headsetExtent : displayExtent();
     if (!scaled()) return e;
-    return { std::max(1u, static_cast<uint32_t>(std::lround(e.width * m_renderScale))),
-             std::max(1u, static_cast<uint32_t>(std::lround(e.height * m_renderScale))) };
+    return { std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.width) * m_renderScale))),
+             std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.height) * m_renderScale))) };
 }
 
 void Renderer::setMsaaSamples(uint32_t samples) {

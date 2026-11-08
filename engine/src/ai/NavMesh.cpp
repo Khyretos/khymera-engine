@@ -646,7 +646,7 @@ bool NavMesh::findPath(const glm::vec3& from, const glm::vec3& to, Path& out) co
         return false;
     out.points.reserve(size_t(nstraight));
     for (int i = 0; i < nstraight; ++i) {
-        out.points.push_back({ straight[i * 3], straight[i * 3 + 1], straight[i * 3 + 2] });
+        out.points.push_back({ straight[static_cast<std::ptrdiff_t>(i) * 3], straight[i * 3 + 1], straight[i * 3 + 2] });
         if (!(straightFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION)) continue;
         out.linkStarts.push_back(out.points.size() - 1); // the link goes from here to the next corner
         // Which link: its user id is its index in the settings, plus one.
@@ -719,10 +719,10 @@ void NavMesh::debugTriangles(std::vector<glm::vec3>& out, float lift) const {
             if (p.getType() == DT_POLYTYPE_OFFMESH_CONNECTION) continue;
             const dtPolyDetail& pd = tile->detailMeshes[i];
             for (int j = 0; j < pd.triCount; ++j) {
-                const unsigned char* tv = &tile->detailTris[(pd.triBase + unsigned(j)) * 4];
+                const unsigned char* tv = &tile->detailTris[(static_cast<size_t>(pd.triBase) + unsigned(j)) * 4];
                 for (int k = 0; k < 3; ++k) {
-                    const float* v = tv[k] < p.vertCount ? &tile->verts[p.verts[tv[k]] * 3]
-                                                          : &tile->detailVerts[(pd.vertBase + tv[k] - p.vertCount) * 3];
+                    const float* v = tv[k] < p.vertCount ? &tile->verts[static_cast<std::ptrdiff_t>(p.verts[tv[k]]) * 3]
+                                                          : &tile->detailVerts[(static_cast<size_t>(pd.vertBase) + tv[k] - p.vertCount) * 3];
                     out.push_back({ v[0], v[1] + lift, v[2] });
                 }
             }

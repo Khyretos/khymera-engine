@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <set>
 #include <string>
@@ -38,7 +39,7 @@ class FormPanelListener;
 // scrolls the panel under the cursor (scroll()).
 class FormPanel {
 public:
-    enum class Tone { Normal, Muted, Good, Warn };
+    enum class Tone : uint8_t { Normal, Muted, Good, Warn };
 
     // `style` places the panel: CSS for its box ("left: 10dp; top: 10dp;
     // width: 330dp;").
@@ -98,8 +99,8 @@ public:
 
 private:
     friend class FormPanelListener;
-    enum class Kind { Section, Text, Button, Key, Break, Toggle, Choice, Slider, Number, Colour, TextField, Tile };
-    enum class Part { Press, Minus, Plus, Bar, Text };
+    enum class Kind : uint8_t { Section, Text, Button, Key, Break, Toggle, Choice, Slider, Number, Colour, TextField, Tile };
+    enum class Part : uint8_t { Press, Minus, Plus, Bar, Text };
     struct Event {
         size_t row = 0;
         Part part = Part::Press;
@@ -126,7 +127,7 @@ private:
         int shownState = -1;
     };
 
-    size_t add(Kind kind, std::string sig);
+    size_t add(Kind kind, const std::string& sig);
     std::vector<Event> take(size_t row);
     void build();
     void refresh();

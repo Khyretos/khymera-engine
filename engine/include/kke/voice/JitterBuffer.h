@@ -24,7 +24,7 @@ public:
         int maxFrames = 25;    // 500 ms: more than that queued, skip ahead
         int maxConcealed = 5;  // 100 ms of lost frames, then the spurt is over
     };
-    enum class Kind { Nothing, Frame, Lost };
+    enum class Kind : uint8_t { Nothing, Frame, Lost };
     struct Out {
         Kind kind = Kind::Nothing;
         uint16_t seq = 0;

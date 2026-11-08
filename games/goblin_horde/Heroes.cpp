@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 
 namespace horde {
@@ -37,7 +38,7 @@ glm::vec3 flatDir(glm::vec3 v, const glm::vec3& fallback) {
 }
 
 // The weapon's moves, in the order of Puppet::moves.
-enum MoveSlot { kCombo1 = 0, kCombo2, kCombo3, kHeavy, kSpin, kKick, kSlots };
+enum MoveSlot : uint8_t { kCombo1 = 0, kCombo2, kCombo3, kHeavy, kSpin, kKick, kSlots };
 
 } // namespace
 

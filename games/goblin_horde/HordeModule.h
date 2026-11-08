@@ -18,7 +18,9 @@
 #include "kke/modules/ModelModule.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <set>
@@ -217,7 +219,7 @@ public:
     // A warning on the ground: where something is about to land.
     struct Mark {
         int id = 0;
-        enum class Shape { Circle, Line, Cone } shape = Shape::Circle;
+        enum class Shape : uint8_t { Circle, Line, Cone } shape = Shape::Circle;
         glm::vec3 center{ 0.0f }, dir{ 0.0f, 0.0f, 1.0f };
         float radius = 1.0f, length = 0.0f;
         float time = 0.0f, total = 1.0f;
@@ -235,7 +237,7 @@ public:
     };
 
 private:
-    enum class Phase { Lobby, Intro, Fighting, Cleared, Overrun };
+    enum class Phase : uint8_t { Lobby, Intro, Fighting, Cleared, Overrun };
 
     // ---- HordeModule.cpp: the flow
     void defineActions();

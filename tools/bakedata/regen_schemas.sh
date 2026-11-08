@@ -17,9 +17,9 @@ if [ "$have" != "$want" ]; then
     exit 1
 fi
 for schema in engine/schemas/*.fbs; do
-    "$FLATC" --cpp --scoped-enums --no-emit-min-max-enum-values -o engine/src/baked "$schema"
+    "$FLATC" --cpp --scoped-enums --no-emit-min-max-enum-values -o engine/generated/baked "$schema"
     # The readers use std::vector; tools/ci/check_std_includes.py wants it named.
-    out="engine/src/baked/$(basename "$schema" .fbs)_generated.h"
+    out="engine/generated/baked/$(basename "$schema" .fbs)_generated.h"
     sed -i 's|^#include "flatbuffers/flatbuffers.h"$|#include "flatbuffers/flatbuffers.h"\n\n#include <vector>|' "$out"
     echo "regenerated from $schema"
 done

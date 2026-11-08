@@ -619,7 +619,7 @@ void AudioMixer::mix(float* out, int frames) {
                 outL = e[0];
                 outR = e[1];
             }
-            out[2 * f] += outL * l;
+            out[std::ptrdiff_t{2} * f] += outL * l;
             out[2 * f + 1] += outR * r;
             m_send[size_t(f)] += v.lpState * send;
             peak = std::max(peak, std::max(std::fabs(outL * l), std::fabs(outR * r)));
@@ -657,7 +657,7 @@ void AudioMixer::mix(float* out, int frames) {
     if (m_capturing) m_capture.insert(m_capture.end(), out, out + size_t(frames) * 2);
     if (m_outputTap) {
         if (m_tapBlock.size() < size_t(frames)) m_tapBlock.resize(size_t(frames));
-        for (int i = 0; i < frames; ++i) m_tapBlock[size_t(i)] = 0.5f * (out[2 * i] + out[2 * i + 1]);
+        for (int i = 0; i < frames; ++i) m_tapBlock[size_t(i)] = 0.5f * (out[std::ptrdiff_t{2} * i] + out[2 * i + 1]);
         m_outputTap->push(m_tapBlock.data(), size_t(frames));
     }
 }
@@ -701,7 +701,7 @@ void AudioMixer::mixEchoes(float* out, int frames) {
                 const float frac = pos - float(ip);
                 const float x0 = m_echoLine[ip & mask];
                 const float x = x0 + (m_echoLine[(ip + 1) & mask] - x0) * frac;
-                out[2 * f] += x * gl;
+                out[std::ptrdiff_t{2} * f] += x * gl;
                 out[2 * f + 1] += x * gr;
                 d += dStep;
                 gl += lStep;

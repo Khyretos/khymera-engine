@@ -6,6 +6,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -27,7 +28,7 @@ namespace pet_companion {
 // kinematic for that moment): over a bar or through a tyre in an arc,
 // weaving between the poles, up and down the ramp along its own surface.
 struct Obstacle {
-    enum class Kind { Jump, Tyre, Weave, Ramp, SeeSaw };
+    enum class Kind : uint8_t { Jump, Tyre, Weave, Ramp, SeeSaw };
     Kind kind = Kind::Jump;
     glm::vec3 centre{0.0f};
     glm::vec3 dir{0.0f, 0.0f, 1.0f}; // the way the dog crosses it

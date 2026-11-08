@@ -210,7 +210,8 @@ bool ShadowMap::setTiles(uint32_t tiles) {
 glm::vec4 ShadowMap::tileRect(uint32_t tile) const {
     const float size = static_cast<float>(m_tile) / static_cast<float>(m_resolution);
     const uint32_t t = tile % (m_grid * m_grid);
-    return { static_cast<float>(t % m_grid) * size, static_cast<float>(t / m_grid) * size, size, size };
+    const uint32_t column = t % m_grid, row = t / m_grid;
+    return { static_cast<float>(column) * size, static_cast<float>(row) * size, size, size };
 }
 
 void ShadowMap::beginTile(VkCommandBuffer cmd, uint32_t tile) {
@@ -315,7 +316,7 @@ uint32_t ShadowMap::pointFace(const glm::vec3& toPoint) {
 glm::mat4 ShadowMap::pointFaceViewProj(const glm::vec3& lightPos, uint32_t face, float range, uint32_t tileResolution) {
     constexpr float kNear = 0.05f;
     glm::vec3 axis(0.0f);
-    axis[face / 2] = face % 2 == 0 ? 1.0f : -1.0f;
+    axis[static_cast<glm::length_t>(face / 2)] = face % 2 == 0 ? 1.0f : -1.0f;
 
     // Any up not along the axis works: the shaders look up with this same matrix.
     const glm::vec3 up = face / 2 == 1 ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);

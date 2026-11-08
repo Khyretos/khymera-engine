@@ -1,5 +1,7 @@
 #include "kke/Climber.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -1045,7 +1047,7 @@ Climber::Input ClimbBot::decide(const Climber& c, float dt) {
             if (holds[static_cast<size_t>(m_route[i])].position.y < from.y - 0.3f) at = static_cast<int>(i);
     // The line's next hold: each hand works its own side, so the hand on
     // that side goes (both hands on one hold: whichever that is).
-    const int nextOnLine = at + 1 < static_cast<int>(m_route.size()) ? m_route[static_cast<size_t>(at + 1)] : -1;
+    const int nextOnLine = at + 1 < static_cast<int>(m_route.size()) ? m_route[toIndex(at + 1)] : -1;
     if (h0 >= 0 && h0 == h1 && nextOnLine >= 0) {
         const float dx = holds[static_cast<size_t>(nextOnLine)].position.x - from.x;
         move = dx < 0.0f ? Climber::kLeft : Climber::kRight;

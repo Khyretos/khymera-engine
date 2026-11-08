@@ -1,4 +1,5 @@
 #include "kke/Bloom.h"
+#include "kke/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -12,7 +13,7 @@ kke::BloomImage flat(int w, int h, const glm::vec3& c) {
     kke::BloomImage img;
     img.width = w;
     img.height = h;
-    img.light.assign(static_cast<size_t>(w * h), c);
+    img.light.assign(kke::toIndex(w * h), c);
     return img;
 }
 
@@ -36,10 +37,10 @@ TEST(Bloom, AFlatImageBloomsToItself) {
 TEST(Bloom, ABrightSpotSpreadsEvenlyAndFadesWithDistance) {
     kke::BloomImage img = flat(64, 64, glm::vec3(0.0f));
     for (int y = 30; y < 34; ++y)
-        for (int x = 30; x < 34; ++x) img.light[static_cast<size_t>(y * 64 + x)] = glm::vec3(10.0f);
+        for (int x = 30; x < 34; ++x) img.light[kke::toIndex(y * 64 + x)] = glm::vec3(10.0f);
     const kke::BloomImage out = kke::bloom(img, {});
     ASSERT_EQ(out.width, 32);
-    auto at = [&](int x, int y) { return out.light[static_cast<size_t>(y * 32 + x)].x; };
+    auto at = [&](int x, int y) { return out.light[kke::toIndex(y * 32 + x)].x; };
     EXPECT_GT(at(16, 16), at(20, 16));
     EXPECT_GT(at(20, 16), at(26, 16));
     EXPECT_GT(at(26, 16), 0.0f);                // reaches far

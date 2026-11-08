@@ -457,7 +457,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                         ufbx_face face = mesh->faces.data[part.face_indices.data[fi]];
                         uint32_t numTris = ufbx_triangulate_face(triIndices.data(), triIndices.size(), mesh, face);
                         for (uint32_t t = 0; t < numTris; ++t) {
-                            uint32_t tri[3] = { triIndices[t * 3], triIndices[t * 3 + 1], triIndices[t * 3 + 2] };
+                            uint32_t tri[3] = { triIndices[static_cast<size_t>(t) * 3], triIndices[t * 3 + 1], triIndices[t * 3 + 2] };
                             if (flipWinding) std::swap(tri[1], tri[2]);
                             if (byColour) {
                                 float blue = 0.0f;

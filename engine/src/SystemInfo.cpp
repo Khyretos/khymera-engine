@@ -135,7 +135,7 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* vkPhysicalDevice)
         VkDeviceSize local = 0;
         for (uint32_t i = 0; i < mem.memoryHeapCount; ++i)
             if (mem.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) local += mem.memoryHeaps[i].size;
-        info.emplace_back("gpu_memory_mb", std::to_string(local / (1024 * 1024)));
+        info.emplace_back("gpu_memory_mb", std::to_string(local / (VkDeviceSize{1024} * 1024)));
     }
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
         if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())) {

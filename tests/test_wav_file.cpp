@@ -68,7 +68,7 @@ TEST(AudioMixerCapture, RecordsExactlyWhatWasMixed) {
     EXPECT_FALSE(mixer.capturing());
     mixer.startCapture(1000);
     EXPECT_TRUE(mixer.capturing());
-    std::vector<float> a(512 * 2), b(256 * 2);
+    std::vector<float> a(size_t{512} * 2), b(size_t{256} * 2);
     mixer.mix(a.data(), 512);
     mixer.mix(b.data(), 256);
     const std::vector<float> got = mixer.stopCapture();

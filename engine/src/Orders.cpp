@@ -102,6 +102,7 @@ std::vector<glm::vec3> formationSlots(Formation f, int count, const glm::vec3& c
     case Formation::Line: {
         // Centre out, right before left: slot 0 is the middle one.
         std::vector<float> xs;
+        xs.reserve(static_cast<size_t>(count));
         for (int i = 0; i < count; ++i) xs.push_back(float(i) - float(count - 1) * 0.5f);
         std::stable_sort(xs.begin(), xs.end(), [](float a, float b) {
             if (std::fabs(a) != std::fabs(b)) return std::fabs(a) < std::fabs(b);
@@ -543,6 +544,7 @@ void OrderBoard::targetGone(uint32_t thing) {
 
 std::vector<uint32_t> OrderBoard::units() const {
     std::vector<uint32_t> out;
+    out.reserve(m_units.size());
     for (const auto& [unit, e] : m_units) out.push_back(unit);
     return out;
 }

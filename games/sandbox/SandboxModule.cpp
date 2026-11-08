@@ -5,6 +5,7 @@
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/EditorUi.h"
+#include "kke/Index.h"
 #include "kke/Log.h"
 #include "kke/FracturePattern.h"
 #include "kke/InteriorColor.h"
@@ -667,6 +668,7 @@ void SandboxModule::duplicateSelection() {
     pushUndo();
     struct Copy { std::string asset, pack, texture; glm::vec3 position; float yaw, scale; kke::SceneObject::Collision collision; bool primary; };
     std::vector<Copy> copies;
+    copies.reserve(sel.size());
     for (Object* o : sel) copies.push_back({ o->asset, o->pack, o->texture, o->position, o->yawDegrees, o->scale, o->collision, o->id == m_selected });
     clearSelection();
     uint32_t primary = 0;
@@ -964,7 +966,7 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
         }
         kke::Lighting& lighting = m_app->lighting();
         for (int i = 0; i < 2; ++i) {
-            kke::Light& l = lighting.lights[static_cast<size_t>(2 + i)];
+            kke::Light& l = lighting.lights[kke::toIndex(2 + i)];
             l.enabled = i < static_cast<int>(m_pointLights.size());
             if (!l.enabled) continue;
             l.isDirectional = false;
@@ -1876,6 +1878,7 @@ void SandboxModule::assetBrowserUi() {
         }
     };
     std::vector<std::string> packNames;
+    packNames.reserve(m_catalog.packs.size());
     for (const kke::CatalogPack& pack : m_catalog.packs) packNames.push_back(pack.name);
     filter("Pack", m_filterPack, packNames);
     filter("Category", m_filterCategory, m_catalog.categories());
@@ -2096,6 +2099,7 @@ void SandboxModule::inspectorUi() {
                "cars and signs dent. Back in Build they're whole again.",
                Tone::Muted);
         std::vector<std::string> names;
+        names.reserve(static_cast<size_t>(kBreakMaterialCount));
         for (int i = 0; i < kBreakMaterialCount; ++i) names.emplace_back(kke::breakPreset(static_cast<kke::BreakKind>(i)).label);
         p.choice("Breaks as", m_breakMaterial, names);
         p.choice("Pattern", m_patternOverride, { "Material's own", "Shards", "Voronoi chunks", "Splinters", "Radial (glass)", "Solid (bends only)" });

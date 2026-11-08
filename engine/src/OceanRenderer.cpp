@@ -2,6 +2,7 @@
 
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
+#include "kke/Index.h"
 #include "kke/rhi/VulkanCommandList.h"
 
 #include <algorithm>
@@ -235,7 +236,7 @@ HullShape HullShape::fromTriangles(const std::vector<glm::vec3>& positions, cons
                 const float x = a.y == b.y ? std::max(std::abs(a.x), std::abs(b.x)) : std::abs(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y));
                 w = std::max(w, x);
             }
-            h.halfWidth[size_t(j * kLevels + l)] = std::max(w - inset, 0.0f);
+            h.halfWidth[toIndex(j * kLevels + l)] = std::max(w - inset, 0.0f);
         }
     }
     return h;
@@ -247,8 +248,8 @@ static float sliceWidth(const HullShape& h, int j, float y) {
     if (y < keel || keel >= h.y1) return -1.0f;
     const float dy = (h.y1 - h.y0) / float(HullShape::kLevels - 1);
     const int l = std::clamp(int(std::floor((y - h.y0) / dy)), 0, HullShape::kLevels - 2);
-    float ya = h.y0 + dy * float(l), wa = h.halfWidth[size_t(j * HullShape::kLevels + l)];
-    const float yb = ya + dy, wb = h.halfWidth[size_t(j * HullShape::kLevels + l + 1)];
+    float ya = h.y0 + dy * float(l), wa = h.halfWidth[toIndex(j * HullShape::kLevels + l)];
+    const float yb = ya + dy, wb = h.halfWidth[toIndex(j * HullShape::kLevels + l + 1)];
     if (wb <= 0.0f) return -1.0f;   // above this place's sides
     if (ya < keel || wa <= 0.0f) {  // the bottom curves up from the keel
         ya = keel;

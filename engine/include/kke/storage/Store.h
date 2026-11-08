@@ -34,7 +34,7 @@ public:
     };
     static constexpr size_t kMaxCollection = 64;
     static constexpr size_t kMaxKey = 256;
-    static constexpr size_t kMaxValue = 16 * 1024 * 1024;
+    static constexpr size_t kMaxValue = size_t{16} * 1024 * 1024;
 
     virtual ~Store() = default;
     virtual const char* backendName() const = 0;

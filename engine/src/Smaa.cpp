@@ -1,5 +1,7 @@
 #include "kke/Smaa.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -57,7 +59,7 @@ std::vector<glm::bvec2> smaaEdges(const SmaaImage& image, const SmaaSettings& se
     for (int y = 0; y < image.height; ++y)
         for (int x = 0; x < image.width; ++x) {
             const float l = smaaLuma(image.light(x, y));
-            glm::bvec2& e = edges[static_cast<size_t>(y * image.width + x)];
+            glm::bvec2& e = edges[toIndex(y * image.width + x)];
             if (x > 0) e.x = std::abs(l - smaaLuma(image.light(x - 1, y))) > settings.threshold;
             if (y > 0) e.y = std::abs(l - smaaLuma(image.light(x, y - 1))) > settings.threshold;
         }
@@ -67,7 +69,7 @@ std::vector<glm::bvec2> smaaEdges(const SmaaImage& image, const SmaaSettings& se
 std::vector<glm::vec4> smaaWeights(int width, int height, const std::vector<glm::bvec2>& edges, const SmaaSettings& settings) {
     auto at = [&](int x, int y) {
         if (x < 0 || y < 0 || x >= width || y >= height) return glm::bvec2(false);
-        return edges[static_cast<size_t>(y * width + x)];
+        return edges[toIndex(y * width + x)];
     };
     // A horizontal edge on top of row `row` through column x (between rows row - 1 and row).
     auto across = [&](int x, int row) {
@@ -98,7 +100,7 @@ std::vector<glm::vec4> smaaWeights(int width, int height, const std::vector<glm:
             if (at(x + 1, y).x) w.z = down(x + 1, y).x;  // the right one
             if (at(x, y + 1).y) w.w = across(x, y + 1).x; // the bottom one
             const float sum = w.x + w.y + w.z + w.w;
-            weights[static_cast<size_t>(y * width + x)] = sum > 1.0f ? w / sum : w;
+            weights[toIndex(y * width + x)] = sum > 1.0f ? w / sum : w;
         }
     return weights;
 }
@@ -108,8 +110,8 @@ std::vector<glm::vec3> smaaBlend(const SmaaImage& image, const std::vector<glm::
     auto light = [&](int x, int y) { return image.light(std::clamp(x, 0, image.width - 1), std::clamp(y, 0, image.height - 1)); };
     for (int y = 0; y < image.height; ++y)
         for (int x = 0; x < image.width; ++x) {
-            const glm::vec4 w = weights[static_cast<size_t>(y * image.width + x)];
-            out[static_cast<size_t>(y * image.width + x)] = light(x, y) * (1.0f - w.x - w.y - w.z - w.w) + light(x - 1, y) * w.x +
+            const glm::vec4 w = weights[toIndex(y * image.width + x)];
+            out[toIndex(y * image.width + x)] = light(x, y) * (1.0f - w.x - w.y - w.z - w.w) + light(x - 1, y) * w.x +
                                                           light(x, y - 1) * w.y + light(x + 1, y) * w.z + light(x, y + 1) * w.w;
         }
     return out;

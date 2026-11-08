@@ -41,7 +41,7 @@ struct AudioMaterial {
 // back to id 0. Games register their own on top of the defaults.
 class AudioMaterialTable {
 public:
-    enum Id : uint32_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7 };
+    enum Id : uint8_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7 };
 
     AudioMaterialTable(); // with the defaults above
     void set(uint32_t id, const AudioMaterial& m) { m_materials[id] = m; }

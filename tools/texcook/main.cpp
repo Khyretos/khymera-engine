@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -54,7 +55,7 @@ bool looksLikeData(const fs::path& p) {
     return false;
 }
 
-enum class Space { ByName, Colour, Linear };
+enum class Space : uint8_t { ByName, Colour, Linear };
 
 struct Options {
     Space space = Space::ByName;

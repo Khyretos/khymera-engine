@@ -249,7 +249,7 @@ void ShadingRatePass::record(VkCommandBuffer cmd, uint32_t frame, const Frame& f
     }
     const bool stats = f.stats && s.readback;
 
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const VkDescriptorImageInfo last{ m_nearest, lastUsable ? f.lastFrame : m_dummyView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
     const VkDescriptorImageInfo rates{ VK_NULL_HANDLE, s.view, VK_IMAGE_LAYOUT_GENERAL };
     const VkDescriptorBufferInfo buffer{ stats ? s.readback->handle() : m_dummyBuffer->handle(), 0, VK_WHOLE_SIZE };

@@ -1,5 +1,7 @@
 #include "kke/MusicDirector.h"
 
+#include "kke/Concat.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -287,7 +289,7 @@ bool MusicDirector::fromJson(const json& j, std::string* error) {
                 }
             }
             std::string why;
-            if (!defineSegment(s, &why)) return fail(error, path + ": " + why);
+            if (!defineSegment(s, &why)) return fail(error, concat(path, ": ", why));
         }
     }
     if (const auto trs = j.find("transitions"); trs != j.end() && !(trs->is_object() && trs->empty())) {
@@ -303,7 +305,7 @@ bool MusicDirector::fromJson(const json& j, std::string* error) {
                 return false;
             t.gridBars = static_cast<int>(grid);
             std::string why;
-            if (!defineTransition(t, &why)) return fail(error, path + ": " + why);
+            if (!defineTransition(t, &why)) return fail(error, concat(path, ": ", why));
         }
     }
     if (const auto sts = j.find("stingers"); sts != j.end() && !(sts->is_object() && sts->empty())) {
@@ -315,7 +317,7 @@ bool MusicDirector::fromJson(const json& j, std::string* error) {
             MusicStingerDef s;
             if (!text(sj, "name", s.name, path) || !text(sj, "sound", s.sound, path) || !number(sj, "gain", s.gain, path) || !whenOf(sj, s.when, path)) return false;
             std::string why;
-            if (!defineStinger(s, &why)) return fail(error, path + ": " + why);
+            if (!defineStinger(s, &why)) return fail(error, concat(path, ": ", why));
         }
     }
     return true;

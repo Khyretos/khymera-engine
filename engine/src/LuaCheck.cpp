@@ -183,7 +183,7 @@ void pushOptions(lua_State* L, const LuaCheckOptions& o) {
         lua_createtable(L, static_cast<int>(v.size()), 0);
         for (std::size_t i = 0; i < v.size(); ++i) {
             lua_pushlstring(L, v[i].data(), v[i].size());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, key);
     };

@@ -24,7 +24,7 @@ DepthMap wallMap() {
     const glm::mat4 vp = camera();
     const glm::vec4 c = vp * glm::vec4(0.0f, 0.0f, -5.0f, 1.0f);
     const float wall = c.z / c.w;
-    std::vector<float> depth(kSize * kSize, 1.0f);
+    std::vector<float> depth(static_cast<size_t>(kSize) * kSize, 1.0f);
     for (uint32_t y = 16; y < 48; ++y)
         for (uint32_t x = 16; x < 48; ++x) depth[y * kSize + x] = wall;
     return buildDepthMap(depth.data(), kSize, kSize, vp);
@@ -39,7 +39,7 @@ TEST(Occlusion, MapSizeRoundsUp) {
 }
 
 TEST(Occlusion, EachCellKeepsItsFarthestDepth) {
-    std::vector<float> depth(16 * 8, 0.2f);
+    std::vector<float> depth(size_t{16} * 8, 0.2f);
     depth[3 * 16 + 5] = 0.9f; // one far texel in the first cell
     const DepthMap map = buildDepthMap(depth.data(), 16, 8, glm::mat4(1.0f));
     ASSERT_EQ(map.width, 2u);

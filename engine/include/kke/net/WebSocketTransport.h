@@ -108,7 +108,7 @@ public:
     using ITransport::send;
 
     // Bytes queued for one peer above which unreliable messages are dropped.
-    static constexpr size_t kMaxBacklog = 64 * 1024;
+    static constexpr size_t kMaxBacklog = size_t{64} * 1024;
     // Biggest message taken from a peer; a bigger one closes the connection.
     static constexpr size_t kMaxMessage = 1 << 20;
     // A peer that sends nothing (not even a pong) this long is gone.

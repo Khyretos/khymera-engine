@@ -3,6 +3,7 @@
 // is checked by the picture check on rmlui_demo; the shader's maths are
 // line-for-line copies of the functions tested here.
 
+#include "kke/Index.h"
 #include "kke/RmlFilters.h"
 
 #include <RmlUi/Core.h>
@@ -131,11 +132,11 @@ TEST(RmlFilters, PairedTapsMatchTheKernel) {
         const float sigma = static_cast<float>(radius) / 3.0f;
         const std::vector<float> w = rmlBlurWeights(sigma, radius);
         float direct = w[0] * row[20];
-        for (int i = 1; i <= radius; ++i) direct += w[static_cast<size_t>(i)] * (row[static_cast<size_t>(20 + i)] + row[static_cast<size_t>(20 - i)]);
+        for (int i = 1; i <= radius; ++i) direct += w[static_cast<size_t>(i)] * (row[kke::toIndex(20 + i)] + row[static_cast<size_t>(20 - i)]);
         const auto lerp = [&](float at) {
             const int i = static_cast<int>(std::floor(at));
             const float f = at - static_cast<float>(i);
-            return row[static_cast<size_t>(i)] * (1.0f - f) + row[static_cast<size_t>(i + 1)] * f;
+            return row[static_cast<size_t>(i)] * (1.0f - f) + row[kke::toIndex(i + 1)] * f;
         };
         float sum = row[20], total = 1.0f;
         for (const RmlBlurTap& t : rmlBlurTaps(sigma, radius)) {

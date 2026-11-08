@@ -275,7 +275,7 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
                 lua_createtable(L, int(list.size()), 0);
                 for (size_t i = 0; i < list.size(); ++i) {
                     lua_pushinteger(L, lua_Integer(list[i]));
-                    lua_rawseti(L, -2, lua_Integer(i + 1));
+                    lua_rawseti(L, -2, lua_Integer(i) + 1);
                 }
                 return 1;
             };
@@ -293,7 +293,7 @@ void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world) {
                     lua_setfield(L, -2, "label");
                     lua_pushstring(L, list[i].kind.c_str());
                     lua_setfield(L, -2, "kind");
-                    lua_rawseti(L, -2, lua_Integer(i + 1));
+                    lua_rawseti(L, -2, lua_Integer(i) + 1);
                 }
                 return 1;
             };

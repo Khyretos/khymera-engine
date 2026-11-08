@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "TestOptional.h"
 
 using namespace flying;
 
@@ -272,7 +273,7 @@ TEST(FlyNet, PlanesAndSetupRoundTrip) {
     s.seats.push_back({ 1, 0, false, 1, 2, "Kees", glm::vec3(0.2f, 0.6f, 1.0f) });
     s.seats.push_back({ 5, 1, true, 3, 0, "Ace", glm::vec3(1.0f, 0.3f, 0.2f) });
     const std::optional<net::Setup> t = net::decodeSetup(net::encode(s));
-    ASSERT_TRUE(t.has_value());
+    KKE_ASSERT_HAS_VALUE(t);
     EXPECT_EQ(t->seed, 42u);
     EXPECT_EQ(t->mode, 1);
     EXPECT_EQ(t->laps, 3);
@@ -300,7 +301,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     d.point = glm::vec3(-3.5f, 0.7f, -0.8f);
     d.direction = glm::normalize(glm::vec3(1.0f, -0.2f, 0.1f));
     const std::optional<net::Damage> e = net::decodeDamage(net::encode(d));
-    ASSERT_TRUE(e.has_value());
+    KKE_ASSERT_HAS_VALUE(e);
     EXPECT_EQ(e->target, 4);
     EXPECT_EQ(e->from, 7);
     EXPECT_EQ(e->round, 200);
@@ -316,7 +317,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     dent.direction = glm::vec3(0.0f, 0.0f, -1.0f);
     dent.depth = 0.12f;
     const std::optional<net::Dent> f = net::decodeDent(net::encode(dent));
-    ASSERT_TRUE(f.has_value());
+    KKE_ASSERT_HAS_VALUE(f);
     EXPECT_EQ(f->plane, 2);
     EXPECT_NEAR(f->depth, 0.12f, 0.005f);
 
@@ -325,7 +326,7 @@ TEST(FlyNet, DamageDentsAndDownsRoundTrip) {
     down.by = 9;
     down.cause = 1;
     const std::optional<net::Down> g = net::decodeDown(net::encode(down));
-    ASSERT_TRUE(g.has_value());
+    KKE_ASSERT_HAS_VALUE(g);
     EXPECT_EQ(g->by, 9);
     EXPECT_EQ(g->cause, 1);
     EXPECT_FALSE(net::decodeDown({ 1 }).has_value());

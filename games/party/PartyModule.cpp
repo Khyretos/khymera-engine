@@ -216,6 +216,7 @@ std::vector<std::string> PartyModule::chosenGames() const {
     // One game: that one; a party: every minigame (shuffled, or voted on).
     if (mode && mode->value == 1 && game && game->value >= 0 && game->value < static_cast<int>(m_games.size()))
         return { m_games[static_cast<size_t>(game->value)]->id() };
+    out.reserve(m_games.size());
     for (const auto& g : m_games) out.push_back(g->id());
     return out;
 }
@@ -346,6 +347,7 @@ void PartyModule::startPlay() {
 
 std::vector<RoundResult> PartyModule::roundResults() const {
     std::vector<RoundResult> r;
+    r.reserve(m_beans.size());
     for (const Bean& b : m_beans) r.push_back(b.result);
     return r;
 }

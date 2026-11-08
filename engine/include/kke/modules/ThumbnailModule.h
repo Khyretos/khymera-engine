@@ -10,6 +10,7 @@
 #include <vk_mem_alloc.h>
 
 #include <condition_variable>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -66,7 +67,7 @@ public:
 
     // NoMesh: the file loads but has nothing to draw (an animation-only
     // FBX): not an error, the browser just shows it has no picture.
-    enum class State { Missing, Working, Ready, Failed, NoMesh };
+    enum class State : uint8_t { Missing, Working, Ready, Failed, NoMesh };
     struct View {
         State state = State::Missing;
         ImTextureID texture = 0;

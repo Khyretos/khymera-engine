@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <vector>
 
@@ -23,7 +24,7 @@ namespace kke {
 // engine, a lambda in tests). One rig per viewport/player.
 class CameraRig {
 public:
-    enum class Mode { FirstPerson, ThirdPerson, Orbit, Cinematic };
+    enum class Mode : uint8_t { FirstPerson, ThirdPerson, Orbit, Cinematic };
 
     struct Settings {
         float eyeHeight = 1.65f;        // first person, above the feet

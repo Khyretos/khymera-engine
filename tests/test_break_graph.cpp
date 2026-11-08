@@ -7,6 +7,7 @@ namespace {
 // 3 x 1 x 1 cells (18 tets); piece = cell x index: pieces 0 | 1 | 2.
 kke::TetMeshData bar(std::vector<uint32_t>& chunk) {
     std::vector<glm::vec3> p;
+    p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * glm::vec3(3, 1, 1));
     std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     kke::TetMeshData m = kke::voxelizeToTets(p, idx, 1.0f, 100).mesh;

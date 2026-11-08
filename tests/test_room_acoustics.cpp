@@ -1,4 +1,5 @@
 #include "kke/AudioMixer.h"
+#include "kke/Index.h"
 #include "kke/RoomAcoustics.h"
 
 #include <gtest/gtest.h>
@@ -207,17 +208,17 @@ TEST(Binaural, SourceOnTheRightIsLouderAndEarlierInTheRightEar) {
     d.sound = noise(0.3f);
     d.position = glm::vec3(3.0f, 0.0f, 0.0f);
     ASSERT_NE(m.play(d), 0u);
-    std::vector<float> out(2 * 4800);
+    std::vector<float> out(size_t{2} * 4800);
     m.mix(out.data(), 4800);
     std::vector<float> left(4800), right(4800);
-    for (int i = 0; i < 4800; ++i) { left[size_t(i)] = out[size_t(2 * i)]; right[size_t(i)] = out[size_t(2 * i + 1)]; }
+    for (int i = 0; i < 4800; ++i) { left[size_t(i)] = out[kke::toIndex(2 * i)]; right[size_t(i)] = out[kke::toIndex(2 * i + 1)]; }
     EXPECT_GT(energy(right, 0, 4800), energy(left, 0, 4800) * 1.5);
     // Cross-correlate: the left ear lags by ~the Woodworth delay (~32 samples).
     int bestLag = 0;
     double best = -1e30;
     for (int lag = -10; lag <= 60; ++lag) {
         double c = 0.0;
-        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * static_cast<double>(left[size_t(i + lag)]);
+        for (int i = 100; i < 4000; ++i) c += double(right[size_t(i)]) * static_cast<double>(left[kke::toIndex(i + lag)]);
         if (c > best) { best = c; bestLag = lag; }
     }
     const float expected = AudioMixer::interauralDelay(glm::half_pi<float>()) * 48000.0f;
@@ -234,7 +235,7 @@ TEST(Mixer, ViaPlacesAnOccludedSoundAtTheOpening) {
     const uint32_t id = m.play(d);
     ASSERT_NE(id, 0u);
     m.setVia(id, glm::vec3(3.0f, 0.0f, 0.0f), 12.0f); // ...but the door is on the right
-    std::vector<float> out(2 * 960);
+    std::vector<float> out(size_t{2} * 960);
     m.mix(out.data(), 960);
     auto sounds = m.activeSounds();
     ASSERT_EQ(sounds.size(), 1u);
@@ -254,7 +255,7 @@ TEST(Mixer, ReverbSendsSpatialSoundsOnly) {
         d.sound = noise(0.05f);
         d.spatial = spatial;
         d.position = glm::vec3(0.0f, 0.0f, -2.0f);
-        std::vector<float> out(2 * 480);
+        std::vector<float> out(size_t{2} * 480);
         for (int i = 0; i < 20; ++i) m.mix(out.data(), 480); // let the room settle
         m.play(d);
         double tail = 0.0;
@@ -383,7 +384,7 @@ TEST(Mixer, EchoArrivesLateFromTheWallsSide) {
     t.delay = 0.1f;
     t.gain = 0.5f;
     m.setEchoes({t});
-    std::vector<float> out, block(2 * 480);
+    std::vector<float> out, block(size_t{2} * 480);
     for (int i = 0; i < 20; ++i) {
         m.mix(block.data(), 480);
         out.insert(out.end(), block.begin(), block.end());
@@ -408,7 +409,7 @@ TEST(Mixer, OcclusionAppliesFromTheFirstBlock) {
         d.position = glm::vec3(0.0f, 0.0f, -2.0f);
         d.transmission = transmission;
         m.play(d);
-        std::vector<float> out(2 * 480);
+        std::vector<float> out(size_t{2} * 480);
         m.mix(out.data(), 480);
         return energy(out, 0, out.size());
     };

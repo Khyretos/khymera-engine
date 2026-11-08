@@ -12,6 +12,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/modules/ModelModule.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -59,7 +60,7 @@ public:
     struct Kind { const char* name; float density; glm::vec3 halfExtents; glm::vec3 color; };
 
     // Teams: who shoots whom.
-    enum Team : int { kPlayers = 0, kEnemies = 1 };
+    enum Team : uint8_t { kPlayers = 0, kEnemies = 1 };
 
     struct Ship {
         int cls = 0;
@@ -215,7 +216,7 @@ private:
     struct PendingShot { size_t ship = 0; int gun = 0; int side = 0; float elevation = 0.0f; float delay = 0.0f; };
     std::vector<PendingShot> m_pending;
     // Floating things that aren't ships: thrown objects, splinters, broken masts.
-    enum class Bit : int { Thrown, Splinter, Mast };
+    enum class Bit : uint8_t { Thrown, Splinter, Mast };
     struct Floater {
         size_t body = 0;
         Bit bit = Bit::Thrown;

@@ -54,8 +54,7 @@ int main(int argc, char** argv) {
         else if (a == "--frames") options.frames = std::atoi(value().c_str());
         else if (a == "--size") options.frameSize = std::atoi(value().c_str());
         else if (a == "--textures") textureDirs.push_back(value());
-        else if (a == "-h" || a == "--help") return usage();
-        else if (!a.empty() && a[0] == '-') return usage();
+        else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
         else {
             std::error_code ec;
             if (fs::is_directory(a, ec)) {

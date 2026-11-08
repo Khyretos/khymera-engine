@@ -116,9 +116,9 @@ void VoiceHudModule::assignSlots(std::array<Slot, kMaxSlots>& slots, const std::
     }
     for (int i = 0; i < kMaxSlots; ++i) {
         Slot& s = slots[size_t(i)];
-        if (i >= count) s = Slot{};
-        else if (s.used && !seen[size_t(i)] && !frozen) s = Slot{};
-        else if (s.used && !seen[size_t(i)]) s.talker.speaking = false; // gone quiet, kept while the menu is open
+        const bool gone = s.used && !seen[size_t(i)];
+        if (i >= count || (gone && !frozen)) s = Slot{};
+        else if (gone) s.talker.speaking = false; // gone quiet, kept while the menu is open
     }
     if (frozen) return; // no new faces under the cursor either
     size_t next = 0;

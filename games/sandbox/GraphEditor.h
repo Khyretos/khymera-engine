@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <map>
 
 #include <memory>
@@ -94,7 +95,7 @@ public:
     // the button shows only when allowed, and update() says ToLua (and
     // closes) when it is pressed.
     void allowToLua(bool on) { m_allowToLua = on; }
-    enum class Result { None, Changed, Moved, Closed, ToLua };
+    enum class Result : uint8_t { None, Changed, Moved, Closed, ToLua };
     // Once a frame. `mouse`: the pointer in window points and whether the
     // (first) button is down; drags follow it even off the window.
     // Changed: recompile and reload. Moved: only positions changed (save,
@@ -160,7 +161,7 @@ private:
     float m_zoom = 1.0f;
     bool m_fitPending = false;
 
-    enum class Drag { None, Canvas, Node, Wire };
+    enum class Drag : uint8_t { None, Canvas, Node, Wire };
     Drag m_drag = Drag::None;
     glm::vec2 m_dragStartPx{0.0f}, m_dragLastPx{0.0f};
     glm::vec2 m_nodeStart{0.0f};

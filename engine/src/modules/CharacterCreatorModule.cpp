@@ -1,3 +1,4 @@
+#include "kke/Timers.h"
 #include "kke/modules/CharacterCreatorModule.h"
 
 #include "kke/AnimeRenderer.h"
@@ -1157,7 +1158,7 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
         for (size_t i = 0; i < w->positions.size(); ++i) w->vertices[i] = Vertex{ w->positions[i], w->fabric.color, w->normals[i] };
         w->drawn->upload(w->vertices, w->indices);
     }
-    if (!m_status.empty() && (m_statusTime -= ctx.dt) <= 0.0f) {
+    if (!m_status.empty() && tickDown(m_statusTime, ctx.dt)) {
         m_status.clear();
         m_handle.DirtyVariable("status");
     }

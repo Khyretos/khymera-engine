@@ -614,6 +614,7 @@ size_t RigidBreakables::applyBrokenBorders(uint32_t id, const std::vector<std::p
     // Every body that came apart splits where it is; split() appends the
     // new bodies, so walk the old ones by their body id.
     std::vector<BodyId> old;
+    old.reserve(o.bodies.size());
     for (const Piece& p : o.bodies) old.push_back(p.body);
     for (BodyId body : old)
         for (size_t b = 0; b < o.bodies.size(); ++b)

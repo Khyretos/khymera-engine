@@ -262,7 +262,7 @@ TEST(InteriorFill, UniformTextureGivesDeeperSameHue) {
     EXPECT_NEAR(f.color.r, f.dominant.r * kke::kInteriorDarken, 0.02f);
     // tint x texel (both linear) = the deeper colour.
     for (int c = 0; c < 3; ++c) {
-        const float texel = lin(img[static_cast<size_t>(c)] / 255.0f);
+        const float texel = lin(static_cast<float>(img[static_cast<size_t>(c)]) / 255.0f);
         EXPECT_NEAR(lin(f.tint[c]) * texel, lin(f.color[c]), 0.01f);
     }
 }

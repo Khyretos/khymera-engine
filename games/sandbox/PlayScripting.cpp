@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -255,7 +256,7 @@ struct SandboxModule::PlayGraphs {
     };
 
     struct Event {
-        enum class Kind { Hit, Clicked, Placed, FellOver, StoodUp, Touched } kind;
+        enum class Kind : uint8_t { Hit, Clicked, Placed, FellOver, StoodUp, Touched } kind;
         uint32_t thing = 0;
         glm::vec3 point{0.0f}, push{0.0f};
         uint32_t other = 0; // Touched: what bumped into it
@@ -268,7 +269,7 @@ struct SandboxModule::PlayGraphs {
 
     // What the editor has open: a copy, written back on every change (the
     // things' graphs live in a vector that moves).
-    enum class Target { None, Level, Recipe, Thing };
+    enum class Target : uint8_t { None, Level, Recipe, Thing };
     Target target = Target::None;
     std::string targetRecipe;
     uint32_t targetThing = 0;
@@ -445,6 +446,7 @@ void SandboxModule::restartGraphs() {
         // recipes stay loaded (an animal stays that animal); only what
         // they brought out goes.
         std::vector<std::string> sources;
+        sources.reserve(g.loaded.size());
         for (const auto& [source, l] : g.loaded) sources.push_back(source);
         for (const std::string& s : sources) {
             if (s.rfind("graph:recipe:", 0) == 0) {

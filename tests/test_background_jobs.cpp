@@ -23,6 +23,7 @@ TEST(BackgroundJobs, EveryJobRunsOnceWhateverTheThreads) {
     BackgroundJobs jobs(3);
     std::atomic<int> ran{ 0 };
     std::vector<std::shared_ptr<BackgroundJobs::TypedTicket<int>>> tickets;
+    tickets.reserve(200);
     for (int i = 0; i < 200; ++i) tickets.push_back(jobs.submit([i, &ran] { ++ran; return i * 2; }));
     for (int i = 0; i < 200; ++i) {
         tickets[static_cast<size_t>(i)]->wait();

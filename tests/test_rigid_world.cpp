@@ -1,5 +1,6 @@
 #include "kke/RigidWorld.h"
 #include "kke/Terrain.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 
@@ -257,7 +258,8 @@ TEST(RigidWorld, ManyBodiesSleepWhenSettled) {
     for (int i = 0; i < 100; ++i) {
         kke::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(0.25f);
-        d.position = glm::vec3((i % 10) * 1.2f - 6.0f, 1.0f + 0.1f * (i % 3), (static_cast<float>(i / 10)) * 1.2f - 6.0f);
+        const glm::vec2 cell = kke::test::gridAt(i, 10);
+        d.position = glm::vec3(cell.x * 1.2f - 6.0f, 1.0f + 0.1f * static_cast<float>(i % 3), cell.y * 1.2f - 6.0f);
         w.add(d);
     }
     for (int i = 0; i < 600; ++i) w.step(1.0f / 60.0f);
@@ -274,7 +276,8 @@ TEST(RigidWorld, AThousandFallingBoxesFitAFrameOnOneThread) {
     for (int i = 0; i < 1000; ++i) {
         kke::RigidWorld::BodyDesc d;
         d.halfExtents = glm::vec3(0.2f);
-        d.position = glm::vec3((i % 32) * 0.6f - 9.6f, 2.0f + (static_cast<float>(i / 32)) * 0.5f, ((i * 7) % 13) * 0.5f - 3.0f);
+        const glm::vec2 cell = kke::test::gridAt(i, 32);
+        d.position = glm::vec3(cell.x * 0.6f - 9.6f, 2.0f + cell.y * 0.5f, static_cast<float>((i * 7) % 13) * 0.5f - 3.0f);
         w.add(d);
     }
     double worst = 0.0, total = 0.0;

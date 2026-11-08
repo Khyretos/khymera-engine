@@ -207,6 +207,7 @@ void ClimbRaceModule::updateHud(float) {
     std::vector<ResultHud> results;
     if (m_phase == Phase::Finished) {
         std::vector<const Racer*> finishOrder;
+        finishOrder.reserve(m_racers.size());
         for (const Racer& r : m_racers) finishOrder.push_back(&r);
         std::stable_sort(finishOrder.begin(), finishOrder.end(), [&w](const Racer* a, const Racer* b) {
             if (a->finished != b->finished) return a->finished;

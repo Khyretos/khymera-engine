@@ -1,6 +1,7 @@
 // ENG-F19: Aseprite sprites read as saved (kke/AsepriteFile.h) and twod.aseprite.
 
 #include "kke/AsepriteFile.h"
+#include "kke/Index.h"
 #include "kke/ScriptTwoD.h"
 #include "kke/ScriptVM.h"
 
@@ -167,7 +168,7 @@ std::vector<uint8_t> solid(int w, int h, std::array<uint8_t, 4> c) {
     return px;
 }
 
-const uint8_t* pixel(const kke::AsepriteFile& f, int frame, int x, int y) { return &f.frames[size_t(frame)].rgba[size_t((y * f.width + x) * 4)]; }
+const uint8_t* pixel(const kke::AsepriteFile& f, int frame, int x, int y) { return &f.frames[size_t(frame)].rgba[kke::toIndex((y * f.width + x) * 4)]; }
 
 // A 4x4 knight: 3 frames (the second links the first's body), a half-see-through
 // top layer, a hidden layer, a hidden group with a child, walk and bob tags.

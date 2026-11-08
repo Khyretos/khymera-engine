@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <sstream>
 #include <tuple>
 #include <system_error>
@@ -586,7 +587,7 @@ MountPlan resolve(const std::vector<PackManifest>& available, const ModList& lis
     std::vector<size_t> sorted(n);
     for (size_t i = 0; i < n; ++i) sorted[i] = i;
     std::sort(sorted.begin(), sorted.end(), less);
-    enum class Mark { None, Visiting, Placed };
+    enum class Mark : uint8_t { None, Visiting, Placed };
     std::vector<Mark> mark(n, Mark::None);
     auto visit = [&](auto& self, size_t i) -> void {
         mark[i] = Mark::Visiting;

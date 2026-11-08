@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -66,8 +67,9 @@ SDL_Event padTapeEvent(const PadTapeChange& c) {
     e.user.code = static_cast<Sint32>((static_cast<uint32_t>(c.what) << 16) | c.index);
     uint32_t bits = 0;
     std::memcpy(&bits, &c.value, sizeof(bits));
-    e.user.data1 = reinterpret_cast<void*>(static_cast<uintptr_t>(bits));
-    e.user.data2 = reinterpret_cast<void*>(static_cast<uintptr_t>(c.gamepad ? 1 : 0));
+    // Carried in the pointers' bits, never dereferenced.
+    e.user.data1 = std::bit_cast<void*>(static_cast<uintptr_t>(bits));
+    e.user.data2 = std::bit_cast<void*>(static_cast<uintptr_t>(c.gamepad ? 1 : 0));
     return e;
 }
 
@@ -76,9 +78,9 @@ bool padTapeChange(const SDL_Event& e, PadTapeChange& out) {
     out.ref = e.user.windowID;
     out.what = static_cast<uint8_t>((static_cast<uint32_t>(e.user.code) >> 16) & 0xFFu);
     out.index = static_cast<uint16_t>(static_cast<uint32_t>(e.user.code) & 0xFFFFu);
-    const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(e.user.data1));
+    const uint32_t bits = static_cast<uint32_t>(std::bit_cast<uintptr_t>(e.user.data1));
     std::memcpy(&out.value, &bits, sizeof(bits));
-    out.gamepad = reinterpret_cast<uintptr_t>(e.user.data2) != 0;
+    out.gamepad = std::bit_cast<uintptr_t>(e.user.data2) != 0;
     return out.what <= PadTapeChange::PadAxis;
 }
 

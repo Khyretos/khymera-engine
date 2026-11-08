@@ -1,8 +1,11 @@
 #include "kke/Human.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
@@ -16,7 +19,7 @@ namespace {
 // variable is 1 at its level and falls off linearly to 0 at the levels
 // beside it. A level with no target of its own ("averageheight") still
 // counts as a place where the others reach 0.
-enum Var { Gender, Age, Muscle, Weight, Height, Proportions, Cup, Firmness, African, Asian, Caucasian, VarCount };
+enum Var : uint8_t { Gender, Age, Muscle, Weight, Height, Proportions, Cup, Firmness, African, Asian, Caucasian, VarCount };
 
 struct Level {
     const char* word;
@@ -55,7 +58,7 @@ float hat(const std::vector<float>& at, int level, float x) {
         return x <= lo ? 0.0f : (x - lo) / (p - lo);
     }
     if (level + 1 >= static_cast<int>(at.size())) return 1.0f;
-    const float hi = at[static_cast<size_t>(level + 1)];
+    const float hi = at[toIndex(level + 1)];
     return x >= hi ? 0.0f : (hi - x) / (hi - p);
 }
 

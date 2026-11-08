@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -163,7 +164,7 @@ glm::vec3 kneePosition(const glm::vec3& hip, const glm::vec3& foot, float upper,
 // =====================================================================
 // Gaits: which legs are in the air when
 
-enum class Gait {
+enum class Gait : uint8_t {
     Walk,   // four-beat, lateral sequence (every quadruped's slow gait)
     Trot,   // diagonal pairs (dogs, horses at a jog)
     Pace,   // same-side pairs (camels, llamas, giraffes)
@@ -413,7 +414,7 @@ struct ActiveRagdollSettings {
 // while physical() is true (poseFromRagdoll).
 class ActiveRagdoll {
 public:
-    enum class State { Animated, Active, Fallen, GettingUp };
+    enum class State : uint8_t { Animated, Active, Fallen, GettingUp };
 
     using Settings = ActiveRagdollSettings;
 

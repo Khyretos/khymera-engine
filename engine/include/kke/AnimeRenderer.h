@@ -8,6 +8,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -76,7 +77,7 @@ public:
     void drawShadow(const ShadowRenderContext& ctx);
 
 private:
-    enum class Kind : uint32_t { Other = 0, Face = 1, Hair = 2, Eye = 3, FacePart = 4 };
+    enum class Kind : uint8_t { Other = 0, Face = 1, Hair = 2, Eye = 3, FacePart = 4 };
     struct Part {
         uint32_t mesh = 0, material = 0;
         uint32_t indexCount = 0;

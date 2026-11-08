@@ -212,7 +212,7 @@ void TextureStreamer::finishLoads() {
     size_t uploaded = 0;
     for (size_t i = 0; i < done.size(); ++i) {
         Done& d = done[i];
-        if (uploaded > 32u * 1024u * 1024u) { // the rest next frame
+        if (uploaded > size_t{32} * 1024u * 1024u) { // the rest next frame
             const std::lock_guard<std::mutex> hold(m_lock);
             for (size_t j = i; j < done.size(); ++j) m_done.push_back(std::move(done[j]));
             break;

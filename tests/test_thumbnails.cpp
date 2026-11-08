@@ -153,7 +153,7 @@ TEST(Thumbnails, ToneMapsHdrPixelsToSrgbBytes) {
     std::vector<uint16_t> half;
     for (const auto& px : in)
         for (float c : px) half.push_back(glm::packHalf1x16(c));
-    std::vector<uint8_t> out(3 * 4, 7);
+    std::vector<uint8_t> out(size_t{3} * 4, 7);
     thumbnailToDisplay(half.data(), 3, post, out.data());
     const int want[3][4] = { { 128, 128, 128, 255 }, { 207, 177, 116, 128 }, { 0, 0, 0, 0 } };
     for (size_t p = 0; p < 3; ++p)

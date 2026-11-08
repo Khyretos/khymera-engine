@@ -20,6 +20,7 @@
 #include "NetRace.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <filesystem>
 #include <map>
@@ -362,7 +363,7 @@ private:
     std::string m_flash;                   // a line in the middle for a moment ("Juno is out!")
     float m_flashTime = 0.0f;
 
-    enum class Phase { Lobby, Countdown, Racing, Finished };
+    enum class Phase : uint8_t { Lobby, Countdown, Racing, Finished };
     Phase m_phase = Phase::Lobby;
     float m_countdown = 3.0f;
     float m_best = 0.0f;       // Random: best time on this mountain this session (0 = none yet)

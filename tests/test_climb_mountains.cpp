@@ -12,6 +12,7 @@
 
 #include <string>
 #include <vector>
+#include "TestOptional.h"
 
 namespace {
 
@@ -102,7 +103,7 @@ TEST(ClimbMountains, TheRaceSetupCarriesTheMountainExactly) {
     s.mode = 2; // Elimination
     s.seats.push_back({ 2, 1, false, "Pip", glm::vec3(0.2f, 0.4f, 0.6f) });
     const auto back = climb_race::netrace::decodeSetup(climb_race::netrace::encode(s));
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->mountain.id, s.mountain.id);
     EXPECT_EQ(back->mountain.name, s.mountain.name);
     EXPECT_EQ(back->mountain.mood, s.mountain.mood);
@@ -196,7 +197,7 @@ TEST(ClimbGhost, RecordsSavesAndPlaysBack) {
     }
     g.setTime(3.0f);
     const auto back = climb_race::Ghost::decode(g.encode());
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->name, "Pip");
     EXPECT_NEAR(back->time(), 3.0f, 0.001f);
     const climb_race::netrace::Pose mid = back->at(1.525f); // between two samples

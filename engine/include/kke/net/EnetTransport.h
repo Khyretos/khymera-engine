@@ -6,12 +6,9 @@
 
 #include <cstdint>
 #include <functional>
-#include <map>
+#include <memory>
 #include <string>
 #include <vector>
-
-typedef struct _ENetHost ENetHost;
-typedef struct _ENetPeer ENetPeer;
 
 namespace kke::net {
 
@@ -112,8 +109,9 @@ public:
     // a pretend tunnel on loopback).
     std::function<std::vector<LocalNetwork>()> listNetworks = localNetworks;
 
-    // Internal (ENet's intercept callback).
-    int intercept(ENetHost* host);
+    // Internal: ENet's intercept callback, for a datagram on this
+    // transport's socket.
+    int intercept();
 
 private:
     bool ensureClientHost(std::string* error);
@@ -124,10 +122,12 @@ private:
     uint16_t m_discoveryFirst = 0, m_discoveryLast = 0;
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()
     double m_announceAt = 0.0;
-    ENetHost* m_host = nullptr;
+    // ENet's host and peers, kept out of this header: ENet's own struct
+    // tags (_ENetHost) are names reserved to the implementation.
+    struct Enet;
+    std::unique_ptr<Enet> m_enet;
     bool m_initialized = false;
     uint16_t m_port = 0;
-    std::map<PeerId, ENetPeer*> m_peers;
     PeerId m_nextPeer = 1;
     std::string m_discoveryInfo;
     std::vector<LanGame> m_lanGames;

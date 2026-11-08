@@ -81,9 +81,9 @@ RmlFilter compileRmlFilter(const std::string& name, const Rml::Dictionary& param
 
 // sRGB to linear per channel, then premultiplied by alpha.
 glm::vec4 rmlLinearPremultiplied(Rml::Colourb color) {
-    const float a = color.alpha / 255.0f;
-    return glm::vec4(srgbToLinear(color.red / 255.0f) * a, srgbToLinear(color.green / 255.0f) * a,
-                     srgbToLinear(color.blue / 255.0f) * a, a);
+    const float a = static_cast<float>(color.alpha) / 255.0f;
+    return glm::vec4(srgbToLinear(static_cast<float>(color.red) / 255.0f) * a, srgbToLinear(static_cast<float>(color.green) / 255.0f) * a,
+                     srgbToLinear(static_cast<float>(color.blue) / 255.0f) * a, a);
 }
 
 glm::vec4 rmlTargetColor(glm::vec4 c, bool targetEncoded) {

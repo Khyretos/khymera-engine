@@ -216,7 +216,7 @@ TEST(PointShadows, FartherFromTheLightIsDeeper) {
     const glm::vec3 light(0.0f, 2.0f, 0.0f);
     for (uint32_t face = 0; face < ShadowMap::kPointFaces; ++face) {
         glm::vec3 axis(0.0f);
-        axis[face / 2] = face % 2 == 0 ? 1.0f : -1.0f;
+        axis[static_cast<int>(face / 2)] = face % 2 == 0 ? 1.0f : -1.0f;
         ASSERT_EQ(ShadowMap::pointFace(axis), face);
         const glm::mat4 m = ShadowMap::pointFaceViewProj(light, face, 20.0f, 512);
         const glm::vec4 nearer = m * glm::vec4(light + axis * 2.0f, 1.0f), farther = m * glm::vec4(light + axis * 6.0f, 1.0f);

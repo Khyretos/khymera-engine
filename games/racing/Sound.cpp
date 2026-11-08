@@ -133,7 +133,7 @@ void RacingModule::updateSounds(float dt) {
             rpm = c.net.rpm * type.maxRpm;
             throttle = c.net.braking ? 0.0f : 0.7f;
             int smoking = 0;
-            for (int w = 0; w < 4; ++w) smoking += (c.net.smoke >> w) & 1u;
+            for (int w = 0; w < 4; ++w) smoking += static_cast<int>((c.net.smoke >> w) & 1u);
             slide = static_cast<float>(smoking) / 4.0f;
         } else {
             rpm = c.state.rpm;

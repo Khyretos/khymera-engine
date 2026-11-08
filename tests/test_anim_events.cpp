@@ -10,6 +10,7 @@ std::vector<std::string> passed(const std::vector<kke::AnimEvent>& ev, float bef
     std::vector<const kke::AnimEvent*> out;
     kke::passedEvents(ev, before, advance, length, loop, fromStart, out);
     std::vector<std::string> names;
+    names.reserve(out.size());
     for (const kke::AnimEvent* e : out) names.push_back(e->name);
     return names;
 }

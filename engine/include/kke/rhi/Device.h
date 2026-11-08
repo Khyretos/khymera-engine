@@ -10,11 +10,11 @@
 namespace kke::rhi {
 
 // What a buffer is used for, any combination (docs/plans/rhi.md, R1c).
-enum BufferUsage : uint32_t { kVertexBuffer = 1, kIndexBuffer = 2, kUniformBuffer = 4, kStorageBuffer = 8 };
+inline constexpr uint32_t kVertexBuffer = 1, kIndexBuffer = 2, kUniformBuffer = 4, kStorageBuffer = 8;
 
 // Where a buffer lives: Upload is CPU-written memory the GPU reads (data
 // that changes every frame); Device is GPU memory, filled once when made.
-enum class Memory { Upload, Device };
+enum class Memory : uint8_t { Upload, Device };
 
 struct BufferDesc {
     uint64_t size = 0;

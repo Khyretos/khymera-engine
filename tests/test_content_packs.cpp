@@ -10,6 +10,7 @@
 #include <random>
 #include <system_error>
 #include <iterator>
+#include "TestOptional.h"
 
 namespace packs = kke::packs;
 namespace seal = kke::seal;
@@ -43,17 +44,18 @@ std::string read(const fs::path& file) {
     return std::string(std::istreambuf_iterator<char>(f), {});
 }
 
-packs::PackManifest pack(const std::string& id, Kind kind = Kind::Mod, std::vector<std::string> deps = {}) {
+packs::PackManifest pack(const std::string& id, Kind kind = Kind::Mod, const std::vector<std::string>& deps = {}) {
     packs::PackManifest m;
     m.id = id;
     m.title = id;
     m.kind = kind;
-    for (const std::string& d : deps) m.dependencies.push_back(*Dependency::parse(d));
+    for (const std::string& d : deps) m.dependencies.push_back(kke::test::must(Dependency::parse(d)));
     return m;
 }
 
 std::vector<std::string> ids(const packs::MountPlan& plan) {
     std::vector<std::string> out;
+    out.reserve(plan.order.size());
     for (const auto& p : plan.order) out.push_back(p.id);
     return out;
 }
@@ -69,10 +71,10 @@ std::string reason(const packs::MountPlan& plan, const std::string& id) {
 // ------------------------------------------------------------ versions and dependencies
 
 TEST(ContentPacks, Versions) {
-    EXPECT_EQ(Version::parse("1.2.3")->str(), "1.2.3");
-    EXPECT_EQ(Version::parse("2")->str(), "2.0.0");
-    EXPECT_EQ(Version::parse(" 1.4-beta+7 ")->str(), "1.4.0");
-    EXPECT_LT(*Version::parse("1.9"), *Version::parse("1.10"));
+    EXPECT_EQ(kke::test::must(Version::parse("1.2.3")).str(), "1.2.3");
+    EXPECT_EQ(kke::test::must(Version::parse("2")).str(), "2.0.0");
+    EXPECT_EQ(kke::test::must(Version::parse(" 1.4-beta+7 ")).str(), "1.4.0");
+    EXPECT_LT(kke::test::must(Version::parse("1.9")), kke::test::must(Version::parse("1.10")));
     EXPECT_FALSE(Version::parse(""));
     EXPECT_FALSE(Version::parse("1..2"));
     EXPECT_FALSE(Version::parse("1.2.3.4"));
@@ -82,19 +84,19 @@ TEST(ContentPacks, Versions) {
 
 TEST(ContentPacks, FactorioDependencySyntax) {
     auto d = Dependency::parse("base_weapons >= 1.2");
-    ASSERT_TRUE(d);
+    KKE_ASSERT_HAS_VALUE(d);
     EXPECT_EQ(d->type, Dependency::Type::Required);
     EXPECT_EQ(d->id, "base_weapons");
-    EXPECT_TRUE(d->accepts(*Version::parse("1.2")));
-    EXPECT_TRUE(d->accepts(*Version::parse("3")));
-    EXPECT_FALSE(d->accepts(*Version::parse("1.1.9")));
+    EXPECT_TRUE(d->accepts(kke::test::must(Version::parse("1.2"))));
+    EXPECT_TRUE(d->accepts(kke::test::must(Version::parse("3"))));
+    EXPECT_FALSE(d->accepts(kke::test::must(Version::parse("1.1.9"))));
     EXPECT_EQ(d->str(), "base_weapons >= 1.2.0");
 
-    EXPECT_EQ(Dependency::parse("? hd_textures")->type, Dependency::Type::Optional);
-    EXPECT_EQ(Dependency::parse("!old_ui")->type, Dependency::Type::Incompatible);
-    EXPECT_EQ(Dependency::parse("~ lib_core")->type, Dependency::Type::NoOrder);
-    EXPECT_TRUE(Dependency::parse("x<2")->accepts(*Version::parse("1.9")));
-    EXPECT_TRUE(Dependency::parse("lib")->accepts(*Version::parse("0.0.1")));
+    EXPECT_EQ(kke::test::must(Dependency::parse("? hd_textures")).type, Dependency::Type::Optional);
+    EXPECT_EQ(kke::test::must(Dependency::parse("!old_ui")).type, Dependency::Type::Incompatible);
+    EXPECT_EQ(kke::test::must(Dependency::parse("~ lib_core")).type, Dependency::Type::NoOrder);
+    EXPECT_TRUE(kke::test::must(Dependency::parse("x<2")).accepts(kke::test::must(Version::parse("1.9"))));
+    EXPECT_TRUE(kke::test::must(Dependency::parse("lib")).accepts(kke::test::must(Version::parse("0.0.1"))));
 
     std::string error;
     EXPECT_FALSE(Dependency::parse("", &error));

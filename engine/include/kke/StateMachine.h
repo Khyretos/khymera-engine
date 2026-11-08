@@ -2,6 +2,7 @@
 
 #include "kke/ai/BehaviorTree.h" // ai::Blackboard, ai::BtOp, ai::btCompare
 
+#include "kke/Index.h"
 #include <nlohmann/json_fwd.hpp>
 
 #include <array>
@@ -200,7 +201,7 @@ public:
     const std::vector<StateId>& deepestFirst() const { return m_deepFirst; }
     // The states that have a transition on `event` (-1: automatic ones),
     // deepest first: all an event has to look at.
-    const std::vector<StateId>& statesFor(int event) const { return m_eventStates[size_t(event + 1)]; }
+    const std::vector<StateId>& statesFor(int event) const { return m_eventStates[toIndex(event + 1)]; }
 
     static constexpr size_t kMaxStates = 1024;
     static constexpr size_t kMaxTransitions = 4096;

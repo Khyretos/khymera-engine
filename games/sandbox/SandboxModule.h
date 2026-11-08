@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -102,18 +103,18 @@ public:
     void setGame(const std::string& folder, const std::string& level = "");
 
     // Play: the Simple-mode palette only. Build: the full editor.
-    enum class Mode { Play, Build };
+    enum class Mode : uint8_t { Play, Build };
     void setMode(Mode mode);
     Mode mode() const { return m_mode; }
 
 private:
     // Shoot throws a FEMFX ball; Gun, Fire and Melt are Toys.cpp's.
-    enum class Tool { Select, Place, Shoot, Bat, Look, Gun, Fire, Melt };
+    enum class Tool : uint8_t { Select, Place, Shoot, Bat, Look, Gun, Fire, Melt };
     // How Play mode is seen (Kees, 2026-09-28): flying around the world
     // with the camera, or walking in it as a person.
-    enum class View { Fly, Walk };
-    enum class Gizmo { Move, Rotate, Scale };
-    enum class Handle { None, X, Y, Z, Ring, Scale };
+    enum class View : uint8_t { Fly, Walk };
+    enum class Gizmo : uint8_t { Move, Rotate, Scale };
+    enum class Handle : uint8_t { None, X, Y, Z, Ring, Scale };
 
     struct Object {
         uint32_t id = 0;

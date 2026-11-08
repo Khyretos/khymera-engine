@@ -17,6 +17,7 @@
 // the player's own camera code keeps running and is there to blend back to.
 #include "kke/Application.h"
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -65,7 +66,7 @@ public:
     static Shot sample(const std::vector<Shot>& shots, float time);
 
 private:
-    enum class Phase { Idle, Playing, Holding, BlendingOut };
+    enum class Phase : uint8_t { Idle, Playing, Holding, BlendingOut };
     void begin(Phase phase, float blendIn);
 
     Phase m_phase = Phase::Idle;

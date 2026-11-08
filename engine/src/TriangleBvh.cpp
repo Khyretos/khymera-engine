@@ -29,7 +29,7 @@ void TriangleBvh::build(std::vector<glm::vec3> corners) {
     if (n == 0) return;
     std::vector<glm::vec3> lo(n), hi(n), centre(n);
     for (uint32_t t = 0; t < n; ++t) {
-        const glm::vec3 &a = m_corners[t * 3], &b = m_corners[t * 3 + 1], &c = m_corners[t * 3 + 2];
+        const glm::vec3 &a = m_corners[static_cast<size_t>(t) * 3], &b = m_corners[t * 3 + 1], &c = m_corners[t * 3 + 2];
         lo[t] = glm::min(a, glm::min(b, c));
         hi[t] = glm::max(a, glm::max(b, c));
         centre[t] = (lo[t] + hi[t]) * 0.5f;
@@ -150,7 +150,7 @@ TriangleBvh::Hit TriangleBvh::intersect(const glm::vec3& origin, const glm::vec3
         if (nd.count > 0) {
             for (uint32_t i = nd.first; i < nd.first + nd.count; ++i) {
                 const uint32_t t = m_order[i];
-                const glm::vec3 &a = m_corners[t * 3], &b = m_corners[t * 3 + 1], &c = m_corners[t * 3 + 2];
+                const glm::vec3 &a = m_corners[static_cast<size_t>(t) * 3], &b = m_corners[t * 3 + 1], &c = m_corners[t * 3 + 2];
                 const glm::vec3 e1 = b - a, e2 = c - a, p = glm::cross(dir, e2);
                 const float det = glm::dot(e1, p);
                 if (std::abs(det) < 1e-12f) continue;

@@ -5,6 +5,7 @@
 #include "kke/ai/Clips.h"
 #include "kke/ai/Learning.h"
 #include "kke/ai/NavMesh.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -354,7 +355,10 @@ TEST(AiWorld, SheepRunFromTheDogAndCalmDown) {
     AiWorld w(42);
     // Facing the gate the dog comes through (sheep see almost all round,
     // but not straight behind).
-    for (uint32_t i = 0; i < 6; ++i) ASSERT_TRUE(w.addAgent(10 + i, "sheep", { float(i % 3) * 1.5f, 0, float(i / 3) * 1.5f }, 180.0f));
+    for (uint32_t i = 0; i < 6; ++i) {
+        const glm::vec2 at = kke::test::gridAt(i, 3u) * 1.5f;
+        ASSERT_TRUE(w.addAgent(10 + i, "sheep", { at.x, 0, at.y }, 180.0f));
+    }
     ASSERT_TRUE(w.addActor(1, "dog", { 1.5f, 0, -14 }));
     std::vector<AiEvent> events;
     auto step = [&](int frames) {

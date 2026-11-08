@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace kke {
@@ -12,7 +13,7 @@ namespace kke {
 //            safe area and hints are tappable buttons.
 //   Console: a TV or a handheld played with a pad (Steam Deck, PC
 //            handhelds); menus keep the TV's title-safe margin.
-enum class UiProfile { Desktop, Phone, Console };
+enum class UiProfile : uint8_t { Desktop, Phone, Console };
 
 const char* uiProfileName(UiProfile profile); // "desktop", "phone", "console"
 

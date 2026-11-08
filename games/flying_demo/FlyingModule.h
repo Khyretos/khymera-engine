@@ -13,7 +13,9 @@
 #include "Stunts.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -391,7 +393,7 @@ private:
     int score(const Pilot& p) const;
     bool down(const Pilot& p) const; // crashed, waiting to come back
 
-    enum class Phase { Lobby, Countdown, Flying, Results };
+    enum class Phase : uint8_t { Lobby, Countdown, Flying, Results };
     Phase m_phase = Phase::Lobby;
     float m_countdown = 0.0f;
     float m_clock = 0.0f;         // s since the start

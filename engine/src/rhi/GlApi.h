@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace kke::rhi::gl {
 
@@ -147,7 +148,7 @@ inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBinding
 
 // The loaded functions. Every one of them is there once load() returns true.
 struct Api {
-#define KKE_GL_MEMBER(ret, name, params) ret(*name) params = nullptr;
+#define KKE_GL_MEMBER(ret, name, params) std::add_pointer_t<ret params>(name){};
     KKE_GL_FUNCTIONS(KKE_GL_MEMBER)
 #undef KKE_GL_MEMBER
 

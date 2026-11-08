@@ -477,6 +477,7 @@ bool ParticleLibrary::add(const nlohmann::json& effects, std::string* error) {
 
 std::vector<std::string> ParticleLibrary::names() const {
     std::vector<std::string> out;
+    out.reserve(m_effects.size());
     for (const auto& [name, e] : m_effects) out.push_back(name);
     return out;
 }

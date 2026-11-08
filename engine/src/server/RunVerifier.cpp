@@ -1,5 +1,6 @@
 #include "kke/server/RunVerifier.h"
 
+#include "kke/Concat.h"
 #include "kke/TestHarness.h"
 #include "kke/server/ServerFiles.h"
 
@@ -79,7 +80,7 @@ std::optional<int32_t> scoreOnBoard(const VerifiedBoard& board, const std::vecto
             const auto it = setup.find(key);
             if (it == setup.end() || it->second != want) {
                 fits = false;
-                mismatch = key + " was " + (it == setup.end() ? std::string("never claimed") : "'" + it->second + "'") + ", the board needs '" + want + "'";
+                mismatch = concat(key, " was ", (it == setup.end() ? std::string("never claimed") : concat("'", it->second, "'")), ", the board needs '", want, "'");
                 break;
             }
         }
@@ -166,7 +167,7 @@ RunVerifier::Result RunVerifier::State::verify(const Job& job) {
         if (key == "KKE_REPLAY" || key == "KKE_REPLAY_VERIFY" || key == "KKE_REPLAY_SAVE" || settings.env.count(key)) continue;
         envText.push_back(kv);
     }
-    for (const auto& [k, v] : settings.env) envText.push_back(k + "=" + v);
+    for (const auto& [k, v] : settings.env) envText.push_back(concat(k, "=", v));
     envText.push_back("KKE_REPLAY=" + job.replayPath);
     envText.push_back("KKE_REPLAY_VERIFY=" + verdictPath);
     std::vector<char*> envp, argv;

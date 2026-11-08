@@ -244,11 +244,11 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer:
     const bool traced = rays && rays->scene && !rays->scene->software() && rays->materials && m_device.rayQuery();
     const uint32_t slotIndex = frame % Renderer::kMaxFramesInFlight;
     if (traced) createRayPath();
-    const VkPipeline p = traced ? rayPipeline(ms) : pipeline(ms);
-    const VkPipelineLayout layout = traced ? m_rayLayout : m_layout;
+    const auto p = traced ? rayPipeline(ms) : pipeline(ms);
+    const auto layout = traced ? m_rayLayout : m_layout;
 
     // This slot's set: the slot's previous frame has finished (Renderer::beginFrame waited on it).
-    const VkDescriptorSet set = traced ? m_raySets[slotIndex] : m_sets[slotIndex];
+    const auto set = traced ? m_raySets[slotIndex] : m_sets[slotIndex];
     std::array<VkDescriptorImageInfo, 4> info{ { { m_nearest, scene.color, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
                                                  { m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
                                                  { VK_NULL_HANDLE, m_light.view, VK_IMAGE_LAYOUT_GENERAL },
@@ -293,7 +293,7 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer:
         mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
 
-        const VkAccelerationStructureKHR tlas = rays->scene->topLevel(slotIndex);
+        const auto tlas = rays->scene->topLevel(slotIndex);
         VkWriteDescriptorSetAccelerationStructureKHR asw{};
         asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
         asw.accelerationStructureCount = 1;

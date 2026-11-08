@@ -599,7 +599,7 @@ void VirtualTexture::mipAndPack(VkCommandBuffer cmd, std::span<const uint32_t> s
     const auto drawnAt = [&](uint32_t i) {
         return m_options.compressed ? glm::uvec2(i % m_scratchSide, i / m_scratchSide) : glm::uvec2(slots[i] % perSide, slots[i] / perSide);
     };
-    const VkImage target = m_options.compressed ? m_scratch : m_atlas;
+    const auto target = m_options.compressed ? m_scratch : m_atlas;
     const auto levelBarrier = [&](VkImage image, uint32_t level, VkImageLayout from, VkImageLayout to, VkAccessFlags srcAccess, VkAccessFlags dstAccess,
                                   VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage) {
         VkImageMemoryBarrier b{};

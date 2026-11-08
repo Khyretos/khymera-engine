@@ -14,6 +14,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "TestOptional.h"
 
 using namespace kke::net;
 
@@ -157,7 +158,7 @@ TEST(OnlineReplay, EventLinesRoundTrip) {
     r.data = { 0, 255, 7 };
     uint64_t poll = 0;
     auto back = TapeTransport::parseEventLine(TapeTransport::eventLine(41, r), poll);
-    ASSERT_TRUE(back);
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(poll, 41u);
     EXPECT_EQ(back->type, NetEvent::Type::Received);
     EXPECT_EQ(back->peer, 3u);
@@ -167,7 +168,7 @@ TEST(OnlineReplay, EventLinesRoundTrip) {
     c.type = NetEvent::Type::Connected;
     c.peer = 9;
     back = TapeTransport::parseEventLine(TapeTransport::eventLine(0, c), poll);
-    ASSERT_TRUE(back);
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->type, NetEvent::Type::Connected);
     EXPECT_EQ(back->peer, 9u);
     EXPECT_FALSE(TapeTransport::parseEventLine("e 1 r 2 3 AAAA", poll)) << "channel 3";

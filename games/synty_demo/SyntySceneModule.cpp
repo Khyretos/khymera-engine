@@ -521,6 +521,7 @@ void SyntySceneModule::buildPanel() {
     if (m_characters.empty()) return;
 
     std::vector<std::string> labels;
+    labels.reserve(m_characters.size());
     for (const Character& c : m_characters) labels.push_back(c.label);
     s.choice("Character", kke::DemoPanelModule::Ref<int>([this] {
                  m_selectedIndex = m_selected;

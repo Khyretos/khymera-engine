@@ -33,7 +33,7 @@ TEST(Mods, ScanChoicesAndPackFiles) {
     EXPECT_FALSE(mods.problems.empty()) << "the broken pack.json is reported, not fatal";
     EXPECT_TRUE(mods.mounted("a"));
     EXPECT_FALSE(mods.mounted("b"));
-    EXPECT_NE(mods.whyNot("b").find("a"), std::string::npos) << mods.whyNot("b");
+    EXPECT_NE(mods.whyNot("b").find('a'), std::string::npos) << mods.whyNot("b");
     EXPECT_EQ(mods.packFile("scripts/extra.lua"), dir / "mods/a/scripts/Extra.lua") << "any case";
 
     mods.list.setEnabled("a", false);

@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
+
 // Where a ball goes (pure maths, unit-tested in tests/test_tennis.cpp):
 // the flight between bounces, the bounce, and the shot that puts a ball
 // from the racket on a spot across the net. The ball in the game is a
@@ -46,7 +48,7 @@ struct BounceModel {
 // centre is kBallRadius above the court).
 Flight bounce(const Flight& f, float t, const BounceModel& m, float gravityAfter = kGravity);
 
-enum class ShotKind { Flat, Topspin, Slice, Lob, Drop, Serve };
+enum class ShotKind : uint8_t { Flat, Topspin, Slice, Lob, Drop, Serve };
 // The extra downward pull a spin gives, m/s^2 on top of gravity.
 float spinPull(ShotKind kind);
 

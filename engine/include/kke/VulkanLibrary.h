@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -9,7 +10,7 @@ namespace kke {
 // driver the system's loader answers (volk finds it). A Mac has no Vulkan of
 // its own: a game takes MoltenVK (Vulkan on Metal, Apache-2.0) from its own
 // bundle, or the LunarG SDK's loader when there is none in the bundle.
-enum class VulkanLibraryPlatform { Other, MacOS, IOS };
+enum class VulkanLibraryPlatform : uint8_t { Other, MacOS, IOS };
 
 // The files to try, best first, before the system's own search. `basePath`
 // is SDL_GetBasePath(): Contents/Resources/ inside a macOS .app, the .app

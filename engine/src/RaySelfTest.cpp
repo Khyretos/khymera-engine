@@ -158,7 +158,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         submitNow(device, [&](VkCommandBuffer cmd) {
             scene.refit(cmd, geo[2], moving.deviceAddress());
             scene.build(cmd, 0);
-            const VkAccelerationStructureKHR tlas = scene.topLevel(0);
+            const auto tlas = scene.topLevel(0);
             VkWriteDescriptorSetAccelerationStructureKHR asw{};
             asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
             asw.accelerationStructureCount = 1;
@@ -212,13 +212,13 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
             }
             const bool ok = best < 0.0f ? hits[r].x < 0.0f
                                         : std::abs(hits[r].x - best) < 1e-3f * std::max(1.0f, best) &&
-                                              static_cast<uint32_t>(hits[r].y + 0.5f) == custom;
+                                              static_cast<uint32_t>(std::lround(hits[r].y)) == custom;
             if (ok) {
                 ++good;
             } else {
                 char buf[128];
                 std::snprintf(buf, sizeof(buf), " ray %zu: GPU t %.3f #%u, expected t %.3f #%u;", r, static_cast<double>(hits[r].x),
-                              static_cast<unsigned>(hits[r].y + 0.5f), static_cast<double>(best), custom);
+                              static_cast<unsigned>(std::lround(hits[r].y)), static_cast<double>(best), custom);
                 bad += buf;
             }
         }
@@ -252,6 +252,7 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
     }
     // A floor, 60 boxes of every size and turn (some scaled), and a skinned sheet of 32 triangles that moves after it is built.
     std::vector<glm::vec3> box;
+    box.reserve(8);
     for (int i = 0; i < 8; ++i) box.push_back(glm::vec3(i & 1 ? 0.5f : -0.5f, i & 2 ? 0.5f : -0.5f, i & 4 ? 0.5f : -0.5f));
     const std::vector<uint32_t> boxIdx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     const std::vector<glm::vec3> floorP = { { -40, 0, -40 }, { 40, 0, -40 }, { -40, 0, 40 }, { 40, 0, 40 } };
@@ -284,6 +285,7 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
     const glm::vec3 sun = glm::normalize(glm::vec3(0.35f, 1.0f, 0.25f));
     // Points on the floor and in the air among the boxes, each asked: is the sun blocked within 200 m?
     std::vector<glm::vec4> points;
+    points.reserve(4000);
     for (int i = 0; i < 4000; ++i) points.push_back(glm::vec4(rnd(-30, 30), i % 2 ? -0.98f : rnd(-0.9f, 5.0f), rnd(-30, 30), 200.0f));
     try {
         RayScene scene(device, RayScene::Mode::Software);
@@ -292,6 +294,7 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
         Buffer moving(device, sheetBefore.size() * sizeof(glm::vec4), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
         Buffer movingIdx(device, sheetIdx.size() * sizeof(uint32_t), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
         std::vector<glm::vec4> v4;
+        v4.reserve(sheetBefore.size());
         for (const glm::vec3& p : sheetBefore) v4.push_back(glm::vec4(p, 1.0f));
         moving.upload(v4.data(), v4.size() * sizeof(glm::vec4));
         movingIdx.upload(sheetIdx.data(), sheetIdx.size() * sizeof(uint32_t));

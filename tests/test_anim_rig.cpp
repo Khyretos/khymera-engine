@@ -409,6 +409,7 @@ TEST(AnimRig, RetargetCopiesMotionNotAxes) {
     clip.name = "Kick";
     clip.duration = 0.0f;
     std::vector<glm::mat4> frame;
+    frame.reserve(src.bones.size());
     for (const kke::ModelBone& b : src.bones) frame.push_back(b.localRest);
     frame[1] = at(0, 0.99f, 0);
     frame[2] = frame[2] * glm::rotate(glm::mat4(1.0f), glm::radians(-45.0f), glm::vec3(1, 0, 0));
@@ -438,6 +439,7 @@ TEST(AnimRig, RetargetCopiesMotionNotAxes) {
 TEST(AnimRig, PoseRetargetMatchesTheClipRetarget) {
     ModelData src = legs();
     std::vector<glm::mat4> frame;
+    frame.reserve(src.bones.size());
     for (const kke::ModelBone& b : src.bones) frame.push_back(b.localRest);
     frame[2] = frame[2] * glm::rotate(glm::mat4(1.0f), glm::radians(-30.0f), glm::vec3(1, 0, 0));
     kke::ModelAnimation clip;
@@ -499,6 +501,7 @@ glm::vec3 between(const std::vector<glm::mat4>& w, int from, int to) { return gl
 TEST(AnimRig, RestMatchingLiftsAnAPoseIntoTheClipsTPose) {
     const ModelData src = arms(), tgt = aPoseArms();
     std::vector<glm::mat4> rest;
+    rest.reserve(src.bones.size());
     for (const kke::ModelBone& b : src.bones) rest.push_back(b.localRest);
 
     const kke::PoseRetarget off(src, tgt, kke::matchBones(src, tgt), false);
@@ -526,6 +529,7 @@ TEST(AnimRig, RestMatchingLiftsAnAPoseIntoTheClipsTPose) {
 TEST(AnimRig, RestMatchingStillCopiesTheMotion) {
     const ModelData src = arms(), tgt = aPoseArms();
     std::vector<glm::mat4> frame;
+    frame.reserve(src.bones.size());
     for (const kke::ModelBone& b : src.bones) frame.push_back(b.localRest);
     // The clip raises the left arm 30 degrees and bends the elbow 90 forward.
     frame[2] = frame[2] * glm::rotate(glm::mat4(1.0f), glm::radians(30.0f), glm::vec3(0, 0, 1));
@@ -607,10 +611,12 @@ TEST(AnimRig, RestMatchingOnInstalledCharacters) {
                 retarget.apply(srcLocals, locals);
                 const std::vector<glm::mat4> got = chain(tgt, locals);
                 for (const char* limb : limbs) {
-                    int t0 = -1, s0 = -1;
+                    int t0 = -1;
                     for (size_t b = 0; b < tgt.bones.size(); ++b)
                         if (kke::canonicalBoneName(tgt.bones[b].name) == limb) t0 = static_cast<int>(b);
-                    if (t0 < 0 || (s0 = match.sourceOf[static_cast<size_t>(t0)]) < 0) continue;
+                    if (t0 < 0) continue;
+                    const int s0 = match.sourceOf[static_cast<size_t>(t0)];
+                    if (s0 < 0) continue;
                     int t1 = -1;
                     for (size_t b = 0; b < tgt.bones.size(); ++b)
                         if (tgt.bones[b].parent == t0 && match.sourceOf[b] >= 0) t1 = static_cast<int>(b);

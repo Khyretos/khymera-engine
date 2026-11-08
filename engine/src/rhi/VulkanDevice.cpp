@@ -85,7 +85,7 @@ std::unique_ptr<BindGroupLayout> VulkanGpuDevice::createBindGroupLayout(std::spa
 }
 
 BindGroup VulkanGpuDevice::createBindGroup(const BindGroupLayout& layout) {
-    const VkDescriptorSetLayout vkLayout = VulkanBindGroupLayout::vk(layout);
+    const auto vkLayout = VulkanBindGroupLayout::vk(layout);
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (attempt == 1 || m_pools.empty()) {
             // Room for 256 groups of a few bindings each; a full pool gets a successor, so no

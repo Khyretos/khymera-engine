@@ -16,6 +16,7 @@
 #include <functional>
 #include <map>
 #include <thread>
+#include "TestOptional.h"
 
 using namespace kke;
 using namespace kke::net;
@@ -32,7 +33,7 @@ TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     const auto qd = relay::encode(q);
     EXPECT_GE(qd.size(), relay::kLookupSize) << "padded, like a Lookup: an answer is never bigger";
     const auto q2 = relay::decodeQueue(qd);
-    ASSERT_TRUE(q2);
+    KKE_ASSERT_HAS_VALUE(q2);
     EXPECT_EQ(q2->rating, 1234);
     EXPECT_EQ(q2->hostCode, "K7MQ2P");
     EXPECT_EQ(q2->name, "Kees");
@@ -49,7 +50,7 @@ TEST(MatchDatagrams, RoundTripAndRefuseJunk) {
     m.seat = 1;
     m.names = { "A", "B" };
     const auto m2 = relay::decodeMatched(relay::encode(m));
-    ASSERT_TRUE(m2);
+    KKE_ASSERT_HAS_VALUE(m2);
     EXPECT_EQ(m2->seat, 1);
     EXPECT_EQ(m2->names, (std::vector<std::string>{ "A", "B" }));
     m.seat = 2; // no such seat
@@ -111,7 +112,7 @@ struct Player {
     }
 };
 
-void run(FakeNet& net, std::vector<Player*> players, double seconds) {
+void run(FakeNet& net, const std::vector<Player*>& players, double seconds) {
     for (double t = 0; t < seconds; t += 0.1) {
         net.now += 0.1;
         net.core.update(net.now);
@@ -290,7 +291,7 @@ struct Clock {
 };
 
 // Every few ms: the relay, then each peer: update, and one tick while it is below `frames`.
-bool pump(kke::server::RelayService* relay, std::vector<Peer*> peers, int frames, const std::function<bool()>& done, double seconds) {
+bool pump(kke::server::RelayService* relay, const std::vector<Peer*>& peers, int frames, const std::function<bool()>& done, double seconds) {
     Clock clock;
     while (clock.t() < seconds) {
         const double now = clock.t();

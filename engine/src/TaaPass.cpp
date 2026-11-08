@@ -141,7 +141,7 @@ void TaaPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView current, V
                      VkExtent2D extent, const glm::mat4& reproject, bool historyValid) {
     if (ensureImages(extent)) historyValid = false;
     const uint32_t read = m_written, write = 1 - m_written;
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const std::array<VkDescriptorImageInfo, 4> info{ { { m_nearest, current, currentLayout },
                                                        { m_nearest, depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
                                                        { m_linear, m_history[read].view, VK_IMAGE_LAYOUT_GENERAL },

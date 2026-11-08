@@ -1,6 +1,7 @@
 // WebSocket pieces without sockets (RFC 6455) and MultiTransport.
 // SHA-1 after FIPS 180-4 (the handshake needs it; nothing else may).
 
+#include "kke/Index.h"
 #include "kke/net/WebSocketTransport.h"
 
 #include <algorithm>
@@ -55,7 +56,7 @@ std::array<uint8_t, 20> sha1(const void* data, size_t size) {
     }
     std::array<uint8_t, 20> out{};
     for (int i = 0; i < 5; ++i)
-        for (int j = 0; j < 4; ++j) out[static_cast<size_t>(i * 4 + j)] = static_cast<uint8_t>(h[i] >> (24 - 8 * j));
+        for (int j = 0; j < 4; ++j) out[toIndex(i * 4 + j)] = static_cast<uint8_t>(h[i] >> (24 - 8 * j));
     return out;
 }
 

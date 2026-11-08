@@ -63,7 +63,7 @@ PostParams makePostParams(ToneMapper op, float exposure, const ColorGrade& grade
 
 glm::vec3 toneMapCpu(const glm::vec3& sceneLight, const PostParams& p) {
     const glm::vec3 c = sceneLight * p.tone.y;
-    const int op = static_cast<int>(p.tone.x + 0.5f);
+    const int op = static_cast<int>(std::lround(p.tone.x));
     const bool look = p.lookOffset.a > 0.5f;
     if (op == 0) return agx(c, p, look);
     glm::vec3 v = curve(c, op);

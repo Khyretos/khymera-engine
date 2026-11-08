@@ -108,8 +108,8 @@ void RelayCore::onMain(const std::string& host, uint16_t port, const uint8_t* da
         std::string code;
         if (!m->code.empty()) {
             auto it = m_servers.find(m->code);
-            if (it == m_servers.end()) code = m->code; // free: it may have it back
-            else if (crypto_verify16(it->second.secret.data(), m->secret.data()) == 0) code = m->code;
+            // Free (it may have it back), or still its own if the secret matches.
+            if (it == m_servers.end() || crypto_verify16(it->second.secret.data(), m->secret.data()) == 0) code = m->code;
         }
         if (code.empty()) {
             // A server re-registering without its code (it lost it): find it by secret and address.
@@ -333,7 +333,7 @@ private:
         uint16_t localPort = 0;
         double started = 0;
     };
-    static constexpr size_t kMaxWaiting = 256 * 1024;
+    static constexpr size_t kMaxWaiting = size_t{256} * 1024;
     static constexpr double kJoinTimeout = 15.0;
 
     void say(const std::string& line) { if (log) log(line); }

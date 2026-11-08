@@ -11,6 +11,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -28,7 +29,7 @@ struct ArtRef {
 // One thing a fighter can do: the swing (kke::AttackDesc), the clip it
 // plays, and what kind of move it is.
 struct Move {
-    enum class Kind { Melee, Dash, Combo, Shot, Lob, Blast, Slam, Buff, Heal };
+    enum class Kind : uint8_t { Melee, Dash, Combo, Shot, Lob, Blast, Slam, Buff, Heal };
     std::string id;
     Kind kind = Kind::Melee;
     kke::AttackDesc hit;
@@ -75,7 +76,7 @@ struct Accessory {
 };
 
 struct Weapon {
-    enum class Kind { OneHand, TwoHand, Bow, Crossbow };
+    enum class Kind : uint8_t { OneHand, TwoHand, Bow, Crossbow };
     std::string id, label;
     Kind kind = Kind::OneHand;
     ArtRef prop, arrow;

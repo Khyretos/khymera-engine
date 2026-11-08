@@ -28,7 +28,7 @@ struct SrgbTables {
 size_t countKept(const uint8_t* rgba, size_t texels, float cutoff, float scale) {
     size_t kept = 0;
     for (size_t i = 0; i < texels; ++i) {
-        if (rgba[i * 4 + 3] / 255.0f * scale >= cutoff) ++kept;
+        if (static_cast<float>(rgba[i * 4 + 3]) / 255.0f * scale >= cutoff) ++kept;
     }
     return kept;
 }
@@ -41,8 +41,8 @@ void downsampleRgba8Linear(const uint8_t* src, uint32_t sw, uint32_t sh, uint8_t
         uint32_t y0 = std::min(y * 2, sh - 1), y1 = std::min(y * 2 + 1, sh - 1);
         for (uint32_t x = 0; x < dw; ++x) {
             uint32_t x0 = std::min(x * 2, sw - 1), x1 = std::min(x * 2 + 1, sw - 1);
-            const uint8_t* p[4] = { src + (y0 * sw + x0) * 4, src + (y0 * sw + x1) * 4, src + (y1 * sw + x0) * 4, src + (y1 * sw + x1) * 4 };
-            uint8_t* o = dst + (y * dw + x) * 4;
+            const uint8_t* p[4] = { src + (static_cast<size_t>(y0) * sw + x0) * 4, src + (static_cast<size_t>(y0) * sw + x1) * 4, src + (static_cast<size_t>(y1) * sw + x0) * 4, src + (static_cast<size_t>(y1) * sw + x1) * 4 };
+            uint8_t* o = dst + (static_cast<size_t>(y) * dw + x) * 4;
             for (int c = 0; c < 4; ++c) {
                 o[c] = static_cast<uint8_t>((p[0][c] + p[1][c] + p[2][c] + p[3][c] + 2) / 4);
             }
@@ -58,11 +58,11 @@ void downsampleRgba8Srgb(const uint8_t* src, uint32_t sw, uint32_t sh, uint8_t* 
         uint32_t y0 = std::min(y * 2, sh - 1), y1 = std::min(y * 2 + 1, sh - 1);
         for (uint32_t x = 0; x < dw; ++x) {
             uint32_t x0 = std::min(x * 2, sw - 1), x1 = std::min(x * 2 + 1, sw - 1);
-            const uint8_t* p[4] = { src + (y0 * sw + x0) * 4, src + (y0 * sw + x1) * 4, src + (y1 * sw + x0) * 4, src + (y1 * sw + x1) * 4 };
-            uint8_t* o = dst + (y * dw + x) * 4;
+            const uint8_t* p[4] = { src + (static_cast<size_t>(y0) * sw + x0) * 4, src + (static_cast<size_t>(y0) * sw + x1) * 4, src + (static_cast<size_t>(y1) * sw + x0) * 4, src + (static_cast<size_t>(y1) * sw + x1) * 4 };
+            uint8_t* o = dst + (static_cast<size_t>(y) * dw + x) * 4;
             for (int c = 0; c < 3; ++c) {
                 float l = (t.toLinear[p[0][c]] + t.toLinear[p[1][c]] + t.toLinear[p[2][c]] + t.toLinear[p[3][c]]) * 0.25f;
-                o[c] = t.toSrgb[static_cast<int>(l * 4095.0f + 0.5f)];
+                o[c] = t.toSrgb[static_cast<size_t>(std::lround(l * 4095.0f))];
             }
             o[3] = static_cast<uint8_t>((p[0][3] + p[1][3] + p[2][3] + p[3][3] + 2) / 4);
         }
@@ -99,7 +99,7 @@ void scaleAlphaToCoverage(uint8_t* rgba, size_t texels, float targetCoverage, fl
     const float scale = hi;
     for (size_t i = 0; i < texels; ++i) {
         uint8_t& a = rgba[i * 4 + 3];
-        a = static_cast<uint8_t>(std::clamp(std::lround(a * scale), 0l, 255l));
+        a = static_cast<uint8_t>(std::clamp(std::lround(static_cast<float>(a) * scale), 0l, 255l));
     }
 }
 

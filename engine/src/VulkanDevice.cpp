@@ -228,6 +228,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
         std::vector<VkExtensionProperties> props(count);
         vkEnumerateInstanceExtensionProperties(nullptr, &count, props.data());
         std::vector<std::string> available;
+        available.reserve(props.size());
         for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
         addWanted(extensions, vulkanDeviceNeeds().instanceExtensions, available, "instance");
     }
@@ -427,7 +428,7 @@ void VulkanDevice::pickPhysicalDevice() {
 
     // A headset's runtime names the GPU it draws on: that one, when it can show the window too.
     if (vulkanDeviceNeeds().physicalDevice) {
-        const VkPhysicalDevice wanted = vulkanDeviceNeeds().physicalDevice(m_instance);
+        const auto wanted = vulkanDeviceNeeds().physicalDevice(m_instance);
         if (wanted != VK_NULL_HANDLE && isDeviceSuitable(wanted)) devices.insert(devices.begin(), wanted);
         else if (wanted != VK_NULL_HANDLE) log::get("VulkanDevice")->warn("the headset's GPU can't show the window; picking another");
     }
@@ -527,8 +528,8 @@ bool VulkanDevice::detectShadingRate(const Has& has) {
 
 void VulkanDevice::createLogicalDevice() {
     std::set<uint32_t> uniqueFamilies = {
-        m_queueFamilies.graphics.value(),
-        m_queueFamilies.present.value()
+        m_queueFamilies.graphicsFamily(),
+        m_queueFamilies.presentFamily()
     };
     if (m_queueFamilies.compute) uniqueFamilies.insert(*m_queueFamilies.compute);
 
@@ -729,6 +730,7 @@ void VulkanDevice::createLogicalDevice() {
         std::vector<VkExtensionProperties> props(count);
         vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &count, props.data());
         std::vector<std::string> available;
+        available.reserve(props.size());
         for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
         addWanted(extensions, vulkanDeviceNeeds().deviceExtensions, available, "device");
     }
@@ -750,8 +752,8 @@ void VulkanDevice::createLogicalDevice() {
     VK_CHECK(vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device));
     pipelinecache::setShadingRateImage(m_shadingRate);
 
-    vkGetDeviceQueue(m_device, m_queueFamilies.graphics.value(), 0, &m_graphicsQueue);
-    vkGetDeviceQueue(m_device, m_queueFamilies.present.value(), 0, &m_presentQueue);
+    vkGetDeviceQueue(m_device, m_queueFamilies.graphicsFamily(), 0, &m_graphicsQueue);
+    vkGetDeviceQueue(m_device, m_queueFamilies.presentFamily(), 0, &m_presentQueue);
     if (m_queueFamilies.compute) vkGetDeviceQueue(m_device, *m_queueFamilies.compute, m_queueFamilies.computeIndex, &m_computeQueue);
 }
 
@@ -787,7 +789,7 @@ void VulkanDevice::createAllocator() {
             for (uint32_t i = 0; i < memory.memoryHeapCount; ++i)
                 if (memory.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) heapLimits[i] = std::min(bytes, memory.memoryHeaps[i].size);
             allocatorInfo.pHeapSizeLimit = heapLimits.data();
-            log::get("VulkanDevice")->info("VRAM budget: device-local heaps capped at {} MB (KKE_VRAM_BUDGET_MB)", bytes / (1024u * 1024u));
+            log::get("VulkanDevice")->info("VRAM budget: device-local heaps capped at {} MB (KKE_VRAM_BUDGET_MB)", bytes / (VkDeviceSize{ 1024 } * 1024));
         }
     }
 
@@ -800,7 +802,7 @@ void VulkanDevice::createCommandPool() {
     VkCommandPoolCreateInfo poolInfo{};
     poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
     poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-    poolInfo.queueFamilyIndex = m_queueFamilies.graphics.value();
+    poolInfo.queueFamilyIndex = m_queueFamilies.graphicsFamily();
 
     VK_CHECK(vkCreateCommandPool(m_device, &poolInfo, nullptr, &m_commandPool));
 }

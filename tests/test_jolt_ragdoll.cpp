@@ -344,6 +344,7 @@ TEST(JoltRagdoll, ActiveRagdollStaysStandingAndLimpOneFalls) {
         ASSERT_NE(id, 0u);
         kke::ActiveRagdoll a(d);
         std::vector<glm::mat4> start;
+        start.reserve(d.bodies.size());
         for (const auto& b : d.bodies) start.push_back(b.transform);
         a.setTargets(start);
         // A light shove, so it goes Active and has something to recover from.

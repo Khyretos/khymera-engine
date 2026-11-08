@@ -74,7 +74,7 @@ class GameShellModule : public Module {
     struct Row;
 
 public:
-    enum class Page { None, Title, Modes, Pause, Settings, Controls, Mods };
+    enum class Page : uint8_t { None, Title, Modes, Pause, Settings, Controls, Mods };
 
     // A list of rows the game adds to a page (settings(), pauseRows()).
     class Rows {
@@ -213,7 +213,7 @@ public:
 
     // --- Pure helpers, public for the tests ---------------------------
     // What a controls row edits: keyboard and mouse, or a controller.
-    enum class DeviceClass { KeyboardMouse, Controller };
+    enum class DeviceClass : uint8_t { KeyboardMouse, Controller };
     static bool sourceIs(DeviceClass cls, const InputSource& source);
     // Replaces the action's bindings of that device class with one
     // binding of `source` (keeping the first old binding's trigger and
@@ -260,7 +260,7 @@ public:
 
 private:
     struct Row {
-        enum class Kind { Heading, Text, Note, SliderF, SliderI, Choice, Toggle, Button, Binding } kind = Kind::Button;
+        enum class Kind : uint8_t { Heading, Text, Note, SliderF, SliderI, Choice, Toggle, Button, Binding } kind = Kind::Button;
         std::string label;
         std::string hint; // shown under the menu while the row has the focus
         std::function<std::string()> live;

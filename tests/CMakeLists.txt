@@ -157,6 +157,7 @@ add_executable(kke_tests
     test_music.cpp
     test_script_music.cpp
     test_rollback.cpp
+    test_small_helpers.cpp
     test_world_stream.cpp
     test_script_world.cpp
     test_weather.cpp

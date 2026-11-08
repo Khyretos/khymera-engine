@@ -66,6 +66,7 @@ float inside(const kke::ModelData& m, const kke::BodyProxy& proxy, const std::ve
 
 std::vector<glm::mat4> restLocals(const kke::ModelData& m) {
     std::vector<glm::mat4> l;
+    l.reserve(m.bones.size());
     for (const kke::ModelBone& b : m.bones) l.push_back(b.localRest);
     return l;
 }

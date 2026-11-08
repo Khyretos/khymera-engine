@@ -295,11 +295,11 @@ TEST(Localization, ThePseudoLanguageStretchesAndKeepsPlaceholders) {
     EXPECT_EQ(s.front(), '[');
     EXPECT_EQ(s.back(), ']');
     EXPECT_NE(s.find("Kees"), std::string::npos); // the placeholder was filled after
-    EXPECT_NE(s.find("~"), std::string::npos);    // padding
+    EXPECT_NE(s.find('~'), std::string::npos);    // padding
     EXPECT_EQ(s.find("Hello"), std::string::npos); // accented
     EXPECT_GT(s.size(), std::string("Hello Kees!").size());
     EXPECT_EQ(Localization::pseudo("Hi {name}"), "[H\xC3\xAE {name}~]");
-    EXPECT_NE(l.plural("coins", 2).find("2"), std::string::npos);
+    EXPECT_NE(l.plural("coins", 2).find('2'), std::string::npos);
 }
 
 TEST(Localization, ListenersHearOnlyRealChanges) {

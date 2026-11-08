@@ -13,6 +13,7 @@
 #include <string>
 #include <system_error>
 #include <vector>
+#include "TestOptional.h"
 
 namespace {
 
@@ -102,7 +103,7 @@ TEST(TiledMap, ReadsTmxWithAnExternalTilesetCsvGroupsAndObjects) {
     EXPECT_EQ(map.width, 4);
     EXPECT_EQ(map.tileWidth, 16);
     ASSERT_TRUE(map.background.has_value());
-    EXPECT_NEAR(map.background->g, 0x30 / 255.0f, 1e-6f);
+    EXPECT_NEAR(kke::test::must(map.background).g, 0x30 / 255.0f, 1e-6f);
     EXPECT_EQ(map.properties.at("music").value, "cave.ogg");
     EXPECT_DOUBLE_EQ(map.properties.at("gravity").asNumber(), -25.5);
     ASSERT_EQ(map.tilesets.size(), 1u);

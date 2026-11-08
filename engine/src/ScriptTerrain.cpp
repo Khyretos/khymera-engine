@@ -1,4 +1,5 @@
 #include "kke/ScriptTerrain.h"
+#include "kke/Index.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
@@ -516,7 +517,7 @@ void ScriptTerrain::settle(ScatterGroup& g, const std::vector<int>& stepOf, bool
         Terrain::Placement& p = g.placed[k];
         const int sx = std::clamp(int(std::floor((p.position.x - corner.x) / s)), 0, last - 1);
         const int sz = std::clamp(int(std::floor((p.position.z - corner.z) / s)), 0, last - 1);
-        const size_t chunk = size_t((sz / cells) * perRow + sx / cells);
+        const size_t chunk = toIndex((sz / cells) * perRow + sx / cells);
         if (chunk >= stepOf.size() || stepOf[chunk] == 0) continue;
         const TerrainChunks::Chunk& c = m_chunks->chunks()[chunk];
         // On the ground as drawn (coarser far away), not as sampled: no
@@ -731,13 +732,17 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         if (saved.find_first_of("/\\:.") != std::string::npos || saved.size() > 64)
             return luaL_error(L, "terrain.create: saved = a plain name from terrain.save, got '%s'", saved.c_str());
         std::vector<std::filesystem::path> where;
+        where.reserve(searchDirs.size());
         for (const std::filesystem::path& dir : searchDirs) where.push_back(dir / "terrain" / (saved + ".kkterrain"));
         where.push_back(std::filesystem::path("terrain") / (saved + ".kkterrain"));
         std::string err = "no saved terrain '" + saved + "'";
         std::unique_ptr<Terrain> loaded;
         std::error_code ec;
-        for (const std::filesystem::path& file : where)
-            if (std::filesystem::is_regular_file(file, ec) && (loaded = Terrain::load(file, &err))) break;
+        for (const std::filesystem::path& file : where) {
+            if (!std::filesystem::is_regular_file(file, ec)) continue;
+            loaded = Terrain::load(file, &err);
+            if (loaded) break;
+        }
         if (!loaded) {
             lua_pushnil(L);
             lua_pushstring(L, err.c_str());
@@ -1023,7 +1028,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_createtable(L, int(path.size()), 0);
     for (size_t i = 0; i < path.size(); ++i) {
         ScriptVM::pushVec3(L, path[i]);
-        lua_rawseti(L, -2, lua_Integer(i + 1));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     return 1;
     });

@@ -27,6 +27,7 @@
 #include "kke/RayScene.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
+#include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -390,7 +391,7 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
     for (uint32_t i = 0; i < 5; ++i) writes[i] = { .binding = i, .texture = refs[i] };
     m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
     // On GL a bit cast of its bind group, like every set this module keeps (RenderContext's too).
-    const VkDescriptorSet set = rhi::VulkanGpuDevice::set(group);
+    const auto set = rhi::VulkanGpuDevice::set(group);
 
     m_surfaceSets[key] = set;
     if (stream) {
@@ -420,7 +421,7 @@ void ModelModule::textureReplaced(TextureStreamer::Id id) {
         }
         writes[4] = { .binding = 4, .texture = rhi::VulkanGpuDevice::texture(surface.emissive ? *surface.emissive : m_app->defaultWhiteTexture()) };
         m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
-        const VkDescriptorSet old = surface.set, set = rhi::VulkanGpuDevice::set(group);
+        const auto old = surface.set, set = rhi::VulkanGpuDevice::set(group);
         surface.set = set;
         m_surfaceSets[surface.key] = set;
         m_feedbackBySet.erase(old);
@@ -753,10 +754,7 @@ bool ModelModule::drawCandidate(const Frustum& f, const glm::vec3& lo, const glm
 }
 
 DrawGroupKey ModelModule::drawKey(const Instance& inst) const {
-    uint64_t texture = 0;
-    static_assert(sizeof(VkDescriptorSet) <= sizeof(uint64_t));
-    std::memcpy(&texture, &inst.textureOverride, sizeof(VkDescriptorSet));
-    return { inst.model, texture, inst.overlay };
+    return { inst.model, rhi::VulkanCommandList::toHandle(inst.textureOverride), inst.overlay };
 }
 
 void ModelModule::remove(InstanceId id) {
@@ -889,7 +887,7 @@ int ModelModule::setGlow(ModelId model, const std::string& material, const glm::
         GpuMaterial& gm = lm.materials[i];
         gm.emissive = glow;
         // The set with this map at binding 4 (shared by every material with the same maps).
-        const VkDescriptorSet set = surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
+        const auto set = surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
                                                   glow != glm::vec3(0.0f) ? mat.emissiveTexture : std::string());
         if (set != gm.textureSet) {
             gm.textureSet = set;
@@ -1128,7 +1126,7 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
                 vkCmdDrawIndexed(cmd, sb.indexCount, 1, 0, 0, 0);
             } else {
                 gm.mesh->bind(cmd); // binding 0 and the indices
-                const VkBuffer vb = vk(gm.mesh->vertexBuffer());
+                const auto vb = vk(gm.mesh->vertexBuffer());
                 const VkDeviceSize off = 0;
                 vkCmdBindVertexBuffers(cmd, 1, 1, &vb, &off); // a rigid mesh was the same last frame
                 gm.mesh->draw(cmd);
@@ -1241,7 +1239,7 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionInstancedPipeline);
     const MotionInstancedPush push{ pass.jitteredViewProj, pass.previousViewProj, glm::vec4(pass.jitterNdc, 0.0f, 0.0f), windPush(), m_windPrevPush };
     vkCmdPushConstants(cmd, m_motionInstancedLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-    const VkBuffer ib = rhi::VulkanBuffer::handle(*buf);
+    const auto ib = rhi::VulkanBuffer::handle(*buf);
     for (const MotionBatch& b : m_motionBatches) {
         const LoadedModel& lm = *m_models[b.model];
         const VkDeviceSize off = sizeof(MotionInstanceGpu) * b.first;
@@ -1253,7 +1251,7 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
                 // Shared-pose followers: the leader's skinned vertices, each moved by its own matrices.
                 SkinnedBuffers& sb = leader->second.skinned[si++];
                 if (!sb.indexCount || !sb.vertices[slot]) continue;
-                const VkBuffer vb = rhi::VulkanBuffer::handle(*sb.vertices[slot]);
+                const auto vb = rhi::VulkanBuffer::handle(*sb.vertices[slot]);
                 const VkDeviceSize zero = 0;
                 vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &zero);
                 vkCmdBindIndexBuffer(cmd, rhi::VulkanBuffer::handle(*sb.indices), 0, VK_INDEX_TYPE_UINT32);
@@ -1798,7 +1796,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     }
     // Each view, then its cascades: pass = view * (1 + cascades) + 0 or 1 + c.
     std::vector<std::array<glm::vec4, 6>> planes;
-    planes.reserve(fv.count * (1 + ShadowMap::kCascades));
+    planes.reserve(static_cast<size_t>(fv.count) * (1 + ShadowMap::kCascades));
     auto add = [&](const glm::mat4& viewProj) {
         const Frustum f = Frustum::fromViewProj(viewProj);
         std::array<glm::vec4, 6> p;
@@ -2206,8 +2204,9 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || !lm.data.bones.empty()) return;
     for (const ModelMesh& m : lm.data.meshes)
         if (m.skinned) return; // a card cannot move
-    const std::optional<ImpostorFiles> files = findImpostor(lm.data.sourcePath, m_impostorDirs);
-    if (!files) return;
+    const std::optional<ImpostorFiles> found = findImpostor(lm.data.sourcePath, m_impostorDirs);
+    if (!found) return;
+    const ImpostorFiles& files = *found;
     if (!m_impostorPipeline) {
         // Made with the first impostor, so a game without impostors needn't ship the shaders.
         try {
@@ -2232,10 +2231,10 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
         }
     }
     auto imp = std::make_unique<LoadedModel::Impostor>();
-    imp->set = surfaceSetFor(files->albedo.string(), files->normal.string(), "", "");
-    imp->centre = files->centre;
-    imp->radius = files->radius;
-    imp->frames = files->frames;
+    imp->set = surfaceSetFor(files.albedo.string(), files.normal.string(), "", "");
+    imp->centre = files.centre;
+    imp->radius = files.radius;
+    imp->frames = files.frames;
     lm.impostor = std::move(imp);
     lm.lodSwitch = m_lodSwitch;
     lm.lodSwitch.push_back(std::min(m_lodSwitch.empty() ? 1.0f : m_lodSwitch.back() * 0.9f, m_impostorSize));
@@ -2503,8 +2502,7 @@ void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out
     for (auto& [id, ip] : m_rigged) {
         Instance& inst = *ip;
         if (!inst.leader || !inst.visible || !mightBeVisible(inst, f)) continue;
-        std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), 0, inst.overlay ? 1u : 0u };
-        std::memcpy(&key[2], &inst.textureOverride, sizeof(VkDescriptorSet));
+        const std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), rhi::VulkanCommandList::toHandle(inst.textureOverride), inst.overlay ? 1u : 0u };
         m_poseScratch.emplace_back(key, &inst);
     }
     // Stable: the same followers in the same order every frame.
@@ -2601,8 +2599,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const DrawGroupKey& key, int lod, const std::vector<Instance*>& list) {
             if (used == m_batchLists.size()) m_batchLists.emplace_back();
             BatchList& b = m_batchLists[used++];
-            VkDescriptorSet texture = VK_NULL_HANDLE;
-            std::memcpy(&texture, &key.texture, sizeof(VkDescriptorSet));
+            const auto texture = rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(key.texture);
             b.batch = Batch{ static_cast<ModelId>(key.model), texture, key.overlay, lod, 0, 0 };
             b.items.assign(list.begin(), list.end());
         },

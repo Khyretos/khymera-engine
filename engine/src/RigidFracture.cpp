@@ -127,6 +127,7 @@ RigidFracture makeRigidFracture(const TetMeshData& mesh, const std::vector<uint3
     // quarter of a typical bond, so a tap doesn't snap them.
     if (!out.bonds.empty()) {
         std::vector<float> areas;
+        areas.reserve(out.bonds.size());
         for (const RigidFracture::Bond& b : out.bonds) areas.push_back(b.area);
         std::nth_element(areas.begin(), areas.begin() + std::ptrdiff_t(areas.size() / 2), areas.end());
         out.minBondArea = 0.25f * areas[areas.size() / 2];

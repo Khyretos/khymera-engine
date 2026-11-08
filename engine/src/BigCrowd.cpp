@@ -2,6 +2,7 @@
 
 #include "kke/AnimRig.h"
 #include "kke/Hash.h"
+#include "kke/Index.h"
 #include "kke/MeshLod.h"
 #include "kke/Impostor.h"
 #include "kke/Random.h"
@@ -165,7 +166,7 @@ const glm::vec4* crowdPaletteFrame(const CrowdBodyBake& bake, CrowdAction action
     if (c->frames == 0 || bake.palette.empty()) return nullptr;
     float t = seconds;
     if (c->loop && c->duration > 0.0f) t = std::fmod(std::fmod(t, c->duration) + c->duration, c->duration);
-    const uint32_t f = std::min(c->frames - 1, static_cast<uint32_t>(std::max(0.0f, t * c->fps + 0.5f)) % std::max(1u, c->frames));
+    const uint32_t f = std::min(c->frames - 1, static_cast<uint32_t>(std::lround(std::max(0.0f, t * c->fps))) % std::max(1u, c->frames));
     return &bake.palette[(static_cast<size_t>(c->firstFrame + f) * bake.bones) * 3];
 }
 
@@ -290,7 +291,7 @@ void bakeCards(CrowdBodyBake& b, const std::vector<const glm::vec4*>& poses, con
                             }
                         if (!hits) continue;
                         n = glm::length(n) > 1e-8f ? glm::normalize(n) : first->n;
-                        const size_t ox = static_cast<size_t>((p * V + vi) * S + x), oy = static_cast<size_t>(vj * S + y);
+                        const size_t ox = toIndex((p * V + vi) * S + x), oy = toIndex(vj * S + y);
                         uint8_t* nm = &b.cardNormal[(oy * W + ox) * 4];
                         nm[0] = static_cast<uint8_t>(std::lround((n.x * 0.5f + 0.5f) * 255.0f));
                         nm[1] = static_cast<uint8_t>(std::lround((n.y * 0.5f + 0.5f) * 255.0f));

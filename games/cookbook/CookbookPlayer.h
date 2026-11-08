@@ -5,6 +5,7 @@
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -37,7 +38,7 @@ namespace cookbook {
 // and the starter's `player.position()` / `player.teleport(pos)`.
 class CookbookPlayer : public kke::Module {
 public:
-    enum class View { First, Third, Orbit, TopDown, Iso, Side, Fixed, Cinematic, Count };
+    enum class View : uint8_t { First, Third, Orbit, TopDown, Iso, Side, Fixed, Cinematic, Count };
     static const char* viewName(View v);
     static bool viewFromName(const std::string& name, View& out);
 

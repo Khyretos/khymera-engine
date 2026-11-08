@@ -66,7 +66,7 @@ bounds.
 ## Changing the format
 
 The schema is `engine/schemas/scene.fbs`. The generated reader,
-`engine/src/baked/scene_generated.h`, is committed, so building the engine
+`engine/generated/baked/scene_generated.h`, is committed, so building the engine
 needs no `flatc`. After editing the schema:
 
 ```sh

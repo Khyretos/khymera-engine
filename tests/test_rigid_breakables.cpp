@@ -14,11 +14,13 @@
 #include <cstdint>
 #include <set>
 #include <vector>
+#include "TestOptional.h"
 
 namespace {
 
 kke::RigidFracture slab(glm::vec3 size, float cell, float chunk, uint32_t seed, float strength = 400.0f) {
     std::vector<glm::vec3> p;
+    p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
     const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     const kke::TetMeshData mesh = kke::voxelizeToTets(p, idx, cell, 100000).mesh;
@@ -116,6 +118,7 @@ TEST(RigidFracture, HitsBreakOnlyNearbyBondsAndSplitIntoIslands) {
     EXPECT_EQ(f.damage(glm::vec3(0.4f, 0.4f, 0.0f), 0.5f, 0.3f), 0u);
     // Hard, at a corner: bonds near it go, bonds far away keep every bit of health.
     std::vector<float> health;
+    health.reserve(f.bonds.size());
     for (const auto& b : f.bonds) health.push_back(b.health);
     const size_t broke = f.damage(glm::vec3(0.45f, 0.45f, 0.0f), 200.0f, 0.3f);
     EXPECT_GT(broke, 0u);
@@ -153,6 +156,7 @@ TEST(RigidWorld, CompoundBodiesFallAsOne) {
     d.shape = kke::RigidWorld::Shape::Compound;
     auto cube = [](float x) {
         std::vector<glm::vec3> c;
+        c.reserve(8);
         for (int i = 0; i < 8; ++i) c.push_back(glm::vec3(x + float(i & 1), float((i >> 1) & 1), float((i >> 2) & 1)));
         return c;
     };
@@ -432,7 +436,7 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
     ASSERT_FALSE(desc.empty());
     EXPECT_EQ(host.idOfNet(0x8001), 1u);
     const auto d = kke::script_net::decodeRigidBox(desc);
-    ASSERT_TRUE(d.has_value());
+    KKE_ASSERT_HAS_VALUE(d);
     EXPECT_EQ(d->look, 1); // glass
     EXPECT_EQ(d->seed, 7u);
     const uint32_t copy = client.make(*d, "(host)");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -44,7 +45,7 @@ std::string packKey(const std::string& nameOrFolder);
 bool samePack(const std::string& a, const std::string& b);
 
 struct PackIdentity {
-    enum class How { Name, Contents, Unknown };
+    enum class How : uint8_t { Name, Contents, Unknown };
     std::string name; // the known pack's name, or packBaseName(folder) when Unknown
     How how = How::Unknown;
 };

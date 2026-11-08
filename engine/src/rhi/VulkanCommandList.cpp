@@ -32,7 +32,7 @@ void VulkanCommandList::pushConstants(const Pipeline& pipeline, uint32_t stages,
 }
 
 void VulkanCommandList::bindVertexBuffer(uint32_t slot, BufferRef buffer, uint64_t offset) {
-    const VkBuffer b = fromHandle<VkBuffer>(buffer.handle);
+    const auto b = fromHandle<VkBuffer>(buffer.handle);
     const VkDeviceSize o = offset;
     vkCmdBindVertexBuffers(m_cmd, slot, 1, &b, &o);
 }

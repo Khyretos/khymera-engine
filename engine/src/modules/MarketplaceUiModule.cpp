@@ -119,11 +119,11 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
 void MarketplaceUiModule::init(Application& app) {
     m_index.scanDirectory(m_marketplaceDirectory);
     std::cout << "[marketplace-ui] scanned '" << m_marketplaceDirectory << "': "
-               << m_index.count() << " game(s) found" << std::endl;
+               << m_index.count() << " game(s) found" << '\n';
 
     UiModule* ui = app.getModule<UiModule>();
     if (!ui || !ui->context()) {
-        std::cerr << "[marketplace-ui] UiModule/context not available — nothing will render" << std::endl;
+        std::cerr << "[marketplace-ui] UiModule/context not available — nothing will render" << '\n';
         return;
     }
 
@@ -138,7 +138,7 @@ void MarketplaceUiModule::init(Application& app) {
         if (Rml::Element* close = m_document->GetElementById("close")) close->AddEventListener(Rml::EventId::Click, m_foldListener.get());
         m_document->Show();
     } else {
-        std::cerr << "[marketplace-ui] generated document failed to load — see rmlui log output above" << std::endl;
+        std::cerr << "[marketplace-ui] generated document failed to load — see rmlui log output above" << '\n';
     }
 }
 

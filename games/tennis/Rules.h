@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 // Tennis rules (pure logic, unit-tested in tests/test_tennis.cpp): the
@@ -78,7 +79,7 @@ private:
 // when the point is over and who won it.
 class Rally {
 public:
-    enum class Result { None, PointTo0, PointTo1, Fault, Let };
+    enum class Result : uint8_t { None, PointTo0, PointTo1, Fault, Let };
 
     // A new point: `server` (the team) serves from their half
     // (`serverSide`), into the box for `deuceCourt`. Fault count kept
@@ -109,7 +110,7 @@ public:
     bool bouncedOnce() const { return (m_phase == Phase::Rally || m_phase == Phase::ServeFlight) && m_bounces == 1; }
 
 private:
-    enum class Phase { Serve, ServeFlight, Rally, Over };
+    enum class Phase : uint8_t { Serve, ServeFlight, Rally, Over };
     Result pointTo(int team, const char* call);
     Result fault(const char* call);
     int sideOfTeam(int team) const { return team == m_server ? m_serverSide : -m_serverSide; }

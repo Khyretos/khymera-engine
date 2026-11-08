@@ -17,6 +17,7 @@
 #include <set>
 #include <thread>
 #include <algorithm>
+#include "TestOptional.h"
 
 using namespace kke::net;
 namespace script_net = kke::script_net;
@@ -155,9 +156,10 @@ TEST(NetProtocol, SnapshotRoundTripWithinQuantization) {
     for (uint16_t i = 0; i < 40; ++i) {
         NetBodyState b;
         b.id = static_cast<uint16_t>(i * 37);
-        b.position = glm::vec3(i * 0.7f, 0.3f + i, -3.0f);
-        b.rotation = glm::angleAxis(0.1f * i, glm::normalize(glm::vec3(1, 2, 3)));
-        b.velocity = glm::vec3(0.0f, -1.0f * i, 0.5f);
+        const float fi = static_cast<float>(i);
+        b.position = glm::vec3(fi * 0.7f, 0.3f + fi, -3.0f);
+        b.rotation = glm::angleAxis(0.1f * fi, glm::normalize(glm::vec3(1, 2, 3)));
+        b.velocity = glm::vec3(0.0f, -1.0f * fi, 0.5f);
         b.sleeping = i % 3 == 0;
         s.bodies.push_back(b);
     }
@@ -165,7 +167,7 @@ TEST(NetProtocol, SnapshotRoundTripWithinQuantization) {
     EXPECT_LT(bytes.size(), kMaxUnreliableBytes) << "40 bodies + a player fit one packet";
     EXPECT_EQ(peekType(bytes.data(), bytes.size()), MessageType::Snapshot);
     auto r = decode<SnapshotMsg>(MessageType::Snapshot, bytes.data(), bytes.size());
-    ASSERT_TRUE(r.has_value());
+    KKE_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->serverTimeMs, 123456u);
     ASSERT_EQ(r->players.size(), 1u);
     const NetPlayerState& q = r->players[0].state;
@@ -177,13 +179,14 @@ TEST(NetProtocol, SnapshotRoundTripWithinQuantization) {
     EXPECT_EQ(q.flags, 0x05);
     EXPECT_TRUE(q.extra.empty());
     ASSERT_EQ(r->bodies.size(), 40u);
+    const auto& rb = r->bodies;
     for (size_t i = 0; i < 40; ++i) {
-        EXPECT_EQ(r->bodies[i].id, s.bodies[i].id);
-        EXPECT_EQ(r->bodies[i].sleeping, s.bodies[i].sleeping);
-        EXPECT_LT(glm::length(r->bodies[i].position - s.bodies[i].position), 2e-3f);
-        EXPECT_GT(std::fabs(glm::dot(r->bodies[i].rotation, s.bodies[i].rotation)), 0.9995f);
+        EXPECT_EQ(rb[i].id, s.bodies[i].id);
+        EXPECT_EQ(rb[i].sleeping, s.bodies[i].sleeping);
+        EXPECT_LT(glm::length(rb[i].position - s.bodies[i].position), 2e-3f);
+        EXPECT_GT(std::fabs(glm::dot(rb[i].rotation, s.bodies[i].rotation)), 0.9995f);
         if (!s.bodies[i].sleeping) {
-            EXPECT_LT(glm::length(r->bodies[i].velocity - s.bodies[i].velocity), 1e-2f);
+            EXPECT_LT(glm::length(rb[i].velocity - s.bodies[i].velocity), 1e-2f);
         }
     }
 }
@@ -193,12 +196,12 @@ TEST(NetProtocol, SnapshotSaysWhoIsThereButNotInIt) {
     s.present = { 3, 7, 200, kMaxPlayers };
     const std::vector<uint8_t> bytes = encode(MessageType::Snapshot, s);
     auto r = decode<SnapshotMsg>(MessageType::Snapshot, bytes.data(), bytes.size());
-    ASSERT_TRUE(r.has_value());
+    KKE_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->present, s.present);
     SnapshotMsg none;
     const std::vector<uint8_t> small = encode(MessageType::Snapshot, none);
     auto n = decode<SnapshotMsg>(MessageType::Snapshot, small.data(), small.size());
-    ASSERT_TRUE(n.has_value());
+    KKE_ASSERT_HAS_VALUE(n);
     EXPECT_TRUE(n->present.empty());
     EXPECT_LT(small.size(), bytes.size()) << "nobody left out costs one bit";
 }
@@ -310,7 +313,7 @@ TEST(NetProtocol, SpawnDespawnAndBreakRoundTrip) {
     SpawnMsg sp{ 0x8123, 0x4C02, { 1, 2, 3, 4, 5 } };
     auto bytes = encode(MessageType::Spawn, sp);
     auto sp2 = decode<SpawnMsg>(MessageType::Spawn, bytes.data(), bytes.size());
-    ASSERT_TRUE(sp2);
+    KKE_ASSERT_HAS_VALUE(sp2);
     EXPECT_EQ(sp2->id, 0x8123);
     EXPECT_EQ(sp2->kind, 0x4C02);
     EXPECT_EQ(sp2->desc, sp.desc);
@@ -318,14 +321,14 @@ TEST(NetProtocol, SpawnDespawnAndBreakRoundTrip) {
     DespawnMsg de{ 0x8123 };
     bytes = encode(MessageType::Despawn, de);
     auto de2 = decode<DespawnMsg>(MessageType::Despawn, bytes.data(), bytes.size());
-    ASSERT_TRUE(de2);
+    KKE_ASSERT_HAS_VALUE(de2);
     EXPECT_EQ(de2->id, 0x8123);
 
     BreakMsg br{ 7, 0xCAFEBABE, {} };
     for (uint16_t i = 0; i < kMaxBordersPerBreak; ++i) br.borders.push_back({ i, static_cast<uint16_t>(i + 1) });
     bytes = encode(MessageType::Break, br);
     auto br2 = decode<BreakMsg>(MessageType::Break, bytes.data(), bytes.size());
-    ASSERT_TRUE(br2);
+    KKE_ASSERT_HAS_VALUE(br2);
     EXPECT_EQ(br2->id, 7);
     EXPECT_EQ(br2->seed, 0xCAFEBABEu);
     EXPECT_EQ(br2->borders, br.borders);
@@ -344,7 +347,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.material = 3;
     body.color = glm::vec3(0.2f, 0.4f, 0.9f);
     auto b = script_net::decodeBody(script_net::encode(body));
-    ASSERT_TRUE(b);
+    KKE_ASSERT_HAS_VALUE(b);
     EXPECT_TRUE(b->sphere);
     EXPECT_FALSE(b->isStatic);
     EXPECT_EQ(b->position, body.position);
@@ -356,7 +359,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.look = script_net::BodySpawn::Glass;
     body.cloudy = 0.25f;
     b = script_net::decodeBody(script_net::encode(body));
-    ASSERT_TRUE(b);
+    KKE_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->look, script_net::BodySpawn::Glass);
     EXPECT_EQ(b->cloudy, 0.25f);
     body.cloudy = 7.0f; // past 1: damaged
@@ -373,7 +376,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     box.chunk = 0.3f;
     box.seed = 123456789u;
     auto x = script_net::decodeBreakableBox(script_net::encode(box));
-    ASSERT_TRUE(x);
+    KKE_ASSERT_HAS_VALUE(x);
     EXPECT_EQ(x->cells, box.cells);
     EXPECT_EQ(x->size, box.size);
     EXPECT_EQ(x->material.density, 2500.0f);
@@ -385,7 +388,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     ball.radius = 0.15f;
     ball.velocity = glm::vec3(0, 0, -22);
     auto y = script_net::decodeBall(script_net::encode(ball));
-    ASSERT_TRUE(y);
+    KKE_ASSERT_HAS_VALUE(y);
     EXPECT_EQ(y->velocity, ball.velocity);
 
     // Not finite, out of range, truncated, or someone else's kind: refused.

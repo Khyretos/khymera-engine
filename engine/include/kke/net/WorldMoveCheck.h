@@ -40,7 +40,7 @@ struct MoveCheckSettings {
 
 class WorldMoveCheck {
 public:
-    enum class Verdict { Ok, ThroughWall, Flying };
+    enum class Verdict : uint8_t { Ok, ThroughWall, Flying };
 
     // `isPlayerBody`: bodies standing in for players (NetModule's remote
     // capsules), which are no support: a player's own capsule is where

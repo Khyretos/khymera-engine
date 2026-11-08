@@ -1,4 +1,5 @@
 #include "kke/server/ServerScripts.h"
+#include "kke/Concat.h"
 #include "kke/LuaAux.h"
 
 #include "kke/net/ScriptSpawns.h"
@@ -105,6 +106,7 @@ bool ServerScripts::load(std::string* error) {
 
 std::vector<std::string> ServerScripts::scripts() const {
     std::vector<std::string> out;
+    out.reserve(m_files.size());
     for (const std::string& f : m_files) out.push_back(std::filesystem::path(f).filename().string());
     return out;
 }
@@ -455,7 +457,7 @@ void ServerScripts::bind() {
                 ScriptVM::pushVec3(L, players[i].state.position);
                 lua_setfield(L, -2, "pos");
             }
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -579,7 +581,7 @@ void ServerScripts::bind() {
                 lua_setfield(L, -2, "name");
                 lua_pushinteger(L, entries[i].score);
                 lua_setfield(L, -2, "score");
-                lua_rawseti(L, -2, lua_Integer(i + 1));
+                lua_rawseti(L, -2, lua_Integer(i) + 1);
             }
             return 1;
         });
@@ -859,7 +861,7 @@ void ServerScripts::rebuildRestLeft() {
         if (o.is_discarded()) continue;
         const std::string source = o.value("source", std::string());
         if (std::find(m_files.begin(), m_files.end(), source) == m_files.end()) {
-            if (warn) warn("world save: " + key + " belonged to " + source + ", which isn't loaded; not rebuilt");
+            if (warn) warn(kke::concat("world save: ", key, " belonged to ", source, ", which isn't loaded; not rebuilt"));
             continue;
         }
         const auto desc = unhex(o.value("desc", std::string()));

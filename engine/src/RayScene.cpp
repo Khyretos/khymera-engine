@@ -156,6 +156,7 @@ RayMaterial RayScene::material(Geometry geometry, const glm::vec4& color) const 
 
 RayScene::Geometry RayScene::addBox(const glm::vec3& h) {
     std::vector<glm::vec3> p;
+    p.reserve(8);
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z));
     const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4,
                                         2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };

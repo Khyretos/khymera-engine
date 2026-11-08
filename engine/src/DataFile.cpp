@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <fstream>
 #include <mutex>
 #include <regex>
@@ -39,19 +40,22 @@ json plainScalar(const std::string& s) {
     if (s == "false" || s == "False" || s == "FALSE") return false;
     static const std::regex integer("-?[0-9]+");
     static const std::regex real("-?(\\.[0-9]+|[0-9]+(\\.[0-9]*)?)([eE][-+]?[0-9]+)?");
+    // A number only when it reads back the same (not "007", not too big to
+    // hold): otherwise the text stays text.
+    const char* first = s.data();
+    const char* last = s.data() + s.size();
     if (std::regex_match(s, integer)) {
-        try {
-            const long long v = std::stoll(s);
-            if (std::to_string(v) == s) return v;
-        } catch (const std::out_of_range&) {
-        }
+        long long v = 0;
+        const auto [end, ec] = std::from_chars(first, last, v);
+        if (ec == std::errc() && end == last && std::to_string(v) == s) return v;
         return s;
     }
     if (std::regex_match(s, real)) {
-        try {
-            const json v = std::stod(s);
+        double d = 0.0;
+        const auto [end, ec] = std::from_chars(first, last, d);
+        if (ec == std::errc() && end == last) {
+            const json v = d;
             if (v.dump() == s) return v;
-        } catch (const std::out_of_range&) {
         }
     }
     return s;

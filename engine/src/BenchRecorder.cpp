@@ -56,7 +56,7 @@ nlohmann::json stats(std::vector<double> v) {
     if (v.empty()) return nullptr;
     double sum = 0.0;
     for (double x : v) sum += x;
-    return { { "avg", round3(sum / v.size()) }, { "p50", round3(percentile(v, 50)) }, { "p95", round3(percentile(v, 95)) },
+    return { { "avg", round3(sum / static_cast<double>(v.size())) }, { "p50", round3(percentile(v, 50)) }, { "p95", round3(percentile(v, 95)) },
              { "p99", round3(percentile(v, 99)) }, { "max", round3(*std::max_element(v.begin(), v.end())) } };
 }
 
@@ -133,7 +133,7 @@ void BenchRecorder::setFrameInfo(double gpuMs, int fixedSteps, int maxFixedSteps
 double BenchRecorder::rollingMedian() const {
     if (m_recent.empty()) return 0.0;
     std::vector<double> v = m_recent;
-    std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
+    std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(v.size() / 2), v.end());
     return v[v.size() / 2];
 }
 

@@ -311,9 +311,9 @@ protected:
             bad += m_done[i] == 2;
         }
         BtStatus result = BtStatus::Running;
-        if (bad >= needF) result = BtStatus::Failure;
+        // Failure when enough failed, or all finished and neither goal was reached.
+        if (bad >= needF || (ok < needS && ok + bad == n)) result = BtStatus::Failure;
         else if (ok >= needS) result = BtStatus::Success;
-        else if (ok + bad == n) result = BtStatus::Failure; // all finished and neither goal reached
         if (result != BtStatus::Running) finish(c);
         return result;
     }

@@ -41,7 +41,7 @@ public:
     void renderUi() override;
     void shutdown() override;
 
-    enum class Kind { Field, StoneRoom, Hall, Padded, Walls, Door, Crates, Footsteps, Circle, Pings, Count };
+    enum class Kind : uint8_t { Field, StoneRoom, Hall, Padded, Walls, Door, Crates, Footsteps, Circle, Pings, Count };
 
 private:
     using ModelId = kke::ModelModule::ModelId;
@@ -82,7 +82,7 @@ private:
     // A static, visible box of an audio material (walls, floors, strips).
     void box(const glm::vec3& min, const glm::vec3& max, uint32_t material, bool visible = true);
     struct Door { int side; float offset, width, height; }; // side: 0 +z, 1 -z, 2 +x, 3 -x
-    void room(const glm::vec3& floorCentre, const glm::vec3& inner, float wall, uint32_t material, std::vector<Door> doors = {},
+    void room(const glm::vec3& floorCentre, const glm::vec3& inner, float wall, uint32_t material, const std::vector<Door>& doors = {},
               bool ceiling = true);
     void marker(const glm::vec3& p, uint32_t material, float size = 0.3f);
     ModelId cubeModel(uint32_t material);

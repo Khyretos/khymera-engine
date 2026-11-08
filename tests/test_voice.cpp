@@ -67,6 +67,7 @@ TEST(JitterBuffer, SurvivesSequenceWrapAndNewSpurts) {
     JitterBuffer jb;
     for (uint16_t s : std::initializer_list<uint16_t>{ 65534, 65535, 0, 1 }) jb.push(s, frame(static_cast<uint8_t>(s & 0xFF)));
     std::vector<uint8_t> got;
+    got.reserve(4);
     for (int i = 0; i < 4; ++i) got.push_back(jb.pop().data[0]);
     EXPECT_EQ(got, (std::vector<uint8_t>{ 0xFE, 0xFF, 0, 1 }));
     // A new spurt far ahead (they were quiet for a while).
@@ -110,7 +111,7 @@ TEST(AudioStream, MixerPlaysAStreamAndFillsGapsWithSilence) {
     d.category = SoundCategory::Voice;
     const uint32_t id = mixer.play(d);
     ASSERT_NE(id, 0u);
-    std::vector<float> out(2 * 960);
+    std::vector<float> out(size_t{2} * 960);
     mixer.mix(out.data(), 960);
     float early = 0, late = 0;
     for (int f = 0; f < 400; ++f) early = std::max(early, std::fabs(out[2 * size_t(f)]));
@@ -330,7 +331,7 @@ TEST(VoiceCleaner, CancelsTheSpeakersEcho) {
     VoiceCleaner c(s);
     std::mt19937 rng(3);
     std::normal_distribution<float> far(0.0f, 0.1f); // the others' voices from the speakers
-    const size_t delay = 48 * 25;                     // 25 ms from speaker to microphone
+    const size_t delay = size_t{48} * 25;                     // 25 ms from speaker to microphone
     std::vector<float> history(delay + kFrameSamples, 0.0f), played(kFrameSamples), mic(kFrameSamples);
     double in = 0, out = 0;
     for (int f = 0; f < 250; ++f) { // 5 s
@@ -366,7 +367,7 @@ TEST(AudioMixer, OutputTapHearsWhatTheSpeakersPlay) {
     AudioMixer mixer(48000, 4);
     auto tap = std::make_shared<AudioStream>(4800);
     mixer.setOutputTap(tap);
-    std::vector<float> out(2 * 480);
+    std::vector<float> out(size_t{2} * 480);
     mixer.mix(out.data(), 480);
     EXPECT_EQ(tap->buffered(), 480u); // mono: one sample per frame
     mixer.setOutputTap(nullptr);

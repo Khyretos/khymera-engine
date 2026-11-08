@@ -359,7 +359,7 @@ void bindAi(ScriptVM& vm, AiWorld& world, LocateFn locate) {
                 lua_createtable(L, int(ids.size()), 0);
                 for (size_t i = 0; i < ids.size(); ++i) {
                     lua_pushstring(L, ids[i].c_str());
-                    lua_rawseti(L, -2, lua_Integer(i + 1));
+                    lua_rawseti(L, -2, lua_Integer(i) + 1);
                 }
                 return 1;
             };

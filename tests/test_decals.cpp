@@ -115,7 +115,7 @@ TEST(Decals, BuiltInTexturesAreMadeTheSameEveryTime) {
 
 TEST(Decals, ScorchIsDarkInTheMiddleAndClearAtTheCorners) {
     const std::vector<uint8_t> t = decalTexture("scorch", 64);
-    const uint8_t* middle = &t[(32 * 64 + 32) * 4];
+    const uint8_t* middle = &t[size_t{32 * 64 + 32} * 4];
     EXPECT_GT(middle[3], 200);
     EXPECT_LT(middle[0], 120);
     EXPECT_EQ(t[3], 0); // a corner

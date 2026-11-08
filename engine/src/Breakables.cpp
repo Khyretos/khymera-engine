@@ -83,12 +83,14 @@ bool matches(const std::string& word, const char* keyword) {
     return k.size() >= 5 && word.rfind(k, 0) == 0;
 }
 
-bool any(const std::vector<std::string>& ws, std::initializer_list<const char*> keywords) {
+template <typename Keywords> bool any(const std::vector<std::string>& ws, const Keywords& keywords) {
     for (const std::string& w : ws)
         for (const char* k : keywords)
             if (matches(w, k)) return true;
     return false;
 }
+
+bool any(const std::vector<std::string>& ws, std::initializer_list<const char*> keywords) { return any<std::initializer_list<const char*>>(ws, keywords); }
 
 } // namespace
 
@@ -113,28 +115,35 @@ bool guessBreakKind(const std::string& name, BreakKind& out) {
                   "pillow", "cushion", "food", "fruit", "tyre", "tire" }))
         return false;
     // Named materials first: "Fence_Wood" is wood, "Barrier_Concrete" stone.
-    if (any(ws, { "glass", "window", "windscreen", "windshield", "bottle", "jar", "mirror", "lightbulb", "bulb" })) out = BreakKind::Glass;
-    else if (any(ws, { "wood", "wooden", "timber", "plank", "log", "logpile" })) out = BreakKind::Wood;
-    else if (any(ws, { "metal", "steel", "iron", "chrome", "aluminium", "aluminum", "tin", "copper", "brass", "bronze" })) out = BreakKind::Metal;
-    else if (any(ws, { "concrete", "stone", "rock", "boulder", "brick", "marble", "granite", "cobble" })) out = BreakKind::Stone;
-    else if (any(ws, { "ceramic", "porcelain", "clay", "terracotta", "pottery" })) out = BreakKind::Ceramic;
-    // Then what things usually are.
-    else if (any(ws, { "veh", "vehicle", "car", "sedan", "truck", "van", "bus", "ute", "hatch", "muscle", "sports", "exotic", "bike",
-                       "motorbike", "tractor", "plane", "boat", "bin", "dumpster", "can", "pipe", "sign", "lamp", "streetlight", "pole",
-                       "hydrant", "mailbox", "rail", "railing", "container", "toolcabinet", "locker", "fan", "anvil", "sword", "axe",
-                       "shield", "weapon", "gun", "rifle", "pistol", "drum", "girder", "cage", "grate", "trolley", "cart", "machine",
-                       "generator", "engine", "tank", "car", "barrier" }))
-        out = BreakKind::Metal;
-    else if (any(ws, { "pillar", "column", "statue", "curb", "kerb", "gravestone", "tombstone", "headstone", "block", "slab", "wall",
-                       "fountain", "well", "arch", "monument", "ruin" }))
-        out = BreakKind::Stone;
-    else if (any(ws, { "vase", "pot", "plate", "mug", "cup", "bowl", "urn", "toilet", "sink", "teapot", "jug" })) out = BreakKind::Ceramic;
-    else if (any(ws, { "crate", "barrel", "box", "fence", "chair", "table", "bench", "door", "shelf", "shelves", "bookcase", "stool",
-                       "bed", "desk", "cabinet", "workbench", "pallet", "tree", "trunk", "stump", "branch", "post", "ladder", "cupboard",
-                       "dresser", "wardrobe", "beam", "board", "basket", "chest", "coffin", "wheelbarrow", "stall", "gate" }))
-        out = BreakKind::Wood;
-    else return false;
-    return true;
+    // Then what things usually are. The first rule with a word wins.
+    struct Rule {
+        BreakKind kind;
+        std::vector<const char*> words;
+    };
+    static const Rule kRules[] = {
+        { BreakKind::Glass, { "glass", "window", "windscreen", "windshield", "bottle", "jar", "mirror", "lightbulb", "bulb" } },
+        { BreakKind::Wood, { "wood", "wooden", "timber", "plank", "log", "logpile" } },
+        { BreakKind::Metal, { "metal", "steel", "iron", "chrome", "aluminium", "aluminum", "tin", "copper", "brass", "bronze" } },
+        { BreakKind::Stone, { "concrete", "stone", "rock", "boulder", "brick", "marble", "granite", "cobble" } },
+        { BreakKind::Ceramic, { "ceramic", "porcelain", "clay", "terracotta", "pottery" } },
+        { BreakKind::Metal, { "veh", "vehicle", "car", "sedan", "truck", "van", "bus", "ute", "hatch", "muscle", "sports", "exotic", "bike",
+                              "motorbike", "tractor", "plane", "boat", "bin", "dumpster", "can", "pipe", "sign", "lamp", "streetlight", "pole",
+                              "hydrant", "mailbox", "rail", "railing", "container", "toolcabinet", "locker", "fan", "anvil", "sword", "axe",
+                              "shield", "weapon", "gun", "rifle", "pistol", "drum", "girder", "cage", "grate", "trolley", "cart", "machine",
+                              "generator", "engine", "tank", "barrier" } },
+        { BreakKind::Stone, { "pillar", "column", "statue", "curb", "kerb", "gravestone", "tombstone", "headstone", "block", "slab", "wall",
+                              "fountain", "well", "arch", "monument", "ruin" } },
+        { BreakKind::Ceramic, { "vase", "pot", "plate", "mug", "cup", "bowl", "urn", "toilet", "sink", "teapot", "jug" } },
+        { BreakKind::Wood, { "crate", "barrel", "box", "fence", "chair", "table", "bench", "door", "shelf", "shelves", "bookcase", "stool",
+                             "bed", "desk", "cabinet", "workbench", "pallet", "tree", "trunk", "stump", "branch", "post", "ladder", "cupboard",
+                             "dresser", "wardrobe", "beam", "board", "basket", "chest", "coffin", "wheelbarrow", "stall", "gate" } },
+    };
+    for (const Rule& r : kRules)
+        if (any(ws, r.words)) {
+            out = r.kind;
+            return true;
+        }
+    return false;
 }
 
 #if KKE_ENABLE_FEMFX

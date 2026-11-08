@@ -1,6 +1,7 @@
 #include "kke/JigglePhysics.h"
 
 #include "kke/AnimRig.h"
+#include "kke/Index.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -938,12 +939,12 @@ void JellyBody::buildSurface(int res) {
         for (int j = 0; j <= res; ++j)
             for (int i = 0; i <= res; ++i) {
                 const float fu = -1.0f + 2.0f * static_cast<float>(i) / static_cast<float>(res), fv = -1.0f + 2.0f * static_cast<float>(j) / static_cast<float>(res);
-                grid[static_cast<size_t>(j * (res + 1) + i)] = vertex(n + u * fu + v * fv, glm::vec2(static_cast<float>(i) / static_cast<float>(res), static_cast<float>(j) / static_cast<float>(res)));
+                grid[toIndex(j * (res + 1) + i)] = vertex(n + u * fu + v * fv, glm::vec2(static_cast<float>(i) / static_cast<float>(res), static_cast<float>(j) / static_cast<float>(res)));
             }
         for (int j = 0; j < res; ++j)
             for (int i = 0; i < res; ++i) {
-                const uint32_t i00 = grid[static_cast<size_t>(j * (res + 1) + i)], i10 = grid[static_cast<size_t>(j * (res + 1) + i + 1)];
-                const uint32_t i01 = grid[static_cast<size_t>((j + 1) * (res + 1) + i)], i11 = grid[static_cast<size_t>((j + 1) * (res + 1) + i + 1)];
+                const uint32_t i00 = grid[toIndex(j * (res + 1) + i)], i10 = grid[toIndex(j * (res + 1) + i + 1)];
+                const uint32_t i01 = grid[toIndex((j + 1) * (res + 1) + i)], i11 = grid[toIndex((j + 1) * (res + 1) + i + 1)];
                 // u x v = n: counter-clockwise seen from outside.
                 m_surfIdx.insert(m_surfIdx.end(), { i00, i10, i11, i00, i11, i01 });
             }

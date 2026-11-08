@@ -66,7 +66,7 @@ TEST(GpuSkin, BindVerticesPackFourVec4sEach) {
     const std::vector<ModelVertex> in = testVertices();
     const std::vector<glm::vec4> packed = packSkinBind(in);
     ASSERT_EQ(packed.size(), in.size() * kSkinBindVec4s);
-    const glm::vec4* v = &packed[kSkinBindVec4s * 1];
+    const glm::vec4* v = &packed[static_cast<size_t>(kSkinBindVec4s) * 1];
     EXPECT_EQ(v[0], glm::vec4(-0.4f, 1.1f, 0.2f, 0.5f)); // position, uv.x
     EXPECT_EQ(v[1], glm::vec4(0.6f, 0.8f, 0.0f, 0.5f));  // normal, uv.y
     EXPECT_EQ(v[2], glm::vec4(0.3f, 0.7f, 0.0f, 0.0f));  // weights

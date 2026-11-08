@@ -63,7 +63,7 @@ struct AnimeRenderer::Shared {
         c.cullMode = rhi::CullMode::Back;
         c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(AnimePush) };
         c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), setLayout };
-        const VkRenderPass pass = app.renderer().renderPass();
+        const auto pass = app.renderer().renderPass();
         lit = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);
         c.cullMode = rhi::CullMode::None;
         litTwoSided = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);

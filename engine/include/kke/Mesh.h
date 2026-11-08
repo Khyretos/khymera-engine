@@ -45,7 +45,7 @@ public:
     // Host-visible buffers written directly: no copy and no wait, a little
     // slower to draw. For short-lived meshes made while the game runs
     // (thumbnails, previews).
-    enum class Memory { DeviceLocal, HostVisible };
+    enum class Memory : uint8_t { DeviceLocal, HostVisible };
     Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory);
     // On any rhi::Device (docs/plans/rhi.md): the GL tier's meshes.
     Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory = Memory::DeviceLocal);

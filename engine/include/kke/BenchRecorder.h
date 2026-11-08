@@ -38,7 +38,7 @@ struct BenchOptions {
 class BenchRecorder {
 public:
     // Where a frame's wall time went, in the order Application::run() does it.
-    enum Stage : int {
+    enum Stage : uint8_t {
         Events,    // pollEvents + every module's onEvent
         Simulate,  // frameStart + the fixedUpdate ticks
         Update,    // every module's update()

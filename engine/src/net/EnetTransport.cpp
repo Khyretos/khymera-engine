@@ -10,8 +10,10 @@
 #endif
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstring>
+#include <map>
 #include <mutex>
 
 namespace kke::net {
@@ -44,7 +46,7 @@ int ENET_CALLBACK interceptThunk(ENetHost* host, ENetEvent*) {
         auto it = g_hosts.find(host);
         if (it != g_hosts.end()) t = it->second;
     }
-    return t ? t->intercept(host) : 0;
+    return t ? t->intercept() : 0;
 }
 
 void registerHost(ENetHost* host, EnetTransport* t) {
@@ -98,7 +100,12 @@ void setBindAddress(const std::string& ip) {
 
 uint32_t bindHost() { return g_bindHost; }
 
-EnetTransport::EnetTransport() {
+struct EnetTransport::Enet {
+    ENetHost* host = nullptr;
+    std::map<PeerId, ENetPeer*> peers;
+};
+
+EnetTransport::EnetTransport() : m_enet(std::make_unique<Enet>()) {
     if (!retain()) m_port = 0; // every call then fails with a reason
     else m_initialized = true;
 }
@@ -111,7 +118,7 @@ EnetTransport::~EnetTransport() {
 std::string EnetTransport::boundAddress() const {
     ENetAddress a{};
     char ip[64] = {};
-    if (!m_host || enet_socket_get_address(m_host->socket, &a) != 0 || enet_address_get_host_ip(&a, ip, sizeof ip) != 0) return {};
+    if (!m_enet->host || enet_socket_get_address(m_enet->host->socket, &a) != 0 || enet_address_get_host_ip(&a, ip, sizeof ip) != 0) return {};
     return ip;
 }
 
@@ -120,53 +127,53 @@ bool EnetTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
         if (error) *error = "ENet failed to initialize (no sockets on this system?)";
         return false;
     }
-    if (m_host) {
+    if (m_enet->host) {
         if (error) *error = "already open";
         return false;
     }
     ENetAddress address{};
     address.host = bindHost();
     address.port = port;
-    m_host = enet_host_create(&address, maxPeers, 2, 0, 0);
-    if (!m_host) {
+    m_enet->host = enet_host_create(&address, maxPeers, 2, 0, 0);
+    if (!m_enet->host) {
         if (error) *error = "can't open UDP port " + std::to_string(port) + " (in use by another program or instance?)";
         return false;
     }
-    m_port = m_host->address.port;
-    setUp(m_host);
-    registerHost(m_host, this);
+    m_port = m_enet->host->address.port;
+    setUp(m_enet->host);
+    registerHost(m_enet->host, this);
     m_announceAt = 0.0; // tell the tunnels right away
     return true;
 }
 
 bool EnetTransport::ensureClientHost(std::string* error) {
-    if (m_host) return true;
+    if (m_enet->host) return true;
     if (!m_initialized) {
         if (error) *error = "ENet failed to initialize (no sockets on this system?)";
         return false;
     }
     // In the discovery range when there is one, where hosts announce
     // themselves (see the class comment); any free port otherwise.
-    for (uint32_t p = m_discoveryFirst; m_discoveryFirst && !m_host && p <= m_discoveryLast; ++p) {
+    for (uint32_t p = m_discoveryFirst; m_discoveryFirst && !m_enet->host && p <= m_discoveryLast; ++p) {
         ENetAddress address{};
         address.host = bindHost();
         address.port = static_cast<enet_uint16>(p);
-        m_host = enet_host_create(&address, 1, 2, 0, 0);
+        m_enet->host = enet_host_create(&address, 1, 2, 0, 0);
     }
-    if (!m_host) {
+    if (!m_enet->host) {
         ENetAddress address{};
         address.host = bindHost();
         address.port = 0; // any free port
-        m_host = enet_host_create(&address, 1, 2, 0, 0);
+        m_enet->host = enet_host_create(&address, 1, 2, 0, 0);
     }
-    if (!m_host) {
+    if (!m_enet->host) {
         if (error) *error = "can't open a UDP socket";
         return false;
     }
-    setUp(m_host);
-    registerHost(m_host, this);
+    setUp(m_enet->host);
+    registerHost(m_enet->host, this);
     ENetAddress bound{};
-    if (enet_socket_get_address(m_host->socket, &bound) == 0) m_port = bound.port;
+    if (enet_socket_get_address(m_enet->host->socket, &bound) == 0) m_port = bound.port;
     return true;
 }
 
@@ -178,21 +185,21 @@ PeerId EnetTransport::connect(const std::string& address, uint16_t port, std::st
         return kNoPeer;
     }
     to.port = port;
-    ENetPeer* peer = enet_host_connect(m_host, &to, 2, 0);
+    ENetPeer* peer = enet_host_connect(m_enet->host, &to, 2, 0);
     if (!peer) {
         if (error) *error = "no free connection slot";
         return kNoPeer;
     }
     const PeerId id = m_nextPeer++;
-    peer->data = reinterpret_cast<void*>(static_cast<uintptr_t>(id));
+    peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
     enet_peer_timeout(peer, 32, 3000, 10000); // give up on a silent peer after 3-10 s
-    m_peers[id] = peer;
+    m_enet->peers[id] = peer;
     return id;
 }
 
 void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size_t size) {
-    auto it = m_peers.find(peer);
-    if (it == m_peers.end() || !m_host) return;
+    auto it = m_enet->peers.find(peer);
+    if (it == m_enet->peers.end() || !m_enet->host) return;
     // Unreliable = sequenced (ENet drops one that arrives after a newer one).
     const enet_uint32 flags = channel == Channel::Reliable ? ENET_PACKET_FLAG_RELIABLE : 0;
     ENetPacket* packet = enet_packet_create(data, size, flags);
@@ -201,15 +208,15 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
 }
 
 void EnetTransport::disconnect(PeerId peer) {
-    auto it = m_peers.find(peer);
-    if (it == m_peers.end()) return;
+    auto it = m_enet->peers.find(peer);
+    if (it == m_enet->peers.end()) return;
     enet_peer_disconnect_later(it->second, 0); // after what's queued for it
     it->second->data = nullptr;
-    m_peers.erase(it);
+    m_enet->peers.erase(it);
 }
 
 void EnetTransport::poll(std::vector<NetEvent>& out) {
-    if (!m_host) return;
+    if (!m_enet->host) return;
     if (!m_discoveryInfo.empty() && m_discoveryFirst) {
         const double t = steadySeconds();
         if (t >= m_announceAt) announceNow(t);
@@ -217,15 +224,15 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
     sendQueued();
     ENetEvent e;
     // Service until nothing is left (0 ms: never blocks the frame).
-    while (enet_host_service(m_host, &e, 0) > 0) {
+    while (enet_host_service(m_enet->host, &e, 0) > 0) {
         switch (e.type) {
         case ENET_EVENT_TYPE_CONNECT: {
             PeerId id = peerId(e.peer);
             if (id == kNoPeer) { // someone connected to us
                 id = m_nextPeer++;
-                e.peer->data = reinterpret_cast<void*>(static_cast<uintptr_t>(id));
+                e.peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
                 enet_peer_timeout(e.peer, 32, 3000, 10000);
-                m_peers[id] = e.peer;
+                m_enet->peers[id] = e.peer;
             }
             out.push_back({ NetEvent::Type::Connected, id, Channel::Reliable, {} });
             break;
@@ -233,7 +240,7 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         case ENET_EVENT_TYPE_DISCONNECT: {
             const PeerId id = peerId(e.peer);
             if (id != kNoPeer) {
-                m_peers.erase(id);
+                m_enet->peers.erase(id);
                 e.peer->data = nullptr;
                 out.push_back({ NetEvent::Type::Disconnected, id, Channel::Reliable, {} });
             }
@@ -251,12 +258,12 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
             break;
         }
     }
-    enet_host_flush(m_host);
+    enet_host_flush(m_enet->host);
 }
 
 std::string EnetTransport::address(PeerId peer) const {
-    auto it = m_peers.find(peer);
-    if (it == m_peers.end()) return {};
+    auto it = m_enet->peers.find(peer);
+    if (it == m_enet->peers.end()) return {};
     char ip[64] = {};
     if (enet_address_get_host_ip(&it->second->address, ip, sizeof ip) != 0) return {};
     if (realAddress)
@@ -265,14 +272,14 @@ std::string EnetTransport::address(PeerId peer) const {
 }
 
 bool EnetTransport::sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) {
-    if (!m_host || data.empty()) return false;
+    if (!m_enet->host || data.empty()) return false;
     ENetAddress to{};
     to.port = port;
     if (enet_address_set_host_ip(&to, host.c_str()) != 0 && enet_address_set_host(&to, host.c_str()) != 0) return false;
     ENetBuffer buf;
     buf.data = const_cast<uint8_t*>(data.data());
     buf.dataLength = data.size();
-    return enet_socket_send(m_host->socket, &to, &buf, 1) == static_cast<int>(data.size());
+    return enet_socket_send(m_enet->host->socket, &to, &buf, 1) == static_cast<int>(data.size());
 }
 
 std::string EnetTransport::resolve(const std::string& host) {
@@ -284,8 +291,8 @@ std::string EnetTransport::resolve(const std::string& host) {
 }
 
 PeerStats EnetTransport::stats(PeerId peer) const {
-    auto it = m_peers.find(peer);
-    if (it == m_peers.end()) return {};
+    auto it = m_enet->peers.find(peer);
+    if (it == m_enet->peers.end()) return {};
     const ENetPeer* p = it->second;
     PeerStats s;
     s.rttMs = static_cast<float>(p->roundTripTime);
@@ -296,29 +303,29 @@ PeerStats EnetTransport::stats(PeerId peer) const {
 }
 
 void EnetTransport::close() {
-    if (!m_host) return;
+    if (!m_enet->host) return;
     // Gracefully first: what's queued (a goodbye) arrives before the
     // disconnect (disconnect_now alone can make the other side drop it),
     // and each side hears the other's answer. A moment at most.
-    for (auto& [id, peer] : m_peers) enet_peer_disconnect_later(peer, 0);
-    size_t left = m_peers.size();
+    for (auto& [id, peer] : m_enet->peers) enet_peer_disconnect_later(peer, 0);
+    size_t left = m_enet->peers.size();
     const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
     ENetEvent e;
-    while (left > 0 && std::chrono::steady_clock::now() < until && enet_host_service(m_host, &e, 10) >= 0) {
+    while (left > 0 && std::chrono::steady_clock::now() < until && enet_host_service(m_enet->host, &e, 10) >= 0) {
         if (e.type == ENET_EVENT_TYPE_DISCONNECT) --left;
         else if (e.type == ENET_EVENT_TYPE_RECEIVE) enet_packet_destroy(e.packet);
         e.type = ENET_EVENT_TYPE_NONE;
     }
-    for (auto& [id, peer] : m_peers) {
+    for (auto& [id, peer] : m_enet->peers) {
         peer->data = nullptr;
         if (peer->state != ENET_PEER_STATE_DISCONNECTED) enet_peer_disconnect_now(peer, 0); // no answer: tell it right away
     }
-    m_peers.clear();
+    m_enet->peers.clear();
     m_outbox.clear();
-    enet_host_flush(m_host);
-    unregisterHost(m_host);
-    enet_host_destroy(m_host);
-    m_host = nullptr;
+    enet_host_flush(m_enet->host);
+    unregisterHost(m_enet->host);
+    enet_host_destroy(m_enet->host);
+    m_enet->host = nullptr;
     m_port = 0;
 }
 
@@ -339,7 +346,7 @@ bool EnetTransport::discover(uint16_t firstPort, uint16_t lastPort) {
         ENetAddress to{};
         to.host = ENET_HOST_TO_NET_32(host);
         to.port = static_cast<enet_uint16>(port);
-        enet_socket_send(m_host->socket, &to, &buf, 1);
+        enet_socket_send(m_enet->host->socket, &to, &buf, 1);
     };
     for (uint32_t port = firstPort; port <= lastPort; ++port) {
         sendTo(0xFFFFFFFFu, port);
@@ -374,7 +381,7 @@ void EnetTransport::announceNow(double t) {
 }
 
 void EnetTransport::sendQueued() {
-    if (!m_host || m_outbox.empty()) return;
+    if (!m_enet->host || m_outbox.empty()) return;
     std::vector<uint8_t> answer(kAnswer, kAnswer + 8);
     answer.insert(answer.end(), m_discoveryInfo.begin(), m_discoveryInfo.begin() + static_cast<std::ptrdiff_t>(std::min(m_discoveryInfo.size(), kMaxInfo)));
     for (size_t i = 0; i < kSweepSlice && !m_outbox.empty(); ++i) {
@@ -387,11 +394,12 @@ void EnetTransport::sendQueued() {
         ENetAddress to{};
         to.host = ENET_HOST_TO_NET_32(d.host);
         to.port = d.port;
-        enet_socket_send(m_host->socket, &to, &buf, 1);
+        enet_socket_send(m_enet->host->socket, &to, &buf, 1);
     }
 }
 
-int EnetTransport::intercept(ENetHost* host) {
+int EnetTransport::intercept() {
+    const ENetHost* host = m_enet->host;
     const size_t n = host->receivedDataLength;
     const uint8_t* d = host->receivedData;
     if (relay::isRelayDatagram(d, n)) {

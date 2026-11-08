@@ -15,12 +15,13 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "TestOptional.h"
 
 using namespace kke;
 
 namespace {
 
-std::vector<Diagnostic> check(const std::string& code, LuaCheckOptions o = {}) {
+std::vector<Diagnostic> check(const std::string& code, const LuaCheckOptions& o = {}) {
     return luaCheck(code, "test.lua", o);
 }
 
@@ -82,9 +83,9 @@ TEST(LuaCheck, UnknownEngineFunctionGetsAFix) {
     EXPECT_EQ(d->range.col, 9);
     EXPECT_EQ(d->range.endCol, 12);
     ASSERT_TRUE(d->fix.has_value());
-    EXPECT_EQ(d->fix->text, "box");
-    EXPECT_EQ(d->fix->range.col, 9);
-    EXPECT_EQ(d->fix->range.endCol, 12);
+    EXPECT_EQ(kke::test::must(d->fix).text, "box");
+    EXPECT_EQ(kke::test::must(d->fix).range.col, 9);
+    EXPECT_EQ(kke::test::must(d->fix).range.endCol, 12);
 }
 
 TEST(LuaCheck, TypoedGlobalsAndSandbox) {
@@ -93,7 +94,7 @@ TEST(LuaCheck, TypoedGlobalsAndSandbox) {
     ASSERT_NE(typo, nullptr) << dump(ds);
     EXPECT_NE(typo->message.find("'print'"), std::string::npos);
     ASSERT_TRUE(typo->fix.has_value());
-    EXPECT_EQ(typo->fix->text, "print");
+    EXPECT_EQ(kke::test::must(typo->fix).text, "print");
     for (int line : {2, 3, 4, 5}) {
         const Diagnostic* d = find(ds, "K105", line);
         ASSERT_NE(d, nullptr) << "line " << line << "\n" << dump(ds);
@@ -114,8 +115,8 @@ TEST(LuaCheck, ColonOnAnEngineTable) {
     const Diagnostic* d = find(ds, "K109");
     ASSERT_NE(d, nullptr) << dump(ds);
     ASSERT_TRUE(d->fix.has_value());
-    EXPECT_EQ(d->fix->text, ".");
-    EXPECT_EQ(d->fix->range.col, 8);
+    EXPECT_EQ(kke::test::must(d->fix).text, ".");
+    EXPECT_EQ(kke::test::must(d->fix).range.col, 8);
 }
 
 TEST(LuaCheck, ArgumentCounts) {
@@ -154,7 +155,7 @@ x = ball
     const Diagnostic* typo = find(ds, "K104", 2);
     ASSERT_NE(typo, nullptr) << dump(ds);
     ASSERT_TRUE(typo->fix.has_value());
-    EXPECT_EQ(typo->fix->text, "\"Think\"");
+    EXPECT_EQ(kke::test::must(typo->fix).text, "\"Think\"");
     ASSERT_NE(find(ds, "K104", 3), nullptr) << dump(ds);
     // A script's own event (no engine hook looks like it) is fine.
     EXPECT_EQ(find(ds, "K104", 4), nullptr) << dump(ds);
@@ -162,7 +163,7 @@ x = ball
     const Diagnostic* rain = find(ds, "K104", 6);
     ASSERT_NE(rain, nullptr) << dump(ds);
     ASSERT_TRUE(rain->fix.has_value());
-    EXPECT_EQ(rain->fix->text, "\"RainStarted\"");
+    EXPECT_EQ(kke::test::must(rain->fix).text, "\"RainStarted\"");
     // Short names: a guess two letters off only when it starts the same.
     const Diagnostic* boks = find(ds, "K101", 7);
     ASSERT_NE(boks, nullptr) << dump(ds);

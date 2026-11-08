@@ -44,8 +44,8 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void shutdown() override;
 
-    enum class Scene { Town, Plane };
-    enum class View { FlyOver, Street, Plaza, Free, Drone, Follow };
+    enum class Scene : uint8_t { Town, Plane };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow };
 
 private:
     void findAssets();

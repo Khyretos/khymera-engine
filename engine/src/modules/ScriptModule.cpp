@@ -11,6 +11,7 @@
 #include "kke/Mood.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
+#include "kke/Timers.h"
 #include "kke/net/ScriptSpawns.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
@@ -390,7 +391,7 @@ void ScriptModule::bindAll() {
         lua_createtable(L, static_cast<int>(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -494,7 +495,7 @@ void ScriptModule::bindAll() {
         lua_createtable(L, static_cast<int>(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -554,7 +555,7 @@ void ScriptModule::bindAll() {
         lua_createtable(L, static_cast<int>(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -663,7 +664,7 @@ void ScriptModule::bindAll() {
                 lua_setfield(L, -2, "x");
                 lua_pushnumber(L, static_cast<lua_Number>(gs[i].pos.y));
                 lua_setfield(L, -2, "y");
-                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
             }
             return 1;
         });
@@ -1069,7 +1070,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     // A host sends its clock every few seconds while it runs (and once when it stops).
     if (auto* net = m_app->getModule<NetModule>(); net && net->role() == NetModule::Role::Host) {
         const bool on = m_clock->active();
-        if ((on || m_clockWasSent) && ((m_clockSyncIn -= ctx.dt) <= 0.0f || on != m_clockWasSent)) {
+        if ((on || m_clockWasSent) && (tickDown(m_clockSyncIn, ctx.dt) || on != m_clockWasSent)) {
             net->sendEvent(ScriptClock::kClockSyncEvent, ScriptClock::encode(m_clock->syncState()));
             m_clockSyncIn = 5.0f;
             m_clockWasSent = on;

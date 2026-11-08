@@ -3,6 +3,7 @@
 
 #include "kke/RigidWorld2D.h"
 #include "kke/TwoD.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 
@@ -272,7 +273,10 @@ TEST(RigidWorld2D, TheSameInputsGiveTheSameWorldBitForBit) {
     auto run = [&](float nudge) {
         World2D chars;
         RigidWorld2D rigid;
-        for (int i = 0; i < 12; ++i) rigid.add(at(3.0f + 0.37f * float(i % 4), 3.0f + 0.9f * float(i / 4)), box(0.5f, 0.5f));
+        for (int i = 0; i < 12; ++i) {
+            const glm::vec2 cell = kke::test::gridAt(i, 4);
+            rigid.add(at(3.0f + 0.37f * cell.x, 3.0f + 0.9f * cell.y), box(0.5f, 0.5f));
+        }
         Body2D hero;
         hero.position = glm::vec2(1.5f, 1.5f);
         const int id = chars.add(hero);

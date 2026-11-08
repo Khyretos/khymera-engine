@@ -2,6 +2,7 @@
 
 #include "kke/DataFile.h"
 #include "kke/Log.h"
+#include "kke/Concat.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -252,7 +253,7 @@ std::vector<TrackDesc> loadTracks(const std::filesystem::path& folder, std::vect
         kke::datafile::Loaded loaded;
         std::string error;
         if (!kke::datafile::load(folder, stem, loaded, &error)) {
-            problems.push_back(stem + ": " + error);
+            problems.push_back(kke::concat(stem, ": ", error));
             continue;
         }
         TrackDesc t;
@@ -630,9 +631,8 @@ void Track::buildGeometry() {
             quad(m_markings, point(s, u0) + lift, point(e, u0) + lift, point(e, u1) + lift, point(s, u1) + lift, glm::normalize(fa.up + fb.up), color);
         }
     };
-    const float total = m_closed ? m_length : m_length;
-    stripe(0.0f, total, -hw + 0.3f, -hw + 0.55f, kWhite);   // right edge line
-    stripe(0.0f, total, hw - 0.55f, hw - 0.3f, apron > 0.0f ? kYellow : kWhite); // left edge line (the apron's border on the oval)
+    stripe(0.0f, m_length, -hw + 0.3f, -hw + 0.55f, kWhite);   // right edge line
+    stripe(0.0f, m_length, hw - 0.55f, hw - 0.3f, apron > 0.0f ? kYellow : kWhite); // left edge line (the apron's border on the oval)
     // Start / finish: two rows of chequers across the road.
     const float line = m_closed ? 0.0f : 30.0f;
     const int squares = static_cast<int>(m_desc.width);

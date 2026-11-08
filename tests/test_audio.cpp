@@ -1,5 +1,6 @@
 #include "kke/AudioMixer.h"
 #include "kke/ImpactSynth.h"
+#include "kke/Index.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/SoundVisualizerModule.h"
 
@@ -27,7 +28,7 @@ Energy mixEnergy(AudioMixer& m, int frames) {
     std::vector<float> out(size_t(frames) * 2);
     m.mix(out.data(), frames);
     Energy e;
-    for (int i = 0; i < frames; ++i) { e.left += static_cast<double>(out[static_cast<size_t>(2 * i)] * out[static_cast<size_t>(2 * i)]); e.right += static_cast<double>(out[static_cast<size_t>(2 * i + 1)] * out[static_cast<size_t>(2 * i + 1)]); }
+    for (int i = 0; i < frames; ++i) { e.left += static_cast<double>(out[kke::toIndex(2 * i)] * out[kke::toIndex(2 * i)]); e.right += static_cast<double>(out[kke::toIndex(2 * i + 1)] * out[kke::toIndex(2 * i + 1)]); }
     return e;
 }
 
@@ -176,7 +177,7 @@ TEST(AudioMixer, FinishedVoicesAreRemovedLoopsAreNot) {
     once.spatial = loop.spatial = false;
     loop.loop = true;
     const uint32_t a = m.play(once), b = m.play(loop);
-    std::vector<float> out(2048 * 2);
+    std::vector<float> out(size_t{2048} * 2);
     m.mix(out.data(), 2048);
     EXPECT_FALSE(m.isPlaying(a));
     EXPECT_TRUE(m.isPlaying(b));
@@ -189,7 +190,7 @@ TEST(AudioMixer, ResamplesOtherRates) {
     d.sound = sine(440, 0.5f, 22050);
     d.spatial = false;
     const uint32_t id = m.play(d);
-    std::vector<float> out(4800 * 2);
+    std::vector<float> out(size_t{4800} * 2);
     for (int i = 0; i < 4; ++i) m.mix(out.data(), 4800); // 0.4 s
     EXPECT_TRUE(m.isPlaying(id));
     for (int i = 0; i < 2; ++i) m.mix(out.data(), 4800); // 0.6 s
@@ -204,7 +205,7 @@ TEST(AudioMixer, OutputStaysInRangeWithManyVoices) {
         d.spatial = false;
         m.play(d);
     }
-    std::vector<float> out(4800 * 2);
+    std::vector<float> out(size_t{4800} * 2);
     m.mix(out.data(), 4800);
     for (float s : out) ASSERT_LE(std::fabs(s), 1.0f);
 }
@@ -365,7 +366,7 @@ TEST(AudioMixer, PitchChangesSpeed) {
     d.spatial = false;
     d.pitch = 2.0f; // twice as fast: done in 0.25 s
     const uint32_t id = m.play(d);
-    std::vector<float> out(4800 * 2);
+    std::vector<float> out(size_t{4800} * 2);
     for (int i = 0; i < 2; ++i) m.mix(out.data(), 4800);
     EXPECT_TRUE(m.isPlaying(id));
     m.mix(out.data(), 4800);

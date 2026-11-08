@@ -70,7 +70,7 @@ int main() {
         scene.setEnginePanels(panels);
         app.run();
     } catch (const std::exception& e) {
-        std::cerr << "Fatal error: " << e.what() << std::endl;
+        std::cerr << "Fatal error: " << e.what() << '\n';
         return 1;
     }
     return 0;

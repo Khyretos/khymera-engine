@@ -9,10 +9,7 @@
 #include "kke/Log.h"
 #include "kke/rhi/VulkanDevice.h"
 
-// No STB_IMAGE_IMPLEMENTATION here -- that's already defined exactly
-// once, in RmlVulkanRenderInterface.cpp (confirmed via a real grep
-// before adding it there). This just links against the same
-// already-compiled implementation.
+// The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
 
 #include <algorithm>

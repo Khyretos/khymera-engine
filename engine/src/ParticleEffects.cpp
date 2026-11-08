@@ -216,7 +216,7 @@ void ParticleEffects::drawGpu(const RenderContext& ctx, Kind kind) {
     // frame's last use of the set has finished (its fence), and no view of this frame has bound it yet (a new
     // buffer is made before the first view draws).
     const bool sorted = g.sorted && g.pairs;
-    const VkBuffer records = g.buffers[f]->handle(), state = (g.state ? g.state : m_noState)->handle(),
+    const auto records = g.buffers[f]->handle(), state = (g.state ? g.state : m_noState)->handle(),
                    order = (sorted ? g.pairs : m_noOrder)->handle();
     if (g.setBuffers[f][0] != records || g.setBuffers[f][1] != state || g.setBuffers[f][2] != order) {
         const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = rhi::VulkanCommandList::buffer(records) },
@@ -528,7 +528,7 @@ void ParticleEffects::checkSort(Kind kind, uint32_t f) {
     float before = 0.0f;
     for (uint32_t i = 0; i < n && ok; ++i) {
         float key;
-        std::memcpy(&key, &raw[2 * i], sizeof(key));
+        std::memcpy(&key, &raw[size_t{2} * i], sizeof(key));
         const uint32_t slot = raw[2 * i + 1];
         if (slot >= n || seen[slot] || (i > 0 && key > before)) ok = false;
         else seen[slot] = 1;
@@ -605,7 +605,7 @@ void ParticleEffects::sortGpu(VkCommandBuffer cmd) {
         while (n < used) n <<= 1;
         if (g.pairSlots < n) {
             if (g.pairs) m_app.renderer().retire(std::move(g.pairs));
-            g.pairs = std::make_unique<Buffer>(device, n * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+            g.pairs = std::make_unique<Buffer>(device, static_cast<size_t>(n) * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                                VMA_MEMORY_USAGE_GPU_ONLY);
             g.pairSlots = n;
         }
@@ -657,14 +657,14 @@ void ParticleEffects::sortGpu(VkCommandBuffer cmd) {
             if (!check || g.checkSlots[f] < n) {
                 if (check) m_app.renderer().retire(std::move(check));
                 g.checkSlots[f] = n;
-                check = std::make_unique<Buffer>(device, n * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+                check = std::make_unique<Buffer>(device, static_cast<size_t>(n) * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
             }
             VkMemoryBarrier toCopy{};
             toCopy.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
             toCopy.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
             toCopy.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
             vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &toCopy, 0, nullptr, 0, nullptr);
-            const VkBufferCopy region{ 0, 0, n * 2 * sizeof(uint32_t) };
+            const VkBufferCopy region{ 0, 0, static_cast<size_t>(n) * 2 * sizeof(uint32_t) };
             vkCmdCopyBuffer(cmd, g.pairs->handle(), check->handle(), 1, &region);
             g.checkPairs[f] = n;
         }

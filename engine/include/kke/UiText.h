@@ -2,6 +2,7 @@
 
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/TextInputHandler.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <memory>
 #include <set>

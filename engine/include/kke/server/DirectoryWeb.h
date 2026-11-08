@@ -31,7 +31,7 @@ public:
     bool done() const { return m_done; }
     const std::string& error() const { return m_error; } // why it ended early ("" = fine)
 
-    static constexpr size_t kMaxReply = 64 * 1024; // a bigger page ends the query
+    static constexpr size_t kMaxReply = size_t{64} * 1024; // a bigger page ends the query
 
 private:
     std::unique_ptr<net::ITransport> m_transport;

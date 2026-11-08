@@ -27,7 +27,7 @@ public:
     RigidWorld2D(const RigidWorld2D&) = delete;
     RigidWorld2D& operator=(const RigidWorld2D&) = delete;
 
-    enum class Kind { Dynamic, Static, Kinematic };
+    enum class Kind : uint8_t { Dynamic, Static, Kinematic };
     struct BodyDef {
         Kind kind = Kind::Dynamic;
         glm::vec2 position{0.0f};
@@ -41,7 +41,7 @@ public:
         int id = 0;          // the id to give it (unused and > 0), or 0: the next free one
     };
     struct ShapeDef {
-        enum class Type { Box, Circle, Capsule, Polygon };
+        enum class Type : uint8_t { Box, Circle, Capsule, Polygon };
         Type type = Type::Box;
         glm::vec2 size{1.0f};           // box: width, height; capsule: width (end to end), height (thickness)
         float radius = 0.5f;            // circle
@@ -83,7 +83,7 @@ public:
     void angularImpulse(int id, float impulse);
 
     // Joints between two bodies (or a body and the world: 0).
-    enum class JointType { Hinge, Distance, Weld, Slider, Wheel };
+    enum class JointType : uint8_t { Hinge, Distance, Weld, Slider, Wheel };
     struct JointDef {
         JointType type = JointType::Hinge;
         int a = 0, b = 0;

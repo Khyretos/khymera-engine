@@ -10,6 +10,7 @@
 
 #include "kke/UiAccess.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -22,7 +23,7 @@ class AccessKitBridge {
 public:
     // What a screen reader asked for; done on the main thread (takeActions).
     struct Action {
-        enum Kind { Focus, Click, Increment, Decrement, SetValue } kind = Focus;
+        enum Kind : uint8_t { Focus, Click, Increment, Decrement, SetValue } kind = Focus;
         uint64_t target = 0;
         std::string text; // SetValue on a text field
         double number = 0; // SetValue on a slider

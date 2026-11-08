@@ -11,6 +11,7 @@
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ObserverPtr.h>
 #include <RmlUi/Core/SystemInterface.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <cstdint>
 #include <functional>
 #include <memory>

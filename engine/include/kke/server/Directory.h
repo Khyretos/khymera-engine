@@ -92,7 +92,7 @@ std::vector<uint8_t> encode(const DirectoryQuery& m); // padded to kMinQueryByte
 // Fits as many of `all` from `from` as go in one datagram.
 std::vector<uint8_t> encodeList(const std::vector<DirectoryEntry>& all, uint32_t from);
 
-enum class DirectoryMessage { None, Heartbeat, Query, List };
+enum class DirectoryMessage : uint8_t { None, Heartbeat, Query, List };
 struct DirectoryDecoded {
     DirectoryMessage type = DirectoryMessage::None;
     DirectoryHeartbeat heartbeat;

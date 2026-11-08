@@ -1,5 +1,7 @@
 #include "kke/LightProbes.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -74,7 +76,7 @@ LightProbeGrid::DepthTile LightProbeGrid::depthTile(const std::vector<glm::vec3>
                 // The border texels take the direction at the tile's edge (clamped), close to what wraps there.
                 const glm::vec2 uv = glm::clamp((glm::vec2(tx, ty) - 1.0f + 0.5f) / static_cast<float>(kDepthTexels), glm::vec2(0.0f), glm::vec2(1.0f));
                 const glm::vec3 t = octDecode(uv);
-                auto& list = g->texels[static_cast<size_t>(ty * kDepthTile + tx)];
+                auto& list = g->texels[toIndex(ty * kDepthTile + tx)];
                 uint32_t best = 0;
                 float bestDot = -2.0f;
                 for (uint32_t r = 0; r < dirs.size(); ++r) {

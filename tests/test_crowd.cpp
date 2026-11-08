@@ -2,6 +2,7 @@
 
 #include "kke/ai/Crowd.h"
 #include "kke/ai/NavMesh.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 
@@ -51,14 +52,17 @@ TEST(Crowd, AgentsCrossThroughTheGapWithoutPilingUp) {
     ASSERT_TRUE(crowd.valid());
     std::vector<Crowd::AgentId> ids;
     for (int i = 0; i < 200; ++i) {
-        const glm::vec3 at(-25.0f + static_cast<float>(i % 10) * 1.5f, 0.0f, -14.0f + static_cast<float>(i / 10) * 1.5f);
+        const glm::vec2 cell = kke::test::gridAt(i, 10);
+        const glm::vec3 at(-25.0f + cell.x * 1.5f, 0.0f, -14.0f + cell.y * 1.5f);
         const Crowd::AgentId id = crowd.add(at);
         ASSERT_NE(id, 0u) << i;
         ids.push_back(id);
     }
     EXPECT_EQ(crowd.count(), 200u);
-    for (size_t i = 0; i < ids.size(); ++i)
-        EXPECT_TRUE(crowd.moveTo(ids[i], glm::vec3(14.0f + static_cast<float>(i % 10) * 1.2f, 0.0f, -12.0f + static_cast<float>(i / 10) * 1.2f)));
+    for (size_t i = 0; i < ids.size(); ++i) {
+        const glm::vec2 cell = kke::test::gridAt(i, size_t{ 10 });
+        EXPECT_TRUE(crowd.moveTo(ids[i], glm::vec3(14.0f + cell.x * 1.2f, 0.0f, -12.0f + cell.y * 1.2f)));
+    }
 
     double worstMs = 0.0, totalMs = 0.0;
     const int steps = 90 * 60; // a minute and a half at 60 Hz

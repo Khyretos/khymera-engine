@@ -71,7 +71,7 @@ float rand01(uint32_t& s) {
     s ^= s << 13;
     s ^= s >> 17;
     s ^= s << 5;
-    return (s >> 8) * (1.0f / 16777216.0f);
+    return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
 // A flat disc (the plate) or square (the floor) facing up.
@@ -851,6 +851,7 @@ void JiggleDemoModule::buildPanel() {
     j.slider("Damping", &p.damping, 0.0f, 0.2f, "%.3f", {}, 0.005f);
     j.heading("Look");
     std::vector<std::string> looks;
+    looks.reserve(static_cast<size_t>(kLookCount));
     for (int i = 0; i < kLookCount; ++i) looks.push_back(kLooks[i].name);
     j.choice("Flavour", &m_look, looks, [this] {
         m_density = kLooks[m_look].density;

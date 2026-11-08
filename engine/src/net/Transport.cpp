@@ -187,6 +187,7 @@ PeerStats LoopbackTransport::stats(PeerId peer) const {
 void LoopbackTransport::close() {
     if (!m_port) return;
     std::vector<PeerId> ids;
+    ids.reserve(m_peers.size());
     for (const auto& kv : m_peers) ids.push_back(kv.first);
     for (PeerId id : ids) disconnect(id);
     m_net.unbind(m_port);

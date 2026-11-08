@@ -27,11 +27,11 @@
 #include "ModelAssetDetail.h"
 #include "kke/CookedFile.h"
 
-#define CGLTF_IMPLEMENTATION
+// The implementation is in engine/third_party_impl/cgltf.cpp.
 #include <cgltf.h>
 #include <nlohmann/json.hpp>
 
-// The implementation lives in RmlVulkanRenderInterface.cpp.
+// The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
 
 #include <glm/gtc/quaternion.hpp>
@@ -418,13 +418,13 @@ private:
         const bool flipWinding = glm::determinant(glm::mat3(placement)) < 0.0f;
         auto makeVertex = [&](uint32_t i) {
             ModelVertex v;
-            v.position = glm::vec3(placement * glm::vec4(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], 1.0f));
+            v.position = glm::vec3(placement * glm::vec4(pos[static_cast<size_t>(i) * 3], pos[i * 3 + 1], pos[i * 3 + 2], 1.0f));
             if (!nrm.empty()) {
-                const glm::vec3 n = normalMatrix * glm::vec3(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
+                const glm::vec3 n = normalMatrix * glm::vec3(nrm[static_cast<size_t>(i) * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
                 const float len = glm::length(n);
                 v.normal = len > 1e-8f ? n / len : glm::vec3(0, 1, 0);
             }
-            if (!uv.empty()) v.uv = glm::vec2(uv[i * 2], uv[i * 2 + 1]); // glTF's origin is top-left, like Vulkan
+            if (!uv.empty()) v.uv = glm::vec2(uv[static_cast<size_t>(i) * 2], uv[i * 2 + 1]); // glTF's origin is top-left, like Vulkan
             if (skinned) {
                 std::array<std::pair<float, int>, 4> top{};
                 if (jointAcc && !wts.empty()) {
@@ -432,7 +432,7 @@ private:
                     cgltf_accessor_read_uint(jointAcc, i, joints, 4);
                     for (int k = 0; k < 4; ++k) {
                         const int bone = joints[k] < jointToBone.size() ? jointToBone[joints[k]] : -1;
-                        top[static_cast<size_t>(k)] = { bone >= 0 ? std::max(wts[i * 4 + static_cast<size_t>(k)], 0.0f) : 0.0f, std::max(bone, 0) };
+                        top[static_cast<size_t>(k)] = { bone >= 0 ? std::max(wts[static_cast<size_t>(i) * 4 + static_cast<size_t>(k)], 0.0f) : 0.0f, std::max(bone, 0) };
                     }
                 }
                 float total = 0.0f;
@@ -615,7 +615,7 @@ private:
             anim.name = src.name ? src.name : "animation" + std::to_string(ai);
             anim.sampleRate = m_options.animationSampleRate;
             anim.duration = end - begin;
-            const int frameCount = std::max(1, static_cast<int>(anim.duration * anim.sampleRate + 0.5f) + 1);
+            const int frameCount = std::max(1, static_cast<int>(std::lround(anim.duration * anim.sampleRate)) + 1);
             anim.frames.resize(static_cast<size_t>(frameCount));
             for (int f = 0; f < frameCount; ++f) {
                 const float t = begin + static_cast<float>(f) / anim.sampleRate;

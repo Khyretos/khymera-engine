@@ -5,6 +5,8 @@
 #include <volk.h>
 
 #include <array>
+#include <bit>
+#include <cstdint>
 #include <type_traits>
 
 namespace kke::rhi {
@@ -23,7 +25,7 @@ public:
         else return static_cast<uint64_t>(h);
     }
     template <typename H> static H fromHandle(uint64_t h) {
-        if constexpr (std::is_pointer_v<H>) return reinterpret_cast<H>(h);
+        if constexpr (std::is_pointer_v<H>) return std::bit_cast<H>(static_cast<uintptr_t>(h));
         else return static_cast<H>(h);
     }
     static BindGroup group(VkDescriptorSet set) { return BindGroup{ toHandle(set) }; }
@@ -38,8 +40,9 @@ public:
     };
     static Groups groups(const VkDescriptorSet* sets, uint32_t count) {
         Groups g;
-        g.count = count < 8 ? count : 8;
-        for (uint32_t i = 0; i < g.count; ++i) g.groups[i] = group(sets[i]);
+        const uint32_t n = count < 8 ? count : 8;
+        for (uint32_t i = 0; i < n; ++i) g.groups[i] = group(sets[i]);
+        g.count = n;
         return g;
     }
 

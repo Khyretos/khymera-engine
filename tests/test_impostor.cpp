@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include "TestOptional.h"
 
 using kke::ImpostorAtlas;
 
@@ -101,7 +102,7 @@ TEST(Impostor, FilesAreWrittenAndFoundAgain) {
     std::string error;
     ASSERT_TRUE(kke::saveImpostor(kke::bakeImpostor(cube(), o), dir / "impostors" / "SM_Crate", &error)) << error;
     const auto found = kke::findImpostor(dir / "models" / "SM_Crate.fbx", { dir / "impostors" });
-    ASSERT_TRUE(found.has_value());
+    KKE_ASSERT_HAS_VALUE(found);
     EXPECT_EQ(found->frames, 4);
     EXPECT_EQ(found->frameSize, 16);
     EXPECT_NEAR(found->centre.y, 0.5f, 1e-6f);

@@ -1,5 +1,6 @@
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
+#include "kke/Timers.h"
 #include "kke/rhi/GlDevice.h"
 #include "kke/Xr.h"
 #include "kke/modules/XrModule.h"
@@ -812,7 +813,7 @@ struct Application::Harness {
         bool any = false;
         if (const char* v = dev::env("KKE_FIXED_DT"); v && *v) {
             h->fixedDt = harness::parseFixedDt(v);
-            if (h->fixedDt) logger->info("fixed frame time {:.6f} s", *h->fixedDt);
+            if (const std::optional<float> dt = h->fixedDt) logger->info("fixed frame time {:.6f} s", *dt);
             else logger->error("KKE_FIXED_DT='{}': expected frames a second (60) or seconds (0.0166)", v);
             any = true;
         }
@@ -1033,7 +1034,8 @@ void Application::takeReplayData(const std::string& stream) {
 }
 
 const Application::ReplayDivergence* Application::replayDivergence() const {
-    return m_replay->divergence ? &*m_replay->divergence : nullptr;
+    const std::optional<ReplayDivergence>& divergence = m_replay->divergence;
+    return divergence ? &*divergence : nullptr;
 }
 
 bool Application::replaying() const { return m_replay->playing; }
@@ -1096,6 +1098,7 @@ void Application::writeBenchmarkReport() {
     config.emplace_back("fixed_update_hz", std::to_string(static_cast<int>(std::lround(1.0f / m_fixedDt))));
     config.emplace_back("mood", m_mood->name.empty() ? "none" : m_mood->name);
     std::vector<std::string> broken;
+    broken.reserve(m_brokenModuleInfos.size());
     for (const BrokenModuleInfo& b : m_brokenModuleInfos)
         broken.push_back(b.moduleName + " " + b.stage + "(): " + b.friendlyMessage +
                          (b.technicalMessage != b.friendlyMessage ? " [" + b.technicalMessage + "]" : ""));
@@ -1714,8 +1717,8 @@ void Application::run() {
         bool anyPointShadow = false;
         for (int s : pointSlots) anyPointShadow = anyPointShadow || s >= 0;
         if (m_pointShadowMap->setTiles(anyPointShadow ? ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces : 1)) writeShadowMapDescriptor();
-        std::array<glm::mat4, ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces> pointViewProjs{};
-        std::array<glm::vec4, ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces> pointTiles{};
+        std::array<glm::mat4, size_t{ ShadowMap::kMaxPointShadows } * ShadowMap::kPointFaces> pointViewProjs{};
+        std::array<glm::vec4, size_t{ ShadowMap::kMaxPointShadows } * ShadowMap::kPointFaces> pointTiles{};
         for (uint32_t t = 0; t < ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces; ++t) pointTiles[t] = m_pointShadowMap->tileRect(t);
         for (int l = 0; l < Lighting::kMaxLights; ++l) {
             if (pointSlots[static_cast<size_t>(l)] < 0) continue;
@@ -2531,7 +2534,7 @@ uint64_t Application::probeSceneSignature(bool withLights) const {
 
 void Application::autoBakeLightProbes(float dt) {
     if (!m_probeAuto || m_lightProbeBake) return;
-    if ((m_probeLookIn -= dt) > 0.0f) return;
+    if (!tickDown(m_probeLookIn, dt)) return;
     m_probeLookIn = 0.5f;
     const uint64_t now = probeSceneSignature();
     if (now != m_probeSeenScene) { // still changing: wait until it holds still
@@ -2701,15 +2704,18 @@ void Application::stepLiveLightProbes(float dt) {
     if (!m_liveProbes || m_lightProbeBake || m_lightProbeGrid.empty()) return;
     LiveLightProbes& live = *m_liveProbes;
     // Models and static bodies: gathered again once they have moved and then held still half a second.
-    if ((live.lookIn -= dt) <= 0.0f) {
+    if (tickDown(live.lookIn, dt)) {
         live.lookIn = 0.25f;
         const uint64_t now = probeSceneSignature(false);
         if (now != live.seenGeometry) {
             live.seenGeometry = now;
             live.stillFor = 0.0f;
-        } else if (now != live.geometry && (live.stillFor += 0.25f) >= 0.5f) {
-            probeGeometry(live.scene, nullptr, true); // only the copies' BVH is built again
-            live.geometry = now;
+        } else if (now != live.geometry) {
+            live.stillFor += 0.25f;
+            if (live.stillFor >= 0.5f) {
+                probeGeometry(live.scene, nullptr, true); // only the copies' BVH is built again
+                live.geometry = now;
+            }
         }
     }
     probeLights(live.scene); // the sun, lamps and sky as they are this frame

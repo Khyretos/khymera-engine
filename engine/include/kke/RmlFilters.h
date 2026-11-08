@@ -7,15 +7,17 @@
 
 #include <RmlUi/Core/Dictionary.h>
 #include <RmlUi/Core/Types.h>
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
 namespace kke {
 
 // What a compiled filter does to a layer.
-enum class RmlFilterType { Invalid, Opacity, ColorMatrix, Blur, DropShadow, MaskImage };
+enum class RmlFilterType : uint8_t { Invalid, Opacity, ColorMatrix, Blur, DropShadow, MaskImage };
 
 // One compiled filter (Rml::RenderInterface::CompileFilter).
 struct RmlFilter {

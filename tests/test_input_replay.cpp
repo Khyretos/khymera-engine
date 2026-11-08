@@ -20,6 +20,7 @@
 #include <map>
 #include <memory>
 #include <vector>
+#include "TestOptional.h"
 
 using namespace kke::net;
 
@@ -235,11 +236,12 @@ TEST(NetProtocol, InputsRoundTripExactlyAsTheClientSteppedThem) {
     const std::vector<uint8_t> bytes = encode(MessageType::Input, m);
     EXPECT_LE(bytes.size(), 80u); // 16 inputs in a small packet (~34 bits each)
     const auto back = decode<InputMsg>(MessageType::Input, bytes.data(), bytes.size());
-    ASSERT_TRUE(back);
-    ASSERT_EQ(back->frames.size(), m.frames.size());
+    KKE_ASSERT_HAS_VALUE(back);
+    const InputMsg& got = *back;
+    ASSERT_EQ(got.frames.size(), m.frames.size());
     for (size_t i = 0; i < m.frames.size(); ++i) {
         const InputFrame& a = m.frames[i];
-        const InputFrame b = quantize(back->frames[i]); // what the server plays
+        const InputFrame b = quantize(got.frames[i]); // what the server plays
         EXPECT_EQ(b.tick, a.tick);
         EXPECT_EQ(b.move, a.move) << i; // bit for bit: both sides step the same numbers
         EXPECT_EQ(b.yaw, a.yaw) << i;
@@ -254,7 +256,7 @@ TEST(NetProtocol, InputsRoundTripExactlyAsTheClientSteppedThem) {
     ack.state.position = glm::vec3(1.5f, 2.0f, -3.25f);
     const std::vector<uint8_t> ab = encode(MessageType::InputAck, ack);
     const auto ackBack = decode<InputAckMsg>(MessageType::InputAck, ab.data(), ab.size());
-    ASSERT_TRUE(ackBack);
+    KKE_ASSERT_HAS_VALUE(ackBack);
     EXPECT_EQ(ackBack->tick, 1234567u);
     EXPECT_NEAR(ackBack->state.position.z, -3.25f, 1e-3f);
 }

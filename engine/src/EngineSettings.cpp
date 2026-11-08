@@ -1,6 +1,7 @@
 #include "kke/EngineSettings.h"
 
 #include "kke/DataFile.h"
+#include "kke/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -20,9 +21,10 @@ void readIfPresent(const nlohmann::json& obj, const char* key, T& out) {
     if (it == obj.end()) return;
     try {
         out = it->get<T>();
-    } catch (const nlohmann::json::exception&) {
-        // Wrong type for this key (e.g. "vsync": "yes") — keep the default
-        // rather than failing the whole file.
+    } catch (const nlohmann::json::exception& e) {
+        // Wrong type for this key (e.g. "vsync": "yes"): keep the default
+        // rather than failing the whole file, and say which key.
+        log::get("Settings")->warn("settings: '{}' is {}, the wrong kind of value; kept what it was ({})", key, it->dump(), e.what());
     }
 }
 

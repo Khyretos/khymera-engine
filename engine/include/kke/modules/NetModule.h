@@ -10,6 +10,7 @@
 #include "kke/net/WorldMoveCheck.h"
 #include "kke/server/Directory.h"
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -95,7 +96,7 @@ namespace server { class DirectoryBrowser; class DirectoryWebBrowser; }
 // runs on is the frames' time (Application::replayTime), so it replays too.
 class NetModule : public Module {
 public:
-    enum class Role { Offline, Host, Client };
+    enum class Role : uint8_t { Offline, Host, Client };
     static constexpr uint16_t kDefaultPort = 27960;
     static constexpr uint16_t kPortRange = 16;
 

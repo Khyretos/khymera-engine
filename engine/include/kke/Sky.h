@@ -23,7 +23,7 @@ namespace kke {
 
 // The sky drawn behind the scene.
 struct Sky {
-    enum class Kind : int {
+    enum class Kind : uint8_t {
         None = 0,     // the renderer's clear colour (setClearColor)
         Gradient = 1, // zenith / horizon / ground colours plus a sun disc
         Image = 2,    // an equirectangular HDR image (.hdr), e.g. a CC0 Poly Haven sky

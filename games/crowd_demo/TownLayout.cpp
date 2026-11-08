@@ -1,10 +1,12 @@
 #include "TownLayout.h"
 
+#include "kke/Index.h"
 #include "kke/Random.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <glm/gtc/constants.hpp>
 #include <utility>
@@ -21,7 +23,7 @@ constexpr float kRingWidth = 2.6f;    // walkers spread over this much of it
 constexpr float kCornerNudge = 0.15f; // a corner flat's front out past the other corner flat's side (it is 0.1 m behind its bounds)
 constexpr float kMiddleScale = 0.985f; // a block's middle columns: roofs just under the ring's, no two roofs in one plane
 
-enum class Block { Shops, Tower, Hall, Park, Plaza };
+enum class Block : uint8_t { Shops, Tower, Hall, Park, Plaza };
 
 // Degrees that turn a piece's front (+Z) to face `dir` (one of the four axes).
 float facing(const glm::vec2& dir) { return glm::degrees(std::atan2(dir.x, dir.y)); }
@@ -111,7 +113,7 @@ TownLayout buildTown(const TownOptions& o) {
 
     // Which block is what: the plaza in the middle, the hall and towers at the corners, parks between.
     std::vector<Block> kind(static_cast<size_t>(blocks * blocks), Block::Shops);
-    auto kindAt = [&](int bx, int bz) -> Block& { return kind[static_cast<size_t>(bz * blocks + bx)]; };
+    auto kindAt = [&](int bx, int bz) -> Block& { return kind[kke::toIndex(bz * blocks + bx)]; };
     if (blocks >= 3) {
         kindAt(blocks / 2, blocks / 2) = Block::Plaza;
         kindAt(0, 0) = Block::Tower;
@@ -162,7 +164,7 @@ TownLayout buildTown(const TownOptions& o) {
     for (int bz = 0; bz < blocks; ++bz)
         for (int bx = 0; bx < blocks; ++bx) {
             // The ring: 20 nodes, tile by tile round the block (south side west to east, then up the east...).
-            std::array<uint32_t, 20>& ring = rings[static_cast<size_t>(bz * blocks + bx)];
+            std::array<uint32_t, 20>& ring = rings[kke::toIndex(bz * blocks + bx)];
             int n = 0;
             for (int k = 0; k < 6; ++k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, ringCoord(k), kRingInset), kRingWidth);
             for (int k = 1; k < 6; ++k) ring[static_cast<size_t>(n++)] = map.addNode(at(bx, bz, side - kRingInset, ringCoord(k)), kRingWidth);
@@ -172,11 +174,11 @@ TownLayout buildTown(const TownOptions& o) {
         }
     // Ring node at block-local tile (lx, lz) on the ring.
     auto ringNode = [&](int bx, int bz, int lx, int lz) -> uint32_t {
-        const std::array<uint32_t, 20>& ring = rings[static_cast<size_t>(bz * blocks + bx)];
+        const std::array<uint32_t, 20>& ring = rings[kke::toIndex(bz * blocks + bx)];
         if (lz == 0) return ring[static_cast<size_t>(lx)];
-        if (lx == 5) return ring[static_cast<size_t>(5 + lz)];
-        if (lz == 5) return ring[static_cast<size_t>(10 + (5 - lx))];
-        return ring[static_cast<size_t>(15 + (5 - lz))];
+        if (lx == 5) return ring[kke::toIndex(5 + lz)];
+        if (lz == 5) return ring[kke::toIndex(10 + (5 - lx))];
+        return ring[kke::toIndex(15 + (5 - lz))];
     };
     // Crossings at every corner, to the next block east (walking along X: light group 0) and north (group 1).
     for (int bz = 0; bz < blocks; ++bz)
@@ -338,8 +340,8 @@ TownLayout buildTown(const TownOptions& o) {
                 for (int j = 0; j < 4; ++j)
                     for (int i = 0; i < 4; ++i) {
                         const uint32_t n = inner[static_cast<size_t>(j)][static_cast<size_t>(i)];
-                        if (i + 1 < 4) map.link(n, inner[static_cast<size_t>(j)][static_cast<size_t>(i + 1)]);
-                        if (j + 1 < 4) map.link(n, inner[static_cast<size_t>(j + 1)][static_cast<size_t>(i)]);
+                        if (i + 1 < 4) map.link(n, inner[static_cast<size_t>(j)][kke::toIndex(i + 1)]);
+                        if (j + 1 < 4) map.link(n, inner[kke::toIndex(j + 1)][static_cast<size_t>(i)]);
                     }
                 for (int t = 0; t < 4; ++t) {
                     map.link(inner[0][static_cast<size_t>(t)], ringNode(bx, bz, t + 1, 0));

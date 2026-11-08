@@ -42,7 +42,7 @@ public:
     static constexpr size_t kMaxSlots = 100;
     static constexpr size_t kMaxSlotName = 64;
     static constexpr size_t kMaxTitle = 128;
-    static constexpr size_t kMaxData = 8 * 1024 * 1024;
+    static constexpr size_t kMaxData = size_t{8} * 1024 * 1024;
 
     // `game` names the collection ("saves." + game, folded to a-z 0-9 _ - .).
     SaveSlots(storage::Store& store, const std::string& game);
@@ -76,7 +76,7 @@ public:
     std::optional<std::string> fileOf(const std::string& slot);
     // A file from elsewhere (a download): kept in its slot when it is intact
     // and saved later than what the slot holds (or the slot is empty).
-    enum class Import { Taken, Older, Damaged, Failed };
+    enum class Import : uint8_t { Taken, Older, Damaged, Failed };
     Import importFile(const std::string& file, std::string* error = nullptr);
 
     // The file format, for tests and tools.

@@ -1,5 +1,6 @@
 #include "kke/AnimPlayer.h"
 
+#include "kke/Concat.h"
 #include "kke/ProceduralAnim.h"
 
 #include <nlohmann/json.hpp>
@@ -609,7 +610,7 @@ bool AnimPlayer::loadTransitions(const std::string& text, std::string* error) {
                             addAnimEvent(t.events, std::clamp(e["at"].get<float>(), 0.0f, 1.0f), e["name"].get<std::string>());
                         }
                     } else {
-                        return fail(error, where + "unknown or wrongly typed field \"" + k + "\"");
+                        return fail(error, concat(where, "unknown or wrongly typed field \"", k, "\""));
                     }
                 }
                 if (t.clip.empty()) return fail(error, "a transition has no \"clip\"");

@@ -221,7 +221,8 @@ void SeaDemoModule::fire(Ship& s, int side, float elevationDegrees) {
         p.gun = g;
         p.side = side;
         p.elevation = elevationDegrees;
-        p.delay = static_cast<float>(g % c.gunsPerSide) * kShotGap + static_cast<float>(g / c.gunsPerSide) * 0.04f;
+        const auto gun = g % c.gunsPerSide, deck = g / c.gunsPerSide;
+        p.delay = static_cast<float>(gun) * kShotGap + static_cast<float>(deck) * 0.04f;
         m_pending.push_back(p);
     }
 }

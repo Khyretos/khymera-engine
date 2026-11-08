@@ -24,6 +24,7 @@ std::vector<ScriptFx::EmitterId> ScriptFx::releaseAll(const std::string& owner) 
 
 std::vector<ScriptFx::EmitterId> ScriptFx::clear() {
     std::vector<EmitterId> ids;
+    ids.reserve(m_entries.size());
     for (const Entry& e : m_entries) ids.push_back(e.id);
     m_entries.clear();
     return ids;

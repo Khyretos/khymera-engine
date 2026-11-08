@@ -95,7 +95,8 @@ EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radia
     m.m_levels.resize(static_cast<size_t>(levels));
 
     auto dirOf = [](int x, int y, int w) {
-        return equirectDir({ (static_cast<float>(x) + 0.5f) / static_cast<float>(w), (static_cast<float>(y) + 0.5f) / static_cast<float>(w / 2) });
+        const int h = w / 2; // an equirect map is twice as wide as high
+        return equirectDir({ (static_cast<float>(x) + 0.5f) / static_cast<float>(w), (static_cast<float>(y) + 0.5f) / static_cast<float>(h) });
     };
 
     for (int i = 0; i < levels; ++i) {

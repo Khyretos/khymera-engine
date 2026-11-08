@@ -163,7 +163,7 @@ void DofPass::ensureImages(VkExtent2D extent) {
 void DofPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, VkImageLayout sceneLayout, VkImageView depth, uint32_t depthSamples,
                      VkExtent2D extent, const glm::mat4& proj, float dt) {
     ensureImages(extent);
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const VkDescriptorBufferInfo focusInfo{ m_focus->handle(), 0, VK_WHOLE_SIZE };
     const std::array<VkDescriptorImageInfo, kBindings> info{ { {},
                                                                { m_nearest, scene, sceneLayout },

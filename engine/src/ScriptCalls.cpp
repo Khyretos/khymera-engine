@@ -254,6 +254,7 @@ void ScriptCalls::answerText(uint32_t id, Status status, const std::string& text
 
 void ScriptCalls::disconnected(const std::string& why) {
     std::vector<uint32_t> ids;
+    ids.reserve(m_pending.size());
     for (const auto& [id, p] : m_pending) ids.push_back(id);
     for (uint32_t id : ids) answerText(id, Status::Failed, why);
     m_replies.clear();

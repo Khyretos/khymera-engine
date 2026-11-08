@@ -28,7 +28,7 @@ struct FakeSpatializer : Spatializer {
     const char* name() const override { return "fake"; }
     void process(uint32_t voice, const float* mono, int frames, const glm::vec3& d, float from, float to, float* out) override {
         calls.push_back({voice, frames, d, from, to});
-        for (int f = 0; f < frames; ++f) out[2 * f] += mono[f] * to;
+        for (int f = 0; f < frames; ++f) out[std::ptrdiff_t{2} * f] += mono[f] * to;
     }
     void release(uint32_t voice) override { released.push_back(voice); }
 };
@@ -55,7 +55,7 @@ TEST(Spatializer, HrtfModeHandsSpatialVoicesToTheBackendInListenerSpace) {
     VoiceDesc ui = d;
     ui.spatial = false; // not spatial: mixed as before, never sent to the backend
     ASSERT_NE(m.play(ui), 0u);
-    std::vector<float> out(2 * 480);
+    std::vector<float> out(size_t{2} * 480);
     m.mix(out.data(), 480);
     ASSERT_EQ(fake->calls.size(), 1u);
     EXPECT_EQ(fake->calls[0].voice, id);
@@ -78,7 +78,7 @@ TEST(Spatializer, HrtfWithoutABackendFallsBackToBinaural) {
     d.sound = tone(0.1f);
     d.position = glm::vec3(3.0f, 0.0f, 0.0f); // right
     ASSERT_NE(m.play(d), 0u);
-    std::vector<float> out(2 * 2400);
+    std::vector<float> out(size_t{2} * 2400);
     m.mix(out.data(), 2400);
     EXPECT_GT(energy(out, 1), energy(out, 0) * 1.5); // still placed, by the built-in model
 }

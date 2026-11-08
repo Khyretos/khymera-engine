@@ -228,8 +228,7 @@ void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
     case S::Dodging:
         if (entered) a.play(f.dodgeSide < 0.0f ? m_st.dodgeL : f.dodgeSide > 0.0f ? m_st.dodgeR : m_st.dodge, 0.05f, true);
         break;
-    case S::Knockdown:
-        break; // the get-up clip plays (set by getUp())
+    case S::Knockdown: // the get-up clip plays (set by getUp())
     case S::Dead:
         break;
     case S::Idle:

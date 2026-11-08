@@ -80,6 +80,7 @@ TEST(Ragdoll, BindThenPoseAtBindTransformsIsIdentity) {
     kke::RagdollDesc d = kke::buildHumanoidRagdoll(m, world);
     kke::RagdollSkinBinding bind = kke::bindSkeletonToRagdoll(m, world, d);
     std::vector<glm::mat4> bodies;
+    bodies.reserve(d.bodies.size());
     for (const auto& b : d.bodies) bodies.push_back(b.transform);
     auto model = kke::poseFromRagdoll(m, bind, bodies, glm::inverse(instance));
     EXPECT_LT(maxError(model, worldOf(m)), 1e-4f); // back in model space, unchanged
@@ -91,6 +92,7 @@ TEST(Ragdoll, MovingABodyMovesOnlyItsBonesAndChildren) {
     kke::RagdollDesc d = kke::buildHumanoidRagdoll(m, world);
     kke::RagdollSkinBinding bind = kke::bindSkeletonToRagdoll(m, world, d);
     std::vector<glm::mat4> bodies;
+    bodies.reserve(d.bodies.size());
     for (const auto& b : d.bodies) bodies.push_back(b.transform);
     int la = d.findBody("lowerarm_l");
     ASSERT_GE(la, 0);
@@ -141,6 +143,7 @@ TEST(Ragdoll, SyntyCharacterIfInstalled) {
     ASSERT_FALSE(d.bodies.empty()) << "missing bone " << missing;
     kke::RagdollSkinBinding bind = kke::bindSkeletonToRagdoll(m, world, d);
     std::vector<glm::mat4> bodies;
+    bodies.reserve(d.bodies.size());
     for (const auto& b : d.bodies) bodies.push_back(b.transform);
     EXPECT_LT(maxError(kke::poseFromRagdoll(m, bind, bodies, glm::mat4(1.0f)), world), 1e-3f);
     for (const auto& b : d.bodies) EXPECT_GT(b.transform[3][1], 0.0f) << b.name; // everything above the floor
@@ -281,6 +284,7 @@ TEST(Ragdoll, QuadrupedFromAQuaterniusRig) {
     EXPECT_EQ(bind.bodyOfBone[static_cast<size_t>(m.findBone("Tail3"))], d.findBody("tail"));
     EXPECT_EQ(bind.bodyOfBone[static_cast<size_t>(m.findBone("FrontLeg.L"))], d.findBody("chest"));
     std::vector<glm::mat4> bodies;
+    bodies.reserve(d.bodies.size());
     for (const auto& b : d.bodies) bodies.push_back(b.transform);
     EXPECT_LT(maxError(kke::poseFromRagdoll(m, bind, bodies, glm::mat4(1.0f)), world), 1e-3f);
 }
@@ -347,6 +351,7 @@ TEST(Ragdoll, FarmAnimalsIfInstalled) {
             EXPECT_EQ(d.joints.size() + 1, d.bodies.size());
             kke::RagdollSkinBinding bind = kke::bindSkeletonToRagdoll(m, world, d);
             std::vector<glm::mat4> bodies;
+            bodies.reserve(d.bodies.size());
             for (const auto& b : d.bodies) bodies.push_back(b.transform);
             EXPECT_LT(maxError(kke::poseFromRagdoll(m, bind, bodies, glm::mat4(1.0f)), world), 1e-3f);
             ++tested;

@@ -141,6 +141,7 @@ TEST(Profiler, EveryThreadGetsItsOwnNamedTrack) {
     const uint32_t id = p.intern("work");
     ASSERT_TRUE(p.startCapture({}));
     std::vector<std::thread> workers;
+    workers.reserve(4);
     for (int t = 0; t < 4; ++t)
         workers.emplace_back([&, t] {
             p.nameThisThread("worker " + std::to_string(t));
@@ -408,7 +409,7 @@ TEST(Profiler, AllocationsAreCountedOnlyWhileTracking) {
     }
     const alloc::Counts b = alloc::thisThread();
     EXPECT_EQ(b.count - a.count, 20u);
-    EXPECT_GE(b.bytes - a.bytes, 10u * 64u * sizeof(int));
+    EXPECT_GE(b.bytes - a.bytes, size_t{10} * 64u * sizeof(int));
     EXPECT_GE(alloc::total().count - t.count, 20u);
 
     // Another thread's allocations go to its own count and to the total, not to ours.

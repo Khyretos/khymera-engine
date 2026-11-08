@@ -37,7 +37,7 @@ struct PinDef {
 };
 
 struct NodeDef {
-    enum class Kind {
+    enum class Kind : uint8_t {
         Event,  // starts a chain: a hook, "When the game starts", "Every few seconds"
         Action, // flow in, flow out: a binding call, "Wait"
         Flow,   // flow in, several flow outs: "If", "Do N times"

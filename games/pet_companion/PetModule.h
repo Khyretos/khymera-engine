@@ -19,6 +19,7 @@
 #include "kke/ai/NavMesh.h"
 #include "kke/modules/ModelModule.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -81,8 +82,8 @@ public:
 private:
     // A toy on the grass, in your hand or in its mouth.
     struct Toy {
-        enum class Kind { Ball, Football, Frisbee, Bone, Duck, Stick };
-        enum class Held { No, Dog, Player };
+        enum class Kind : uint8_t { Ball, Football, Frisbee, Bone, Duck, Stick };
+        enum class Held : uint8_t { No, Dog, Player };
         uint32_t id = 0;
         Kind kind = Kind::Ball;
         std::string label;
@@ -111,7 +112,7 @@ private:
         kke::ModelModule::InstanceId model = 0;
     };
     // What your hands are busy with.
-    enum class Busy { None, PickUp, Throw, Pet, Fill, Scoop };
+    enum class Busy : uint8_t { None, PickUp, Throw, Pet, Fill, Scoop };
 
     void buildGarden();
     void buildNavMesh();
@@ -197,7 +198,7 @@ private:
     glm::vec3 m_bed{0.0f};
     uint32_t m_bedPlace = 0;
     // Going to the toilet: walk to a quiet spot, then do it there.
-    struct Toilet { enum class Phase { None, Going, Doing } phase = Phase::None; bool poop = true; glm::vec3 spot{0.0f}; float time = 0.0f; } m_toilet;
+    struct Toilet { enum class Phase : uint8_t { None, Going, Doing } phase = Phase::None; bool poop = true; glm::vec3 spot{0.0f}; float time = 0.0f; } m_toilet;
     bool m_toBed = false;
     bool m_mourned = false; // its death was announced
     float m_lastHunger = 0.0f, m_lastThirst = 0.0f;

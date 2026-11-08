@@ -1,6 +1,7 @@
 #include "Mountains.h"
 
 #include "kke/DataFile.h"
+#include "kke/Concat.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -92,7 +93,7 @@ std::vector<Mountain> loadMountains(const std::filesystem::path& folder, std::ve
         kke::datafile::Loaded loaded;
         std::string error;
         if (!kke::datafile::load(folder, stem, loaded, &error)) {
-            problems.push_back(stem + ": " + error);
+            problems.push_back(kke::concat(stem, ": ", error));
             continue;
         }
         Mountain m;

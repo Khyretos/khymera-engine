@@ -278,6 +278,7 @@ bool TerrainStream::normalAt(float x, float z, glm::vec3& normal) const {
 
 std::vector<std::string> TerrainStream::loaded() const {
     std::vector<std::string> out;
+    out.reserve(m_tiles.size());
     for (const auto& [name, t] : m_tiles) out.push_back(name);
     return out;
 }

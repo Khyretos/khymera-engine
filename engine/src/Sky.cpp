@@ -3,7 +3,7 @@
 #include "kke/LateFiles.h"
 #include "kke/Log.h"
 
-// No STB_IMAGE_IMPLEMENTATION here: RmlVulkanRenderInterface.cpp has it.
+// The implementation is in engine/third_party_impl/stb_image.cpp.
 // stb_image reads Radiance .hdr (RGBE) with stbi_loadf.
 #include <stb_image.h>
 

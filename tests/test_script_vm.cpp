@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include "TestOptional.h"
 
 using namespace kke;
 
@@ -147,7 +148,7 @@ TEST(ScriptVM, ErrorsBecomeDiagnostics) {
     EXPECT_EQ(d.related[0].line, 3);
 
     ScriptVM::Limits lim;
-    lim.memoryBytes = 4u * 1024u * 1024u;
+    lim.memoryBytes = size_t{4} * 1024 * 1024;
     ScriptVM hog(lim);
     EXPECT_FALSE(hog.runString("local t = {} for i = 1, 1e8 do t[i] = string.rep('x', 100) .. i end", "hog.lua"));
     ASSERT_FALSE(hog.errors().empty());
@@ -162,7 +163,7 @@ TEST(ScriptVM, ErrorsBecomeDiagnostics) {
 
 TEST(ScriptVM, MemoryIsCapped) {
     ScriptVM::Limits lim;
-    lim.memoryBytes = 4u * 1024u * 1024u;
+    lim.memoryBytes = size_t{4} * 1024 * 1024;
     ScriptVM vm(lim);
     EXPECT_FALSE(vm.runString("local t = {} for i = 1, 1e8 do t[i] = string.rep('x', 100) .. i end", "hog.lua"));
     ASSERT_FALSE(vm.errors().empty());
@@ -547,7 +548,7 @@ TEST(ScriptCalls, UnansweredCallsTimeOut) {
     ASSERT_TRUE(vm.runString(R"(net.call("slow", { x = 1 }, function(ok, why) late = why end))"));
     ASSERT_EQ(sent.size(), 1u);
     const auto call = ScriptCalls::decodeCall(sent[0]);
-    ASSERT_TRUE(call.has_value());
+    KKE_ASSERT_HAS_VALUE(call);
     EXPECT_EQ(call->name, "slow");
     calls.update(100.0 + calls.timeoutSeconds - 0.5);
     EXPECT_EQ(calls.waiting(), 1u);

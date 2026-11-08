@@ -1,4 +1,5 @@
 #include "kke/ClusteredLights.h"
+#include "GridAt.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -84,7 +85,11 @@ TEST(ClusteredLights, ACellListsFarFewerThanAllLights) {
     const Cam cam;
     const kke::ClusterGrid g;
     std::vector<kke::ClusterLight> lights;
-    for (int i = 0; i < 400; ++i) lights.push_back({ glm::vec3(static_cast<float>(i % 20) * 2.0f - 20.0f, 0.3f, static_cast<float>(i / 20) * -2.0f + 5.0f), 1.5f });
+    lights.reserve(400);
+    for (int i = 0; i < 400; ++i) {
+        const glm::vec2 at = kke::test::gridAt(i, 20);
+        lights.push_back({ glm::vec3(at.x * 2.0f - 20.0f, 0.3f, at.y * -2.0f + 5.0f), 1.5f });
+    }
     const auto cells = kke::clusterLights(g, lights, cam.view, cam.proj);
     size_t most = 0;
     for (const auto& c : cells) most = std::max(most, c.size());

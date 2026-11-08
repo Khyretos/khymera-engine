@@ -127,7 +127,7 @@ void pushViolations(lua_State* L, const std::vector<RuleViolation>& list) {
         lua_setfield(L, -2, "rule");
         lua_pushstring(L, list[i].detail.c_str());
         lua_setfield(L, -2, "detail");
-        lua_rawseti(L, -2, lua_Integer(i + 1));
+        lua_rawseti(L, -2, lua_Integer(i) + 1);
     }
 }
 

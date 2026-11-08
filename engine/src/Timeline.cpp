@@ -72,7 +72,7 @@ int valueComponents(ValueKind k) {
     switch (k) {
     case ValueKind::Scalar: return 1;
     case ValueKind::Vec3: return 3;
-    case ValueKind::Quat: return 4;
+    case ValueKind::Quat:
     case ValueKind::Color: return 4;
     }
     return 1;

@@ -5,8 +5,10 @@ Every check the engine runs on its own code, what each one catches, and where it
 | check | catches | command | runs in |
 |---|---|---|---|
 | Compiler warnings | the usual C++ slips | `-Wall -Wextra`, `-Werror` in CI (`KKE_WARNINGS_AS_ERRORS=ON`) | every build |
-| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | by hand, before a release |
-| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `run-clang-tidy -p build` (the checks are in `.clang-tidy`) | by hand, before a release |
+| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's nightly `static-analysis` job |
+| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `run-clang-tidy-18 -p build` (the checks are in `.clang-tidy`) | CI's nightly `static-analysis` job |
+| Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `kke_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
+| The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KKE_RENDERER=gl` | CI (smoke tests) |
 | Unit tests | wrong behaviour | `build/bin/kke_tests` | every build |
 | Coverage | code no test runs | `tools/coverage/report.py build-cov` ([COVERAGE.md](COVERAGE.md)) | CI's coverage job |
 | Lua checker | script mistakes, endless loops, misspelled hooks and functions | `kke_lua_check --strict` ([LUA_CHECK.md](LUA_CHECK.md)) | CI, on the games, recipes and tutorials |
@@ -20,11 +22,12 @@ Every check the engine runs on its own code, what each one catches, and where it
 | check | result |
 |---|---|
 | Build warnings | 0 (clang 18 with `-Werror` in the cloud; soucouyant builds with its own compiler too) |
-| Unit tests | 2,303 of 2,328 pass, 24 skipped (art packs not in the repository, PostgreSQL); 1 fails under clang -O0 only (`MpmWater.AnIceCubeKeepsItsShape`, a tolerance). Run them from `build/bin` or the repository root: a few tests read `assets/` from the working folder. |
+| Unit tests | 2,315 of 2,340 pass, 24 skipped (art packs not in the repository, PostgreSQL); 1 fails under clang -O0 only (`MpmWater.AnIceCubeKeepsItsShape`, a tolerance). Run them from `build/bin` or the repository root: a few tests read `assets/` from the working folder. |
 | Coverage, unit tests only | logic 90.3%, all 62.8% |
 | Coverage, with a starter game run and the 36 cookbook recipes | logic 90.9%, GPU 42.7%, game modules 39.4%, all **74.5%** |
-| clang-tidy | 386 engine files; 233 findings read one by one. 16 fixed or marked `NOLINT` with the reason; 5 checks that only flagged correct code were left out (`.clang-tidy` says why). No null dereference, use-after-move or leak from the analyser. |
-| Strict warnings | 94: shadowed names (56), the comma operator in `a = x, b = y` (33), `snprintf` with a format from a table (5). None from `-Wnull-dereference`, `-Wconditional-uninitialized`, `-Wimplicit-fallthrough`, `-Wsuggest-override` or `-Woverloaded-virtual`. |
+| clang-tidy | **0** in all 804 engine, game, tool, test and benchmark files, with every finding an error. One check is off, by Kees's choice: easily swapped parameters. No `NOLINT` anywhere. |
+| Strict warnings | **0** in all 819 files (it was 94). |
+| GL tier | all 29 built demos start with `KKE_RENDERER=gl` |
 | Lua checker | 49 shipped scripts: 0 errors, 0 warnings, 1 note |
 | API docs | 551 of 551 functions and every hook described; 401 return counts checked against the code |
 
@@ -34,9 +37,11 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 
 `tools/quality/strict_warnings.py` compiles every engine, game, tool and test source with the warnings below on top of the build's own, and counts what they find (never in `external/` or `_deps/`). It needs a clang build directory with `compile_commands.json`.
 
-`-Wshadow`, `-Wshadow-uncaptured-local`, `-Wshadow-field-in-constructor`, `-Wimplicit-fallthrough`, `-Woverloaded-virtual`, `-Wnon-virtual-dtor`, `-Wsuggest-override`, `-Wformat=2`, `-Wnull-dereference`, `-Wextra-semi`, `-Wunreachable-code`, `-Wcast-qual`, `-Wrange-loop-analysis`, `-Wloop-analysis`, `-Wcomma`, `-Wconditional-uninitialized`, `-Wsometimes-uninitialized`, `-Wdeprecated`, `-Wmissing-noreturn`, `-Wunused-lambda-capture`.
+`-Wshadow`, `-Wshadow-uncaptured-local`, `-Wshadow-field-in-constructor`, `-Wimplicit-fallthrough`, `-Woverloaded-virtual`, `-Wnon-virtual-dtor`, `-Wsuggest-override`, `-Wformat=2`, `-Wnull-dereference`, `-Wextra-semi`, `-Wunreachable-code`, `-Wcast-qual`, `-Wrange-loop-analysis`, `-Wloop-analysis`, `-Wcomma`, `-Wconditional-uninitialized`, `-Wsometimes-uninitialized`, `-Wdeprecated`, `-Wmissing-noreturn`, `-Wunused-lambda-capture`, and the conversions: `-Wconversion`, `-Wsign-conversion`, `-Wdouble-promotion`, `-Wold-style-cast`.
 
-`-Wconversion` is not in the list. It flags tens of thousands of float and integer conversions that are intended (a pixel count to a float, a size to an index). The checks that matter in that family are in clang-tidy instead, which only flags the risky shapes.
+The conversion flags found 1,020 places where a value changed type without the code saying so (an `int` index into a vector, a `float` made a `double` for `printf`). Each one now says so: a `static_cast` where the conversion is meant, `kke::toIndex` for an index, `kke::bytes(text)` (kke/Bytes.h) for a string's bytes.
+
+The count is 0 and stays 0: the nightly job fails on one.
 
 ## Static analysis
 
@@ -47,14 +52,37 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 - `performance-*`: copies that could be references, a `push_back` loop without `reserve`, string concatenation that allocates each time;
 - a few `misc-*` checks: redundant expressions, a `const` that applies to the pointer and not the thing it points at.
 
-The `bugprone` checks left out are the ones that flag correct code in this engine all the time: easily swapped parameters (`(x, y)`), narrowing conversions (see `-Wconversion` above), branch clones, and reserved identifiers.
+Every check is on except one: `bugprone-easily-swappable-parameters`, which flags every function taking two values of one type, `(x, y)` (Kees, 2026-11-08). Every finding is an error (`WarningsAsErrors: '*'`) and the count is 0. When a check flags code that is right, the code is rewritten so it says so, not silenced with a `NOLINT`; there are none. The shapes that came up most, and the way each one is written now:
+
+| finding | written now as |
+|---|---|
+| an `int` sum cast to `size_t` as an index (`y * w + x`) | `kke::toIndex(y * w + x)` (kke/Index.h), which also asserts it isn't negative |
+| a product widened after it was worked out (`n * 4` as a `size_t`) | `size_t{ n } * 4` |
+| `std::optional` read after gtest's `ASSERT_TRUE` | `KKE_ASSERT_HAS_VALUE(x)` or `kke::test::must(x)` (tests/TestOptional.h) |
+| a timer counted down inside a condition | `kke::tickDown(timer, dt)` (kke/Timers.h) |
+| strings joined with `+` | `kke::concat(...)`, `kke::append(out, ...)` (kke/Concat.h) |
+| an enum the size of an `int` | `enum class X : uint8_t` |
+| `class Texture;` in RmlUi's Types.h next to `kke::Texture` | include `<RmlUi/Core/Texture.h>` in the header that includes RmlUi |
+
+Third-party code is never checked (the `HeaderFilterRegex` and the file list leave out `external/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
 
 ```sh
-run-clang-tidy -p build -j 8 -quiet '/engine/src/.*\.cpp$'     # the engine's sources, with its headers
-clang-tidy -p build engine/src/Terrain.cpp                     # one file
+run-clang-tidy-18 -p build -j 8 -quiet -clang-tidy-binary clang-tidy-18 "$PWD/(engine/src|games|tests|tools|benchmarks)/.*\.cpp$"
+clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
-It reads `compile_commands.json`, so any configured build directory works. It is slow (about 20 seconds a file at -O0), so it runs before a release rather than on every change.
+It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `kke-ci:2`, which adds clang-18 and clang-tidy-18) rather than on every change.
+
+## Sync validation
+
+The smoke runs in CI load the validation layer with synchronization checks, and a `SYNC-HAZARD` in a log fails them. On a PC the layer must be loaded by hand: a Release build doesn't load it. First prove it runs at all, since a 0 from a layer that never checked proves nothing:
+
+```sh
+VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation \
+VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT build/bin/kke_sync_canary
+```
+
+`kke_sync_canary` records one known hazard (two fills of the same buffer with no barrier between them) and says OK when the layer reports it; `--barrier` puts the barrier in and expects 0; `--force` turns the layer and the checks on from code. It exits 0 when the expectation holds, 1 when it doesn't, 2 with no Vulkan. Checked on lavapipe with layer 1.3.275 and on an RX 9070 XT with layer 1.4.363 (2026-11-08). Then run the game the same way and count `SYNC-HAZARD` in its log.
 
 ## What the editor takes from these
 

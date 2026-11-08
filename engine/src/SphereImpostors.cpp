@@ -49,7 +49,7 @@ void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sp
     }
     uint32_t f = ctx.frameIndex;
     if (m_capacity[f] < m_scratch.size()) {
-        m_capacity[f] = std::max<size_t>(m_scratch.size() * 3 / 2, 6 * 256);
+        m_capacity[f] = std::max<size_t>(m_scratch.size() * 3 / 2, size_t{6} * 256);
         m_buffers[f] = m_app.gpu().createBuffer({ m_capacity[f] * sizeof(Vertex), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     m_buffers[f]->upload(m_scratch.data(), m_scratch.size() * sizeof(Vertex));

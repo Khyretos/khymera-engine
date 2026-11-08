@@ -51,8 +51,8 @@ VkResult timed(Create&& create) {
 }
 
 void saveLocked() {
-    const VkPipelineCache cache = g_cache.load();
-    const VkDevice device = g_device.load();
+    const auto cache = g_cache.load();
+    const auto device = g_device.load();
     if (!cache || g_path.empty() || g_built.load() == g_savedAt) return;
     size_t size = 0;
     if (vkGetPipelineCacheData(device, cache, &size, nullptr) != VK_SUCCESS || size == 0) return;

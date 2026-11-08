@@ -113,7 +113,7 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     setupContext(window, targetEncoded);
 
     VkInstance instance = device.instance();
-    ImGui_ImplVulkan_LoadFunctions(imguiVulkanLoader, &instance);
+    ImGui_ImplVulkan_LoadFunctions(imguiVulkanLoader, reinterpret_cast<void*>(&instance));
 
     ImGui_ImplSDL3_InitForVulkan(window.handle());
 
@@ -121,7 +121,7 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     initInfo.Instance = device.instance();
     initInfo.PhysicalDevice = device.physicalDevice();
     initInfo.Device = device.device();
-    initInfo.QueueFamily = device.queueFamilies().graphics.value();
+    initInfo.QueueFamily = device.queueFamilies().graphicsFamily();
     initInfo.Queue = device.graphicsQueue();
     initInfo.DescriptorPool = m_descriptorPool;
     initInfo.RenderPass = renderPass;

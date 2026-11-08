@@ -1,5 +1,6 @@
 #include "kke/HumanPack.h"
 
+#include "kke/Concat.h"
 #include "kke/CookedFile.h"
 
 #include <nlohmann/json.hpp>
@@ -113,19 +114,19 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
         const std::string tag(reinterpret_cast<const char*>(file.bytes(4)), 4);
         const uint32_t length = file.get<uint32_t>();
         const uint8_t* payload = file.bytes(length);
-        Reader r(payload, length, name + " " + tag);
+        Reader r(payload, length, concat(name, " ", tag));
         if (tag == "META") {
             meta = nlohmann::json::parse(payload, payload + length, nullptr, false);
             if (meta.is_discarded() || !meta.is_object()) throw std::runtime_error(name + ": META is not JSON");
             haveMeta = true;
         } else if (tag == "VPOS") {
-            const std::vector<float> f = r.array<float>(length / 12 * 3);
+            const std::vector<float> f = r.array<float>(size_t{ length / 12 } * 3);
             pack.m_positions.resize(f.size() / 3);
             for (size_t i = 0; i < pack.m_positions.size(); ++i)
                 pack.m_positions[i] = glm::vec3(f[3 * i], f[3 * i + 1], f[3 * i + 2]) * kToMetres;
             havePositions = true;
         } else if (tag == "VTUV") {
-            const std::vector<float> f = r.array<float>(length / 8 * 2);
+            const std::vector<float> f = r.array<float>(size_t{ length / 8 } * 2);
             pack.m_uvs.resize(f.size() / 2);
             for (size_t i = 0; i < pack.m_uvs.size(); ++i) pack.m_uvs[i] = glm::vec2(f[2 * i], f[2 * i + 1]);
         } else if (tag == "FACE") {
@@ -251,7 +252,7 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
                 const std::string parent = jsonString(b, "parent");
                 if (!parent.empty()) {
                     auto it = boneIndex.find(parent);
-                    if (it == boneIndex.end()) throw std::runtime_error(name + ": bone " + def.name + " comes before its parent " + parent);
+                    if (it == boneIndex.end()) throw std::runtime_error(concat(name, ": bone ", def.name, " comes before its parent ", parent));
                     def.parent = it->second;
                 }
                 boneIndex[def.name] = static_cast<int>(pack.m_bones.size());
@@ -271,7 +272,7 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
     }
     for (auto& [bone, w] : pack.m_weights)
         for (uint16_t v : w.verts)
-            if (v >= nverts) throw std::runtime_error(name + ": weights for " + bone + " point past the mesh");
+            if (v >= nverts) throw std::runtime_error(concat(name, ": weights for ", bone, " point past the mesh"));
     return pack;
 }
 

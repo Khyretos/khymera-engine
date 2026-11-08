@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <thread>
+#include "TestOptional.h"
 
 using namespace kke::storage;
 
@@ -53,15 +54,15 @@ TEST_P(StoreTest, PutGetEraseAndBinaryValues) {
     EXPECT_FALSE(store->get("players", "kees"));
     EXPECT_EQ(store->lastError(), "");
     ASSERT_TRUE(store->put("players", "kees", R"({"level":3})"));
-    EXPECT_EQ(*store->get("players", "kees"), R"({"level":3})");
+    EXPECT_EQ(kke::test::must(store->get("players", "kees")), R"({"level":3})");
     ASSERT_TRUE(store->put("players", "kees", "changed"));
-    EXPECT_EQ(*store->get("players", "kees"), "changed");
+    EXPECT_EQ(kke::test::must(store->get("players", "kees")), "changed");
     const std::string bytes("\0\x01\xff\0end", 6);
     ASSERT_TRUE(store->put("players", std::string("bin\0key", 7), bytes));
-    EXPECT_EQ(*store->get("players", std::string("bin\0key", 7)), bytes);
+    EXPECT_EQ(kke::test::must(store->get("players", std::string("bin\0key", 7))), bytes);
     ASSERT_TRUE(store->put("players", "empty", ""));
     ASSERT_TRUE(store->get("players", "empty"));
-    EXPECT_EQ(*store->get("players", "empty"), "");
+    EXPECT_EQ(kke::test::must(store->get("players", "empty")), "");
     ASSERT_TRUE(store->erase("players", "kees"));
     EXPECT_FALSE(store->get("players", "kees"));
     EXPECT_TRUE(store->erase("players", "never-there"));
@@ -89,10 +90,10 @@ TEST_P(StoreTest, ListsByPrefixInKeyOrder) {
 }
 
 TEST_P(StoreTest, CountersAddUpAndRefuseNonNumbers) {
-    EXPECT_EQ(*store->increment("counters", "kills", 1), 1);
-    EXPECT_EQ(*store->increment("counters", "kills", 41), 42);
-    EXPECT_EQ(*store->increment("counters", "kills", -2), 40);
-    EXPECT_EQ(*store->get("counters", "kills"), "40");
+    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", 1)), 1);
+    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", 41)), 42);
+    EXPECT_EQ(kke::test::must(store->increment("counters", "kills", -2)), 40);
+    EXPECT_EQ(kke::test::must(store->get("counters", "kills")), "40");
     ASSERT_TRUE(store->put("counters", "name", "kees"));
     EXPECT_FALSE(store->increment("counters", "name", 1));
     EXPECT_NE(store->lastError(), "");
@@ -106,21 +107,22 @@ TEST_P(StoreTest, TransactionsAreAllOrNothing) {
         store->put("t", "sword", "1");
         return false;
     }));
-    EXPECT_EQ(*store->get("t", "gold"), "100");
+    EXPECT_EQ(kke::test::must(store->get("t", "gold")), "100");
     EXPECT_FALSE(store->get("t", "sword"));
     EXPECT_TRUE(store->transaction([&] { return store->put("t", "gold", "0") && store->put("t", "sword", "1"); }));
-    EXPECT_EQ(*store->get("t", "gold"), "0");
-    EXPECT_EQ(*store->get("t", "sword"), "1");
+    EXPECT_EQ(kke::test::must(store->get("t", "gold")), "0");
+    EXPECT_EQ(kke::test::must(store->get("t", "sword")), "1");
 }
 
 TEST_P(StoreTest, ManyThreadsCountingLoseNothing) {
     std::vector<std::thread> threads;
+    threads.reserve(4);
     for (int t = 0; t < 4; ++t)
         threads.emplace_back([&] {
             for (int i = 0; i < 50; ++i) store->increment("counters", "shared", 1);
         });
     for (auto& t : threads) t.join();
-    EXPECT_EQ(*store->get("counters", "shared"), "200");
+    EXPECT_EQ(kke::test::must(store->get("counters", "shared")), "200");
 }
 
 INSTANTIATE_TEST_SUITE_P(Backends, StoreTest, ::testing::Values("memory:", "sqlite", "valkey", "postgres"),
@@ -144,8 +146,8 @@ TEST(SqliteStore, KeepsDataAcrossReopensAndNestedTransactions) {
     }
     SqliteStore again;
     ASSERT_TRUE(again.open(path));
-    EXPECT_EQ(*again.get("world", "seed"), "1234");
-    EXPECT_EQ(*again.get("world", "outer"), "yes");
+    EXPECT_EQ(kke::test::must(again.get("world", "seed")), "1234");
+    EXPECT_EQ(kke::test::must(again.get("world", "outer")), "yes");
     EXPECT_FALSE(again.get("world", "inner"));
 }
 

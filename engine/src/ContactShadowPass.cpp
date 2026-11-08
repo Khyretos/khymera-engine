@@ -141,7 +141,7 @@ void ContactShadowPass::record(VkCommandBuffer cmd, uint32_t frame, const Render
         m_ready = false;
         return;
     }
-    const VkDescriptorSet set = m_sets[frame % Renderer::kMaxFramesInFlight];
+    const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
     const VkDescriptorImageInfo depth{ m_nearest, scene.depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
     const VkDescriptorImageInfo out{ VK_NULL_HANDLE, m_view, VK_IMAGE_LAYOUT_GENERAL };
     std::array<VkWriteDescriptorSet, 2> w{};

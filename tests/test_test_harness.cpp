@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include "TestOptional.h"
 
 using namespace kke::harness;
 
@@ -179,7 +180,7 @@ TEST(TestHarness, TapeFilesRoundTrip) {
 TEST(TestHarness, ShotPlans) {
     std::string error;
     auto plan = parseShotPlan("300:b.png,120:shots/a.png,", &error);
-    ASSERT_TRUE(plan) << error;
+    KKE_ASSERT_HAS_VALUE(plan) << error;
     ASSERT_EQ(plan->size(), 2u);
     EXPECT_EQ((*plan)[0].frame, 120u);
     EXPECT_EQ((*plan)[0].path, "shots/a.png");
@@ -187,12 +188,12 @@ TEST(TestHarness, ShotPlans) {
     EXPECT_FALSE(parseShotPlan("a.png", &error));
     EXPECT_FALSE(parseShotPlan("12x:a.png", &error));
     EXPECT_FALSE(parseShotPlan("12:", &error));
-    EXPECT_TRUE(parseShotPlan("")->empty());
+    EXPECT_TRUE(kke::test::must(parseShotPlan("")).empty());
 }
 
 TEST(TestHarness, FixedFrameTime) {
-    EXPECT_FLOAT_EQ(*parseFixedDt("60"), 1.0f / 60.0f);
-    EXPECT_FLOAT_EQ(*parseFixedDt("0.02"), 0.02f);
+    EXPECT_FLOAT_EQ(kke::test::must(parseFixedDt("60")), 1.0f / 60.0f);
+    EXPECT_FLOAT_EQ(kke::test::must(parseFixedDt("0.02")), 0.02f);
     EXPECT_FALSE(parseFixedDt("0"));
     EXPECT_FALSE(parseFixedDt("-5"));
     EXPECT_FALSE(parseFixedDt("fast"));
@@ -201,7 +202,7 @@ TEST(TestHarness, FixedFrameTime) {
 
 TEST(TestHarness, ComparingPictures) {
     const uint32_t w = 10, h = 10;
-    std::vector<uint8_t> a(w * h * 4, 100), b = a;
+    std::vector<uint8_t> a(size_t{w} * h * 4, 100), b = a;
     ImageDiff same = compareImages(a, w, h, b, w, h);
     EXPECT_TRUE(same.sameSize);
     EXPECT_EQ(same.maxAbs, 0);
@@ -319,8 +320,8 @@ TEST(ReplayCheck, ADifferentStateIsCaughtAtItsTickAndModule) {
     kke::ReplayCheck c(r);
     replayAll(c, 99);
     ASSERT_TRUE(c.divergence());
-    EXPECT_EQ(c.divergence()->tick, 120u);
-    EXPECT_EQ(c.divergence()->module, "Horde");
+    EXPECT_EQ(kke::test::must(c.divergence()).tick, 120u);
+    EXPECT_EQ(kke::test::must(c.divergence()).module, "Horde");
     EXPECT_FALSE(c.verdict(300).verified);
 }
 
@@ -395,7 +396,7 @@ TEST(TestHarness, PadChangesSurviveATape) {
     const std::string line = kke::harness::encodeEvent(42, kke::harness::padTapeEvent(in));
     EXPECT_EQ(line.rfind("42 pad ", 0), 0u) << line;
     const auto back = kke::harness::decodeEvent(line);
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->frame, 42u);
     PadTapeChange out;
     ASSERT_TRUE(kke::harness::padTapeChange(back->event, out));
@@ -436,7 +437,7 @@ TEST(TestHarness, AFocusLossIsTaped) {
     const std::string line = kke::harness::encodeEvent(7, e);
     EXPECT_EQ(line, "7 focuslost");
     const auto back = kke::harness::decodeEvent(line);
-    ASSERT_TRUE(back.has_value());
+    KKE_ASSERT_HAS_VALUE(back);
     EXPECT_EQ(back->event.type, static_cast<uint32_t>(SDL_EVENT_WINDOW_FOCUS_LOST));
 }
 

@@ -367,6 +367,7 @@ kke::RagdollDesc tinyRagdoll() {
 
 std::vector<glm::mat4> transforms(const kke::RagdollDesc& d) {
     std::vector<glm::mat4> t;
+    t.reserve(d.bodies.size());
     for (const auto& b : d.bodies) t.push_back(b.transform);
     return t;
 }
@@ -464,6 +465,7 @@ TEST(ProceduralAnim, PoseFromModelUndoesPoseToModel) {
 namespace {
 std::vector<glm::vec3> straightChain(int joints, float segment) {
     std::vector<glm::vec3> p;
+    p.reserve(static_cast<size_t>(joints));
     for (int i = 0; i < joints; ++i) p.push_back(glm::vec3(0.0f, 0.0f, -segment * static_cast<float>(i)));
     return p;
 }

@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 #include <volk.h>
 
+#include <cstdint>
 #include <memory>
 
 namespace kke {
@@ -40,7 +41,7 @@ private:
         VmaAllocation alloc = VK_NULL_HANDLE;
         VkImageView view = VK_NULL_HANDLE;
     };
-    enum Step { Focus, Half, Gather, Composite, StepCount };
+    enum Step : uint8_t { Focus, Half, Gather, Composite, StepCount };
     void ensureImages(VkExtent2D extent);
     void makeImage(Image& out, VkExtent2D extent);
     void destroyImages();

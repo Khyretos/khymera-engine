@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -17,7 +18,7 @@ namespace kke {
 // column is the last byte of the range (inclusive). line 0 means "the
 // whole file" (a file that could not be read).
 
-enum class Severity {
+enum class Severity : uint8_t {
     Error,   // stops the script or the build: a syntax error, a runaway loop
     Warning, // almost surely a bug: an unknown function, a typo'd global
     Info,    // worth a look: a shadowed local, an experimental API

@@ -58,7 +58,7 @@ namespace kke {
 // save()/toJson() write the same format back (defaults left out), so a
 // scene round-trips: load -> edit -> save -> load gives the same scene.
 struct SceneObject {
-    enum class Collision { Mesh, Box, None };
+    enum class Collision : uint8_t { Mesh, Box, None };
     std::string asset;              // file stem, e.g. "SM_Bld_Shop_01"
     glm::vec3 position{0.0f};
     float yaw = 0.0f;               // degrees around +Y

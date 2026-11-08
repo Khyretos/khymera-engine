@@ -36,6 +36,7 @@
 #include <iterator>
 #include <map>
 #include <thread>
+#include "TestOptional.h"
 
 using namespace kke::server;
 
@@ -168,7 +169,7 @@ TEST(Leaderboard, KeepsEachPlayersBestInOrder) {
     ASSERT_EQ(top.size(), 3u);
     EXPECT_EQ(top[0].name, "Ann");
     EXPECT_EQ(top[1].name, "Bob");
-    EXPECT_EQ(*lb.rank("race", "cy"), 3u);
+    EXPECT_EQ(kke::test::must(lb.rank("race", "cy")), 3u);
 
     lb.setLowerIsBetter("race", true); // a time: lowest first
     EXPECT_EQ(lb.top("race", 1)[0].name, "Cy");
@@ -212,13 +213,13 @@ TEST(Leaderboard, MessagesRoundTripAndFitInOneEvent) {
     const auto bytes = encode(r);
     EXPECT_LE(bytes.size(), 512u); // kMaxEventBytes: never cut off
     const auto back = decodeLeaderboardReply(bytes);
-    ASSERT_TRUE(back);
+    KKE_ASSERT_HAS_VALUE(back);
     ASSERT_EQ(back->entries.size(), kMaxLeaderboardReply);
     EXPECT_EQ(back->entries[3].score, -123456);
     EXPECT_EQ(back->entries[3].time, ~0ull);
 
     const auto s = decodeLeaderboardSubmit(encode(LeaderboardSubmit{ "race", -7 }));
-    ASSERT_TRUE(s);
+    KKE_ASSERT_HAS_VALUE(s);
     EXPECT_EQ(s->score, -7);
     EXPECT_FALSE(decodeLeaderboardQuery({ 0xFF }));
 }
@@ -227,8 +228,9 @@ TEST(Leaderboard, MessagesRoundTripAndFitInOneEvent) {
 
 namespace {
 
-std::vector<VerdictClaim> confirmed(std::vector<std::pair<std::string, std::string>> kv) {
+std::vector<VerdictClaim> confirmed(const std::vector<std::pair<std::string, std::string>>& kv) {
     std::vector<VerdictClaim> out;
+    out.reserve(kv.size());
     uint64_t frame = 10;
     for (auto& [k, v] : kv) out.push_back({ frame += 10, k, v, true });
     return out;
@@ -244,7 +246,7 @@ TEST(VerifiedRuns, TheScoreComesFromAClaimMadeInTheBoardsSetup) {
     std::string why;
     // Two races in one run: only the one on this board's track and laps counts.
     auto s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/1" }, { "finish.s0", "20.000" }, { "race", "oval/kompas/3" }, { "finish.s0", "61.402" } }), why);
-    ASSERT_TRUE(s.has_value()) << why;
+    KKE_ASSERT_HAS_VALUE(s) << why;
     EXPECT_EQ(*s, 61402);
     // The best of two that fit.
     s = scoreOnBoard(b, confirmed({ { "race", "oval/kompas/3" }, { "finish.s0", "61.4" }, { "finish.s0", "60.9" } }), why);
@@ -262,7 +264,7 @@ TEST(VerifiedRuns, TheScoreComesFromAClaimMadeInTheBoardsSetup) {
 
 TEST(VerifiedRuns, VerdictFilesAndSettingsAreReadStrictly) {
     const auto v = parseVerdict(R"({"verified": true, "claims": [{"frame": 5, "key": "score", "value": "12", "confirmed": true}], "problems": []})");
-    ASSERT_TRUE(v.has_value());
+    KKE_ASSERT_HAS_VALUE(v);
     EXPECT_TRUE(v->verified);
     ASSERT_EQ(v->claims.size(), 1u);
     EXPECT_EQ(v->claims[0].value, "12");
@@ -306,14 +308,14 @@ TEST(VerifiedRuns, AReplayIsSentInPartsThatFitAnEvent) {
         const std::vector<uint8_t> bytes = encode(p);
         EXPECT_LE(bytes.size(), 512u); // kMaxEventBytes
         const auto d = decodeRunUpload(bytes);
-        ASSERT_TRUE(d.has_value());
+        KKE_ASSERT_HAS_VALUE(d);
         EXPECT_EQ(d->parts, 4);
         back.append(d->bytes.begin(), d->bytes.end());
     }
     EXPECT_EQ(back, text);
     RunResult r{ "kompas-oval", 7, RunResult::Status::Verified, 61402, 3, "" };
     const auto rr = decodeRunResult(encode(r));
-    ASSERT_TRUE(rr.has_value());
+    KKE_ASSERT_HAS_VALUE(rr);
     EXPECT_EQ(rr->status, RunResult::Status::Verified);
     EXPECT_EQ(rr->score, 61402);
     EXPECT_EQ(rr->rank, 3);
@@ -457,7 +459,7 @@ TEST(CrashInbox, TakesOnlyReportNamesAndKeepsThemByDayAndPlayer) {
     tiny.maxTotalMB = 1;
     tiny.maxFileKB = 2048;
     CrashInbox full(dir, tiny);
-    EXPECT_TRUE(full.store("Ann", "crash-7-8.dmp", std::string(1024 * 1024, 'x'), 1793494800, &why).empty());
+    EXPECT_TRUE(full.store("Ann", "crash-7-8.dmp", std::string(size_t{1024} * 1024, 'x'), 1793494800, &why).empty());
     EXPECT_NE(why.find("full"), std::string::npos) << why;
 }
 
@@ -470,7 +472,7 @@ TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
         const auto wire = encode(p);
         EXPECT_LE(wire.size(), 480u);
         const auto back = decodeCrashUpload(wire);
-        ASSERT_TRUE(back);
+        KKE_ASSERT_HAS_VALUE(back);
         EXPECT_EQ(back->file, "crash-1-2.dmp");
         EXPECT_EQ(back->upload, 9u);
         EXPECT_EQ(back->parts, 4);
@@ -478,7 +480,7 @@ TEST(CrashInbox, AFileIsSentInPartsThatFitAnEvent) {
     }
     EXPECT_EQ(joined, dump);
     const auto r = decodeCrashResult(encode(CrashResult{ 9, CrashResult::Status::Refused, "full" }));
-    ASSERT_TRUE(r);
+    KKE_ASSERT_HAS_VALUE(r);
     EXPECT_EQ(r->reason, "full");
     std::vector<std::string> errors;
     ServerConfig c;
@@ -959,14 +961,14 @@ TEST(DedicatedServer, RemembersPlayersVisitsTimeAndPlace) {
     ann.setLocalState(st);
     w.run(2.0);
     auto here = w.server->playerRecord("ANN");
-    ASSERT_TRUE(here);
+    KKE_ASSERT_HAS_VALUE(here);
     EXPECT_EQ(here->name, "Ann");
     EXPECT_EQ(here->visits, 1u);
     EXPECT_NE(w.server->command("seen ann").find("here now"), std::string::npos);
     ann.disconnect();
     w.run(1.0);
     auto left = w.server->playerRecord("ann");
-    ASSERT_TRUE(left);
+    KKE_ASSERT_HAS_VALUE(left);
     EXPECT_GE(left->playSeconds, 2.0);
     ASSERT_TRUE(left->hasPosition);
     EXPECT_NEAR(left->position.x, 3.0f, 0.3f);
@@ -975,8 +977,8 @@ TEST(DedicatedServer, RemembersPlayersVisitsTimeAndPlace) {
     NetClient& back = w.join("ann");
     w.run(0.5);
     ASSERT_EQ(back.status(), NetClient::Status::Connected);
-    EXPECT_EQ(w.server->playerRecord("Ann")->visits, 2u);
-    EXPECT_EQ(w.server->playerRecord("Ann")->name, "ann"); // as last spelled
+    EXPECT_EQ(kke::test::must(w.server->playerRecord("Ann")).visits, 2u);
+    EXPECT_EQ(kke::test::must(w.server->playerRecord("Ann")).name, "ann"); // as last spelled
 }
 
 TEST(DedicatedServer, BacksUpTheStoreAndKeepsTheNewest) {
@@ -1032,7 +1034,7 @@ TEST(DedicatedServer, KeepsDataInItsStore) {
         EXPECT_TRUE(w.server->store()->put("world", "day", "12"));
     }
     World again(c); // a restart
-    EXPECT_EQ(*again.server->store()->get("world", "day"), "12");
+    EXPECT_EQ(kke::test::must(again.server->store()->get("world", "day")), "12");
     ServerConfig bad = testConfig("dedicated_store_bad");
     bad.storage = "ftp://nowhere";
     LoopbackNetwork net;

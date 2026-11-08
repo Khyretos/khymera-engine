@@ -5,8 +5,8 @@ namespace kke::rhi::gl {
 bool Api::load(void* (*getProc)(const char* name), const char** missing) {
     if (!getProc) return false;
 #define KKE_GL_LOAD(ret, name, params)                                       \
-    name = reinterpret_cast<ret(*) params>(getProc("gl" #name));             \
-    if (!name) {                                                             \
+    (name) = reinterpret_cast<decltype(name)>(getProc("gl" #name));          \
+    if (!(name)) {                                                           \
         if (missing) *missing = "gl" #name;                                  \
         return false;                                                        \
     }

@@ -64,8 +64,8 @@ Emulated emulate(const GpuCullSlots& s, const std::vector<glm::uvec2>& groups, u
                  const std::vector<uint32_t>& drawGroupLevel, const std::vector<kke::Frustum>& passes, const std::vector<uint32_t>& lodOf) {
     const uint32_t G = static_cast<uint32_t>(groups.size()), P = static_cast<uint32_t>(passes.size());
     Emulated e;
-    e.counts.assign(P * G * levels, 0);
-    e.list.assign(P * capacity, ~0u);
+    e.counts.assign(static_cast<size_t>(P) * G * levels, 0);
+    e.list.assign(static_cast<size_t>(P) * capacity, ~0u);
     std::vector<uint32_t> cursors(e.counts.size(), 0);
     auto startOf = [&](uint32_t pass, uint32_t g, uint32_t level) {
         uint32_t at = pass * capacity + groups[g].x;

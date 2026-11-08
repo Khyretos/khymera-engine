@@ -23,7 +23,7 @@ namespace kke {
 //    shade coarser; detail, text and edges keep full rate.
 // The GPU needs VK_KHR_fragment_shading_rate with a shading-rate image
 // (RDNA 2 and newer, Turing and newer, Arc); elsewhere it is simply off.
-enum class ShadingRateMode { Off, Foveated, Adaptive, Both };
+enum class ShadingRateMode : uint8_t { Off, Foveated, Adaptive, Both };
 
 // "off", "foveated", "adaptive", "both"; false (out untouched) for anything else.
 bool shadingRateModeFromName(const std::string& name, ShadingRateMode& out);

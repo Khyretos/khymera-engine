@@ -1,5 +1,7 @@
 #include "kke/Hitboxes.h"
 
+#include "kke/Index.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -295,7 +297,7 @@ StrikeTiming strikeTiming(const AnimationSet& anims, int clip, const ModelData& 
     const float threshold = hi - (hi - lo) * (1.0f - std::clamp(share, 0.0f, 1.0f));
     int from = peak, to = peak;
     while (from > 0 && a[static_cast<size_t>(from - 1)] >= threshold) --from;
-    while (to + 1 < n && a[static_cast<size_t>(to + 1)] >= threshold) ++to;
+    while (to + 1 < n && a[toIndex(to + 1)] >= threshold) ++to;
     // A fist held out after the punch isn't still punching: the window
     // ends half the extension's length after the peak at the latest, but
     // lasts 0.1 s past it at least (a snap jab is out in one frame).
