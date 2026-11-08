@@ -96,6 +96,10 @@ nav:
       - Animation and IK: cookbook/animation.md
       - Physics: cookbook/physics.md
       - Sound: cookbook/audio.md
+      - The world: cookbook/world.md
+      - People and creatures: cookbook/ai.md
+      - Game systems: cookbook/systems.md
+      - 2D games: cookbook/twod.md
       - Multiplayer: cookbook/networking.md
       - Play to make: cookbook/play-to-make.md
       - C++: cookbook/cpp.md

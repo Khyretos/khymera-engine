@@ -31,6 +31,10 @@ The chapters go from simplest to most involved:
 | [Animation and IK](animation.md) | Procedural motion, springs, two-bone IK, blend spaces, look-at and foot placement on a skeleton |
 | [Physics](physics.md) | Bounce and friction, things that really break, physics from C++ |
 | [Sound](audio.md) | Sound materials, impact sounds, playing your own |
+| [The world](world.md) | Water and floating, moods, decals, light through a window, a timeline scene, an endless streamed world, scene files, languages, a talking face |
+| [People and creatures](ai.md) | A guard with a behaviour tree, a market crowd on a navmesh, villagers with minds of their own |
+| [Game systems](systems.md) | Saving and loading with versions, game rules, a replay that proves a run, the window, accessibility settings |
+| [2D games](twod.md) | 2D physics over the 3D view: a tower to knock down |
 | [Multiplayer](networking.md) | Host and player scripts, messages, a shared scoreboard |
 | [Play to make](play-to-make.md) | The same game logic three ways: pictures, a node graph, and Lua |
 | [C++](cpp.md) | Your own module, your own Lua bindings, testing your code |

@@ -31,6 +31,8 @@ RECIPES = ROOT / "docs" / "cookbook" / "recipes"
 MEDIA = ROOT / "docs" / "cookbook" / "media"
 LEVEL = ROOT / "games" / "template" / "scripts" / "game.lua"
 COOKBOOK_LEVEL = ROOT / "games" / "cookbook" / "scripts" / "level.lua"
+# Engine checks that need a real game: each script prints its line when it holds.
+CHECKS = {ROOT / "tools" / "docs_site" / "checks" / "load_order.lua": "load-order ok"}
 
 # Each recipe runs in the starter game, the game the recipes are written
 # for. With --shots it runs in the cookbook game instead (the same level,
@@ -38,6 +40,18 @@ COOKBOOK_LEVEL = ROOT / "games" / "cookbook" / "scripts" / "level.lua"
 # the camera still for the picture: above and behind where the player
 # starts, unless "camera" gives (position, target). "skip": runs
 # elsewhere. "shot": seconds before the screenshot.
+#
+# Played input, so the parts of a recipe that wait for the player run too:
+# "tape" is input-tape lines (docs/TEST_HARNESS.md, "frame kind fields"),
+# "probe" a Lua script run beside the recipe that prints what happened,
+# "expect" regular expressions its output must match, and "frames" how
+# long the run is (the game quits by itself, at a fixed 1/60 s a frame).
+# Scancodes: W 26, B 5, E 8, F 9, G 10, H 11, J 13, K 14, M 16, N 17, O 18, P 19, T 23, U 24, L 15, Space 44,
+# Up 82, Right 79, Left Shift 225 (its key code is 1073742049).
+def keypress(frame, scancode, key, hold=6):
+    return [f"{frame} keydown {scancode} {key} 0 0", f"{frame + hold} keyup {scancode} {key} 0 0"]
+
+
 SPECIAL = {
     "play": {"skip": "runs in kke_tests (Cookbook.*)"},
     "maze.lua": {"camera": ("-2 14 22", "-10 0 12"), "shot": 4},
@@ -58,6 +72,64 @@ SPECIAL = {
     "round.lua": {"shot": 3},
     "launch_pad.lua": {"shot": 6.3},
     "walls.lua": {"camera": ("0 4.5 7.5", "0 0.6 0"), "shot": 2},
+    # Played input (see keypress above). 5: a click captures the mouse.
+    "pond.lua": {"frames": 300, "probe": "timer.Simple(4.5, function()\n"
+                 "  local hit = physics.raycast(Vec(9.2, 5, 10), Vec(0, -1, 0), 10)\n"
+                 "  print(string.format('probe: crate top %.2f, water %.2f', hit and hit.pos.y or -1, water.height(9.2, 10) or -1))\n"
+                 "end)\n",
+                 "expect": [r"probe: crate top (1\.[0-9]+|0\.(8|9)[0-9]), water (0\.[6-9]|1\.[01])"]},
+    "moods.lua": {"frames": 260, "tape": keypress(30, 17, 110) + keypress(120, 17, 110) + keypress(200, 17, 110),
+                  "expect": [r"Mood: (\w+)[\s\S]*Mood: (?!\1)(\w+)[\s\S]*Mood: (?!\2)\w+"]},
+    "decals.lua": {"frames": 260, "tape": ["5 mousedown 1 1 640 360", "6 mouseup 1 1 640 360",
+                                           "20 keydown 26 119 0 0", "150 keyup 26 119 0 0"] + keypress(170, 8, 101),
+                   "probe": "timer.Simple(4, function() print('probe: decals ' .. decal.count()) end)\n",
+                   "expect": [r"probe: decals ([3-9]|[1-9][0-9])"]},
+    "window_light.lua": {"expect": ["The hut is lit through its window"]},
+    "endless_field.lua": {"frames": 420, "tape": ["5 mousedown 1 1 640 360", "6 mouseup 1 1 640 360",
+                                                  "20 keydown 26 119 0 0", "400 keyup 26 119 0 0"],
+                          "probe": "local first\ntimer.Simple(1, function() first = table.concat(world.loaded(), ',') end)\n"
+                                   "timer.Simple(6.5, function() local now = table.concat(world.loaded(), ',') "
+                                   "local p = player.position() print(string.format('probe: %d cells, changed %s, %d bodies, player at %.1f %.1f %.1f', #world.loaded(), tostring(now ~= first), physics.count(), p.x, p.y, p.z)) end)\n",
+                          "expect": [r"cells loaded, \d+ loading, ready true", r"probe: \d+ cells, changed true"]},
+    "languages.lua": {"frames": 200, "tape": keypress(30, 15, 108) + keypress(90, 15, 108) + keypress(150, 15, 108),
+                      "expect": [r"7 languages: ar, de, en, es, fr, he, nl", r"Español \(es\): Jugar, En pausa, 1\.234\.567,89",
+                                 r"\(he, right to left\)"]},
+    "talking_head.lua": {"frames": 260, "tape": keypress(200, 9, 102),
+                         "expect": [r"Her face can do: \w+", r"Mira \(happy\): Hello", r"Mira \(sad\): The bridge"]},
+    "scenes.lua": {"frames": 240, "tape": keypress(150, 10, 103),
+                   "expect": [r"3 scenes: farm, forest_trail, town_block", r"farm is in: \d+ model", r"forest_trail is in: \d+ model"]},
+    "market.lua": {"frames": 720,
+                   "expect": [r"Navmesh: \d+ polygons", r"30 shoppers", r"A cart parks in the middle", r"([1-9]\d*) visits to a stall so far"]},
+    "sentry.lua": {"frames": 560, "tape": keypress(500, 5, 98),
+                   "probe": "timer.Simple(3, function() local g = crowd.position(crowd.list()[1]) player.teleport(g + Vec(2, 0, 0)) end)\n"
+                            "timer.Simple(5.5, function() player.teleport(Vec(-16, 0, 16)) end)\n",
+                   "expect": [r"Guard: Hey, you!", r"Guard: Lost them", r"go after them"]},
+    "villagers.lua": {"frames": 300, "tape": keypress(180, 11, 104) + keypress(240, 13, 106),
+                      "expect": [r"6 villagers", r"Villager \d+: \w+", r"Villager \d+ heard something", r"Villager \d+ follows you"]},
+    "saves.lua": {"frames": 240, "tape": keypress(60, 14, 107) + keypress(150, 24, 117),
+                  "probe": "timer.Simple(1.5, function() player.teleport(Vec(6, 1, 6)) end)\n"
+                           "timer.Simple(3.5, function() local p = player.position() print(string.format('probe: at %.1f %.1f', p.x, p.z)) end)\n",
+                  "expect": [r"An old save, brought up to date: 7 coins", r"Saved: \d+ coins, at", r"Loaded \"The starter level\" \(\d+ s played\)",
+                             r"Slot slot 1: The starter level"]},
+    "rules.lua": {"frames": 220, "tape": ["70 keydown 26 119 0 0", "70 keydown 225 1073742049 0 0",
+                                         "200 keyup 225 1073742049 0 0", "200 keyup 26 119 0 0"],
+                  "probe": "timer.Simple(1, function() player.teleport(Vec(0, 1, 10)) end)\n",
+                  "expect": [r"Sprinting in the hall would be against the rules: walk in the hall", r"Broken: walk in the hall"]},
+    "accessibility.lua": {"frames": 150,
+                          "probe": "timer.Simple(1, function() player.teleport(Vec(-3, 1, -4)) end)\n",
+                          "expect": [r"Settings: reduce motion off, high contrast off, colour filter off", r"You have the red key"]},
+    "window.lua": {"frames": 180, "tape": keypress(60, 19, 112) + keypress(120, 19, 112),
+                   "expect": [r"Monitor 1: .*\d+x\d+", r"On monitor 1, in a window",
+                              # Xvfb has no window manager to make it fullscreen: the answer says what happened
+                              r"On monitor 1, in a window[\s\S]*\b(Fullscreen|In a window)\b[\s\S]*\b(Fullscreen|In a window)\b"]},
+    "replay.lua": {"frames": 150,
+                   "probe": "timer.Simple(1, function() player.teleport(Vec(0, 1, -16.5)) end)\n",
+                   "expect": [r"At the flag in \d+\.\d{3} s", r"Saved the run: .*flag_run\.kkereplay"]},
+    "tower.lua": {"frames": 400, "tape": keypress(60, 5, 98),
+                  "expect": [r"1\d crates", r"[1-9]\d* hard knocks, [1-9]\d* of 1\d crates down"]},
+    "stroll.lua": {"frames": 400, "tape": keypress(360, 23, 116),
+                   "probe": "local c = {} for _, n in ipairs(models.clips(models.load('assets/animations/UAL1_Standard.fbx'))) do if n:find('Interact') or n:find('Wave') then c[#c + 1] = n end end print('probe: clips ' .. table.concat(c, ','))\n",
+                   "expect": ["He reached the lamp", "The lamp is on", r"Stroll paused at 6\.0 s"]},
     "anim_player.lua": {"camera": ("0 2.0 1.2", "0 1.0 -4"), "shot": 5.5},
     "cutscene.lua": {"shot": 4},
 }
@@ -92,11 +164,17 @@ def write_camera(scripts, pos, target):
 
 def run(binary, env, seconds, shot_at, shot_path):
     """Runs `binary` for `seconds`; returns its log. Takes a screenshot at
-    `shot_at` seconds when shot_path is set."""
+    `shot_at` seconds when shot_path is set. A game given KKE_QUIT_AT_FRAME
+    (a played-input run) is waited for instead: it quits by itself."""
     with tempfile.TemporaryFile(mode="w+") as log:
         proc = subprocess.Popen([str(binary)], cwd=binary.parent, env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
-            if shot_path:
+            if env.get("KKE_QUIT_AT_FRAME"):
+                try:
+                    proc.wait(timeout=max(seconds, 60) * 10)
+                except subprocess.TimeoutExpired:
+                    print(f"   (still running after {max(seconds, 60) * 10:.0f} s: stopped)")
+            elif shot_path:
                 time.sleep(shot_at)
                 raw = shot_path.with_suffix(".raw.png")
                 subprocess.run(["import", "-window", "root", str(raw)], env=env, check=True)
@@ -124,6 +202,7 @@ def main():
     ap.add_argument("--seconds", type=float, default=0,
                     help="run each for at least this long (a slow build, e.g. coverage at -O0, starts slowly)")
     ap.add_argument("--recipes-only", action="store_true", help="leave out the cookbook game's cameras and shots")
+    ap.add_argument("--prints", action="store_true", help="show what each script printed (its lines in the Scripts log)")
     ap.add_argument("only", nargs="*", help="recipe names (e.g. maze.lua) or camera:NAME; default all")
     args = ap.parse_args()
     bindir = pathlib.Path(args.bin).resolve()
@@ -137,6 +216,8 @@ def main():
         if entry.name.startswith(".") or (entry.is_file() and entry.suffix != ".lua"):
             continue
         jobs.append(("recipe", entry.name, entry))
+    for check in CHECKS:
+        jobs.append(("check", "check:" + check.stem, check))
     if not args.recipes_only:
         for cam in CAMERAS:
             jobs.append(("camera", "camera:" + cam, cam))
@@ -167,6 +248,12 @@ def main():
                 env["KKE_COOKBOOK_VIEW"] = what
                 shot = MEDIA / f"camera-{what}.jpg"
                 shot_at = 7 if what == "cinematic" else 5
+            elif kind == "check":
+                game = "starter_game"
+                shutil.copy(LEVEL, scripts)
+                shutil.copy(what, scripts)
+                env["KKE_SCRIPTS_DIR"] = scripts
+                shot, shot_at = None, 0
             else:
                 shots = args.shots and not spec.get("skip_shot")
                 game = "cookbook" if shots else "starter_game"
@@ -182,20 +269,38 @@ def main():
                     write_camera(scripts, *spec.get("camera", SHOT_CAMERA))
                 shot = MEDIA / (pathlib.Path(name).stem + ".jpg")
                 shot_at = spec.get("shot", 5)
+            if spec.get("tape") or spec.get("probe") or spec.get("frames"):
+                if spec.get("tape"):
+                    tape = pathlib.Path(scripts) / "played.tape"
+                    tape.write_text("kke-input-tape 1\n" + "\n".join(spec["tape"]) + "\n")
+                    env["KKE_INPUT_PLAYBACK"] = str(tape)
+                if spec.get("probe"):
+                    (pathlib.Path(scripts) / "zz_probe.lua").write_text(spec["probe"])
+                env["KKE_FIXED_DT"] = "60"
+                env["KKE_QUIT_AT_FRAME"] = str(spec.get("frames", 240))
             binary = bindir / game
             if not binary.exists():
                 print(f"== {name}: {game} not built")
                 failed.append(name)
                 continue
-            take = args.shots and (kind != "recipe" or shots)
+            take = args.shots and kind != "check" and (kind != "recipe" or shots) and not env.get("KKE_QUIT_AT_FRAME")
             log, code = run(binary, env, max(7, shot_at + 1, args.seconds), shot_at, shot if take else None)
         errors = [line for line in log.splitlines() if ERROR.search(line)]
+        if kind == "check" and CHECKS[what] not in log:
+            errors.append(f"{what.name} never printed '{CHECKS[what]}'")
+        for want in spec.get("expect", []):
+            if not re.search(want, log):
+                errors.append(f"expected in the output: {want}")
         if errors or code not in (0, -15, 143):
             print(f"== {name}: FAILED (exit {code})")
             print("\n".join(errors or log.splitlines()[-30:]))
             failed.append(name)
         else:
             print(f"== {name}: ok" + (f" -> {shot.relative_to(ROOT)}" if take else ""))
+        if args.prints:
+            for line in log.splitlines():
+                if "][Scripts][" in line and "script(s) from" not in line:
+                    print("   " + line.split("]: ", 1)[-1])
     if failed:
         print("failed: " + ", ".join(failed))
         return 1

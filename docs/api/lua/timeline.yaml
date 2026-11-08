@@ -63,7 +63,7 @@ functions:
   errors:
   - timelines already (timeline.destroy the ones you are done with)
   example: local door = timeline.create{duration = 6, tracks = {{target = "door", property = "height", keys = {{t
-    = 0, v = 0}, {t = 2, v = 3, ease = "smooth"}}}}}
+    = 0, v = 0, ease = "smooth"}, {t = 2, v = 3}}}}}
 - name: load
   tip: Builds a timeline from a JSON file in the game's folder; returns its id, or nil and why.
   doc: The same fields as timeline.create.

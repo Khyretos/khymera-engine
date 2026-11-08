@@ -36,11 +36,11 @@ local door = timeline.create{
   wrap = "once",                              -- or "loop", "pingpong"
   tracks = {
     { target = "door", property = "height", keys = {
-        { t = 0, v = 0 }, { t = 2, v = 3, ease = "smooth" } } },
+        { t = 0, v = 0, ease = "smooth" }, { t = 2, v = 3 } } },
     { target = "lamp", property = "color", kind = "color", keys = {
         { t = 0, v = { 1, 0.9, 0.7 } }, { t = 4, v = { 1, 0.2, 0.1, 1 } } } },
     { target = "hero", property = "position", kind = "vec3", keys = {
-        { t = 0, v = Vec(0, 0, 0) }, { t = 6, v = Vec(0, 0, 10), ease = "inout" } } },
+        { t = 0, v = Vec(0, 0, 0), ease = "inout" }, { t = 6, v = Vec(0, 0, 10) } } },
   },
   events  = { { t = 2, name = "door_opened" } },
   markers = { { t = 4, name = "alarm" } },
@@ -94,7 +94,7 @@ the script:
 {
   "duration": 6,
   "tracks": [ { "target": "door", "property": "height", "kind": "scalar",
-                "keys": [ { "t": 0, "v": 0 }, { "t": 2, "v": 3, "ease": "smooth" } ] } ],
+                "keys": [ { "t": 0, "v": 0, "ease": "smooth" }, { "t": 2, "v": 3 } ] } ],
   "events": [ { "t": 2, "name": "door_opened" } ],
   "subs":   [ { "start": 4, "speed": 2, "timeline": { "events": [ { "t": 1, "name": "inner" } ] } } ]
 }
