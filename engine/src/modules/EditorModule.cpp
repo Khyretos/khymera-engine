@@ -328,7 +328,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     ImGui::DockBuilderRemoveNodeChildNodes(dockId);
     ImGuiID middle = dockId;
     const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.2f, nullptr, &middle);
-    const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.26f, nullptr, &middle);
+    const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.3f, nullptr, &middle); // room for a name and three numbers that breathe
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down, 0.3f, nullptr, &middle);
     ImGui::DockBuilderDockWindow(kSideBar, left);
     ImGui::DockBuilderDockWindow(kInspector, right);

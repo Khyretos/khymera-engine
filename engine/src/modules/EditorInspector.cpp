@@ -27,6 +27,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -159,6 +160,10 @@ struct Grab {
     }
 };
 
+// Room kept at the right of the value for the reset arrow, when it shows (0: none).
+float g_reserve = 0.0f;
+float valueWidth() { return ImGui::GetContentRegionAvail().x - g_reserve; }
+
 // The marks on the three numbers: x y z (Godot's red, green, blue) or a colour's r g b.
 constexpr ui::Colour kChannel[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
 constexpr const char* kAxisNames[] = { "x", "y", "z" };
@@ -171,7 +176,7 @@ void channelBar(const ImVec2& at, float h, int k) {
 // Three numbers side by side, each marked with its channel's colour, in `width`.
 bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const char* format, const char* const names[3], Grab& grab) {
     bool changed = false;
-    const float gap = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.75f); // a little air between the numbers
     const float w = std::max(20.0f, (width - gap * 2.0f) / 3.0f);
     for (int k = 0; k < 3; ++k) {
         if (k) ImGui::SameLine(0.0f, gap);
@@ -189,7 +194,7 @@ bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const
 // A position, size or direction: x y z with Godot's coloured axis marks.
 bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format, Grab& grab) {
     ImGui::PushID(id);
-    const bool changed = dragThree(v, ImGui::GetContentRegionAvail().x, speed, lo, hi, format, kAxisNames, grab);
+    const bool changed = dragThree(v, valueWidth(), speed, lo, hi, format, kAxisNames, grab);
     ImGui::PopID();
     return changed;
 }
@@ -200,7 +205,7 @@ bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
     ImGui::PushID(id);
     const float gap = ImGui::GetStyle().ItemInnerSpacing.x, swatch = ImGui::GetFrameHeight();
     const float hi = hdr ? (max > 0.0f ? max : 100.0f) : 1.0f;
-    bool changed = dragThree(v, ImGui::GetContentRegionAvail().x - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
+    bool changed = dragThree(v, valueWidth() - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
     ImGui::SameLine(0.0f, gap);
     const ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_Float |
                                       (hdr ? ImGuiColorEditFlags_HDR : 0);
@@ -213,7 +218,7 @@ bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
 // A read-only x y z (or r g b): the numbers in boxes with the same marks, so
 // live values read like the ones that can be changed.
 void showThree(const glm::vec3& v, bool colour) {
-    const float avail = ImGui::GetContentRegionAvail().x, gap = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float avail = valueWidth(), gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.75f);
     const float swatch = colour ? ImGui::GetFrameHeight() + gap : 0.0f;
     const float w = std::max(20.0f, (avail - swatch - gap * 2.0f) / 3.0f), h = ImGui::GetFrameHeight();
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -737,10 +742,11 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
             ImGui::PopID();
             continue;
         }
-        if (ImGui::BeginTable("props", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.42f);
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.58f);
-            ImGui::TableSetupColumn("reset", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
+        // Two columns: the name, and the value right up to the panel's edge (in line with the
+        // section bars). The reset arrow takes room at the value's end only while it shows.
+        if (ImGui::BeginTable("props", 2, ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.4f);
+            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.6f);
             for (size_t index : rows) {
                 const Prop& p = list[index];
                 ImGui::PushID(int(index));
@@ -757,7 +763,9 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 else why += "\n\nRead only: " + p.readOnly;
                 ui::explain(p.name.c_str(), why.c_str());
                 ImGui::TableNextColumn();
-                ImGui::SetNextItemWidth(-1.0f);
+                const bool showReset = p.editable() && p.reset && !editor::sameValue(now, *p.reset);
+                g_reserve = showReset ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
+                ImGui::SetNextItemWidth(g_reserve > 0.0f ? -g_reserve : -FLT_MIN);
                 PropValue edit = now;
                 bool changed = false;
                 const bool three = std::holds_alternative<glm::vec3>(now);
@@ -860,8 +868,9 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         }
                     }
                 }
-                ImGui::TableNextColumn();
-                if (p.editable() && p.reset && !editor::sameValue(now, *p.reset)) {
+                if (showReset) {
+                    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight()));
                     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
                     if (ui::iconButton(nf::CodDiscard, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
                         const PropValue before = now, after = *p.reset;
