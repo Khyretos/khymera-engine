@@ -150,6 +150,7 @@ private:
     bool m_islandPending = false;  // made (or taken away) on the next frame the scripts can
     float m_islandFlat = 0.0f;     // the plain's radius (m)
     float m_islandSize = 0.0f;     // the island's side (m), 0 = none
+    glm::vec3 m_islandMade{ 0.0f }; // (on, plain, side) of the island there now: the same again is kept
     bool m_skyPending = true;
     int m_weatherChoice = 1;       // index into kWeathers: partly cloudy
     int m_cloudChoice = 1;         // 0 flat, 1 3D
@@ -177,6 +178,7 @@ private:
     std::vector<BenchRun> m_bench;
     size_t m_benchAt = 0;
     float m_benchClock = 0.0f;
+    bool m_benchSettle = false;   // the next frame follows a scene change or island: warm-up starts after it
     std::vector<float> m_benchFrames, m_benchGpu;
     std::string m_benchFile;
     bool m_benchDone = false;

@@ -657,7 +657,10 @@ void CrowdDemoModule::setScene(Scene scene) {
 // ---------------------------------------------------------------- the island and the sky
 
 void CrowdDemoModule::islandFor(float flat) {
-    m_islandFlat = flat;
+    // In 50 m steps: scenes and crowd sizes that need about the same plain share one island, kept
+    // instead of made again (1-4 s each time: erosion and some 20,000 trees).
+    m_islandFlat = std::ceil(flat / 50.0f) * 50.0f;
+    flat = m_islandFlat;
     // The plain a third of the way to the edge, 4 to 16 km across (1025 heights a side: 4 to 16 m apart).
     m_islandSize = m_island ? std::clamp(flat * 2.0f / 0.32f, 4000.0f, 16000.0f) : 0.0f;
     if (m_island) m_app->camera().farPlane = std::max(m_app->camera().farPlane, m_islandSize * 1.2f);
@@ -668,6 +671,10 @@ void CrowdDemoModule::islandFor(float flat) {
 void CrowdDemoModule::applyIsland() {
     if (!m_islandPending || !m_scripts || !m_scripts->hasVm() || m_scripts->vm().hookCount("CrowdIsland") == 0) return;
     m_islandPending = false;
+    const glm::vec3 want(m_island ? 1.0f : 0.0f, m_islandFlat, m_islandSize);
+    if (want == m_islandMade) return; // the one there already
+    m_islandMade = want;
+    m_benchSettle = true; // a long frame: not one to measure
     // determinism: ok (how long it took, for the log)
     const auto start = std::chrono::steady_clock::now();
     m_scripts->vm().callHook("CrowdIsland", m_island, static_cast<double>(m_islandFlat), static_cast<double>(m_islandSize), 7.0);
@@ -916,7 +923,14 @@ std::string CrowdDemoModule::peopleLine() const {
 void CrowdDemoModule::benchStep(float dt) {
     if (m_benchDone || m_benchAt >= m_bench.size()) return;
     constexpr float kWarm = 3.0f, kMeasure = 6.0f;
-    m_benchClock += dt;
+    // The warm-up starts once the new scene is made: the frame that made it (the island, or the town or
+    // plane itself) can last seconds, and its time step alone would have used the warm-up up.
+    if (m_benchSettle) {
+        m_benchSettle = false;
+        m_benchClock = 0.0f;
+        return;
+    }
+    m_benchClock += std::min(dt, 0.1f);
     if (m_benchClock > kWarm) {
         m_benchFrames.push_back(static_cast<float>(kke::Profiler::get().lastFrameMs()));
         const float g = static_cast<float>(kke::Profiler::get().gpuFrameMs());
@@ -947,6 +961,7 @@ void CrowdDemoModule::benchStep(float dt) {
         SDL_PushEvent(&quit);
         return;
     }
+    m_benchSettle = true;
     const BenchRun& n = m_bench[m_benchAt];
     m_collide = n.collide;
     m_scenario = n.scenario;
