@@ -341,6 +341,15 @@ void CrowdDemoModule::buildTown() {
 
 void CrowdDemoModule::populateTown() {
     if (m_variants.empty()) return;
+    // Without the town's life nobody is sent to the busker's pitch or behind the hot dog stand:
+    // anyone may take them, and the audience and the queue gather as they used to.
+    std::vector<kke::CrowdSpot> spots = m_layout.spots;
+    if (!m_lifeOn)
+        for (kke::CrowdSpot& sp : spots) {
+            sp.staffOnly = false;
+            sp.needs = -1;
+        }
+    m_town.setSpots(std::move(spots));
     m_town.populate(static_cast<uint32_t>(std::max(0, m_townPeople)), m_variants, 1234);
     if (m_lifeOn) startLife();
     else m_life.clear();
