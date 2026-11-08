@@ -53,6 +53,7 @@ const char* mantleTypeName(MantleType type) {
     case MantleType::Low: return "low";
     case MantleType::High: return "high";
     case MantleType::FallingCatch: return "fallingCatch";
+    case MantleType::FromHang: return "fromHang";
     }
     return "low";
 }
@@ -106,11 +107,16 @@ void MantleAsset::fitStartPositions() {
 }
 
 const MantleAsset& MantleSet::get(MantleType type) const {
-    return type == MantleType::High ? high : type == MantleType::FallingCatch ? fallingCatch : low;
+    switch (type) {
+    case MantleType::High: return high;
+    case MantleType::FallingCatch: return fallingCatch;
+    case MantleType::FromHang: return fromHang;
+    default: return low;
+    }
 }
 
 MantleAsset& MantleSet::get(MantleType type) {
-    return type == MantleType::High ? high : type == MantleType::FallingCatch ? fallingCatch : low;
+    return const_cast<MantleAsset&>(static_cast<const MantleSet&>(*this).get(type));
 }
 
 MantleSet MantleSet::defaults() {
@@ -152,10 +158,21 @@ MantleSet MantleSet::defaults() {
     s.fallingCatch.blendIn = 0.12f;
     s.fallingCatch.lowStartPosition = s.fallingCatch.highStartPosition = 0.0f;
     s.fallingCatch.fitStartPositions();
+    // From a hang: the body starts about 2 m below the top (Locomotion's
+    // hangReach), the high pull without its first part.
+    s.fromHang = s.high;
+    s.fromHang.clip = "Braced_Hang_To_Crouch";
+    s.fromHang.lowHeight = 1.6f;
+    s.fromHang.highHeight = 2.2f;
+    s.fromHang.lowPlayRate = 1.0f;
+    s.fromHang.blendIn = 0.1f;
+    s.fromHang.lowStartPosition = s.fromHang.highStartPosition = 0.0f;
+    s.fromHang.fitStartPositions();
     return s;
 }
 
-MantleType chooseMantle(const MantleSet& set, float height, bool inAir) {
+MantleType chooseMantle(const MantleSet& set, float height, bool inAir, bool fromHang) {
+    if (fromHang) return MantleType::FromHang;
     if (inAir) return MantleType::FallingCatch;
     return height > set.highFrom ? MantleType::High : MantleType::Low;
 }
@@ -279,6 +296,7 @@ bool MantleSet::fromJson(const std::string& text, std::string* error) {
         } else if (k == "low") ok = readAsset(it.value(), out.low, k, err);
         else if (k == "high") ok = readAsset(it.value(), out.high, k, err);
         else if (k == "fallingCatch") ok = readAsset(it.value(), out.fallingCatch, k, err);
+        else if (k == "fromHang") ok = readAsset(it.value(), out.fromHang, k, err);
         else {
             err = "unknown field \"" + k + "\"";
             ok = false;
@@ -293,7 +311,7 @@ bool MantleSet::fromJson(const std::string& text, std::string* error) {
 }
 
 std::string MantleSet::toJson() const {
-    const json doc{ { "highFrom", highFrom }, { "low", writeAsset(low) }, { "high", writeAsset(high) }, { "fallingCatch", writeAsset(fallingCatch) } };
+    const json doc{ { "highFrom", highFrom }, { "low", writeAsset(low) }, { "high", writeAsset(high) }, { "fallingCatch", writeAsset(fallingCatch) }, { "fromHang", writeAsset(fromHang) } };
     return doc.dump(2);
 }
 
@@ -403,9 +421,28 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
         out.why = "the clip does not climb (pelvis rises under 0.3 m)";
         return out;
     }
+    // How high the clip climbs: where the lower foot ends, above where a
+    // foot is standing (the rest pose), so a clip that starts with the feet
+    // on the wall (from a hang) still measures from the floor it left.
+    float down = rise;
+    {
+        float restAnkle = 1e9f, endFoot = 1e9f;
+        for (size_t b = 0; b < model.bones.size(); ++b) {
+            const std::string n = canonicalBoneName(model.bones[b].name);
+            if (n != "foot_l" && n != "foot_r") continue;
+            glm::mat4 m(1.0f);
+            std::vector<int> chain;
+            for (int i = static_cast<int>(b); i >= 0; i = model.bones[static_cast<size_t>(i)].parent) chain.push_back(i);
+            for (auto it = chain.rbegin(); it != chain.rend(); ++it) m = m * model.bones[static_cast<size_t>(*it)].localRest;
+            restAnkle = std::min(restAnkle, m[3].y);
+            endFoot = std::min(endFoot, set.boneTrack(model, static_cast<int>(b), clip, 2).back().y);
+        }
+        if (restAnkle < 1e8f && endFoot - restAnkle > 0.3f) down = endFoot - restAnkle;
+    }
+    out.climb = down;
     MantleAsset& a = out.asset;
     a.clip = set.clipName(clip);
-    a.down = rise;
+    a.down = down;
     a.back = std::max(0.1f, forward);
     // Progress never goes back: a running maximum, normalised.
     float hMax = 0.0f, fMax = 0.0f;
@@ -423,8 +460,8 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
         a.curve.keys.push_back(k);
     }
     a.curve.keys.back().position = a.curve.keys.back().height = 1.0f;
-    a.lowHeight = std::max(0.3f, rise * 0.5f);
-    a.highHeight = rise;
+    a.lowHeight = std::max(0.3f, down * 0.5f);
+    a.highHeight = down;
     a.lowStartPosition = a.highStartPosition = 0.0f;
     a.fitStartPositions();
     if (makeInPlace) set.removeTravel(model, pelvisBone, clip);

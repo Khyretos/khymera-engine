@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace {
@@ -240,4 +241,51 @@ TEST(Animator, BlendSpace2DFollowsBothParameters) {
     anim.setParameter2(glm::vec2(0.0f, 2.0f));
     anim.update(0.016f);
     EXPECT_NEAR(yawDegrees(anim.pose()[0]), 60.0f, 0.5f);
+}
+
+namespace {
+// root (animated: travels 1 m along +X, a root-motion export) -> pelvis.
+kke::ModelData travellingRoot() {
+    kke::ModelData m;
+    kke::ModelBone root;
+    root.name = "root";
+    root.parent = -1;
+    m.bones.push_back(root);
+    kke::ModelBone pelvis;
+    pelvis.name = "pelvis";
+    pelvis.parent = 0;
+    pelvis.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0));
+    m.bones.push_back(pelvis);
+    kke::ModelAnimation a;
+    a.name = "Travel";
+    a.sampleRate = 10.0f;
+    a.duration = 1.0f;
+    for (int f = 0; f <= 10; ++f) {
+        const float t = static_cast<float>(f) / 10.0f;
+        a.frames.push_back({ glm::translate(glm::mat4(1.0f), glm::vec3(t, 0, 0)), glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.0f + 0.5f * t, 0)) });
+    }
+    m.animations.push_back(a);
+    return m;
+}
+} // namespace
+
+// The travel is on the animated root: the pelvis still stays put once it comes out.
+TEST(Animator, RemoveTravelWorksWithAnAnimatedRoot) {
+    const kke::ModelData m = travellingRoot();
+    kke::AnimationSet set(m);
+    const std::vector<glm::vec3> before = set.boneTrack(m, 1, 0, 3);
+    ASSERT_NEAR(before.back().x, 1.0f, 1e-4f);
+    ASSERT_TRUE(set.removeTravel(m, 1, 0));
+    for (const glm::vec3& p : set.boneTrack(m, 1, 0, 11)) EXPECT_NEAR(glm::length(p - glm::vec3(0, 1, 0)), 0.0f, 1e-4f);
+}
+
+TEST(Animator, OffsetBoneMovesEveryFrame) {
+    const kke::ModelData m = travellingRoot();
+    kke::AnimationSet set(m);
+    const std::vector<glm::vec3> before = set.boneTrack(m, 1, 0, 11);
+    ASSERT_TRUE(set.offsetBone(m, 1, 0, glm::vec3(0, -0.2f, 0.3f)));
+    const std::vector<glm::vec3> after = set.boneTrack(m, 1, 0, 11);
+    ASSERT_EQ(before.size(), after.size());
+    for (size_t i = 0; i < after.size(); ++i) EXPECT_NEAR(glm::length(after[i] - before[i] - glm::vec3(0, -0.2f, 0.3f)), 0.0f, 1e-4f);
+    EXPECT_FALSE(set.offsetBone(m, 7, 0, glm::vec3(1.0f))); // no such bone
 }

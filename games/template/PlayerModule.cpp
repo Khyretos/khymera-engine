@@ -157,6 +157,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     li.slow = in.held("walk");
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
+    // Crouch (C, pad B) lets go of a ledge; on the ground the game has no crouch yet.
+    li.crouch = m_loco->state() == kke::Locomotion::State::Hang && in.pressed("crouch");
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
     m_loco->update(li, dt);
 

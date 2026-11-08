@@ -217,6 +217,9 @@ public:
     // the clip, where in it to pose (clipTime) and its play rate.
     bool mantling() const { return m_state == State::Climb && m_mantle.active(); }
     const MantleMotion& mantle() const { return m_mantle; }
+    // A ledge leap (or wall climb) in flight: from where to where (feet).
+    glm::vec3 leapFrom() const { return m_start; }
+    glm::vec3 leapTo() const { return m_hangFeet; }
 
     // Area awareness, one direction, with a given sensor (public for tests
     // and debug drawing).
@@ -264,7 +267,7 @@ private:
                   glm::vec3& outNormal) const;
     bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
     void startTraversal(State s, const Obstacle& o);
-    bool startMantle(const Obstacle& o, bool inAir);
+    bool startMantle(const Obstacle& o, bool inAir, bool fromHang);
     void updateMantle(float dt);
     void mantleTarget(glm::vec3& feet, float& yaw) const;
     void enter(State s);

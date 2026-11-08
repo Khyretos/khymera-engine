@@ -34,6 +34,13 @@ block(Vec(-6, 1, -6.2), Vec(3, 2, 2.4), wall)
 block(Vec(4, 0.5, -3), Vec(3, 1, 0.2), Vec(0.75, 0.62, 0.35), M.Wood)
 block(Vec(4, 0.7, -8), Vec(3, 1.4, 1.5), Vec(0.5, 0.55, 0.62))
 
+-- Two walls to hang from (jump at the top, move sideways to shimmy, jump
+-- to climb up, crouch to let go). The first has its face under the edge
+-- (a braced hang, feet on the wall), the second an overhang (a free hang).
+block(Vec(12, 1.5, -8.75), Vec(4, 3, 1.5), wall)
+block(Vec(-12, 1.35, -9), Vec(4, 2.7, 1), wall)
+block(Vec(-12, 2.75, -8.2), Vec(4, 0.5, 1.6), accent)
+
 -- A pile of crates to push around (walk into them).
 for i = 0, 5 do
   physics.box {

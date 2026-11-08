@@ -456,7 +456,7 @@ void Locomotion::updateAir(const Input& in, float dt, bool grounded) {
 
 void Locomotion::startTraversal(State st, const Obstacle& o) {
     const Settings& s = m_settings;
-    if (st == State::Climb && s.traversal == TraversalStyle::Als && startMantle(o, m_state == State::Air)) return;
+    if (st == State::Climb && s.traversal == TraversalStyle::Als && startMantle(o, m_state == State::Air, m_state == State::Hang)) return;
     m_mantle.stop();
     m_obstacle = o;
     m_start = m_world.characterPosition(m_id);
@@ -568,7 +568,7 @@ void Locomotion::updateTraversal(float dt) {
 // the top and checked the room; the mantle decides how the body gets there.
 // ---------------------------------------------------------------------------
 
-bool Locomotion::startMantle(const Obstacle& o, bool inAir) {
+bool Locomotion::startMantle(const Obstacle& o, bool inAir, bool fromHang) {
     const Settings& s = m_settings;
     // A ledge moving fast isn't mantled ALS's way: the fixed path climbs it.
     if (o.base != RigidWorld::kNoBody && glm::length(m_world.velocity(o.base)) > s.mantleMaxBaseSpeed) return false;
@@ -589,7 +589,7 @@ bool Locomotion::startMantle(const Obstacle& o, bool inAir) {
         m_mantleLocalIn = in;
     }
     const MantleSet& set = s.mantles ? *s.mantles : defaultMantles();
-    const MantleType type = chooseMantle(set, o.height, inAir);
+    const MantleType type = chooseMantle(set, o.height, inAir, fromHang);
     m_mantle.start(s.mantles, type, o.height, m_start, yawOf(m_facing), o.target, yawOf(in));
     m_duration = m_mantle.duration();
     m_exitSpeed = 0.0f;

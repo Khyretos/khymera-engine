@@ -10,23 +10,30 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
+#include <map>
+#include <vector>
 
 namespace starter {
 
 namespace {
 
-// The Universal Animation Library 2 clips this body plays, when the file is there.
-constexpr const char* kUal2Clips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault", "WallRun_L_Loop", "WallRun_R_Loop" };
+// The Universal Animation Library 2 clips this body plays, when the file
+// is there: climbs and the vault from the root-motion export (UAL2_RM.fbx:
+// the in-place UAL2.fbx has their rise taken out), wall runs from UAL2.fbx.
+constexpr const char* kUal2RootMotionClips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault" };
+constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop" };
 
-// UAL2.fbx next to UAL1, or in a pack folder under it (the download
-// unpacks as "Universal Animation Library 2[Source]/Unity/UAL2.fbx").
-std::string findUal2(const std::string& dir) {
+// `name` in `dir`, or in a folder under it up to three deep (the UAL2
+// download unpacks as "Universal Animation Library 2[Source]/Unity/UAL2.fbx").
+std::string findFile(const std::string& dir, const std::string& name) {
     if (dir.empty()) return {};
     namespace fs = std::filesystem;
     std::error_code ec;
-    const fs::path direct = fs::path(dir) / "UAL2.fbx";
+    const fs::path direct = fs::path(dir) / name;
     if (fs::exists(direct, ec)) return direct.string();
     fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
     for (; !ec && it != end; it.increment(ec)) {
@@ -34,9 +41,64 @@ std::string findUal2(const std::string& dir) {
             it.disable_recursion_pending();
             continue;
         }
-        if (it->path().filename() == "UAL2.fbx" && it->is_regular_file(ec)) return it->path().string();
+        if (it->path().filename() == name && it->is_regular_file(ec)) return it->path().string();
     }
     return {};
+}
+
+// A file name reduced to letters and digits, lower case: "Hanging Idle (1).fbx"
+// and "Hanging_Idle_1.fbx" are both "hangingidle1".
+std::string simpleName(const std::string& stem) {
+    std::string out;
+    for (char c : stem)
+        if (std::isalnum(static_cast<unsigned char>(c))) out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+// The Mixamo hang clips and what they play. `files` are tried in order
+// (simpleName of the downloaded file). `align`: when the hands are on the
+// edge (0 = the first frame, 1 = the last); the clip is moved so they sit
+// where Locomotion holds the edge. `inPlace`: the body's travel comes out
+// (the capsule does the moving). `mirrorOf`: made from that role mirrored
+// when its own file is missing.
+struct HangRole {
+    const char* clip;        // the clip's name in our set
+    const char* files[2];
+    float align;
+    bool inPlace;
+    bool loop;
+    const char* mirrorOf;
+};
+constexpr HangRole kHangRoles[] = {
+    { "mx_braced_idle", { "hangingidle1", "bracedhangidle" }, 0.0f, false, true, nullptr },
+    { "mx_free_idle", { "hangingidle2", "hangingidle" }, 0.0f, false, true, nullptr },
+    { "mx_braced_shimmy_l", { "bracedhangshimmy", "bracedhangshimmyleft" }, 0.0f, false, true, "mx_braced_shimmy_r" },
+    { "mx_braced_shimmy_r", { "bracedhangshimmyright", nullptr }, 0.0f, false, true, "mx_braced_shimmy_l" },
+    { "mx_free_shimmy_l", { "leftshimmy", nullptr }, 0.0f, false, true, "mx_free_shimmy_r" },
+    { "mx_free_shimmy_r", { "rightshimmy", nullptr }, 0.0f, false, true, "mx_free_shimmy_l" },
+    { "mx_braced_grab", { "jumpingtohanging", "bracedhang" }, 1.0f, true, false, nullptr },
+    { "mx_free_grab", { "jumptohang", nullptr }, 1.0f, true, false, nullptr },
+    { "mx_braced_drop", { "bracedhangdrop1", nullptr }, 0.0f, true, false, nullptr },
+    { "mx_free_drop", { "freehangdrop", nullptr }, 0.0f, true, false, nullptr },
+    { "mx_braced_hop_l", { "bracedhanghopleft", nullptr }, 0.0f, true, false, "mx_braced_hop_r" },
+    { "mx_braced_hop_r", { "bracedhanghopright", nullptr }, 0.0f, true, false, "mx_braced_hop_l" },
+    { "mx_braced_hop_up", { "bracedhanghopup", nullptr }, 0.0f, true, false, nullptr },
+    { "mx_free_hop_l", { "freehanghopleft", nullptr }, 0.0f, true, false, "mx_free_hop_r" },
+    { "mx_free_hop_r", { "freehanghopright", nullptr }, 0.0f, true, false, "mx_free_hop_l" },
+    // Climbing up from the hang: baked into the fromHang mantle (bakeMantles).
+    { "mx_climb_from_hang", { "bracedhangtocrouch", nullptr }, 0.0f, false, false, nullptr },
+};
+// A shimmy clip's step (m per cycle): its play rate follows the shimmy speed.
+constexpr float kShimmyStep = 0.6f;
+// Where the hands hold the edge, from the hanging feet (kke::Locomotion's
+// findEdge: the feet hangReach below the top, radius + 0.05 out from the
+// face; the wrists 0.08 in from the face, 0.06 below the top so the fingers curl over it).
+glm::vec3 handsOnEdge(const kke::Locomotion::Settings& s) { return { 0.0f, s.hangReach - 0.06f, s.radius + 0.05f + 0.08f }; }
+
+int boneNamed(const kke::ModelData& m, const char* canonical) {
+    for (size_t b = 0; b < m.bones.size(); ++b)
+        if (kke::canonicalBoneName(m.bones[b].name) == canonical) return static_cast<int>(b);
+    return -1;
 }
 
 } // namespace
@@ -61,30 +123,52 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_rig.bones = data->bones;
     m_rig.animations = data->animations;
 
-    // Volume 2: real climb and vault clips, added by bone name.
-    std::string ual2 = findUal2(dir);
-    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
-    if (!ual2.empty() && std::filesystem::exists(ual2, ec)) {
+    // Volume 2: real climb, vault and wall-run clips, added by bone name.
+    auto addUal2 = [&](const std::string& path, const char* const* keep, size_t count) {
+        if (path.empty()) return size_t(0);
         try {
             kke::ModelLoadOptions o;
             o.allowNoMeshes = true;
-            kke::ModelData more = kke::loadModel(ual2, o);
-            std::erase_if(more.animations, [](const kke::ModelAnimation& a) {
-                return std::none_of(std::begin(kUal2Clips), std::end(kUal2Clips),
-                                    [&](const char* keep) { return a.name.find(keep) != std::string::npos; });
+            kke::ModelData more = kke::loadModel(path, o);
+            std::erase_if(more.animations, [&](const kke::ModelAnimation& a) {
+                return std::none_of(keep, keep + count, [&](const char* k) { return a.name.find(k) != std::string::npos; }) ||
+                       std::any_of(m_rig.animations.begin(), m_rig.animations.end(),
+                                   [&](const kke::ModelAnimation& have) { return have.name == a.name; });
             });
             const size_t added = kke::appendClipsByBoneName(m_rig, more);
-            kke::log::get("Player")->info("{}: {} climb, vault and wall-run clips", ual2, added);
+            kke::log::get("Player")->info("{}: {} clips", path, added);
+            return added;
         } catch (const std::exception& e) {
-            kke::log::get("Player")->warn("{}: {}", ual2, e.what());
+            kke::log::get("Player")->warn("{}: {}", path, e.what());
+            return size_t(0);
         }
-    } else {
+    };
+    std::string ual2 = findFile(dir, "UAL2.fbx");
+    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
+    std::string ual2rm = findFile(dir, "UAL2_RM.fbx");
+    if (ual2rm.empty() && !ual2.empty()) {
+        const std::filesystem::path next = std::filesystem::path(ual2).parent_path() / "UAL2_RM.fbx";
+        if (std::filesystem::exists(next, ec)) ual2rm = next.string();
+    }
+    if (ual2.empty() && ual2rm.empty()) {
         kke::log::get("Player")->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
                                       "climbs and vaults use stand-in poses");
+    } else {
+        if (ual2rm.empty())
+            kke::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);
+        addUal2(ual2rm.empty() ? ual2 : ual2rm, kUal2RootMotionClips, std::size(kUal2RootMotionClips));
+        addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
     }
+    loadHangClips(dir);
 
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
-    bakeMantles(); // before the player exists: baking edits the clips
+    // Before the player exists: these edit the clips.
+    alignHangClips();
+    if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) {
+        const int vault = m_set->find("SafetyVault");
+        if (vault >= 0) m_set->removeTravel(m_rig, pelvis, vault); // posed along Locomotion's arc
+    }
+    bakeMantles();
     m_player = std::make_unique<kke::AnimPlayer>(*m_set);
     kke::AnimPlayer& p = *m_player;
 
@@ -107,13 +191,35 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_vault = clip("SafetyVault", false);
     m_wallRunL = clip("WallRun_L_Loop", true);
     m_wallRunR = clip("WallRun_R_Loop", true);
-    for (int t = 0; t < 3; ++t) {
+    for (int t = 0; t < kke::kMantleTypes; ++t) {
         const std::string& name = m_mantles->get(static_cast<kke::MantleType>(t)).clip;
         const int c = m_realMantle[t] ? p.findClip(name) : -1;
         m_mantleState[t] = c >= 0 ? p.clipState(c, std::string("mantle_") + kke::mantleTypeName(static_cast<kke::MantleType>(t))) : nullptr;
     }
+    for (int k = 0; k < 2; ++k) {
+        const std::string kind = k == 0 ? "mx_braced_" : "mx_free_";
+        HangStates& h = m_hang[k];
+        h.idle = clip((kind + "idle").c_str(), true);
+        h.shimmyL = clip((kind + "shimmy_l").c_str(), true);
+        h.shimmyR = clip((kind + "shimmy_r").c_str(), true);
+        h.grab = clip((kind + "grab").c_str(), false);
+        h.drop = clip((kind + "drop").c_str(), false);
+        h.hopL = clip((kind + "hop_l").c_str(), false);
+        h.hopR = clip((kind + "hop_r").c_str(), false);
+        h.hopUp = clip((kind + "hop_up").c_str(), false);
+        m_hangClips = m_hangClips || h.idle;
+    }
+    // A missing kind plays the other one.
+    for (int k = 0; k < 2; ++k) {
+        HangStates& h = m_hang[k];
+        const HangStates& o = m_hang[1 - k];
+        for (auto [mine, theirs] : { std::pair{ &h.idle, o.idle }, { &h.shimmyL, o.shimmyL }, { &h.shimmyR, o.shimmyR }, { &h.grab, o.grab },
+                                     { &h.drop, o.drop }, { &h.hopL, o.hopL }, { &h.hopR, o.hopR }, { &h.hopUp, o.hopUp } })
+            if (!*mine) *mine = theirs;
+    }
     // Clips posed from Locomotion's progress don't run on their own.
-    for (kke::AnimState* s : { m_vaultStandIn, m_climbStandIn, m_vault, m_mantleState[0], m_mantleState[1], m_mantleState[2] })
+    for (kke::AnimState* s : { m_vaultStandIn, m_climbStandIn, m_vault, m_mantleState[0], m_mantleState[1], m_mantleState[2], m_mantleState[3],
+                               m_hang[0].hopL, m_hang[0].hopR, m_hang[0].hopUp, m_hang[1].hopL, m_hang[1].hopR, m_hang[1].hopUp })
         if (s) s->speed = 0.0f;
     if (m_move) {
         kke::AnimPlay now;
@@ -178,7 +284,147 @@ void PlayerBody::bakeMantles() {
         set.fallingCatch.fitStartPositions();
         m_realMantle[static_cast<int>(kke::MantleType::FallingCatch)] = true;
     }
+    // Up from a hang: Mixamo's braced climb (aligned to the hang already),
+    // baked like the others; without it the high mantle does the job.
+    set.fromHang.clip = "mx_climb_from_hang";
+    if (m_set->find(set.fromHang.clip) >= 0) {
+        bake(kke::MantleType::FromHang);
+        kke::MantleAsset& a = set.fromHang;
+        if (m_realMantle[static_cast<int>(kke::MantleType::FromHang)]) {
+            // Every hang is the same height (hangReach): the whole clip plays.
+            a.lowHeight = std::max(0.3f, a.down * 0.5f);
+            a.highHeight = a.down;
+            a.lowStartPosition = a.highStartPosition = 0.0f;
+        }
+    }
+    if (!m_realMantle[static_cast<int>(kke::MantleType::FromHang)] && m_realMantle[static_cast<int>(kke::MantleType::High)]) {
+        const kke::MantleAsset hangDefaults = set.fromHang;
+        set.fromHang = set.high;
+        set.fromHang.lowHeight = hangDefaults.lowHeight;
+        set.fromHang.highHeight = hangDefaults.highHeight;
+        set.fromHang.blendIn = hangDefaults.blendIn;
+        set.fromHang.lowStartPosition = set.fromHang.highStartPosition = 0.0f;
+        set.fromHang.fitStartPositions();
+        m_realMantle[static_cast<int>(kke::MantleType::FromHang)] = true;
+    } else if (!m_realMantle[static_cast<int>(kke::MantleType::FromHang)]) {
+        set.fromHang = kke::MantleSet::defaults().fromHang; // hand-made curve, stand-in pose
+    }
     m_mantles = std::make_shared<const kke::MantleSet>(std::move(set));
+}
+
+// Mixamo hang clips (assets/animations/mixamo/ or KKE_MIXAMO_DIR): each
+// file is retargeted onto the mannequin and named after its role
+// (kHangRoles); a role with only the other side is that side mirrored.
+void PlayerBody::loadHangClips(const std::string& animationsDir) {
+    namespace fs = std::filesystem;
+    std::vector<std::string> roots;
+    if (const char* env = std::getenv("KKE_MIXAMO_DIR"); env && *env) roots.emplace_back(env);
+    if (!animationsDir.empty()) roots.push_back((fs::path(animationsDir) / "mixamo").string());
+    std::map<std::string, std::string> files; // simpleName -> path (the first found wins)
+    for (const std::string& root : roots) {
+        std::error_code ec;
+        if (!fs::is_directory(root, ec)) continue;
+        fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
+        for (; !ec && it != end; it.increment(ec)) {
+            if (it.depth() > 3) {
+                it.disable_recursion_pending();
+                continue;
+            }
+            std::string ext = it->path().extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (ext == ".fbx" && it->is_regular_file(ec)) files.emplace(simpleName(it->path().stem().string()), it->path().string());
+        }
+    }
+    if (files.empty()) {
+        kke::log::get("Player")->info("no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): "
+                                      "hanging uses the stand-in pose");
+        return;
+    }
+    kke::ModelData target;
+    target.bones = m_rig.bones;
+    auto has = [this](const char* name) {
+        return std::any_of(m_rig.animations.begin(), m_rig.animations.end(), [&](const kke::ModelAnimation& a) { return a.name == name; });
+    };
+    int loaded = 0;
+    for (const HangRole& role : kHangRoles) {
+        for (const char* want : role.files) {
+            if (!want) continue;
+            const auto f = files.find(want);
+            if (f == files.end()) continue;
+            try {
+                kke::ModelLoadOptions o;
+                o.allowNoMeshes = true;
+                const kke::ModelData src = kke::loadModel(f->second, o);
+                std::vector<kke::ModelAnimation> clips = kke::retargetAnimations(src, target, kke::matchBones(src, target), true);
+                if (clips.empty()) continue;
+                clips.front().name = role.clip; // Mixamo names every clip "mixamo.com"
+                m_rig.animations.push_back(std::move(clips.front()));
+                ++loaded;
+                break;
+            } catch (const std::exception& e) {
+                kke::log::get("Player")->warn("{}: {}", f->second, e.what());
+            }
+        }
+    }
+    int mirrored = 0;
+    for (const HangRole& role : kHangRoles) {
+        if (!role.mirrorOf || has(role.clip)) continue;
+        const auto other = std::find_if(m_rig.animations.begin(), m_rig.animations.end(),
+                                        [&](const kke::ModelAnimation& a) { return a.name == role.mirrorOf; });
+        if (other == m_rig.animations.end()) continue;
+        kke::ModelAnimation m = kke::mirrorAnimation(m_rig, *other);
+        m.name = role.clip;
+        m_rig.animations.push_back(std::move(m));
+        ++mirrored;
+    }
+    kke::log::get("Player")->info("Mixamo hang clips: {} loaded, {} mirrored", loaded, mirrored);
+}
+
+// Lines the hang clips up with Locomotion's hang: the hands where it holds
+// the edge (at the role's align time), travel out of the one-shots the
+// capsule carries. Runs on m_set before the player exists.
+void PlayerBody::alignHangClips() {
+    const int pelvis = boneNamed(m_rig, "pelvis");
+    const int handL = boneNamed(m_rig, "hand_l"), handR = boneNamed(m_rig, "hand_r");
+    if (pelvis < 0 || handL < 0 || handR < 0) return;
+    const glm::vec3 fwd = kke::modelForward(m_rig);
+    const glm::vec3 grip = handsOnEdge(kke::Locomotion::Settings{});
+    const glm::vec3 want(0.0f, grip.y, 0.0f);
+    constexpr int kSamples = 31;
+    for (const HangRole& role : kHangRoles) {
+        const int c = m_set->find(role.clip);
+        if (c < 0) continue;
+        if (role.inPlace) m_set->removeTravel(m_rig, pelvis, c);
+        const std::vector<glm::vec3> l = m_set->boneTrack(m_rig, handL, c, kSamples);
+        const std::vector<glm::vec3> r = m_set->boneTrack(m_rig, handR, c, kSamples);
+        if (l.size() != kSamples || r.size() != kSamples) continue;
+        const size_t at = role.align >= 1.0f ? kSamples - 1 : 0;
+        const glm::vec3 hands = (l[at] + r[at]) * 0.5f;
+        // Only up and toward the wall: sideways the clip keeps its own balance.
+        const glm::vec3 delta = glm::vec3(0.0f, want.y - hands.y, 0.0f) + fwd * (grip.z - glm::dot(hands, fwd));
+        m_set->offsetBone(m_rig, pelvis, c, delta);
+        // A grab plays from where the hands first come within 0.15 m of the edge.
+        for (int k = 0; k < 2; ++k) {
+            if (std::string(role.clip) != (k == 0 ? "mx_braced_grab" : "mx_free_grab")) continue;
+            const float endY = hands.y; // before the offset, like l and r
+            size_t first = kSamples - 1;
+            for (size_t i = 0; i < kSamples; ++i)
+                if ((l[i].y + r[i].y) * 0.5f > endY - 0.15f) {
+                    first = i;
+                    break;
+                }
+            m_grabFrom[k] = m_set->duration(c) * static_cast<float>(first) / static_cast<float>(kSamples - 1);
+        }
+    }
+}
+
+bool PlayerBody::wallUnderEdge(const kke::Locomotion& loco, kke::RigidWorld& world) const {
+    const glm::vec3 n = loco.lastObstacle().normal;
+    const glm::vec3 edge = loco.hangEdge();
+    // Where braced feet would be: a little below the hips, toward the wall.
+    const glm::vec3 from = edge + n * 0.5f - glm::vec3(0.0f, 1.3f, 0.0f);
+    const kke::RigidWorld::RayHit h = world.raycast(from, -n, 0.75f);
+    return h.hit && std::abs(h.normal.y) < 0.64f;
 }
 
 void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet,
@@ -187,26 +433,35 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setVisible(m_instance, visible);
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - loco.facingYaw()),
                                                    glm::vec3(0, 1, 0)));
-    animate(loco, dt);
+    animate(loco, world);
     m_player->update(dt);
     pose(loco, world, id, dt);
 }
 
 // What plays: Locomotion's state picks it, AnimPlayer fades between them.
-void PlayerBody::animate(const kke::Locomotion& loco, float) {
+void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
     using State = kke::Locomotion::State;
     kke::AnimPlayer& p = *m_player;
-    auto play = [&p](kke::AnimState* s, float fade, bool restart = false) {
+    auto play = [&p](kke::AnimState* s, float fade, bool restart = false, float from = 0.0f) {
         if (!s) return;
         kke::AnimPlay how;
         how.fade = fade;
-        if (restart) how.startTime = 0.0f;
+        if (restart) how.startTime = from;
         p.play(*s, how);
     };
     kke::AnimState* cur = p.layer(0).current();
+    const State st = loco.state();
+    const bool entered = st != m_lastState;
+    const State was = m_lastState;
+    m_lastState = st;
+    if (entered && st == State::Hang) m_hangKind = wallUnderEdge(loco, world) ? 0 : 1;
+    if (entered && st == State::Leap) m_hopping = was == State::Hang;
+    if (entered && st == State::Air) m_dropping = was == State::Hang && !loco.jumped() && m_hang[m_hangKind].drop;
+    if (st == State::Ground || st == State::Climb) m_dropping = false;
+    const HangStates& hang = m_hang[m_hangKind];
     if (loco.jumped()) play(m_jump, 0.08f, true);
     const float progress = loco.traversalProgress();
-    switch (loco.state()) {
+    switch (st) {
     case State::Vault: {
         kke::AnimState* v = m_vault ? m_vault : m_vaultStandIn;
         if (cur != v) play(v, 0.08f);
@@ -225,7 +480,18 @@ void PlayerBody::animate(const kke::Locomotion& loco, float) {
         }
         break;
     case State::Hang:
-        if (m_climbStandIn) {
+        if (hang.idle) {
+            // The catch first (from a jump or a fall, not after a hop), then idle or shimmy.
+            if (entered && was == State::Air && hang.grab) play(hang.grab, 0.08f, true, m_grabFrom[m_hangKind]);
+            cur = p.layer(0).current();
+            const bool grabbing = cur && cur == hang.grab && !hang.grab->isFinished();
+            const float v = loco.shimmySpeed();
+            kke::AnimState* want = std::abs(v) > 0.05f ? (v > 0.0f ? hang.shimmyR : hang.shimmyL) : hang.idle;
+            if (!want) want = hang.idle;
+            // One cycle covers kShimmyStep: the hands keep up with the edge (within reason).
+            if (want != hang.idle) want->speed = std::clamp(std::abs(v) * want->length() / kShimmyStep, 0.5f, 2.0f);
+            if (!grabbing && cur != want) play(want, 0.15f);
+        } else if (m_climbStandIn) {
             if (cur != m_climbStandIn) play(m_climbStandIn, 0.12f);
             m_climbStandIn->setNormalizedTime(0.35f);
         }
@@ -236,8 +502,28 @@ void PlayerBody::animate(const kke::Locomotion& loco, float) {
         if (cur != w) play(w, 0.12f);
         break;
     }
-    case State::Air:
     case State::Leap:
+        if (m_hopping && hang.hopUp) {
+            // Ledge to ledge: the hop clip posed along Locomotion's arc.
+            const glm::vec3 d = loco.leapTo() - loco.leapFrom();
+            const glm::vec3 in = -loco.lastObstacle().normal;
+            const glm::vec3 right(-in.z, 0.0f, in.x);
+            const float side = glm::dot(d, right);
+            kke::AnimState* h = std::abs(side) > 0.3f ? (side > 0.0f ? hang.hopR : hang.hopL) : hang.hopUp;
+            if (!h) h = hang.hopUp;
+            if (cur != h) play(h, 0.08f);
+            h->setNormalizedTime(progress);
+            break;
+        }
+        [[fallthrough]];
+    case State::Air:
+        if (m_dropping) {
+            // Let go of a ledge: the drop clip, then the fall.
+            if (cur != hang.drop && loco.stateTime() < 0.05f) play(hang.drop, 0.1f, true);
+            else if (cur == hang.drop && hang.drop->isFinished()) play(m_fall, 0.2f);
+            else if (cur != hang.drop && cur != m_fall) play(m_fall, 0.2f);
+            break;
+        }
         if (cur == m_jump && m_jump && m_jump->isFinished()) play(m_fall, 0.15f);
         // Walked off an edge (not a jump): fall after a moment.
         else if (cur != m_jump && cur != m_fall && loco.stateTime() > 0.15f) play(m_fall, 0.2f);
@@ -275,7 +561,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
     const bool standInClimb = st == State::Climb && !realMantle && progress < 0.7f;
-    if (standInVault || standInClimb || st == State::Hang) {
+    const bool standInHang = st == State::Hang && !m_hang[m_hangKind].idle;
+    if (standInVault || standInClimb || standInHang) {
         const kke::Locomotion::Obstacle& o = loco.lastObstacle();
         const glm::vec3 in = -o.normal;
         const glm::vec3 side(in.z, 0.0f, -in.x);

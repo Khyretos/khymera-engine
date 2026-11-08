@@ -1038,3 +1038,22 @@ TEST(LocomotionAls, FallingCatchFromAJump) {
     EXPECT_EQ(loco.state(), Locomotion::State::Ground);
     EXPECT_NEAR(c.feet().y, 1.6f, 0.08f);
 }
+
+// ALS climb from a hang: the fromHang mantle, ending on top.
+TEST(LocomotionAls, ClimbUpFromAHangTakesTheHangMantle) {
+    HangCourse c;
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player, alsSettings());
+    jumpToHang(c, loco);
+    ASSERT_EQ(loco.state(), Locomotion::State::Hang);
+    Locomotion::Input up;
+    up.goUp = true;
+    c.run(loco, up, 0.05f);
+    ASSERT_EQ(loco.state(), Locomotion::State::Climb);
+    ASSERT_TRUE(loco.mantling());
+    EXPECT_EQ(loco.mantle().type(), kke::MantleType::FromHang);
+    for (int i = 0; i < 240 && loco.state() == Locomotion::State::Climb; ++i) c.run(loco, Locomotion::Input{}, kDt);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 3.0f, 0.06f);
+    EXPECT_LT(c.feet().z, -1.5f);
+}

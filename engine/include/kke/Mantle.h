@@ -27,8 +27,10 @@ struct ModelData;
 // of hand-drawn Unreal curve assets, and plain data (JSON) the editor can
 // load and save. Pure math, deterministic, no GPU: tests/test_mantle.cpp.
 
-enum class MantleType : uint8_t { Low, High, FallingCatch };
-const char* mantleTypeName(MantleType type); // "low", "high", "fallingCatch"
+// FromHang: climbing up from a ledge hang (ours; ALS has no hang).
+enum class MantleType : uint8_t { Low, High, FallingCatch, FromHang };
+constexpr int kMantleTypes = 4;
+const char* mantleTypeName(MantleType type); // "low", "high", "fallingCatch", "fromHang"
 
 // One key of a mantle's curve (ALS's PositionCorrectionCurve X, Y, Z,
 // plus our height channel). Times are seconds into the clip.
@@ -70,7 +72,7 @@ struct MantleAsset {
 };
 
 struct MantleSet {
-    MantleAsset low, high, fallingCatch;
+    MantleAsset low, high, fallingCatch, fromHang;
     float highFrom = 1.25f; // tops higher than this above the feet take the high mantle (ALS: 125 cm)
 
     const MantleAsset& get(MantleType type) const;
@@ -81,7 +83,7 @@ struct MantleSet {
     // {"highFrom": 1.25, "low": {"clip": "ClimbUp_1m", "back": 0.55, "down": 1,
     //   "lowHeight": .., "lowPlayRate": .., "lowStartPosition": .., "highHeight": ..,
     //   "highPlayRate": .., "highStartPosition": .., "blendIn": ..,
-    //   "keys": [[time, position, xy, z, height], ...]}, "high": {..}, "fallingCatch": {..}}
+    //   "keys": [[time, position, xy, z, height], ...]}, "high": {..}, "fallingCatch": {..}, "fromHang": {..}}
     // Missing fields keep their value; unknown fields are errors (a typo shows).
     bool fromJson(const std::string& json, std::string* error = nullptr);
     std::string toJson() const;
@@ -91,7 +93,8 @@ struct MantleSet {
 // The shared defaults (what a null set means).
 const MantleSet& defaultMantles();
 
-MantleType chooseMantle(const MantleSet& set, float height, bool inAir);
+// From a hang it is always FromHang.
+MantleType chooseMantle(const MantleSet& set, float height, bool inAir, bool fromHang = false);
 
 // The body's path through one mantle (ALS MantleStart + MantleUpdate).
 // Yaw in degrees, 0 = -Z (kke::Locomotion's convention).
@@ -135,8 +138,9 @@ private:
 };
 
 // A mantle asset from a clip: the pelvis path through `clip` gives the
-// curve (height and forward progress), `down` (how far the clip rises)
-// and `back` (how far it travels in). With makeInPlace the pelvis travel
+// curve (height and forward progress), `down` (how far the clip rises:
+// the feet's rise when the rig has feet, else the pelvis's) and `back`
+// (how far it travels in). With makeInPlace the pelvis travel
 // then comes out of the clip, since the body now carries it. Fails (and
 // changes nothing) for a clip that doesn't climb (rises under 0.3 m).
 struct MantleBake {
@@ -144,6 +148,7 @@ struct MantleBake {
     std::string why;
     MantleAsset asset;
     float rise = 0.0f, forward = 0.0f; // metres the pelvis travelled
+    float climb = 0.0f;                 // metres the feet end up higher (asset.down)
 };
 MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int pelvisBone, bool makeInPlace = true);
 

@@ -186,20 +186,45 @@ int AnimationSet::removeLift(const ModelData& model, int bone, const std::string
     return changed;
 }
 
-bool AnimationSet::removeTravel(const ModelData& model, int bone, int clip) {
+namespace {
+
+// Model-space matrix of `bone`'s parent in one frame (the chain posed).
+glm::mat4 parentMatrix(const ModelData& model, const Pose& f, int bone) {
+    std::vector<int> chain;
+    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
+    glm::mat4 m(1.0f);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        const BoneTRS& k = f[static_cast<size_t>(*it)];
+        m = m * glm::translate(glm::mat4(1.0f), k.t) * glm::mat4_cast(k.r) * glm::scale(glm::mat4(1.0f), k.s);
+    }
+    return m;
+}
+
+} // namespace
+
+bool AnimationSet::moveBone(const ModelData& model, int bone, int clip, const std::function<glm::vec3(const glm::vec3&, const glm::vec3&)>& to) {
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return false;
     if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return false;
     Clip& c = m_clips[clip];
     if (c.frames.empty() && !c.packed) return false;
-    glm::mat4 parent(1.0f);
-    std::vector<int> chain;
-    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
-    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[*it].localRest;
-    const glm::mat4 toLocal = glm::inverse(parent);
     unpack(c);
-    const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][bone].t, 1.0f));
-    for (Pose& f : c.frames) f[bone].t = glm::vec3(toLocal * glm::vec4(start, 1.0f));
+    // Parents posed per frame: a clip whose travel is on an animated root
+    // (a root-motion export) comes out right too.
+    const glm::vec3 start = glm::vec3(parentMatrix(model, c.frames[0], bone) * glm::vec4(c.frames[0][bone].t, 1.0f));
+    for (Pose& f : c.frames) {
+        const glm::mat4 parent = parentMatrix(model, f, bone);
+        const glm::vec3 at = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
+        f[bone].t = glm::vec3(glm::inverse(parent) * glm::vec4(to(at, start), 1.0f));
+    }
     return true;
+}
+
+bool AnimationSet::removeTravel(const ModelData& model, int bone, int clip) {
+    return moveBone(model, bone, clip, [](const glm::vec3&, const glm::vec3& start) { return start; });
+}
+
+bool AnimationSet::offsetBone(const ModelData& model, int bone, int clip, const glm::vec3& delta) {
+    return moveBone(model, bone, clip, [delta](const glm::vec3& at, const glm::vec3&) { return at + delta; });
 }
 
 std::vector<glm::vec3> AnimationSet::boneTrack(const ModelData& model, int bone, int clip, int samples) const {

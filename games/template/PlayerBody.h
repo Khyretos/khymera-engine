@@ -2,15 +2,13 @@
 
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
+#include "kke/Locomotion.h"
 #include "kke/Mantle.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
 #include <memory>
-
-namespace kke {
-class Locomotion;
-} // namespace kke
+#include <string>
 
 namespace starter {
 
@@ -26,6 +24,12 @@ namespace starter {
 // hands land on the edge. SafetyVault plays for vaults, the wall-run loops
 // on walls. Without UAL2 the jump clips stand in and the hands go on the
 // edge with IK (the look the engine had before).
+//
+// Hanging comes from Mixamo clips when you have them (free to use, not
+// FOSS, so never in the repository: assets/animations/mixamo/, the list
+// is in docs/LOCOMOTION_ALS.md): braced (feet on the wall) or free (no
+// wall under the edge) idle, shimmy, the catch, letting go, hops to the
+// next edge and the climb up. A missing side is the other one mirrored.
 //
 // Your own character: put its file in assets/ and load it here instead;
 // a humanoid with the usual bone names takes these clips as they are.
@@ -45,8 +49,11 @@ public:
                 float dt);
 
 private:
+    void loadHangClips(const std::string& animationsDir);
+    void alignHangClips();
     void bakeMantles();
-    void animate(const kke::Locomotion& loco, float dt);
+    void animate(const kke::Locomotion& loco, kke::RigidWorld& world);
+    bool wallUnderEdge(const kke::Locomotion& loco, kke::RigidWorld& world) const;
     void pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt);
     kke::AnimState* clip(const char* name, bool loop);
 
@@ -63,8 +70,19 @@ private:
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState *m_wallRunL = nullptr, *m_wallRunR = nullptr;
-    kke::AnimState* m_mantleState[3] = { nullptr, nullptr, nullptr }; // by kke::MantleType
-    bool m_realMantle[3] = { false, false, false };                   // baked from a clip
+    kke::AnimState* m_mantleState[kke::kMantleTypes] = {}; // by kke::MantleType
+    bool m_realMantle[kke::kMantleTypes] = {};              // baked from a clip
+    // Hanging (Mixamo), [0] braced, [1] free; null = not there.
+    struct HangStates {
+        kke::AnimState *idle = nullptr, *shimmyL = nullptr, *shimmyR = nullptr, *grab = nullptr, *drop = nullptr;
+        kke::AnimState *hopL = nullptr, *hopR = nullptr, *hopUp = nullptr;
+    } m_hang[2];
+    bool m_hangClips = false;   // any loaded
+    int m_hangKind = 0;         // the current hang: 0 braced, 1 free
+    kke::Locomotion::State m_lastState{};
+    bool m_dropping = false;    // let go of a ledge: the drop clip, then the fall
+    bool m_hopping = false;     // a Leap from a hang (a hop clip), not from the ground
+    float m_grabFrom[2] = {};   // seconds into each grab clip where the hands reach the edge
 };
 
 } // namespace starter

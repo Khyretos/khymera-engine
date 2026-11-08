@@ -50,3 +50,8 @@ imgui.ini
 
 # Coverage counters an instrumented binary writes where it runs (docs/COVERAGE.md).
 *.profraw
+
+# Mixamo clips (free to use, not FOSS): each developer downloads their own
+# copy into assets/animations/mixamo/ (docs/LOCOMOTION_ALS.md); never committed.
+assets/animations/mixamo/
+assets/animations/**/*.fbx

@@ -11,7 +11,7 @@ What ALS gives us, and where it lives:
 
 | ALS part | In kk-engine | Status |
 |---|---|---|
-| Mantle component: low, high and falling-catch mantles, a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `kke/Mantle.h`, `kke::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
+| Mantle component: low, high and falling-catch mantles (plus our climb up from a hang), a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `kke/Mantle.h`, `kke::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
 | Gait blending, stride and play rate, starts, stops, pivots, turn in place, foot locking, lean, roll on a hard landing | `kke::AnimPlayer` mixers + a locomotion animation layer | Phase 2 |
 | Overlay poses and body-part layering, aim and look offsets, rotation modes, ragdoll and get up | AnimPlayer layers with bone masks | Phase 3 |
 | Everything as one data file per project, Lua `loco.*` | `.loco.json` | Phase 4 (the editor's viewer comes after) |
@@ -104,12 +104,43 @@ the editor's animation viewer edits it.
 | High mantle, falling catch | `ClimbUp_2m` (1.30 s) | the same |
 | Vault | `SafetyVault` (0.73 s) | `Jump_Loop` posed by progress, hands by IK |
 | Wall run | `WallRun_L_Loop`, `WallRun_R_Loop` | `Sprint_Loop` |
-| Hang, shimmy | none in either pack yet | the take-off pose, hands by IK |
+| Hang, shimmy, hops, climb up | Mixamo clips (below) | the take-off pose, hands by IK |
 
-UAL2 is not in the repository: put `UAL2.fbx` next to `UAL1_Standard.fbx`
-in `assets/animations/`, or keep the *Universal Animation Library 2* pack
-in your asset folder ([ASSETS.md](ASSETS.md)). The starter game picks it
-up either way and logs which mantles it baked.
+UAL2 is not in the repository: put `UAL2.fbx` and `UAL2_RM.fbx` next to
+`UAL1_Standard.fbx` in `assets/animations/` (a folder under it is fine),
+or keep the *Universal Animation Library 2* pack in your asset folder
+([ASSETS.md](ASSETS.md)). The climbs and the vault come from
+`UAL2_RM.fbx`, the root-motion export: in `UAL2.fbx` (in place) their
+rise is taken out, so there is nothing to bake a curve from. The wall
+runs come from `UAL2.fbx`. The starter game logs which mantles it baked.
+
+### Hanging: Mixamo clips
+
+Neither UAL pack has a hang. Mixamo's are free to use but not open
+source, so they never go in the repository (`.gitignore` keeps
+`assets/animations/mixamo/` out). Download them yourself (FBX Binary,
+Without Skin, 30 fps, no keyframe reduction) into
+`assets/animations/mixamo/` or point `KKE_MIXAMO_DIR` at a folder. File
+names are matched by their letters and digits, so "Hanging Idle (1).fbx"
+and "Hanging_Idle_1.fbx" are the same. Each clip is retargeted onto the
+mannequin, renamed after its role (Mixamo calls every clip `mixamo.com`)
+and moved so the wrists sit on the edge where Locomotion holds it. A side
+that is missing is the other side mirrored.
+
+| Role | Braced (feet on the wall) | Free (no wall under the edge) |
+|---|---|---|
+| Idle | Hanging Idle (1) | Hanging Idle 2, or Hanging Idle |
+| Shimmy left / right | Braced Hang Shimmy / mirrored | Left Shimmy / Right Shimmy |
+| The catch | Jumping To Hanging, or Braced Hang | Jump To Hang |
+| Let go | Braced Hang Drop (1) | Freehang Drop |
+| Hop left / right / up | Braced Hang Hop Left / Right / Up | Free Hang Hop Left / Right |
+| Climb up (the `fromHang` mantle) | Braced Hang To Crouch | the same |
+
+Braced or free is decided when the hands catch: a ray from where braced
+feet would be finds the wall, or not. A kind with a clip missing plays
+the other kind's. The shimmy plays faster with the shimmy speed (one
+cycle per 0.6 m, between half and double speed); hops are posed by the
+leap's progress; the catch starts where its hands reach the edge.
 
 ## In the starter game
 
@@ -117,12 +148,17 @@ up either way and logs which mantles it baked.
 an `AnimPlayer` (a speed mixer for idle, walk, jog and sprint; the jump,
 fall and land clips; the mantle clip at the mantle's time), the mantles
 are baked from UAL2 at load, and `PlayerModule` turns on
-`TraversalStyle::Als` with them.
+`TraversalStyle::Als` with them. The level (`scripts/game.lua`) has two
+walls to hang from: the grey one braced, the one with the orange overhang
+free. Jump at the top to catch it, steer sideways to shimmy, jump to climb
+up, crouch (C, pad B) to let go.
 
 ## Tests
 
 `tests/test_mantle.cpp` (curves, the height mapping, the motion starts on
 the body and ends on the target, a moving target, JSON, baking a synthetic
-climb clip) and the `LocomotionAls.*` tests in `tests/test_locomotion.cpp`
-(low and high mantles, a falling catch, a mantle onto a moving platform,
-the classic style unchanged).
+climb clip, a hang climb measured by its feet) and the `LocomotionAls.*`
+tests in `tests/test_locomotion.cpp` (low and high mantles, a falling
+catch, a mantle onto a moving platform, the climb up from a hang, the
+classic style unchanged). `tests/test_animator.cpp` covers the clip edits
+the hang clips need (`offsetBone`, `removeTravel` on an animated root).

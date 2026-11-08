@@ -67,6 +67,10 @@ TEST(Mantle, ChoosesLowHighAndFallingCatch) {
     EXPECT_EQ(kke::chooseMantle(set, 0.9f, false), MantleType::Low);
     EXPECT_EQ(kke::chooseMantle(set, 1.8f, false), MantleType::High);
     EXPECT_EQ(kke::chooseMantle(set, 0.9f, true), MantleType::FallingCatch);
+    // From a hang it is always the hang climb, whatever the height.
+    EXPECT_EQ(kke::chooseMantle(set, 0.9f, false, true), MantleType::FromHang);
+    EXPECT_EQ(kke::chooseMantle(set, 2.05f, true, true), MantleType::FromHang);
+    EXPECT_STREQ(kke::mantleTypeName(MantleType::FromHang), "fromHang");
 }
 
 TEST(Mantle, MotionStartsWhereTheBodyIsAndEndsOnTheTarget) {
@@ -204,4 +208,47 @@ TEST(Mantle, BakeRefusesAClipThatDoesNotClimb) {
     const kke::MantleBake bake = kke::bakeMantle(set, model, 0, 1, true);
     EXPECT_FALSE(bake.ok);
     EXPECT_FALSE(bake.why.empty());
+}
+
+// A climb from a hang: the clip starts with the feet on the wall (well
+// above the floor), so the pelvis rises less than the climb is high. The
+// bake measures the climb by where the feet end, above a standing foot.
+TEST(Mantle, BakeMeasuresAHangClimbByTheFeet) {
+    kke::ModelData model = climbingModel();
+    auto bone = [&](const char* name, int parent, glm::vec3 at) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        model.bones.push_back(b);
+    };
+    bone("foot_l", 2, glm::vec3(0, -0.9f, 0)); // ankles 0.1 m above the floor at rest
+    bone("foot_r", 3, glm::vec3(0, -0.9f, 0));
+    for (auto& f : model.animations[0].frames) {
+        // Ends 2 m up (hips 1 + 2 = 3, feet at 2.1), starts with the hips 1.8 m up.
+        f.push_back(model.bones[4].localRest);
+        f.push_back(model.bones[5].localRest);
+    }
+    const int n = static_cast<int>(model.animations[0].frames.size());
+    for (int i = 0; i < n; ++i) {
+        const float t = static_cast<float>(i) / (n - 1);
+        model.animations[0].frames[static_cast<size_t>(i)][1] = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.8f + 1.2f * t, 0.5f * t));
+    }
+    kke::AnimationSet set(model);
+    const kke::MantleBake bake = kke::bakeMantle(set, model, 0, 1, false);
+    ASSERT_TRUE(bake.ok) << bake.why;
+    EXPECT_NEAR(bake.rise, 1.2f, 0.02f);
+    EXPECT_NEAR(bake.climb, 2.0f, 0.02f);
+    EXPECT_NEAR(bake.asset.down, 2.0f, 0.02f);
+}
+
+TEST(Mantle, JsonCarriesTheHangClimb) {
+    MantleSet a = MantleSet::defaults();
+    a.fromHang.clip = "My_Hang_Climb";
+    a.fromHang.down = 2.1f;
+    MantleSet b;
+    std::string err;
+    ASSERT_TRUE(b.fromJson(a.toJson(), &err)) << err;
+    EXPECT_EQ(b.fromHang.clip, "My_Hang_Climb");
+    EXPECT_NEAR(b.fromHang.down, 2.1f, 1e-5f);
 }

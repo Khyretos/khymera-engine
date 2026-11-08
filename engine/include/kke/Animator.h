@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -64,8 +65,16 @@ public:
     // doesn't lift the body twice. Returns how many clips it changed.
     int removeLift(const ModelData& model, int bone, const std::string& clipPart);
     // Every axis of `bone`'s travel since frame 0 comes out of one clip (a
-    // mantle the body now carries, kke/Mantle.h). Parents as in removeLift.
+    // mantle the body now carries, kke/Mantle.h). Parents are posed per
+    // frame, so travel on an animated root (root-motion exports) works.
     bool removeTravel(const ModelData& model, int bone, int clip);
+    // `bone` moved by `delta` (model space) in every frame of one clip:
+    // lines up clips exported with different root heights (a hang clip's
+    // hands where the game holds the edge).
+    bool offsetBone(const ModelData& model, int bone, int clip, const glm::vec3& delta);
+    // Each frame's model-space position of `bone` replaced by to(at, start),
+    // `start` being frame 0's. What the two above are made of.
+    bool moveBone(const ModelData& model, int bone, int clip, const std::function<glm::vec3(const glm::vec3&, const glm::vec3&)>& to);
     // Model-space position of `bone` through `clip` at `samples` evenly
     // spaced times (the first at 0, the last at the end), parents posed.
     std::vector<glm::vec3> boneTrack(const ModelData& model, int bone, int clip, int samples) const;
