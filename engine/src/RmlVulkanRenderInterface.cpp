@@ -375,6 +375,15 @@ void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenS
                                           const OverlayTarget& target) {
     m_currentCmd = cmd;
     m_screenSize = screenSizePixels;
+    // A frame with no size draws with a 0 x 0 viewport, which Vulkan
+    // forbids (VUID-VkViewport-width-01770) and drivers treat as they like.
+    // Said here too, so a software renderer without validation layers
+    // shows it: the caller (UiModule) draws only frames it laid out.
+    if ((screenSizePixels.x < 1.0f || screenSizePixels.y < 1.0f) && !m_saidNoSize) {
+        m_saidNoSize = true;
+        log::get("UI")->error("the UI was drawn into a {}x{} frame: it wasn't laid out for this frame", screenSizePixels.x,
+                              screenSizePixels.y);
+    }
     m_origin = origin;
     m_scissorEnabled = false;
     m_transform = glm::mat4(1.0f);

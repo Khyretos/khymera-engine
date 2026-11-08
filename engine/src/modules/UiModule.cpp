@@ -605,6 +605,7 @@ void UiModule::renderUi() {
     const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                                std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
     if (m_context->GetDimensions() != wanted) m_context->SetDimensions(wanted);
+    m_laidOut = m_frameSize.x >= 1.0f && m_frameSize.y >= 1.0f;
     // Per-screen classes on every document's body (ui.profile() in
     // docs/SCRIPTING.md): one menu's RCSS can lay itself out per kind of screen
     // and per orientation instead of phone and PC layouts fighting.
@@ -791,7 +792,9 @@ void UiModule::reloadStyleSheets() {
 }
 
 void UiModule::renderOverlay(const RenderContext& ctx) {
-    if (!m_context) return;
+    // Only what renderUi() laid out this frame: hidden, it didn't run.
+    if (!m_context || !m_laidOut) return;
+    m_laidOut = false;
 
     if (m_glRenderInterface) {
         // The GL tier: the context's size at the safe area's corner, in GL's

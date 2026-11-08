@@ -225,6 +225,11 @@ private:
     // m_origin is its top-left in frame pixels, m_frameSize the whole frame.
     Rml::Vector2f m_origin{0.0f, 0.0f};
     Rml::Vector2f m_frameSize{0.0f, 0.0f};
+    // renderUi() laid the context out this frame (its size, Context::Update).
+    // renderOverlay() draws only then: a hidden UI module (KKE_HIDE_UI, the
+    // editor's "hide panels") skips renderUi(), and drawing it anyway used a
+    // frame size never set, a 0 x 0 viewport (VUID-VkViewport-width-01770).
+    bool m_laidOut = false;
 
     Rml::Element* m_draggingSlider = nullptr;
 
