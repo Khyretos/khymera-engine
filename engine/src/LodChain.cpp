@@ -102,4 +102,27 @@ int selectLodExact(const LodLimits& l, const glm::vec3& centre, float radius, co
     return lod;
 }
 
+uint32_t lodLevelsPossible(const LodLimits& l, const glm::vec3& lo, const glm::vec3& hi, float rMin, float rMax, const glm::vec3& eye,
+                           int levels) {
+    const int top = std::clamp(std::min(levels, l.levels), 0, LodLimits::kMax);
+    const uint32_t all = (2u << top) - 1u;
+    // The nearest and furthest a centre in the box can be from the eye (squared).
+    const glm::vec3 nearest = glm::clamp(eye, lo, hi);
+    const glm::vec3 far = glm::max(glm::abs(lo - eye), glm::abs(hi - eye));
+    const float d2Min = glm::dot(nearest - eye, nearest - eye), d2Max = glm::dot(far, far);
+    // A copy the eye is inside of (or no field of view) takes the fixed sizes: any level, to be safe.
+    if (l.flat || d2Min <= rMax * rMax * 1.01f) return all;
+    // At rest selectLodExact's level L has (L == top or a >= coarser[L] d2) and (L == 0 or a <= finer[L-1] d2),
+    // a = (r bias)^2: its loops stop nowhere else. A 1% margin each way covers the rounding.
+    const float aMax = rMax * l.bias * rMax * l.bias * 1.01f, aMin = rMin * l.bias * rMin * l.bias * 0.99f;
+    const float nearD2 = d2Min * 0.99f, farD2 = d2Max * 1.01f;
+    uint32_t mask = 0;
+    for (int i = 0; i <= top; ++i) {
+        const bool coarseEnough = i == top || aMax >= l.coarser[static_cast<size_t>(i)] * nearD2;
+        const bool fineEnough = i == 0 || aMin <= l.finer[static_cast<size_t>(i) - 1] * farD2;
+        if (coarseEnough && fineEnough) mask |= 1u << i;
+    }
+    return mask;
+}
+
 } // namespace kke

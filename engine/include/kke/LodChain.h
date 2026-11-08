@@ -85,4 +85,10 @@ LodLimits lodLimits(const std::vector<float>& switchBelow, float tanHalfFov, flo
 // but exact (see above); `levels` caps it (a model's own count). gpu_cull.comp is the same steps.
 int selectLodExact(const LodLimits& limits, const glm::vec3& centre, float radius, const glm::vec3& eye, int current, int levels);
 
+// Which levels selectLodExact can pick, whatever their last level, for copies whose centres lie in the box
+// lo..hi with radii rMin..rMax: bit i = level i (0..min(levels, limits.levels)). A level outside the mask is
+// one no copy of them can be at, so its draw can be left out. Errs towards more levels, never fewer.
+uint32_t lodLevelsPossible(const LodLimits& limits, const glm::vec3& lo, const glm::vec3& hi, float rMin, float rMax,
+                           const glm::vec3& eye, int levels);
+
 } // namespace kke

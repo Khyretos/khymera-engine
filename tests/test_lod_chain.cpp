@@ -9,6 +9,10 @@
 
 using kke::LodSettings;
 using kke::ModelMesh;
+using kke::LodLimits;
+using kke::lodLimits;
+using kke::lodLevelsPossible;
+using kke::selectLodExact;
 
 namespace {
 
@@ -209,4 +213,43 @@ TEST(LodChain, AFadeRunsForItsTimeAndAZeroTimeFadeIsDoneAtOnce) {
     EXPECT_NEAR(frames, 15, 1); // 0.25 s at 60 frames a second
     EXPECT_FLOAT_EQ(kke::advanceLodFade(0.0f, 0.016f, 0.0f), 1.0f);
     EXPECT_FLOAT_EQ(kke::advanceLodFade(0.5f, -1.0f, 0.25f), 0.5f); // time does not run backwards
+}
+
+// lodLevelsPossible never leaves out a level selectLodExact picks for a copy in the box, from any last level:
+// GPU culling skips the draws of the levels outside it.
+TEST(LodChain, PossibleLevelsHoldEveryPickedLevel) {
+    const std::vector<float> switches{ 0.5f, 0.25f, 0.12f, 0.05f };
+    std::mt19937 rng(7);
+    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+    int narrowed = 0;
+    for (int trial = 0; trial < 400; ++trial) {
+        const float tanHalf = 0.3f + unit(rng);
+        const LodLimits limits = lodLimits(switches, tanHalf, 0.5f + 2.0f * unit(rng));
+        const glm::vec3 eye(unit(rng) * 50.0f, 2.0f + unit(rng) * 30.0f, unit(rng) * 50.0f);
+        const glm::vec3 lo(unit(rng) * 400.0f - 200.0f, 0.0f, unit(rng) * 400.0f - 200.0f);
+        const glm::vec3 hi = lo + glm::vec3(unit(rng) * 60.0f, unit(rng) * 10.0f, unit(rng) * 60.0f);
+        const float rMin = 0.2f + unit(rng) * 3.0f, rMax = rMin + unit(rng) * 4.0f;
+        const int top = 1 + static_cast<int>(unit(rng) * 4.0f) % 4;
+        const uint32_t mask = lodLevelsPossible(limits, lo, hi, rMin, rMax, eye, top);
+        if (mask != (2u << top) - 1u) ++narrowed;
+        for (int copy = 0; copy < 60; ++copy) {
+            const glm::vec3 centre = lo + (hi - lo) * glm::vec3(unit(rng), unit(rng), unit(rng));
+            const float r = rMin + (rMax - rMin) * unit(rng);
+            for (int last = 0; last <= top; ++last) {
+                const int level = selectLodExact(limits, centre, r, eye, last, top);
+                EXPECT_TRUE((mask >> level) & 1u) << "trial " << trial << " level " << level << " mask " << mask;
+            }
+        }
+    }
+    EXPECT_GT(narrowed, 200); // and it does narrow: most boxes rule some levels out
+}
+
+TEST(LodChain, PossibleLevelsOfANearAndAFarCopy) {
+    const LodLimits limits = lodLimits({ 0.5f, 0.25f, 0.12f }, 0.577f);
+    const glm::vec3 eye(0.0f);
+    // One copy, 1 m across, 2 m away: only the full level; 500 m away: only the last.
+    EXPECT_EQ(lodLevelsPossible(limits, glm::vec3(0, 0, 2), glm::vec3(0, 0, 2), 1.0f, 1.0f, eye, 3), 1u);
+    EXPECT_EQ(lodLevelsPossible(limits, glm::vec3(0, 0, 500), glm::vec3(0, 0, 500), 1.0f, 1.0f, eye, 3), 8u);
+    // The eye inside a copy: every level (the fixed sizes).
+    EXPECT_EQ(lodLevelsPossible(limits, glm::vec3(0, 0, 0.5f), glm::vec3(0, 0, 0.5f), 1.0f, 1.0f, eye, 3), 15u);
 }

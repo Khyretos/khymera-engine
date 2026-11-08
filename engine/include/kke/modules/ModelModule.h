@@ -515,11 +515,27 @@ private:
     // draws, made again when a group changes size or a model gets levels.
     void syncGpuSlot(Instance& inst);
     void rebuildGpuLayout();
+    void gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye, bool lodOn);
     void recordGpuCulling(VkCommandBuffer cmd);
     // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
     // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
     bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj);
-    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; };
+    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; uint32_t group; };
+    // Per draw group, made each frame GPU culling is on (recordGpuCulling): the box round its GPU-drawn copies
+    // and the levels they can be at. A pass records only the draws of groups whose box it sees, at those levels;
+    // the rest would be empty indirect draws (thousands, with the plane's world of every pack and the island).
+    struct GpuGroupCull {
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };             // its copies' boxes
+        glm::vec3 centreLo{ 0.0f }, centreHi{ 0.0f }; // and their centres (levels are picked from those)
+        float rMin = 0.0f, rMax = 0.0f;
+        bool any = false;     // a copy of it is drawn on the GPU
+        uint32_t levels = 0;  // bit i: level i can be drawn this frame
+    };
+    std::vector<GpuGroupCull> m_gpuGroupCull;
+    std::vector<std::array<glm::vec4, 6>> m_gpuPlanes; // each pass's frustum, as the culler got them
+    uint32_t m_gpuDrawsRecorded = 0, m_gpuDrawsSkipped = 0; // last frame, every pass
+    bool m_gpuDrawSkip = true; // KKE_GPU_DRAW_SKIP=0 turns it off
+    uint32_t m_gpuLogTick = 0;
     std::unique_ptr<GpuCuller> m_gpuCuller;
     GpuCullSlots m_gpuSlots;
     std::vector<GpuDrawRef> m_gpuDraws; // the culler's draws, in its order

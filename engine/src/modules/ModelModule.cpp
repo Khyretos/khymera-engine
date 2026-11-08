@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <limits>
 #include <unordered_set>
 #include <atomic>
 #include <cmath>
@@ -307,6 +308,8 @@ void ModelModule::init(Application& app) {
     // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
     // kGpuCullingFrom rigid copies.
     if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
+    // KKE_GPU_DRAW_SKIP=0: record every GPU-culled draw, even of groups a pass cannot see (to compare).
+    if (const char* v = dev::env("KKE_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
     if (!gl && m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
 
     // A bone is drawn as a box from its parent's origin to its own:
@@ -1660,7 +1663,7 @@ void ModelModule::rebuildGpuLayout() {
                 d.groupLevel = g * m_gpuLevels + l;
                 d.indexCount = level ? level->count : gm.mesh->indexCount();
                 layout.draws.push_back(d);
-                m_gpuDraws.push_back({ static_cast<ModelId>(group.key.model), part, static_cast<int>(l), texture, group.key.overlay });
+                m_gpuDraws.push_back({ static_cast<ModelId>(group.key.model), part, static_cast<int>(l), texture, group.key.overlay, g });
             }
         }
     }
@@ -1709,7 +1712,59 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     lod.fadePass = m_gpuFadePass;
     lod.fadeStep = m_gpuFadeStep;
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
+    if constexpr (dev::kEnabled) {
+        // Every ten seconds or so, in development builds: how many indirect draws the passes recorded.
+        if (++m_gpuLogTick % 600 == 1 && m_gpuDrawsRecorded + m_gpuDrawsSkipped > 0)
+            log::get(name())->info("GPU culling: {} draws recorded last frame, {} skipped (outside the pass or at no copy's level)",
+                                   m_gpuDrawsRecorded, m_gpuDrawsSkipped);
+    }
+    gatherGpuGroups(lod.limits, lod.eye, lod.on);
     m_gpuCuller->record(cmd, m_app->frameSlot(), m_gpuSlots, planes, lod);
+    m_gpuPlanes = std::move(planes);
+}
+
+void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye, bool lodOn) {
+    m_gpuDrawsRecorded = m_gpuDrawsSkipped = 0;
+    const auto& groups = m_drawGroups.groups();
+    // The boxes change only when a copy does (its slot is dirty) or the groups do: most frames only the levels.
+    if (!m_gpuSlots.dirty().empty() || m_gpuGroupCull.size() != groups.size()) {
+        m_gpuGroupCull.assign(groups.size(), GpuGroupCull{});
+        constexpr float kBig = std::numeric_limits<float>::max();
+        for (size_t g = 0; g < groups.size(); ++g) {
+            const auto& group = groups[g];
+            GpuGroupCull& c = m_gpuGroupCull[g];
+            c.lo = c.centreLo = glm::vec3(kBig);
+            c.hi = c.centreHi = glm::vec3(-kBig);
+            c.rMin = kBig;
+            for (size_t gi = 0; gi < group.members.size(); ++gi) {
+                if (!(group.flags[gi] & kDrawGpu)) continue;
+                const int32_t at = group.members[gi]->gpuSlot;
+                if (at < 0) continue;
+                const GpuCullSlot& slot = m_gpuSlots.at(static_cast<uint32_t>(at));
+                if (!(slot.info.y & kGpuCullDrawn)) continue;
+                // The slot's own floats: the box the shader tests, the sphere it picks the level from.
+                const glm::vec3 centre(slot.sphere);
+                c.lo = glm::min(c.lo, glm::vec3(slot.lo));
+                c.hi = glm::max(c.hi, glm::vec3(slot.hi));
+                c.centreLo = glm::min(c.centreLo, centre);
+                c.centreHi = glm::max(c.centreHi, centre);
+                c.rMin = std::min(c.rMin, slot.sphere.w);
+                c.rMax = std::max(c.rMax, slot.sphere.w);
+                c.any = true;
+            }
+        }
+    }
+    const int top = std::max(static_cast<int>(m_gpuLevels) - 1, 0);
+    const uint32_t all = (2u << top) - 1u;
+    for (size_t g = 0; g < groups.size(); ++g) {
+        GpuGroupCull& c = m_gpuGroupCull[g];
+        if (!c.any) {
+            c.levels = 0; // nothing of it is drawn on the GPU
+            continue;
+        }
+        const LoadedModel& lm = *m_models.at(groups[g].key.model);
+        c.levels = !lodOn || !lm.anyLod || top == 0 ? all : lodLevelsPossible(limits, c.centreLo, c.centreHi, c.rMin, c.rMax, eye, top);
+    }
 }
 
 bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj) {
@@ -1725,8 +1780,29 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
         list.pushConstants(pipe, rhi::kVertex, 0, sizeof(pc), &pc);
         caster.emplace(ShadowBinder{ list, pipe, m_cutoutInstancedShadowPipeline.get(), pc, &pipe });
     }
+    // The groups this pass can see (their box in its frustum) and, but in the cross-fade pass (it draws the level
+    // each fading copy leaves), the levels their copies can be at: the other draws would draw nothing.
+    Frustum frustum;
+    const bool cull = m_gpuDrawSkip && pass < m_gpuPlanes.size() && m_gpuGroupCull.size() == m_drawGroups.groups().size();
+    if (cull)
+        for (int p = 0; p < 6; ++p) frustum.planes[p] = m_gpuPlanes[pass][static_cast<size_t>(p)];
+    const bool allLevels = pass == m_gpuFadePass;
+    uint32_t seenGroup = ~0u;
+    bool groupSeen = true;
     for (uint32_t i = 0; i < m_gpuDraws.size(); ++i) {
         const GpuDrawRef& d = m_gpuDraws[i];
+        if (cull) {
+            const GpuGroupCull& c = m_gpuGroupCull[d.group];
+            if (d.group != seenGroup) {
+                seenGroup = d.group;
+                groupSeen = c.levels != 0 && frustum.intersectsAabb(c.lo, c.hi);
+            }
+            if (!groupSeen || (!allLevels && !((c.levels >> static_cast<uint32_t>(d.lod)) & 1u))) {
+                ++m_gpuDrawsSkipped;
+                continue;
+            }
+        }
+        ++m_gpuDrawsRecorded;
         const LoadedModel& lm = *m_models.at(d.model);
         const GpuMesh& gm = lm.meshes[d.part];
         if (caster) {
