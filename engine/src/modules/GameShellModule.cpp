@@ -153,6 +153,18 @@ const char* kShellRml = R"(
         #detail .pline { font-size: 14dp; color: #d6dcef; margin: 3dp 0; padding: 2dp 4dp; border-radius: 4dp; }
         #detail .pline img { font-size: 13dp; }
         #detail .pline.hl { color: #ffffff; background-color: #3a4a86cc; }
+        #detail .kbd { margin: 6dp 0 14dp 0; white-space: nowrap; }
+        #detail .krow { height: 26dp; line-height: 23dp; }
+        #detail .key { display: inline-block; vertical-align: top; height: 23dp; line-height: 23dp; margin-right: 3dp; font-size: 9dp; color: #6b7390; text-align: center;
+                       border-radius: 3dp; background-color: #1b2440; border: 1dp #3a4670; }
+        #detail .key.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
+        #detail .key.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
+        #detail .gap { display: inline-block; vertical-align: top; height: 23dp; }
+        #detail .mouse { display: inline-block; position: relative; width: 62dp; height: 96dp; margin-left: 18dp; vertical-align: top;
+                         border-radius: 30dp; background-color: #1b2440; border: 1dp #3a4670; }
+        #detail .mb { position: absolute; font-size: 9dp; color: #6b7390; text-align: center; border-radius: 3dp; border: 1dp #3a4670; background-color: #1b2440; }
+        #detail .mb.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
+        #detail .mb.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
         #detail .phone { position: relative; width: 480dp; height: 216dp; margin: 6dp 0 14dp 0; border: 6dp #05070e; border-radius: 22dp;
                          decorator: linear-gradient(180deg, #4d6a8a, #2f4a38); }
         #detail .lookarea { position: absolute; left: 55%; top: 40%; font-size: 12dp; color: #ffffffaa; }
@@ -675,7 +687,8 @@ void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, 
     const bool display = info.display;
     const bool game = findGameSetting(key) != nullptr;
     // Controller rows: the full-screen pane shows what each button does.
-    if (key.rfind("controls.", 0) == 0 && key != "controls.mouseSensitivity") r.detail = Row::Detail::Controller;
+    if (key.rfind("controls.", 0) == 0) r.detail = key == "controls.mouseSensitivity" ? Row::Detail::Keyboard : Row::Detail::Controller;
+    if (key == "controls.invertY" || key == "controls.invertX") r.detail = Row::Detail::Both;
     auto changed = [this, key, display] { settingChanged(key, display); };
     switch (info.kind) {
     case SettingInfo::Kind::Toggle:
@@ -1314,7 +1327,7 @@ void GameShellModule::buildPage() {
         if (m_settingsTab == SettingsTab::Controls) {
             button("Change buttons", [push] { push(Page::Controls); });
             m_rows.back().hint = "Which key or button does what, for the keyboard and mouse or a controller.";
-            m_rows.back().detail = Row::Detail::Controller;
+            m_rows.back().detail = Row::Detail::Both;
             addTouchRows();
             heading("");
         }

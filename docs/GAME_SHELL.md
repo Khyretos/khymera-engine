@@ -70,7 +70,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
   phone) Settings and Controls fill the screen: tabs on top, rows on the
   left and a pane on the right that explains the focused row, lists every
   choice (click one), shows a slider's range, maps what each controller
-  button does (controller rows, Change buttons, every binding) or previews
+  button does (controller rows, Change buttons, every binding in the controller column), maps the keyboard and mouse the same way (mouse look speed, the inverts, every binding in the keyboard column) or previews
   the touch controls on a phone (touch rows). The Controls page shows
   keyboard and controller side by side; Left / Right or a click picks the
   box Enter rebinds. Phones, upright and narrow windows keep the side panel

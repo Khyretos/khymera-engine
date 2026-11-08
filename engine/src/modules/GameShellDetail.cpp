@@ -14,8 +14,11 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_scancode.h>
 
 #include <algorithm>
+#include <map>
+#include <set>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -139,7 +142,11 @@ std::string GameShellModule::detailRml() const {
         default:
             break;
         }
-    if (r.detail == Row::Detail::Controller || r.kind == Row::Kind::Binding) out += controllerMapRml(r.action);
+    if (r.kind == Row::Kind::Binding) // the column the player picked: keyboard and mouse, or the controller
+        out += m_controlsDevice == 0 ? keyboardMapRml(r.action) : controllerMapRml(r.action);
+    else if (r.detail == Row::Detail::Keyboard) out += keyboardMapRml(r.action);
+    else if (r.detail == Row::Detail::Controller) out += controllerMapRml(r.action);
+    else if (r.detail == Row::Detail::Both) out += keyboardMapRml(r.action) + controllerMapRml(r.action);
     else if (r.detail == Row::Detail::Touch) out += touchPreviewRml();
     return out;
 }
@@ -192,6 +199,129 @@ std::string GameShellModule::controllerMapRml(const std::string& action) const {
             for (const std::string& d : does[k]) what += (what.empty() ? "" : ", ") + d;
             out += std::string("<div class=\"pline") + (lit[k] ? " hl" : "") + "\">" + glyph(spots[k]) + " " + esc(what) + "</div>";
         }
+        out += "</div>";
+    }
+    return out;
+}
+
+std::string GameShellModule::keyboardMapRml(const std::string& action) const {
+    if (!m_input) return {};
+    const InputMap& map = m_input->map(0);
+    // What each key and mouse input does: scancode keys, mouse buttons 1..5 (codes 1..5), the
+    // wheel (100) and moving the mouse (101).
+    std::map<int, std::vector<std::string>> keyDoes, mouseDoes;
+    std::set<int> keyLit, mouseLit;
+    for (const Binding& b : map.bindings()) {
+        if (menuAction(b.action)) continue;
+        const ActionDef* a = map.action(b.action);
+        const std::string label = a && !a->label.empty() ? a->label : b.action;
+        for (const InputSource* src : { &b.source, &b.sourceY }) {
+            std::map<int, std::vector<std::string>>* to = nullptr;
+            int code = src->code;
+            if (src->kind == SourceKind::Key) to = &keyDoes;
+            else if (src->kind == SourceKind::MouseButton) to = &mouseDoes;
+            else if (src->kind == SourceKind::MouseWheel) to = &mouseDoes, code = 100;
+            else if (src->kind == SourceKind::MouseMotion) to = &mouseDoes, code = 101;
+            if (!to) continue;
+            std::vector<std::string>& list = (*to)[code];
+            if (std::find(list.begin(), list.end(), label) == list.end()) list.push_back(label);
+            if (!action.empty() && b.action == action) (to == &keyDoes ? keyLit : mouseLit).insert(code);
+        }
+    }
+    // A plain ANSI keyboard, row by row: scancode, its cap, its width in key units (0 = a gap).
+    struct Cap {
+        int code;
+        const char* text;
+        float units;
+    };
+    static const std::vector<std::vector<Cap>> rows = {
+        { { SDL_SCANCODE_ESCAPE, "Esc", 1 }, { 0, "", 0.4f }, { SDL_SCANCODE_1, "1", 1 }, { SDL_SCANCODE_2, "2", 1 }, { SDL_SCANCODE_3, "3", 1 },
+          { SDL_SCANCODE_4, "4", 1 }, { SDL_SCANCODE_5, "5", 1 }, { SDL_SCANCODE_6, "6", 1 }, { SDL_SCANCODE_7, "7", 1 }, { SDL_SCANCODE_8, "8", 1 },
+          { SDL_SCANCODE_9, "9", 1 }, { SDL_SCANCODE_0, "0", 1 }, { SDL_SCANCODE_MINUS, "-", 1 }, { SDL_SCANCODE_EQUALS, "=", 1 },
+          { SDL_SCANCODE_BACKSPACE, "Bksp", 1.6f } },
+        { { SDL_SCANCODE_TAB, "Tab", 1.5f }, { SDL_SCANCODE_Q, "Q", 1 }, { SDL_SCANCODE_W, "W", 1 }, { SDL_SCANCODE_E, "E", 1 }, { SDL_SCANCODE_R, "R", 1 },
+          { SDL_SCANCODE_T, "T", 1 }, { SDL_SCANCODE_Y, "Y", 1 }, { SDL_SCANCODE_U, "U", 1 }, { SDL_SCANCODE_I, "I", 1 }, { SDL_SCANCODE_O, "O", 1 },
+          { SDL_SCANCODE_P, "P", 1 }, { SDL_SCANCODE_LEFTBRACKET, "[", 1 }, { SDL_SCANCODE_RIGHTBRACKET, "]", 1 }, { SDL_SCANCODE_BACKSLASH, "\\", 1.5f } },
+        { { SDL_SCANCODE_CAPSLOCK, "Caps", 1.8f }, { SDL_SCANCODE_A, "A", 1 }, { SDL_SCANCODE_S, "S", 1 }, { SDL_SCANCODE_D, "D", 1 }, { SDL_SCANCODE_F, "F", 1 },
+          { SDL_SCANCODE_G, "G", 1 }, { SDL_SCANCODE_H, "H", 1 }, { SDL_SCANCODE_J, "J", 1 }, { SDL_SCANCODE_K, "K", 1 }, { SDL_SCANCODE_L, "L", 1 },
+          { SDL_SCANCODE_SEMICOLON, ";", 1 }, { SDL_SCANCODE_APOSTROPHE, "'", 1 }, { SDL_SCANCODE_RETURN, "Enter", 2.2f } },
+        { { SDL_SCANCODE_LSHIFT, "Shift", 2.3f }, { SDL_SCANCODE_Z, "Z", 1 }, { SDL_SCANCODE_X, "X", 1 }, { SDL_SCANCODE_C, "C", 1 }, { SDL_SCANCODE_V, "V", 1 },
+          { SDL_SCANCODE_B, "B", 1 }, { SDL_SCANCODE_N, "N", 1 }, { SDL_SCANCODE_M, "M", 1 }, { SDL_SCANCODE_COMMA, ",", 1 }, { SDL_SCANCODE_PERIOD, ".", 1 },
+          { SDL_SCANCODE_SLASH, "/", 1 }, { SDL_SCANCODE_RSHIFT, "Shift", 1.7f }, { 0, "", 0.6f }, { SDL_SCANCODE_UP, "Up", 1 } },
+        { { SDL_SCANCODE_LCTRL, "Ctrl", 1.5f }, { SDL_SCANCODE_LALT, "Alt", 1.3f }, { SDL_SCANCODE_SPACE, "Space", 6.2f }, { SDL_SCANCODE_RALT, "Alt", 1.3f },
+          { SDL_SCANCODE_RCTRL, "Ctrl", 1.5f }, { 0, "", 0.3f }, { SDL_SCANCODE_LEFT, "Left", 1 }, { SDL_SCANCODE_DOWN, "Down", 1 }, { SDL_SCANCODE_RIGHT, "Right", 1 } },
+    };
+    constexpr float kUnit = 23.0f; // dp per key, 3dp apart
+    auto cls = [](bool used, bool lit) { return std::string(lit ? " hl" : used ? " used" : ""); };
+    std::string out = "<div class=\"padhead\">" + esc(Localization::get().tr("What the keys and the mouse do")) + "</div><div class=\"kbd\"><div style=\"display: inline-block;\">";
+    for (const std::vector<Cap>& row : rows) {
+        out += "<div class=\"krow\">";
+        for (const Cap& c : row) {
+            const std::string w = dpText(c.units * kUnit + (c.units - 1.0f) * 3.0f);
+            if (c.code == 0) {
+                out += "<span class=\"gap\" style=\"width: " + w + ";\"></span>";
+                continue;
+            }
+            out += "<span class=\"key" + cls(keyDoes.count(c.code) > 0, keyLit.count(c.code) > 0) + "\" style=\"width: " + w + ";\">" + esc(c.text) + "</span>";
+        }
+        out += "</div>";
+    }
+    out += "</div>";
+    // The mouse: left and right buttons, the wheel between them, the side buttons on its left.
+    struct MouseSpot {
+        int code;
+        const char* text;
+        float x, y, w, h; // dp inside the 62 x 96dp body
+    };
+    static const std::vector<MouseSpot> mouse = {
+        { 1, "L", 3, 3, 26, 34 }, { 3, "R", 33, 3, 26, 34 }, { 100, "", 27, 10, 8, 18 }, { 2, "", 27, 10, 8, 18 },
+        { 4, "4", -10, 44, 12, 14 }, { 5, "5", -10, 62, 12, 14 }, { 101, "Move", 11, 70, 40, 16 },
+    };
+    out += "<div class=\"mouse\">";
+    for (const MouseSpot& m : mouse) {
+        if (m.code == 2 && mouseDoes.count(100)) continue; // the wheel and its click share a place
+        char style[160];
+        std::snprintf(style, sizeof(style), "left: %.0fdp; top: %.0fdp; width: %.0fdp; height: %.0fdp; line-height: %.0fdp;", static_cast<double>(m.x),
+                      static_cast<double>(m.y), static_cast<double>(m.w), static_cast<double>(m.h), static_cast<double>(m.h));
+        out += "<div class=\"mb" + cls(mouseDoes.count(m.code) > 0, mouseLit.count(m.code) > 0) + "\" style=\"" + style + "\">" + esc(m.text) + "</div>";
+    }
+    out += "</div></div>";
+    // The list: each used key, then the mouse, and what it does.
+    const ButtonPrompts& prompts = m_input->prompts();
+    // Keys that do the same share a line (W A S D: Move).
+    struct Line {
+        std::string what;
+        std::vector<ButtonPrompts::Glyph> glyphs;
+        bool lit = false;
+    };
+    std::vector<Line> grouped;
+    auto line = [&](const InputSource& src, const std::vector<std::string>& does, bool lit) {
+        std::string what;
+        for (const std::string& d : does) what += (what.empty() ? "" : ", ") + d;
+        auto it = std::find_if(grouped.begin(), grouped.end(), [&](const Line& l) { return l.what == what; });
+        if (it == grouped.end()) it = grouped.insert(grouped.end(), Line{ what, {}, false });
+        it->glyphs.push_back(prompts.glyph(PromptStyle::Keyboard, src));
+        it->lit = it->lit || lit;
+    };
+    for (const auto& [code, does] : keyDoes) {
+        InputSource src;
+        src.kind = SourceKind::Key;
+        src.code = code;
+        line(src, does, keyLit.count(code) > 0);
+    }
+    for (const auto& [code, does] : mouseDoes) {
+        InputSource src;
+        src.kind = code == 100 ? SourceKind::MouseWheel : code == 101 ? SourceKind::MouseMotion : SourceKind::MouseButton;
+        src.code = code >= 100 ? 0 : code;
+        line(src, does, mouseLit.count(code) > 0);
+    }
+    std::vector<std::string> lines;
+    for (const Line& l : grouped)
+        lines.push_back(std::string("<div class=\"pline") + (l.lit ? " hl" : "") + "\">" + prompts.rml(l.glyphs) + " " + esc(l.what) + "</div>");
+    const size_t half = (lines.size() + 1) / 2;
+    for (int col = 0; col < 2; ++col) {
+        out += "<div class=\"pcol\">";
+        for (size_t k = col == 0 ? 0 : half; k < (col == 0 ? half : lines.size()); ++k) out += lines[k];
         out += "</div>";
     }
     return out;

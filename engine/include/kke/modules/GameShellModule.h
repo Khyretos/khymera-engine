@@ -263,8 +263,8 @@ private:
         std::string locked;
         std::string action; // Binding rows
         // What the full-screen layout's right pane shows besides the row's words: a map of the
-        // controller's buttons, or the on-screen touch controls.
-        enum class Detail : uint8_t { None, Controller, Touch } detail = Detail::None;
+        // controller's buttons, of the keyboard and mouse, both, or the on-screen touch controls.
+        enum class Detail : uint8_t { None, Controller, Keyboard, Both, Touch } detail = Detail::None;
         Rml::Element* el = nullptr;
         Rml::Element* value = nullptr;
         Rml::Element* value2 = nullptr; // a Binding row's keyboard cell in the full-screen layout
@@ -320,6 +320,7 @@ private:
     // The full-screen layout's right pane (GameShellDetail.cpp).
     std::string detailRml() const;
     std::string controllerMapRml(const std::string& action) const;
+    std::string keyboardMapRml(const std::string& action) const;
     std::string touchPreviewRml() const;
     void addTouchRows();
     std::string prompts(const std::string& text) const;
