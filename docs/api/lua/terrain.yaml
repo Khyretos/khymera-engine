@@ -635,6 +635,15 @@ functions:
     doc: Tufts
   errors: *id003
   example: terrain.grass{layer = "grass", radius = 40, density = 400, height = 0.4}
+- name: graze
+  tip: An animal eats the grass round a spot; returns how many tufts it ate.
+  doc: Shortens the grass tufts within radius of x, z by bite; the grass grows back by itself.
+  params:
+  - {name: x, type: number, doc: "World x (or give a Vec as the first argument)"}
+  - {name: z, type: number, doc: "World z"}
+  - {name: radius, type: number, optional: true, default: "1", doc: "Metres round the spot"}
+  - {name: bite, type: number, optional: true, default: "0.3", doc: "How much of each tuft goes, 0..1"}
+  returns: [{name: eaten, type: number, doc: "Tufts eaten"}]
 - name: unscatter
   tip: Takes a scatter or grass group away again.
   doc: Every thing in it.

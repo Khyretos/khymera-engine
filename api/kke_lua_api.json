@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 561,
-  "documented": 561,
+  "functions": 562,
+  "documented": 562,
   "draft": 0,
   "missing": 0
  },
@@ -4354,7 +4354,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 121
+       "line": 164
       }
      ]
     },
@@ -4433,7 +4433,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 120
+       "line": 163
       }
      ]
     },
@@ -4550,7 +4550,7 @@
      "examples": [
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 123
+       "line": 166
       }
      ]
     },
@@ -8276,7 +8276,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 26
+       "line": 32
       }
      ]
     },
@@ -15068,7 +15068,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 111
+       "line": 154
       }
      ]
     },
@@ -15582,7 +15582,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:914"
+      "engine/src/ScriptTerrain.cpp:1031"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -15598,7 +15598,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 80
+       "line": 87
       }
      ]
     },
@@ -15734,7 +15734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:601"
+      "engine/src/ScriptTerrain.cpp:718"
      ],
      "stability": "stable",
      "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
@@ -15806,7 +15806,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:873"
+      "engine/src/ScriptTerrain.cpp:990"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -15821,7 +15821,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 75
+       "line": 82
       }
      ]
     },
@@ -15842,7 +15842,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:796"
+      "engine/src/ScriptTerrain.cpp:913"
      ],
      "stability": "stable",
      "examples": [
@@ -15852,7 +15852,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 64
+       "line": 71
       }
      ]
     },
@@ -15890,7 +15890,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:972"
+      "engine/src/ScriptTerrain.cpp:1089"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -15910,7 +15910,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 77
+       "line": 84
       }
      ]
     },
@@ -15990,7 +15990,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1085"
+      "engine/src/ScriptTerrain.cpp:1202"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -16002,8 +16002,58 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 233
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 137
       }
      ]
+    },
+    {
+     "id": "lua:terrain.graze",
+     "name": "graze",
+     "qualified": "terrain.graze",
+     "signature": "terrain.graze(x, z, radius?, bite?) -> eaten",
+     "tip": "An animal eats the grass round a spot; returns how many tufts it ate.",
+     "doc": "Shortens the grass tufts within radius of x, z by bite; the grass grows back by itself.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "World x (or give a Vec as the first argument)"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "doc": "World z"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "optional": true,
+       "default": "1",
+       "doc": "Metres round the spot"
+      },
+      {
+       "name": "bite",
+       "type": "number",
+       "optional": true,
+       "default": "0.3",
+       "doc": "How much of each tuft goes, 0..1"
+      }
+     ],
+     "returns": [
+      {
+       "name": "eaten",
+       "type": "number",
+       "doc": "Tufts eaten"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTerrain.cpp:1265"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:terrain.ground",
@@ -16028,7 +16078,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:856"
+      "engine/src/ScriptTerrain.cpp:973"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -16070,7 +16120,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:821"
+      "engine/src/ScriptTerrain.cpp:938"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -16081,6 +16131,10 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 65
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 99
       }
      ]
     },
@@ -16119,7 +16173,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1051"
+      "engine/src/ScriptTerrain.cpp:1168"
      ],
      "stability": "stable",
      "errors": [
@@ -16145,7 +16199,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:801"
+      "engine/src/ScriptTerrain.cpp:918"
      ],
      "stability": "stable",
      "errors": [
@@ -16181,7 +16235,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1063"
+      "engine/src/ScriptTerrain.cpp:1180"
      ],
      "stability": "stable",
      "errors": [
@@ -16210,7 +16264,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:989"
+      "engine/src/ScriptTerrain.cpp:1106"
      ],
      "stability": "stable",
      "errors": [
@@ -16235,7 +16289,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1000"
+      "engine/src/ScriptTerrain.cpp:1117"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -16267,7 +16321,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:960"
+      "engine/src/ScriptTerrain.cpp:1077"
      ],
      "stability": "stable",
      "errors": [
@@ -16305,7 +16359,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:839"
+      "engine/src/ScriptTerrain.cpp:956"
      ],
      "stability": "stable",
      "errors": [
@@ -16345,7 +16399,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:979"
+      "engine/src/ScriptTerrain.cpp:1096"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -16388,7 +16442,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:955"
+      "engine/src/ScriptTerrain.cpp:1072"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -16415,7 +16469,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1148"
+      "engine/src/ScriptTerrain.cpp:1275"
      ],
      "stability": "stable",
      "errors": [
@@ -16429,7 +16483,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 64
+       "line": 71
       }
      ]
     },
@@ -16484,7 +16538,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:891"
+      "engine/src/ScriptTerrain.cpp:1008"
      ],
      "stability": "stable",
      "errors": [
@@ -16526,7 +16580,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:686"
+      "engine/src/ScriptTerrain.cpp:803"
      ],
      "stability": "stable",
      "errors": [
@@ -16680,7 +16734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1070"
+      "engine/src/ScriptTerrain.cpp:1187"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -16696,7 +16750,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 51
+       "line": 57
       }
      ]
     },
@@ -16717,7 +16771,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1144"
+      "engine/src/ScriptTerrain.cpp:1271"
      ],
      "stability": "stable",
      "examples": [
@@ -16756,7 +16810,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:850"
+      "engine/src/ScriptTerrain.cpp:967"
      ],
      "stability": "stable",
      "errors": [
@@ -16791,7 +16845,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:966"
+      "engine/src/ScriptTerrain.cpp:1083"
      ],
      "stability": "stable",
      "errors": [
@@ -16803,6 +16857,10 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 20
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 104
       }
      ]
     },
@@ -16924,7 +16982,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:710"
+      "engine/src/ScriptTerrain.cpp:827"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}"
@@ -16946,7 +17004,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:769"
+      "engine/src/ScriptTerrain.cpp:886"
      ],
      "stability": "stable"
     },
@@ -16961,7 +17019,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:792"
+      "engine/src/ScriptTerrain.cpp:909"
      ],
      "stability": "stable"
     },
@@ -16982,7 +17040,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1133"
+      "engine/src/ScriptTerrain.cpp:1252"
      ],
      "stability": "stable",
      "errors": [
@@ -17008,7 +17066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1020"
+      "engine/src/ScriptTerrain.cpp:1137"
      ],
      "stability": "stable"
     }
@@ -20546,6 +20604,10 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 275
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 114
       }
      ]
     },
@@ -20597,7 +20659,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 62
+       "line": 68
       }
      ]
     },
@@ -20800,7 +20862,7 @@
      "examples": [
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 85
+       "line": 92
       }
      ]
     },
@@ -21286,7 +21348,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 110
+       "line": 153
       }
      ]
     },
@@ -22844,6 +22906,30 @@
      "name": "at",
      "type": "Vec",
      "doc": "Where"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:Calls",
+   "name": "Calls",
+   "side": "client",
+   "tip": "A creature called out (howled, roared); e has who, where and why.",
+   "doc": "A creature called out, a howl or a roar, so others can answer or come.",
+   "fields": [
+    {
+     "name": "who",
+     "type": "Thing",
+     "doc": "The creature"
+    },
+    {
+     "name": "where",
+     "type": "Vec",
+     "doc": "Where it called from"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "doc": "Why: lonely, dusk, angry or answer"
     }
    ]
   },

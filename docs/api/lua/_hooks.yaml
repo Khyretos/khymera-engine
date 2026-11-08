@@ -287,6 +287,14 @@
     - {name: who, type: Thing, doc: "The creature"}
     - {name: kind, type: string, doc: "How it crossed"}
     - {name: at, type: Vec, doc: "Where"}
+- name: Calls
+  side: client
+  tip: A creature called out (howled, roared); e has who, where and why.
+  doc: A creature called out, a howl or a roar, so others can answer or come.
+  fields:
+    - {name: who, type: Thing, doc: "The creature"}
+    - {name: where, type: Vec, doc: "Where it called from"}
+    - {name: why, type: string, doc: "Why: lonely, dusk, angry or answer"}
 - name: Ordered
   side: client
   tip: Someone got a new order; e has unit, order, target, point and by.

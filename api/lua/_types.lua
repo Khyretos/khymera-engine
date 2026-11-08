@@ -107,6 +107,7 @@ function Vec(x, y, z) end
 ---| "StartsDoing" # A creature chose something new to do; e has who and action.
 ---| "Crosses" # A creature set off over a jump, ladder or drop; e has who, kind, from, to.
 ---| "Lands" # A creature got to the other end of a jump, ladder or drop.
+---| "Calls" # A creature called out (howled, roared); e has who, where and why.
 ---| "Ordered" # Someone got a new order; e has unit, order, target, point and by.
 ---| "OrderDone" # Someone finished an order, or couldn't; e has unit, order and ok.
 ---| "WeatherChanging" # The weather starts to turn; e has from and to.

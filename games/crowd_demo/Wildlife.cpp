@@ -51,7 +51,7 @@ float yawTowards(glm::vec2 from, glm::vec2 to) {
 
 std::string clockOf(float hour) {
     const int m = static_cast<int>(std::fmod(std::max(0.0f, hour), 24.0f) * 60.0f);
-    char buf[8];
+    char buf[16]; // room for any int GCC 16 can imagine (-Wformat-truncation)
     std::snprintf(buf, sizeof(buf), "%02d:%02d", m / 60, m % 60);
     return buf;
 }

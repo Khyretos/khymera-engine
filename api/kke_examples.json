@@ -2,9 +2,9 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 40,
+  "examples": 41,
   "functions_shown": 101,
-  "functions": 561,
+  "functions": 562,
   "tables_shown": 26,
   "tables": 51
  },
@@ -436,6 +436,34 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/bounce",
+   "file": "docs/cookbook/recipes/bounce.lua",
+   "title": "What the physics settings do, side by side",
+   "summary": "Front row: balls from no bounce to very bouncy. Back row: the same push on boxes from icy to grippy, sliding different distances. R drops them again.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/bounce.jpg",
+   "lines": 27,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.remove",
+    "physics.setVelocity",
+    "physics.sphere"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
    "id": "example:cookbook/recipes/effects",
    "file": "docs/cookbook/recipes/effects.lua",
    "title": "Particle effects by name",
@@ -499,6 +527,42 @@
     "input",
     "physics",
     "timer"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/instant_bounce",
+   "file": "docs/cookbook/recipes/instant_bounce.lua",
+   "title": "Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast",
+   "summary": "MODE = \"instant\" (the default): the probes relight in full every frame from what their rays saw once (kke/ProbeTransfer.h), so the walls follow the lamp at once. MODE = \"live\": the probes relight a slice a frame and catch up in a second or two. Set MODE as the first line to compare the two. Every two seconds it logs what the probes cost (\"instant bounce: ...\").",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 47,
+   "functions": [
+    "camera.hold",
+    "clock.start",
+    "hook.Add",
+    "kke.log",
+    "kke.time",
+    "light.move",
+    "light.point",
+    "light.set",
+    "physics.box",
+    "probes.bake",
+    "probes.info"
+   ],
+   "tables": [
+    "camera",
+    "clock",
+    "hook",
+    "kke",
+    "light",
+    "physics",
+    "probes"
    ],
    "hooks": [
     "Think"
@@ -1009,34 +1073,6 @@
    "level": "intermediate"
   },
   {
-   "id": "example:cookbook/recipes/bounce",
-   "file": "docs/cookbook/recipes/bounce.lua",
-   "title": "What the physics settings do, side by side",
-   "summary": "Front row: balls from no bounce to very bouncy. Back row: the same push on boxes from icy to grippy, sliding different distances. R drops them again.",
-   "chapter": "Physics",
-   "page": "docs/cookbook/physics.md",
-   "picture": "docs/cookbook/media/bounce.jpg",
-   "lines": 27,
-   "functions": [
-    "hook.Add",
-    "input.define",
-    "input.pressed",
-    "physics.box",
-    "physics.remove",
-    "physics.setVelocity",
-    "physics.sphere"
-   ],
-   "tables": [
-    "hook",
-    "input",
-    "physics"
-   ],
-   "hooks": [
-    "Think"
-   ],
-   "level": "intermediate"
-  },
-  {
    "id": "example:cookbook/recipes/collapse",
    "file": "docs/cookbook/recipes/collapse.lua",
    "title": "Buildings that carry their own weight",
@@ -1295,6 +1331,7 @@
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
@@ -1304,6 +1341,7 @@
    "example:cookbook/recipes/sounds"
   ],
   "clock": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
@@ -1332,8 +1370,10 @@
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1350,7 +1390,6 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -1368,6 +1407,7 @@
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
@@ -1375,7 +1415,6 @@
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -1386,6 +1425,7 @@
    "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
    "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1395,6 +1435,7 @@
   ],
   "light": [
    "example:cookbook/recipes/settings_menu",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps"
   ],
   "loc": [],
@@ -1423,8 +1464,10 @@
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1439,7 +1482,6 @@
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds"
   ],
@@ -1449,6 +1491,7 @@
   ],
   "portal": [],
   "probes": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/natural_light"
   ],
   "profile": [
@@ -1570,6 +1613,7 @@
    "example:cookbook/recipes/sounds"
   ],
   "camera.hold": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
@@ -1602,6 +1646,7 @@
    "example:cookbook/recipes/rays"
   ],
   "clock.start": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
@@ -1650,8 +1695,10 @@
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1668,7 +1715,6 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -1690,13 +1736,13 @@
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -1718,6 +1764,7 @@
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
@@ -1725,7 +1772,6 @@
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -1742,6 +1788,7 @@
    "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
    "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1750,6 +1797,7 @@
   ],
   "kke.time": [
    "example:cookbook/recipes/effects",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1758,14 +1806,17 @@
    "example:cookbook/recipes/net_scores/sv_scores"
   ],
   "light.move": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps"
   ],
   "light.point": [
    "example:cookbook/recipes/settings_menu",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps"
   ],
   "light.set": [
    "example:cookbook/recipes/settings_menu",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps"
   ],
   "models.clips": [
@@ -1809,8 +1860,10 @@
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/patrol",
    "example:cookbook/recipes/cutscene",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -1822,7 +1875,6 @@
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds"
   ],
@@ -1848,6 +1900,7 @@
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shooter",
@@ -1855,7 +1908,6 @@
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/sounds"
   ],
   "physics.setVelocity": [
@@ -1863,12 +1915,12 @@
    "example:cookbook/recipes/patrol",
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/walls"
   ],
   "physics.showHidden": [
@@ -1881,13 +1933,13 @@
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
-   "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/walls"
   ],
   "physics.velocity": [
@@ -1921,9 +1973,11 @@
    "example:cookbook/recipes/play/ouch"
   ],
   "probes.bake": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/natural_light"
   ],
   "probes.info": [
+   "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/natural_light"
   ],
   "probes.show": [

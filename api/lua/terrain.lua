@@ -41,6 +41,14 @@ function terrain.flatten(pos, radius, height, strength) end
 ---@return integer count Tufts
 function terrain.grass(opts) end
 
+--- Shortens the grass tufts within radius of x, z by bite; the grass grows back by itself.
+---@param x number World x (or give a Vec as the first argument)
+---@param z number World z
+---@param radius? number Metres round the spot (default 1)
+---@param bite? number How much of each tuft goes, 0..1 (default 0.3)
+---@return number eaten Tufts eaten
+function terrain.graze(x, z, radius, bite) end
+
 --- For placing things.
 ---@param pos Vec A point
 ---@return Vec pos On the ground
