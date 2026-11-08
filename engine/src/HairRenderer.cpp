@@ -8,6 +8,8 @@
 #include "kke/VulkanDevice.h"
 #include "kke/rhi/VulkanDevice.h"
 
+#include <glm/gtc/packing.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -21,8 +23,8 @@ namespace {
 
 // shaders/hair_common.glsl's HairGpu (std430).
 struct HairGpu {
-    uint32_t guide, other, phaseBits, pad;
-    glm::vec4 offset; // xyz, w = blend
+    uint32_t guide, other, phaseBits, other2;
+    glm::vec4 offset; // xyz, w = both blends (packUnorm2x16 bits)
     glm::vec4 color;  // rgb tint, a = length
     glm::vec4 coil;   // x = turns, y = phase, z = radius scale (plaits: rope.x), w = rope.y
 };
@@ -32,8 +34,9 @@ static_assert(sizeof(HairGpu) == 64);
 struct FrameHeader {
     glm::mat4 head;
     glm::vec4 counts, shape, rootColor, tipColor, look, coil, headSphere;
+    glm::vec4 lift; // x = off the scalp (m), y = coils keep at least this share pulled straight
 };
-static_assert(sizeof(FrameHeader) == 176);
+static_assert(sizeof(FrameHeader) == 192);
 
 struct ShadowPush {
     glm::mat4 lightViewProj;
@@ -129,7 +132,11 @@ void HairRenderer::build(const HairDesc& desc) {
         g.guide = h.guide;
         g.other = h.other;
         std::memcpy(&g.phaseBits, &h.phase, sizeof(float));
-        g.offset = glm::vec4(h.offset, h.blend);
+        g.other2 = h.other2;
+        const uint32_t blends = glm::packUnorm2x16(glm::vec2(h.blend, h.blend2));
+        float blendBits = 0.0f;
+        std::memcpy(&blendBits, &blends, sizeof(float));
+        g.offset = glm::vec4(h.offset, blendBits);
         g.color = glm::vec4(h.color, h.length);
         g.coil = glm::vec4(h.coilTurns, h.coilPhase, desc.style.plait > 0 ? h.rope.x : h.coilScale, h.rope.y);
         gpu.push_back(g);
@@ -156,13 +163,13 @@ void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4&
     h.head = glm::mat4(glm::mat3(head));
     h.counts = glm::vec4(float(m_strands.pointsPerHair()), float(m_strands.strandVertices()), st.hairWidth, 0.0f);
     // Volume: the clump turned below zero, so the tips spread wider than the roots
-    // (hair_common.glsl: offset x (1 - clump s)).
-    const float clump = st.plait > 0 ? st.clump : st.clump + (-1.0f - st.clump) * m_volume;
-    h.shape = glm::vec4(clump, st.frizz, std::max(st.hairWidth * 3.0f, 0.004f), float(std::clamp(st.plait, 0, 3)));
+    // (hair_common.glsl: offset x (1 - clump s)), and the hair lifted off the scalp.
+    h.shape = glm::vec4(m_strands.drawnClump(), st.frizz, std::max(st.hairWidth * 3.0f, 0.004f), float(std::clamp(st.plait, 0, 3)));
     h.rootColor = glm::vec4(st.rootColor, 1.0f);
     h.tipColor = glm::vec4(st.tipColor, st.shine);
     h.look = glm::vec4(st.shift, 0.35f, float(m_stride), std::sqrt(float(m_stride)));
     h.headSphere = m_strands.headSphere(head);
+    h.lift = glm::vec4(m_strands.drawnLift(), std::clamp(st.coilHold, 0.0f, 1.0f), 0.0f, 0.0f);
     const bool coils = st.plait > 0 || st.coil > 0.0f;
     h.coil = glm::vec4(st.plait > 0 ? st.plaitRadius : (st.coil > 0.0f ? st.coilRadius : 0.0f), st.zigzag,
                        1.0f / (1.0f - std::clamp(st.shrinkage, 0.0f, 0.9f)), float(guides.size()));
@@ -235,7 +242,7 @@ void HairRenderer::chooseDetail(float pixel, const glm::vec3& camera) {
     const float wide = std::max(m_strands.style().hairWidth, 0.75f * perPixel);
     const float area = 3.14159265f * std::max(m_radius * m_radius, 1e-6f);
     const float layers = float(m_strands.hairs()) * wide * m_strandLength / area;
-    const uint32_t most = uint32_t(std::max(m_strands.style().hairsPerGuide, 1));
+    const uint32_t most = uint32_t(std::max<size_t>(m_strands.hairs() / std::max<size_t>(m_strands.guides(), 1), 1)); // every guide keeps one
     // setDetail: at most that share of the hairs, at any distance.
     const uint32_t least = uint32_t(std::lround(1.0f / std::clamp(m_detail, 0.05f, 1.0f)));
     const uint32_t stride = std::clamp(std::max(uint32_t(layers / kLayers), least), 1u, most);

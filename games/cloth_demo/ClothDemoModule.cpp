@@ -139,6 +139,8 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_HAIR_MOTION")) m_hairMotion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_DETAIL")) m_hairDetail = std::clamp(float(std::atof(e)), 0.05f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(std::atoi(e), 0, 256);
+    if (const char* e = std::getenv("KKE_HAIR_VOLUME")) m_hairVolume = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_SHOW")) {
         for (int i = 0; i < kHairPageCount; ++i)
             if (SDL_strcasecmp(e, kHairPages[i].id) == 0) m_hairShow = i;
@@ -506,7 +508,10 @@ void ClothDemoModule::buildHair() {
             kke::log::get(name())->warn("hair: no style '{}' (hairStyleNames(), hairstyleNames())", styles[size_t(i)]);
             continue;
         }
-        if (m_hairsPerGuide > 0) d.style.hairsPerGuide = m_hairsPerGuide;
+        if (m_hairsPerGuide > 0) {
+            d.style.hairsPerGuide = m_hairsPerGuide;
+            d.style.hairsPerCm2 = 0.0f; // the slider's count per guide, not the style's per cm2
+        }
         // Shoulders and neck (solid), the head (moves).
         addSolidBox(glm::vec3(x, 1.33f, 0.0f), glm::vec3(0.21f, 0.07f, 0.11f), shirt, 0.8f);
         addSolidBox(glm::vec3(x, 0.63f, 0.0f), glm::vec3(0.05f, 0.63f, 0.05f), glm::vec3(0.25f), 0.6f);
@@ -1056,6 +1061,22 @@ void ClothDemoModule::buildPanel() {
     top.button("Drop again", [this] { redrop(); });
     top.toggle("Tour the scenes", &m_tour);
 
+    // First under the scene picker in the hair scene (it was below Wind and easy to miss).
+    auto& hair = panel->section("Hair");
+    hair.sectionIf(is(Scene::Hair));
+    std::vector<std::string> pages;
+    for (const HairPage& p : kHairPages) pages.push_back(p.name);
+    hair.choice("Show", &m_hairShow, pages, [this] { setScene(Scene::Hair); });
+    hair.slider("Volume (lift and fullness)", &m_hairVolume, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Cohesion (strands move together)", &m_hairCohesion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Head motion", &m_headMotion, 0.0f, 2.0f, "%.1f", {}, 0.1f);
+    hair.slider("Hair physics (0 solid, 1 natural)", &m_hairMotion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Hair detail (share drawn)", &m_hairDetail, 0.05f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
+    hair.slider("Guide strands per head", &m_hairGuides, 16, 1000);
+    hair.slider("Hairs drawn per guide (0: the style's)", &m_hairsPerGuide, 0, 128);
+    hair.button("Rebuild", [this] { setScene(Scene::Hair); });
+    hair.note("Guides are simulated; the hairs drawn around them are built on the GPU.");
+
     auto& wind = panel->section("Wind");
     wind.sectionIf([this] { return m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair; });
     wind.slider("Wind", &m_windSpeed, 0.0f, 15.0f, "%.1f m/s", {}, 0.5f);
@@ -1093,21 +1114,6 @@ void ClothDemoModule::buildPanel() {
     tailor.button("Sew again", [this] { setScene(Scene::Tailor); });
     tailor.toggle("Arms down", &m_armsDown);
     tailor.note("The knobs take effect when it's sewn again. Sewing is weightless (a dummy holds the pieces); once welded it hangs with full clipping protection.");
-
-    auto& hair = panel->section("Hair");
-    hair.sectionIf(is(Scene::Hair));
-    std::vector<std::string> pages;
-    for (const HairPage& p : kHairPages) pages.push_back(p.name);
-    hair.choice("Show", &m_hairShow, pages, [this] { setScene(Scene::Hair); });
-    hair.slider("Head motion", &m_headMotion, 0.0f, 2.0f, "%.1f", {}, 0.1f);
-    hair.slider("Hair physics (0 solid, 1 natural)", &m_hairMotion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
-    hair.slider("Hair detail (share drawn)", &m_hairDetail, 0.05f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
-    hair.slider("Volume (strands keep apart)", &m_hairVolume, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
-    hair.slider("Cohesion (strands move together)", &m_hairCohesion, 0.0f, 1.0f, "%.2f", [this] { applyHairSettings(); }, 0.05f);
-    hair.slider("Guide strands per head", &m_hairGuides, 16, 1000);
-    hair.slider("Hairs drawn per guide (0: the style's)", &m_hairsPerGuide, 0, 128);
-    hair.button("Rebuild", [this] { setScene(Scene::Hair); });
-    hair.note("Guides are simulated; the hairs drawn around them are built on the GPU.");
 
     auto& cost = panel->section("Cost");
     // How hard the GPU works: a screen redrawn as fast as it can be (vsync

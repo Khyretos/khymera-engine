@@ -67,8 +67,9 @@ HairStyle hairType(char kind, char grade) {
         s.clump = lerp(0.15f, 0.3f);
         // Full enough that no scalp shows (it looked bald at 32 hairs a guide,
         // 0.6 mm), and holding a little of its combed shape, off the face.
-        s.hairsPerGuide = 48;
-        s.spread = 1.3f;
+        s.hairsPerCm2 = lerp(40.0f, 32.0f); // ~25,000 drawn on a head: fine hair needs more of them
+        s.lift = lerp(0.005f, 0.007f);
+        s.spread = 1.15f;
         s.hold = 0.3f;
         if (g == 2) {
             s.curl = 1.5f;
@@ -88,8 +89,9 @@ HairStyle hairType(char kind, char grade) {
         s.frizz = lerp(0.0008f, 0.002f);
         s.shine = lerp(0.55f, 0.45f);
         s.hairWidth = 0.001f;
-        s.hairsPerGuide = 48;
-        s.spread = 1.3f;
+        s.hairsPerCm2 = 30.0f;
+        s.lift = lerp(0.008f, 0.012f);
+        s.spread = 1.15f;
         s.hold = 0.3f;
         break;
     case '3': // ringlets, as wide as sidewalk chalk (A) to a pencil (C)
@@ -108,7 +110,8 @@ HairStyle hairType(char kind, char grade) {
         s.frizz = lerp(0.001f, 0.002f);
         s.hairWidth = 0.0009f;
         s.shine = lerp(0.3f, 0.2f);
-        s.hairsPerGuide = 40;
+        s.hairsPerCm2 = 16.0f; // each drawn hair is a coil: far more points than a straight one
+        s.lift = 0.012f;
         break;
     default: // '4': coils as fine as a crochet needle (A), Z-shaped bends (B), tight and less defined (C)
         s.length = lerp(0.13f, 0.1f);
@@ -127,24 +130,31 @@ HairStyle hairType(char kind, char grade) {
         s.frizz = lerp(0.002f, 0.003f);
         s.hairWidth = 0.0011f;
         s.shine = lerp(0.14f, 0.08f);
-        s.hairsPerGuide = 40;
+        s.hairsPerCm2 = 12.0f;
+        s.lift = 0.008f;
         break;
     }
     return s;
 }
 
+// Drawn hairs per cm2 and lift off the scalp for the named presets.
+HairStyle filled(HairStyle s, float perCm2, float lift) {
+    s.hairsPerCm2 = perCm2;
+    s.lift = lift;
+    return s;
+}
 } // namespace
 
 HairStyle hairStyle(const std::string& name) {
     if (name.size() == 2 && name[0] >= '1' && name[0] <= '4' && (name[1] == 'a' || name[1] == 'b' || name[1] == 'c')) return hairType(name[0], name[1]);
     //                        name        length segs curl  radius  helix  droop  kg/m    bend  damp  hold  hairs clump frizz
-    if (name == "long")  return make("long",  0.55f, 16, 0.0f,  0.0f,   true,  0.07f, 0.005f, 6.0f, 0.2f, 0.0f, 32, 0.2f,  0.0f);
-    if (name == "wavy")  return make("wavy",  0.4f,  16, 5.0f,  0.012f, false, 0.06f, 0.004f, 1.5f, 0.2f, 0.0f, 32, 0.45f, 0.001f);
-    if (name == "curly") return make("curly", 0.3f,  24, 9.0f,  0.016f, true,  0.05f, 0.005f, 0.6f, 0.3f, 0.0f, 40, 0.6f,  0.003f);
-    if (name == "short") return make("short", 0.07f, 5,  0.0f,  0.0f,   true,  0.02f, 0.002f, 0.3f, 0.3f, 0.4f, 24, 0.2f,  0.001f);
-    if (name == "fur")   return make("fur",   0.035f, 3, 0.0f,  0.0f,   true,  0.03f, 0.001f, 0.2f, 0.4f, 0.6f, 24, 0.1f,  0.001f);
-    if (name == "gel")   return make("gel",   0.1f,  6,  0.0f,  0.0f,   true,  0.5f,  0.002f, 0.1f, 0.3f, 0.85f, 24, 0.7f, 0.0f);
-    return make("straight", 0.3f, 12, 0.0f, 0.0f, true, 0.06f, 0.004f, 4.0f, 0.2f, 0.0f, 32, 0.4f, 0.0f);
+    if (name == "long")  return filled(make("long",  0.55f, 16, 0.0f,  0.0f,   true,  0.07f, 0.005f, 6.0f, 0.2f, 0.0f, 32, 0.2f,  0.0f), 36.0f, 0.006f);
+    if (name == "wavy")  return filled(make("wavy",  0.4f,  16, 5.0f,  0.012f, false, 0.06f, 0.004f, 1.5f, 0.2f, 0.0f, 32, 0.45f, 0.001f), 30.0f, 0.01f);
+    if (name == "curly") return filled(make("curly", 0.3f,  24, 9.0f,  0.016f, true,  0.05f, 0.005f, 0.6f, 0.3f, 0.0f, 40, 0.6f,  0.003f), 18.0f, 0.012f);
+    if (name == "short") return filled(make("short", 0.07f, 5,  0.0f,  0.0f,   true,  0.02f, 0.002f, 0.3f, 0.3f, 0.4f, 24, 0.2f,  0.001f), 40.0f, 0.004f);
+    if (name == "fur")   return filled(make("fur",   0.035f, 3, 0.0f,  0.0f,   true,  0.03f, 0.001f, 0.2f, 0.4f, 0.6f, 24, 0.1f,  0.001f), 60.0f, 0.002f);
+    if (name == "gel")   return filled(make("gel",   0.1f,  6,  0.0f,  0.0f,   true,  0.5f,  0.002f, 0.1f, 0.3f, 0.85f, 24, 0.7f, 0.0f), 30.0f, 0.0f);
+    return filled(make("straight", 0.3f, 12, 0.0f, 0.0f, true, 0.06f, 0.004f, 4.0f, 0.2f, 0.0f, 32, 0.4f, 0.0f), 32.0f, 0.006f);
 }
 
 std::vector<std::string> hairStyleNames() {
@@ -399,6 +409,7 @@ bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& c
     desc.lengths.clear();
     desc.ties.clear();
     desc.tiedTo.clear();
+    desc.holds.clear();
     auto keepColours = [&] {
         desc.style.rootColor = root;
         desc.style.tipColor = tip;
@@ -408,6 +419,18 @@ bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& c
         desc.style = hairStyle(name);
         keepColours();
         hairScalp(desc, center, radius, guides, 1.9f, u, f, hairline);
+        // Hair long enough to reach the face is held near its combed
+        // place over the forehead and temples, so it frames the face and
+        // doesn't fall over it (a hold of 0.3 still let a front strand
+        // swing 70% of its length).
+        if (desc.style.length > 0.12f) {
+            desc.holds.reserve(desc.roots.size());
+            for (const glm::vec3& at : desc.roots) {
+                const float facing = glm::dot(glm::normalize(at - center), f);
+                const float t = std::clamp((facing - 0.1f) / 0.5f, 0.0f, 1.0f);
+                desc.holds.push_back(std::max(desc.style.hold, 0.75f * t * t * (3.0f - 2.0f * t)));
+            }
+        }
         return true;
     }
     if (name == "afro") {

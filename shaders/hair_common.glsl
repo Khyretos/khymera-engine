@@ -8,8 +8,8 @@
 
 // Mirrors HairRenderer's HairGpu (std430, 64 bytes).
 struct HairGpu {
-    uvec4 idx;    // x = guide, y = the neighbour it leans to, z = frizz phase (float bits)
-    vec4 offset;  // xyz = offset from the guide (head space), w = how much of the neighbour
+    uvec4 idx;    // x = guide, y and w = the neighbours it leans to, z = frizz phase (float bits)
+    vec4 offset;  // xyz = offset from the blended guides (head space), w = how much of each neighbour (packUnorm2x16 bits)
     vec4 color;   // rgb = tint, a = its length (fraction of the guide's)
     vec4 coil;    // x = turns root to tip, y = phase, z = radius scale; plaits: z, w = where in its strand (HairStrands::Hair::rope)
 };
@@ -26,6 +26,7 @@ layout(std430, set = HAIR_SET, binding = 1) readonly buffer Frame {
     vec4 look;      // x = highlight shift, y = roughness, z = every z-th hair is drawn (level of detail), w = width scale for it
     vec4 coil;      // x = coil radius (plaits: half the braid's width; m, 0 = none), y = zig-zag, z = pulled straight at (x rest length), w = guide points
     vec4 headSphere; // xyz = the head's centre now, w = radius (0 = none): hairs stay out of it
+    vec4 lift;      // x = how far hairs rise off the scalp past the root (m), y = least share of a coil kept pulled straight
     vec4 guides[];  // xyz, guide after guide, root first; then as many frames (HairStrands::frames)
 } frame;
 
@@ -99,7 +100,12 @@ vec3 hairPoint(HairGpu h, int i, out float s) {
     i = clamp(i, 0, pts - 1);
     s = float(i) / float(pts - 1);
     float f = s * h.color.a * (frame.counts.y - 2.0);
-    vec3 p = mix(guidePoint(h.idx.x, f), guidePoint(h.idx.y, f), h.offset.w);
+    // Skinned to up to three guides (HairStrands::build); as the tips
+    // clump they gather on their own guide.
+    vec2 w = unpackUnorm2x16(floatBitsToUint(h.offset.w)) * (1.0 - max(frame.shape.x, 0.0) * s);
+    vec3 p = guidePoint(h.idx.x, f) * (1.0 - w.x - w.y);
+    if (w.x > 0.0) p += guidePoint(h.idx.y, f) * w.x;
+    if (w.y > 0.0) p += guidePoint(h.idx.w, f) * w.y;
     p += mat3(frame.head) * h.offset.xyz * (1.0 - frame.shape.x * s);
     if (frame.shape.y > 0.0) {
         float w = uintBitsToFloat(h.idx.z) + float(i) * 2.1;
@@ -165,6 +171,7 @@ vec3 coilOffset(HairGpu h, float s, vec3 t, out vec3 change) {
     float pulled = frame.coil.z;
     float kk = max(fr.w, 1e-3);
     float unwind = pulled > 1.0001 ? kk * sqrt(max((pulled / kk) * (pulled / kk) - 1.0, 0.0)) / sqrt(pulled * pulled - 1.0) : 1.0;
+    unwind = max(unwind, frame.lift.y); // HairStyle::coilHold: never pulled out into a spike
     float grow = clamp(s * h.coil.x * 2.0, 0.0, 1.0);
     float r = frame.coil.x * h.coil.z * unwind * grow;
     vec3 n = fr.xyz - t * dot(fr.xyz, t);
@@ -197,10 +204,22 @@ void hairCentre(int hairIndex, int point, out vec3 p, out vec3 t, out float s) {
     d += change;
     t = dot(d, d) > 1e-18 ? normalize(d) : t;
     // Out of the head (a hair blending between guides that go round it
-    // on either side would cut through it).
-    vec3 fromHead = p - frame.headSphere.xyz;
-    float l = length(fromHead);
-    if (frame.headSphere.w > 0.0 && l < frame.headSphere.w && l > 1e-9) p = frame.headSphere.xyz + fromHead * (frame.headSphere.w / l);
+    // on either side would cut through it), lifted off the scalp just past
+    // the root (HairStrands::keepOffHead, which this mirrors).
+    if (frame.headSphere.w > 0.0) {
+        float lift = frame.lift.x;
+        int segs = int(frame.counts.y + 0.5) - 2;
+        // The hair's length: its guide's, from the root to the tip, as the solver has it now.
+        int base = int(h.idx.x) * (segs + 2) + 1;
+        float len = 0.0;
+        for (int k = 0; k < segs; ++k) len += distance(frame.guides[base + k + 1].xyz, frame.guides[base + k].xyz);
+        len *= h.color.a;
+        float rise = clamp(3.0 * lift / max(len, 1e-4), 1e-3, 0.34);
+        float r = frame.headSphere.w + lift * smoothstep(0.0, 1.0, s / rise);
+        vec3 fromHead = p - frame.headSphere.xyz;
+        float l = length(fromHead);
+        if (l < r && l > 1e-9) p = frame.headSphere.xyz + fromHead * (r / l);
+    }
 }
 
 #endif

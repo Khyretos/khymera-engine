@@ -202,9 +202,25 @@ highlight's shift along the hair).
 `HairRenderer` uploads only the guide points each frame (for 160 guides,
 about 40 KB). Once a frame, a compute pass (`compute(cmd)`,
 `shaders/hair_points.comp`, `hair_common.glsl`) builds every drawn hair's
-points from its guide, a neighbouring guide it leans
-towards (so the gaps between clumps fill as guides move apart) and its own
-offset, which turns with the head. Each hair follows a smooth curve through
+points from its guide and up to two neighbouring guides, weighted by how
+near their roots are to where the hair grows (`HairStyle::guidesPerHair`,
+1..3; Chai, Zheng and Zhou 2016 skin drawn hairs to several guides the
+same way), plus its own offset, which turns with the head. A hair between
+two clumps follows both, so no gap opens as they move apart; as the tips
+clump (`clump`) they gather on their own guide.
+
+How many hairs: `HairStyle::hairsPerCm2` drawn hairs per square centimetre
+of scalp, however many guides there are (each guide's share is the cell
+of scalp round it). Every shipped style sets it: about 25,000 hairs on a
+head of type 1 or 2, fewer for coils, whose every hair has many more
+points. 0 falls back to `hairsPerGuide`. `setDetail()` still lowers it.
+
+**Lift.** Real hair stands a little off the scalp before it falls.
+`HairStyle::lift` (metres; 5 mm to 12 mm in the shipped styles) keeps the
+drawn hairs that far out of the head sphere, reached within the first
+three lifts of the hair, so the root itself stays on the scalp and the
+scalp doesn't show between strands. `HairRenderer::setVolume()` adds up to
+3 cm more (a fifth of the hair's length at most) and fans the tips out. Each hair follows a smooth curve through
 its guide's points (Catmull-Rom), so curls stay round. It writes each
 point once (16 bytes: the position and a packed direction); the vertex
 shaders, for the picture and for the shadow, only read them, so a point
@@ -224,7 +240,11 @@ shadows (`drawShadow`, the same ribbons facing the sun, a little wider).
 Coils are drawn round that curve. The CPU sends, with the guide points, a
 direction across each guide carried along it from the root (so a coil
 never flips as the head turns) and how stretched each guide is there (so
-a coil unwinds as it is pulled). A drawn hair gets as many points as its
+a coil unwinds as it is pulled). `HairStyle::coilHold` (0.35 by default)
+is the least of a coil's width it keeps however far its guide is pulled:
+the solver can stretch a strand for a moment, and a coil pulled fully
+straight drew as a spike (an afro's strands standing straight up). 0 lets
+it pull fully straight, as a real coil can. A drawn hair gets as many points as its
 coils need, eight a turn, up to 97. Plaits use the same frame: a hair's
 strand and its place in it, twelve points a turn, up to 161.
 
@@ -267,8 +287,14 @@ treat a head's hair as a whole, the way films do (McAdams 2009): the
 guides are put into a small grid each sub-step. Volume pushes guides out
 of where they crowd together, so long hair keeps more body; cohesion
 moves nearby guides together, so hair swings in locks instead of strand
-by strand. `RigidWorld::setHairVolume()` changes both while it runs, and
-the demo's hair page has sliders for them. Set them per style once they
+by strand. `RigidWorld::setHairVolume()` changes both while it runs;
+`HairRenderer::setVolume()` gives the drawn side of volume (lift and
+fanned tips). The demo's hair page has sliders for them, first in its
+Hair section.
+
+**Off the face.** `HairDesc::holds` gives a hold per root, over the
+style's. `hairstyleOnHead` holds hair longer than 12 cm up to 0.75 over the
+forehead and temples, so it frames the face instead of falling over it. Set them per style once they
 pass a look check.
 
 **Known limits.** Strands don't collide with each other one by one.

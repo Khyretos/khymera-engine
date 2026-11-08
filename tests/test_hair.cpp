@@ -118,6 +118,7 @@ TEST(Hair, WindBlowsItDownwind) {
 TEST(Hair, StrandsFollowTheirGuides) {
     Head h("wavy", 60);
     h.desc.style.hairsPerGuide = 8;
+    h.desc.style.hairsPerCm2 = 0.0f; // per guide, not per cm2 of scalp
     kke::HairStrands strands;
     strands.build(h.desc);
     EXPECT_EQ(strands.hairs(), 60u * 8u);
@@ -212,6 +213,7 @@ TEST(Hair, EveryTypeAndHairstyleStaysOnATurningHead) {
         for (const glm::vec3& v : rest) EXPECT_GE(glm::length(v - centre), 0.1f - 1e-4f) << name;
         kke::HairStrands strands;
         d.style.hairsPerGuide = 4;
+        d.style.hairsPerCm2 = 0.0f;
         strands.build(d);
         std::vector<glm::vec3> p;
         std::vector<kke::Vertex> v;
@@ -275,8 +277,10 @@ TEST(Hair, CoilsSpringBackAndUnwindWhenPulled) {
     EXPECT_LT(coilAfter, 1.1f);            // and sprang back
     EXPECT_LT(longMost, 1.2f);
 
-    // Drawn, a coil unwinds as its guide is pulled: at full stretch it is straight.
-    const kke::HairStyle s = kke::hairStyle("4c");
+    // Drawn, a coil unwinds as its guide is pulled: at full stretch it is
+    // straight when nothing holds it (coilHold 0) ...
+    kke::HairStyle s = kke::hairStyle("4c");
+    s.coilHold = 0.0f;
     kke::HairStrands::Hair hair;
     hair.coilTurns = 10.0f;
     const glm::vec3 t(0, -1, 0);
@@ -286,6 +290,12 @@ TEST(Hair, CoilsSpringBackAndUnwindWhenPulled) {
     EXPECT_GT(atRest, 0.3f * s.coilRadius);
     EXPECT_LT(half, atRest * 1.01f + 1e-6f);
     EXPECT_LT(straight, 1e-5f);
+    // ... and keeps the style's share of it otherwise, so a strand the
+    // solver stretches for a moment doesn't draw as a spike (an afro).
+    s.coilHold = kke::hairStyle("4c").coilHold;
+    ASSERT_GT(s.coilHold, 0.0f);
+    const float held = glm::length(kke::HairStrands::coilOffset(s, hair, 0.5f, t, glm::vec4(1, 0, 0, 1.0f / (1.0f - s.shrinkage))));
+    EXPECT_NEAR(held, s.coilHold * atRest, 0.02f * atRest);
 }
 
 TEST(Hair, TiedHairGathersToItsTies) {
@@ -567,4 +577,83 @@ TEST(Hair, VolumeKeepsStrandsApart) {
     std::printf("tips' spread: %.3f m plain, %.3f m with volume, %.3f m with volume and cohesion\n", none, full, both);
     EXPECT_GT(full, none * 1.05f) << "volume should spread the hair";
     EXPECT_GT(both, none);
+}
+
+TEST(Hair, DrawnHairsFillTheScalpWhateverTheGuides) {
+    // Per cm2 of scalp: about as many drawn hairs with few guides as with
+    // many (types 1 and 2 looked bald at 32 a guide on 160 guides).
+    auto count = [](int guides) {
+        kke::HairDesc d;
+        d.style = kke::hairStyle("1a");
+        kke::hairScalp(d, glm::vec3(0.0f), 0.1f, guides);
+        kke::HairStrands strands;
+        strands.build(d);
+        return float(strands.hairs());
+    };
+    const float few = count(120), many = count(400);
+    EXPECT_GT(few, 15000.0f);
+    EXPECT_NEAR(few / many, 1.0f, 0.2f);
+}
+
+TEST(Hair, DrawnHairsBlendBetweenNeighbouringGuides) {
+    // Skinned to up to three guides: hairs between clumps follow several,
+    // weights in 0..1, and each hair still grows where its disc put it.
+    kke::HairDesc d;
+    d.style = kke::hairStyle("2a");
+    kke::hairScalp(d, glm::vec3(0.0f), 0.1f, 160);
+    kke::HairStrands strands;
+    strands.build(d);
+    size_t blended = 0, three = 0;
+    for (const kke::HairStrands::Hair& h : strands.list()) {
+        EXPECT_GE(h.blend, 0.0f);
+        EXPECT_GE(h.blend2, 0.0f);
+        EXPECT_LE(h.blend + h.blend2, 1.0f + 1e-5f);
+        if (h.blend > 0.05f) ++blended;
+        if (h.blend2 > 0.05f) ++three;
+        EXPECT_LT(glm::length(h.offset), 0.05f);
+    }
+    EXPECT_GT(blended, strands.hairs() / 5);
+    EXPECT_GT(three, 0u);
+    // One guide only: the old way.
+    d.style.guidesPerHair = 1;
+    strands.build(d);
+    for (const kke::HairStrands::Hair& h : strands.list()) EXPECT_EQ(h.blend + h.blend2, 0.0f);
+}
+
+TEST(Hair, LiftKeepsDrawnHairOffTheScalpPastTheRoot) {
+    const glm::vec4 sphere(0.0f, 0.0f, 0.0f, 0.1f);
+    const glm::vec3 onScalp(0.0f, 0.1f, 0.0f);
+    // The root stays on the scalp; a little way along, the hair is lifted.
+    EXPECT_NEAR(glm::length(kke::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.0f)), 0.1f, 1e-5f);
+    EXPECT_NEAR(glm::length(kke::HairStrands::keepOffHead(onScalp, sphere, 0.01f, 0.4f, 0.5f)), 0.11f, 1e-5f);
+    // Already further out: left alone.
+    EXPECT_EQ(kke::HairStrands::keepOffHead(glm::vec3(0.0f, 0.3f, 0.0f), sphere, 0.01f, 0.4f, 0.5f), glm::vec3(0.0f, 0.3f, 0.0f));
+    // Volume lifts it further.
+    kke::HairDesc d;
+    d.style = kke::hairStyle("1a");
+    kke::hairScalp(d, glm::vec3(0.0f), 0.1f, 60);
+    kke::HairStrands strands;
+    strands.build(d);
+    const float plain = strands.drawnLift();
+    strands.setVolume(1.0f);
+    EXPECT_GT(strands.drawnLift(), plain + 0.02f);
+    EXPECT_LT(strands.drawnClump(), 0.0f); // and the tips fan out
+}
+
+TEST(Hair, LongHairIsHeldOffTheFace) {
+    kke::HairDesc d;
+    const glm::vec3 centre(0.0f), front(0.0f, 0.0f, 1.0f);
+    ASSERT_TRUE(kke::hairstyleOnHead(d, "1a", centre, 0.1f, 160));
+    ASSERT_EQ(d.holds.size(), d.roots.size());
+    float frontHold = 0.0f, backHold = 1.0f;
+    for (size_t i = 0; i < d.roots.size(); ++i) {
+        const float facing = glm::dot(glm::normalize(d.roots[i] - centre), front);
+        if (facing > 0.6f) frontHold = std::max(frontHold, d.holds[i]);
+        if (facing < -0.3f) backHold = std::min(backHold, d.holds[i]);
+    }
+    EXPECT_GT(frontHold, 0.6f);
+    EXPECT_NEAR(backHold, d.style.hold, 1e-6f);
+    // Short hair can't reach the face: no holds.
+    ASSERT_TRUE(kke::hairstyleOnHead(d, "short", centre, 0.1f, 160));
+    EXPECT_TRUE(d.holds.empty());
 }

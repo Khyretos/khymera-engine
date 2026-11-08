@@ -21,8 +21,8 @@ class HairStrands {
 public:
     // One drawn hair.
     struct Hair {
-        uint32_t guide = 0, other = 0; // its guide and a neighbour it blends towards
-        float blend = 0.0f;            // how much of the neighbour
+        uint32_t guide = 0, other = 0, other2 = 0; // its guide and two neighbours it blends towards
+        float blend = 0.0f, blend2 = 0.0f;         // how much of each neighbour (the guide has the rest)
         glm::vec3 offset{0.0f};        // from the guide, head space
         float length = 1.0f;           // fraction of the guide's length
         glm::vec3 color{1.0f};         // linear tint
@@ -59,7 +59,26 @@ public:
     // two guides a hair blends between go round the head on either side,
     // the blend would cut through it.
     glm::vec4 headSphere(const glm::mat4& head) const;
+    // Where a drawn hair's point at s (0 root .. 1 tip) may be at the
+    // nearest: the head sphere's radius plus `lift`, reached a little way
+    // past the root (shaders/hair_common.glsl's keepOffHead mirrors it).
+    static glm::vec3 keepOffHead(const glm::vec3& p, const glm::vec4& sphere, float lift, float length, float s);
+    // Unwinding of a coil pulled `pulled` x its rest length (1 / (1 -
+    // shrinkage) = straight), never below `hold` (HairStyle::coilHold).
+    static float coilUnwind(float stretch, float pulled, float hold);
+    // 0..1 (HairStyle::volume; HairRenderer::setVolume): the drawn hairs
+    // rise further off the scalp (up to 3 cm more, a fifth of the hair's
+    // length at most) and fan out from their guides towards the tips.
+    void setVolume(float volume) { m_volume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume); }
+    float volume() const { return m_volume; }
+    // What the drawn hairs use now: the clump (below zero, tips fan out)
+    // and the lift off the scalp (m), from the style and the volume.
+    float drawnClump() const;
+    float drawnLift() const;
+    // A guide's length at rest (m).
+    float guideLength(size_t guide) const { return guide < m_restLength.size() ? m_restLength[guide] : m_style.length; }
     size_t hairs() const { return m_hairs.size(); }
+    size_t guides() const { return m_restLength.size(); }
     const std::vector<Hair>& list() const { return m_hairs; }
     int pointsPerHair() const { return m_points; }  // the follicle to the tip
     int strandVertices() const { return m_strand; } // per guide in RigidWorld::hairPositions
@@ -74,6 +93,8 @@ private:
     int m_strand = 0, m_points = 0;
     uint32_t m_indexHairs = 0;
     std::vector<glm::vec3> m_line; // scratch: one hair's centre line
+    float m_volume = 0.0f;
+    std::vector<float> m_restLength;  // every guide's rest length
     std::vector<float> m_restSegment; // every guide segment's rest length, guide after guide
     std::vector<glm::vec3> m_rootAcross; // per guide: across its first segment, head space
     std::vector<glm::vec4> m_frames;  // scratch for ribbons()

@@ -82,7 +82,15 @@ struct HairStyle {
     // --- look (HairStrands and DynamicMeshRenderer::drawHair)
     glm::vec3 rootColor{0.10f, 0.06f, 0.04f}; // sRGB
     glm::vec3 tipColor{0.22f, 0.14f, 0.08f};  // sRGB
-    int hairsPerGuide = 32;          // drawn hairs around each guide
+    int hairsPerGuide = 32;          // drawn hairs around each guide (when hairsPerCm2 is 0)
+    float hairsPerCm2 = 0.0f;        // drawn hairs per square centimetre of scalp, however many guides
+                                     // there are (0 = hairsPerGuide); RigidWorld/HairRenderer::setDetail lowers it
+    int guidesPerHair = 3;           // 1..3: each drawn hair follows its own guide and up to two neighbours,
+                                     // weighted by how near their roots are (Chai et al. 2016), so no gaps open between clumps
+    float lift = 0.0f;               // m: drawn hairs rise this far off the scalp just past the root (body at the roots;
+                                     // HairRenderer::setVolume adds to it)
+    float coilHold = 0.35f;          // 0..1: the least share of a coil's width it keeps however hard its strand is
+                                     // pulled (0 = pulled fully straight, as a real coil can be)
     float spread = 1.0f;             // how far they spread around it, in guide spacings
     float clump = 0.4f;              // 0..1: tips gather towards their guide
     float frizz = 0.0f;              // m: random offsets along each hair
@@ -116,6 +124,10 @@ struct HairDesc {
     // Optional, one per root: its length as a fraction of style.length
     // (a cut: a flat top, layers). Empty = all full length.
     std::vector<float> lengths;
+    // Optional, one per root: its HairStyle::hold (0..1). Empty = the
+    // style's for all. hairstyleOnHead holds the hair over the face more,
+    // so it frames the face instead of falling over it.
+    std::vector<float> holds;
     // Hair gathered and tied (a puff, a bun, bantu knots, cornrows): every
     // root within `reach` of a tie (or as tiedTo says) lies along the scalp
     // to it, then a Puff bursts out from there in a ball, a Knot winds

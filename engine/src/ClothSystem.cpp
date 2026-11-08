@@ -581,12 +581,14 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
     // Every vertex is skinned: as far from its styled place as `hold` lets
     // it (hanging free, hold 0: its length, which setHairMotion lifts at
     // natural), setHairMotion scaling it down to none (solid).
-    const float hold = std::clamp(st.hold, 0.0f, 1.0f);
-    c.hairFree = hold <= 0.0f;
+    // HairDesc::holds: per root, over the style's (hair framing the face).
+    auto holdOf = [&](size_t g) { return std::clamp(firstGuide + g < d.holds.size() ? d.holds[firstGuide + g] : st.hold, 0.0f, 1.0f); };
+    c.hairFree = true;
+    for (uint32_t g = 0; g < guides; ++g) c.hairFree = c.hairFree && holdOf(g) <= 0.0f;
     for (uint32_t i = 0; i < n; ++i) {
         JPH::SoftBodySharedSettings::Skinned sk;
         sk.mVertex = i;
-        sk.mMaxDistance = i % per < 2 ? 0.0f : std::max(arc[i] * (1.0f - hold), st.thickness);
+        sk.mMaxDistance = i % per < 2 ? 0.0f : std::max(arc[i] * (1.0f - holdOf(i / per)), st.thickness);
         sk.mWeights[0] = JPH::SoftBodySharedSettings::SkinWeight(0, 1.0f);
         s->mSkinnedConstraints.push_back(sk);
     }

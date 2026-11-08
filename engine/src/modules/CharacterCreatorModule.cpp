@@ -1336,7 +1336,8 @@ void CharacterCreatorModule::buildHair() {
     d.style.shine = std::min(d.style.shine, 0.3f); // thin strands under a bright light read as white scratches
     // Fuller: a head has 100,000 hairs and the guides stand for clumps of them; with 320 guides, 24 drawn hairs
     // round each let the scalp show between strings of hair.
-    d.style.hairsPerGuide = std::clamp(static_cast<int>(static_cast<float>(d.style.hairsPerGuide) * 2.5f), 24, 90);
+    // (Styles given per cm2 of scalp are full enough already: HairStyle::hairsPerCm2.)
+    if (d.style.hairsPerCm2 <= 0.0f) d.style.hairsPerGuide = std::clamp(static_cast<int>(static_cast<float>(d.style.hairsPerGuide) * 2.5f), 24, 90);
     d.style.hairWidth *= 1.25f;
     d.style.spread = std::max(d.style.spread, 2.0f); // neighbouring clumps overlap: no scalp between bunches
     d.style.clump *= 0.5f;

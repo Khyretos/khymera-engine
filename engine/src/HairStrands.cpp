@@ -5,6 +5,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -68,6 +71,7 @@ void HairStrands::build(const HairDesc& desc) {
     m_points = 2 * (m_strand - 2) + 1; // the follicle to the tip, two per guide segment (a smooth curve through the guide)
     m_hairs.clear();
     m_restSegment.clear();
+    m_restLength.clear();
     m_rootAcross.clear();
     m_indexHairs = 0;
     const size_t guides = desc.roots.size();
@@ -88,43 +92,89 @@ void HairStrands::build(const HairDesc& desc) {
         }
         m_rootAcross.push_back(glm::normalize(toHead * perpendicular(glm::normalize(q[1] - q[0] + glm::vec3(0.0f, 1e-7f, 0.0f)))));
     }
-    // Each guide's nearest neighbour sets how far its hairs spread.
-    std::vector<uint32_t> nearest(guides, 0);
+    m_restLength = restLength;
+    // Each guide's nearest neighbours (up to 8): the nearest sets how far
+    // its hairs spread and how much scalp it covers; the drawn hairs blend
+    // between the nearest ones to where they grow.
+    constexpr size_t kNear = 8;
+    std::vector<uint32_t> near(guides * kNear, 0);
+    std::vector<uint8_t> nearCount(guides, 0);
     std::vector<float> spacing(guides, 0.02f);
     for (size_t g = 0; g < guides; ++g) {
-        float best = 1e30f;
+        std::pair<float, uint32_t> best[kNear];
+        size_t n = 0;
         for (size_t o = 0; o < guides; ++o) {
             if (o == g) continue;
             const glm::vec3 d = desc.roots[o] - desc.roots[g];
-            const float l2 = glm::dot(d, d);
-            if (l2 < best) {
-                best = l2;
-                nearest[g] = uint32_t(o);
-            }
+            const std::pair<float, uint32_t> c(glm::dot(d, d), uint32_t(o));
+            if (n < kNear) best[n++] = c;
+            else if (c < best[kNear - 1]) best[kNear - 1] = c;
+            else continue;
+            std::sort(best, best + n);
         }
-        if (best < 1e29f) spacing[g] = std::sqrt(best);
+        for (size_t k = 0; k < n; ++k) near[g * kNear + k] = best[k].second;
+        nearCount[g] = uint8_t(n);
+        if (n > 0) spacing[g] = std::sqrt(best[0].first);
     }
-    const int per = std::max(1, desc.style.hairsPerGuide);
-    m_hairs.reserve(guides * size_t(per));
+    const int toBlend = std::clamp(desc.style.guidesPerHair, 1, 3);
+    m_hairs.reserve(guides * size_t(std::max(1, desc.style.hairsPerGuide)));
     for (size_t g = 0; g < guides; ++g) {
         const glm::vec3 dir = g < desc.directions.size() ? glm::normalize(desc.directions[g]) : glm::vec3(0, 1, 0);
         const glm::vec3 a = perpendicular(dir), b = glm::cross(dir, a);
+        // How many: per guide, or per cm2 of the scalp it stands for (its
+        // cell, about a hexagon as wide as the gap to its nearest).
+        int per = std::max(1, desc.style.hairsPerGuide);
+        if (desc.style.hairsPerCm2 > 0.0f && desc.style.plait == 0) {
+            const float cellCm2 = 0.866f * spacing[g] * spacing[g] * 1e4f;
+            per = std::clamp(int(std::lround(desc.style.hairsPerCm2 * cellCm2)), 1, 1024);
+        }
         for (int h = 0; h < per; ++h) {
             Hair hair;
             hair.guide = uint32_t(g);
+            hair.other = hair.other2 = uint32_t(g);
             // Even spread over a disc around the root (sunflower pattern),
-            // flat on the scalp.
-            const float r = 0.5f * desc.style.spread * spacing[g] * std::sqrt((float(h) + 0.5f) / float(per));
+            // flat on the scalp; wide enough that neighbouring discs meet
+            // (a hexagon's corner is 0.58 of the gap away).
+            const float r = 0.6f * desc.style.spread * spacing[g] * std::sqrt((float(h) + 0.5f) / float(per));
             const float ang = float(h) * 2.39996f + rand01(uint32_t(g), 7u) * glm::two_pi<float>();
             glm::vec3 off = (a * std::cos(ang) + b * std::sin(ang)) * r;
-            // Hairs lean towards the neighbouring guide on their side, so
-            // the gaps between clumps fill as the guides move apart.
-            const uint32_t o = nearest[g];
-            const glm::vec3 toO = desc.roots[o] - desc.roots[g];
-            const float along = glm::dot(off, toO) / std::max(glm::dot(toO, toO), 1e-10f);
-            hair.other = o;
-            hair.blend = std::clamp(along, 0.0f, 0.5f);
-            off -= toO * hair.blend;
+            if (toBlend > 1 && nearCount[g] > 0) {
+                // Skinned to the guides nearest where it grows (its own
+                // and up to two neighbours), by inverse squared distance,
+                // so between two clumps a hair follows both: no gap opens
+                // as they move apart (Chai, Zheng and Zhou 2016 skin each
+                // drawn hair to several guides the same way).
+                const glm::vec3 at = desc.roots[g] + off;
+                std::pair<float, uint32_t> pick[2] = { { 1e30f, uint32_t(g) }, { 1e30f, uint32_t(g) } };
+                for (size_t k = 0; k < nearCount[g]; ++k) {
+                    const uint32_t o = near[g * kNear + k];
+                    const glm::vec3 d = desc.roots[o] - at;
+                    const std::pair<float, uint32_t> c(glm::dot(d, d), o);
+                    if (c < pick[0]) {
+                        pick[1] = pick[0];
+                        pick[0] = c;
+                    } else if (c < pick[1]) {
+                        pick[1] = c;
+                    }
+                }
+                const glm::vec3 dg = desc.roots[g] - at;
+                const float eps = 1e-3f * spacing[g] * spacing[g];
+                float w0 = 1.0f / (glm::dot(dg, dg) + eps);
+                float w1 = 1.0f / (pick[0].first + eps);
+                float w2 = toBlend > 2 ? 1.0f / (pick[1].first + eps) : 0.0f;
+                // A neighbour counts only once the hair is past halfway to
+                // it, so most hairs near their guide still move with it.
+                w1 *= std::clamp(2.0f * w1 / (w0 + w1) , 0.0f, 1.0f);
+                w2 *= std::clamp(2.0f * w2 / (w0 + w2), 0.0f, 1.0f);
+                const float sum = w0 + w1 + w2;
+                hair.other = pick[0].second;
+                hair.other2 = pick[1].second;
+                hair.blend = w1 / sum;
+                hair.blend2 = w2 / sum;
+                const glm::vec3 blended = desc.roots[g] * (1.0f - hair.blend - hair.blend2) + desc.roots[hair.other] * hair.blend +
+                                          desc.roots[hair.other2] * hair.blend2;
+                off = at - blended;
+            }
             hair.offset = toHead * off;
             hair.length = 1.0f - 0.2f * rand01(uint32_t(g), uint32_t(h) * 3u + 1u);
             hair.color = glm::vec3(0.85f + 0.3f * rand01(uint32_t(g), uint32_t(h) * 3u + 2u));
@@ -135,8 +185,8 @@ void HairStrands::build(const HairDesc& desc) {
                 const int strands = std::min(desc.style.plait, 3);
                 const int inStrand = h / strands, perStrand = (per + strands - 1) / strands;
                 hair.offset = glm::vec3(0.0f);
-                hair.other = uint32_t(g);
-                hair.blend = 0.0f;
+                hair.other = hair.other2 = uint32_t(g);
+                hair.blend = hair.blend2 = 0.0f;
                 hair.length = 1.0f;
                 hair.coilTurns = desc.style.plaitTurns * restLength[g];
                 hair.coilPhase = glm::two_pi<float>() * float(h % strands) / float(strands);
@@ -158,6 +208,35 @@ void HairStrands::build(const HairDesc& desc) {
             m_hairs.push_back(hair);
         }
     }
+}
+
+float HairStrands::drawnClump() const {
+    // Plaits keep their shape; loose hair's tips fan out with volume.
+    return m_style.plait > 0 ? m_style.clump : m_style.clump + (-1.0f - m_style.clump) * m_volume;
+}
+
+float HairStrands::drawnLift() const {
+    return std::max(m_style.lift, 0.0f) + m_volume * std::min(0.03f, 0.2f * m_style.length);
+}
+
+float HairStrands::coilUnwind(float stretch, float pulled, float hold) {
+    const float k = std::max(stretch, 1e-3f);
+    const float unwind = pulled > 1.0001f ? k * std::sqrt(std::max((pulled / k) * (pulled / k) - 1.0f, 0.0f)) / std::sqrt(pulled * pulled - 1.0f) : 1.0f;
+    // A strand the solver stretches for a moment would otherwise draw its
+    // coils pulled out straight: a spike in an afro.
+    return std::max(unwind, std::clamp(hold, 0.0f, 1.0f));
+}
+
+glm::vec3 HairStrands::keepOffHead(const glm::vec3& p, const glm::vec4& sphere, float lift, float length, float s) {
+    if (sphere.w <= 0.0f) return p;
+    // The full lift a few lifts' length past the root (at most a third of
+    // the hair), so the root itself stays on the scalp.
+    const float rise = std::clamp(3.0f * lift / std::max(length, 1e-4f), 1e-3f, 0.34f);
+    const float t = std::clamp(s / rise, 0.0f, 1.0f);
+    const float radius = sphere.w + lift * t * t * (3.0f - 2.0f * t);
+    const glm::vec3 d = p - glm::vec3(sphere);
+    const float l = glm::length(d);
+    return l < radius && l > 1e-9f ? glm::vec3(sphere) + d * (radius / l) : p;
 }
 
 glm::vec4 HairStrands::headSphere(const glm::mat4& head) const {
@@ -207,8 +286,7 @@ glm::vec3 HairStrands::coilOffset(const HairStyle& style, const Hair& hair, floa
     // length stays the same, so its radius shrinks, to nothing when it is
     // pulled straight (1 / (1 - shrinkage) x).
     const float pulled = 1.0f / (1.0f - std::clamp(style.shrinkage, 0.0f, 0.9f));
-    const float k = std::max(frame.w, 1e-3f);
-    const float unwind = pulled > 1.0001f ? k * std::sqrt(std::max((pulled / k) * (pulled / k) - 1.0f, 0.0f)) / std::sqrt(pulled * pulled - 1.0f) : 1.0f;
+    const float unwind = coilUnwind(frame.w, pulled, style.coilHold);
     const float grow = std::clamp(s * hair.coilTurns * 2.0f, 0.0f, 1.0f); // the first half turn grows in from the root
     const float r = style.coilRadius * hair.coilScale * unwind * grow;
     glm::vec3 n = glm::vec3(frame) - t * glm::dot(glm::vec3(frame), t);
@@ -258,16 +336,18 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
     vertices.resize(m_hairs.size() * pts * 2);
     const glm::mat3 rot(head);
     const glm::vec4 sphere = headSphere(head);
+    const float clump = drawnClump(), lift = drawnLift();
     const glm::vec3 root = m_style.rootColor, tip = m_style.tipColor; // sRGB
     m_line.resize(pts);
     Vertex* out = vertices.data();
     for (const Hair& hair : m_hairs) {
-        if (hair.guide >= strands || hair.other >= strands) {
+        if (hair.guide >= strands || hair.other >= strands || hair.other2 >= strands) {
             for (size_t i = 0; i < pts * 2; ++i) *out++ = Vertex{};
             continue;
         }
         const glm::vec3* g = guides.data() + size_t(hair.guide) * size_t(m_strand) + 1; // from the follicle
         const glm::vec3* o = guides.data() + size_t(hair.other) * size_t(m_strand) + 1;
+        const glm::vec3* o2 = guides.data() + size_t(hair.other2) * size_t(m_strand) + 1;
         const glm::vec3 off = rot * hair.offset;
         // A guide at f segments from its follicle, on a Catmull-Rom curve
         // through its points (as shaders/hair_common.glsl draws it).
@@ -283,8 +363,10 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
         for (size_t i = 0; i < pts; ++i) {
             const float s = float(i) / float(pts - 1);
             const float f = s * hair.length * float(segs);
-            const glm::vec3 pg = curve(g, f), po = curve(o, f);
-            glm::vec3 p = glm::mix(pg, po, hair.blend) + off * (1.0f - m_style.clump * s);
+            // Clumping tips gather on their own guide (blendAt in hair_common.glsl).
+            const float keep = 1.0f - std::max(clump, 0.0f) * s;
+            const float b1 = hair.blend * keep, b2 = hair.blend2 * keep;
+            glm::vec3 p = curve(g, f) * (1.0f - b1 - b2) + curve(o, f) * b1 + curve(o2, f) * b2 + off * (1.0f - clump * s);
             if (m_style.frizz > 0.0f) {
                 const float w = hair.phase + float(i) * 2.1f;
                 p += m_style.frizz * s * glm::vec3(std::sin(w), std::cos(w * 1.3f), std::sin(w * 0.7f + 1.0f));
@@ -307,13 +389,11 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
                 m_line[i] += coilOffset(m_style, hair, s, t, frame);
             }
         }
-        // Out of the head.
+        // Out of the head, lifted off it past the root.
         if (sphere.w > 0.0f) {
-            for (glm::vec3& p : m_line) {
-                const glm::vec3 d = p - glm::vec3(sphere);
-                const float l = glm::length(d);
-                if (l < sphere.w && l > 1e-9f) p = glm::vec3(sphere) + d * (sphere.w / l);
-            }
+            float len = 0.0f; // its guide's length now, as the shader measures it
+            for (int k = 0; k < segs; ++k) len += glm::distance(g[k + 1], g[k]);
+            for (size_t i = 0; i < pts; ++i) m_line[i] = keepOffHead(m_line[i], sphere, lift, len * hair.length, float(i) / float(pts - 1));
         }
         for (size_t i = 0; i < pts; ++i) {
             const float s = float(i) / float(pts - 1);
