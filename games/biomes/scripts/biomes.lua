@@ -48,6 +48,7 @@ local function scatterAll(pack, names, rule)
 end
 
 local spawned = {}
+local waters = {} -- the biome's water.lake and water.river ids, removed with it
 local function spawn(pack, name, pos, yaw, scale)
   local id = load(pack, name)
   if not id then return end
@@ -231,7 +232,7 @@ local function meadow()
              { layer = "grass", density = 1.5, align = true, seed = 6 })
   terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
   -- the river's water: the engine's, rippling along the carved channel
-  if #river >= 2 then water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
+  if #river >= 2 then waters[#waters + 1] = water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
   mood.set("golden_hour")
   if weather then weather.set("partly_cloudy", 0) end
   flight(riverView(spot, shots), 26)
@@ -271,8 +272,8 @@ local function alpine()
   scatterAll(ALPINE, { "SM_Env_Rock_Pebbles_01", "SM_Env_Rock_Pebbles_03", "SM_Env_Rock_Small_01" }, { layer = "scree", density = 6, align = true, seed = 4 })
   scatterAll(ALPINE, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_Flower_01", "SM_Env_Flowers_01" },
              { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = withSpot({ { pos = lake, radius = 24 } }, spot) })
-  water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
-  if #river >= 2 then water.river{ path = river, width = 5, wind = 2, direction = 40, choppiness = 0.3 } end
+  waters[#waters + 1] = water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
+  if #river >= 2 then waters[#waters + 1] = water.river{ path = river, width = 5, wind = 2, direction = 40, choppiness = 0.3 } end
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
@@ -397,6 +398,10 @@ local function show(i)
   current = (i - 1) % #biomes + 1
   for _, inst in ipairs(spawned) do models.remove(inst) end
   spawned = {}
+  -- The last biome's rivers and lake go too: left in, each flight again laid a second
+  -- river on the first (flickering, twice the waves) until water.river's limit of 16.
+  for _, id in ipairs(waters) do water.remove(id) end
+  waters = {}
   if terrain.exists() then terrain.remove() end
   biomes[current][2]()
   compareSetup()
