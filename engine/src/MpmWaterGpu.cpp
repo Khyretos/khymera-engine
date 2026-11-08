@@ -9,6 +9,7 @@
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -68,6 +69,7 @@ struct MpmWaterGpu::Impl {
     bool pending = false;
     size_t pendingCount = 0, pendingStride = 0, pendingBodies = 0;
     bool pendingThermal = false;
+    std::vector<uint32_t> pendingIds; // the pending step's bodies (Body::user): the next step's list may differ
     std::vector<float> words;
 
     explicit Impl(VulkanDevice& d) : device(d), dev(d.device()) {}
@@ -240,7 +242,7 @@ struct MpmWaterGpu::Impl {
 
     // A finished step's readback into the water: positions, velocities
     // (temperatures), the fastest particle and what it did to the bodies.
-    void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodies, bool thermalOn) {
+    void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodies, bool thermalOn, const std::vector<uint32_t>* ids = nullptr) {
         const size_t outBytes = 16 + n * outStride * 4;
         words.resize(outBytes / 4);
         readback->download(words.data(), outBytes);
@@ -258,14 +260,25 @@ struct MpmWaterGpu::Impl {
                 w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
             }
         }
-        bodies = std::min(bodies, w.m_proxies.size());
         if (bodies > 0) {
             std::vector<float> b(bodies * kBodyWords);
             bodyReadback->download(b.data(), b.size() * 4);
             for (size_t i = 0; i < bodies; ++i) {
+                // The same step: by index. A pipelined step read back one
+                // step later: by id, into this step's list.
+                size_t to = i;
+                if (ids) {
+                    to = SIZE_MAX;
+                    for (size_t j = 0; j < w.m_bodies.size() && j < w.m_proxies.size(); ++j)
+                        if (w.m_bodies[j].user == (*ids)[i]) to = j;
+                } else if (i >= w.m_proxies.size()) {
+                    to = SIZE_MAX;
+                }
+                if (to == SIZE_MAX) continue; // the body has left the water
                 const float* f = &b[i * kBodyWords];
-                w.m_proxies[i].dv = glm::vec3(f[24], f[25], f[26]);
-                w.m_proxies[i].dw = glm::vec3(f[28], f[29], f[30]);
+                MpmWater::Proxy& p = w.m_proxies[to];
+                p.dv = glm::vec3(f[24], f[25], f[26]);
+                p.dw = glm::vec3(f[28], f[29], f[30]);
             }
         }
     }
@@ -369,7 +382,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     if (g.pending) {
         if (vkWaitForFences(g.dev, 1, &g.fence, VK_TRUE, 1000000000ull) != VK_SUCCESS) return false;
         g.pending = false;
-        g.readResults(w, g.pendingCount, g.pendingStride, g.pendingBodies, g.pendingThermal);
+        g.readResults(w, g.pendingCount, g.pendingStride, g.pendingBodies, g.pendingThermal, &g.pendingIds);
     }
     const size_t n = w.m_x.size();
     if (n == 0 || substeps <= 0) return false;
@@ -566,6 +579,8 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         g.pendingStride = outStride;
         g.pendingBodies = bodies;
         g.pendingThermal = thermalOn;
+        g.pendingIds.resize(bodies);
+        for (size_t i = 0; i < bodies; ++i) g.pendingIds[i] = i < w.m_bodies.size() ? w.m_bodies[i].user : UINT32_MAX;
         return true;
     }
     // A second is far longer than any step: something is wrong, so the

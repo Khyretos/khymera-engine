@@ -333,6 +333,17 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         kke::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
                                          m_water->size(), m_stepMs, st.substeps, st.gpuSteps > 0 ? "GPU" : "CPU",
                                          m_water->bodies().size(), st.maxSpeed, st.gpuSteps, st.gpuLate);
+        {
+            // Where the crates are (the pipelined GPU step once lost one out of the water).
+            std::string where;
+            for (const Crate& c : m_crates) {
+                const glm::vec3 p = glm::vec3(m_bodies->world().transform(c.body)[3]);
+                char b[64];
+                std::snprintf(b, sizeof(b), " (%.2f %.2f %.2f)", static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z));
+                where += b;
+            }
+            kke::log::get("WaterDemo")->info("crates:{}", where);
+        }
         if (m_sprayDrops && m_smoothSurface)
             kke::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU)", m_sprayCount, m_sprayMs);
         if (m_water->params().thermal) {
