@@ -105,8 +105,10 @@ private:
 } // namespace
 
 TEST(RhiDevice, UsageBecomesVulkanBits) {
-    EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(rhi::kVertexBuffer), VkBufferUsageFlags(VK_BUFFER_USAGE_VERTEX_BUFFER_BIT));
-    EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(rhi::kIndexBuffer), VkBufferUsageFlags(VK_BUFFER_USAGE_INDEX_BUFFER_BIT));
+    // Geometry can be copied on the GPU too (ModelModule's shared buffers for GPU-culled meshes).
+    constexpr VkBufferUsageFlags copy = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(rhi::kVertexBuffer), VkBufferUsageFlags(VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | copy));
+    EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(rhi::kIndexBuffer), VkBufferUsageFlags(VK_BUFFER_USAGE_INDEX_BUFFER_BIT | copy));
     EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(rhi::kUniformBuffer | rhi::kStorageBuffer),
               VkBufferUsageFlags(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
     EXPECT_EQ(rhi::VulkanGpuDevice::usageFlags(0), VkBufferUsageFlags(0));

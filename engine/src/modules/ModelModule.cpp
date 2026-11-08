@@ -310,6 +310,9 @@ void ModelModule::init(Application& app) {
     if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
     // KKE_GPU_DRAW_SKIP=0: record every GPU-culled draw, even of groups a pass cannot see (to compare).
     if (const char* v = dev::env("KKE_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
+    // KKE_GPU_ARENA=0: each GPU-culled mesh bound for its own draw, one indirect command per call (to compare).
+    if (const char* v = dev::env("KKE_GPU_ARENA"); v && *v) m_arenaOn = std::string(v) != "0";
+    m_multiDraw = m_arenaOn && app.device().multiDrawIndirect();
     if (!gl && m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
 
     // A bone is drawn as a box from its parent's origin to its own:
@@ -519,6 +522,9 @@ bool ModelModule::unload(ModelId id) {
     // renderer frees them once those frames are done.
     for (GpuMesh& gm : it->second->meshes)
         if (gm.mesh) m_app->retire(std::move(gm.mesh));
+    // Its place in the GPU-culled meshes' shared buffers is not reused (the space stays until they grow).
+    if (m_arena)
+        for (uint32_t part = 0; part < it->second->meshes.size(); ++part) m_arena->forget((static_cast<uint64_t>(id) << 32) | part);
     for (auto p = m_modelByPath.begin(); p != m_modelByPath.end();) p = p->second == id ? m_modelByPath.erase(p) : std::next(p);
     // Its instances' emptied draw groups stay for the next copy: none may name it once it is gone
     // (the per-frame passes look every group's model up, and a lookup of a gone one threw).
@@ -1645,6 +1651,17 @@ void ModelModule::rebuildGpuLayout() {
         const GpuCullSlot& slot = m_gpuSlots.at(s);
         if ((slot.info.y & kGpuCullDrawn) && slot.info.x < used.size()) used[slot.info.x] = 1;
     }
+    // Each draw with what decides the state it needs, to sort by: the shadow passes change pipeline only between
+    // solid and cut-out parts (and textures between cut-out ones), the camera pass between textures and material
+    // values. Sorted that way, a pass is long runs of draws in one state, each run one multi-draw call.
+    struct Entry {
+        GpuCuller::Draw draw;
+        GpuDrawRef ref;
+        bool cutout;
+        VkDescriptorSet tex;
+        const GpuMaterial* mat;
+    };
+    std::vector<Entry> entries;
     uint32_t base = 0;
     for (uint32_t g = 0; g < groups.size(); ++g) {
         const auto& group = groups[g];
@@ -1655,20 +1672,85 @@ void ModelModule::rebuildGpuLayout() {
         if (!used[g]) continue;
         VkDescriptorSet texture = VK_NULL_HANDLE;
         std::memcpy(&texture, &group.key.texture, sizeof(VkDescriptorSet));
-        for (uint32_t l = 0; l < levels; ++l) {
-            for (uint32_t part = 0; part < lm.meshes.size(); ++part) {
-                const GpuMesh& gm = lm.meshes[part];
+        const ModelId model = static_cast<ModelId>(group.key.model);
+        for (uint32_t part = 0; part < lm.meshes.size(); ++part) {
+            const GpuMesh& gm = lm.meshes[part];
+            const Arena::Part* at = m_arenaOn && placeInArena(model, part, gm) ? m_arena->find((static_cast<uint64_t>(model) << 32) | part) : nullptr;
+            const GpuMaterial& mat = lm.materials[gm.material];
+            VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+            if (texture && mat.albedo) tex = texture;
+            for (uint32_t l = 0; l < levels; ++l) {
                 const GpuLod* level = lodIndices(gm, static_cast<int>(l));
-                GpuCuller::Draw d;
-                d.groupLevel = g * m_gpuLevels + l;
-                d.indexCount = level ? level->count : gm.mesh->indexCount();
-                layout.draws.push_back(d);
-                m_gpuDraws.push_back({ static_cast<ModelId>(group.key.model), part, static_cast<int>(l), texture, group.key.overlay, g });
+                Entry e{};
+                e.draw.groupLevel = g * m_gpuLevels + l;
+                e.draw.indexCount = level ? level->count : gm.mesh->indexCount();
+                if (at) {
+                    e.draw.vertexOffset = static_cast<int32_t>(at->vertexBase);
+                    e.draw.firstIndex = at->fullFirst;
+                    if (level) {
+                        const size_t which = static_cast<size_t>(level - gm.lods.data());
+                        e.draw.firstIndex = at->lodFirst.at(which);
+                    }
+                }
+                e.ref = { model, part, static_cast<int>(l), texture, group.key.overlay, g, at != nullptr };
+                e.cutout = mat.cutout;
+                e.tex = tex;
+                e.mat = &mat;
+                entries.push_back(e);
             }
         }
     }
+    std::stable_sort(entries.begin(), entries.end(), [](const Entry& x, const Entry& y) {
+        if (x.ref.arena != y.ref.arena) return x.ref.arena > y.ref.arena; // the arena's first, one binding
+        if (x.cutout != y.cutout) return x.cutout < y.cutout;
+        if (x.tex != y.tex) return std::less<VkDescriptorSet>()(x.tex, y.tex);
+        if (x.ref.overlay != y.ref.overlay) return x.ref.overlay < y.ref.overlay;
+        if (x.mat != y.mat) return std::less<const GpuMaterial*>()(x.mat, y.mat);
+        return false; // then group, level, part, as made
+    });
+    for (const Entry& e : entries) {
+        layout.draws.push_back(e.draw);
+        m_gpuDraws.push_back(e.ref);
+    }
     layout.capacity = base;
     m_gpuCuller->setLayout(std::move(layout));
+}
+
+bool ModelModule::placeInArena(ModelId model, uint32_t part, const GpuMesh& gm) {
+    if (gm.skinned || !gm.mesh) return false;
+    if (!m_arena) {
+        Application& app = *m_app;
+        m_arena = std::make_unique<Arena>(
+            [&app](uint64_t bytes, bool index) {
+                return std::shared_ptr<rhi::Buffer>(app.gpu().createBuffer({ bytes, index ? rhi::kIndexBuffer : rhi::kVertexBuffer, rhi::Memory::Device }, nullptr));
+            },
+            [](const std::shared_ptr<rhi::Buffer>& b) { return rhi::VulkanBuffer::handle(*b); }, static_cast<uint32_t>(sizeof(Vertex)));
+    }
+    std::vector<Arena::Source> lods;
+    lods.reserve(gm.lods.size());
+    for (const GpuLod& l : gm.lods) lods.push_back({ rhi::VulkanBuffer::handle(*l.indices), l.indices->size() });
+    const rhi::Buffer& vb = gm.mesh->vertexBuffer();
+    const rhi::Buffer& ib = gm.mesh->indexBuffer();
+    return m_arena->place((static_cast<uint64_t>(model) << 32) | part, { rhi::VulkanBuffer::handle(vb), vb.size() },
+                          { rhi::VulkanBuffer::handle(ib), ib.size() }, lods);
+}
+
+void ModelModule::recordArenaCopies(VkCommandBuffer cmd) {
+    if (!m_arena || !m_arena->pending()) return;
+    std::vector<std::shared_ptr<rhi::Buffer>> retired;
+    for (const Arena::Copy& c : m_arena->takeCopies(&retired)) {
+        VkBufferCopy region{};
+        region.dstOffset = c.to;
+        region.size = c.bytes;
+        vkCmdCopyBuffer(cmd, c.src, rhi::VulkanBuffer::handle(*(c.index ? m_arena->indices() : m_arena->vertices())), 1, &region);
+    }
+    VkMemoryBarrier barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    barrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
+    // Frames in flight, and this frame's moves, read the old buffers: the retire queue frees them after this frame.
+    for (std::shared_ptr<rhi::Buffer>& old : retired) m_app->retire(std::shared_ptr<void>(std::move(old)));
 }
 
 void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
@@ -1679,6 +1761,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     if (m_gpuCulling != was) log::get(name())->info("GPU culling {} ({} rigid copies)", m_gpuCulling ? "on" : "off", m_gpuEligible);
     if (!m_gpuCulling) return;
     if (m_gpuLayoutDirty) rebuildGpuLayout();
+    recordArenaCopies(cmd);
     if (m_gpuDraws.empty()) {
         m_gpuCulling = false;
         return;
@@ -1772,7 +1855,6 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     Pipeline& pipe = shadow ? *m_instancedShadowPipeline : *m_instancedPipeline;
     pipe.bind(list);
     list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
-    VkDescriptorSet bound = m_defaultSurface;
     const VkBuffer commands = m_gpuCuller->commands();
     std::optional<ShadowBinder> caster;
     if (shadow) {
@@ -1784,53 +1866,121 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     // each fading copy leaves), the levels their copies can be at: the other draws would draw nothing.
     Frustum frustum;
     const bool cull = m_gpuDrawSkip && pass < m_gpuPlanes.size() && m_gpuGroupCull.size() == m_drawGroups.groups().size();
-    if (cull)
+    if (cull) {
         for (int p = 0; p < 6; ++p) frustum.planes[p] = m_gpuPlanes[pass][static_cast<size_t>(p)];
+        m_gpuGroupSeen.assign(m_gpuGroupCull.size(), 0);
+    }
     const bool allLevels = pass == m_gpuFadePass;
-    uint32_t seenGroup = ~0u;
-    bool groupSeen = true;
+    auto empty = [&](const GpuDrawRef& d) {
+        const GpuGroupCull& c = m_gpuGroupCull[d.group];
+        uint8_t& seen = m_gpuGroupSeen[d.group];
+        if (seen == 0) seen = c.levels != 0 && frustum.intersectsAabb(c.lo, c.hi) ? 1 : 2;
+        return seen == 2 || (!allLevels && !((c.levels >> static_cast<uint32_t>(d.lod)) & 1u));
+    };
+    // Runs: draws in a row that need the same state are one call (several indirect commands when the device
+    // draws them so). Draws the culling above knows are empty don't break a run (they draw nothing whatever is
+    // bound); a long stretch of them ends it.
+    constexpr uint32_t kGap = 32;
+    // What a draw needs bound. Shadows: the solid or the cut-out pipeline (and a cut-out's texture). Camera:
+    // the texture and the material's push constants.
+    struct State {
+        const Pipeline* pipeline = nullptr;
+        VkDescriptorSet set = VK_NULL_HANDLE;
+        PushConstants pc{};
+    };
+    auto stateOf = [&](const GpuDrawRef& d, const GpuMaterial& mat) {
+        State st;
+        if (caster) {
+            const bool cut = mat.cutout && caster->cutout && mat.textureSet;
+            st.pipeline = cut ? caster->cutout : &caster->plain;
+            st.set = cut ? mat.textureSet : VK_NULL_HANDLE;
+            return st;
+        }
+        st.set = mat.textureSet ? mat.textureSet : m_defaultSurface;
+        if (d.textureOverride && mat.albedo) st.set = d.textureOverride;
+        st.pc = PushConstants{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
+                               glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
+                               glm::vec4(mat.color, 0.0f),
+                               glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(st.set == mat.textureSet ? mat.feedback : 0u)),
+                               glm::vec4(mat.emissive, 0.0f) };
+        return st;
+    };
+    State bound;
+    bool stateSet = false;
+    auto sameAsBound = [&](const State& st) {
+        if (!stateSet) return false;
+        if (caster) return st.pipeline == bound.pipeline && st.set == bound.set;
+        return st.set == bound.set && std::memcmp(&st.pc, &bound.pc, sizeof(PushConstants)) == 0;
+    };
+    auto apply = [&](const State& st) {
+        if (caster) {
+            caster->use(st.pipeline == caster->cutout, st.set ? st.set : VK_NULL_HANDLE);
+        } else {
+            if (!stateSet || st.set != bound.set) list.bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&st.set, 1));
+            if (!stateSet || std::memcmp(&st.pc, &bound.pc, sizeof(PushConstants)) != 0)
+                list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants), &st.pc);
+        }
+        bound = st;
+        stateSet = true;
+    };
+    bool arenaBound = false;
+    bool open = false;
+    uint32_t runStart = 0, runEnd = 0;
+    auto flush = [&] {
+        if (!open) return;
+        const uint32_t count = runEnd - runStart;
+        if (m_multiDraw) {
+            vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, runStart), count, GpuCuller::kCommandStride);
+            if (!caster) ++m_drawCalls;
+        } else {
+            for (uint32_t k = runStart; k < runEnd; ++k)
+                vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, k), 1, GpuCuller::kCommandStride);
+            if (!caster) m_drawCalls += count;
+        }
+        open = false;
+    };
     for (uint32_t i = 0; i < m_gpuDraws.size(); ++i) {
         const GpuDrawRef& d = m_gpuDraws[i];
-        if (cull) {
-            const GpuGroupCull& c = m_gpuGroupCull[d.group];
-            if (d.group != seenGroup) {
-                seenGroup = d.group;
-                groupSeen = c.levels != 0 && frustum.intersectsAabb(c.lo, c.hi);
-            }
-            if (!groupSeen || (!allLevels && !((c.levels >> static_cast<uint32_t>(d.lod)) & 1u))) {
-                ++m_gpuDrawsSkipped;
-                continue;
-            }
+        if (cull && empty(d)) {
+            ++m_gpuDrawsSkipped;
+            if (open && i - runEnd >= kGap) flush();
+            continue;
         }
         ++m_gpuDrawsRecorded;
         const LoadedModel& lm = *m_models.at(d.model);
         const GpuMesh& gm = lm.meshes[d.part];
-        if (caster) {
-            const GpuMaterial& mat = lm.materials[gm.material];
-            caster->use(mat.cutout, mat.textureSet);
-        } else {
-            const GpuMaterial& mat = lm.materials[gm.material];
-            VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
-            if (d.textureOverride && mat.albedo) tex = d.textureOverride;
-            if (tex != bound) {
-                list.bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&tex, 1));
-                bound = tex;
+        const State st = stateOf(d, lm.materials[gm.material]);
+        if (!d.arena) {
+            // Not in the shared buffers: its own buffers, one draw.
+            flush();
+            if (!sameAsBound(st)) apply(st);
+            if (const GpuLod* level = lodIndices(gm, d.lod)) {
+                list.bindVertexBuffer(0, gm.mesh->vertexBuffer().ref(), 0);
+                list.bindIndexBuffer(level->indices->ref(), 0, rhi::IndexType::U32);
+            } else {
+                gm.mesh->bind(list);
             }
-            PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
-                              glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                              glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
-                              glm::vec4(mat.emissive, 0.0f) };
-            list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
-            ++m_drawCalls;
+            arenaBound = false;
+            vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
+            if (!caster) ++m_drawCalls;
+            continue;
         }
-        if (const GpuLod* level = lodIndices(gm, d.lod)) {
-            list.bindVertexBuffer(0, gm.mesh->vertexBuffer().ref(), 0);
-            list.bindIndexBuffer(level->indices->ref(), 0, rhi::IndexType::U32);
-        } else {
-            gm.mesh->bind(list);
+        if (open && sameAsBound(st)) {
+            runEnd = i + 1; // joins the run, the empty draws before it too
+            continue;
         }
-        vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
+        flush();
+        if (!sameAsBound(st)) apply(st);
+        if (!arenaBound) {
+            list.bindVertexBuffer(0, m_arena->vertices()->ref(), 0);
+            list.bindIndexBuffer(m_arena->indices()->ref(), 0, rhi::IndexType::U32);
+            arenaBound = true;
+        }
+        open = true;
+        runStart = i;
+        runEnd = i + 1;
     }
+    flush();
     return true;
 }
 
@@ -2928,6 +3078,7 @@ void ModelModule::shutdown() {
     m_skinWorkers.reset();
     m_drawGroups.clear();
     m_gpuCuller.reset();
+    m_arena.reset();
     m_gpuSlots = GpuCullSlots{};
     m_gpuDraws.clear();
     m_gpuEligible = 0;

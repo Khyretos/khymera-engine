@@ -17,6 +17,8 @@ VkBufferUsageFlags VulkanGpuDevice::usageFlags(uint32_t usage) {
     VkBufferUsageFlags flags = 0;
     if (usage & kVertexBuffer) flags |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
     if (usage & kIndexBuffer) flags |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+    // Geometry can be copied on the GPU (ModelModule gathers the GPU-culled meshes into one buffer).
+    if (usage & (kVertexBuffer | kIndexBuffer)) flags |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     if (usage & kUniformBuffer) flags |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
     if (usage & kStorageBuffer) flags |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     return flags;

@@ -62,6 +62,7 @@ public:
 
     // The vertex buffer, for a draw with another index list over the same vertices (a level of detail, kke/LodChain.h).
     const rhi::Buffer& vertexBuffer() const { return *m_vertexBuffer; }
+    const rhi::Buffer& indexBuffer() const { return *m_indexBuffer; }
     uint32_t indexCount() const { return m_indexCount; }
 
     static Mesh createCube(VulkanDevice& device);

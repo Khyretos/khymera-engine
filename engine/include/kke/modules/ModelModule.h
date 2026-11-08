@@ -4,6 +4,7 @@
 #include "kke/AnimEvents.h"
 #include "kke/Capabilities.h"
 #include "kke/FaceRig.h"
+#include "kke/GeometryArena.h"
 #include "kke/GpuCulling.h"
 #include "kke/LodChain.h"
 #include "kke/Module.h"
@@ -516,11 +517,20 @@ private:
     void syncGpuSlot(Instance& inst);
     void rebuildGpuLayout();
     void gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye, bool lodOn);
+    // The GPU-culled meshes in one vertex and one index buffer (kke/GeometryArena.h: copied there on the GPU,
+    // appended as models and levels come): a pass binds them once, and runs of draws with the same material are
+    // one multi-draw call.
+    using Arena = GeometryArena<std::shared_ptr<rhi::Buffer>, VkBuffer>;
+    std::unique_ptr<Arena> m_arena;
+    bool placeInArena(ModelId model, uint32_t part, const GpuMesh& gm); // false: drawn from its own buffers
+    void recordArenaCopies(VkCommandBuffer cmd);
+    bool m_arenaOn = true;    // KKE_GPU_ARENA=0: each mesh bound for its own draw
+    bool m_multiDraw = false; // the device draws several indirect commands per call
     void recordGpuCulling(VkCommandBuffer cmd);
     // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
     // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
     bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj);
-    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; uint32_t group; };
+    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; uint32_t group; bool arena; };
     // Per draw group, made each frame GPU culling is on (recordGpuCulling): the box round its GPU-drawn copies
     // and the levels they can be at. A pass records only the draws of groups whose box it sees, at those levels;
     // the rest would be empty indirect draws (thousands, with the plane's world of every pack and the island).
@@ -533,6 +543,7 @@ private:
     };
     std::vector<GpuGroupCull> m_gpuGroupCull;
     std::vector<std::array<glm::vec4, 6>> m_gpuPlanes; // each pass's frustum, as the culler got them
+    std::vector<uint8_t> m_gpuGroupSeen;               // drawGpuCulled's: 0 not tested yet, 1 in its frustum, 2 not
     uint32_t m_gpuDrawsRecorded = 0, m_gpuDrawsSkipped = 0; // last frame, every pass
     bool m_gpuDrawSkip = true; // KKE_GPU_DRAW_SKIP=0 turns it off
     uint32_t m_gpuLogTick = 0;
