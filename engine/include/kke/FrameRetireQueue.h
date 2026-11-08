@@ -25,20 +25,28 @@ public:
     // Releases everything retired while frame <= completedFrame was the
     // newest recorded one. Returns how many resources were released.
     size_t releaseCompleted(uint64_t completedFrame) {
-        size_t kept = 0, released = 0;
+        // Taken out first and dropped after: a resource's destructor may retire its own parts
+        // (TerrainLook, OceanRenderer's mask buffers), which pushes onto this queue. Pushing while
+        // the loop walked the entries moved the vector under it, and those parts were lost (leaked).
+        std::vector<std::shared_ptr<void>> done;
+        size_t kept = 0;
         for (Entry& e : m_entries) {
-            if (e.frame <= completedFrame) {
-                e.resource.reset();
-                ++released;
-            } else {
-                m_entries[kept++] = std::move(e);
-            }
+            if (e.frame <= completedFrame) done.push_back(std::move(e.resource));
+            else m_entries[kept++] = std::move(e);
         }
         m_entries.resize(kept);
+        const size_t released = done.size();
+        done.clear(); // may retire more, for a later frame
         return released;
     }
-    // Only once the device is idle.
-    void releaseAll() { m_entries.clear(); }
+    // Only once the device is idle. Whatever the released retire in turn goes too.
+    void releaseAll() {
+        while (!m_entries.empty()) {
+            std::vector<Entry> all;
+            all.swap(m_entries);
+            all.clear();
+        }
+    }
     size_t pending() const { return m_entries.size(); }
 
 private:

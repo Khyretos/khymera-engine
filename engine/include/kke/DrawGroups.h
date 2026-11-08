@@ -107,6 +107,27 @@ public:
         insert(item, key, lo, hi, flags);
     }
 
+    // Drops the empty groups `drop(group)` picks (a model unloaded: no group may name it any more),
+    // renumbering the rest and their members' slots. Groups keep their order. True when any went.
+    template <class Drop>
+    bool dropEmpty(Drop&& drop) {
+        std::vector<Group> kept;
+        kept.reserve(m_groups.size());
+        for (Group& g : m_groups)
+            if (!g.members.empty() || !drop(g)) kept.push_back(std::move(g));
+        if (kept.size() == m_groups.size()) {
+            m_groups = std::move(kept);
+            return false;
+        }
+        m_groups = std::move(kept);
+        m_byKey.clear();
+        for (size_t i = 0; i < m_groups.size(); ++i) {
+            m_byKey.emplace(m_groups[i].key, static_cast<int32_t>(i));
+            for (T* item : m_groups[i].members) item->drawSlot.group = static_cast<int32_t>(i);
+        }
+        return true;
+    }
+
     void clear() {
         for (Group& g : m_groups)
             for (T* item : g.members) item->drawSlot = DrawSlot{};

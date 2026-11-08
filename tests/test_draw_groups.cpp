@@ -135,3 +135,36 @@ TEST(DrawGroups, EraseOfAnUngroupedItemDoesNothing) {
     EXPECT_EQ(groups.groups()[0].members[0], &b);
     EXPECT_EQ(b.drawSlot.index, 0u);
 }
+
+// A model unloaded (ModelModule::unload): its emptied groups go, the others are renumbered with
+// their members' slots and keys still finding them.
+TEST(DrawGroups, DropEmptyRenumbersTheRest) {
+    kke::DrawGroups<Item> groups;
+    Item a, b, c, d;
+    a.model = 1;
+    b.model = 2;
+    c.model = 3;
+    d.model = 3;
+    for (Item* it : { &a, &b, &c, &d }) groups.insert(it, it->key(), glm::vec3(0.0f), glm::vec3(1.0f));
+    ASSERT_EQ(groups.groups().size(), 3u);
+    groups.erase(&a);
+    groups.erase(&b);
+    EXPECT_FALSE(groups.dropEmpty([](const auto& g) { return g.key.model == 9; })); // none of model 9
+    EXPECT_TRUE(groups.dropEmpty([](const auto& g) { return g.key.model == 1; }));
+    ASSERT_EQ(groups.groups().size(), 2u);
+    EXPECT_EQ(groups.groups()[0].key.model, 2u); // empty, but not picked: kept
+    EXPECT_EQ(groups.groups()[1].key.model, 3u);
+    EXPECT_EQ(c.drawSlot.group, 1);
+    EXPECT_EQ(d.drawSlot.group, 1);
+    // A new copy of model 3 joins its group, one of model 1 makes a new one.
+    Item e, f;
+    e.model = 3;
+    f.model = 1;
+    groups.insert(&e, e.key(), glm::vec3(0.0f), glm::vec3(1.0f));
+    groups.insert(&f, f.key(), glm::vec3(0.0f), glm::vec3(1.0f));
+    EXPECT_EQ(e.drawSlot.group, 1);
+    EXPECT_EQ(groups.groups()[1].members.size(), 3u);
+    EXPECT_EQ(f.drawSlot.group, 2);
+    // A group with members is never dropped.
+    EXPECT_FALSE(groups.dropEmpty([](const auto& g) { return g.key.model == 3; }));
+}

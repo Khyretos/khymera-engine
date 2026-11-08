@@ -2,9 +2,9 @@ table: water
 module: ScriptModule
 tip: Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).
 doc: |
-  Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river
-  path. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
-  At most 16 bodies of water, and only one of them a sea.
+  Bodies of water (kke/ScriptWater.h): a square lake at a level, a river along a terrain.river
+  path, or the open sea to the horizon. All have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
+  At most 16 lakes, rivers and seas.
 page: docs/TERRAIN.md
 functions:
 - name: depth
@@ -82,8 +82,10 @@ functions:
 - name: sea
   tip: The open sea at a level, out to the horizon round the camera; returns its id.
   doc: |
-    One sea for the whole world, its surface at level and drawn round the camera to the horizon;
-    land above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.
+    The open sea: water everywhere at `level`, drawn as rings round the camera out to 12 km, so it
+    reaches the horizon wherever the camera goes; land above the level hides it (an island stands
+    in it). One at a time: a second call replaces the first. It counts as one of the 16 bodies of
+    water, and water.height and water.depth answer for it everywhere.
   params:
   - name: opts
     type: table
@@ -98,8 +100,8 @@ functions:
     - {name: shallows, type: number, optional: true, default: "1", doc: "The bed showing through near the shore, 0..2"}
     - {name: bank, type: number, optional: true, default: "1", doc: "How high up the shore the ground looks wet, m (0..5)"}
   returns: [{name: id, type: Handle, doc: "For water.set and water.remove"}]
-  errors: ["already 16 lakes, rivers and seas"]
-  example: water.sea{level = -2, wind = 7, direction = 40}
+  errors: ["at most 16 lakes, rivers and seas"]
+  example: local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}
 - name: set
   tip: Changes a lake's level or waves (wind, direction, choppiness), or a river's flow.
   doc: Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.

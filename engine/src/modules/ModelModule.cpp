@@ -517,6 +517,14 @@ bool ModelModule::unload(ModelId id) {
     for (GpuMesh& gm : it->second->meshes)
         if (gm.mesh) m_app->retire(std::move(gm.mesh));
     for (auto p = m_modelByPath.begin(); p != m_modelByPath.end();) p = p->second == id ? m_modelByPath.erase(p) : std::next(p);
+    // Its instances' emptied draw groups stay for the next copy: none may name it once it is gone
+    // (the per-frame passes look every group's model up, and a lookup of a gone one threw).
+    if (m_drawGroups.dropEmpty([id](const auto& g) { return g.key.model == id; })) {
+        // The groups after it moved down: the GPU culling slots hold each copy's group.
+        for (auto& [iid, inst] : m_instances)
+            if (inst.gpuSlot >= 0) syncGpuSlot(inst);
+        m_gpuLayoutDirty = true;
+    }
     m_models.erase(it);
     return true;
 }

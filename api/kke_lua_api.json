@@ -20139,7 +20139,7 @@
    "name": "water",
    "module": "ScriptModule",
    "tip": "Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).",
-   "doc": "Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river\npath. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).\nAt most 16 bodies of water, and only one of them a sea.\n",
+   "doc": "Bodies of water (kke/ScriptWater.h): a square lake at a level, a river along a terrain.river\npath, or the open sea to the horizon. All have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).\nAt most 16 lakes, rivers and seas.\n",
    "page": "docs/TERRAIN.md",
    "functions": [
     {
@@ -20165,7 +20165,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:409"
+      "engine/src/ScriptWater.cpp:418"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end"
@@ -20198,7 +20198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:401"
+      "engine/src/ScriptWater.cpp:410"
      ],
      "stability": "stable"
     },
@@ -20297,7 +20297,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:249"
+      "engine/src/ScriptWater.cpp:259"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -20328,7 +20328,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:419"
+      "engine/src/ScriptWater.cpp:428"
      ],
      "stability": "stable"
     },
@@ -20349,7 +20349,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:394"
+      "engine/src/ScriptWater.cpp:404"
      ],
      "stability": "stable",
      "examples": [
@@ -20462,7 +20462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:328"
+      "engine/src/ScriptWater.cpp:338"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -20483,7 +20483,7 @@
      "qualified": "water.sea",
      "signature": "water.sea(opts?) -> id",
      "tip": "The open sea at a level, out to the horizon round the camera; returns its id.",
-     "doc": "One sea for the whole world, its surface at level and drawn round the camera to the horizon;\nland above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.\n",
+     "doc": "The open sea: water everywhere at `level`, drawn as rings round the camera out to 12 km, so it\nreaches the horizon wherever the camera goes; land above the level hides it (an island stands\nin it). One at a time: a second call replaces the first. It counts as one of the 16 bodies of\nwater, and water.height and water.depth answer for it everywhere.\n",
      "params": [
       {
        "name": "opts",
@@ -20552,12 +20552,12 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:297"
+      "engine/src/ScriptWater.cpp:307"
      ],
      "stability": "stable",
-     "example": "water.sea{level = -2, wind = 7, direction = 40}",
+     "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
      "errors": [
-      "already 16 lakes, rivers and seas"
+      "at most 16 lakes, rivers and seas"
      ],
      "examples": [
       {
@@ -20626,7 +20626,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:379"
+      "engine/src/ScriptWater.cpp:389"
      ],
      "stability": "stable",
      "errors": [

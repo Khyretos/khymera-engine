@@ -3,9 +3,9 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river
---- path. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
---- At most 16 bodies of water, and only one of them a sea.
+--- Bodies of water (kke/ScriptWater.h): a square lake at a level, a river along a terrain.river
+--- path, or the open sea to the horizon. All have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
+--- At most 16 lakes, rivers and seas.
 water = {}
 
 --- How far below the surface the point is now, waves included; nil where there is no water.
@@ -39,8 +39,10 @@ function water.remove(id) end
 ---@return Handle id For water.set and water.remove
 function water.river(opts) end
 
---- One sea for the whole world, its surface at level and drawn round the camera to the horizon;
---- land above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.
+--- The open sea: water everywhere at `level`, drawn as rings round the camera out to 12 km, so it
+--- reaches the horizon wherever the camera goes; land above the level hides it (an island stands
+--- in it). One at a time: a second call replaces the first. It counts as one of the 16 bodies of
+--- water, and water.height and water.depth answer for it everywhere.
 ---@param opts? {level?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number} The sea
 ---@return Handle id For water.set and water.remove
 function water.sea(opts) end

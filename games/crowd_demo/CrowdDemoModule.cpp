@@ -390,7 +390,8 @@ void CrowdDemoModule::chooseWorldModels() {
         for (const kke::CatalogAsset* a : worldCandidates(m_catalog, role, packs, seed)) {
             if (got.size() >= want || tried >= tries) break;
             ++tried;
-            const bool known = m_modelIds.count(a->path) > 0;
+            // Known: loaded before (by the town, the island's script or an earlier try), so never unloaded here.
+            const bool known = m_modelIds.count(a->path) > 0 || m_models->find(a->path) != 0;
             const kke::ModelModule::ModelId id = modelForAsset(*a);
             const kke::ModelData* d = id ? m_models->model(id) : nullptr;
             if (!d) continue;
@@ -687,6 +688,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     }
     if (const char* v = std::getenv("KKE_CROWD_WORLD"); v && *v) m_world = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_CROWD_ISLAND"); v && *v) m_island = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_SWITCH"); v && *v) m_switchAt = std::atoi(v);
     if (const char* v = std::getenv("KKE_CROWD_WEATHER"); v && *v)
         for (size_t i = 0; i < kWeathers.size(); ++i)
             if (std::string(v) == kWeathers[i]) m_weatherChoice = static_cast<int>(i);
@@ -765,6 +767,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
         m_fpsApplied = true;
         m_app->debugUi().setFpsCounter(m_fpsMode);
     }
+    if (m_frameNo++ == m_switchAt) setScene(m_scene == Scene::Town ? Scene::Plane : Scene::Town);
     applySky();
     applyIsland();
     stepTown(ctx.dt);

@@ -83,7 +83,7 @@ public:
     float flowSetting() const { return m_flowSetting; }
     void render(const RenderContext& ctx);
     void release(const std::string& source);
-    void clear() { m_lakes.clear(); }
+    void clear();
 
     // The water's surface at (x, z) now, if a lake or river covers it, or the sea (everywhere else).
     bool height(const glm::vec2& xz, float& out) const;
@@ -128,6 +128,8 @@ public:
 
 private:
     Lake* find(int id);
+    // Takes away the lakes `gone` picks, their drawing retired (kke::Application::retire), not destroyed under frames in flight.
+    void eraseIf(const std::function<bool(const Lake&)>& gone);
     // A river's drawn surface, made again (its velocities baked in) with flow x the setting.
     void buildRiver(Lake& l);
     void shape(Lake& l); // waves from wind, direction and choppiness

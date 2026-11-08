@@ -219,7 +219,7 @@ void ScriptTerrain::clear() {
     if (m_world && m_body != kNoBody) m_world->remove(m_body);
 #endif
     m_body = kNoBody;
-    m_look.reset();
+    m_look.reset(); // retires its own pipelines, textures and buffers
     m_terrain.reset();
     m_chunks.reset();
     if (m_app && !m_meshes.empty()) // frames in flight may still draw them (a biome swapped for another)

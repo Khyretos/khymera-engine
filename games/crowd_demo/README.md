@@ -100,5 +100,6 @@ It is the engine's own readout, in every game's Settings too.
 | `KKE_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |
 | `KKE_CROWD_CLOUDS=0` | the flat cloud layer instead of 3D clouds |
 | `KKE_CROWD_LIGHT=<name>` | clear_day, morning, golden_hour or sunset |
+| `KKE_CROWD_SWITCH=<frame>` | the other scene at that frame (what the bench does between its town and plane rows) |
 | `KKE_CROWD_PANEL=0` | start with the panel hidden (videos, screenshots) |
 | `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |

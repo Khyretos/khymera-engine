@@ -214,9 +214,19 @@ void ScriptWater::buildRiver(Lake& l) {
     l.builtFlow = flow;
 }
 
+void ScriptWater::eraseIf(const std::function<bool(const Lake&)>& gone) {
+    for (auto& l : m_lakes)
+        // Frames in flight may still draw it: its pipeline and buffers go once they are done.
+        if (gone(*l) && l->renderer && m_app) m_app->retire(std::move(l->renderer));
+    m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [&](const std::unique_ptr<Lake>& l) { return gone(*l); }), m_lakes.end());
+}
+
+void ScriptWater::clear() {
+    eraseIf([](const Lake&) { return true; });
+}
+
 void ScriptWater::release(const std::string& source) {
-    m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [&](const std::unique_ptr<Lake>& l) { return l->owner == source; }),
-                  m_lakes.end());
+    eraseIf([&](const Lake& l) { return l.owner == source; });
 }
 
 void ScriptWater::render(const RenderContext& ctx) {
@@ -296,7 +306,7 @@ void ScriptWater::bind(ScriptVM& vm) {
     // horizon round the camera (land above it hides it). One at a time: a second call replaces the first.
     vm.registerFunction("water", "sea", [this, &vm, read, edge](lua_State* L) {
         if (!lua_isnoneornil(L, 1)) luaL_checktype(L, 1, LUA_TTABLE);
-        m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [](const std::unique_ptr<Lake>& l) { return l->sea; }), m_lakes.end());
+        eraseIf([](const Lake& l) { return l.sea; });
         if (m_lakes.size() >= kMaxLakes) return luaL_error(L, "water.sea: at most %d lakes, rivers and seas", int(kMaxLakes));
         auto l = std::make_unique<Lake>();
         l->id = m_nextId++;
@@ -393,8 +403,7 @@ void ScriptWater::bind(ScriptVM& vm) {
     // water.remove(id)
     vm.registerFunction("water", "remove", [this](lua_State* L) {
         const int id = int(luaL_checkinteger(L, 1));
-        m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [id](const std::unique_ptr<Lake>& l) { return l->id == id; }),
-                      m_lakes.end());
+        eraseIf([id](const Lake& l) { return l.id == id; });
         return 0;
     });
     // water.height(x, z) -> the surface's height there now, or nil (no lake)
