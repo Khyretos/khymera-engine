@@ -141,6 +141,8 @@
     "Stops light probes leaking light through walls. Costs a little time.": "Voorkomt dat lichtprobes licht door muren laten lekken. Kost wat tijd.",
     "Light from glowing things": "Licht van gloeiende dingen",
     "How much glowing materials light what is around them.": "Hoeveel gloeiende materialen hun omgeving verlichten.",
+    "Instant bounce light": "Direct teruggekaatst licht",
+    "Bounced light follows a lamp or the sun at once (about 1 ms of CPU). Off: it catches up in a second or two.": "Teruggekaatst licht volgt een lamp of de zon meteen (ongeveer 1 ms CPU). Uit: het haalt het in een à twee seconden in.",
     "Variable-rate shading": "Variable-rate shading",
     "Shades parts of the picture less finely where you won't notice. Faster.": "Kleurt delen van het beeld minder fijn waar je het niet ziet. Sneller.",
     "As the game sets it": "Zoals het spel het instelt",

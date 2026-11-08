@@ -12,7 +12,7 @@ probes = {}
 --- Bakes probes over the box, or around the static bodies when no box is given (a little past
 --- the walls). The bake runs over the next frames (probes.progress). auto re-bakes when the scene
 --- changes; live keeps the probes relighting themselves afterwards.
----@param opts? {min?: Vec, max?: Vec, spacing?: number, rays?: integer, bounces?: integer, albedo?: number, auto?: boolean, live?: boolean, keep?: number, budget?: number} Where and how
+---@param opts? {min?: Vec, max?: Vec, spacing?: number, rays?: integer, bounces?: integer, albedo?: number, auto?: boolean, live?: boolean, keep?: number, budget?: number, instant?: boolean} Where and how
 ---@return boolean|nil ok True when the bake started
 ---@return string|nil reason No static bodies and no box, or nothing to bake through
 function probes.bake(opts) end
@@ -26,14 +26,20 @@ function probes.clear() end
 function probes.glow(scale) end
 
 --- What the probe grid is like, or nil when there is none.
----@return table|nil info {min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting}
+---@return table|nil info {min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting, instant = instant bounce running, instantMs = its last relight, patches = its surface patches, build = how far its (re)build is, 1 = none}
 function probes.info() end
 
 --- Live probes relight themselves a few at a time (budget milliseconds a frame), keeping keep of the
 --- old light each sweep (0.85 settles in about 15 sweeps). The sun, lamps and sky are read every frame;
 --- models and static bodies are gathered again once they have moved and held still. Needs a grid.
+--- instant = true: instant bounce (docs/RENDERING_PRINCIPLES.md "Instant bounce"). Each probe's rays
+--- are traced once more (budget milliseconds a frame) and what they hit is kept as surface patches;
+--- after that the whole grid is relit every frame from them (about a millisecond for a few thousand
+--- probes), so a lamp switched on or the sun moving lights the room in the next frame. A level that
+--- moves is gathered again and the patches rebuilt. The player's "Instant bounce light" setting off
+--- falls back to the slices.
 ---@param on boolean true to start, false to stop
----@param opts? {keep?: number, budget?: number, rays?: integer, albedo?: number} How
+---@param opts? {keep?: number, budget?: number, rays?: integer, albedo?: number, instant?: boolean} How
 ---@return boolean|nil ok True when done
 ---@return string|nil reason When there is no grid yet
 function probes.live(on, opts) end

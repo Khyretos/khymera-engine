@@ -154,6 +154,21 @@ probes off without throwing the bake away, to compare the two.
 
 [Download natural_light.lua](recipes/natural_light.lua){ .md-button }
 
+## Instant bounce light
+
+A room lit by what bounces in through its door and off its walls, a lamp
+that walks along it and switches on and off, and the sun going round fast.
+With `instant = true` the probes relight in full every frame from the
+surface patches their rays found once, so the red wall's glow follows the
+lamp at once; `MODE = "live"` as the first line shows the live slices
+catching up instead. Every two seconds it logs what the probes cost.
+
+```lua title="instant_bounce.lua"
+--8<-- "docs/cookbook/recipes/instant_bounce.lua"
+```
+
+[Download instant_bounce.lua](recipes/instant_bounce.lua){ .md-button }
+
 ## Effects
 
 Fire, smoke, sparks, explosions, rain and about twenty more are ready

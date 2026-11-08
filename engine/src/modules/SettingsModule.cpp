@@ -57,6 +57,7 @@ void SettingsModule::apply() {
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->lighting().water = { g.waterFoam, g.waterShore, g.waterFlow }; // ENG-F87: the water's edge, how fast rivers run
     m_app->setGlowLight(m_app->glowLightGame(), g.glowLight);   // glowing materials lighting the probes
+    m_app->setInstantBounce(g.instantBounce);                   // ENG-F01: live probes relit in full every frame
     m_app->skyQuality() = SkyQuality{ g.skyTwinkle, g.cloudDetail, g.cloudShadows, g.cloudVolume, g.cloudGlow };
     m_app->virtualTextureQuality() = VirtualTextureQuality{ g.virtualTexturing, g.virtualTextureMb };
     if (!m_app->glTier()) {

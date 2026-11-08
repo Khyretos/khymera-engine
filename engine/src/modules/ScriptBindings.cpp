@@ -2127,13 +2127,16 @@ void ScriptModule::bindWindow() {
         }
         // auto = true: baked again by itself when the scene changes (and holds still a second).
         if (lua_istable(L, 1)) m_app->setLightProbeAutoBake(ScriptVM::fieldBool(L, 1, "auto", false), s);
-        // live = true: after the bake the probes keep relighting themselves (ENG-F01; keep, budget in ms).
+        // live = true: after the bake the probes keep relighting themselves (ENG-F01; keep, budget in ms);
+        // instant = true as well: the whole grid every frame (instant bounce, kke/ProbeTransfer.h).
         if (lua_istable(L, 1) && ScriptVM::fieldBool(L, 1, "live", false))
-            m_app->setLightProbesLive(true, s, ScriptVM::fieldNumber(L, 1, "keep", 0.85f), ScriptVM::fieldNumber(L, 1, "budget", 2.0f));
+            m_app->setLightProbesLive(true, s, ScriptVM::fieldNumber(L, 1, "keep", 0.85f), ScriptVM::fieldNumber(L, 1, "budget", 2.0f),
+                                      ScriptVM::fieldBool(L, 1, "instant", false));
         lua_pushboolean(L, 1);
         return 1;
     });
-    // probes.live(on [, {keep, budget, rays, albedo}]): live probes on the grid there is (baked or loaded) -> true, or nil and why.
+    // probes.live(on [, {keep, budget, rays, albedo, instant}]): live probes on the grid there is (baked or loaded) -> true, or nil and why.
+    // instant = true: the whole grid relit every frame from what its rays saw once (instant bounce).
     vm.registerFunction("probes", "live", [this](lua_State* L) {
         const bool on = lua_toboolean(L, 1) != 0;
         if (on && m_app->lightProbes().empty()) {
@@ -2143,13 +2146,15 @@ void ScriptModule::bindWindow() {
         }
         ProbeBakeSettings s;
         float keep = 0.85f, budget = 2.0f;
+        bool instant = false;
         if (lua_istable(L, 2)) {
+            instant = ScriptVM::fieldBool(L, 2, "instant", false);
             keep = ScriptVM::fieldNumber(L, 2, "keep", keep);
             budget = ScriptVM::fieldNumber(L, 2, "budget", budget);
             s.rays = std::clamp(static_cast<int>(ScriptVM::fieldNumber(L, 2, "rays", static_cast<float>(s.rays))), 16, 2048);
             s.albedo = std::clamp(ScriptVM::fieldNumber(L, 2, "albedo", s.albedo), 0.0f, 0.95f);
         }
-        m_app->setLightProbesLive(on, s, keep, budget);
+        m_app->setLightProbesLive(on, s, keep, budget, instant);
         lua_pushboolean(L, 1);
         return 1;
     });
@@ -2182,6 +2187,15 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "probeMs");
         lua_pushnumber(L, m_app->liveProbeWaitMs());
         lua_setfield(L, -2, "waitMs");
+        // Instant bounce: running now, the last relight's ms, its surface patches, how far a (re)build is (1 = none).
+        lua_pushboolean(L, m_app->lightProbesInstant());
+        lua_setfield(L, -2, "instant");
+        lua_pushnumber(L, m_app->instantProbeMs());
+        lua_setfield(L, -2, "instantMs");
+        lua_pushinteger(L, static_cast<lua_Integer>(m_app->instantProbePatches()));
+        lua_setfield(L, -2, "patches");
+        lua_pushnumber(L, m_app->instantProbeBuild());
+        lua_setfield(L, -2, "build");
         return 1;
     });
     // probes.show([on]) -> shown: lit surfaces use the probes, or the sky's ambient as if there

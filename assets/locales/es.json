@@ -141,6 +141,8 @@
     "Stops light probes leaking light through walls. Costs a little time.": "Impide que las sondas de luz la filtren a través de paredes. Cuesta algo de tiempo.",
     "Light from glowing things": "Luz de objetos brillantes",
     "How much glowing materials light what is around them.": "Cuánto iluminan los materiales brillantes lo que les rodea.",
+    "Instant bounce light": "Luz rebotada al instante",
+    "Bounced light follows a lamp or the sun at once (about 1 ms of CPU). Off: it catches up in a second or two.": "La luz rebotada sigue a una lámpara o al sol al momento (cerca de 1 ms de CPU). Apagado: se pone al día en uno o dos segundos.",
     "Variable-rate shading": "Sombreado de tasa variable",
     "Shades parts of the picture less finely where you won't notice. Faster.": "Sombrea con menos detalle las partes donde no se nota. Más rápido.",
     "As the game sets it": "Como lo ajusta el juego",

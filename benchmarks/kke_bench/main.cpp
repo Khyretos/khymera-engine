@@ -27,6 +27,8 @@
 #include "kke/BenchmarkReport.h"
 #include "kke/FracturePattern.h"
 #include "kke/ImpactSynth.h"
+#include "kke/LightProbes.h"
+#include "kke/ProbeTransfer.h"
 #include "kke/MpmWater.h"
 #include "kke/ParticleFluid.h"
 #include "kke/ResourceGovernor.h"
@@ -395,6 +397,99 @@ std::vector<Case> makeCases() {
 
     // Raycasts into a settled pile: what picking, audio occlusion and the
     // camera spring arm pay per query.
+    // Light probes in a two-storey house (8 rooms with doorways, 24 x 7 x 18 m, probes every
+    // 1.25 m: 2000 of them), rays through the Jolt world as the engine traces them. Instant bounce
+    // (kke/ProbeTransfer.h) against a live sweep: what one full relight of the grid costs each way.
+    {
+        struct House {
+            std::shared_ptr<kke::RigidWorld> world;
+            kke::ProbeScene scene;
+            kke::ProbeBakeSettings settings;
+        };
+        auto house = [] {
+            auto h = std::make_shared<House>();
+            h->world = std::make_shared<kke::RigidWorld>([] {
+                kke::RigidWorld::Settings s;
+                s.threads = 0;
+                return s;
+            }());
+            auto box = [&](glm::vec3 lo, glm::vec3 hi) {
+                kke::RigidWorld::BodyDesc d;
+                d.motion = kke::RigidWorld::Motion::Static;
+                d.halfExtents = (hi - lo) * 0.5f;
+                d.position = (hi + lo) * 0.5f;
+                h->world->add(d);
+            };
+            box(glm::vec3(-20, -1, -20), glm::vec3(20, 0, 20)); // ground
+            for (float y : { 3.5f, 7.0f }) box(glm::vec3(-12, y - 0.2f, -9), glm::vec3(12, y, 9)); // floor, roof
+            for (float base : { 0.0f, 3.5f }) {
+                const float top = base + 3.3f;
+                box(glm::vec3(-12.3f, base, -9), glm::vec3(-12, top, 9)); // outer walls, a window gap each side
+                box(glm::vec3(12, base, -9), glm::vec3(12.3f, top, 2));
+                box(glm::vec3(-12, base, -9.3f), glm::vec3(12, top, -9));
+                box(glm::vec3(-12, base, 9), glm::vec3(3, top, 9.3f));
+                for (float x : { -6.0f, 0.0f, 6.0f }) { // inner walls with a doorway
+                    box(glm::vec3(x - 0.1f, base, -9), glm::vec3(x + 0.1f, top, -1));
+                    box(glm::vec3(x - 0.1f, base, 1), glm::vec3(x + 0.1f, top, 9));
+                }
+            }
+            const kke::RigidWorld* w = h->world.get();
+            h->scene.trace = [w](const glm::vec3& o, const glm::vec3& d, float m) {
+                const kke::RigidWorld::RayHit r = w->raycast(o, d, m);
+                kke::ProbeHit p;
+                p.hit = r.hit;
+                p.distance = r.distance;
+                p.normal = r.normal;
+                return p;
+            };
+            h->scene.sky = [](const glm::vec3& d) { return glm::vec3(0.3f, 0.4f, 0.6f) * (0.6f + 0.4f * d.y); };
+            h->scene.sun = glm::vec3(3.0f);
+            h->scene.toSun = glm::normalize(glm::vec3(0.4f, 0.6f, 0.5f));
+            for (int i = 0; i < 8; ++i) // a lamp in each room
+                h->scene.lamps.push_back({ glm::vec3(-9.0f + 6.0f * float(i % 4), 2.5f + 3.5f * float(i / 4), 0.0f), glm::vec3(4.0f), 8.0f });
+            h->settings.min = glm::vec3(-11.5f, 0.5f, -8.5f);
+            h->settings.max = glm::vec3(11.5f, 6.5f, 8.5f);
+            h->settings.spacing = 1.25f;
+            h->settings.rays = 256;
+            return h;
+        };
+        cases.push_back({ "probes_live_sweep_house", "Light probes: one live sweep of 2000 probes x 256 rays through Jolt (what instant bounce replaces)", 8, [house] {
+            auto h = house();
+            auto grid = std::make_shared<kke::LightProbeGrid>(kke::LightProbeGrid::layout(h->settings));
+            return std::function<double()>([h, grid] {
+                grid->relightRange(h->scene, h->settings, 0, grid->probes().size(), 0.0f);
+                return double(grid->probes()[grid->probes().size() / 2][0].g);
+            });
+        } });
+        cases.push_back({ "probes_instant_build_house", "Light probes: instant bounce built for 2000 probes x 256 rays (once per level, spread over frames)", 8, [house] {
+            auto h = house();
+            auto grid = std::make_shared<kke::LightProbeGrid>(kke::LightProbeGrid::layout(h->settings));
+            return std::function<double()>([h, grid] {
+                const kke::ProbeTransfer t = kke::ProbeTransfer::build(*grid, h->scene, h->settings);
+                return double(t.patches() + t.links());
+            });
+        } });
+        // Steady: lights brighter or dimmer, the sun turning a little (no shadow rays); then a lamp carried about (its shadows each frame).
+        for (const bool moving : { false, true }) {
+            cases.push_back({ moving ? "probes_instant_update_moving_lamp" : "probes_instant_update",
+                              moving ? "Light probes: instant bounce, one full relight of 2000 probes with 8 lamps, one of them moving"
+                                     : "Light probes: instant bounce, one full relight of 2000 probes with 8 lamps and the sun (nothing moved)",
+                              120, [house, moving] {
+                auto h = house();
+                auto grid = std::make_shared<kke::LightProbeGrid>(kke::LightProbeGrid::layout(h->settings));
+                auto t = std::make_shared<kke::ProbeTransfer>(kke::ProbeTransfer::build(*grid, h->scene, h->settings));
+                t->update(*grid, h->scene); // the shadows, once
+                auto frame = std::make_shared<int>(0);
+                return std::function<double()>([h, grid, t, moving, frame] {
+                    ++*frame;
+                    h->scene.lamps[0].light = glm::vec3(2.0f + float(*frame % 7));
+                    if (moving) h->scene.lamps[1].position.x = -3.0f + 0.05f * float(*frame % 40);
+                    t->update(*grid, h->scene);
+                    return double(grid->probes()[grid->probes().size() / 2][0].g);
+                });
+            } });
+        }
+    }
     cases.push_back({ "rigid_raycast_1000", "Jolt: 1000 raycasts into a settled pile of 400 crates", 200, [] {
         auto w = std::make_shared<kke::RigidWorld>([] {
             kke::RigidWorld::Settings s;

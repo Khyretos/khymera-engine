@@ -281,6 +281,10 @@
        "line": 12
       },
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 25
+      },
+      {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 10
       },
@@ -290,10 +294,6 @@
       },
       {
        "path": "docs/cookbook/recipes/natural_light.lua",
-       "line": 41
-      },
-      {
-       "path": "docs/cookbook/recipes/rays.lua",
        "line": 41
       }
      ]
@@ -362,6 +362,10 @@
        "line": 24
       },
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 31
+      },
+      {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 24
       },
@@ -376,10 +380,6 @@
       {
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 19
-      },
-      {
-       "path": "docs/cookbook/recipes/rays.lua",
-       "line": 45
       }
      ]
     }
@@ -742,7 +742,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2427"
+      "engine/src/modules/ScriptBindings.cpp:2441"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -809,7 +809,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2443"
+      "engine/src/modules/ScriptBindings.cpp:2457"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -3934,6 +3934,10 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 22
+      },
+      {
        "path": "docs/cookbook/recipes/living_sky.lua",
        "line": 22
       },
@@ -4500,6 +4504,10 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 23
+      },
+      {
        "path": "docs/cookbook/recipes/living_sky.lua",
        "line": 23
       },
@@ -4518,10 +4526,6 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 24
-      },
-      {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 328
       }
      ]
     },
@@ -7435,6 +7439,10 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 33
+      },
+      {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 27
       }
@@ -7510,6 +7518,10 @@
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 24
+      },
       {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 9
@@ -7603,6 +7615,10 @@
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 36
+      },
       {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 32
@@ -12551,7 +12567,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2245"
+      "engine/src/modules/ScriptBindings.cpp:2259"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -12584,7 +12600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2289"
+      "engine/src/modules/ScriptBindings.cpp:2303"
      ],
      "stability": "stable"
     },
@@ -12605,7 +12621,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2280"
+      "engine/src/modules/ScriptBindings.cpp:2294"
      ],
      "stability": "stable",
      "errors": [
@@ -12703,6 +12719,13 @@
          "optional": true,
          "default": "2",
          "doc": "Live: milliseconds per frame"
+        },
+        {
+         "name": "instant",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Live: relight the whole grid every frame (instant bounce, see probes.live)"
         }
        ]
       }
@@ -12727,6 +12750,10 @@
      "example": "probes.bake{spacing = 1.5, live = true}",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 26
+      },
+      {
        "path": "docs/cookbook/recipes/natural_light.lua",
        "line": 40
       },
@@ -12747,7 +12774,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2209"
+      "engine/src/modules/ScriptBindings.cpp:2223"
      ],
      "stability": "stable"
     },
@@ -12775,7 +12802,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2204"
+      "engine/src/modules/ScriptBindings.cpp:2218"
      ],
      "stability": "stable"
     },
@@ -12784,22 +12811,26 @@
      "name": "info",
      "qualified": "probes.info",
      "signature": "probes.info() -> info",
-     "tip": "The grid there is ({min, max, count, spacing, live, sweeps, probeMs, waitMs}), or nil.",
+     "tip": "The grid there is (size, live and instant bounce state and costs), or nil.",
      "doc": "What the probe grid is like, or nil when there is none.",
      "params": [],
      "returns": [
       {
        "name": "info",
        "type": "table|nil",
-       "doc": "{min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting}"
+       "doc": "{min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting, instant = instant bounce running, instantMs = its last relight, patches = its surface patches, build = how far its (re)build is, 1 = none}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2162"
+      "engine/src/modules/ScriptBindings.cpp:2167"
      ],
      "stability": "stable",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/instant_bounce.lua",
+       "line": 41
+      },
       {
        "path": "docs/cookbook/recipes/natural_light.lua",
        "line": 49
@@ -12816,7 +12847,7 @@
      "qualified": "probes.live",
      "signature": "probes.live(on, opts?) -> ok, reason",
      "tip": "Keeps the probes relighting themselves (on), or stops it; true, or nil and why.",
-     "doc": "Live probes relight themselves a few at a time (budget milliseconds a frame), keeping keep of the\nold light each sweep (0.85 settles in about 15 sweeps). The sun, lamps and sky are read every frame;\nmodels and static bodies are gathered again once they have moved and held still. Needs a grid.\n",
+     "doc": "Live probes relight themselves a few at a time (budget milliseconds a frame), keeping keep of the\nold light each sweep (0.85 settles in about 15 sweeps). The sun, lamps and sky are read every frame;\nmodels and static bodies are gathered again once they have moved and held still. Needs a grid.\ninstant = true: instant bounce (docs/RENDERING_PRINCIPLES.md \"Instant bounce\"). Each probe's rays\nare traced once more (budget milliseconds a frame) and what they hit is kept as surface patches;\nafter that the whole grid is relit every frame from them (about a millisecond for a few thousand\nprobes), so a lamp switched on or the sun moving lights the room in the next frame. A level that\nmoves is gathered again and the patches rebuilt. The player's \"Instant bounce light\" setting off\nfalls back to the slices.\n",
      "params": [
       {
        "name": "on",
@@ -12856,6 +12887,13 @@
          "optional": true,
          "default": "0.45",
          "doc": "0..0.95"
+        },
+        {
+         "name": "instant",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Relight the whole grid every frame from kept surface patches"
         }
        ]
       }
@@ -12874,7 +12912,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2137"
+      "engine/src/modules/ScriptBindings.cpp:2140"
      ],
      "stability": "stable"
     },
@@ -12906,7 +12944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2227"
+      "engine/src/modules/ScriptBindings.cpp:2241"
      ],
      "stability": "stable"
     },
@@ -12927,7 +12965,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2156"
+      "engine/src/modules/ScriptBindings.cpp:2161"
      ],
      "stability": "stable"
     },
@@ -12959,7 +12997,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2214"
+      "engine/src/modules/ScriptBindings.cpp:2228"
      ],
      "stability": "stable"
     },
@@ -12987,7 +13025,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2189"
+      "engine/src/modules/ScriptBindings.cpp:2203"
      ],
      "stability": "stable",
      "examples": [
@@ -13021,7 +13059,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2197"
+      "engine/src/modules/ScriptBindings.cpp:2211"
      ],
      "stability": "stable"
     }
@@ -13444,7 +13482,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2323"
+      "engine/src/modules/ScriptBindings.cpp:2337"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))"
@@ -13466,7 +13504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2339"
+      "engine/src/modules/ScriptBindings.cpp:2353"
      ],
      "stability": "stable"
     },
@@ -13487,7 +13525,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2313"
+      "engine/src/modules/ScriptBindings.cpp:2327"
      ],
      "stability": "stable"
     },
@@ -13508,7 +13546,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2309"
+      "engine/src/modules/ScriptBindings.cpp:2323"
      ],
      "stability": "stable"
     },
@@ -13529,7 +13567,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2352"
+      "engine/src/modules/ScriptBindings.cpp:2366"
      ],
      "stability": "stable"
     },
@@ -13561,7 +13599,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2296"
+      "engine/src/modules/ScriptBindings.cpp:2310"
      ],
      "stability": "stable",
      "errors": [
@@ -21487,7 +21525,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2356"
+      "engine/src/modules/ScriptBindings.cpp:2370"
      ],
      "stability": "stable"
     }

@@ -247,6 +247,9 @@ std::vector<SettingInfo> build() {
     b.slider("graphics.glowLight", "Light from glowing things", "How much glowing materials light what is around them.", KKE_FIELD(graphics.glowLight),
              0.0f, 1.0f, 0.25f, "%.2fx")
         .vulkanOnly = true;
+    b.toggle("graphics.instantBounce", "Instant bounce light", "Bounced light follows a lamp or the sun at once (about 1 ms of CPU). Off: it catches up in a second or two.",
+             KKE_FIELD(graphics.instantBounce))
+        .vulkanOnly = true;
     b.choice("graphics.shadingRate", "Variable-rate shading", "Shades parts of the picture less finely where you won't notice. Faster.",
              KKE_FIELD(graphics.shadingRate), { "game", "off", "foveated", "adaptive", "both" },
              { "As the game sets it", "Off", "Sharp where you look", "Sharp where there is detail", "Both" })

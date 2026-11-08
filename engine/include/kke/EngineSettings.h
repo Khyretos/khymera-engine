@@ -84,6 +84,10 @@ struct EngineSettings {
         // the rooms around them, 0 (off) .. 1 (as the game made them).
         bool probeVisibility = true;
         float glowLight = 1.0f;
+        // Instant bounce (kke/ProbeTransfer.h): where a game asks for it, live probes relight in
+        // full every frame (about a millisecond of CPU) instead of a slice a frame; off, they fall
+        // back to the slices (light follows a change in a second or two).
+        bool instantBounce = true;
         // How a scene drawn below render scale 1 reaches the screen (ENG-F14):
         // "auto" (FSR 3.1 where it runs, else FSR 2, else FSR 1), "fsr3", "fsr2", "fsr1" or "bilinear";
         // sharpness 0 (most) to 2 (none).

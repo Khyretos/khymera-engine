@@ -117,6 +117,7 @@ add_executable(kke_tests
     test_triangle_bvh.cpp
     test_light_portals.cpp
     test_light_probes.cpp
+    test_probe_transfer.cpp
     test_upscale.cpp
     test_haptics.cpp
     test_crowd.cpp

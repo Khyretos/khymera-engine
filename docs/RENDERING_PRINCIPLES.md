@@ -368,6 +368,52 @@ screen-space GI's hits beyond what is on screen (on screen they do: the
 glow is in the colour they read). Tests: `LightProbes.AGlowingMeshLightsTheProbesInFrontOfIt`,
 `AMeshSceneSeesAMaterialStartGlowing`, `GltfAsset.ReadsTheGlowAndItsMap`.
 
+**Instant bounce (ENG-F01, 2026-11-08).** Live probes trace every ray again
+to relight, so a slice a frame is all a frame can afford and a change takes
+a second or two to show. For a level whose walls stand still most rays find
+the same surfaces every time; only the light on those surfaces changes. So
+`probes.live(true, {instant = true})` (or `probes.bake{live = true, instant
+= true}`; `kke/ProbeTransfer.h`) traces each probe's rays once more (a slice
+a frame, `budget` ms) and keeps what they hit, merged into surface patches
+(about 1 m, one per side a wall faces, each with its colour, glow, normal
+and up to 4 points), plus, per probe, how its escaping rays see the sky
+(4 x 9 numbers: the sky goes in as nine spherical-harmonic coefficients, so
+a mood change or a sunset sky is the same sum). From then on, every frame,
+for the whole grid:
+1. the sun and every lamp light each patch. Their shadows are tested with
+   rays only when the light moved: a lamp switched on, dimmed or recoloured
+   costs no ray, one carried about tests the patches in its reach again, and
+   the sun tests them again once it has turned half a degree, a slice of
+   4096 rays a frame (so its shadows sweep along over a few frames);
+2. each patch takes the bounce light from the eight probes around it (the
+   weights, probe visibility included, worked out once), so every frame adds
+   a bounce, as the live sweeps do;
+3. each probe adds up its patches' light and its sky, and goes to the GPU.
+
+So a lamp switched on, the sun going down or a mood's sky changing light
+the rooms in the next frame, and the bounces build up over the next few.
+The idea is real-time radiosity's (Enlighten: Martin & Einarsson, "A Real
+Time Radiosity Architecture for Video Games", SIGGRAPH 2010; Lightsprint's
+"Fireball", whose SDK is AGPL, so ideas only): precompute how light goes
+between the static level's surfaces, relight it with sums. Measured in the
+cloud (Xeon, one core; `kke_bench --filter probes`): a two-storey house of 8
+rooms, 2000 probes x 256 rays, 8 lamps and the sun: one live sweep of the
+grid 603 ms (300 frames at the 2 ms budget), building instant bounce 175 ms
+(once, about 90 frames at 2 ms), then every frame 0.77 ms for the whole grid
+(4.6% of a 60 fps frame's 16.7 ms), 2.0 ms with one of the lamps moving.
+Against a full bake it agrees within 3% per probe for 1, 2 and 3 bounces
+(`ProbeTransfer.EachUpdateAddsTheBounceABakeWould`). What it can't see:
+geometry that moves after the build. The engine gathers a level again once
+it has moved and held still half a second and builds the patches again
+meanwhile (the old ones keep relighting), so a door or a knocked-down wall
+shows once the rebuild is done; a level that changes all the time is the
+live sweeps' job. Setting: "Instant bounce light" (`graphics.instantBounce`,
+on by default): off, a game's instant probes fall back to the live slices.
+`probes.info()` says `instant`, `instantMs`, `patches` and `build`. Recipe:
+`docs/cookbook/recipes/instant_bounce.lua` (`MODE = "live"` to compare).
+Tests: `ProbeTransfer.*`. Not yet: the gather on worker threads (it is plain
+sums and splits by probe), fewer shadow points for a lamp that keeps moving.
+
 **Light portals (ENG-F17, 2026-10-31).** The live alternative to baking
 for interiors: `portal.add{pos, normal, width, height, room}` (Lua) or
 `Lighting::portals` marks a window or doorway and the box of the room it

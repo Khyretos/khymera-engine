@@ -234,6 +234,7 @@ set(ENGINE_SOURCES
     src/ScriptTwoD.cpp
     src/LightPortals.cpp
     src/LightProbes.cpp
+    src/ProbeTransfer.cpp
     src/CloudNoise.cpp
     src/CloudNoiseTextures.cpp
     src/CloudPass.cpp

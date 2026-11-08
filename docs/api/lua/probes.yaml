@@ -30,6 +30,7 @@ functions:
     - {name: live, type: boolean, optional: true, default: "false", doc: "Keep relighting after the bake (see probes.live)"}
     - {name: keep, type: number, optional: true, default: "0.85", doc: "Live: how much of the old light stays per sweep"}
     - {name: budget, type: number, optional: true, default: "2", doc: "Live: milliseconds per frame"}
+    - {name: instant, type: boolean, optional: true, default: "false", doc: "Live: relight the whole grid every frame (instant bounce, see probes.live)"}
   returns:
   - {name: ok, type: boolean|nil, doc: "True when the bake started"}
   - {name: reason, type: string|nil, doc: "No static bodies and no box, or nothing to bake through"}
@@ -45,19 +46,25 @@ functions:
   params: [{name: scale, type: number, optional: true, doc: "0 none, 1 as they are, up to 16"}]
   returns: [{name: scale, type: number, doc: "The game's value now"}]
 - name: info
-  tip: The grid there is ({min, max, count, spacing, live, sweeps, probeMs, waitMs}), or nil.
+  tip: The grid there is (size, live and instant bounce state and costs), or nil.
   doc: What the probe grid is like, or nil when there is none.
   params: []
   returns:
   - name: info
     type: table|nil
-    doc: "{min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting}"
+    doc: "{min = Vec, max = Vec, count = probes, spacing = metres, live = boolean, sweeps = live sweeps done, probeMs = slowest probe update, waitMs = time waiting, instant = instant bounce running, instantMs = its last relight, patches = its surface patches, build = how far its (re)build is, 1 = none}"
 - name: live
   tip: Keeps the probes relighting themselves (on), or stops it; true, or nil and why.
   doc: |
     Live probes relight themselves a few at a time (budget milliseconds a frame), keeping keep of the
     old light each sweep (0.85 settles in about 15 sweeps). The sun, lamps and sky are read every frame;
     models and static bodies are gathered again once they have moved and held still. Needs a grid.
+    instant = true: instant bounce (docs/RENDERING_PRINCIPLES.md "Instant bounce"). Each probe's rays
+    are traced once more (budget milliseconds a frame) and what they hit is kept as surface patches;
+    after that the whole grid is relit every frame from them (about a millisecond for a few thousand
+    probes), so a lamp switched on or the sun moving lights the room in the next frame. A level that
+    moves is gathered again and the patches rebuilt. The player's "Instant bounce light" setting off
+    falls back to the slices.
   params:
   - {name: on, type: boolean, doc: "true to start, false to stop"}
   - name: opts
@@ -69,6 +76,7 @@ functions:
     - {name: budget, type: number, optional: true, default: "2", doc: "Milliseconds per frame"}
     - {name: rays, type: integer, optional: true, default: "256", doc: "16..2048"}
     - {name: albedo, type: number, optional: true, default: "0.45", doc: "0..0.95"}
+    - {name: instant, type: boolean, optional: true, default: "false", doc: "Relight the whole grid every frame from kept surface patches"}
   returns:
   - {name: ok, type: boolean|nil, doc: "True when done"}
   - {name: reason, type: string|nil, doc: "When there is no grid yet"}

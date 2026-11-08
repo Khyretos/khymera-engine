@@ -74,6 +74,7 @@ struct ProbeBakeSettings {
 };
 
 class LightProbeGrid {
+    friend class ProbeTransfer; // instant bounce relights m_probes and m_sunShare in place
 public:
     using Coeffs = std::array<glm::vec3, 4>; // c0 (constant), c1 (y), c2 (z), c3 (x): SkySH's first four
 

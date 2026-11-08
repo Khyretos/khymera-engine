@@ -491,7 +491,21 @@ public:
     // half a second. A sun going down, a lamp switched on, a door opened:
     // the light off screen follows in a second or two. Needs a grid (bake or
     // load one); settings as the bake's (rays, albedo; the box is the grid's).
-    void setLightProbesLive(bool on, const ProbeBakeSettings& settings = {}, float keep = 0.85f, float budgetMs = 2.0f);
+    //
+    // instant (docs/RENDERING_PRINCIPLES.md "Instant bounce", kke/ProbeTransfer.h): the whole grid
+    // relit every frame from what its rays saw once (built over the first frames, `budgetMs` a
+    // frame, and again once the level has moved and held still): a light change shows in the
+    // next frame. The player's setting "instantBounce" off falls back to the slices.
+    void setLightProbesLive(bool on, const ProbeBakeSettings& settings = {}, float keep = 0.85f, float budgetMs = 2.0f, bool instant = false);
+    // The player's "Instant bounce light" setting (graphics.instantBounce): whether a game's instant probes may run.
+    void setInstantBounce(bool allowed);
+    bool instantBounceAllowed() const { return m_instantBounceAllowed; }
+    // Instant bounce running now (asked for, allowed, and built for this grid).
+    bool lightProbesInstant() const;
+    // probes.info(): the last full relight (ms of the main thread), surface patches, how far a (re)build is (0..1, 1 = none).
+    float instantProbeMs() const;
+    size_t instantProbePatches() const;
+    float instantProbeBuild() const;
     // Lit shaders use the probes (true, the default; KKE_LIGHT_PROBES=0 starts with false) or the sky's
     // ambient as if there were none: to compare the two on one scene. The probes stay baked.
     void setLightProbesShown(bool on) { m_lightProbesOn = on; }
@@ -877,6 +891,7 @@ private:
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
     bool m_lightProbesOn = true;
     bool m_probeVisibility = true;
+    bool m_instantBounceAllowed = true;
     std::optional<bool> m_probeVisibilityEnv; // KKE_PROBE_VISIBILITY
     float m_glowLightGame = 1.0f, m_glowLightPlayer = 1.0f;
     bool m_probeAuto = false;

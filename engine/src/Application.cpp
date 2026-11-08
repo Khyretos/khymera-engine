@@ -32,6 +32,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
 #include "kke/ProbeMeshScene.h"
+#include "kke/ProbeTransfer.h"
 #include "kke/Hash.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/EngineSettings.h"
@@ -2576,6 +2577,11 @@ void Application::stepLightProbeBake() {
 struct Application::LiveLightProbes {
     ProbeBakeSettings settings;
     float keep = 0.85f, budgetMs = 2.0f;
+    // Instant bounce: `transfer` relights the grid every frame; `pending` is built over frames
+    // (first for the grid, then again once the level has moved), the old one used meanwhile.
+    bool instant = false;
+    std::unique_ptr<ProbeTransfer> transfer, pending;
+    float instantMs = 0.0f;
     ProbeScene scene;
     uint64_t geometry = 0, seenGeometry = 0; // probeSceneSignature(false) at the last gather / the last look
     float lookIn = 0.0f, stillFor = 0.0f;
@@ -2629,7 +2635,20 @@ void Application::prepareVolumetricClouds() {
     });
 }
 
-void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings, float keep, float budgetMs) {
+void Application::setInstantBounce(bool allowed) {
+    if (allowed == m_instantBounceAllowed) return;
+    joinLiveLightProbes();
+    m_instantBounceAllowed = allowed;
+}
+
+bool Application::lightProbesInstant() const {
+    return m_liveProbes && m_liveProbes->instant && m_instantBounceAllowed && m_liveProbes->transfer && m_liveProbes->transfer->matches(m_lightProbeGrid);
+}
+float Application::instantProbeMs() const { return lightProbesInstant() ? m_liveProbes->instantMs : 0.0f; }
+size_t Application::instantProbePatches() const { return m_liveProbes && m_liveProbes->transfer ? m_liveProbes->transfer->patches() : 0; }
+float Application::instantProbeBuild() const { return m_liveProbes && m_liveProbes->pending ? m_liveProbes->pending->buildProgress() : 1.0f; }
+
+void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings, float keep, float budgetMs, bool instant) {
     if (!on) {
         if (m_liveProbes) removeFrameCompute(m_liveProbes.get());
         m_liveProbes.reset();
@@ -2641,6 +2660,12 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
     live.settings.visibility = m_probeVisibility;
     live.keep = std::clamp(keep, 0.0f, 0.99f);
     live.budgetMs = std::clamp(budgetMs, 0.1f, 16.0f);
+    joinLiveLightProbes(); // a slice out on the worker: in before the mode changes
+    live.instant = instant;
+    if (!instant) {
+        live.transfer.reset();
+        live.pending.reset();
+    }
     probeGeometry(live.scene, nullptr, true); // the bake's models, just gathered
     live.geometry = live.seenGeometry = probeSceneSignature(false);
     // The relit light goes to the GPU inside the frame, before anything samples it.
@@ -2672,10 +2697,40 @@ void Application::stepLiveLightProbes(float dt) {
     }
     probeLights(live.scene); // the sun, lamps and sky as they are this frame
     const size_t total = m_lightProbeGrid.probes().size();
-    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run,
-    // unless KKE_PROBES_TIMED=1 keeps the budget there too: a benchmark measures what a player's frame costs).
     static const bool timed = dev::flag("KKE_PROBES_TIMED");
     const bool fixedCount = m_harness != nullptr && !timed;
+    if (live.instant && m_instantBounceAllowed && !live.job.valid()) {
+        // Instant bounce: (re)built a slice a frame for this grid and the level as it is now, then
+        // the whole grid relit from it every frame (the old one keeps relighting while a new one is built).
+        const bool current = live.transfer && live.transfer->matches(m_lightProbeGrid) && live.transfer->geometry() == live.scene.geometry;
+        if (!current && !live.pending) {
+            live.pending = std::make_unique<ProbeTransfer>();
+            live.pending->begin(m_lightProbeGrid, live.scene, live.settings);
+        }
+        if (live.pending) {
+            if (fixedCount) {
+                live.pending->buildMore(m_lightProbeGrid, live.scene, 64);
+            } else {
+                const Stopwatch watch;
+                while (live.pending->building() && watch.ms() < live.budgetMs) live.pending->buildMore(m_lightProbeGrid, live.scene, 1);
+            }
+            if (!live.pending->building()) {
+                live.transfer = std::move(live.pending);
+                log::get("LightProbes")->info("instant bounce: {} patches, {} links, {:.1f} MB", live.transfer->patches(), live.transfer->links(),
+                                              static_cast<double>(live.transfer->bytes()) / (1024.0 * 1024.0));
+            }
+        }
+        if (live.transfer && live.transfer->matches(m_lightProbeGrid)) {
+            const Stopwatch watch;
+            live.transfer->update(m_lightProbeGrid, live.scene);
+            live.instantMs = static_cast<float>(watch.ms());
+            live.upload = true;
+            return;
+        }
+        if (live.pending) return; // the first build: the grid keeps its baked light meanwhile
+    }
+    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run,
+    // unless KKE_PROBES_TIMED=1 keeps the budget there too: a benchmark measures what a player's frame costs).
     if (!fixedCount) {
         // A worker relights a copy, up to four times the budget, while this thread draws the frame; at
         // the next frame's start it is told to stop after the probe it is on (the physics world its rays

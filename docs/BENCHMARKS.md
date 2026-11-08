@@ -136,6 +136,10 @@ deterministic, and that's a bug.
 |---|---|
 | `rigid_crates_400` | One 60 Hz Jolt step while 400 crates fall and pile up |
 | `rigid_raycast_1000` | 1000 raycasts into a settled pile (picking, audio occlusion, camera arm) |
+| `probes_live_sweep_house` | One live sweep of 2000 light probes x 256 rays through a two-storey house of 8 rooms (8 lamps and the sun) |
+| `probes_instant_build_house` | Building instant bounce for the same grid (once per level, a slice a frame) |
+| `probes_instant_update` | One full instant-bounce relight of those 2000 probes, lamps changing brightness (no shadow rays) |
+| `probes_instant_update_moving_lamp` | The same with one lamp carried about (its shadows tested again each frame) |
 | `fracture_bake_cube` | Voxelizing a 1 m cube at 10 cm and baking a Voronoi fracture (what spawning a breakable costs) |
 | `particle_fluid_2000` | One step of 2000 Position Based Fluids particles (the melt and lava budget) |
 | `audio_mix_32_voices` | 10 ms of output with 32 spatial voices and reverb; under 10 ms is real time |
