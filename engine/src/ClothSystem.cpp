@@ -413,6 +413,15 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
     cs.mFriction = d.fabric.friction;
     cs.mGravityFactor = d.gravity;
     cs.mVertexRadius = d.protection == ClothProtection::Off ? 0.0f : c.thickness;
+    if (d.fill > 0.0f && !d.mesh.indices.empty()) {
+        // Jolt pushes each face out by nRT / volume; nRT so that at the
+        // shape it was made in, that's `fill`.
+        double volume = 0.0;
+        const auto& p = d.mesh.positions;
+        for (size_t t = 0; t + 2 < d.mesh.indices.size(); t += 3)
+            volume += double(glm::dot(p[d.mesh.indices[t]], glm::cross(p[d.mesh.indices[t + 1]], p[d.mesh.indices[t + 2]]))) / 6.0;
+        if (volume > 0.0) cs.mPressure = float(double(d.fill) * volume);
+    }
     cs.mFacesDoubleSided = true;
     const uint32_t id = m_next++;
     cs.mUserData = id; // OnSoftBodyContactValidate finds the cloth by it

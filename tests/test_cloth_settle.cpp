@@ -234,3 +234,52 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
     std::printf("shirt, arms down, last 2 s: untangled %.2f a step, contacts %.0f, crossings undone %.2f a step, mean speed %.1f mm/s, %d edges through itself, asleep %s\n", untangled / n, contacts / n,
                 undone / n, 1000.0 * speed / (n - 1), selfCrossings(d.mesh, p), w.clothStats(id).sleeping ? "yes" : "no");
 }
+
+// The bed's pillow: a cotton-filled bag (clothPillow + ClothDesc::fill) on
+// a mattress. It keeps its shape, gives a little when a sheet lands on it,
+// and comes back.
+TEST(ClothSettle, APillowGivesALittleUnderASheet) {
+    const float fill = 300.0f;
+    kke::RigidWorld::Settings st;
+    st.threads = 0;
+    kke::RigidWorld w(st);
+    kke::RigidWorld::BodyDesc mattress;
+    mattress.motion = kke::RigidWorld::Motion::Static;
+    mattress.halfExtents = glm::vec3(1.0f, 0.1f, 0.8f);
+    mattress.position = glm::vec3(0.0f, 0.46f, 0.0f);
+    w.add(mattress);
+    kke::ClothDesc pillow;
+    pillow.mesh = kke::clothPillow(glm::vec3(0.0f, 0.6f, 0.0f), glm::vec3(0.2f, 0.02f, 0.33f), 0.035f);
+    pillow.fabric = kke::clothFabric("cotton");
+    pillow.fabric.density = 1.6f; // the case and what's in it: a pillow of about a kilogram
+    pillow.fill = fill;
+    const auto id = w.addCloth(pillow);
+    auto height = [&] {
+        std::vector<glm::vec3> p;
+        w.clothPositions(id, p);
+        float lo = 9.0f, hi = -9.0f;
+        for (const glm::vec3& v : p) { lo = std::min(lo, v.y); hi = std::max(hi, v.y); }
+        return std::make_pair(lo, hi);
+    };
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    const auto [lo0, hi0] = height();
+    kke::ClothDesc sheet;
+    sheet.mesh = kke::clothGrid(glm::vec3(0.0f, 1.1f, 0.0f), 1.2f, 1.2f, 30, 30, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    sheet.fabric = kke::clothFabric("wool");
+    const auto sid = w.addCloth(sheet);
+    float lowest = hi0;
+    for (int i = 0; i < 180; ++i) {
+        w.step(1.0f / 60.0f);
+        lowest = std::min(lowest, height().second);
+    }
+    const auto [lo1, hi1] = height();
+    std::vector<glm::vec3> ps, pp;
+    w.clothPositions(sid, ps);
+    w.clothPositions(id, pp);
+    std::printf("pillow fill %.0f Pa: alone %.0f mm high; as the sheet lands its top goes down to %.0f mm, then rests at %.0f mm (asleep %s)\n", double(fill),
+                1000.0 * double(hi0 - lo0), 1000.0 * double(lowest - lo0), 1000.0 * double(hi1 - lo1),
+                w.clothStats(id).sleeping ? "yes" : "no");
+    EXPECT_GT(hi0 - lo0, 0.10f) << "filled, not flat";
+    EXPECT_LT(lowest, hi0 - 0.003f) << "it gives under the sheet";
+    EXPECT_GT(hi1 - lo1, 0.08f) << "and isn't crushed";
+}

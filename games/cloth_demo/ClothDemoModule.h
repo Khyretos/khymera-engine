@@ -154,6 +154,7 @@ private:
     float m_windSpeed = 4.0f, m_windYaw = 0.35f;
     bool m_gusts = true, m_tour = false, m_rain = true, m_showThreads = true;
     int m_stressCount = 16, m_stressRes = 24;
+    float m_pillowFill = 300.0f; // Pa, the bed's pillows (ClothDesc::fill)
     uint32_t m_rng = 0x2545f491u;
     std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;
     int m_sceneIndex = 0, m_protectionIndex = 2; // the panel's choices

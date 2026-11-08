@@ -319,7 +319,18 @@ void ClothDemoModule::buildBed() {
     addSolidBox(glm::vec3(0.0f, 0.18f, 0.0f), glm::vec3(1.05f, 0.18f, 0.8f), glm::vec3(0.4f, 0.28f, 0.18f), 0.6f);     // frame
     addSolidBox(glm::vec3(0.0f, 0.46f, 0.0f), glm::vec3(1.0f, 0.1f, 0.76f), glm::vec3(0.92f, 0.92f, 0.9f), 0.9f);      // mattress
     addSolidBox(glm::vec3(-1.1f, 0.6f, 0.0f), glm::vec3(0.05f, 0.6f, 0.82f), glm::vec3(0.4f, 0.28f, 0.18f), 0.6f);      // headboard
-    for (float z : { -0.36f, 0.36f }) addSolidBox(glm::vec3(-0.76f, 0.63f, z), glm::vec3(0.17f, 0.07f, 0.3f), glm::vec3(0.95f, 0.95f, 0.97f), 0.9f);
+    // Two cotton-filled pillows: closed bags with something in them
+    // (clothPillow, ClothDesc::fill), so they give a little when the
+    // blanket lands and come back.
+    for (float z : { -0.36f, 0.36f }) {
+        kke::ClothDesc pillow;
+        pillow.mesh = kke::clothPillow(glm::vec3(-0.74f, 0.6f, z), glm::vec3(0.17f, 0.02f, 0.29f), 0.035f);
+        pillow.fabric = kke::clothFabric("cotton");
+        pillow.fabric.color = glm::vec3(0.95f, 0.95f, 0.97f);
+        pillow.fabric.density = 1.6f; // case and filling: about a kilogram
+        pillow.fill = m_pillowFill;
+        addCloth(pillow, "pillow");
+    }
     kke::ClothDesc blanket;
     blanket.mesh = kke::clothGrid(glm::vec3(0.15f, 1.1f, 0.0f), 2.1f, 2.1f, 46, 46, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
     blanket.fabric = kke::clothFabric("wool");
@@ -400,9 +411,11 @@ void ClothDemoModule::buildCape() {
         // Free to fly, more the further down (as a character's cloth is
         // painted), and never behind its back-stop (into the back). Near the
         // collar it stays on the back, so the top can't fold over itself
-        // and flip the cape up onto the shoulders.
+        // and flip the cape up onto the shoulders. Half its length down at
+        // most: freer (1.2 x), on the run it flew up over the shoulders and
+        // folded into itself every half minute or so.
         const float down = cape.mesh.positions[0].y - cape.mesh.positions[i].y;
-        sv.maxDistance = 0.03f + 1.2f * down;
+        sv.maxDistance = 0.03f + 0.5f * down;
     }
     for (int c = 0; c < cape.mesh.columns; ++c) cape.pinned.push_back(kke::clothGridIndex(cape.mesh, c, 0));
     cape.backStop = 0.01f;
@@ -1045,6 +1058,12 @@ void ClothDemoModule::buildPanel() {
     wind.slider("Wind", &m_windSpeed, 0.0f, 15.0f, "%.1f m/s", {}, 0.5f);
     wind.slider("Wind from", &m_windDegrees, -180.0f, 180.0f, "%.0f deg", [this] { m_windYaw = glm::radians(m_windDegrees); }, 5.0f);
     wind.toggle("Gusts", &m_gusts);
+
+    auto& bed = panel->section("Bed");
+    bed.sectionIf(is(Scene::Bed));
+    bed.slider("Pillow filling", &m_pillowFill, 50.0f, 1500.0f, "%.0f Pa", {}, 50.0f);
+    bed.button("Make the bed again", [this] { setScene(Scene::Bed); });
+    bed.note("How hard what's in the pillows pushes out: about 300 Pa is a soft cotton pillow (it gives a few centimetres under the blanket), 1500 a firm one.");
 
     auto& nets = panel->section("Nets");
     nets.sectionIf(is(Scene::Nets));

@@ -105,6 +105,10 @@ ClothMesh clothGrid(const glm::vec3& center, float width, float height, int colu
 // of vertices), knots where they cross. Drawn as threads.
 ClothMesh clothNet(const glm::vec3& center, float width, float height, int columns, int rows,
                    const glm::vec3& right = glm::vec3(1, 0, 0), const glm::vec3& down = glm::vec3(0, -1, 0));
+// A closed bag the shape of a box (a pillow, a cushion, a bean bag): six
+// sides of nearly square triangles about `spacing` apart, sewn at the
+// edges, wound outwards. Give it ClothDesc::fill to have something in it.
+ClothMesh clothPillow(const glm::vec3& center, const glm::vec3& halfExtents, float spacing = 0.04f);
 // Grid vertex index helpers (for pinning).
 inline uint32_t clothGridIndex(const ClothMesh& m, int column, int row) { return static_cast<uint32_t>(row * m.columns + column); }
 
@@ -132,6 +136,11 @@ struct ClothDesc {
     // across the whole sheet, which the solver's per-vertex contacts can't
     // see: give it the mass it should feel like (a tennis net: ~5 kg).
     float contactMass = 0.0f;
+    // A closed mesh (clothPillow) filled: how hard what's inside pushes out,
+    // Pa above the air outside, at the shape it was made in. Squeezed it
+    // pushes back harder (as a gas would, Jolt's pressure); a cotton-filled
+    // pillow is a few hundred Pa, a balloon thousands. 0: empty, a bag.
+    float fill = 0.0f;
 };
 
 struct ClothStats {

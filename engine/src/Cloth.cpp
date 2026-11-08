@@ -3,6 +3,8 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <map>
+#include <tuple>
 #include <cmath>
 
 namespace kke {
@@ -79,6 +81,47 @@ ClothMesh clothGrid(const glm::vec3& center, float width, float height, int colu
             if ((x + y) % 2 == 0) m.indices.insert(m.indices.end(), { a, c, b, b, c, e });
             else m.indices.insert(m.indices.end(), { a, c, e, a, e, b });
         }
+    return m;
+}
+
+ClothMesh clothPillow(const glm::vec3& center, const glm::vec3& half, float spacing) {
+    ClothMesh m;
+    const glm::ivec3 n = glm::max(glm::ivec3(glm::round(2.0f * half / std::max(spacing, 1e-3f))), glm::ivec3(2));
+    std::map<std::tuple<int, int, int>, uint32_t> index;
+    auto vertex = [&](int i, int j, int k) {
+        const auto key = std::make_tuple(i, j, k);
+        if (const auto it = index.find(key); it != index.end()) return it->second;
+        const glm::vec3 t = glm::vec3(i, j, k) / glm::vec3(n);
+        const uint32_t v = uint32_t(m.positions.size());
+        m.positions.push_back(center - half + 2.0f * half * t);
+        index.emplace(key, v);
+        return v;
+    };
+    // Each side: its axis, which end, and two in-plane axes whose cross is outwards.
+    for (int axis = 0; axis < 3; ++axis)
+        for (int end = 0; end < 2; ++end) {
+            int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+            if (end == 0) std::swap(ua, va);
+            for (int a = 0; a < n[ua]; ++a)
+                for (int b = 0; b < n[va]; ++b) {
+                    uint32_t q[4];
+                    for (int c = 0; c < 4; ++c) {
+                        glm::ivec3 g(0);
+                        g[axis] = end ? n[axis] : 0;
+                        g[ua] = a + (c == 1 || c == 2 ? 1 : 0);
+                        g[va] = b + (c >= 2 ? 1 : 0);
+                        q[c] = vertex(g.x, g.y, g.z);
+                    }
+                    if ((a + b) % 2 == 0) m.indices.insert(m.indices.end(), { q[0], q[1], q[2], q[0], q[2], q[3] });
+                    else m.indices.insert(m.indices.end(), { q[0], q[1], q[3], q[1], q[2], q[3] });
+                }
+        }
+    // The weave: each vertex's place on the box, unrolled roughly.
+    m.uvs.resize(m.positions.size());
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        const glm::vec3 d = m.positions[i] - center;
+        m.uvs[i] = glm::vec2(d.x + d.y, d.z + d.y);
+    }
     return m;
 }
 
