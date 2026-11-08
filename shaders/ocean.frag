@@ -154,9 +154,12 @@ void main() {
     // turns (fragShore.z, from ScriptWater): it rides the flow like the ripples do.
     float foamAmount = fragShore.w * lighting.cloudGlow.y;
     if (foamAmount > 0.0) {
-        vec2 at = mix(fragFlowUV.zw, fragFlowUV.xy, fragFlowMix.x);
-        float n = foamNoise(at * 1.8);              // the line's ragged shape
-        float fine = foamNoise(at * 5.0 + 3.1);     // bubbles and specks
+        // Each drift cycle's pattern read on its own and the two blended (as the ripples are):
+        // blending the two places instead swept the pattern across the jump between cycles,
+        // tens of metres a second, which read as water racing by (Kees, 2026-11-08).
+        float w = fragFlowMix.x;
+        float n = mix(foamNoise(fragFlowUV.zw * 1.8), foamNoise(fragFlowUV.xy * 1.8), w);                // the line's ragged shape
+        float fine = mix(foamNoise(fragFlowUV.zw * 5.0 + 3.1), foamNoise(fragFlowUV.xy * 5.0 + 3.1), w); // bubbles and specks
         float lap = 0.5 + 0.5 * sin(fragTime * 1.6 + n * 5.0 + dot(fragPos.xz, vec2(0.37, 0.23)));
         // How far to the shore: the depth over how fast it changes per metre (a gentle bank
         // would otherwise grow a wide band, a steep one none).
