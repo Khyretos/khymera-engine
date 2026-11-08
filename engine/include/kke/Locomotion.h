@@ -156,6 +156,10 @@ public:
         TraversalStyle traversal = TraversalStyle::Classic;
         std::shared_ptr<const MantleSet> mantles; // null = MantleSet::defaults()
         float mantleMaxBaseSpeed = 3.0f;          // m/s: a ledge moving faster isn't mantled (ALS: 0.1)
+        // ALS style: the vault follows this clip's path, warped onto the
+        // fence (kke/MotionWarp.h: "frontLedge", "backLedge", "backFloor"
+        // windows). Null = Locomotion's own arc.
+        std::shared_ptr<const WarpTrack> vaultWarp;
     };
 
     // What area awareness found in one direction.
@@ -217,6 +221,11 @@ public:
     // the clip, where in it to pose (clipTime) and its play rate.
     bool mantling() const { return m_state == State::Climb && m_mantle.active(); }
     const MantleMotion& mantle() const { return m_mantle; }
+    // A warped vault (Settings::vaultWarp, ALS style): where in the clip
+    // the body is now (seconds); pose the clip there.
+    bool vaultWarping() const { return m_state == State::Vault && m_vaultWarp.active(); }
+    float vaultClipTime() const { return m_vaultWarp.startTime() + traversalProgress() * m_vaultWarpLength; }
+    const MotionWarp& vaultWarp() const { return m_vaultWarp; }
     // A ledge leap (or wall climb) in flight: from where to where (feet).
     glm::vec3 leapFrom() const { return m_start; }
     glm::vec3 leapTo() const { return m_hangFeet; }
@@ -320,6 +329,8 @@ private:
     // ALS mantle in progress: the target kept relative to the body it
     // stands on (a moving ledge), or in world space without one.
     MantleMotion m_mantle;
+    MotionWarp m_vaultWarp;
+    float m_vaultWarpLength = 0.0f; // clip seconds the warped vault plays
     RigidWorld::BodyId m_mantleBase = RigidWorld::kNoBody;
     glm::vec3 m_mantleLocal{0.0f}, m_mantleLocalIn{0.0f, 0.0f, -1.0f};
 

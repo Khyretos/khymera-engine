@@ -261,6 +261,7 @@ void Locomotion::teleport(const glm::vec3& feet) {
     m_sinceGrounded = 0.0f;
     m_shimmy = 0.0f;
     m_mantle.stop();
+    m_vaultWarp.stop();
     enter(State::Ground);
 }
 
@@ -483,6 +484,27 @@ void Locomotion::startTraversal(State st, const Obstacle& o) {
             if (y(frontX) >= topRel - 0.1f && y(backX) >= topRel - 0.1f) break;
             overshoot += 0.08f;
         }
+        m_vaultWarp.stop();
+        if (s.traversal == TraversalStyle::Als && s.vaultWarp && s.vaultWarp->path.size() > 1 && dist > 1e-3f) {
+            // Motion warping: the clip's own rise and fall (scaled to this
+            // fence), bent so the body is at the near edge when the hands
+            // land, past the far edge when they leave, on the floor beyond
+            // when the feet land. The clip plays in the time the run-up
+            // speed gives, like the arc.
+            const WarpTrack& t = *s.vaultWarp;
+            const glm::vec3 dir = d / dist;
+            const WarpWindow* floor = t.window("backFloor");
+            m_vaultWarpLength = floor ? floor->end : t.duration();
+            const float made = t.obstacleHeight > 0.05f ? t.obstacleHeight : std::max(0.1f, t.peak());
+            const float scale = std::clamp(topRel / made, 0.3f, 2.0f);
+            const float front = std::max(0.05f, frontX - (s.radius + 0.05f));
+            const float back = std::clamp(frontX + o.depth + s.radius + 0.05f, front + 0.05f, std::max(front + 0.05f, dist - 0.05f));
+            m_vaultWarp.start(s.vaultWarp, m_start, yawOf(dir),
+                              { { "frontLedge", m_start + dir * front, WarpRight | WarpForward },
+                                { "backLedge", m_start + dir * back, WarpRight | WarpForward },
+                                { "backFloor", o.target, WarpAll } },
+                              scale);
+        }
     } else {
         m_duration = s.climbTime * (0.6f + 0.4f * std::clamp(o.height / s.sprintSensor.maxHeight, 0.0f, 1.0f));
         m_exitSpeed = 0.0f;
@@ -525,6 +547,8 @@ void Locomotion::updateTraversal(float dt) {
             p.y = u < uBack ? topY + 0.15f * std::sin(glm::pi<float>() * u / uBack)
                             : topY + (m_obstacle.target.y - topY) * ((u - uBack) / (1.0f - uBack)) * ((u - uBack) / (1.0f - uBack));
         }
+    } else if (m_state == State::Vault && m_vaultWarp.active()) {
+        p = m_vaultWarp.at(vaultClipTime());
     } else if (m_state == State::Vault) {
         // Constant horizontal speed (momentum), parabolic height.
         const glm::vec3 d = flat(m_obstacle.target - m_start);
@@ -547,6 +571,7 @@ void Locomotion::updateTraversal(float dt) {
     m_world.moveCharacter(m_id, p);
 
     if (t >= 1.0f) {
+        m_vaultWarp.stop();
         m_world.moveCharacter(m_id, m_obstacle.target);
         m_world.setCharacterKinematic(m_id, false);
         m_moveDir = in;
@@ -590,7 +615,8 @@ bool Locomotion::startMantle(const Obstacle& o, bool inAir, bool fromHang) {
     }
     const MantleSet& set = s.mantles ? *s.mantles : defaultMantles();
     const MantleType type = chooseMantle(set, o.height, inAir, fromHang);
-    m_mantle.start(s.mantles, type, o.height, m_start, yawOf(m_facing), o.target, yawOf(in));
+    const float wall = std::max(0.0f, glm::dot(flat(o.target - m_wallPoint), in)); // target feet in from the body at the wall
+    m_mantle.start(s.mantles, type, o.height, m_start, yawOf(m_facing), o.target, yawOf(in), wall);
     m_duration = m_mantle.duration();
     m_exitSpeed = 0.0f;
     m_hangVault = false;
@@ -621,7 +647,10 @@ void Locomotion::updateMantle(float dt) {
     m_world.moveCharacter(m_id, p.feet);
     if (!m_mantle.finished()) return;
     // ALS MantleEnd: walking again, on the top (riding it if it moves).
+    // Warped, the clip's travel decides where on the top the feet are.
+    const bool warped = m_mantle.warping();
     m_mantle.stop();
+    if (warped && m_world.capsuleFits(p.feet + glm::vec3(0, 0.02f, 0), m_settings.height, m_settings.radius)) target = p.feet;
     m_obstacle.target = target;
     m_world.moveCharacter(m_id, target);
     m_world.setCharacterKinematic(m_id, false);
@@ -1009,6 +1038,7 @@ bool Locomotion::tryHangVault() {
     m_buffer = 0.0f;
     m_shimmy = 0.0f;
     m_hangVault = true;
+    m_vaultWarp.stop();
     enter(State::Vault);
     return true;
 }

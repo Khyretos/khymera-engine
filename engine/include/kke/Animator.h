@@ -72,9 +72,11 @@ public:
     // lines up clips exported with different root heights (a hang clip's
     // hands where the game holds the edge).
     bool offsetBone(const ModelData& model, int bone, int clip, const glm::vec3& delta);
-    // Each frame's model-space position of `bone` replaced by to(at, start),
-    // `start` being frame 0's. What the two above are made of.
-    bool moveBone(const ModelData& model, int bone, int clip, const std::function<glm::vec3(const glm::vec3&, const glm::vec3&)>& to);
+    // Each frame's model-space position of `bone` replaced by
+    // to(at, start, time), `start` being frame 0's and `time` the frame's
+    // seconds. What the two above are made of.
+    bool moveBone(const ModelData& model, int bone, int clip,
+                  const std::function<glm::vec3(const glm::vec3& at, const glm::vec3& start, float time)>& to);
     // Model-space position of `bone` through `clip` at `samples` evenly
     // spaced times (the first at 0, the last at the end), parents posed.
     std::vector<glm::vec3> boneTrack(const ModelData& model, int bone, int clip, int samples) const;

@@ -116,6 +116,20 @@ TEST(CharacterIk, FootPlantsOnAWall) {
 
 // Speeding up forward: the chest leans forward, a little; standing still
 // it comes back upright.
+// Off the ground the feet's pull fades (no pop), unless asked to switch
+// at once: a climb's clip places the feet itself, and a fading pull drags
+// the rising body down toward the floor it left.
+TEST(CharacterIk, FeetOffTheGroundFadeOrSwitchAtOnce) {
+    CharacterIk ik;
+    EXPECT_FLOAT_EQ(ik.groundWeight(), 1.0f);
+    ik.feetOnGround(false);
+    EXPECT_FLOAT_EQ(ik.groundWeight(), 1.0f); // fades from the next apply on
+    ik.feetOnGround(false, true);
+    EXPECT_FLOAT_EQ(ik.groundWeight(), 0.0f);
+    ik.feetOnGround(true, true);
+    EXPECT_FLOAT_EQ(ik.groundWeight(), 1.0f);
+}
+
 TEST(CharacterIk, LeansIntoSpeedingUp) {
     NEED_UAL();
     kke::AnimationSet set(ual());

@@ -88,7 +88,10 @@ void PlayerModule::init(kke::Application& app) {
     // it the hand-made ones are used.
     kke::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = kke::Locomotion::TraversalStyle::Als;
-    if (m_mannequin) ls.mantles = m_mannequin->mantles();
+    if (m_mannequin) {
+        ls.mantles = m_mannequin->mantles();
+        ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
+    }
 
     app.window().setQuitOnEscape(false); // Esc releases the mouse instead
     registerLua();

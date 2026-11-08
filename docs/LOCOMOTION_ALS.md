@@ -12,6 +12,7 @@ What ALS gives us, and where it lives:
 | ALS part | In kk-engine | Status |
 |---|---|---|
 | Mantle component: low, high and falling-catch mantles (plus our climb up from a hang), a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `kke/Mantle.h`, `kke::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
+| Motion warping (from Unreal's Game Animation Sample, not ALS): the clip's path bent onto named targets in windows, so one clip fits many obstacles | `kke/MotionWarp.h`; the vault, and mantles as a mode | Phase 1c |
 | Gait blending, stride and play rate, starts, stops, pivots, turn in place, foot locking, lean, roll on a hard landing | `kke::AnimPlayer` mixers + a locomotion animation layer | Phase 2 |
 | Overlay poses and body-part layering, aim and look offsets, rotation modes, ragdoll and get up | AnimPlayer layers with bone masks | Phase 3 |
 | Everything as one data file per project, Lua `loco.*` | `.loco.json` | Phase 4 (the editor's viewer comes after) |
@@ -96,6 +97,78 @@ are errors, so a typo shows. Keys are `[time, position, xy, z, height]`:
 The phase 4 profile (`.loco.json`) carries this per project or demo, and
 the editor's animation viewer edits it.
 
+## Motion warping (phase 1c)
+
+ALS fits a mantle with its correction curve. Unreal's Game Animation
+Sample adds *motion warping*: the clip carries windows that end on named
+targets ("front ledge", "back ledge", "back floor"), and the body is bent
+onto them, so one vault clip fits a thin fence and a deep wall, a low one
+and a high one, from close up or a long run-up. `kke::MotionWarp` is our
+version (the idea, not their code or assets):
+
+- `kke::WarpTrack`: the clip's pelvis path in its own frame (right, up,
+  forward), its windows and the obstacle height it was made for. Plain
+  JSON for the editor's timeline. `bakeWarpTrack` reads it from a clip,
+  `findVaultWindows` finds vault windows from the path: the hands land
+  when the body is halfway up, leave when it is halfway down, the feet
+  land when it is down; the planted hand gives the obstacle height.
+- `kke::MotionWarp`: per axis, the clip's movement (up scaled by
+  obstacle height / the clip's) plus a correction that is exactly right
+  at each window's end and a smooth monotone curve in between, so the body
+  never overshoots a target and comes back. A target pins chosen axes:
+  the vault pins sideways and forward at the ledges and everything at the
+  floor, so the height between is the clip's own arc.
+
+Where it is used (`TraversalStyle::Als`):
+
+| Move | Targets | Setting |
+|---|---|---|
+| Vault | frontLedge (the body at the near face), backLedge (past the far edge), backFloor (`Obstacle::target`) | `Settings::vaultWarp` (null = Locomotion's own arc) |
+| Mantles | frontLedge (the holding hand on the edge), top (where the clip's feet end on the top) | `MantleAsset::follow`: `Warp` when the clip has hands and feet (bakeMantle finds their holds), else `Curve` ("follow" in JSON) |
+
+The clip plays at the warp's time (`Locomotion::vaultClipTime()`,
+`MantleMotion::clipTime()`), so the hands and feet stay in step with
+where the body is. The UAL2 clips have no forward travel at all (even in
+`UAL2_RM.fbx`), so the forward path comes from the targets and the clip
+gives the height and the timing.
+
+### Climbs that sit on the world (contacts)
+
+A climb must not put the arms through the top or step on air. The clip
+knows where its ledge is: its hands rest on it, its feet stand on the
+floor and then on the top. `kke::bakeContactPath` reads that:
+
+- **Holds.** A hand holds while it stays at the edge height (from just
+  below to a little above: a hand pressing on the top lifts its wrist as
+  the arm straightens) and doesn't move forward (a hand moving forward at
+  edge height is reaching for it). A foot holds on the floor it left or,
+  after a hand held, on the top. At least 3 frames.
+- **Up** is the floor under the feet, from where they start to where they
+  end, never back down. Only that rise is taken out of the pelvis
+  (`AnimationSet::moveBone` with the clip time), so the hands and feet
+  keep their heights against the edge and the top.
+- **Across**, the body moves so holding limbs stay where they took hold,
+  is kept in front of the face while a foot is below the top (no knees in
+  the wall), and goes in until the rear foot is a heel's length onto the
+  top.
+- The holds go into `WarpTrack::contacts` (JSON: `"contacts"`).
+
+At run time `MantleMotion` puts the body where the holding hand is on the
+world's edge (also when a lower top skips the clip's start: the rise from
+there is scaled to the top) and ends where the clip's feet are on the top;
+Locomotion ends the climb there. The starter game then (`PlayerBody::contactIk`):
+
+- switches the feet's ground pull off at once in climbs, hangs and vaults
+  (`CharacterIk::feetOnGround(false, true)`; fading, it dragged the rising
+  body and arms down into the top);
+- lifts a hand or foot a little below the top onto it, pushes one deep in
+  the block out to its face, and puts a hand the track says holds the
+  edge, but floats just above it, onto it.
+
+The starter game also picks the vault by the **lead foot** (the GASP
+chooser idea): `SafetyVault` or its mirror, whichever has the foot that
+is in front at take-off in front, so the stride carries on into the vault.
+
 ## The clips
 
 | Move | Universal Animation Library 2 | Without it (UAL1 only) |
@@ -162,3 +235,10 @@ tests in `tests/test_locomotion.cpp` (low and high mantles, a falling
 catch, a mantle onto a moving platform, the climb up from a hang, the
 classic style unchanged). `tests/test_animator.cpp` covers the clip edits
 the hang clips need (`offsetBone`, `removeTravel` on an animated root).
+`tests/test_motion_warp.cpp` covers the warp (targets hit at each window's
+end, forward never back, height scale, yaw and a mid-clip start, finding
+vault windows and the obstacle height from a clip, JSON) and the contact
+path (up from the feet's floor, hands holding still, a reach is no hold,
+holds in JSON, moveBone's clip time); `LocomotionAls.WarpedVault*` /
+`WarpModeMantle*` the moves; `CharacterIk.FeetOffTheGroundFadeOrSwitchAtOnce`
+the ground pull switch.

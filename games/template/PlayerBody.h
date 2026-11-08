@@ -43,6 +43,8 @@ public:
     // The mantles this body's clips were baked into: hand them to
     // Locomotion::Settings::mantles (null until load()).
     std::shared_ptr<const kke::MantleSet> mantles() const { return m_mantles; }
+    // The vault clip's path for motion warping (Locomotion::Settings::vaultWarp), null without UAL2.
+    std::shared_ptr<const kke::WarpTrack> vaultWarp() const { return m_vaultWarp; }
     // Every frame, after Locomotion::update: `feet` where the body is drawn
     // (RigidWorld::characterDrawPosition), `visible` false in first person.
     void update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
@@ -55,7 +57,12 @@ private:
     void animate(const kke::Locomotion& loco, kke::RigidWorld& world);
     bool wallUnderEdge(const kke::Locomotion& loco, kke::RigidWorld& world) const;
     void pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt);
+    // Hands and feet kept out of what the character climbs, hangs from or
+    // vaults (sets CharacterIk contacts for this frame; `pose` is the clip's).
+    void contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose);
     kke::AnimState* clip(const char* name, bool loop);
+    // Which foot is further forward (0 left, 1 right) in `pose`, -1 without feet.
+    int leadFoot(const kke::Pose& pose) const;
 
     kke::ModelModule* m_models = nullptr;
     kke::ModelModule::ModelId m_model = 0;
@@ -69,6 +76,12 @@ private:
     // States (null = the clip isn't there).
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
+    kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
+    std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
+    int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
+    float m_ankleRest = 0.08f;               // the ankle above the sole, rest pose
+    int m_vaultLead = -1;                     // the vault clip's lead foot (0 left, 1 right)
+    kke::AnimState* m_vaultNow = nullptr;     // the one playing this vault
     kke::AnimState *m_wallRunL = nullptr, *m_wallRunR = nullptr;
     kke::AnimState* m_mantleState[kke::kMantleTypes] = {}; // by kke::MantleType
     bool m_realMantle[kke::kMantleTypes] = {};              // baked from a clip

@@ -2,11 +2,13 @@
 #include "kke/SceneLoader.h"
 
 #include <gtest/gtest.h>
+#include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <memory>
 
 namespace {
 
@@ -1056,4 +1058,79 @@ TEST(LocomotionAls, ClimbUpFromAHangTakesTheHangMantle) {
     EXPECT_EQ(loco.state(), Locomotion::State::Ground);
     EXPECT_NEAR(c.feet().y, 3.0f, 0.06f);
     EXPECT_LT(c.feet().z, -1.5f);
+}
+
+// ALS motion warping (kke/MotionWarp.h): the vault follows a clip's own
+// rise and fall, bent onto the fence: past it, over it, and on the floor.
+namespace {
+std::shared_ptr<kke::WarpTrack> inPlaceVault() {
+    auto t = std::make_shared<kke::WarpTrack>();
+    t->clip = "Vault_Test";
+    for (int i = 0; i <= 24; ++i) t->path.emplace_back(0.0f, 0.75f * std::sin(glm::pi<float>() * static_cast<float>(i) / 24.0f), 0.0f);
+    t->obstacleHeight = 1.0f;
+    EXPECT_TRUE(kke::findVaultWindows(*t));
+    return t;
+}
+} // namespace
+
+TEST(LocomotionAls, WarpedVaultClearsFencesOfAnyDepthAndLands) {
+    for (float depth : { 0.15f, 0.5f }) {
+        for (float height : { 0.7f, 1.1f }) {
+            Course c;
+            c.box({ 0, height * 0.5f, -3.0f - depth }, { 3.0f, height * 0.5f, depth }); // face at z = -3
+            c.spawn({ 0, 0.01f, 0 });
+            Locomotion::Settings s = alsSettings();
+            s.vaultWarp = inPlaceVault();
+            Locomotion loco(c.world, c.player, s);
+            for (int i = 0; i < 120 && loco.probe({ 0, 0, -1 }, loco.settings().walkSensor).kind != Locomotion::Obstacle::Kind::Vault; ++i)
+                c.run(loco, forward(), kDt);
+            Locomotion::Input go = forward();
+            go.goUp = true;
+            c.run(loco, go, kDt);
+            ASSERT_EQ(loco.state(), Locomotion::State::Vault) << "depth " << depth << " height " << height;
+            ASSERT_TRUE(loco.vaultWarping());
+            EXPECT_NEAR(loco.vaultWarp().heightScale(), height / 1.0f, 0.06f);
+            const float far = -3.0f - 2.0f * depth;
+            float lastZ = c.feet().z, lastClip = -1.0f, overTop = 1e9f;
+            for (int i = 0; i < 120 && loco.state() == Locomotion::State::Vault; ++i) {
+                EXPECT_GE(loco.vaultClipTime(), lastClip);
+                lastClip = loco.vaultClipTime();
+                c.run(loco, forward(), kDt);
+                EXPECT_LE(c.feet().z, lastZ + 1e-4f); // never back
+                lastZ = c.feet().z;
+                if (c.feet().z < -3.0f && c.feet().z > far) overTop = std::min(overTop, c.feet().y); // the feet above the fence
+            }
+            EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+            EXPECT_LT(c.feet().z, far);
+            EXPECT_NEAR(c.feet().y, 0.0f, 0.06f);
+            EXPECT_GT(overTop, height * 0.35f) << "depth " << depth << " height " << height; // tucked over it, not through the middle
+        }
+    }
+}
+
+TEST(LocomotionAls, WarpModeMantleEndsOnTheTop) {
+    Course c;
+    c.box({ 0, 0.5f, -2.5f }, { 2.0f, 0.5f, 1.5f }); // 1 m block, face at z = -1
+    c.spawn({ 0, 0.01f, 0 });
+    auto set = std::make_shared<kke::MantleSet>(kke::MantleSet::defaults());
+    kke::MantleAsset& low = set->low;
+    low.follow = kke::MantleFollow::Warp;
+    low.warp.path.clear();
+    for (int i = 0; i <= 20; ++i) low.warp.path.emplace_back(0.0f, std::min(1.0f, 1.5f * static_cast<float>(i) / 20.0f), 0.0f);
+    low.warp.windows = { { "frontLedge", 0.0f, 0.3f }, { "top", 0.3f, low.warp.duration() } };
+    low.curve.keys.back().time = low.warp.duration(); // the clip is the warp's length
+    Locomotion::Settings s = alsSettings();
+    s.mantles = set;
+    Locomotion loco(c.world, c.player, s);
+    Locomotion::Input go = forward();
+    go.move *= 0.3f;
+    c.run(loco, go, 1.2f);
+    go.goUp = true;
+    c.run(loco, go, 0.05f);
+    ASSERT_EQ(loco.state(), Locomotion::State::Climb);
+    ASSERT_TRUE(loco.mantle().warping());
+    for (int i = 0; i < 120 && loco.state() == Locomotion::State::Climb; ++i) c.run(loco, Locomotion::Input{}, kDt);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 1.0f, 0.06f);
+    EXPECT_LT(c.feet().z, -1.2f);
 }

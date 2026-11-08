@@ -66,7 +66,13 @@ public:
     void foot(Side side, const glm::vec3& point, const glm::vec3& normal);
     // Feet without a contact stand on the ground under them (FootPlacer);
     // off in the air, where they'd reach down for the floor. Default on.
-    void feetOnGround(bool on) { m_groundWanted = on; }
+    // It fades (Settings::groundBlend); `now` switches at once, for a clip
+    // that places the feet itself (a climb: a fading ground pull drags the
+    // rising body down toward the floor it left).
+    void feetOnGround(bool on, bool now = false) {
+        m_groundWanted = on;
+        if (now) m_groundW = on ? 1.0f : 0.0f;
+    }
 
     // Poses on top of the clip. `toWorld`: the character's transform (the
     // feet at its origin); `velocity`: how the character moves (world,
@@ -77,6 +83,7 @@ public:
 
     float handWeight(Side side) const { return m_handW[side]; }
     float footWeight(Side side) const { return m_footW[side]; }
+    float groundWeight() const { return m_groundW; } // feet on the ground, 0..1 (fading)
     glm::vec3 leanDegrees() const { return m_lean; } // model space: the way the chest leans, its length in degrees
     const BodyShape& bodyShape() const { return m_body; }
     const HumanArm& arm(Side side) const { return m_arm[side]; }

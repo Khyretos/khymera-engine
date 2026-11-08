@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/MotionWarp.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -49,6 +51,12 @@ struct MantleCurve {
     MantleKey sample(float time) const;
 };
 
+// How the body follows a mantle clip: ALS's correction curve, or motion
+// warping (kke/MotionWarp.h: the clip's path bent onto the wall and the
+// top, "frontLedge" and "top" windows). bakeMantle picks Warp when the
+// clip's hands and feet hold on (bakeContactPath), else the curve.
+enum class MantleFollow : uint8_t { Curve, Warp };
+
 // One mantle type: the clip and how the body follows it (ALS FALSMantleAsset).
 struct MantleAsset {
     std::string clip;  // what the animation side plays (AnimPlayer::findClip); empty = none
@@ -62,6 +70,8 @@ struct MantleAsset {
     float lowHeight = 0.5f, lowPlayRate = 1.0f, lowStartPosition = 0.5f;
     float highHeight = 1.0f, highPlayRate = 1.0f, highStartPosition = 0.0f;
     float blendIn = 0.2f; // seconds of the curve to blend from the real start onto it
+    MantleFollow follow = MantleFollow::Curve;
+    WarpTrack warp; // the clip's path and windows for MantleFollow::Warp (bakeMantle fills it)
 
     float playRate(float height) const;
     float startPosition(float height) const;
@@ -83,7 +93,8 @@ struct MantleSet {
     // {"highFrom": 1.25, "low": {"clip": "ClimbUp_1m", "back": 0.55, "down": 1,
     //   "lowHeight": .., "lowPlayRate": .., "lowStartPosition": .., "highHeight": ..,
     //   "highPlayRate": .., "highStartPosition": .., "blendIn": ..,
-    //   "keys": [[time, position, xy, z, height], ...]}, "high": {..}, "fallingCatch": {..}, "fromHang": {..}}
+    //   "keys": [[time, position, xy, z, height], ...], "follow": "curve" or "warp",
+    //   "warp": {WarpTrack's JSON}}, "high": {..}, "fallingCatch": {..}, "fromHang": {..}}
     // Missing fields keep their value; unknown fields are errors (a typo shows).
     bool fromJson(const std::string& json, std::string* error = nullptr);
     std::string toJson() const;
@@ -106,8 +117,11 @@ public:
     };
     // `set` is shared, not copied: a Locomotion copy (replays, rollback)
     // stays cheap. Null = MantleSet::defaults().
+    // `wallDistance`: how far from the target feet (horizontally, back
+    // from the wall) the body stands with its hands on the edge; the warp
+    // mode reaches it at the end of the "frontLedge" window (below 0: `back`).
     void start(std::shared_ptr<const MantleSet> set, MantleType type, float height, const glm::vec3& startFeet, float startYaw,
-               const glm::vec3& targetFeet, float targetYaw);
+               const glm::vec3& targetFeet, float targetYaw, float wallDistance = -1.0f);
     // Moves the timeline on by dt (times the play rate) and returns where
     // the body is, for this frame's target (it moves with a moving ledge).
     Pose update(float dt, const glm::vec3& targetFeet, float targetYaw);
@@ -126,6 +140,8 @@ public:
     // 0..1 through the timeline, and its length in real seconds.
     float progress() const { return m_length > 0.0f ? glm::clamp(m_time / m_length, 0.0f, 1.0f) : 1.0f; }
     float duration() const { return m_playRate > 0.0f ? m_length / m_playRate : m_length; }
+    // Warp mode: the asset follows MantleFollow::Warp and has a path.
+    bool warping() const { return m_warp.active(); }
 
 private:
     std::shared_ptr<const MantleSet> m_set;
@@ -135,12 +151,14 @@ private:
     float m_time = 0.0f, m_length = 0.0f; // timeline, curve seconds
     glm::vec3 m_actual{0.0f};             // start feet - target feet
     float m_actualYaw = 0.0f;             // start yaw - target yaw
+    MotionWarp m_warp;                    // in the target's frame (origin = m_actual)
 };
 
 // A mantle asset from a clip: the pelvis path through `clip` gives the
 // curve (height and forward progress), `down` (how far the clip rises:
 // the feet's rise when the rig has feet, else the pelvis's) and `back`
-// (how far it travels in). With makeInPlace the pelvis travel
+// (how far it travels in), and the warp track (the pelvis path with
+// "frontLedge" and "top" windows). With makeInPlace the pelvis travel
 // then comes out of the clip, since the body now carries it. Fails (and
 // changes nothing) for a clip that doesn't climb (rises under 0.3 m).
 struct MantleBake {

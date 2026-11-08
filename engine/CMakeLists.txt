@@ -74,6 +74,7 @@ set(ENGINE_SOURCES
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
     src/Mantle.cpp
+    src/MotionWarp.cpp
     src/Animator.cpp
     src/AnimCompress.cpp
     src/Mocap.cpp

@@ -8,6 +8,7 @@
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -160,13 +161,42 @@ bool PlayerBody::load(kke::ModelModule& models) {
         addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
     }
     loadHangClips(dir);
+    // The vault on the other foot: GASP-style, the lead foot picks the clip.
+    for (const kke::ModelAnimation& a : m_rig.animations)
+        if (a.name.find("SafetyVault") != std::string::npos) {
+            kke::ModelAnimation m = kke::mirrorAnimation(m_rig, a);
+            m.name = "Vault_Mirrored";
+            m_rig.animations.push_back(std::move(m));
+            break;
+        }
 
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
     // Before the player exists: these edit the clips.
     alignHangClips();
     if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) {
         const int vault = m_set->find("SafetyVault");
-        if (vault >= 0) m_set->removeTravel(m_rig, pelvis, vault); // posed along Locomotion's arc
+        if (vault >= 0) {
+            // Motion warping: the clip's own rise and fall and its windows
+            // (hands land, hands leave, feet land), read before its travel
+            // comes out; Locomotion bends that path onto each fence.
+            kke::WarpTrack track = kke::bakeWarpTrack(*m_set, m_rig, vault, pelvis);
+            if (kke::findVaultWindows(track, m_set.get(), &m_rig, vault, boneNamed(m_rig, "hand_l"), boneNamed(m_rig, "hand_r"))) {
+                kke::log::get("Player")->info("vault warp: {} rises {:.2f} m, made for a {:.2f} m fence, hands land {:.2f} s, leave {:.2f} s, feet {:.2f} s",
+                                              track.clip, track.peak(), track.obstacleHeight, track.windows[0].end, track.windows[1].end,
+                                              track.windows[2].end);
+                m_vaultWarp = std::make_shared<const kke::WarpTrack>(std::move(track));
+            }
+            // The clip's lead foot: the one in front as it takes off.
+            const int footL = boneNamed(m_rig, "foot_l"), footR = boneNamed(m_rig, "foot_r");
+            if (footL >= 0 && footR >= 0) {
+                const glm::vec3 fwd = kke::modelForward(m_rig);
+                const float l = glm::dot(m_set->boneTrack(m_rig, footL, vault, 2).front(), fwd);
+                const float r = glm::dot(m_set->boneTrack(m_rig, footR, vault, 2).front(), fwd);
+                m_vaultLead = l >= r ? 0 : 1;
+            }
+            m_set->removeTravel(m_rig, pelvis, vault); // the body carries it
+        }
+        if (const int mirror = m_set->find("Vault_Mirrored"); mirror >= 0) m_set->removeTravel(m_rig, pelvis, mirror);
     }
     bakeMantles();
     m_player = std::make_unique<kke::AnimPlayer>(*m_set);
@@ -189,6 +219,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_vaultStandIn = p.clipState(p.findClip("Jump_Loop"), "vault_standin");
     m_climbStandIn = p.clipState(p.findClip("Jump_Start"), "climb_standin");
     m_vault = clip("SafetyVault", false);
+    m_vaultMirror = clip("Vault_Mirrored", false);
     m_wallRunL = clip("WallRun_L_Loop", true);
     m_wallRunR = clip("WallRun_R_Loop", true);
     for (int t = 0; t < kke::kMantleTypes; ++t) {
@@ -218,7 +249,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
             if (!*mine) *mine = theirs;
     }
     // Clips posed from Locomotion's progress don't run on their own.
-    for (kke::AnimState* s : { m_vaultStandIn, m_climbStandIn, m_vault, m_mantleState[0], m_mantleState[1], m_mantleState[2], m_mantleState[3],
+    for (kke::AnimState* s : { m_vaultStandIn, m_climbStandIn, m_vault, m_vaultMirror, m_mantleState[0], m_mantleState[1], m_mantleState[2], m_mantleState[3],
                                m_hang[0].hopL, m_hang[0].hopR, m_hang[0].hopUp, m_hang[1].hopL, m_hang[1].hopR, m_hang[1].hopUp })
         if (s) s->speed = 0.0f;
     if (m_move) {
@@ -232,6 +263,24 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     m_instance = models.spawn(m_model);
     return true;
+}
+
+int PlayerBody::leadFoot(const kke::Pose& pose) const {
+    const int foot[2] = { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "foot_r") };
+    if (foot[0] < 0 || foot[1] < 0 || pose.size() < m_rig.bones.size()) return -1;
+    const glm::vec3 fwd = kke::modelForward(m_rig);
+    float ahead[2];
+    for (int i = 0; i < 2; ++i) {
+        glm::mat4 m(1.0f);
+        std::vector<int> chain;
+        for (int b = foot[i]; b >= 0; b = m_rig.bones[static_cast<size_t>(b)].parent) chain.push_back(b);
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+            const kke::BoneTRS& k = pose[static_cast<size_t>(*it)];
+            m = m * glm::translate(glm::mat4(1.0f), k.t) * glm::mat4_cast(k.r) * glm::scale(glm::mat4(1.0f), k.s);
+        }
+        ahead[i] = glm::dot(glm::vec3(m[3]), fwd);
+    }
+    return ahead[0] >= ahead[1] ? 0 : 1;
 }
 
 kke::AnimState* PlayerBody::clip(const char* name, bool loop) {
@@ -268,8 +317,11 @@ void PlayerBody::bakeMantles() {
         a.lowStartPosition = a.highStartPosition = 0.0f;
         a.fitStartPositions();
         m_realMantle[static_cast<int>(type)] = true;
-        kke::log::get("Player")->info("mantle {}: {} rises {:.2f} m, in {:.2f} m, {:.2f} s", kke::mantleTypeName(type), a.clip, b.rise,
-                                      b.forward, a.curve.length());
+        kke::log::get("Player")->info("mantle {}: {} rises {:.2f} m, in {:.2f} m, {:.2f} s, {} ({} holds)", kke::mantleTypeName(type), a.clip, b.rise,
+                                      b.forward, a.curve.length(), a.follow == kke::MantleFollow::Warp ? "follows its hands and feet" : "follows the curve",
+                                      a.warp.contacts.size());
+        for (const kke::WarpContact& c : a.warp.contacts)
+            kke::log::get("Player")->debug("  hold {} {:.2f}-{:.2f} s", static_cast<int>(c.limb), c.start, c.end);
     };
     bake(kke::MantleType::Low);
     bake(kke::MantleType::High);
@@ -463,9 +515,19 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
     const float progress = loco.traversalProgress();
     switch (st) {
     case State::Vault: {
-        kke::AnimState* v = m_vault ? m_vault : m_vaultStandIn;
+        if (entered) {
+            // The lead foot picks the clip (GASP's chooser): the one whose
+            // front foot is the foot in front now, so the stride carries on.
+            m_vaultNow = m_vault ? m_vault : m_vaultStandIn;
+            const int lead = leadFoot(p.pose());
+            if (m_vault && m_vaultMirror && m_vaultLead >= 0 && lead >= 0 && lead != m_vaultLead) m_vaultNow = m_vaultMirror;
+        }
+        kke::AnimState* v = m_vaultNow ? m_vaultNow : (m_vault ? m_vault : m_vaultStandIn);
         if (cur != v) play(v, 0.08f);
-        if (v) v->setNormalizedTime(progress);
+        // Warped: the clip at the warp's own time (the body is on the same
+        // path); otherwise spread over Locomotion's arc.
+        if (v && loco.vaultWarping() && v != m_vaultStandIn) v->setTime(loco.vaultClipTime());
+        else if (v) v->setNormalizedTime(progress);
         break;
     }
     case State::Climb:
@@ -557,7 +619,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         return true;
     };
     const bool realMantle = loco.mantling() && m_mantleState[static_cast<int>(loco.mantle().type())] != nullptr;
-    m_ik.feetOnGround(st == State::Ground || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f)));
+    // A real clip places the feet itself on a climb, a hang and a vault:
+    // the ground pull goes off at once (fading, it drags the rising body
+    // down toward the floor it left and the arms through the top).
+    const bool groundOn = st == State::Ground || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
+    const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
+    m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
     const bool standInClimb = st == State::Climb && !realMantle && progress < 0.7f;
@@ -575,9 +642,74 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             m_ik.hand(static_cast<kke::CharacterIk::Side>(i), hand, hand - in * 0.3f + side * (0.35f * s) - glm::vec3(0, 0.5f, 0));
         }
     }
+    if (clipFeet) contactIk(loco, world, pose);
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
     kke::poseToLocals(pose, *locals);
+}
+
+// The clips are made against their own ledge; the world's is wherever it
+// is. A hand or foot that ends up in the top (a little below it) goes up
+// onto it, one deep in the block goes out to its face, and a hand the
+// mantle's track says holds the edge but floats just above it goes down
+// onto it. Everything else stays the clip's.
+void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose) {
+    if (m_limb[0] == -2) {
+        const char* names[4] = { "hand_l", "hand_r", "foot_l", "foot_r" };
+        float ankle = 1e9f;
+        for (int l = 0; l < 4; ++l) {
+            m_limb[l] = boneNamed(m_rig, names[l]);
+            if (l < 2 || m_limb[l] < 0) continue;
+            glm::mat4 m(1.0f);
+            std::vector<int> chain;
+            for (int i = m_limb[l]; i >= 0; i = m_rig.bones[static_cast<size_t>(i)].parent) chain.push_back(i);
+            for (auto it = chain.rbegin(); it != chain.rend(); ++it) m = m * m_rig.bones[static_cast<size_t>(*it)].localRest;
+            ankle = std::min(ankle, m[3].y);
+        }
+        if (ankle > 0.0f && ankle < 0.3f) m_ankleRest = ankle;
+    }
+    const std::vector<glm::mat4> model = kke::poseToModel(m_rig, pose);
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    glm::vec3 out = loco.lastObstacle().normal; // toward the character
+    out.y = 0.0f;
+    const bool haveFace = glm::length(out) > 0.5f;
+    if (haveFace) out = glm::normalize(out);
+    const kke::WarpTrack* track = nullptr;
+    float clipTime = 0.0f;
+    if (loco.state() == kke::Locomotion::State::Climb && loco.mantling() && loco.mantle().warping()) {
+        track = &loco.mantle().asset().warp;
+        clipTime = loco.mantle().clipTime();
+    }
+    constexpr float kWrist = 0.03f; // a resting wrist above what the hand is on
+    constexpr float kShallow = 0.35f; // deeper than this in: out to the face, not up onto the top
+    for (int l = 0; l < 4; ++l) {
+        const int b = m_limb[l];
+        if (b < 0 || static_cast<size_t>(b) >= model.size()) continue;
+        const bool hand = l < 2;
+        const auto side = static_cast<kke::CharacterIk::Side>(l % 2);
+        const glm::vec3 p(toWorld * model[static_cast<size_t>(b)][3]);
+        const float above = hand ? kWrist : m_ankleRest; // the bone above what it rests on
+        // What is under it (a ray that starts inside the block sees nothing:
+        // then it is deep in).
+        const kke::RigidWorld::RayHit down = world.raycast(p + glm::vec3(0.0f, 0.45f, 0.0f), glm::vec3(0, -1, 0), 0.45f + 0.6f);
+        const bool onTop = down.hit && down.normal.y > 0.5f;
+        const float sink = onTop ? down.point.y - (p.y - above) : 0.0f; // > 0: in it
+        // Behind the face of what it climbs?
+        kke::RigidWorld::RayHit face;
+        if (haveFace) face = world.raycast(p + out * 0.6f, -out, 0.6f);
+        const bool behind = face.hit && face.distance < 0.6f && std::abs(face.normal.y) < 0.5f;
+        if (onTop && sink > 0.0f && sink < kShallow) {
+            const glm::vec3 at(p.x, down.point.y, p.z);
+            if (hand) m_ik.hand(side, at + glm::vec3(0.0f, kWrist, 0.0f));
+            else m_ik.foot(side, at, down.normal);
+        } else if (behind && (!onTop || sink >= kShallow)) {
+            const glm::vec3 at = face.point + face.normal * (hand ? 0.04f : 0.0f);
+            if (hand) m_ik.hand(side, at);
+            else m_ik.foot(side, at, face.normal);
+        } else if (hand && track && track->contactAt(static_cast<uint8_t>(l), clipTime) && onTop && sink > -0.15f) {
+            m_ik.hand(side, glm::vec3(p.x, down.point.y + kWrist, p.z)); // holds the edge: on it, not above it
+        }
+    }
 }
 
 } // namespace starter

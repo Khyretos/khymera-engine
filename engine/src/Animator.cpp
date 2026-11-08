@@ -202,7 +202,8 @@ glm::mat4 parentMatrix(const ModelData& model, const Pose& f, int bone) {
 
 } // namespace
 
-bool AnimationSet::moveBone(const ModelData& model, int bone, int clip, const std::function<glm::vec3(const glm::vec3&, const glm::vec3&)>& to) {
+bool AnimationSet::moveBone(const ModelData& model, int bone, int clip,
+                            const std::function<glm::vec3(const glm::vec3& at, const glm::vec3& start, float time)>& to) {
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return false;
     if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return false;
     Clip& c = m_clips[clip];
@@ -211,20 +212,23 @@ bool AnimationSet::moveBone(const ModelData& model, int bone, int clip, const st
     // Parents posed per frame: a clip whose travel is on an animated root
     // (a root-motion export) comes out right too.
     const glm::vec3 start = glm::vec3(parentMatrix(model, c.frames[0], bone) * glm::vec4(c.frames[0][bone].t, 1.0f));
-    for (Pose& f : c.frames) {
+    const size_t frames = c.frames.size();
+    for (size_t i = 0; i < frames; ++i) {
+        Pose& f = c.frames[i];
         const glm::mat4 parent = parentMatrix(model, f, bone);
         const glm::vec3 at = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
-        f[bone].t = glm::vec3(glm::inverse(parent) * glm::vec4(to(at, start), 1.0f));
+        const float time = std::min(c.duration, static_cast<float>(i) / std::max(1e-3f, c.sampleRate)); // as sample() reads it
+        f[bone].t = glm::vec3(glm::inverse(parent) * glm::vec4(to(at, start, time), 1.0f));
     }
     return true;
 }
 
 bool AnimationSet::removeTravel(const ModelData& model, int bone, int clip) {
-    return moveBone(model, bone, clip, [](const glm::vec3&, const glm::vec3& start) { return start; });
+    return moveBone(model, bone, clip, [](const glm::vec3&, const glm::vec3& start, float) { return start; });
 }
 
 bool AnimationSet::offsetBone(const ModelData& model, int bone, int clip, const glm::vec3& delta) {
-    return moveBone(model, bone, clip, [delta](const glm::vec3& at, const glm::vec3&) { return at + delta; });
+    return moveBone(model, bone, clip, [delta](const glm::vec3& at, const glm::vec3&, float) { return at + delta; });
 }
 
 std::vector<glm::vec3> AnimationSet::boneTrack(const ModelData& model, int bone, int clip, int samples) const {

@@ -51,6 +51,7 @@ add_executable(kke_tests
     test_anim_events.cpp
     test_anim_player.cpp
     test_mantle.cpp
+    test_motion_warp.cpp
     test_animator.cpp
     test_anim_rig.cpp
     test_character_ik.cpp
