@@ -637,7 +637,7 @@ functions:
   example: terrain.grass{layer = "grass", radius = 40, density = 400, height = 0.4}
 - name: graze
   tip: An animal eats the grass round a spot; returns how many tufts it ate.
-  doc: Shortens the grass tufts within radius of x, z by bite; the grass grows back by itself.
+  doc: Shortens the grass tufts (terrain.grass, never what terrain.scatter placed) within radius of x, z by bite, down to a stub; the grass grows back by itself, all of it in ten minutes.
   params:
   - {name: x, type: number, doc: "World x (or give a Vec as the first argument)"}
   - {name: z, type: number, doc: "World z"}
