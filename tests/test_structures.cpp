@@ -364,3 +364,83 @@ TEST(Structure, LuaBricksBlownOutOfASteelFrameFallAndSomeStayStuck) {
     EXPECT_GT(stuck, 0u);
     ASSERT_TRUE(vm.runString("assert(breakable.stress(wall) <= 1, breakable.stress(wall))", "level.lua")) << err();
 }
+
+namespace {
+
+// A floor of a frame building as the destruction demo builds it: four
+// columns, and a 7.4 m slab cut into big flat pieces on them.
+kke::RigidFracture floorFrame(float slabChunk) {
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial("concrete", mats[0]);
+    std::vector<kke::StructurePart> parts;
+    for (int i = 0; i < 4; ++i) {
+        kke::StructurePart c;
+        c.centre = glm::vec3((i & 1) ? 3.5f : -3.5f, 1.5f, (i & 2) ? 3.5f : -3.5f);
+        c.size = glm::vec3(0.4f, 3.0f, 0.4f);
+        c.chunk = 0.75f;
+        c.seed = uint32_t(11 + i);
+        parts.push_back(c);
+    }
+    kke::StructurePart slab;
+    slab.centre = glm::vec3(0.0f, 3.125f, 0.0f);
+    slab.size = glm::vec3(7.4f, 0.25f, 7.4f);
+    slab.chunk = slabChunk;
+    slab.seed = 15;
+    parts.push_back(slab);
+    return kke::makeStructure(parts, mats);
+}
+
+} // namespace
+
+TEST(Structure, BigFlatSlabPiecesStillMakeABody) {
+    // Jolt's hull builder gave up on some of these pieces at its 1 mm
+    // tolerance ("point had an error of 0.139"), which refused the whole
+    // building; RigidWorld now builds such a hull again a little coarser.
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables rb(w);
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    size_t made = 0;
+    for (const float chunk : { 1.2f, 1.4f, 1.6f }) {
+        const uint32_t id = rb.add(floorFrame(chunk), glm::vec3(float(made) * 12.0f, 0.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+        made += id != 0;
+    }
+    EXPECT_EQ(made, 3u);
+}
+
+TEST(Structure, PulverizeTakesOutWhatAChargeCutLooseAndLeavesTheRest) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables rb(w);
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t id = rb.add(floorFrame(1.4f), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    ASSERT_NE(id, 0u);
+    for (int i = 0; i < 10; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    const size_t before = rb.bodyCount(id);
+    // A charge half way up one column, reaching its foot and its head:
+    // the shaft comes loose and goes to dust.
+    const glm::vec3 at(-3.5f, 1.5f, -3.5f);
+    ASSERT_GT(rb.blast(at, 2500.0f, 1.6f), 0u);
+    const size_t loose = rb.bodyCount(id);
+    EXPECT_GT(loose, before) << "the column broke";
+    std::vector<glm::vec3> dust;
+    const size_t gone = rb.pulverize(at, 0.65f, 2, &dust);
+    EXPECT_GT(gone, 0u);
+    EXPECT_EQ(dust.size(), gone);
+    for (const glm::vec3& d : dust) EXPECT_LT(glm::length(d - at), 0.65f);
+    EXPECT_EQ(rb.bodyCount(id), loose - gone);
+    // Nothing held is taken, nor anything far away: the other columns and the slab stand.
+    EXPECT_EQ(rb.pulverize(glm::vec3(3.5f, 1.5f, 3.5f), 0.65f), 0u) << "an untouched column is held, not loose";
+    size_t held = 0;
+    const kke::RigidFracture* f = rb.fracture(id);
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) held += rb.anchored(id, c);
+    EXPECT_GT(held, 0u);
+}

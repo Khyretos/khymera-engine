@@ -74,6 +74,9 @@ TEST(Projectiles, ItGoesThroughThinWoodButStopsInThickBrick) {
     EXPECT_NEAR(r.hits[1].point.z, -5.01f, 0.005f);
     EXPECT_LT(r.hits[1].energy, r.hits[0].energy);
     EXPECT_TRUE(r.hits[2].stopped);
+    // Each hit carries the bullet's mass: its momentum, for wearing a breakable down.
+    for (const kke::Projectiles::Hit& h : r.hits) EXPECT_FLOAT_EQ(h.mass, kke::Projectiles::pistol().mass);
+    EXPECT_NEAR(r.hits[1].energy, 0.5f * r.hits[1].mass * glm::dot(r.hits[1].velocity, r.hits[1].velocity), 1.0f);
     EXPECT_NEAR(r.hits[2].point.z, -9.85f, 0.005f);
     EXPECT_TRUE(r.shots.shots().empty());
 }
