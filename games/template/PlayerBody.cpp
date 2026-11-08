@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace starter {
@@ -642,7 +643,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             m_ik.hand(static_cast<kke::CharacterIk::Side>(i), hand, hand - in * 0.3f + side * (0.35f * s) - glm::vec3(0, 0.5f, 0));
         }
     }
-    if (clipFeet) contactIk(loco, world, pose);
+    // KKE_CONTACT_IK=0 turns the safety net off (to compare with the bare clips).
+    static const bool contactOn = [] {
+        const char* e = std::getenv("KKE_CONTACT_IK");
+        return !(e && e[0] == '0');
+    }();
+    if (clipFeet && contactOn) contactIk(loco, world, pose);
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
     kke::poseToLocals(pose, *locals);
@@ -659,6 +665,7 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
         float ankle = 1e9f;
         for (int l = 0; l < 4; ++l) {
             m_limb[l] = boneNamed(m_rig, names[l]);
+            if (l < 2) m_elbow[l] = boneNamed(m_rig, l == 0 ? "lowerarm_l" : "lowerarm_r");
             if (l < 2 || m_limb[l] < 0) continue;
             glm::mat4 m(1.0f);
             std::vector<int> chain;
@@ -682,6 +689,7 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
     }
     constexpr float kWrist = 0.03f; // a resting wrist above what the hand is on
     constexpr float kShallow = 0.35f; // deeper than this in: out to the face, not up onto the top
+    constexpr float kMinHandMove = 0.015f; // m
     for (int l = 0; l < 4; ++l) {
         const int b = m_limb[l];
         if (b < 0 || static_cast<size_t>(b) >= model.size()) continue;
@@ -689,6 +697,16 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
         const auto side = static_cast<kke::CharacterIk::Side>(l % 2);
         const glm::vec3 p(toWorld * model[static_cast<size_t>(b)][3]);
         const float above = hand ? kWrist : m_ankleRest; // the bone above what it rests on
+        // A hand moves with its elbow where the clip has it (no hint lets
+        // the solver turn the arm out), and only for a real correction:
+        // a few millimetres is not worth bending a clip's arm for.
+        const int elbowBone = hand ? m_elbow[l] : -1;
+        const std::optional<glm::vec3> elbow =
+            elbowBone >= 0 && static_cast<size_t>(elbowBone) < model.size() ? std::optional<glm::vec3>(glm::vec3(toWorld * model[static_cast<size_t>(elbowBone)][3])) : std::nullopt;
+        auto moveHand = [&](const glm::vec3& to) {
+            if (glm::length(to - p) < kMinHandMove) return;
+            m_ik.hand(side, to, elbow ? std::optional<glm::vec3>(*elbow + (to - p)) : std::nullopt);
+        };
         // What is under it (a ray that starts inside the block sees nothing:
         // then it is deep in).
         const kke::RigidWorld::RayHit down = world.raycast(p + glm::vec3(0.0f, 0.45f, 0.0f), glm::vec3(0, -1, 0), 0.45f + 0.6f);
@@ -700,14 +718,14 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
         const bool behind = face.hit && face.distance < 0.6f && std::abs(face.normal.y) < 0.5f;
         if (onTop && sink > 0.0f && sink < kShallow) {
             const glm::vec3 at(p.x, down.point.y, p.z);
-            if (hand) m_ik.hand(side, at + glm::vec3(0.0f, kWrist, 0.0f));
+            if (hand) moveHand(at + glm::vec3(0.0f, kWrist, 0.0f));
             else m_ik.foot(side, at, down.normal);
         } else if (behind && (!onTop || sink >= kShallow)) {
             const glm::vec3 at = face.point + face.normal * (hand ? 0.04f : 0.0f);
-            if (hand) m_ik.hand(side, at);
+            if (hand) moveHand(at);
             else m_ik.foot(side, at, face.normal);
         } else if (hand && track && track->contactAt(static_cast<uint8_t>(l), clipTime) && onTop && sink > -0.15f) {
-            m_ik.hand(side, glm::vec3(p.x, down.point.y + kWrist, p.z)); // holds the edge: on it, not above it
+            moveHand(glm::vec3(p.x, down.point.y + kWrist, p.z)); // holds the edge: on it, not above it
         }
     }
 }

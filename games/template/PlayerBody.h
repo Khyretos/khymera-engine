@@ -79,6 +79,7 @@ private:
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
     int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
+    int m_elbow[2] = { -1, -1 };             // lowerarm_l, lowerarm_r
     float m_ankleRest = 0.08f;               // the ankle above the sole, rest pose
     int m_vaultLead = -1;                     // the vault clip's lead foot (0 left, 1 right)
     kke::AnimState* m_vaultNow = nullptr;     // the one playing this vault
