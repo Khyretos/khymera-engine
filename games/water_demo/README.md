@@ -46,7 +46,7 @@ KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks
 |---|---|
 | `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.04 on a GPU (0.035 took 27 ms a step on an RX 9070 XT), 0.07 on the CPU. Halving it gives 8x the particles. Also the panel's "Water detail" slider (2.5 to 7 cm; the scene starts again) |
 | `KKE_WATER_FILTER=bilateral` | the older bilateral surface filter instead of the narrow-range one (A/B; also a panel toggle) |
-| `KKE_WATER_SPRAY=0` | lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as small drops (also a panel toggle) |
+| `KKE_WATER_SPRAY=0` / `test` | test: run the spray test but draw no drops (to time the test on its own). 0: lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as small drops (also a panel toggle) |
 | `KKE_WATER_SOFT=0` | the water's colour from hard spheres instead of soft blobs (also a panel toggle) |
 | `KKE_WATER_VIEW=close` | start the camera low and close over the water, as a player looks at a puddle |
 | `KKE_MPM_GPU=0` / `1` | keep the water on the CPU / put it on the GPU even on a software one (lavapipe) |

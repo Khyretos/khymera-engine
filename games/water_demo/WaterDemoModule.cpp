@@ -14,6 +14,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -85,7 +86,10 @@ void WaterDemoModule::init(kke::Application& app) {
     m_cellCm = m_cell * 100.0f;
     if (const char* e = std::getenv("KKE_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
     if (const char* e = std::getenv("KKE_WATER_SOFT")) m_softThickness = std::string(e) != "0";
-    if (const char* e = std::getenv("KKE_WATER_SPRAY")) m_sprayDrops = std::string(e) != "0";
+    if (const char* e = std::getenv("KKE_WATER_SPRAY")) {
+        m_sprayDrops = std::string(e) != "0";
+        m_sprayTestOnly = std::string(e) == "test"; // timing: run the test, draw no drops (they stay in the surface)
+    }
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
     if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
@@ -325,6 +329,8 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         kke::log::get("WaterDemo")->info("water: {} particles, {:.2f} ms a step ({} substeps) on the {}; {} bodies in it; fastest {:.2f} m/s; {} GPU steps, {} late",
                                          m_water->size(), m_stepMs, st.substeps, st.gpuSteps > 0 ? "GPU" : "CPU",
                                          m_water->bodies().size(), st.maxSpeed, st.gpuSteps, st.gpuLate);
+        if (m_sprayDrops && m_smoothSurface)
+            kke::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU)", m_sprayCount, m_sprayMs);
         if (m_water->params().thermal) {
             float lo = 1e9f, hi = -1e9f;
             for (float t : m_water->temperatures()) {
@@ -379,10 +385,13 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         // surface: in the surface each one became a see-through glass ball
         // standing on the water (Kees: "transparent balls"). The diffuse
         // particles of Ihmsen et al. 2012, in their simplest form.
+        m_sprayCount = 0;
         if (m_sprayDrops) countNeighbours(x);
         for (size_t i = 0; i < x.size(); ++i)
             if (!thermal || !solid[i]) {
-                if (m_sprayDrops && isSpray(x[i])) {
+                const bool spray = m_sprayDrops && isSpray(i);
+                m_sprayCount += spray ? 1 : 0;
+                if (spray && !m_sprayTestOnly) {
                     kke::SphereImpostorRenderer::Sphere d;
                     d.center = x[i];
                     d.radius = m_cell * 0.2f;
@@ -420,51 +429,64 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
 }
 
 void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
-    // Particles per cell over the particles' box, then each cell's 3x3x3
-    // sum (three box passes): a particle's neighbourhood in O(1).
-    glm::vec3 lo(1e30f), hi(-1e30f);
-    for (const glm::vec3& p : x) {
-        lo = glm::min(lo, p);
-        hi = glm::max(hi, p);
-    }
-    m_countOrigin = lo;
-    m_countDims = glm::ivec3(glm::max((hi - lo) / m_cell, glm::vec3(0.0f))) + 1;
-    const size_t n = static_cast<size_t>(m_countDims.x) * static_cast<size_t>(m_countDims.y) * static_cast<size_t>(m_countDims.z);
-    if (x.empty() || n > 8'000'000) { // a drop flung far away: no counting this frame
-        m_counts.clear();
-        return;
-    }
+    // Particles per cell on a fixed grid over the water's box, then each
+    // cell's 3x3x3 sum (three box passes along x, y, z): a particle's
+    // neighbourhood in O(1). Flat indices and no per-cell bounds math: the
+    // first version (glm clamps per lookup, a box fitted to the particles
+    // each frame) cost the Radeon PC ~9 ms a frame at 150k particles.
+    const auto t0 = std::chrono::steady_clock::now();
+    const glm::vec3 lo(kTankMin.x, kTankMin.y, kTankMin.z), hi(kTankMax.x, kWaterTop, kTankMax.z);
+    const float inv = 1.0f / m_cell;
+    const glm::ivec3 dims = glm::ivec3(glm::ceil((hi - lo) * inv)) + 1;
+    const size_t sx = 1, sy = static_cast<size_t>(dims.x), sz = sy * static_cast<size_t>(dims.y);
+    const size_t n = sz * static_cast<size_t>(dims.z);
     m_counts.assign(n, 0);
-    for (const glm::vec3& p : x) ++m_counts[countIndex(glm::ivec3((p - lo) / m_cell))];
-    std::vector<uint16_t>& tmp = m_countTmp;
-    for (int axis = 0; axis < 3; ++axis) {
-        tmp = m_counts;
-        for (int z = 0; z < m_countDims.z; ++z)
-            for (int y = 0; y < m_countDims.y; ++y)
-                for (int xx = 0; xx < m_countDims.x; ++xx) {
-                    const glm::ivec3 c(xx, y, z);
-                    unsigned sum = tmp[countIndex(c)];
-                    glm::ivec3 a = c, b = c;
-                    --a[axis];
-                    ++b[axis];
-                    if (a[axis] >= 0) sum += tmp[countIndex(a)];
-                    if (b[axis] < m_countDims[axis]) sum += tmp[countIndex(b)];
-                    m_counts[countIndex(c)] = static_cast<uint16_t>(std::min(sum, 65535u));
-                }
+    m_cellOf.resize(x.size());
+    for (size_t i = 0; i < x.size(); ++i) {
+        const glm::vec3 g = (x[i] - lo) * inv;
+        if (!(g.x >= 0.0f && g.y >= 0.0f && g.z >= 0.0f && g.x < float(dims.x) && g.y < float(dims.y) && g.z < float(dims.z))) {
+            m_cellOf[i] = UINT32_MAX; // outside the box (or not a number): spray
+            continue;
+        }
+        const size_t c = static_cast<size_t>(g.x) * sx + static_cast<size_t>(g.y) * sy + static_cast<size_t>(g.z) * sz;
+        m_cellOf[i] = static_cast<uint32_t>(c);
+        if (m_counts[c] < 65535) ++m_counts[c];
     }
+    // Only the rows up to the highest particle (+1): the box is 2 m tall,
+    // the water mostly a hand deep.
+    int top = 0;
+    for (const uint32_t c : m_cellOf)
+        if (c != UINT32_MAX) top = std::max(top, static_cast<int>((c / sy) % static_cast<size_t>(dims.y)));
+    const int nx = dims.x, ny = std::min(dims.y, top + 2), nz = dims.z;
+    m_countTmp.resize(n);
+    for (int axis = 0; axis < 3; ++axis) {
+        std::swap(m_countTmp, m_counts); // last pass's sums are this pass's input
+        const uint16_t* src = m_countTmp.data();
+        uint16_t* dst = m_counts.data();
+        const size_t st = axis == 0 ? sx : axis == 1 ? sy : sz;
+        const int count = axis == 0 ? nx : axis == 1 ? ny : nz;
+        for (int z = 0; z < nz; ++z)
+            for (int y = 0; y < ny; ++y) {
+                const size_t row = static_cast<size_t>(z) * sz + static_cast<size_t>(y) * sy;
+                for (int xx = 0; xx < nx; ++xx) {
+                    const size_t c = row + static_cast<size_t>(xx);
+                    const int along = axis == 0 ? xx : axis == 1 ? y : z;
+                    unsigned sum = src[c];
+                    if (along > 0) sum += src[c - st];
+                    if (along + 1 < count) sum += src[c + st];
+                    dst[c] = static_cast<uint16_t>(std::min(sum, 65535u));
+                }
+            }
+    }
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    m_sprayMs = m_sprayMs * 0.95 + ms * 0.05;
 }
 
-size_t WaterDemoModule::countIndex(const glm::ivec3& c) const {
-    const glm::ivec3 k = glm::clamp(c, glm::ivec3(0), m_countDims - 1);
-    return (static_cast<size_t>(k.z) * static_cast<size_t>(m_countDims.y) + static_cast<size_t>(k.y)) * static_cast<size_t>(m_countDims.x) +
-           static_cast<size_t>(k.x);
-}
-
-bool WaterDemoModule::isSpray(const glm::vec3& p) const {
+bool WaterDemoModule::isSpray(size_t i) const {
     // A cell of water holds 8 particles, so a full 3x3x3 neighbourhood 216;
     // fewer than 24 (three cells' worth) is a drop or a thin spray.
-    if (m_counts.empty()) return false;
-    return m_counts[countIndex(glm::ivec3((p - m_countOrigin) / m_cell))] < 24;
+    const uint32_t c = m_cellOf[i];
+    return c == UINT32_MAX || m_counts[c] < 24;
 }
 
 void WaterDemoModule::render(const kke::RenderContext& ctx) {
