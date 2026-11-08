@@ -251,9 +251,13 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 
 - a tooltip with what it is, its unit and where a change goes ("Saved
   with the mood", "Live only: not saved"), or why it can't be changed;
+- an icon for what kind of value it is (a number, an angle, a position,
+  a direction, a list, words; a colour's icon is drawn in that colour);
 - a widget for its kind: a check box, a number (drag it, or double-click
   to type), three numbers with red, green and blue bars for x, y and z,
-  a colour, or a list;
+  a colour as red, green and blue numbers with the same bars and a swatch
+  that opens the picker, or a list. Read-only positions and directions
+  show the same bars;
 - a reset arrow when it differs from where it started (for the mood: the
   mood file's value);
 - one undo step per drag ("Sun: Height").

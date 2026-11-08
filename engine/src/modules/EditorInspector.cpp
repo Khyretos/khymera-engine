@@ -31,6 +31,7 @@
 #include <cstdio>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace kke {
@@ -142,26 +143,126 @@ ui::Colour sectionHue(const std::string& s) {
     return ui::Colour::Slate;
 }
 
-// Three numbers with Godot's coloured axis marks (x red, y green, z blue).
-bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format) {
-    ImGui::PushID(id);
+// A widget made of several ImGui items: whether any was grabbed this frame
+// (the undo step's "before") and whether one was let go after changing.
+struct Grab {
+    bool activated = false, released = false;
+    int hovered = -1;          // which of the three numbers the mouse rests on (3: the swatch)
+    const char* channel = nullptr; // its name ("x", "Red")
+    void note(int k = -1, const char* name = nullptr) {
+        activated |= ImGui::IsItemActivated();
+        released |= ImGui::IsItemDeactivatedAfterEdit();
+        if (k >= 0 && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+            hovered = k;
+            channel = name;
+        }
+    }
+};
+
+// The marks on the three numbers: x y z (Godot's red, green, blue) or a colour's r g b.
+constexpr ui::Colour kChannel[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
+constexpr const char* kAxisNames[] = { "x", "y", "z" };
+constexpr const char* kColourNames[] = { "Red", "Green", "Blue" };
+
+void channelBar(const ImVec2& at, float h, int k) {
+    ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + h), ui::colour(kChannel[k]), 2.0f);
+}
+
+// Three numbers side by side, each marked with its channel's colour, in `width`.
+bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const char* format, const char* const names[3], Grab& grab) {
     bool changed = false;
-    const float avail = ImGui::GetContentRegionAvail().x;
     const float gap = ImGui::GetStyle().ItemInnerSpacing.x;
-    const float w = std::max(20.0f, (avail - gap * 2.0f) / 3.0f);
-    static constexpr ui::Colour axis[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
+    const float w = std::max(20.0f, (width - gap * 2.0f) / 3.0f);
     for (int k = 0; k < 3; ++k) {
         if (k) ImGui::SameLine(0.0f, gap);
         ImGui::PushID(k);
         ImGui::SetNextItemWidth(w);
         const ImVec2 at = ImGui::GetCursorScreenPos();
         changed |= ImGui::DragFloat("##c", &v[k], speed, lo, hi, format);
-        const float h = ImGui::GetItemRectSize().y;
-        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + h), ui::colour(axis[k]), 2.0f);
+        grab.note(k, names[k]);
+        channelBar(at, ImGui::GetItemRectSize().y, k);
         ImGui::PopID();
     }
+    return changed;
+}
+
+// A position, size or direction: x y z with Godot's coloured axis marks.
+bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format, Grab& grab) {
+    ImGui::PushID(id);
+    const bool changed = dragThree(v, ImGui::GetContentRegionAvail().x, speed, lo, hi, format, kAxisNames, grab);
     ImGui::PopID();
     return changed;
+}
+
+// A colour: red, green and blue numbers marked in their own colour, then a
+// swatch that opens the picker (the wheel, hex, HSV).
+bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
+    ImGui::PushID(id);
+    const float gap = ImGui::GetStyle().ItemInnerSpacing.x, swatch = ImGui::GetFrameHeight();
+    const float hi = hdr ? (max > 0.0f ? max : 100.0f) : 1.0f;
+    bool changed = dragThree(v, ImGui::GetContentRegionAvail().x - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
+    ImGui::SameLine(0.0f, gap);
+    const ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_Float |
+                                      (hdr ? ImGuiColorEditFlags_HDR : 0);
+    changed |= ImGui::ColorEdit3("##pick", &v.x, flags);
+    grab.note(3, "click for the colour picker");
+    ImGui::PopID();
+    return changed;
+}
+
+// A read-only x y z (or r g b): the numbers in boxes with the same marks, so
+// live values read like the ones that can be changed.
+void showThree(const glm::vec3& v, bool colour) {
+    const float avail = ImGui::GetContentRegionAvail().x, gap = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float swatch = colour ? ImGui::GetFrameHeight() + gap : 0.0f;
+    const float w = std::max(20.0f, (avail - swatch - gap * 2.0f) / 3.0f), h = ImGui::GetFrameHeight();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImGui::PushFont(ui::font(ui::Font::Code));
+    for (int k = 0; k < 3; ++k) {
+        if (k) ImGui::SameLine(0.0f, gap);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(w, h));
+        dl->AddRect(at, ImVec2(at.x + w, at.y + h), ui::colour(ui::Colour::Slate, 0.6f), ImGui::GetStyle().FrameRounding);
+        channelBar(at, h, k);
+        char text[32];
+        std::snprintf(text, sizeof text, std::abs(v[k]) < 0.01f && v[k] != 0.0f ? "%.4f" : "%.2f", double(v[k]));
+        const ImVec2 sz = ImGui::CalcTextSize(text);
+        dl->AddText(ImVec2(at.x + (w - sz.x) * 0.5f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Muted), text);
+    }
+    ImGui::PopFont();
+    if (colour) {
+        ImGui::SameLine(0.0f, gap);
+        ImGui::ColorButton("##swatch", ImVec4(v.x, v.y, v.z, 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+    }
+}
+
+// The small icon before a property's name: what kind of value it is, at a glance.
+// A colour's icon is drawn in that colour.
+void kindIcon(const Prop& p, const PropValue& now) {
+    ui::Icon icon = nf::CodSymbolNumeric;
+    uint32_t tint = ui::colour(ui::Colour::Slate);
+    switch (p.kind) {
+    case PropKind::Bool: icon = nf::CodSymbolBoolean; tint = ui::colour(ui::Colour::Teal); break;
+    case PropKind::Int: icon = nf::CodSymbolNumeric; tint = ui::colour(ui::Colour::Lime); break;
+    case PropKind::Float: icon = p.unit.empty() ? nf::CodSymbolNumeric : nf::CodSymbolRuler; tint = ui::colour(ui::Colour::Lime); break;
+    case PropKind::Angle: icon = nf::CodCompass; tint = ui::colour(ui::Colour::Cyan); break;
+    case PropKind::Vec3: icon = nf::CodMove; tint = ui::colour(ui::Colour::Periwinkle); break;
+    case PropKind::Direction: icon = nf::CodCompass; tint = ui::colour(ui::Colour::Warn); break;
+    case PropKind::Colour:
+    case PropKind::ColourHdr: {
+        icon = nf::CodSymbolColor;
+        glm::vec3 c = std::holds_alternative<glm::vec3>(now) ? std::get<glm::vec3>(now) : glm::vec3(1.0f);
+        const float peak = std::max({ c.x, c.y, c.z, 1.0f });
+        c /= peak; // a light brighter than white still shows its hue
+        tint = ImGui::ColorConvertFloat4ToU32(ImVec4(std::sqrt(c.x), std::sqrt(c.y), std::sqrt(c.z), 1.0f)); // about sRGB, to look like the swatch
+        break;
+    }
+    case PropKind::Choice: icon = nf::CodSymbolEnum; tint = ui::colour(ui::Colour::Magenta); break;
+    case PropKind::Text: icon = nf::CodSymbolString; tint = ui::colour(ui::Colour::Orange); break;
+    }
+    if (!p.editable()) tint = (tint & 0x00FFFFFFu) | 0x8C000000u; // read only: dimmer
+    ui::icon(icon, tint);
+    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 }
 
 } // namespace
@@ -637,8 +738,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
             continue;
         }
         if (ImGui::BeginTable("props", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.38f);
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.62f);
+            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.42f);
+            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.58f);
             ImGui::TableSetupColumn("reset", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
             for (size_t index : rows) {
                 const Prop& p = list[index];
@@ -646,6 +747,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::AlignTextToFramePadding();
+                const PropValue now = p.get();
+                kindIcon(p, now);
                 if (p.editable()) ImGui::TextUnformatted(p.name.c_str());
                 else ImGui::TextDisabled("%s", p.name.c_str());
                 std::string why = p.tip;
@@ -655,10 +758,14 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 ui::explain(p.name.c_str(), why.c_str());
                 ImGui::TableNextColumn();
                 ImGui::SetNextItemWidth(-1.0f);
-                const PropValue now = p.get();
                 PropValue edit = now;
                 bool changed = false;
-                if (!p.editable()) {
+                const bool three = std::holds_alternative<glm::vec3>(now);
+                Grab grab;
+                if (!p.editable() && three) {
+                    showThree(std::get<glm::vec3>(now), p.kind == PropKind::Colour || p.kind == PropKind::ColourHdr);
+                    ui::explain(p.name.c_str(), why.c_str());
+                } else if (!p.editable()) {
                     ImGui::PushFont(ui::font(ui::Font::Code));
                     ImGui::PushTextWrapPos(0.0f);
                     ImGui::AlignTextToFramePadding();
@@ -707,29 +814,45 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     case PropKind::Vec3:
                     case PropKind::Direction: {
                         glm::vec3 v = asVec(now);
-                        changed = dragVec3("##v", v, p.speed, lo, hi, p.speed < 0.01f ? "%.3f" : "%.2f");
+                        changed = dragVec3("##v", v, p.speed, lo, hi, p.speed < 0.01f ? "%.3f" : "%.2f", grab);
                         edit = v;
                         break;
                     }
                     case PropKind::Colour:
                     case PropKind::ColourHdr: {
                         glm::vec3 v = asVec(now);
-                        const ImGuiColorEditFlags flags = ImGuiColorEditFlags_Float | (p.kind == PropKind::ColourHdr ? ImGuiColorEditFlags_HDR : 0);
-                        changed = ImGui::ColorEdit3("##v", &v.x, flags);
+                        changed = dragColour("##v", v, p.kind == PropKind::ColourHdr, p.max, grab);
                         edit = v;
                         break;
                     }
                     case PropKind::Text: break;
                     }
-                    ui::explain(p.name.c_str(), why.c_str());
+                    if (three) {
+                        // The tooltip of whichever of the numbers the mouse is on: "Position: y".
+                        if (grab.hovered >= 0 && ImGui::BeginTooltip()) {
+                            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+                            ImGui::TextUnformatted((p.name + ": ").c_str());
+                            ImGui::SameLine(0.0f, 0.0f);
+                            ImGui::TextColored(colourVec(grab.hovered < 3 ? kChannel[grab.hovered] : ui::Colour::Lilac), "%s", grab.channel);
+                            ImGui::Separator();
+                            ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", why.c_str());
+                            ImGui::PopTextWrapPos();
+                            ImGui::EndTooltip();
+                        }
+                    } else {
+                        ui::explain(p.name.c_str(), why.c_str());
+                    }
                     // Undo: one step per drag (from where it was grabbed), one per click for check boxes and lists.
                     const bool instant = p.kind == PropKind::Bool || p.kind == PropKind::Choice;
-                    if (ImGui::IsItemActivated() || (instant && changed)) m_propBefore = now;
+                    // Three numbers (and a swatch) are several items: any of them grabbed counts.
+                    const bool activated = three ? grab.activated : ImGui::IsItemActivated();
+                    const bool released = three ? grab.released : ImGui::IsItemDeactivatedAfterEdit();
+                    if (activated || (instant && changed)) m_propBefore = now;
                     if (changed) {
                         editor::apply(p, edit);
                         changedAny = true;
                     }
-                    if (ImGui::IsItemDeactivatedAfterEdit() || (instant && changed)) {
+                    if (released || (instant && changed)) {
                         const PropValue before = m_propBefore, after = p.get();
                         if (!editor::sameValue(before, after)) {
                             auto set = p.set;
