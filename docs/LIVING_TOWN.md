@@ -113,8 +113,10 @@ The crowd demo furnishes (games/crowd_demo/Interiors.h):
 
 All of it is Synty POLYGON Town and Coffee Shop furniture, placed by
 measured bounds. The panel's **Walls off (see inside)** hides those
-buildings (a shop with the flats above it) and lays a floor in the
-cottages, whose own floor is a metre up and goes with the walls.
+buildings (a shop with the flats above it), the plain buildings in
+each block's middle that stand right behind them (with those up, the
+street showed their wall where the shop had been), and lays a floor in
+the cottages, whose own floor is a metre up and goes with the walls.
 `KKE_CROWD_WALLS=0` starts with the walls off.
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a

@@ -177,6 +177,8 @@ void CrowdDemoModule::bakeAnimals() {
     std::vector<kke::CrowdBodyBake> bakes(n);
     std::vector<std::string> errors(n);
     std::vector<std::vector<std::string>> variants(n);
+    std::vector<std::vector<std::string>> clipErrors(n);
+    std::vector<size_t> clipFiles(n, 0);
     {
         kke::TaskPool pool(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
         pool.run(n, [&](size_t i) {
@@ -189,14 +191,18 @@ void CrowdDemoModule::bakeAnimals() {
             }
             try {
                 const kke::ModelData body = kke::loadModel(model);
-                // One file an action (Malbers): each take named for its file when it has no clip list.
+                // One file an action (MalberS): each take named for its file when it has no clip list.
+                // A clip file that won't load costs only its own clips, never the animal.
                 std::vector<kke::ModelData> files;
                 for (const std::string& pattern : d.clips)
                     for (const std::string& f : wildGlob(m_unityDir, pattern)) {
-                        kke::ModelData c = kke::loadModel(f);
-                        if (c.animations.size() == 1 && !fs::exists(kke::clipListPath(f), ec)) c.animations.front().name = fs::path(f).stem().string();
-                        files.push_back(std::move(c));
+                        try {
+                            files.push_back(loadWildClips(f));
+                        } catch (const std::exception& e) {
+                            clipErrors[i].push_back(fs::path(f).filename().string() + ": " + e.what());
+                        }
                     }
+                clipFiles[i] = files.size();
                 std::vector<const kke::ModelData*> sources;
                 for (const kke::ModelData& f : files) sources.push_back(&f);
                 const kke::ModelData full = sources.empty() ? body : kke::withClipsFrom(body, sources);
@@ -219,6 +225,7 @@ void CrowdDemoModule::bakeAnimals() {
     for (size_t i = 0; i < n; ++i) {
         Wildlife::Kind& k = m_wildKinds[i];
         k.id = m_wildManifest.species[i].id;
+        for (const std::string& e : clipErrors[i]) log->warn("wildlife: {} clip file skipped ({})", k.id, e);
         if (!errors[i].empty()) {
             log->warn("wildlife: {} not drawn ({})", k.id, errors[i]);
             continue;
@@ -236,7 +243,7 @@ void CrowdDemoModule::bakeAnimals() {
         k.body = id;
         k.layers = m_crowd->variantCounts()[static_cast<size_t>(id)];
         ++drawn;
-        log->info("wildlife: {} baked, {:.2f} m, {} colours, clips: {}", k.id, height, k.layers, have);
+        log->info("wildlife: {} baked, {:.2f} m, {} colours, {} clip files, clips: {}", k.id, height, k.layers, clipFiles[i], have);
     }
     log->info("wildlife: {} of {} species drawn", drawn, n);
 }
@@ -376,6 +383,7 @@ void CrowdDemoModule::clearScene() {
     m_edgePlaced = false;
     m_poles.clear();
     m_shells.clear();
+    m_behind.clear();
     m_roomFloors.clear();
     m_cottageRooms.clear();
 }
@@ -427,6 +435,7 @@ void CrowdDemoModule::buildTown() {
             if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
             m_instances.push_back(m_models->spawn(id, t));
             if (p.shell) m_shells.push_back(m_instances.back()); // a furnished shop's walls (and the flats over it)
+            if (p.behind) m_behind.push_back(m_instances.back()); // the block's middle, right behind those shops
         }
         makeSignals();
         applyWalls();
@@ -1448,8 +1457,14 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
 
 void CrowdDemoModule::applyWalls() {
     // Walls off: the furnished buildings' shells hidden (and the flats over the shops), the cottages' floors shown instead.
+    // The shops blocks' middles go too: each stands right behind two furnished shops, and with it up the
+    // street and plaza views showed its wall where the shop had been (soucouyant run, 2026-11-08).
     for (kke::ModelModule::InstanceId id : m_shells) m_models->setVisible(id, !m_wallsOff);
+    for (kke::ModelModule::InstanceId id : m_behind) m_models->setVisible(id, !m_wallsOff);
     for (kke::ModelModule::InstanceId id : m_roomFloors) m_models->setVisible(id, m_wallsOff);
+    if (m_wallsOff)
+        kke::log::get(name())->info("walls off: {} furnished buildings' walls and {} block middles hidden, {} cottage floors shown", m_shells.size(), m_behind.size(),
+                                    m_roomFloors.size());
 }
 
 float CrowdDemoModule::groundAt(float x, float z) const {
@@ -1681,7 +1696,7 @@ void CrowdDemoModule::buildPanel() {
     });
     life.showIf([this] { return m_lifeOn; });
     life.toggle("Walls off (see inside)", &m_wallsOff, [this] { applyWalls(); });
-    life.note("The cottages and the town's cafes, bakeries and shops are furnished: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides those buildings (and the flats over the shops).");
+    life.note("The cottages and the town's cafes, bakeries and shops are furnished: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides those buildings, the flats over the shops and the plain buildings behind them.");
     life.button("Follow someone (next)", [this] {
         m_followAnimal = -1;
         followNext();

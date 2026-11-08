@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -18,8 +19,18 @@
 #include <vector>
 
 using namespace kke_crowd;
+namespace fs = std::filesystem;
 
 namespace {
+
+void setEnv(const char* name, const std::string& value) {
+#if defined(_WIN32)
+    _putenv_s(name, value.c_str());
+#else
+    if (value.empty()) unsetenv(name);
+    else setenv(name, value.c_str(), 1);
+#endif
+}
 
 WildManifest manifest() {
     WildManifest m;
@@ -325,4 +336,55 @@ TEST(Wildlife, EveryDrawnAnimalIsWritten) {
     for (const kke::CrowdAgentGpu& g : out) EXPECT_GE(g.spare, 0.0f);
     EXPECT_FALSE(w.describe(0).empty());
     EXPECT_FALSE(w.census().empty());
+}
+
+// A clip file has bones and takes but no mesh (MalberS' "Deer Walk.FBX", the
+// polyperfect horse's SKM_Horse_Animations.fbx). It must load as clips: the
+// soucouyant run of 2026-11-08 drew only 7 of 17 species because each of
+// these threw "contains no triangle meshes" and took its animal with it.
+TEST(Wildlife, AClipFileWithNoMeshLoadsItsTake) {
+    const fs::path dir = fs::temp_directory_path() / "kke_wild_clip_file";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const char* oldCache = std::getenv("KKE_MODEL_CACHE");
+    const std::string keepCache = oldCache ? oldCache : "";
+    setEnv("KKE_MODEL_CACHE", (dir / "cache").string());
+    auto node = [](const char* name, const char* type, double y) {
+        return std::string("\tModel: \"Model::") + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +
+               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + std::to_string(y) + ",0\n\t\t}\n\t}\n";
+    };
+    const int64_t second = 46186158000LL; // FBX time units per second
+    std::string keys;
+    for (int f = 0; f <= 30; ++f) keys += (f ? "," : "") + std::to_string(f * second / 30) + "," + std::to_string(f * 0.1) + ",L";
+    std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
+    fbx += node("CG", "Null", 0) + node("Hips", "Null", 1) + node("Spine", "Null", 0.2) + node("Head", "Null", 0.3);
+    fbx += "}\nConnections:  {\n\tConnect: \"OO\", \"Model::CG\", \"Model::Scene\"\n\tConnect: \"OO\", \"Model::Hips\", \"Model::CG\"\n"
+           "\tConnect: \"OO\", \"Model::Spine\", \"Model::Hips\"\n\tConnect: \"OO\", \"Model::Head\", \"Model::Spine\"\n}\n";
+    fbx += "Takes:  {\n\tCurrent: \"Take 001\"\n\tTake: \"Take 001\" {\n\t\tFileName: \"Take_001.tak\"\n";
+    fbx += "\t\tLocalTime: 0," + std::to_string(second) + "\n\t\tReferenceTime: 0," + std::to_string(second) + "\n";
+    fbx += "\t\tModel: \"Model::Hips\" {\n\t\t\tVersion: 1.1\n\t\t\tChannel: \"Transform\" {\n\t\t\t\tChannel: \"T\" {\n"
+           "\t\t\t\t\tChannel: \"X\" {\n\t\t\t\t\t\tDefault: 0\n\t\t\t\t\t\tKeyVer: 4005\n\t\t\t\t\t\tKeyCount: 31\n\t\t\t\t\t\tKey: " +
+           keys + "\n\t\t\t\t\t\tColor: 1,1,1\n\t\t\t\t\t}\n\t\t\t\t\tLayerType: 1\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
+    const fs::path file = dir / "Deer Walk.FBX";
+    std::ofstream(file, std::ios::binary) << fbx;
+
+    const kke::ModelData clips = loadWildClips(file.string());
+    EXPECT_TRUE(clips.meshes.empty());
+    EXPECT_GE(clips.bones.size(), 3u);
+    ASSERT_EQ(clips.animations.size(), 1u);
+    EXPECT_EQ(clips.animations[0].name, "Deer Walk"); // named for its file: the manifest's actions use these names
+
+    setEnv("KKE_MODEL_CACHE", keepCache);
+    fs::remove_all(dir);
+}
+
+// Every species' model is a file with a body. A clip file named as the
+// model (the horse's SKM_Horse_Animations.fbx) has no skin to draw.
+TEST(Wildlife, NoSpeciesUsesItsClipFileAsItsBody) {
+    const WildManifest m = manifest();
+    for (const WildSpeciesDef& d : m.species) {
+        EXPECT_FALSE(d.model.empty()) << d.id;
+        for (const std::string& c : d.clips) EXPECT_NE(c, d.model) << d.id << ": the model is also one of its clip files";
+        if (d.id == "horse") EXPECT_NE(d.model.find("_Rig.fbx"), std::string::npos) << "the horse's skin is in SKM_Horse_Rig.fbx";
+    }
 }

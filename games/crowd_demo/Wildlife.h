@@ -16,6 +16,7 @@
 // few hundred cost about what a few hundred townspeople do.
 
 #include "kke/BigCrowd.h"
+#include "kke/ModelAsset.h"
 #include "kke/ai/AiWorld.h"
 
 #include <glm/glm.hpp>
@@ -57,6 +58,11 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
 kke::CrowdAction wildActionOf(const std::string& key);
 // The files under `root` a pattern names ("dir/*.FBX": * within the last part only), sorted.
 std::vector<std::string> wildGlob(const std::string& root, const std::string& pattern);
+// One clip file of a species: an animation-only FBX (MalberS keeps one file an
+// action, polyperfect one file for all), loaded with its bones and clips and
+// no mesh. A file with one take and no clip list names the take after the
+// file ("Deer Walk"). Throws std::runtime_error like kke::loadModel.
+kke::ModelData loadWildClips(const std::string& file);
 
 // ---------------------------------------------------------------- the ring round the town
 

@@ -179,6 +179,7 @@ private:
     };
     std::vector<CottageRoom> m_cottageRooms;
     std::vector<kke::ModelModule::InstanceId> m_shells, m_roomFloors;
+    std::vector<kke::ModelModule::InstanceId> m_behind; // the shops blocks' middles: hidden with the shells
     bool m_wallsOff = false; // KKE_CROWD_WALLS=0
     void applyWalls();
     std::vector<std::string> m_wildCensus; // the panel's, twice a second

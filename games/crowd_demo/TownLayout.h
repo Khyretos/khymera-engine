@@ -36,6 +36,9 @@ struct TownPiece {
     float fallbackLift = 0.0f;
     // A furnished building's walls (a shop and the flats over it): hidden in the walls-off view.
     bool shell = false;
+    // A shops block's middle (a column of shop and flats with nothing inside): it stands right behind
+    // the furnished shops, so the walls-off view hides it too, or it fills the gap the shop left.
+    bool behind = false;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).

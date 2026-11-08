@@ -320,9 +320,11 @@ TownLayout buildTown(const TownOptions& o) {
                         glm::vec3 pos = at(bx, bz, lx, lz);
                         pos.y = kPavementTop;
                         int below = b.add(shops[b.rng.below(static_cast<uint32_t>(shops.size()))], pos, 0.0f, kMiddleScale);
+                        b.out.pieces[static_cast<size_t>(below)].behind = true;
                         for (int f = 0; f < floors; ++f) {
                             below = b.floorOn(flatFor(f), below, 0.0f);
                             b.out.pieces[static_cast<size_t>(below)].scale = kMiddleScale;
+                            b.out.pieces[static_cast<size_t>(below)].behind = true;
                         }
                     }
                 break;

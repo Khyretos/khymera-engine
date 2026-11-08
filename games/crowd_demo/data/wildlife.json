@@ -141,7 +141,7 @@
     },
     {
       "id": "horse", "count": 4, "groups": 1, "lives": "farm", "height": 1.8,
-      "model": "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
+      "model": "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Rig.fbx", "clips": [ "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Animations.fbx" ], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
       "actions": { "idle": [ "Horse_Idle" ], "walk": [ "Horse_Walk" ], "run": [ "Horse_Run" ], "eat": [ "Horse_Eating" ], "sleep": [ "Horse_Sleeping" ], "rest": [ "Horse_Sleep_Stand" ],
                    "attack": [ "Horse_Attack" ], "die": [ "Horse_Death" ] },
       "speeds": { "walk": 1.5, "run": 8.0 }

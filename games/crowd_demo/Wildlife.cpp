@@ -150,6 +150,15 @@ std::vector<std::string> wildGlob(const std::string& root, const std::string& pa
     return out;
 }
 
+kke::ModelData loadWildClips(const std::string& file) {
+    kke::ModelLoadOptions o;
+    o.allowNoMeshes = true; // a clip file has bones and takes only
+    kke::ModelData c = kke::loadModel(file, o);
+    std::error_code ec;
+    if (c.animations.size() == 1 && !fs::exists(kke::clipListPath(file), ec)) c.animations.front().name = fs::path(file).stem().string();
+    return c;
+}
+
 // ---------------------------------------------------------------- the ring
 
 WildEdge makeWildEdge(const WildManifest& manifest, float townHalf, uint64_t seed, const std::function<bool(float, float)>& clearOf) {

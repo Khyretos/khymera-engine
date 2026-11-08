@@ -585,3 +585,27 @@ TEST(LifeSim, DISABLED_ADayInTheDemoTown) {
     if (f) std::fclose(f);
     EXPECT_EQ(d.life.day(), 1);
 }
+
+// Walls off: the street sees into each furnished shop. Nothing left standing
+// may fill the gap the shop leaves: the soucouyant run of 2026-11-08 showed
+// the block's middle building right behind each one, so the street and the
+// plaza still looked at a wall.
+TEST(LifeSim, WallsOffLeavesNoBuildingBehindAFurnishedShop) {
+    const kke_crowd::TownLayout layout = kke_crowd::buildTown({});
+    auto hidden = [](const kke_crowd::TownPiece& p) { return p.shell || p.behind; };
+    int shops = 0;
+    for (const kke_crowd::TownPiece& s : layout.pieces) {
+        if (!s.shell || s.stackOn >= 0) continue; // a furnished shop on the ground
+        ++shops;
+        const float a = glm::radians(s.yaw);
+        const glm::vec2 out(std::sin(a), std::cos(a)); // its front faces the street
+        const glm::vec2 at(s.pos.x + s.nudge.x, s.pos.z + s.nudge.z);
+        for (const kke_crowd::TownPiece& p : layout.pieces) {
+            if (&p == &s || hidden(p) || p.stackOn >= 0 || p.model.rfind("SM_Bld_", 0) != 0) continue;
+            const glm::vec2 d = glm::vec2(p.pos.x + p.nudge.x, p.pos.z + p.nudge.z) - at;
+            const float back = -glm::dot(d, out), side = std::fabs(out.x * d.y - out.y * d.x);
+            EXPECT_FALSE(back > 1.0f && back < 9.0f && side < 3.0f) << p.model << " stands " << back << " m behind a furnished " << s.model;
+        }
+    }
+    EXPECT_GT(shops, 20);
+}
