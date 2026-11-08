@@ -12,6 +12,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <map>
 #include <memory>
 #include <string>
@@ -61,7 +62,18 @@ private:
     // Loads a pack's model the one way every place here does (clips cut by
     // their clip list, textures from the pack's material files). 0 if it
     // can't be read.
+    // How an animal is dressed: a prefab's skin ("" = the file's own) and
+    // which part of each set of alternatives shows (alternativeParts).
+    struct Dress {
+        std::string look;
+        std::vector<int> parts; // per PartGroup; empty = the defaults
+        bool custom() const { return !look.empty() || !parts.empty(); }
+        std::string key() const;
+    };
     ModelId loadPackModel(const StorePack& pack, const std::string& relative);
+    kke::ModelLoadOptions packOptions(const StorePack& pack, const std::string& relative, const Dress& dress);
+    // The sets of alternative parts each animal file has, by file (absolute), as loaded.
+    std::map<std::string, std::vector<PartGroup>> m_partGroups;
     const StorePack* packOf(const std::filesystem::path& file) const;
     std::string relativeTo(const StorePack& pack, const std::filesystem::path& file) const;
     // UAL clips retargeted onto `model` (a rigged person), added to it once.
@@ -155,7 +167,20 @@ private:
         enum class Doing { Idle, Walk, Run, Fly, Shown } doing = Doing::Idle;
         float timer = 0.0f;
         float flyAngle = 0.0f, flyRadius = 10.0f, flyHeight = 6.0f;
+        float height = 0.0f;       // m above the ground (a bird in the air)
+        bool landing = false;      // a bird coming down
+        Dress dress;
     };
+    // The focused animal in another skin or with other parts shown.
+    void redress(Beast& b);
+    std::vector<std::string> focusedSkins() const;
+    // "Name.fbx" of the pack for a Mecanim clip file "Name@Clip.fbx", or "".
+    std::string restModelFor(const StorePack& pack, const std::string& relative) const;
+    std::string m_restNote;
+    const std::vector<PartGroup>* focusedGroups() const;
+    static constexpr size_t kPartChoices = 4;
+    int m_skinChoice = 0;
+    std::array<int, kPartChoices> m_partChoice{};
     void loadNextAnimal();
     void loadNextScenery();
     void roam(Beast& b, float dt);

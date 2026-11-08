@@ -16,7 +16,14 @@ engine instead (RayFire's ideas went to the destruction work, for one).
   (`kke::matchBones`, `kke::retargetAnimations`, with rest matching on
   or off). The panel says how many of the mannequin's bones found a
   partner in the file and which were left at rest. An animal's clips
-  play on its own skeleton only.
+  play on its own skeleton only. 3ds Max Biped skeletons (`B_L_UpperArm`,
+  `Bip001 L Forearm`) map too. A Mecanim clip file named
+  `Name@Clip.fbx` takes its rest pose from `Name.fbx` beside it. The
+  mannequin's feet stay as high above the pad as the clip's feet are
+  (the pelvis is moved each frame), so a clip made on a taller or
+  shorter body doesn't sink it into the floor. The CMU mocap clips show
+  the title from the pack's own index file (`06_13 basketball -
+  dribble`), when it has one.
 - **Models.** Every model file of a pack, one on a turntable or the
   whole pack in rows. Textures come from the pack's own Unity materials
   (`kke-materials.json`, through `ModelLoadOptions::textureOverride`),
@@ -29,8 +36,16 @@ engine instead (RayFire's ideas went to the destruction work, for one).
   the nature pack's trees, rocks and shrubs. Each one picks its idle,
   walk, run (or trot) and fly clips by name and wanders; it moves as fast
   as its clip travelled when it was made, so feet don't slide. Birds
-  circle overhead. Pick an animal to follow it and play any of its clips
-  (MalberS animals load the rest of their clip files then).
+  fly off now and then, circle and land again; farm birds stay on the
+  ground. Pick an animal to follow it and play any of its clips
+  (MalberS animals load the rest of their clip files then). A file that
+  holds several looks of one animal (two bear bodies, a lion's manes,
+  MalberS' "Magic" glow shell) shows one of each by default: "Skin"
+  picks a look a Unity prefab gives the model, "Parts, set N" picks
+  among the parts that are alternatives of each other. Spots, stripes
+  and other overlays stay on their body. Parts bound to the skeleton in
+  another pose than the body (spots, tusks) are moved onto it when the
+  model loads, and faces a file winds the wrong way are turned round.
 - **Effects.** The packs' particle systems, rebuilt as
   `kke::ParticleLibrary` effects by `tools/unity_store/unity_particles.py`.
   Each Unity system became the nearest kind our particles draw (smoke,
@@ -116,6 +131,10 @@ materials): names and numbers only, so it can be shared without the packs.
 | Browse every pack as a tree of folders and files, with a search box | B | Back |
 | Drone camera on or off | C | left stick press |
 | Drone: fly / up and down / look / faster | WASD / Q E / drag the mouse / Shift (wheel sets the speed) | left stick / triggers / right stick / right stick press |
+| Drone speed up / down | = / - (or the "Drone speed" slider) | the panel |
+
+The panel's first line always says which camera is on and how to fly it.
+The orbit camera stays above the ground.
 | Settings and choices | F3, then the arrow keys, or click | View |
 
 ## What comes over and what doesn't
@@ -125,6 +144,7 @@ materials): names and numbers only, so it can be shared without the packs.
 | FBX meshes, skeletons, skins, takes | read as they are (ASCII FBX 6.1 too: the CMU mocap packs) |
 | A model's clip splits (Idle, Walk, ... cut from one take by frame range) | `<file>.kke-clips.json` from its `.meta`, read by `loadModel` |
 | Humanoid clips | retargeted by bone name onto any of our characters |
+| Prefab material overrides (one model, several skins) | the "Skin" choice, from `looks` in `kke-materials.json` |
 | Materials | the albedo texture each one shows (`kke-materials.json`); Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
 | Animator controllers | `<file>.kke-graph.json` (states, blend trees, transitions) for later use with `kke::AnimPlayer`; not played here |
 | Particle systems in text prefabs | rebuilt as our effects; textures, flipbooks, mesh particles drawn as our kinds |

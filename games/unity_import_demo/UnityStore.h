@@ -28,6 +28,12 @@ struct StorePack {
     // Per model file, per part (the prefab's renderer, named like the
     // FBX node): the texture that part shows ("parts" in kke-materials.json).
     std::map<std::string, std::map<std::string, std::string>> textureByPart;
+    // Per model file: every prefab that dresses it ("looks" in
+    // kke-materials.json), prefab name -> part name (or "*" for all) -> texture.
+    std::map<std::string, std::map<std::string, std::map<std::string, std::string>>> looks;
+    // Clip titles a pack's index gives its files by name ("06_13" ->
+    // "playground - climb, hang"): the CMU motion capture index.
+    std::map<std::string, std::string> clipTitles;
     // Every folder of the pack that holds an image: where a texture an FBX
     // remembers by some artist's path ("3D Max/0_Steve/...") is looked for
     // by its file name.
@@ -37,7 +43,14 @@ struct StorePack {
 };
 
 // Every pack folder under `root` that holds a model or converted effects,
-// sorted by name. Folders starting with "_" or "." are skipped.
+// sorted by name. Folders starting with "_" or "." are skipped, and so are
+// packs the demo has nothing to show of (skippedPack).
+bool skippedPack(const std::string& name);
+// The texture a prefab look gives a part: its own, else the look's "*",
+// absolute, or "" (then the usual rules).
+std::string lookTexture(const StorePack& pack, const std::string& modelRelative, const std::string& look, const std::string& part);
+// "06_13  playground - forward jumps" lines out of an index (plain or RTF).
+std::map<std::string, std::string> readClipIndex(const std::filesystem::path& file);
 std::vector<StorePack> scanStore(const std::filesystem::path& root);
 
 // The texture a pack's own material files give `material` of the model
@@ -57,14 +70,29 @@ float unityImportScale(const std::filesystem::path& model);
 void scaleModel(kke::ModelData& model, float factor);
 // An animal file often holds every look of the animal at once, where a
 // Unity prefab shows one: six tusks (Fangs 001..006), five antlers, a
-// grizzly and a wild bear body, horns on and off, a "Magic" glow shell.
-// Drawn together they fight for the same place. Keeps the first of each
-// such set of parts: parts that sit in the same place (their boxes at rest
-// overlap mostly) and are named alike (the same name but for a number), or
-// are both skinned bodies of about the same size, or a smaller part whose
-// name is a word of the bigger one's ("Horns_Seperated" beside
-// "cow-cattle-horns"). Returns the names of the parts dropped.
+// grizzly and a wild bear body, horns on and off. Drawn together they
+// fight for the same place. A group is one such set: parts in the same
+// place (their boxes at rest overlap mostly) named alike but for a number,
+// or sharing a word and both skinned bodies of about one size, or a smaller
+// part named by a word of the bigger ("Horns_Seperated" in
+// "cow-cattle-horns"). Layers over the body on purpose (spots, stripes,
+// mane, eyes) are never a look. The "Magic" glow shells are one optional
+// group of their own. The first part of a group is its default.
+struct PartGroup {
+    std::string label;               // the first part's name, or "Magic glow"
+    std::vector<std::string> parts;  // the looks, default first
+    bool optional = false;           // shown or not (choice 1 = shown), not one of
+};
+std::vector<PartGroup> alternativeParts(const kke::ModelData& model);
+// Drops every part a choice per group doesn't show (choice[g] = which
+// part; an optional group's 1 = shown, 0 = hidden). Returns what went.
+std::vector<std::string> showParts(kke::ModelData& model, const std::vector<PartGroup>& groups, const std::vector<int>& choice);
+// The defaults: each group's first part, no glow. Returns what went.
 std::vector<std::string> dropAlternativeParts(kke::ModelData& model);
+// Triangles wound against the file's own normals (a few faces flipped
+// while modelling: holes in polyperfect's elephants) turned round. A part
+// mostly the wrong way is left alone. Returns how many were turned.
+size_t turnFacesOut(kke::ModelData& model);
 // A file that holds animation by how the pack names it: "Name@Clip.fbx",
 // a folder or file name with "anim", "motion" or "mocap" in it.
 bool looksLikeAnimation(const std::string& relativePath);

@@ -11,6 +11,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <map>
+
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -356,5 +358,107 @@ TEST(UnityStore, APrefabDressesEachPart) {
     EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Boar/Boar.FBX", "Magic"), ""); // not there
     EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Boar/Boar.FBX", "Body"), "");
     EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Other.fbx", "Fangs 001"), "");
+    fs::remove_all(root);
+}
+
+// MalberS lists the "Magic" glow shell before the body (fox, wolf, moose):
+// the body stays, the glow is an optional set, off. Spots over a body
+// (cougar, giraffe) are never another look of it.
+TEST(UnityStore, TheBodyStaysTheGlowGoesTheSpotsStay) {
+    auto skinnedPart = [](const std::string& name, glm::vec3 lo, glm::vec3 hi) {
+        kke::ModelMesh m = boxPart(name, lo, hi);
+        m.skinned = true;
+        for (kke::ModelVertex& v : m.vertices) v.weights = glm::vec4(1, 0, 0, 0);
+        return m;
+    };
+    kke::ModelData fox;
+    fox.bones.push_back(kke::ModelBone{ "CG", -1, glm::mat4(1.0f), glm::mat4(1.0f) });
+    fox.meshes.push_back(skinnedPart("Magic", { 0, 0, 0 }, { 1, 1, 2 }));
+    fox.meshes.push_back(skinnedPart("Fox", { 0, 0, 0 }, { 1, 1, 2 }));
+    fox.meshes.push_back(skinnedPart("Spots", { 0.05f, 0.05f, 0.05f }, { 0.95f, 0.95f, 1.9f }));
+    fox.boundsMax = glm::vec3(1, 1, 2);
+    const std::vector<kke_unity::PartGroup> groups = kke_unity::alternativeParts(fox);
+    ASSERT_EQ(groups.size(), 1u);
+    EXPECT_TRUE(groups[0].optional);
+    EXPECT_EQ(groups[0].parts, (std::vector<std::string>{ "Magic" }));
+    EXPECT_EQ(kke_unity::dropAlternativeParts(fox), (std::vector<std::string>{ "Magic" }));
+    ASSERT_EQ(fox.meshes.size(), 2u);
+    EXPECT_EQ(fox.meshes[0].name, "Fox");
+    EXPECT_EQ(fox.meshes[1].name, "Spots");
+
+    // Two bear bodies: one set, the first shown; showParts picks the other.
+    kke::ModelData bear;
+    bear.bones = fox.bones;
+    bear.meshes.push_back(skinnedPart("BearGrizzly", { 0, 0, 0 }, { 1, 1, 2 }));
+    bear.meshes.push_back(skinnedPart("BearWild", { -0.05f, 0, 0 }, { 1.05f, 1.1f, 2 }));
+    bear.meshes.push_back(skinnedPart("Magic", { 0, 0, 0 }, { 1, 1, 2 }));
+    bear.boundsMax = glm::vec3(1.05f, 1.1f, 2);
+    const std::vector<kke_unity::PartGroup> bg = kke_unity::alternativeParts(bear);
+    ASSERT_EQ(bg.size(), 2u);
+    EXPECT_EQ(bg[0].parts, (std::vector<std::string>{ "BearGrizzly", "BearWild" }));
+    kke::ModelData wild = bear;
+    kke_unity::showParts(wild, bg, { 1, 1 }); // the wild body, glow on
+    ASSERT_EQ(wild.meshes.size(), 2u);
+    EXPECT_EQ(wild.meshes[0].name, "BearWild");
+    EXPECT_EQ(wild.meshes[1].name, "Magic");
+}
+
+// A few faces wound against the file's normals (holes in an elephant) are
+// turned round; a part wound inside out on purpose is left.
+TEST(UnityStore, FacesTheWrongWayAreTurnedRound) {
+    kke::ModelData m;
+    kke::ModelMesh mesh;
+    mesh.name = "elephant";
+    for (int i = 0; i < 4; ++i) {
+        // Four triangles in the ground plane, normals up.
+        for (glm::vec3 p : { glm::vec3(i, 0, 0), glm::vec3(i, 0, 1), glm::vec3(i + 1, 0, 0) }) {
+            kke::ModelVertex v;
+            v.position = p;
+            v.normal = glm::vec3(0, 1, 0);
+            mesh.vertices.push_back(v);
+        }
+        const uint32_t b = static_cast<uint32_t>(i * 3);
+        if (i == 2) mesh.indices.insert(mesh.indices.end(), { b, b + 2, b + 1 }); // the slip
+        else mesh.indices.insert(mesh.indices.end(), { b, b + 1, b + 2 });
+    }
+    m.meshes.push_back(mesh);
+    EXPECT_EQ(kke_unity::turnFacesOut(m), 1u);
+    EXPECT_EQ(kke_unity::turnFacesOut(m), 0u); // all out now
+    const glm::vec3 a = m.meshes[0].vertices[6].position;
+    const uint32_t* t = &m.meshes[0].indices[6];
+    const glm::vec3 n = glm::cross(m.meshes[0].vertices[t[1]].position - a, m.meshes[0].vertices[t[2]].position - a);
+    EXPECT_GT(n.y, 0.0f);
+}
+
+TEST(UnityStore, ReadsTheMocapIndexAndSkipsEmptyPacks) {
+    const fs::path dir = fs::temp_directory_path() / "kke_unity_store_index";
+    fs::remove_all(dir);
+    touch(dir / "cmu-mocap-index-text.rtf",
+          "{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}\\f0\\pard\n01_01\\tab playground - forward jumps, turn around\\par\n"
+          "06_13 \\tab basketball - dribble\\par\nSubject #1 (climb)\\par\n}");
+    const std::map<std::string, std::string> titles = kke_unity::readClipIndex(dir / "cmu-mocap-index-text.rtf");
+    ASSERT_EQ(titles.size(), 2u);
+    EXPECT_EQ(titles.at("01_01"), "playground - forward jumps, turn around");
+    EXPECT_EQ(titles.at("06_13"), "basketball - dribble");
+    fs::remove_all(dir);
+    EXPECT_TRUE(kke_unity::skippedPack("Status Effects FREE"));
+    EXPECT_TRUE(kke_unity::skippedPack("Particle Pack Starter Assets"));
+    EXPECT_FALSE(kke_unity::skippedPack("Unity Particle Pack"));
+}
+
+TEST(UnityStore, APrefabLookDressesTheModel) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_looks";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    touch(pack / "Bear" / "SKM_Bear_Rig.fbx");
+    touch(pack / "T" / "Polar.png");
+    touch(pack / "T" / "Tusk.png");
+    touch(pack / "kke-materials.json",
+          json{ { "looks", { { "Bear/SKM_Bear_Rig.fbx", { { "Bear_Polar", { { "*", "T/Polar.png" }, { "Teeth", "T/Tusk.png" } } } } } } } }.dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    EXPECT_EQ(kke_unity::lookTexture(packs[0], "Bear/SKM_Bear_Rig.fbx", "Bear_Polar", "Body"), (pack / "T" / "Polar.png").string());
+    EXPECT_EQ(kke_unity::lookTexture(packs[0], "Bear/SKM_Bear_Rig.fbx", "Bear_Polar", "Teeth"), (pack / "T" / "Tusk.png").string());
+    EXPECT_EQ(kke_unity::lookTexture(packs[0], "Bear/SKM_Bear_Rig.fbx", "Other", "Body"), "");
     fs::remove_all(root);
 }

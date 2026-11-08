@@ -7,6 +7,8 @@
 #include <cctype>
 #include <cmath>
 #include <fstream>
+#include <iterator>
+#include <sstream>
 #include <system_error>
 #include <utility>
 
@@ -88,7 +90,7 @@ std::vector<StorePack> scanStore(const fs::path& root) {
     if (!fs::is_directory(root, ec)) return packs;
     for (const fs::directory_entry& e : fs::directory_iterator(root, fs::directory_options::skip_permission_denied, ec)) {
         const std::string name = e.path().filename().string();
-        if (!e.is_directory(ec) || name.empty() || name[0] == '_' || name[0] == '.') continue;
+        if (!e.is_directory(ec) || name.empty() || name[0] == '_' || name[0] == '.' || skippedPack(name)) continue;
         StorePack pack;
         pack.name = name;
         pack.dir = e.path();
@@ -101,6 +103,8 @@ std::vector<StorePack> scanStore(const fs::path& root) {
             if (ec) break;
             if (!it->is_regular_file(ec)) continue;
             const std::string ext = lower(it->path().extension().string());
+            if ((ext == ".txt" || ext == ".rtf") && contains(lower(it->path().filename().string()), "mocap-index") && pack.clipTitles.empty())
+                pack.clipTitles = readClipIndex(it->path());
             if (ext != ".png" && ext != ".tga" && ext != ".jpg" && ext != ".jpeg" && ext != ".psd" && ext != ".tif" && ext != ".tiff" && ext != ".bmp") continue;
             const fs::path folder = it->path().parent_path();
             if (pack.textureDirs.empty() || pack.textureDirs.back() != folder) pack.textureDirs.push_back(folder);
@@ -117,6 +121,13 @@ std::vector<StorePack> scanStore(const fs::path& root) {
                     if (remap.is_object())
                         for (const auto& [k, v] : remap.items())
                             if (v.is_string()) pack.textureByModel[model][k] = v.get<std::string>();
+            if (mats.contains("looks") && mats["looks"].is_object())
+                for (const auto& [model, prefabs] : mats["looks"].items())
+                    if (prefabs.is_object())
+                        for (const auto& [prefab, parts] : prefabs.items())
+                            if (parts.is_object())
+                                for (const auto& [k, v] : parts.items())
+                                    if (v.is_string()) pack.looks[model][prefab][k] = v.get<std::string>();
             if (mats.contains("parts") && mats["parts"].is_object())
                 for (const auto& [model, parts] : mats["parts"].items())
                     if (parts.is_object())
@@ -417,23 +428,41 @@ std::string numberless(const std::string& name) {
     return n;
 }
 
+// Words of a part name, camelCase split too: "BearGrizzly" -> bear, grizzly;
+// "Cow_NoHorns" -> horns (words under 4 letters don't count).
 std::set<std::string> words(const std::string& name) {
     std::set<std::string> out;
     std::string w;
-    for (char c : lower(name) + " ") {
-        if (std::isalpha(static_cast<unsigned char>(c))) {
-            w += c;
-        } else {
-            if (w.size() >= 4) out.insert(w);
-            w.clear();
+    auto flush = [&] {
+        if (w.size() >= 4) out.insert(lower(w));
+        w.clear();
+    };
+    for (size_t i = 0; i < name.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(name[i]);
+        if (!std::isalpha(c)) {
+            flush();
+            continue;
         }
+        if (std::isupper(c) && !w.empty() && std::islower(static_cast<unsigned char>(w.back()))) flush();
+        w += static_cast<char>(c);
     }
+    flush();
     return out;
 }
 
+// A layer drawn over the body on purpose, never another look of it.
+bool overlay(const std::string& name) {
+    const std::string l = lower(name);
+    for (const char* w : { "spots", "stripes", "pattern", "dots", "marks", "mane", "hair", "fur", "eye", "teeth", "tongue" })
+        if (l.find(w) != std::string::npos) return true;
+    return false;
+}
+
+bool magic(const std::string& name) { return lower(name).find("magic") != std::string::npos; }
+
 } // namespace
 
-std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
+std::vector<PartGroup> alternativeParts(const kke::ModelData& model) {
     // One entry per part name (a part of several materials is several meshes).
     std::vector<std::string> names;
     std::map<std::string, Box> box;
@@ -455,7 +484,8 @@ std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
             bx.hi = glm::max(bx.hi, p);
         }
     }
-    if (names.size() < 2) return {};
+    std::vector<PartGroup> groups;
+    if (names.size() < 2) return groups;
     const glm::vec3 size = model.boundsMax - model.boundsMin;
     const float pad = 0.01f * std::max({ size.x, size.y, size.z, 1e-3f });
     // Whether a and b sit in the same place: their boxes overlap mostly.
@@ -466,34 +496,180 @@ std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
         if (glm::any(glm::lessThan(both.hi + glm::vec3(pad), both.lo))) return false;
         return both.volume(pad) >= 0.6f * std::min(a.volume(pad), b.volume(pad));
     };
-    std::vector<std::string> kept, dropped;
-    std::set<std::string> smallerLook;
-    // A smaller part named by a word of a bigger one in its place.
-    for (const std::string& name : names)
-        for (const std::string& other : names) {
-            if (other == name || numberless(other) == numberless(name) || !together(box[name], box[other]) ||
-                box[name].volume(pad) >= box[other].volume(pad))
-                continue;
-            const std::set<std::string> big = words(other);
-            for (const std::string& w : words(name))
-                if (big.count(w)) smallerLook.insert(name);
+    auto shareWord = [](const std::string& a, const std::string& b) {
+        const std::set<std::string> wb = words(b);
+        for (const std::string& w : words(a))
+            if (wb.count(w)) return true;
+        return false;
+    };
+    // Is `name` another look of `k` (k listed first, or bigger)?
+    auto alternative = [&](const std::string& name, const std::string& k) {
+        if (overlay(name) || overlay(k) || !together(box[name], box[k])) return false;
+        const float va = box[name].volume(pad), vb = box[k].volume(pad);
+        if (!numberless(name).empty() && numberless(name) == numberless(k)) return true; // Fangs 001, Fangs 002
+        if (!shareWord(name, k)) return false;
+        if (va < vb && numberless(name) != numberless(k) && va < 0.5f * vb) return true; // Horns_Seperated in cow-cattle-horns
+        return skinned[name] && skinned[k] && std::min(va, vb) > 0.5f * std::max(va, vb); // BearGrizzly, BearWild
+    };
+    std::set<std::string> placed;
+    // The glow shells ("Magic"): one group, shown or not, off at first.
+    PartGroup glow;
+    glow.label = "Magic glow";
+    glow.optional = true;
+    for (const std::string& n : names)
+        if (magic(n) && names.size() > 1) {
+            glow.parts.push_back(n);
+            placed.insert(n);
         }
-    for (const std::string& name : names) {
-        bool alternative = smallerLook.count(name) > 0;
-        for (const std::string& k : kept) {
-            if (alternative || !together(box[name], box[k])) continue;
-            const float va = box[name].volume(pad), vb = box[k].volume(pad);
-            const bool alike = !numberless(name).empty() && numberless(name) == numberless(k);
-            const bool bodies = skinned[name] && skinned[k] && std::min(va, vb) > 0.5f * std::max(va, vb);
-            alternative = alike || bodies;
-        }
-        (alternative ? dropped : kept).push_back(name);
+    for (const std::string& n : names) {
+        if (placed.count(n)) continue;
+        PartGroup g;
+        g.parts.push_back(n);
+        placed.insert(n);
+        for (const std::string& m : names)
+            if (!placed.count(m) && (alternative(m, n) || alternative(n, m))) {
+                g.parts.push_back(m);
+                placed.insert(m);
+            }
+        if (g.parts.size() < 2) continue;
+        // The biggest look first (a whole body before a horn on its own).
+        std::stable_sort(g.parts.begin(), g.parts.end(), [&](const std::string& a, const std::string& b) {
+            const bool aw = numberless(a) == numberless(g.parts.front()), bw = numberless(b) == numberless(g.parts.front());
+            if (aw && bw) return false;
+            return box[a].volume(pad) > 1.5f * box[b].volume(pad);
+        });
+        g.label = numberless(g.parts.front()).empty() ? g.parts.front() : g.parts.front();
+        groups.push_back(g);
     }
-    if (dropped.empty()) return {};
-    const std::set<std::string> gone(dropped.begin(), dropped.end());
+    if (!glow.parts.empty()) groups.push_back(glow);
+    return groups;
+}
+
+std::vector<std::string> showParts(kke::ModelData& model, const std::vector<PartGroup>& groups, const std::vector<int>& choice) {
+    std::set<std::string> gone;
+    for (size_t g = 0; g < groups.size(); ++g) {
+        const int pick = g < choice.size() ? choice[g] : 0;
+        for (size_t i = 0; i < groups[g].parts.size(); ++i) {
+            const bool shown = groups[g].optional ? pick == 1 : static_cast<int>(i) == pick;
+            if (!shown) gone.insert(groups[g].parts[i]);
+        }
+    }
+    if (gone.empty()) return {};
+    model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const kke::ModelMesh& m) { return gone.count(m.name) > 0; }),
+                       model.meshes.end());
+    return std::vector<std::string>(gone.begin(), gone.end());
+}
+
+std::vector<std::string> dropAlternativeParts(kke::ModelData& model) {
+    const std::vector<PartGroup> groups = alternativeParts(model);
+    std::vector<std::string> dropped;
+    std::set<std::string> gone;
+    for (const PartGroup& g : groups)
+        for (size_t i = g.optional ? 0 : 1; i < g.parts.size(); ++i) {
+            dropped.push_back(g.parts[i]);
+            gone.insert(g.parts[i]);
+        }
+    if (gone.empty()) return {};
     model.meshes.erase(std::remove_if(model.meshes.begin(), model.meshes.end(), [&](const kke::ModelMesh& m) { return gone.count(m.name) > 0; }),
                        model.meshes.end());
     return dropped;
+}
+
+size_t turnFacesOut(kke::ModelData& model) {
+    size_t turned = 0;
+    for (kke::ModelMesh& mesh : model.meshes) {
+        const size_t tris = mesh.indices.size() / 3;
+        std::vector<size_t> wrong;
+        for (size_t t = 0; t < tris; ++t) {
+            const kke::ModelVertex& a = mesh.vertices[mesh.indices[t * 3]];
+            const kke::ModelVertex& b = mesh.vertices[mesh.indices[t * 3 + 1]];
+            const kke::ModelVertex& c = mesh.vertices[mesh.indices[t * 3 + 2]];
+            const glm::vec3 face = glm::cross(b.position - a.position, c.position - a.position);
+            if (glm::length(face) < 1e-12f) continue;
+            // The file's own normals say which way is out.
+            if (glm::dot(face, a.normal + b.normal + c.normal) < 0.0f) wrong.push_back(t);
+        }
+        // A part mostly the wrong way round was made that way (or has its
+        // normals inverted): leave it; a few faces the wrong way are slips.
+        if (wrong.empty() || wrong.size() * 2 > tris) continue;
+        for (size_t t : wrong) std::swap(mesh.indices[t * 3 + 1], mesh.indices[t * 3 + 2]);
+        turned += wrong.size();
+    }
+    return turned;
+}
+
+} // namespace kke_unity
+
+namespace kke_unity {
+
+bool skippedPack(const std::string& name) {
+    // Kees 2026-11-08: nothing in these to look at in the demo.
+    const std::string l = lower(name);
+    return contains(l, "status effects free") || contains(l, "starter assets");
+}
+
+std::string lookTexture(const StorePack& pack, const std::string& modelRelative, const std::string& look, const std::string& part) {
+    const auto m = pack.looks.find(modelRelative);
+    if (m == pack.looks.end()) return {};
+    const auto l = m->second.find(look);
+    if (l == m->second.end()) return {};
+    auto t = l->second.find(part);
+    if (t == l->second.end()) t = l->second.find("*");
+    if (t == l->second.end()) return {};
+    std::error_code ec;
+    fs::path p = pack.dir / t->second;
+    const std::string ext = lower(p.extension().string());
+    if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
+    return fs::is_regular_file(p, ec) ? p.string() : std::string();
+}
+
+std::map<std::string, std::string> readClipIndex(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    // RTF: paragraph and line marks to new lines, other control words and braces gone.
+    std::string plain;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == '\\') {
+            size_t j = i + 1;
+            while (j < text.size() && std::isalpha(static_cast<unsigned char>(text[j]))) ++j;
+            const std::string word = text.substr(i + 1, j - i - 1);
+            if (word.empty()) { // an escaped character: "\\{", "\\'e9"
+                if (j < text.size() && text[j] == '\'') j += 3;
+                else if (j < text.size()) plain += text[j++];
+                i = j - 1;
+                continue;
+            }
+            if (j < text.size() && (text[j] == '-' || std::isdigit(static_cast<unsigned char>(text[j])))) {
+                ++j;
+                while (j < text.size() && std::isdigit(static_cast<unsigned char>(text[j]))) ++j;
+            }
+            if (j < text.size() && text[j] == ' ') ++j;
+            if (word == "par" || word == "line" || word == "row") plain += '\n';
+            if (word == "tab" || word == "cell") plain += '\t';
+            i = j - 1;
+            continue;
+        }
+        if (c == '{' || c == '}') continue;
+        plain += c == '\r' ? '\n' : c;
+    }
+    std::map<std::string, std::string> out;
+    std::istringstream lines(plain);
+    std::string line;
+    while (std::getline(lines, line)) {
+        size_t i = line.find_first_not_of(" \t");
+        if (i == std::string::npos || !std::isdigit(static_cast<unsigned char>(line[i]))) continue;
+        size_t j = i;
+        while (j < line.size() && (std::isdigit(static_cast<unsigned char>(line[j])) || line[j] == '_')) ++j;
+        const std::string id = line.substr(i, j - i);
+        if (id.find('_') == std::string::npos || id.back() == '_') continue;
+        const size_t k = line.find_first_not_of(" \t", j);
+        if (k == std::string::npos) continue;
+        std::string title = line.substr(k);
+        while (!title.empty() && std::isspace(static_cast<unsigned char>(title.back()))) title.pop_back();
+        if (!title.empty()) out.emplace(id, title);
+    }
+    return out;
 }
 
 } // namespace kke_unity

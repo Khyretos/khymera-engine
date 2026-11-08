@@ -2,7 +2,8 @@
 """Write <pack>/kke-materials.json for each unpacked Unity pack under ROOT:
   {"byName":  {materialName: texture path relative to the pack},
    "byModel": {model path relative to the pack: {fbxMaterialName: texture}},
-   "parts":   {model path: {part (FBX node) name: texture}}}
+   "parts":   {model path: {part (FBX node) name: texture}},
+   "looks":   {model path: {prefab name: {part name or "*": texture}}}}
 byName comes from the pack's .mat files (first albedo-like texture slot),
 byModel from the FBX .meta "externalObjects" material remaps, and from the
 pack's prefabs: the material a renderer of the model's mesh uses, as
@@ -161,6 +162,28 @@ def pack_materials(pack_dir):
                 whole.setdefault(rel, []).append((os.path.basename(asset)[:-7], texs[0]))
                 if go in go_name:
                     dressed_parts.setdefault(rel, {}).setdefault(os.path.basename(asset)[:-7], {})[go_name[go]] = texs[0]
+    # Prefabs that place a model as it is with other materials (polyperfect's
+    # Bear_Polar from Bear_Grizzly from SKM_Bear_Rig.fbx): a whole-model look.
+    SRC = re.compile(r'm_SourcePrefab: \{fileID: -?\d+, guid: ([0-9a-f]{32})')
+    MATMOD = re.compile(r'propertyPath: m_Materials\.Array\.data\[\d+\]\s*\n\s*value:[^\n]*\n\s*objectReference: \{fileID: -?\d+, guid: ([0-9a-f]{32})')
+    def source_fbx(asset, depth=0):
+        if depth > 8:
+            return None
+        m = SRC.search(read(asset))
+        src = guid_path.get(m.group(1)) if m else None
+        if not src:
+            return None
+        if src.lower().endswith('.fbx'):
+            return src
+        return source_fbx(src, depth + 1) if src.lower().endswith('.prefab') else None
+    for asset in guid_path.values():
+        if not asset.lower().endswith('.prefab'):
+            continue
+        texs = [tex_of_guid[g] for g in MATMOD.findall(read(asset)) if g in tex_of_guid]
+        fbx = source_fbx(asset) if texs else None
+        if fbx:
+            rel = os.path.relpath(fbx, pack_dir)
+            dressed_parts.setdefault(rel, {}).setdefault(os.path.basename(asset)[:-7], {})['*'] = texs[0]
     # Several prefabs dress one model (Fox Black, Fox Default, Fox Snow):
     # the one named like the model, else a "default" one, else the first.
     def pick(model, dressed):
@@ -177,8 +200,10 @@ def pack_materials(pack_dir):
     # Per part: the parts of the prefab picked the same way.
     parts = {}
     for rel, by_prefab in dressed_parts.items():
-        chosen = pick(rel, [(name, name) for name in by_prefab])
-        parts[rel] = by_prefab[chosen]
+        named = {n: p for n, p in by_prefab.items() if '*' not in p}
+        if named:
+            chosen = pick(rel, [(name, name) for name in named])
+            parts[rel] = named[chosen]
     for rel, tex in whole.items():
         by_model.setdefault(rel, {})['*'] = tex
     # Rig and animation files beside a model a prefab uses: the same skin.
@@ -199,7 +224,9 @@ def pack_materials(pack_dir):
         remap = {n.strip(): tex_of_guid[g] for n, g in REMAP.findall(read(mp)) if g in tex_of_guid}
         if remap:
             by_model.setdefault(os.path.relpath(mp[:-5], pack_dir), {}).update(remap)
-    return mats, by_model, parts
+    # Every prefab's dress of a model: the skins a viewer can pick from.
+    looks = {rel: by_prefab for rel, by_prefab in dressed_parts.items() if by_prefab}
+    return mats, by_model, parts, looks
 
 def main():
     ap = argparse.ArgumentParser()
@@ -222,10 +249,11 @@ def main():
             continue
         if a.budget and time.time() - t0 > a.budget:
             print('BUDGET'); return
-        mats, by_model, parts = pack_materials(pd)
+        mats, by_model, parts, looks = pack_materials(pd)
         with open(out, 'w') as f:
-            json.dump({'byName': mats, 'byModel': by_model, 'parts': parts}, f, indent=1, sort_keys=True)
-        print(f'{pack}: {len(mats)} materials with a texture, {len(by_model)} models remapped, {len(parts)} dressed per part')
+            json.dump({'byName': mats, 'byModel': by_model, 'parts': parts, 'looks': looks}, f, indent=1, sort_keys=True)
+        print(f'{pack}: {len(mats)} materials with a texture, {len(by_model)} models remapped, {len(parts)} dressed per part, '
+              f'{sum(len(v) for v in looks.values())} prefab looks')
     print('DONE')
 
 if __name__ == '__main__':

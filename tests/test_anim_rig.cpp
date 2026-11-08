@@ -966,3 +966,44 @@ TEST(AnimRig, CanonicalNamesForAdvancedSkeletonAndFightingRigs) {
     EXPECT_EQ(kke::canonicalBoneName("IndexFinger_01_R"), "index_01_r");
     EXPECT_EQ(kke::canonicalBoneName("ball_l"), "ball_l");
 }
+
+// 3ds Max Biped: Explosive's Mecanim packs and Everyday Motion.
+TEST(AnimRig, CanonicalNamesForBipedRigs) {
+    EXPECT_EQ(kke::canonicalBoneName("B_Pelvis"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("B_Spine"), "spine_01");
+    EXPECT_EQ(kke::canonicalBoneName("B_Spine2"), "spine_03");
+    EXPECT_EQ(kke::canonicalBoneName("B_L_Clavicle"), "clavicle_l");
+    EXPECT_EQ(kke::canonicalBoneName("B_R_UpperArm"), "upperarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("B_L_Forearm"), "lowerarm_l");
+    EXPECT_EQ(kke::canonicalBoneName("B_L_Finger0"), "thumb_01_l");
+    EXPECT_EQ(kke::canonicalBoneName("B_L_Finger02"), "thumb_03_l");
+    EXPECT_EQ(kke::canonicalBoneName("B_R_Finger11"), "index_02_r");
+    EXPECT_EQ(kke::canonicalBoneName("B_R_Finger42"), "pinky_03_r");
+    EXPECT_EQ(kke::canonicalBoneName("B_L_Toe0"), "ball_l");
+    EXPECT_EQ(kke::canonicalBoneName("Bip001 Pelvis"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("Bip001 L Forearm"), "lowerarm_l");
+    EXPECT_EQ(kke::canonicalBoneName("Bip001 R Calf"), "calf_r");
+    EXPECT_EQ(kke::canonicalBoneName("Bip001 L Finger21"), "middle_02_l");
+}
+
+// A clip file whose skeleton hangs a bone under another parent (a helper
+// between two bones) still poses the rig where the clip puts each bone.
+TEST(AnimRig, ClipsByBoneNameGoThroughModelSpace) {
+    kke::ModelData rig;
+    rig.bones.push_back(kke::ModelBone{ "hip", -1, glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0)), glm::mat4(1.0f) });
+    rig.bones.push_back(kke::ModelBone{ "leg", 0, glm::translate(glm::mat4(1.0f), glm::vec3(0, -0.5f, 0)), glm::mat4(1.0f) });
+    kke::ModelData clip;
+    clip.bones.push_back(kke::ModelBone{ "hip", -1, glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0)), glm::mat4(1.0f) });
+    clip.bones.push_back(kke::ModelBone{ "helper", 0, glm::translate(glm::mat4(1.0f), glm::vec3(0.2f, 0, 0)), glm::mat4(1.0f) });
+    clip.bones.push_back(kke::ModelBone{ "leg", 1, glm::translate(glm::mat4(1.0f), glm::vec3(-0.2f, -0.5f, 0)), glm::mat4(1.0f) });
+    kke::ModelAnimation a;
+    a.name = "lift";
+    // The hip up 0.1: the leg goes with it, wherever its local says.
+    a.frames = { { glm::translate(glm::mat4(1.0f), glm::vec3(0, 1.1f, 0)), clip.bones[1].localRest, clip.bones[2].localRest } };
+    clip.animations.push_back(a);
+    ASSERT_EQ(kke::appendClipsByBoneName(rig, clip), 1u);
+    const std::vector<glm::mat4>& f = rig.animations[0].frames[0];
+    const glm::mat4 legWorld = f[0] * f[1];
+    EXPECT_NEAR(legWorld[3].x, 0.0f, 1e-5f);
+    EXPECT_NEAR(legWorld[3].y, 0.6f, 1e-5f);
+}

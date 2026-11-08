@@ -655,6 +655,27 @@ std::string blenderOrDazBone(const std::string& n, bool blenderPrefix) {
     return {};
 }
 
+std::string bipedBone(const std::string& n) {
+    static const std::pair<const char*, const char*> kCentre[] = { { "pelvis", "pelvis" }, { "spine", "spine_01" }, { "spine1", "spine_02" },
+                                                                   { "spine2", "spine_03" }, { "neck", "neck_01" },  { "head", "head" } };
+    for (const auto& [from, to] : kCentre)
+        if (n == from) return to;
+    if (n.size() < 3 || (n[0] != 'l' && n[0] != 'r') || (n[1] != '_' && n[1] != ' ')) return {};
+    const std::string side = std::string("_") + n[0], part = n.substr(2);
+    static const std::pair<const char*, const char*> kLimb[] = { { "clavicle", "clavicle" }, { "upperarm", "upperarm" }, { "forearm", "lowerarm" },
+                                                                 { "hand", "hand" },         { "thigh", "thigh" },       { "calf", "calf" },
+                                                                 { "foot", "foot" },         { "toe0", "ball" },         { "toe", "ball" } };
+    for (const auto& [from, to] : kLimb)
+        if (part == from) return to + side;
+    if (part.rfind("finger", 0) == 0 && part.size() >= 7 && part.size() <= 8) {
+        static const char* const kFinger[] = { "thumb", "index", "middle", "ring", "pinky" };
+        const char f = part[6], joint = part.size() == 8 ? part[7] : '0';
+        if (f < '0' || f > '4' || joint < '0' || joint > '2') return {};
+        return std::string(kFinger[f - '0']) + "_0" + static_cast<char>(joint + 1) + side;
+    }
+    return {};
+}
+
 } // namespace
 
 std::string canonicalBoneName(const std::string& name) {
@@ -666,8 +687,19 @@ std::string canonicalBoneName(const std::string& name) {
         if (const std::string m = mixamoBone(n); !m.empty()) return m;
     const bool blenderPrefix = n.rfind("b-", 0) == 0;
     if (blenderPrefix) n = n.substr(2);
-    for (const char* prefix : { "bip01_", "bip01 ", "def-", "b_", "pt_" }) // pt_: Polytope Studio's characters
-        if (n.rfind(prefix, 0) == 0) n = n.substr(std::string(prefix).size());
+    bool biped = false;
+    for (const char* prefix : { "bip01_", "bip01 ", "bip001_", "bip001 ", "def-", "b_", "pt_" }) // pt_: Polytope Studio's characters
+        if (n.rfind(prefix, 0) == 0) {
+            biped = biped || n[0] == 'b';
+            n = n.substr(std::string(prefix).size());
+        }
+    // 3ds Max Biped (Explosive's Mecanim packs "B_L_UpperArm", Everyday
+    // Motion's "Bip001 L Forearm"): sides as "l_"/"l ", fingers numbered
+    // Finger0 (thumb) .. Finger4 (little), each joint a digit more
+    // (Finger1, Finger11, Finger12 = index 1, 2, 3).
+    if (biped) {
+        if (const std::string b = bipedBone(n); !b.empty()) return b;
+    }
     auto replace = [&](const std::string& from, const std::string& to) {
         if (auto p = n.find(from); p != std::string::npos) n.replace(p, from.size(), to);
     };
@@ -940,11 +972,29 @@ size_t appendClipsByBoneName(ModelData& rig, const ModelData& source) {
         out.duration = a.duration;
         out.sampleRate = a.sampleRate;
         out.frames.resize(a.frames.size());
+        // Through model space: a clip file may hang a bone under another
+        // parent (a 3ds Max helper between two bones), so its locals are
+        // not the rig's. Where each named bone is in the clip is what counts.
+        std::vector<glm::mat4> srcWorld(source.bones.size()), rigWorld(rig.bones.size());
         for (size_t f = 0; f < a.frames.size(); ++f) {
+            const std::vector<glm::mat4>& frame = a.frames[f];
+            for (size_t b = 0; b < source.bones.size(); ++b) {
+                const glm::mat4& local = b < frame.size() ? frame[b] : source.bones[b].localRest;
+                const int p = source.bones[b].parent;
+                srcWorld[b] = p >= 0 ? srcWorld[static_cast<size_t>(p)] * local : local;
+            }
             out.frames[f].resize(rig.bones.size());
-            for (size_t b = 0; b < rig.bones.size(); ++b)
-                out.frames[f][b] = from[b] >= 0 && static_cast<size_t>(from[b]) < a.frames[f].size() ? a.frames[f][static_cast<size_t>(from[b])]
-                                                                                                    : rig.bones[b].localRest;
+            for (size_t b = 0; b < rig.bones.size(); ++b) {
+                const int p = rig.bones[b].parent;
+                const glm::mat4 parentWorld = p >= 0 ? rigWorld[static_cast<size_t>(p)] : glm::mat4(1.0f);
+                if (from[b] >= 0) {
+                    rigWorld[b] = srcWorld[static_cast<size_t>(from[b])];
+                    out.frames[f][b] = p >= 0 ? glm::inverse(parentWorld) * rigWorld[b] : rigWorld[b];
+                } else {
+                    out.frames[f][b] = rig.bones[b].localRest;
+                    rigWorld[b] = parentWorld * out.frames[f][b];
+                }
+            }
         }
         rig.animations.push_back(std::move(out));
     }

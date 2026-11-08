@@ -365,7 +365,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
         const ufbx_skin_deformer* skin = scene->skin_deformers.data[s];
         for (size_t c = 0; c < skin->clusters.count; ++c) {
             auto it = boneIndex.find(skin->clusters.data[c]->bone_node);
-            if (it == boneIndex.end()) continue;
+            if (it == boneIndex.end() || bound[static_cast<size_t>(it->second)]) continue; // the first skin's bind is the bone's
             model.bones[static_cast<size_t>(it->second)].inverseBind = toGlm(skin->clusters.data[c]->geometry_to_bone);
             bound[static_cast<size_t>(it->second)] = true;
         }
@@ -374,11 +374,24 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
         const ufbx_mesh* mesh = scene->meshes.data[mi];
         const ufbx_skin_deformer* skin = mesh->skin_deformers.count ? mesh->skin_deformers.data[0] : nullptr;
         std::vector<int> clusterToBone;
+        // A skin bound in another pose than the first skin of its bones (a
+        // cougar's spots, tusks, a second body): its vertices are moved into
+        // that bind, cluster by cluster, so one inverse bind per bone fits all.
+        std::vector<glm::mat4> clusterFix;
+        bool fixBind = false;
         if (skin) {
             for (size_t c = 0; c < skin->clusters.count; ++c) {
                 const ufbx_skin_cluster* cluster = skin->clusters.data[c];
                 auto it = boneIndex.find(cluster->bone_node);
                 clusterToBone.push_back(it != boneIndex.end() ? it->second : -1);
+                glm::mat4 fix(1.0f);
+                if (it != boneIndex.end()) {
+                    fix = glm::inverse(model.bones[static_cast<size_t>(it->second)].inverseBind) * toGlm(cluster->geometry_to_bone);
+                    for (int col = 0; col < 4; ++col)
+                        for (int row = 0; row < 3; ++row)
+                            fixBind = fixBind || std::abs(fix[col][row] - (col == row ? 1.0f : 0.0f)) > (col == 3 ? 1e-4f : 1e-5f);
+                }
+                clusterFix.push_back(fix);
             }
         }
         // A rigid part under a bone (antlers, tusks, a helmet parented to
@@ -491,6 +504,23 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                                             v.weights[w] = used ? top[w].first / total : 0.0f;
                                         }
                                         if (total <= 0.0f) v.weights[0] = 1.0f; // unweighted vertex: follow bone 0
+                                        if (fixBind) {
+                                            glm::vec3 pos(0.0f), nrm(0.0f);
+                                            float sum = 0.0f;
+                                            for (uint32_t w = 0; w < sv.num_weights; ++w) {
+                                                const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + w];
+                                                if (sw.cluster_index >= clusterFix.size() || clusterToBone[sw.cluster_index] < 0) continue;
+                                                const glm::mat4& f = clusterFix[sw.cluster_index];
+                                                const float wt = static_cast<float>(sw.weight);
+                                                pos += wt * glm::vec3(f * glm::vec4(v.position, 1.0f));
+                                                nrm += wt * (glm::mat3(f) * v.normal);
+                                                sum += wt;
+                                            }
+                                            if (sum > 0.0f) {
+                                                v.position = pos / sum;
+                                                if (glm::length(nrm) > 1e-8f) v.normal = glm::normalize(nrm);
+                                            }
+                                        }
                                     } else if (rigidBone >= 0) {
                                         v.joints[0] = static_cast<uint32_t>(rigidBone);
                                         v.weights[0] = 1.0f;
