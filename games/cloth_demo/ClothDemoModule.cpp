@@ -117,6 +117,7 @@ const char* protectionName(kke::ClothProtection p) {
 
 void ClothDemoModule::init(kke::Application& app) {
     m_app = &app;
+    m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     m_camera = app.getModule<kke::OrbitCameraModule>();
     m_gpu = kke::ClothGpu::create(app.device());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
@@ -875,50 +876,83 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     }
     m_stepMs = m_stepMs * 0.95 + m_world->lastStepMs() * 0.05;
     m_protectMs = m_protectMs * 0.95 + m_world->lastClothMs() * 0.05;
+    logCost(dt);
 }
 
-// A cloth drawn: as simulated, or smoothed (kke::clothSmooth) m_clothSmooth x finer.
+// The Cost panel's lines to the console every 5 s (the hair scene logs its own).
+void ClothDemoModule::logCost(float dt) {
+    m_costLogTimer += dt;
+    if (m_costLogTimer < 5.0f || m_scene == Scene::Hair) return;
+    m_costLogTimer = 0.0f;
+    size_t asleep = 0;
+    for (const auto& p : m_cloth)
+        if (m_world->clothStats(p->id).sleeping) ++asleep;
+    kke::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms at smoothness {}, frame {:.2f} ms of 16.7; {} cloths, {} asleep",
+                                m_stepMs, m_protectMs, m_meshMs, m_clothSmooth, m_frameMs, m_cloth.size(), asleep);
+}
+
+// A cloth's drawn vertices: as simulated, or smoothed (kke::clothSmooth)
+// m_clothSmooth x finer. Only touches p, so cloths run this in parallel;
+// the upload comes after, on this thread.
 void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs,
-                                 const std::vector<uint32_t>& idx) {
+                                 const std::vector<uint32_t>& idx) const {
     const bool hasUv = uvs.size() == pos.size();
+    p.upload = true;
     if (m_clothSmooth <= 1) {
         p.verts.resize(pos.size());
         for (size_t i = 0; i < pos.size(); ++i) p.verts[i] = kke::Vertex{ pos[i], p.fabric.color, nrm[i], hasUv ? uvs[i] : glm::vec2(0.0f) };
-        p.mesh3d->upload(p.verts, idx);
+        p.smoothed.indices = idx;
         return;
     }
-    kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, m_smoothed);
-    p.verts.resize(m_smoothed.positions.size());
+    kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, p.smoothed);
+    p.verts.resize(p.smoothed.positions.size());
     for (size_t i = 0; i < p.verts.size(); ++i)
-        p.verts[i] = kke::Vertex{ m_smoothed.positions[i], p.fabric.color, m_smoothed.normals[i], m_smoothed.uvs.empty() ? glm::vec2(0.0f) : m_smoothed.uvs[i] };
-    p.mesh3d->upload(p.verts, m_smoothed.indices);
+        p.verts[i] = kke::Vertex{ p.smoothed.positions[i], p.fabric.color, p.smoothed.normals[i], p.smoothed.uvs.empty() ? glm::vec2(0.0f) : p.smoothed.uvs[i] };
+}
+
+// A sheet or garment (not a net): its drawn vertices, ready to upload.
+void ClothDemoModule::buildSurface(Piece& p) const {
+    if (!p.mesh.drawIndices.empty() && p.mesh.drawFrom.size() == p.mesh.drawUvs.size()) {
+        // A sewn garment: normals over the whole of it (no hard edge at a
+        // seam), each panel drawn with its own uvs.
+        kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
+        p.drawPos.resize(p.mesh.drawFrom.size());
+        p.drawNrm.resize(p.mesh.drawFrom.size());
+        for (size_t i = 0; i < p.mesh.drawFrom.size(); ++i) {
+            p.drawPos[i] = p.pos[p.mesh.drawFrom[i]];
+            p.drawNrm[i] = p.nrm[p.mesh.drawFrom[i]];
+        }
+        drawSmooth(p, p.drawPos, p.drawNrm, p.mesh.drawUvs, p.mesh.drawIndices);
+        return;
+    }
+    kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
+    drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices);
 }
 
 void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
     const auto t0 = Clock::now();
+    // Sheets and garments: built in parallel (smoothing is most of the
+    // cost), then uploaded here.
+    m_surfaces.clear();
     for (auto& pp : m_cloth) {
         Piece& p = *pp;
+        p.upload = false;
+        if (p.mesh.indices.empty() || !p.mesh.lines.empty()) continue;
+        if (!m_world->clothPositions(p.id, p.pos)) continue;
+        m_surfaces.push_back(&p);
+    }
+    if (m_pool && m_surfaces.size() > 1)
+        m_pool->run(m_surfaces.size(), [this](size_t i) { buildSurface(*m_surfaces[i]); });
+    else
+        for (Piece* p : m_surfaces) buildSurface(*p);
+    for (Piece* p : m_surfaces)
+        if (p->upload) p->mesh3d->upload(p->verts, p->smoothed.indices);
+    for (auto& pp : m_cloth) {
+        Piece& p = *pp;
+        if (p.mesh.lines.empty()) continue;
         if (!m_world->clothPositions(p.id, p.pos)) continue;
         p.verts.clear();
         p.idx.clear();
-        if (!p.mesh.drawIndices.empty() && p.mesh.drawFrom.size() == p.mesh.drawUvs.size()) {
-            // A sewn garment: normals over the whole of it (no hard edge at a
-            // seam), each panel drawn with its own uvs.
-            kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
-            m_drawPos.resize(p.mesh.drawFrom.size());
-            m_drawNrm.resize(p.mesh.drawFrom.size());
-            for (size_t i = 0; i < p.mesh.drawFrom.size(); ++i) {
-                m_drawPos[i] = p.pos[p.mesh.drawFrom[i]];
-                m_drawNrm[i] = p.nrm[p.mesh.drawFrom[i]];
-            }
-            drawSmooth(p, m_drawPos, m_drawNrm, p.mesh.drawUvs, p.mesh.drawIndices);
-            continue;
-        }
-        if (!p.mesh.indices.empty() && p.mesh.lines.empty()) {
-            kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
-            drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices);
-            continue;
-        }
         // Threads (nets): a camera-facing ribbon per thread, at least a
         // pixel wide so a far net doesn't break up into dashes.
         const float thread = 0.0025f;

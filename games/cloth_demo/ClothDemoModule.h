@@ -6,6 +6,7 @@
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
 #include "kke/SphereImpostors.h"
+#include "kke/TaskPool.h"
 
 #include <memory>
 #include <string>
@@ -61,6 +62,9 @@ private:
         std::vector<glm::vec3> pos, nrm;
         std::vector<kke::Vertex> verts;
         std::vector<uint32_t> idx; // both sides for nets' threads
+        kke::ClothDrawMesh smoothed;               // drawSmooth() scratch, its own so cloths smooth in parallel
+        std::vector<glm::vec3> drawPos, drawNrm;   // a garment's drawn corners, scratch
+        bool upload = false;                       // verts (and smoothed.indices or idx) ready to upload
     };
     struct Solid {
         std::unique_ptr<kke::DynamicMeshRenderer> mesh;
@@ -91,7 +95,9 @@ private:
         std::unique_ptr<kke::DynamicMeshRenderer> mesh; // bind pose; drawn with now * inverse(bind)
     };
 
-    void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx);
+    void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx) const;
+    void buildSurface(Piece& p) const;
+    void logCost(float dt);
     void setScene(Scene s);
     void clear();
     Piece& addCloth(const kke::ClothDesc& desc, const std::string& label);
@@ -137,8 +143,9 @@ private:
     bool m_clothFocus = true;                    // RigidWorld::setClothSubstepFocus
     int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
     int m_clothSmooth = 2;                       // drawn: each triangle as n x n (kke::clothSmooth; 1 = as simulated, KKE_CLOTH_SMOOTH)
-    kke::ClothDrawMesh m_smoothed;               // drawSmooth() scratch
-    std::vector<glm::vec3> m_drawPos, m_drawNrm; // a garment's drawn corners, scratch
+    std::unique_ptr<kke::TaskPool> m_pool;
+    std::vector<Piece*> m_surfaces;              // this frame's sheets and garments, updateMeshes() scratch       // smooths the cloths' drawn meshes in parallel
+    float m_costLogTimer = 0.0f;                 // the Cost lines to the console every few seconds
     void applyHairSettings();
     double m_hairUploadMs = 0.0;
     // The tailor: the pattern's knobs, the sewing under way, the mannequin.
