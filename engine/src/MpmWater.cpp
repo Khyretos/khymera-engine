@@ -352,7 +352,12 @@ MpmWater::GpuCheck MpmWater::checkGpuStep(float dt) {
     m_lastMaxSpeed = fastest;
     m_gpuValid = 0;
     beginStep();
-    if (m_gpu->step(*this, dt / float(n), n)) {
+    // The check compares this very step: no pipelining for it.
+    const bool pipelined = m_gpu->pipelined();
+    m_gpu->setPipelined(false);
+    const bool stepped = m_gpu->step(*this, dt / float(n), n);
+    m_gpu->setPipelined(pipelined);
+    if (stepped) {
         ++m_stats.gpuSteps;
         m_gpuOwns = true;
     } else {

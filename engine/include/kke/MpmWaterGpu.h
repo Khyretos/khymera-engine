@@ -52,6 +52,15 @@ public:
     // the water's arrays.
     void download(MpmWater& water);
 
+    // Pipelined (off by default): step() submits the GPU's work and
+    // returns at once; the next step() reads that work's results first.
+    // The CPU no longer waits for the GPU every step (the Radeon PC lost
+    // 11 to 14 ms a step to that wait at 150k particles), and what the
+    // water shows, and what it did to the bodies, is one step late (1/60
+    // s). Off: step() waits and reads back the step it just ran.
+    void setPipelined(bool pipelined);
+    bool pipelined() const;
+
 private:
     struct Impl;
     explicit MpmWaterGpu(std::unique_ptr<Impl> impl);

@@ -73,6 +73,10 @@ void WaterDemoModule::init(kke::Application& app) {
     // On a GPU with a queue for it (not a software one: KKE_MPM_GPU=1
     // forces it, =0 keeps it on the CPU).
     m_gpu = kke::MpmWaterGpu::create(app.device());
+    // The GPU's water a step behind, so the frame doesn't wait for it
+    // (KKE_MPM_GPU_PIPELINE=0: wait every step, as before).
+    if (const char* e = std::getenv("KKE_MPM_GPU_PIPELINE")) m_pipelined = std::string(e) != "0";
+    if (m_gpu) m_gpu->setPipelined(m_pipelined);
     // KKE_WATER_CELL=metres: the water's grid spacing. 4 cm on a GPU
     // (the dam: ~150,000 particles), 7 cm on the CPU (~28,000). 3.5 cm took
     // 27 ms a step on an RX 9070 XT (over the 16.7 ms frame), 4 cm 11 ms. At 5 cm a wave in the ice scene's hand-deep pool
@@ -580,6 +584,9 @@ void WaterDemoModule::buildPanel() {
     }).showIf([this] { return m_ice; });
     // Smaller cells: finer water (waves and ripples last, thin layers flow)
     // for more particles and GPU time.
+    s.toggle("GPU water runs alongside the frame (shown 1/60 s late)", &m_pipelined, [this] {
+         if (m_gpu) m_gpu->setPipelined(m_pipelined);
+     }).showIf([this] { return m_gpu != nullptr; });
     s.slider("Water detail (cell size; starts again)", &m_cellCm, 2.5f, 7.0f, "%.1f cm", [this] { applyDetail(); }, 0.5f);
     s.toggle("Narrow-range surface filter (off: the older bilateral one)", &m_narrowRange, [this] { applySurfaceSettings(); })
         .showIf([this] { return m_smoothSurface; });

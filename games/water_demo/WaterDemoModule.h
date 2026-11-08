@@ -86,6 +86,7 @@ private:
     // The water surface's depth filter: narrow-range (flat water, sharp
     // edges) or the older bilateral one (KKE_WATER_FILTER=bilateral). Ice is always bilateral.
     bool m_narrowRange = true;
+    bool m_pipelined = true;      // MpmWaterGpu::setPipelined (KKE_MPM_GPU_PIPELINE=0: off)
     bool m_softThickness = true;
     bool m_sprayDrops = true;     // lone particles as small drops, not glass balls in the surface (KKE_WATER_SPRAY=0: off)
     std::vector<uint16_t> m_counts, m_countTmp; // particles in each cell's 3x3x3, for the spray test

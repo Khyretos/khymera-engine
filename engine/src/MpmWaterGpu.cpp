@@ -63,6 +63,11 @@ struct MpmWaterGpu::Impl {
     size_t thermalCap = 0, gridHeatBytes = 0, thermalStagingBytes = 0, thermalReadbackBytes = 0;
     std::mutex lock;
     bool late = false; // a step outlived its second: the GPU still owns the buffers
+    // setPipelined: a step submitted and not yet read back, and how to read it.
+    bool pipelined = false;
+    bool pending = false;
+    size_t pendingCount = 0, pendingStride = 0, pendingBodies = 0;
+    bool pendingThermal = false;
     std::vector<float> words;
 
     explicit Impl(VulkanDevice& d) : device(d), dev(d.device()) {}
@@ -227,9 +232,52 @@ struct MpmWaterGpu::Impl {
         return vkWaitForFences(dev, 1, &fence, VK_TRUE, timeoutNs) == VK_SUCCESS;
     }
     void finishLate() {
-        if (!late) return;
+        if (!late && !pending) return;
         vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
         late = false;
+        pending = false; // a download reads the particles' whole state: newer than the step's readback
+    }
+
+    // A finished step's readback into the water: positions, velocities
+    // (temperatures), the fastest particle and what it did to the bodies.
+    void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodies, bool thermalOn) {
+        const size_t outBytes = 16 + n * outStride * 4;
+        words.resize(outBytes / 4);
+        readback->download(words.data(), outBytes);
+        float fastest;
+        std::memcpy(&fastest, &words[0], 4);
+        w.m_lastMaxSpeed = fastest;
+        n = std::min(n, w.m_x.size());
+        for (size_t p = 0; p < n; ++p) {
+            const float* f = &words[4 + p * outStride];
+            w.m_x[p] = glm::vec3(f[0], f[1], f[2]);
+            w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
+            if (thermalOn) {
+                w.m_T[p] = f[8];
+                w.m_melt[p] = f[9];
+                w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
+            }
+        }
+        bodies = std::min(bodies, w.m_proxies.size());
+        if (bodies > 0) {
+            std::vector<float> b(bodies * kBodyWords);
+            bodyReadback->download(b.data(), b.size() * 4);
+            for (size_t i = 0; i < bodies; ++i) {
+                const float* f = &b[i * kBodyWords];
+                w.m_proxies[i].dv = glm::vec3(f[24], f[25], f[26]);
+                w.m_proxies[i].dw = glm::vec3(f[28], f[29], f[30]);
+            }
+        }
+    }
+    // Submits without waiting (setPipelined).
+    void submitNoWait() {
+        VK_CHECK(vkEndCommandBuffer(cmd));
+        VkSubmitInfo si{};
+        si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        si.commandBufferCount = 1;
+        si.pCommandBuffers = &cmd;
+        VK_CHECK(vkResetFences(dev, 1, &fence));
+        VK_CHECK(vkQueueSubmit(queue, 1, &si, fence));
     }
 
     // The particles on the GPU into the water's arrays, [0, count).
@@ -313,6 +361,15 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     if (g.late) {
         if (vkGetFenceStatus(g.dev, g.fence) != VK_SUCCESS) return false;
         g.late = false;
+    }
+    // Pipelined: the last step's results first. Usually done by now (a
+    // frame has passed); if not, wait for it like an unpipelined step
+    // would (skipping instead ran a slow GPU's water at half speed). A
+    // second: something is wrong, the water waits a step.
+    if (g.pending) {
+        if (vkWaitForFences(g.dev, 1, &g.fence, VK_TRUE, 1000000000ull) != VK_SUCCESS) return false;
+        g.pending = false;
+        g.readResults(w, g.pendingCount, g.pendingStride, g.pendingBodies, g.pendingThermal);
     }
     const size_t n = w.m_x.size();
     if (n == 0 || substeps <= 0) return false;
@@ -502,38 +559,31 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     }
     Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
     w.m_gpuValid = n;
+    if (g.pipelined) {
+        g.submitNoWait();
+        g.pending = true;
+        g.pendingCount = n;
+        g.pendingStride = outStride;
+        g.pendingBodies = bodies;
+        g.pendingThermal = thermalOn;
+        return true;
+    }
     // A second is far longer than any step: something is wrong, so the
     // water waits, and goes on once the GPU has finished.
     if (!g.submit(1000000000ull)) {
         g.late = true;
         return false;
     }
-
-    g.words.resize(outBytes / 4);
-    g.readback->download(g.words.data(), outBytes);
-    float fastest;
-    std::memcpy(&fastest, &g.words[0], 4);
-    w.m_lastMaxSpeed = fastest;
-    for (size_t p = 0; p < n; ++p) {
-        const float* f = &g.words[4 + p * outStride];
-        w.m_x[p] = glm::vec3(f[0], f[1], f[2]);
-        w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
-        if (thermalOn) {
-            w.m_T[p] = f[8];
-            w.m_melt[p] = f[9];
-            w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
-        }
-    }
-    if (bodies > 0) {
-        std::vector<float> b(bodies * kBodyWords);
-        g.bodyReadback->download(b.data(), b.size() * 4);
-        for (size_t i = 0; i < bodies; ++i) {
-            const float* f = &b[i * kBodyWords];
-            w.m_proxies[i].dv = glm::vec3(f[24], f[25], f[26]);
-            w.m_proxies[i].dw = glm::vec3(f[28], f[29], f[30]);
-        }
-    }
+    g.readResults(w, n, outStride, bodies, thermalOn);
     return true;
 }
+
+void MpmWaterGpu::setPipelined(bool pipelined) {
+    Impl& g = *m_impl;
+    const std::lock_guard<std::mutex> hold(g.lock);
+    g.pipelined = pipelined;
+}
+
+bool MpmWaterGpu::pipelined() const { return m_impl->pipelined; }
 
 } // namespace kke

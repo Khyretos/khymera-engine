@@ -48,6 +48,7 @@ KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks
 | `KKE_WATER_FILTER=bilateral` | the older bilateral surface filter instead of the narrow-range one (A/B; also a panel toggle) |
 | `KKE_WATER_SPRAY=0` / `test` | test: run the spray test but draw no drops (to time the test on its own). 0: lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as small drops (also a panel toggle) |
 | `KKE_WATER_SOFT=0` | the water's colour from hard spheres instead of soft blobs (also a panel toggle) |
+| `KKE_MPM_GPU_PIPELINE=0` | the GPU water waits every step, as before (default: it runs alongside the frame and is shown one step, 1/60 s, late). Also a panel toggle |
 | `KKE_WATER_VIEW=close` | start the camera low and close over the water, as a player looks at a puddle |
 | `KKE_MPM_GPU=0` / `1` | keep the water on the CPU / put it on the GPU even on a software one (lavapipe) |
 | `KKE_WATER_SCENE=ice` | start in the ice scene (also a panel button): warm water a hand deep, a freezer under the left third (-30 C), a hot plate under the right third (90 C) and an ice ring dropped in. The left freezes into a slab, the ring melts where the warm water touches it, and more rings drop from the panel. Melting and freezing step on the CPU |
