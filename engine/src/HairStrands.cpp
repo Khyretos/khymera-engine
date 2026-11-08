@@ -301,6 +301,11 @@ glm::vec3 HairStrands::coilOffset(const HairStyle& style, const Hair& hair, floa
     const float da = glm::two_pi<float>() * hair.coilTurns;
     const float a = da * s + hair.coilPhase;
     const float ca = std::cos(a), sa = std::sin(a);
+    if (!style.helix) {
+        // Waves in one plane (type 2), carried down from the root.
+        if (change) *change = n * (r * ca * da);
+        return n * (r * sa);
+    }
     // Round: a spiral. Zig-zag: a triangle wave whose plane turns a quarter
     // of the way round each turn, so the bends go every way (4B).
     const glm::vec3 spiral = n * ca + b * sa;

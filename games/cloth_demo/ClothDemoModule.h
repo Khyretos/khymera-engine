@@ -128,6 +128,7 @@ private:
     std::unique_ptr<Runner> m_runner;
     std::vector<std::unique_ptr<Head>> m_heads;
     int m_hairGuides = 160, m_hairsPerGuide = 0; // 0 = as many as the style draws
+    float m_costLogSeconds = 0.0f; // the Cost numbers go to the log every 5 s
     int m_hairShow = 0;                          // the catalog's page (kHairPages)
     float m_headMotion = 1.0f;
     float m_hairMotion = 1.0f;                   // RigidWorld::setHairMotion: 1 natural .. 0 solid

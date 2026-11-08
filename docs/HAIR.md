@@ -94,12 +94,21 @@ how loose (A) or tight (C) it is.
 
 | Type | What it looks like | How it is made |
 | --- | --- | --- |
-| 1A, 1B, 1C | straight: fine and silky, medium, coarse with a slight bend | straight guides; 1C waves a little in one plane |
-| 2A, 2B, 2C | S-shaped waves, looser to defined from the roots, more frizz in 2C | waves in the guides' rest shape, 3 to 5 a metre |
+| 1A, 1B, 1C | straight: fine and silky, medium, coarse with a slight bend | straight guides; 1C has a slight wave drawn in one plane |
+| 2A, 2B, 2C | S-shaped waves, looser to defined from the roots, more frizz in 2C | waves drawn round straight guides in one plane carried down from the root, 3 to 5 a metre; a clump's hairs wave together |
 | 3A, 3B, 3C | ringlets as wide as sidewalk chalk (A), a marker (B), a pencil (C) | coils drawn round each hair, 11 to 4.5 mm across; a clump's hairs coil together |
 | 4A | tight S-shaped coils, as fine as a crochet needle | 3.5 mm coils, 110 turns a metre, 60% shrinkage |
 | 4B | Z-shaped: sharp bends instead of round coils | zig-zags whose plane turns every bend, 70% shrinkage |
 | 4C | the tightest coils, less defined, a soft halo | 2.5 mm coils, each hair on its own, 75% shrinkage |
+
+Waves used to be held in the guides' rest shape (`curl`). A chain held in a
+wave by distance constraints alone never comes to rest: each bend can
+flip to the other side and back (2C still moved at 0.13 m/s, `curly` at
+0.43 m/s, after 15 s on a still head). So every preset now draws its
+waves and curls round straight guides (`coil`, with `helix` false for
+waves in one plane), and `Hair.EveryStyleComesToRestOnAStillHead` keeps
+it that way. `curl` still works for styles of your own; keep `bend`
+soft (4 and up) or it may not settle.
 
 Two things make types 3 and 4 what they are, and the solver has both:
 
@@ -370,8 +379,9 @@ steps at under a third of natural's cost.
 Rules of thumb:
 
 - 100 to 200 guides are enough for a head in a game, and 400 for a hero
-  close-up. The drawn hair count (`hairsPerGuide`) is what makes it look
-  full, and it costs nothing on the CPU.
+  close-up. The drawn hair count (`hairsPerCm2`, or `hairsPerGuide`) is
+  what makes it look full, and it costs nothing on the CPU.
 - Curls in the guides (`curl`) need more segments (24) than straight
-  hair (12 to 16), and cost more. Coils (types 3 and 4) are drawn, so
+  hair (12 to 16), cost more and may not come to rest; the presets draw
+  theirs instead. Coils (types 3 and 4) are drawn, so
   their guides are short and cheap; they cost GPU time instead.

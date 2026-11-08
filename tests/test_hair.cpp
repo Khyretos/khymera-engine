@@ -168,11 +168,14 @@ float mostStretched(const std::vector<glm::vec3>& p, const std::vector<glm::vec3
 } // namespace
 
 TEST(Hair, TypesGoFromStraightToTightCoils) {
-    // Andre Walker's chart: 1 straight, 2 wavy (in the guides), 3 and 4
+    // Andre Walker's chart: 1 straight, 2 wavy, 3 and 4
     // coiled (drawn), tighter and shrinking more from 3A to 4C.
     for (const char* n : { "1a", "1b" }) EXPECT_EQ(kke::hairStyle(n).curl + kke::hairStyle(n).coil, 0.0f) << n;
     for (const char* n : { "2a", "2b", "2c" }) {
-        EXPECT_GT(kke::hairStyle(n).curl, 0.0f) << n;
+        // Waves drawn in one plane round straight guides (held in the guides
+        // they never came to rest).
+        EXPECT_GT(kke::hairStyle(n).coil, 0.0f) << n;
+        EXPECT_EQ(kke::hairStyle(n).curl, 0.0f) << n;
         EXPECT_FALSE(kke::hairStyle(n).helix) << n;
     }
     const char* coiled[] = { "3a", "3b", "3c", "4a", "4b", "4c" };
@@ -653,6 +656,10 @@ TEST(Hair, LongHairIsHeldOffTheFace) {
     }
     EXPECT_GT(frontHold, 0.6f);
     EXPECT_NEAR(backHold, d.style.hold, 1e-6f);
+    // Curls that stand out from the head (3C) aren't held there: held, a
+    // front lock stood out sideways over the head (Kees, 2026-11-08).
+    ASSERT_TRUE(kke::hairstyleOnHead(d, "3c", centre, 0.1f, 160));
+    EXPECT_TRUE(d.holds.empty());
     // Short hair can't reach the face: no holds.
     ASSERT_TRUE(kke::hairstyleOnHead(d, "short", centre, 0.1f, 160));
     EXPECT_TRUE(d.holds.empty());
@@ -681,4 +688,31 @@ TEST(Hair, DrawnHairsDontHangOverTheFace) {
         if (d.z > 0.06f && d.y < 0.03f && d.y > -0.08f && std::fabs(d.x) < 0.04f) ++face;
     }
     EXPECT_LT(double(face), 0.002 * double(v.size())) << face << " of " << v.size() << " ribbon vertices over the face";
+}
+
+
+TEST(Hair, EveryStyleComesToRestOnAStillHead) {
+    // Kees: "one type of hair never settles": waves and curls held in the
+    // guides by distances kept flipping (2C 0.13 m/s, curly 0.43 m/s after
+    // 15 s on a still head). Every preset and hairstyle must come to rest.
+    std::vector<std::string> names = kke::hairStyleNames();
+    for (const std::string& n : kke::hairstyleNames()) names.push_back(n);
+    for (const std::string& name : names) {
+        Head h("1a", 120);
+        h.world.removeHair(h.hair);
+        h.desc = kke::HairDesc{};
+        ASSERT_TRUE(kke::hairstyleOnHead(h.desc, name, h.centre, Head::kRadius, 120));
+        h.hair = h.world.addHair(h.desc);
+        std::vector<glm::vec3> p, prev;
+        double speed = 0.0;
+        for (int f = 0; f < 900; ++f) {
+            h.world.step(1.0f / 60.0f);
+            if (f < 840) continue;
+            h.world.hairPositions(h.hair, p);
+            if (!prev.empty())
+                for (size_t i = 0; i < p.size(); ++i) speed += double(glm::distance(p[i], prev[i])) * 60.0;
+            prev = p;
+        }
+        EXPECT_LT(speed / double(59 * p.size()), 0.005) << name << ": mean speed (m/s) in its 15th second";
+    }
 }

@@ -285,7 +285,9 @@ void ClothDemoModule::setScene(Scene s) {
             guides += m_world->hairStats(h->hair).guides;
             hairs += h->drawn->hairs();
         }
-        kke::log::get(name())->info("hair scene: {} heads, {} guide strands, {} hairs drawn", m_heads.size(), guides, hairs);
+        // Built, and at most drawn: Hair detail draws that share (far heads fewer still).
+        kke::log::get(name())->info("hair scene: {} heads, {} guide strands, {} hairs built, at most {} drawn (Hair detail {:.2f})", m_heads.size(), guides,
+                                    hairs, size_t(std::ceil(double(hairs) * double(std::clamp(m_hairDetail, 0.05f, 1.0f)))), m_hairDetail);
     } else {
         kke::log::get(name())->info("{}: {} cloths", what, m_cloth.size());
     }
@@ -956,6 +958,19 @@ void ClothDemoModule::update(const kke::UpdateContext& ctx) {
         h->drawn->update(h->guides, h->now);
     }
     m_hairUploadMs = m_hairUploadMs * 0.95 + msSince(t0) * 0.05;
+    // The Cost section's numbers in the log too, every 5 s (benchmark runs
+    // draw no panel).
+    m_costLogSeconds += ctx.dt;
+    if (m_costLogSeconds >= 5.0f) {
+        m_costLogSeconds = 0.0f;
+        if (m_scene == Scene::Hair) {
+            size_t drawn = 0;
+            for (auto& hd : m_heads) drawn += hd->drawn->drawnHairs();
+            kke::log::get(name())->info("cost: physics step {:.2f} ms (hair and all), guides to the GPU {:.2f} ms, {} hairs drawn", m_stepMs, m_hairUploadMs, drawn);
+        } else {
+            kke::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms", m_stepMs, m_protectMs, m_meshMs);
+        }
+    }
 }
 
 void ClothDemoModule::compute(VkCommandBuffer cmd) {

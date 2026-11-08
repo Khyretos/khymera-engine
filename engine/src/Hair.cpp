@@ -72,18 +72,25 @@ HairStyle hairType(char kind, char grade) {
         s.spread = 1.15f;
         s.hold = 0.3f;
         if (g == 2) {
-            s.curl = 1.5f;
-            s.curlRadius = 0.008f;
+            // A slight wave, drawn (see type 2).
+            s.coil = 1.5f;
+            s.coilRadius = 0.008f;
             s.helix = false;
+            s.definition = 0.9f;
             s.frizz = 0.0005f;
         }
         break;
     case '2': // S-shaped waves, looser (A) to defined from the roots with frizz (C)
         s.length = lerp(0.4f, 0.35f);
-        s.segments = g == 2 ? 18 : 16;
-        s.curl = lerp(3.0f, 5.0f);
-        s.curlRadius = lerp(0.01f, 0.018f);
+        s.segments = 16;
+        // The waves are drawn round straight guides, in one plane carried
+        // down from the root (as coils are), each clump's hairs waving
+        // together. In the guides they never came to rest: a chain held in
+        // a wave by distances alone keeps flipping each bend to the other side.
+        s.coil = lerp(3.0f, 5.0f);
+        s.coilRadius = lerp(0.01f, 0.018f);
         s.helix = false;
+        s.definition = 0.9f;
         s.bend = lerp(2.0f, 1.2f);
         s.clump = lerp(0.4f, 0.5f);
         s.frizz = lerp(0.0008f, 0.002f);
@@ -137,6 +144,16 @@ HairStyle hairType(char kind, char grade) {
     return s;
 }
 
+// The curl drawn round straight guides instead of held in them (where
+// distance constraints alone never let it come to rest).
+HairStyle drawnCurl(HairStyle s) {
+    s.coil = s.curl;
+    s.coilRadius = s.curlRadius;
+    s.definition = 0.9f;
+    s.curl = 0.0f;
+    return s;
+}
+
 // Drawn hairs per cm2 and lift off the scalp for the named presets.
 HairStyle filled(HairStyle s, float perCm2, float lift) {
     s.hairsPerCm2 = perCm2;
@@ -149,8 +166,8 @@ HairStyle hairStyle(const std::string& name) {
     if (name.size() == 2 && name[0] >= '1' && name[0] <= '4' && (name[1] == 'a' || name[1] == 'b' || name[1] == 'c')) return hairType(name[0], name[1]);
     //                        name        length segs curl  radius  helix  droop  kg/m    bend  damp  hold  hairs clump frizz
     if (name == "long")  return filled(make("long",  0.55f, 16, 0.0f,  0.0f,   true,  0.07f, 0.005f, 6.0f, 0.2f, 0.0f, 32, 0.2f,  0.0f), 36.0f, 0.006f);
-    if (name == "wavy")  return filled(make("wavy",  0.4f,  16, 5.0f,  0.012f, false, 0.06f, 0.004f, 1.5f, 0.2f, 0.0f, 32, 0.45f, 0.001f), 30.0f, 0.01f);
-    if (name == "curly") return filled(make("curly", 0.3f,  24, 9.0f,  0.016f, true,  0.05f, 0.005f, 0.6f, 0.3f, 0.0f, 40, 0.6f,  0.003f), 18.0f, 0.012f);
+    if (name == "wavy")  return drawnCurl(filled(make("wavy",  0.4f,  16, 5.0f,  0.012f, false, 0.06f, 0.004f, 1.5f, 0.2f, 0.0f, 32, 0.45f, 0.001f), 30.0f, 0.01f));
+    if (name == "curly") return drawnCurl(filled(make("curly", 0.3f,  24, 9.0f,  0.016f, true,  0.05f, 0.005f, 0.6f, 0.3f, 0.0f, 40, 0.6f,  0.003f), 18.0f, 0.012f));
     if (name == "short") return filled(make("short", 0.07f, 5,  0.0f,  0.0f,   true,  0.02f, 0.002f, 0.3f, 0.3f, 0.4f, 24, 0.2f,  0.001f), 40.0f, 0.004f);
     if (name == "fur")   return filled(make("fur",   0.035f, 3, 0.0f,  0.0f,   true,  0.03f, 0.001f, 0.2f, 0.4f, 0.6f, 24, 0.1f,  0.001f), 60.0f, 0.002f);
     if (name == "gel")   return filled(make("gel",   0.1f,  6,  0.0f,  0.0f,   true,  0.5f,  0.002f, 0.1f, 0.3f, 0.85f, 24, 0.7f, 0.0f), 30.0f, 0.0f);
@@ -358,7 +375,10 @@ std::vector<glm::vec3> hairRestPose(const HairDesc& desc) {
                 // Combed (desc.comb) while it lies on the head, then it falls.
                 const float onHead = std::clamp(1.0f - float(i - 1) * segLen / std::max(1.5f * desc.headRadius, 1e-3f), 0.0f, 1.0f);
                 // (Below the head it keeps a little of it: hair falls behind the shoulders.)
-                const glm::vec3 fallTo = glm::normalize(gravity + comb * std::max(onHead, 0.4f) + gravity * 1e-4f);
+                // The parting (comb minus desc.comb: out to the root's own side)
+                // only while it lies on the head: below it, a strand combed out
+                // sideways stood straight out from the head as a lock (Kees, 3C).
+                const glm::vec3 fallTo = glm::normalize(gravity + desc.comb * std::max(onHead, 0.4f) + (comb - desc.comb) * onHead + gravity * 1e-4f);
                 dir = glm::normalize(glm::mix(dir, fallTo, turn) + dir * 1e-4f);
                 glm::vec3 q = p + dir * segLen;
                 for (int k = 0; k < 3 && desc.headRadius > 0.0f; ++k) {
@@ -423,7 +443,10 @@ bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& c
         // place over the forehead and temples, so it frames the face and
         // doesn't fall over it (a hold of 0.3 still let a front strand
         // swing 70% of its length).
-        if (desc.style.length > 0.12f) {
+        // Only hair that lies on the head (a short droop): curls that stand
+        // out from it (3B, 3C: droop 0.1 and more) would be held standing out,
+        // a lock sticking out sideways over the head (Kees, 2026-11-08).
+        if (desc.style.length > 0.12f && desc.style.droop <= 0.08f) {
             desc.holds.reserve(desc.roots.size());
             for (const glm::vec3& at : desc.roots) {
                 const float facing = glm::dot(glm::normalize(at - center), f);

@@ -34,7 +34,7 @@ static_assert(sizeof(HairGpu) == 64);
 struct FrameHeader {
     glm::mat4 head;
     glm::vec4 counts, shape, rootColor, tipColor, look, coil, headSphere;
-    glm::vec4 lift; // x = off the scalp (m), y = coils keep at least this share pulled straight
+    glm::vec4 lift; // x = off the scalp (m), y = coils keep at least this share pulled straight, z = 1: waves in one plane
 };
 static_assert(sizeof(FrameHeader) == 192);
 
@@ -169,7 +169,7 @@ void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4&
     h.tipColor = glm::vec4(st.tipColor, st.shine);
     h.look = glm::vec4(st.shift, 0.35f, float(m_stride), std::sqrt(float(m_stride)));
     h.headSphere = m_strands.headSphere(head);
-    h.lift = glm::vec4(m_strands.drawnLift(), std::clamp(st.coilHold, 0.0f, 1.0f), 0.0f, 0.0f);
+    h.lift = glm::vec4(m_strands.drawnLift(), std::clamp(st.coilHold, 0.0f, 1.0f), st.helix ? 0.0f : 1.0f, 0.0f);
     const bool coils = st.plait > 0 || st.coil > 0.0f;
     h.coil = glm::vec4(st.plait > 0 ? st.plaitRadius : (st.coil > 0.0f ? st.coilRadius : 0.0f), st.zigzag,
                        1.0f / (1.0f - std::clamp(st.shrinkage, 0.0f, 0.9f)), float(guides.size()));

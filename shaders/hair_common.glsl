@@ -26,7 +26,8 @@ layout(std430, set = HAIR_SET, binding = 1) readonly buffer Frame {
     vec4 look;      // x = highlight shift, y = roughness, z = every z-th hair is drawn (level of detail), w = width scale for it
     vec4 coil;      // x = coil radius (plaits: half the braid's width; m, 0 = none), y = zig-zag, z = pulled straight at (x rest length), w = guide points
     vec4 headSphere; // xyz = the head's centre now, w = radius (0 = none): hairs stay out of it
-    vec4 lift;      // x = how far hairs rise off the scalp past the root (m), y = least share of a coil kept pulled straight
+    vec4 lift;      // x = how far hairs rise off the scalp past the root (m), y = least share of a coil kept pulled straight,
+                    // z = 1: coils wave in one plane (HairStyle::helix false)
     vec4 guides[];  // xyz, guide after guide, root first; then as many frames (HairStrands::frames)
 } frame;
 
@@ -198,6 +199,10 @@ vec3 coilOffset(HairGpu h, float s, vec3 t, out vec3 change) {
     float da = 6.28318531 * h.coil.x;
     float a = da * s + h.coil.y;
     float ca = cos(a), sa = sin(a);
+    if (frame.lift.z > 0.5) { // waves in one plane (HairStyle::helix false: type 2)
+        change = n * (r * ca * da);
+        return n * (r * sa);
+    }
     vec3 spiral = n * ca + b * sa;
     float th = 0.25 * a;
     vec3 plane = n * cos(th) + b * sin(th), planeTurn = b * cos(th) - n * sin(th);

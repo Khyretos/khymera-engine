@@ -39,9 +39,10 @@ struct HairStyle {
     // --- shape (the rest pose)
     float length = 0.3f;             // m, root to tip
     int segments = 12;               // segments per guide strand
-    float curl = 0.0f;               // turns per metre (0 = straight)
+    float curl = 0.0f;               // turns per metre held in the guides (0 = straight). Stiff curls in the
+                                     // guides may never come to rest (bends flip side): the presets draw theirs (coil)
     float curlRadius = 0.012f;       // m
-    bool helix = true;               // curls spiral (true) or wave in one plane (false)
+    bool helix = true;               // curls and drawn coils spiral (true) or wave in one plane (false: type 2 waves)
     float droop = 0.06f;             // m: how soon a strand turns from the scalp towards `down`
     // --- coils (types 3 and 4): drawn around every drawn hair on the GPU,
     // far finer than the guides could hold. A coil unwinds as its guide is
