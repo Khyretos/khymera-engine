@@ -992,9 +992,13 @@ void BigCrowdModule::computeEveryFrame(VkCommandBuffer cmd) {
         f.readbackPending = false;
     }
 
-    // Last frame's draws are done with the shared buffers before they're written again.
-    barrier(cmd, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
-            VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0);
+    // Last frame's draws are done with the shared buffers before they're
+    // written again, and last frame's writes (its copies and compute) land
+    // before this frame's: a write after a write needs the memory made
+    // available, not just the order (sync validation's WRITE_AFTER_WRITE).
+    barrier(cmd, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT);
     const VkDeviceSize agentBytes = VkDeviceSize(m_count) * sizeof(CrowdAgentGpu);
     const VkBufferCopy whole{ 0, 0, agentBytes };
     // Last frame's people (motion vectors; the plane's step reads them).
@@ -1208,7 +1212,7 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionLayout, 2, 1, &m_set, 0, nullptr);
     const MotionPush push{ pass.jitteredViewProj, pass.previousViewProj, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_motionLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-    const VkBuffer vb = m_vertices->handle();
+    const auto vb = m_vertices->handle();
     const VkDeviceSize zero = 0;
     vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &zero);
     vkCmdBindIndexBuffer(cmd, m_indices->handle(), 0, VK_INDEX_TYPE_UINT32);

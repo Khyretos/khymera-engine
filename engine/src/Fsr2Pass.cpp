@@ -115,21 +115,32 @@ struct Fsr2Pass::Impl {
         sub.colorAttachmentCount = 1;
         sub.pColorAttachments = &color;
         sub.pDepthStencilAttachment = &depth;
-        VkSubpassDependency dep{};
-        dep.srcSubpass = VK_SUBPASS_EXTERNAL;
-        dep.dstSubpass = 0;
-        dep.srcStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-        dep.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+        std::array<VkSubpassDependency, 2> dep{};
+        dep[0].srcSubpass = VK_SUBPASS_EXTERNAL;
+        dep[0].dstSubpass = 0;
+        dep[0].srcStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        dep[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+        dep[0].srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        dep[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+        // Out to the upscaler's compute, which samples the motion vectors: the
+        // pass's last layout change (to SHADER_READ_ONLY) and its writes come
+        // before that. Left implicit, the change only reaches BOTTOM_OF_PIPE
+        // and the compute could read the image mid-change (sync validation's
+        // READ_AFTER_WRITE on vkCmdEndRenderPass's transition).
+        dep[1].srcSubpass = 0;
+        dep[1].dstSubpass = VK_SUBPASS_EXTERNAL;
+        dep[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        dep[1].dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        dep[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        dep[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         VkRenderPassCreateInfo ri{};
         ri.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
         ri.attachmentCount = static_cast<uint32_t>(a.size());
         ri.pAttachments = a.data();
         ri.subpassCount = 1;
         ri.pSubpasses = &sub;
-        ri.dependencyCount = 1;
-        ri.pDependencies = &dep;
+        ri.dependencyCount = static_cast<uint32_t>(dep.size());
+        ri.pDependencies = dep.data();
         VK_CHECK(vkCreateRenderPass(device.device(), &ri, nullptr, &objectPass));
         objectPassDepth = depthFormat;
         return objectPass;
@@ -353,7 +364,7 @@ bool Fsr2Pass::record(VkCommandBuffer cmd, uint32_t frameSlot, const Frame& f) {
     vkCmdDispatch(cmd, (f.render.width + 7) / 8, (f.render.height + 7) / 8, 1);
     if (f.objects && f.depthFullView) {
         // Then the objects that moved by themselves, over the camera's motion (ENG-F14).
-        const VkRenderPass rp = m->renderPass(f.depthFormat);
+        const auto rp = m->renderPass(f.depthFormat);
         if (!m->framebuffers[s] || m->framebufferDepth[s] != f.depthFullView) {
             if (m->framebuffers[s]) vkDestroyFramebuffer(m->device.device(), m->framebuffers[s], nullptr);
             const std::array<VkImageView, 2> views{ mv.view, f.depthFullView };
