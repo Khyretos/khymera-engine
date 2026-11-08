@@ -15,7 +15,11 @@ int main(int argc, char** argv) {
         return 2;
     }
     try {
-        kke::ModelData m = kke::loadModel(argv[1]);
+        // Animation-only files (a clip pack, mocap) have bones and clips but
+        // no mesh: show them instead of failing.
+        kke::ModelLoadOptions options;
+        options.allowNoMeshes = true;
+        kke::ModelData m = kke::loadModel(argv[1], options);
         std::printf("%s\n  %zu mesh part(s), %zu triangles, %zu material(s), %zu bone(s), %zu animation(s)\n", argv[1], m.meshes.size(),
                     m.triangleCount(), m.materials.size(), m.bones.size(), m.animations.size());
         std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", m.boundsMin.x, m.boundsMin.y, m.boundsMin.z, m.boundsMax.x, m.boundsMax.y,
@@ -42,6 +46,10 @@ int main(int argc, char** argv) {
                 std::printf("  part '%s' %zu tris, material %u, (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", mesh.name.c_str(), mesh.indices.size() / 3,
                             mesh.material, mn.x, mn.y, mn.z, mx.x, mx.y, mx.z);
             }
+        if (std::FILE* list = std::fopen(kke::clipListPath(argv[1]).c_str(), "rb")) {
+            std::fclose(list);
+            std::printf("  clips cut by %s\n", kke::clipListPath(argv[1]).c_str());
+        }
         for (const auto& a : m.animations) std::printf("  clip '%s' %.2f s\n", a.name.c_str(), a.duration);
     } catch (const std::exception& e) {
         std::printf("error: %s\n", e.what());

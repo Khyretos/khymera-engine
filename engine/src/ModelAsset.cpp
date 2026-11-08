@@ -5,6 +5,7 @@
 #include "kke/ModelCache.h"
 #include "ModelAssetDetail.h"
 
+#include <nlohmann/json.hpp>
 #include <ufbx.h>
 
 #include <algorithm>
@@ -13,6 +14,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <stdexcept>
 #include <unordered_map>
@@ -203,6 +205,36 @@ size_t ModelData::triangleCount() const {
 }
 
 namespace {
+
+// One entry of a clip list (<file>.kke-clips.json): a named range of a take.
+struct ClipCut {
+    std::string name, take;
+    double first = 0.0, last = 0.0; // frames on the file's timeline
+    double fps = 0.0;               // 0 = the file's frame rate
+};
+
+// The clip list, or nothing when there is none or it doesn't parse (the
+// file then loads with its takes as they are).
+std::vector<ClipCut> readClipList(const std::string& listPath) {
+    std::vector<ClipCut> cuts;
+    std::ifstream in(listPath, std::ios::binary);
+    if (!in) return cuts;
+    const nlohmann::json doc = nlohmann::json::parse(in, nullptr, false);
+    if (!doc.is_object() || !doc.contains("clips") || !doc["clips"].is_array()) return cuts;
+    const double fps = doc.value("fps", 0.0);
+    for (const nlohmann::json& c : doc["clips"]) {
+        if (!c.is_object() || !c.contains("name") || !c["name"].is_string()) continue;
+        ClipCut cut;
+        cut.name = c["name"].get<std::string>();
+        cut.take = c.contains("take") && c["take"].is_string() ? c["take"].get<std::string>() : cut.name;
+        cut.first = c.value("first", 0.0);
+        cut.last = c.value("last", cut.first);
+        cut.fps = c.value("fps", fps);
+        if (cut.last < cut.first) std::swap(cut.first, cut.last);
+        cuts.push_back(std::move(cut));
+    }
+    return cuts;
+}
 
 // What the FBX (or OBJ) holds: meshes, skeleton and clips, with its
 // materials as the file names them. Everything the model cache keeps:
@@ -420,16 +452,17 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
     if (options.loadAnimations && !model.bones.empty()) {
         std::vector<const ufbx_node*> nodeOfBone(model.bones.size(), nullptr);
         for (auto& [node, index] : boneIndex) nodeOfBone[index] = node;
-        for (size_t ai = 0; ai < scene->anim_stacks.count; ++ai) {
-            const ufbx_anim_stack* stack = scene->anim_stacks.data[ai];
+        // One clip: the stack's curves from t0 to t1 (seconds on the file's
+        // timeline), sampled per bone.
+        auto sample = [&](const ufbx_anim_stack* stack, double t0, double t1, std::string name) {
             ModelAnimation anim;
-            anim.name = std::string(stack->name.data, stack->name.length);
+            anim.name = std::move(name);
             anim.sampleRate = options.animationSampleRate;
-            anim.duration = static_cast<float>(stack->time_end - stack->time_begin);
+            anim.duration = static_cast<float>(std::max(0.0, t1 - t0));
             int frameCount = std::max(1, static_cast<int>(anim.duration * anim.sampleRate + 0.5f) + 1);
             anim.frames.resize(frameCount);
             for (int f = 0; f < frameCount; ++f) {
-                double t = stack->time_begin + f / static_cast<double>(anim.sampleRate);
+                double t = std::min(t1, t0 + f / static_cast<double>(anim.sampleRate));
                 auto& locals = anim.frames[f];
                 locals.resize(model.bones.size());
                 for (size_t b = 0; b < model.bones.size(); ++b) {
@@ -443,6 +476,32 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                 }
             }
             model.animations.push_back(std::move(anim));
+        };
+        const std::vector<ClipCut> cuts = options.clipList ? readClipList(clipListPath(path)) : std::vector<ClipCut>{};
+        if (cuts.empty()) {
+            for (size_t ai = 0; ai < scene->anim_stacks.count; ++ai) {
+                const ufbx_anim_stack* stack = scene->anim_stacks.data[ai];
+                sample(stack, stack->time_begin, stack->time_end, std::string(stack->name.data, stack->name.length));
+            }
+        } else if (scene->anim_stacks.count > 0) {
+            const double fileFps = scene->settings.frames_per_second > 0.0 ? scene->settings.frames_per_second : 30.0;
+            for (const ClipCut& cut : cuts) {
+                // The take by name; a file with one take uses it whatever
+                // the list calls it (Unity's "Take 001").
+                const ufbx_anim_stack* stack = nullptr;
+                for (size_t ai = 0; ai < scene->anim_stacks.count && !stack; ++ai) {
+                    const ufbx_anim_stack* s = scene->anim_stacks.data[ai];
+                    if (cut.take == std::string(s->name.data, s->name.length)) stack = s;
+                }
+                if (!stack && scene->anim_stacks.count == 1) stack = scene->anim_stacks.data[0];
+                if (!stack) continue;
+                const double fps = cut.fps > 0.0 ? cut.fps : fileFps;
+                // Frames count on the file's timeline (Unity's firstFrame /
+                // lastFrame); kept inside the take.
+                const double t0 = std::clamp(cut.first / fps, stack->time_begin, stack->time_end);
+                const double t1 = std::clamp(cut.last / fps, t0, stack->time_end);
+                sample(stack, t0, t1, cut.name);
+            }
         }
     }
 
@@ -463,6 +522,8 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
 
 
 } // namespace
+
+std::string clipListPath(const std::string& modelPath) { return modelPath + ".kke-clips.json"; }
 
 std::string authoredLodBase(const std::string& meshName, int* level) {
     if (level) *level = -1;

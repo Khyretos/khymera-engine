@@ -192,7 +192,17 @@ struct ModelLoadOptions {
     // back every loop. False keeps the travel (for AnimationSet's
     // extractRootMotion, or a file meant as root motion).
     bool clipsInPlace = true;
+    // A clip list next to the file ("<file>.kke-clips.json", written by
+    // tools/assets/unity_import.py from a Unity pack's import settings)
+    // cuts and renames its clips: many store packs keep one long take that
+    // Unity splits into Idle, Walk, Run... by frame range. With the list
+    // the model gets exactly the clips it names (docs/ASSETS.md "Clip
+    // lists"). False ignores the list and loads every take as it is.
+    bool clipList = true;
 };
+
+// "<model path>.kke-clips.json": the clip list loadModel reads for a model.
+std::string clipListPath(const std::string& modelPath);
 
 // "SM_Env_Tree_01_LOD2" -> "SM_Env_Tree_01" and 2; -1 for a name with no
 // _LOD<n> suffix (any case), which is returned as it is.

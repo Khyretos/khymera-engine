@@ -6,12 +6,15 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <iterator>
+#include <string>
 #include <system_error>
 #include <thread>
 #include <type_traits>
@@ -24,7 +27,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 2; // 2: ModelMesh::foliage
+constexpr uint32_t kVersion = 3; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json)
 constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
@@ -126,6 +129,14 @@ std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& by
     key.pod(options.tinyModel);
     key.pod(static_cast<uint8_t>(options.clipsInPlace));
     key.pod(static_cast<uint8_t>(options.splitFoliage));
+    key.pod(static_cast<uint8_t>(options.clipList));
+    // The clip list cuts the clips: a changed list is a different model.
+    if (options.clipList) {
+        std::ifstream list(clipListPath(modelPath), std::ios::binary);
+        const std::string text{ std::istreambuf_iterator<char>(list), std::istreambuf_iterator<char>() };
+        key.pod(static_cast<uint64_t>(text.size()));
+        key.raw(text.data(), text.size());
+    }
     const uint64_t h = hash64(bytes.data(), bytes.size(), hash64(key.b.data(), key.b.size()));
     char name[32];
     std::snprintf(name, sizeof name, "%016llx.kkm", static_cast<unsigned long long>(h));

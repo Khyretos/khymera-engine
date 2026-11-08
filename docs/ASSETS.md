@@ -17,6 +17,7 @@ download:
 | Folder | What goes in it | In git? | Who reads it |
 |---|---|---|---|
 | `assets/synty/` | Your 3D art packs: models (`.fbx .obj .gltf .glb`), their textures, Synty Sidekick parts (`.sk`), animation packs. Any vendor, not only Synty | **No**, ignored: packs are licensed to you | Every demo with art (`kke::AssetCatalog`) |
+| `assets/unity-store/` | Unity Asset Store packs you bought, unpacked without Unity (`<pack>/Assets/...`, each file's `.meta` beside it). See "Unity Asset Store packs" below | **No**, ignored: packs are licensed to you | Point `KKE_ASSETS_DIR` or a game at a pack folder; `kke_model_info` |
 | `assets/sprites/` | Your 2D packs: menu and HUD sprites, icons, cursors (`.png .tga .jpg .bmp`) | **No**, ignored, except its README | Menus and HUDs (`<img src="sprite:NAME"/>`, `kke::SpriteCatalog`) |
 | `assets/animations/` | `UAL1_Standard.fbx`, the mannequin and its clips (Quaternius, CC0). `UAL2.fbx` may sit next to it | Only `UAL1_Standard.fbx` | Every demo with people in it |
 | `assets/prompts/xelu/` | Controller and keyboard button glyphs (Xelu, CC0) | Yes | Button prompts (docs/INPUT.md) |
@@ -146,6 +147,67 @@ map replaces its number.
 
 A texture variant such as `_Texture_02` replaces only the colour
 texture, and that model is then drawn without its other maps.
+
+## Unity Asset Store packs
+
+Unity packages (`.unitypackage`) are gzip tar files, so they unpack
+without Unity:
+
+    python3 tools/unity_store/unpack_unitypackage.py \
+        ~/.local/share/unity3d/"Asset Store-5.x" assets/unity-store
+
+Each package becomes `assets/unity-store/<package name>/Assets/...` with
+the paths it came with, and Unity's import settings for each file beside
+it (`<file>.meta`). The folder is git-ignored: these packs are licensed to
+you. Their C# scripts are for reading only; engine code that learns from
+them is written from scratch.
+
+FBX files, textures and sounds load as they are. What Unity keeps in its
+own formats is turned into ours by
+
+    python3 tools/unity_store/unity_import.py assets/unity-store   # needs PyYAML
+
+which writes, next to each source:
+
+- `<model>.fbx.kke-clips.json`: the model's **clip list** (below), from
+  the clip settings in the FBX's `.meta`.
+- `<name>.controller.kke-graph.json`: an Animator Controller as plain
+  data: parameters, layers (mask, additive), states with their clip or
+  blend tree, transitions (conditions, fade, exit time), any-state and
+  sub-machines. A starting point for a game's state machine
+  (docs/STATE_MACHINES.md) driving an AnimPlayer
+  (docs/ANIMATION_PLAYER.md); nothing loads it on its own.
+
+### Animation-only files
+
+An FBX with bones and clips but no mesh (a clip pack such as
+`HumanM@Walk01_Forward.fbx`, or the CMU mocap library's ASCII FBX 6.1
+files) loads with `ModelLoadOptions::allowNoMeshes = true`; without it
+`loadModel` refuses a file with nothing to draw. `kke_model_info` always
+allows it, so it shows the bones and clips of any file.
+
+### Clip lists
+
+Many store packs keep one long take per file and let Unity cut it into
+clips by frame range (an animal's idle, walk, run and death in one
+timeline), or rename "Take 001" to "Walk". `<file>.kke-clips.json` beside
+the model does the same in the engine:
+
+```json
+{ "fps": 30,
+  "clips": [ { "name": "Wolf_Idle", "take": "Take 001", "first": 0,   "last": 170 },
+             { "name": "Wolf_Walk", "take": "Take 001", "first": 230, "last": 264 } ] }
+```
+
+With a list, the model gets exactly the clips it names, cut from the named
+take (a file with one take uses it whatever the list calls it). Frames
+count on the file's timeline at `fps` (per clip, or for the whole list;
+left out = the file's own frame rate, which is what Unity's frame numbers
+mean). Other fields (`loop`, `mirror`, `rootMotion`, `events`) are kept
+for games and tools; the loader doesn't use them. A list that doesn't
+parse is ignored. `ModelLoadOptions::clipList = false` loads the takes as
+they are. The model cache knows about the list: changing it makes the
+next load parse the FBX again.
 
 ## Model cache
 

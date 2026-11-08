@@ -176,6 +176,7 @@ add_executable(kke_tests
     test_logo_mesh.cpp
     test_texture_cache.cpp
     test_model_cache.cpp
+    test_clip_list.cpp
     test_pipeline_cache.cpp
     test_draw_groups.cpp
     test_gpu_culling.cpp
