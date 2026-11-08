@@ -47,6 +47,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Every standard name has its header included
         run: python3 -W error tools/ci/check_std_includes.py
+      - name: Lua error messages use formats Lua knows
+        run: python3 -W error tools/ci/check_lua_formats.py
+      - name: Every SDL_Event made is zeroed whole
+        run: python3 -W error tools/ci/check_sdl_events.py
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero

@@ -158,6 +158,12 @@ jobs:
       # platform-dependent random distributions outside engine infrastructure.
       - name: Clocks and randomness that would break replays
         run: python3 -W error tools/ci/check_determinism.py --strict
+      # luaL_error/lua_pushfstring know only %s %d %c %f %p: a %g or %.2f
+      # replaces the whole message with "invalid option" (kke/LuaAux.h).
+      - name: Lua error messages use formats Lua knows
+        run: python3 -W error tools/ci/check_lua_formats.py
+      - name: Every SDL_Event made is zeroed whole
+        run: python3 -W error tools/ci/check_sdl_events.py
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
