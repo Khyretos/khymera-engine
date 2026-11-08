@@ -69,6 +69,7 @@ set(ENGINE_SOURCES
     src/RigidFracture.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
+    src/Mantle.cpp
     src/Animator.cpp
     src/AnimCompress.cpp
     src/Mocap.cpp

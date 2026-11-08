@@ -63,6 +63,12 @@ public:
     // name contains `clipPart`, so a controller that moves the capsule up
     // doesn't lift the body twice. Returns how many clips it changed.
     int removeLift(const ModelData& model, int bone, const std::string& clipPart);
+    // Every axis of `bone`'s travel since frame 0 comes out of one clip (a
+    // mantle the body now carries, kke/Mantle.h). Parents as in removeLift.
+    bool removeTravel(const ModelData& model, int bone, int clip);
+    // Model-space position of `bone` through `clip` at `samples` evenly
+    // spaced times (the first at 0, the last at the end), parents posed.
+    std::vector<glm::vec3> boneTrack(const ModelData& model, int bone, int clip, int samples) const;
     bool hasRootMotion() const { return m_rootBone >= 0; }
     // Adds `model`'s clips from index `first` on (ModelModule::addAnimations:
     // a retargeted library, mirrored clips) to this set, so players already

@@ -274,7 +274,7 @@ Walking, running, jumping and vaulting speeds are Locomotion's settings
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| Character movement, vault, climb | `kke::Locomotion` ([kke/Locomotion.h](../../engine/include/kke/Locomotion.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Character movement, vault, climb | `kke::Locomotion` ([kke/Locomotion.h](../../engine/include/kke/Locomotion.h)), ALS-style mantles ([kke/Mantle.h](../../engine/include/kke/Mantle.h)) | [MOVEMENT.md](../../docs/MOVEMENT.md), [LOCOMOTION_ALS.md](../../docs/LOCOMOTION_ALS.md) |
 | Third / first person camera | `kke::CameraRig` ([kke/CameraRig.h](../../engine/include/kke/CameraRig.h)) | [cookbook/cameras.md](../../docs/cookbook/cameras.md) |
 | Jolt physics, character controller | `RigidBodyModule`, `kke::RigidWorld` | [cookbook/physics.md](../../docs/cookbook/physics.md) |
 | Rebindable input | `InputModule` | [INPUT.md](../../docs/INPUT.md) |

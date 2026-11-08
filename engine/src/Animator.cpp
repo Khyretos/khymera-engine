@@ -186,6 +186,43 @@ int AnimationSet::removeLift(const ModelData& model, int bone, const std::string
     return changed;
 }
 
+bool AnimationSet::removeTravel(const ModelData& model, int bone, int clip) {
+    if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return false;
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return false;
+    Clip& c = m_clips[clip];
+    if (c.frames.empty() && !c.packed) return false;
+    glm::mat4 parent(1.0f);
+    std::vector<int> chain;
+    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) parent = parent * model.bones[*it].localRest;
+    const glm::mat4 toLocal = glm::inverse(parent);
+    unpack(c);
+    const glm::vec3 start = glm::vec3(parent * glm::vec4(c.frames[0][bone].t, 1.0f));
+    for (Pose& f : c.frames) f[bone].t = glm::vec3(toLocal * glm::vec4(start, 1.0f));
+    return true;
+}
+
+std::vector<glm::vec3> AnimationSet::boneTrack(const ModelData& model, int bone, int clip, int samples) const {
+    std::vector<glm::vec3> out;
+    if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return out;
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || samples < 2) return out;
+    std::vector<int> chain; // bone up to the root
+    for (int b = bone; b >= 0; b = model.bones[b].parent) chain.push_back(b);
+    Pose pose;
+    out.reserve(static_cast<size_t>(samples));
+    for (int i = 0; i < samples; ++i) {
+        const float t = m_clips[clip].duration * static_cast<float>(i) / static_cast<float>(samples - 1);
+        sample(clip, t, false, pose);
+        glm::mat4 m(1.0f);
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+            const BoneTRS& k = pose[static_cast<size_t>(*it)];
+            m = m * glm::translate(glm::mat4(1.0f), k.t) * glm::mat4_cast(k.r) * glm::scale(glm::mat4(1.0f), k.s);
+        }
+        out.push_back(glm::vec3(m[3]));
+    }
+    return out;
+}
+
 glm::vec3 AnimationSet::rootAt(const Clip& c, float t) const {
     if (c.root.empty()) return glm::vec3(0.0f);
     const float f = t * c.sampleRate;

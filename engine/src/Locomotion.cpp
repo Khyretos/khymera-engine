@@ -72,6 +72,7 @@ void Locomotion::setFacing(const glm::vec3& dir) {
 }
 
 float Locomotion::traversalProgress() const {
+    if (m_state == State::Climb && m_mantle.active()) return m_mantle.progress();
     if (m_state == State::Leap)
         return std::clamp(m_stateTime / std::max(1e-3f, m_wallClimb ? m_settings.wallClimbTime : m_settings.leapTime), 0.0f, 1.0f);
     if (m_state != State::Vault && m_state != State::Climb) return 0.0f;
@@ -168,6 +169,7 @@ Locomotion::Obstacle Locomotion::probe(const glm::vec3& direction, const Sensor&
                 m_world.capsuleFits(feetThere + glm::vec3(0, 0.02f, 0), s.height, s.radius)) {
                 o.kind = Obstacle::Kind::Vault;
                 o.target = feetThere;
+                o.base = floor.body;
                 return o;
             }
         }
@@ -184,6 +186,7 @@ Locomotion::Obstacle Locomotion::probe(const glm::vec3& direction, const Sensor&
             if (m_world.capsuleFits(feetThere, s.height, s.radius)) {
                 o.kind = Obstacle::Kind::Climb;
                 o.target = feetThere;
+                o.base = ground.body;
                 return o;
             }
         }
@@ -257,6 +260,7 @@ void Locomotion::teleport(const glm::vec3& feet) {
     m_buffer = 0.0f;
     m_sinceGrounded = 0.0f;
     m_shimmy = 0.0f;
+    m_mantle.stop();
     enter(State::Ground);
 }
 
@@ -452,6 +456,8 @@ void Locomotion::updateAir(const Input& in, float dt, bool grounded) {
 
 void Locomotion::startTraversal(State st, const Obstacle& o) {
     const Settings& s = m_settings;
+    if (st == State::Climb && s.traversal == TraversalStyle::Als && startMantle(o, m_state == State::Air)) return;
+    m_mantle.stop();
     m_obstacle = o;
     m_start = m_world.characterPosition(m_id);
     m_startFacing = m_facing;
@@ -487,8 +493,12 @@ void Locomotion::startTraversal(State st, const Obstacle& o) {
     enter(st);
 }
 
-void Locomotion::updateTraversal(float) {
+void Locomotion::updateTraversal(float dt) {
     const Settings& s = m_settings;
+    if (m_state == State::Climb && m_mantle.active()) {
+        updateMantle(dt);
+        return;
+    }
     const float t = traversalProgress();
     const glm::vec3 in = -m_obstacle.normal;
     // Correction window: square up to the obstacle.
@@ -550,6 +560,81 @@ void Locomotion::updateTraversal(float) {
         m_sinceGrounded = 0.0f;
         enter(State::Ground);
     }
+}
+
+// ---------------------------------------------------------------------------
+// ALS mantle (TraversalStyle::Als): ALS-Community's MantleStart and
+// MantleUpdate (MIT; kke/Mantle.h) on our checked climb. The probe found
+// the top and checked the room; the mantle decides how the body gets there.
+// ---------------------------------------------------------------------------
+
+bool Locomotion::startMantle(const Obstacle& o, bool inAir) {
+    const Settings& s = m_settings;
+    // A ledge moving fast isn't mantled ALS's way: the fixed path climbs it.
+    if (o.base != RigidWorld::kNoBody && glm::length(m_world.velocity(o.base)) > s.mantleMaxBaseSpeed) return false;
+    const glm::vec3 in = -o.normal;
+    m_obstacle = o;
+    m_start = m_world.characterPosition(m_id);
+    m_startFacing = m_facing;
+    m_wallPoint = glm::vec3(o.face.x, m_start.y, o.face.z) + o.normal * (s.radius + 0.05f);
+    // ALS step 2: the target relative to what it stands on, so a moving
+    // ledge carries it.
+    m_mantleBase = o.base;
+    if (m_mantleBase != RigidWorld::kNoBody) {
+        const glm::mat4 toLocal = glm::inverse(m_world.transform(m_mantleBase));
+        m_mantleLocal = glm::vec3(toLocal * glm::vec4(o.target, 1.0f));
+        m_mantleLocalIn = glm::mat3(toLocal) * in;
+    } else {
+        m_mantleLocal = o.target;
+        m_mantleLocalIn = in;
+    }
+    const MantleSet& set = s.mantles ? *s.mantles : defaultMantles();
+    const MantleType type = chooseMantle(set, o.height, inAir);
+    m_mantle.start(s.mantles, type, o.height, m_start, yawOf(m_facing), o.target, yawOf(in));
+    m_duration = m_mantle.duration();
+    m_exitSpeed = 0.0f;
+    m_hangVault = false;
+    m_world.setCharacterKinematic(m_id, true);
+    m_world.setCharacterVelocity(m_id, glm::vec3(0.0f));
+    enter(State::Climb);
+    return true;
+}
+
+void Locomotion::mantleTarget(glm::vec3& feet, float& yaw) const {
+    glm::vec3 in = m_mantleLocalIn;
+    feet = m_mantleLocal;
+    if (m_mantleBase != RigidWorld::kNoBody) {
+        const glm::mat4 m = m_world.transform(m_mantleBase);
+        feet = glm::vec3(m * glm::vec4(m_mantleLocal, 1.0f));
+        in = glm::mat3(m) * m_mantleLocalIn;
+    }
+    in = flat(in);
+    yaw = glm::length(in) > 1e-4f ? yawOf(in) : yawOf(m_facing);
+}
+
+void Locomotion::updateMantle(float dt) {
+    glm::vec3 target;
+    float yaw = 0.0f;
+    mantleTarget(target, yaw);
+    const MantleMotion::Pose p = m_mantle.update(dt, target, yaw);
+    m_facing = dirOf(p.yaw);
+    m_world.moveCharacter(m_id, p.feet);
+    if (!m_mantle.finished()) return;
+    // ALS MantleEnd: walking again, on the top (riding it if it moves).
+    m_mantle.stop();
+    m_obstacle.target = target;
+    m_world.moveCharacter(m_id, target);
+    m_world.setCharacterKinematic(m_id, false);
+    const glm::vec3 carry = m_mantleBase != RigidWorld::kNoBody ? m_world.velocity(m_mantleBase) : glm::vec3(0.0f);
+    m_world.setCharacterVelocity(m_id, carry);
+    m_world.setCharacterInput(m_id, RigidWorld::CharacterInput{});
+    m_moveDir = dirOf(yaw);
+    m_facing = m_moveDir;
+    m_speed = 0.0f;
+    m_landed = true;
+    m_fallHeight = 0.0f;
+    m_sinceGrounded = 0.0f;
+    enter(State::Ground);
 }
 
 // ---------------------------------------------------------------------------

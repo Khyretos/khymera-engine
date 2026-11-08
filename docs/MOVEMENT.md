@@ -258,6 +258,11 @@ tennis, the duel, the goblin horde and the pet do this.
   the top.
 - At the end the momentum goes back to the controller, and the character
   is on the floor that the probe found (no "stand on thin air" snap).
+- **ALS mantling** (`Settings::traversal = TraversalStyle::Als`, the
+  starter game's choice): the climb follows the mantle clip's own curve
+  instead of the fixed path: low, high or a falling catch, and it follows
+  a ledge that moves. [LOCOMOTION_ALS.md](LOCOMOTION_ALS.md) has the
+  details; the fixed path stays as `TraversalStyle::Classic` (the default).
 
 ## Free climbing (`kke::ClimbWall`, `kke::Climber`; `games/climb_race`)
 

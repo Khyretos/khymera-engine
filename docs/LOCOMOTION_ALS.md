@@ -1,0 +1,128 @@
+# LOCOMOTION_ALS.md — ALS-style locomotion
+
+The engine's take on the **Advanced Locomotion System** (ALS V4, the
+community C++ version: [ALS-Community](https://github.com/PanicPetal/ALS-Community),
+MIT). Its source is the base; its Unreal parts are not. Played with the
+**Universal Animation Library 2** (Quaternius) on `kke::AnimPlayer`
+([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md)), it is the locomotion every
+game and demo can use.
+
+What ALS gives us, and where it lives:
+
+| ALS part | In kk-engine | Status |
+|---|---|---|
+| Mantle component: low, high and falling-catch mantles, a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `kke/Mantle.h`, `kke::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
+| Gait blending, stride and play rate, starts, stops, pivots, turn in place, foot locking, lean, roll on a hard landing | `kke::AnimPlayer` mixers + a locomotion animation layer | Phase 2 |
+| Overlay poses and body-part layering, aim and look offsets, rotation modes, ragdoll and get up | AnimPlayer layers with bone masks | Phase 3 |
+| Everything as one data file per project, Lua `loco.*` | `.loco.json` | Phase 4 (the editor's viewer comes after) |
+
+**Licence.** ALS-Community's `Source/` is MIT (copyright 2020 Doğa Can
+Yanıkoğlu and LongmireLocomotion); the notice is in
+[LICENSES/ALS-Community-MIT.txt](../LICENSES/ALS-Community-MIT.txt) and in
+[DEPENDENCIES.md](DEPENDENCIES.md). Its `Content/` folder (the mannequin
+animations, the mantle curves, the blueprints) comes from Epic's
+marketplace ALS V4 and is only for Unreal: none of it is used. The clips
+are Quaternius' (CC0); the curves are baked from them here.
+
+## Mantling (phase 1)
+
+A climb onto a top (a block, a ledge, a wall you can stand on) works the
+ALS way when a game picks it:
+
+```cpp
+kke::Locomotion::Settings& s = loco.settings();
+s.traversal = kke::Locomotion::TraversalStyle::Als; // Classic (the default) keeps the fixed path
+s.mantles = myMantles;                              // std::shared_ptr<const kke::MantleSet>; null = the built-in curves
+```
+
+Locomotion still decides *whether* (its probe finds the top, checks there
+is room to stand, and says vault, climb or nothing). ALS decides *how*:
+
+1. **The type.** In the air it is a **falling catch**; on the ground a top
+   higher than `MantleSet::highFrom` (1.25 m, ALS's 125 cm) is a **high
+   mantle**, anything lower a **low mantle**. Vaults over thin obstacles,
+   hangs, ledge leaps and wall runs are Locomotion's own and work the same
+   in both styles.
+2. **The asset.** Each type has a `MantleAsset`: the clip, a curve, where
+   the clip starts (`back` metres from the wall, `down` metres below the
+   top), and how the height maps to a play rate and a start position. A
+   top lower than the clip was made for skips the clip's first part, so
+   the body starts at its real height.
+3. **The motion** (`kke::MantleMotion`, ALS's `MantleUpdate`). Every frame
+   the body is placed from the curve: the *xy* and *z correction* channels
+   move it from where it really started onto where the clip starts, then
+   the *position* channel (and our *height* channel, so a climb can go up
+   before it goes in) moves it onto the target. A short blend-in from the
+   real start hides any difference (no pop).
+4. **Moving ledges.** The target is kept relative to the body it stands on
+   (`Obstacle::base`), so a platform that moves carries the mantle, and the
+   character rides it at the end. A ledge faster than
+   `Settings::mantleMaxBaseSpeed` (3 m/s) is climbed the classic way.
+5. **The clip** plays at `mantle().clipTime()`: the animation and the body
+   read the same clock, so the hands land on the edge.
+
+`Locomotion::mantling()`, `mantle().type()`, `mantle().asset().clip`,
+`mantle().clipTime()` and `traversalProgress()` tell the animation side
+what to play.
+
+### Curves from the clip (`kke::bakeMantle`)
+
+ALS ships a hand-drawn curve per mantle clip, made in Unreal. Here the
+curve comes from the clip itself: `bakeMantle` follows the pelvis through
+the clip, and its rise and travel become the curve (height and position
+progress), `down` and `back`. The pelvis travel then comes out of the clip
+(it plays in place) since the body now carries it. Any climb clip works
+this way, from any pack; a clip that doesn't climb (the pelvis rises less
+than 0.3 m) is refused and the hand-made curve stays.
+
+### The data (for the editor)
+
+A `MantleSet` reads and writes JSON (`fromJson`, `toJson`); unknown fields
+are errors, so a typo shows. Keys are `[time, position, xy, z, height]`:
+
+```json
+{
+  "highFrom": 1.25,
+  "low":  { "clip": "ClimbUp_1m", "back": 0.55, "down": 1.0,
+            "lowHeight": 0.5, "lowPlayRate": 1.0, "lowStartPosition": 0.42,
+            "highHeight": 1.0, "highPlayRate": 1.0, "highStartPosition": 0.0,
+            "blendIn": 0.2,
+            "keys": [[0, 0, 0, 1, 0], [0.2, 0, 1, 1, 0.12], [1.0, 1, 1, 1, 1]] },
+  "high": { "clip": "ClimbUp_2m" },
+  "fallingCatch": { "blendIn": 0.12 }
+}
+```
+
+The phase 4 profile (`.loco.json`) carries this per project or demo, and
+the editor's animation viewer edits it.
+
+## The clips
+
+| Move | Universal Animation Library 2 | Without it (UAL1 only) |
+|---|---|---|
+| Low mantle | `ClimbUp_1m` (0.67 s) | `Jump_Start` posed by progress, hands on the edge by IK |
+| High mantle, falling catch | `ClimbUp_2m` (1.30 s) | the same |
+| Vault | `SafetyVault` (0.73 s) | `Jump_Loop` posed by progress, hands by IK |
+| Wall run | `WallRun_L_Loop`, `WallRun_R_Loop` | `Sprint_Loop` |
+| Hang, shimmy | none in either pack yet | the take-off pose, hands by IK |
+
+UAL2 is not in the repository: put `UAL2.fbx` next to `UAL1_Standard.fbx`
+in `assets/animations/`, or keep the *Universal Animation Library 2* pack
+in your asset folder ([ASSETS.md](ASSETS.md)). The starter game picks it
+up either way and logs which mantles it baked.
+
+## In the starter game
+
+`games/template/PlayerBody.cpp` is the worked example: the body plays on
+an `AnimPlayer` (a speed mixer for idle, walk, jog and sprint; the jump,
+fall and land clips; the mantle clip at the mantle's time), the mantles
+are baked from UAL2 at load, and `PlayerModule` turns on
+`TraversalStyle::Als` with them.
+
+## Tests
+
+`tests/test_mantle.cpp` (curves, the height mapping, the motion starts on
+the body and ends on the target, a moving target, JSON, baking a synthetic
+climb clip) and the `LocomotionAls.*` tests in `tests/test_locomotion.cpp`
+(low and high mantles, a falling catch, a mantle onto a moving platform,
+the classic style unchanged).

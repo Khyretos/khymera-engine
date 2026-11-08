@@ -911,3 +911,130 @@ TEST(Locomotion, VaultsOverAThinWallFromAHang) {
     EXPECT_NEAR(c.feet().y, 0.0f, 0.05f);
     EXPECT_LT(c.feet().x, 15.7f - loco.settings().radius); // on the far side
 }
+
+// ---------------------------------------------------------------------------
+// ALS mantling (TraversalStyle::Als, kke/Mantle.h)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+Locomotion::Settings alsSettings() {
+    Locomotion::Settings s;
+    s.traversal = Locomotion::TraversalStyle::Als;
+    return s;
+}
+
+} // namespace
+
+TEST(LocomotionAls, LowMantleOntoAChestHighBlock) {
+    Course c;
+    c.box({ 0, 0.5f, -2.5f }, { 2.0f, 0.5f, 1.5f }); // 1 m block, face at z = -1
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player, alsSettings());
+    Locomotion::Input go = forward();
+    go.move *= 0.3f;
+    c.run(loco, go, 1.2f);
+    go.goUp = true;
+    c.run(loco, go, 0.05f);
+    ASSERT_EQ(loco.state(), Locomotion::State::Climb);
+    ASSERT_TRUE(loco.mantling());
+    EXPECT_EQ(loco.mantle().type(), kke::MantleType::Low);
+    EXPECT_EQ(loco.mantle().asset().clip, "ClimbUp_1m");
+    float lastClip = -1.0f, lowest = 1e9f;
+    const float startY = c.feet().y;
+    for (int i = 0; i < 120 && loco.state() == Locomotion::State::Climb; ++i) {
+        EXPECT_GE(loco.mantle().clipTime(), lastClip); // the clip only moves forward
+        lastClip = loco.mantle().clipTime();
+        lowest = std::min(lowest, c.feet().y);
+        c.run(loco, Locomotion::Input{}, kDt);
+    }
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_FALSE(loco.mantling());
+    EXPECT_NEAR(c.feet().y, 1.0f, 0.06f);
+    EXPECT_LT(c.feet().z, -1.2f);
+    EXPECT_GT(lowest, startY - 0.15f);
+    c.run(loco, Locomotion::Input{}, 0.5f); // and stays up there
+    EXPECT_NEAR(c.feet().y, 1.0f, 0.06f);
+}
+
+TEST(LocomotionAls, HighMantleOntoATallLedge) {
+    Course c;
+    c.box({ 0, 0.9f, -2.5f }, { 2.0f, 0.9f, 1.5f }); // 1.8 m: the high mantle
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player, alsSettings());
+    Locomotion::Input go = forward(true);
+    c.run(loco, go, 0.15f);
+    go.goUp = true;
+    c.run(loco, go, 0.05f);
+    ASSERT_TRUE(loco.mantling()) << loco.probe(glm::vec3(0, 0, -1), loco.settings().sprintSensor).why;
+    EXPECT_EQ(loco.mantle().type(), kke::MantleType::High);
+    c.run(loco, Locomotion::Input{}, 2.0f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 1.8f, 0.06f);
+}
+
+TEST(LocomotionAls, ClassicStyleIsUnchanged) {
+    Course c;
+    c.box({ 0, 0.5f, -2.5f }, { 2.0f, 0.5f, 1.5f });
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player); // default: Classic
+    Locomotion::Input go = forward();
+    go.move *= 0.3f;
+    c.run(loco, go, 1.2f);
+    go.goUp = true;
+    c.run(loco, go, 0.05f);
+    ASSERT_EQ(loco.state(), Locomotion::State::Climb);
+    EXPECT_FALSE(loco.mantling());
+}
+
+TEST(LocomotionAls, MantleOntoAMovingPlatformEndsOnIt) {
+    Course c;
+    RigidWorld::BodyDesc d;
+    d.motion = RigidWorld::Motion::Kinematic;
+    d.halfExtents = { 2.0f, 0.5f, 1.5f };
+    d.position = { 0, 0.5f, -2.5f };
+    const RigidWorld::BodyId plat = c.world.add(d);
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player, alsSettings());
+    Locomotion::Input go = forward();
+    go.move *= 0.3f;
+    c.run(loco, go, 1.2f);
+    go.goUp = true;
+    c.run(loco, go, 0.05f);
+    ASSERT_TRUE(loco.mantling());
+    // The platform slides sideways (+X) at 1 m/s while we climb.
+    glm::vec3 at = d.position;
+    for (int i = 0; i < 150 && loco.state() == Locomotion::State::Climb; ++i) {
+        at.x += kDt;
+        c.world.moveKinematic(plat, at, glm::quat(1, 0, 0, 0), kDt);
+        loco.update(Locomotion::Input{}, kDt);
+        c.world.step(kDt);
+    }
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 1.0f, 0.08f);
+    EXPECT_GT(c.feet().x, 0.4f); // carried along, not left where it started
+    EXPECT_LT(std::abs(c.feet().x - c.world.position(plat).x), 0.35f);
+}
+
+TEST(LocomotionAls, FallingCatchFromAJump) {
+    Course c;
+    c.box({ 0, 0.8f, -2.0f }, { 2.0f, 0.8f, 1.0f }); // 1.6 m top, face at z = -1
+    c.spawn({ 0, 0.01f, -0.3f });
+    Locomotion::Settings s = alsSettings();
+    s.hangMinHeight = 3.0f; // no hang: this top is caught and climbed
+    Locomotion loco(c.world, c.player, s);
+    Locomotion::Input go = forward();
+    go.goUp = true;
+    c.run(loco, go, 0.02f); // jump (nothing in reach from standing? then a mantle start)
+    bool caught = false;
+    for (int i = 0; i < 90 && !caught; ++i) {
+        Locomotion::Input in = forward();
+        loco.update(in, kDt);
+        c.world.step(kDt);
+        caught = loco.mantling();
+    }
+    ASSERT_TRUE(caught);
+    c.run(loco, Locomotion::Input{}, 2.0f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 1.6f, 0.08f);
+}

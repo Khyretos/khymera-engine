@@ -83,6 +83,12 @@ void PlayerModule::init(kke::Application& app) {
         m_body = std::make_unique<kke::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }
+    // Climbs onto ledges ALS-style (kke/Mantle.h): the body follows the
+    // mantle clip it plays. The mannequin baked its clips' curves; without
+    // it the hand-made ones are used.
+    kke::Locomotion::Settings& ls = m_loco->settings();
+    ls.traversal = kke::Locomotion::TraversalStyle::Als;
+    if (m_mannequin) ls.mantles = m_mannequin->mantles();
 
     app.window().setQuitOnEscape(false); // Esc releases the mouse instead
     registerLua();

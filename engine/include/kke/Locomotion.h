@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Mantle.h"
 #include "kke/RigidWorld.h"
 
 #include <glm/glm.hpp>
@@ -54,6 +55,11 @@ namespace kke {
 //  - Hang vault: hanging from a wall too thin to stand on, "go up" pulls
 //    up and vaults over it, down to the floor on the far side (a Vault;
 //    hangVaulting() tells the animation).
+//  - ALS mantling (Settings::traversal = TraversalStyle::Als,
+//    kke/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
+//    mantle clip's curve (low, high, or a falling catch from the air)
+//    instead of the fixed path, and follow a ledge that moves. Vaults,
+//    hangs, leaps and wall runs work the same in both styles.
 //  - Wall run: jumping fast alongside a wall, holding the run, runs along
 //    it for a moment (lighter gravity, a little rise at the start). "Go
 //    up" kicks off it (wall jump; the next wall can catch you again),
@@ -64,6 +70,10 @@ namespace kke {
 class Locomotion {
 public:
     enum class State : uint8_t { Ground, Air, Vault, Climb, Hang, Leap, WallRun };
+    // How a climb onto a top moves the body: the fixed path (Classic, the
+    // first one; kept for games that tuned it) or ALS's clip-matched
+    // mantle (Als). Every other move is the same in both.
+    enum class TraversalStyle : uint8_t { Classic, Als };
 
     // What the game asks for this frame (from InputMap actions).
     struct Input {
@@ -142,6 +152,10 @@ public:
         float wallRunLift = 2.0f;     // m/s up as it starts
         float wallJumpSpeed = 4.5f;   // m/s away from the wall (up: jumpSpeed * 0.85)
         float wallRunCooldown = 0.35f; // before the same wall catches you again
+        // ALS mantling (TraversalStyle::Als).
+        TraversalStyle traversal = TraversalStyle::Classic;
+        std::shared_ptr<const MantleSet> mantles; // null = MantleSet::defaults()
+        float mantleMaxBaseSpeed = 3.0f;          // m/s: a ledge moving faster isn't mantled (ALS: 0.1)
     };
 
     // What area awareness found in one direction.
@@ -153,6 +167,7 @@ public:
         float height = 0.0f;     // top above the feet
         float depth = 0.0f;      // front to back across the top (large = a platform)
         glm::vec3 target{0.0f};  // feet at the end of the move
+        RigidWorld::BodyId base = RigidWorld::kNoBody; // what the feet end up on (a moving ledge carries the mantle)
         const char* why = "";    // why it's None (debug panel, tests)
     };
 
@@ -198,6 +213,10 @@ public:
     // hangVaultSplit of the way, then over and down.
     bool hangVaulting() const { return m_state == State::Vault && m_hangVault; }
     static constexpr float hangVaultSplit = 0.45f;
+    // ALS mantling: a Climb in TraversalStyle::Als. mantle() has the type,
+    // the clip, where in it to pose (clipTime) and its play rate.
+    bool mantling() const { return m_state == State::Climb && m_mantle.active(); }
+    const MantleMotion& mantle() const { return m_mantle; }
 
     // Area awareness, one direction, with a given sensor (public for tests
     // and debug drawing).
@@ -245,6 +264,9 @@ private:
                   glm::vec3& outNormal) const;
     bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
     void startTraversal(State s, const Obstacle& o);
+    bool startMantle(const Obstacle& o, bool inAir);
+    void updateMantle(float dt);
+    void mantleTarget(glm::vec3& feet, float& yaw) const;
     void enter(State s);
     void jump(const Input& in);
     float targetSpeed(const Input& in) const;
@@ -291,6 +313,12 @@ private:
     glm::vec3 m_leapNormal{0.0f};
     bool m_wallClimb = false; // this leap runs up a wall from the ground
     bool m_hangVault = false; // this vault starts from a hang
+
+    // ALS mantle in progress: the target kept relative to the body it
+    // stands on (a moving ledge), or in world space without one.
+    MantleMotion m_mantle;
+    RigidWorld::BodyId m_mantleBase = RigidWorld::kNoBody;
+    glm::vec3 m_mantleLocal{0.0f}, m_mantleLocalIn{0.0f, 0.0f, -1.0f};
 
     // Wall run.
     glm::vec3 m_wallNormal{0.0f}, m_wallAlong{0.0f}, m_lastWall{0.0f};
