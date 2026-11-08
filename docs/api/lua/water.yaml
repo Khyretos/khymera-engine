@@ -4,7 +4,7 @@ tip: Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-
 doc: |
   Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river
   path. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
-  At most 16 lakes and rivers.
+  At most 16 bodies of water, and only one of them a sea.
 page: docs/TERRAIN.md
 functions:
 - name: depth
@@ -79,6 +79,27 @@ functions:
   example: |
     local path = terrain.river{source = Vec(-60, 30, 0), width = 8}
     water.river{path = path, width = 8, flow = 1.2}
+- name: sea
+  tip: The open sea at a level, out to the horizon round the camera; returns its id.
+  doc: |
+    One sea for the whole world, its surface at level and drawn round the camera to the horizon;
+    land above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: "The sea"
+    fields:
+    - {name: level, type: number, optional: true, default: "0", doc: "Height of the surface"}
+    - {name: wind, type: number, optional: true, default: "6", doc: "m/s, 0..30: bigger waves"}
+    - {name: direction, type: number, optional: true, default: "0", doc: "Wind direction, degrees"}
+    - {name: choppiness, type: number, optional: true, default: "0.5", doc: "0..1: sharper crests"}
+    - {name: foam, type: number, optional: true, default: "1", doc: "Foam along the shore, 0..4"}
+    - {name: shallows, type: number, optional: true, default: "1", doc: "The bed showing through near the shore, 0..2"}
+    - {name: bank, type: number, optional: true, default: "1", doc: "How high up the shore the ground looks wet, m (0..5)"}
+  returns: [{name: id, type: Handle, doc: "For water.set and water.remove"}]
+  errors: ["already 16 lakes, rivers and seas"]
+  example: water.sea{level = -2, wind = 7, direction = 40}
 - name: set
   tip: Changes a lake's level or waves (wind, direction, choppiness), or a river's flow.
   doc: Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.

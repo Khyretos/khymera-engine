@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 558,
-  "documented": 557,
+  "documented": 558,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -20139,7 +20139,7 @@
    "name": "water",
    "module": "ScriptModule",
    "tip": "Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).",
-   "doc": "Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river\npath. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).\nAt most 16 lakes and rivers.\n",
+   "doc": "Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river\npath. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).\nAt most 16 bodies of water, and only one of them a sea.\n",
    "page": "docs/TERRAIN.md",
    "functions": [
     {
@@ -20481,23 +20481,90 @@
      "id": "lua:water.sea",
      "name": "sea",
      "qualified": "water.sea",
-     "signature": "water.sea()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "water.sea(opts?) -> id",
+     "tip": "The open sea at a level, out to the horizon round the camera; returns its id.",
+     "doc": "One sea for the whole world, its surface at level and drawn round the camera to the horizon;\nland above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "The sea",
+       "fields": [
+        {
+         "name": "level",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Height of the surface"
+        },
+        {
+         "name": "wind",
+         "type": "number",
+         "optional": true,
+         "default": "6",
+         "doc": "m/s, 0..30: bigger waves"
+        },
+        {
+         "name": "direction",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Wind direction, degrees"
+        },
+        {
+         "name": "choppiness",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "0..1: sharper crests"
+        },
+        {
+         "name": "foam",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Foam along the shore, 0..4"
+        },
+        {
+         "name": "shallows",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "The bed showing through near the shore, 0..2"
+        },
+        {
+         "name": "bank",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How high up the shore the ground looks wet, m (0..5)"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "For water.set and water.remove"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWater.cpp:297"
      ],
      "stability": "stable",
+     "example": "water.sea{level = -2, wind = 7, direction = 40}",
+     "errors": [
+      "already 16 lakes, rivers and seas"
+     ],
      "examples": [
       {
        "path": "games/crowd_demo/scripts/island.lua",
        "line": 84
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:water.set",

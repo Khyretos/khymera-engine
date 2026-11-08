@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-38 examples call 94 of the engine's 551 Lua functions, from 25 of its 50 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+39 examples call 97 of the engine's 558 Lua functions, from 26 of its 51 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -27,6 +27,7 @@ Taught in [Input](cookbook/input.md).
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
 | [prompts.lua](cookbook/recipes/prompts.lua) | Show the player which button to press, as a picture of that button on the device they are using right now: a key on the keyboard, A on an Xbox pad, Cross on a PlayStation pad, a tap on a touch screen | intermediate | `hook.Add`, `input.define`, `input.glyph`, `input.pressed`, `input.promptText`, `input.style` ... |
+| [settings_menu.lua](cookbook/recipes/settings_menu.lua) | Your game's own rows in the shared Settings menu | intermediate | `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `light.point`, `light.set` ... |
 | [throw.lua](cookbook/recipes/throw.lua) | Your own controls | first steps | `camera.forward`, `camera.position`, `hook.Add`, `input.define`, `input.held`, `physics.sphere` |
 | [toggle.lua](cookbook/recipes/toggle.lua) | One key, two ways | first steps | `hook.Add`, `input.define`, `input.held`, `input.pressed`, `physics.remove`, `physics.sphere` |
 
@@ -147,10 +148,10 @@ so the gaps are plain to see.
 | `face` | none yet: see its functions in the Lua API reference |
 | `fsm` | [guard_states.lua](cookbook/recipes/guard_states.lua) |
 | `fx` | [effects.lua](cookbook/recipes/effects.lua) |
-| `hook` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [patrol.lua](cookbook/recipes/patrol.lua), [pet.lua](cookbook/recipes/pet.lua) ... |
-| `input` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [explosion.lua](cookbook/recipes/explosion.lua) ... |
-| `kke` | [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) |
-| `light` | [lamps.lua](cookbook/recipes/lamps.lua) |
+| `hook` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [patrol.lua](cookbook/recipes/patrol.lua) ... |
+| `input` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua) ... |
+| `kke` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua) ... |
+| `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [lamps.lua](cookbook/recipes/lamps.lua) |
 | `loc` | none yet: see its functions in the Lua API reference |
 | `models` | [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua) |
 | `mood` | none yet: see its functions in the Lua API reference |
@@ -158,7 +159,7 @@ so the gaps are plain to see.
 | `nav` | none yet: see its functions in the Lua API reference |
 | `net` | [scores.lua](cookbook/recipes/net_scores/scores.lua), [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) |
 | `order` | none yet: see its functions in the Lua API reference |
-| `physics` | [hello.lua](cookbook/recipes/hello.lua), [pyramid.lua](cookbook/recipes/pyramid.lua), [rain.lua](cookbook/recipes/rain.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [patrol.lua](cookbook/recipes/patrol.lua) ... |
+| `physics` | [hello.lua](cookbook/recipes/hello.lua), [pyramid.lua](cookbook/recipes/pyramid.lua), [rain.lua](cookbook/recipes/rain.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua) ... |
 | `play` | [bat.lua](cookbook/recipes/play/bat.lua), [ouch.lua](cookbook/recipes/play/ouch.lua) |
 | `portal` | none yet: see its functions in the Lua API reference |
 | `probes` | [natural_light.lua](cookbook/recipes/natural_light.lua) |
@@ -169,6 +170,7 @@ so the gaps are plain to see.
 | `saves` | none yet: see its functions in the Lua API reference |
 | `scene` | none yet: see its functions in the Lua API reference |
 | `server` | none yet: see its functions in the Lua API reference |
+| `settings` | [settings_menu.lua](cookbook/recipes/settings_menu.lua) |
 | `shading` | [shading_rate.lua](cookbook/recipes/shading_rate.lua) |
 | `sky` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `store` | [round.lua](cookbook/recipes/round.lua) |

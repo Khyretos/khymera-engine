@@ -235,7 +235,15 @@ TEST(InputDevices, AVirtualStickJoinsIsReadCapturedAndLeaves) {
     EXPECT_EQ(d.value({ SourceKind::JoyButton, 0, 4, 0 }, nullptr), 1.0f);
     EXPECT_LT(d.value({ SourceKind::JoyAxis, ref, 1, 0 }, nullptr), -0.99f);
     EXPECT_GT(d.value({ SourceKind::JoyHat, ref, 0 * 4 + 3, 0 }, nullptr), 0.5f);
-    EXPECT_EQ(d.lastActive(), d.find(ref));
+    // A real stick or pad plugged into the test machine can report the last movement itself
+    // (a resting axis drifts), so only a machine with no real ones checks which device it was.
+    bool realDevices = false;
+    for (const InputDevices::Device& other : d.devices())
+        if (other.connected && other.sdlId != 0 && !SDL_IsJoystickVirtual(other.sdlId)) realDevices = true;
+    if (realDevices)
+        EXPECT_NE(d.lastActive(), nullptr);
+    else
+        EXPECT_EQ(d.lastActive(), d.find(ref));
     // What the rebinding screen and prompts call them.
     EXPECT_EQ(d.describe({ SourceKind::JoyButton, 0, 4, 0 }), "Joystick Button 5");
     EXPECT_EQ(d.describe({ SourceKind::JoyAxis, 0, 1, -1 }), "Joystick Axis 2 -");

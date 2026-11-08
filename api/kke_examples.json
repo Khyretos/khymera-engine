@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 38,
-  "functions_shown": 94,
-  "functions": 551,
-  "tables_shown": 25,
-  "tables": 50
+  "examples": 39,
+  "functions_shown": 97,
+  "functions": 558,
+  "tables_shown": 26,
+  "tables": 51
  },
  "chapters": [
   {
@@ -165,6 +165,41 @@
    ],
    "hooks": [
     "InputStyle",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/settings_menu",
+   "file": "docs/cookbook/recipes/settings_menu.lua",
+   "title": "Your game's own rows in the shared Settings menu",
+   "summary": "Three settings (on/off, a slider, a choice) on the Game tab, saved with the player's other settings; the lamp follows them while you change them. O opens the menu on that tab.",
+   "chapter": "Input",
+   "page": "docs/cookbook/input.md",
+   "picture": "",
+   "lines": 48,
+   "functions": [
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "kke.log",
+    "light.point",
+    "light.set",
+    "physics.box",
+    "settings.add",
+    "settings.get",
+    "settings.open"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "kke",
+    "light",
+    "physics",
+    "settings"
+   ],
+   "hooks": [
+    "Settings",
     "Think"
    ],
    "level": "intermediate"
@@ -900,7 +935,7 @@
    "chapter": "Animation and IK",
    "page": "docs/cookbook/animation.md",
    "picture": "docs/cookbook/media/anim_player.jpg",
-   "lines": 79,
+   "lines": 81,
    "functions": [
     "anim.event",
     "anim.layer",
@@ -1257,6 +1292,7 @@
   "hook": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/guard_states",
@@ -1295,6 +1331,7 @@
   "input": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
@@ -1313,6 +1350,7 @@
    "example:cookbook/recipes/net_scores/scores"
   ],
   "kke": [
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/lamps",
@@ -1323,6 +1361,7 @@
    "example:cookbook/recipes/net_scores/sv_scores"
   ],
   "light": [
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/lamps"
   ],
   "loc": [],
@@ -1342,6 +1381,7 @@
    "example:cookbook/recipes/hello",
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/rain",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/guard_states",
@@ -1390,6 +1430,9 @@
   "saves": [],
   "scene": [],
   "server": [],
+  "settings": [
+   "example:cookbook/recipes/settings_menu"
+  ],
   "shading": [
    "example:cookbook/recipes/shading_rate"
   ],
@@ -1552,6 +1595,7 @@
   "hook.Add": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/guard_states",
@@ -1594,6 +1638,7 @@
   "input.define": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
@@ -1621,6 +1666,7 @@
   "input.pressed": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/toggle",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/cutscene",
@@ -1644,6 +1690,7 @@
    "example:cookbook/recipes/prompts"
   ],
   "kke.log": [
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/lamps",
@@ -1665,9 +1712,11 @@
    "example:cookbook/recipes/lamps"
   ],
   "light.point": [
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/lamps"
   ],
   "light.set": [
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/lamps"
   ],
   "models.clips": [
@@ -1706,6 +1755,7 @@
   "physics.box": [
    "example:cookbook/recipes/hello",
    "example:cookbook/recipes/pyramid",
+   "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/guard_states",
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/patrol",
@@ -1840,6 +1890,15 @@
   "rays.shadows": [
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays"
+  ],
+  "settings.add": [
+   "example:cookbook/recipes/settings_menu"
+  ],
+  "settings.get": [
+   "example:cookbook/recipes/settings_menu"
+  ],
+  "settings.open": [
+   "example:cookbook/recipes/settings_menu"
   ],
   "shading.rate": [
    "example:cookbook/recipes/shading_rate"

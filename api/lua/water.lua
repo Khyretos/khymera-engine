@@ -5,7 +5,7 @@
 
 --- Bodies of water (kke/ScriptWater.h): a square lake at a level, or a river along a terrain.river
 --- path. Both have waves (wind, direction, choppiness) and an edge (foam, shallows, wet bank).
---- At most 16 lakes and rivers.
+--- At most 16 bodies of water, and only one of them a sea.
 water = {}
 
 --- How far below the surface the point is now, waves included; nil where there is no water.
@@ -39,8 +39,11 @@ function water.remove(id) end
 ---@return Handle id For water.set and water.remove
 function water.river(opts) end
 
----
-function water.sea() end
+--- One sea for the whole world, its surface at level and drawn round the camera to the horizon;
+--- land above it hides it. A second call replaces the first. It counts towards the 16 bodies of water.
+---@param opts? {level?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number} The sea
+---@return Handle id For water.set and water.remove
+function water.sea(opts) end
 
 --- Changes the waves, for a lake its level (a river's path holds its heights) and for a river how fast it runs.
 ---@param id Handle From water.lake or water.river
