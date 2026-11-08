@@ -33,7 +33,10 @@ bool segTri(const glm::vec3& p, const glm::vec3& q, const glm::vec3& a, const gl
 }
 
 // Edges of the mesh through its own triangles (not sharing a vertex).
-int selfCrossings(const kke::ClothMesh& m, const std::vector<glm::vec3>& p) {
+// `creases`, if given, counts those of them through a triangle right next
+// to the edge (a corner joined to it): a sharp fold at the mesh's
+// resolution, which untangle() leaves alone, not a tangle.
+int selfCrossings(const kke::ClothMesh& m, const std::vector<glm::vec3>& p, int* creases = nullptr) {
     std::set<std::pair<uint32_t, uint32_t>> edges;
     const auto& ix = m.indices;
     for (size_t t = 0; t + 2 < ix.size(); t += 3)
@@ -51,11 +54,12 @@ int selfCrossings(const kke::ClothMesh& m, const std::vector<glm::vec3>& p) {
             if (glm::any(glm::lessThan(hi, tlo)) || glm::any(glm::lessThan(thi, lo))) continue;
             if (segTri(p[a], p[b], p[i], p[j], p[k])) {
                 ++n;
+                // Near in the mesh: a triangle corner joined by an edge to a or b.
+                bool near = false;
+                for (uint32_t x : { i, j, k })
+                    for (uint32_t y : { a, b }) near = near || edges.count({ std::min(x, y), std::max(x, y) });
+                if (creases && near) ++*creases;
                 if (std::getenv("KKE_SETTLE_WHERE")) {
-                    // Near in the mesh: a triangle corner joined by an edge to a or b.
-                    bool near = false;
-                    for (uint32_t x : { i, j, k })
-                        for (uint32_t y : { a, b }) near = near || edges.count({ std::min(x, y), std::max(x, y) });
                     std::printf("    through at %.2f %.2f %.2f %s\n", double(p[a].x), double(p[a].y), double(p[a].z), near ? "near" : "far");
                 }
             }
@@ -250,8 +254,12 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
         for (size_t k = 0; k < 12 && k < f.size(); ++k)
             std::printf("    fast %.0f mm/s at %.3f %.3f %.3f\n", double(1000.0f * f[k].first), double(r[f[k].second].x), double(r[f[k].second].y), double(r[f[k].second].z));
     }
-    std::printf("shirt, arms down, last 2 s: untangled %.2f a step, contacts %.0f, crossings undone %.2f a step, mean speed %.1f mm/s, %d edges through itself, asleep %s\n", untangled / n, contacts / n,
-                undone / n, 1000.0 * speed / (n - 1), selfCrossings(d.mesh, p), w.clothStats(id).sleeping ? "yes" : "no");
+    int creases = 0;
+    const int through = selfCrossings(d.mesh, p, &creases);
+    // Tangles (not creases) are what shows: none expected.
+    EXPECT_LE(through - creases, 2) << "the shirt is tangled";
+    std::printf("shirt, arms down, last 2 s: untangled %.2f a step, contacts %.0f, crossings undone %.2f a step, mean speed %.1f mm/s, %d edges through itself (%d of them creases), asleep %s\n", untangled / n, contacts / n,
+                undone / n, 1000.0 * speed / (n - 1), through, creases, w.clothStats(id).sleeping ? "yes" : "no");
 }
 
 // The bed's pillow: a cotton-filled bag (clothPillow + ClothDesc::fill) on
