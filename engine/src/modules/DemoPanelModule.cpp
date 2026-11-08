@@ -44,8 +44,9 @@ const char* kPanelRml = R"(
         #title { font-size: 14dp; font-weight: bold; letter-spacing: 1dp; color: #ffffff; padding: 2dp 4dp; cursor: pointer; }
         #hint { font-size: 12dp; color: #aab3cc; padding: 2dp 4dp 4dp 4dp; }
         #hint img { font-size: 12dp; }
-        .row { font-size: 13dp; padding: 3dp 6dp; margin-top: 1dp; border-radius: 5dp; color: #cfd6e6; }
-        .row.focused { background-color: #2a3a66; color: #ffffff; }
+        .row { font-size: 13dp; padding: 3dp 6dp 3dp 4dp; margin-top: 1dp; border-radius: 5dp; color: #cfd6e6; border-left: 3dp #00000000; }
+        /* The row the arrow keys or d-pad act on: lit, with a bar down its left side. */
+        .row.focused { background-color: #2a3a66; color: #ffffff; border-left-color: #9fb8ff; }
         .row.hidden { display: none; }
         .row .label { display: inline-block; width: 48%; }
         .row .value { display: inline-block; width: 52%; text-align: right; color: #ffffff; }
@@ -58,7 +59,26 @@ const char* kPanelRml = R"(
         .slider.focused:hover, .choice.focused:hover, .toggle.focused:hover, .button.focused:hover { background-color: #2a3a66; }
         .bar { height: 6dp; margin: 3dp 0 2dp 0; border-radius: 3dp; background-color: #0b0f1c; border: 1dp #3a4670; }
         .fill { height: 100%; border-radius: 3dp; background-color: #7a9bff; }
-        .arrow { color: #56a8ff; }
+        /* A choice: its name, then two real buttons around the picked option and
+           where that option is in the list ("2/4"). Next to the name when both
+           fit, else on a line of their own under it (flex-wrap); a long option
+           wraps inside its box, so the panel never needs to be wider. */
+        .row.choice { display: flex; flex-wrap: wrap; align-items: center; }
+        .row.choice .label { display: block; flex: 1 1 auto; width: auto; margin-right: 8dp; }
+        .stepper { display: flex; flex: 0 1 auto; align-items: center; margin-left: auto; max-width: 100%; }
+        .step { display: block; flex: 0 0 auto; width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer;
+                background-color: #28314f; border: 1dp #4a5888; }
+        .step:hover { background-color: #3a4a86; border-color: #9fb8ff; }
+        .step:active { background-color: #4f7cff; }
+        .row.focused .step { background-color: #3d55a8; border-color: #cfd9ff; }
+        .row.focused .step:hover { background-color: #4f7cff; }
+        /* The arrow in a button: a triangle drawn with borders (no font has to have it). */
+        .tri { display: block; width: 0; height: 0; margin: 3dp 0 0 5dp; border-top: 6dp #00000000; border-bottom: 6dp #00000000; }
+        .tri.prev { border-right: 8dp #dfe6ff; }
+        .tri.next { border-left: 8dp #dfe6ff; }
+        .pick { display: block; flex: 0 1 auto; padding: 0 6dp; text-align: center; color: #ffffff; }
+        .count { display: block; flex: 0 0 auto; margin-right: 6dp; font-size: 11dp; color: #8b93aa; }
+        .row.focused .count { color: #cfd9ff; }
         .box { display: inline-block; width: 11dp; height: 11dp; margin-right: 6dp; vertical-align: -1dp; border-radius: 3dp;
                border: 2dp #4a5888; background-color: #0b0f1c; }
         .box.on { background-color: #4f7cff; border-color: #cfd9ff; }
@@ -88,6 +108,18 @@ const char* kPanelRml = R"(
 )";
 
 } // namespace
+
+std::string DemoPanelModule::stepperRml(const std::string& id) {
+    // data-dir: which way a click on that button turns the choice (onClick).
+    return "<div class=\"stepper\"><div class=\"step\" data-dir=\"-1\"><div class=\"tri prev\"></div></div><div class=\"pick\" id=\"v" + id +
+           "\"></div><div class=\"count\" id=\"c" + id + "\"></div><div class=\"step\" data-dir=\"1\"><div class=\"tri next\"></div></div></div>";
+}
+
+std::string DemoPanelModule::positionText(int value, int count) {
+    if (count <= 0) return {};
+    if (value < 0 || value >= count) return "-/" + std::to_string(count);
+    return std::to_string(value + 1) + "/" + std::to_string(count);
+}
 
 // ---------------------------------------------------------------- Section
 
@@ -411,7 +443,7 @@ void DemoPanelModule::build() {
     m_dirty = false;
     if (!m_rowsEl) return;
     for (Row& r : m_rows) {
-        r.el = r.value = r.fill = nullptr;
+        r.el = r.value = r.fill = r.countEl = nullptr;
         r.shown.clear();
         r.shownFill = -1.0f;
     }
@@ -452,7 +484,7 @@ void DemoPanelModule::build() {
                 break;
             case Row::Kind::Choice:
                 open(i, "choice");
-                kke::append(rml, "<span class=\"label\" id=\"l", id, "\">", escapeRmlText(r.label), "</span><span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v", id, "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>");
+                rml += "<div class=\"label\" id=\"l" + id + "\">" + escapeRmlText(r.label) + "</div>" + stepperRml(id) + "</div>";
                 break;
             case Row::Kind::Toggle:
                 open(i, "toggle");
@@ -478,6 +510,8 @@ void DemoPanelModule::build() {
         m_rows[i].value = m_doc->GetElementById("v" + id);
         m_rows[i].fill = m_doc->GetElementById("f" + id);
         m_rows[i].labelEl = m_doc->GetElementById("l" + id);
+        m_rows[i].countEl = m_doc->GetElementById("c" + id);
+        m_rows[i].shownCount.clear();
         m_rows[i].shownLabel = m_rows[i].label;
     }
     if (m_titleEl) m_titleEl->SetInnerRML(escapeRmlText(m_title));
@@ -859,7 +893,14 @@ void DemoPanelModule::refresh() {
         case Row::Kind::Choice: {
             if (r.optionsFn) r.options = r.optionsFn();
             const int v = *r.i();
-            shown = v >= 0 && v < static_cast<int>(r.options.size()) ? escapeRmlText(r.options[static_cast<size_t>(v)]) : "-";
+            const int count = static_cast<int>(r.options.size());
+            shown = v >= 0 && v < count ? escapeRmlText(r.options[static_cast<size_t>(v)]) : "-";
+            // Where the picked option is in the list: "2/4".
+            std::string at = positionText(v, count);
+            if (r.countEl && at != r.shownCount) {
+                r.countEl->SetInnerRML(escapeRmlText(at));
+                r.shownCount = std::move(at);
+            }
             break;
         }
         case Row::Kind::Toggle:

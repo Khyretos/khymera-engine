@@ -76,6 +76,21 @@ const char* kShellRml = R"(
         #menu.wrap .item .value { white-space: normal; text-align: right; }
         .item .value img { font-size: 14dp; }
         .item .arrow { color: #ffcf5c; }
+        /* A choice (DemoPanelModule::stepperRml): two real buttons around the picked option and
+           where it is in the list ("2/4"); the focused row's buttons light up for Left/Right. */
+        .item .stepper, .item .step, .item .pick, .item .count { display: inline-block; vertical-align: middle; }
+        .item .step { width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer; background-color: #1b2440; border: 1dp #4a5888; }
+        .item .step:hover { background-color: #3a4a86; border-color: #ffcf5c; }
+        .item .step:active { background-color: #ffcf5c; }
+        .item.focused .step, .item:hover .step { background-color: #3a4a86; border-color: #ffcf5c; }
+        .item .tri { display: block; width: 0; height: 0; margin: 3dp 0 0 5dp; border-top: 6dp #00000000; border-bottom: 6dp #00000000; }
+        .item .tri.prev { border-right: 8dp #ffcf5c; }
+        .item .tri.next { border-left: 8dp #ffcf5c; }
+        .item .step:active .tri.prev { border-right-color: #1b2440; }
+        .item .step:active .tri.next { border-left-color: #1b2440; }
+        .item .pick { padding: 0 8dp; }
+        .item .count { margin-right: 8dp; font-size: 12dp; color: #8b93aa; }
+        .item.focused .count, .item:hover .count { color: #fff1c7; }
         .item.locked, .item.locked:hover { padding-left: 20dp; color: #6b7390; cursor: arrow; border-left-color: #00000000;
                                           decorator: linear-gradient(90deg, #1b244088, #1b244000); }
         .item.locked .value { color: #6b7390; font-size: 13dp; }
@@ -1571,7 +1586,8 @@ void GameShellModule::buildPage() {
             kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"box\" id=\"v", id, "\"></span></span></div>");
             break;
         case Row::Kind::Choice:
-            kke::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\"><span class=\"arrow\" data-dir=\"-1\">&lt; </span><span id=\"v", id, "\"></span><span class=\"arrow\" data-dir=\"1\"> &gt;</span></span></div>");
+            rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\">" + DemoPanelModule::stepperRml(id) +
+                   "</span></div>";
             break;
         case Row::Kind::SliderF:
         case Row::Kind::SliderI:
@@ -1602,6 +1618,8 @@ void GameShellModule::buildPage() {
         m_rows[i].value = m_doc->GetElementById("v" + id);
         m_rows[i].value2 = m_doc->GetElementById("k" + id);
         m_rows[i].value3 = m_doc->GetElementById("t" + id);
+        m_rows[i].countEl = m_doc->GetElementById("c" + id);
+        m_rows[i].shownCount.clear();
         m_rows[i].shown2.clear();
         m_rows[i].shown3.clear();
         m_rows[i].fill = m_doc->GetElementById("f" + id);
@@ -1692,7 +1710,14 @@ void GameShellModule::refresh() {
             break;
         case Row::Kind::Choice: {
             const int v = r.i && r.i() ? *r.i() : -1;
-            shown = v >= 0 && v < static_cast<int>(r.options.size()) ? escapeRmlText(r.options[static_cast<size_t>(v)]) : "-";
+            const int count = static_cast<int>(r.options.size());
+            shown = v >= 0 && v < count ? escapeRmlText(r.options[static_cast<size_t>(v)]) : "-";
+            std::string at = DemoPanelModule::positionText(v, count);
+            if (r.countEl && at != r.shownCount) {
+                r.countEl->SetInnerRML(escapeRmlText(at));
+                r.shownCount = std::move(at);
+                m_fitDirty = true;
+            }
             break;
         }
         case Row::Kind::SliderF: {

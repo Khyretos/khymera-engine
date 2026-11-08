@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 using kke::DemoPanelModule;
 
 TEST(DemoPanel, SliderStepsSnapToTheGridAndClamp) {
@@ -19,6 +21,24 @@ TEST(DemoPanel, ChoicesWrapBothWays) {
     EXPECT_EQ(DemoPanelModule::cycle(2, 3, 1), 0);
     EXPECT_EQ(DemoPanelModule::cycle(1, 3, 1), 2);
     EXPECT_EQ(DemoPanelModule::cycle(5, 0, 1), 0);
+}
+
+TEST(DemoPanel, ChoicesSayWhereTheirOptionIsInTheList) {
+    EXPECT_EQ(DemoPanelModule::positionText(0, 3), "1/3");
+    EXPECT_EQ(DemoPanelModule::positionText(2, 3), "3/3");
+    EXPECT_EQ(DemoPanelModule::positionText(11, 12), "12/12");
+    EXPECT_EQ(DemoPanelModule::positionText(-1, 4), "-/4"); // nothing picked
+    EXPECT_EQ(DemoPanelModule::positionText(4, 4), "-/4");
+    EXPECT_EQ(DemoPanelModule::positionText(0, 0), "");     // no options yet
+}
+
+TEST(DemoPanel, ChoiceRowsHaveTwoButtonsAndACount) {
+    const std::string rml = DemoPanelModule::stepperRml("7");
+    EXPECT_NE(rml.find("data-dir=\"-1\""), std::string::npos);
+    EXPECT_NE(rml.find("data-dir=\"1\""), std::string::npos);
+    EXPECT_NE(rml.find("id=\"v7\""), std::string::npos);
+    EXPECT_NE(rml.find("id=\"c7\""), std::string::npos);
+    EXPECT_EQ(rml.find("&lt;"), std::string::npos); // no "<" ">" glyphs any more: buttons
 }
 
 TEST(DemoPanel, FormatsOneNumberInTheGamesText) {

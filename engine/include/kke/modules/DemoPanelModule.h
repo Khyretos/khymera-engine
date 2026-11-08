@@ -90,7 +90,9 @@ public:
                         std::function<void()> onChange = {}, float step = 0.0f);
         Section& slider(std::string label, int* value, int min, int max, std::function<void()> onChange = {});
         Section& slider(std::string label, Ref<int> value, int min, int max, std::function<void()> onChange = {});
-        // Left/right (or a click) cycles; wraps around.
+        // Left/right (d-pad, arrow keys), a click on the row or on one of its
+        // two buttons cycles; wraps around. The row shows where the picked
+        // option is in the list ("2/4").
         Section& choice(std::string label, int* value, std::vector<std::string> options, std::function<void()> onChange = {});
         Section& choice(std::string label, Ref<int> value, std::vector<std::string> options, std::function<void()> onChange = {});
         // Options that change while the game runs (the bones of whichever
@@ -163,6 +165,12 @@ public:
     static float stepValue(float value, float min, float max, float step, int direction);
     static int cycle(int value, int count, int direction);
     static std::string formatValue(const std::string& format, float value);
+    // Where a choice's option is in its list, as the row shows it: "2/4"
+    // (value 1 of 4); "-/4" for none; empty without options.
+    static std::string positionText(int value, int count);
+    // A choice's buttons: back, the picked option (id v<id>), its place in
+    // the list (c<id>) and forward. GameShellModule's rows use it too.
+    static std::string stepperRml(const std::string& id);
 
 private:
     struct Row {
@@ -184,7 +192,8 @@ private:
         Rml::Element* value = nullptr;
         Rml::Element* fill = nullptr;
         Rml::Element* labelEl = nullptr;
-        std::string shown, shownLabel;
+        Rml::Element* countEl = nullptr; // a choice's "2/4"
+        std::string shown, shownLabel, shownCount;
         float shownFill = -1.0f;
         bool hidden = false;
         bool focusable() const { return kind >= Kind::SliderF; }

@@ -283,7 +283,8 @@ private:
         Rml::Element* value = nullptr;
         Rml::Element* value2 = nullptr; // full screen, a Binding row: the second key
         Rml::Element* value3 = nullptr; // and the press type
-        std::string shown2, shown3;
+        Rml::Element* countEl = nullptr; // a Choice row: where its option is in the list, "2/4"
+        std::string shown2, shown3, shownCount;
         std::string category;           // Binding rows: the action's, for the search
         Rml::Element* fill = nullptr;
         std::string shown;

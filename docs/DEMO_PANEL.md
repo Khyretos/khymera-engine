@@ -54,6 +54,16 @@ a row and then calls the row's `onChange`.
 | Active | a highlighted row | up/down picks a row, left/right changes it (hold to sweep), A presses, B or Esc goes back |
 | Collapsed | only the title | the title or `panel.toggle` opens it |
 
+A choice row has two buttons, back and forward, around the option it is on,
+and says where that option is in the list ("2/4"), so it is clear there are
+more and how many (Kees, 2026-11-08: the old `<` `>` signs did not look like
+something to click). Click a button, or focus the row and press left/right
+(d-pad, left stick or the arrow keys): the focused row is lit, with a bar
+down its left side, and its buttons light up too. The buttons sit next to the
+row's name when both fit, else on a line of their own under it; a long option
+wraps inside its own box. The game shell's Settings and pause menus draw their
+choices the same way (`DemoPanelModule::stepperRml`).
+
 `panel.toggle` is the View/Back button on a pad and F3 on the keyboard
 (rebindable like any action). While the panel is Active, player 1's
 `game` input context is off, so the stick that picks rows doesn't also
