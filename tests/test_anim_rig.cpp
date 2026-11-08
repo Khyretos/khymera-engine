@@ -320,6 +320,50 @@ TEST(AnimRig, SyntyDogWalkPlaysInPlaceIfInstalled) {
     EXPECT_LT(maxTravel(inPlace), 0.03f);
 }
 
+// Kevin Iglesias' Blender rigs (B- prefix, .L/.R sides) and the CMU mocap
+// library's DAZ/Poser names, from the Unity store packs.
+TEST(AnimRig, CanonicalNamesForBlenderAndDazRigs) {
+    // Polytope Studio's characters: Mixamo's names behind "PT_".
+    EXPECT_EQ(kke::canonicalBoneName("PT_Hips"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("PT_LeftUpLeg"), "thigh_l");
+    EXPECT_EQ(kke::canonicalBoneName("PT_RightForeArm"), "lowerarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-hips"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("B-spine"), "spine_01");
+    EXPECT_EQ(kke::canonicalBoneName("B-chest"), "spine_02");
+    EXPECT_EQ(kke::canonicalBoneName("B-neck"), "neck_01");
+    EXPECT_EQ(kke::canonicalBoneName("B-head"), "head");
+    EXPECT_EQ(kke::canonicalBoneName("B-shoulder.L"), "clavicle_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-upperArm.R"), "upperarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-forearm.L"), "lowerarm_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-hand.R"), "hand_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-thigh.L"), "thigh_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-shin.R"), "calf_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-foot.L"), "foot_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-toe.R"), "ball_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-indexFinger02.L"), "index_02_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-pinky03.R"), "pinky_03_r");
+    EXPECT_EQ(kke::canonicalBoneName("B-thumb01.L"), "thumb_01_l");
+    EXPECT_EQ(kke::canonicalBoneName("B-handProp.L"), "handprop.l"); // not a body bone: kept
+    EXPECT_EQ(kke::canonicalBoneName("hip"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("abdomen"), "spine_01");
+    EXPECT_EQ(kke::canonicalBoneName("chest"), "chest"); // other rigs use the word for other bones: alias it
+    EXPECT_EQ(kke::canonicalBoneName("lCollar"), "clavicle_l");
+    EXPECT_EQ(kke::canonicalBoneName("rShldr"), "upperarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("lForeArm"), "lowerarm_l");
+    EXPECT_EQ(kke::canonicalBoneName("rHand"), "hand_r");
+    EXPECT_EQ(kke::canonicalBoneName("lThigh"), "thigh_l");
+    EXPECT_EQ(kke::canonicalBoneName("rShin"), "calf_r");
+    EXPECT_EQ(kke::canonicalBoneName("lFoot"), "foot_l");
+    EXPECT_EQ(kke::canonicalBoneName("rMid2"), "middle_02_r");
+    EXPECT_EQ(kke::canonicalBoneName("lThumb1"), "thumb_01_l");
+    EXPECT_EQ(kke::canonicalBoneName("rButtock"), "rbuttock"); // CMU's hip offset bone: no human bone
+    // The names other rigs use keep their meaning.
+    EXPECT_EQ(kke::canonicalBoneName("Hips"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("Spine"), "spine");
+    EXPECT_EQ(kke::canonicalBoneName("hand_l"), "hand_l");
+    EXPECT_EQ(kke::canonicalBoneName("upperarm01.L"), "upperarm_l"); // MakeHuman
+}
+
 TEST(AnimRig, CanonicalNamesPairUalWithSynty) {
     EXPECT_EQ(kke::canonicalBoneName("UpperArm_L"), kke::canonicalBoneName("upperarm_l"));
     EXPECT_EQ(kke::canonicalBoneName("indexFinger_02_r"), kke::canonicalBoneName("index_02_r"));

@@ -23,7 +23,8 @@ std::string findTextureFile(const std::string& fileName, const std::vector<std::
 
 // The options' texture rules for a material whose own albedo map is
 // `ownTexture` ("" = it names none) and resolved to mat.albedoTexture
-// ("" = not found): assetTexture, textureForMaterial, fallbackTexture.
+// ("" = not found): textureOverride, assetTexture, textureForMaterial,
+// fallbackTexture.
 void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadOptions& options);
 
 // Bounds (rest pose for skinned meshes) and options.clipsInPlace.

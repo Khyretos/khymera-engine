@@ -287,6 +287,36 @@ TEST(GltfAsset, FindsAnExternalBinAndImageWithEscapedNames) {
     EXPECT_EQ(m.triangleCount(), 2u);
 }
 
+// A pack's own material files name the real texture (a Unity .mat): the
+// textureOverride answer wins over the file's, found or missing; "" keeps it.
+TEST(GltfAsset, TextureOverrideReplacesTheFilesTexture) {
+    const fs::path dir = tempDir("kke_gltf_override");
+    Builder b;
+    const std::vector<uint8_t> albedo = png(1, 1, { 9, 9, 9, 255 });
+    std::ofstream(dir / "own.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
+    std::ofstream(dir / "unity.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
+    b.doc["images"] = json::array({ { { "uri", "own.png" } }, { { "uri", "C:/Artist/Missing.png" } } });
+    b.doc["textures"] = json::array({ { { "source", 0 } }, { { "source", 1 } } });
+    b.doc["materials"] = json::array({ { { "name", "Keep" }, { "pbrMetallicRoughness", { { "baseColorTexture", { { "index", 0 } } } } } },
+                                       { { "name", "Wolf_Mat" }, { "pbrMetallicRoughness", { { "baseColorFactor", { 0.2, 0.3, 0.4, 1.0 } }, { "baseColorTexture", { { "index", 1 } } } } } } });
+    addQuadMesh(b, true, 0);
+    addQuadMesh(b, true, 1);
+    b.doc["nodes"] = json::array({ { { "mesh", 0 } }, { { "mesh", 1 } } });
+    kke::ModelLoadOptions options;
+    std::vector<std::string> asked;
+    options.textureOverride = [&](const std::string& material) {
+        asked.push_back(material);
+        return material == "Wolf_Mat" ? (dir / "unity.png").string() : std::string();
+    };
+    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "two.gltf").string(), options);
+    ASSERT_EQ(m.materials.size(), 2u);
+    EXPECT_EQ(fs::path(m.materials[0].albedoTexture).filename(), "own.png");
+    EXPECT_EQ(m.materials[1].albedoTexture, (dir / "unity.png").string());
+    EXPECT_EQ(m.materials[1].baseColor, glm::vec3(1.0f)); // the texture shows as painted, not tinted by the file's colour
+    EXPECT_NE(std::find(asked.begin(), asked.end(), "Keep"), asked.end());
+    EXPECT_NE(std::find(asked.begin(), asked.end(), "Wolf_Mat"), asked.end());
+}
+
 TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
     const fs::path dir = tempDir("kke_gltf_skin");
     Builder b;

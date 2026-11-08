@@ -38,6 +38,7 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | Open landscapes: hills, mountains, deserts, forests, rivers | [Biomes](../../games/biomes/README.md) | [terrain](../TERRAIN.md), [moods and weather](../MOODS.md) |
 | Creatures that walk without animation clips | [Procedural animation](../../games/procedural_demo/README.md) | [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | Characters that run in any direction, play clips made for another skeleton, or reach with long chains | [Animation](../../games/anim_demo/README.md) | [movement](../MOVEMENT.md), [procedural animation](../PROCEDURAL_ANIMATION.md) |
+| Asset-store packs (Unity) in your game: their models, clips on your characters, animals, effects | [Unity import](../../games/unity_import_demo/README.md) | [assets](../ASSETS.md), [movement: retargeting](../MOVEMENT.md), [particle effects](../PARTICLE_EFFECTS.md) |
 | A third-person adventure, or anything using every system at once | [kke_demo showcase](../../games/showcase/README.md) | [the showcase guide](../SHOWCASE.md) |
 | A building or level-editing game, or a game made while playing | [Sandbox](../../games/sandbox/README.md) | [play to make](../PLAY_TO_MAKE.md) |
 | Menus, a HUD, settings, an inventory | [RmlUi demo](../../games/rmlui_demo/README.md) | [input](../INPUT.md) |

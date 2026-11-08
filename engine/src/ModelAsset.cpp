@@ -21,6 +21,7 @@
 #include <unordered_set>
 #include <memory>
 #include <system_error>
+#include <utility>
 
 namespace kke {
 
@@ -140,6 +141,13 @@ std::string findTextureFile(const std::string& fileName, const std::vector<fs::p
 }
 
 void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadOptions& options) {
+    if (options.textureOverride) {
+        if (std::string texture = options.textureOverride(mat.name); !texture.empty()) {
+            mat.albedoTexture = std::move(texture);
+            mat.baseColor = glm::vec3(1.0f);
+            return;
+        }
+    }
     if (mat.albedoTexture.empty() && !options.assetTexture.empty()) {
         // Synty's road points at an artist's missing .psd; its own
         // road texture is the right one, not the pack atlas.

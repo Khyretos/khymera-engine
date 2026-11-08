@@ -178,6 +178,29 @@ which writes, next to each source:
   (docs/STATE_MACHINES.md) driving an AnimPlayer
   (docs/ANIMATION_PLAYER.md); nothing loads it on its own.
 
+Two more tools turn the rest into our formats, one file per pack:
+
+    python3 tools/unity_store/unity_materials.py assets/unity-store
+    python3 tools/unity_store/unity_particles.py assets/unity-store   # needs PyYAML
+
+- `<pack>/kke-materials.json`: the albedo texture each of the pack's
+  materials (`.mat`) shows, by material name, and per model the FBX
+  material names Unity remaps to them. A store FBX often remembers a
+  texture path from the artist's machine, or none; Unity shows what the
+  `.mat` says. `ModelLoadOptions::textureOverride` (asked for every
+  material by name; a non-empty path wins over the file's) is how a game
+  uses it: games/unity_import_demo does.
+- `<pack>/kke-effects.json` and `kke-effects-report.json`: every particle
+  system in the pack's text prefabs rebuilt as `kke::ParticleLibrary`
+  effects (docs/PARTICLE_EFFECTS.md), and for each one what every Unity
+  system became and what was left out. Our particles draw kinds (smoke,
+  spark, glow, flake, ring), not textures, so the look is close, not the
+  same. Prefabs saved in Unity's binary format are not read yet.
+
+[games/unity_import_demo](../games/unity_import_demo/README.md) shows a
+library unpacked this way: clips on their own skeleton and on our
+mannequin, every model, the animal packs roaming, and the effects.
+
 ### Animation-only files
 
 An FBX with bones and clips but no mesh (a clip pack such as

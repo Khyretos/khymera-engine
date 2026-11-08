@@ -605,6 +605,56 @@ std::string mixamoBone(std::string n) {
     return {};
 }
 
+// Blender-style rigs with a "B-" (or "DEF-") prefix and a ".L"/".R" side
+// (Kevin Iglesias' human packs: B-hips, B-upperArm.L, B-shin.R,
+// B-indexFinger01.L), and DAZ/Poser names (the CMU motion capture library
+// converted from BVH: hip, abdomen, lShldr, rForeArm, lThigh, rShin,
+// lIndex1; its "chest" is left alone, as other rigs use that word for
+// other bones: alias it to spine_02 for such a skeleton). `n` is lower
+// case with any "b-"/"def-" gone; "" if neither.
+std::string blenderOrDazBone(const std::string& n, bool blenderPrefix) {
+    std::string base = n, side;
+    if (n.size() > 2 && n[n.size() - 2] == '.' && (n.back() == 'l' || n.back() == 'r')) {
+        base = n.substr(0, n.size() - 2);
+        side = std::string("_") + n.back();
+    }
+    if (blenderPrefix || !side.empty()) {
+        static const std::pair<const char*, const char*> kBlender[] = {
+            { "hips", "pelvis" },     { "spine", "spine_01" }, { "chest", "spine_02" }, { "neck", "neck_01" }, { "head", "head" },
+            { "shoulder", "clavicle" }, { "upperarm", "upperarm" }, { "forearm", "lowerarm" }, { "hand", "hand" },
+            { "thigh", "thigh" },     { "shin", "calf" },      { "foot", "foot" },      { "toe", "ball" },
+        };
+        for (const auto& [from, to] : kBlender)
+            if (base == from) return to + side;
+        for (const char* finger : { "thumb", "index", "middle", "ring", "pinky" }) {
+            std::string f = base;
+            if (f.rfind(finger, 0) != 0) continue;
+            f = f.substr(std::string(finger).size());
+            if (f.rfind("finger", 0) == 0) f = f.substr(6);
+            if (f.size() == 2 && f[0] == '0' && f[1] >= '1' && f[1] <= '3') return std::string(finger) + "_" + f + side;
+        }
+        if (blenderPrefix) return {};
+    }
+    if (n == "hip") return "pelvis";
+    if (n == "abdomen") return "spine_01";
+    if (n.size() > 2 && (n[0] == 'l' || n[0] == 'r')) {
+        static const std::pair<const char*, const char*> kDaz[] = {
+            { "collar", "clavicle" }, { "shldr", "upperarm" }, { "forearm", "lowerarm" }, { "hand", "hand" },
+            { "thigh", "thigh" },     { "shin", "calf" },      { "foot", "foot" },
+        };
+        const std::string part = n.substr(1), dazSide = std::string("_") + n[0];
+        for (const auto& [from, to] : kDaz)
+            if (part == from) return to + dazSide;
+        for (const auto& [from, to] : { std::pair{ "thumb", "thumb" }, std::pair{ "index", "index" }, std::pair{ "mid", "middle" },
+                                         std::pair{ "ring", "ring" }, std::pair{ "pinky", "pinky" } }) {
+            const std::string f = from;
+            if (part.size() == f.size() + 1 && part.rfind(f, 0) == 0 && part.back() >= '1' && part.back() <= '3')
+                return std::string(to) + "_0" + part.back() + dazSide;
+        }
+    }
+    return {};
+}
+
 } // namespace
 
 std::string canonicalBoneName(const std::string& name) {
@@ -614,12 +664,15 @@ std::string canonicalBoneName(const std::string& name) {
     if (auto colon = n.rfind(':'); colon != std::string::npos) n = n.substr(colon + 1); // "mixamorig:Hips"
     if (mixamo)
         if (const std::string m = mixamoBone(n); !m.empty()) return m;
-    for (const char* prefix : { "bip01_", "bip01 ", "def-", "b_" })
+    const bool blenderPrefix = n.rfind("b-", 0) == 0;
+    if (blenderPrefix) n = n.substr(2);
+    for (const char* prefix : { "bip01_", "bip01 ", "def-", "b_", "pt_" }) // pt_: Polytope Studio's characters
         if (n.rfind(prefix, 0) == 0) n = n.substr(std::string(prefix).size());
     auto replace = [&](const std::string& from, const std::string& to) {
         if (auto p = n.find(from); p != std::string::npos) n.replace(p, from.size(), to);
     };
     if (const std::string vrm = vrmOrMakeHumanBone(n); !vrm.empty()) return vrm;
+    if (const std::string other = blenderOrDazBone(n, blenderPrefix); !other.empty()) return other;
     replace("indexfinger", "index");            // Synty
     if (n.rfind("finger_", 0) == 0) n = "middle_" + n.substr(7); // Synty's merged fingers
     replace("_leaf", "");                       // UAL end markers

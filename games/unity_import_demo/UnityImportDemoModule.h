@@ -1,0 +1,175 @@
+#pragma once
+
+#include "UnityStore.h"
+
+#include "kke/AnimRig.h"
+#include "kke/Module.h"
+#include "kke/ParticleEffects.h"
+#include "kke/ParticleLibrary.h"
+#include "kke/Random.h"
+#include "kke/SphereImpostors.h"
+#include "kke/modules/ModelModule.h"
+
+#include <glm/glm.hpp>
+
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace kke_unity {
+
+// The Unity import demo: Kees's Unity Asset Store packs (assets/unity-store/,
+// never committed) as the engine sees them, in one world with four places:
+//  - Animations: a pack's clip on its own skeleton (its mesh, or the bones
+//    as sticks when the file has none) beside our UAL mannequin playing the
+//    same clip retargeted, with what matched and what didn't.
+//  - Models: every model of a pack, one on a turntable or the whole pack in
+//    rows, textured from the pack's own material files; a rigged person also
+//    plays our UAL clips retargeted onto it.
+//  - Wildlife: the animal packs' animals roaming a meadow among the nature
+//    pack's trees and rocks, idle/walk/run (or fly) picked from their clips.
+//  - Effects: the particle systems tools/unity_store/unity_particles.py
+//    rebuilt as ParticleLibrary effects, with how each one translated.
+class UnityImportDemoModule : public kke::Module {
+public:
+    const char* name() const override { return "UnityImportDemo"; }
+    void init(kke::Application& app) override;
+    void update(const kke::UpdateContext& ctx) override;
+    void render(const kke::RenderContext& ctx) override;
+    void renderShadow(const kke::ShadowRenderContext& ctx) override;
+    void renderTranslucent(const kke::RenderContext& ctx) override;
+    void shutdown() override;
+
+    enum class Area { Animations, Models, Wildlife, Effects };
+    static constexpr int kAreas = 4;
+
+private:
+    using ModelId = kke::ModelModule::ModelId;
+    using InstanceId = kke::ModelModule::InstanceId;
+
+    // ---- shared
+    void defineInput();
+    void readInput();
+    void buildGround();
+    void buildPanel();
+    void goTo(Area area);
+    // Loads a pack's model the one way every place here does (clips cut by
+    // their clip list, textures from the pack's material files). 0 if it
+    // can't be read.
+    ModelId loadPackModel(const StorePack& pack, const std::string& relative);
+    const StorePack* packOf(const std::filesystem::path& file) const;
+    std::string relativeTo(const StorePack& pack, const std::filesystem::path& file) const;
+    // UAL clips retargeted onto `model` (a rigged person), added to it once.
+    // The index of the first, -1 if it isn't a person.
+    int ourClipsOn(ModelId model);
+
+    kke::Application* m_app = nullptr;
+    kke::ModelModule* m_models = nullptr;
+    std::filesystem::path m_root;
+    std::vector<StorePack> m_packs;
+    std::string m_status;
+    Area m_area = Area::Animations;
+    int m_areaChoice = 0;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_ground, m_sticks;
+    kke::Rng m_rng{ 20261108u };
+    float m_clock = 0.0f;
+
+    // Our mannequin (UAL1, CC0) and its clips.
+    ModelId m_ual = 0;
+    int m_ualClipCount = 0;
+    std::map<ModelId, int> m_ourClips; // model -> first UAL clip retargeted onto it (-1: not a person)
+
+    // ---- Animations
+    void pickAnimPack();
+    void loadAnimFile();
+    void playAnimClip();
+    void drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx);
+    std::vector<int> m_animPacks; // into m_packs: packs with clip files
+    int m_animPack = 0, m_animFile = 0, m_animClip = 0;
+    ModelId m_src = 0;
+    InstanceId m_srcShown = 0;    // the file's own mesh, when it has one
+    InstanceId m_mannequin = 0;
+    std::shared_ptr<kke::AnimationSet> m_srcSet;
+    std::vector<std::string> m_srcClips;
+    float m_srcTime = 0.0f, m_stickScale = 1.0f;
+    float m_animSpeed = 1.0f;
+    bool m_animLoop = true, m_restMatch = true, m_showBones = true;
+    int m_humanBones = 0;               // the source's bones recognised as a person's
+    kke::BoneMatch m_match;             // source -> mannequin
+    std::map<std::string, int> m_retargeted; // "<file>|rest" -> first clip on the mannequin
+    int m_retargetedFirst = -1;
+    std::string m_animInfo, m_animUnmatched;
+
+    // ---- Models
+    void pickModelPack();
+    void showModel();
+    void clearGrid();
+    void growGrid();
+    std::vector<int> m_modelPacks;
+    int m_modelPack = 0, m_model = 0, m_modelClip = 0;
+    ModelId m_shownModel = 0;
+    InstanceId m_shown = 0;
+    std::vector<std::string> m_shownClips;
+    bool m_turntable = true, m_wholePack = false;
+    float m_turn = 0.0f;
+    std::string m_modelInfo;
+    std::vector<InstanceId> m_grid;
+    size_t m_gridNext = 0;
+    float m_gridX = 0.0f, m_gridZ = 0.0f, m_gridRowDepth = 0.0f;
+
+    // ---- Wildlife
+    struct Beast {
+        int spec = -1;
+        ModelId model = 0;
+        InstanceId instance = 0;
+        ClipRoles roles;
+        float walkSpeed = 1.0f, runSpeed = 3.0f, flySpeed = 6.0f; // m/s, from the clips' own travel when they have it
+        float radius = 0.5f;       // footprint (m)
+        float facing = 0.0f;       // radians: the model's forward from +Z
+        glm::vec3 position{0.0f};
+        float yaw = 0.0f;          // radians, where it heads
+        glm::vec3 target{0.0f};
+        enum class Doing { Idle, Walk, Run, Fly, Shown } doing = Doing::Idle;
+        float timer = 0.0f;
+        float flyAngle = 0.0f, flyRadius = 10.0f, flyHeight = 6.0f;
+    };
+    void loadNextAnimal();
+    void loadNextScenery();
+    void roam(Beast& b, float dt);
+    void startDoing(Beast& b, Beast::Doing doing);
+    void focusAnimal();
+    void loadMoreClips(Beast& b);
+    std::vector<AnimalSpec> m_specs;
+    std::vector<Beast> m_herd;
+    size_t m_nextSpec = 0;
+    int m_maxAnimals = 80;
+    int m_focus = -1;              // into m_herd; -1 = the whole meadow
+    int m_focusClip = 0;
+    int m_animalChoice = 0;        // the panel's: 0 = the meadow, n = animal n-1
+    int m_pendingFocus = -1;       // KKE_UNITY_FOCUS: picked once it is in
+    bool m_follow = true;
+    std::vector<std::filesystem::path> m_scenery; // nature pack models to scatter
+    size_t m_nextScenery = 0;
+    std::vector<InstanceId> m_props;
+
+    // ---- Effects
+    void loadEffects();
+    void pickEffectPack();
+    void playEffect();
+    std::unique_ptr<kke::ParticleEffects> m_fx;
+    std::unique_ptr<kke::ParticleLibrary> m_library;
+    struct EffectPack {
+        std::string pack, prefix;
+        std::vector<std::string> names; // prefixed, without the sub-effects
+        nlohmann::json report;
+    };
+    std::vector<EffectPack> m_effectPacks;
+    int m_effectPack = 0, m_effect = 0;
+    bool m_effectRepeat = true, m_effectRing = false;
+    float m_effectEvery = 2.5f, m_effectScale = 1.0f, m_effectClock = 0.0f;
+    std::vector<kke::ParticleLibrary::EmitterId> m_streams;
+    std::string m_effectsLoaded;
+};
+
+} // namespace kke_unity
