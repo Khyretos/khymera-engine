@@ -857,7 +857,8 @@ void PlatoonModule::update(const kke::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
-        SDL_Event quit{};
+        SDL_Event quit;
+        SDL_zero(quit);
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
     }
@@ -1145,7 +1146,8 @@ void PlatoonModule::runDemo(float dt) {
         break;
     case 9:
         if (m_demoTimer > 2.0f) {
-            SDL_Event quit{};
+            SDL_Event quit;
+            SDL_zero(quit);
             quit.type = SDL_EVENT_QUIT;
             SDL_PushEvent(&quit);
             ++m_demoStep;

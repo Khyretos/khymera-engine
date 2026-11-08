@@ -2052,7 +2052,8 @@ void SandboxModule::inspectorUi() {
             if (o && o->character) {
                 if (!m_ragdolls) p.text("Ragdolls need a physics module (Jolt or FEMFX)", Tone::Muted);
                 else if (p.button(o->ragdoll ? "Stand up (K)" : "Ragdoll (K)")) {
-                    SDL_Event e{};
+                    SDL_Event e;
+                    SDL_zero(e);
                     e.type = SDL_EVENT_KEY_DOWN;
                     e.key.key = SDLK_K;
                     onEvent(e);
@@ -2713,7 +2714,8 @@ void SandboxModule::warpPointer(const glm::vec2& p) {
 // and the bat can't tell a gamepad from a mouse.
 void SandboxModule::pointerButton(bool down) {
     SDL_Window* window = m_app->window().handle();
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
     e.button.timestamp = SDL_GetTicksNS();
     e.button.windowID = SDL_GetWindowID(window);
@@ -2850,7 +2852,8 @@ void SandboxModule::updateReplay(float dt) {
     while (m_replayNext < m_replay.size() && m_replay[m_replayNext].time <= m_replayTime) {
         const ReplayStep& st = m_replay[m_replayNext++];
         if (st.kind == "finger") {
-            SDL_Event e{};
+            SDL_Event e;
+            SDL_zero(e);
             e.type = st.what == "down" ? SDL_EVENT_FINGER_DOWN : st.what == "up" ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;
             e.tfinger.timestamp = SDL_GetTicksNS();
             e.tfinger.touchID = 1;

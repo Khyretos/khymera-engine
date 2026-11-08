@@ -331,10 +331,14 @@ uint64_t RollbackFightModule::stateHash() const { return kke::fnv1a(save(m_state
 // KKE_RBF_QUIT=<frames>: once frame N is final, log its checksum and quit two seconds later. Two
 // machines that played the same match print the same line (the soucouyant check).
 void RollbackFightModule::checkQuit() {
-    if (m_quitHold > 0 && --m_quitHold == 0) {
-        SDL_Event quit{};
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+    if (m_quitHold > 0) {
+        --m_quitHold;
+        if (m_quitHold == 0) {
+            SDL_Event quit;
+            SDL_zero(quit);
+            quit.type = SDL_EVENT_QUIT;
+            SDL_PushEvent(&quit);
+        }
     }
     if (m_quitAt <= 0 || m_quitHold >= 0 || m_mode == Mode::None) return;
     const kke::net::RollbackLink* link = m_mode == Mode::Lag ? m_linkA.get() : (m_online ? m_online->link() : nullptr);

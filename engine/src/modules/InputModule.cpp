@@ -356,7 +356,8 @@ void InputModule::playTouchScript(double now) {
         } else {
             m_scriptFingers[s.finger] = s.pos;
         }
-        SDL_Event e{};
+        SDL_Event e;
+        SDL_zero(e);
         e.type = s.type;
         e.tfinger.timestamp = SDL_GetTicksNS();
         e.tfinger.touchID = 1;

@@ -19,7 +19,8 @@ using kke::SourceKind;
 namespace {
 
 SDL_Event keyEvent(SDL_Scancode code, bool down, SDL_KeyboardID which = 1, bool repeat = false) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.which = which;
     e.key.scancode = code;
@@ -29,7 +30,8 @@ SDL_Event keyEvent(SDL_Scancode code, bool down, SDL_KeyboardID which = 1, bool 
 }
 
 SDL_Event mouseButton(Uint8 button, bool down, SDL_MouseID which = 1) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
     e.button.which = which;
     e.button.button = button;
@@ -38,7 +40,8 @@ SDL_Event mouseButton(Uint8 button, bool down, SDL_MouseID which = 1) {
 }
 
 SDL_Event mouseMotion(float dx, float dy, SDL_MouseID which = 1) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = SDL_EVENT_MOUSE_MOTION;
     e.motion.which = which;
     e.motion.xrel = dx;
@@ -47,7 +50,8 @@ SDL_Event mouseMotion(float dx, float dy, SDL_MouseID which = 1) {
 }
 
 SDL_Event wheel(float x, float y, bool flipped = false, SDL_MouseID which = 1) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = SDL_EVENT_MOUSE_WHEEL;
     e.wheel.which = which;
     e.wheel.x = x;
@@ -57,7 +61,8 @@ SDL_Event wheel(float x, float y, bool flipped = false, SDL_MouseID which = 1) {
 }
 
 SDL_Event joystickEvent(Uint32 type, SDL_JoystickID id) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = type;
     e.jdevice.which = id;
     return e;
@@ -124,7 +129,8 @@ TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
     d.handleEvent(touchClick);
     EXPECT_EQ(d.value({ SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }, nullptr), 0.0f);
     // Losing the window's focus lets go of every key and button.
-    SDL_Event lost{};
+    SDL_Event lost;
+    SDL_zero(lost);
     lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     d.handleEvent(lost);
     EXPECT_EQ(d.value({ SourceKind::Key, 0, SDL_SCANCODE_W, 0 }, nullptr), 0.0f);
@@ -136,7 +142,8 @@ TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
         return n;
     };
     const size_t keyboardsBefore = countKeyboards();
-    SDL_Event added{};
+    SDL_Event added;
+    SDL_zero(added);
     added.type = SDL_EVENT_KEYBOARD_ADDED;
     added.kdevice.which = 7;
     d.handleEvent(added);
@@ -151,7 +158,8 @@ TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
     removed.type = SDL_EVENT_KEYBOARD_REMOVED;
     d.handleEvent(removed);
     EXPECT_EQ(d.value({ SourceKind::Key, keypad, SDL_SCANCODE_KP_1, 0 }, nullptr), 0.0f); // not connected
-    SDL_Event mouseAdded{};
+    SDL_Event mouseAdded;
+    SDL_zero(mouseAdded);
     mouseAdded.type = SDL_EVENT_MOUSE_ADDED;
     mouseAdded.mdevice.which = 9;
     d.handleEvent(mouseAdded);

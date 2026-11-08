@@ -6,9 +6,11 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -18,7 +20,8 @@ using namespace kke::harness;
 namespace {
 
 SDL_Event keyEvent(bool down, SDL_Scancode sc, SDL_Keycode key) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.scancode = sc;
     e.key.key = key;
@@ -27,16 +30,53 @@ SDL_Event keyEvent(bool down, SDL_Scancode sc, SDL_Keycode key) {
     return e;
 }
 
+// Leaves non-zero bytes where the next call's locals will be.
+void scribbleOnTheStack() {
+    volatile unsigned char bytes[4096];
+    for (volatile unsigned char& b : bytes) b = 0xAB;
+}
+
+// Every byte of an event, to compare two of them whole.
+std::array<unsigned char, sizeof(SDL_Event)> bytesOf(const SDL_Event& e) {
+    std::array<unsigned char, sizeof(SDL_Event)> out{};
+    std::memcpy(out.data(), &e, sizeof e);
+    return out;
+}
+
 } // namespace
+
+// A played key must be exactly the key: `SDL_Event e{}` zeroed only the
+// type on clang, the keyboard id was then whatever was in memory, and the
+// key's release went to another keyboard, so the key stayed held.
+TEST(TestHarness, APlayedKeyHasNothingButItsFields) {
+    void (*volatile scribble)() = scribbleOnTheStack; // called through a pointer: not inlined away
+    scribble();
+    InputTape tape;
+    std::string error;
+    ASSERT_TRUE(tape.parse("kke-input-tape 1\n5 keydown 17 110 0 0\n11 keyup 17 110 0 0\n", &error)) << error;
+    ASSERT_EQ(tape.events().size(), 2u);
+    for (const TapeEvent& t : tape.events()) {
+        SDL_Event want;
+        SDL_zero(want);
+        want.type = t.event.type;
+        want.key.scancode = SDL_SCANCODE_N;
+        want.key.key = SDLK_N;
+        want.key.down = t.event.type == SDL_EVENT_KEY_DOWN;
+        EXPECT_EQ(t.event.key.which, 0u);
+        EXPECT_TRUE(bytesOf(t.event) == bytesOf(want)) << "frame " << t.frame << ": a byte other than the key's own fields is set";
+    }
+}
 
 TEST(TestHarness, EveryInputKindSurvivesATape) {
     InputTape tape;
     tape.record(3, keyEvent(true, SDL_SCANCODE_W, SDLK_W));
-    SDL_Event text{};
+    SDL_Event text;
+    SDL_zero(text);
     text.type = SDL_EVENT_TEXT_INPUT;
     text.text.text = "hi there\\x";
     tape.record(3, text);
-    SDL_Event motion{};
+    SDL_Event motion;
+    SDL_zero(motion);
     motion.type = SDL_EVENT_MOUSE_MOTION;
     motion.motion.x = 10.5f;
     motion.motion.y = 20.25f;
@@ -44,18 +84,21 @@ TEST(TestHarness, EveryInputKindSurvivesATape) {
     motion.motion.yrel = 2.0f;
     motion.motion.state = SDL_BUTTON_LMASK;
     tape.record(4, motion);
-    SDL_Event click{};
+    SDL_Event click;
+    SDL_zero(click);
     click.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     click.button.button = SDL_BUTTON_RIGHT;
     click.button.clicks = 2;
     click.button.x = 7.0f;
     click.button.y = 8.0f;
     tape.record(5, click);
-    SDL_Event wheel{};
+    SDL_Event wheel;
+    SDL_zero(wheel);
     wheel.type = SDL_EVENT_MOUSE_WHEEL;
     wheel.wheel.y = -1.0f;
     tape.record(6, wheel);
-    SDL_Event finger{};
+    SDL_Event finger;
+    SDL_zero(finger);
     finger.type = SDL_EVENT_FINGER_MOTION;
     finger.tfinger.fingerID = 2;
     finger.tfinger.x = 0.25f;
@@ -63,7 +106,8 @@ TEST(TestHarness, EveryInputKindSurvivesATape) {
     finger.tfinger.pressure = 1.0f;
     tape.record(7, finger);
     tape.record(8, keyEvent(false, SDL_SCANCODE_W, SDLK_W));
-    SDL_Event resize{};
+    SDL_Event resize;
+    SDL_zero(resize);
     resize.type = SDL_EVENT_WINDOW_RESIZED;
     tape.record(8, resize); // not input: left out
     ASSERT_EQ(tape.events().size(), 7u);
@@ -193,7 +237,8 @@ TEST(Replay, RoundTripsSeedTimeStepsAndInput) {
     r.seed = 0xfedcba9876543210ull;
     r.game = "Starter Game";
     r.dts = { 0.016f, 0.016f, 0.016f, 0.033f, 0.0125f };
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = SDL_EVENT_KEY_DOWN;
     e.key.scancode = SDL_SCANCODE_W;
     e.key.key = SDLK_W;
@@ -385,7 +430,8 @@ TEST(TestHarness, ATapePlaysPadsOnAStandInDevice) {
 // plays would make the run differ from the recording (soucouyant, 2026-10-31:
 // an honest drive failed to verify when the window lost focus mid-run).
 TEST(TestHarness, AFocusLossIsTaped) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     const std::string line = kke::harness::encodeEvent(7, e);
     EXPECT_EQ(line, "7 focuslost");
@@ -398,7 +444,8 @@ TEST(TestHarness, WhileATapePlaysOnlyItsEventsGetThrough) {
     ASSERT_TRUE(SDL_InitSubSystem(SDL_INIT_EVENTS)) << SDL_GetError();
     SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
     auto key = [](SDL_Scancode s) {
-        SDL_Event e{};
+        SDL_Event e;
+        SDL_zero(e);
         e.type = SDL_EVENT_KEY_DOWN;
         e.key.scancode = s;
         e.key.down = true;

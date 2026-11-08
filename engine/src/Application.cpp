@@ -1374,7 +1374,8 @@ void Application::run() {
         // Verifying: done at the end, or at the first difference (the rest can't count).
         if (m_replay->verifying && (m_replay->reachedEnd || m_replay->divergence) && !m_replay->quitPushed) {
             m_replay->quitPushed = true;
-            SDL_Event quit{};
+            SDL_Event quit;
+            SDL_zero(quit);
             quit.type = SDL_EVENT_QUIT;
             SDL_PushEvent(&quit);
         }
@@ -1386,7 +1387,8 @@ void Application::run() {
             // Quit once the frame count is reached and the last screenshot has come back from the GPU.
             const bool shotsDone = m_harness->savedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
             if (m_harness->quitAt && m_harness->frame >= m_harness->quitAt && shotsDone) {
-                SDL_Event quit{};
+                SDL_Event quit;
+                SDL_zero(quit);
                 quit.type = SDL_EVENT_QUIT;
                 SDL_PushEvent(&quit);
                 m_harness->quitAt = 0;
@@ -1446,7 +1448,8 @@ void Application::run() {
                     }
                 }
                 if (m_bench->done()) {
-                    SDL_Event quit{};
+                    SDL_Event quit;
+                    SDL_zero(quit);
                     quit.type = SDL_EVENT_QUIT;
                     SDL_PushEvent(&quit);
                 }

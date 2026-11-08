@@ -59,7 +59,8 @@ uint32_t padTapeEventType() {
 }
 
 SDL_Event padTapeEvent(const PadTapeChange& c) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = padTapeEventType();
     e.user.windowID = c.ref;
     e.user.code = static_cast<Sint32>((static_cast<uint32_t>(c.what) << 16) | c.index);

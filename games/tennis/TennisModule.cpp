@@ -493,7 +493,8 @@ void TennisModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
                                             m->score.pointText(0), m->score.pointText(1), m->score.callText(), m_pointsPlayed, m_longestRally);
         }
         if (m_clock >= m_quitAfter) {
-            SDL_Event quit{};
+            SDL_Event quit;
+            SDL_zero(quit);
             quit.type = SDL_EVENT_QUIT;
             SDL_PushEvent(&quit);
             m_quitAfter = -1.0f;
@@ -638,7 +639,8 @@ void TennisModule::ballTest(float dt) {
     constexpr int kTests = static_cast<int>(sizeof(tests) / sizeof(tests[0]));
     if (m_testShot >= kTests) {
         kke::log::get(name())->info("ball test done");
-        SDL_Event quit{};
+        SDL_Event quit;
+        SDL_zero(quit);
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
         m_ballTest = false;

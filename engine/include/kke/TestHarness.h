@@ -29,8 +29,13 @@ namespace kke::harness {
 
 // One recorded input event and the frame it was polled in.
 struct TapeEvent {
+    // Every byte of the event zeroed: `SDL_Event event{}` would set only the
+    // union's first member (type), and clang leaves the rest as it was, so a
+    // played key named a keyboard that doesn't exist (its release then went
+    // to another one and the key stayed held).
+    TapeEvent() { SDL_zero(event); }
     uint64_t frame = 0;
-    SDL_Event event{};
+    SDL_Event event;
     std::string text; // SDL_EVENT_TEXT_INPUT's text (the event points here once pushed)
 };
 

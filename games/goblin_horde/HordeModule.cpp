@@ -696,7 +696,8 @@ void HordeModule::report(float dt) {
         m_frames = 0;
     }
     if (m_clock >= m_quitAfter) {
-        SDL_Event quit{};
+        SDL_Event quit;
+        SDL_zero(quit);
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
         m_quitAfter = -1.0f;

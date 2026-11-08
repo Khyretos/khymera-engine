@@ -2088,7 +2088,8 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
         m_benchFrames ? m_benchRenderPrepMsTotal / m_benchFrames : 0.0,
         m_objects.size(), pieces, totalTets);
     writeBenchReport(wall, pieces, totalTets);
-    SDL_Event quit{};
+    SDL_Event quit;
+    SDL_zero(quit);
     quit.type = SDL_EVENT_QUIT;
     SDL_PushEvent(&quit);
 }

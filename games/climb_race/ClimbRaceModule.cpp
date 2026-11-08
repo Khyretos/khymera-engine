@@ -796,7 +796,8 @@ void ClimbRaceModule::update(const kke::UpdateContext& ctx) {
                     kke::log::get(name())->info("{}: hands on their holds within {:.1f} cm on average, {:.1f} cm at worst ({} samples)", r.name,
                                                 r.gripError.sum / static_cast<float>(r.gripError.samples) * 100.0f, r.gripError.worst * 100.0f,
                                                 r.gripError.samples);
-            SDL_Event quit{};
+            SDL_Event quit;
+            SDL_zero(quit);
             quit.type = SDL_EVENT_QUIT;
             SDL_PushEvent(&quit);
             m_quitAfter = -1.0f;

@@ -235,7 +235,8 @@ void ShowcaseModule::finishStressTest() {
     m_loco->teleport(m_spawn);
     m_rig.yaw = 0.0f;
     if (m_stressQuitAtEnd) {
-        SDL_Event quit{};
+        SDL_Event quit;
+        SDL_zero(quit);
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
     }

@@ -130,7 +130,8 @@ void XrModule::frameEnd() {
                                  h == 0 ? "left" : "right", t.tracked ? "tracked" : "not tracked", tip.position.x, tip.position.y,
                                  tip.position.z, t.pinch);
         }
-        SDL_Event quit{};
+        SDL_Event quit;
+        SDL_zero(quit);
         quit.type = SDL_EVENT_QUIT;
         SDL_PushEvent(&quit);
         m_checkAt = 0;
