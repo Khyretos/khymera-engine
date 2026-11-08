@@ -50,7 +50,7 @@ public:
         std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic only)
         // Compound: one convex hull per part (body space), glued into one
         // body: a breakable's pieces while they still hold together
-        // (kke::RigidBreakables). Mass and inertia from all of them.
+        // (kke::RigidBreakables). Mass and inertia from all of them. At most 4096.
         std::vector<std::vector<glm::vec3>> parts;
         float hullRadius = 0.01f;            // ConvexHull / Compound: rounding of the hulls' corners (m)
         // HeightField (Static only; kke::Terrain): heightSamples^2 heights, row-major

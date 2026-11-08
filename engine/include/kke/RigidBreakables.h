@@ -54,6 +54,12 @@ public:
         float minImpulse = 1.0f;     // N s: lighter hits do nothing
         float armAfterSeconds = 0.5f;// settle after being placed before it can break
         float kick = 0.6f;           // share of a breaking hit by a moving body given to the pieces it struck (at most its speed)
+        // Share of its approach speed a moving body keeps when what it hit
+        // breaks (a car through a shop window, a ball through glass). The
+        // physics step has already bounced it off the unbroken object by
+        // the time the hit is seen; this gives it back its way through.
+        // 0 = it bounces as off something unbreakable (the default).
+        float breakThrough = 0.0f;
         bool singlesAreDebris = true;
 
         // Weight and supports (docs/BREAKABLES.md "Weight and supports").
@@ -112,6 +118,11 @@ public:
     // whose centre is within `radius`. Their centres go to `where` (to
     // puff dust there). Call it after blast(). Returns how many went.
     size_t pulverize(const glm::vec3& worldPoint, float radius, size_t upTo = 2, std::vector<glm::vec3>* where = nullptr);
+    // Every bond goes and nothing is held any more: all of it falls apart
+    // where it is (tempered glass hit hard enough dices all at once and
+    // drops out of its frame). `push` (m/s) throws the pieces along `dir`
+    // a little. Returns the pieces now loose.
+    size_t shatter(ObjectId object, const glm::vec3& dir = glm::vec3(0.0f), float push = 0.0f);
 
     bool has(ObjectId object) const { return m_objects.count(object) != 0; }
     const RigidFracture* fracture(ObjectId object) const;

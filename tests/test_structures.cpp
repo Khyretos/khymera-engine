@@ -444,3 +444,80 @@ TEST(Structure, PulverizeTakesOutWhatAChargeCutLooseAndLeavesTheRest) {
     for (uint32_t c = 0; c < f->chunks.size(); ++c) held += rb.anchored(id, c);
     EXPECT_GT(held, 0u);
 }
+
+namespace {
+
+// A 2 m glass pane standing on the ground (its bottom pieces held).
+uint32_t pane(kke::RigidBreakables& rb, float breakThrough) {
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial("glass", mats[0]);
+    kke::StructurePart p;
+    p.centre = glm::vec3(0.0f, 1.0f, 0.0f);
+    p.size = glm::vec3(2.0f, 2.0f, 0.06f);
+    p.chunk = 0.2f;
+    kke::StructureOptions so;
+    so.cell = 0.03f;
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    o.armAfterSeconds = 0.0f;
+    o.breakThrough = breakThrough;
+    return rb.add(kke::makeStructure({ p }, mats, so), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+}
+
+} // namespace
+
+TEST(Structure, WhatBreaksAPaneGoesOnThroughIt) {
+    float beyond[2] = { 0.0f, 0.0f };
+    for (int on = 0; on < 2; ++on) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::RigidBreakables rb(w);
+        ASSERT_NE(pane(rb, on ? 0.7f : 0.0f), 0u);
+        // A 20 kg ball at 12 m/s into the middle of it.
+        kke::RigidWorld::BodyDesc b;
+        b.shape = kke::RigidWorld::Shape::Sphere;
+        b.radius = 0.2f;
+        b.mass = 20.0f;
+        b.position = glm::vec3(0.0f, 1.0f, 1.5f);
+        b.velocity = glm::vec3(0.0f, 0.0f, -12.0f);
+        const auto ball = w.add(b);
+        for (int i = 0; i < 40; ++i) {
+            w.step(1.0f / 60.0f);
+            rb.step(1.0f / 60.0f, w.takeContacts());
+        }
+        beyond[on] = -w.position(ball).z;
+    }
+    std::printf("[ through ] ball ends %.2f m past the pane bouncing, %.2f m going through\n", double(beyond[0]), double(beyond[1]));
+    // Without it the step bounces the ball back off the pane it has just
+    // broken; with it, it pushes on into the hole (the pieces still held
+    // round it and the shards slow it down: glass this thick stops a 20 kg
+    // ball at 12 m/s within a few cm; a car dices a shop window instead,
+    // RigidBreakables::shatter).
+    EXPECT_LT(beyond[0], -0.3f) << "bounced back";
+    EXPECT_GT(beyond[1], 0.0f) << "went into the pane's plane and past it";
+    EXPECT_GT(beyond[1] - beyond[0], 0.5f);
+}
+
+TEST(Structure, ShatterDicesAPaneAndLetsGoOfAllOfIt) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables rb(w);
+    const uint32_t id = pane(rb, 0.0f);
+    ASSERT_NE(id, 0u);
+    const size_t pieces = rb.fracture(id)->chunks.size();
+    ASSERT_GT(pieces, 4u);
+    EXPECT_TRUE(rb.anchored(id, 0) || rb.bodyCount(id) == 1u);
+    EXPECT_EQ(rb.shatter(id, glm::vec3(0.0f, 0.0f, -1.0f), 2.0f), pieces);
+    EXPECT_EQ(rb.bodyCount(id), pieces);
+    for (uint32_t c = 0; c < pieces; ++c) EXPECT_FALSE(rb.anchored(id, c));
+    for (int i = 0; i < 60; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    // It fell out of its frame: nothing of it is up where the top was.
+    float top = 0.0f;
+    for (uint32_t c = 0; c < pieces; ++c)
+        if (rb.chunkPresent(id, c)) top = std::max(top, glm::vec3(rb.chunkTransform(id, c) * glm::vec4(rb.fracture(id)->chunks[c].centre, 1.0f)).y);
+    EXPECT_LT(top, 1.2f);
+}

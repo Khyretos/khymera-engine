@@ -43,8 +43,8 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void shutdown() override;
 
-    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kSceneCount };
-    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kToolCount };
+    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kSceneCount };
+    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kToolCount };
 
     void loadScene(int scene);
 
@@ -80,6 +80,11 @@ private:
     void updateCrane(float dt);
     void detonate();
     void updateCharges(float dt);
+    void addStreet(const glm::vec3& centre);
+    void addShop(const glm::vec3& centre);
+    void jackhammer(float dt);
+    void launchCar();
+    void updateCar();
     void dustAt(kke::RigidWorld::BodyId hitter, float& lastDust, float now, float size);
     size_t piecesApart() const; // bodies the walls have broken into, past the first
     void rebuildMeshes();
@@ -166,6 +171,26 @@ private:
     float m_outerDelay = 0.15f;      // s after the core
     int m_chargedFloors = 2;
     float m_time = 0.0f;
+    // The jackhammer: held, it strikes where you look (within reach) a
+    // few times a second, wearing down the joints there.
+    float m_hammerClock = 0.0f;
+    float m_hammerRate = 15.0f;      // blows per second
+    float m_hammerPower = 1.0f;      // x
+    // The stunt car: a box body whose shell dents where it hits (kke::Dents).
+    struct Car {
+        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        kke::Dents shell;
+        std::unique_ptr<kke::DynamicMeshRenderer> mesh;
+        uint64_t uploaded = 0;
+        glm::vec3 size{4.2f, 1.2f, 1.8f};
+        glm::vec3 start{0.0f};
+        bool launched = false;
+        float lastDent = -1.0f;
+    } m_car;
+    std::vector<uint32_t> m_shattered; // panes the car has diced
+    float m_carSpeed = 20.0f;        // m/s at launch (72 km/h)
+    float m_carMass = 1300.0f;       // kg
+    float m_carSoftness = 1.0f;      // x how deep it dents
     int m_scene = kWalls;
     int m_tool = kBall;
     float m_ballSpeed = 22.0f;     // m/s

@@ -377,7 +377,10 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
         shape = hullOf(d.points);
         break;
     case Shape::Compound: {
-        if (d.parts.empty() || d.parts.size() > 256) return kNoBody;
+        // Up to 4096 parts: a street or a building in small pieces is one
+        // body while it holds together (Jolt spends 12 bits of the
+        // sub-shape id on it, of 32).
+        if (d.parts.empty() || d.parts.size() > 4096) return kNoBody;
         JPH::StaticCompoundShapeSettings s;
         for (const std::vector<glm::vec3>& part : d.parts) {
             if (part.size() < 4) return kNoBody;

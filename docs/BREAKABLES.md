@@ -246,6 +246,26 @@ weight: `ScriptBreakables::make(desc, source, /*standing=*/true)` (a
 glass pane or a plank wall that stays up until it's hit, then what lost
 its hold falls; local only).
 
+Three more for demolition and crashes, on `kke::RigidBreakables`:
+
+- `pulverize(point, radius, upTo, &where)`: loose pieces near a point
+  (bodies of at most `upTo` pieces, not held) are blown to dust and
+  removed; `where` gets their centres to puff dust at. Call it after a
+  `blast()`: a cut column then has nothing left to stand on, where
+  cracked it would still stand on its own pieces.
+- `shatter(object, dir, push)`: every bond goes and nothing is held any
+  more; tempered glass hit hard enough dices at once and drops out of its
+  frame.
+- `Options::breakThrough` (0 by default; 0.7 for standing panes): the
+  share of its approach speed a moving body keeps when what it hit breaks.
+  The physics step has already bounced it off the unbroken object by the
+  time the hit is seen; this gives it its way through.
+
+A body still in one piece can hold up to 4096 pieces (a street, a
+building). A hull Jolt can't build at its 1 mm tolerance (a big flat slab
+piece cut from voxels) is built again at 1 cm, then 5 cm. Tests:
+tests/test_structures.cpp.
+
 The destruction demo (games/destruction_demo/README.md) uses all of it.
 
 ## Where it's used

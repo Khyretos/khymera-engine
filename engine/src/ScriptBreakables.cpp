@@ -260,6 +260,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     if (standing) {
         ro.structural = true;
         ro.anchorBottom = 0.05f;
+        ro.breakThrough = 0.7f; // what breaks a pane or a plank wall goes on through it
         RigidFracture::Material m;
         if (structureMaterial(look.name, m)) ro.limits = m.limits; // ice and iron keep the defaults
     }

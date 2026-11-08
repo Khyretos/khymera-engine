@@ -39,7 +39,8 @@ public:
     // standing: it stands on what is under it and carries its own weight
     // (RigidBreakables::Options::structural, its bottom pieces anchored,
     // the limits of its material: a glass pane or a plank wall that stays
-    // up until it's hit, then what lost its hold falls). Local only.
+    // up until it's hit, then what lost its hold falls; what breaks it goes
+    // on through, Options::breakThrough 0.7). Local only.
     uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source, bool standing = false);
     // breakable.structure: boxes bonded where they touch, carrying their
     // weight (kke::makeStructure, RigidBreakables::Options::structural).

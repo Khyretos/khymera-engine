@@ -234,6 +234,13 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         float speed;
     };
     std::vector<Hit> hits;
+    // Moving bodies that broke what they hit: through it, not bounced off it.
+    struct Through {
+        BodyId body;
+        glm::vec3 dir;
+        float speed;
+    };
+    std::vector<Through> through;
     for (const RigidWorld::Contact& c : contacts) {
         for (int side = 0; side < 2; ++side) {
             const BodyId mine = side == 0 ? c.a : c.b, other = side == 0 ? c.b : c.a;
@@ -258,6 +265,15 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             // Only something moving into it (not the ground it lands on) kicks the pieces it struck.
             const glm::vec3 dir = side == 0 ? -c.normal : c.normal;
             hits.push_back({ own->second, mine, c.point, m2 > 0.0f ? dir * impulse * o.options.kick : glm::vec3(0.0f), c.speed });
+            if (m2 > 0.0f && o.options.breakThrough > 0.0f && m_owner.find(other) == m_owner.end()) {
+                bool seen = false;
+                for (Through& t : through)
+                    if (t.body == other) {
+                        seen = true;
+                        if (c.speed * o.options.breakThrough > t.speed) t = { other, dir, c.speed * o.options.breakThrough };
+                    }
+                if (!seen) through.push_back({ other, dir, c.speed * o.options.breakThrough });
+            }
         }
     }
     for (const Hit& h : hits) {
@@ -269,6 +285,11 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 split(h.object, o, b, h.point, h.push, h.speed);
                 break;
             }
+    }
+    for (const Through& t : through) {
+        const glm::vec3 v = m_world.velocity(t.body);
+        const float along = glm::dot(v, t.dir);
+        if (along < t.speed) m_world.setVelocity(t.body, v + t.dir * (t.speed - along));
     }
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
@@ -386,6 +407,42 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     if ((!broke || !split(id, o, index, worldPoint, push, std::numeric_limits<float>::max())) && movable) m_world.addImpulse(body, push, worldPoint);
     trimDebris();
     return broke;
+}
+
+size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    Object& o = it->second;
+    for (RigidFracture::Bond& b : o.fracture.bonds) b.health = 0.0f;
+    for (RigidFracture::Chunk& c : o.fracture.chunks) c.anchor = false;
+    // Every body again, one per piece, moving as its part of the body did.
+    const std::vector<Piece> old = o.bodies;
+    o.bodies.clear();
+    for (const Piece& p : old) {
+        const glm::vec3 pos = m_world.position(p.body);
+        const glm::quat rot = m_world.rotation(p.body);
+        const glm::mat4 toWorld = m_world.transform(p.body);
+        std::vector<glm::vec3> vel;
+        for (uint32_t c : p.chunks) vel.push_back(m_world.pointVelocity(p.body, glm::vec3(toWorld * glm::vec4(o.fracture.chunks[c].centre, 1.0f))));
+        const glm::vec3 spin = m_world.angularVelocity(p.body);
+        m_owner.erase(p.body);
+        m_world.remove(p.body);
+        if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
+        for (size_t k = 0; k < p.chunks.size(); ++k) {
+            const std::vector<uint32_t> one{ p.chunks[k] };
+            const BodyId b = makeBody(o, one, pos, rot, vel[k] + dir * push, p.fixed ? glm::vec3(0.0f) : spin, false);
+            if (b == RigidWorld::kNoBody) continue;
+            ++m_debris;
+            o.bodies.push_back({ b, one, m_time, false });
+            m_owner[b] = id;
+        }
+    }
+    reindex(o);
+    ++o.version;
+    o.stressDirty = true;
+    const size_t n = o.bodies.size();
+    trimDebris();
+    return n;
 }
 
 size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where) {
