@@ -1,0 +1,28 @@
+{
+  "id": "local.destruction_demo",
+  "title": "Destruction Demo",
+  "description": "Throw a steel ball at walls of brick, concrete, wood and glass, or shoot them with bullets that really fly: holes, chips, dust, dents in steel, walls that carry their weight and come down.",
+  "version": "0.1.0",
+  "tags": [
+    "demo",
+    "destruction",
+    "physics"
+  ],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "DestructionDemo",
+    "DemoPanel",
+    "Stats",
+    "GameShell",
+    "Physics",
+    "PhysicsBridge"
+  ]
+}

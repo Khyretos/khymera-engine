@@ -36,7 +36,11 @@ public:
 
     void bind(ScriptVM& vm);
     // A box from its description, owned by `source`. 0 when the world is full.
-    uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source);
+    // standing: it stands on what is under it and carries its own weight
+    // (RigidBreakables::Options::structural, its bottom pieces anchored,
+    // the limits of its material: a glass pane or a plank wall that stays
+    // up until it's hit, then what lost its hold falls). Local only.
+    uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source, bool standing = false);
     // breakable.structure: boxes bonded where they touch, carrying their
     // weight (kke::makeStructure, RigidBreakables::Options::structural).
     // Local only for now: not offered to the network. 0 when the world is full.

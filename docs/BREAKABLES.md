@@ -205,6 +205,49 @@ tests/test_structures.cpp.
 The melt demo's block carries its weight the same way, voxel bricks for
 pieces (games/melt_demo/README.md "Carrying its weight").
 
+## Bullets, holes and dents (kke::Projectiles, kke::Dents)
+
+A bullet is too small and fast for the physics step, so `kke::Projectiles`
+flies it itself: gravity and air drag each step, and a ray along the move
+finds what it hits. By the material there (`materialAt`, or `materialOf`
+by the body's material id) it goes through when it has the energy for
+the thickness (a ray back from beyond finds the far side), bounces off at
+a shallow angle (steel, concrete), or stops in it, and it pushes what it
+hits with the momentum it hands over. Every hit is reported (`onHit`):
+where, the normal, the energy, the bullet's mass, entry or exit,
+through, ricochet or stuck. Wear a breakable down with
+`RigidBreakables::strike(object, point, dir * mass * speed * k, radius)`:
+bond health adds up, so a few shots chip a brick loose and a burst cuts
+through planks. Deal the strikes after `step()`: an exit hit still names
+the body the entry hit broke.
+
+```cpp
+kke::Projectiles shots(world);
+shots.materialAt = [&](const kke::RigidWorld::RayHit& h) { return isSteel(h.body) ? kke::Projectiles::steel() : kke::Projectiles::brick(); };
+shots.onHit = [&](const kke::Projectiles::Hit& h) { app.placeDecal(hole(h)); strikes.push_back(h); };
+shots.fire(muzzle, aim * 380.0f, kke::Projectiles::pistol());
+// each frame, after the world steps:
+shots.step(dt);
+```
+
+Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
+15000, concrete 25000, steel 120000. A 9 mm (~530 J at the muzzle) goes
+through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
+J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
+
+`kke::Dents` bends a mesh where it's struck (a steel plate, a car door):
+`dent(point, dir, radius, depth)` pushes the vertices round the point
+along the blow, with a smooth falloff and a `maxDepth` it never goes
+past, and recomputes the normals. `Dents::box(size, segments)` makes a
+plate to dent.
+
+A breakable box can also stand on what is under it and carry its own
+weight: `ScriptBreakables::make(desc, source, /*standing=*/true)` (a
+glass pane or a plank wall that stays up until it's hit, then what lost
+its hold falls; local only).
+
+The destruction demo (games/destruction_demo/README.md) uses all of it.
+
 ## Where it's used
 
 - `games/synty_demo`: crates, barrels, chest (wood), barrier and flag
@@ -214,6 +257,9 @@ pieces (games/melt_demo/README.md "Carrying its weight").
   they break on Jolt: the gun and the bat crack them where they land
   (`RigidBreakables::strike`), falling and thrown things break them too;
   the Throw tool's ball is FEMFX only.
+- `games/destruction_demo`: walls of brick, concrete, planks and glass
+  to throw a steel ball at, and a shooting range with real bullets,
+  holes, chips, dust, sparks and dented steel plates.
 
 Cost: making one takes 10-45 ms (voxelizing and gluing), so make a few
 a frame rather than a whole level at once (the sandbox does 3 a frame).

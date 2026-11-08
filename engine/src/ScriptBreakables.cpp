@@ -1,6 +1,7 @@
 #include "kke/ScriptBreakables.h"
 
 #include "kke/FracturePattern.h"
+#include "kke/RigidFracture.h"
 #include "kke/ScriptVM.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
@@ -236,7 +237,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
 }
 
-uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source) {
+uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing) {
     const Look& look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
     const auto pattern = FracturePattern(std::min(d.pattern, int(FracturePattern::Solid)));
     const TetMeshData tets = boxTets(d.size);
@@ -256,9 +257,16 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     ro.strength = d.strength;
     ro.armAfterSeconds = d.armSeconds;
     ro.restitution = look.glass ? 0.2f : 0.1f;
-    const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, d.velocity);
+    if (standing) {
+        ro.structural = true;
+        ro.anchorBottom = 0.05f;
+        RigidFracture::Material m;
+        if (structureMaterial(look.name, m)) ro.limits = m.limits; // ice and iron keep the defaults
+    }
+    const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
-    m_items.push_back({ id, source, look.color, look.glass, false, script_net::encode(d), 0, {} });
+    // A standing one isn't offered to the network (the description doesn't carry it).
+    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {} });
     offer(m_items.back());
     return id;
 }

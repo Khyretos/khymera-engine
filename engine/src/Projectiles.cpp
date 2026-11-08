@@ -1,0 +1,141 @@
+#include "kke/Projectiles.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+
+namespace kke {
+
+Projectiles::Projectiles(RigidWorld& world) : m_world(world) {}
+
+uint32_t Projectiles::fire(const glm::vec3& origin, const glm::vec3& velocity, const Type& type, RigidWorld::BodyId ignore) {
+    Shot s;
+    s.id = m_nextId++;
+    s.position = s.previous = origin;
+    s.velocity = velocity;
+    s.type = type;
+    s.ignore = ignore;
+    m_shots.push_back(s);
+    return s.id;
+}
+
+void Projectiles::step(float dt) {
+    if (dt <= 0.0f) return;
+    const glm::vec3 g = m_world.gravity();
+    auto material = [this](uint32_t id) { return materialOf ? materialOf(id) : brick(); };
+    auto push = [this](RigidWorld::BodyId body, const glm::vec3& impulse, const glm::vec3& at) {
+        if (m_world.mass(body) > 0.0f) m_world.addImpulse(body, impulse * pushScale, at);
+    };
+    // onHit may fire new shots (a ricochet's spall, a shotgun behind a
+    // door): they go into m_shots and fly from the next step.
+    std::vector<Shot> current;
+    current.swap(m_shots);
+    std::vector<Shot> kept;
+    kept.reserve(current.size());
+    for (size_t i = 0; i < current.size(); ++i) {
+        Shot& s = current[i];
+        s.previous = s.position;
+        s.age += dt;
+        // Gravity and air drag over the step.
+        s.velocity += g * dt;
+        const float sp = glm::length(s.velocity);
+        s.velocity *= 1.0f / (1.0f + s.type.drag * sp * dt);
+        bool alive = s.age < s.type.life;
+        float left = glm::length(s.velocity) * dt;
+        int guard = 0;
+        while (alive && left > 1e-6f && guard++ < 8) {
+            const float speed = glm::length(s.velocity);
+            if (speed < s.type.minSpeed) {
+                alive = false;
+                break;
+            }
+            const glm::vec3 dir = s.velocity / speed;
+            const RigidWorld::BodyId ignore = s.ignore;
+            const RigidWorld::RayHit hit =
+                m_world.raycast(s.position, dir, left, [ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore; });
+            if (!hit.hit) {
+                s.position += dir * left;
+                break;
+            }
+            Hit h;
+            h.shot = s.id;
+            h.body = hit.body;
+            h.material = hit.material;
+            h.point = hit.point;
+            h.normal = hit.normal;
+            h.velocity = s.velocity;
+            h.energy = 0.5f * s.type.mass * speed * speed;
+            h.mass = s.type.mass;
+            left -= hit.distance;
+            ++s.hits;
+            const ProjectileMaterial m = materialAt ? materialAt(hit) : material(hit.material);
+            const float cosIn = std::clamp(-glm::dot(dir, hit.normal), 0.0f, 1.0f);
+            const float offSurface = 90.0f - glm::degrees(std::acos(cosIn));
+            if (m.ricochetBelow > 0.0f && offSurface < m.ricochetBelow) {
+                // Bounces off, slower.
+                const glm::vec3 out = glm::reflect(s.velocity, hit.normal) * m.bounce;
+                h.ricochet = true;
+                push(hit.body, s.type.mass * (s.velocity - out), hit.point);
+                if (onHit) onHit(h);
+                s.velocity = out;
+                s.position = hit.point + hit.normal * 1e-3f;
+                left *= m.bounce;
+                if (s.hits >= s.type.maxHits) alive = false;
+                continue;
+            }
+            // How thick it is here: a ray back from beyond, against this body only.
+            float thick = m.maxThickness;
+            glm::vec3 exitPoint(0.0f), exitNormal(0.0f);
+            bool exits = false;
+            {
+                const RigidWorld::BodyId body = hit.body;
+                const glm::vec3 beyond = hit.point + dir * m.maxThickness;
+                const RigidWorld::RayHit back =
+                    m_world.raycast(beyond, -dir, m.maxThickness, [body](RigidWorld::BodyId b, RigidWorld::Motion) { return b == body; });
+                if (back.hit && back.distance > 1e-4f) {
+                    thick = std::max(m.maxThickness - back.distance, 1e-4f);
+                    exitPoint = back.point;
+                    exitNormal = back.normal;
+                    exits = true;
+                }
+            }
+            const float spend = m.resistance * thick;
+            if (exits && h.energy > spend) {
+                const float e = h.energy - spend;
+                const float out = std::sqrt(2.0f * e / s.type.mass);
+                // A little off line coming out (the same way for the same shot).
+                const uint32_t k = s.id * 2654435761u + uint32_t(s.hits) * 40503u;
+                const glm::vec3 wobble(float(k & 255u) / 255.0f - 0.5f, float((k >> 8) & 255u) / 255.0f - 0.5f, float((k >> 16) & 255u) / 255.0f - 0.5f);
+                const glm::vec3 outDir = glm::normalize(dir + wobble * (0.15f * spend / std::max(h.energy, 1e-3f)));
+                h.through = true;
+                push(hit.body, s.type.mass * (s.velocity - outDir * out), hit.point);
+                if (onHit) onHit(h);
+                Hit x = h;
+                x.exit = true;
+                x.through = true;
+                x.point = exitPoint;
+                x.normal = exitNormal;
+                x.velocity = outDir * out;
+                x.energy = e;
+                if (onHit) onHit(x);
+                s.velocity = outDir * out;
+                s.position = exitPoint + outDir * 1e-3f;
+                left = std::max(0.0f, left - thick);
+                if (s.hits >= s.type.maxHits) alive = false;
+                continue;
+            }
+            // Stuck in it.
+            h.stopped = true;
+            push(hit.body, s.type.mass * s.velocity, hit.point);
+            if (onHit) onHit(h);
+            s.position = hit.point;
+            alive = false;
+        }
+        if (alive) kept.push_back(s);
+    }
+    kept.insert(kept.end(), m_shots.begin(), m_shots.end());
+    m_shots.swap(kept);
+}
+
+} // namespace kke

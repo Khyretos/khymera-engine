@@ -1,0 +1,663 @@
+#include "DestructionDemoModule.h"
+
+#include "kke/Application.h"
+#include "kke/Mesh.h"
+#include "kke/ParticleEffects.h"
+#include "kke/Profiler.h"
+#include "kke/RigidBreakables.h"
+#include "kke/RigidFracture.h"
+#include "kke/ScriptBreakables.h"
+#include "kke/SphereImpostors.h"
+#include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/net/ScriptSpawns.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <typeindex>
+#include <utility>
+#include <vector>
+
+namespace kke_destruct {
+
+namespace {
+
+constexpr float kChipLife = 6.0f;   // s a chip lies before it goes
+constexpr size_t kMaxChips = 250;
+constexpr size_t kMaxBalls = 12;
+constexpr size_t kMaxMarks = 600;
+
+// A box as triangles (for chips, crates, posts), appended in world space.
+void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
+    static const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    for (const glm::vec3& f : n) {
+        const glm::vec3 a = glm::abs(f.x) > 0.5f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
+        const glm::vec3 b = glm::cross(f, a);
+        const uint32_t base = uint32_t(v.size());
+        const glm::vec3 nw = glm::normalize(glm::mat3(m) * f);
+        for (int k = 0; k < 4; ++k) {
+            const float s = (k == 1 || k == 2) ? 1.0f : -1.0f, t = (k >= 2) ? 1.0f : -1.0f;
+            const glm::vec3 p = (f + a * s + b * t) * half;
+            v.push_back(kke::Vertex{ glm::vec3(m * glm::vec4(p, 1.0f)), color, nw, glm::vec2(0.0f) });
+        }
+        idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
+    }
+}
+
+void appendSphere(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float r, const glm::vec3& color) {
+    const int seg = 16, rings = 10;
+    const uint32_t base = uint32_t(v.size());
+    for (int j = 0; j <= rings; ++j)
+        for (int i = 0; i <= seg; ++i) {
+            const float th = 3.14159265f * float(j) / float(rings), ph = 6.2831853f * float(i) / float(seg);
+            const glm::vec3 n(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph));
+            v.push_back(kke::Vertex{ n * r, color, n, glm::vec2(0.0f) });
+        }
+    for (int j = 0; j < rings; ++j)
+        for (int i = 0; i < seg; ++i) {
+            const uint32_t a = base + uint32_t(j * (seg + 1) + i), b = a + uint32_t(seg + 1);
+            idx.insert(idx.end(), { a, a + 1, b, a + 1, b + 1, b });
+        }
+}
+
+// What a wall's pieces look like, by material (sRGB).
+glm::vec3 colorOf(const std::string& name) {
+    if (name == "concrete") return { 0.62f, 0.61f, 0.58f };
+    if (name == "brick") return { 0.58f, 0.3f, 0.22f };
+    if (name == "wood") return { 0.55f, 0.38f, 0.22f };
+    if (name == "steel") return { 0.3f, 0.33f, 0.38f };
+    return { 0.55f, 0.53f, 0.5f };
+}
+
+} // namespace
+
+DestructionDemoModule::DestructionDemoModule() = default;
+DestructionDemoModule::~DestructionDemoModule() = default;
+
+std::vector<kke::ModuleDependency> DestructionDemoModule::dependencies() const {
+    return { { std::type_index(typeid(kke::RigidBodyModule)), true, "walls, balls, chips and bullets live in its world" },
+             { std::type_index(typeid(kke::InputModule)), true, "fire and tool actions" },
+             { std::type_index(typeid(kke::DemoPanelModule)), false, "the scene and settings panel" } };
+}
+
+const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::string& name) {
+    using P = kke::Projectiles;
+    static const Stuff table[] = {
+        { "brick", P::brick(), { 0.62f, 0.32f, 0.24f }, 0.05f, false, true },
+        { "concrete", P::concrete(), { 0.66f, 0.65f, 0.62f }, 0.045f, false, true },
+        { "stone", P::concrete(), { 0.58f, 0.56f, 0.52f }, 0.045f, false, true },
+        { "wood", P::wood(), { 0.62f, 0.45f, 0.28f }, 0.025f, false, false },
+        { "glass", P::glass(), { 0.85f, 0.93f, 0.97f }, 0.06f, false, true },
+        { "steel", P::steel(), { 0.4f, 0.4f, 0.42f }, 0.02f, true, false },
+        { "ground", P::concrete(), { 0.45f, 0.42f, 0.38f }, 0.03f, false, true },
+    };
+    for (const Stuff& s : table)
+        if (name == s.name) return s;
+    return table[0];
+}
+
+const DestructionDemoModule::Stuff& DestructionDemoModule::stuffAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
+    if (object) *object = 0;
+    if (chunk) *chunk = 0;
+    for (const Plate& p : m_plates)
+        if (p.body == body) return stuff("steel");
+    for (const Post& p : m_statics)
+        if (p.body == body) return stuff("steel");
+    for (kke::RigidWorld::BodyId b : m_crates)
+        if (b == body) return stuff("wood");
+    if (!m_breakables) return stuff("ground");
+    kke::RigidBreakables& rb = m_breakables->rigid();
+    const uint32_t id = rb.ownerOf(body);
+    if (!id) return stuff("ground");
+    const kke::RigidFracture* f = rb.fracture(id);
+    if (!f) return stuff("ground");
+    // The piece of that body nearest the point.
+    uint32_t best = 0;
+    float bd = 1e30f;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (rb.bodyOf(id, c) != body) continue;
+        const glm::vec3 at = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        const float d = glm::dot(at - point, at - point);
+        if (d < bd) {
+            bd = d;
+            best = c;
+        }
+    }
+    if (object) *object = id;
+    if (chunk) *chunk = best;
+    if (!f->materials.empty()) return stuff(f->materials[std::min<size_t>(f->chunks[best].material, f->materials.size() - 1)].name);
+    auto it = m_objectStuff.find(id);
+    return stuff(it != m_objectStuff.end() ? it->second : "stone");
+}
+
+void DestructionDemoModule::init(kke::Application& app) {
+    m_app = &app;
+    m_rigid = app.getModule<kke::RigidBodyModule>();
+    m_input = app.getModule<kke::InputModule>();
+    kke::RigidWorld& world = m_rigid->world();
+    m_breakables = std::make_unique<kke::ScriptBreakables>(world);
+    m_shots = std::make_unique<kke::Projectiles>(world);
+    m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
+    m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
+    m_fx = std::make_unique<kke::ParticleEffects>(app);
+    for (auto* m : { &m_solid, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair })
+        *m = std::make_unique<kke::DynamicMeshRenderer>(app);
+    {
+        std::vector<kke::Vertex> v;
+        std::vector<uint32_t> idx;
+        appendSphere(v, idx, 1.0f, glm::vec3(0.3f, 0.3f, 0.33f));
+        m_ballMesh->upload(v, idx);
+    }
+    defineInput();
+    if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
+    if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
+    loadScene(m_scene);
+    buildPanel();
+}
+
+void DestructionDemoModule::shutdown() {
+    clearScene();
+    m_breakables.reset(); // before the physics world goes
+}
+
+void DestructionDemoModule::defineInput() {
+    if (!m_input) return;
+    using IM = kke::InputModule;
+    kke::InputMap& m = m_input->map(0);
+    auto action = [&](const char* id, const char* label, kke::InputSource key, SDL_GamepadButton pad) {
+        m.defineAction({ id, label, "Destruction" });
+        m.addBinding(IM::bind(id, key));
+        m.addBinding(IM::bind(id, IM::pad(pad)));
+    };
+    action("destruct.fire", "Fire / throw", IM::mouse(1), SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    action("destruct.ball", "Steel ball", IM::key(SDL_SCANCODE_1), SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    action("destruct.pistol", "Pistol", IM::key(SDL_SCANCODE_2), SDL_GAMEPAD_BUTTON_DPAD_UP);
+    action("destruct.rifle", "Rifle", IM::key(SDL_SCANCODE_3), SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    action("destruct.reset", "Rebuild the scene", IM::key(SDL_SCANCODE_R), SDL_GAMEPAD_BUTTON_WEST);
+    m_input->commitDefaults();
+}
+
+void DestructionDemoModule::clearScene() {
+    if (!m_rigid) return;
+    kke::RigidWorld& w = m_rigid->world();
+    if (m_breakables) m_breakables->clear();
+    m_objectStuff.clear();
+    m_objects.clear();
+    for (Chip& c : m_chips) w.remove(c.body);
+    m_chips.clear();
+    for (Ball& b : m_balls) w.remove(b.body);
+    m_balls.clear();
+    for (auto b : m_crates) w.remove(b);
+    m_crates.clear();
+    for (const Post& p : m_statics) w.remove(p.body);
+    m_statics.clear();
+    for (Plate& p : m_plates) w.remove(p.body);
+    m_plates.clear();
+    for (Mark& k : m_marks) m_app->removeDecal(k.decal);
+    m_marks.clear();
+    if (m_shots) m_shots->clear();
+    m_hits = 0;
+}
+
+void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed) {
+    std::vector<kke::StructurePart> parts;
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial(material, mats[0]);
+    kke::StructurePart wall;
+    wall.centre = glm::vec3(0.0f, size.y * 0.5f, 0.0f);
+    wall.size = size;
+    wall.chunk = chunk;
+    wall.seed = uint32_t(std::abs(centre.x * 7.0f + centre.z * 13.0f)) + 1u;
+    parts.push_back(wall);
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.armAfterSeconds = 0.5f;
+    o.anchorBottom = 0.05f; // it stands on the ground
+    if (framed) {
+        // A steel frame round it, built into the ground; the wall hangs in it.
+        mats.emplace_back();
+        kke::structureMaterial("steel", mats[1]);
+        const float t = 0.16f;
+        for (float sx : { -1.0f, 1.0f }) {
+            kke::StructurePart post;
+            post.centre = glm::vec3(sx * (size.x + t) * 0.5f, size.y * 0.5f, 0.0f);
+            post.size = glm::vec3(t, size.y, std::max(size.z, t));
+            post.material = 1;
+            post.anchor = true;
+            parts.push_back(post);
+        }
+        kke::StructurePart beam;
+        beam.centre = glm::vec3(0.0f, size.y + t * 0.5f, 0.0f);
+        beam.size = glm::vec3(size.x + 2.0f * t, t, std::max(size.z, t));
+        beam.material = 1;
+        parts.push_back(beam);
+        o.anchorBottom = -1.0f;
+    }
+    kke::StructureOptions so;
+    so.maxPiecesPerPart = 160;
+    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    std::vector<glm::vec3> colors;
+    for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name));
+    if (const uint32_t id = m_breakables->makeStructure(std::move(f), centre, o, std::move(colors), "demo")) m_objects.push_back(id);
+}
+
+void DestructionDemoModule::addPane(const glm::vec3& centre, const glm::vec3& size, uint8_t look, float chunk) {
+    kke::script_net::RigidBoxSpawn d;
+    d.size = size;
+    d.position = centre;
+    d.look = look; // 1 glass, 2 wood (ScriptBreakables' looks)
+    d.pattern = look == 1 ? 2 : look == 2 ? 3 : 0;
+    d.chunk = chunk;
+    d.armSeconds = 0.5f;
+    d.strength = look == 1 ? 120.0f : 400.0f;
+    d.seed = uint32_t(std::abs(centre.x * 5.0f)) + 3u;
+    const uint32_t id = m_breakables->make(d, "demo", /*standing=*/true);
+    if (!id) return;
+    m_objectStuff[id] = look == 1 ? "glass" : look == 2 ? "wood" : "stone";
+    m_objects.push_back(id);
+}
+
+void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& size) {
+    Plate p;
+    p.dents = kke::Dents::box(size, 40);
+    p.dents.maxDepth = 0.06f;
+    p.transform = glm::translate(glm::mat4(1.0f), centre);
+    kke::RigidWorld::BodyDesc d;
+    d.shape = kke::RigidWorld::Shape::Box;
+    d.motion = kke::RigidWorld::Motion::Static;
+    d.halfExtents = size * 0.5f;
+    d.position = centre;
+    p.body = m_rigid->world().add(d);
+    p.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    // Its stand: a post under it.
+    kke::RigidWorld::BodyDesc s = d;
+    s.halfExtents = glm::vec3(0.04f, (centre.y - size.y * 0.5f) * 0.5f, 0.04f);
+    s.position = glm::vec3(centre.x, s.halfExtents.y, centre.z);
+    m_statics.push_back({ m_rigid->world().add(s), s.halfExtents });
+    m_plates.push_back(std::move(p));
+}
+
+void DestructionDemoModule::addCrates(const glm::vec3& at, int count) {
+    for (int i = 0; i < count; ++i) {
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Box;
+        d.halfExtents = glm::vec3(0.25f);
+        d.density = 300.0f;
+        d.position = at + glm::vec3(float(i % 3) * 0.55f, 0.25f + float(i / 3) * 0.52f, 0.0f);
+        m_crates.push_back(m_rigid->world().add(d));
+    }
+}
+
+void DestructionDemoModule::loadScene(int scene) {
+    clearScene();
+    m_scene = std::clamp(scene, 0, int(kSceneCount) - 1);
+    // Everything stands in front of where the player starts (0, 0, 6), looking down -z.
+    if (m_scene == kWalls) {
+        // Throw a steel ball at them: brick, concrete, a brick wall in a
+        // steel frame, a plank wall, glass.
+        addWall(glm::vec3(-7.5f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f);
+        addWall(glm::vec3(-3.8f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.2f), "concrete", 0.3f);
+        addWall(glm::vec3(0.0f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f, true);
+        addPane(glm::vec3(3.8f, 1.2f, -6.0f), glm::vec3(2.4f, 2.4f, 0.08f), 2, 0.3f);
+        addPane(glm::vec3(7.5f, 1.2f, -6.0f), glm::vec3(2.0f, 2.0f, 0.02f), 1, 0.4f);
+        if (m_tool != kBall) m_tool = kBall;
+    } else if (m_scene == kRange) {
+        // Brick, concrete, planks, glass and a steel plate 7 m ahead, a
+        // thin plate and crates behind them at 10 m.
+        addWall(glm::vec3(-5.0f, 0.0f, -1.0f), glm::vec3(2.0f, 2.0f, 0.24f), "brick", 0.14f);
+        addWall(glm::vec3(-2.5f, 0.0f, -1.0f), glm::vec3(1.6f, 1.6f, 0.3f), "concrete", 0.18f);
+        addPane(glm::vec3(0.0f, 1.0f, -1.0f), glm::vec3(1.6f, 2.0f, 0.05f), 2, 0.25f);
+        addPane(glm::vec3(2.2f, 1.2f, -1.0f), glm::vec3(1.4f, 1.4f, 0.01f), 1, 0.35f);
+        addPlate(glm::vec3(4.2f, 1.3f, -1.0f), glm::vec3(0.8f, 0.8f, 0.012f));
+        addPlate(glm::vec3(5.6f, 1.0f, -4.0f), glm::vec3(0.5f, 0.5f, 0.006f));
+        addCrates(glm::vec3(-1.5f, 0.0f, -4.5f), 6);
+        if (m_tool == kBall) m_tool = kPistol;
+    }
+}
+
+void DestructionDemoModule::buildPanel() {
+    auto* panel = m_app->getModule<kke::DemoPanelModule>();
+    if (!panel) return;
+    auto& s = panel->section("Destruction");
+    s.hint("Left mouse: throw or fire. 1 ball, 2 pistol, 3 rifle. R rebuilds.", "RB: throw or fire. D-pad: tools. X rebuilds.");
+    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range" }, [this] { loadScene(m_scene); });
+    s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)" });
+    s.slider("Ball speed", &m_ballSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_tool == kBall; });
+    s.slider("Ball mass", &m_ballMass, 2.0f, 120.0f, "%.0f kg", {}, 1.0f).showIf([this] { return m_tool == kBall; });
+    s.slider("Bullet damage", &m_damage, 0.1f, 5.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool != kBall; });
+    s.slider("Bullet push", &m_push, 0.0f, 10.0f, "x%.1f", [this] { m_shots->pushScale = m_push; }, 0.5f).showIf([this] { return m_tool != kBall; });
+    s.toggle("Chips fly off", &m_chipsOn);
+    s.toggle("Bullet holes", &m_marksOn);
+    s.button("Rebuild the scene", [this] { loadScene(m_scene); });
+    s.text([this] {
+        char buf[200];
+        std::snprintf(buf, sizeof(buf), "%zu pieces broken off, %zu chips, %zu holes, %zu hits, %zu bullets flying. %.2f ms (of 16.7 ms a frame at 60 fps)",
+                      piecesApart(), m_chips.size(), m_marks.size(), m_hits, m_shots ? m_shots->shots().size() : size_t(0), m_ms);
+        return std::string(buf);
+    });
+}
+
+void DestructionDemoModule::fire() {
+    const kke::Camera& cam = m_app->camera();
+    const glm::vec3 aim = glm::normalize(cam.target - cam.position);
+    if (std::getenv("KKE_DESTRUCT_DEBUG"))
+        std::printf("[destruct] fire from %.2f %.2f %.2f aim %.2f %.2f %.2f\n", double(cam.position.x), double(cam.position.y), double(cam.position.z), double(aim.x),
+                    double(aim.y), double(aim.z));
+    const glm::vec3 muzzle = cam.position + aim * 0.6f;
+    kke::RigidWorld& w = m_rigid->world();
+    if (m_tool == kBall) {
+        if (m_balls.size() >= kMaxBalls) {
+            w.remove(m_balls.front().body);
+            m_balls.erase(m_balls.begin());
+        }
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Sphere;
+        d.radius = 0.15f;
+        d.mass = m_ballMass;
+        d.position = muzzle;
+        d.velocity = aim * m_ballSpeed;
+        d.friction = 0.5f;
+        d.restitution = 0.15f;
+        m_balls.push_back({ w.add(d), 0.0f, -1.0f });
+        m_cooldown = 0.35f;
+        return;
+    }
+    const bool rifle = m_tool == kRifle;
+    m_shots->fire(muzzle, aim * (rifle ? 850.0f : 380.0f), rifle ? kke::Projectiles::rifle() : kke::Projectiles::pistol());
+    m_cooldown = rifle ? 0.25f : 0.12f;
+}
+
+void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size) {
+    kke::RigidWorld& w = m_rigid->world();
+    auto u = [this](kke::Rng&) { return m_rng.range(-1.0f, 1.0f); };
+    auto s01 = [this](kke::Rng&) { return m_rng.unit(); };
+    const glm::vec3 bounce = glm::length(incoming) > 1e-3f ? glm::reflect(glm::normalize(incoming), normal) : normal;
+    for (int i = 0; i < count; ++i) {
+        if (m_chips.size() >= kMaxChips) {
+            w.remove(m_chips.front().body);
+            m_chips.erase(m_chips.begin());
+        }
+        Chip c;
+        c.size = glm::vec3(size * (0.5f + s01(m_rng)), size * (0.4f + s01(m_rng) * 0.6f), size * (0.3f + s01(m_rng) * 0.5f));
+        c.color = color * (0.85f + 0.3f * s01(m_rng));
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Box;
+        d.halfExtents = c.size * 0.5f;
+        d.density = 2000.0f;
+        d.position = at + normal * (size * 0.8f);
+        d.rotation = glm::normalize(glm::quat(1.0f, u(m_rng), u(m_rng), u(m_rng)));
+        const glm::vec3 dir = glm::normalize(normal * 1.2f + bounce * 0.6f + glm::vec3(u(m_rng), u(m_rng), u(m_rng)) * 0.6f);
+        d.velocity = dir * (2.0f + 4.0f * s01(m_rng));
+        d.angularVelocity = glm::vec3(u(m_rng), u(m_rng), u(m_rng)) * 20.0f;
+        d.debris = true;
+        d.restitution = 0.2f;
+        c.body = w.add(d);
+        if (c.body != kke::RigidWorld::kNoBody) m_chips.push_back(c);
+    }
+}
+
+void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
+    ++m_hits;
+    uint32_t object = 0, chunk = 0;
+    const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
+    if (std::getenv("KKE_DESTRUCT_DEBUG"))
+        std::printf("[destruct] hit %s obj %u at %.2f %.2f %.2f n %.2f %.2f %.2f e %.0f J%s%s%s%s\n", st.name, object, double(h.point.x), double(h.point.y), double(h.point.z),
+                    double(h.normal.x), double(h.normal.y), double(h.normal.z), double(h.energy), h.exit ? " exit" : "", h.through ? " through" : "",
+                    h.ricochet ? " ricochet" : "", h.stopped ? " stopped" : "");
+    const float e = h.energy;
+    // A hole (entry) or a torn exit, a bigger one for a rifle.
+    if (m_marksOn && !h.ricochet) {
+        Mark k;
+        k.look.texture = st.name == std::string("glass") ? "crack" : "hole";
+        k.look.position = h.point;
+        // Struck right on an edge between two pieces the surface normal
+        // can point anywhere: lean it towards where the bullet came from.
+        const glm::vec3 back = glm::length(h.velocity) > 1e-3f ? -glm::normalize(h.velocity) * (h.exit ? -1.0f : 1.0f) : h.normal;
+        k.look.normal = glm::dot(h.normal, back) > 0.7f ? h.normal : glm::normalize(h.normal + back * 2.0f);
+        k.look.size = st.holeSize * std::clamp(std::sqrt(e / 500.0f), 0.7f, 3.0f) * (h.exit ? 1.6f : 1.0f) * (st.name == std::string("glass") ? 4.0f : 1.0f);
+        k.look.depth = 0.04f;
+        k.look.angle = float(m_hits) * 2.399f;
+        k.look.color = st.sparks ? glm::vec3(0.75f) : glm::vec3(1.0f);
+        if (m_marks.size() >= kMaxMarks) {
+            m_app->removeDecal(m_marks.front().decal);
+            m_marks.erase(m_marks.begin());
+        }
+        k.decal = m_app->placeDecal(k.look);
+        if (k.decal) {
+            k.object = object;
+            k.chunk = chunk;
+            if (object) {
+                const glm::mat4 t = m_breakables->rigid().chunkTransform(object, chunk);
+                const glm::mat4 inv = glm::inverse(t);
+                k.local = glm::vec3(inv * glm::vec4(h.point, 1.0f));
+                k.localNormal = glm::mat3(inv) * k.look.normal;
+                k.placedAt = t;
+            }
+            m_marks.push_back(k);
+        }
+    }
+    // Dust and chips, or sparks off metal.
+    if (st.sparks) {
+        m_fx->sparks(h.point, h.normal, h.ricochet ? 14 : 8, h.ricochet ? 9.0f : 5.0f);
+    } else {
+        m_fx->smoke(h.point + h.normal * 0.03f, h.normal * 0.8f, st.chip, 0.12f + std::min(e, 4000.0f) * 0.00004f, 1.2f, 0.5f);
+        if (m_chipsOn) {
+            const int n = st.brittle ? std::clamp(int(e / 180.0f), 1, 7) : std::clamp(int(e / 600.0f), 1, 3);
+            spawnChips(h.point, h.normal, h.velocity, st.chip, n, st.brittle ? 0.022f : 0.03f);
+        }
+    }
+    // A steel plate dents where it's hit (on the side it's hit from).
+    for (Plate& p : m_plates)
+        if (p.body == h.body && !h.ricochet) {
+            const glm::mat4 inv = glm::inverse(p.transform);
+            const glm::vec3 lp = glm::vec3(inv * glm::vec4(h.point, 1.0f));
+            const glm::vec3 ld = glm::normalize(glm::mat3(inv) * h.velocity);
+            const float depth = std::min(0.03f, e / 120000.0f);
+            p.dents.dent(lp, ld, 0.025f + depth * 1.5f, depth);
+        }
+    // A breakable's joints near the hit take the blow: its momentum (a
+    // 9 mm ~3 N s, a 7.62 ~8 N s) wears the bonds there down, so a few
+    // shots chip a brick loose, a burst cuts through planks. After the
+    // bullets have flown this step: the exit hit still names this body.
+    if (object && !h.exit && !h.ricochet) {
+        const float speed = glm::length(h.velocity);
+        const glm::vec3 dir = speed > 1e-3f ? h.velocity / speed : -h.normal;
+        const float momentum = h.mass * speed;
+        m_strikes.push_back({ object, h.point, dir * (momentum * 0.35f * m_damage) });
+    }
+}
+
+size_t DestructionDemoModule::piecesApart() const {
+    size_t n = 0;
+    for (uint32_t id : m_objects) {
+        const size_t b = m_breakables->rigid().bodyCount(id);
+        if (b > 1) n += b - 1;
+    }
+    return n;
+}
+
+void DestructionDemoModule::updateMarks() {
+    if (!m_breakables) return;
+    kke::RigidBreakables& rb = m_breakables->rigid();
+    for (size_t i = 0; i < m_marks.size();) {
+        Mark& k = m_marks[i];
+        if (!k.object) {
+            ++i;
+            continue;
+        }
+        if (!rb.has(k.object) || !rb.chunkPresent(k.object, k.chunk)) {
+            m_app->removeDecal(k.decal);
+            m_marks.erase(m_marks.begin() + std::ptrdiff_t(i));
+            continue;
+        }
+        const glm::mat4 t = rb.chunkTransform(k.object, k.chunk);
+        if (glm::length(glm::vec3(t[3] - k.placedAt[3])) > 0.002f || glm::length(glm::vec3(t[0] - k.placedAt[0])) > 0.002f) {
+            // The piece moved: the hole goes with it.
+            m_app->removeDecal(k.decal);
+            k.look.position = glm::vec3(t * glm::vec4(k.local, 1.0f));
+            k.look.normal = glm::normalize(glm::mat3(t) * k.localNormal);
+            k.decal = m_app->placeDecal(k.look);
+            k.placedAt = t;
+        }
+        ++i;
+    }
+}
+
+void DestructionDemoModule::rebuildMeshes() {
+    kke::RigidWorld& w = m_rigid->world();
+    std::vector<kke::Vertex> v, gv;
+    std::vector<uint32_t> idx, gidx;
+    m_breakables->appendMeshes(v, idx, gv, gidx);
+    m_solid->upload(v, idx);
+    m_glass->upload(gv, gidx);
+    v.clear();
+    idx.clear();
+    for (const Chip& c : m_chips) appendBox(v, idx, w.transform(c.body), c.size * 0.5f, c.color);
+    m_chipMesh->upload(v, idx);
+    v.clear();
+    idx.clear();
+    for (auto b : m_crates) appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
+    for (const Post& p : m_statics) appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
+    m_crateMesh->upload(v, idx);
+    for (Plate& p : m_plates)
+        if (p.uploaded != p.dents.version()) {
+            std::vector<kke::Vertex> pv(p.dents.positions().size());
+            for (size_t i = 0; i < pv.size(); ++i) pv[i] = kke::Vertex{ p.dents.positions()[i], glm::vec3(0.36f, 0.37f, 0.4f), p.dents.normals()[i], glm::vec2(0.0f) };
+            p.mesh->upload(pv, p.dents.indices());
+            p.uploaded = p.dents.version();
+        }
+    // Tracers: a short streak behind each bullet.
+    v.clear();
+    idx.clear();
+    for (const kke::Projectiles::Shot& s : m_shots->shots()) {
+        const glm::vec3 a = s.position, b = s.position - glm::normalize(s.velocity) * 1.2f;
+        const glm::vec3 side = glm::normalize(glm::cross(a - b, glm::vec3(0, 1, 0))) * 0.004f;
+        const uint32_t base = uint32_t(v.size());
+        const glm::vec3 c(1.0f, 0.85f, 0.5f);
+        for (const glm::vec3& p : { a - side, a + side, b + side, b - side }) v.push_back(kke::Vertex{ p, c, glm::vec3(0, 1, 0), glm::vec2(1.0f, 0.0f) });
+        idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3, base, base + 2, base + 1, base, base + 3, base + 2 });
+    }
+    m_tracerMesh->upload(v, idx);
+    // Crosshair: a small cross half a metre ahead of the eye.
+    const kke::Camera& cam = m_app->camera();
+    const glm::vec3 f = glm::normalize(cam.target - cam.position);
+    const glm::vec3 r = glm::normalize(glm::cross(f, glm::vec3(0, 1, 0))), up = glm::cross(r, f);
+    const glm::vec3 c = cam.position + f * 0.5f;
+    v.clear();
+    idx.clear();
+    auto bar = [&](const glm::vec3& along, const glm::vec3& across) {
+        const uint32_t base = uint32_t(v.size());
+        for (const glm::vec3& p : { c - along - across, c + along - across, c + along + across, c - along + across })
+            v.push_back(kke::Vertex{ p, glm::vec3(1.0f), -f, glm::vec2(1.0f, 0.0f) });
+        idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3, base, base + 2, base + 1, base, base + 3, base + 2 });
+    };
+    bar(r * 0.006f, up * 0.0008f);
+    bar(up * 0.006f, r * 0.0008f);
+    m_crosshair->upload(v, idx);
+}
+
+void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
+    kke::Stopwatch sw;
+    const float dt = std::min(ctx.dt, 0.05f);
+    if (m_input) {
+        const kke::InputMap& m = m_input->map(0);
+        if (m.pressed("destruct.ball")) m_tool = kBall;
+        if (m.pressed("destruct.pistol")) m_tool = kPistol;
+        if (m.pressed("destruct.rifle")) m_tool = kRifle;
+        if (m.pressed("destruct.reset")) loadScene(m_scene);
+        m_cooldown -= dt;
+        const bool wantsFire = m_tool == kBall ? m.pressed("destruct.fire") : m.held("destruct.fire");
+        if (wantsFire && m_cooldown <= 0.0f) fire();
+    }
+    // KKE_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
+    static const int autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") ? std::atoi(std::getenv("KKE_DESTRUCT_AUTOFIRE")) : 0;
+    static int frame = 0;
+    if (autofire > 0 && ++frame % autofire == 0) fire();
+    if (autofire > 0 && frame % 120 == 0)
+        std::printf("[destruct] frame %d: %zu pieces apart, %zu hits, %zu holes, %zu chips, %zu balls, %zu bullets flying\n", frame, piecesApart(), m_hits, m_marks.size(),
+                    m_chips.size(), m_balls.size(), m_shots->shots().size());
+    // The world has stepped (RigidBodyModule runs first): breakables
+    // take this frame's hits, bullets fly.
+    m_breakables->update(dt, m_rigid->frameContacts());
+    m_shots->step(dt);
+    for (const Strike& k : m_strikes) m_breakables->rigid().strike(k.object, k.point, k.push, 0.2f);
+    m_strikes.clear();
+    kke::RigidWorld& w = m_rigid->world();
+    // A ball slamming into a wall throws dust and chips off it.
+    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts()) {
+        if (c.speed < 4.0f) continue;
+        for (Ball& b : m_balls) {
+            if (b.body != c.a && b.body != c.b) continue;
+            if (b.age - b.lastDust < 0.15f) break;
+            const kke::RigidWorld::BodyId other = b.body == c.a ? c.b : c.a;
+            uint32_t object = 0;
+            const Stuff& st = stuffAt(other, c.point, &object, nullptr);
+            if (!object) break;
+            b.lastDust = b.age;
+            const glm::vec3 out = b.body == c.a ? -c.normal : c.normal; // off the wall, towards the ball
+            m_fx->smoke(c.point, out * 1.5f, st.chip, 0.25f + 0.02f * c.speed, 2.0f, 0.55f);
+            if (m_chipsOn && st.brittle) spawnChips(c.point, out, glm::vec3(0.0f), st.chip, std::clamp(int(c.speed * 0.6f), 2, 12), 0.04f);
+            break;
+        }
+    }
+    // A ball landing on a plate dents it too.
+    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+        for (Plate& p : m_plates) {
+            if (c.a != p.body && c.b != p.body) continue;
+            for (const Ball& b : m_balls)
+                if (b.body == c.a || b.body == c.b) {
+                    const glm::mat4 inv = glm::inverse(p.transform);
+                    const float e = 0.5f * m_ballMass * c.speed * c.speed;
+                    const glm::vec3 ld = glm::normalize(glm::mat3(inv) * (p.body == c.a ? c.normal : -c.normal));
+                    p.dents.dent(glm::vec3(inv * glm::vec4(c.point, 1.0f)), ld, 0.15f, std::min(0.05f, e / 400000.0f));
+                }
+        }
+    for (size_t i = 0; i < m_chips.size();) {
+        m_chips[i].age += dt;
+        if (m_chips[i].age > kChipLife) {
+            w.remove(m_chips[i].body);
+            m_chips.erase(m_chips.begin() + std::ptrdiff_t(i));
+        } else {
+            ++i;
+        }
+    }
+    for (Ball& b : m_balls) b.age += dt;
+    updateMarks();
+    m_fx->update(dt);
+    rebuildMeshes();
+    m_ms = std::max(sw.ms(), m_ms * 0.97);
+}
+
+void DestructionDemoModule::render(const kke::RenderContext& ctx) {
+    m_solid->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
+    m_chipMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+    m_crateMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
+    kke::RigidWorld& w = m_rigid->world();
+    for (const Ball& b : m_balls) m_ballMesh->draw(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)), 0.9f, 0.3f);
+    for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
+    m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
+    m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
+}
+
+void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+    m_glass->drawTranslucent(ctx);
+    m_fx->draw(ctx);
+}
+
+void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+    m_solid->drawShadow(ctx);
+    m_chipMesh->drawShadow(ctx);
+    m_crateMesh->drawShadow(ctx);
+    kke::RigidWorld& w = m_rigid->world();
+    for (const Ball& b : m_balls) m_ballMesh->drawShadow(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)));
+    for (const Plate& p : m_plates) p.mesh->drawShadow(ctx, p.transform);
+}
+
+} // namespace kke_destruct
