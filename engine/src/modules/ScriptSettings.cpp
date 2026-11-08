@@ -8,7 +8,7 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
 
-#include <lauxlib.h>
+#include "kke/LuaAux.h"
 #include <lua.h>
 
 #include <cstdio>

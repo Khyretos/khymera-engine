@@ -5,7 +5,8 @@
 namespace {
 
 SDL_Event key(bool down, SDL_Scancode sc, bool repeat = false) {
-    SDL_Event e{};
+    SDL_Event e;
+    SDL_zero(e);
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.scancode = sc;
     e.key.down = down;
@@ -38,7 +39,8 @@ TEST(HeldKeys, LosingFocusLetsGoOfEverythingAndOddCodesAreIgnored) {
     k.onEvent(key(true, static_cast<SDL_Scancode>(SDL_SCANCODE_COUNT + 5)));
     EXPECT_FALSE(k.held(SDL_SCANCODE_UNKNOWN));
     EXPECT_FALSE(k.held(static_cast<SDL_Scancode>(SDL_SCANCODE_COUNT + 5)));
-    SDL_Event lost{};
+    SDL_Event lost;
+    SDL_zero(lost);
     lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     k.onEvent(lost);
     EXPECT_FALSE(k.held(SDL_SCANCODE_A));
