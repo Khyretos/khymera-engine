@@ -94,6 +94,13 @@ vec3 guidePoint(uint g, float f) {
     return 0.5 * ((2.0 * p1) + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3);
 }
 
+// How much of a neighbour's blend is kept when the two guides, `root`
+// apart at the scalp, are `now` apart here: all of it until they are half
+// as far apart again (plus 5 mm), none once twice that.
+float partedBlend(float root, float now) {
+    return clamp(2.0 - now / (1.5 * root + 0.005), 0.0, 1.0);
+}
+
 // Point i (0 = follicle) of a hair, and s (0 root .. 1 tip).
 vec3 hairPoint(HairGpu h, int i, out float s) {
     int pts = int(frame.counts.x + 0.5);
@@ -102,10 +109,21 @@ vec3 hairPoint(HairGpu h, int i, out float s) {
     float f = s * h.color.a * (frame.counts.y - 2.0);
     // Skinned to up to three guides (HairStrands::build); as the tips
     // clump they gather on their own guide.
+    // Where two guides part (hair falling either side of the face, a
+    // parting) the hair goes with its own: a blend would hang between
+    // them as a curtain (partedBlend; HairStrands::ribbons mirrors it).
     vec2 w = unpackUnorm2x16(floatBitsToUint(h.offset.w)) * (1.0 - max(frame.shape.x, 0.0) * s);
-    vec3 p = guidePoint(h.idx.x, f) * (1.0 - w.x - w.y);
-    if (w.x > 0.0) p += guidePoint(h.idx.y, f) * w.x;
-    if (w.y > 0.0) p += guidePoint(h.idx.w, f) * w.y;
+    vec3 g0 = guidePoint(h.idx.x, f), r0 = guidePoint(h.idx.x, 0.0);
+    vec3 g1 = g0, g2 = g0;
+    if (w.x > 0.0) {
+        g1 = guidePoint(h.idx.y, f);
+        w.x *= partedBlend(distance(r0, guidePoint(h.idx.y, 0.0)), distance(g0, g1));
+    }
+    if (w.y > 0.0) {
+        g2 = guidePoint(h.idx.w, f);
+        w.y *= partedBlend(distance(r0, guidePoint(h.idx.w, 0.0)), distance(g0, g2));
+    }
+    vec3 p = g0 * (1.0 - w.x - w.y) + g1 * w.x + g2 * w.y;
     p += mat3(frame.head) * h.offset.xyz * (1.0 - frame.shape.x * s);
     if (frame.shape.y > 0.0) {
         float w = uintBitsToFloat(h.idx.z) + float(i) * 2.1;

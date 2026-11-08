@@ -24,6 +24,12 @@ float rand01(uint32_t a, uint32_t b) {
     return float(h & 0xFFFFFFu) / float(0x1000000);
 }
 
+// shaders/hair_common.glsl's partedBlend: how much of a neighbour's blend
+// is kept when two guides `root` apart at the scalp are `now` apart here.
+float partedBlend(float root, float now) {
+    return std::clamp(2.0f - now / (1.5f * root + 0.005f), 0.0f, 1.0f);
+}
+
 glm::vec3 perpendicular(const glm::vec3& d) {
     const glm::vec3 a = std::fabs(d.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
     return glm::normalize(glm::cross(d, a));
@@ -364,9 +370,12 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
             const float s = float(i) / float(pts - 1);
             const float f = s * hair.length * float(segs);
             // Clumping tips gather on their own guide (blendAt in hair_common.glsl).
+            // Where two guides part, the hair goes with its own (partedBlend there too).
             const float keep = 1.0f - std::max(clump, 0.0f) * s;
-            const float b1 = hair.blend * keep, b2 = hair.blend2 * keep;
-            glm::vec3 p = curve(g, f) * (1.0f - b1 - b2) + curve(o, f) * b1 + curve(o2, f) * b2 + off * (1.0f - clump * s);
+            const glm::vec3 g0 = curve(g, f), g1 = curve(o, f), g2 = curve(o2, f), r0 = curve(g, 0.0f);
+            const float b1 = hair.blend * keep * partedBlend(glm::distance(r0, curve(o, 0.0f)), glm::distance(g0, g1));
+            const float b2 = hair.blend2 * keep * partedBlend(glm::distance(r0, curve(o2, 0.0f)), glm::distance(g0, g2));
+            glm::vec3 p = g0 * (1.0f - b1 - b2) + g1 * b1 + g2 * b2 + off * (1.0f - clump * s);
             if (m_style.frizz > 0.0f) {
                 const float w = hair.phase + float(i) * 2.1f;
                 p += m_style.frizz * s * glm::vec3(std::sin(w), std::cos(w * 1.3f), std::sin(w * 0.7f + 1.0f));

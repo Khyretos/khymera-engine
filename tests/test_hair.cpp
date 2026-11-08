@@ -657,3 +657,28 @@ TEST(Hair, LongHairIsHeldOffTheFace) {
     ASSERT_TRUE(kke::hairstyleOnHead(d, "short", centre, 0.1f, 160));
     EXPECT_TRUE(d.holds.empty());
 }
+
+TEST(Hair, DrawnHairsDontHangOverTheFace) {
+    // Drawn hairs blend between neighbouring guides; where the guides part
+    // either side of the face, a blend would hang between them as a curtain
+    // over it (seen in the look check). Each goes with its own guide there.
+    Head h("1a", 160);
+    h.world.removeHair(h.hair);
+    h.desc = kke::HairDesc{};
+    ASSERT_TRUE(kke::hairstyleOnHead(h.desc, "1a", h.centre, Head::kRadius, 160));
+    h.hair = h.world.addHair(h.desc);
+    for (int f = 0; f < 120; ++f) h.world.step(1.0f / 60.0f);
+    std::vector<glm::vec3> p;
+    h.world.hairPositions(h.hair, p);
+    kke::HairStrands strands;
+    strands.build(h.desc);
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    strands.ribbons(p, glm::mat4(1.0f), h.centre + glm::vec3(0.0f, 0.0f, 2.0f), 0.001f, v, idx);
+    size_t face = 0;
+    for (const kke::Vertex& x : v) {
+        const glm::vec3 d = x.position - h.centre;
+        if (d.z > 0.06f && d.y < 0.03f && d.y > -0.08f && std::fabs(d.x) < 0.04f) ++face;
+    }
+    EXPECT_LT(double(face), 0.002 * double(v.size())) << face << " of " << v.size() << " ribbon vertices over the face";
+}

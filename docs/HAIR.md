@@ -207,7 +207,10 @@ near their roots are to where the hair grows (`HairStyle::guidesPerHair`,
 1..3; Chai, Zheng and Zhou 2016 skin drawn hairs to several guides the
 same way), plus its own offset, which turns with the head. A hair between
 two clumps follows both, so no gap opens as they move apart; as the tips
-clump (`clump`) they gather on their own guide.
+clump (`clump`) they gather on their own guide. Where two guides part (hair
+falling either side of the face, a parting), the hair lets go of the other
+guide and goes with its own: a blend would hang between them as a curtain
+over the face.
 
 How many hairs: `HairStyle::hairsPerCm2` drawn hairs per square centimetre
 of scalp, however many guides there are (each guide's share is the cell
