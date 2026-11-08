@@ -59,6 +59,12 @@ the decal into its colour and roughness. So a decal:
 - costs nothing where there are none: a cell with no decals reads one
   count. With none at all, nothing is uploaded or listed.
 
+See-through surfaces (`DynamicMeshRenderer::drawTranslucent`: glass,
+jelly) take them too: what a decal lays on them (a bullet's crack in a
+pane) is lit as a matte surface and covers that much of the light the
+surface sends (shaders/translucent_light.frag). Where there are none it
+costs one cell lookup.
+
 The texture is read with the pixel's own gradients (`textureGrad`), so it
 filters right through its mips at any distance.
 

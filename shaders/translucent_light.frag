@@ -56,6 +56,28 @@ void main() {
     // environment map, as the opaque shader's ambient is).
     vec3 reflection = F * (lighting.ambient.rgb * 1.6 + vec3(0.06));
     vec3 color = body + spec + reflection;
+    // Decals on it (a bullet's crack in a pane, frost, a sticker): what
+    // they lay on is lit as a matte surface and added. applyDecals mixes
+    // toward each decal in turn, so run on black and on white the
+    // difference is how much shows and the black run is their colour.
+    {
+        vec3 onBlack = vec3(0.0), onWhite = vec3(1.0);
+        float r0 = roughness, r1 = roughness;
+        applyDecals(onBlack, r0, fragPosWorld, N);
+        if (onBlack != vec3(0.0) || r0 != roughness) {
+            applyDecals(onWhite, r1, fragPosWorld, N);
+            float cover = clamp(1.0 - (onWhite.g - onBlack.g), 0.0, 1.0);
+            vec3 matte = lighting.ambient.rgb;
+            for (int i = 0; i < MAX_LIGHTS; ++i) {
+                float intensity = lighting.lights[i].colorIntensity.a;
+                if (intensity <= 0.0) continue;
+                vec3 L = lighting.lights[i].directionOrPosition.w > 0.5 ? normalize(lighting.lights[i].directionOrPosition.xyz - fragPosWorld)
+                                                                       : normalize(-lighting.lights[i].directionOrPosition.xyz);
+                matte += lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, fragPosWorld) * abs(dot(N, L)) * (i == 0 ? shadow : 1.0) / PI;
+            }
+            color = color * (1.0 - cover) + onBlack * matte;
+        }
+    }
     // Added over the absorbed background, so fog only fades it (the fog's
     // own colour is already on what's behind).
     vec3 toEye = fragPosWorld - lighting.cameraPos.xyz;

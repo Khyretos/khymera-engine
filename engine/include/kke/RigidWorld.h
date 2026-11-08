@@ -156,6 +156,7 @@ public:
     size_t bodyCount() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
+    size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)
     // True when add(desc) would reuse a shape (desc.shareKey already built): the caller can skip gathering its points.
     bool hasSharedShape(const BodyDesc& desc) const;
     void forgetSharedShapes(); // bodies keep theirs; only the next add of a key builds anew

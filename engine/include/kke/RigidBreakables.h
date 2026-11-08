@@ -107,6 +107,15 @@ public:
     // fast at its centre and less towards the edge; 0 = damage only (push
     // other bodies yourself, e.g. physicsBlast).
     size_t blast(const glm::vec3& worldPoint, float impulse, float radius, float push = 0.0f);
+    // Several explosions at once (charges on a building's columns): the same
+    // as one blast() each, but every body is rebuilt once, after all of
+    // them, not once per charge (a building of hundreds of pieces is one
+    // body: rebuilding it is the costly part).
+    struct Blast {
+        glm::vec3 point{0.0f};
+        float impulse = 0.0f, radius = 1.0f, push = 0.0f;
+    };
+    size_t blast(const std::vector<Blast>& blasts);
     // A blow to one object (a shot, a bat): `push` (N s) at a world point
     // on it damages the bonds of the body nearest the point, and the piece
     // it lands on gets the push (the whole body if nothing broke).
@@ -117,7 +126,9 @@ public:
     // stand on its own pieces). Bodies of at most `upTo` pieces, not held,
     // whose centre is within `radius`. Their centres go to `where` (to
     // puff dust there). Call it after blast(). Returns how many went.
-    size_t pulverize(const glm::vec3& worldPoint, float radius, size_t upTo = 2, std::vector<glm::vec3>* where = nullptr);
+    // `evenHeld`: held pieces too (a charge at a column's foot takes the
+    // foot out; otherwise what fell lands on the stub).
+    size_t pulverize(const glm::vec3& worldPoint, float radius, size_t upTo = 2, std::vector<glm::vec3>* where = nullptr, bool evenHeld = false);
     // Every bond goes and nothing is held any more: all of it falls apart
     // where it is (tempered glass hit hard enough dices all at once and
     // drops out of its frame). `push` (m/s) throws the pieces along `dir`

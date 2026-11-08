@@ -31,7 +31,8 @@ Bullets fly for real (`kke::Projectiles`, docs/BREAKABLES.md "Bullets,
 holes and dents"): they drop, go through planks and glass, stop in brick,
 bounce off steel and concrete at a shallow angle and push light things.
 Each hit leaves a hole (a decal that stays on the piece it hit and goes
-with it when it falls), knocks chips off stone and brick (small rigid
+with it when it falls; a crack on glass; a smaller scuff where a shot
+glanced off), knocks chips off stone and brick (small rigid
 bodies), puffs dust in the material's colour, throws sparks off steel,
 and wears down the bonds round it: a few shots chip a brick loose, a
 burst cuts a hole through planks. Steel plates dent where they're hit
@@ -40,7 +41,7 @@ burst cuts a hole through planks. Steel plates dent where they're hit
 ## Settings (panel)
 
 Ball speed and mass, bullet damage (x the bonds' wear) and push (x the
-momentum handed over), and toggles for chips and holes. Per scene: the
+momentum handed over), toggles for chips and holes, and the holes' size. Per scene: the
 wrecking ball's mass and the crane's turn speed; the charges' power, the
 delay between the core and the outside and how many floors are charged;
 the jackhammer's blows per second and power; the car's speed, mass and how
@@ -53,9 +54,10 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 |---|---|
 | `KKE_DESTRUCT_SCENE=0..5` | Start in that scene (walls, range, crane, implosion, street, car) |
 | `KKE_DESTRUCT_TOOL=0..3` | Ball, pistol, rifle, jackhammer |
-| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the car scene: launch; the jackhammer: held, aimed 50 degrees down), and log a line every 120 frames |
+| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, aimed 50 degrees down), and log a line every 120 frames |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
+| `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
 | `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces |
 
 Made from the starter game template (games/template/README.md):

@@ -345,32 +345,47 @@ void RigidBreakables::stepStress(ObjectId id, Object& o) {
 }
 
 size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float radius, float push) {
+    return blast(std::vector<Blast>{ Blast{ worldPoint, impulse, radius, push } });
+}
+
+size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     size_t broke = 0;
+    if (blasts.empty()) return 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue; // breaks only where its host says
-        // Each body's bonds, in its own space; bodies that broke are split afterwards.
+        // Each body's bonds, in its own space, for every blast; bodies that
+        // broke are split afterwards, once each.
         std::vector<BodyId> toSplit;
+        std::vector<glm::vec3> splitAt;
         for (const Piece& p : o.bodies) {
-            const glm::vec3 local = glm::vec3(glm::inverse(m_world.transform(p.body)) * glm::vec4(worldPoint, 1.0f));
-            const size_t n = o.fracture.damage(local, impulse, radius, p.chunks);
-            if (n) toSplit.push_back(p.body);
-            broke += n;
+            const glm::mat4 inv = glm::inverse(m_world.transform(p.body));
+            for (const Blast& b : blasts) {
+                const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
+                const size_t n = o.fracture.damage(local, b.impulse, b.radius, p.chunks);
+                if (n && (toSplit.empty() || toSplit.back() != p.body)) {
+                    toSplit.push_back(p.body);
+                    splitAt.push_back(b.point);
+                }
+                broke += n;
+            }
         }
-        for (BodyId body : toSplit)
+        for (size_t k = 0; k < toSplit.size(); ++k)
             for (size_t b = 0; b < o.bodies.size(); ++b)
-                if (o.bodies[b].body == body) {
-                    split(id, o, b, worldPoint, glm::vec3(0.0f), 0.0f);
+                if (o.bodies[b].body == toSplit[k]) {
+                    split(id, o, b, splitAt[k], glm::vec3(0.0f), 0.0f);
                     break;
                 }
-        if (push <= 0.0f || o.follower) continue;
-        for (const Piece& p : o.bodies) {
-            if (p.fixed) continue;
-            const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
-            const glm::vec3 d = at - worldPoint;
-            const float dist = glm::length(d);
-            if (dist >= radius) continue;
-            const glm::vec3 dir = dist > 1e-4f ? d / dist : glm::vec3(0.0f, 1.0f, 0.0f);
-            m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * push * (1.0f - dist / radius)), at);
+        for (const Blast& b : blasts) {
+            if (b.push <= 0.0f) continue;
+            for (const Piece& p : o.bodies) {
+                if (p.fixed) continue;
+                const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
+                const glm::vec3 d = at - b.point;
+                const float dist = glm::length(d);
+                if (dist >= b.radius) continue;
+                const glm::vec3 dir = dist > 1e-4f ? d / dist : glm::vec3(0.0f, 1.0f, 0.0f);
+                m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * b.push * (1.0f - dist / b.radius)), at);
+            }
         }
     }
     trimDebris();
@@ -445,14 +460,14 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
     return n;
 }
 
-size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where) {
+size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where, bool evenHeld) {
     size_t gone = 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue;
         bool changed = false;
         for (size_t b = 0; b < o.bodies.size();) {
             const Piece& p = o.bodies[b];
-            if (p.fixed || p.chunks.size() > upTo) {
+            if ((p.fixed && !evenHeld) || p.chunks.size() > upTo) {
                 ++b;
                 continue;
             }
@@ -462,7 +477,7 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
                 continue;
             }
             if (where) where->push_back(at);
-            if (p.chunks.size() == 1 && m_debris) --m_debris;
+            if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
             m_owner.erase(p.body);
             m_world.remove(p.body);
             o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));

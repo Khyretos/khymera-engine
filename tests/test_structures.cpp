@@ -521,3 +521,144 @@ TEST(Structure, ShatterDicesAPaneAndLetsGoOfAllOfIt) {
         if (rb.chunkPresent(id, c)) top = std::max(top, glm::vec3(rb.chunkTransform(id, c) * glm::vec4(rb.fracture(id)->chunks[c].centre, 1.0f)).y);
     EXPECT_LT(top, 1.2f);
 }
+
+// Flat outside faces are merged into rectangles: the same surface (area,
+// facing) in far fewer triangles than two per voxel face.
+TEST(Structure, FlatFacesAreMergedIntoFewTrianglesWithTheSameSurface) {
+    auto surface = [](const kke::RigidFracture& f, size_t* tris, glm::vec3* facing) {
+        float area = 0.0f;
+        *tris = 0;
+        *facing = glm::vec3(0.0f);
+        for (const kke::RigidFracture::Chunk& c : f.chunks)
+            for (size_t t = 0; t + 2 < c.outerFaces.size(); t += 3) {
+                const glm::vec3 n = glm::cross(c.outerFaces[t + 1] - c.outerFaces[t], c.outerFaces[t + 2] - c.outerFaces[t]);
+                area += 0.5f * glm::length(n);
+                *facing += glm::abs(n) * 0.5f;
+                ++*tris;
+            }
+        return area;
+    };
+    for (float chunk : { 0.0f, 0.5f }) {
+        kke::StructurePart p;
+        p.size = glm::vec3(2.0f, 1.0f, 0.3f);
+        p.chunk = chunk;
+        p.seed = 4;
+        kke::StructureOptions merged, plain;
+        plain.mergeFaces = false;
+        size_t tm = 0, tp = 0;
+        glm::vec3 fm(0.0f), fp(0.0f);
+        const float am = surface(kke::makeStructure({ p }, { mat("stone") }, merged), &tm, &fm);
+        const float ap = surface(kke::makeStructure({ p }, { mat("stone") }, plain), &tp, &fp);
+        EXPECT_NEAR(am, ap, 1e-3f * ap) << "chunk " << chunk;
+        EXPECT_NEAR(glm::length(fm - fp), 0.0f, 1e-3f * ap) << "chunk " << chunk;
+        std::printf("chunk %.1f: %zu triangles merged, %zu plain\n", double(chunk), tm, tp);
+        if (chunk == 0.0f) {
+            EXPECT_EQ(tm, 12u) << "one box: two triangles a side";
+        }
+        EXPECT_LT(tm * 2, tp) << "chunk " << chunk;
+    }
+}
+
+namespace {
+
+// The floor frame of PulverizeTakesOut..., standing and settled.
+uint32_t settledFrame(kke::RigidWorld& w, kke::RigidBreakables& rb) {
+    ground(w);
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t id = rb.add(floorFrame(1.4f), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    for (int i = 0; i < 10; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    return id;
+}
+
+} // namespace
+
+// Charges set off together break what they would one by one, but the
+// frame (one body) is split once, not once per charge.
+TEST(Structure, ChargesTogetherBreakTheSameAndSplitTheFrameOnce) {
+    const std::vector<glm::vec3> at = { { -3.5f, 1.5f, -3.5f }, { 3.5f, 1.5f, -3.5f }, { -3.5f, 1.5f, 3.5f } };
+    size_t brokeOne = 0, splitsOne = 0, bodiesOne = 0;
+    {
+        kke::RigidWorld w(single());
+        kke::RigidBreakables rb(w);
+        const uint32_t id = settledFrame(w, rb);
+        ASSERT_NE(id, 0u);
+        for (const glm::vec3& a : at) brokeOne += rb.blast(a, 2500.0f, 1.6f);
+        splitsOne = rb.splitsLastStep();
+        bodiesOne = rb.bodyCount(id);
+    }
+    kke::RigidWorld w(single());
+    kke::RigidBreakables rb(w);
+    const uint32_t id = settledFrame(w, rb);
+    std::vector<kke::RigidBreakables::Blast> blasts;
+    for (const glm::vec3& a : at) blasts.push_back({ a, 2500.0f, 1.6f, 0.0f });
+    const size_t broke = rb.blast(blasts);
+    EXPECT_EQ(broke, brokeOne);
+    EXPECT_EQ(rb.bodyCount(id), bodiesOne) << "the same pieces came apart";
+    EXPECT_GT(splitsOne, rb.splitsLastStep()) << "one by one: the frame is rebuilt after each";
+    EXPECT_GT(broke, 0u);
+}
+
+// A charge at a column's foot can take the held foot too (evenHeld).
+TEST(Structure, PulverizeEvenHeldTakesTheFootOut) {
+    kke::RigidWorld w(single());
+    kke::RigidBreakables rb(w);
+    const uint32_t id = settledFrame(w, rb);
+    ASSERT_NE(id, 0u);
+    const glm::vec3 foot(-3.5f, 0.3f, -3.5f);
+    // Every joint of the pieces at the foot goes (a cutting charge).
+    const kke::RigidFracture* f = rb.fracture(id);
+    std::vector<std::pair<uint32_t, uint32_t>> cut;
+    std::vector<uint32_t> footPieces;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        const glm::vec3 centre = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        if (glm::length(centre - foot) > 0.6f) continue;
+        footPieces.push_back(c);
+        for (uint32_t k : f->bondsOfChunk[c]) cut.emplace_back(f->bonds[k].a, f->bonds[k].b);
+    }
+    ASSERT_FALSE(footPieces.empty());
+    bool held = false;
+    for (uint32_t c : footPieces) held = held || rb.anchored(id, c);
+    ASSERT_TRUE(held) << "the foot stands on the ground";
+    rb.applyBrokenBorders(id, cut);
+    EXPECT_EQ(rb.pulverize(foot, 0.6f, 2), [&] {
+        size_t loose = 0;
+        for (uint32_t c : footPieces) loose += rb.chunkPresent(id, c) && !rb.anchored(id, c);
+        return loose;
+    }()) << "without evenHeld only what is loose goes";
+    for (uint32_t c : footPieces) {
+        if (rb.chunkPresent(id, c)) {
+            EXPECT_TRUE(rb.anchored(id, c));
+        }
+    }
+    EXPECT_GT(rb.pulverize(foot, 0.6f, 2, nullptr, true), 0u);
+    for (uint32_t c : footPieces) EXPECT_FALSE(rb.chunkPresent(id, c)) << "the foot is gone";
+}
+
+// A breakable rebuilt after a split reuses its pieces' hulls: the same
+// compound added again is the same shape (mass) and builds no new hull.
+TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
+    kke::RigidWorld w(single());
+    kke::RigidWorld::BodyDesc d;
+    d.shape = kke::RigidWorld::Shape::Compound;
+    d.mass = 0.0f;
+    for (int i = 0; i < 3; ++i) {
+        std::vector<glm::vec3> box;
+        for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(i) + float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
+        d.parts.push_back(box);
+    }
+    const auto a = w.add(d);
+    ASSERT_NE(a, kke::RigidWorld::kNoBody);
+    EXPECT_EQ(w.partHullCount(), 3u);
+    d.parts.pop_back(); // fewer pieces, as after a break
+    d.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    const auto b = w.add(d);
+    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    EXPECT_EQ(w.partHullCount(), 3u) << "no new hulls";
+    EXPECT_NEAR(w.mass(b), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
+}

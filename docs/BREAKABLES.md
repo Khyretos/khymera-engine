@@ -248,11 +248,15 @@ its hold falls; local only).
 
 Three more for demolition and crashes, on `kke::RigidBreakables`:
 
-- `pulverize(point, radius, upTo, &where)`: loose pieces near a point
-  (bodies of at most `upTo` pieces, not held) are blown to dust and
-  removed; `where` gets their centres to puff dust at. Call it after a
-  `blast()`: a cut column then has nothing left to stand on, where
-  cracked it would still stand on its own pieces.
+- `pulverize(point, radius, upTo, &where, evenHeld)`: loose pieces near
+  a point (bodies of at most `upTo` pieces, not held unless `evenHeld`)
+  are blown to dust and removed; `where` gets their centres to puff dust
+  at. Call it after a `blast()`: a cut column then has nothing left to
+  stand on, where cracked it would still stand on its own pieces. With
+  `evenHeld` a charge at a column's foot takes the foot out too.
+- `blast(std::vector<Blast>)`: several explosions at once (charges on a
+  building's columns), the same as one `blast()` each but every body is
+  rebuilt once after all of them, not once per charge.
 - `shatter(object, dir, push)`: every bond goes and nothing is held any
   more; tempered glass hit hard enough dices at once and drops out of its
   frame.
@@ -263,8 +267,16 @@ Three more for demolition and crashes, on `kke::RigidBreakables`:
 
 A body still in one piece can hold up to 4096 pieces (a street, a
 building). A hull Jolt can't build at its 1 mm tolerance (a big flat slab
-piece cut from voxels) is built again at 1 cm, then 5 cm. Tests:
-tests/test_structures.cpp.
+piece cut from voxels) is built again at 1 cm, then 5 cm. The world keeps
+compound parts' hulls by their points (`RigidWorld::partHullCount`), so a
+breakable rebuilt after a break (the same pieces, fewer of them) builds no
+new hulls: a building of 230 pieces splits for the cost of one compound.
+
+`makeStructure` merges each piece's flat outside faces into rectangles
+(`StructureOptions::mergeFaces`, on by default): a box cut at 10 cm is two
+triangles per voxel face, a million vertices for a four-floor building;
+merged it is about a tenth, the same surface. Squares the Voronoi cut went
+across stay as they were. Tests: tests/test_structures.cpp.
 
 The destruction demo (games/destruction_demo/README.md) uses all of it.
 

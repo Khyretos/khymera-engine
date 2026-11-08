@@ -6,8 +6,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <array>
+#include <bit>
+#include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -67,6 +71,139 @@ Contact touching(const StructurePart& a, const StructurePart& b, float eps) {
         if (overlap) return { k, amax[k] };
     }
     return {};
+}
+
+// A box's outside, cut at `cell`, is two triangles per voxel face: a
+// metre of wall face at 4 cm is 1250 triangles, and a building of them is
+// a million vertices to move and send to the GPU every frame it falls.
+// Where both triangles of a grid square on a flat face belong to the
+// piece, the squares are merged into rectangles (greedy, row by row),
+// two triangles each. The surface is the same; what can't be merged (a
+// square the cut went across) stays as it was.
+void mergeFlatFaces(std::vector<glm::vec3>& faces) {
+    struct Group {
+        int axis = 0;
+        float plane = 0.0f, sign = 1.0f;
+        std::vector<size_t> tris;
+    };
+    std::map<std::array<int64_t, 3>, Group> groups;
+    std::vector<glm::vec3> kept;
+    for (size_t t = 0; t + 2 < faces.size(); t += 3) {
+        const glm::vec3 n = glm::cross(faces[t + 1] - faces[t], faces[t + 2] - faces[t]);
+        const float len = glm::length(n);
+        int axis = -1;
+        for (int a = 0; a < 3 && len > 0.0f; ++a)
+            if (std::fabs(n[a]) > 0.9999f * len) axis = a;
+        if (axis < 0 || std::fabs(faces[t][axis] - faces[t + 1][axis]) > 1e-5f || std::fabs(faces[t][axis] - faces[t + 2][axis]) > 1e-5f) {
+            kept.insert(kept.end(), faces.begin() + std::ptrdiff_t(t), faces.begin() + std::ptrdiff_t(t + 3));
+            continue;
+        }
+        const float sign = n[axis] > 0.0f ? 1.0f : -1.0f;
+        Group& g = groups[{ axis, int64_t(sign), int64_t(std::llround(double(faces[t][axis]) * 1e4)) }];
+        g.axis = axis;
+        g.plane = faces[t][axis];
+        g.sign = sign;
+        g.tris.push_back(t);
+    }
+    if (groups.empty()) return;
+    for (auto& [key, g] : groups) {
+        const int u = (g.axis + 1) % 3, v = (g.axis + 2) % 3;
+        // Squares: two right triangles with the same box on the face that
+        // leave out opposite corners of it (they share its diagonal).
+        struct Square {
+            float u0, v0, u1, v1;
+        };
+        std::vector<Square> squares;
+        std::map<std::array<int64_t, 4>, std::pair<size_t, uint8_t>> half; // box -> (triangle, corner it leaves out)
+        std::vector<size_t> loose;
+        auto q = [](float f) { return int64_t(std::llround(double(f) * 1e5)); };
+        for (size_t t : g.tris) {
+            float u0 = faces[t][u], u1 = u0, v0 = faces[t][v], v1 = v0;
+            for (int k = 1; k < 3; ++k) {
+                u0 = std::min(u0, faces[t + size_t(k)][u]);
+                u1 = std::max(u1, faces[t + size_t(k)][u]);
+                v0 = std::min(v0, faces[t + size_t(k)][v]);
+                v1 = std::max(v1, faces[t + size_t(k)][v]);
+            }
+            uint8_t used = 0;
+            bool corners = u1 - u0 > 1e-5f && v1 - v0 > 1e-5f;
+            for (int k = 0; k < 3 && corners; ++k) {
+                const float a = faces[t + size_t(k)][u], b = faces[t + size_t(k)][v];
+                const int cu = std::fabs(a - u0) < 1e-5f ? 0 : std::fabs(a - u1) < 1e-5f ? 1 : -1;
+                const int cv = std::fabs(b - v0) < 1e-5f ? 0 : std::fabs(b - v1) < 1e-5f ? 1 : -1;
+                if (cu < 0 || cv < 0) corners = false;
+                else used = uint8_t(used | (1u << (cu + 2 * cv)));
+            }
+            if (!corners || std::popcount(unsigned(used)) != 3) {
+                loose.push_back(t);
+                continue;
+            }
+            const uint8_t gone = uint8_t(~used & 15u);
+            const std::array<int64_t, 4> box = { q(u0), q(v0), q(u1), q(v1) };
+            const auto it = half.find(box);
+            if (it == half.end()) {
+                half.emplace(box, std::make_pair(t, gone));
+            } else if ((it->second.second | gone) == 9u || (it->second.second | gone) == 6u) {
+                squares.push_back({ u0, v0, u1, v1 });
+                half.erase(it);
+            } else {
+                loose.push_back(t);
+            }
+        }
+        for (const auto& [box, h] : half) loose.push_back(h.first);
+        std::sort(loose.begin(), loose.end()); // the same order on every machine
+        for (size_t t : loose) kept.insert(kept.end(), faces.begin() + std::ptrdiff_t(t), faces.begin() + std::ptrdiff_t(t + 3));
+        if (squares.empty()) continue;
+        // The grid of the squares' sides (the voxel grid, where the cut left it whole).
+        std::vector<float> us, vs;
+        for (const Square& sq : squares) {
+            us.insert(us.end(), { sq.u0, sq.u1 });
+            vs.insert(vs.end(), { sq.v0, sq.v1 });
+        }
+        auto unique = [](std::vector<float>& x) {
+            std::sort(x.begin(), x.end());
+            std::vector<float> out;
+            for (float f : x)
+                if (out.empty() || f - out.back() > 1e-5f) out.push_back(f);
+            x.swap(out);
+        };
+        unique(us);
+        unique(vs);
+        auto index = [](const std::vector<float>& x, float f) { return int(std::lower_bound(x.begin(), x.end(), f - 1e-5f) - x.begin()); };
+        const int nu = int(us.size()) - 1, nv = int(vs.size()) - 1;
+        std::vector<char> full(size_t(nu) * size_t(nv), 0);
+        for (const Square& sq : squares) {
+            const int i0 = index(us, sq.u0), i1 = index(us, sq.u1), j0 = index(vs, sq.v0), j1 = index(vs, sq.v1);
+            for (int j = j0; j < j1; ++j)
+                for (int i = i0; i < i1; ++i) full[size_t(j) * size_t(nu) + size_t(i)] = 1;
+        }
+        auto at = [&](int i, int j) {
+            glm::vec3 p(0.0f);
+            p[g.axis] = g.plane;
+            p[u] = us[size_t(i)];
+            p[v] = vs[size_t(j)];
+            return p;
+        };
+        for (int j = 0; j < nv; ++j)
+            for (int i = 0; i < nu; ++i) {
+                if (!full[size_t(j) * size_t(nu) + size_t(i)]) continue;
+                int w = 1;
+                while (i + w < nu && full[size_t(j) * size_t(nu) + size_t(i + w)]) ++w;
+                int h = 1;
+                for (bool grow = true; grow && j + h < nv;) {
+                    for (int k = 0; k < w; ++k)
+                        if (!full[size_t(j + h) * size_t(nu) + size_t(i + k)]) grow = false;
+                    if (grow) ++h;
+                }
+                for (int b = 0; b < h; ++b)
+                    for (int k = 0; k < w; ++k) full[size_t(j + b) * size_t(nu) + size_t(i + k)] = 0;
+                const glm::vec3 p00 = at(i, j), p10 = at(i + w, j), p01 = at(i, j + h), p11 = at(i + w, j + h);
+                // u x v is along +axis: wound that way for a face looking along +axis.
+                if (g.sign > 0.0f) kept.insert(kept.end(), { p00, p10, p11, p00, p11, p01 });
+                else kept.insert(kept.end(), { p00, p11, p10, p00, p01, p11 });
+            }
+    }
+    faces.swap(kept);
 }
 
 } // namespace
@@ -191,6 +328,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
         std::nth_element(areas.begin(), areas.begin() + std::ptrdiff_t(areas.size() / 2), areas.end());
         out.minBondArea = 0.25f * areas[areas.size() / 2];
     }
+    if (options.mergeFaces)
+        for (RigidFracture::Chunk& c : out.chunks) mergeFlatFaces(c.outerFaces);
     out.materials = std::move(materials);
     // A hit breaks a bond as easily as its weaker side.
     for (RigidFracture::Bond& b : out.bonds)

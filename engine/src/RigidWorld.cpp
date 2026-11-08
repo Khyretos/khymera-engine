@@ -166,6 +166,17 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     CharacterId nextCharacter = 1;
     // BodyDesc::shareKey -> the shape built for it the first time (OPTIMIZATION.md #48).
     std::unordered_map<std::string, JPH::ShapeRefC> sharedShapes;
+    // Compound parts' hulls by their points: a breakable rebuilt after a
+    // break (the same pieces, fewer of them) reuses its pieces' hulls, so
+    // a building of hundreds of pieces costs one compound, not hundreds
+    // of hulls, each time it splits. Kept to kMaxPartHulls; then started again.
+    struct PartHull {
+        std::vector<glm::vec3> points;
+        float radius = 0.0f, density = 0.0f;
+        JPH::ShapeRefC shape;
+    };
+    std::unordered_multimap<uint64_t, PartHull> partHulls;
+    static constexpr size_t kMaxPartHulls = 65536;
     struct Ragdoll {
         std::vector<BodyId> bodies;
         std::vector<JPH::Ref<JPH::Constraint>> joints; // per RagdollDesc joint
@@ -382,10 +393,22 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
         // sub-shape id on it, of 32).
         if (d.parts.empty() || d.parts.size() > 4096) return kNoBody;
         JPH::StaticCompoundShapeSettings s;
+        if (m->partHulls.size() > Impl::kMaxPartHulls) m->partHulls.clear();
+        const float radius = std::clamp(d.hullRadius, 0.0f, 0.05f);
         for (const std::vector<glm::vec3>& part : d.parts) {
             if (part.size() < 4) return kNoBody;
-            JPH::ShapeRefC hull = hullOf(part);
-            if (!hull) return kNoBody;
+            const uint64_t key = hash64(part.data(), part.size() * sizeof(glm::vec3), hash64(&radius, sizeof(radius), hash64(&d.density, sizeof(d.density))));
+            JPH::ShapeRefC hull;
+            for (auto [it, end] = m->partHulls.equal_range(key); it != end; ++it)
+                if (it->second.radius == radius && it->second.density == d.density && it->second.points == part) {
+                    hull = it->second.shape;
+                    break;
+                }
+            if (!hull) {
+                hull = hullOf(part);
+                if (!hull) return kNoBody;
+                m->partHulls.emplace(key, Impl::PartHull{ part, radius, d.density, hull });
+            }
             s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), hull.GetPtr());
         }
         shape = fromSettings(s);
@@ -424,6 +447,7 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
 }
 
 size_t RigidWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
+size_t RigidWorld::partHullCount() const { return m->partHulls.size(); }
 
 bool RigidWorld::hasSharedShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;

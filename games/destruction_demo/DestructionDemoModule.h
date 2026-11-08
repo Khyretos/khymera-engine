@@ -171,6 +171,7 @@ private:
     float m_outerDelay = 0.15f;      // s after the core
     int m_chargedFloors = 2;
     float m_time = 0.0f;
+    float m_sceneTime = 0.0f;        // s since the scene was built
     // The jackhammer: held, it strikes where you look (within reach) a
     // few times a second, wearing down the joints there.
     float m_hammerClock = 0.0f;
@@ -199,6 +200,7 @@ private:
     float m_push = 1.0f;           // x the momentum a bullet hands over
     bool m_chipsOn = true;
     bool m_marksOn = true;
+    float m_holeScale = 1.0f;      // x a bullet hole's size
     float m_cooldown = 0.0f;
     size_t m_hits = 0;
     double m_ms = 0.0;

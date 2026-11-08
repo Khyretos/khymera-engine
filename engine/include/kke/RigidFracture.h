@@ -118,6 +118,7 @@ struct StructureOptions {
     float cell = 0.1f;             // voxel size the boxes are cut at (m)
     size_t maxPiecesPerPart = 48;
     float shrink = 0.005f;         // see makeRigidFracture
+    bool mergeFaces = true;        // flat outside faces as few rectangles, not two triangles per voxel face (same surface)
 };
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options = {});
 
