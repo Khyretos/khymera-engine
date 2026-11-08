@@ -41,6 +41,7 @@ const uint kLevels = 4u;
 // The level for a person in pass p, or ~0u when the pass doesn't draw them.
 uint classify(uint i, uint p) {
     Agent a = agents[i];
+    if (a.spare < 0.0) return ~0u; // indoors (kke::CrowdTown hidden walkers)
     Body b = bodies[a.look & 255u];
     Pass ps = passes[p];
     float h = b.cardLay.w;

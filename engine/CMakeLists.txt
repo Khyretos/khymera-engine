@@ -15,6 +15,7 @@ set(ENGINE_SOURCES
     src/rhi/GlDevice.cpp
     src/GlFrame.cpp
     src/BigCrowd.cpp
+    src/LifeSim.cpp
     src/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp

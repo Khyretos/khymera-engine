@@ -8,12 +8,14 @@
 
 #include "kke/AssetCatalog.h"
 #include "kke/BigCrowd.h"
+#include "kke/LifeSim.h"
 #include "kke/Module.h"
 #include "kke/modules/BigCrowdModule.h"
 #include "kke/modules/ModelModule.h"
 
 #include "CrowdWorld.h"
 #include "TownLayout.h"
+#include "TownLife.h"
 
 #include <array>
 #include <cstdint>
@@ -42,7 +44,7 @@ public:
     void shutdown() override;
 
     enum class Scene { Town, Plane };
-    enum class View { FlyOver, Street, Plaza, Free, Drone };
+    enum class View { FlyOver, Street, Plaza, Free, Drone, Follow };
 
 private:
     void findAssets();
@@ -74,6 +76,15 @@ private:
     bool directCamera(kke::Camera& camera, float dt);
     void setView(View view);
     void stepTown(float dt);
+    // The living town (kke::LifeSim, docs/LIVING_TOWN.md): homes, jobs and days for the town's people.
+    void startLife();
+    void applyClock();             // the sky follows the town's clock (scripts/island.lua "CrowdClock")
+    bool followCamera(kke::Camera& camera, float dt);
+    void followNext();             // the next person out on the street
+    std::string lifeLine(size_t k) const; // the panel's lines about the person followed
+    void lifeStats();              // KKE_LIFE_STATS=<file.csv>: who is doing what, a row every town hour
+    void saveTown();
+    void loadTown();
     void measure(float dt);
     void benchStep(float dt);
     std::string frameLine() const;
@@ -110,6 +121,19 @@ private:
     float m_tickLeft = 0.0f;
     float m_tickMs = 0.0f; // the town's last tick, CPU time (for the panel)
     static constexpr float kTick = 1.0f / 30.0f;
+    // Its life.
+    kke::LifeSim m_life;
+    bool m_lifeOn = true;          // KKE_LIFE=0: people wander as before
+    int m_speedChoice = 2;         // index into kLifeSpeeds: x30
+    bool m_skyClock = true;        // the sky follows the clock (off: the Light row's fixed light)
+    bool m_clockOn = false;        // the clock is lighting the scene now
+    float m_startHour = 7.5f;      // KKE_LIFE_HOUR
+    int m_follow = -1;             // the person the Follow camera follows
+    glm::vec3 m_followEye{ 0.0f };
+    bool m_followEyeSet = false;
+    std::string m_lifeStatsFile;
+    long m_lastStatsHour = -1;
+    std::string m_lifeMessage;     // the last save or load
 
     // The plane.
     bool m_world = true;          // a world round it (KKE_CROWD_WORLD=0: the bare checkerboard)

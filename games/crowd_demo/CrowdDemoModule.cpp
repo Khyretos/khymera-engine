@@ -6,17 +6,21 @@
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
 #include "kke/Profiler.h"
+#include "kke/SaveSlots.h"
 #include "kke/SceneLoader.h"
+#include "kke/ScriptClock.h"
 #include "kke/TaskPool.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/ScriptVM.h"
+#include "kke/storage/SqliteStore.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -24,8 +28,11 @@
 #include <cstring>
 #include <filesystem>
 #include <numeric>
+#include <optional>
 #include <thread>
 #include <typeindex>
+#include <utility>
+#include <vector>
 
 namespace kke_crowd {
 
@@ -40,6 +47,8 @@ constexpr std::array<const char*, 4> kLights{ "clear_day", "morning", "golden_ho
 constexpr float kIslandPlain = -0.4f; // the island's plain under what is built (scripts/island.lua PLAIN)
 constexpr const char* kCityPacks[] = { "POLYGON_City_SourceFiles", "POLYGON_City" };
 constexpr float kBudgetMs = 1000.0f / 60.0f;
+// The living town's clock: town seconds per real second (the panel's "Time speed").
+constexpr std::array<float, 5> kLifeSpeeds{ 1.0f, 10.0f, 30.0f, 60.0f, 120.0f };
 
 float percentile(std::vector<float> v, float p) {
     if (v.empty()) return 0.0f;
@@ -321,6 +330,10 @@ void CrowdDemoModule::buildTown() {
     }
     m_town.setMap(m_layout.map);
     m_town.setSpots(m_layout.spots);
+    {
+        TownLife life = makeTownLife(m_layout, m_town, 11);
+        m_life.setPlaces(std::move(life.places), std::move(life.jobs));
+    }
     kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
                                 m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
     populateTown();
@@ -329,6 +342,8 @@ void CrowdDemoModule::buildTown() {
 void CrowdDemoModule::populateTown() {
     if (m_variants.empty()) return;
     m_town.populate(static_cast<uint32_t>(std::max(0, m_townPeople)), m_variants, 1234);
+    if (m_lifeOn) startLife();
+    else m_life.clear();
     m_tickLeft = 0.0f;
     m_town.write(m_agents, 1.0f);
     m_crowd->setPeople(m_agents);
@@ -616,6 +631,7 @@ void CrowdDemoModule::setScene(Scene scene) {
         // The drone flies the plane; the town has its own flights.
         if (scene == Scene::Plane && m_view == View::FlyOver) m_view = View::Drone;
         if (scene == Scene::Town && m_view == View::Drone) m_view = View::FlyOver;
+        if (scene == Scene::Plane && m_view == View::Follow) m_view = View::Drone;
         m_viewChoice = static_cast<int>(m_view);
     }
     m_scene = scene;
@@ -655,6 +671,7 @@ void CrowdDemoModule::applyIsland() {
 void CrowdDemoModule::applySky() {
     if (!m_skyPending || !m_scripts || !m_scripts->hasVm() || m_scripts->vm().hookCount("CrowdSky") == 0) return;
     m_skyPending = false;
+    m_clockOn = false; // a new mood: the town's clock lights the scene again on the next frame (applyClock)
     m_app->setMood(kLights[static_cast<size_t>(std::clamp(m_lightChoice, 0, static_cast<int>(kLights.size()) - 1))]);
     m_scripts->vm().callHook("CrowdSky", std::string(kWeathers[static_cast<size_t>(std::clamp(m_weatherChoice, 0, static_cast<int>(kWeathers.size()) - 1))]),
                              m_cloudChoice != 0 ? 1.0 : 0.0);
@@ -681,7 +698,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -694,6 +711,22 @@ void CrowdDemoModule::init(kke::Application& app) {
         for (size_t i = 0; i < kLights.size(); ++i)
             if (std::string(v) == kLights[i]) m_lightChoice = static_cast<int>(i);
     if (const char* v = std::getenv("KKE_CROWD_CLOUDS"); v && *v) m_cloudChoice = std::atoi(v) != 0 ? 1 : 0;
+    // The living town (docs/LIVING_TOWN.md).
+    if (const char* v = std::getenv("KKE_LIFE"); v && *v) m_lifeOn = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_LIFE_HOUR"); v && *v) m_startHour = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 23.99f);
+    if (const char* v = std::getenv("KKE_LIFE_SPEED"); v && *v) {
+        const float want = static_cast<float>(std::atof(v));
+        for (size_t i = 0; i < kLifeSpeeds.size(); ++i)
+            if (kLifeSpeeds[i] <= want) m_speedChoice = static_cast<int>(i);
+    }
+    if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_LIFE_STATS"); v && *v) {
+        m_lifeStatsFile = v;
+        if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
+            std::fputs("day,hour,asleep,at_home,at_work,lunch,shopping,out,on_the_way,indoors,outdoors\n", f);
+            std::fclose(f);
+        }
+    }
     // A run of every size: KKE_CROWD_BENCH=<file.csv> (docs/BIG_CROWDS.md, "Benchmark").
     if (const char* v = std::getenv("KKE_CROWD_BENCH"); v && *v) {
         m_benchFile = v;
@@ -731,6 +764,7 @@ void CrowdDemoModule::stepTown(float dt) {
     // determinism: ok (measures the town's tick for the panel; nothing reads it)
     const auto start = std::chrono::steady_clock::now();
     while (m_tickLeft >= kTick && ticks < 4) {
+        if (m_lifeOn && m_life.size() > 0) m_life.step(kTick, m_town);
         m_town.step(kTick, m_pool.get());
         m_tickLeft -= kTick;
         ++ticks;
@@ -766,8 +800,10 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
         m_app->debugUi().setFpsCounter(m_fpsMode);
     }
     applySky();
+    applyClock();
     applyIsland();
     stepTown(ctx.dt);
+    lifeStats();
     updateSignals();
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
@@ -796,6 +832,7 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
     m_viewTime += dt;
     if (m_view == View::Free) return false;
     if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
+    if (m_view == View::Follow && m_scene == Scene::Town) return followCamera(camera, dt);
     const float t = m_viewTime;
     if (m_scene == Scene::Town) {
         if (m_view == View::Plaza) {
@@ -912,6 +949,161 @@ void CrowdDemoModule::benchStep(float dt) {
     }
 }
 
+// ---------------------------------------------------------------- the living town
+
+void CrowdDemoModule::startLife() {
+    m_life.settings().timeScale = kLifeSpeeds[static_cast<size_t>(std::clamp(m_speedChoice, 0, static_cast<int>(kLifeSpeeds.size()) - 1))];
+    m_life.populate(m_town, 1234, 0, m_startHour);
+    m_follow = -1;
+    m_followEyeSet = false;
+    m_lastStatsHour = -1;
+    std::array<int, static_cast<size_t>(kke::LifeJob::Count)> jobs{};
+    int outOfTown = 0;
+    for (const kke::LifeResident& r : m_life.residents()) {
+        ++jobs[static_cast<size_t>(r.job)];
+        outOfTown += r.home >= 0 && m_life.places()[static_cast<size_t>(r.home)].kind == kke::LifePlaceKind::BusStop;
+    }
+    kke::log::get(name())->info("life: {} people, {} places, {} office workers, {} in shops and cafes, {} clerks, {} retired, {} work out of town, "
+                                "{} live out of town; {}",
+                                m_life.size(), m_life.places().size(), jobs[static_cast<size_t>(kke::LifeJob::OfficeWorker)],
+                                jobs[static_cast<size_t>(kke::LifeJob::ShopAssistant)] + jobs[static_cast<size_t>(kke::LifeJob::Baker)] +
+                                    jobs[static_cast<size_t>(kke::LifeJob::CafeStaff)] + jobs[static_cast<size_t>(kke::LifeJob::Shopkeeper)],
+                                jobs[static_cast<size_t>(kke::LifeJob::Clerk)], jobs[static_cast<size_t>(kke::LifeJob::Retired)],
+                                jobs[static_cast<size_t>(kke::LifeJob::OutOfTown)], outOfTown, m_life.clockText());
+}
+
+void CrowdDemoModule::applyClock() {
+    if (!m_scripts || !m_scripts->hasVm() || m_scripts->vm().hookCount("CrowdClock") == 0) return;
+    const bool want = m_scene == Scene::Town && m_lifeOn && m_skyClock && m_life.size() > 0;
+    if (want != m_clockOn && !m_skyPending) {
+        m_scripts->vm().callHook("CrowdClock", want, static_cast<double>(m_life.hour()));
+        m_clockOn = want;
+        if (!want) m_skyPending = true; // back to the Light row's choice
+    }
+    if (m_clockOn) {
+        if (kke::ScriptClock* clock = m_scripts->clock()) clock->clock().hour = m_life.hour();
+    }
+}
+
+void CrowdDemoModule::followNext() {
+    const size_t n = std::min(m_life.size(), m_town.size());
+    if (n == 0) {
+        m_follow = -1;
+        return;
+    }
+    // The next one out on the street, on the way somewhere if there is one (that's where the story is).
+    const size_t start = m_follow < 0 ? 0 : static_cast<size_t>(m_follow) + 1;
+    int fallback = -1;
+    for (size_t k = 0; k < n; ++k) {
+        const size_t i = (start + k) % n;
+        if (m_town.hidden(i)) continue;
+        if (m_life.residents()[i].where == kke::LifeResident::Where::Walking) {
+            m_follow = static_cast<int>(i);
+            m_followEyeSet = false;
+            return;
+        }
+        if (fallback < 0) fallback = static_cast<int>(i);
+    }
+    m_follow = fallback >= 0 ? fallback : static_cast<int>(start % n);
+    m_followEyeSet = false;
+}
+
+bool CrowdDemoModule::followCamera(kke::Camera& camera, float dt) {
+    if (!m_lifeOn || m_life.size() == 0) return false;
+    if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_life.size()) followNext();
+    if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_agents.size()) return false;
+    const size_t i = static_cast<size_t>(m_follow);
+    glm::vec3 focus = glm::vec3(m_agents[i].posYaw);
+    glm::vec3 eye;
+    if (m_town.hidden(i)) {
+        // Indoors: the camera waits outside the door.
+        const kke::LifeResident& r = m_life.residents()[i];
+        const int place = r.at >= 0 ? r.at : r.heading;
+        if (place >= 0) focus = m_town.map().nodes[m_life.places()[static_cast<size_t>(place)].node].pos;
+        glm::vec3 away = m_followEyeSet ? m_followEye - focus : glm::vec3(0.0f, 0.0f, 1.0f);
+        away.y = 0.0f;
+        if (glm::length(away) < 0.1f) away = glm::vec3(0.0f, 0.0f, 1.0f);
+        eye = focus + glm::normalize(away) * 9.0f + glm::vec3(0.0f, 5.0f, 0.0f);
+    } else {
+        const float yaw = m_agents[i].posYaw.w;
+        eye = focus - glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)) * 5.5f + glm::vec3(0.0f, 3.2f, 0.0f);
+    }
+    if (!m_followEyeSet) {
+        m_followEye = eye;
+        m_followEyeSet = true;
+    }
+    m_followEye = glm::mix(m_followEye, eye, 1.0f - std::exp(-dt * 2.0f));
+    camera.position = m_followEye;
+    camera.target = focus + glm::vec3(0.0f, 1.3f, 0.0f);
+    return true;
+}
+
+std::string CrowdDemoModule::lifeLine(size_t k) const {
+    if (!m_lifeOn || m_follow < 0 || static_cast<size_t>(m_follow) >= m_life.size() || m_view != View::Follow) return {};
+    const std::vector<std::string> card = m_life.describe(static_cast<size_t>(m_follow));
+    if (k < card.size()) return card[k];
+    if (k == card.size()) return "Today:";
+    const std::vector<std::string> plan = m_life.planText(static_cast<size_t>(m_follow));
+    const size_t p = k - card.size() - 1;
+    return p < plan.size() ? plan[p] : std::string();
+}
+
+void CrowdDemoModule::lifeStats() {
+    if (m_lifeStatsFile.empty() || !m_lifeOn || m_life.size() == 0 || m_scene != Scene::Town) return;
+    const long hour = static_cast<long>(std::floor(m_life.minutes() / 60.0));
+    if (hour == m_lastStatsHour) return;
+    m_lastStatsHour = hour;
+    const kke::LifeCensus c = m_life.census();
+    auto d = [&](kke::LifeActivity a) { return c.doing[static_cast<size_t>(a)]; };
+    if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "a")) {
+        std::fprintf(f, "%ld,%ld,%u,%u,%u,%u,%u,%u,%u,%u,%u\n", hour / 24, hour % 24, d(kke::LifeActivity::Sleep), d(kke::LifeActivity::AtHome),
+                     d(kke::LifeActivity::Work), d(kke::LifeActivity::Lunch), d(kke::LifeActivity::Shopping), d(kke::LifeActivity::Leisure), c.walking,
+                     c.inside, c.outside);
+        std::fclose(f);
+    }
+}
+
+namespace {
+// The demo's saves: a SQLite file in the player's folder (docs/SAVING.md).
+std::string townSaveFile() {
+    char* pref = SDL_GetPrefPath("KreativeKompas", "crowd_demo");
+    if (!pref) return "crowd_demo_town.sqlite";
+    std::string path = std::string(pref) + "town.sqlite";
+    SDL_free(pref);
+    return path;
+}
+} // namespace
+
+void CrowdDemoModule::saveTown() {
+    if (!m_lifeOn || m_life.size() == 0) return;
+    std::string error;
+    kke::storage::SqliteStore store;
+    if (!store.open(townSaveFile(), &error)) {
+        m_lifeMessage = "Not saved: " + error;
+        return;
+    }
+    kke::SaveSlots slots(store, "crowd_demo");
+    m_lifeMessage = slots.write("town", m_life.save(), m_life.clockText(), 0.0, &error) ? "Saved at " + m_life.clockText() : "Not saved: " + error;
+    kke::log::get(name())->info("life: {}", m_lifeMessage);
+}
+
+void CrowdDemoModule::loadTown() {
+    if (!m_lifeOn || m_life.size() == 0) return;
+    std::string error;
+    kke::storage::SqliteStore store;
+    if (!store.open(townSaveFile(), &error)) {
+        m_lifeMessage = "Nothing loaded: " + error;
+        return;
+    }
+    kke::SaveSlots slots(store, "crowd_demo");
+    const std::optional<kke::SaveFile> file = slots.read("town", &error);
+    if (!file) m_lifeMessage = "Nothing saved yet";
+    else if (!m_life.load(file->data, m_town, &error)) m_lifeMessage = "Not loaded: " + error;
+    else m_lifeMessage = "Loaded: " + m_life.clockText();
+    m_followEyeSet = false;
+    kke::log::get(name())->info("life: {}", m_lifeMessage);
+}
+
 // ---------------------------------------------------------------- the panel
 
 void CrowdDemoModule::buildPanel() {
@@ -928,12 +1120,58 @@ void CrowdDemoModule::buildPanel() {
     m_sceneChoice = static_cast<int>(m_scene);
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
-    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)" },
+    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });
     top.text([this] { return peopleLine(); });
     top.note("The big number top left is frames a second: green holds 60, amber 30, red under. The lines above are the last four seconds; 16.7 ms is a whole 60 fps frame.");
+
+    auto& life = panel->section("Life");
+    life.sectionIf([this] { return m_scene == Scene::Town; });
+    life.toggle("Living town", &m_lifeOn, [this] { populateTown(); });
+    life.text([this] { return m_lifeOn && m_life.size() > 0 ? m_life.clockText() : std::string("Off: people wander the pavements"); });
+    life.choice("Time speed", &m_speedChoice, { "Real time", "x10", "x30 (a day in 48 minutes)", "x60", "x120" }, [this] {
+        m_life.settings().timeScale = kLifeSpeeds[static_cast<size_t>(std::clamp(m_speedChoice, 0, static_cast<int>(kLifeSpeeds.size()) - 1))];
+    });
+    life.showIf([this] { return m_lifeOn; });
+    life.toggle("Sky follows the clock", &m_skyClock);
+    life.showIf([this] { return m_lifeOn; });
+    for (const auto& [label, hour] : { std::pair<const char*, float>{ "Jump to 07:30 (off to work)", 7.5f }, { "Jump to 12:15 (lunch)", 12.25f },
+                                       { "Jump to 17:15 (home time)", 17.25f }, { "Jump to 22:30 (night)", 22.5f } }) {
+        const float h = hour;
+        life.button(label, [this, h] {
+            m_life.jumpTo(h, m_town);
+            m_followEyeSet = false;
+        });
+        life.showIf([this] { return m_lifeOn; });
+    }
+    life.text([this] {
+        if (!m_lifeOn || m_life.size() == 0) return std::string();
+        const kke::LifeCensus c = m_life.census();
+        auto d = [&](kke::LifeActivity a) { return thousands(c.doing[static_cast<size_t>(a)]); };
+        return "Asleep " + d(kke::LifeActivity::Sleep) + ", at home " + d(kke::LifeActivity::AtHome) + ", at work " + d(kke::LifeActivity::Work) +
+               ", lunch " + d(kke::LifeActivity::Lunch) + ", shopping " + d(kke::LifeActivity::Shopping) + ", out " + d(kke::LifeActivity::Leisure) +
+               ", on the way " + thousands(c.walking);
+    });
+    life.showIf([this] { return m_lifeOn; });
+    life.button("Follow someone (next)", [this] {
+        followNext();
+        setView(View::Follow);
+    });
+    life.showIf([this] { return m_lifeOn; });
+    for (size_t k = 0; k < 20; ++k) {
+        life.text([this, k] { return lifeLine(k); });
+        life.showIf([this, k] { return !lifeLine(k).empty(); });
+    }
+    life.button("Save the town", [this] { saveTown(); });
+    life.showIf([this] { return m_lifeOn; });
+    life.button("Load it back", [this] { loadTown(); });
+    life.showIf([this] { return m_lifeOn; });
+    life.text([this] { return m_lifeMessage; });
+    life.showIf([this] { return !m_lifeMessage.empty(); });
+    life.note("Everyone has a home, most a job with hours, and a plan for each day from who they are. Indoors they are a number, not drawn: "
+              "the streets fill at the rush hours, the plaza at lunch, and empty at night.");
 
     auto& people = panel->section("Town");
     people.sectionIf(town);

@@ -1,0 +1,109 @@
+# A living town
+
+`kke::LifeSim` (`engine/include/kke/LifeSim.h`) turns a crowd that walks
+round at random into a town where people live: everyone has a home, most
+have a job with hours, and every day each one has a plan made from who they
+are. LifeSim keeps the clock and says where each person goes; the crowd's
+walkers (`kke::CrowdTown`, [BIG_CROWDS.md](BIG_CROWDS.md)) do the walking.
+
+The demo is `games/crowd_demo` (its README, "Life"): the POLYGON City town
+with 3,000 people. The plan for the later phases (needs, shops with stock
+and prices, friends and families, events, an optional narrator, wildlife on
+the island) is in the research report
+<https://claude.ai/artifact/W8axRsTEWuEJ9B23ox311Q>.
+
+## What it does
+
+- **The clock.** Town minutes, days of the week. `timeScale` is town seconds
+  per real second (the demo's default 30: a day in 48 minutes). In the demo
+  the sky follows it: the engine's day/night clock (`clock.*`,
+  [MOODS.md](MOODS.md)) is set to the town's hour every frame.
+- **Places** (`kke::LifePlace`): homes (households), shops, bakeries,
+  cafes, corner shops, offices, the city hall, parks, the plaza, bus stops.
+  Each has its door (a node of the walk map), opening hours, and, outdoors,
+  the spots people there take (benches, tables, the audience) and a post for
+  its outdoor worker (the hot dog stand, the busker's pitch).
+- **Jobs** (`kke::LifeJobSlot`): so many people working there, from when to
+  when, on which days. Openings go to the nearest-living of a few people
+  still looking; office hours slide with the person (early birds come in
+  early). Who is left is retired, at home, or works out of town (off to the
+  bus stop in the morning); who doesn't fit in the town's homes lives out of
+  town and comes in by bus.
+- **People** (`kke::LifeResident`): a name, a home, a job and shift, and
+  three traits: early bird or night owl, how sociable, how outgoing.
+- **A day's plan** (from 04:00 to 04:00, everyone asleep at the start):
+  sleep, get up, work (lunch out for office and hall workers, more likely the
+  more sociable), an errand on the way home (only to places open then), the
+  park, the plaza or a walk, home, perhaps out again after dinner (more on
+  Friday and Saturday), bed. A day off: the bakery in the morning, out late
+  morning and in the afternoon. Weekends sleep in.
+- **Going places.** Each person sets off for the next step when it's time to
+  walk there (the way's length at their speed, plus half the crossings'
+  lights), so they arrive about on time: early birds are on the streets
+  first, the rush hours come on their own. Arriving at a building they go in:
+  the walker is hidden, costs nothing and isn't drawn. At an open space they
+  take a free seat or walk round.
+- **Saving.** `save()` is text with every person's state; `load()` takes it
+  back (same places, same number of people) and puts the walkers where the
+  people are. The demo keeps it in a save slot ([SAVING.md](SAVING.md)).
+- **Deterministic.** The same seed, places and ticks give the same town
+  (`stateHash`, tests/test_life_sim.cpp), on one thread or many.
+
+## Using it
+
+```cpp
+#include "kke/BigCrowd.h"
+#include "kke/LifeSim.h"
+
+kke::CrowdTown town;           // the walkers: map, spots, populate (BIG_CROWDS.md)
+kke::LifeSim life;
+life.setPlaces(places, jobs);  // your town's places and the jobs they offer
+life.settings().timeScale = 30.0f;
+life.populate(town, seed, /*day*/ 0, /*hour*/ 7.5f);
+
+// every tick, before the town's
+life.step(dt, town);
+town.step(dt, pool);
+
+life.clockText();              // "Monday 07:42"
+life.census();                 // how many asleep, at work, shopping, on the way...
+life.describe(i);              // a few lines about person i
+life.planText(i);              // their day
+life.jumpTo(17.25f, town);     // skip ahead: everyone where their plan says
+```
+
+The demo's town is turned into places and jobs in
+`games/crowd_demo/TownLife.cpp`: one table of opening hours and jobs per kind
+of place, easy to change.
+
+## In the demo
+
+The panel's **Life** section: the clock, the time speed (real time, x10, x30,
+x60, x120), whether the sky follows the clock, jumps to 07:30, 12:15, 17:15
+and 22:30, who is doing what, **Follow someone** (the camera follows a person
+on their way somewhere, waits at the door when they go in, and the panel
+shows who they are and their day), and **Save the town** / **Load it back**.
+
+At high speeds the walks take more town time (a 2-minute walk is an hour at
+x30 and four at x120), so people set off earlier and more are on the streets.
+That is the cost of seeing a day pass fast; x30 is the default for that.
+
+## What it costs
+
+Measured in the cloud (one run of a whole day, 3,000 people, x30, 30 ticks
+a second, 4 threads; see the table in games/crowd_demo/README.md): LifeSim's
+part of a tick is a small fraction of the town's walking, and indoors people
+cost nothing on the GPU. Real-GPU numbers come from soucouyant.
+
+## Not yet (the next phases)
+
+- Needs (hunger, energy, fun, social) choosing what to do through
+  `kke::ai::Utility` curves, and smart places that advertise what they give.
+- Commerce: money, wages, stock and prices, deliveries.
+- Relationships: friends who meet up, families, couples; events (a market,
+  a festival); weather (shelter in the rain).
+- A sim level of detail for towns bigger than the camera sees.
+- An optional narrator (llama.cpp, a small FOSS model) that tells the town's
+  news from a log of what happened.
+- Wildlife on the island on the same model (kke::ai species).
+- More clips for the crowd bodies (eating, carrying shopping).

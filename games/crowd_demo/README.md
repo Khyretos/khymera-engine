@@ -29,6 +29,33 @@ crossings (each light 18 s), sit on benches, wait at bus stops, look in shop
 windows, queue at the hot dog stand, watch the busker in the plaza and cheer,
 dance in the park, eat at the tables and stop to talk when they meet.
 
+**Life** (the town, on by default; docs/LIVING_TOWN.md): the 3,000 people
+live there. Everyone has a home in the flats over the shops (who doesn't fit
+lives out of town and comes in by bus), most have a job with hours (shops,
+bakeries, cafes, corner shops, three office towers, the city hall, the hot dog
+stand, the busker, street sweepers; some work out of town and take the bus),
+and each day a plan from who they are: up early or late, work, lunch out,
+an errand on the way home, the park or the plaza, home, out again in the
+evening, bed. Indoors they aren't drawn, so the streets fill at the rush
+hours, the plaza at lunch, and they empty at night; the sky follows the
+town's clock (a day in 48 minutes at the default x30). A whole weekday of
+it, from the cloud run (3,000 people, x30):
+
+| Hour | Asleep | At home | At work | Out (park, plaza, walk) | On the way |
+| --- | --- | --- | --- | --- | --- |
+| 06 | 2,564 | 342 | 35 | 0 | 59 |
+| 08 | 2 | 1,743 | 396 | 0 | 846 |
+| 10 | 0 | 1,194 | 1,464 | 2 | 338 |
+| 12 | 0 | 845 | 1,035 | 241 | 858 |
+| 17 | 0 | 1,675 | 335 | 174 | 752 |
+| 20 | 0 | 2,009 | 142 | 314 | 535 |
+| 23 | 1,568 | 1,283 | 46 | 0 | 103 |
+| 02 | 3,000 | 0 | 0 | 0 | 0 |
+
+What it costs (cloud Xeon, 4 threads): the town's life about 0.02 ms a
+tick, the walking about 0.2 ms, at 30 ticks a second: about 0.1 ms of each
+16.7 ms frame at 60 fps.
+
 **Plane (stress)**: 1,000 to 2,000,000 people moved by one compute pass.
 Collision on: everyone keeps out of the others' way through a grid of 1 m
 cells. Scenario "Two crowds cross": half start on each side and walk through
@@ -76,10 +103,11 @@ It is the engine's own readout, in every game's Settings too.
 | Row | What |
 | --- | --- |
 | Scene | Town or Plane |
-| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (mouse: drag to turn, wheel to zoom), Drone (the plane) |
+| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (mouse: drag to turn, wheel to zoom), Drone (the plane), Follow someone (the town) |
 | FPS on screen | the big frame-rate number top left: off, frames a second, with frame time |
 | Frame | average and 95th percentile frame time against the 16.7 ms a 60 fps frame has, GPU time, the town's tick |
 | People | how many are in view at each level of detail, triangles, draw calls |
+| Life | the living town on or off, the clock, time speed, sky follows the clock, jump to 07:30 / 12:15 / 17:15 / 22:30, who is doing what, Follow someone (their job, home, what they're doing and why, their day), Save the town / Load it back |
 | Town | people (100 to 30,000), keep apart, personal space, how often they stop and chat, the crossing lights |
 | Plane | people, world around it, collision, scenario, personal space |
 | Island and sky | island on or off, weather, clouds (flat or 3D), light |
@@ -94,7 +122,12 @@ It is the engine's own readout, in every game's Settings too.
 | `KKE_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
-| `KKE_CROWD_VIEW=street\|plaza\|free\|drone` | the camera (the plane starts with the drone) |
+| `KKE_CROWD_VIEW=street\|plaza\|free\|drone\|follow` | the camera (the plane starts with the drone) |
+| `KKE_LIFE=0` | no life: people wander the pavements as before |
+| `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |
+| `KKE_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |
+| `KKE_LIFE_SKY=0` | the sky keeps the Light row's light instead of following the clock |
+| `KKE_LIFE_STATS=<file.csv>` | who is doing what, a row every town hour |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
 | `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |
 | `KKE_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |

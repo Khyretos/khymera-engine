@@ -678,15 +678,19 @@ void CrowdTown::populate(uint32_t count, const std::vector<uint32_t>& layersPerB
 void CrowdTown::buildGrid() {
     const size_t cells = static_cast<size_t>(m_gridSize.x) * static_cast<size_t>(m_gridSize.y);
     m_cellStart.assign(cells + 1, 0);
-    m_cellItems.resize(m_walkers.size());
+    size_t shown = 0;
+    for (const Walker& w : m_walkers) shown += w.hidden ? 0u : 1u;
+    m_cellItems.resize(shown);
     auto cellOf = [&](const glm::vec3& p) {
         const glm::ivec2 c = glm::clamp(glm::ivec2(glm::floor((glm::vec2(p.x, p.z) - m_gridMin) / m_cell)), glm::ivec2(0), m_gridSize - 1);
         return static_cast<size_t>(c.y) * static_cast<size_t>(m_gridSize.x) + static_cast<size_t>(c.x);
     };
-    for (const Walker& w : m_walkers) ++m_cellStart[cellOf(w.pos) + 1];
+    for (const Walker& w : m_walkers)
+        if (!w.hidden) ++m_cellStart[cellOf(w.pos) + 1];
     for (size_t c = 0; c < cells; ++c) m_cellStart[c + 1] += m_cellStart[c];
     std::vector<uint32_t> fill(m_cellStart.begin(), m_cellStart.end() - 1);
-    for (uint32_t i = 0; i < m_walkers.size(); ++i) m_cellItems[fill[cellOf(m_walkers[i].pos)]++] = i;
+    for (uint32_t i = 0; i < m_walkers.size(); ++i)
+        if (!m_walkers[i].hidden) m_cellItems[fill[cellOf(m_walkers[i].pos)]++] = i;
 }
 
 template <class F> void CrowdTown::forNeighbours(const glm::vec3& p, float radius, F&& f) const {
@@ -714,6 +718,10 @@ void CrowdTown::step(float dt, TaskPool* pool) {
         for (size_t i = begin; i < end; ++i) {
             const Walker& w = m_walkers[i];
             m_chat[i] = -1;
+            if (w.hidden) {
+                m_steer[i] = glm::vec2(0.0f);
+                continue;
+            }
             const bool moving = w.state == Walking || w.state == ToSpot;
             glm::vec2 want(0.0f);
             if (moving) {
@@ -750,7 +758,9 @@ void CrowdTown::step(float dt, TaskPool* pool) {
                         }
                     }
                     // Two walkers meeting may stop to chat.
-                    if (moving && w.state == Walking && o.state == Walking && !w.runner && !o.runner && dist < 1.4f && j > i && m_chat[i] < 0) {
+                    // (Not those on their way somewhere: kke::LifeSim's commuters keep going.)
+                    if (moving && w.state == Walking && o.state == Walking && !w.runner && !o.runner && !w.directed && !o.directed && dist < 1.4f &&
+                        j > i && m_chat[i] < 0) {
                         uint64_t h = m_seed ^ (static_cast<uint64_t>(i) << 32) ^ j ^ (m_ticks * 0x9e3779b97f4a7c15ull);
                         if (unitOf(h) < s.chatChance * dt) m_chat[i] = static_cast<int32_t>(j);
                     }
@@ -765,6 +775,7 @@ void CrowdTown::step(float dt, TaskPool* pool) {
         uint64_t rng = m_seed ^ (static_cast<uint64_t>(i) * 0xd1b54a32d192ed03ull) ^ (m_ticks * 0x9e3779b97f4a7c15ull);
         w.prevPos = w.pos;
         w.prevYaw = w.yaw;
+        if (w.hidden) continue;
         if (m_chat[i] >= 0) {
             Walker& o = m_walkers[static_cast<size_t>(m_chat[i])];
             if (w.state == Walking && o.state == Walking && w.partner < 0 && o.partner < 0) {
@@ -784,12 +795,21 @@ void CrowdTown::step(float dt, TaskPool* pool) {
             if (glm::length(to) < 1.2f) {
                 // At a node: the end of the walk, or the next link.
                 const uint32_t at = w.node;
+                if (at == w.goal && w.directed) {
+                    // Sent here: stand and wait for what's next.
+                    w.state = Arrived;
+                    w.from = at;
+                    break;
+                }
                 if (at == w.goal) {
                     bool stopped = false;
                     if (!m_spotsNear[at].empty() && unitOf(rng) < s.stopChance && !w.runner) {
                         const uint32_t sIdx = m_spotsNear[at][static_cast<size_t>(splitmix(rng) % m_spotsNear[at].size())];
+                        const CrowdSpot& want = m_spots[sIdx];
                         auto& seats = m_seats[sIdx];
-                        for (size_t k = 0; k < seats.size(); ++k) {
+                        // Staff places are for those sent there; an audience needs its act.
+                        const bool open = !want.staffOnly && (want.needs < 0 || spotTaken(want.needs));
+                        for (size_t k = 0; open && k < seats.size(); ++k) {
                             const size_t seat = (k + static_cast<size_t>(splitmix(rng) % seats.size())) % seats.size();
                             if (seats[seat] >= 0) continue;
                             seats[seat] = static_cast<int32_t>(i);
@@ -859,7 +879,7 @@ void CrowdTown::step(float dt, TaskPool* pool) {
         }
         case AtSpot: {
             v = glm::vec2(0.0f);
-            w.timer -= dt;
+            if (!w.directed) w.timer -= dt; // a claimed place is kept until released
             if (w.timer <= 0.0f) {
                 if (w.spot >= 0 && w.seat >= 0) m_seats[static_cast<size_t>(w.spot)][static_cast<size_t>(w.seat)] = -1;
                 const uint32_t back = w.spot >= 0 ? m_spotNode[static_cast<size_t>(w.spot)] : w.node;
@@ -881,11 +901,12 @@ void CrowdTown::step(float dt, TaskPool* pool) {
             }
             break;
         }
+        case Arrived: v = glm::vec2(0.0f); break;
         default: break;
         }
 
         // Move: velocity eases towards the wish, never faster than a sprint.
-        const bool still = w.state == AtSpot || w.state == Chatting;
+        const bool still = w.state == AtSpot || w.state == Chatting || w.state == Arrived;
         const float ease = std::min(1.0f, dt * 6.0f);
         w.vel = still ? glm::vec2(0.0f) : glm::mix(w.vel, v, ease);
         const float sp = glm::length(w.vel);
@@ -937,6 +958,150 @@ void CrowdTown::step(float dt, TaskPool* pool) {
     }
 }
 
+// ---------------------------------------------------------------- directed walkers (kke::LifeSim)
+
+namespace {
+// Lets go of a walker's place at a spot and its chat partner (it is leaving, or going in).
+void leaveSpotAndChat(std::vector<CrowdTown::Walker>& walkers, std::vector<std::vector<int32_t>>& seats, CrowdTown::Walker& w) {
+    if (w.spot >= 0 && w.seat >= 0 && static_cast<size_t>(w.spot) < seats.size()) {
+        auto& s = seats[static_cast<size_t>(w.spot)];
+        if (static_cast<size_t>(w.seat) < s.size()) s[static_cast<size_t>(w.seat)] = -1;
+    }
+    w.spot = w.seat = -1;
+    if (w.partner >= 0 && static_cast<size_t>(w.partner) < walkers.size()) walkers[static_cast<size_t>(w.partner)].partner = -1;
+    w.partner = -1;
+}
+} // namespace
+
+void CrowdTown::hide(size_t i) {
+    if (i >= m_walkers.size()) return;
+    Walker& w = m_walkers[i];
+    leaveSpotAndChat(m_walkers, m_seats, w);
+    w.hidden = true;
+    w.directed = true;
+    w.state = Arrived;
+    w.vel = glm::vec2(0.0f);
+    w.prevPos = w.pos;
+    w.prevYaw = w.yaw;
+}
+
+void CrowdTown::show(size_t i, uint32_t node) {
+    if (i >= m_walkers.size() || node >= m_map.nodes.size()) return;
+    Walker& w = m_walkers[i];
+    leaveSpotAndChat(m_walkers, m_seats, w);
+    // Out of the door onto its own lane of the walkway, so people leaving together don't stand in one point.
+    const float ang = (w.lane + 1.0f) * 3.14159265f;
+    const float r = m_map.nodes[node].width * 0.3f;
+    w.pos = w.prevPos = m_map.nodes[node].pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
+    w.hidden = false;
+    w.directed = true;
+    w.state = Arrived;
+    w.from = w.node = w.goal = node;
+    w.target = w.pos;
+    w.vel = glm::vec2(0.0f);
+    w.waiting = false;
+    w.blend = 1.0f;
+    w.action = w.fromAction = CrowdAction::Idle;
+}
+
+void CrowdTown::sendTo(size_t i, uint32_t node) {
+    if (i >= m_walkers.size() || node >= m_map.nodes.size()) return;
+    Walker& w = m_walkers[i];
+    if (w.hidden) show(i, nearestNode(w.pos));
+    leaveSpotAndChat(m_walkers, m_seats, w);
+    w.directed = true;
+    w.goal = node;
+    if (w.state == Waiting) return; // crosses on green, then on to the new goal
+    w.state = Walking;
+    // From where it stands: on to the node it was heading for, unless that is behind it on the new way.
+    if (w.node != node && nextHop(w.node, node) == w.from) w.node = w.from;
+    aimAtNode(w);
+}
+
+bool CrowdTown::claimSpot(size_t i, int spot) {
+    if (i >= m_walkers.size() || spot < 0 || static_cast<size_t>(spot) >= m_spots.size()) return false;
+    Walker& w = m_walkers[i];
+    if (w.spot == spot && w.directed) return true;
+    auto& seats = m_seats[static_cast<size_t>(spot)];
+    size_t seat = seats.size();
+    for (size_t k = 0; k < seats.size(); ++k)
+        if (seats[k] < 0) {
+            seat = k;
+            break;
+        }
+    if (seat == seats.size()) return false;
+    if (w.hidden) show(i, m_spotNode[static_cast<size_t>(spot)]);
+    leaveSpotAndChat(m_walkers, m_seats, w);
+    seats[seat] = static_cast<int32_t>(i);
+    w.spot = spot;
+    w.seat = static_cast<int>(seat);
+    w.directed = true;
+    const CrowdSpot& sp = m_spots[static_cast<size_t>(spot)];
+    const float ang = static_cast<float>(seat) * 2.39996f;
+    const float r = sp.spread * std::sqrt((static_cast<float>(seat) + 0.5f) / static_cast<float>(seats.size()));
+    w.target = sp.pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
+    w.state = ToSpot;
+    w.timer = 0.0f;
+    return true;
+}
+
+void CrowdTown::release(size_t i) {
+    if (i >= m_walkers.size()) return;
+    Walker& w = m_walkers[i];
+    w.directed = false;
+    if (w.hidden) return;
+    if (w.state == AtSpot) {
+        w.timer = 0.0f; // leaves its place on the next step, as anyone whose stay is over
+    } else if (w.state == ToSpot || w.state == Arrived) {
+        leaveSpotAndChat(m_walkers, m_seats, w);
+        w.state = Walking;
+        uint64_t rng = m_seed ^ (static_cast<uint64_t>(i) * 0x9e3779b97f4a7c15ull) ^ m_ticks;
+        pickGoal(w, rng);
+        aimAtNode(w);
+    }
+}
+
+bool CrowdTown::spotTaken(int spot) const {
+    if (spot < 0 || static_cast<size_t>(spot) >= m_seats.size()) return false;
+    for (int32_t s : m_seats[static_cast<size_t>(spot)])
+        if (s >= 0) return true;
+    return false;
+}
+
+float CrowdTown::routeLength(uint32_t from, uint32_t to, int* crossings) const {
+    const size_t N = m_map.nodes.size();
+    if (crossings) *crossings = 0;
+    if (from >= N || to >= N) return 0.0f;
+    float len = 0.0f;
+    uint32_t at = from;
+    for (size_t hops = 0; at != to && hops < N; ++hops) {
+        const uint32_t next = nextHop(at, to);
+        if (next == at) return 0.0f;
+        len += glm::length(m_map.nodes[next].pos - m_map.nodes[at].pos);
+        if (crossings)
+            for (uint32_t li : m_adjacent[at]) {
+                const CrowdWalkMap::Link& l = m_map.links[li];
+                if (l.crossing >= 0 && ((l.a == at && l.b == next) || (l.b == at && l.a == next))) ++*crossings;
+            }
+        at = next;
+    }
+    return len;
+}
+
+uint32_t CrowdTown::nearestNode(const glm::vec3& pos) const {
+    uint32_t best = 0;
+    float bestD = std::numeric_limits<float>::infinity();
+    for (uint32_t n = 0; n < m_map.nodes.size(); ++n) {
+        const glm::vec3 d = m_map.nodes[n].pos - pos;
+        const float d2 = d.x * d.x + d.z * d.z;
+        if (d2 < bestD) {
+            bestD = d2;
+            best = n;
+        }
+    }
+    return best;
+}
+
 void CrowdTown::write(std::vector<CrowdAgentGpu>& out, float alpha) const {
     out.resize(m_walkers.size());
     const float a = std::clamp(alpha, 0.0f, 1.0f);
@@ -949,7 +1114,7 @@ void CrowdTown::write(std::vector<CrowdAgentGpu>& out, float alpha) const {
         g.look = crowdPackLook(w.body, w.layer, w.action, w.fromAction, w.blend);
         g.phase = w.phase;
         g.fromPhase = w.fromPhase;
-        g.spare = 0.0f;
+        g.spare = w.hidden ? -1.0f : 0.0f; // shaders/crowd_cull.comp draws nobody below 0
     }
 }
 
@@ -958,7 +1123,8 @@ uint64_t CrowdTown::stateHash() const {
     for (const Walker& w : m_walkers) {
         const float f[5] = { w.pos.x, w.pos.z, w.yaw, w.phase, w.timer };
         h = hash64(f, sizeof(f), h);
-        const uint32_t u[4] = { w.node, w.goal, static_cast<uint32_t>(w.state), static_cast<uint32_t>(w.action) };
+        const uint32_t u[5] = { w.node, w.goal, static_cast<uint32_t>(w.state), static_cast<uint32_t>(w.action),
+                                static_cast<uint32_t>(w.hidden) | static_cast<uint32_t>(w.directed) << 1 };
         h = hash64(u, sizeof(u), h);
     }
     return h;

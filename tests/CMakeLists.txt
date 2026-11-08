@@ -85,6 +85,9 @@ add_executable(kke_tests
     test_sidekick.cpp
     test_mesh_lod.cpp
     test_big_crowd.cpp
+    test_life_sim.cpp
+    ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLife.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
@@ -286,6 +289,8 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/flying_de
 target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
 # Tennis's rules, flight maths and CPU footwork (test_tennis.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
+# The crowd demo's town and its life (test_life_sim.cpp).
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/crowd_demo)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
 file(GLOB KKE_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)

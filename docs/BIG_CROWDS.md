@@ -74,6 +74,15 @@ light, now and then stop at a place near their goal (sit, queue, watch,
 cheer, dance), stop to chat when two meet, keep their distance, jog
 (3 %).
 
+**Directed walkers** (for kke::LifeSim, [LIVING_TOWN.md](LIVING_TOWN.md)): a
+walker can be sent somewhere (`sendTo`: the shortest way, the lights, then it
+stands, `Arrived`), take a place at a spot until released (`claimSpot`,
+`release`), go into a building (`hide`: not moved, not drawn, out of
+everyone's avoidance; the GPU skips anyone whose `spare` is below 0) and come
+out at a door (`show`). A spot can be `staffOnly` (the busker's pitch) or
+`needs` another spot taken (the audience only gathers while the busker
+plays). Walkers on their way somewhere don't stop to chat.
+
 ## Settings (every cost is one)
 
 `BigCrowdModule::Settings`, all live:
@@ -148,4 +157,5 @@ rule: the best look that holds 60 fps).
 `engine/include/kke/BigCrowd.h`, `engine/src/BigCrowd.cpp` (baking, the
 town), `engine/include/kke/modules/BigCrowdModule.h`,
 `engine/src/modules/BigCrowdModule.cpp` (the GPU), `shaders/crowd*.{vert,frag,comp,glsl}`,
-`tests/test_big_crowd.cpp`, `games/crowd_demo/`.
+`tests/test_big_crowd.cpp`, `games/crowd_demo/`. The town's life:
+[LIVING_TOWN.md](LIVING_TOWN.md).

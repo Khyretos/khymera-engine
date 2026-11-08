@@ -74,8 +74,8 @@ struct Builder {
         s.faceCentre = faceCentre;
         out.spots.push_back(s);
     }
-    // A bench at `pos` facing `dir`, and its two seats.
-    void bench(glm::vec3 pos, glm::vec2 dir) {
+    // A bench at `pos` facing `dir`, and its two seats (the first's spot index is returned).
+    int bench(glm::vec3 pos, glm::vec2 dir) {
         const float yaw = facing(dir);
         add("SM_Prop_ParkBench_01", pos, yaw);
         const glm::vec2 side(dir.y, -dir.x);
@@ -83,6 +83,17 @@ struct Builder {
             const glm::vec3 seat = pos + glm::vec3(side.x * s + dir.x * 0.12f, 0.0f, side.y * s + dir.y * 0.12f);
             spot(seat, kke::CrowdAction::Sit, 0.0f, 1, 12.0f, 40.0f, glm::radians(yaw));
         }
+        return static_cast<int>(out.spots.size()) - 2;
+    }
+    int lastSpot() const { return static_cast<int>(out.spots.size()) - 1; }
+    TownPlace& place(kke::LifePlaceKind kind, glm::vec3 door, int block) {
+        TownPlace p;
+        p.kind = kind;
+        p.door = door;
+        p.door.y = kPavementTop;
+        p.block = block;
+        out.places.push_back(p);
+        return out.places.back();
     }
 };
 
@@ -226,6 +237,7 @@ TownLayout buildTown(const TownOptions& o) {
                 if (s == 0 && (bx + bz) % 2 == 0) {
                     b.add("SM_Prop_BusStop_01", sd.p(25.0f, 0.75f), facing(in));
                     b.spot(sd.p(25.0f, 2.3f), kke::CrowdAction::Idle, 1.4f, 5, 15.0f, 45.0f, 0.0f, sd.p(25.0f, -3.0f));
+                    b.place(kke::LifePlaceKind::BusStop, sd.p(25.0f, kRingInset), bz * blocks + bx);
                 }
             }
             switch (k) {
@@ -238,6 +250,8 @@ TownLayout buildTown(const TownOptions& o) {
                 // street so its front is in front of the other's plain side. Each side has two shops and the
                 // corner shop at its end (its first tile is the side before's corner).
                 const int floors = b.rng.range(1, 4);
+                // What each shop sells: its own generator, so the town's buildings stay as they were.
+                kke::Rng trade(o.seed * 7919u + static_cast<uint64_t>(bz * blocks + bx));
                 // The top floor is one model all over the block: one roof colour, not a patchwork.
                 const char* roof = flats[b.rng.below(3)];
                 auto flatFor = [&](int f) { return f == floors - 1 ? roof : flats[b.rng.below(3)]; };
@@ -264,6 +278,16 @@ TownLayout buildTown(const TownOptions& o) {
                                 b.out.pieces[static_cast<size_t>(c)].nudge = glm::vec3(next.out.x, 0.0f, next.out.y) * kCornerNudge;
                             }
                         }
+                        // Who works and lives here (kke::LifeSim): the shop, and the flats over it (and their share of the middle's).
+                        {
+                            const uint32_t roll = trade.below(100);
+                            const kke::LifePlaceKind sells = cornerTile ? kke::LifePlaceKind::CornerShop
+                                                             : roll < 55     ? kke::LifePlaceKind::Shop
+                                                             : roll < 72     ? kke::LifePlaceKind::Bakery
+                                                                             : kke::LifePlaceKind::Cafe;
+                            b.place(sells, sd.p(along, kRingInset), bz * blocks + bx);
+                            b.place(kke::LifePlaceKind::Home, sd.p(along + 1.2f, kRingInset), bz * blocks + bx).homes = floors * 3;
+                        }
                         // People stop to look in the window.
                         if (!cornerTile && b.rng.chance(0.6f))
                             b.spot(sd.p(along, kRingInset + 1.0f), kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, sd.p(along, T + 0.3f) + glm::vec3(0, 1.4f, 0));
@@ -286,6 +310,7 @@ TownLayout buildTown(const TownOptions& o) {
                 glm::vec3 pos = mid;
                 pos.y = kPavementTop;
                 b.add(b.rng.chance(0.5f) ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01", pos, 90.0f * static_cast<float>(b.rng.below(4)), 100.0f);
+                b.place(kke::LifePlaceKind::Office, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 for (int s = 0; s < 4; ++s) {
                     const Side& sd = sides[static_cast<size_t>(s)];
                     b.add("SM_Prop_Planter_01", sd.p(10.0f, 5.6f), facing(sd.out));
@@ -298,6 +323,7 @@ TownLayout buildTown(const TownOptions& o) {
                 glm::vec3 pos = mid;
                 pos.y = kPavementTop;
                 b.add("SM_Bld_CityHall_01", pos, 0.0f, 100.0f);
+                b.place(kke::LifePlaceKind::CityHall, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 b.spot(sides[0].p(15.0f, 4.0f), kke::CrowdAction::Cheer, 2.0f, 10, 10.0f, 30.0f, 0.0f, mid + glm::vec3(0, 3.0f, 0));
                 break;
             }
@@ -326,19 +352,38 @@ TownLayout buildTown(const TownOptions& o) {
                     for (float tx : { 10.0f, 20.0f })
                         for (float tz : { 10.0f, 20.0f }) b.add(trees[b.rng.below(3)], at(bx, bz, tx, tz), b.rng.range(0.0f, 360.0f));
                     // (The paths run along 7.5, 12.5, 17.5 and 22.5 m: everything else stands between them.)
-                    b.bench(at(bx, bz, 10.0f, 15.0f), { 1, 0 });
-                    b.bench(at(bx, bz, 20.0f, 15.0f), { -1, 0 });
+                    const int b1 = b.bench(at(bx, bz, 10.0f, 15.0f), { 1, 0 });
+                    const int b2 = b.bench(at(bx, bz, 20.0f, 15.0f), { -1, 0 });
                     b.add("SM_Prop_PotPlant_02", at(bx, bz, 15.0f, 15.0f), 0.0f);
                     b.spot(at(bx, bz, 15.0f, 10.0f), kke::CrowdAction::Talk, 1.0f, 4, 10.0f, 35.0f, 0.0f, glm::vec3(0.0f), true);
+                    const int chat = b.lastSpot();
                     b.spot(at(bx, bz, 15.0f, 20.0f), kke::CrowdAction::Dance, 1.6f, 6, 10.0f, 30.0f);
+                    TownPlace& park = b.place(kke::LifePlaceKind::Park, at(bx, bz, 7.5f, 7.5f), bz * blocks + bx);
+                    park.seats = { b1, b1 + 1, b2, b2 + 1, chat, b.lastSpot() };
                 } else {
                     // The plaza: a busker and an audience, a hot dog stand, tables under umbrellas, benches.
                     b.out.plaza = mid;
                     const glm::vec3 busker = at(bx, bz, 15.0f, 15.0f);
+                    // The busker's pitch is the busker's (kke::LifeSim sends them at noon); the audience gathers while they play.
                     b.spot(busker, kke::CrowdAction::Dance, 0.0f, 1, 30.0f, 90.0f, 0.0f);
+                    const int pitchSpot = b.lastSpot();
+                    b.out.spots.back().staffOnly = true;
                     b.spot(busker + glm::vec3(0, 0, -4.5f), kke::CrowdAction::Cheer, 2.6f, 16, 10.0f, 40.0f, 0.0f, busker + glm::vec3(0, 1.2f, 0));
+                    b.out.spots.back().needs = pitchSpot;
+                    const int audience = b.lastSpot();
                     b.add("SM_Prop_HotdogStand_01", at(bx, bz, 8.0f, 22.0f), 180.0f);
+                    // Behind the stand, its vendor; in front, the queue (only while someone is serving).
+                    b.spot(at(bx, bz, 8.0f, 23.4f), kke::CrowdAction::Idle, 0.0f, 1, 30.0f, 90.0f, 0.0f, at(bx, bz, 8.0f, 19.0f) + glm::vec3(0, 1.6f, 0));
+                    const int vendor = b.lastSpot();
+                    b.out.spots.back().staffOnly = true;
                     b.spot(at(bx, bz, 8.0f, 19.0f), kke::CrowdAction::Idle, 1.0f, 4, 6.0f, 20.0f, 0.0f, at(bx, bz, 8.0f, 22.0f) + glm::vec3(0, 1.2f, 0));
+                    b.out.spots.back().needs = vendor;
+                    TownPlace& stand = b.place(kke::LifePlaceKind::Plaza, at(bx, bz, 7.5f, 17.5f), bz * blocks + bx);
+                    stand.post = vendor;
+                    stand.seats = { b.lastSpot() };
+                    TownPlace& plaza = b.place(kke::LifePlaceKind::Plaza, at(bx, bz, 15.0f, 12.5f), bz * blocks + bx);
+                    plaza.post = pitchSpot;
+                    plaza.seats = { audience };
                     for (const glm::vec2& p : { glm::vec2(20.5f, 21.0f), glm::vec2(23.0f, 9.0f) }) {
                         const glm::vec3 c = at(bx, bz, p.x, p.y);
                         b.add("SM_Prop_PicnicTable_01", c, 0.0f);
@@ -351,12 +396,15 @@ TownLayout buildTown(const TownOptions& o) {
                         pp.fallback = "SM_Prop_Umbrella_01";
                         pp.fallbackScale = 1.8f;
                         pp.fallbackLift = 1.01f;
+                        // People out for lunch or a coffee sit here (the plaza's seats, kke::LifeSim).
                         for (float sx : { -0.55f, 0.55f })
-                            for (float sz : { -0.62f, 0.62f })
+                            for (float sz : { -0.62f, 0.62f }) {
                                 b.spot(c + glm::vec3(sx, 0.0f, sz), kke::CrowdAction::SitTalk, 0.0f, 1, 15.0f, 45.0f, sz > 0.0f ? glm::pi<float>() : 0.0f);
+                                b.out.places.back().seats.push_back(b.lastSpot());
+                            }
                     }
-                    b.bench(at(bx, bz, 7.5f, 9.0f), { 0, 1 });
-                    b.bench(at(bx, bz, 22.5f, 15.5f), { -1, 0 });
+                    for (const int seat : { b.bench(at(bx, bz, 7.5f, 9.0f), { 0, 1 }), b.bench(at(bx, bz, 22.5f, 15.5f), { -1, 0 }) })
+                        for (int half = 0; half < 2; ++half) b.out.places.back().seats.push_back(seat + half);
                     for (float t : { 6.5f, 23.5f }) b.add("SM_Prop_Planter_02", at(bx, bz, t, 6.5f), 0.0f);
                     b.add("SM_Prop_PotPlant_01", at(bx, bz, 6.5f, 23.5f), 0.0f);
                     b.add("SM_Prop_PotPlant_01", at(bx, bz, 23.5f, 23.5f), 0.0f);

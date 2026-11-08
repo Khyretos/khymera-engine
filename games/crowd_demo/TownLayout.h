@@ -10,6 +10,7 @@
 // hall, a park or the plaza. Roads between blocks are two tiles wide.
 
 #include "kke/BigCrowd.h"
+#include "kke/LifeSim.h"
 
 #include <glm/glm.hpp>
 
@@ -42,11 +43,23 @@ struct TownSignal {
     int group = 0;         // the crossings it shows
 };
 
+// A building or an open space people go to (kke::LifeSim, TownLife.h): what it is and where its
+// door is on the pavement. Its name, hours and jobs are TownLife's.
+struct TownPlace {
+    kke::LifePlaceKind kind = kke::LifePlaceKind::Home;
+    glm::vec3 door{ 0.0f };   // on the pavement's walking line in front of it
+    int homes = 0;            // Home: households in the flats over it
+    int post = -1;            // a spot its outdoor worker stands at (the busker's pitch, behind the stand)
+    std::vector<int> seats;   // spots people there take (benches, tables, the audience, the queue)
+    int block = 0;            // which block (for names: "Flats 7B")
+};
+
 struct TownLayout {
     std::vector<TownPiece> pieces;
     kke::CrowdWalkMap map;
     std::vector<kke::CrowdSpot> spots;
     std::vector<TownSignal> signals;
+    std::vector<TownPlace> places;
     float extent = 0.0f;   // the town's side, metres (centred on 0)
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).

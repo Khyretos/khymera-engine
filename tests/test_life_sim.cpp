@@ -1,0 +1,368 @@
+#include "kke/BigCrowd.h"
+#include "kke/LifeSim.h"
+#include "kke/TaskPool.h"
+
+#include "TownLayout.h"
+#include "TownLife.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+// A small town: a 5 x 5 grid of walkway corners 20 m apart, a crossing in the middle.
+struct SmallTown {
+    kke::CrowdWalkMap map;
+    std::vector<kke::CrowdSpot> spots;
+    std::vector<kke::LifePlace> places;
+    std::vector<kke::LifeJobSlot> jobs;
+    int plaza = -1, office = -1, post = -1;
+};
+
+SmallTown smallTown() {
+    SmallTown t;
+    const int n = 5;
+    std::vector<uint32_t> id(static_cast<size_t>(n * n));
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x)
+            id[static_cast<size_t>(z * n + x)] = t.map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+            if (x + 1 < n) t.map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>(z * n + x + 1)], (z == 2 && x == 1) ? 0 : -1);
+            if (z + 1 < n) t.map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>((z + 1) * n + x)]);
+        }
+    auto node = [&](int x, int z) { return id[static_cast<size_t>(z * n + x)]; };
+    auto place = [&](const char* name, kke::LifePlaceKind kind, uint32_t at) {
+        kke::LifePlace p;
+        p.name = name;
+        p.kind = kind;
+        p.node = at;
+        t.places.push_back(p);
+        return static_cast<int>(t.places.size() - 1);
+    };
+    auto job = [&](int at, kke::LifeJob j, int start, int end, uint8_t days, int count) {
+        kke::LifeJobSlot s;
+        s.place = static_cast<uint32_t>(at);
+        s.job = j;
+        s.start = start;
+        s.end = end;
+        s.days = days;
+        s.count = count;
+        t.jobs.push_back(s);
+    };
+    // Homes round the edge: 6 x 12 households of up to 4: room for everyone.
+    for (int k = 0; k < 6; ++k) {
+        const int h = place("Flats", kke::LifePlaceKind::Home, node(k % 5, k < 5 ? 0 : 4));
+        t.places[static_cast<size_t>(h)].homes = 16;
+    }
+    const int shop = place("Shop", kke::LifePlaceKind::Shop, node(1, 1));
+    t.places[static_cast<size_t>(shop)].opens = 9 * 60;
+    t.places[static_cast<size_t>(shop)].closes = 18 * 60;
+    const int bakery = place("Bakery", kke::LifePlaceKind::Bakery, node(3, 1));
+    t.places[static_cast<size_t>(bakery)].opens = 7 * 60;
+    t.places[static_cast<size_t>(bakery)].closes = 15 * 60;
+    const int cafe = place("Cafe", kke::LifePlaceKind::Cafe, node(1, 3));
+    t.places[static_cast<size_t>(cafe)].opens = 7 * 60;
+    t.places[static_cast<size_t>(cafe)].closes = 23 * 60;
+    t.office = place("Office", kke::LifePlaceKind::Office, node(3, 3));
+    place("Park", kke::LifePlaceKind::Park, node(4, 2));
+    t.places.back().outdoor = true;
+    t.plaza = place("Plaza", kke::LifePlaceKind::Plaza, node(2, 2));
+    t.places.back().outdoor = true;
+    place("Bus stop", kke::LifePlaceKind::BusStop, node(0, 2));
+    // The plaza: the busker's pitch (staff only), the audience (only while the busker plays), two tables.
+    kke::CrowdSpot pitch;
+    pitch.pos = glm::vec3(40.0f, 0.0f, 43.0f);
+    pitch.action = kke::CrowdAction::Dance;
+    pitch.staffOnly = true;
+    t.spots.push_back(pitch);
+    t.post = 0;
+    kke::CrowdSpot audience;
+    audience.pos = glm::vec3(40.0f, 0.0f, 38.0f);
+    audience.action = kke::CrowdAction::Cheer;
+    audience.spread = 2.0f;
+    audience.capacity = 8;
+    audience.needs = 0;
+    t.spots.push_back(audience);
+    for (int k = 0; k < 2; ++k) {
+        kke::CrowdSpot table;
+        table.pos = glm::vec3(36.0f + 8.0f * static_cast<float>(k), 0.0f, 37.0f);
+        table.action = kke::CrowdAction::SitTalk;
+        table.capacity = 1;
+        t.spots.push_back(table);
+        t.places[static_cast<size_t>(t.plaza)].seats.push_back(static_cast<int>(t.spots.size() - 1));
+    }
+    t.places[static_cast<size_t>(t.plaza)].post = t.post;
+    job(shop, kke::LifeJob::ShopAssistant, 9 * 60, 18 * 60, 0x3F, 3);
+    job(bakery, kke::LifeJob::Baker, 6 * 60, 14 * 60, 0x3F, 2);
+    job(cafe, kke::LifeJob::CafeStaff, 15 * 60, 23 * 60, 0x7F, 2);
+    job(t.office, kke::LifeJob::OfficeWorker, 9 * 60, 17 * 60, 0x1F, 60);
+    job(t.plaza, kke::LifeJob::Busker, 12 * 60, 19 * 60, 0x7F, 1);
+    job(0, kke::LifeJob::Sweeper, 6 * 60, 14 * 60, 0x7F, 2);
+    return t;
+}
+
+struct World {
+    SmallTown layout = smallTown();
+    kke::CrowdTown town;
+    kke::LifeSim life;
+    explicit World(uint64_t seed = 7, float hour = 3.0f, uint32_t people = 200) {
+        town.setMap(layout.map);
+        town.setSpots(layout.spots);
+        town.populate(people, { 2, 3 }, seed);
+        life.setPlaces(layout.places, layout.jobs);
+        life.settings().timeScale = 30.0f; // the demo's default
+        life.populate(town, seed, 0, hour);
+    }
+    // Real seconds at 30 ticks a second.
+    void run(float seconds, kke::TaskPool* pool = nullptr) {
+        const int ticks = static_cast<int>(seconds * 30.0f);
+        for (int k = 0; k < ticks; ++k) {
+            life.step(1.0f / 30.0f, town);
+            town.step(1.0f / 30.0f, pool);
+        }
+    }
+    // Until the town's clock reads `hour` (today or on a later day).
+    void runTo(float hour, kke::TaskPool* pool = nullptr) {
+        double m = std::floor(life.minutes() / kke::kLifeDay) * kke::kLifeDay + static_cast<double>(hour) * 60.0;
+        if (m <= life.minutes()) m += kke::kLifeDay;
+        while (life.minutes() < m) {
+            life.step(1.0f / 30.0f, town);
+            town.step(1.0f / 30.0f, pool);
+        }
+    }
+};
+
+} // namespace
+
+TEST(LifeSim, EveryoneLivesSomewhereAndTheJobsAreTaken) {
+    World w;
+    ASSERT_EQ(w.life.size(), 200u);
+    std::vector<int> taken(w.layout.jobs.size(), 0);
+    int retired = 0, outOfTown = 0;
+    for (const kke::LifeResident& r : w.life.residents()) {
+        ASSERT_GE(r.home, 0);
+        EXPECT_EQ(w.life.places()[static_cast<size_t>(r.home)].kind, kke::LifePlaceKind::Home);
+        EXPECT_GT(r.steps, 2u);
+        // A plan is a day: in order, starts asleep and ends asleep.
+        EXPECT_EQ(r.plan[0].what, kke::LifeActivity::Sleep);
+        EXPECT_EQ(r.plan[r.steps - 1].what, kke::LifeActivity::Sleep);
+        for (uint8_t k = 0; k + 1 < r.steps; ++k) {
+            EXPECT_LT(r.plan[k].start, r.plan[k + 1].start);
+            EXPECT_EQ(r.plan[k].end, r.plan[k + 1].start);
+        }
+        retired += r.job == kke::LifeJob::Retired;
+        outOfTown += r.job == kke::LifeJob::OutOfTown;
+        for (size_t s = 0; s < w.layout.jobs.size(); ++s)
+            if (w.layout.jobs[s].job == r.job && (r.job == kke::LifeJob::Sweeper || static_cast<uint32_t>(r.work) == w.layout.jobs[s].place)) ++taken[s];
+    }
+    for (size_t s = 0; s < w.layout.jobs.size(); ++s) EXPECT_EQ(taken[s], w.layout.jobs[s].count) << "job slot " << s;
+    EXPECT_GT(retired, 10);
+    EXPECT_GT(outOfTown, 0);
+    // At 3 in the morning everyone is indoors and nobody is drawn.
+    const kke::LifeCensus c = w.life.census();
+    EXPECT_EQ(c.inside, 200u);
+    for (size_t i = 0; i < w.town.size(); ++i) EXPECT_TRUE(w.town.hidden(i));
+    std::vector<kke::CrowdAgentGpu> gpu;
+    w.town.write(gpu, 1.0f);
+    for (const kke::CrowdAgentGpu& g : gpu) EXPECT_LT(g.spare, 0.0f);
+}
+
+TEST(LifeSim, AWorkingDay) {
+    World w; // Monday, 03:00
+    w.runTo(8.5f);
+    const kke::LifeCensus rush = w.life.census();
+    EXPECT_GT(rush.walking, 10u) << "people on their way at half past eight";
+    w.runTo(10.5f);
+    // Office workers are at the office mid-morning.
+    int office = 0, there = 0;
+    for (const kke::LifeResident& r : w.life.residents()) {
+        if (r.job != kke::LifeJob::OfficeWorker) continue;
+        ++office;
+        there += r.where == kke::LifeResident::Where::Inside && r.at == w.layout.office;
+    }
+    ASSERT_GT(office, 40);
+    EXPECT_GT(there, office * 8 / 10);
+    // The busker plays from noon, and then the audience may gather.
+    w.runTo(13.0f);
+    EXPECT_TRUE(w.town.spotTaken(w.layout.post));
+    int busking = 0;
+    for (const kke::LifeResident& r : w.life.residents())
+        busking += r.job == kke::LifeJob::Busker && r.where == kke::LifeResident::Where::AtPost;
+    EXPECT_EQ(busking, 1);
+    // Errands go to places that are open then.
+    for (const kke::LifeResident& r : w.life.residents())
+        for (uint8_t k = 0; k < r.steps; ++k) {
+            if (r.plan[k].what != kke::LifeActivity::Shopping || r.plan[k].place < 0) continue;
+            EXPECT_TRUE(w.life.places()[static_cast<size_t>(r.plan[k].place)].openAt((r.plan[k].start + kke::kLifeDayStart) % kke::kLifeDay + 10));
+        }
+    // Late at night the streets are empty again.
+    w.runTo(3.5f);
+    const kke::LifeCensus night = w.life.census();
+    EXPECT_GT(night.inside, 190u);
+    EXPECT_EQ(w.life.day(), 1);
+}
+
+TEST(LifeSim, SameSeedSameTown) {
+    auto run = [](kke::TaskPool* pool) {
+        World w(11, 6.0f);
+        w.run(240.0f, pool); // two hours of town time
+        return std::make_pair(w.life.stateHash(), w.town.stateHash());
+    };
+    kke::TaskPool pool(4);
+    const auto a = run(nullptr), b = run(&pool);
+    EXPECT_EQ(a.first, b.first);
+    EXPECT_EQ(a.second, b.second);
+    World other(12, 6.0f);
+    other.run(240.0f);
+    EXPECT_NE(a.first, other.life.stateHash());
+}
+
+TEST(LifeSim, SavesAndLoads) {
+    World w(5, 7.0f);
+    w.run(240.0f);
+    const std::string data = w.life.save();
+    World fresh(99, 1.0f);
+    std::string error;
+    ASSERT_TRUE(fresh.life.load(data, fresh.town, &error)) << error;
+    EXPECT_EQ(fresh.life.stateHash(), w.life.stateHash());
+    EXPECT_EQ(fresh.life.clockText(), w.life.clockText());
+    // Whoever is indoors is hidden; whoever is out is drawn.
+    for (size_t i = 0; i < fresh.life.size(); ++i)
+        EXPECT_EQ(fresh.town.hidden(i), fresh.life.residents()[i].where == kke::LifeResident::Where::Inside) << i;
+    // Carries on from there.
+    fresh.run(30.0f);
+    EXPECT_GT(fresh.life.minutes(), w.life.minutes());
+    // Not a save, or a cut one: refused, and nothing changes.
+    const uint64_t before = fresh.life.stateHash();
+    EXPECT_FALSE(fresh.life.load("hello", fresh.town, &error));
+    EXPECT_FALSE(fresh.life.load(data.substr(0, data.size() / 2), fresh.town, &error));
+    EXPECT_EQ(fresh.life.stateHash(), before);
+}
+
+TEST(LifeSim, JumpsToAnHour) {
+    World w(3, 6.0f);
+    w.life.jumpTo(11.0f, w.town);
+    EXPECT_NEAR(w.life.hour(), 11.0f, 0.01f);
+    EXPECT_EQ(w.life.day(), 0);
+    w.life.jumpTo(9.0f, w.town); // the next 9 o'clock: tomorrow's
+    EXPECT_EQ(w.life.day(), 1);
+    int working = 0;
+    for (const kke::LifeResident& r : w.life.residents())
+        working += r.where == kke::LifeResident::Where::Inside && r.plan[r.step].what == kke::LifeActivity::Work;
+    EXPECT_GT(working, 40);
+    // Who someone is, in a few lines.
+    const std::vector<std::string> card = w.life.describe(0);
+    ASSERT_GE(card.size(), 4u);
+    EXPECT_NE(card[0].find(w.life.name(0)), std::string::npos);
+    EXPECT_FALSE(w.life.planText(0).empty());
+}
+
+// ---------------------------------------------------------------- the crowd demo's town
+
+namespace {
+
+struct DemoTown {
+    kke_crowd::TownLayout layout = kke_crowd::buildTown({});
+    kke::CrowdTown town;
+    kke::LifeSim life;
+    explicit DemoTown(uint32_t people, float hour, float speed) {
+        town.setMap(layout.map);
+        town.setSpots(layout.spots);
+        town.populate(people, { 4, 4, 4 }, 1234);
+        kke_crowd::TownLife tl = kke_crowd::makeTownLife(layout, town, 11);
+        life.setPlaces(std::move(tl.places), std::move(tl.jobs));
+        life.settings().timeScale = speed;
+        life.populate(town, 1234, 0, hour);
+    }
+    void tick(kke::TaskPool* pool) {
+        life.step(1.0f / 30.0f, town);
+        town.step(1.0f / 30.0f, pool);
+    }
+};
+
+} // namespace
+
+TEST(LifeSim, TheCrowdDemosTownComesToLife) {
+    DemoTown d(3000, 7.0f, 30.0f); // the demo's default speed
+    // Every kind of place the demo builds, with its doors on the walkways.
+    std::array<int, static_cast<size_t>(kke::LifePlaceKind::Count)> kinds{};
+    for (const kke::LifePlace& p : d.life.places()) {
+        ++kinds[static_cast<size_t>(p.kind)];
+        EXPECT_LT(p.node, d.layout.map.nodes.size());
+    }
+    for (size_t k = 0; k < kinds.size(); ++k) EXPECT_GT(kinds[k], 0) << kke::lifePlaceKindName(static_cast<kke::LifePlaceKind>(k));
+    int homesRoom = 0;
+    for (const kke::LifePlace& p : d.life.places()) homesRoom += p.homes;
+    EXPECT_GT(homesRoom, 1000); // households: most of 3000 people live in town
+    // Mid-morning the offices are full; after noon the busker and the hot dog vendor are at their posts.
+    kke::TaskPool pool(4);
+    while (d.life.hour() < 11.0f) d.tick(&pool);
+    // (Those not at their desks are on their way to lunch: from the corner towers the plaza is a long walk.)
+    int office = 0, working = 0, atOffice = 0, toLunch = 0;
+    for (const kke::LifeResident& r : d.life.residents()) {
+        if (r.job != kke::LifeJob::OfficeWorker) continue;
+        ++office;
+        const kke::LifeActivity now = r.plan[r.step].what;
+        toLunch += now == kke::LifeActivity::Lunch;
+        if (now != kke::LifeActivity::Work) continue;
+        ++working;
+        atOffice += r.where == kke::LifeResident::Where::Inside && r.at == r.work;
+    }
+    EXPECT_GT(office, 600);
+    EXPECT_EQ(working + toLunch, office);
+    EXPECT_GT(atOffice, working * 95 / 100);
+    while (d.life.hour() < 13.0f) d.tick(&pool);
+    int posts = 0;
+    for (const kke::LifeResident& r : d.life.residents()) posts += r.where == kke::LifeResident::Where::AtPost;
+    EXPECT_EQ(posts, 2); // the hot dog vendor and the busker
+}
+
+// A whole weekday of the demo's town, an hour a row: who is doing what, and
+// what the town's tick costs. Run by hand (it takes a while):
+//   KKE_LIFE_DAY_CSV=day.csv kke_tests --gtest_also_run_disabled_tests --gtest_filter=*ADayInTheDemoTown*
+TEST(LifeSim, DISABLED_ADayInTheDemoTown) {
+    DemoTown d(3000, 4.0f, 30.0f);
+    kke::TaskPool pool(4);
+    const char* path = std::getenv("KKE_LIFE_DAY_CSV");
+    std::FILE* f = path ? std::fopen(path, "w") : nullptr;
+    if (f) std::fputs("hour,asleep,at_home,at_work,lunch,shopping,out,on_the_way,life_ms,town_ms\n", f);
+    double lifeMs = 0.0, townMs = 0.0;
+    int ticks = 0, hour = 4;
+    while (d.life.minutes() < 28.0 * 60.0) {
+        // determinism: ok (measures the tick's cost for the report)
+        const auto a = std::chrono::steady_clock::now();
+        d.life.step(1.0f / 30.0f, d.town);
+        // determinism: ok (measures the tick's cost for the report)
+        const auto b = std::chrono::steady_clock::now();
+        d.town.step(1.0f / 30.0f, &pool);
+        // determinism: ok (measures the tick's cost for the report)
+        const auto c = std::chrono::steady_clock::now();
+        lifeMs += std::chrono::duration<double, std::milli>(b - a).count();
+        townMs += std::chrono::duration<double, std::milli>(c - b).count();
+        ++ticks;
+        const int now = static_cast<int>(d.life.minutes() / 60.0);
+        if (now == hour) continue;
+        hour = now;
+        const kke::LifeCensus cs = d.life.census();
+        auto n = [&](kke::LifeActivity x) { return cs.doing[static_cast<size_t>(x)]; };
+        if (f)
+            std::fprintf(f, "%d,%u,%u,%u,%u,%u,%u,%u,%.4f,%.4f\n", hour % 24, n(kke::LifeActivity::Sleep), n(kke::LifeActivity::AtHome),
+                         n(kke::LifeActivity::Work), n(kke::LifeActivity::Lunch), n(kke::LifeActivity::Shopping), n(kke::LifeActivity::Leisure), cs.walking,
+                         lifeMs / ticks, townMs / ticks);
+        lifeMs = townMs = 0.0;
+        ticks = 0;
+    }
+    if (f) std::fclose(f);
+    EXPECT_EQ(d.life.day(), 1);
+}
