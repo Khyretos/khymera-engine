@@ -94,6 +94,7 @@ add_executable(kke_tests
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/games/crowd_demo/Interiors.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/Wildlife.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp

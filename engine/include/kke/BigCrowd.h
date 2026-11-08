@@ -89,6 +89,9 @@ struct CrowdBakeOptions {
     int supersample = 2;
     // Per action, clip names tried before crowdClipNames (an animal's own:
     // "Wolfr_Idle", "C_Eat"): the same rules, empty = only the defaults.
+    // A name ending "@end" or "@start" is that clip's last or first frame
+    // held as a still pose ("IdleToLay@end": lying down), turned to lie
+    // head to -Z, its middle on the spot, its lowest point on the ground.
     std::array<std::vector<std::string>, kCrowdActions> clipNames{};
     // Per action, metres a second its feet move at when the clip can't tell
     // (in place, and no human feet to measure): 0 = measure, or standing.
@@ -195,6 +198,10 @@ struct CrowdSpot {
     // >= 0: passers-by stop here only while someone is at that spot (the busker's audience
     // when the busker is playing, the queue when the stand has someone serving).
     int needs = -1;
+    // In a building (a bed, a chair at the cafe's table, behind the counter): whoever claims it is
+    // there at once (in through the door, no walk across the floor), facing `yaw`, drawn at pos.y
+    // (the floor, the bed's top) and not on the ground outside. Use with staffOnly.
+    bool inside = false;
 };
 
 struct CrowdTownSettings {
@@ -249,6 +256,8 @@ public:
     const CrowdWalkMap& map() const { return m_map; }
     void setSpots(std::vector<CrowdSpot> spots);
     const std::vector<CrowdSpot>& spots() const { return m_spots; }
+    // Moves a spot (a cottage's bed once the cottage stands on the island), and whoever is at it.
+    void moveSpot(int spot, const glm::vec3& pos);
     CrowdTownSettings& settings() { return m_settings; }
     const CrowdTownSettings& settings() const { return m_settings; }
     // Per body, per action: its clip's (seconds long, metres per second its

@@ -433,7 +433,11 @@ void LifeSim::begin(size_t i, CrowdTown& town) {
     }
     const int p = st.place;
     const bool here = p >= 0 && p == r.at && r.where != LifeResident::Where::Walking;
-    if (here) return;
+    if (here) {
+        // Still in: from the couch to bed, from the table to the counter.
+        if (r.where == LifeResident::Where::Inside && m_places[static_cast<size_t>(p)].interior) goIn(i, town, p, st.what);
+        return;
+    }
     // Out of where it was.
     if (r.where == LifeResident::Where::Inside && r.at >= 0) {
         --m_inside[static_cast<size_t>(r.at)];
@@ -475,9 +479,25 @@ void LifeSim::arrive(size_t i, CrowdTown& town) {
         town.release(i);
         return;
     }
-    town.hide(i);
     r.where = LifeResident::Where::Inside;
     ++m_inside[static_cast<size_t>(p)];
+    goIn(i, town, p, r.plan[r.step].what);
+}
+
+bool LifeSim::goIn(size_t i, CrowdTown& town, int p, LifeActivity what, bool hideIfFull) {
+    const LifePlace& place = m_places[static_cast<size_t>(p)];
+    if (place.interior) {
+        if (what == LifeActivity::Work && place.post >= 0 && town.claimSpot(i, place.post)) return true;
+        const std::vector<int>& spots = what == LifeActivity::Sleep && !place.beds.empty() ? place.beds : place.seats;
+        if (!spots.empty() && what != LifeActivity::Work) {
+            // Each their own bed, chair or corner of the couch, the same one each day.
+            const size_t start = static_cast<size_t>(splitmix64(m_seed ^ (static_cast<uint64_t>(i) * 0x9E37u)) % spots.size());
+            for (size_t k = 0; k < spots.size(); ++k)
+                if (town.claimSpot(i, spots[(start + k) % spots.size()])) return true;
+        }
+    }
+    if (hideIfFull) town.hide(i); // another room, the back of the shop
+    return false;
 }
 
 void LifeSim::settle(size_t i, CrowdTown& town) {
@@ -518,6 +538,7 @@ void LifeSim::settle(size_t i, CrowdTown& town) {
 
 void LifeSim::step(float dt, CrowdTown& town) {
     if (m_people.empty() || dt <= 0.0f) return;
+    ++m_ticks;
     const float scale = std::max(0.0f, m_settings.timeScale);
     m_minutes += static_cast<double>(dt) * static_cast<double>(scale) / 60.0;
     const int day = planDay();
@@ -555,6 +576,12 @@ void LifeSim::step(float dt, CrowdTown& town) {
         }
         if (changed) {
             begin(i, town);
+            continue;
+        }
+        if (r.where == LifeResident::Where::Inside && r.at >= 0 && town.hidden(i) && m_places[static_cast<size_t>(r.at)].interior &&
+            ((m_ticks + i) & 15u) == 0) {
+            // In another room: out to a bed or seat someone has left (a few times a second, not every tick).
+            goIn(i, town, r.at, r.plan[r.step].what, false);
             continue;
         }
         if (r.where == LifeResident::Where::Walking) {
@@ -732,8 +759,8 @@ bool LifeSim::load(const std::string& data, CrowdTown& town, std::string* error)
         r.nextWalk = -1.0f;
         if (r.where == LifeResident::Where::Inside && r.at >= 0) {
             town.show(i, m_places[static_cast<size_t>(r.at)].node);
-            town.hide(i);
             ++m_inside[static_cast<size_t>(r.at)];
+            goIn(i, town, r.at, r.steps > 0 ? r.plan[r.step].what : LifeActivity::Sleep);
             continue;
         }
         const int p = r.where == LifeResident::Where::Walking ? r.heading : r.at;

@@ -34,6 +34,8 @@ struct TownPiece {
     std::string fallback;
     float fallbackScale = 1.0f;
     float fallbackLift = 0.0f;
+    // A furnished building's walls (a shop and the flats over it): hidden in the walls-off view.
+    bool shell = false;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
@@ -51,6 +53,7 @@ struct TownPlace {
     int homes = 0;            // Home: households in the flats over it
     int post = -1;            // a spot its outdoor worker stands at (the busker's pitch, behind the stand)
     std::vector<int> seats;   // spots people there take (benches, tables, the audience, the queue)
+    bool interior = false;    // furnished (Interiors.h): its people are seen inside, at `seats` and `post`
     int block = 0;            // which block (for names: "Flats 7B")
 };
 

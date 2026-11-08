@@ -72,6 +72,7 @@ struct WildEdge {
     struct Cottage {
         glm::vec2 pos{ 0.0f };
         float yaw = 0.0f; // faces the town
+        std::string model; // its building (furnished inside: Interiors.h)
     };
     std::vector<Cottage> cottages;
     // The buildings on the edge (POLYGON Farm): the farm's and the cottages'.

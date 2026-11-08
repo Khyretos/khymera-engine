@@ -130,6 +130,66 @@ TEST(BigCrowd, CardsShowTheBodyFromEverySide) {
     EXPECT_GT(b.clips[static_cast<size_t>(kke::CrowdAction::Walk)].cardPoses, 1u);
 }
 
+TEST(BigCrowd, LiesStillInBed) {
+    // UAL1 has no sleep loop: the end of its fall (Death01) held still, laid out straight on the spot.
+    const kke::CrowdBodyBake& b = mannequin();
+    const kke::CrowdClipBake& sleep = b.clips[static_cast<size_t>(kke::CrowdAction::Sleep)];
+    ASSERT_EQ(sleep.frames, 1u);
+    const glm::vec4* idle = kke::crowdPaletteFrame(b, kke::CrowdAction::Idle, 0.0f);
+    const glm::vec4* lying = kke::crowdPaletteFrame(b, kke::CrowdAction::Sleep, 0.0f);
+    ASSERT_NE(lying, nullptr);
+    glm::vec3 lo(1e9f), hi(-1e9f), headSum(0.0f);
+    int head = 0;
+    for (const kke::CrowdVertex& v : b.vertices) {
+        const glm::vec3 p = kke::crowdSkinPosition(b, lying, v);
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+        if (kke::crowdSkinPosition(b, idle, v).y > b.height * 0.9f) { // the head, standing
+            headSum += p;
+            ++head;
+        }
+    }
+    EXPECT_NEAR(lo.y, 0.0f, 0.05f);        // on the mattress
+    EXPECT_LT(hi.y - lo.y, 0.75f);         // lying, not standing
+    EXPECT_GT(hi.z - lo.z, b.height * 0.7f); // along z
+    EXPECT_LT(std::fabs((lo.x + hi.x) * 0.5f), 0.45f);
+    EXPECT_LT(std::fabs((lo.z + hi.z) * 0.5f), 0.45f); // its middle on the spot
+    ASSERT_GT(head, 0);
+    EXPECT_LT(headSum.z / static_cast<float>(head), -0.3f); // head to -Z (the headboard)
+}
+
+TEST(BigCrowd, InsideSpotsTakeTheirPeopleIn) {
+    kke::CrowdTown town;
+    town.setMap(blocks());
+    kke::CrowdSpot bed;
+    bed.pos = glm::vec3(10.0f, 1.8f, 2.0f);
+    bed.yaw = 1.2f;
+    bed.action = kke::CrowdAction::Sleep;
+    bed.staffOnly = true;
+    bed.inside = true;
+    town.setSpots({ bed });
+    town.setGround([](float, float, float& y) {
+        y = 0.0f;
+        return true;
+    });
+    town.settings().stopChance = 1.0f;
+    town.populate(40, { 1 }, 4);
+    ASSERT_TRUE(town.claimSpot(0, 0));
+    EXPECT_FALSE(town.claimSpot(1, 0)); // one bed, one sleeper
+    for (int t = 0; t < 300; ++t) town.step(1.0f / 30.0f);
+    const kke::CrowdTown::Walker& w = town.walkers()[0];
+    EXPECT_EQ(w.state, kke::CrowdTown::AtSpot);
+    EXPECT_NEAR(glm::length(w.pos - bed.pos), 0.0f, 1e-3f); // there at once, and the ground doesn't pull it down
+    EXPECT_NEAR(w.yaw, 1.2f, 1e-3f);
+    EXPECT_EQ(w.action, kke::CrowdAction::Sleep);
+    for (size_t i = 1; i < town.size(); ++i) EXPECT_NE(town.walkers()[i].spot, 0); // passers-by never lie down in it
+    town.moveSpot(0, glm::vec3(11.0f, 2.0f, 2.0f));
+    EXPECT_NEAR(glm::length(town.walkers()[0].pos - glm::vec3(11.0f, 2.0f, 2.0f)), 0.0f, 1e-3f);
+    town.show(0, 0); // out of the door
+    EXPECT_LT(town.walkers()[0].spot, 0);
+    EXPECT_TRUE(town.claimSpot(1, 0));
+}
+
 TEST(BigCrowd, TownWalkersStayOnTheirWaysAndRepeat) {
     auto run = [](kke::TaskPool* pool, int ticks) {
         kke::CrowdTown town;

@@ -14,6 +14,7 @@
 #include "kke/modules/ModelModule.h"
 
 #include "CrowdWorld.h"
+#include "Interiors.h"
 #include "TownLayout.h"
 #include "TownLife.h"
 #include "Wildlife.h"
@@ -170,6 +171,16 @@ private:
     uint32_t m_farmYard = 0;
     std::vector<glm::vec2> m_trailPoints; // every trail node off the town (the island paints them and keeps trees off)
     int m_paddockSpot = -1;               // the farmers' post (a CrowdSpot)
+    // Inside (Interiors.h): each cottage's room and its first CrowdSpot, the furnished buildings'
+    // walls (hidden in the walls-off view) and the floors shown instead.
+    struct CottageRoom {
+        Interior room;
+        int firstSpot = 0;
+    };
+    std::vector<CottageRoom> m_cottageRooms;
+    std::vector<kke::ModelModule::InstanceId> m_shells, m_roomFloors;
+    bool m_wallsOff = false; // KKE_CROWD_WALLS=0
+    void applyWalls();
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
 

@@ -246,9 +246,10 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
     if (it != m_modelIds.end()) return it->second;
     kke::ModelModule::ModelId id = 0;
     const kke::CatalogAsset* a = nullptr;
+    if (model.find('/') != std::string::npos) a = m_catalog.findQualified(model); // "POLYGON_Coffee_Shop/SM_Prop_Table_01"
     for (const char* pack : kCityPacks)
         if (!a) a = m_catalog.find(model, { pack });
-    if (!a) a = m_catalog.find(model);
+    if (!a && model.find('/') == std::string::npos) a = m_catalog.find(model);
     if (a) {
         try {
             id = m_models->load(a->path, kke::packLoadOptions(m_catalog, *a));
@@ -374,6 +375,9 @@ void CrowdDemoModule::clearScene() {
     m_wild.clear();
     m_edgePlaced = false;
     m_poles.clear();
+    m_shells.clear();
+    m_roomFloors.clear();
+    m_cottageRooms.clear();
 }
 
 void CrowdDemoModule::buildTown() {
@@ -422,8 +426,10 @@ void CrowdDemoModule::buildTown() {
             t = glm::scale(t, scale);
             if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
             m_instances.push_back(m_models->spawn(id, t));
+            if (p.shell) m_shells.push_back(m_instances.back()); // a furnished shop's walls (and the flats over it)
         }
         makeSignals();
+        applyWalls();
     } else {
         // No pack: the town's ground as a grey board (the people still walk its pavements).
         makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
@@ -864,6 +870,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     findAssets();
     bakeBodies();
     if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_WALLS"); v && *v) m_wallsOff = std::atoi(v) == 0;
     if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
@@ -1347,6 +1354,7 @@ void CrowdDemoModule::startEdge() {
 
 void CrowdDemoModule::addTrails() {
     m_cottageDoors.clear();
+    m_cottageRooms.clear();
     m_trailPoints.clear();
     m_paddockSpot = -1;
     if (m_edge.meadows.empty() || m_layout.map.nodes.empty()) return;
@@ -1381,6 +1389,12 @@ void CrowdDemoModule::addTrails() {
     for (const WildEdge::Cottage& c : m_edge.cottages) {
         const glm::vec2 out = glm::normalize(c.pos);
         m_cottageDoors.push_back(trail(c.pos - out * 8.0f)); // the door faces the town
+        // Its beds, couch and chairs (their heights once the cottage stands on the island: placeEdge).
+        CottageRoom room;
+        room.room = cottageInterior(c.model);
+        room.firstSpot = static_cast<int>(m_layout.spots.size());
+        for (const RoomSpot& r : room.room.spots) m_layout.spots.push_back(roomCrowdSpot(r, glm::vec3(c.pos.x, 0.0f, c.pos.y), c.yaw));
+        m_cottageRooms.push_back(std::move(room));
     }
     const glm::vec2 out = glm::normalize(m_edge.farm);
     m_farmYard = trail(m_edge.farm + out * 6.0f);
@@ -1409,6 +1423,12 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
         home.node = m_cottageDoors[i];
         home.homes = 1;
         home.first = true;
+        if (i < m_cottageRooms.size()) {
+            const CottageRoom& room = m_cottageRooms[i];
+            for (size_t k = 0; k < room.room.spots.size(); ++k)
+                (room.room.spots[k].use == RoomSpot::Use::Bed ? home.beds : home.seats).push_back(room.firstSpot + static_cast<int>(k));
+            home.interior = !room.room.spots.empty();
+        }
         life.places.push_back(home);
     }
     kke::LifePlace farm;
@@ -1426,6 +1446,12 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
     life.jobs.push_back({ at, kke::LifeJob::Farmer, 11 * 60, 19 * 60, 0x7F, 2 });
 }
 
+void CrowdDemoModule::applyWalls() {
+    // Walls off: the furnished buildings' shells hidden (and the flats over the shops), the cottages' floors shown instead.
+    for (kke::ModelModule::InstanceId id : m_shells) m_models->setVisible(id, !m_wallsOff);
+    for (kke::ModelModule::InstanceId id : m_roomFloors) m_models->setVisible(id, m_wallsOff);
+}
+
 float CrowdDemoModule::groundAt(float x, float z) const {
     if (!m_island || !m_scripts) return 0.0f;
     kke::ScriptTerrain* st = m_scripts->terrain();
@@ -1438,23 +1464,56 @@ void CrowdDemoModule::placeEdge() {
     if (!m_wildOn || m_edge.meadows.empty() || m_scene != Scene::Town) return;
     auto log = kke::log::get(name());
     // The farm and the cottages (POLYGON Farm), each on the lowest ground under it: no corner in the air.
-    int built = 0;
-    for (const WildEdge::Building& b : m_edge.buildings) {
-        const kke::ModelModule::ModelId id = modelFor(b.model, true);
+    int built = 0, furnished = 0;
+    // A piece by its bounds (as the town's): footprint's middle at pos, bottom at pos.y, turned yaw degrees, stretched by `size`.
+    auto place = [this](const std::string& model, glm::vec3 pos, float yaw, glm::vec3 size = glm::vec3(1.0f)) -> kke::ModelModule::InstanceId {
+        const kke::ModelModule::ModelId id = modelFor(model, true);
         const kke::ModelData* d = id ? m_models->model(id) : nullptr;
-        if (!d) continue;
+        if (!d) return 0;
+        const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
+        t = glm::rotate(t, glm::radians(yaw), glm::vec3(0, 1, 0));
+        t = glm::scale(t, size);
+        t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+        m_instances.push_back(m_models->spawn(id, t));
+        return m_instances.back();
+    };
+    for (const WildEdge::Building& b : m_edge.buildings) {
         float y = groundAt(b.pos.x, b.pos.y);
         for (int k = 0; k < 8; ++k) {
             const float a = static_cast<float>(k) * 0.785398f;
             y = std::min(y, groundAt(b.pos.x + std::sin(a) * b.radius * 0.7f, b.pos.y + std::cos(a) * b.radius * 0.7f));
         }
-        const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
-        glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(b.pos.x, y - 0.05f, b.pos.y));
-        t = glm::rotate(t, glm::radians(b.yaw), glm::vec3(0, 1, 0));
-        t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
-        m_instances.push_back(m_models->spawn(id, t));
+        const glm::vec3 at(b.pos.x, y - 0.05f, b.pos.y);
+        const kke::ModelModule::InstanceId shell = place(b.model, at, b.yaw);
+        if (!shell) continue;
         ++built;
+        // A cottage: its furniture on its floor, its people's beds and seats at the floor's height.
+        for (size_t c = 0; c < m_edge.cottages.size() && c < m_cottageRooms.size(); ++c) {
+            if (glm::length(m_edge.cottages[c].pos - b.pos) > 0.01f) continue;
+            const CottageRoom& room = m_cottageRooms[c];
+            const glm::vec3 floor = at + glm::vec3(0.0f, room.room.floorHeight, 0.0f);
+            for (const RoomPiece& r : room.room.pieces) place(r.model, roomToWorld(floor, b.yaw, r.at, r.lift), b.yaw + r.turn);
+            for (size_t k = 0; k < room.room.spots.size(); ++k)
+                m_town.moveSpot(room.firstSpot + static_cast<int>(k), roomCrowdSpot(room.room.spots[k], floor, b.yaw).pos);
+            // The walls-off view's floor, in 2.5 m planks (SM_Bld_House_Interior_Floor_01).
+            for (const glm::vec4& f : room.room.floors) {
+                const int nx = std::max(1, static_cast<int>(std::ceil((f.z - f.x) / 2.5f - 0.01f)));
+                const int nz = std::max(1, static_cast<int>(std::ceil((f.w - f.y) / 2.5f - 0.01f)));
+                const glm::vec2 tile((f.z - f.x) / static_cast<float>(nx), (f.w - f.y) / static_cast<float>(nz));
+                for (int iz = 0; iz < nz; ++iz)
+                    for (int ix = 0; ix < nx; ++ix) {
+                        const glm::vec2 mid(f.x + (static_cast<float>(ix) + 0.5f) * tile.x, f.y + (static_cast<float>(iz) + 0.5f) * tile.y);
+                        if (const kke::ModelModule::InstanceId id =
+                                place("SM_Bld_House_Interior_Floor_01", roomToWorld(floor, b.yaw, mid, 0.01f), b.yaw, glm::vec3(tile.x / 2.5f, 1.0f, tile.y / 2.5f)))
+                            m_roomFloors.push_back(id);
+                    }
+            }
+            m_shells.push_back(shell);
+            ++furnished;
+        }
     }
+    applyWalls();
     m_wild.settings().density = static_cast<float>(m_wildDensity) / 100.0f;
     m_wild.setGround([this](float x, float z) { return groundAt(x, z); });
     kke::ScriptTerrain* st = m_island && m_scripts ? m_scripts->terrain() : nullptr;
@@ -1465,8 +1524,8 @@ void CrowdDemoModule::placeEdge() {
         m_wild.setGrazing({});
     m_wild.populate(m_edge, 7, clockHour());
     m_edgePlaced = true;
-    log->info("wild edge: {} buildings, {} animals, a lake {:.0f} m across, {} meadows", built, m_wild.size(), m_edge.lakeRadius * 2.0f,
-              m_edge.meadows.size());
+    log->info("wild edge: {} buildings ({} furnished inside), {} animals, a lake {:.0f} m across, {} meadows", built, furnished, m_wild.size(),
+              m_edge.lakeRadius * 2.0f, m_edge.meadows.size());
     if (const char* v = std::getenv("KKE_WILD_FOLLOW"); v && std::atoi(v) != 0) {
         followNextAnimal();
         setView(View::Follow);
@@ -1621,6 +1680,8 @@ void CrowdDemoModule::buildPanel() {
                ", on the way " + thousands(c.walking);
     });
     life.showIf([this] { return m_lifeOn; });
+    life.toggle("Walls off (see inside)", &m_wallsOff, [this] { applyWalls(); });
+    life.note("The cottages and the town's cafes, bakeries and shops are furnished: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides those buildings (and the flats over the shops).");
     life.button("Follow someone (next)", [this] {
         m_followAnimal = -1;
         followNext();

@@ -302,6 +302,133 @@ TEST(LifeSim, CottagesAndTheFarm) {
     EXPECT_STREQ(kke::lifeJobName(kke::LifeJob::Farmer), "farmer");
 }
 
+TEST(LifeSim, FurnishedPlacesKeepTheirPeopleInSight) {
+    // A cottage with two beds and a couch, and the cafe with a counter and two chairs: the people in
+    // them are drawn there (at the spots, on the floor's height), not hidden at the door.
+    SmallTown t = smallTown();
+    auto inside = [&](glm::vec3 pos, kke::CrowdAction action, int capacity = 1, float spread = 0.0f) {
+        kke::CrowdSpot s;
+        s.pos = pos;
+        s.action = action;
+        s.capacity = capacity;
+        s.spread = spread;
+        s.staffOnly = true;
+        s.inside = true;
+        t.spots.push_back(s);
+        return static_cast<int>(t.spots.size() - 1);
+    };
+    kke::LifePlace cottage;
+    cottage.name = "Cottage A";
+    cottage.kind = kke::LifePlaceKind::Home;
+    cottage.node = 24; // the corner (80, 0, 80)
+    cottage.homes = 1;
+    cottage.first = true;
+    cottage.interior = true;
+    for (float x : { 84.0f, 85.0f }) cottage.beds.push_back(inside(glm::vec3(x, 1.8f, 84.0f), kke::CrowdAction::Sleep));
+    for (float x : { 84.0f, 84.6f, 85.2f }) cottage.seats.push_back(inside(glm::vec3(x, 1.0f, 86.0f), kke::CrowdAction::Sit));
+    t.places.push_back(cottage);
+    const int cottageAt = static_cast<int>(t.places.size() - 1);
+    int cafeAt = -1;
+    for (size_t p = 0; p < t.places.size(); ++p)
+        if (t.places[p].kind == kke::LifePlaceKind::Cafe) cafeAt = static_cast<int>(p);
+    ASSERT_GE(cafeAt, 0);
+    kke::LifePlace& cafe = t.places[static_cast<size_t>(cafeAt)];
+    cafe.interior = true;
+    cafe.post = inside(glm::vec3(18.0f, 0.0f, 58.0f), kke::CrowdAction::Idle, 2, 0.8f);
+    for (float x : { 17.0f, 19.0f }) cafe.seats.push_back(inside(glm::vec3(x, 0.0f, 61.0f), kke::CrowdAction::Sit));
+
+    kke::CrowdTown town;
+    town.setMap(t.map);
+    town.setSpots(t.spots);
+    town.populate(200, { 2, 3 }, 9);
+    kke::LifeSim life;
+    life.setPlaces(t.places, t.jobs);
+    life.settings().timeScale = 30.0f;
+    life.populate(town, 9, 0, 3.0f);
+    auto step = [&](float hour) {
+        double m = std::floor(life.minutes() / kke::kLifeDay) * kke::kLifeDay + static_cast<double>(hour) * 60.0;
+        if (m <= life.minutes()) m += kke::kLifeDay;
+        while (life.minutes() < m) {
+            life.step(1.0f / 30.0f, town);
+            town.step(1.0f / 30.0f, nullptr);
+        }
+    };
+    auto isOneOf = [](int spot, const std::vector<int>& list) { return std::find(list.begin(), list.end(), spot) != list.end(); };
+    auto spotOf = [&](size_t i) { return town.walkers()[i].spot; };
+
+    // 03:00: the cottage's people asleep in its beds (those beyond two in another room).
+    int inBed = 0, out = 0, family = 0;
+    for (size_t i = 0; i < life.size(); ++i) {
+        const kke::LifeResident& r = life.residents()[i];
+        if (r.home != cottageAt) continue;
+        ++family;
+        ASSERT_EQ(r.where, kke::LifeResident::Where::Inside);
+        if (town.hidden(i)) {
+            ++out;
+            continue;
+        }
+        const kke::CrowdTown::Walker& w = town.walkers()[i];
+        EXPECT_TRUE(isOneOf(w.spot, cottage.beds)) << i;
+        EXPECT_EQ(w.state, kke::CrowdTown::AtSpot);
+        EXPECT_NEAR(w.pos.y, 1.8f, 1e-4f); // on the mattress
+        ++inBed;
+    }
+    ASSERT_GE(family, 1);
+    EXPECT_EQ(inBed, std::min(family, 2));
+    EXPECT_EQ(out, family - inBed);
+    // Lying still the night through: nobody drifts off the bed, the ground isn't under them.
+    step(4.5f);
+    for (size_t i = 0; i < life.size(); ++i)
+        if (life.residents()[i].home == cottageAt && isOneOf(spotOf(i), cottage.beds)) EXPECT_NEAR(town.walkers()[i].pos.y, 1.8f, 1e-4f);
+
+    // 21:00: the cafe's evening staff behind the counter, the cottage's people home on the couch or in bed.
+    step(21.0f);
+    int staff = 0, behind = 0, asleep = 0, awake = 0, inBeds = 0, onSeats = 0;
+    for (size_t i = 0; i < life.size(); ++i) {
+        const kke::LifeResident& r = life.residents()[i];
+        if (r.where != kke::LifeResident::Where::Inside) continue;
+        if (r.at == cafeAt && r.job == kke::LifeJob::CafeStaff) {
+            ++staff;
+            behind += spotOf(i) == cafe.post && !town.hidden(i);
+        }
+        if (r.at == cottageAt) {
+            // Early to bed: a bed (both taken: another room); else the couch.
+            if (r.plan[r.step].what == kke::LifeActivity::Sleep) {
+                ++asleep;
+                inBeds += isOneOf(spotOf(i), cottage.beds) && !town.hidden(i);
+            } else {
+                ++awake;
+                onSeats += isOneOf(spotOf(i), cottage.seats) && !town.hidden(i);
+            }
+        }
+    }
+    EXPECT_EQ(staff, 2);
+    EXPECT_EQ(behind, 2);
+    EXPECT_GE(asleep + awake, 1);
+    EXPECT_EQ(inBeds, std::min(asleep, 2));
+    EXPECT_EQ(onSeats, std::min(awake, 3));
+    // Out of the door: the seat is free again for the next one.
+    for (size_t i = 0; i < life.size(); ++i)
+        if (life.residents()[i].at == cottageAt && life.residents()[i].where == kke::LifeResident::Where::Inside && spotOf(i) >= 0) {
+            town.show(i, cottage.node);
+            EXPECT_LT(town.walkers()[i].spot, 0);
+            break;
+        }
+    // A save keeps them where they are.
+    kke::CrowdTown again;
+    again.setMap(t.map);
+    again.setSpots(t.spots);
+    again.populate(200, { 2, 3 }, 9);
+    kke::LifeSim loaded;
+    loaded.setPlaces(t.places, t.jobs);
+    std::string error;
+    ASSERT_TRUE(loaded.load(life.save(), again, &error)) << error;
+    int drawnInside = 0;
+    for (size_t i = 0; i < loaded.size(); ++i)
+        drawnInside += loaded.residents()[i].where == kke::LifeResident::Where::Inside && !again.hidden(i) && again.walkers()[i].spot >= 0;
+    EXPECT_GE(drawnInside, 2);
+}
+
 TEST(LifeSim, SameSeedSameTown) {
     auto run = [](kke::TaskPool* pool) {
         World w(11, 6.0f);

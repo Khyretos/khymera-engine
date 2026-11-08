@@ -58,6 +58,7 @@ TownLife makeTownLife(const TownLayout& layout, const kke::CrowdTown& town, uint
         p.homes = tp.homes;
         p.post = tp.post;
         p.seats = tp.seats;
+        p.interior = tp.interior;
         const size_t key = static_cast<size_t>(tp.kind) * 64 + static_cast<size_t>(tp.block % 64);
         p.name = placeName(tp.kind, static_cast<uint16_t>(rng.below(1024)), tp.block, numbers[key]++);
         const uint32_t at = static_cast<uint32_t>(out.places.size());

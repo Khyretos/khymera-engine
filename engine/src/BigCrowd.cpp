@@ -35,15 +35,35 @@ std::string clipKey(const std::string& name) {
     return lower(bar == std::string::npos ? name : name.substr(bar + 1));
 }
 
-int findClip(const ModelData& rig, CrowdAction action, const CrowdBakeOptions& o) {
+// A clip name's held frame: "IdleToLay@end" is the clip's last frame as a still pose (1), "@start" its first (-1), else 0.
+int heldFrame(std::string& key) {
+    for (const auto& [tail, held] : { std::pair{ std::string("@end"), 1 }, std::pair{ std::string("@start"), -1 } })
+        if (key.size() > tail.size() && key.compare(key.size() - tail.size(), tail.size(), tail) == 0) {
+            key.resize(key.size() - tail.size());
+            return held;
+        }
+    return 0;
+}
+
+int findClip(const ModelData& rig, CrowdAction action, const CrowdBakeOptions& o, int& held) {
     for (const std::string& want : o.clipNames[static_cast<size_t>(action)]) {
-        const std::string key = clipKey(want);
+        std::string key = clipKey(want);
+        const int h = heldFrame(key);
         for (size_t i = 0; i < rig.animations.size(); ++i)
-            if (clipKey(rig.animations[i].name) == key) return static_cast<int>(i);
+            if (clipKey(rig.animations[i].name) == key) {
+                held = h;
+                return static_cast<int>(i);
+            }
     }
-    for (const std::string& want : crowdClipNames(action))
+    for (const std::string& want : crowdClipNames(action)) {
+        std::string key = want;
+        const int h = heldFrame(key);
         for (size_t i = 0; i < rig.animations.size(); ++i)
-            if (clipKey(rig.animations[i].name) == want) return static_cast<int>(i);
+            if (clipKey(rig.animations[i].name) == key) {
+                held = h;
+                return static_cast<int>(i);
+            }
+    }
     return -1;
 }
 
@@ -114,7 +134,8 @@ const std::vector<std::string>& crowdClipNames(CrowdAction a) {
         { "trot", "trot_loop" },
         { "eat", "eat_loop", "eating", "graze" },
         { "drink", "drink_loop", "drinking" },
-        { "sleep", "sleep_loop", "sleeping", "sleep_idle" },
+        // Lying down: a sleep loop, else the end of lying down (UAL2) or of a fall (UAL1) held still.
+        { "sleep", "sleep_loop", "sleeping", "sleep_idle", "idletolay@end", "laytoidle@start", "death01@end" },
         { "look", "idle_look", "alert" },
         { "call", "howl", "roar" },
         { "attack", "attack_loop", "bite" },
@@ -386,10 +407,15 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         float fps = 30.0f, duration = 0.0f, speed = 0.0f;
         bool givenSpeed = false; // from the options: metres already
         std::string name;
+        // A held pose (lying down): where its head, middle and feet are, to lay it straight on the spot.
+        bool held = false;
+        glm::vec3 head{ 0.0f }, feet{ 0.0f };
     };
     std::array<Frames, kCrowdActions> baked;
+    const int headBone = findCanonicalBone(rig, "head");
     for (int a = 0; a < kCrowdActions; ++a) {
-        const int ci = findClip(rig, static_cast<CrowdAction>(a), o);
+        int held = 0;
+        const int ci = findClip(rig, static_cast<CrowdAction>(a), o, held);
         if (ci < 0) continue;
         const ModelAnimation& clip = rig.animations[static_cast<size_t>(ci)];
         if (clip.frames.empty()) continue;
@@ -398,7 +424,17 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         const int step = std::max(1, static_cast<int>(std::lround(clip.sampleRate / std::max(1.0f, o.fps))));
         f.fps = clip.sampleRate / static_cast<float>(step);
         std::vector<std::vector<glm::mat4>> world;
-        for (size_t i = 0; i < clip.frames.size(); i += static_cast<size_t>(step)) world.push_back(worldOf(rig, clip.frames[i]));
+        if (held != 0) {
+            // One frame, still.
+            world.push_back(worldOf(rig, held > 0 ? clip.frames.back() : clip.frames.front()));
+            f.held = true;
+            f.name += held > 0 ? " (last frame)" : " (first frame)";
+            const auto at = [&](int bone) { return bone >= 0 ? glm::vec3(face * world[0][static_cast<size_t>(bone)][3]) : glm::vec3(0.0f); };
+            f.head = at(headBone >= 0 ? headBone : pelvis);
+            f.feet = footL >= 0 && footR >= 0 ? (at(footL) + at(footR)) * 0.5f : at(pelvis);
+        } else {
+            for (size_t i = 0; i < clip.frames.size(); i += static_cast<size_t>(step)) world.push_back(worldOf(rig, clip.frames[i]));
+        }
         const size_t n = world.size();
         f.duration = static_cast<float>(n) / f.fps;
         // Travel: the pelvis's drift from the first frame to the last.
@@ -460,6 +496,19 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         const glm::vec3 p = skinPoint(baked[0].skin[0], v);
         lowY = std::min(lowY, p.y);
         highY = std::max(highY, p.y);
+    }
+    // Held poses (lying in bed): head to -Z, the middle between head and feet on the spot, the lowest point
+    // on the idle's ground (the spot's height is the bed's top).
+    for (Frames& f : baked) {
+        if (!f.held || f.skin.empty()) continue;
+        const glm::vec3 along = f.head - f.feet;
+        const float turnBy = glm::length(glm::vec2(along.x, along.z)) > 1e-3f ? kPi - std::atan2(along.x, along.z) : 0.0f;
+        const glm::mat4 r = glm::rotate(glm::mat4(1.0f), turnBy, glm::vec3(0, 1, 0));
+        const glm::vec3 mid = glm::vec3(r * glm::vec4((f.head + f.feet) * 0.5f, 1.0f));
+        float low = 1e30f;
+        for (const CrowdVertex& v : b.vertices) low = std::min(low, skinPoint(f.skin[0], v).y);
+        const glm::mat4 lay = glm::translate(glm::mat4(1.0f), glm::vec3(-mid.x, lowY - low, -mid.z)) * r;
+        for (glm::mat4& m : f.skin[0]) m = lay * m;
     }
     const float tall = std::max(1e-4f, highY - lowY);
     const float scale = o.height > 0.0f ? o.height / tall : 1.0f;
@@ -959,7 +1008,8 @@ void CrowdTown::step(float dt, TaskPool* pool) {
         const float sp = glm::length(w.vel);
         if (sp > w.speed * 1.5f) w.vel *= w.speed * 1.5f / sp;
         w.pos += glm::vec3(w.vel.x, 0.0f, w.vel.y) * dt;
-        if (m_ground) {
+        const bool indoors = w.state == AtSpot && w.spot >= 0 && m_spots[static_cast<size_t>(w.spot)].inside; // on the floor, not the ground
+        if (m_ground && !indoors) {
             float y = 0.0f;
             if (m_ground(w.pos.x, w.pos.z, y)) w.pos.y = y;
         }
@@ -1093,7 +1143,32 @@ bool CrowdTown::claimSpot(size_t i, int spot) {
     w.target = sp.pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
     w.state = ToSpot;
     w.timer = 0.0f;
+    if (sp.inside) {
+        // In through the door: there now, settled, facing the way the bed or the chair does.
+        w.target.y = sp.pos.y;
+        w.pos = w.prevPos = w.target;
+        w.yaw = w.prevYaw = sp.yaw;
+        w.vel = glm::vec2(0.0f);
+        w.state = AtSpot;
+        w.timer = std::max(1.0f, sp.maxStay); // kept while claimed (directed); a stay if ever let go
+        w.action = w.fromAction = sp.action; // no blend from standing to lying in the doorway
+        w.blend = 1.0f;
+    }
     return true;
+}
+
+void CrowdTown::moveSpot(int spot, const glm::vec3& pos) {
+    if (spot < 0 || static_cast<size_t>(spot) >= m_spots.size()) return;
+    const glm::vec3 by = pos - m_spots[static_cast<size_t>(spot)].pos;
+    m_spots[static_cast<size_t>(spot)].pos = pos;
+    for (Walker& w : m_walkers)
+        if (w.spot == spot) {
+            w.target += by;
+            if (w.state == AtSpot) {
+                w.pos += by;
+                w.prevPos += by;
+            }
+        }
 }
 
 void CrowdTown::release(size_t i) {

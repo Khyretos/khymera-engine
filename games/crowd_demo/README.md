@@ -139,6 +139,7 @@ It is the engine's own readout, in every game's Settings too.
 | `KKE_WILD=0` | no wild edge |
 | `KKE_WILD_DENSITY=<percent>` | how many animals (100) |
 | `KKE_WILD_FOLLOW=1` | the camera follows an animal |
+| `KKE_CROWD_WALLS=0` | the furnished buildings' walls off (see the cottages, cafes, bakeries and shops inside) |
 | `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
 | `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |

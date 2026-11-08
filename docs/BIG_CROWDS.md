@@ -90,6 +90,20 @@ with `spare` 2..4 is drawn at `spare - 2` times its body's size
 (`crowdSpareScale`; the crowd demo's young animals); the plane's 0..1 and the
 town's 0 leave it as baked.
 
+**Inside a building** (`CrowdSpot::inside`, with `staffOnly`): whoever claims
+the spot is there at once (no walk across a floor the ground doesn't know),
+facing its `yaw`, drawn at its `pos.y` (the floor, a mattress's top) and not
+pulled down to the ground. `moveSpot` moves a spot and whoever is at it (a
+cottage's beds once the cottage stands on the island). kke::LifeSim's
+furnished places use them ([LIVING_TOWN.md](LIVING_TOWN.md#interiors)).
+
+**Held poses**: a clip name ending `@end` or `@start` (in `crowdClipNames` or
+`CrowdBakeOptions::clipNames`) bakes that clip's last or first frame as a
+still pose, turned so the head is at -Z, the middle between head and feet on
+the spot and the lowest point on the ground. Sleep falls back to
+`idletolay@end`, `laytoidle@start`, then `death01@end`: lying in bed with
+libraries that have no sleep loop.
+
 ## Settings (every cost is one)
 
 `BigCrowdModule::Settings`, all live:

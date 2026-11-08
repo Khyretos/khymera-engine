@@ -88,6 +88,40 @@ At high speeds the walks take more town time (a 2-minute walk is an hour at
 x30 and four at x120), so people set off earlier and more are on the streets.
 That is the cost of seeing a day pass fast; x30 is the default for that.
 
+## Interiors
+
+A place can be furnished (`LifePlace::interior`): its people stay in sight
+inside instead of being hidden at the door. Asleep they lie in one of its
+`beds`, at work they stand at its `post` (behind the counter), and for
+anything else (at home, lunch, shopping) they take one of its `seats` (a
+chair, the couch, a shop's aisle or till). The spots are `CrowdSpot`s with
+`inside` set ([BIG_CROWDS.md](BIG_CROWDS.md)): whoever claims one is there
+at once, as if in through the door, facing the way the bed or chair faces,
+at the floor's height. When the beds or seats are full the rest are in
+another room (hidden as before). People move from the couch to bed without
+leaving, keep the same bed every night, and a save brings them back to
+their spots.
+
+The crowd demo furnishes (games/crowd_demo/Interiors.h):
+
+- **The five cottages** on the edge (POLYGON Farm farmhouses): a double
+  and a single bed, a wardrobe, the kitchen, the couch (and the fireplace
+  in the smaller one), a table and chairs.
+- **The town's cafes, bakeries and shops** (not the corner shops): a
+  counter with two staff behind it; the cafes two tables of two, the
+  bakeries a queue at the counter, the shops two shelves and the till.
+
+All of it is Synty POLYGON Town and Coffee Shop furniture, placed by
+measured bounds. The panel's **Walls off (see inside)** hides those
+buildings (a shop with the flats above it) and lays a floor in the
+cottages, whose own floor is a metre up and goes with the walls.
+`KKE_CROWD_WALLS=0` starts with the walls off.
+
+Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
+sleeper is the last frame of its fall (`death01@end`) held still and laid
+straight on the bed. UAL2's lying-down (`idletolay@end`) is used first
+when a body has it.
+
 ## What it costs
 
 Measured in the cloud (one run of a whole day, 3,000 people, x30, 30 ticks
@@ -106,4 +140,5 @@ cost nothing on the GPU. Real-GPU numbers come from soucouyant.
 - An optional narrator (llama.cpp, a small FOSS model) that tells the town's
   news from a log of what happened.
 - Wildlife round the town is built: [WILDLIFE.md](WILDLIFE.md), with cottage households (homes marked `first` are lived in before the flats) and farmers (`LifeJob::Farmer` at the `Farm`'s post).
-- More clips for the crowd bodies (eating, carrying shopping).
+- More clips for the crowd bodies (eating, carrying shopping, a real sleeping loop).
+- Interiors for the flats over the shops and the corner shops; the camera taking the walls off by itself when it follows someone in.

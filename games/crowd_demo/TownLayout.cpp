@@ -1,5 +1,7 @@
 #include "TownLayout.h"
 
+#include "Interiors.h"
+
 #include "kke/Index.h"
 #include "kke/Random.h"
 
@@ -88,6 +90,22 @@ struct Builder {
         return static_cast<int>(out.spots.size()) - 2;
     }
     int lastSpot() const { return static_cast<int>(out.spots.size()) - 1; }
+    // The inside of the shop piece `shop` (and the `floors` stacked on it) for `place`: its
+    // furniture, and the counter, tables and shelves as the place's post and seats.
+    void furnish(TownPlace& place, const Interior& room, int shop, int floors) {
+        if (room.pieces.empty() && room.spots.empty()) return;
+        const TownPiece base = out.pieces[static_cast<size_t>(shop)];
+        for (int k = 0; k <= floors; ++k) out.pieces[static_cast<size_t>(shop + k)].shell = true;
+        const glm::vec3 mid(base.pos.x, kPavementTop, base.pos.z);
+        for (const RoomPiece& r : room.pieces) add(r.model, roomToWorld(mid, base.yaw, r.at, r.lift), base.yaw + r.turn);
+        for (const RoomSpot& r : room.spots) {
+            out.spots.push_back(roomCrowdSpot(r, mid, base.yaw));
+            const int id = lastSpot();
+            if (r.use == RoomSpot::Use::Post) place.post = id;
+            else place.seats.push_back(id);
+        }
+        place.interior = true;
+    }
     TownPlace& place(kke::LifePlaceKind kind, glm::vec3 door, int block) {
         TownPlace p;
         p.kind = kind;
@@ -287,7 +305,8 @@ TownLayout buildTown(const TownOptions& o) {
                                                              : roll < 55     ? kke::LifePlaceKind::Shop
                                                              : roll < 72     ? kke::LifePlaceKind::Bakery
                                                                              : kke::LifePlaceKind::Cafe;
-                            b.place(sells, sd.p(along, kRingInset), bz * blocks + bx);
+                            TownPlace& sold = b.place(sells, sd.p(along, kRingInset), bz * blocks + bx);
+                            if (!cornerTile) b.furnish(sold, shopInterior(sells), shop, floors);
                             b.place(kke::LifePlaceKind::Home, sd.p(along + 1.2f, kRingInset), bz * blocks + bx).homes = floors * 3;
                         }
                         // People stop to look in the window.

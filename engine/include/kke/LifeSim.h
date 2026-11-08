@@ -61,9 +61,14 @@ struct LifePlace {
     int homes = 0;          // Home: households that live there
     int opens = 0, closes = kLifeDay; // minutes after midnight (closes past midnight: more than kLifeDay)
     bool outdoor = false;   // a park or plaza: people there stay outside, sit, watch, walk round
-    int post = -1;          // a CrowdSpot its outdoor worker stands at (the stand, the pitch), -1 none
+    int post = -1;          // a CrowdSpot its worker stands at (the stand, the pitch; inside: behind the counter), -1 none
     std::vector<int> seats; // CrowdSpots people there for lunch or leisure take (tables, benches)
     bool first = false;     // Home: lived in before the rest (a cottage of one household is never left empty)
+    // Furnished inside (CrowdSpot::inside spots): the people in it stay in sight, asleep in `beds`,
+    // at `seats` (the table, the couch, the cafe's chairs, a shop's aisle) for the rest, and at work
+    // at `post` (behind the counter). When those are full, or a place isn't furnished, they're out of sight.
+    bool interior = false;
+    std::vector<int> beds;
     bool openAt(int minute) const;
 };
 
@@ -178,6 +183,8 @@ private:
     void settle(size_t i, CrowdTown& town);
     void begin(size_t i, CrowdTown& town);
     void arrive(size_t i, CrowdTown& town);
+    // In through place p's door for `what`: to a bed, a seat or the counter when it's furnished, else out of sight.
+    bool goIn(size_t i, CrowdTown& town, int p, LifeActivity what, bool hideIfFull = true);
     int pick(LifePlaceKind kind, int nearNode, uint64_t& rng, int openAt, CrowdTown& town) const;
     // A plan step's place: as it is, or (-2 - activity) "somewhere for that" picked near nearNode, open at `minute`.
     int resolve(int place, int nearNode, uint64_t& seed, int minute, CrowdTown& town) const;
@@ -191,6 +198,7 @@ private:
     LifeSettings m_settings;
     double m_minutes = 7.0 * 60.0;
     uint64_t m_seed = 1;
+    uint64_t m_ticks = 0; // steps taken (paces the look for a free bed or seat)
 };
 
 } // namespace kke
