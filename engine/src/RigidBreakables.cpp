@@ -1,4 +1,5 @@
 #include "kke/RigidBreakables.h"
+#include "kke/Profiler.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -14,9 +15,9 @@ RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 RigidBreakables::~RigidBreakables() { clear(); }
 
 RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position,
-                                                  const glm::quat& rotation, const glm::vec3& velocity, const glm::vec3& spin) {
+                                                  const glm::quat& rotation, const glm::vec3& velocity, const glm::vec3& spin, bool fixed) {
     RigidWorld::BodyDesc d;
-    d.motion = RigidWorld::Motion::Dynamic;
+    d.motion = fixed ? RigidWorld::Motion::Static : RigidWorld::Motion::Dynamic;
     d.position = position;
     d.rotation = rotation;
     d.velocity = velocity;
@@ -29,12 +30,78 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     if (chunks.size() == 1) {
         d.shape = RigidWorld::Shape::ConvexHull;
         d.points = o.fracture.chunks[chunks[0]].hull;
-        d.debris = o.options.singlesAreDebris;
+        d.debris = o.options.singlesAreDebris && !fixed;
     } else {
         d.shape = RigidWorld::Shape::Compound;
         for (uint32_t c : chunks) d.parts.push_back(o.fracture.chunks[c].hull);
     }
+    // Pieces of several materials (stone on steel): the mass they add up to.
+    if (!o.fracture.materials.empty() && !fixed) {
+        float mass = 0.0f;
+        for (uint32_t c : chunks) {
+            const RigidFracture::Chunk& ch = o.fracture.chunks[c];
+            mass += ch.volume * o.fracture.materials[std::min<size_t>(ch.material, o.fracture.materials.size() - 1)].density;
+        }
+        d.mass = std::max(mass, 1e-3f);
+    }
     return m_world.add(d);
+}
+
+bool RigidBreakables::isFixed(const Object& o, const std::vector<uint32_t>& chunks) const {
+    if (!o.options.structural) return false;
+    for (uint32_t c : chunks)
+        if (o.fracture.chunks[c].anchor) return true;
+    return false;
+}
+
+void RigidBreakables::buildStress(Object& o, const glm::quat& rotation) {
+    StressSolver& s = o.stress;
+    const RigidFracture& f = o.fracture;
+    auto material = [&](uint32_t c) -> const RigidFracture::Material* {
+        return f.materials.empty() ? nullptr : &f.materials[std::min<size_t>(f.chunks[c].material, f.materials.size() - 1)];
+    };
+    s.nodes.resize(f.chunks.size());
+    for (size_t c = 0; c < f.chunks.size(); ++c) {
+        const RigidFracture::Chunk& ch = f.chunks[c];
+        const RigidFracture::Material* m = material(uint32_t(c));
+        s.nodes[c] = { ch.centre, ch.volume * (m ? m->density : o.options.density), std::cbrt(std::max(ch.volume, 1e-9f)), ch.anchor };
+    }
+    s.bonds.resize(f.bonds.size());
+    for (size_t k = 0; k < f.bonds.size(); ++k) {
+        const RigidFracture::Bond& b = f.bonds[k];
+        StressSolver::Bond& sb = s.bonds[k];
+        sb.a = b.a;
+        sb.b = b.b;
+        sb.centre = b.centre;
+        sb.area = b.area;
+        sb.normal = b.normal;
+        if (glm::dot(sb.normal, sb.normal) < 1e-6f) {
+            const glm::vec3 d = f.chunks[b.b].centre - f.chunks[b.a].centre;
+            sb.normal = glm::dot(d, d) > 1e-12f ? glm::normalize(d) : glm::vec3(0.0f, 1.0f, 0.0f);
+        }
+        const RigidFracture::Material *ma = material(b.a), *mb = material(b.b);
+        StressLimits lim = o.options.limits;
+        if (ma && mb) {
+            lim.compression = std::min(ma->limits.compression, mb->limits.compression);
+            lim.tension = std::min(ma->limits.tension, mb->limits.tension);
+            lim.shear = std::min(ma->limits.shear, mb->limits.shear);
+            if (f.chunks[b.a].material != f.chunks[b.b].material) {
+                lim.compression *= o.options.mixedGrip;
+                lim.tension *= o.options.mixedGrip;
+                lim.shear *= o.options.mixedGrip;
+            }
+        }
+        lim.compression *= o.strengthScale;
+        lim.tension *= o.strengthScale;
+        lim.shear *= o.strengthScale;
+        sb.limits = lim;
+        sb.broken = b.broken();
+    }
+    // Object space: the fixed part never turns, so gravity is turned into it once.
+    const glm::vec3 g = m_world.gravity();
+    s.gravity = glm::inverse(rotation) * g;
+    o.stressBroken = f.brokenCount();
+    o.stressDirty = true;
 }
 
 void RigidBreakables::reindex(Object& o) {
@@ -49,7 +116,26 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
     Object o;
     o.fracture = std::move(fracture);
     o.options = options;
-    o.fracture.setStrength(options.strength);
+    o.strengthScale = options.strengthScale;
+    // A structure brings its own strengths (per material); anything else takes the object's.
+    if (o.fracture.materials.empty()) o.fracture.setStrength(options.strength);
+    if (options.structural) {
+        if (options.anchorBottom >= 0.0f) {
+            // Standing on the ground: the pieces at its foot (world up, as placed).
+            float lowest = std::numeric_limits<float>::max();
+            std::vector<float> low(o.fracture.chunks.size(), std::numeric_limits<float>::max());
+            for (size_t c = 0; c < o.fracture.chunks.size(); ++c)
+                for (const glm::vec3& p : o.fracture.chunks[c].hull) low[c] = std::min(low[c], (rotation * p).y);
+            for (float l : low) lowest = std::min(lowest, l);
+            for (size_t c = 0; c < o.fracture.chunks.size(); ++c)
+                if (low[c] <= lowest + options.anchorBottom) o.fracture.chunks[c].anchor = true;
+        }
+        // Two materials meeting (stone on steel) hold on harder.
+        if (!o.fracture.materials.empty())
+            for (RigidFracture::Bond& b : o.fracture.bonds)
+                if (o.fracture.chunks[b.a].material != o.fracture.chunks[b.b].material) b.health *= options.mixedGrip;
+        buildStress(o, rotation);
+    }
     float vol = 0.0f;
     for (const RigidFracture::Chunk& c : o.fracture.chunks) vol += c.volume;
     const float piece = std::cbrt(std::max(vol / float(o.fracture.chunks.size()), 1e-6f));
@@ -59,13 +145,14 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
     for (uint32_t i = 0; i < all.size(); ++i) all[i] = i;
     const ObjectId id = m_next++;
     for (std::vector<uint32_t>& group : o.fracture.islands(all)) {
-        const BodyId b = makeBody(o, group, position, rotation, velocity, glm::vec3(0.0f));
+        const bool fixed = isFixed(o, group);
+        const BodyId b = makeBody(o, group, position, rotation, fixed ? glm::vec3(0.0f) : velocity, glm::vec3(0.0f), fixed);
         if (b == RigidWorld::kNoBody) {
             for (const Piece& p : o.bodies) m_world.remove(p.body);
             return 0;
         }
-        if (group.size() == 1) ++m_debris;
-        o.bodies.push_back({ b, std::move(group), m_time });
+        if (group.size() == 1 && !fixed) ++m_debris;
+        o.bodies.push_back({ b, std::move(group), m_time, fixed });
         m_owner[b] = id;
     }
     reindex(o);
@@ -77,7 +164,7 @@ void RigidBreakables::remove(ObjectId id) {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return;
     for (const Piece& p : it->second.bodies) {
-        if (p.chunks.size() == 1 && m_debris) --m_debris;
+        if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
         m_owner.erase(p.body);
         m_world.remove(p.body);
     }
@@ -102,7 +189,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         vel[g] = m_world.pointVelocity(old.body, glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)));
     m_owner.erase(old.body);
     m_world.remove(old.body);
-    if (old.chunks.size() == 1 && m_debris) --m_debris;
+    if (old.chunks.size() == 1 && !old.fixed && m_debris) --m_debris;
     o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(index));
     // The group whose centre is nearest the hit took it: give it its share.
     size_t struck = 0;
@@ -115,21 +202,23 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         }
     }
     for (size_t g = 0; g < groups.size(); ++g) {
-        const BodyId b = makeBody(o, groups[g], pos, rot, vel[g], spin);
+        const bool fixed = isFixed(o, groups[g]);
+        const BodyId b = makeBody(o, groups[g], pos, rot, fixed ? glm::vec3(0.0f) : vel[g], fixed ? glm::vec3(0.0f) : spin, fixed);
         if (b == RigidWorld::kNoBody) continue; // the world is full: those pieces are gone
-        if (g == struck && glm::length(kick) > 0.0f) {
+        if (g == struck && glm::length(kick) > 0.0f && !fixed) {
             // No faster than what hit it: the pieces are pushed along, not shot off.
             const float most = m_world.mass(b) * hitSpeed;
             const float k = glm::length(kick);
             m_world.addImpulse(b, k > most ? kick * (most / k) : kick, hitWorld);
         }
-        if (groups[g].size() == 1) ++m_debris;
-        o.bodies.push_back({ b, std::move(groups[g]), m_time });
+        if (groups[g].size() == 1 && !fixed) ++m_debris;
+        o.bodies.push_back({ b, std::move(groups[g]), m_time, fixed });
         m_owner[b] = id;
     }
     reindex(o);
     ++o.version;
     ++m_splitsLastStep;
+    o.stressDirty = true;
     return true;
 }
 
@@ -154,8 +243,9 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             if (o.age < o.options.armAfterSeconds || o.follower) continue;
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
-            // The impulse it took: approach speed times the reduced mass (static = immovable).
-            const float reduced = m2 > 0.0f ? m1 * m2 / std::max(m1 + m2, 1e-6f) : m1;
+            // The impulse it took: approach speed times the reduced mass (static = immovable;
+            // a structure standing fixed takes the whole of what hits it).
+            const float reduced = m1 > 0.0f && m2 > 0.0f ? m1 * m2 / std::max(m1 + m2, 1e-6f) : std::max(m1, m2);
             const float impulse = c.speed * reduced;
             if (impulse < o.options.minImpulse) continue;
             const glm::vec3 local = glm::vec3(glm::inverse(m_world.transform(mine)) * glm::vec4(c.point, 1.0f));
@@ -180,10 +270,60 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 break;
             }
     }
+    // Weight: what still stands carries what is on it.
+    m_stressBreaks = 0;
+    m_stressIterations = 0;
+    Stopwatch sw;
+    for (auto& [id, o] : m_objects)
+        if (o.options.structural && !o.follower && o.age >= o.options.armAfterSeconds) stepStress(id, o);
+    m_stressMs = sw.ms();
     trimDebris();
 }
 
-size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float radius) {
+void RigidBreakables::stepStress(ObjectId id, Object& o) {
+    StressSolver& s = o.stress;
+    const size_t broken = o.fracture.brokenCount();
+    if (broken != o.stressBroken || o.stressDirty) {
+        for (size_t k = 0; k < s.bonds.size(); ++k) s.bonds[k].broken = o.fracture.bonds[k].broken();
+        // Pieces that fell (not fixed any more) carry nothing here: leave them out.
+        for (size_t c = 0; c < s.nodes.size(); ++c) {
+            const int b = o.bodyOfChunk[c];
+            const bool fixedNow = b >= 0 && o.bodies[size_t(b)].fixed;
+            if (!fixedNow)
+                for (uint32_t k : o.fracture.bondsOfChunk[c]) s.bonds[k].broken = true;
+        }
+        s.prepare();
+        o.stressBroken = broken;
+        o.stressDirty = false;
+        o.stressPending = true;
+    }
+    if (!o.stressPending) return;
+    const StressSolver::Result r = s.solve(o.options.stressIterations);
+    m_stressIterations += r.iterations;
+    if (!r.converged) return; // carries on next step
+    o.stressPending = false;
+    const std::vector<uint32_t> over = s.overloaded(o.options.maxStressBreaks);
+    if (over.empty()) return;
+    for (uint32_t k : over) {
+        o.fracture.bonds[k].health = 0.0f;
+        s.bonds[k].broken = true;
+    }
+    m_stressBreaks += over.size();
+    // Every fixed body that came apart splits; whatever lost its anchor falls.
+    std::vector<BodyId> old;
+    for (const Piece& p : o.bodies)
+        if (p.fixed) old.push_back(p.body);
+    for (BodyId body : old)
+        for (size_t b = 0; b < o.bodies.size(); ++b)
+            if (o.bodies[b].body == body) {
+                const glm::vec3 at = glm::vec3(m_world.transform(body) * glm::vec4(o.fracture.bonds[over.front()].centre, 1.0f));
+                split(id, o, b, at, glm::vec3(0.0f), 0.0f);
+                break;
+            }
+    o.stressDirty = true;
+}
+
+size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float radius, float push) {
     size_t broke = 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue; // breaks only where its host says
@@ -201,6 +341,16 @@ size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float 
                     split(id, o, b, worldPoint, glm::vec3(0.0f), 0.0f);
                     break;
                 }
+        if (push <= 0.0f || o.follower) continue;
+        for (const Piece& p : o.bodies) {
+            if (p.fixed) continue;
+            const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
+            const glm::vec3 d = at - worldPoint;
+            const float dist = glm::length(d);
+            if (dist >= radius) continue;
+            const glm::vec3 dir = dist > 1e-4f ? d / dist : glm::vec3(0.0f, 1.0f, 0.0f);
+            m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * push * (1.0f - dist / radius)), at);
+        }
     }
     trimDebris();
     return broke;
@@ -225,14 +375,15 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     }
     if (o.bodies.empty()) return 0;
     const BodyId body = o.bodies[index].body;
+    const bool movable = !o.bodies[index].fixed;
     if (o.follower) { // pushed, not broken: the host says what breaks
-        m_world.addImpulse(body, push, worldPoint);
+        if (movable) m_world.addImpulse(body, push, worldPoint);
         return 0;
     }
     const glm::vec3 local = glm::vec3(glm::inverse(m_world.transform(body)) * glm::vec4(worldPoint, 1.0f));
     const size_t broke = o.fracture.damage(local, glm::length(push), radius > 0.0f ? radius : o.radius, o.bodies[index].chunks);
     // Split: the piece it landed on takes the push; cracked or untouched: the whole body does.
-    if (!broke || !split(id, o, index, worldPoint, push, std::numeric_limits<float>::max())) m_world.addImpulse(body, push, worldPoint);
+    if ((!broke || !split(id, o, index, worldPoint, push, std::numeric_limits<float>::max())) && movable) m_world.addImpulse(body, push, worldPoint);
     trimDebris();
     return broke;
 }
@@ -247,7 +398,7 @@ void RigidBreakables::trimDebris() {
         for (auto& [id, o] : m_objects)
             for (size_t b = 0; b < o.bodies.size(); ++b) {
                 const Piece& p = o.bodies[b];
-                if (p.chunks.size() != 1) continue;
+                if (p.chunks.size() != 1 || p.fixed) continue;
                 const bool resting = !m_world.isActive(p.body);
                 if ((resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
                     bestObject = id;
@@ -368,6 +519,47 @@ size_t RigidBreakables::applyBrokenBorders(uint32_t id, const std::vector<std::p
             }
     trimDebris();
     return broke;
+}
+
+bool RigidBreakables::anchored(ObjectId id, uint32_t chunk) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || chunk >= it->second.bodyOfChunk.size()) return false;
+    const int b = it->second.bodyOfChunk[chunk];
+    return b >= 0 && it->second.bodies[size_t(b)].fixed;
+}
+
+std::vector<float> RigidBreakables::chunkStress(ObjectId id) const {
+    std::vector<float> out;
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || !it->second.options.structural) return out;
+    const Object& o = it->second;
+    out.assign(o.fracture.chunks.size(), 0.0f);
+    for (uint32_t k = 0; k < o.stress.bonds.size(); ++k) {
+        if (o.stress.bonds[k].broken) continue;
+        const float r = o.stress.load(k).ratio;
+        out[o.stress.bonds[k].a] = std::max(out[o.stress.bonds[k].a], r);
+        out[o.stress.bonds[k].b] = std::max(out[o.stress.bonds[k].b], r);
+    }
+    return out;
+}
+
+const StressSolver* RigidBreakables::stress(ObjectId id) const {
+    auto it = m_objects.find(id);
+    return it == m_objects.end() || !it->second.options.structural ? nullptr : &it->second.stress;
+}
+
+void RigidBreakables::setStrengthScale(ObjectId id, float scale) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || !it->second.options.structural) return;
+    Object& o = it->second;
+    const float k = std::max(scale, 1e-4f) / std::max(o.strengthScale, 1e-4f);
+    o.strengthScale = std::max(scale, 1e-4f);
+    for (StressSolver::Bond& b : o.stress.bonds) {
+        b.limits.compression *= k;
+        b.limits.tension *= k;
+        b.limits.shear *= k;
+    }
+    o.stressDirty = true;
 }
 
 RigidBreakables::ObjectId RigidBreakables::ownerOf(BodyId body) const {

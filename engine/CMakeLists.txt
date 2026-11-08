@@ -73,6 +73,8 @@ set(ENGINE_SOURCES
     src/VoronoiFracture.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
+    src/StressSolver.cpp
+    src/Structure.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
     src/Mantle.cpp
@@ -395,6 +397,7 @@ set(ENGINE_HEADERS
     include/kke/MpmWaterGpu.h
     include/kke/WaterBodyLink.h
     include/kke/MeltVolume.h
+    include/kke/StressSolver.h
     include/kke/SphereImpostors.h
     include/kke/Ocean.h
     include/kke/FloatingBodies.h

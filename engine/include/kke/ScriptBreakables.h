@@ -37,6 +37,11 @@ public:
     void bind(ScriptVM& vm);
     // A box from its description, owned by `source`. 0 when the world is full.
     uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source);
+    // breakable.structure: boxes bonded where they touch, carrying their
+    // weight (kke::makeStructure, RigidBreakables::Options::structural).
+    // Local only for now: not offered to the network. 0 when the world is full.
+    uint32_t makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options, std::vector<glm::vec3> chunkColors,
+                           const std::string& source);
     void remove(uint32_t id);
     // The box with this network id, 0 = none.
     uint32_t idOfNet(uint16_t netId) const;
@@ -79,6 +84,7 @@ private:
         bool broken = false;
         std::vector<uint8_t> netDesc;
         uint16_t netId = 0;
+        std::vector<glm::vec3> chunkColors; // breakable.structure: per piece (its material's)
     };
     void offer(Item& item);
     RigidBreakables m_rigid;

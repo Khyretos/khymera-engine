@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-39 examples call 97 of the engine's 558 Lua functions, from 26 of its 51 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+40 examples call 101 of the engine's 561 Lua functions, from 26 of its 51 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -97,6 +97,7 @@ Taught in [Physics](cookbook/physics.md).
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
 | [bounce.lua](cookbook/recipes/bounce.lua) | What the physics settings do, side by side | intermediate | `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.remove`, `physics.setVelocity` ... |
+| [collapse.lua](cookbook/recipes/collapse.lua) | Buildings that carry their own weight | intermediate | `breakable.blast`, `breakable.pieces`, `breakable.stress`, `breakable.structure`, `breakable.sturdiness`, `hook.Add` ... |
 | [glass.lua](cookbook/recipes/glass.lua) | Things that really break (FEMFX) | intermediate | `breakable.ball`, `breakable.box`, `breakable.pieces`, `camera.forward`, `camera.position`, `hook.Add` ... |
 | [walls.lua](cookbook/recipes/walls.lua) | Invisible walls and glass | intermediate | `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.setVelocity`, `physics.showHidden` ... |
 
@@ -138,7 +139,7 @@ so the gaps are plain to see.
 | `ai` | none yet: see its functions in the Lua API reference |
 | `anim` | [anim_player.lua](cookbook/recipes/anim_player.lua) |
 | `audio` | [explosion.lua](cookbook/recipes/explosion.lua), [sounds.lua](cookbook/recipes/sounds.lua) |
-| `breakable` | [glass.lua](cookbook/recipes/glass.lua) |
+| `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |
 | `bt` | none yet: see its functions in the Lua API reference |
 | `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua) ... |
 | `clock` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |

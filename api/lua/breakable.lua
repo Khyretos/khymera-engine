@@ -15,12 +15,13 @@ breakable = {}
 ---@return string|nil reason When the FEMFX scene is full
 function breakable.ball(opts) end
 
---- Breaks bonds of rigid breakables within radius, as an explosion would; it doesn't push anything (use physics.impulse for that).
+--- Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use physics.impulse for those).
 ---@param pos Vec Centre of the blast
 ---@param radius number Metres, above 0 and at most 100
 ---@param impulse? number Strength, newton-seconds (default 400)
+---@param push? number How fast loose pieces are thrown, m/s at the centre (0..100) (default 0)
 ---@return integer broken How many bonds broke
-function breakable.blast(pos, radius, impulse) end
+function breakable.blast(pos, radius, impulse, push) end
 
 --- A breakable box. The material picks its weight, strength, look and default fracture pattern.
 --- It can't break for the first arm seconds, so it can settle where it was placed.
@@ -46,4 +47,26 @@ function breakable.pieces(id) end
 --- Takes the breakable, and every piece of it, out of the world.
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
+
+--- The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).
+---@param id Handle From breakable.structure
+---@return number ratio 0 .. 1, at 1 it gives
+function breakable.stress(id) end
+
+--- A structure made of boxes (columns, slabs, beams, walls, a steel frame) bonded wherever two boxes
+--- touch face to face. Boxes with a chunk size are cut into pieces that chip off; boxes without one
+--- stay whole (a steel beam). It carries its own weight down to the ground (or to the parts marked
+--- anchor): a joint that can't take its load gives, and whatever loses its last path to the ground
+--- falls. Stone next to steel holds on harder (grip), so a wall blown out of its frame leaves stone
+--- stuck to it. The standing part is fixed in the world. Rigid kind only (games without FEMFX), and
+--- local: not sent to other players yet (docs/BREAKABLES.md "Weight and supports").
+---@param opts {pos?: Vec, parts: table, ground?: boolean, arm?: number, sturdiness?: number, grip?: number, cell?: number} The structure
+---@return Handle|nil id The breakable's id
+---@return string|nil reason When the physics world is full
+function breakable.structure(opts) end
+
+--- Sets a structure's weight limits to x times its materials' own. Below 1 it may give under its own weight.
+---@param id Handle From breakable.structure
+---@param x number Above 0
+function breakable.sturdiness(id, x) end
 

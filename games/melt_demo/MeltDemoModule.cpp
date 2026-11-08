@@ -28,13 +28,14 @@ const glm::vec3 kSpout(0.0f, 1.5f, 0.0f);
 // from real materials (relative melting points and behaviour are real).
 const MeltDemoModule::BlockPreset kPresets[] = {
     { "Ice (melts to water)", 0.0f, -15.0f, 1.0f, 0.002f, 1.5f, { 0.78f, 0.9f, 1.0f }, { 0.25f, 0.5f, 0.85f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false, 0.0f },
+      [] { kke::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false, 0.0f, 920.0f, 4.0f, 1.0f },
     { "Wax (softens, re-hardens)", 60.0f, 20.0f, 1.0f, 0.004f, 1.0f, { 0.95f, 0.9f, 0.75f }, { 0.98f, 0.93f, 0.7f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false, 15.0f },
+      [] { kke::FluidMaterial m; m.viscosityHot = 0.05f; m.viscosityCold = 0.15f; m.hotTemperature = 120.0f; m.solidifyTemperature = 45.0f; return m; }(), false, 15.0f, 900.0f, 20.0f, 0.8f },
     { "Chocolate", 35.0f, 18.0f, 1.0f, 0.006f, 1.0f, { 0.36f, 0.2f, 0.12f }, { 0.3f, 0.16f, 0.09f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.06f; m.viscosityCold = 0.15f; m.hotTemperature = 80.0f; m.solidifyTemperature = 25.0f; return m; }(), false, 8.0f },
+      [] { kke::FluidMaterial m; m.viscosityHot = 0.06f; m.viscosityCold = 0.15f; m.hotTemperature = 80.0f; m.solidifyTemperature = 25.0f; return m; }(), false, 8.0f, 1300.0f, 10.0f, 1.0f },
+    // Aluminium keeps ~half its strength at 300 C and little near 660 C.
     { "Aluminium (glows, then melts)", 660.0f, 20.0f, 1.5f, 0.002f, 4.0f, { 0.78f, 0.8f, 0.84f }, { 0.85f, 0.86f, 0.9f },
-      [] { kke::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true, 40.0f },
+      [] { kke::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true, 40.0f, 2700.0f, 400.0f, 8.0f },
 };
 constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
 
@@ -67,6 +68,10 @@ void MeltDemoModule::init(kke::Application& app) {
     // KKE_MELT_FILL=N starts with N particles of lava already poured (the
     // budget grows to fit): for measuring big liquids, CPU against GPU.
     if (const char* e = std::getenv("KKE_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(std::atoi(e), 0, 200000));
+    // KKE_MELT_SHAPE=0..3: block, arch, table, cap on a stalk.
+    if (const char* e = std::getenv("KKE_MELT_SHAPE")) m_shape = std::clamp(std::atoi(e), 0, 3);
+    // KKE_MELT_WEIGHT=0: the block doesn't carry its weight (side-by-side videos).
+    if (const char* e = std::getenv("KKE_MELT_WEIGHT")) m_carriesWeight = std::atoi(e) != 0;
     reset();
     buildPanel();
 }
@@ -113,7 +118,34 @@ void MeltDemoModule::reset() {
     // Pieces that lose their footing fall (MeltVolume::collapse); soft
     // ones sag first.
     mm.softening = p.softening;
-    m_block->fillBox(glm::vec3(-0.25f, 0.0f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
+    // It carries its own weight: what stands on a part that melts thin comes down.
+    mm.carriesWeight = m_carriesWeight;
+    mm.massDensity = p.massDensity;
+    mm.weakening = p.weakening;
+    const kke::StressLimits toy = kke::MeltMaterial{}.strength;
+    const float k = p.strength * m_strengthScale;
+    mm.strength = { toy.compression * k, toy.tension * k, toy.shear * k };
+    mm.brick = m_brick == 1 ? 3 : 2;
+    // Where the lava lands: on top, or beside a cap so it pools round its stalk.
+    m_spoutX = m_shape == 3 || m_shape == 1 ? 0.4f : 0.0f;
+    switch (m_shape) {
+    case 1: // an arch: a deck over a gap on two legs (lava pools round the right one)
+        m_block->fillBox(glm::vec3(-0.25f, 0.0f, -0.1f), glm::vec3(0.25f, 0.5f, 0.1f), p.startTemperature);
+        m_block->carveBox(glm::vec3(-0.15f, -0.1f, -0.2f), glm::vec3(0.15f, 0.3f, 0.2f));
+        break;
+    case 2: // a table: a slab on four legs
+        m_block->fillBox(glm::vec3(-0.25f, 0.3f, -0.25f), glm::vec3(0.25f, 0.42f, 0.25f), p.startTemperature);
+        for (float x : { -0.2f, 0.2f })
+            for (float z : { -0.2f, 0.2f })
+                m_block->fillBox(glm::vec3(x - 0.05f, 0.0f, z - 0.05f), glm::vec3(x + 0.05f, 0.3f, z + 0.05f), p.startTemperature);
+        break;
+    case 3: // a cap on a stalk
+        m_block->fillBox(glm::vec3(-0.25f, 0.25f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
+        m_block->fillBox(glm::vec3(-0.125f, 0.0f, -0.125f), glm::vec3(0.125f, 0.25f, 0.125f), p.startTemperature);
+        break;
+    default:
+        m_block->fillBox(glm::vec3(-0.25f, 0.0f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
+    }
     kke::MeltVolume* block = m_block.get();
     m_fluid->addCollider([block](const glm::vec3& pos, glm::vec3& n) { return block->signedDistance(pos, n); });
     m_emitAccum = 0.0f;
@@ -134,7 +166,7 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             m_emitAccum -= 1.0f;
             // A stream ~8 cm wide leaving the spout at 1.5 m/s.
             float a = rand01(m_rng) * 6.2831853f, r = std::sqrt(rand01(m_rng)) * 0.04f;
-            glm::vec3 p = kSpout + glm::vec3(std::cos(a) * r, rand01(m_rng) * 0.03f, std::sin(a) * r);
+            glm::vec3 p = kSpout + glm::vec3(m_spoutX, 0.0f, 0.0f) + glm::vec3(std::cos(a) * r, rand01(m_rng) * 0.03f, std::sin(a) * r);
             if (!m_fluid->add(p, glm::vec3(0.0f, -1.5f, 0.0f), m_lavaTemperature, kLava)) break;
         }
     }
@@ -146,8 +178,17 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     // Smoothed timings for the panel.
     m_fluidMs = m_fluidMs * 0.9 + fluidMs * 0.1;
     m_meltMs = m_meltMs * 0.9 + meltMs * 0.1;
+    m_weightMs = std::max(m_block->weightStats().ms, m_weightMs * 0.98); // the recent worst
+    // KKE_MELT_LOG=1: what the weight is doing, twice a second (for headless checks).
+    static const bool logWeight = std::getenv("KKE_MELT_LOG") != nullptr;
+    if (logWeight && ++m_steps % 30 == 0) {
+        const kke::MeltVolume::WeightStats& w = m_block->weightStats();
+        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%, weight {:.2f} ms, melt {:.2f} ms, fluid {:.2f} ms",
+                                        double(m_steps) / 60.0, double(m_block->solidFraction() * 100.0f), m_block->fallingVoxels(), w.crushed, w.broken,
+                                        double(w.worst * 100.0f), w.ms, m_meltMs, m_fluidMs);
+    }
     // KKE_MELT_FILL: the numbers, every 300 steps (5 s).
-    if (m_fill > 0 && ++m_steps % 300 == 0) {
+    if (m_fill > 0 && (logWeight ? m_steps : ++m_steps) % 300 == 0) {
         const kke::ParticleFluid::SearchStats& st = m_fluid->searchStats();
         kke::log::get("MeltDemo")->info("liquid: {} particles, {:.2f} ms a step on {} thread(s); neighbours on the {} (GPU {:.3f} ms, CPU {:.3f} ms a search; "
                                         "{} GPU searches, {} declined)",
@@ -271,11 +312,13 @@ void MeltDemoModule::buildPanel() {
     std::vector<std::string> names;
     for (const BlockPreset& p : kPresets) names.push_back(p.name);
     s.choice("Block", &m_preset, names, [this] { reset(); });
+    s.choice("Shape", &m_shape, { "Block", "Arch", "Table", "Cap on a stalk" }, [this] { reset(); });
     s.toggle("Pour lava", &m_pouring);
     s.toggle("Smooth liquid surface", &m_smoothSurface);
     s.slider("Smoothing", kke::DemoPanelModule::Ref<float>([this] { return m_surface ? &m_surface->settings().blurWorldRadius : nullptr; }), 0.01f,
              0.2f, "%.2f m", {}, 0.01f)
         .showIf([this] { return m_smoothSurface; });
+    s.slider("Pour at", &m_spoutX, -0.6f, 0.6f, "%.2f m", {}, 0.05f);
     s.slider("Pour rate", &m_pourRate, 30.0f, 400.0f, "%.0f drops/s", {}, 10.0f);
     s.slider("Lava temperature", &m_lavaTemperature, 800.0f, 1400.0f, "%.0f C", {}, 20.0f);
     s.button("Reset", [this] { reset(); });
@@ -302,6 +345,29 @@ void MeltDemoModule::buildPanel() {
                           st.onCpu || st.elsewhere == 0 ? "CPU" : "GPU", st.elsewhereMs, st.cpuMs);
         return std::string(buf);
     });
+    s.separator();
+    s.text("Weight: the block carries itself down to the ground; hot joints get weaker, and what can't be carried comes down.");
+    // Live: the block keeps melting as it was, only how it carries itself changes.
+    auto applyWeight = [this] {
+        const BlockPreset& p = kPresets[m_preset];
+        kke::MeltMaterial& mm = m_block->material();
+        const kke::StressLimits toy = kke::MeltMaterial{}.strength;
+        const float k = p.strength * m_strengthScale;
+        mm.carriesWeight = m_carriesWeight;
+        mm.strength = { toy.compression * k, toy.tension * k, toy.shear * k };
+        mm.brick = m_brick == 1 ? 3 : 2;
+        m_block->weightChanged();
+    };
+    s.toggle("Carries its weight", &m_carriesWeight, applyWeight);
+    s.slider("Strength", &m_strengthScale, 0.1f, 4.0f, "x%.2f", applyWeight, 0.05f).showIf([this] { return m_carriesWeight; });
+    s.choice("Joint size", &m_brick, { "5 cm (finer)", "7.5 cm (cheaper)" }, applyWeight).showIf([this] { return m_carriesWeight; });
+    s.text([this] {
+        char buf[220];
+        const kke::MeltVolume::WeightStats& w = m_block->weightStats();
+        std::snprintf(buf, sizeof(buf), "%zu pieces, %zu joints; worst at %.0f%% of what it holds. Crushed %zu, broke %zu. %.2f ms (of 16.7 ms a frame at 60 fps)",
+                      w.nodes, w.bonds, static_cast<double>(w.worst * 100.0f), w.crushed, w.broken, m_weightMs);
+        return std::string(buf);
+    }).showIf([this] { return m_carriesWeight; });
     s.note("Lava crusts over below 550 C. Ice turns to water that chills the lava; wax and chocolate harden again as they cool; "
            "aluminium glows before it melts.");
 }

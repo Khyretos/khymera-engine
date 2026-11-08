@@ -172,6 +172,7 @@ public:
     // (Lua nav.build). Appends; returns the triangles added, at most `maxTriangles`.
     size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles = 4'000'000) const;
     size_t activeBodyCount() const;
+    glm::vec3 gravity() const; // m/s^2, world axes (Settings::gravity)
     bool isActive(BodyId body) const;
 
     glm::vec3 position(BodyId body) const;

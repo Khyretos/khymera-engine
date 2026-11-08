@@ -35,6 +35,16 @@ constexpr Look kLooks[] = {
     { "iron", 7800.0f, 1e12f, FracturePattern::Solid, 1.0f, { 0.35f, 0.35f, 0.37f }, false },
 };
 
+// What a structure's pieces look like, by material (sRGB).
+glm::vec3 structureColor(const std::string& name) {
+    if (name == "concrete") return { 0.62f, 0.61f, 0.58f };
+    if (name == "brick") return { 0.58f, 0.3f, 0.22f };
+    if (name == "wood") return { 0.55f, 0.38f, 0.22f };
+    if (name == "steel") return { 0.3f, 0.33f, 0.38f };
+    if (name == "glass") return { 0.75f, 0.9f, 0.95f };
+    return { 0.55f, 0.53f, 0.5f };
+}
+
 const Look& lookArg(lua_State* L, int table, const char* what) {
     const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
     for (const Look& l : kLooks)
@@ -139,12 +149,89 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_items.size()));
         return 1;
     });
-    // breakable.blast(pos, radius [, impulse = 400]) -> bonds broken (damage only; push things with physics.impulse)
+    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5} -> id
+    vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string src = vm.currentSource();
+        size_t mine = 0;
+        for (const Item& i : m_items) mine += i.source == src;
+        if (mine >= maxPerScript) return luaL_error(L, "breakable.structure: this script already has %d breakables", int(maxPerScript));
+        lua_getfield(L, 1, "parts");
+        if (!lua_istable(L, -1)) return luaL_error(L, "breakable.structure: parts must be a list of boxes");
+        const int partsAt = lua_gettop(L);
+        const lua_Integer n = luaL_len(L, partsAt);
+        if (n < 1 || n > 256) return luaL_error(L, "breakable.structure: 1 to 256 parts");
+        // Materials in the order the parts first name them.
+        std::vector<RigidFracture::Material> materials;
+        std::vector<StructurePart> parts;
+        for (lua_Integer i = 1; i <= n; ++i) {
+            lua_rawgeti(L, partsAt, i);
+            if (!lua_istable(L, -1)) return luaL_error(L, "breakable.structure: part %d is not a table", int(i));
+            const int t = lua_gettop(L);
+            StructurePart part;
+            part.centre = ScriptVM::fieldVec3(L, t, "pos", glm::vec3(0.0f));
+            part.size = glm::clamp(ScriptVM::fieldVec3(L, t, "size", glm::vec3(1.0f)), glm::vec3(0.05f), glm::vec3(40.0f));
+            const std::string name = ScriptVM::fieldString(L, t, "material", "stone");
+            size_t m = 0;
+            while (m < materials.size() && materials[m].name != name) ++m;
+            if (m == materials.size()) {
+                RigidFracture::Material mat;
+                if (!structureMaterial(name, mat))
+                    return luaL_error(L, "breakable.structure: unknown material '%s' (stone, concrete, brick, wood, steel, glass)", name.c_str());
+                materials.push_back(mat);
+            }
+            part.material = uint8_t(m);
+            part.chunk = std::clamp(ScriptVM::fieldNumber(L, t, "chunk", 0.0f), 0.0f, 20.0f);
+            if (part.chunk > 0.0f) part.chunk = std::max(part.chunk, 0.1f);
+            part.anchor = ScriptVM::fieldBool(L, t, "anchor", false);
+            part.seed = uint32_t(ScriptVM::fieldNumber(L, t, "seed", float(i)));
+            parts.push_back(part);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        if (materials.size() > 255) return luaL_error(L, "breakable.structure: too many materials");
+        StructureOptions so;
+        so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
+        so.maxPiecesPerPart = 64;
+        RigidBreakables::Options ro;
+        ro.structural = true;
+        ro.anchorBottom = ScriptVM::fieldBool(L, 1, "ground", true) ? 0.05f : -1.0f;
+        ro.armAfterSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 1.0f), 0.0f, 600.0f);
+        ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);
+        ro.mixedGrip = std::clamp(ScriptVM::fieldNumber(L, 1, "grip", 1.5f), 0.1f, 100.0f);
+        std::vector<glm::vec3> colors;
+        RigidFracture f = kke::makeStructure(parts, materials, so);
+        for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
+        const uint32_t id = makeStructure(std::move(f), ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)), ro, std::move(colors), src);
+        if (!id) {
+            lua_pushnil(L);
+            lua_pushstring(L, "the physics world is full");
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    // breakable.sturdiness(id, x): x its weight limits (a fire weakening it, a game's knob)
+    vm.registerFunction("breakable", "sturdiness", [this, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1, "breakable.sturdiness").id;
+        const float x = float(luaL_checknumber(L, 2));
+        if (!(x > 0.0f)) return luaL_error(L, "breakable.sturdiness: must be above 0");
+        m_rigid.setStrengthScale(id, std::min(x, 1000.0f));
+        return 0;
+    });
+    // breakable.stress(id) -> how close its worst joint is to giving under weight (1 = gives)
+    vm.registerFunction("breakable", "stress", [this, owned](lua_State* L) {
+        const std::vector<float> s = m_rigid.chunkStress(owned(L, 1, "breakable.stress").id);
+        lua_pushnumber(L, s.empty() ? 0.0 : double(*std::max_element(s.begin(), s.end())));
+        return 1;
+    });
+    // breakable.blast(pos, radius [, impulse = 400 [, push = 0]]) -> bonds broken; push (m/s) throws the loose pieces away
     vm.registerFunction("breakable", "blast", [this](lua_State* L) {
         const glm::vec3 at = ScriptVM::toVec3(L, 1);
         const float radius = float(luaL_checknumber(L, 2));
         if (!(radius > 0.0f) || radius > 100.0f) return luaL_error(L, "breakable.blast: radius must be above 0 (metres)");
-        lua_pushinteger(L, lua_Integer(m_rigid.blast(at, float(luaL_optnumber(L, 3, 400.0)), radius)));
+        const float push = std::clamp(float(luaL_optnumber(L, 4, 0.0)), 0.0f, 100.0f);
+        lua_pushinteger(L, lua_Integer(m_rigid.blast(at, float(luaL_optnumber(L, 3, 400.0)), radius, push)));
         return 1;
     });
 }
@@ -171,12 +258,26 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     ro.restitution = look.glass ? 0.2f : 0.1f;
     const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, d.velocity);
     if (!id) return 0;
-    m_items.push_back({ id, source, look.color, look.glass, false, script_net::encode(d), 0 });
+    m_items.push_back({ id, source, look.color, look.glass, false, script_net::encode(d), 0, {} });
     offer(m_items.back());
     return id;
 }
 
+uint32_t ScriptBreakables::makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options,
+                                         std::vector<glm::vec3> chunkColors, const std::string& source) {
+    const uint32_t id = m_rigid.add(std::move(fracture), position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), options);
+    if (!id) return 0;
+    Item item;
+    item.id = id;
+    item.source = source;
+    item.color = chunkColors.empty() ? glm::vec3(0.55f) : chunkColors.front();
+    item.chunkColors = std::move(chunkColors);
+    m_items.push_back(std::move(item)); // no network description: not offered
+    return id;
+}
+
 void ScriptBreakables::offer(Item& item) {
+    if (item.netDesc.empty()) return; // a structure: local for now
     if (!item.netId && onMade) item.netId = onMade(item.id, item.source, item.netDesc);
 }
 
@@ -211,7 +312,7 @@ void ScriptBreakables::setNetId(uint32_t id, uint16_t netId) {
 
 const std::vector<uint8_t>* ScriptBreakables::descOf(uint32_t id) const {
     for (const Item& i : m_items)
-        if (i.id == id) return &i.netDesc;
+        if (i.id == id) return i.netDesc.empty() ? nullptr : &i.netDesc; // a structure has none (local)
     return nullptr;
 }
 
@@ -251,12 +352,13 @@ void ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
         std::vector<Vertex>& vv = item.glass ? gv : v;
         std::vector<uint32_t>& ii = item.glass ? gidx : idx;
         const size_t first = vv.size();
-        // Insides a little deeper than the outside, like a broken stone or plank.
-        const glm::vec3 inside = item.color * 0.78f;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             if (!m_rigid.chunkPresent(item.id, c)) continue;
+            const glm::vec3 color = c < item.chunkColors.size() ? item.chunkColors[c] : item.color;
+            // Insides a little deeper than the outside, like a broken stone or plank.
+            const glm::vec3 inside = color * 0.78f;
             const glm::mat4 m = m_rigid.chunkTransform(item.id, c);
-            appendFaces(f->chunks[c].outerFaces, m, item.color, vv, ii);
+            appendFaces(f->chunks[c].outerFaces, m, color, vv, ii);
             // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
             const RigidWorld::BodyId mine = m_rigid.bodyOf(item.id, c);

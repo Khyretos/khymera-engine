@@ -151,6 +151,7 @@ net.table(name):set(key, row)   net.watch(name, { field = value }, function(even
 net.setGroup(player, court)   net.showGroups(player, { court })   net.solid(player, false) -- rooms on one server; spectators never touch the ball (server/host only, docs/SCRIPTING.md "Groups")
 net.call(name, data, function(ok, answer) end)   net.handle(name, function(data, from) return answer end) -- ask the host, get an answer (docs/SCRIPTING.md "Calls")
 breakable.box{pos, size, material = "glass"}  -- things that shatter (FEMFX builds)
+breakable.structure{parts = {{pos, size, material = "stone", chunk = 0.3}, ...}}  -- carries its weight: knock out a column, the slab falls
 ```
 
 The complete reference, with every option: `docs/SCRIPTING.md`.
@@ -190,6 +191,7 @@ game's `scripts/` folder, then change it.
 | inverse kinematics (reach for a point) | `ik_arm.lua` |
 | physics settings side by side | `bounce.lua` |
 | invisible walls, glass | `walls.lua` |
+| buildings that collapse when a column goes, stone stuck to steel | `collapse.lua` |
 | sounds from materials | `sounds.lua` |
 | multiplayer: host decides, players ask | `net_scores/` |
 

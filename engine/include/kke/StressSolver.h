@@ -1,0 +1,130 @@
+#pragma once
+// StressSolver: how weight flows through a bonded structure to its anchors,
+// and which bonds carry more than they can (structural collapse).
+#include <glm/glm.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace kke {
+
+// What a bond can carry before it gives, in pascals (N per m^2 of the area
+// it joins). Real stone takes ~20 MPa pressed but ~1 MPa pulled, which is
+// why stone buildings fail by bending and pulling, not by being crushed.
+struct StressLimits {
+    float compression = 20.0e6f; // pressed together
+    float tension = 1.0e6f;      // pulled apart (and the stretched side of a bend)
+    float shear = 2.0e6f;        // slid along each other (and twisted)
+};
+
+// The idea is NVIDIA Blast's stress solver (BSD-3, ExtStressSolver),
+// written anew: every node is a rigid piece with a mass, every bond joins
+// two nodes at a point, and anchors (the ground, a wall, an "unyielding"
+// piece) never move. One second of gravity is applied to every node, and
+// the solver finds the force and torque each bond needs to keep every
+// supported node still. That force is what the bond carries: weight
+// pressing down a column, a cantilever's root bending, a slab's shear at
+// its supports. Nodes with no path to an anchor just fall (their bonds
+// carry nothing), which is how a game knows a part has lost its support.
+//
+// The forces solve J M^-1 J^T f = -J v (J: each bond's relative motion
+// at its point, M: the nodes' masses and inertias), weighted by how stiff
+// each joint is (a big face carries more than a sliver), by conjugate gradients
+// with each bond's own 3x3 blocks as the preconditioner. A tall stack
+// needs about as many iterations as it has nodes; give solve() a budget
+// per frame and keep calling until converged. Each new solve starts from
+// nothing (see warmStart).
+//
+//   kke::StressSolver s;
+//   s.nodes = { { {0, 0.5f, 0}, 100.0f, 0.5f, true }, { {0, 1.5f, 0}, 100.0f, 0.5f, false } };
+//   s.bonds = { { 0, 1, {0, 1, 0}, {0, 1, 0}, 0.25f } };
+//   s.prepare();
+//   if (s.solve(64).converged) for (uint32_t b : s.overloaded(8)) { /* break bond b */ }
+class StressSolver {
+public:
+    struct Node {
+        glm::vec3 position{0.0f}; // centre of mass
+        float mass = 0.0f;        // kg (0 = weightless, but still holds bonds together)
+        float size = 0.1f;        // m, a cube this wide (its inertia)
+        bool anchor = false;      // fixed: never moves, takes any load
+    };
+    struct Bond {
+        uint32_t a = 0, b = 0;
+        glm::vec3 centre{0.0f};       // where they're joined
+        glm::vec3 normal{0.0f, 1.0f, 0.0f}; // unit, from a towards b
+        float area = 0.0f;            // m^2 joined
+        StressLimits limits;
+        // Solved: the force and torque a exerts on b (N, N m; b exerts the
+        // opposite on a), about the bond centre (and the next solve's start
+        // with warmStart).
+        glm::vec3 force{0.0f}, torque{0.0f};
+        bool broken = false;          // carries nothing (skipped)
+    };
+    struct Result {
+        int iterations = 0;
+        float residual = 0.0f;        // largest motion left at a bond, as a share of g
+        bool converged = false;
+    };
+    // What a bond carries, from its force and torque.
+    struct Load {
+        float compression = 0.0f;     // Pa: pressing, plus the pressed side of a bend
+        float tension = 0.0f;         // Pa: pulling, plus the stretched side of a bend
+        float shear = 0.0f;           // Pa: sliding plus twisting
+        float ratio = 0.0f;           // the worst of them over its limit; > 1 = it gives
+    };
+
+    std::vector<Node> nodes;
+    std::vector<Bond> bonds;
+    glm::vec3 gravity{0.0f, -9.81f, 0.0f};
+    // Start a new solve from the bonds' last forces. Off by default: a
+    // redundant structure can carry its weight many ways, and forces left
+    // from before a change (a slab that has since fallen off) keep loads
+    // in it that balance among themselves but no longer belong there,
+    // enough to snap a bare column. From nothing it finds the one where
+    // stiff joints carry most.
+    bool warmStart = false;
+
+    // After nodes or bonds changed (added, moved, broken, re-massed):
+    // works out each bond's blocks. Keeps the bonds' force and torque.
+    void prepare();
+    // Up to maxIterations of conjugate gradients from the bonds' current
+    // forces; converged once no supported node moves faster than
+    // tolerance x g at any bond. Called again without a prepare() in
+    // between (a budget per frame), it carries on where it stopped.
+    Result solve(int maxIterations, float tolerance = 2e-3f);
+    // Forgets every force (a fresh solve from nothing).
+    void resetForces();
+
+    Load load(uint32_t bond) const;
+    // Unbroken bonds whose load ratio is over 1, worst first, at most
+    // `max` of them and only those within `within` of the worst (0.9: the
+    // bonds that give first; the next solve finds who takes their load).
+    std::vector<uint32_t> overloaded(size_t max, float within = 0.9f) const;
+    // Which nodes can reach an anchor through unbroken bonds.
+    std::vector<uint8_t> supported() const;
+
+private:
+    struct Prepared {
+        glm::mat3 linearInverse{1.0f}; // inverse of the bond's linear block (preconditioner)
+        float angularInverse = 0.0f;   // same for its angular block (a multiple of the identity)
+        glm::vec3 ra{0.0f}, rb{0.0f};  // bond centre from each node
+        // How stiff the joint is (its area): the preconditioner is scaled
+        // by it, and conjugate gradients only add multiples of what that
+        // gives, so of the many ways a redundant structure could carry its
+        // weight it finds one where stiff joints carry more (as real ones
+        // do), not one that hangs as much on a sliver as on a whole face.
+        float wl = 1.0f;
+        bool active = false;
+    };
+    // y = J M^-1 J^T x over the active bonds (x, y: 2 vec3 per bond).
+    void apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
+    std::vector<Prepared> m_prep;
+    std::vector<float> m_invMass, m_invInertia;
+    std::vector<glm::vec3> m_dv, m_dw;               // node velocity changes (apply's scratch)
+    std::vector<glm::vec3> m_x, m_r, m_z, m_p, m_ap, m_rhs; // CG vectors, 2 per bond
+    double m_rz = 0.0;
+    bool m_resume = false; // m_x, m_r, m_p, m_rz hold an unfinished solve of these bonds
+};
+
+} // namespace kke

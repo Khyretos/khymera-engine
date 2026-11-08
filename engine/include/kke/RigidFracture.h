@@ -1,12 +1,14 @@
 #pragma once
 // RigidFracture: an object pre-cut into rigid pieces held by breakable
 // bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX").
+#include "kke/StressSolver.h"
 #include "kke/TetMeshAsset.h"
 
 #include <glm/glm.hpp>
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -31,14 +33,30 @@ struct RigidFracture {
         // Its share of the object's outside, triangles facing out (to draw
         // a plain object, e.g. Lua's breakable.box, without a model).
         std::vector<glm::vec3> outerFaces;
+        // Structures (RigidBreakables::Options::structural): what it is
+        // made of (index into `materials`) and whether the world holds it
+        // (a foundation, a wall it is built into: RayFire's "unyielding").
+        uint8_t material = 0;
+        bool anchor = false;
     };
     struct Bond {
         uint32_t a = 0, b = 0;         // a < b
         float area = 0.0f;             // m^2 shared
         glm::vec3 centre{0.0f};
         float health = 1.0f;           // N s per m^2 it can still take; <= 0: broken
+        // From a towards b (0 = work it out from the crack faces).
+        glm::vec3 normal{0.0f};
         bool broken() const { return health <= 0.0f; }
     };
+    // What pieces are made of, for structures (Chunk::material). Empty:
+    // every piece is the object's own material (RigidBreakables::Options).
+    struct Material {
+        std::string name = "stone";
+        float density = 2500.0f;       // kg/m^3
+        float strength = 1500.0f;      // N s per m^2 of bond: what a hit takes (setStrength)
+        StressLimits limits;           // what it carries under weight
+    };
+    std::vector<Material> materials;
     std::vector<Chunk> chunks;
     std::vector<Bond> bonds;
     std::vector<std::vector<uint32_t>> bondsOfChunk; // bond indices per chunk
@@ -75,5 +93,32 @@ struct RigidFracture {
 // neighbouring hulls don't overlap when they come apart. Bonds start at
 // `strength` (see setStrength).
 RigidFracture makeRigidFracture(const TetMeshData& mesh, const std::vector<uint32_t>& chunkOfTet, float strength, float shrink = 0.005f);
+
+// The materials structures are built from: "stone", "concrete", "brick",
+// "wood", "steel", "glass". Values are real ones bent for games: stone
+// holds ~20 MPa pressed but only ~1 MPa pulled, steel holds 250 MPa every
+// way and a hit never breaks it. False for a name it doesn't know.
+bool structureMaterial(const std::string& name, RigidFracture::Material& out);
+
+// A building made of boxes (docs/BREAKABLES.md "Weight and supports"):
+// columns, slabs, beams, walls, a steel frame. Boxes are axis-aligned in
+// object space and must touch face to face (not overlap); every two
+// pieces of touching boxes are bonded where their faces meet. A box with
+// `chunk` > 0 is cut into Voronoi pieces about that wide (a stone wall
+// that chips), otherwise it is one piece (a steel beam).
+struct StructurePart {
+    glm::vec3 centre{0.0f};
+    glm::vec3 size{1.0f};
+    uint8_t material = 0;          // index into the materials passed in
+    bool anchor = false;           // held by the world
+    float chunk = 0.0f;            // > 0: piece size (m), cut
+    uint32_t seed = 1;             // the cut (same seed, same pieces)
+};
+struct StructureOptions {
+    float cell = 0.1f;             // voxel size the boxes are cut at (m)
+    size_t maxPiecesPerPart = 48;
+    float shrink = 0.005f;         // see makeRigidFracture
+};
+RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options = {});
 
 } // namespace kke

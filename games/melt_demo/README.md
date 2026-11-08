@@ -87,15 +87,21 @@ window; the panel's "Quit" row, just above "Hide panel", does.
 |---|---|---|
 | Controls line | text | the four actions as button prompts for the device in hand |
 | Block | choice | the four presets; changing it resets |
+| Shape | choice | Block, Arch (a deck on two legs), Table (a slab on four legs), Cap on a stalk; changing it resets |
 | Pour lava | toggle | |
 | Smooth liquid surface | toggle | |
 | Smoothing | slider, shown only while the surface is smooth | 0.01 to 0.2 m, step 0.01 |
 | Pour rate | slider | 30 to 400 drops/s, step 10 |
+| Pour at | slider | -0.6 to 0.6 m sideways, step 0.05 (Arch and Cap start at 0.4: beside it, so lava pools round a leg) |
 | Lava temperature | slider | 800 to 1400 C, step 20 |
 | Reset | button | |
 | Status | live text | block left (%), liquid particles / 3,000 |
 | Budget warning | text, shown only when full | "Liquid budget full: reset to pour again" |
 | Timings | live text | fluid and melt ms per step, block surface triangles |
+| Carries its weight | toggle | on by default; off = the old "only falls when nothing touches it" |
+| Strength | slider, shown while it carries weight | x0.1 to x4 of the material's joint strength, step 0.05 |
+| Joint size | choice, shown while it carries weight | 5 cm (finer) or 7.5 cm (cheaper) |
+| Weight line | live text | pieces, joints, worst joint (% of what it can hold), crushed, broke, ms of 16.7 |
 | Note | note | what each material does |
 
 With a `DemoPanelModule` in the app, the engine's ImGui windows start
@@ -265,6 +271,36 @@ is falling (about 0.1 ms for 24x24x24), and tests in
 `tests/test_melt_volume.cpp` (`LoosePiecesFallAndLand`,
 `SoftMaterialSagsIntoAHole`) hold it to "nothing left in the air,
 nothing lost on the way down".
+
+### Carrying its weight: `MeltVolume::carryWeight()`
+
+The flood fill alone lets a cap stand on a melted-thin neck, or half a
+deck hang in the air, until the last voxel joining them melts. With
+`MeltMaterial::carriesWeight` (on), the block also carries itself:
+
+1. Every 2x2x2 (or 3x3x3) voxels with solid in them is a brick, a node of
+   `kke::StressSolver` with its mass (`massDensity`); the ground is one
+   anchor node. Neighbouring bricks are joined across the face they
+   share, as wide as the solid on both sides.
+2. Each joint's strength (`strength`: compression, tension, shear in Pa,
+   toy values for 2-5 cm bricks) drops as it heats (`weakening`: per
+   degree under melting, down to `meltStrength` at the melting point).
+3. Every `weightInterval` (0.1 s), or soon after something changed, the
+   solver finds what each joint carries (up to `weightIterations` a step,
+   carrying on next step). Joints over their limit give, the worst first
+   (`maxWeightBreaks` a solve): an upright joint pressed too hard is
+   crushed (its hotter half becomes liquid), any other cracks.
+4. Whatever has lost its last path of joints to the ground is marked
+   loose and falls through `collapse()` as one piece, landing on what is
+   below. So a cap on a stalk that lava has pooled round comes down onto
+   the stub, and a bridge whose leg melts drops its deck.
+
+Cost on lavapipe's CPU: about 1.6 ms for a solve of 680 bricks and 1816
+joints (the cap on a stalk), only every 0.1 s, against 16.7 ms a frame at
+60 fps. Tests: `ACapOnAThickColdNeckStands`, `ACapOnANeckNearMeltingSinks`,
+`AThinStalkCantHoldACapEvenCold`, `AnOverhangTooLongBreaksOffAndFalls`,
+`WithoutWeightAThinStalkStandsAsBefore`, `AnArchStandsColdAndFallsWhenLavaEatsALeg`,
+`LavaPooledRoundAStalkBringsTheCapDown`.
 
 ### The block's surface
 

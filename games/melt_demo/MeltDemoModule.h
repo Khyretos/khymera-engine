@@ -40,6 +40,9 @@ public:
         kke::FluidMaterial liquid;
         bool incandescent;  // glows when hot (metal)
         float softening;    // degrees under the melting point where it starts to sag (0: stays rigid until it melts)
+        float massDensity;  // kg/m^3 (its weight, MeltMaterial::carriesWeight)
+        float weakening;    // degrees under the melting point where it starts losing strength
+        float strength;     // x the ice-like toy strengths (MeltMaterial::strength)
     };
 
 private:
@@ -60,6 +63,14 @@ private:
     std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch;
     bool m_smoothSurface = true;   // screen-space fluid surface vs. raw particles
     int m_preset = 0;
+    // What the block looks like: a block, an arch, a table, a cap on a
+    // stalk (shapes whose top must come down when what holds it melts).
+    int m_shape = 0;
+    float m_spoutX = 0.0f;         // the stream's sideways offset from the block's middle
+    bool m_carriesWeight = true;   // MeltMaterial::carriesWeight
+    float m_strengthScale = 1.0f;  // x the material's strength
+    int m_brick = 2;               // MeltMaterial::brick (index 0 = 2 voxels, 1 = 3)
+    double m_weightMs = 0.0;
     bool m_pouring = true;
     float m_pourRate = 120.0f;      // particles per second
     float m_lavaTemperature = 1200.0f;

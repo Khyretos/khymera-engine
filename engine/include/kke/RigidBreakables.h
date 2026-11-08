@@ -2,11 +2,13 @@
 // RigidBreakables: pre-cut objects that break on Jolt (ENG-F34).
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
+#include "kke/StressSolver.h"
 #include "kke/net/BreakableLink.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <unordered_map>
@@ -53,6 +55,29 @@ public:
         float armAfterSeconds = 0.5f;// settle after being placed before it can break
         float kick = 0.6f;           // share of a breaking hit by a moving body given to the pieces it struck (at most its speed)
         bool singlesAreDebris = true;
+
+        // Weight and supports (docs/BREAKABLES.md "Weight and supports").
+        // On: the object carries its own weight through its bonds down to
+        // its anchored pieces (kke::StressSolver). The part still joined
+        // to an anchor stands fixed in the world (a building, a bridge);
+        // a bond that can't take what it carries gives, and every part
+        // that loses its last path to an anchor falls. Knock out a column
+        // and the slab on it snaps by bending and comes down; melt a leg
+        // and what stood on it follows. Off: as before (the pieces still
+        // bonded are one moving body, whatever holds it up).
+        bool structural = false;
+        StressLimits limits;          // for a fracture without materials of its own (RigidFracture::materials)
+        // Pieces whose lowest point is within this many metres of the
+        // object's lowest point are anchored (it stands on the ground);
+        // < 0: only the pieces marked Chunk::anchor.
+        float anchorBottom = -1.0f;
+        // A bond between two materials (stone on its steel frame) is this
+        // times the weaker side, against hits and weight: the stone next
+        // to the frame stays stuck to it when the rest of the wall goes.
+        float mixedGrip = 1.5f;
+        int stressIterations = 64;    // solver budget per step; an unfinished solve carries on next step
+        size_t maxStressBreaks = 4;   // bonds that may give under weight per step: the collapse runs like a crack
+        float strengthScale = 1.0f;   // x every weight limit (a game's "how sturdy are buildings" knob)
     };
 
     explicit RigidBreakables(RigidWorld& world);
@@ -70,9 +95,12 @@ public:
     // Once per frame, after the world stepped, with the contacts of those
     // steps (RigidBodyModule::frameContacts, or RigidWorld::takeContacts).
     void step(float dt, const std::vector<RigidWorld::Contact>& contacts);
-    // An explosion: `impulse` (N s) at a world point reaching `radius` m
-    // (damage only; push the bodies yourself, e.g. physicsBlast). Bonds broken.
-    size_t blast(const glm::vec3& worldPoint, float impulse, float radius);
+    // An explosion: `impulse` (N s) at a world point reaching `radius` m.
+    // Bonds broken. With `push` (m/s) the pieces that came loose (and any
+    // moving body of ours in reach) are thrown away from the point, that
+    // fast at its centre and less towards the edge; 0 = damage only (push
+    // other bodies yourself, e.g. physicsBlast).
+    size_t blast(const glm::vec3& worldPoint, float impulse, float radius, float push = 0.0f);
     // A blow to one object (a shot, a bat): `push` (N s) at a world point
     // on it damages the bonds of the body nearest the point, and the piece
     // it lands on gets the push (the whole body if nothing broke).
@@ -113,11 +141,27 @@ public:
     size_t debrisCount() const { return m_debris; }
     size_t splitsLastStep() const { return m_splitsLastStep; }
 
+    // --- Weight and supports (Options::structural)
+    // Held by the world (an anchor piece, or still joined to one): fixed.
+    bool anchored(ObjectId object, uint32_t chunk) const;
+    // How close each piece's worst bond is to giving under weight (load
+    // over limit; >= 1 gives), for a stress view; empty when not structural.
+    std::vector<float> chunkStress(ObjectId object) const;
+    // The solver (its bonds are the fracture's, same order), null when not structural.
+    const StressSolver* stress(ObjectId object) const;
+    // Changes the weight limits of a structural object (a game's knob,
+    // a fire weakening a beam): x its own limits. Rechecked next step.
+    void setStrengthScale(ObjectId object, float scale);
+    size_t stressBreaksLastStep() const { return m_stressBreaks; } // bonds that gave under weight
+    double stressMsLastStep() const { return m_stressMs; }          // time the solver took
+    int stressIterationsLastStep() const { return m_stressIterations; }
+
 private:
     struct Piece {
         BodyId body = RigidWorld::kNoBody;
         std::vector<uint32_t> chunks;
         double born = 0.0;
+        bool fixed = false; // static: joined to an anchor
     };
     struct Object {
         RigidFracture fracture;
@@ -128,9 +172,18 @@ private:
         float radius = 0.1f;
         uint64_t version = 1;
         bool follower = false;
+        // Options::structural
+        StressSolver stress;
+        size_t stressBroken = 0;     // broken bonds the solver knows about
+        bool stressDirty = true;     // bonds broke: prepare and solve again
+        bool stressPending = false;  // a solve is under way
+        float strengthScale = 1.0f;
     };
+    bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
+    void buildStress(Object& o, const glm::quat& rotation);
+    void stepStress(ObjectId id, Object& o);
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
-                    const glm::vec3& velocity, const glm::vec3& spin);
+                    const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     void reindex(Object& o);
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
     void trimDebris();
@@ -139,7 +192,9 @@ private:
     std::unordered_map<BodyId, ObjectId> m_owner;
     ObjectId m_next = 1;
     double m_time = 0.0;
-    size_t m_debris = 0, m_splitsLastStep = 0;
+    size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0;
+    double m_stressMs = 0.0;
+    int m_stressIterations = 0;
 };
 
 } // namespace kke

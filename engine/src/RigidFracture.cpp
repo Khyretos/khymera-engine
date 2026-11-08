@@ -100,7 +100,13 @@ RigidFracture makeRigidFracture(const TetMeshData& mesh, const std::vector<uint3
             RigidFracture::Bond& bond = out.bonds[b->second];
             bond.centre = (bond.centre * bond.area + mid * area) / std::max(bond.area + area, 1e-12f);
             bond.area += area;
+            // Out of pa: towards b when pa is a (area-weighted, made unit below).
+            bond.normal += (pa == bond.a ? 1.0f : -1.0f) * glm::cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]);
         }
+    for (RigidFracture::Bond& b : out.bonds) {
+        const float len = glm::length(b.normal);
+        b.normal = len > 1e-12f ? b.normal / len : glm::vec3(0.0f);
+    }
     // What is left open is the outside, in the tets' order (the same on every machine).
     std::vector<std::pair<uint32_t, int>> outside;
     outside.reserve(open.size());

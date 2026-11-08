@@ -2,9 +2,9 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 39,
-  "functions_shown": 97,
-  "functions": 558,
+  "examples": 40,
+  "functions_shown": 101,
+  "functions": 561,
   "tables_shown": 26,
   "tables": 51
  },
@@ -1037,6 +1037,36 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/collapse",
+   "file": "docs/cookbook/recipes/collapse.lua",
+   "title": "Buildings that carry their own weight",
+   "summary": "A stone hall (two columns under a concrete slab) and a brick wall in a steel frame. B blows up the hall's left column: the slab can't hang off the other one and comes down. N blows a hole in the wall: the bricks that lose their hold fall, the ones on the steel stay stuck to it. M makes both ten times weaker (a fire).",
+   "chapter": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "picture": "",
+   "lines": 42,
+   "functions": [
+    "breakable.blast",
+    "breakable.pieces",
+    "breakable.stress",
+    "breakable.structure",
+    "breakable.sturdiness",
+    "hook.Add",
+    "input.define",
+    "input.pressed"
+   ],
+   "tables": [
+    "breakable",
+    "hook",
+    "input"
+   ],
+   "hooks": [
+    "Break",
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
    "id": "example:cookbook/recipes/glass",
    "file": "docs/cookbook/recipes/glass.lua",
    "title": "Things that really break (FEMFX)",
@@ -1256,6 +1286,7 @@
    "example:cookbook/recipes/sounds"
   ],
   "breakable": [
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass"
   ],
   "bt": [],
@@ -1320,6 +1351,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
@@ -1344,6 +1376,7 @@
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
    "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
@@ -1507,11 +1540,24 @@
   "breakable.ball": [
    "example:cookbook/recipes/glass"
   ],
+  "breakable.blast": [
+   "example:cookbook/recipes/collapse"
+  ],
   "breakable.box": [
    "example:cookbook/recipes/glass"
   ],
   "breakable.pieces": [
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass"
+  ],
+  "breakable.stress": [
+   "example:cookbook/recipes/collapse"
+  ],
+  "breakable.structure": [
+   "example:cookbook/recipes/collapse"
+  ],
+  "breakable.sturdiness": [
+   "example:cookbook/recipes/collapse"
   ],
   "camera.directing": [
    "example:cookbook/recipes/cutscene"
@@ -1623,6 +1669,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
@@ -1650,6 +1697,7 @@
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
    "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
@@ -1678,6 +1726,7 @@
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
    "example:cookbook/recipes/bounce",
+   "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",

@@ -73,6 +73,25 @@ takes and how it comes apart; `pattern` overrides the pattern
 builds a whole shooting gallery of them; [Physics bridge](../PHYSICS_BRIDGE.md)
 explains how the pieces hand over to Jolt.
 
+## Buildings that carry their weight
+
+`breakable.structure` builds something out of boxes (columns, slabs, a
+steel frame) that holds itself up: blow out a column and the slab over it
+comes down; blow a hole in a framed wall and the stone next to the steel
+stays stuck to it. **B**, **N** and **M** in the recipe. Works without
+FEMFX.
+
+```lua title="collapse.lua"
+--8<-- "docs/cookbook/recipes/collapse.lua"
+```
+
+[Download collapse.lua](recipes/collapse.lua){ .md-button }
+
+`material` is `stone`, `concrete`, `brick`, `wood`, `steel` or `glass`;
+`chunk` is the piece size (leave it out for a part that stays whole, like
+a beam). [Breakables](../BREAKABLES.md) "Weight and supports" explains
+how the weight is worked out.
+
 ## Physics from C++
 
 `kke::RigidWorld` (`engine/include/kke/RigidWorld.h`) is what the Lua

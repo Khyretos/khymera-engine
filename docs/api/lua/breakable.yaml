@@ -25,12 +25,13 @@ functions:
   - {name: reason, type: string|nil, doc: "When the FEMFX scene is full"}
   stability: experimental
 - name: blast
-  tip: An explosion's damage at pos (bonds broken); push things with physics.impulse.
-  doc: Breaks bonds of rigid breakables within radius, as an explosion would; it doesn't push anything (use physics.impulse for that).
+  tip: An explosion at pos that breaks bonds, and with push throws the loose pieces away.
+  doc: Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use physics.impulse for those).
   params:
   - {name: pos, type: Vec, doc: "Centre of the blast"}
   - {name: radius, type: number, doc: "Metres, above 0 and at most 100"}
   - {name: impulse, type: number, optional: true, default: "400", doc: "Strength, newton-seconds"}
+  - {name: push, type: number, optional: true, default: "0", doc: "How fast loose pieces are thrown, m/s at the centre (0..100)"}
   returns: [{name: broken, type: integer, doc: "How many bonds broke"}]
   errors: ["radius not above 0 or above 100"]
   example: |
@@ -84,3 +85,51 @@ functions:
   params: [{name: id, type: Handle, doc: "From breakable.box or ball"}]
   returns: []
   errors: ["not a breakable made by a script"]
+- name: structure
+  tip: Boxes that carry their own weight; knock out a column and what it held comes down.
+  doc: |
+    A structure made of boxes (columns, slabs, beams, walls, a steel frame) bonded wherever two boxes
+    touch face to face. Boxes with a chunk size are cut into pieces that chip off; boxes without one
+    stay whole (a steel beam). It carries its own weight down to the ground (or to the parts marked
+    anchor): a joint that can't take its load gives, and whatever loses its last path to the ground
+    falls. Stone next to steel holds on harder (grip), so a wall blown out of its frame leaves stone
+    stuck to it. The standing part is fixed in the world. Rigid kind only (games without FEMFX), and
+    local: not sent to other players yet (docs/BREAKABLES.md "Weight and supports").
+  params:
+  - name: opts
+    type: table
+    doc: "The structure"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its parts' positions start from"}
+    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed}. material: stone, concrete, brick, wood, steel or glass; chunk: piece size in metres (0 = one piece); anchor: held by the world"}
+    - {name: ground, type: boolean, optional: true, default: "true", doc: "The pieces at its foot stand on the ground (held)"}
+    - {name: arm, type: number, optional: true, default: "1", doc: "Seconds before it can break"}
+    - {name: sturdiness, type: number, optional: true, default: "1", doc: "x every material's weight limits"}
+    - {name: grip, type: number, optional: true, default: "1.5", doc: "x the strength where two materials meet (stone on steel)"}
+    - {name: cell, type: number, optional: true, default: "0.1", doc: "Voxel size the boxes are cut at, metres (0.03..0.5)"}
+  returns:
+  - {name: id, type: Handle|nil, doc: "The breakable's id"}
+  - {name: reason, type: string|nil, doc: "When the physics world is full"}
+  errors: ["no parts, or more than 256", "an unknown material", "this script already has 64 breakables"]
+  example: |
+    hall = breakable.structure{parts = {
+      {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},
+      {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},
+      {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = "concrete", chunk = 0.6}}}
+  stability: experimental
+- name: sturdiness
+  tip: Makes a structure weaker or stronger under weight (a fire, a game's knob).
+  doc: Sets a structure's weight limits to x times its materials' own. Below 1 it may give under its own weight.
+  params:
+  - {name: id, type: Handle, doc: "From breakable.structure"}
+  - {name: x, type: number, doc: "Above 0"}
+  returns: []
+  errors: ["not a breakable made by a script", "x not above 0"]
+  stability: experimental
+- name: stress
+  tip: How close a structure's worst joint is to giving under weight (1 = gives).
+  doc: The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).
+  params: [{name: id, type: Handle, doc: "From breakable.structure"}]
+  returns: [{name: ratio, type: number, doc: "0 .. 1, at 1 it gives"}]
+  errors: ["not a breakable made by a script"]
+  stability: experimental

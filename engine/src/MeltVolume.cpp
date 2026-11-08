@@ -1,5 +1,6 @@
 #include "kke/MeltVolume.h"
 #include "kke/ParticleFluid.h"
+#include "kke/Profiler.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,6 +18,7 @@ MeltVolume::MeltVolume(const glm::ivec3& dims, const glm::vec3& origin, float ce
     m_fallSpeed.assign(n, 0.0f);
     m_fallDistance.assign(n, 0.0f);
     m_sag.assign(n, 0.0f);
+    m_loose.assign(n, 0);
 }
 
 void MeltVolume::clear() {
@@ -26,9 +28,34 @@ void MeltVolume::clear() {
     std::fill(m_fallSpeed.begin(), m_fallSpeed.end(), 0.0f);
     std::fill(m_fallDistance.begin(), m_fallDistance.end(), 0.0f);
     std::fill(m_sag.begin(), m_sag.end(), 0.0f);
+    std::fill(m_loose.begin(), m_loose.end(), uint8_t(0));
+    m_cracked.clear();
+    m_weightDirty = true;
+    m_weightPending = false;
+    m_weight = WeightStats{};
     m_initialSolid = 0.0f;
     m_dirty = true;
     m_settled = false;
+}
+
+void MeltVolume::carveBox(const glm::vec3& mn, const glm::vec3& mx) {
+    for (int z = 0; z < m_dims.z; ++z)
+        for (int y = 0; y < m_dims.y; ++y)
+            for (int x = 0; x < m_dims.x; ++x) {
+                const glm::vec3 c = center(x, y, z);
+                if (glm::all(glm::greaterThanEqual(c, mn)) && glm::all(glm::lessThanEqual(c, mx))) {
+                    const size_t v = idx(x, y, z);
+                    m_density[v] = 0.0f;
+                    m_meltAccum[v] = 0.0f;
+                    m_loose[v] = 0;
+                }
+            }
+    m_initialSolid = 0.0f;
+    for (float d : m_density) m_initialSolid += d;
+    m_dirty = true;
+    m_settled = false;
+    m_weightDirty = true;
+    rebuildDistance();
 }
 
 void MeltVolume::fillBox(const glm::vec3& mn, const glm::vec3& mx, float temperature) {
@@ -46,6 +73,9 @@ void MeltVolume::fillBox(const glm::vec3& mn, const glm::vec3& mx, float tempera
     m_startTemperature = temperature;
     m_dirty = true;
     m_settled = false;
+    m_weightDirty = true;
+    m_weightPending = false;
+    m_cracked.clear();
     rebuildDistance();
 }
 
@@ -233,6 +263,7 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                 m_meltAccum[v] += lost;
                 m_dirty = true;
                 m_settled = false;
+                m_weightDirty = true;
                 // The distance field only sees solid (> 0.5) or not: most
                 // steps melt a little without flipping a voxel, and skip
                 // the rebuild (2-3 ms of a 3 ms step before).
@@ -244,7 +275,9 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                     ++emitted;
                 }
             }
-    // 4. What lost its support falls; soft material sags.
+    // 4. What can't carry its weight gives; what lost its support falls;
+    // soft material sags.
+    carryWeight(dt, &fluid);
     collapse(dt);
     if (m_distanceDirty) rebuildDistance();
     return emitted;
@@ -274,6 +307,8 @@ void MeltVolume::collapse(float dt) {
         m_meltAccum[t] += m_meltAccum[v];
         m_fallSpeed[t] = speed;
         m_fallDistance[t] = distance;
+        m_loose[t] = m_loose[v];
+        m_loose[v] = 0;
         m_density[v] = 0.0f;
         m_meltAccum[v] = 0.0f;
         m_fallSpeed[v] = 0.0f;
@@ -304,14 +339,21 @@ void MeltVolume::collapse(float dt) {
                 const int xx = x + o[0], yy = y + o[1], zz = z + o[2];
                 if (xx < 0 || yy < 0 || zz < 0 || xx >= m_dims.x || yy >= m_dims.y || zz >= m_dims.z) continue;
                 const uint32_t u = static_cast<uint32_t>(static_cast<int>(v) + o[3]);
-                if (m_density[u] <= kSolid || m_label[u] >= 0) continue;
+                // A piece cut loose (carryWeight) isn't joined to what it broke from.
+                if (m_density[u] <= kSolid || m_label[u] >= 0 || m_loose[u] != m_loose[v]) continue;
                 m_label[u] = label;
                 m_stack.push_back(u);
             }
         }
         const int self = label++;
         if (grounded) {
-            for (uint32_t v : m_moving) m_fallSpeed[v] = m_fallDistance[v] = 0.0f;
+            for (uint32_t v : m_moving) {
+                m_fallSpeed[v] = m_fallDistance[v] = 0.0f;
+                if (m_loose[v]) {
+                    m_loose[v] = 0; // on the ground: part of what stands again,
+                    m_weightDirty = true; // and carrying weight again
+                }
+            }
             continue;
         }
         // Loose: it falls as one, a cell at a time. Its soft fringe (the
@@ -365,11 +407,16 @@ void MeltVolume::collapse(float dt) {
             distance -= m_cell;
             moved = true;
         }
-        // Remember the fall where it is now (landed: at rest).
+        // Remember the fall where it is now (landed: at rest, and joined
+        // to whatever it landed on).
         for (size_t i = 0; i < m_moving.size(); ++i) {
             const uint32_t v = m_moving[i];
             m_fallSpeed[v] = landed ? 0.0f : speed;
             m_fallDistance[v] = landed ? 0.0f : distance;
+            if (landed && m_loose[v]) {
+                m_loose[v] = 0;
+                m_weightDirty = true;
+            }
         }
     }
     // Soft material sags into a hole straight below it.
@@ -396,9 +443,273 @@ void MeltVolume::collapse(float dt) {
     if (moved) {
         m_dirty = true;
         m_distanceDirty = true;
+        m_weightDirty = true;
+        std::fill(m_cracked.begin(), m_cracked.end(), uint8_t(0)); // where things are now is looked at afresh
     }
     // Nothing moving and nothing will until something melts again.
     m_settled = m_fallingVoxels == 0;
+}
+
+float MeltVolume::strengthAt(float temperature) const {
+    const MeltMaterial& mat = m_material;
+    const float weak = std::max(mat.weakening, 0.0f);
+    const float from = mat.meltingPoint - weak;
+    if (temperature <= from) return 1.0f;
+    if (weak <= 0.0f) return mat.meltStrength;
+    const float t = std::clamp((temperature - from) / weak, 0.0f, 1.0f);
+    return 1.0f + (mat.meltStrength - 1.0f) * t;
+}
+
+float MeltVolume::emitFrom(size_t v, ParticleFluid* fluid) {
+    const float d = m_density[v];
+    m_density[v] = 0.0f;
+    m_loose[v] = 0;
+    if (!fluid || d <= 0.0f) return d;
+    const float r = fluid->params().radius;
+    const float particleShare = (2.0f * r) * (2.0f * r) * (2.0f * r) / (m_cell * m_cell * m_cell);
+    m_meltAccum[v] += d;
+    const int x = static_cast<int>(v % static_cast<size_t>(m_dims.x));
+    const int y = static_cast<int>((v / static_cast<size_t>(m_dims.x)) % static_cast<size_t>(m_dims.y));
+    const int z = static_cast<int>(v / (static_cast<size_t>(m_dims.x) * m_dims.y));
+    while (m_meltAccum[v] >= particleShare) {
+        m_meltAccum[v] -= particleShare;
+        const glm::vec3 jitter(std::fmod(v * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(v * 0.382f, 1.0f) - 0.5f);
+        if (!fluid->add(center(x, y, z) + jitter * m_cell * 0.5f, glm::vec3(0.0f), m_material.liquidTemperature, m_material.liquidMaterial)) break;
+    }
+    return d;
+}
+
+void MeltVolume::buildWeightGraph() {
+    constexpr float kSolid = 0.5f;
+    const MeltMaterial& mat = m_material;
+    const int B = std::max(1, mat.brick);
+    const glm::ivec3 nb = (m_dims + B - 1) / B;
+    const size_t bricks = static_cast<size_t>(nb.x) * nb.y * nb.z;
+    auto brickOf = [&](int x, int y, int z) { return (static_cast<size_t>(z / B) * nb.y + static_cast<size_t>(y / B)) * nb.x + static_cast<size_t>(x / B); };
+    if (m_cracked.size() != bricks * 4) m_cracked.assign(bricks * 4, 0);
+    // Nodes: the ground, then every brick with solid in it that isn't falling.
+    StressSolver& s = m_solver;
+    s.nodes.clear();
+    s.bonds.clear();
+    m_bondKey.clear();
+    s.nodes.push_back({ m_origin + glm::vec3(m_dims.x * 0.5f, -0.5f, m_dims.z * 0.5f) * m_cell, 0.0f, m_cell * B, true });
+    std::vector<float> mass(bricks, 0.0f);
+    std::vector<glm::vec3> moment(bricks, glm::vec3(0.0f));
+    const float voxelMass = m_cell * m_cell * m_cell * mat.massDensity;
+    for (int z = 0; z < m_dims.z; ++z)
+        for (int y = 0; y < m_dims.y; ++y)
+            for (int x = 0; x < m_dims.x; ++x) {
+                const size_t v = idx(x, y, z);
+                if (m_density[v] <= 0.0f || m_loose[v]) continue;
+                const size_t b = brickOf(x, y, z);
+                const float m = m_density[v] * voxelMass;
+                mass[b] += m;
+                moment[b] += m * center(x, y, z);
+            }
+    m_nodeOfBrick.assign(bricks, -1);
+    for (size_t b = 0; b < bricks; ++b)
+        if (mass[b] > 0.0f) {
+            m_nodeOfBrick[b] = static_cast<int>(s.nodes.size());
+            s.nodes.push_back({ moment[b] / mass[b], mass[b], m_cell * B, false });
+        }
+    // Bonds: across each brick face (solid on both sides), and from the bottom row to the ground.
+    struct Acc {
+        float area = 0.0f, strength = 0.0f;
+        glm::vec3 centre{0.0f};
+    };
+    std::vector<Acc> acc(bricks * 4);
+    const float face = m_cell * m_cell;
+    auto solid = [&](size_t v) { return m_density[v] > kSolid && !m_loose[v]; };
+    for (int z = 0; z < m_dims.z; ++z)
+        for (int y = 0; y < m_dims.y; ++y)
+            for (int x = 0; x < m_dims.x; ++x) {
+                const size_t v = idx(x, y, z);
+                if (!solid(v)) continue;
+                const size_t b = brickOf(x, y, z);
+                if (y == 0) {
+                    Acc& a = acc[b * 4 + 3];
+                    a.area += face;
+                    a.centre += face * (center(x, y, z) - glm::vec3(0.0f, 0.5f * m_cell, 0.0f));
+                    a.strength += face * strengthAt(m_temp[v]);
+                }
+                const int step[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+                for (int d = 0; d < 3; ++d) {
+                    const int xx = x + step[d][0], yy = y + step[d][1], zz = z + step[d][2];
+                    if (xx >= m_dims.x || yy >= m_dims.y || zz >= m_dims.z) continue;
+                    // Only where the next voxel is in the next brick.
+                    const int c = d == 0 ? x : d == 1 ? y : z;
+                    if ((c + 1) % B != 0) continue;
+                    const size_t w = idx(xx, yy, zz);
+                    if (!solid(w)) continue;
+                    Acc& a = acc[b * 4 + static_cast<size_t>(d)];
+                    a.area += face;
+                    a.centre += face * (center(x, y, z) + center(xx, yy, zz)) * 0.5f;
+                    a.strength += face * strengthAt(std::max(m_temp[v], m_temp[w]));
+                }
+            }
+    for (int bz = 0; bz < nb.z; ++bz)
+        for (int by = 0; by < nb.y; ++by)
+            for (int bx = 0; bx < nb.x; ++bx) {
+                const size_t b = (static_cast<size_t>(bz) * nb.y + by) * nb.x + bx;
+                const int me = m_nodeOfBrick[b];
+                if (me < 0) continue;
+                for (int d = 0; d < 4; ++d) {
+                    const Acc& a = acc[b * 4 + static_cast<size_t>(d)];
+                    if (a.area <= 0.0f) continue;
+                    int other = 0; // the ground
+                    glm::vec3 normal(0.0f, 1.0f, 0.0f);
+                    if (d < 3) {
+                        const glm::ivec3 n(bx + (d == 0), by + (d == 1), bz + (d == 2));
+                        other = m_nodeOfBrick[(static_cast<size_t>(n.z) * nb.y + n.y) * nb.x + n.x];
+                        if (other < 0) continue;
+                        normal = glm::vec3(d == 0, d == 1, d == 2);
+                    }
+                    StressSolver::Bond bond;
+                    // Ground or this brick first (a), the next brick second (b): the normal points from a to b.
+                    bond.a = d < 3 ? static_cast<uint32_t>(me) : 0u;
+                    bond.b = d < 3 ? static_cast<uint32_t>(other) : static_cast<uint32_t>(me);
+                    bond.centre = a.centre / a.area;
+                    bond.normal = normal;
+                    bond.area = a.area;
+                    const float k = a.strength / a.area;
+                    bond.limits = { mat.strength.compression * k, mat.strength.tension * k, mat.strength.shear * k };
+                    bond.broken = m_cracked[b * 4 + static_cast<size_t>(d)] != 0;
+                    s.bonds.push_back(bond);
+                    m_bondKey.push_back(static_cast<uint32_t>(b * 4 + static_cast<size_t>(d)));
+                }
+            }
+    s.prepare();
+    m_weight.nodes = s.nodes.size() - 1;
+    m_weight.bonds = s.bonds.size();
+}
+
+void MeltVolume::weightChanged() {
+    m_weightDirty = true;
+    m_weightPending = false;
+    m_weightClock = std::max(m_weightClock, m_material.weightInterval);
+    std::fill(m_cracked.begin(), m_cracked.end(), uint8_t(0));
+    if (!m_material.carriesWeight) std::fill(m_loose.begin(), m_loose.end(), uint8_t(0));
+    m_settled = false;
+}
+
+size_t MeltVolume::carryWeight(float dt, ParticleFluid* fluid) {
+    const MeltMaterial& mat = m_material;
+    m_weight.iterations = 0;
+    m_weight.ms = 0.0;
+    if (!mat.carriesWeight || m_initialSolid <= 0.0f) return 0;
+    m_weightClock += dt;
+    // Rebuild from what is there now: when something melted or moved (at
+    // most every weightInterval), or when a solve under way has been
+    // overtaken by a lot of melting.
+    const bool due = m_weightClock >= std::max(mat.weightInterval, 0.0f);
+    if (m_weightDirty && due && (!m_weightPending || m_weightClock >= 5.0f * std::max(mat.weightInterval, 0.02f))) {
+        Stopwatch sw;
+        buildWeightGraph();
+        m_weight.ms += sw.ms();
+        m_weightDirty = false;
+        m_weightPending = true;
+        m_weightClock = 0.0f;
+    }
+    if (!m_weightPending) return 0;
+    Stopwatch sw;
+    StressSolver& s = m_solver;
+    const StressSolver::Result r = s.solve(std::max(1, mat.weightIterations));
+    m_weight.iterations = r.iterations;
+    m_weight.solving = !r.converged;
+    if (!r.converged) {
+        m_weight.ms += sw.ms();
+        return 0;
+    }
+    m_weightPending = false;
+    m_weight.worst = 0.0f;
+    for (uint32_t k = 0; k < s.bonds.size(); ++k) m_weight.worst = std::max(m_weight.worst, s.load(k).ratio);
+    // Every joint at least half as overloaded as the worst gives at once:
+    // a neck crushes a layer at a time, not a joint at a time.
+    const std::vector<uint32_t> over = s.overloaded(mat.maxWeightBreaks, 0.5f);
+    if (over.empty()) {
+        m_weight.ms += sw.ms();
+        return 0;
+    }
+    // Each joint that gave: crushed (pressed past its limit) squashes out
+    // the hotter layer of voxels at it; pulled, bent or slid apart, it
+    // just breaks.
+    const int B = std::max(1, mat.brick);
+    const glm::ivec3 nb = (m_dims + B - 1) / B;
+    bool crushedAny = false;
+    for (uint32_t k : over) {
+        StressSolver::Bond& bond = s.bonds[k];
+        // A joint carrying weight (upright, pressed) that gives is crushed,
+        // even when it is bending that tips it over: its pressed side
+        // squashes and what stands on it comes down. One at the side, or
+        // one being pulled, just breaks.
+        const bool upright = std::fabs(bond.normal.y) > 0.7f;
+        const bool pressed = glm::dot(bond.force, bond.normal) > 0.0f;
+        const bool crushed = upright && pressed;
+        bond.broken = true;
+        if (!crushed) {
+            ++m_weight.broken;
+            m_cracked[m_bondKey[k]] = 1;
+            continue;
+        }
+        ++m_weight.crushed;
+        crushedAny = true;
+        // The layer of voxels each side of the joint; squash the hotter side's.
+        const uint32_t key = m_bondKey[k];
+        const size_t brick = key / 4;
+        const int side = static_cast<int>(key % 4);
+        const glm::ivec3 b0(static_cast<int>(brick % static_cast<size_t>(nb.x)), static_cast<int>((brick / static_cast<size_t>(nb.x)) % static_cast<size_t>(nb.y)),
+                            static_cast<int>(brick / (static_cast<size_t>(nb.x) * nb.y)));
+        const glm::ivec3 lo = b0 * B, hi = glm::min(lo + B, m_dims) - 1;
+        std::vector<size_t> mine, theirs;
+        for (int z = lo.z; z <= hi.z; ++z)
+            for (int y = lo.y; y <= hi.y; ++y)
+                for (int x = lo.x; x <= hi.x; ++x) {
+                    if (side == 3) {
+                        if (y == 0) mine.push_back(idx(x, y, z));
+                        continue;
+                    }
+                    const int c = side == 0 ? x : side == 1 ? y : z;
+                    if (c != (side == 0 ? hi.x : side == 1 ? hi.y : hi.z)) continue;
+                    const glm::ivec3 n = glm::ivec3(x, y, z) + glm::ivec3(side == 0, side == 1, side == 2);
+                    if (n.x >= m_dims.x || n.y >= m_dims.y || n.z >= m_dims.z) continue;
+                    mine.push_back(idx(x, y, z));
+                    theirs.push_back(idx(n.x, n.y, n.z));
+                }
+        float tMine = -1e30f, tTheirs = -1e30f;
+        for (size_t v : mine) tMine = std::max(tMine, m_density[v] > 0.5f ? m_temp[v] : -1e30f);
+        for (size_t v : theirs) tTheirs = std::max(tTheirs, m_density[v] > 0.5f ? m_temp[v] : -1e30f);
+        for (size_t v : (theirs.empty() || tMine >= tTheirs) ? mine : theirs)
+            if (m_density[v] > 0.5f) emitFrom(v, fluid);
+    }
+    // Whatever lost its last path to the ground is cut loose and falls.
+    const std::vector<uint8_t> held = s.supported();
+    size_t loose = 0;
+    std::vector<uint8_t> brickLoose(m_nodeOfBrick.size(), 0);
+    for (size_t b = 0; b < m_nodeOfBrick.size(); ++b)
+        if (m_nodeOfBrick[b] > 0 && !held[static_cast<size_t>(m_nodeOfBrick[b])]) brickLoose[b] = 1;
+    for (int z = 0; z < m_dims.z; ++z)
+        for (int y = 0; y < m_dims.y; ++y)
+            for (int x = 0; x < m_dims.x; ++x) {
+                const size_t v = idx(x, y, z);
+                const size_t b = (static_cast<size_t>(z / B) * nb.y + static_cast<size_t>(y / B)) * nb.x + static_cast<size_t>(x / B);
+                if (brickLoose[b] && m_density[v] > 0.5f && !m_loose[v]) {
+                    m_loose[v] = 1;
+                    ++loose;
+                }
+            }
+    m_weight.loose = loose;
+    if (crushedAny || loose) {
+        m_settled = false;
+        m_dirty = true;
+        m_distanceDirty = true;
+        m_weightDirty = true; // look again once it has moved or melted on
+    } else {
+        // Cracked but still in one piece: who carries that load now?
+        s.prepare();
+        m_weightPending = true;
+    }
+    m_weight.ms += sw.ms();
+    return over.size();
 }
 
 float MeltVolume::solidFraction() const {

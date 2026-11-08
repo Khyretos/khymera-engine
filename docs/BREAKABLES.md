@@ -158,6 +158,53 @@ Not done on this path: bending (metal, wood that gives before it
 splits), and `Breakables::Options::anchorTall` (tall pieces can't be
 pinned, so tall props are refused unless `allowToppling`, as with FEMFX).
 
+## Weight and supports: columns, frames, collapse
+
+`RigidBreakables::Options::structural` makes a breakable carry its own
+weight (`kke/StressSolver.h`, the idea of NVIDIA Blast's stress solver,
+written anew; RayFire's "unyielding" and connectivity ideas, learned
+from, nothing copied):
+
+- Pieces marked `anchor` (or the bottom row, `anchorBottom`) are held by
+  the world: the standing part is a static Jolt body, so it doesn't sway,
+  sink or slide. Whatever loses every path of bonds to an anchor becomes
+  a moving body and falls.
+- Every frame or two, the solver finds the force and torque each bond
+  needs to hold the standing part still under gravity, split into
+  pressing, pulling, sliding, bending and twisting. A bond carrying more
+  than its material's `StressLimits` gives (the worst first, at most
+  `maxStressBreaks` a step), and the next solve finds who takes its load.
+  Knock out a column and the slab over it hangs off the other columns'
+  joints until those bend too far, then it comes down.
+- `kke::makeStructure(parts, materials, options)` builds one from boxes
+  (`StructurePart`: centre, size, material, anchor, piece size): each box
+  is cut into pieces (or kept whole: a steel beam), and boxes are bonded
+  wherever their faces meet. `structureMaterial()` has stone, concrete,
+  brick, wood, steel and glass (density, hit strength, and limits in MPa).
+- Where two materials meet (stone on a steel frame) the bond holds
+  `mixedGrip` (1.5) times harder, so a wall blown out of its frame
+  leaves stone stuck to the steel (`Structure.StoneStaysStuckToItsSteelFrame`).
+- `setStrengthScale(x)` weakens everything (a fire): below 1 it may give
+  under its own weight.
+- `blast(point, impulse, radius, push)`: with `push` (m/s) the pieces that
+  came loose are thrown away from the point. Without it a blast only
+  breaks bonds, and loose bricks in a frame just stay stacked where they
+  were (they do stand on each other); a wall needs a real push for a hole.
+
+Lua: `breakable.structure{parts = {...}}`, `breakable.sturdiness(id, x)`,
+`breakable.stress(id)` (docs/api/lua/breakable.yaml; recipe
+docs/cookbook/recipes/collapse.lua). Rigid kind only, and local for now
+(not replicated).
+
+Cost, a hall of 2 pillars, a slab and a steel beam (63 pieces, 178
+bonds) on the cloud CPU: 0.34 ms worst step and 0.008 ms average while it
+stands; 2.7 ms worst on the step it collapses (bodies split), 0.07 ms
+average, against 16.7 ms a frame at 60 fps. Tests: tests/test_stress_solver.cpp,
+tests/test_structures.cpp.
+
+The melt demo's block carries its weight the same way, voxel bricks for
+pieces (games/melt_demo/README.md "Carrying its weight").
+
 ## Where it's used
 
 - `games/synty_demo`: crates, barrels, chest (wood), barrier and flag

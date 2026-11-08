@@ -45,6 +45,7 @@ add_executable(kke_tests
     test_mpm_water.cpp
     test_task_pool.cpp
     test_melt_volume.cpp
+    test_stress_solver.cpp
     test_particle_library.cpp
     test_voronoi_fracture.cpp
     test_break_graph.cpp
@@ -240,7 +241,7 @@ add_executable(kke_tests
 )
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main)
 if(KKE_ENABLE_JOLT)
-    target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_breakables.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp)
+    target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_breakables.cpp test_structures.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp)
 endif()
 if(ENGINE_ENABLE_LUA)
     target_sources(kke_tests PRIVATE test_script_vm.cpp test_cookbook.cpp test_lua_check.cpp)
