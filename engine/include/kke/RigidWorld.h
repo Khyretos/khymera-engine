@@ -467,4 +467,11 @@ private:
     std::unique_ptr<Impl> m;
 };
 
+// The convex hull of `points` as a triangle list (every 3 = one triangle,
+// counter-clockwise seen from outside), points closer than `tolerance` to
+// it left out: a small loose piece drawn as the shape it collides with,
+// in a few dozen triangles instead of its voxel surface. Empty if the
+// points are flat or too few. Needs a RigidWorld to exist (Jolt set up).
+std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance);
+
 } // namespace kke

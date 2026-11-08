@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -48,6 +49,22 @@ public:
     uint32_t makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options, std::vector<glm::vec3> chunkColors,
                            const std::string& source);
     void remove(uint32_t id);
+    // A piece breaks into smaller ones where it is (a brick hit hard, a
+    // lump landing from high up): the piece goes (RigidBreakables::takeChunk)
+    // and pieces about `pieceSize` wide take its place: its hull cut along
+    // a Voronoi diagram (exact, well under a millisecond), each drawn as the
+    // hull it collides with. They move as it moved, thrown `spread` m/s out
+    // from its middle and `push` along. They are a new object (its id is
+    // returned, 0 when the piece isn't there or is too small to cut), drawn
+    // like their parent, gone when their last piece has gone.
+    uint32_t crumble(uint32_t id, uint32_t chunk, float pieceSize, float spread = 0.0f, const glm::vec3& push = glm::vec3(0.0f));
+    // Pieces on their own that hit something faster than this (m/s) crumble
+    // by themselves into pieces a third their size, down to crumbleSmallest
+    // (0 = never; the destruction demo uses 7). At most crumblePerUpdate a frame.
+    float crumbleSpeed = 0.0f;
+    float crumbleSmallest = 0.05f; // m: pieces smaller than twice this don't crumble
+    size_t crumblePerUpdate = 4;
+    size_t maxCrumbles = 400;      // crumbled objects at once; past it the oldest go
     // The box with this network id, 0 = none.
     uint32_t idOfNet(uint16_t netId) const;
     // A box was made (by a script or make()): return its network id, or 0
@@ -72,11 +89,14 @@ public:
     // ids that broke for the first time (for the Break hook).
     std::vector<uint32_t> update(float dt, const std::vector<RigidWorld::Contact>& contacts);
     // Every piece, in world space: solid ones into (v, idx), see-through
-    // ones (glass, ice) into (gv, gidx) with drawTranslucent's uv.
-    void appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const;
+    // ones (glass, ice) into (gv, gidx) with drawTranslucent's uv. False
+    // when they are the same as last call's (nothing moved, broke or went):
+    // nothing new to send to the GPU.
+    bool appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const;
     void release(const std::string& source);
     void clear();
     size_t count() const { return m_items.size(); }
+    std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
     RigidBreakables& rigid() { return m_rigid; }
     size_t maxPerScript = 64;
 
@@ -90,10 +110,25 @@ private:
         std::vector<uint8_t> netDesc;
         uint16_t netId = 0;
         std::vector<glm::vec3> chunkColors; // breakable.structure: per piece (its material's)
+        bool crumbs = false;                 // made by crumble(): goes when its last piece has
     };
     void offer(Item& item);
     RigidBreakables m_rigid;
     std::vector<Item> m_items;
+    // appendMeshes' last world-space triangles, per piece (see there).
+    struct ItemMesh {
+        uint64_t version = 0;
+        std::vector<glm::mat4> at;
+        std::vector<std::vector<Vertex>> verts;
+        std::vector<uint64_t> open; // per piece: hash of which crack faces were open
+    };
+    mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
+    struct Drawn {
+        std::vector<std::pair<uint32_t, uint64_t>> items; // id, version
+        std::vector<Vertex> solid, glass;
+        bool fresh = true; // nothing handed out yet (or cleared since)
+    };
+    mutable Drawn m_drawn;
 };
 
 } // namespace kke

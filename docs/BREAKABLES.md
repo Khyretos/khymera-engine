@@ -205,6 +205,29 @@ tests/test_structures.cpp.
 The melt demo's block carries its weight the same way, voxel bricks for
 pieces (games/melt_demo/README.md "Carrying its weight").
 
+## Crumbling: pieces into smaller pieces
+
+`ScriptBreakables::crumble(id, chunk, pieceSize, spread, push)` breaks
+one piece into pieces about `pieceSize` wide where it is, moving as it
+moved: the piece goes (`RigidBreakables::takeChunk`; `takeChunks` takes
+many with one split of each body, as a breach does) and its convex hull
+(`kke::convexHullTriangles`, Jolt's hull builder) is cut along a Voronoi
+diagram: plane clipping of a convex solid, exact, no voxels. Each new
+piece collides as that hull and is drawn as it; hull faces lying on the
+old piece's outside keep its colour, the rest are fresh insides. The
+pieces are a new object with no bonds, gone with its last piece;
+`maxCrumbles` (400) caps them, oldest first. `crumbleSpeed` (0 = off)
+makes loose pieces that hit faster than that crumble by themselves into
+thirds, down to `crumbleSmallest`. Cost on the cloud CPU: a brick into
+~10 pieces about 3.7 ms with the wall's split (was 25 ms voxelized).
+
+Drawing: `appendMeshes` keeps each piece's world-space triangles and
+makes them again only when the piece moved more than half a millimetre
+or which of its crack faces are open changed; it returns false when
+nothing changed, so the caller can skip sending them to the GPU (the
+destruction demo does). Settling rubble creeps for seconds before Jolt
+puts it to sleep; held to half a millimetre, it costs nothing.
+
 ## Bullets, holes and dents (kke::Projectiles, kke::Dents)
 
 A bullet is too small and fast for the physics step, so `kke::Projectiles`

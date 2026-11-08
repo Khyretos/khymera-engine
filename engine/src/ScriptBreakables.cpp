@@ -3,6 +3,7 @@
 
 #include "kke/FracturePattern.h"
 #include "kke/RigidFracture.h"
+#include "kke/RigidWorld.h"
 #include "kke/ScriptVM.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
@@ -10,9 +11,17 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <cstdint>
 #include <iterator>
+#include <numeric>
+#include <tuple>
+#include <unordered_map>
 #include <utility>
+#include <vector>
+
+#include <glm/gtc/quaternion.hpp>
 
 namespace kke {
 
@@ -79,6 +88,96 @@ void appendFaces(const std::vector<glm::vec3>& faces, const glm::mat4& m, const 
         }
         idx.insert(idx.end(), { base, base + 1, base + 2 });
     }
+}
+
+// A convex solid as its faces (convex polygons, counter-clockwise seen
+// from outside), each on the object's outside or a crack: what crumble()
+// cuts with Voronoi planes. Exact, and microseconds per piece.
+struct ConvexFace {
+    std::vector<glm::vec3> corners;
+    bool outside = false;
+};
+using ConvexSolid = std::vector<ConvexFace>;
+
+// What's left of `solid` where dot(n, x) <= d: each face clipped
+// (Sutherland-Hodgman), the cut closed with a new inside face.
+ConvexSolid clipSolid(const ConvexSolid& solid, const glm::vec3& n, float d) {
+    ConvexSolid out;
+    std::vector<glm::vec3> cut;
+    for (const ConvexFace& f : solid) {
+        ConvexFace kept;
+        kept.outside = f.outside;
+        for (size_t i = 0; i < f.corners.size(); ++i) {
+            const glm::vec3& a = f.corners[i];
+            const glm::vec3& b = f.corners[(i + 1) % f.corners.size()];
+            const float da = glm::dot(n, a) - d, db = glm::dot(n, b) - d;
+            if (da <= 0.0f) kept.corners.push_back(a);
+            if ((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) {
+                const glm::vec3 x = a + (b - a) * (da / (da - db));
+                kept.corners.push_back(x);
+                cut.push_back(x);
+            } else if (da == 0.0f) {
+                cut.push_back(a);
+            }
+        }
+        if (kept.corners.size() >= 3) out.push_back(std::move(kept));
+    }
+    if (cut.size() >= 3 && !out.empty()) {
+        // The cap: the cut points in order round their middle, facing n.
+        glm::vec3 mid(0.0f);
+        for (const glm::vec3& p : cut) mid += p;
+        mid /= float(cut.size());
+        const glm::vec3 u = glm::normalize(std::fabs(n.x) < 0.9f ? glm::cross(n, glm::vec3(1, 0, 0)) : glm::cross(n, glm::vec3(0, 1, 0)));
+        const glm::vec3 v = glm::cross(n, u);
+        std::sort(cut.begin(), cut.end(), [&](const glm::vec3& a, const glm::vec3& b) {
+            return std::atan2(glm::dot(a - mid, v), glm::dot(a - mid, u)) < std::atan2(glm::dot(b - mid, v), glm::dot(b - mid, u));
+        });
+        ConvexFace cap;
+        for (const glm::vec3& p : cut)
+            if (cap.corners.empty() || (glm::length(p - cap.corners.back()) > 1e-6f && glm::length(p - cap.corners.front()) > 1e-6f)) cap.corners.push_back(p);
+        if (cap.corners.size() >= 3) out.push_back(std::move(cap));
+    }
+    return out;
+}
+
+// Volume and centre of volume: tets from the first corner to every face's fan.
+float solidVolume(const ConvexSolid& solid) {
+    if (solid.empty()) return 0.0f;
+    const glm::vec3 o = solid[0].corners[0];
+    float v = 0.0f;
+    for (const ConvexFace& f : solid)
+        for (size_t i = 1; i + 1 < f.corners.size(); ++i) v += glm::dot(f.corners[0] - o, glm::cross(f.corners[i] - o, f.corners[i + 1] - o)) / 6.0f;
+    return v;
+}
+glm::vec3 solidCentre(const ConvexSolid& solid) {
+    const glm::vec3 o = solid[0].corners[0];
+    glm::vec3 c(0.0f);
+    float v = 0.0f;
+    for (const ConvexFace& f : solid)
+        for (size_t i = 1; i + 1 < f.corners.size(); ++i) {
+            const float t = glm::dot(f.corners[0] - o, glm::cross(f.corners[i] - o, f.corners[i + 1] - o)) / 6.0f;
+            c += t * (o + f.corners[0] + f.corners[i] + f.corners[i + 1]) * 0.25f;
+            v += t;
+        }
+    return v > 1e-12f ? c / v : o;
+}
+bool insideSolid(const ConvexSolid& solid, const glm::vec3& p) {
+    for (const ConvexFace& f : solid) {
+        // Newell's normal: sound even when three corners are nearly in a line.
+        glm::vec3 n(0.0f);
+        for (size_t i = 0; i < f.corners.size(); ++i) n += glm::cross(f.corners[i], f.corners[(i + 1) % f.corners.size()]);
+        if (glm::dot(n, p - f.corners[0]) > 0.0f) return false;
+    }
+    return true;
+}
+
+// Settling rubble creeps by hundredths of a millimetre for seconds before
+// Jolt puts it to sleep: drawn where it was until it has moved half a
+// millimetre (or turned about as much at its far side), it costs nothing.
+bool moved(const glm::mat4& now, const glm::mat4& drawn) {
+    for (int k = 0; k < 3; ++k)
+        if (glm::length(glm::vec3(now[k] - drawn[k])) > 1e-3f) return true;
+    return glm::length(glm::vec3(now[3] - drawn[3])) > 5e-4f;
 }
 
 } // namespace
@@ -344,8 +443,198 @@ std::vector<std::pair<uint32_t, uint16_t>> ScriptBreakables::netIds() const {
     return out;
 }
 
+uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize, float spread, const glm::vec3& push) {
+    const RigidFracture* f = m_rigid.fracture(id);
+    if (!f || chunk >= f->chunks.size() || !m_rigid.chunkPresent(id, chunk)) return 0;
+    const RigidFracture::Chunk& c = f->chunks[chunk];
+    pieceSize = std::max(pieceSize, 0.02f);
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const glm::vec3& p : c.hull) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    const glm::vec3 ext = hi - lo;
+    if (std::max({ ext.x, ext.y, ext.z }) < 1.5f * pieceSize) return 0; // already about that small
+    // The piece as a convex solid (its hull, what it collides with), each
+    // face marked outside (on the object's surface) or inside (a crack).
+    std::vector<glm::vec3> hullTris = convexHullTriangles(c.hull, 1e-4f);
+    if (hullTris.size() < 12) return 0;
+    struct Plane {
+        glm::vec3 n;
+        float d;
+    };
+    const float tol = std::max(0.004f, pieceSize * 0.1f);
+    std::vector<Plane> outside;
+    for (size_t t = 0; t + 2 < c.outerFaces.size(); t += 3) {
+        const glm::vec3 x = glm::cross(c.outerFaces[t + 1] - c.outerFaces[t], c.outerFaces[t + 2] - c.outerFaces[t]);
+        if (glm::length(x) < 1e-12f) continue;
+        const glm::vec3 n = glm::normalize(x);
+        const float d = glm::dot(n, c.outerFaces[t]);
+        if (std::none_of(outside.begin(), outside.end(), [&](const Plane& q) { return glm::dot(q.n, n) > 0.99f && std::fabs(q.d - d) < tol * 0.5f; }))
+            outside.push_back({ n, d });
+    }
+    ConvexSolid solid;
+    for (size_t t = 0; t + 2 < hullTris.size(); t += 3) {
+        const glm::vec3 x = glm::cross(hullTris[t + 1] - hullTris[t], hullTris[t + 2] - hullTris[t]);
+        if (glm::length(x) < 1e-12f) continue;
+        const glm::vec3 n = glm::normalize(x);
+        const glm::vec3 g = (hullTris[t] + hullTris[t + 1] + hullTris[t + 2]) / 3.0f;
+        const bool out = std::any_of(outside.begin(), outside.end(), [&](const Plane& q) { return glm::dot(q.n, n) > 0.9f && std::fabs(glm::dot(q.n, g) - q.d) < tol; });
+        solid.push_back({ { hullTris[t], hullTris[t + 1], hullTris[t + 2] }, out });
+    }
+    // Voronoi seeds inside it, about one per pieceSize^3 (2 to 24).
+    const float hullVolume = solidVolume(solid);
+    const int want = std::clamp(int(std::lround(hullVolume / (pieceSize * pieceSize * pieceSize))), 2, 24);
+    uint32_t rng = id * 2654435761u + chunk * 40503u + 1u;
+    auto next = [&rng]() {
+        rng = rng * 1664525u + 1013904223u;
+        return float(rng >> 8) / float(1u << 24);
+    };
+    std::vector<glm::vec3> seeds;
+    for (int tries = 0; int(seeds.size()) < want && tries < want * 40; ++tries) {
+        const glm::vec3 q = lo + glm::vec3(next(), next(), next()) * ext;
+        if (insideSolid(solid, q)) seeds.push_back(q);
+    }
+    if (seeds.size() < 2) return 0;
+    RigidFracture pieces;
+    for (size_t k = 0; k < seeds.size(); ++k) {
+        ConvexSolid cellSolid = solid;
+        for (size_t j = 0; j < seeds.size() && !cellSolid.empty(); ++j)
+            if (j != k) {
+                const glm::vec3 n = glm::normalize(seeds[j] - seeds[k]);
+                cellSolid = clipSolid(cellSolid, n, glm::dot(n, (seeds[j] + seeds[k]) * 0.5f));
+            }
+        const float v = solidVolume(cellSolid);
+        if (cellSolid.size() < 4 || v < 1e-9f) continue;
+        RigidFracture::Chunk p;
+        p.volume = v;
+        p.centre = solidCentre(cellSolid);
+        for (const ConvexFace& face : cellSolid) {
+            std::vector<glm::vec3>& to = face.outside ? p.outerFaces : p.crackFaces;
+            for (size_t i = 1; i + 1 < face.corners.size(); ++i) to.insert(to.end(), { face.corners[0], face.corners[i], face.corners[i + 1] });
+            for (const glm::vec3& q : face.corners)
+                if (std::none_of(p.hull.begin(), p.hull.end(), [&](const glm::vec3& h) { return glm::length(h - q) < 1e-5f; })) p.hull.push_back(q);
+        }
+        // Pulled in a little so neighbouring hulls don't start overlapping
+        // (as makeRigidFracture does).
+        for (glm::vec3& h : p.hull) {
+            const glm::vec3 in = p.centre - h;
+            const float len = glm::length(in);
+            if (len > 0.01f) h += in / len * 0.004f;
+        }
+        pieces.chunks.push_back(std::move(p));
+    }
+    if (pieces.chunks.size() < 2) return 0;
+    // Every inside face shows (the pieces are loose): "next to" another piece.
+    for (uint32_t k = 0; k < pieces.chunks.size(); ++k)
+        pieces.chunks[k].crackFaceNeighbour.assign(pieces.chunks[k].crackFaces.size() / 3, (k + 1) % uint32_t(pieces.chunks.size()));
+    // Loose from the start: no bonds, each piece its own body.
+    pieces.bonds.clear();
+    pieces.bondsOfChunk.assign(pieces.chunks.size(), {});
+    if (!f->materials.empty()) {
+        pieces.materials = { f->materials[std::min<size_t>(c.material, f->materials.size() - 1)] };
+        for (RigidFracture::Chunk& p : pieces.chunks) p.material = 0;
+    }
+    // Where the piece is now and how it moves.
+    const glm::mat4 m = m_rigid.chunkTransform(id, chunk);
+    const RigidWorld::BodyId body = m_rigid.bodyOf(id, chunk);
+    RigidWorld& w = m_rigid.world();
+    const glm::vec3 centreWorld = glm::vec3(m * glm::vec4(c.centre, 1.0f));
+    const glm::vec3 vel = w.pointVelocity(body, centreWorld);
+    const glm::vec3 spin = w.angularVelocity(body);
+    glm::vec3 color(0.55f);
+    bool glass = false;
+    std::string source = "crumbs";
+    for (const Item& i : m_items)
+        if (i.id == id) {
+            color = chunk < i.chunkColors.size() ? i.chunkColors[chunk] : i.color;
+            glass = i.glass;
+            source = i.source; // released with what they came from
+        }
+    std::vector<glm::vec3> centres;
+    for (const RigidFracture::Chunk& p : pieces.chunks) centres.push_back(p.centre);
+    const size_t count = pieces.chunks.size();
+    RigidBreakables::Options o;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t made = m_rigid.add(std::move(pieces), glm::vec3(m[3]), glm::quat_cast(glm::mat3(m)), o, vel);
+    if (!made) return 0;
+    m_rigid.takeChunk(id, chunk);
+    for (uint32_t k = 0; k < count; ++k) {
+        const RigidWorld::BodyId b = m_rigid.bodyOf(made, k);
+        if (b == RigidWorld::kNoBody) continue;
+        const glm::vec3 out = glm::vec3(m * glm::vec4(centres[k], 1.0f)) - centreWorld;
+        const float len = glm::length(out);
+        w.setVelocity(b, vel + (len > 1e-4f ? out / len : glm::vec3(0.0f)) * spread + push);
+        w.setAngularVelocity(b, spin);
+    }
+    Item item;
+    item.id = made;
+    item.source = source;
+    item.color = color;
+    item.glass = glass;
+    item.chunkColors.assign(count, color);
+    item.crumbs = true;
+    item.broken = true;
+    m_items.push_back(std::move(item));
+    // The oldest crumbs go past the cap.
+    size_t crumbs = 0;
+    for (const Item& i : m_items) crumbs += i.crumbs;
+    while (crumbs > maxCrumbles) {
+        auto oldest = std::find_if(m_items.begin(), m_items.end(), [](const Item& i) { return i.crumbs; });
+        if (onRemoved) onRemoved(oldest->id);
+        m_rigid.remove(oldest->id);
+        m_items.erase(oldest);
+        --crumbs;
+    }
+    return made;
+}
+
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_rigid.step(dt, contacts);
+    // Pieces on their own hitting something hard crumble.
+    if (crumbleSpeed > 0.0f) {
+        size_t done = 0;
+        std::vector<RigidWorld::BodyId> seen;
+        for (const RigidWorld::Contact& k : contacts) {
+            if (done >= crumblePerUpdate) break;
+            if (k.speed < crumbleSpeed) continue;
+            for (const RigidWorld::BodyId b : { k.a, k.b }) {
+                const uint32_t owner = m_rigid.ownerOf(b);
+                if (!owner || std::find(seen.begin(), seen.end(), b) != seen.end()) continue;
+                seen.push_back(b);
+                const RigidFracture* f = m_rigid.fracture(owner);
+                if (!f) continue;
+                // The body's piece, if it is one on its own.
+                uint32_t only = UINT32_MAX;
+                size_t n = 0;
+                for (uint32_t c = 0; c < f->chunks.size() && n < 2; ++c)
+                    if (m_rigid.bodyOf(owner, c) == b) {
+                        only = c;
+                        ++n;
+                    }
+                if (n != 1 || m_rigid.anchored(owner, only)) continue;
+                glm::vec3 lo(1e30f), hi(-1e30f);
+                for (const glm::vec3& p : f->chunks[only].hull) {
+                    lo = glm::min(lo, p);
+                    hi = glm::max(hi, p);
+                }
+                const float size = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+                if (size < 2.0f * crumbleSmallest) continue;
+                if (crumble(owner, only, std::max(crumbleSmallest, size / 3.0f), 0.15f * (k.speed - crumbleSpeed))) ++done;
+                break;
+            }
+        }
+    }
+    // Crumbs whose pieces have all gone (trimmed as debris) go too.
+    for (size_t i = 0; i < m_items.size();) {
+        if (m_items[i].crumbs && m_rigid.bodyCount(m_items[i].id) == 0) {
+            if (onRemoved) onRemoved(m_items[i].id);
+            m_rigid.remove(m_items[i].id);
+            m_items.erase(m_items.begin() + std::ptrdiff_t(i));
+        } else {
+            ++i;
+        }
+    }
     std::vector<uint32_t> broke;
     for (Item& i : m_items)
         if (!i.broken && m_rigid.bodyCount(i.id) > 1) {
@@ -355,32 +644,104 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
     return broke;
 }
 
-void ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
-    for (const Item& item : m_items) {
+// Each piece's world-space triangles are kept from the last frame and
+// only made again when the piece moved (see moved()) or which of its crack
+// faces are open changed (the object split next to it).
+// When nothing at all changed, last frame's lists are handed out whole
+// and false is returned: the caller needn't send them to the GPU again.
+bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
+    std::vector<uint32_t> scratch;
+    bool changed = m_drawn.fresh || m_drawn.items.size() != m_items.size();
+    m_drawn.fresh = false;
+    m_drawn.items.resize(m_items.size());
+    for (size_t n = 0; n < m_items.size(); ++n) {
+        const Item& item = m_items[n];
         const RigidFracture* f = m_rigid.fracture(item.id);
+        const uint64_t version = f ? m_rigid.version(item.id) : 0;
+        if (m_drawn.items[n] != std::make_pair(item.id, version)) {
+            m_drawn.items[n] = { item.id, version };
+            changed = true;
+        }
         if (!f) continue;
-        std::vector<Vertex>& vv = item.glass ? gv : v;
-        std::vector<uint32_t>& ii = item.glass ? gidx : idx;
-        const size_t first = vv.size();
+        ItemMesh& im = m_meshes[item.id];
+        if (im.at.size() != f->chunks.size()) {
+            im.at.assign(f->chunks.size(), glm::mat4(0.0f));
+            im.verts.assign(f->chunks.size(), {});
+            im.open.assign(f->chunks.size(), 0);
+        }
+        // A split changes which crack faces are open, but only on the
+        // pieces along it: the rest of a house keeps what it had.
+        const bool split = im.version != version;
+        im.version = version;
+        std::vector<uint8_t> openNow;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             if (!m_rigid.chunkPresent(item.id, c)) continue;
+            const glm::mat4 m = m_rigid.chunkTransform(item.id, c);
+            uint64_t openHash = im.open[c];
+            if (split || moved(m, im.at[c])) {
+                // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
+                const RigidWorld::BodyId body = m_rigid.bodyOf(item.id, c);
+                openNow.assign(f->chunks[c].crackFaceNeighbour.size(), 0);
+                openHash = 1469598103934665603ull;
+                for (size_t t = 0; t < openNow.size(); ++t) {
+                    openNow[t] = m_rigid.bodyOf(item.id, f->chunks[c].crackFaceNeighbour[t]) != body;
+                    openHash = (openHash ^ openNow[t]) * 1099511628211ull;
+                }
+            }
+            if (!moved(m, im.at[c]) && openHash == im.open[c]) continue;
+            changed = true;
+            std::vector<Vertex>& mine = im.verts[c];
+            im.at[c] = m;
+            im.open[c] = openHash;
+            mine.clear();
+            scratch.clear();
             const glm::vec3 color = c < item.chunkColors.size() ? item.chunkColors[c] : item.color;
             // Insides a little deeper than the outside, like a broken stone or plank.
             const glm::vec3 inside = color * 0.78f;
-            const glm::mat4 m = m_rigid.chunkTransform(item.id, c);
-            appendFaces(f->chunks[c].outerFaces, m, color, vv, ii);
-            // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
+            appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
-            const RigidWorld::BodyId mine = m_rigid.bodyOf(item.id, c);
             std::vector<glm::vec3> open;
-            for (size_t t = 0; t < f->chunks[c].crackFaceNeighbour.size(); ++t)
-                if (m_rigid.bodyOf(item.id, f->chunks[c].crackFaceNeighbour[t]) != mine) open.insert(open.end(), cf.begin() + std::ptrdiff_t(t * 3), cf.begin() + std::ptrdiff_t(t * 3 + 3));
-            appendFaces(open, m, inside, vv, ii);
+            for (size_t t = 0; t < openNow.size(); ++t)
+                if (openNow[t]) open.insert(open.end(), cf.begin() + std::ptrdiff_t(t * 3), cf.begin() + std::ptrdiff_t(t * 3 + 3));
+            appendFaces(open, m, inside, mine, scratch);
+            // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
+            if (item.glass)
+                for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);
         }
-        // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
-        if (item.glass)
-            for (size_t i = first; i < vv.size(); ++i) vv[i].uv = glm::vec2(0.4f, 0.05f);
     }
+    if (changed) {
+        m_drawn.solid.clear();
+        m_drawn.glass.clear();
+        for (const Item& item : m_items) {
+            const RigidFracture* f = m_rigid.fracture(item.id);
+            if (!f) continue;
+            std::vector<Vertex>& to = item.glass ? m_drawn.glass : m_drawn.solid;
+            const ItemMesh& im = m_meshes[item.id];
+            for (uint32_t c = 0; c < f->chunks.size(); ++c)
+                if (m_rigid.chunkPresent(item.id, c)) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+        }
+        // Forget what's gone.
+        if (m_meshes.size() > m_items.size()) {
+            for (auto it = m_meshes.begin(); it != m_meshes.end();) {
+                if (std::none_of(m_items.begin(), m_items.end(), [&](const Item& i) { return i.id == it->first; })) it = m_meshes.erase(it);
+                else ++it;
+            }
+        }
+    }
+    // Triangle soup: the indices just count up.
+    for (auto [from, vs, is] : { std::tuple<const std::vector<Vertex>*, std::vector<Vertex>*, std::vector<uint32_t>*>{ &m_drawn.solid, &v, &idx }, { &m_drawn.glass, &gv, &gidx } }) {
+        const size_t first = vs->size(), at = is->size();
+        vs->insert(vs->end(), from->begin(), from->end());
+        is->resize(at + from->size());
+        std::iota(is->begin() + std::ptrdiff_t(at), is->end(), uint32_t(first));
+    }
+    return changed;
+}
+
+std::vector<uint32_t> ScriptBreakables::ids() const {
+    std::vector<uint32_t> out;
+    for (const Item& i : m_items) out.push_back(i.id);
+    return out;
 }
 
 void ScriptBreakables::release(const std::string& source) {
@@ -398,6 +759,8 @@ void ScriptBreakables::clear() {
         for (const Item& i : m_items) onRemoved(i.id);
     m_rigid.clear();
     m_items.clear();
+    m_meshes.clear();
+    m_drawn = {};
 }
 
 } // namespace kke

@@ -2864,8 +2864,12 @@ void Application::setOcclusionCulling(bool on) {
     updateSceneDepthReadable();
 }
 
-DecalId Application::placeDecal(const Decal& decal) {
+void Application::prepareDecals() {
     if (!m_decalTextures) m_decalTextures = std::make_unique<DecalTextures>(m_renderer->device());
+}
+
+DecalId Application::placeDecal(const Decal& decal) {
+    prepareDecals();
     const int layer = m_decalTextures->layerOf(decal.texture);
     if (layer < 0) return 0;
     return m_decals.place(decal, m_now, static_cast<uint16_t>(layer));

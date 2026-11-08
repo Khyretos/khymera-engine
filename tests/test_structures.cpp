@@ -662,3 +662,198 @@ TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
     EXPECT_EQ(w.partHullCount(), 3u) << "no new hulls";
     EXPECT_NEAR(w.mass(b), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
 }
+
+namespace {
+
+// A brick wall, 1.2 x 1.2 x 0.24 m in pieces ~0.3 m, standing on the ground.
+uint32_t brickWall(kke::ScriptBreakables& sb) {
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial("brick", mats[0]);
+    kke::StructurePart p;
+    p.centre = glm::vec3(0.0f, 0.6f, 0.0f);
+    p.size = glm::vec3(1.2f, 1.2f, 0.24f);
+    p.chunk = 0.3f;
+    p.seed = 9;
+    kke::StructureOptions so;
+    so.cell = 0.04f;
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    o.armAfterSeconds = 0.0f;
+    kke::RigidFracture f = kke::makeStructure({ p }, mats, so);
+    std::vector<glm::vec3> colors(f.chunks.size(), glm::vec3(0.6f, 0.3f, 0.2f));
+    return sb.makeStructure(std::move(f), glm::vec3(0.0f), o, std::move(colors), "test");
+}
+
+float volumeOf(const kke::RigidBreakables& rb, uint32_t id) {
+    const kke::RigidFracture* f = rb.fracture(id);
+    float v = 0.0f;
+    for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+        if (rb.chunkPresent(id, c)) v += f->chunks[c].volume;
+    return v;
+}
+
+} // namespace
+
+// A piece crumbles into smaller pieces cut from its own shape, where it
+// was, and the wall goes on without it.
+TEST(Structure, APieceCrumblesIntoSmallerPiecesOfItsShape) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    const uint32_t wall = brickWall(sb);
+    ASSERT_NE(wall, 0u);
+    kke::RigidBreakables& rb = sb.rigid();
+    // A piece in the middle of the wall.
+    const kke::RigidFracture* f = rb.fracture(wall);
+    uint32_t mid = 0;
+    float best = 1e9f;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        const float d = glm::length(f->chunks[c].centre - glm::vec3(0.0f, 0.6f, 0.0f));
+        if (d < best) {
+            best = d;
+            mid = c;
+        }
+    }
+    const float pieceVolume = f->chunks[mid].volume;
+    const glm::vec3 where = glm::vec3(rb.chunkTransform(wall, mid) * glm::vec4(f->chunks[mid].centre, 1.0f));
+    const float wallBefore = volumeOf(rb, wall);
+    const uint32_t crumbs = sb.crumble(wall, mid, 0.08f, 1.0f);
+    ASSERT_NE(crumbs, 0u);
+    EXPECT_FALSE(rb.chunkPresent(wall, mid)) << "the piece is gone from the wall";
+    EXPECT_NEAR(volumeOf(rb, wall), wallBefore - pieceVolume, 1e-4f);
+    const kke::RigidFracture* g = rb.fracture(crumbs);
+    ASSERT_NE(g, nullptr);
+    EXPECT_GE(g->chunks.size(), 4u) << "smaller pieces";
+    EXPECT_EQ(rb.bodyCount(crumbs), g->chunks.size()) << "each loose on its own";
+    // Their volume is the piece's (the voxels hug its shape), and they sit where it was.
+    EXPECT_NEAR(volumeOf(rb, crumbs), pieceVolume, 0.3f * pieceVolume);
+    glm::vec3 centre(0.0f);
+    float vol = 0.0f;
+    for (uint32_t c = 0; c < g->chunks.size(); ++c) {
+        const float v = g->chunks[c].volume;
+        centre += glm::vec3(rb.chunkTransform(crumbs, c) * glm::vec4(g->chunks[c].centre, 1.0f)) * v;
+        vol += v;
+        // Thrown out from the middle (spread 1 m/s).
+        const glm::vec3 out = glm::vec3(rb.chunkTransform(crumbs, c) * glm::vec4(g->chunks[c].centre, 1.0f)) - where;
+        if (glm::length(out) > 0.02f) {
+            EXPECT_GT(glm::dot(w.velocity(rb.bodyOf(crumbs, c)), out), 0.0f);
+        }
+    }
+    EXPECT_LT(glm::length(centre / vol - where), 0.03f);
+    EXPECT_EQ(rb.fracture(crumbs)->materials.size(), 1u);
+    EXPECT_EQ(rb.fracture(crumbs)->materials[0].name, "brick");
+    // Too small to cut again into pieces that big.
+    EXPECT_EQ(sb.crumble(crumbs, 0, 0.25f), 0u);
+}
+
+// A loose piece that lands hard crumbles by itself (crumbleSpeed); once
+// its last pieces are gone, so is the object they made.
+TEST(Structure, ALooseLumpLandingHardCrumblesByItself) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    sb.crumbleSpeed = 6.0f;
+    sb.crumbleSmallest = 0.05f;
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial("stone", mats[0]);
+    kke::StructurePart p;
+    p.size = glm::vec3(0.4f);
+    p.chunk = 0.0f; // one lump
+    kke::StructureOptions so;
+    so.cell = 0.05f;
+    kke::RigidBreakables::Options o;
+    o.armAfterSeconds = 0.0f;
+    kke::RigidFracture f = kke::makeStructure({ p }, mats, so);
+    const uint32_t lump = sb.makeStructure(std::move(f), glm::vec3(0.0f, 4.0f, 0.0f), o, { glm::vec3(0.5f) }, "test");
+    ASSERT_NE(lump, 0u);
+    const size_t before = sb.count();
+    for (int i = 0; i < 90; ++i) {
+        w.step(1.0f / 60.0f);
+        sb.update(1.0f / 60.0f, w.takeContacts());
+    }
+    EXPECT_FALSE(sb.rigid().chunkPresent(lump, 0)) << "it broke up on landing (~8.8 m/s from 4 m)";
+    EXPECT_EQ(sb.count(), before + 1) << "into one object of crumbs";
+    // A soft landing (from 0.5 m, ~3 m/s) leaves it whole.
+    kke::RigidFracture f2 = kke::makeStructure({ p }, mats, so);
+    const uint32_t soft = sb.makeStructure(std::move(f2), glm::vec3(3.0f, 0.7f, 0.0f), o, { glm::vec3(0.5f) }, "test");
+    for (int i = 0; i < 60; ++i) {
+        w.step(1.0f / 60.0f);
+        sb.update(1.0f / 60.0f, w.takeContacts());
+    }
+    EXPECT_TRUE(sb.rigid().chunkPresent(soft, 0));
+    // Crumbs gone, crumb object gone.
+    sb.rigid().maxDebris = 0;
+    sb.rigid().pulverize(glm::vec3(0.0f), 10.0f, 1);
+    sb.update(1.0f / 60.0f, w.takeContacts());
+    EXPECT_EQ(sb.count(), before + 1) << "the crumbs' object went with its last piece (the soft lump's stays)";
+}
+
+// The hull a crumb is drawn as: closed, facing out, the box's own volume.
+TEST(Structure, AConvexHullOfABoxIsItsSixFacesFacingOut) {
+    kke::RigidWorld w(single()); // Jolt set up
+    std::vector<glm::vec3> pts;
+    for (int i = 0; i < 8; ++i) pts.push_back(glm::vec3(i & 1 ? 0.5f : -0.5f, i & 2 ? 0.25f : -0.25f, i & 4 ? 1.0f : -1.0f));
+    pts.push_back(glm::vec3(0.1f, 0.0f, 0.2f)); // inside: left out
+    const std::vector<glm::vec3> tris = kke::convexHullTriangles(pts, 1e-4f);
+    ASSERT_EQ(tris.size() % 3, 0u);
+    EXPECT_EQ(tris.size() / 3, 12u) << "two triangles a face";
+    float volume = 0.0f;
+    for (size_t t = 0; t < tris.size(); t += 3) {
+        const glm::vec3 n = glm::cross(tris[t + 1] - tris[t], tris[t + 2] - tris[t]);
+        EXPECT_GT(glm::dot(n, (tris[t] + tris[t + 1] + tris[t + 2]) / 3.0f), 0.0f) << "faces out";
+        volume += glm::dot(tris[t], glm::cross(tris[t + 1], tris[t + 2])) / 6.0f;
+    }
+    EXPECT_NEAR(volume, 1.0f * 0.5f * 2.0f, 1e-4f);
+    EXPECT_TRUE(kke::convexHullTriangles({ glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) }, 1e-4f).empty()) << "flat: no hull";
+}
+
+// Taking many pieces at once splits the wall once and leaves the same
+// wall as taking them one by one.
+TEST(Structure, TakingPiecesTogetherLeavesTheSameWallAsOneByOne) {
+    kke::RigidWorld w1(single()), w2(single());
+    ground(w1);
+    ground(w2);
+    kke::ScriptBreakables a(w1), b(w2);
+    const uint32_t wa = brickWall(a), wb = brickWall(b);
+    ASSERT_NE(wa, 0u);
+    ASSERT_NE(wb, 0u);
+    const kke::RigidFracture* f = a.rigid().fracture(wa);
+    std::vector<uint32_t> take;
+    for (uint32_t c = 0; c < f->chunks.size() && take.size() < 6; ++c)
+        if (std::fabs(f->chunks[c].centre.x) < 0.6f && f->chunks[c].centre.y > 0.3f) take.push_back(c);
+    ASSERT_GE(take.size(), 3u);
+    EXPECT_EQ(a.rigid().takeChunks(wa, take), take.size());
+    for (uint32_t c : take) EXPECT_TRUE(b.rigid().takeChunk(wb, c));
+    EXPECT_NEAR(volumeOf(a.rigid(), wa), volumeOf(b.rigid(), wb), 1e-5f);
+    EXPECT_EQ(a.rigid().bodyCount(wa), b.rigid().bodyCount(wb));
+    for (uint32_t c : take) EXPECT_FALSE(a.rigid().chunkPresent(wa, c));
+    EXPECT_EQ(a.rigid().takeChunks(wa, take), 0u) << "gone already";
+}
+
+// Drawing: the second call with nothing moved says so (nothing to send to
+// the GPU) and hands out the same triangles; a piece taken changes them.
+TEST(Structure, MeshesAreOnlyNewWhenSomethingChanged) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    const uint32_t wall = brickWall(sb);
+    ASSERT_NE(wall, 0u);
+    std::vector<kke::Vertex> v1, v2, g;
+    std::vector<uint32_t> i1, i2, gi;
+    EXPECT_TRUE(sb.appendMeshes(v1, i1, g, gi));
+    EXPECT_FALSE(sb.appendMeshes(v2, i2, g, gi));
+    ASSERT_EQ(v1.size(), v2.size());
+    EXPECT_EQ(i1, i2);
+    for (size_t k = 0; k < v1.size(); ++k) ASSERT_EQ(v1[k].position, v2[k].position);
+    ASSERT_TRUE(sb.rigid().takeChunk(wall, 0));
+    v2.clear();
+    i2.clear();
+    EXPECT_TRUE(sb.appendMeshes(v2, i2, g, gi));
+    EXPECT_NE(v1.size(), v2.size());
+    sb.clear();
+    v2.clear();
+    i2.clear();
+    EXPECT_TRUE(sb.appendMeshes(v2, i2, g, gi)) << "cleared: the empty lists are new too";
+    EXPECT_TRUE(v2.empty());
+}

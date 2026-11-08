@@ -443,6 +443,10 @@ public:
     // placeDecal returns 0 when its texture is neither a built-in nor
     // assets/decals/<name>.png. At most DecalSet::kMax; the oldest goes.
     DecalId placeDecal(const Decal& decal);
+    // The decal textures are made by the first placeDecal (~0.1 s, a hitch
+    // on the first bullet hole); a game that will place them calls this
+    // while it loads instead.
+    void prepareDecals();
     bool removeDecal(DecalId id);
     void clearDecals();
     size_t decalCount() const { return m_decals.count(); }
@@ -911,7 +915,7 @@ private:
     std::unique_ptr<ClusterLightPass> m_clusterLights; // made the first time there are many lights (ENG-F08)
     // Decals (ENG-F12): every one placed, their textures, their per-cell lists and per frame their records.
     DecalSet m_decals;
-    std::unique_ptr<DecalTextures> m_decalTextures; // made by the first placeDecal
+    std::unique_ptr<DecalTextures> m_decalTextures; // made by the first placeDecal (or prepareDecals)
     std::unique_ptr<ClusterLightPass> m_decalCells;
     std::unique_ptr<Buffer> m_decalBuffers[Renderer::kMaxFramesInFlight];
     std::vector<GpuDecal> m_decalRecords;

@@ -14,6 +14,7 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Geometry/ConvexHullBuilder.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseQuery.h>
@@ -52,6 +53,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <climits>
 #include <chrono>
 #include <initializer_list>
 #include <mutex>
@@ -1856,6 +1858,27 @@ std::vector<RigidWorld::Contact> RigidWorld::takeContacts() {
     std::lock_guard<std::mutex> lock(m->contactMutex);
     std::vector<Contact> out;
     out.swap(m->contacts);
+    return out;
+}
+
+std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance) {
+    std::vector<glm::vec3> out;
+    if (points.size() < 4) return out;
+    JPH::ConvexHullBuilder::Positions in;
+    in.reserve(points.size());
+    for (const glm::vec3& p : points) in.push_back(toJ(p));
+    JPH::ConvexHullBuilder hull(in);
+    const char* error = nullptr;
+    const JPH::ConvexHullBuilder::EResult r = hull.Initialize(INT_MAX, tolerance, error);
+    if (r != JPH::ConvexHullBuilder::EResult::Success && r != JPH::ConvexHullBuilder::EResult::MaxVerticesReached) return out;
+    for (const JPH::ConvexHullBuilder::Face* f : hull.GetFaces()) {
+        if (f->mRemoved || !f->mFirstEdge) continue;
+        // Each face is a polygon (its edges, counter-clockwise): a fan of triangles.
+        const JPH::ConvexHullBuilder::Edge* e = f->mFirstEdge;
+        const glm::vec3 a = points[size_t(e->mStartIdx)];
+        for (e = e->mNextEdge; e->mNextEdge != f->mFirstEdge; e = e->mNextEdge)
+            out.insert(out.end(), { a, points[size_t(e->mStartIdx)], points[size_t(e->mNextEdge->mStartIdx)] });
+    }
     return out;
 }
 

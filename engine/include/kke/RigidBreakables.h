@@ -137,8 +137,17 @@ public:
     // drops out of its frame). `push` (m/s) throws the pieces along `dir`
     // a little. Returns the pieces now loose.
     size_t shatter(ObjectId object, const glm::vec3& dir = glm::vec3(0.0f), float push = 0.0f);
+    // Takes one piece out of an object: its bonds break and it is removed
+    // (held or not). What it held up is then on its own. ScriptBreakables::crumble
+    // puts smaller pieces in its place. False when it isn't there.
+    bool takeChunk(ObjectId object, uint32_t chunk);
+    // Many at once: each body they were in is split once, not once per
+    // piece (a breach takes dozens). Returns how many were taken.
+    size_t takeChunks(ObjectId object, const std::vector<uint32_t>& chunks);
 
     bool has(ObjectId object) const { return m_objects.count(object) != 0; }
+    RigidWorld& world() { return m_world; }
+    const RigidWorld& world() const { return m_world; }
     const RigidFracture* fracture(ObjectId object) const;
     // Object space -> world for one piece (where to draw it).
     glm::mat4 chunkTransform(ObjectId object, uint32_t chunk) const;

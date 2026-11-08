@@ -460,6 +460,48 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
     return n;
 }
 
+bool RigidBreakables::takeChunk(ObjectId id, uint32_t chunk) { return takeChunks(id, { chunk }) == 1; }
+
+size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chunks) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    Object& o = it->second;
+    std::vector<uint32_t> take;
+    std::vector<BodyId> bodies;
+    for (uint32_t chunk : chunks) {
+        if (chunk >= o.fracture.chunks.size() || std::find(take.begin(), take.end(), chunk) != take.end()) continue;
+        const BodyId body = bodyOf(id, chunk);
+        if (body == RigidWorld::kNoBody) continue;
+        take.push_back(chunk);
+        if (std::find(bodies.begin(), bodies.end(), body) == bodies.end()) bodies.push_back(body);
+        for (uint32_t k : o.fracture.bondsOfChunk[chunk]) o.fracture.breakBond(o.fracture.bonds[k].a, o.fracture.bonds[k].b);
+    }
+    if (take.empty()) return 0;
+    // Each body they were in comes apart once (the pieces alone, the rest as it holds).
+    for (BodyId body : bodies)
+        for (size_t b = 0; b < o.bodies.size(); ++b)
+            if (o.bodies[b].body == body) {
+                split(id, o, b, m_world.position(body), glm::vec3(0.0f), 0.0f);
+                break;
+            }
+    reindex(o);
+    for (uint32_t chunk : take) {
+        const BodyId alone = bodyOf(id, chunk);
+        for (size_t b = 0; b < o.bodies.size(); ++b)
+            if (o.bodies[b].body == alone) {
+                if (o.bodies[b].chunks.size() == 1 && !o.bodies[b].fixed && m_debris) --m_debris;
+                m_owner.erase(alone);
+                m_world.remove(alone);
+                o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
+                break;
+            }
+        reindex(o);
+    }
+    ++o.version;
+    o.stressDirty = true;
+    return take.size();
+}
+
 size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where, bool evenHeld) {
     size_t gone = 0;
     for (auto& [id, o] : m_objects) {
