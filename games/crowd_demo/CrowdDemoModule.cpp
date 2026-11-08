@@ -766,6 +766,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     }
     app.setCameraDirector([this](kke::Camera& camera, float dt) { return directCamera(camera, dt); });
     setScene(m_scene);
+    if (m_view == View::Free && m_orbit) m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor); // KKE_CROWD_VIEW=free
     buildPanel();
 }
 
@@ -839,6 +840,9 @@ void CrowdDemoModule::setView(View view) {
         const glm::vec3 f = d / dist;
         m_orbit->setView(c.target, dist, std::asin(std::clamp(f.y, -1.0f, 1.0f)), std::atan2(f.x, f.z));
     }
+    // Free flies like the editor's camera: WASD to move, Q/E down and up, Shift faster, right-drag to look,
+    // middle-drag to slide, the wheel to zoom.
+    if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
     m_view = view;
     m_viewChoice = static_cast<int>(view);
     m_viewTime = 0.0f;

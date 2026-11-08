@@ -103,7 +103,7 @@ It is the engine's own readout, in every game's Settings too.
 | Row | What |
 | --- | --- |
 | Scene | Town or Plane |
-| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (mouse: drag to turn, wheel to zoom), Drone (the plane), Follow someone (the town) |
+| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (fly: WASD to move, Q/E down and up, Shift faster, right-drag to look, middle-drag to slide, wheel to zoom), Drone (the plane), Follow someone (the town) |
 | FPS on screen | the big frame-rate number top left: off, frames a second, with frame time |
 | Frame | average and 95th percentile frame time against the 16.7 ms a 60 fps frame has, GPU time, the town's tick |
 | People | how many are in view at each level of detail, triangles, draw calls |
