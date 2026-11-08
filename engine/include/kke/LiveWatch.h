@@ -8,12 +8,21 @@
 // name and a pointer and changes nothing the game does: the editor only
 // reads, unless someone uses its controls. Main thread only. Remove before
 // the object goes (watch::Scope does it for you).
+//
+// A player added with its AnimationSet and the skeleton it was made from
+// also gets the project's clip edits (kke/AnimEdits.h: trims, bone fixes,
+// held joint limits from editor_animation.json), in game as in the editor,
+// and the editor's clip viewer can show its clips on the character.
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace kke {
 class AnimPlayer;
+class AnimationSet;
+struct AnimEdits;
+struct ModelData;
 namespace fsm {
 class StateMachine;
 }
@@ -24,6 +33,8 @@ struct Player {
     std::string name;            // what the editor's picker shows ("Player")
     AnimPlayer* player = nullptr;
     uint64_t instance = 0;       // the ModelModule instance it poses (0 = none)
+    AnimationSet* clips = nullptr; // the set it plays (null: not given; no clip edits, no clip viewer)
+    const ModelData* rig = nullptr; // the skeleton and clips that set was made from
 };
 struct Machine {
     std::string name;
@@ -32,7 +43,7 @@ struct Machine {
 };
 
 // Adding the same object again renames it.
-void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0);
+void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
 void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
 void remove(const AnimPlayer& player);
 void remove(const fsm::StateMachine& machine);
@@ -42,6 +53,15 @@ const std::vector<Machine>& machines();
 // lists checks this before using it again.
 uint64_t generation();
 
+// The project's clip edits: laid over the clips of every player added with
+// its set and rig, now and as more are added (AnimPlayer::refreshClipLengths
+// too). ScriptModule sets them from the scripts folder when it starts; the
+// editor's clip viewer as they change. Null takes them off.
+void setAnimEdits(std::shared_ptr<const AnimEdits> edits);
+const std::shared_ptr<const AnimEdits>& animEdits();
+// Bumped by setAnimEdits: ModelModule lays them over its own sets when it changes.
+uint64_t animEditsGeneration();
+
 // Removes what it added when it goes.
 class Scope {
 public:
@@ -49,7 +69,7 @@ public:
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
     ~Scope() { clear(); }
-    void watch(const std::string& name, AnimPlayer& player, uint64_t instance = 0);
+    void watch(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
     void watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
     void clear();
 

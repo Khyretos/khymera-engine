@@ -1,0 +1,177 @@
+#pragma once
+// AnimEdits: what the editor's clip viewer changes about a project's clips
+// (docs/EDITOR.md "The clip viewer"), kept next to the game's scripts in
+// editor_animation.json and used by the game whether the editor is open or
+// not. The clip files themselves never change: the edits are laid over a
+// clip when AnimationSet samples it.
+//
+// Per clip: frame marks (notes: "the left elbow cracks here"), a trim (the
+// clip plays from one frame to another), and bone fixes (one bone turned or
+// moved over a frame range, eased in and out, on top of what the clip does).
+// Per bone: a joint limit, how far it may turn from its rest pose, by
+// swing (off its rest direction) and twist (about itself). The checker flags
+// frames past a limit and frames where a bone jumps; a limit set to `enforce`
+// also holds the bone to it in game.
+//
+// Names are kept, not indices: a clip by its name, a bone by its name in the
+// skeleton. applyAnimEdits() finds them in a set and its rig. Pure data and
+// math, no GPU: tests/test_anim_edits.cpp.
+#include "kke/Animator.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <cstddef>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+struct ModelData;
+
+// A note on one frame of a clip.
+struct ClipMark {
+    float frame = 0.0f;
+    std::string text;
+    bool problem = false; // it looks wrong from here (red on the timeline), not just a note
+};
+
+// One bone turned and/or moved over a frame range, on top of the clip.
+struct BoneFix {
+    std::string bone;
+    float from = 0.0f, to = 0.0f;         // frames with the whole fix
+    float easeIn = 3.0f, easeOut = 3.0f;  // frames it fades in before `from` and out after `to`
+    glm::vec3 turn{ 0.0f };               // degrees about the bone's own x, y and z, after the clip's own turn
+    glm::vec3 move{ 0.0f };               // metres, in its parent's space (a hip lifted, a hand pulled in)
+    bool enabled = true;
+    std::string note;
+    // How much of it is on at `frame`: 0 outside, 1 between from and to, a smooth step between.
+    float weight(float frame) const;
+};
+
+struct ClipEdit {
+    float trimStart = 0.0f; // frames: the clip plays from here...
+    float trimEnd = -1.0f;  // ...to here (< 0: to its end)
+    std::vector<ClipMark> marks;
+    std::vector<BoneFix> fixes;
+    bool trimmed() const { return trimStart > 0.0f || trimEnd >= 0.0f; }
+    // Something the game sees: a trim or a fix that is on (marks are only notes).
+    bool changesPose() const;
+    bool empty() const { return !trimmed() && marks.empty() && fixes.empty(); }
+};
+
+// How far a bone may turn from its rest pose, in degrees.
+struct JointLimit {
+    float swing = 180.0f; // off its rest direction (the way it points to its child)
+    float twist = 180.0f; // about that direction, either way
+    bool enforce = false; // hold it there in game, not only flag it
+    bool operator==(const JointLimit&) const = default;
+};
+
+struct AnimEdits {
+    std::map<std::string, ClipEdit> clips;    // by clip name ("Armature|Walk_Loop")
+    std::map<std::string, JointLimit> limits; // by bone name; a bone not here has defaultJointLimit()
+
+    // In the scripts folder, like editor_placed.json: the build copies it with the scripts.
+    static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_animation.json"; }
+    // A missing file: empty and true. A damaged one: false and why (and nothing changes).
+    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    std::string toJson() const;
+    bool fromJson(const std::string& text, std::string* error = nullptr);
+
+    const ClipEdit* clip(const std::string& name) const;
+    // The bone's limit: its own, else defaultJointLimit(name).
+    JointLimit limit(const std::string& bone) const;
+    bool operator==(const AnimEdits& o) const;
+};
+
+// A person's range of motion from the rest pose, by the bone's canonical
+// name (kke/AnimRig.h canonicalBoneName: "lowerarm_l", "thigh_r", "neck_01").
+// Generous on purpose: past it a joint looks broken, not merely unusual. The
+// root and pelvis are free (they carry the whole body); a bone that isn't a
+// person's (a prop socket, a tail) gets 180/180, so it never flags.
+JointLimit defaultJointLimit(const std::string& boneName);
+
+// A bone's rest direction in its own space: towards its first child, or the
+// way it continues from its parent when it has none (a hand's last finger bone).
+glm::vec3 boneAxis(const ModelData& rig, int bone);
+
+// How far `now` is turned from `rest` (both the bone's local rotation): the
+// swing off `axis` and the twist about it, degrees (0..180).
+struct JointAngles {
+    float swing = 0.0f, twist = 0.0f;
+};
+JointAngles jointAngles(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis);
+// `now` brought back inside `limit` (swing and twist each), the rest kept.
+glm::quat clampJoint(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis, const JointLimit& limit);
+
+// What AnimationSet lays over one clip: the edit with bone indices and seconds.
+struct ClipLayer {
+    float trimStart = 0.0f, trimEnd = 0.0f; // seconds on the clip as authored; trimEnd <= trimStart: untrimmed
+    struct Fix {
+        int bone = -1;
+        float from = 0.0f, to = 0.0f, easeIn = 0.0f, easeOut = 0.0f; // seconds
+        glm::quat turn{ 1.0f, 0.0f, 0.0f, 0.0f };
+        glm::vec3 move{ 0.0f };
+    };
+    std::vector<Fix> fixes;
+    bool trimmed() const { return trimEnd > trimStart; }
+    // The fixes onto a pose sampled at `time` seconds into the clip as authored.
+    void apply(float time, Pose& pose) const;
+};
+
+// The limits a set holds its bones to (the enforced ones).
+struct LimitLayer {
+    struct Held {
+        int bone = -1;
+        glm::quat rest{ 1.0f, 0.0f, 0.0f, 0.0f };
+        glm::vec3 axis{ 0.0f, 1.0f, 0.0f };
+        JointLimit limit;
+    };
+    std::vector<Held> held;
+    void apply(Pose& pose) const;
+};
+
+// The layer for one clip of `rig` (bones by name; ones it hasn't are left
+// out). Null when the edit changes nothing the game sees.
+std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
+std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits);
+
+// Lays `edits` over `set`: each clip it names gets its layer, every other
+// clip loses any it had, and the enforced limits are held. `rig` is the
+// skeleton the set was made from (bone names). Players made before keep
+// their clip lengths until AnimPlayer::refreshClipLengths(). Returns how
+// many clips have a layer now.
+size_t applyAnimEdits(AnimationSet& set, const ModelData& rig, const AnimEdits& edits);
+
+// ---- the checker
+struct ClipFinding {
+    enum class Kind { Limit, Jump };
+    Kind kind = Kind::Limit;
+    int frame = 0;
+    int bone = -1;
+    float amount = 0.0f; // degrees past the limit (Limit), or turned in that one frame (Jump)
+    bool twist = false;  // Limit: the twist, not the swing
+    bool held = false;   // Limit: the limit is enforced, so the game holds it there
+};
+struct CheckOptions {
+    // A jump: a bone turning at least this many degrees in one frame (at 30
+    // frames a second; scaled for other rates)...
+    float jumpDegrees = 30.0f;
+    // ...and this many times what it turns in the frames either side (a fast
+    // swing speeds up and slows down over a few frames; a pop doesn't).
+    float jumpRatio = 3.5f;
+    // Also the step from the last frame back to the first (a looping clip's seam).
+    bool loop = false;
+    // One finding per bone per run of frames past its limit (its worst frame), not one per frame.
+    bool mergeRuns = true;
+};
+// Every frame of `clip` as the game plays it (its layer on, enforced limits
+// off so they still show), against `edits`' limits. In frame order.
+std::vector<ClipFinding> checkClip(const AnimationSet& set, const ModelData& rig, int clip, const AnimEdits& edits, const CheckOptions& options = {});
+
+} // namespace kke

@@ -573,6 +573,7 @@ private:
     std::vector<InstanceId> m_moved;
     uint64_t m_moveEpoch = 0; // one per frameStart
     uint64_t m_materialVersion = 0; // setGlow
+    uint64_t m_animEditsSeen = 0;   // watch::animEditsGeneration() last laid over the sets
 
     VkDescriptorSet textureSetFor(const std::string& path);
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic

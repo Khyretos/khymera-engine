@@ -9,6 +9,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -30,6 +31,8 @@ struct BoneTRS {
 using Pose = std::vector<BoneTRS>;
 
 class PackedClip;
+struct ClipLayer;
+struct LimitLayer;
 struct AnimCompressionOptions;
 struct AnimCompressionStats;
 
@@ -52,6 +55,22 @@ public:
     const Pose& restPose() const { return m_rest; }
     // Pose at `time` seconds (wrapped when looping, clamped otherwise).
     void sample(int clip, float time, bool loop, Pose& out) const;
+
+    // Clip edits (kke/AnimEdits.h, applyAnimEdits): a layer over one clip
+    // (a trim, bone fixes; null takes it off) and the joint limits held
+    // over every clip. sample() lays them on; duration() is then the
+    // trimmed length, and sample's time runs from the trim's start.
+    void setClipLayer(int clip, std::shared_ptr<const ClipLayer> layer);
+    const ClipLayer* clipLayer(int clip) const;
+    void setLimitLayer(std::shared_ptr<const LimitLayer> layer) { m_limits = std::move(layer); }
+    const LimitLayer* limitLayer() const { return m_limits.get(); }
+    float sampleRate(int clip) const { return m_clips[clip].sampleRate; }
+    float fullDuration(int clip) const { return m_clips[clip].fullDuration; } // as authored, before a trim
+    // Which of them sample() lays on: All (as the game plays it), NoLimits
+    // (the trim and fixes: what the checker measures), None (the clip as
+    // authored: no trim either, `time` on its own timeline).
+    enum class Layers { All, NoLimits, None };
+    void sample(int clip, float time, bool loop, Pose& out, Layers layers) const;
 
     // Root motion (Unreal's "root motion from animation", as data): the
     // horizontal travel of `bone` (the root, or the pelvis for clips made
@@ -101,12 +120,15 @@ public:
 private:
     struct Clip {
         std::string name;
-        float duration = 0.0f, sampleRate = 30.0f;
+        float duration = 0.0f, sampleRate = 30.0f; // duration: trimmed by the layer, if it has one
+        float fullDuration = 0.0f;    // as authored
         std::vector<Pose> frames;     // empty once the clip is packed
+        std::shared_ptr<const ClipLayer> layer;
         std::shared_ptr<const PackedClip> packed;
         std::vector<glm::vec3> root; // travel since frame 0, per frame (root motion)
     };
     static void unpack(Clip& c); // back to frames, to edit them
+    static void sampleFrames(const Clip& c, float time, bool loop, Pose& out); // as authored
     static Clip makeClip(const ModelAnimation& a);
     void takeRootMotion(const ModelData& model, Clip& c) const; // m_rootBone's travel into c.root
     glm::vec3 rootAt(const Clip& c, float time) const; // time within [0, duration]
@@ -114,6 +136,7 @@ private:
     Pose m_rest;
     int m_rootBone = -1;
     std::shared_ptr<const AnimCompressionOptions> m_packOptions; // set by compress(): appendClips packs too
+    std::shared_ptr<const LimitLayer> m_limits;
 };
 
 // Clips spread along one parameter (usually speed): idle at 0, walk at

@@ -321,6 +321,9 @@ public:
     // Removes a state (and a mixer's children). Pointers to it die.
     void destroy(AnimState& state);
     size_t stateCount() const;
+    // Clip states take their clip's length when made; after the set's clips
+    // change length (a trim, kke/AnimEdits.h) this gives them the new one.
+    void refreshClipLengths();
 
     // ---- layers (made on first use)
     AnimLayer& layer(int index);

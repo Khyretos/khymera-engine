@@ -263,8 +263,9 @@ bool PlayerBody::load(kke::ModelModule& models) {
     const glm::vec3 fwd = kke::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     m_instance = models.spawn(m_model);
-    // The editor's Animation panel lists it as "Player" (nothing changes in game).
-    m_watch.watch("Player", *m_player, m_instance);
+    // The editor's Animation panel lists it as "Player"; with the set and rig
+    // the project's clip edits apply to it and the clip viewer can show its clips.
+    m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig);
     return true;
 }
 

@@ -414,6 +414,11 @@ AnimState* AnimPlayer::mixer(AnimState::Kind kind, const std::string& key) {
     return make(kind, key);
 }
 
+void AnimPlayer::refreshClipLengths() {
+    for (const std::unique_ptr<AnimState>& s : m_states)
+        if (s && s->m_kind == AnimState::Kind::Clip && s->m_clip >= 0 && s->m_clip < static_cast<int>(m_set->clipCount())) s->m_length = m_set->duration(s->m_clip);
+}
+
 int AnimPlayer::addClip(AnimState& mixer, int clip, float thresholdOrWeight, glm::vec2 at) {
     if (!mixer.isMixer() || clip < 0 || clip >= static_cast<int>(m_set->clipCount())) return -1;
     AnimState* c = make(AnimState::Kind::Clip, std::string());

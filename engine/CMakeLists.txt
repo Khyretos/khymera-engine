@@ -30,6 +30,7 @@ set(ENGINE_SOURCES
     src/EditorGraph.cpp
     src/EditorMachine.cpp
     src/LiveWatch.cpp
+    src/AnimEdits.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp

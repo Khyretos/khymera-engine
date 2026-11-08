@@ -1,10 +1,12 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/AnimCompress.h"
+#include "kke/AnimEdits.h"
 #include "kke/AnimPlayer.h"
 #include "kke/Platform.h"
 
 #include "kke/DevTools.h"
 #include "kke/Impostor.h"
+#include "kke/LiveWatch.h"
 #include "kke/LodChain.h"
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
@@ -593,7 +595,10 @@ int ModelModule::addAnimations(ModelId id, std::vector<ModelAnimation> clips) {
     const int first = static_cast<int>(lm.data.animations.size());
     for (ModelAnimation& c : clips) lm.data.animations.push_back(std::move(c));
     lm.clipEvents.resize(lm.data.animations.size());
-    if (lm.animSet) lm.animSet->appendClips(lm.data, static_cast<size_t>(first)); // players already running can play them too
+    if (lm.animSet) {
+        lm.animSet->appendClips(lm.data, static_cast<size_t>(first)); // players already running can play them too
+        if (watch::animEdits()) applyAnimEdits(*lm.animSet, lm.data, *watch::animEdits()); // the new clips' trims and fixes
+    }
     return first;
 }
 
@@ -1265,6 +1270,16 @@ void ModelModule::update(const UpdateContext& ctx) {
     m_windPrevPush = windPush(); // what last frame's draw swayed with: the motion vectors' "before"
     m_windTime = std::fmod(m_windTime + ctx.dt, 3600.0f); // the waves' clock; wraps long before float precision suffers
     advanceFades(ctx.dt);
+    // The project's clip edits changed (the editor's clip viewer): onto every set made, then the players' lengths.
+    if (watch::animEditsGeneration() != m_animEditsSeen) {
+        m_animEditsSeen = watch::animEditsGeneration();
+        static const AnimEdits none;
+        const AnimEdits& edits = watch::animEdits() ? *watch::animEdits() : none;
+        for (auto& [id, lm] : m_models)
+            if (lm->animSet) applyAnimEdits(*lm->animSet, lm->data, edits);
+        for (auto& [id, inst] : m_instances)
+            if (inst.player) inst.player->refreshClipLengths();
+    }
     // GPU culling's copies fade on the GPU by the same step (kke::advanceLodFade's dt / seconds, made here once).
     m_gpuFadeStep = m_lodFade > 0.0f ? std::max(ctx.dt, 0.0f) / m_lodFade : 1.0f;
     advanceClips(ctx);
@@ -1330,6 +1345,7 @@ std::shared_ptr<AnimationSet> ModelModule::animationSet(ModelId model) {
     if (!lm.animSet) {
         lm.animSet = std::make_shared<AnimationSet>(lm.data);
         lm.animSet->compress(AnimCompressionOptions{}); // within 0.5 mm and 0.05 degrees, about 9x smaller (docs/ANIMATION_COMPRESSION.md)
+        if (watch::animEdits()) applyAnimEdits(*lm.animSet, lm.data, *watch::animEdits()); // the project's clip edits (kke/AnimEdits.h)
     }
     return lm.animSet;
 }

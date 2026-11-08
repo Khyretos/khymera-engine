@@ -1,6 +1,7 @@
 #include "kke/Animator.h"
 
 #include "kke/AnimCompress.h"
+#include "kke/AnimEdits.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
@@ -61,6 +62,7 @@ AnimationSet::Clip AnimationSet::makeClip(const ModelAnimation& a) {
     Clip c;
     c.name = a.name;
     c.duration = a.duration;
+    c.fullDuration = a.duration;
     c.sampleRate = a.sampleRate > 0.0f ? a.sampleRate : 30.0f;
     c.frames.reserve(a.frames.size());
     for (const auto& frame : a.frames) {
@@ -78,7 +80,7 @@ size_t AnimationSet::appendClips(const ModelData& model, size_t first) {
         if (m_rootBone >= 0) takeRootMotion(model, c);
         if (m_packOptions && !c.frames.empty()) {
             PackedClip p;
-            if (packFrames(c.frames, c.name, c.duration, c.sampleRate, *m_packOptions, p, nullptr)) {
+            if (packFrames(c.frames, c.name, c.fullDuration, c.sampleRate, *m_packOptions, p, nullptr)) {
                 c.packed = std::make_shared<const PackedClip>(std::move(p));
                 c.frames.clear();
                 c.frames.shrink_to_fit();
@@ -103,7 +105,7 @@ size_t AnimationSet::compress(const AnimCompressionOptions& options, AnimCompres
         if (c.packed || c.frames.empty()) continue;
         PackedClip p;
         AnimCompressionStats s;
-        if (!packFrames(c.frames, c.name, c.duration, c.sampleRate, options, p, &s)) continue;
+        if (!packFrames(c.frames, c.name, c.fullDuration, c.sampleRate, options, p, &s)) continue;
         c.packed = std::make_shared<const PackedClip>(std::move(p));
         c.frames.clear();
         c.frames.shrink_to_fit();
@@ -119,23 +121,50 @@ int AnimationSet::find(const std::string& part) const {
     return -1;
 }
 
-void AnimationSet::sample(int clip, float time, bool loop, Pose& out) const {
-    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || (m_clips[clip].frames.empty() && !m_clips[clip].packed)) {
-        out = m_rest;
-        return;
-    }
-    const Clip& c = m_clips[clip];
+void AnimationSet::sample(int clip, float time, bool loop, Pose& out) const { sample(clip, time, loop, out, Layers::All); }
+
+void AnimationSet::sampleFrames(const Clip& c, float time, bool loop, Pose& out) {
     if (c.packed) {
         c.packed->sample(time, loop, out);
         return;
     }
-    const float t = clipTime(time, c.duration, loop);
+    const float t = clipTime(time, c.fullDuration, loop);
     const float f = t * c.sampleRate;
     const size_t last = c.frames.size() - 1;
     size_t f0 = std::min(static_cast<size_t>(f), last);
     size_t f1 = f0 + 1;
     if (f1 > last) f1 = loop ? 0 : last;
     blendPoses(c.frames[f0], c.frames[f1], f - static_cast<float>(f0), out);
+}
+
+void AnimationSet::sample(int clip, float time, bool loop, Pose& out, Layers layers) const {
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || (m_clips[clip].frames.empty() && !m_clips[clip].packed)) {
+        out = m_rest;
+        return;
+    }
+    const Clip& c = m_clips[clip];
+    const ClipLayer* layer = layers == Layers::None ? nullptr : c.layer.get();
+    if (layer && layer->trimmed()) {
+        // The trimmed clip's own time, wrapped or held inside the trim, onto the clip as authored.
+        const float at = layer->trimStart + clipTime(time, c.duration, loop);
+        sampleFrames(c, at, false, out);
+        layer->apply(at, out);
+    } else {
+        sampleFrames(c, time, loop, out);
+        if (layer) layer->apply(clipTime(time, c.fullDuration, loop), out);
+    }
+    if (layers == Layers::All && m_limits) m_limits->apply(out);
+}
+
+void AnimationSet::setClipLayer(int clip, std::shared_ptr<const ClipLayer> layer) {
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return;
+    Clip& c = m_clips[clip];
+    c.layer = std::move(layer);
+    c.duration = c.layer && c.layer->trimmed() ? c.layer->trimEnd - c.layer->trimStart : c.fullDuration;
+}
+
+const ClipLayer* AnimationSet::clipLayer(int clip) const {
+    return clip >= 0 && clip < static_cast<int>(m_clips.size()) ? m_clips[clip].layer.get() : nullptr;
 }
 
 void AnimationSet::extractRootMotion(const ModelData& model, int bone) {
@@ -264,6 +293,13 @@ glm::vec3 AnimationSet::rootAt(const Clip& c, float t) const {
 glm::vec3 AnimationSet::rootTravel(int clip, float from, float to, bool loop) const {
     if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || m_clips[clip].root.empty()) return glm::vec3(0.0f);
     const Clip& c = m_clips[clip];
+    if (c.layer && c.layer->trimmed()) { // the travel inside the trim; a whole cycle is the trim's
+        const float s = c.layer->trimStart;
+        auto at = [&](float t, bool wrap) { return rootAt(c, s + clipTime(t, c.duration, wrap)); };
+        if (!loop || c.duration <= 0.0f) return at(to, false) - at(from, false);
+        const float cycles = std::floor(to / c.duration) - std::floor(from / c.duration);
+        return at(to, true) - at(from, true) + cycles * (rootAt(c, c.layer->trimEnd) - rootAt(c, s));
+    }
     if (!loop || c.duration <= 0.0f) return rootAt(c, clipTime(to, c.duration, false)) - rootAt(c, clipTime(from, c.duration, false));
     const float cycles = std::floor(to / c.duration) - std::floor(from / c.duration);
     return rootAt(c, clipTime(to, c.duration, true)) - rootAt(c, clipTime(from, c.duration, true)) + cycles * c.root.back();

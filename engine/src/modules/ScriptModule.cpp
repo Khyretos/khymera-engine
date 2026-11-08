@@ -1,9 +1,11 @@
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Application.h"
+#include "kke/AnimEdits.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
+#include "kke/LiveWatch.h"
 #include "kke/Log.h"
 #include "kke/Mood.h"
 #include "kke/ParticleEffects.h"
@@ -121,6 +123,18 @@ void ScriptModule::init(Application& app) {
     if (std::string why; !m_placed.load(EditorOverrides::fileIn(m_dir), &why)) log::get(name())->warn("editor edits not used: {}", why);
     else if (!m_placed.models.empty() || !m_placed.lights.empty())
         log::get(name())->info("editor edits from {}: {} placed model(s), {} light(s)", EditorOverrides::fileIn(m_dir).string(), m_placed.models.size(), m_placed.lights.size());
+    // The clip viewer's edits (kke/AnimEdits.h): trims, bone fixes and held joint limits, on every
+    // player a game names with its clips (kke/LiveWatch.h) and every model's clips (ModelModule).
+    {
+        auto edits = std::make_shared<AnimEdits>();
+        const std::filesystem::path file = AnimEdits::fileIn(m_dir);
+        if (std::string why; !edits->load(file, &why))
+            log::get(name())->warn("clip edits not used: {}", why);
+        else if (!edits->clips.empty() || !edits->limits.empty()) {
+            log::get(name())->info("clip edits from {}: {} clip(s), {} joint limit(s)", file.string(), edits->clips.size(), edits->limits.size());
+            watch::setAnimEdits(std::move(edits));
+        }
+    }
     m_vm = std::make_unique<ScriptVM>();
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {

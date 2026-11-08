@@ -1,5 +1,8 @@
 #include "kke/LiveWatch.h"
 
+#include "kke/AnimEdits.h"
+#include "kke/AnimPlayer.h"
+
 #include <algorithm>
 #include <type_traits>
 #include <utility>
@@ -11,6 +14,8 @@ struct Lists {
     std::vector<Player> players;
     std::vector<Machine> machines;
     uint64_t generation = 0;
+    std::shared_ptr<const AnimEdits> edits;
+    uint64_t editsGeneration = 0;
 };
 
 Lists& lists() {
@@ -45,12 +50,34 @@ void put(List& list, const std::string& name, T& object, uint64_t instance) {
     list.push_back(std::move(e));
 }
 
+void applyEdits(const Player& p) {
+    if (!p.player || !p.clips || !p.rig) return;
+    static const AnimEdits none;
+    applyAnimEdits(*p.clips, *p.rig, lists().edits ? *lists().edits : none);
+    p.player->refreshClipLengths();
+}
+
 } // namespace
 
-void add(const std::string& name, AnimPlayer& player, uint64_t instance) {
+void add(const std::string& name, AnimPlayer& player, uint64_t instance, AnimationSet* clips, const ModelData* rig) {
     put(lists().players, name, player, instance);
+    for (Player& p : lists().players)
+        if (p.player == &player) {
+            p.clips = clips;
+            p.rig = rig;
+            if (lists().edits) applyEdits(p);
+        }
     ++lists().generation;
 }
+
+void setAnimEdits(std::shared_ptr<const AnimEdits> edits) {
+    lists().edits = std::move(edits);
+    ++lists().editsGeneration;
+    for (const Player& p : lists().players) applyEdits(p);
+}
+
+const std::shared_ptr<const AnimEdits>& animEdits() { return lists().edits; }
+uint64_t animEditsGeneration() { return lists().editsGeneration; }
 
 void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance) {
     put(lists().machines, name, machine, instance);
@@ -73,8 +100,8 @@ const std::vector<Player>& players() { return lists().players; }
 const std::vector<Machine>& machines() { return lists().machines; }
 uint64_t generation() { return lists().generation; }
 
-void Scope::watch(const std::string& name, AnimPlayer& player, uint64_t instance) {
-    add(name, player, instance);
+void Scope::watch(const std::string& name, AnimPlayer& player, uint64_t instance, AnimationSet* clips, const ModelData* rig) {
+    add(name, player, instance, clips, rig);
     if (std::find(m_players.begin(), m_players.end(), &player) == m_players.end()) m_players.push_back(&player);
 }
 
