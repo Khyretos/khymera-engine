@@ -93,6 +93,16 @@ std::vector<StorePack> scanStore(const fs::path& root) {
             pack.models.push_back(rel);
             if (looksLikeAnimation(rel)) pack.animations.push_back(rel);
         }
+        for (fs::recursive_directory_iterator it(e.path(), fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec)) {
+            if (ec) break;
+            if (!it->is_regular_file(ec)) continue;
+            const std::string ext = lower(it->path().extension().string());
+            if (ext != ".png" && ext != ".tga" && ext != ".jpg" && ext != ".jpeg" && ext != ".psd" && ext != ".tif" && ext != ".tiff" && ext != ".bmp") continue;
+            const fs::path folder = it->path().parent_path();
+            if (pack.textureDirs.empty() || pack.textureDirs.back() != folder) pack.textureDirs.push_back(folder);
+        }
+        std::sort(pack.textureDirs.begin(), pack.textureDirs.end());
+        pack.textureDirs.erase(std::unique(pack.textureDirs.begin(), pack.textureDirs.end()), pack.textureDirs.end());
         const json mats = readJson(e.path() / "kke-materials.json");
         if (mats.is_object()) {
             if (mats.contains("byName") && mats["byName"].is_object())
@@ -126,6 +136,22 @@ std::string textureFor(const StorePack& pack, const std::string& modelRelative, 
     // What the pack's prefabs dress the whole model in.
     if (auto m = pack.textureByModel.find(modelRelative); m != pack.textureByModel.end())
         if (auto t = m->second.find("*"); t != m->second.end()) return existing(t->second);
+    // polyperfect's skinned animals no prefab names: "SKM_Camel_Dromedary_Animations"
+    // wears the texture called "Camel_Dromedary_COL_2k" (its material is
+    // spelt "Camel_Bactrain", so go by the texture's own name).
+    const std::string stem = fs::path(modelRelative).stem().string();
+    if (stem.rfind("SKM_", 0) == 0) {
+        std::string kind = lower(stem.substr(4));
+        if (const size_t at = kind.find("_animation"); at != std::string::npos) kind = kind.substr(0, at);
+        if (const size_t at = kind.find("_rig"); at != std::string::npos) kind = kind.substr(0, at);
+        std::string best;
+        for (const auto& [name, texture] : pack.textureByMaterial) {
+            const std::string file = lower(fs::path(texture).stem().string());
+            if (file.rfind(kind + "_", 0) != 0 || contains(file, "legacy")) continue;
+            if (std::string p = existing(texture); !p.empty() && (best.empty() || p.size() < best.size())) best = p;
+        }
+        if (!best.empty()) return best;
+    }
     return {};
 }
 

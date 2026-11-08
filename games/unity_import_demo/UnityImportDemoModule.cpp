@@ -297,6 +297,7 @@ kke::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& 
     // (kke-materials.json), whatever path the FBX itself remembers.
     options.textureOverride = [&pack, relative](const std::string& material) { return textureFor(pack, relative, material); };
     options.textureSearchPaths = { (pack.dir / "Assets").string() };
+    for (const fs::path& dir : pack.textureDirs) options.textureSearchPaths.push_back(dir.string());
     return m_models->load(file.string(), options);
 }
 

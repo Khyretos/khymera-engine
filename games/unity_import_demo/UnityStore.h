@@ -24,6 +24,10 @@ struct StorePack {
     // name -> texture, and per model file the FBX's own material names.
     std::map<std::string, std::string> textureByMaterial;
     std::map<std::string, std::map<std::string, std::string>> textureByModel;
+    // Every folder of the pack that holds an image: where a texture an FBX
+    // remembers by some artist's path ("3D Max/0_Steve/...") is looked for
+    // by its file name.
+    std::vector<std::filesystem::path> textureDirs;
     std::filesystem::path effects; // kke-effects.json, or empty
     std::filesystem::path report;  // kke-effects-report.json, or empty
 };

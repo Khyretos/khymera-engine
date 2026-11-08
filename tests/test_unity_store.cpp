@@ -114,6 +114,27 @@ TEST(UnityStore, TexturesComeFromThePacksMaterials) {
     EXPECT_EQ(kke_unity::textureFor(*animals, "any.fbx", "Nope"), "");
 }
 
+TEST(UnityStore, AnAnimalNoPrefabNamesWearsTheTextureCalledLikeIt) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_camel";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    touch(pack / "Assets" / "Meshes" / "Camel" / "SKM_Camel_Dromedary_Animations.fbx");
+    touch(pack / "Assets" / "Textures" / "Camel_Dromedary_COL_2k.png");
+    touch(pack / "Assets" / "Textures" / "Legacy" / "Camel_Dromedary_Legacy_COL_1k.png");
+    touch(pack / "Assets" / "Art" / "Steve_Pants.psd");
+    touch(pack / "kke-materials.json",
+          json{ { "byName", { { "Camel_Dromedary", "Assets/Textures/Camel_Dromedary_COL_2k.png" },
+                              { "Camel_Old", "Assets/Textures/Legacy/Camel_Dromedary_Legacy_COL_1k.png" } } } }.dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    EXPECT_EQ(kke_unity::textureFor(packs[0], "Assets/Meshes/Camel/SKM_Camel_Dromedary_Animations.fbx", "lambert2"),
+              (pack / "Assets" / "Textures" / "Camel_Dromedary_COL_2k.png").string());
+    EXPECT_EQ(kke_unity::textureFor(packs[0], "Assets/Meshes/Camel/Camel_Dromedary.fbx", "lambert2"), ""); // not a polyperfect skinned mesh
+    // Every image folder, for a texture an FBX remembers by a path that isn't there.
+    EXPECT_EQ(packs[0].textureDirs.size(), 3u);
+    fs::remove_all(root);
+}
+
 TEST(UnityStore, AnimationFilesByName) {
     EXPECT_TRUE(kke_unity::looksLikeAnimation("Assets/K/HumanM@Walk01_Forward.fbx"));
     EXPECT_TRUE(kke_unity::looksLikeAnimation("Assets/Malbers/Fox/Anims/Fox_Walk.FBX"));
@@ -143,7 +164,9 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
             ASSERT_EQ(a.moreClips.size(), 1u);
             EXPECT_EQ(a.moreClips[0].filename(), "SKM_Wolf_Animations_Howl.fbx");
         }
-        if (a.label == "Lion Male (polyperfect)") { EXPECT_TRUE(a.moreClips.empty()); } // the female is another animal
+        if (a.label == "Lion Male (polyperfect)") {
+            EXPECT_TRUE(a.moreClips.empty()); // the female is another animal
+        }
         if (a.label == "Fox (MalberS)") {
             EXPECT_EQ(a.model.filename(), "Fox.FBX"); // not the 4x4 or the corgi
             std::vector<std::string> clips;
