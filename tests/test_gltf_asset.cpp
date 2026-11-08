@@ -317,6 +317,24 @@ TEST(GltfAsset, TextureOverrideReplacesTheFilesTexture) {
     EXPECT_NE(std::find(asked.begin(), asked.end(), "Wolf_Mat"), asked.end());
 }
 
+TEST(GltfAsset, ATiffTextureUsesTheConvertedCopyBesideIt) {
+    // stb_image reads no TIFF; Unity packs are full of them. The PNG copy
+    // tools/unity_store/unity_materials.py writes beside one comes first.
+    const fs::path dir = tempDir("kke_gltf_tiff");
+    const std::vector<uint8_t> albedo = png(1, 1, { 9, 9, 9, 255 });
+    std::ofstream(dir / "Chunks.tif", std::ios::binary) << "II*";
+    std::ofstream(dir / "Chunks.png", std::ios::binary).write(reinterpret_cast<const char*>(albedo.data()), static_cast<std::streamsize>(albedo.size()));
+    Builder b;
+    b.doc["images"] = json::array({ { { "uri", "W:/2017/Art/Chunks.tif" } } });
+    b.doc["textures"] = json::array({ { { "source", 0 } } });
+    b.doc["materials"] = json::array({ { { "name", "Chunks" }, { "pbrMetallicRoughness", { { "baseColorTexture", { { "index", 0 } } } } } } });
+    addQuadMesh(b, true, 0);
+    b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
+    const kke::ModelData m = kke::loadModel(b.writeGltf(dir / "tiff.gltf").string());
+    ASSERT_EQ(m.materials.size(), 1u);
+    EXPECT_EQ(fs::path(m.materials[0].albedoTexture).filename(), "Chunks.png");
+}
+
 TEST(GltfAsset, ReadsASkinAndSamplesItsAnimation) {
     const fs::path dir = tempDir("kke_gltf_skin");
     Builder b;

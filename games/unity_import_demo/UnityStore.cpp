@@ -125,7 +125,10 @@ std::vector<StorePack> scanStore(const fs::path& root) {
 std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material) {
     std::error_code ec;
     auto existing = [&](const std::string& rel) {
-        const fs::path p = pack.dir / rel;
+        fs::path p = pack.dir / rel;
+        // A .tif reads through the PNG copy unity_materials.py writes beside it.
+        const std::string ext = lower(p.extension().string());
+        if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
         return fs::is_regular_file(p, ec) ? p.string() : std::string();
     };
     if (auto m = pack.textureByModel.find(modelRelative); m != pack.textureByModel.end())

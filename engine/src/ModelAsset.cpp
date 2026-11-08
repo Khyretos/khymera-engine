@@ -130,14 +130,20 @@ std::vector<fs::path> textureSearchDirs(const std::string& modelPath, const Mode
 std::string findTextureFile(const std::string& fileName, const std::vector<fs::path>& dirs) {
     const std::string name = baseName(fileName);
     if (name.empty()) return {};
-    std::string found = findInDirs(name, dirs);
-    if (!found.empty()) return found;
     const std::string stem = fs::path(name).stem().string();
-    for (const char* ext : { ".png", ".tga", ".jpg", ".jpeg", ".bmp" }) {
-        found = findInDirs(stem + ext, dirs);
-        if (!found.empty()) return found;
-    }
-    return {};
+    auto sameStem = [&]() -> std::string {
+        for (const char* ext : { ".png", ".tga", ".jpg", ".jpeg", ".bmp" })
+            if (std::string found = findInDirs(stem + ext, dirs); !found.empty()) return found;
+        return {};
+    };
+    // Our image loader reads no TIFF: a converted copy beside it comes first
+    // (tools/unity_store/unity_materials.py writes one per .tif).
+    std::string ext = fs::path(name).extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (ext == ".tif" || ext == ".tiff")
+        if (std::string found = sameStem(); !found.empty()) return found;
+    if (std::string found = findInDirs(name, dirs); !found.empty()) return found;
+    return sameStem();
 }
 
 void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadOptions& options) {

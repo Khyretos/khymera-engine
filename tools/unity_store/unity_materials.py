@@ -9,6 +9,9 @@ pack's prefabs: the material a renderer of the model's mesh uses, as
 that no prefab uses: an animal's rig and animation files). Our own format;
 no Unity code is used. Resumable: packs that already have the file are skipped
 unless --force.
+Our image loader reads no TIFF, so every .tif/.tiff also gets a .png copy
+beside it (same name; never overwrites; needs Pillow). The engine prefers
+that copy when a model or material names the .tif.
 usage: unity_materials.py ROOT [--only NAME ...] [--force]"""
 import argparse, os, re, json, time
 
@@ -24,6 +27,28 @@ def read(p):
             return f.read()
     except OSError:
         return ''
+
+def convert_tiffs(pack_dir):
+    """A .png beside every .tif/.tiff that has none. Returns (written, failed)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return 0, 0
+    written = failed = 0
+    for dp, _, fs in os.walk(pack_dir):
+        for f in fs:
+            if not f.lower().endswith(('.tif', '.tiff')):
+                continue
+            out = os.path.join(dp, os.path.splitext(f)[0] + '.png')
+            if os.path.exists(out):
+                continue
+            try:
+                with Image.open(os.path.join(dp, f)) as im:
+                    im.convert('RGBA' if 'A' in im.getbands() else 'RGB').save(out)
+                written += 1
+            except Exception:  # Pillow raises many kinds on files it can't read
+                failed += 1
+    return written, failed
 
 def pack_materials(pack_dir):
     guid_path, mat_files, fbx_metas = {}, [], []
@@ -128,6 +153,10 @@ def main():
         out = os.path.join(pd, 'kke-materials.json')
         if not os.path.isdir(pd) or pack.startswith('_') or (a.only and pack not in a.only):
             continue
+        if os.path.isdir(pd) and not pack.startswith('_'):
+            written, failed = convert_tiffs(pd)
+            if written or failed:
+                print(f'{pack}: {written} TIFF textures copied to PNG, {failed} unreadable')
         if os.path.exists(out) and not a.force:
             continue
         if a.budget and time.time() - t0 > a.budget:
