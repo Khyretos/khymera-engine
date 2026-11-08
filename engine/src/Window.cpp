@@ -7,6 +7,7 @@
 
 #include <stb_image.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -326,6 +327,51 @@ bool Window::moveToDisplay(const std::string& name) {
     for (size_t i = 0; i < list.size(); ++i)
         if (list[i].name == name) return moveToDisplay(static_cast<int>(i));
     return false;
+}
+
+std::vector<Window::Resolution> Window::resolutions() const {
+    std::vector<Resolution> out;
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(m_window);
+    int count = 0;
+    SDL_DisplayMode** modes = display ? SDL_GetFullscreenDisplayModes(display, &count) : nullptr;
+    if (!modes) return out;
+    for (int i = 0; i < count; ++i) {
+        const Resolution r{ modes[i]->w, modes[i]->h };
+        if (r.width > 0 && r.height > 0 && std::find(out.begin(), out.end(), r) == out.end()) out.push_back(r);
+    }
+    SDL_free(modes);
+    std::sort(out.begin(), out.end(), [](const Resolution& a, const Resolution& b) { return a.width != b.width ? a.width > b.width : a.height > b.height; });
+    return out;
+}
+
+void Window::applyMode(bool fullscreen, bool exclusive, int width, int height) {
+    const AppliedMode want{ true, fullscreen, fullscreen && exclusive, width, height };
+    if (want == m_appliedMode) return;
+    const bool first = !m_appliedMode.set;
+    m_appliedMode = want;
+    if (!fullscreen) {
+        // The first call (from the saved settings at start) leaves the size the game opened with alone at 0 x 0.
+        if (isFullscreen()) SDL_SetWindowFullscreen(m_window, false);
+        if (width > 0 && height > 0) {
+            SDL_SetWindowSize(m_window, width, height);
+            if (!first) SDL_SetWindowPosition(m_window, static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(m_window))),
+                                              static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(m_window))));
+        }
+    } else if (!exclusive) {
+        SDL_SetWindowFullscreenMode(m_window, nullptr); // borderless: the desktop's mode
+        SDL_SetWindowFullscreen(m_window, true);
+    } else {
+        const SDL_DisplayID display = SDL_GetDisplayForWindow(m_window);
+        const SDL_DisplayMode* desktop = display ? SDL_GetDesktopDisplayMode(display) : nullptr;
+        SDL_DisplayMode mode{};
+        const int w = width > 0 ? width : desktop ? desktop->w : 0;
+        const int h = height > 0 ? height : desktop ? desktop->h : 0;
+        if (display && w > 0 && SDL_GetClosestFullscreenDisplayMode(display, w, h, 0.0f, true, &mode)) SDL_SetWindowFullscreenMode(m_window, &mode);
+        else SDL_SetWindowFullscreenMode(m_window, nullptr);
+        SDL_SetWindowFullscreen(m_window, true);
+    }
+    SDL_SyncWindow(m_window);
+    m_resized = true;
 }
 
 bool Window::isFullscreen() const {

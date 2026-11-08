@@ -105,12 +105,12 @@ void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& v
     const bool muted = volumes.muteWhenUnfocused && !focused;
     mixer.masterGain = muted ? 0.0f : gain(volumes.master);
     const float effects = gain(volumes.effects);
-    for (SoundCategory c : {SoundCategory::Impact, SoundCategory::Footstep, SoundCategory::Ambient, SoundCategory::Ui,
-                            SoundCategory::Alert}) {
-        mixer.categoryGain[size_t(c)] = effects;
-    }
+    for (SoundCategory c : {SoundCategory::Impact, SoundCategory::Footstep, SoundCategory::Ambient}) mixer.categoryGain[size_t(c)] = effects;
+    // Menus and alerts have their own slider (Settings > Sound), speech too.
+    mixer.categoryGain[size_t(SoundCategory::Ui)] = gain(volumes.ui);
+    mixer.categoryGain[size_t(SoundCategory::Alert)] = gain(volumes.ui);
     mixer.categoryGain[size_t(SoundCategory::Music)] = gain(volumes.music);
-    mixer.categoryGain[size_t(SoundCategory::Voice)] = 1.0f;
+    mixer.categoryGain[size_t(SoundCategory::Voice)] = gain(volumes.voice);
 }
 
 void AudioModule::onSettingsChanged(const EngineSettings& s) {

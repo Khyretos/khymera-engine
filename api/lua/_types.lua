@@ -125,4 +125,5 @@ function Vec(x, y, z) end
 ---| "CellLoaded" # A streamed world cell finished loading; e.name names it.
 ---| "CellUnloaded" # A streamed world cell was unloaded; e.name names it.
 ---| "CellFailed" # A streamed world cell couldn't load; e has name and reason.
+---| "Settings" # The player changed a setting in the Settings menu; gets its key.
 

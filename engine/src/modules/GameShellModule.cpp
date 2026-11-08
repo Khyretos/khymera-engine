@@ -6,6 +6,7 @@
 #include "kke/DevTools.h"
 #include "kke/GlFrame.h"
 #include "kke/Log.h"
+#include "kke/SettingsCatalog.h"
 #include "kke/ResourceGovernor.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/DemoPanelModule.h"
@@ -82,11 +83,24 @@ const char* kShellRml = R"(
         .fill { height: 100%; border-radius: 3dp; background-color: #ffcf5c; }
         .box { display: inline-block; width: 12dp; height: 12dp; border-radius: 3dp; border: 2dp #4a5888; background-color: #0b0f1c; }
         .box.on { background-color: #ffcf5c; border-color: #fff1c7; }
+        #tabs { margin: 0 0 8dp 0; font-size: 15dp; }
+        #tabs .tab { display: inline-block; padding: 4dp 9dp; margin: 0 2dp 4dp 0; color: #aab3cc; cursor: pointer;
+                     border-bottom: 2dp #00000000; }
+        #tabs .tab:hover { color: #ffffff; }
+        #tabs .tab.on { color: #ffffff; border-bottom-color: #ffcf5c; }
+        #tabs .key { display: inline-block; margin: 0 6dp 0 2dp; }
+        #tabs .key img { font-size: 14dp; }
+        #about { position: absolute; left: 8%; bottom: 7%; width: 56%; font-size: 15dp; color: #e8ecf4; }
         #hint { position: absolute; left: 8%; bottom: 3%; font-size: 14dp; color: #aab3cc; }
         #hint img { font-size: 14dp; }
         #capture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; background-color: #05070ecc; }
         #capture div { position: absolute; left: 8%; top: 44%; font-size: 24dp; color: #ffffff; }
         #capture span { font-size: 15dp; color: #aab3cc; }
+        #confirm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; background-color: #05070ecc; }
+        #confirm div { position: absolute; left: 8%; top: 40%; font-size: 24dp; color: #ffffff; }
+        #confirm span { font-size: 15dp; color: #aab3cc; }
+        #confirm .answer { display: inline-block; font-size: 17dp; color: #ffffff; padding: 8dp 18dp; margin: 14dp 10dp 0 0; cursor: pointer;
+                           border-left: 3dp #ffcf5c; decorator: linear-gradient(90deg, #3a4a86ee, #3a4a8600); }
         /* Right to left (docs/LOCALIZATION.md): the column on the right, rows and highlight mirrored. */
         .rtl #menu { left: auto; right: 8%; text-align: right; }
         .rtl .item { margin-left: auto; border-left: 0dp #00000000; border-right: 3dp #00000000; border-radius: 6dp 0 0 6dp; text-align: right;
@@ -97,6 +111,7 @@ const char* kShellRml = R"(
         .rtl .item.locked, .rtl .item.locked:hover { padding-right: 20dp; border-right-color: #00000000; }
         .rtl .text { margin-left: auto; text-align: right; }
         .rtl #hint { left: auto; right: 8%; }
+        .rtl #about { left: auto; right: 8%; text-align: right; }
         scrollbarvertical { width: 8dp; }
         scrollbarvertical slidertrack { background-color: #00000000; }
         scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 4dp; min-height: 24dp; }
@@ -108,10 +123,13 @@ const char* kShellRml = R"(
         <div id="brand"></div>
         <div id="title"></div>
         <div id="subtitle"></div>
+        <div id="tabs"></div>
         <div id="rows"></div>
     </div>
+    <div id="about"></div>
     <div id="hint"></div>
     <div id="capture"><div id="capturetext"></div></div>
+    <div id="confirm"><div id="confirmtext"></div></div>
 </body>
 </rml>
 )";
@@ -219,13 +237,19 @@ GameShellModule::Rows& GameShellModule::Rows::showIf(std::function<bool()> visib
     return *this;
 }
 
+GameShellModule::Rows& GameShellModule::Rows::hint(std::string text) {
+    if (!m_rows.empty()) m_owner.m_gameRows[m_rows.back()].hint = std::move(text);
+    return *this;
+}
+
 // ---------------------------------------------------------------- clicks
 
 class GameShellModule::Listener : public Rml::EventListener {
 public:
     explicit Listener(GameShellModule& s) : m_shell(s) {}
     void ProcessEvent(Rml::Event& event) override {
-        m_shell.onClick(event.GetTargetElement(), event.GetParameter<float>("mouse_x", 0.0f), event.GetType() == "mousedown");
+        if (event.GetType() == "mouseover") m_shell.onHover(event.GetTargetElement());
+        else m_shell.onClick(event.GetTargetElement(), event.GetParameter<float>("mouse_x", 0.0f), event.GetType() == "mousedown");
     }
 
 private:
@@ -278,10 +302,7 @@ std::vector<std::string> GameShellModule::remappable(const InputMap& map) {
     return out;
 }
 
-const std::vector<int>& GameShellModule::frameCaps() {
-    static const std::vector<int> caps{ 0, 30, 60, 75, 90, 120, 144, 165, 240 };
-    return caps;
-}
+const std::vector<int>& GameShellModule::frameCaps() { return frameCapChoices(); }
 
 int GameShellModule::frameCapIndex(float fps) {
     const std::vector<int>& caps = frameCaps();
@@ -310,11 +331,421 @@ void GameShellModule::addPauseItem(std::string label, std::function<void()> onPr
     if (visible) m_pauseRows.showIf(std::move(visible));
 }
 
-GameShellModule::Rows& GameShellModule::settings(const std::string& title) {
+GameShellModule::Rows& GameShellModule::settings(const std::string& title, SettingsTab tab) {
     for (auto& s : m_sections)
-        if (s->title == title) return s->rows;
-    m_sections.push_back(std::make_unique<Section>(Section{ title, Rows(*this) }));
+        if (s->title == title && s->tab == tab) return s->rows;
+    m_sections.push_back(std::make_unique<Section>(Section{ title, tab, Rows(*this) }));
+    m_dirty = true;
     return m_sections.back()->rows;
+}
+
+// ---------------------------------------------------------------- settings by key
+
+namespace {
+
+std::string upperText(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return s;
+}
+
+bool validGameKey(const std::string& key) {
+    if (key.empty() || key.size() > 64 || findSetting(key)) return false;
+    for (char c : key)
+        if (!std::isalnum(static_cast<unsigned char>(c)) && c != '.' && c != '_' && c != '-') return false;
+    return true;
+}
+
+std::string shortNumber(float v) {
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%g", static_cast<double>(v));
+    return buf;
+}
+
+// A game setting's value as it is saved: "true"/"false", a number in range, one of the values; false when it can't be.
+bool normalGameValue(const GameShellModule::GameSetting& g, const std::string& value, std::string& out) {
+    switch (g.kind) {
+    case SettingInfo::Kind::Toggle:
+        if (value == "true" || value == "on" || value == "1") out = "true";
+        else if (value == "false" || value == "off" || value == "0") out = "false";
+        else return false;
+        return true;
+    case SettingInfo::Kind::Slider: {
+        char* end = nullptr;
+        const float v = std::strtof(value.c_str(), &end);
+        if (value.empty() || end != value.c_str() + value.size() || !std::isfinite(v)) return false;
+        out = shortNumber(std::clamp(v, g.min, g.max));
+        return true;
+    }
+    case SettingInfo::Kind::Choice:
+        for (const std::string& v : g.values)
+            if (v == value) {
+                out = v;
+                return true;
+            }
+        return false;
+    }
+    return false;
+}
+
+} // namespace
+
+const GameShellModule::GameSetting* GameShellModule::findGameSetting(const std::string& key) const {
+    for (const GameSetting& g : m_gameSettings)
+        if (g.key == key) return &g;
+    return nullptr;
+}
+
+bool GameShellModule::addGameSetting(GameSetting g, std::string* why) {
+    auto fail = [&](std::string message) {
+        if (why) *why = std::move(message);
+        return false;
+    };
+    if (!validGameKey(g.key)) return fail("'" + g.key + "' can't be a setting's key: letters, digits, '.', '_' and '-', and not one of the engine's");
+    if (g.label.empty()) return fail(g.key + " needs a label");
+    if (g.kind == SettingInfo::Kind::Slider && !(g.max > g.min)) return fail(g.key + ": max must be more than min");
+    if (g.kind == SettingInfo::Kind::Choice) {
+        if (g.values.empty()) g.values = g.options;
+        if (g.options.empty()) g.options = g.values;
+        if (g.values.empty() || g.values.size() != g.options.size()) return fail(g.key + ": a choice needs as many values as options");
+    }
+    std::string def;
+    if (g.defaultValue.empty())
+        def = g.kind == SettingInfo::Kind::Toggle ? "false" : g.kind == SettingInfo::Kind::Slider ? shortNumber(g.min) : g.values.front();
+    else if (!normalGameValue(g, g.defaultValue, def))
+        return fail(g.key + ": the default '" + g.defaultValue + "' isn't a value it can take");
+    g.defaultValue = def;
+    if (g.kind == SettingInfo::Kind::Slider && g.format.empty()) g.format = g.step >= 1.0f ? "%.0f" : "%.2f";
+    for (GameSetting& old : m_gameSettings)
+        if (old.key == g.key) {
+            old = std::move(g);
+            m_dirty = true;
+            return true;
+        }
+    m_gameSettings.push_back(std::move(g));
+    m_dirty = true;
+    return true;
+}
+
+void GameShellModule::loadGameValues(const EngineSettings& s) {
+    for (const GameSetting& g : m_gameSettings) {
+        std::unique_ptr<CustomValue>& cv = m_customValues[g.key];
+        if (!cv) cv = std::make_unique<CustomValue>();
+        std::string text = g.defaultValue;
+        if (auto it = s.custom.find(g.key); it != s.custom.end()) normalGameValue(g, it->second, text);
+        cv->b = text == "true";
+        cv->f = std::strtof(text.c_str(), nullptr);
+        cv->i = 0;
+        for (size_t k = 0; k < g.values.size(); ++k)
+            if (g.values[k] == text) cv->i = static_cast<int>(k);
+    }
+}
+
+SettingInfo GameShellModule::gameSettingInfo(const GameSetting& g) {
+    SettingInfo i;
+    i.key = g.key;
+    i.tab = g.tab;
+    i.group = g.group.empty() ? upperText(m_title) : g.group;
+    i.label = g.label;
+    i.hint = g.hint;
+    i.kind = g.kind;
+    i.min = g.min;
+    i.max = g.max;
+    i.step = g.step;
+    i.format = g.format;
+    i.options = g.options;
+    i.values = g.values;
+    std::unique_ptr<CustomValue>& slot = m_customValues[g.key];
+    if (!slot) slot = std::make_unique<CustomValue>();
+    CustomValue* cv = slot.get();
+    i.toggle = [cv](EngineSettings&) { return &cv->b; };
+    i.number = [cv](EngineSettings&) { return &cv->f; };
+    i.getIndex = [cv](const EngineSettings&) { return cv->i; };
+    i.setIndex = [cv](EngineSettings&, int k) { cv->i = k; };
+    return i;
+}
+
+bool GameShellModule::settingText(const std::string& key, std::string& out) {
+    EngineSettings& s = engineSettings();
+    if (const SettingInfo* info = findSetting(key)) {
+        out = settingValue(*info, s);
+        return true;
+    }
+    if (const GameSetting* g = findGameSetting(key)) {
+        out = g->defaultValue;
+        if (auto it = s.custom.find(key); it != s.custom.end()) normalGameValue(*g, it->second, out);
+        return true;
+    }
+    return false;
+}
+
+bool GameShellModule::setSetting(const std::string& key, const std::string& value, std::string* why) {
+    EngineSettings& s = engineSettings();
+    if (const SettingInfo* info = findSetting(key)) {
+        if (!setSettingValue(*info, s, value, why)) return false;
+    } else if (const GameSetting* g = findGameSetting(key)) {
+        std::string text;
+        if (!normalGameValue(*g, value, text)) {
+            if (why) *why = key + " can't be '" + value + "'";
+            return false;
+        }
+        s.custom[key] = text;
+        loadGameValues(s);
+    } else {
+        if (why) *why = "there is no setting '" + key + "' (settings.keys() lists them)";
+        return false;
+    }
+    m_settingsChanged = true;
+    applySettings();
+    if (m_page != Page::None) m_dirty = true;
+    if (m_page == Page::None && m_app) saveSettings(); // no menu to close: keep it now
+    if (onSettingChanged) onSettingChanged(key);
+    return true;
+}
+
+void GameShellModule::settingChanged(const std::string& key, bool display) {
+    m_settingsChanged = true;
+    applySettings();
+    // A new window mode, size or monitor can leave a screen black or unreadable: the menu asks to keep
+    // it, and goes back by itself when nobody answers.
+    if (display) m_confirmLeft = 15.0f;
+    if (onSettingChanged) onSettingChanged(key);
+    if (m_app)
+        if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->settingChanged(key);
+}
+
+void GameShellModule::confirmDisplay(bool keep) {
+    if (m_confirmLeft < 0.0f) return;
+    m_confirmLeft = -1.0f;
+    EngineSettings& s = engineSettings();
+    if (!keep) {
+        s.graphics.fullscreen = m_confirmBefore.fullscreen;
+        s.graphics.exclusiveFullscreen = m_confirmBefore.exclusiveFullscreen;
+        s.graphics.windowWidth = m_confirmBefore.windowWidth;
+        s.graphics.windowHeight = m_confirmBefore.windowHeight;
+        s.graphics.display = m_confirmBefore.display;
+        applySettings();
+        if (onSettingChanged) onSettingChanged("graphics.windowMode");
+        m_dirty = true;
+    }
+    m_confirmBefore = s.graphics;
+}
+
+void GameShellModule::openSettings(SettingsTab tab) {
+    m_settingsTab = tab;
+    if (m_page == Page::None) openPause();
+    if (m_page != Page::Settings) {
+        m_stack.push_back(m_page);
+        m_page = Page::Settings;
+    }
+    m_dirty = true;
+    m_focus = 0;
+}
+
+bool GameShellModule::tabHasRows(SettingsTab tab) const {
+    for (const SettingInfo& i : settingsCatalog())
+        if (i.tab == tab) return true;
+    for (const GameSetting& g : m_gameSettings)
+        if (g.tab == tab) return true;
+    for (const auto& sec : m_sections)
+        if (sec->tab == tab && !sec->rows.m_rows.empty()) return true;
+    return false;
+}
+
+void GameShellModule::switchTab(int direction) {
+    if (m_page != Page::Settings) return;
+    int k = static_cast<int>(m_settingsTab);
+    for (int n = 0; n < kSettingsTabCount; ++n) {
+        k = (k + direction + kSettingsTabCount) % kSettingsTabCount;
+        if (tabHasRows(static_cast<SettingsTab>(k))) break;
+    }
+    if (static_cast<SettingsTab>(k) == m_settingsTab) return;
+    m_settingsTab = static_cast<SettingsTab>(k);
+    m_dirty = true;
+    m_focus = 0;
+}
+
+std::string GameShellModule::tabsRml() const {
+    if (m_page != Page::Settings) return {};
+    const bool pad = m_input && m_input->promptStyle() != PromptStyle::Keyboard && m_input->promptStyle() != PromptStyle::Touch;
+    const bool touch = m_input && m_input->promptStyle() == PromptStyle::Touch;
+    std::string rml;
+    if (!touch) rml += "<span class=\"key\">" + prompts(pad ? "{ui.prev}" : "{key:Q}") + "</span>";
+    for (int k = 0; k < kSettingsTabCount; ++k) {
+        const SettingsTab tab = static_cast<SettingsTab>(k);
+        if (!tabHasRows(tab)) continue;
+        rml += std::string("<span class=\"tab") + (tab == m_settingsTab ? " on" : "") + "\" data-tab=\"" + std::to_string(k) + "\">" +
+               escapeRmlText(tr(settingsTabName(tab))) + "</span>";
+    }
+    if (!touch) rml += "<span class=\"key\">" + prompts(pad ? "{ui.next}" : "{key:E}") + "</span>";
+    return rml;
+}
+
+void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
+    // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
+    // (or the Renderer row) brings it back.
+    const std::string vulkanOnly = m_app && m_app->glTier() ? "Vulkan only" : "";
+    std::string group;
+    auto heading = [&](const std::string& g) {
+        if (g == group) return;
+        group = g;
+        Row r;
+        r.kind = Row::Kind::Heading;
+        r.label = g;
+        addRow(std::move(r));
+    };
+    for (const SettingInfo& info : settingsCatalog()) {
+        if (info.tab != tab) continue;
+        heading(info.group);
+        addSettingRow(info, s, vulkanOnly);
+    }
+    for (const GameSetting& g : m_gameSettings) {
+        if (g.tab != tab) continue;
+        const SettingInfo info = gameSettingInfo(g);
+        heading(info.group);
+        addSettingRow(info, s, "");
+    }
+    for (const auto& sec : m_sections) {
+        if (sec->tab != tab || sec->rows.m_rows.empty()) continue;
+        heading(upperText(sec->title));
+        addGameRows(m_gameRows, sec->rows.m_rows);
+    }
+}
+
+void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, const std::string& vulkanOnly) {
+    Row r;
+    r.label = info.label;
+    r.hint = tr(info.hint);
+    if (info.restart) r.hint += " " + tr("Changes after a restart.");
+    if (info.visible) r.visible = [&s, v = info.visible] { return v(s); };
+    if (info.vulkanOnly && !vulkanOnly.empty()) r.locked = vulkanOnly;
+    const std::string key = info.key;
+    const bool display = info.display;
+    const bool game = findGameSetting(key) != nullptr;
+    auto changed = [this, key, display] { settingChanged(key, display); };
+    switch (info.kind) {
+    case SettingInfo::Kind::Toggle:
+        r.kind = Row::Kind::Toggle;
+        r.b = [&s, f = info.toggle] { return f(s); };
+        r.onChange = changed;
+        if (game) r.onChange = [&s, key, f = info.toggle, changed] {
+            s.custom[key] = *f(s) ? "true" : "false";
+            changed();
+        };
+        break;
+    case SettingInfo::Kind::Slider:
+        r.min = info.min;
+        r.max = info.max;
+        r.step = info.step;
+        r.format = info.format;
+        if (info.number) {
+            r.kind = Row::Kind::SliderF;
+            r.f = [&s, f = info.number] { return f(s); };
+            r.onChange = changed;
+            if (game) r.onChange = [&s, key, f = info.number, changed] {
+                s.custom[key] = shortNumber(*f(s));
+                changed();
+            };
+        } else {
+            r.kind = Row::Kind::SliderI;
+            r.i = [&s, f = info.whole] { return f(s); };
+            r.onChange = changed;
+        }
+        break;
+    case SettingInfo::Kind::Choice: {
+        r.kind = Row::Kind::Choice;
+        m_choiceIndex.push_back(std::make_unique<int>(0));
+        int* index = m_choiceIndex.back().get();
+        if (!info.dynamic) {
+            r.options = info.options;
+            r.i = [index, &s, get = info.getIndex] {
+                *index = get(s);
+                return index;
+            };
+            r.onChange = [index, &s, set = info.setIndex, changed] {
+                set(s, *index);
+                changed();
+            };
+            if (game) r.onChange = [this, index, &s, key, values = info.values, changed] {
+                if (*index >= 0 && static_cast<size_t>(*index) < values.size()) s.custom[key] = values[static_cast<size_t>(*index)];
+                loadGameValues(s);
+                changed();
+            };
+            break;
+        }
+        // The choices this machine has: its monitors, the sizes this monitor runs, the languages.
+        std::vector<std::string> values;
+        if (key == "graphics.display") {
+            const std::vector<Window::DisplayInfo> screens = m_app->window().displays();
+            if (screens.size() < 2) return; // one screen: nothing to choose
+            for (const Window::DisplayInfo& d : screens) {
+                values.push_back(d.name);
+                r.options.push_back(d.name + " (" + std::to_string(d.width) + "x" + std::to_string(d.height) + ")");
+            }
+            // The monitor the window is on now, when the saved one isn't set or isn't plugged in.
+            const int on = std::max(0, m_app->window().displayIndex());
+            r.i = [index, &s, values, on] {
+                *index = on;
+                for (size_t k = 0; k < values.size(); ++k)
+                    if (values[k] == s.graphics.display) *index = static_cast<int>(k);
+                return index;
+            };
+        } else {
+            if (key == "graphics.resolution") {
+                values.push_back("auto");
+                r.options.push_back(s.graphics.fullscreen ? "Desktop" : "As the game opened");
+                for (const Window::Resolution& res : m_app->window().resolutions()) {
+                    values.push_back(resolutionText(res.width, res.height));
+                    r.options.push_back(std::to_string(res.width) + " x " + std::to_string(res.height));
+                }
+                const std::string saved = resolutionText(s.graphics.windowWidth, s.graphics.windowHeight);
+                if (std::find(values.begin(), values.end(), saved) == values.end()) {
+                    values.push_back(saved);
+                    r.options.push_back(std::to_string(s.graphics.windowWidth) + " x " + std::to_string(s.graphics.windowHeight));
+                }
+            } else if (key == "text.language") {
+                values.push_back("auto");
+                r.options.push_back("Automatic");
+                for (const Localization::Language& l : Localization::get().languages()) {
+                    values.push_back(l.code);
+                    r.options.push_back(l.name);
+                }
+            }
+            r.i = [index, &s, values, get = info.getText] {
+                const std::string v = get(s);
+                *index = 0;
+                for (size_t k = 0; k < values.size(); ++k)
+                    if (values[k] == v) *index = static_cast<int>(k);
+                return index;
+            };
+        }
+        r.onChange = [this, index, &s, values, set = info.setText, changed, key] {
+            if (*index >= 0 && static_cast<size_t>(*index) < values.size()) set(s, values[static_cast<size_t>(*index)]);
+            changed();
+            if (key == "text.language") m_dirty = true; // the page is drawn again in the new language
+        };
+        break;
+    }
+    }
+    // Variable-rate shading only where the GPU has a shading-rate image.
+    if (key == "graphics.shadingRate" || key == "graphics.shadingRateStrength") {
+        auto available = [this] { return !m_app->glTier() && m_app->renderer().shadingRateAvailable(); };
+        r.visible = [available, v = r.visible] { return available() && (!v || v()); };
+    }
+    addRow(std::move(r));
+    // Which GPU API (docs/plans/rhi.md R4): read when the game starts, so it applies after a restart.
+    if (key == "graphics.renderer") {
+        Row note;
+        note.kind = Row::Kind::Note;
+        const std::string running = gpuBackendName(m_app->window().backend());
+        note.live = [&s, running] {
+            const GpuChoice choice = gpuChoiceFromName(s.graphics.renderer);
+            const bool same = (choice == GpuChoice::Vulkan && running == "Vulkan") || (choice == GpuChoice::Gl && running == "OpenGL") ||
+                              (choice == GpuChoice::Gles && running == "OpenGL ES");
+            if (choice == GpuChoice::Auto || same) return "Drawing with " + running + ".";
+            return "Drawing with " + running + "; the change applies after a restart.";
+        };
+        addRow(std::move(note));
+    }
 }
 
 EngineSettings& GameShellModule::engineSettings() {
@@ -340,12 +771,14 @@ void GameShellModule::applySettings() {
     m_settings.sanitize();
     const auto& g = m_settings.graphics;
     m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
-    if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
+    m_app->window().applyMode(g.fullscreen, g.exclusiveFullscreen, g.windowWidth, g.windowHeight);
     if (!m_app->glTier()) m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // the frame cap too
     if (!m_app->glTier()) m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
-    if (auto* input = m_app->getModule<InputModule>())
+    if (auto* input = m_app->getModule<InputModule>()) {
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
+        input->setPlayerFeel(playerFeelFrom(m_settings));
+    }
     applyTextAndAccessibility(m_settings);
     for (ISettingsListener* listener : m_app->findCapability<ISettingsListener>()) listener->onSettingsChanged(m_settings);
 }
@@ -405,6 +838,7 @@ void GameShellModule::init(Application& app) {
         m_listener = std::make_unique<Listener>(*this);
         m_doc->AddEventListener("click", m_listener.get());
         m_doc->AddEventListener("mousedown", m_listener.get());
+        m_doc->AddEventListener("mouseover", m_listener.get()); // the hint follows the mouse
         m_rowsEl = m_doc->GetElementById("rows");
         showClosed(m_doc);
         // Above the game's own documents (the HUD, the lobby).
@@ -419,6 +853,13 @@ void GameShellModule::init(Application& app) {
     } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
         m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
+    } else if (const char* v = dev::env("KKE_MAIN_MENU"); v && std::strncmp(v, "settings:", 9) == 0) {
+        // KKE_MAIN_MENU=settings:graphics: that tab (screenshots of each tab).
+        SettingsTab tab = SettingsTab::Display;
+        if (!settingsTabFromName(v + 9, tab)) log::get(name())->warn("KKE_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);
+        m_settingsTab = tab;
+        m_openAt = 1.5f;
+        m_openPage = Page::Settings;
     }
     if (!skip && m_openPage == Page::None) setPage(Page::Title);
 }
@@ -525,6 +966,7 @@ void GameShellModule::shutdown() {
         if (m_listener) {
             m_doc->RemoveEventListener("click", m_listener.get());
             m_doc->RemoveEventListener("mousedown", m_listener.get());
+            m_doc->RemoveEventListener("mouseover", m_listener.get());
         }
         m_doc->Close();
         m_doc = nullptr;
@@ -792,440 +1234,29 @@ void GameShellModule::buildPage() {
         break;
     }
     case Page::Settings: {
+        // Tabs of rows drawn from the settings catalog (kke/SettingsCatalog.h), then the game's own
+        // (settings(), addGameSetting(), Lua's settings.add): every row has a hint under the menu.
         title = "Settings";
         subtitle.clear();
-        auto changed = [this] {
-            m_settingsChanged = true;
-            applySettings();
-        };
-        heading("DISPLAY");
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Full screen";
-            r.b = [&s] { return &s.graphics.fullscreen; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        // Which monitor, when there is more than one (ENG-F46).
-        if (const std::vector<Window::DisplayInfo> screens = m_app->window().displays(); screens.size() > 1) {
-            m_display = std::max(0, m_app->window().displayIndex());
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Monitor";
-            for (const Window::DisplayInfo& d : screens)
-                r.options.push_back(d.name + " (" + std::to_string(d.width) + "x" + std::to_string(d.height) + ")");
-            r.i = [this] { return &m_display; };
-            r.onChange = [this, &s, changed, screens] {
-                if (m_display >= 0 && static_cast<size_t>(m_display) < screens.size()) s.graphics.display = screens[static_cast<size_t>(m_display)].name;
-                changed();
-            };
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "VSync";
-            r.b = [&s] { return &s.graphics.vsync; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            m_frameCap = frameCapIndex(s.graphics.frameRateLimit);
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Frame cap";
-            for (int cap : frameCaps()) r.options.push_back(cap == 0 ? "Off" : std::to_string(cap) + " fps");
-            r.i = [this] { return &m_frameCap; };
-            r.onChange = [this, &s, changed] {
-                s.graphics.frameRateLimit = static_cast<float>(frameCaps()[static_cast<size_t>(m_frameCap)]);
-                changed();
-            };
-            addRow(std::move(r));
-        }
-        // The frame-rate readout (kke/FpsCounter.h): a big number top left, green at 60 and up.
-        {
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Frame rate on screen";
-            r.options = { "Off", "Frames a second", "With frame time" };
-            r.i = [&s] { return &s.graphics.fpsCounter; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Menu and HUD size";
-            r.f = [&s] { return &s.graphics.uiScale; };
-            r.min = 0.75f;
-            r.max = 1.75f;
-            r.step = 0.05f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        // Which GPU API (docs/plans/rhi.md R4): read when the game starts, so it applies after a restart.
-        {
-            static constexpr const char* kRendererNames[] = { "auto", "vulkan", "gl", "gles" };
-            m_renderer = 0;
-            for (int i = 0; i < 4; ++i)
-                if (s.graphics.renderer == kRendererNames[i]) m_renderer = i;
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Renderer";
-            r.options = { "Automatic", "Vulkan", "OpenGL", "OpenGL ES" };
-            r.i = [this] { return &m_renderer; };
-            r.onChange = [this, &s, changed] {
-                s.graphics.renderer = kRendererNames[std::clamp(m_renderer, 0, 3)];
-                changed();
-            };
-            addRow(std::move(r));
-            Row note;
-            note.kind = Row::Kind::Note;
-            const std::string running = gpuBackendName(m_app->window().backend());
-            note.live = [&s, running] {
-                const GpuChoice choice = gpuChoiceFromName(s.graphics.renderer);
-                const bool same = (choice == GpuChoice::Vulkan && running == "Vulkan") || (choice == GpuChoice::Gl && running == "OpenGL") ||
-                                  (choice == GpuChoice::Gles && running == "OpenGL ES");
-                if (choice == GpuChoice::Auto || same) return "Drawing with " + running + ".";
-                return "Drawing with " + running + "; the change applies after a restart.";
-            };
-            addRow(std::move(note));
-        }
-        // ENG-F81: how much weather is drawn, for slower machines or taste (0 = off).
-        heading("WEATHER");
-        auto weatherRow = [&](const char* label, float* v) {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = label;
-            r.f = [v] { return v; };
-            r.min = 0.0f;
-            r.max = 1.0f;
-            r.step = 0.25f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            addRow(std::move(r));
-        };
-        weatherRow("Rain and snow", &s.graphics.weatherParticles);
-        weatherRow("Wet and snowy ground", &s.graphics.weatherSurfaces);
-        weatherRow("Clouds", &s.graphics.weatherClouds);
-        // ENG-F87: the water's edge (foam, wet banks and shallows), lower or off for taste or speed.
-        heading("WATER");
-        weatherRow("Shore foam", &s.graphics.waterFoam);
-        weatherRow("Wet banks and shallows", &s.graphics.waterShore);
-        {
-            // How fast rivers run (and their ripples travel): slower, still, or up to twice the game's.
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "River flow speed";
-            r.f = [&s] { return &s.graphics.waterFlow; };
-            r.min = 0.0f;
-            r.max = 2.0f;
-            r.step = 0.25f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        // Texture streaming (ENG-F61): lower detail or a memory cap for slower cards; off loads every texture whole.
-        // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
-        // (or the Renderer row) brings it back.
-        const std::string vulkanOnly = m_app->glTier() ? "Vulkan only" : "";
-        auto lockLast = [&] { m_rows.back().locked = vulkanOnly; };
-        heading("TEXTURES");
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Stream textures";
-            r.b = [&s] { return &s.graphics.textureStreaming; };
-            r.onChange = changed;
-            addRow(std::move(r));
-            lockLast();
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Texture detail";
-            r.f = [&s] { return &s.graphics.textureDetail; };
-            r.min = 0.25f;
-            r.max = 1.0f;
-            r.step = 0.25f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            addRow(std::move(r));
-            lockLast();
-        }
-        {
-            static constexpr int kMemoryMb[] = { 0, 512, 1024, 2048, 4096, 8192 };
-            m_textureMemory = 0;
-            for (int i = 0; i < 6; ++i)
-                if (kMemoryMb[i] == s.graphics.textureMemoryMb) m_textureMemory = i;
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Texture memory";
-            for (int mb : kMemoryMb) r.options.push_back(mb == 0 ? "Auto" : std::to_string(mb) + " MB");
-            r.i = [this] { return &m_textureMemory; };
-            r.onChange = [this, &s, changed] {
-                s.graphics.textureMemoryMb = kMemoryMb[std::clamp(m_textureMemory, 0, 5)];
-                changed();
-            };
-            addRow(std::move(r));
-            lockLast();
-        }
-        // Virtual texturing (ENG-F09): where a game bakes its terrain into pages; off blends the layers live.
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Virtual textures";
-            r.b = [&s] { return &s.graphics.virtualTexturing; };
-            r.onChange = changed;
-            addRow(std::move(r));
-            lockLast(); // virtual textures are Vulkan only too (VirtualTexture::supported)
-        }
-        {
-            static constexpr int kCacheMb[] = { 16, 32, 64, 128, 256 };
-            m_virtualTextureCache = 2;
-            for (int i = 0; i < 5; ++i)
-                if (kCacheMb[i] == s.graphics.virtualTextureMb) m_virtualTextureCache = i;
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Virtual texture cache";
-            for (int mb : kCacheMb) r.options.push_back(std::to_string(mb) + " MB");
-            r.i = [this] { return &m_virtualTextureCache; };
-            r.onChange = [this, &s, changed] {
-                s.graphics.virtualTextureMb = kCacheMb[std::clamp(m_virtualTextureCache, 0, 4)];
-                changed();
-            };
-            addRow(std::move(r));
-            lockLast();
-        }
-        // A living sky: the same sliders, 0 = off.
-        heading("SKY");
-        weatherRow("Twinkling and shooting stars", &s.graphics.skyTwinkle);
-        weatherRow("Cloud shape and light", &s.graphics.cloudDetail);
-        weatherRow("Cloud shadows", &s.graphics.cloudShadows);
-        weatherRow("3D clouds", &s.graphics.cloudVolume);
-        lockLast();
-        weatherRow("Sunset glow on clouds", &s.graphics.cloudGlow);
-        // Light probes (ENG-F01): where a game uses them. Visibility costs a little GPU time; glow light none.
-        heading("LIGHT");
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Keep light out of walls";
-            r.b = [&s] { return &s.graphics.probeVisibility; };
-            r.onChange = changed;
-            addRow(std::move(r));
-            lockLast();
-        }
-        weatherRow("Light from glowing things", &s.graphics.glowLight);
-        lockLast();
-        // Variable-rate shading (ENG-F06): only where the GPU has a shading-rate image.
-        {
-            static const char* const modes[] = { "game", "off", "foveated", "adaptive", "both" };
-            m_shadingRateIndex = 0;
-            for (int k = 0; k < 5; ++k)
-                if (s.graphics.shadingRate == modes[k]) m_shadingRateIndex = k;
-            auto available = [this] { return !m_app->glTier() && m_app->renderer().shadingRateAvailable(); };
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Variable-rate shading";
-            r.options = { "As the game sets it", "Off", "Sharp where you look", "Sharp where there is detail", "Both" };
-            r.i = [this] { return &m_shadingRateIndex; };
-            r.onChange = [this, &s, changed] {
-                s.graphics.shadingRate = modes[std::clamp(m_shadingRateIndex, 0, 4)];
-                changed();
-            };
-            r.visible = available;
-            addRow(std::move(r));
-            Row st;
-            st.kind = Row::Kind::SliderF;
-            st.label = "Shading savings";
-            st.f = [&s] { return &s.graphics.shadingRateStrength; };
-            st.min = 0.0f;
-            st.max = 2.0f;
-            st.step = 0.25f;
-            st.format = "%.2fx";
-            st.onChange = changed;
-            st.visible = [available, &s] { return available() && s.graphics.shadingRate != "off"; };
-            addRow(std::move(st));
-        }
-        heading("SOUND");
-        auto volume = [&](const char* label, int* v) {
-            Row r;
-            r.kind = Row::Kind::SliderI;
-            r.label = label;
-            r.i = [v] { return v; };
-            r.min = 0.0f;
-            r.max = 100.0f;
-            r.step = 5.0f;
-            r.format = "%d%%";
-            r.onChange = changed;
-            addRow(std::move(r));
-        };
-        volume("Volume", &s.audio.master);
-        volume("Music", &s.audio.music);
-        volume("Effects", &s.audio.effects);
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Quiet when in the background";
-            r.b = [&s] { return &s.audio.muteWhenUnfocused; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        heading("LOOKING AROUND");
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Look speed";
-            r.f = [&s] { return &s.controls.mouseSensitivity; };
-            r.min = 0.1f;
-            r.max = 3.0f;
-            r.step = 0.1f;
-            r.format = "%.1f";
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Invert up and down";
-            r.b = [&s] { return &s.controls.invertY; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Controller vibration"; // ENG-F48: 0 turns it off
-            r.f = [&s] { return &s.controls.vibration; };
-            r.min = 0.0f;
-            r.max = 1.5f;
-            r.step = 0.25f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        heading("LANGUAGE AND ACCESSIBILITY");
-        {
-            // The languages the engine and the game have, each in its own words; "Automatic" follows the system.
-            m_languageCodes.clear();
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Language";
-            r.options.push_back("Automatic");
-            for (const Localization::Language& l : Localization::get().languages()) {
-                m_languageCodes.push_back(l.code);
-                r.options.push_back(l.name);
-            }
-            m_languageIndex = 0;
-            for (size_t k = 0; k < m_languageCodes.size(); ++k)
-                if (m_languageCodes[k] == s.text.language) m_languageIndex = static_cast<int>(k) + 1;
-            r.i = [this] { return &m_languageIndex; };
-            r.onChange = [this, &s, changed] {
-                s.text.language = m_languageIndex == 0 ? "auto" : m_languageCodes[static_cast<size_t>(m_languageIndex) - 1];
-                changed();
-                m_dirty = true; // the page is drawn again in the new language
-            };
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Subtitles";
-            r.b = [&s] { return &s.text.subtitles; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Subtitle size";
-            r.f = [&s] { return &s.text.subtitleSize; };
-            r.min = 0.75f;
-            r.max = 2.5f;
-            r.step = 0.25f;
-            r.format = "%.2fx";
-            r.onChange = changed;
-            r.visible = [&s] { return s.text.subtitles; };
-            addRow(std::move(r));
-        }
-        {
-            static const char* const modes[] = { "off", "protanopia", "deuteranopia", "tritanopia" };
-            m_colorBlindIndex = 0;
-            for (int k = 0; k < 4; ++k)
-                if (s.accessibility.colorBlind == modes[k]) m_colorBlindIndex = k;
-            Row r;
-            r.kind = Row::Kind::Choice;
-            r.label = "Colour-blind mode";
-            r.options = { "Off", "Protanopia (red)", "Deuteranopia (green)", "Tritanopia (blue)" };
-            r.i = [this] { return &m_colorBlindIndex; };
-            r.onChange = [this, &s, changed] {
-                s.accessibility.colorBlind = modes[std::clamp(m_colorBlindIndex, 0, 3)];
-                changed();
-            };
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::SliderF;
-            r.label = "Colour-blind strength";
-            r.f = [&s] { return &s.accessibility.colorBlindStrength; };
-            r.min = 0.0f;
-            r.max = 1.0f;
-            r.step = 0.1f;
-            r.format = "%.1f";
-            r.onChange = changed;
-            r.visible = [&s] { return s.accessibility.colorBlind != "off"; };
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "High contrast";
-            r.b = [&s] { return &s.accessibility.highContrast; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Reduce motion";
-            r.b = [&s] { return &s.accessibility.reduceMotion; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Screen reader";
-            r.b = [&s] { return &s.accessibility.screenReader; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        heading("PRIVACY");
-        {
-            Row r;
-            r.kind = Row::Kind::Toggle;
-            r.label = "Send crash reports";
-            r.b = [&s] { return &s.privacy.sendCrashReports; };
-            r.onChange = changed;
-            addRow(std::move(r));
-        }
-        for (const auto& sec : m_sections) {
-            std::string upper = sec->title;
-            for (char& c : upper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-            heading(upper);
-            addGameRows(m_gameRows, sec->rows.m_rows);
-        }
+        m_choiceIndex.clear();
+        loadGameValues(s);
+        if (!tabHasRows(m_settingsTab)) m_settingsTab = SettingsTab::Display;
+        if (m_confirmLeft < 0.0f) m_confirmBefore = s.graphics;
+        addSettingsTab(m_settingsTab, s);
         heading("");
-        button("Defaults", [this, &s, changed] {
+        if (m_settingsTab == SettingsTab::Controls) {
+            button("Change buttons", [push] { push(Page::Controls); });
+            m_rows.back().hint = "Which key or button does what, for the keyboard and mouse or a controller.";
+        }
+        button("Defaults", [this, &s] {
             const std::map<std::string, std::string> custom = s.custom;
             s = m_app->targetDefaultSettings();
             s.custom = custom;
-            changed();
+            for (const GameSetting& g : m_gameSettings) s.custom.erase(g.key); // the game's own back to its defaults too
+            loadGameValues(s);
+            settingChanged("", false);
         });
+        m_rows.back().hint = "Every setting back to how this device starts.";
         button("Back", [this] { back(); });
         break;
     }
@@ -1346,7 +1377,13 @@ void GameShellModule::buildPage() {
         e->SetInnerRML(prompts(subtitle));
         e->SetClass("hidden", subtitle.empty());
     }
+    if (Rml::Element* e = m_doc->GetElementById("tabs")) {
+        const std::string tabs = tabsRml();
+        e->SetInnerRML(tabs);
+        e->SetClass("hidden", tabs.empty());
+    }
     m_hintShown.clear();
+    m_aboutShown = "-";
 }
 
 bool GameShellModule::rowVisible(const Row& r) const {
@@ -1460,14 +1497,48 @@ void GameShellModule::refresh() {
     if (touch)
         hint += escapeRmlText(tr("Tap a row to choose it")); // pad chips ("Up choose, Left change") mean nothing to a finger
     else if (keyboard)
-        hint += prompts("{key:Up}{key:Down} " + tr("choose") + "  {key:Left}{key:Right} " + tr("change") + "  {key:Enter} " + tr("select") +
-                        (canGoBack ? "  {key:Escape} " + tr("back") : ""));
+        hint += prompts((m_page == Page::Settings ? "{key:Q}{key:E} " + tr("tab") + "  " : std::string()) + "{key:Up}{key:Down} " + tr("choose") +
+                        "  {key:Left}{key:Right} " + tr("change") + "  {key:Enter} " + tr("select") + (canGoBack ? "  {key:Escape} " + tr("back") : ""));
     else
-        hint += prompts("{ui.up}{ui.down} " + tr("choose") + "  {ui.left}{ui.right} " + tr("change") + "  {ui.accept} " + tr("select") +
-                        (canGoBack ? "  {ui.back} " + tr("back") : ""));
+        hint += prompts((m_page == Page::Settings ? "{ui.prev}{ui.next} " + tr("tab") + "  " : std::string()) + "{ui.up}{ui.down} " + tr("choose") +
+                        "  {ui.left}{ui.right} " + tr("change") + "  {ui.accept} " + tr("select") + (canGoBack ? "  {ui.back} " + tr("back") : ""));
     if (hint != m_hintShown) {
         m_hintShown = hint;
         if (Rml::Element* e = m_doc->GetElementById("hint")) e->SetInnerRML(hint);
+    }
+    // What the focused row does (Kees: a tooltip on everything).
+    {
+        std::string about;
+        if (m_focus < m_rows.size() && rowVisible(m_rows[m_focus])) {
+            const Row& r = m_rows[m_focus];
+            about = tr(r.hint); // a catalog row's is in the player's words already; a game row's gets them here
+            if (!r.locked.empty()) about = tr("Not on this renderer.") + " " + about;
+        }
+        if (about != m_aboutShown) {
+            m_aboutShown = about;
+            if (Rml::Element* e = m_doc->GetElementById("about")) e->SetInnerRML(escapeRmlText(about));
+        }
+    }
+    if (Rml::Element* c = m_doc->GetElementById("confirm")) {
+        const bool asking = m_confirmLeft >= 0.0f;
+        if (asking != m_confirmShown) {
+            m_confirmShown = asking;
+            c->SetProperty("display", asking ? "block" : "none");
+        }
+        if (asking)
+            if (Rml::Element* t = m_doc->GetElementById("confirmtext")) {
+                const bool keys = !m_input || m_input->promptStyle() == PromptStyle::Keyboard;
+                const int left = static_cast<int>(std::ceil(m_confirmLeft));
+                const std::string text = escapeRmlText(tr("Keep these display settings?")) + "<br/><span>" +
+                                         escapeRmlText(tr("Going back in") + " " + std::to_string(left) + " s") + "</span><br/>" +
+                                         "<span class=\"answer\" data-confirm=\"1\">" + prompts(keys ? "{key:Enter}" : "{ui.accept}") + " " +
+                                         escapeRmlText(tr("Keep")) + "</span><span class=\"answer\" data-confirm=\"0\">" +
+                                         prompts(keys ? "{key:Escape}" : "{ui.back}") + " " + escapeRmlText(tr("Go back")) + "</span>";
+                if (text != m_confirmText) {
+                    m_confirmText = text;
+                    t->SetInnerRML(text);
+                }
+            }
     }
     if (Rml::Element* c = m_doc->GetElementById("capture")) {
         const bool capturing = !m_capture.empty();
@@ -1658,8 +1729,36 @@ void GameShellModule::setSliderFromMouse(size_t index, float mouseX) {
     }
 }
 
+void GameShellModule::onHover(Rml::Element* target) {
+    // Only a mouse that moved: rows drawn again under a resting pointer (a new tab) must not take the
+    // controller's or the keyboard's focus.
+    if (!m_mouseMoved || m_page == Page::None || !m_capture.empty() || m_confirmLeft >= 0.0f || m_dragRow >= 0) return;
+    for (Rml::Element* el = target; el; el = el->GetParentNode())
+        if (el->HasAttribute("data-row")) {
+            const size_t index = static_cast<size_t>(el->GetAttribute<int>("data-row", -1));
+            if (index < m_rows.size() && m_rows[index].focusable()) m_focus = index;
+            return;
+        }
+}
+
 void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     if (!target || m_page == Page::None || !m_capture.empty()) return;
+    for (Rml::Element* el = target; el && !down; el = el->GetParentNode()) {
+        if (el->HasAttribute("data-confirm")) {
+            confirmDisplay(el->GetAttribute<int>("data-confirm", 0) == 1);
+            return;
+        }
+        if (el->HasAttribute("data-tab") && m_page == Page::Settings) {
+            const int k = el->GetAttribute<int>("data-tab", 0);
+            if (k >= 0 && k < kSettingsTabCount && static_cast<SettingsTab>(k) != m_settingsTab) {
+                m_settingsTab = static_cast<SettingsTab>(k);
+                m_dirty = true;
+                m_focus = 0;
+            }
+            return;
+        }
+    }
+    if (m_confirmLeft >= 0.0f) return;
     int dir = 0;
     Rml::Element* rowEl = target;
     for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode())
@@ -1694,6 +1793,11 @@ void GameShellModule::onEvent(const SDL_Event& e) {
             m_input->editTouch(false);
         return;
     }
+    if (e.type == SDL_EVENT_MOUSE_MOTION) {
+        m_mouseMoved = true;
+        // RmlUi may have moved its hover before this module heard the motion: the row under it now.
+        if (m_doc && m_doc->GetContext()) onHover(m_doc->GetContext()->GetHoverElement());
+    }
     if (e.type == SDL_EVENT_MOUSE_MOTION && m_dragRow >= 0) {
         const UiModule* ui = m_app->getModule<UiModule>();
         if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.motion.x, e.motion.y)).x);
@@ -1724,8 +1828,22 @@ void GameShellModule::onEvent(const SDL_Event& e) {
         return;
     }
     if (e.type != SDL_EVENT_KEY_DOWN) return;
+    if (m_confirmLeft >= 0.0f) {
+        if (e.key.repeat) return;
+        if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_SPACE) confirmDisplay(true);
+        else if (e.key.key == SDLK_ESCAPE || e.key.key == SDLK_BACKSPACE) confirmDisplay(false);
+        return;
+    }
     // The keyboard reaches the menu directly (ui.* are pad-only by default).
     switch (e.key.key) {
+    case SDLK_Q:
+    case SDLK_PAGEUP:
+        if (!e.key.repeat) switchTab(-1);
+        break;
+    case SDLK_E:
+    case SDLK_PAGEDOWN:
+        if (!e.key.repeat) switchTab(1);
+        break;
     case SDLK_UP: move(-1); break;
     case SDLK_DOWN: move(1); break;
     case SDLK_LEFT: change(-1); break;
@@ -1755,6 +1873,11 @@ void GameShellModule::input(float dt) {
             if (held ? m_input->map(p).held(action) : m_input->map(p).pressed(action)) return true;
         return false;
     };
+    if (m_confirmLeft >= 0.0f) {
+        if (any("ui.accept", false)) confirmDisplay(true);
+        else if (any("ui.back", false)) confirmDisplay(false);
+        return;
+    }
     if (any("ui.back", false)) {
         back();
         return;
@@ -1763,6 +1886,8 @@ void GameShellModule::input(float dt) {
         press();
         return;
     }
+    if (any("ui.prev", false)) switchTab(-1);
+    if (any("ui.next", false)) switchTab(1);
     auto repeat = [&](const char* action, float& held, float& at, float first, float every) {
         if (any(action, false)) {
             held = 0.0f;
@@ -1786,6 +1911,7 @@ void GameShellModule::frameEnd() {
     // game's (games grab the mouse on a click unless the UI has it). After
     // UiModule's renderUi, which sets the flag from what the mouse is over.
     if (m_page != Page::None && m_app) m_app->setUiCapturesMouse(true);
+    m_mouseMoved = false; // RmlUi has sent this frame's hovers (onHover)
     // Scripts hear the menu open and close (hook "Menu"), also on the pause menu, where the
     // game is paused and their Think doesn't run: a script's cards can step aside.
     if (menuOpen() != m_menuWasOpen && m_app) {
@@ -1862,6 +1988,10 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     // A pause menu opened offline that went online meanwhile (a friend
     // joined): the game runs again.
     if ((m_stack.empty() ? m_page : m_stack.front()) == Page::Pause) setFrozen(!isOnline());
+    if (m_confirmLeft >= 0.0f && (m_confirmLeft -= ctx.dt) < 0.0f) {
+        m_confirmLeft = 0.0f;
+        confirmDisplay(false); // nobody said keep: the screen may be black
+    }
     if (m_dirty) buildPage();
     input(ctx.dt);
     if (m_dirty) buildPage();

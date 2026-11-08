@@ -1,0 +1,68 @@
+table: settings
+module: ScriptModule
+tip: Every player setting by key, and your game's own rows in the shared Settings menu.
+doc: "The player's settings (settings.json): the engine's, by the key settings.json uses (\"graphics.bloom\", \"audio.music\", \"controls.stickDeadzone\"; settings.keys() lists them all, kke/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook \"Settings\" hears every change the player makes there."
+functions:
+- name: get
+  tip: A setting's value - true/false, a number, or a choice's value.
+  doc: "The setting's value now: a boolean for on/off settings, a number for sliders and number choices (\"graphics.msaa\" is 4), a string for other choices (\"graphics.upscaler\" is \"fsr2\", \"graphics.resolution\" is \"1920x1080\" or \"auto\", \"graphics.quality\" is \"low\" .. \"ultra\" or \"custom\")."
+  params: [{name: key, type: string, doc: "\"graphics.bloom\", or a key the game added"}]
+  returns: [{name: value, type: "boolean|number|string", doc: "Its value"}]
+  errors: ["there is no setting key"]
+  example: |
+    if settings.get("accessibility.reduceMotion") then shake = 0 end
+- name: set
+  tip: Changes a setting at once and keeps it.
+  doc: "Changes the setting, applies it to the running game and saves it (with the menu open: when it closes). Numbers are clamped into the setting's range. \"graphics.quality\" takes a preset: \"low\", \"medium\", \"high\" or \"ultra\". Hook \"Settings\" is not called for a script's own change."
+  params:
+  - {name: key, type: string, doc: "The setting's key"}
+  - {name: value, type: "boolean|number|string", doc: "Its new value"}
+  returns: []
+  errors: ["there is no setting key", "the value isn't one the setting can take"]
+  example: |
+    settings.set("graphics.quality", "medium")
+    settings.set("audio.music", 40)
+- name: add
+  tip: Your game's own setting - a row in the Settings menu, saved with the rest.
+  doc: "Adds a setting of the game's own to the shared Settings menu: on the Game tab, or any tab named in tab. It is saved in settings.json (\"custom\") and read with settings.get. Adding the same key again replaces it."
+  params:
+  - name: setting
+    type: table
+    doc: "What it is"
+    fields:
+    - {name: key, type: string, doc: "\"mygame.ghost\": letters, digits, '.', '_' and '-', not one of the engine's"}
+    - {name: label, type: string, doc: "The row's words"}
+    - {name: hint, type: string, optional: true, doc: "One sentence under the menu while the row has the focus"}
+    - {name: kind, type: string, optional: true, doc: "\"toggle\" (default), \"slider\" or \"choice\""}
+    - {name: tab, type: string, optional: true, doc: "\"Game\" (default), \"Display\", \"Graphics\", \"Effects\", \"Sound\", \"Controls\" or \"Accessibility\""}
+    - {name: group, type: string, optional: true, doc: "The heading over it (default: the game's name)"}
+    - {name: default, type: "boolean|number|string", optional: true, doc: "Its value before the player changes it"}
+    - {name: min, type: number, optional: true, doc: "slider: the lowest value (default 0)"}
+    - {name: max, type: number, optional: true, doc: "slider: the highest value (default 1)"}
+    - {name: step, type: number, optional: true, doc: "slider: one press of left or right"}
+    - {name: format, type: string, optional: true, doc: "slider: how the value is shown, printf style (\"%.1f m\")"}
+    - {name: options, type: "string[]", optional: true, doc: "choice: the words shown"}
+    - {name: values, type: "string[]", optional: true, doc: "choice: what each saves and settings.get returns (default: the options)"}
+  returns: []
+  errors: ["a bad key", "a choice with fewer values than options", "a default it can't take", "the game has no shared menu"]
+  example: |
+    settings.add { key = "race.laps", kind = "slider", min = 1, max = 10, step = 1, default = 3, label = "Laps", hint = "Laps in a race." }
+- name: keys
+  tip: Every setting there is - key, tab, group, label, hint, kind, range or choices, and value.
+  doc: "A list of every setting, the engine's then the game's, in the menu's order. Each is {key, tab, group, label, hint, kind = \"toggle\"|\"slider\"|\"choice\", value}, plus min, max and step for a slider and options and values for a choice. With tab, only that tab's."
+  params: [{name: tab, type: string, optional: true, doc: "Only this tab's (\"Graphics\")"}]
+  returns: [{name: list, type: "table[]", doc: "One table per setting"}]
+  errors: ["no such tab"]
+  example: |
+    for _, s in ipairs(settings.keys("Effects")) do kke.log(s.key .. " = " .. tostring(s.value)) end
+- name: open
+  tip: Opens the Settings menu, on a tab.
+  doc: Opens the pause menu's Settings page on that tab (default Display), as a "Settings" button in the game's own UI would.
+  params: [{name: tab, type: string, optional: true, doc: "\"Game\", \"Graphics\", ..."}]
+  returns: []
+  errors: ["no such tab", "the game has no shared menu"]
+- name: tabs
+  tip: The Settings menu's tab names.
+  doc: The names settings.add and settings.open take, in the menu's order.
+  params: []
+  returns: [{name: tabs, type: "string[]", doc: "\"Display\", \"Graphics\", \"Effects\", \"Sound\", \"Controls\", \"Accessibility\", \"Game\""}]

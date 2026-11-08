@@ -14,6 +14,13 @@ namespace kke {
 struct EngineSettings {
     struct Graphics {
         bool fullscreen = false;
+        // Full screen that owns the monitor (its own resolution and refresh rate) instead of a borderless window
+        // over the desktop. Only read while fullscreen is on.
+        bool exclusiveFullscreen = false;
+        // The window's size in windowed mode, or the monitor's mode in exclusive full screen; 0 = as the game
+        // opened it (windowed) or the desktop's own (full screen). Borderless full screen is always the desktop's.
+        int windowWidth = 0;
+        int windowHeight = 0;
         std::string display; // the monitor's name (Window::displays); "" = wherever the desktop opens it (ENG-F46)
         bool vsync = true;
         float frameRateLimit = 0.0f;   // 0 = unlimited
@@ -122,6 +129,8 @@ struct EngineSettings {
         int master = 80;
         int music = 60;
         int effects = 80;
+        int voice = 100; // speech and voice chat (SoundCategory::Voice)
+        int ui = 80;     // menu clicks and alerts (SoundCategory::Ui, Alert)
         bool muteWhenUnfocused = true;
     } audio;
 
@@ -129,6 +138,13 @@ struct EngineSettings {
         float mouseSensitivity = 1.0f;
         bool invertY = false;
         float vibration = 1.0f; // controller haptics strength (ENG-F48): 0 = off, up to 1.5
+        // The player's feel on top of every game's bindings (InputMap::setPlayerFeel): how fast a stick turns
+        // the view (the "look.rate" action), left and right turned around, the stick's dead zone (0 = the
+        // game's own; worn sticks drift) and how far a trigger goes down before it counts (0 = the game's own).
+        float controllerLookSpeed = 1.0f;
+        bool invertX = false;
+        float stickDeadzone = 0.0f;
+        float triggerPoint = 0.0f;
         // action name -> SDL key name (SDL_GetKeyName / SDL_GetKeyFromName)
         std::map<std::string, std::string> keyBindings = {
             {"move_forward", "W"}, {"move_back", "S"}, {"move_left", "A"}, {"move_right", "D"},

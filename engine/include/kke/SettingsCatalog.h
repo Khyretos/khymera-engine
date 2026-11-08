@@ -1,0 +1,97 @@
+#pragma once
+
+#include "kke/EngineSettings.h"
+#include "kke/InputMap.h"
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace kke {
+
+// Every setting a player can change, described once: its key in
+// settings.json, the tab and heading it sits under, its words, a one-line
+// hint, its range or choices, and how to read and write it. The shared
+// Settings menu (GameShellModule) draws its pages from this list, Lua reads
+// and changes any setting by key (settings.get / settings.set, docs/api/lua/
+// settings.yaml), and the tests check that every saved setting is in it,
+// with a hint and its Dutch and Spanish words (tests/test_settings_catalog.cpp).
+//
+// Adding a player setting to the engine: the field in EngineSettings (with
+// sanitize and the JSON lines), what applies it (SettingsModule::apply), and
+// one entry here. The menu, Lua and the checks follow from that.
+enum class SettingsTab : uint8_t { Display, Graphics, Effects, Sound, Controls, Accessibility, Game };
+inline constexpr int kSettingsTabCount = 7;
+// The tab's English name ("Display"), the menu's tab strip and Lua's `tab` field.
+const char* settingsTabName(SettingsTab tab);
+// From a name, any case ("graphics"); false when there is no such tab.
+bool settingsTabFromName(std::string_view name, SettingsTab& out);
+
+struct SettingInfo {
+    enum class Kind : uint8_t { Toggle, Slider, Choice };
+    std::string key;   // "graphics.bloom": settings.json's section and field
+    SettingsTab tab = SettingsTab::Display;
+    std::string group; // the heading it sits under ("SHADOWS")
+    std::string label; // the row's words, in English (the menu shows them in the player's language)
+    std::string hint;  // one sentence: what it does and what it costs
+    Kind kind = Kind::Toggle;
+
+    // Toggle: the field.
+    std::function<bool*(EngineSettings&)> toggle;
+    // Slider: a float field, or an int field (whole steps).
+    std::function<float*(EngineSettings&)> number;
+    std::function<int*(EngineSettings&)> whole;
+    float min = 0.0f, max = 1.0f, step = 0.0f;
+    std::string format; // printf format of the shown value ("%.2fx", "%d%%")
+
+    // Choice: the words shown and the value each one saves (what Lua reads and writes).
+    std::vector<std::string> options, values;
+    std::function<int(const EngineSettings&)> getIndex;
+    std::function<void(EngineSettings&, int)> setIndex;
+    // A choice whose options come from the machine (the monitors, their resolutions, the
+    // languages): the menu fills them; Lua reads and writes the value as text.
+    bool dynamic = false;
+    std::function<std::string(const EngineSettings&)> getText;
+    std::function<bool(EngineSettings&, const std::string&)> setText;
+
+    // Shown only while this says so (subtitle size while subtitles are on); unset: always.
+    std::function<bool(const EngineSettings&)> visible;
+    bool restart = false;    // takes effect the next time the game starts
+    bool vulkanOnly = false; // the GL tier has none of it: greyed out there
+    bool display = false;    // changes the window or the picture size: the menu asks to keep it
+};
+
+// The whole list, in the menu's order (tab by tab, heading by heading).
+const std::vector<SettingInfo>& settingsCatalog();
+const SettingInfo* findSetting(std::string_view key);
+
+// A setting's value as text: "true" / "false", a number ("0.75", "80"), or the choice's value
+// ("fsr2", "1920x1080"). Setting it back clamps numbers into range; false (and `why`) for a value
+// the setting can't take.
+std::string settingValue(const SettingInfo& info, const EngineSettings& s);
+bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::string& value, std::string* why = nullptr);
+
+// One press for the look: each preset sets the costly graphics settings together (shadows,
+// anti-aliasing, light, detail, textures, clouds, render scale). High is the engine's default;
+// Ultra adds the ray-traced and screen-space extras. Taste settings (depth of field, motion blur,
+// brightness, the weather amounts) are left as the player set them.
+enum class QualityPreset : uint8_t { Low, Medium, High, Ultra };
+inline constexpr int kQualityPresetCount = 4;
+void applyQualityPreset(EngineSettings& s, QualityPreset preset);
+// The preset the settings match, or -1 ("Custom") once one of its settings was changed by hand.
+int matchingQualityPreset(const EngineSettings& s);
+
+// The frame caps the menu offers (0 = off) and the nearest one to a cap.
+const std::vector<int>& frameCapChoices();
+int nearestFrameCap(float fps);
+
+// "1920x1080" -> 1920, 1080; false for anything else. "auto" is no size (0 x 0).
+bool parseResolution(std::string_view text, int& width, int& height);
+std::string resolutionText(int width, int height); // "auto" for 0 x 0
+
+// Settings > Controls as the input maps' player feel (InputMap::PlayerFeel).
+InputMap::PlayerFeel playerFeelFrom(const EngineSettings& s);
+
+} // namespace kke
