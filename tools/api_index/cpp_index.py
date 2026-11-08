@@ -214,9 +214,14 @@ def deprecated_reason(src, cursor):
     return None
 
 
+# Everything but private and protected members. Named by what is hidden:
+# libclang 22's bindings dropped AccessSpecifier.NONE (the access of a free
+# function), so listing what is shown would break there.
+HIDDEN_ACCESS = (ci.AccessSpecifier.PRIVATE, ci.AccessSpecifier.PROTECTED)
+
+
 def access_ok(cursor):
-    a = cursor.access_specifier
-    return a in (ci.AccessSpecifier.PUBLIC, ci.AccessSpecifier.NONE, ci.AccessSpecifier.INVALID)
+    return cursor.access_specifier not in HIDDEN_ACCESS
 
 
 def params_of(src, cursor):
