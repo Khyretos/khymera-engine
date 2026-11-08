@@ -1,4 +1,5 @@
 #include "kke/ScriptBreakables.h"
+#include "kke/LuaAux.h"
 
 #include "kke/FracturePattern.h"
 #include "kke/RigidFracture.h"
@@ -6,7 +7,6 @@
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -50,7 +50,7 @@ const Look& lookArg(lua_State* L, int table, const char* what) {
     const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
     for (const Look& l : kLooks)
         if (want == l.name) return l;
-    luaL_error(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+    kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
     return kLooks[0];
 }
 
@@ -131,7 +131,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const auto id = uint32_t(luaL_checkinteger(L, idx));
         for (Item& i : m_items)
             if (i.id == id) return i;
-        luaL_error(L, "%s: %d is not a breakable made by a script", what, int(id));
+        kke::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
         return m_items.front();
     };
     vm.registerFunction("breakable", "remove", [this, owned](lua_State* L) {

@@ -1,8 +1,8 @@
 #include "kke/ScriptBehavior.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
@@ -365,14 +365,14 @@ void ScriptBehavior::bind(ScriptVM& vm) {
     auto treeArg = [this](lua_State* L, int idx, const char* what) -> Tree& {
         const int id = static_cast<int>(luaL_checkinteger(L, idx));
         Tree* t = find(id);
-        if (!t) luaL_error(L, "%s: no behaviour tree %d (destroyed, or its script was reloaded)", what, id);
+        if (!t) kke::luaError(L, "%s: no behaviour tree %d (destroyed, or its script was reloaded)", what, id);
         return *t;
     };
 
     // bt.create(node, {seed = 1}) -> tree
     vm.registerFunction("bt", "create", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
-        if (m_trees.size() >= kMaxTrees) luaL_error(L, "bt.create: %d trees already (bt.destroy the ones you don't need)", static_cast<int>(kMaxTrees));
+        if (m_trees.size() >= kMaxTrees) kke::luaError(L, "bt.create: %d trees already (bt.destroy the ones you don't need)", static_cast<int>(kMaxTrees));
         const std::string source = vm.currentSource();
         BtFactory factory = m_defs;
         json spec;
@@ -385,7 +385,7 @@ void ScriptBehavior::bind(ScriptVM& vm) {
             auto& refs = m_refs[source];
             for (size_t i = refsBefore; i < refs.size(); ++i) vm.unref(refs[i]);
             refs.resize(refsBefore);
-            luaL_error(L, "bt.create: %s", error.c_str());
+            kke::luaError(L, "bt.create: %s", error.c_str());
         }
         uint32_t seed = 1;
         if (lua_istable(L, 2)) seed = static_cast<uint32_t>(ScriptVM::fieldNumber(L, 2, "seed", 1.0f));
@@ -411,14 +411,14 @@ void ScriptBehavior::bind(ScriptVM& vm) {
             auto& refs = m_refs[source];
             for (size_t i = refsBefore; i < refs.size(); ++i) vm.unref(refs[i]);
             refs.resize(refsBefore);
-            luaL_error(L, "bt.define: %s", error.c_str());
+            kke::luaError(L, "bt.define: %s", error.c_str());
         }
         std::string buildError;
         if (!scratch.build(spec, buildError)) {
             auto& refs = m_refs[source];
             for (size_t i = refsBefore; i < refs.size(); ++i) vm.unref(refs[i]);
             refs.resize(refsBefore);
-            luaL_error(L, "bt.define: %s", buildError.c_str());
+            kke::luaError(L, "bt.define: %s", buildError.c_str());
         }
         // Adopt the new actions and conditions: every name this tree uses starts with "lua#".
         std::vector<std::string> used;
@@ -442,8 +442,8 @@ void ScriptBehavior::bind(ScriptVM& vm) {
     vm.registerFunction("bt", "tick", [this, treeArg](lua_State* L) {
         Tree& t = treeArg(L, 1, "bt.tick");
         const double dt = luaL_checknumber(L, 2);
-        if (!std::isfinite(dt)) luaL_error(L, "bt.tick: the time step must be a number");
-        if (t.ticking) luaL_error(L, "bt.tick: this tree is already ticking (a leaf function called bt.tick on its own tree)");
+        if (!std::isfinite(dt)) kke::luaError(L, "bt.tick: the time step must be a number");
+        if (t.ticking) kke::luaError(L, "bt.tick: this tree is already ticking (a leaf function called bt.tick on its own tree)");
         const int id = static_cast<int>(lua_tointeger(L, 1));
         Ticking tk;
         tk.L = L;
@@ -454,14 +454,14 @@ void ScriptBehavior::bind(ScriptVM& vm) {
         const BtStatus s = t.tree.tick(static_cast<float>(dt));
         if (Tree* again = find(id)) again->ticking = false;
         m_ticking = previous;
-        if (!tk.error.empty()) luaL_error(L, "bt.tick: %s", tk.error.c_str());
+        if (!tk.error.empty()) kke::luaError(L, "bt.tick: %s", tk.error.c_str());
         lua_pushstring(L, ai::btStatusName(s));
         return 1;
     });
 
     vm.registerFunction("bt", "reset", [this, treeArg](lua_State* L) {
         Tree& t = treeArg(L, 1, "bt.reset");
-        if (t.ticking) luaL_error(L, "bt.reset: this tree is ticking");
+        if (t.ticking) kke::luaError(L, "bt.reset: this tree is ticking");
         Ticking tk; // an abort callback may run
         tk.L = L;
         tk.id = static_cast<int>(lua_tointeger(L, 1));
@@ -469,13 +469,13 @@ void ScriptBehavior::bind(ScriptVM& vm) {
         m_ticking = &tk;
         t.tree.reset();
         m_ticking = previous;
-        if (!tk.error.empty()) luaL_error(L, "bt.reset: %s", tk.error.c_str());
+        if (!tk.error.empty()) kke::luaError(L, "bt.reset: %s", tk.error.c_str());
         return 0;
     });
 
     vm.registerFunction("bt", "destroy", [this, &vm, treeArg](lua_State* L) {
         Tree& t = treeArg(L, 1, "bt.destroy");
-        if (t.ticking) luaL_error(L, "bt.destroy: this tree is ticking");
+        if (t.ticking) kke::luaError(L, "bt.destroy: this tree is ticking");
         const int id = static_cast<int>(lua_tointeger(L, 1));
         vm.unref(t.proxyRef);
         m_trees.erase(id);
@@ -500,7 +500,7 @@ void ScriptBehavior::bind(ScriptVM& vm) {
             return 0;
         }
         ai::Blackboard::Value v;
-        if (!readValue(L, 3, v)) luaL_error(L, "bt.set: a value is a number, boolean, string or Vec(x, y, z)");
+        if (!readValue(L, 3, v)) kke::luaError(L, "bt.set: a value is a number, boolean, string or Vec(x, y, z)");
         t.tree.blackboard().put(key, std::move(v));
         return 0;
     });

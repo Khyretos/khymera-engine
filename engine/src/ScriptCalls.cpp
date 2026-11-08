@@ -1,8 +1,8 @@
 #include "kke/ScriptCalls.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -30,7 +30,7 @@ bool checkName(lua_State* L, const char* what, std::string& out) {
     size_t len = 0;
     const char* name = luaL_checklstring(L, 1, &len);
     if (len == 0 || len > kMaxName || std::memchr(name, 0, len)) {
-        luaL_error(L, "%s: the name must be 1-64 characters", what);
+        kke::luaError(L, "%s: the name must be 1-64 characters", what);
         return false;
     }
     out.assign(name, len);

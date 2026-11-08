@@ -1,8 +1,8 @@
 #include "kke/ScriptWorld.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>

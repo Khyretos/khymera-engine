@@ -1,4 +1,5 @@
 #include "kke/ScriptTwoD.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/AsepriteFile.h"
@@ -20,7 +21,6 @@
 #include <glm/gtc/packing.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -1457,7 +1457,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         if (name.empty()) return -1;
         for (size_t i = 0; i < m_atlases.size(); ++i)
             if (m_atlases[i].name == name) return int(i);
-        luaL_error(L, "%s: no atlas '%s' (twod.atlas first)", fn, name.c_str());
+        kke::luaError(L, "%s: no atlas '%s' (twod.atlas first)", fn, name.c_str());
         return -1;
     };
     // twod.tilemap{atlas, rows = {"#..#", ...}, legend = "#=", tile = 1, origin = Vec(x, y), z, parallax, solid = true, oneway = "="} -> id
@@ -1551,7 +1551,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto spriteArg = [this](lua_State* L, const char* fn) -> Sprite& {
         Sprite* s = sprite(int(luaL_checkinteger(L, 1)));
-        if (!s) luaL_error(L, "%s: no sprite %d", fn, int(lua_tointeger(L, 1)));
+        if (!s) kke::luaError(L, "%s: no sprite %d", fn, int(lua_tointeger(L, 1)));
         return *s;
     };
     // twod.set(id, {pos, frame, flip, color, z, visible, rotation, size}) (a sprite)
@@ -1687,7 +1687,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto bodyArg = [this](lua_State* L, const char* fn) -> Body2D& {
         Body2D* b = m_world.find(int(luaL_checkinteger(L, 1)));
-        if (!b) luaL_error(L, "%s: no body %d", fn, int(lua_tointeger(L, 1)));
+        if (!b) kke::luaError(L, "%s: no body %d", fn, int(lua_tointeger(L, 1)));
         return *b;
     };
     // twod.velocity(id [, vx, vy]) -> vx, vy
@@ -1772,7 +1772,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         else if (type == "circle") sh.type = RigidWorld2D::ShapeDef::Type::Circle;
         else if (type == "capsule") sh.type = RigidWorld2D::ShapeDef::Type::Capsule;
         else if (type == "polygon") sh.type = RigidWorld2D::ShapeDef::Type::Polygon;
-        else luaL_error(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
+        else kke::luaError(L, "%s: shape '%s' is not box, circle, capsule or polygon", fn, type.c_str());
         sh.size = vec2Field(L, t, "size", sh.size);
         sh.radius = ScriptVM::fieldNumber(L, t, "radius", sh.radius);
         sh.offset = vec2Field(L, t, "offset", sh.offset);
@@ -1829,7 +1829,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     });
     auto rigidArg = [this](lua_State* L, const char* fn) -> int {
         const int id = int(luaL_checkinteger(L, 1));
-        if (!m_rigid.exists(id)) luaL_error(L, "%s: no rigid body %d", fn, id);
+        if (!m_rigid.exists(id)) kke::luaError(L, "%s: no rigid body %d", fn, id);
         return id;
     };
     // twod.shape(id, {shape, size, radius, points, offset, turn, density, friction, bounce, sensor}): another shape on it
@@ -1961,7 +1961,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         const int id = int(luaL_checkinteger(L, 1));
         for (const JointRef& j : m_joints)
             if (j.id == id && m_rigid.jointExists(j.joint)) return j.joint;
-        luaL_error(L, "%s: no joint %d", fn, id);
+        kke::luaError(L, "%s: no joint %d", fn, id);
         return 0;
     };
     // twod.motor(joint, speed [, max]): drive a hinge, slider, wheel or spring

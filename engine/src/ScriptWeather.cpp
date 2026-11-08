@@ -1,9 +1,9 @@
 #include "kke/ScriptWeather.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
@@ -253,7 +253,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
     });
     vm.registerFunction("weather", "wind", [this](lua_State* L) {
         const double d = luaL_checknumber(L, 1);
-        if (!std::isfinite(d)) luaL_error(L, "weather.wind: a direction in degrees");
+        if (!std::isfinite(d)) kke::luaError(L, "weather.wind: a direction in degrees");
         m_weather.setWindDirection(static_cast<float>(d));
         return 0;
     });
@@ -264,7 +264,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
             return 0;
         }
         const double h = luaL_checknumber(L, 1);
-        if (!std::isfinite(h)) luaL_error(L, "weather.time: an hour, 0 to 24");
+        if (!std::isfinite(h)) kke::luaError(L, "weather.time: an hour, 0 to 24");
         m_hourFromClock = false;
         m_weather.setTimeOfDay(static_cast<float>(h));
         return 0;
@@ -308,7 +308,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
             value = lua_toboolean(L, 1) ? 1.0f : 0.0f;
         } else {
             const double v = luaL_checknumber(L, 1);
-            if (!std::isfinite(v) || v < 0.0 || v > static_cast<double>(most)) luaL_error(L, "weather.%s: a number from 0 to %g", what, static_cast<double>(most));
+            if (!std::isfinite(v) || v < 0.0 || v > static_cast<double>(most)) kke::luaError(L, "weather.%s: a number from 0 to %g", what, static_cast<double>(most));
             value = static_cast<float>(v);
         }
         return false;
@@ -346,7 +346,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
                 v = lua_toboolean(L, 1) ? 1.0f : 0.0f;
             } else {
                 const double x = luaL_checknumber(L, 1);
-                if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) luaL_error(L, "sky.%s: a number from 0 to %g", k.name, static_cast<double>(k.most));
+                if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) kke::luaError(L, "sky.%s: a number from 0 to %g", k.name, static_cast<double>(k.most));
                 v = static_cast<float>(x);
             }
             if (k.field == &SkyLife::cloudVolume && v > 0.0f && wantsCloudVolume) wantsCloudVolume();
@@ -361,7 +361,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
                 lua_getfield(L, 1, k.name);
                 if (!lua_isnil(L, -1)) {
                     const double x = lua_isboolean(L, -1) ? (lua_toboolean(L, -1) ? 1.0 : 0.0) : luaL_checknumber(L, -1);
-                    if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) luaL_error(L, "sky.life: %s is a number from 0 to %g", k.name, static_cast<double>(k.most));
+                    if (!std::isfinite(x) || x < 0.0 || x > static_cast<double>(k.most)) kke::luaError(L, "sky.life: %s is a number from 0 to %g", k.name, static_cast<double>(k.most));
                 }
                 lua_pop(L, 1);
             }
@@ -373,7 +373,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
             if (life.cloudVolume > 0.0f && wantsCloudVolume) wantsCloudVolume();
             return 0;
         }
-        if (!lua_isnoneornil(L, 1)) luaL_error(L, "sky.life: a table like {twinkle = 0.5}, or nothing to read them");
+        if (!lua_isnoneornil(L, 1)) kke::luaError(L, "sky.life: a table like {twinkle = 0.5}, or nothing to read them");
         lua_createtable(L, 0, static_cast<int>(std::size(kKnobs)));
         for (const LifeKnob& k : kKnobs) {
             lua_pushnumber(L, static_cast<double>(life.*(k.field)));

@@ -1,8 +1,8 @@
 #include "kke/ScriptTimeline.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
@@ -268,11 +268,11 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     auto entryArg = [this](lua_State* L, int idx, const char* what) -> std::pair<int, Entry&> {
         const int id = static_cast<int>(luaL_checkinteger(L, idx));
         const auto it = m_timelines.find(id);
-        if (it == m_timelines.end()) luaL_error(L, "%s: no timeline %d (destroyed, or its script was reloaded)", what, id);
+        if (it == m_timelines.end()) kke::luaError(L, "%s: no timeline %d (destroyed, or its script was reloaded)", what, id);
         return { id, *it->second };
     };
     auto add = [this](lua_State* L, Timeline&& tl, const std::string& source) {
-        if (m_timelines.size() >= kMaxTimelines) luaL_error(L, "timeline.create: %d timelines already (timeline.destroy the ones you are done with)", static_cast<int>(kMaxTimelines));
+        if (m_timelines.size() >= kMaxTimelines) kke::luaError(L, "timeline.create: %d timelines already (timeline.destroy the ones you are done with)", static_cast<int>(kMaxTimelines));
         auto e = std::make_unique<Entry>();
         e->tl = std::move(tl);
         e->source = source;
@@ -286,7 +286,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Timeline tl;
         std::string error;
-        if (!Timeline::fromJson(ScriptVM::toJson(L, 1), tl, &error)) luaL_error(L, "timeline.create: %s", error.c_str());
+        if (!Timeline::fromJson(ScriptVM::toJson(L, 1), tl, &error)) kke::luaError(L, "timeline.create: %s", error.c_str());
         lua_pushinteger(L, add(L, std::move(tl), vm.currentSource()));
         return 1;
     });
@@ -319,7 +319,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
             from = ScriptVM::fieldNumber(L, 2, "from", -1.0f);
             e.tl.speed = ScriptVM::fieldNumber(L, 2, "speed", e.tl.speed);
             const std::string wrap = ScriptVM::fieldString(L, 2, "wrap", "");
-            if (!wrap.empty() && !wrapModeFromName(wrap, e.tl.wrap)) luaL_error(L, "timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"");
+            if (!wrap.empty() && !wrapModeFromName(wrap, e.tl.wrap)) kke::luaError(L, "timeline.play: wrap is \"once\", \"loop\" or \"pingpong\"");
         }
         e.tl.play(from);
         return 0;
@@ -342,7 +342,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     vm.registerFunction("timeline", "seek", [entryArg, this](lua_State* L) {
         auto [id, e] = entryArg(L, 1, "timeline.seek");
         const double t = luaL_checknumber(L, 2);
-        if (!std::isfinite(t)) luaL_error(L, "timeline.seek: the time must be a number");
+        if (!std::isfinite(t)) kke::luaError(L, "timeline.seek: the time must be a number");
         Sink sink(*this, id, e);
         e.tl.seek(static_cast<float>(t), sink, lua_toboolean(L, 3) != 0);
         return 0;
@@ -378,7 +378,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         Entry& e = entryArg(L, 1, "timeline.speed").second;
         if (!lua_isnoneornil(L, 2)) {
             const double s = luaL_checknumber(L, 2);
-            if (!std::isfinite(s)) luaL_error(L, "timeline.speed: a number");
+            if (!std::isfinite(s)) kke::luaError(L, "timeline.speed: a number");
             e.tl.speed = static_cast<float>(s);
             return 0;
         }
@@ -409,7 +409,7 @@ void ScriptTimeline::bind(ScriptVM& vm) {
     });
     vm.registerFunction("timeline", "destroy", [this, &vm, entryArg](lua_State* L) {
         auto [id, e] = entryArg(L, 1, "timeline.destroy");
-        if (e.ticking) luaL_error(L, "timeline.destroy: this timeline is ticking");
+        if (e.ticking) kke::luaError(L, "timeline.destroy: this timeline is ticking");
         for (const auto& [key, ref] : e.binders) vm.unref(ref);
         m_timelines.erase(id);
         return 0;

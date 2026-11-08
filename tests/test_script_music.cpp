@@ -1,9 +1,9 @@
 // music.* in Lua (kke/ScriptMusic.h, ENG-F39).
+#include "kke/LuaAux.h"
 #include "kke/ScriptMusic.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <filesystem>

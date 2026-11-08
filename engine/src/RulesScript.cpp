@@ -1,11 +1,11 @@
 #include "kke/RulesScript.h"
+#include "kke/LuaAux.h"
 
 #include "kke/DataFile.h"
 
 #if KKE_ENABLE_LUA
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #endif
 

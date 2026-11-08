@@ -1,10 +1,10 @@
 #include "kke/ScriptWater.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/OceanRenderer.h"
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>

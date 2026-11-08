@@ -1,8 +1,8 @@
 // profile.*: zones and captures for the profiler (kke/Profiler.h, docs/PROFILING.md).
+#include "kke/LuaAux.h"
 #include "kke/Profiler.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <memory>

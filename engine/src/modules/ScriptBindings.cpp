@@ -13,6 +13,7 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
+#include "kke/LuaAux.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/AnimRig.h"
@@ -52,7 +53,6 @@
 #include <RmlUi/Core/StyleSheetSpecification.h>
 #include <RmlUi/Core/Tween.h>
 #include <SDL3/SDL.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -106,7 +106,7 @@ std::string baseDir() {
 
 // Script ids are plain integers; this reads one or raises a clear error.
 int checkId(lua_State* L, int index, const char* what) {
-    if (!lua_isinteger(L, index)) luaL_error(L, "%s: expected an id (an integer), got %s", what, luaL_typename(L, index));
+    if (!lua_isinteger(L, index)) kke::luaError(L, "%s: expected an id (an integer), got %s", what, luaL_typename(L, index));
     return int(lua_tointeger(L, index));
 }
 
@@ -342,7 +342,7 @@ void ScriptModule::bindModels() {
         const auto id = ModelModule::InstanceId(checkId(L, idx, what));
         for (const ModelInstance& m : m_models)
             if (m.id == id) return id;
-        luaL_error(L, "%s: %d is not a model spawned by a script", what, int(id));
+        kke::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
         return 0;
     };
     vm.registerFunction("models", "move", [models, owned](lua_State* L) {
@@ -394,10 +394,10 @@ void ScriptModule::bindModels() {
             if (d)
                 for (size_t k = 0; k < d->animations.size(); ++k)
                     if (d->animations[k].name == want) clip = int(k);
-            if (clip < 0) return luaL_error(L, "%s: the model has no clip named '%s' (see models.clips)", what, want.c_str());
+            if (clip < 0) kke::luaError(L, "%s: the model has no clip named '%s' (see models.clips)", what, want.c_str());
             return clip;
         } else if (!allowNil || !lua_isnoneornil(L, idx)) {
-            return luaL_error(L, allowNil ? "%s: clip must be a name, a number or nil" : "%s: clip must be a name or a number", what);
+            kke::luaError(L, "%s: clip must be a name%s", what, allowNil ? ", a number or nil" : " or a number");
         }
         if (clip >= 0 && (!d || clip >= int(d->animations.size())))
             return luaL_error(L, "%s: clip %d doesn't exist (the model has %d)", what, clip + 1, d ? int(d->animations.size()) : 0);
@@ -590,7 +590,7 @@ void ScriptModule::bindBreakables() {
         const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
         for (const Preset& p : *presets)
             if (want == p.name) return p;
-        luaL_error(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+        kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
         return presets->front();
     };
     auto budget = [this](lua_State* L, const char* what) {
@@ -598,7 +598,7 @@ void ScriptModule::bindBreakables() {
         size_t mine = 0;
         for (const Breakable& b : m_breakables) mine += b.source == src;
         if (mine >= maxBreakablesPerScript)
-            luaL_error(L, "%s: this script already has %d breakables (maxBreakablesPerScript)", what, int(maxBreakablesPerScript));
+            kke::luaError(L, "%s: this script already has %d breakables (maxBreakablesPerScript)", what, int(maxBreakablesPerScript));
         return src;
     };
 
@@ -673,7 +673,7 @@ void ScriptModule::bindBreakables() {
         const auto id = uint32_t(checkId(L, idx, what));
         for (Breakable& b : m_breakables)
             if (b.handle == id) return b;
-        luaL_error(L, "%s: %d is not a breakable made by a script", what, int(id));
+        kke::luaError(L, "%s: %d is not a breakable made by a script", what, int(id));
         return m_breakables.front();
     };
     vm.registerFunction("breakable", "remove", [this, femfx, owned](lua_State* L) {
@@ -764,10 +764,10 @@ void ScriptModule::bindUi() {
     auto element = [this](lua_State* L, const char* what) -> Rml::Element* {
         const int id = checkId(L, 1, what);
         Document* d = document(id);
-        if (!d || d->source != m_vm->currentSource()) luaL_error(L, "%s: %d is not a document this script opened", what, id);
+        if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
         const char* elementId = luaL_checkstring(L, 2);
         Rml::Element* e = d->doc->GetElementById(elementId);
-        if (!e) luaL_error(L, "%s: the document has no element with id '%s'", what, elementId);
+        if (!e) kke::luaError(L, "%s: the document has no element with id '%s'", what, elementId);
         return e;
     };
     // ui.profile() -> "phone" | "desktop" | "console": what kind of screen
@@ -804,7 +804,7 @@ void ScriptModule::bindUi() {
     auto ownedDoc = [this](lua_State* L, const char* what) -> Document& {
         const int id = checkId(L, 1, what);
         Document* d = document(id);
-        if (!d || d->source != m_vm->currentSource()) luaL_error(L, "%s: %d is not a document this script opened", what, id);
+        if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
         return *d;
     };
     // ui.menuOpen() -> true while the game's own menu (title, pause, settings) is open:
@@ -1045,7 +1045,7 @@ void ScriptModule::bindScenes() {
         const int id = checkId(L, 1, what);
         for (Scene& s : m_scenes)
             if (s.id == id && s.source == m_vm->currentSource()) return s;
-        luaL_error(L, "%s: %d is not a scene this script loaded", what, id);
+        kke::luaError(L, "%s: %d is not a scene this script loaded", what, id);
         return m_scenes.front();
     };
     vm.registerFunction("scene", "unload", [this, models, owned](lua_State* L) {
@@ -1152,14 +1152,14 @@ void ScriptModule::bindNet() {
     });
     // Groups (docs/NETWORKING.md "Groups"): the host puts players in rooms.
     auto hostOnly = [net](lua_State* L, const char* what) {
-        if (net->role() != NetModule::Role::Host) luaL_error(L, "%s: only the host puts players in groups", what);
+        if (net->role() != NetModule::Role::Host) kke::luaError(L, "%s: only the host puts players in groups", what);
         const lua_Integer id = luaL_checkinteger(L, 1);
-        if (id < 0 || id > lua_Integer(kke::net::kMaxPlayers)) luaL_error(L, "%s: %d isn't a player id", what, int(id));
+        if (id < 0 || id > lua_Integer(kke::net::kMaxPlayers)) kke::luaError(L, "%s: %d isn't a player id", what, int(id));
         return uint8_t(id);
     };
     auto groupArg = [](lua_State* L, int index, const char* what) {
         const lua_Integer g = luaL_checkinteger(L, index);
-        if (g < 0 || g > 65535) luaL_error(L, "%s: a group is 0 to 65535", what);
+        if (g < 0 || g > 65535) kke::luaError(L, "%s: a group is 0 to 65535", what);
         return uint16_t(g);
     };
     vm.registerFunction("net", "setGroup", [net, hostOnly, groupArg](lua_State* L) {
@@ -1286,7 +1286,7 @@ SoundCategory checkCategory(lua_State* L, int index, const char* fn) {
     const std::string n = luaL_checkstring(L, index);
     SoundCategory c{};
     if (!categoryNamed(n, c))
-        luaL_error(L, "%s: '%s' isn't a sound category (effects, footsteps, voice, ambience, ui, music, alerts)", fn, n.c_str());
+        kke::luaError(L, "%s: '%s' isn't a sound category (effects, footsteps, voice, ambience, ui, music, alerts)", fn, n.c_str());
     return c;
 }
 
@@ -1307,11 +1307,11 @@ void ScriptModule::bindAudio() {
         if (lua_isinteger(L, index)) {
             const lua_Integer id = lua_tointeger(L, index);
             if (id < 1 || id > lua_Integer(m_soundFiles.size()))
-                luaL_error(L, "%s: %d is not a sound (use audio.sound)", fn, int(id));
+                kke::luaError(L, "%s: %d is not a sound (use audio.sound)", fn, int(id));
             return m_soundFiles[size_t(id - 1)];
         }
         const std::string name = luaL_checkstring(L, index);
-        if (!safeRelativePath(name)) luaL_error(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
+        if (!safeRelativePath(name)) kke::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
         const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name); // a pack's sound first
         std::error_code ec;
         if (!std::filesystem::is_regular_file(file, ec)) {
@@ -1339,10 +1339,10 @@ void ScriptModule::bindAudio() {
         const auto id = uint32_t(checkId(L, index, fn));
         for (const Sound& s : m_sounds)
             if (s.voice == id) {
-                if (s.source != m_vm->currentSource()) luaL_error(L, "%s: %d is another script's sound", fn, int(id));
+                if (s.source != m_vm->currentSource()) kke::luaError(L, "%s: %d is another script's sound", fn, int(id));
                 return id;
             }
-        luaL_error(L, "%s: %d is not a sound this script played (use audio.play)", fn, int(id));
+        kke::luaError(L, "%s: %d is not a sound this script played (use audio.play)", fn, int(id));
         return 0;
     };
 
@@ -1573,7 +1573,7 @@ void ScriptModule::bindAudio() {
 void ScriptModule::bindNav() {
     ScriptVM& vm = *m_vm;
     auto need = [this](lua_State* L, const char* fn) -> ai::NavMesh& {
-        if (!m_nav || !m_nav->valid()) luaL_error(L, "%s: there's no navmesh yet (call nav.build first)", fn);
+        if (!m_nav || !m_nav->valid()) kke::luaError(L, "%s: there's no navmesh yet (call nav.build first)", fn);
         return *m_nav;
     };
 
@@ -1829,7 +1829,7 @@ void ScriptModule::bindCrowd() {
         const auto id = ai::Crowd::AgentId(checkId(L, idx, fn));
         for (CrowdMember& c : m_crowdMembers)
             if (c.id == id) return c;
-        luaL_error(L, "%s: %d is not a crowd agent (crowd.add)", fn, int(id));
+        kke::luaError(L, "%s: %d is not a crowd agent (crowd.add)", fn, int(id));
         return m_crowdMembers.front(); // not reached: luaL_error doesn't return
     };
     // crowd.add(pos, {radius, height, speed, accel, separation, quality, model, walk, idle}) -> id; or nil, reason.
@@ -1870,7 +1870,7 @@ void ScriptModule::bindCrowd() {
                             if (d->animations[k].name == want) found = int(k);
                         if (found < 0) {
                             lua_pop(L, 1);
-                            luaL_error(L, "crowd.add: the model has no clip named '%s' (see models.clips)", want.c_str());
+                            kke::luaError(L, "crowd.add: the model has no clip named '%s' (see models.clips)", want.c_str());
                         }
                     }
                     lua_pop(L, 1);
@@ -2092,7 +2092,7 @@ void ScriptModule::bindWindow() {
     const auto plainName = [](lua_State* L, const char* fn) {
         const std::string name = luaL_checkstring(L, 1);
         if (name.empty() || name.size() > 64 || name.find_first_of("/\\:.") != std::string::npos)
-            luaL_error(L, "%s: a plain name please (letters, digits, - and _), got '%s'", fn, name.c_str());
+            kke::luaError(L, "%s: a plain name please (letters, digits, - and _), got '%s'", fn, name.c_str());
         return name;
     };
     vm.registerFunction("probes", "bake", [this](lua_State* L) {

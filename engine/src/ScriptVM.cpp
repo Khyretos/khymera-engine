@@ -1,9 +1,9 @@
 #include "kke/ScriptVM.h"
+#include "kke/LuaAux.h"
 #include "kke/Random.h"
 
 // Not <lua.hpp>: that wraps the headers in extern "C", and our Lua is
 // compiled as C++ (see CMakeLists.txt), so its symbols are C++ ones.
-#include <lauxlib.h>
 #include <lua.h>
 #include <lualib.h>
 #include <nlohmann/json.hpp>
@@ -250,8 +250,8 @@ void countHook(lua_State* L, lua_Debug*) {
         lua_yield(L, 0);
         return;
     }
-    luaL_error(L, "script ran too long (an endless loop?) and was stopped after %I instructions",
-               (lua_Integer)vm->limits().instructionsPerCall);
+    kke::luaError(L, "script ran too long (an endless loop?) and was stopped after %llu instructions",
+                  static_cast<unsigned long long>(vm->limits().instructionsPerCall));
 }
 
 int luaReport(lua_State* L) {

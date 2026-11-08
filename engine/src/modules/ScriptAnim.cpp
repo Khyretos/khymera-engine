@@ -2,6 +2,7 @@
 // "anim" section of docs/SCRIPTING.md). Clips played straight from a
 // script with fades, layers, masks, mixers, parameters and events.
 
+#include "kke/LuaAux.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/AnimPlayer.h"
@@ -10,7 +11,6 @@
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -64,7 +64,7 @@ std::optional<float> optNumber(lua_State* L, int table, const char* field) {
     lua_getfield(L, table, field);
     std::optional<float> v;
     if (lua_isnumber(L, -1)) v = float(lua_tonumber(L, -1));
-    else if (!lua_isnil(L, -1)) luaL_error(L, "anim: '%s' must be a number", field);
+    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be a number", field);
     lua_pop(L, 1);
     return v;
 }
@@ -73,7 +73,7 @@ std::optional<bool> optBool(lua_State* L, int table, const char* field) {
     lua_getfield(L, table, field);
     std::optional<bool> v;
     if (lua_isboolean(L, -1)) v = bool(lua_toboolean(L, -1));
-    else if (!lua_isnil(L, -1)) luaL_error(L, "anim: '%s' must be true or false", field);
+    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be true or false", field);
     lua_pop(L, 1);
     return v;
 }
@@ -82,7 +82,7 @@ std::optional<std::string> optString(lua_State* L, int table, const char* field)
     lua_getfield(L, table, field);
     std::optional<std::string> v;
     if (lua_type(L, -1) == LUA_TSTRING) v = std::string(lua_tostring(L, -1));
-    else if (!lua_isnil(L, -1)) luaL_error(L, "anim: '%s' must be a string", field);
+    else if (!lua_isnil(L, -1)) kke::luaError(L, "anim: '%s' must be a string", field);
     lua_pop(L, 1);
     return v;
 }
@@ -99,12 +99,12 @@ AnimPlay playOptions(lua_State* L, int idx) {
     if (auto v = optNumber(L, idx, "fade")) how.fade = std::max(0.0f, *v);
     if (auto v = optString(L, idx, "mode"))
         if (!modeFromName(*v, how.mode))
-            luaL_error(L, "anim.play: mode '%s' isn't one of fixedSpeed, fixedDuration, fromStart, normalizedSpeed, normalizedDuration, normalizedFromStart",
+            kke::luaError(L, "anim.play: mode '%s' isn't one of fixedSpeed, fixedDuration, fromStart, normalizedSpeed, normalizedDuration, normalizedFromStart",
                        v->c_str());
     if (auto v = optString(L, idx, "curve"))
-        if (!curveFromName(*v, how.curve)) luaL_error(L, "anim.play: curve '%s' isn't one of linear, smooth, easeIn, easeOut", v->c_str());
+        if (!curveFromName(*v, how.curve)) kke::luaError(L, "anim.play: curve '%s' isn't one of linear, smooth, easeIn, easeOut", v->c_str());
     if (auto v = optNumber(L, idx, "layer")) {
-        if (*v < 0.0f || *v > 31.0f) luaL_error(L, "anim.play: layer must be 0 to 31");
+        if (*v < 0.0f || *v > 31.0f) kke::luaError(L, "anim.play: layer must be 0 to 31");
         how.layer = int(*v);
     }
     how.speed = optNumber(L, idx, "speed");
@@ -150,12 +150,12 @@ void ScriptModule::bindAnim() {
 
     // The instance's player: only models a script spawned, only skinned ones.
     auto player = [this, models](lua_State* L, int idx, const char* what) -> AnimPlayer& {
-        if (!lua_isinteger(L, idx)) luaL_error(L, "%s: expected a model instance id, got %s", what, luaL_typename(L, idx));
+        if (!lua_isinteger(L, idx)) kke::luaError(L, "%s: expected a model instance id, got %s", what, luaL_typename(L, idx));
         const auto id = ModelModule::InstanceId(lua_tointeger(L, idx));
         if (std::none_of(m_models.begin(), m_models.end(), [&](const ModelInstance& m) { return m.id == id; }))
-            luaL_error(L, "%s: %d is not a model spawned by a script", what, int(id));
+            kke::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
         AnimPlayer* p = models->animPlayer(id);
-        if (!p) luaL_error(L, "%s: model %d has no skeleton to animate", what, int(id));
+        if (!p) kke::luaError(L, "%s: model %d has no skeleton to animate", what, int(id));
         return *p;
     };
     // A state: its key (a string) or its id (from anim.play / anim.mixer).
@@ -163,8 +163,8 @@ void ScriptModule::bindAnim() {
         AnimState* s = nullptr;
         if (lua_isinteger(L, idx)) s = p.get(int(lua_tointeger(L, idx)));
         else if (lua_type(L, idx) == LUA_TSTRING) s = p.find(lua_tostring(L, idx));
-        else luaL_error(L, "%s: expected a state (its name or id), got %s", what, luaL_typename(L, idx));
-        if (!s) luaL_error(L, "%s: no such state (play it first, or make it with anim.mixer)", what);
+        else kke::luaError(L, "%s: expected a state (its name or id), got %s", what, luaL_typename(L, idx));
+        if (!s) kke::luaError(L, "%s: no such state (play it first, or make it with anim.mixer)", what);
         return *s;
     };
 

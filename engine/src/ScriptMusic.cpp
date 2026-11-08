@@ -1,8 +1,8 @@
 #include "kke/ScriptMusic.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
@@ -137,7 +137,7 @@ void ScriptMusic::bind(ScriptVM& vm) {
             return 1;
         }
         const double v = luaL_checknumber(L, 1);
-        if (!std::isfinite(v)) luaL_error(L, "music.intensity: a number");
+        if (!std::isfinite(v)) kke::luaError(L, "music.intensity: a number");
         m_director.setIntensity(static_cast<float>(v));
         return 0;
     });
@@ -148,7 +148,7 @@ void ScriptMusic::bind(ScriptVM& vm) {
             return 1;
         }
         const double v = luaL_checknumber(L, 2);
-        if (!std::isfinite(v)) luaL_error(L, "music.param: a number");
+        if (!std::isfinite(v)) kke::luaError(L, "music.param: a number");
         m_director.setParameter(name, static_cast<float>(v));
         return 0;
     });

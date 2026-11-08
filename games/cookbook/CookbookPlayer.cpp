@@ -6,6 +6,7 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/LuaAux.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
@@ -16,7 +17,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <cmath>

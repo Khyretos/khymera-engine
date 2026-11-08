@@ -1,9 +1,9 @@
 // bt.* in Lua (kke/ScriptBehavior.h, ENG-F71): trees whose leaves are Lua functions.
+#include "kke/LuaAux.h"
 #include "kke/ScriptBehavior.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <string>

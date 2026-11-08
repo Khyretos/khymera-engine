@@ -1,10 +1,10 @@
 #include "kke/ScriptClock.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/Mood.h"
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -127,7 +127,7 @@ void ScriptClock::bind(ScriptVM& vm) {
     };
     auto hourArg = [](lua_State* L, int idx, const char* what) {
         const double h = luaL_checknumber(L, idx);
-        if (!std::isfinite(h)) luaL_error(L, "%s: the hour must be a number (0-24)", what);
+        if (!std::isfinite(h)) kke::luaError(L, "%s: the hour must be a number (0-24)", what);
         const float w = std::fmod(float(h), 24.0f);
         return w < 0.0f ? w + 24.0f : w;
     };

@@ -1,8 +1,8 @@
 #include "kke/LuaCheck.h"
+#include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 
 // Not <lua.hpp>: our Lua is compiled as C++ (see ScriptVM.cpp).
-#include <lauxlib.h>
 #include <lua.h>
 #include <lualib.h>
 #include <nlohmann/json.hpp>

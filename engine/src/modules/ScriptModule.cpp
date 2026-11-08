@@ -1,4 +1,5 @@
 #include "kke/modules/ScriptModule.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/AnimEdits.h"
@@ -32,7 +33,6 @@
 
 #include <RmlUi/Core/EventListener.h>
 #include <imgui.h>
-#include <lauxlib.h>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
@@ -421,7 +421,7 @@ void ScriptModule::bindAll() {
     });
     auto ownLight = [this](lua_State* L, const char* what) -> int {
         const int slot = static_cast<int>(luaL_checkinteger(L, 1));
-        if (!m_lights.owns(slot, m_vm->currentSource())) luaL_error(L, "%s: %d is not a light this script placed", what, slot);
+        if (!m_lights.owns(slot, m_vm->currentSource())) kke::luaError(L, "%s: %d is not a light this script placed", what, slot);
         return slot;
     };
     vm.registerFunction("light", "move", [app, ownLight](lua_State* L) {
@@ -526,7 +526,7 @@ void ScriptModule::bindAll() {
     });
     auto ownFx = [this](lua_State* L, const char* what) {
         const auto id = static_cast<ParticleLibrary::EmitterId>(luaL_checkinteger(L, 1));
-        if (!m_fx.owns(id, m_vm->currentSource())) luaL_error(L, "%s: %d is not an effect this script started", what, static_cast<int>(id));
+        if (!m_fx.owns(id, m_vm->currentSource())) kke::luaError(L, "%s: %d is not an effect this script started", what, static_cast<int>(id));
         return id;
     };
     vm.registerFunction("fx", "move", [this, spotAt, ownFx](lua_State* L) {
@@ -606,7 +606,7 @@ void ScriptModule::bindAll() {
         // and pictures of the buttons to press on it.
         auto playerArg = [in](lua_State* L, int idx) {
             const int p = static_cast<int>(luaL_optinteger(L, idx, 1)) - 1;
-            if (p < 0 || p >= in->players()) luaL_error(L, "player %d: this game has %d local player(s)", p + 1, in->players());
+            if (p < 0 || p >= in->players()) kke::luaError(L, "player %d: this game has %d local player(s)", p + 1, in->players());
             return p;
         };
         // Haptics (ENG-F48, docs/INPUT.md "Haptics").
@@ -634,7 +634,7 @@ void ScriptModule::bindAll() {
             if (!hapticPreset(name, strength, p)) {
                 std::string names;
                 for (const std::string& n : hapticPresetNames()) names += (names.empty() ? "" : ", ") + n;
-                luaL_error(L, "%s: unknown haptic '%s' (%s)", fn, name.c_str(), names.c_str());
+                kke::luaError(L, "%s: unknown haptic '%s' (%s)", fn, name.c_str(), names.c_str());
             }
             return p;
         };
@@ -791,7 +791,7 @@ void ScriptModule::bindAll() {
             const auto id = uint32_t(luaL_checkinteger(L, idx));
             for (const Body& b : m_bodies)
                 if (b.id == id) return id;
-            luaL_error(L, "physics: %d is not a body spawned by a script", int(id));
+            kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
             return 0;
         };
         vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, false); });
@@ -903,7 +903,7 @@ void ScriptModule::bindAll() {
             const auto id = uint32_t(luaL_checkinteger(L, idx));
             for (const Joint& j : m_joints)
                 if (j.id == id && rbm->world().hasJoint(id)) return id;
-            luaL_error(L, "%s: %d is not a joint (a script's, still there: removing a body removes its joints)", what, int(id));
+            kke::luaError(L, "%s: %d is not a joint (a script's, still there: removing a body removes its joints)", what, int(id));
             return 0;
         };
         // physics.motor(joint, "velocity" | "position" | "off" [, target, maxForce]):

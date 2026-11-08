@@ -2,10 +2,10 @@
 // Lua (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
 #include "kke/Accessibility.h"
 #include "kke/Localization.h"
+#include "kke/LuaAux.h"
 #include "kke/Subtitles.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <filesystem>

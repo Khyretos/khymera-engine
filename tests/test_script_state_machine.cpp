@@ -1,10 +1,10 @@
 // fsm.* in Lua (kke/ScriptStateMachine.h): state machines whose states run Lua functions.
+#include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 #include "kke/ScriptStateMachine.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <string>

@@ -1,9 +1,9 @@
 // world.* in Lua (kke/ScriptWorld.h, ENG-F64 / ENG-F78).
+#include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/ScriptWorld.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 using namespace kke;

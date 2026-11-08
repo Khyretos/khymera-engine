@@ -1,4 +1,5 @@
 #include "kke/server/ServerScripts.h"
+#include "kke/LuaAux.h"
 
 #include "kke/net/ScriptSpawns.h"
 #include "kke/server/Leaderboard.h"
@@ -9,7 +10,6 @@
 #endif
 
 #include <glm/gtc/quaternion.hpp>
-#include <lauxlib.h>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
@@ -484,12 +484,12 @@ void ServerScripts::bind() {
     // Groups (docs/NETWORKING.md "Groups"): rooms in one server, like courts.
     auto playerArg = [this](lua_State* L, const char* what) {
         const lua_Integer id = luaL_checkinteger(L, 1);
-        if (id < 1 || id > 255 || !m_names.count(uint8_t(id))) luaL_error(L, "%s: no player %d here", what, int(id));
+        if (id < 1 || id > 255 || !m_names.count(uint8_t(id))) kke::luaError(L, "%s: no player %d here", what, int(id));
         return uint8_t(id);
     };
     auto groupArg = [](lua_State* L, int index, const char* what) {
         const lua_Integer g = luaL_checkinteger(L, index);
-        if (g < 0 || g > 65535) luaL_error(L, "%s: a group is 0 to 65535", what);
+        if (g < 0 || g > 65535) kke::luaError(L, "%s: a group is 0 to 65535", what);
         return uint16_t(g);
     };
     vm.registerFunction("net", "setGroup", [this, playerArg, groupArg](lua_State* L) {
@@ -653,7 +653,7 @@ void ServerScripts::bindPhysics() {
         const auto id = uint32_t(luaL_checkinteger(L, idx));
         for (const Body& b : m_bodies)
             if (b.id == id) return id;
-        luaL_error(L, "physics: %d is not a body spawned by a script", int(id));
+        kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
         return 0;
     };
     vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, false); });

@@ -1,9 +1,9 @@
 #include "kke/ai/AiScript.h"
+#include "kke/LuaAux.h"
 
 #if KKE_ENABLE_LUA
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 #endif

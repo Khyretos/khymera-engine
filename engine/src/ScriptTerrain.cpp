@@ -1,4 +1,5 @@
 #include "kke/ScriptTerrain.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -15,7 +16,6 @@
 #include "kke/RigidWorld.h"
 #endif
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -49,13 +49,13 @@ bool safeRelative(const std::string& path) {
 int layerArg(lua_State* L, int idx, const Terrain& t, const char* what) {
     if (lua_type(L, idx) == LUA_TNUMBER) {
         const lua_Integer i = lua_tointeger(L, idx);
-        if (i < 1 || i > Terrain::kLayers) luaL_error(L, "%s: layer %d: there are layers 1 to %d", what, int(i), Terrain::kLayers);
+        if (i < 1 || i > Terrain::kLayers) kke::luaError(L, "%s: layer %d: there are layers 1 to %d", what, int(i), Terrain::kLayers);
         return int(i) - 1;
     }
     const std::string name = luaL_checkstring(L, idx);
     for (int i = 0; i < Terrain::kLayers; ++i)
         if (t.layers[size_t(i)].name == name) return i;
-    luaL_error(L, "%s: no layer called '%s'", what, name.c_str());
+    kke::luaError(L, "%s: no layer called '%s'", what, name.c_str());
     return 0;
 }
 
@@ -67,14 +67,14 @@ void readLayer(lua_State* L, int idx, TerrainLayer& l, const char* what) {
     lua_getfield(L, idx, "texture");
     if (lua_isstring(L, -1)) {
         const std::string tex = lua_tostring(L, -1);
-        if (!tex.empty() && !safeRelative(tex)) luaL_error(L, "%s: texture '%s' must be a relative path inside the game's folder", what, tex.c_str());
+        if (!tex.empty() && !safeRelative(tex)) kke::luaError(L, "%s: texture '%s' must be a relative path inside the game's folder", what, tex.c_str());
         l.texture = tex;
     } else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
         l.texture.clear(); // texture = false: back to the pattern
     }
     lua_pop(L, 1);
     const float scale = ScriptVM::fieldNumber(L, idx, "scale", l.scale);
-    if (!(scale > 0.0f) || scale > 1000.0f) luaL_error(L, "%s: scale is metres per repeat (above 0), got %f", what, double(scale));
+    if (!(scale > 0.0f) || scale > 1000.0f) kke::luaError(L, "%s: scale is metres per repeat (above 0), got %f", what, double(scale));
     l.scale = scale;
     l.tint = glm::max(ScriptVM::fieldVec3(L, idx, "tint", l.tint), glm::vec3(0.0f));
     l.roughness = std::clamp(ScriptVM::fieldNumber(L, idx, "roughness", l.roughness), 0.0f, 1.0f);
@@ -699,12 +699,12 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
 void ScriptTerrain::bind(ScriptVM& vm) {
     // The terrain, or a clear error (made by another script is fine to read).
     auto need = [this](lua_State* L, const char* what) -> Terrain& {
-    if (!m_terrain) luaL_error(L, "%s: there is no terrain (make one with terrain.create)", what);
+    if (!m_terrain) kke::luaError(L, "%s: there is no terrain (make one with terrain.create)", what);
     return *m_terrain;
     };
     auto mine = [this, &vm, need](lua_State* L, const char* what) -> Terrain& {
     Terrain& t = need(L, what);
-    if (m_owner != vm.currentSource()) luaL_error(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
+    if (m_owner != vm.currentSource()) kke::luaError(L, "%s: the terrain belongs to %s", what, m_owner.c_str());
     return t;
     };
     auto xz = [](lua_State* L, int idx) -> glm::vec2 {
@@ -983,7 +983,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     });
     auto radiusArg = [](lua_State* L, int idx, const char* what) {
     const float r = float(luaL_checknumber(L, idx));
-    if (!(r > 0.0f) || r > 10000.0f) luaL_error(L, "%s: the radius must be above 0 (metres)", what);
+    if (!(r > 0.0f) || r > 10000.0f) kke::luaError(L, "%s: the radius must be above 0 (metres)", what);
     return r;
     };
     // terrain.erode{droplets, seed, ...} (ENG-F77): rain wearing the land

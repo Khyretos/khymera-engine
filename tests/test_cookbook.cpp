@@ -11,11 +11,11 @@
 #include "cookbook_recipes.h"
 
 #include "kke/InputMap.h"
+#include "kke/LuaAux.h"
 #include "kke/PlayScript.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>

@@ -11,6 +11,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 #include "kke/ParticleEffects.h" // ~SandboxModule (here) frees the toys' effects
 #include "kke/ParticleLibrary.h"
@@ -25,7 +26,6 @@
 #include "kke/ScriptVM.h"
 #include "kke/ai/AiScript.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #endif
 

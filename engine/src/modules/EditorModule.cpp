@@ -1,4 +1,5 @@
 #include "kke/modules/EditorModule.h"
+#include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/DebugUi.h"
@@ -21,7 +22,6 @@
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>

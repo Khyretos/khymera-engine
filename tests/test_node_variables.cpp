@@ -3,6 +3,7 @@
 // from nothing with the inputs and outputs you choose, and watching the
 // values that go along the wires ("graph.saw").
 
+#include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 #include "kke/PlayScript.h"
 #if KKE_ENABLE_LUA
@@ -10,7 +11,6 @@
 
 #include "FakePlayWorld.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #endif
 

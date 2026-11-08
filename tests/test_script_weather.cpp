@@ -1,10 +1,10 @@
 // weather.* in Lua (kke/ScriptWeather.h, ENG-F81).
 #include "kke/Application.h"
+#include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/ScriptWeather.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <cmath>
@@ -452,7 +452,11 @@ TEST(ScriptWeather, SkyLifeIsAGameNumberEachAndAPlayerSetting) {
     EXPECT_DOUBLE_EQ(globalNumber(f.vm, "cl"), 1.5);
     EXPECT_DOUBLE_EQ(globalNumber(f.vm, "tw"), 0.5) << "what the table leaves out stays";
     EXPECT_FALSE(f.run("sky.twinkle(3)")) << "out of range is an error";
+    EXPECT_NE(lastError(f.vm).find("sky.twinkle: a number from 0 to 2"), std::string::npos) << lastError(f.vm);
     EXPECT_FALSE(f.run("sky.life{ twinkle = 0, meteors = -1 }")) << "a bad value in the table";
+    EXPECT_NE(lastError(f.vm).find("sky.life: meteors is a number from 0 to 15"), std::string::npos) << lastError(f.vm);
+    EXPECT_FALSE(f.run("weather.particles(5)"));
+    EXPECT_NE(lastError(f.vm).find("weather.particles: a number from 0 to 2"), std::string::npos) << lastError(f.vm);
     EXPECT_FLOAT_EQ(f.lighting.life.twinkle, 0.5f) << "and then nothing in it is set";
     // The player: twinkle 0 also stops the meteors (a flash across the sky); cloud detail scales motion and light.
     kke::SkyLife game;

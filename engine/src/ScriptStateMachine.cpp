@@ -1,8 +1,8 @@
 #include "kke/ScriptStateMachine.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
@@ -436,19 +436,19 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
     auto machineArg = [this](lua_State* L, int idx, const char* what) -> Machine& {
         const int id = static_cast<int>(luaL_checkinteger(L, idx));
         Machine* m = find(id);
-        if (!m) luaL_error(L, "%s: no state machine %d (destroyed, or its script was reloaded)", what, id);
+        if (!m) kke::luaError(L, "%s: no state machine %d (destroyed, or its script was reloaded)", what, id);
         return *m;
     };
     auto stateArg = [](lua_State* L, int idx, const Machine& m, const char* what) -> StateId {
         const char* name = luaL_checkstring(L, idx);
         const StateId s = m.sm->definition().find(name);
-        if (s == fsm::kNoState || s == fsm::kRoot) luaL_error(L, "%s: the machine has no state '%s'", what, name);
+        if (s == fsm::kNoState || s == fsm::kRoot) kke::luaError(L, "%s: the machine has no state '%s'", what, name);
         return s;
     };
     // Runs op with Lua functions allowed, raising their first error to the caller.
     auto runOrRaise = [this](lua_State* L, Machine& m, const char* what, const std::function<void()>& op) {
         std::string error;
-        if (!run(m, L, op, error)) luaL_error(L, "%s: %s", what, error.c_str());
+        if (!run(m, L, op, error)) kke::luaError(L, "%s: %s", what, error.c_str());
     };
 
     using namespace api_type;
@@ -469,10 +469,10 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
     // fsm.define(name, spec): a machine shape fsm.create can make by name.
     vm.registerFunction("fsm", "define", [this, &vm](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
-        if (!lua_istable(L, 2) && !lua_isstring(L, 2)) luaL_error(L, "fsm.define: the machine is a table or a JSON text");
+        if (!lua_istable(L, 2) && !lua_isstring(L, 2)) kke::luaError(L, "fsm.define: the machine is a table or a JSON text");
         std::string error;
         auto def = build(L, 2, vm.currentSource(), error);
-        if (!def) luaL_error(L, "fsm.define: %s", error.c_str());
+        if (!def) kke::luaError(L, "fsm.define: %s", error.c_str());
         def->def->setName(name);
         m_defs[name] = std::move(def);
         return 0;
@@ -491,17 +491,17 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
     vm.registerFunction(api("create", "Start a state machine", "Starts a machine made with fsm.define (it steps by itself every frame)",
                             { ApiParam{ "name", Text, "Machine", "" }, ApiParam{ "thing", Thing, "For", "nil" } }, machineParam),
                         [this, &vm](lua_State* L) {
-        if (m_machines.size() >= kMaxMachines) luaL_error(L, "fsm.create: %d machines already (fsm.destroy the ones you don't need)", int(kMaxMachines));
+        if (m_machines.size() >= kMaxMachines) kke::luaError(L, "fsm.create: %d machines already (fsm.destroy the ones you don't need)", int(kMaxMachines));
         std::shared_ptr<LuaDef> def;
         if (lua_type(L, 1) == LUA_TSTRING && lua_tostring(L, 1)[0] != '{') {
             const auto it = m_defs.find(lua_tostring(L, 1));
-            if (it == m_defs.end()) luaL_error(L, "fsm.create: no machine called '%s' (fsm.define it first)", lua_tostring(L, 1));
+            if (it == m_defs.end()) kke::luaError(L, "fsm.create: no machine called '%s' (fsm.define it first)", lua_tostring(L, 1));
             def = it->second;
         } else {
-            if (!lua_istable(L, 1) && !lua_isstring(L, 1)) luaL_error(L, "fsm.create: give a machine's name, a table or a JSON text");
+            if (!lua_istable(L, 1) && !lua_isstring(L, 1)) kke::luaError(L, "fsm.create: give a machine's name, a table or a JSON text");
             std::string error;
             def = build(L, 1, vm.currentSource(), error);
-            if (!def) luaL_error(L, "fsm.create: %s", error.c_str());
+            if (!def) kke::luaError(L, "fsm.create: %s", error.c_str());
         }
         auto m = std::make_unique<Machine>();
         m->id = m_nextId++;
@@ -530,7 +530,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
         std::string error;
         if (!run(ref, L, [&ref] { ref.sm->start(); }, error)) {
             destroy(id);
-            luaL_error(L, "fsm.create: %s", error.c_str());
+            kke::luaError(L, "fsm.create: %s", error.c_str());
         }
         lua_pushinteger(L, id);
         return 1;
@@ -550,7 +550,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
     vm.registerFunction("fsm", "update", [machineArg, runOrRaise](lua_State* L) {
         Machine& m = machineArg(L, 1, "fsm.update");
         const double dt = luaL_checknumber(L, 2);
-        if (!std::isfinite(dt) || dt < 0.0) luaL_error(L, "fsm.update: the time step is seconds, 0 or more");
+        if (!std::isfinite(dt) || dt < 0.0) kke::luaError(L, "fsm.update: the time step is seconds, 0 or more");
         runOrRaise(L, m, "fsm.update", [&] { m.sm->update(float(dt)); });
         return 0;
     });
@@ -620,7 +620,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
             return 0;
         }
         ai::Blackboard::Value v;
-        if (!readValue(L, 3, v)) luaL_error(L, "fsm.set: a value is a number, boolean, string or Vec(x, y, z)");
+        if (!readValue(L, 3, v)) kke::luaError(L, "fsm.set: a value is a number, boolean, string or Vec(x, y, z)");
         m.sm->blackboard().put(key, std::move(v));
         return 0;
     });
@@ -643,7 +643,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
 
     vm.registerFunction("fsm", "load", [machineArg](lua_State* L) {
         Machine& m = machineArg(L, 1, "fsm.load");
-        if (m.busy) luaL_error(L, "fsm.load: not from inside the machine's own functions");
+        if (m.busy) kke::luaError(L, "fsm.load: not from inside the machine's own functions");
         const json j = json::parse(luaL_checkstring(L, 2), nullptr, false);
         std::string error = "not valid JSON";
         if (!j.is_discarded() && m.sm->load(j, error)) {
@@ -663,7 +663,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
         } else if (lua_isstring(L, 1)) {
             if (const auto it = m_defs.find(lua_tostring(L, 1)); it != m_defs.end()) def = it->second->def;
         }
-        if (!def) luaL_error(L, "fsm.spec: no such machine");
+        if (!def) kke::luaError(L, "fsm.spec: no such machine");
         const std::string text = def->toJson().dump(2);
         lua_pushlstring(L, text.data(), text.size());
         return 1;
@@ -678,7 +678,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
 
     vm.registerFunction("fsm", "destroy", [this, machineArg](lua_State* L) {
         Machine& m = machineArg(L, 1, "fsm.destroy");
-        if (m.busy) luaL_error(L, "fsm.destroy: not from inside the machine's own functions");
+        if (m.busy) kke::luaError(L, "fsm.destroy: not from inside the machine's own functions");
         destroy(m.id);
         return 0;
     });

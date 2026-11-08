@@ -1,9 +1,9 @@
 // timeline.* in Lua (kke/ScriptTimeline.h, ENG-F27).
+#include "kke/LuaAux.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <filesystem>

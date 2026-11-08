@@ -1,4 +1,5 @@
 #include "kke/DevTools.h"
+#include "kke/LuaAux.h"
 #include "kke/Random.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
@@ -8,7 +9,6 @@
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -242,6 +242,20 @@ TEST(ScriptVM, BoundFunctionsAndVec) {
     EXPECT_EQ(got, glm::vec3(3, 4, 6));
     EXPECT_EQ(globalNumber(vm, "len"), 5.0);
     EXPECT_NE(globalString(vm, "msg").find("bad argument"), std::string::npos);
+}
+
+// kke::luaError (kke/LuaAux.h): printf formats Lua's own formatter lacks,
+// the script's place first like luaL_error, and no length limit.
+TEST(ScriptVM, LuaErrorTakesPrintfFormatsAndAnyLength) {
+    ScriptVM vm;
+    vm.registerFunction("test", "range", [](lua_State* L) -> int { kke::luaError(L, "test.range: a number from 0 to %g, got %.1f", 15.0, 20.5); });
+    const std::string longName(3000, 'x');
+    vm.registerFunction("test", "long", [&longName](lua_State* L) -> int { kke::luaError(L, "%s: the end", longName.c_str()); });
+    EXPECT_FALSE(vm.runString("\ntest.range()", "games/x/range.lua"));
+    ASSERT_FALSE(vm.errors().empty());
+    EXPECT_EQ(vm.errors().back().message.rfind("games/x/range.lua:2: test.range: a number from 0 to 15, got 20.5", 0), 0u) << vm.errors().back().message;
+    EXPECT_FALSE(vm.runString("test.long()", "long.lua"));
+    EXPECT_NE(vm.errors().back().message.find(longName + ": the end"), std::string::npos) << "not cut short";
 }
 
 TEST(ScriptVM, PrintGoesToTheSinkWithTheSource) {

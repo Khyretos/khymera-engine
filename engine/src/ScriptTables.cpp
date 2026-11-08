@@ -1,8 +1,8 @@
 #include "kke/ScriptTables.h"
+#include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <cmath>
@@ -66,7 +66,7 @@ bool ScriptTables::keyFromLua(lua_State* L, int index, std::string& out, const c
     const int t = lua_type(L, index);
     const bool whole = t == LUA_TNUMBER && (lua_isinteger(L, index) || std::floor(lua_tonumber(L, index)) == lua_tonumber(L, index));
     if ((t != LUA_TSTRING && !whole) || !scalar(L, index, out)) {
-        luaL_error(L, "%s: a key is a whole number or a string", what);
+        kke::luaError(L, "%s: a key is a whole number or a string", what);
         return false;
     }
     return true;
@@ -90,9 +90,9 @@ std::string ScriptTables::tableArg(lua_State* L, const char* what) const {
     lua_getfield(L, 1, "name");
     std::string name = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
     lua_pop(L, 1);
-    if (name.empty()) luaL_error(L, "%s: call it as tbl:%s(...) on what net.table gave", what, what);
+    if (name.empty()) kke::luaError(L, "%s: call it as tbl:%s(...) on what net.table gave", what, what);
     if (!m_link.serves || !m_link.serves())
-        luaL_error(L, "%s: only the host or server changes synced tables (players watch them with net.watch)", what);
+        kke::luaError(L, "%s: only the host or server changes synced tables (players watch them with net.watch)", what);
     return name;
 }
 
@@ -101,7 +101,7 @@ uint32_t ScriptTables::viewArg(lua_State* L, const char* what) const {
     lua_getfield(L, 1, "id");
     const lua_Integer id = lua_isinteger(L, -1) ? lua_tointeger(L, -1) : 0;
     lua_pop(L, 1);
-    if (id <= 0 || !m_views.count(uint32_t(id))) luaL_error(L, "%s: this watch was stopped (or isn't one)", what);
+    if (id <= 0 || !m_views.count(uint32_t(id))) kke::luaError(L, "%s: this watch was stopped (or isn't one)", what);
     return uint32_t(id);
 }
 
