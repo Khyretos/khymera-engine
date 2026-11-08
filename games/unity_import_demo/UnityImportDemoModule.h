@@ -208,6 +208,9 @@ private:
     float m_wantedDistance = -1.0f; // the orbit distance asked for, before an obstacle shortened it
     float m_shownDistance = -1.0f;  // what this module last set
     void keepCameraOutOfScenery();
+    // How far the camera can back off from `target` along that pitch and yaw before a rock, a
+    // tree's crown or a bush is in the way (at most `upTo` m).
+    float clearDistance(const glm::vec3& target, float pitch, float yaw, float upTo) const;
     // KKE_UNITY_ANIMAL=wolf,fox,...: pictures of named animals, one after another.
     std::vector<std::string> m_wantedAnimals;
     size_t m_wantedAnimal = 0;

@@ -1308,7 +1308,10 @@ void UnityImportDemoModule::focusWantedAnimal() {
             m_focus = static_cast<int>(i);
             m_wantedShown = true;
             m_wantedClock = 0.0f;
-            if (m_area == Area::Wildlife) focusAnimal();
+            m_follow = true;
+            // In the meadow, whatever place the demo started at (the r3b shots showed the Effects place).
+            if (m_area != Area::Wildlife) goTo(Area::Wildlife); // frames the focused animal
+            else focusAnimal();
             kke::log::get("UnityImport")->info("KKE_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[i].spec)].label);
             return;
         }
@@ -1340,13 +1343,15 @@ void UnityImportDemoModule::loadNextScenery() {
         glm::mat4 t = glm::translate(glm::mat4(1.0f), at);
         t = glm::rotate(t, u() * 3.14159f, glm::vec3(0, 1, 0));
         m_props.push_back(m_models->spawn(id, glm::scale(t, glm::vec3(s))));
-        if (!small) {
-            // Upright cylinder round its bounds (turned any way: the larger side).
+        {
+            // Upright cylinder round its bounds (turned any way: the larger side), a tree's whole crown
+            // and the bushes and tall grass too: a camera in leaves shows a green blur (r3b shots of
+            // the goose and the lioness, 2026-11-08). Above the top is clear.
             const glm::vec3 lo = d->boundsMin * s, hi = d->boundsMax * s;
-            const float r = 0.5f * std::max(hi.x - lo.x, hi.z - lo.z) * (tree ? 0.75f : 1.0f);
+            const float r = 0.5f * std::max(hi.x - lo.x, hi.z - lo.z);
             const float cx = 0.5f * (lo.x + hi.x), cz = 0.5f * (lo.z + hi.z);
             // Centred on where it stands; an off-centre model widens it (it is turned at random).
-            m_obstacles.push_back(Obstacle{ glm::vec2(at.x, at.z), r + 0.25f + std::hypot(cx, cz), at.y + hi.y + 0.3f });
+            m_obstacles.push_back(Obstacle{ glm::vec2(at.x, at.z), r + (small ? 0.1f : 0.25f) + std::hypot(cx, cz), at.y + hi.y + (small ? 0.1f : 0.3f) });
         }
     }
 }
@@ -1357,27 +1362,21 @@ void UnityImportDemoModule::keepCameraOutOfScenery() {
     // The player's zoom is what they asked for; this only shortens it.
     if (m_wantedDistance < 0.0f || std::abs(orbit->distance() - m_shownDistance) > 1e-3f) m_wantedDistance = orbit->distance();
     float d = m_wantedDistance;
-    if (m_area == Area::Wildlife) {
-        const glm::vec3 target = orbit->target();
-        const float pitch = orbit->pitch(), yaw = orbit->yaw();
-        const glm::vec3 back = -glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw));
-        // March out from the target; stop short of the first rock or tree.
-        for (float t = 0.5f; t <= m_wantedDistance; t += 0.25f) {
-            const glm::vec3 p = target + back * t;
-            bool inside = false;
-            for (const Obstacle& o : m_obstacles)
-                if (p.y < o.top && glm::length(glm::vec2(p.x, p.z) - o.centre) < o.radius) {
-                    inside = true;
-                    break;
-                }
-            if (inside) {
-                d = std::max(0.8f, t - 0.5f);
-                break;
-            }
-        }
-    }
+    if (m_area == Area::Wildlife) d = std::max(0.8f, clearDistance(orbit->target(), orbit->pitch(), orbit->yaw(), m_wantedDistance));
     if (std::abs(d - orbit->distance()) > 1e-3f) orbit->setView(orbit->target(), d, orbit->pitch(), orbit->yaw());
     m_shownDistance = orbit->distance();
+}
+
+float UnityImportDemoModule::clearDistance(const glm::vec3& target, float pitch, float yaw, float upTo) const {
+    const glm::vec3 back = -glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw));
+    // March out from the target; stop short of the first rock, tree or bush. (One the animal
+    // stands in counts from where the line leaves it: the first 0.5 m are not tested.)
+    for (float t = 0.5f; t <= upTo; t += 0.25f) {
+        const glm::vec3 p = target + back * t;
+        for (const Obstacle& o : m_obstacles)
+            if (p.y < o.top && glm::length(glm::vec2(p.x, p.z) - o.centre) < o.radius) return t - 0.5f;
+    }
+    return upTo;
 }
 
 void UnityImportDemoModule::startDoing(Beast& b, Beast::Doing doing) {
@@ -1496,7 +1495,24 @@ void UnityImportDemoModule::focusAnimal() {
     if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
         const kke::ModelData* d = m_models->model(b.model);
         const float size = d ? glm::length(d->boundsMax - d->boundsMin) : 1.0f;
-        orbit->setView(b.position + glm::vec3(0.0f, 0.4f * size, 0.0f), std::max(2.5f, 1.8f * size), -0.2f, b.yaw + b.facing + 0.6f);
+        const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
+        const float want = std::max(2.5f, 1.8f * size);
+        // Its three-quarter view if that is clear; else the clearest of twelve turns round it, then
+        // from higher up (over the bushes and under no crown): the animal framed, not a leaf.
+        float bestPitch = -0.2f, bestYaw = b.yaw + b.facing + 0.6f, bestClear = -1.0f;
+        for (const float pitch : { -0.2f, -0.45f, -0.8f }) {
+            for (int k = 0; k < 12 && bestClear < want; ++k) {
+                const float yaw = b.yaw + b.facing + 0.6f + static_cast<float>(k) * 0.5236f;
+                const float clear = clearDistance(target, pitch, yaw, want);
+                if (clear > bestClear + 0.05f) {
+                    bestClear = clear;
+                    bestPitch = pitch;
+                    bestYaw = yaw;
+                }
+            }
+            if (bestClear >= want) break;
+        }
+        orbit->setView(target, want, bestPitch, bestYaw);
     }
 }
 
