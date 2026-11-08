@@ -215,6 +215,8 @@ public:
     ai::AiWorld& aiWorld() { return *m_ai; }
     // clock.*: the time of day (kke/ScriptClock.h, docs/MOODS.md "Time of day").
     ScriptClock* clock() { return m_clock.get(); }
+    // weather.* (kke/ScriptWeather.h): quiet until a script, or the editor, starts it.
+    ScriptWeather& weather() { return m_weather; }
 
     // Whether a script file runs on this machine right now (realms above).
     static bool runsHere(const std::string& path, bool authority);

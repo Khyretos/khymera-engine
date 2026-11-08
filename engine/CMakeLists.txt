@@ -345,6 +345,8 @@ set(ENGINE_SOURCES
     src/modules/EditorMachineUi.cpp
     src/modules/EditorClipUi.cpp
     src/modules/EditorLookUi.cpp
+    src/modules/EditorWeatherUi.cpp
+    src/modules/EditorLightsUi.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp

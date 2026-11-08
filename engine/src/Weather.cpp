@@ -204,6 +204,7 @@ void Weather::begin(const std::string& to, float seconds) {
     push(e);
     m_from = blended();
     m_to = paramsOf(m_types.at(to));
+    m_previous = m_target;
     m_target = to;
     if (!(seconds > 0.0f)) {
         applyParams(m_to);
@@ -353,17 +354,8 @@ void Weather::update(float dt) {
         const float perSecond = s.lightning / 60.0f;
         if (unit() < 1.0f - std::exp(-perSecond * dt)) {
             const float distance = 300.0f + std::pow(unit(), 1.5f) * 7500.0f;
-            const float amplitude = std::clamp(1.2f - distance / 6000.0f, 0.25f, 1.0f);
-            m_pulses.push_back({ m_time, amplitude });
-            m_pulses.push_back({ m_time + 0.17, amplitude * 0.7f });
-            m_thunder.push_back({ m_time + static_cast<double>(distance / kSoundSpeed), distance });
-            WeatherEvent e;
-            e.kind = WeatherEvent::Kind::Lightning;
-            e.name = m_target;
-            e.distance = distance;
-            e.bearing = unit() * 360.0f;
-            e.delay = distance / kSoundSpeed;
-            push(e);
+            const float bearing = unit() * 360.0f; // drawn after the distance, as always (the same seed, the same storm)
+            strike(distance, bearing);
         }
     }
     float flash = 0.0f;
@@ -387,6 +379,38 @@ void Weather::update(float dt) {
             ++it;
         }
     }
+}
+
+void Weather::strike(float distance, float bearing) {
+    if (!std::isfinite(distance) || !std::isfinite(bearing)) return;
+    distance = std::max(distance, 1.0f);
+    const float amplitude = std::clamp(1.2f - distance / 6000.0f, 0.25f, 1.0f);
+    m_pulses.push_back({ m_time, amplitude });
+    m_pulses.push_back({ m_time + 0.17, amplitude * 0.7f });
+    m_thunder.push_back({ m_time + static_cast<double>(distance / kSoundSpeed), distance });
+    WeatherEvent e;
+    e.kind = WeatherEvent::Kind::Lightning;
+    e.name = m_target;
+    e.distance = distance;
+    e.bearing = bearing;
+    e.delay = distance / kSoundSpeed;
+    push(e);
+    if (m_strikes.size() >= kKeptStrikes) m_strikes.erase(m_strikes.begin());
+    m_strikes.push_back({ static_cast<float>(m_time), distance, bearing });
+}
+
+float Weather::blend() const {
+    if (!m_blending || !(m_duration > 0.0)) return 1.0f;
+    return static_cast<float>(std::clamp(m_elapsed / m_duration, 0.0, 1.0));
+}
+
+bool Weather::retuneType(const WeatherType& type, std::string* error) {
+    if (!defineType(type, error)) return false;
+    if (type.name == m_target) {
+        m_to = paramsOf(type);
+        if (!m_blending) applyParams(m_to);
+    }
+    return true;
 }
 
 std::vector<WeatherEvent> Weather::takeEvents() {

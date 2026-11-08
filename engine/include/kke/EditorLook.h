@@ -10,9 +10,14 @@
 #include "kke/DayNight.h"
 #include "kke/Sky.h"
 #include "kke/ToneMap.h"
+#include "kke/Weather.h"
 
 #include <glm/glm.hpp>
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
 #include <vector>
 
 namespace kke {
@@ -64,6 +69,34 @@ struct DayHour {
     float exposure = 1.0f;
 };
 std::vector<DayHour> dayHours(const DayNight& clock, int count);
+
+// The weather over the last minutes, for the panel's live graphs: a sample
+// every `every` seconds of the weather's own time (it stops while the game
+// is paused), at most `most` of them. The flash is its brightest since the
+// last sample, so no strike falls between two of them.
+class WeatherHistory {
+public:
+    enum Channel : uint8_t { Clouds, Rain, Snow, Visibility, Wind, Temperature, Wetness, SnowCover, Flash, Sunlight, Count };
+    explicit WeatherHistory(float every = 0.2f, size_t most = 600);
+    // `time`: Weather::time(). The first call takes a sample; a time that goes back (a new weather) starts again.
+    void add(float time, const WeatherState& state);
+    void clear();
+    size_t size() const { return m_samples.size(); }
+    // Sample `i`, 0 the oldest.
+    float at(Channel c, size_t i) const { return m_samples[i][c]; }
+    float latest(Channel c) const { return m_samples.empty() ? 0.0f : m_samples.back()[c]; }
+    float every() const { return m_every; }
+    // How many seconds the graphs can hold.
+    float span() const { return m_every * float(m_most); }
+    // A channel's value in a state (Rain and Snow: what falls; Visibility: metres; Sunlight: the share let through).
+    static float value(const WeatherState& state, Channel c);
+
+private:
+    float m_every;
+    size_t m_most;
+    float m_last = -1.0f, m_flash = 0.0f;
+    std::deque<std::array<float, Count>> m_samples;
+};
 
 } // namespace editor
 } // namespace kke

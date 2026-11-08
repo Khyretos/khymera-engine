@@ -350,6 +350,24 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
         out.fallback = kTranslate;
         return true;
     }
+    case Kind::Portal: {
+        // A light portal moves with its room: the box it lights goes along.
+        Application* app = m_app;
+        const uint32_t i = item.id;
+        auto& list = app->lighting().portals.portals;
+        if (i >= list.size()) return false;
+        out.matrix = glm::translate(glm::mat4(1.0f), list[i].center);
+        out.allowed = out.fallback = kTranslate;
+        out.set = [app, i](const glm::mat4& m) {
+            auto& ps = app->lighting().portals.portals;
+            if (i >= ps.size()) return;
+            const glm::vec3 delta = glm::vec3(m[3]) - ps[i].center;
+            ps[i].center += delta;
+            ps[i].roomMin += delta;
+            ps[i].roomMax += delta;
+        };
+        return true;
+    }
     case Kind::Light: {
         Light* l = lightOf(*m_app, item.id);
         if (!l) return false;
@@ -573,6 +591,8 @@ void EditorModule::sceneOverlay() {
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
     clipOverlay(dl, viewProj, rect);
+    // The Lighting panel's: a lamp's reach, the light probes and portals.
+    lookOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

@@ -10,6 +10,7 @@
 // own copy of it (Ctrl+S); the sums are in kke/EditorLook.h (tested).
 #include "kke/modules/EditorModule.h"
 
+#include "EditorLookRows.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/ColorLut.h"
@@ -48,6 +49,7 @@ namespace kke {
 
 namespace nf = ui::icons::nf;
 using namespace editor_windows;
+using namespace look_rows;
 
 struct LookViewState {
     // A mood in the gallery: enough of it to draw its sky in miniature.
@@ -78,6 +80,7 @@ struct LookViewState {
     std::vector<editor::DayHour> day;
     std::vector<uint32_t> dayShown;
     int sideTab = 0, wantTab = -1;
+    int view = 0, viewWant = -1; // the Mood, Weather, Lights or Bounce light view
     bool before = false; // showing the mood as its file has it
     Mood live;           // what was live when Before went on
     Mood dragStart;      // the mood when a drag started: the whole drag is one undo step
@@ -101,8 +104,6 @@ constexpr int kRings = 24, kSegments = 72;          // the big dome
 constexpr int kThumbRings = 6, kThumbSegments = 24; // a gallery card's
 constexpr int kDaySamples = 96;                     // the day strip: every quarter of an hour
 constexpr float kDomeOver = 1.12f;                  // the dome draws a little below the horizon (to -10.8 degrees)
-
-ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
 
 uint32_t shownColour(const glm::vec3& light, const PostParams& post, const ColorLut* lut, float alpha = 1.0f) {
     const glm::vec3 c = editor::displayColour(light, post, lut);
@@ -215,33 +216,6 @@ void drawDomeCells(ImDrawList* dl, ImVec2 c, float radius, const std::vector<uin
     }
 }
 
-// Edits of the widgets of one frame: started, ended, changed.
-struct EditTrack {
-    bool activated = false, released = false, changed = false;
-    void note() {
-        activated |= ImGui::IsItemActivated();
-        released |= ImGui::IsItemDeactivatedAfterEdit();
-    }
-};
-
-// A table row: the name (with its explanation) on the left, the widget filling the right.
-void rowName(const char* name, const char* what, const char* why) {
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(0);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(name);
-    ui::explain(what, why);
-    ImGui::TableSetColumnIndex(1);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-}
-
-bool beginRows(const char* id) {
-    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp)) return false;
-    ImGui::TableSetupColumn("n", ImGuiTableColumnFlags_WidthStretch, 0.36f);
-    ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch, 0.64f);
-    return true;
-}
-
 // Three numbers with red, green and blue bars, and a swatch that opens a
 // picker (in sRGB, as pickers are; brighter-than-white colours keep their
 // brightness). `v` is linear.
@@ -281,24 +255,6 @@ bool colourRow(const char* id, glm::vec3& v, float most, EditTrack& t) {
     ImGui::PopID();
     t.changed |= changed;
     return changed;
-}
-
-bool slider(const char* id, float& v, float lo, float hi, const char* format, EditTrack& t, ImGuiSliderFlags flags = 0) {
-    const bool c = ImGui::SliderFloat(id, &v, lo, hi, format, flags);
-    t.note();
-    t.changed |= c;
-    return c;
-}
-
-// A plot's frame and its grid; returns the inner rectangle.
-ImRect plotFrame(const char* id, float height, const char* tip) {
-    const float w = ImGui::GetContentRegionAvail().x;
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton(id, ImVec2(std::max(w, 10.0f), height));
-    if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", tip);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(at, ImVec2(at.x + w, at.y + height), ui::colour(ui::Colour::Night, 0.85f), 4.0f);
-    return ImRect(ImVec2(at.x + 6.0f, at.y + 6.0f), ImVec2(at.x + w - 6.0f, at.y + height - 6.0f));
 }
 
 } // namespace
@@ -381,6 +337,10 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
     static const char* kTabs[] = { "sky", "fog", "colour", "life" };
     for (int i = 0; i < 4; ++i)
         if (tab == kTabs[i] || (tab == "color" && i == 2)) c.wantTab = i;
+    if (!mood.empty() || !tab.empty()) c.viewWant = 0; // the Mood view
+    static const char* kViews[] = { "mood", "weather", "lights", "bounce" };
+    for (int i = 0; i < 4; ++i)
+        if (tab == kViews[i] || (tab == "gi" && i == 3)) c.viewWant = i; // or another view
     if (!mood.empty() && mood != m_app->mood().name) {
         std::string error;
         const Mood before = m_app->mood();
@@ -401,6 +361,18 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
     return true;
 }
 
+int EditorModule::lookViewShown() const {
+    if (!m_lookView || !m_lookView->visible || !m_showLook) return -1;
+    return m_lookView->view;
+}
+
+void EditorModule::showLookView(int view) {
+    lookView().viewWant = view;
+    m_showLook = true;
+    m_prefs.showPanel = true;
+    focusWindow(kLook);
+}
+
 void EditorModule::watchForLook(const std::string& spec) {
     LookViewState& c = lookView();
     const std::string s = spec == "1" ? std::string() : spec;
@@ -415,6 +387,7 @@ void EditorModule::watchForLook(const std::string& spec) {
 
 void EditorModule::lookPanel() {
     LookViewState& c = lookView();
+    weatherSample();
     if (c.wantFrames > 0 && --c.wantFrames == 0 && !c.want.empty()) {
         showLook(c.want == " " ? std::string() : c.want, c.wantTabName);
         c.want.clear();
@@ -436,6 +409,50 @@ void EditorModule::lookPanel() {
     }
     if (c.scan.valid() && c.scan.wait_for(std::chrono::seconds(0)) == std::future_status::ready) c.cards = c.scan.get();
 
+    // Two views: the mood (its sky, sun, day, fog and colour) and the weather over it.
+    if (ImGui::BeginTabBar("##lookviews")) {
+        auto view = [&](int i, ui::Icon icon, const char* name, const char* tip) {
+            const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###lookview" + std::to_string(i);
+            ImGui::PushFont(ui::font(ui::Font::Nerd)); // the weather's glyphs are in the Nerd font only
+            // Its width from this font, or the bar measures it with another and cuts the name short.
+            ImGui::SetNextItemWidth(ImGui::CalcTextSize(label.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f + 2.0f);
+            const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, c.viewWant == i ? ImGuiTabItemFlags_SetSelected : 0);
+            ImGui::PopFont();
+            ImGui::SetItemTooltip("%s: %s", name, tip);
+            if (c.viewWant == i) c.viewWant = -1;
+            if (open) c.view = i;
+            return open;
+        };
+        const std::string tallLabel = std::string(ui::utf8(m_tallPanel ? nf::CodScreenNormal : nf::CodScreenFull).s);
+        if (ImGui::TabItemButton(tallLabel.c_str(), ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoTooltip)) setTallPanel(!m_tallPanel);
+        ui::explain(m_tallPanel ? "Back to the normal panel" : "Taller panel",
+                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.");
+        if (view(0, nf::CodPaintcan, "Mood", "The named look: sky, sun, the clock's day, fog and colour, saved to the mood's file.")) {
+            lookMoodView();
+            ImGui::EndTabItem();
+        }
+        if (view(1, nf::WeatherDayStormShowers, "Weather",
+                 "The weather over the mood: its types, how it changes, live graphs, the wind and lightning. Live: the game's scripts set it.")) {
+            weatherPanel();
+            ImGui::EndTabItem();
+        }
+        if (view(2, nf::CodLightbulb, "Lights",
+                 "Every light in the scene in one table: where it comes from, its colour, strength, reach and shadows, and which light this spot.")) {
+            lightsPanel();
+            ImGui::EndTabItem();
+        }
+        if (view(3, nf::CodCircuitBoard, "Bounce light",
+                 "The light that comes back off things: screen-space GI, the light probes (bake, live, instant) and the light portals.")) {
+            giPanel();
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+    ImGui::End();
+}
+
+void EditorModule::lookMoodView() {
+    LookViewState& c = lookView();
     const float fs = ImGui::GetFontSize();
     const Mood& mood = m_app->mood();
     const bool hasMood = !mood.name.empty();
@@ -543,10 +560,6 @@ void EditorModule::lookPanel() {
             ImGui::EndPopup();
         }
     }
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight());
-    bool tall = m_tallPanel;
-    if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##looktall", &tall, "Taller panel",
-                   "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     // Three columns: the moods, the sky and the day, the details.
     const float h = ImGui::GetContentRegionAvail().y;
@@ -606,7 +619,6 @@ void EditorModule::lookPanel() {
         }
         ImGui::EndPopup();
     }
-    ImGui::End();
 }
 
 void EditorModule::lookGallery() {

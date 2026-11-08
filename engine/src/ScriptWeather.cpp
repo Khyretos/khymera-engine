@@ -95,6 +95,12 @@ void ScriptWeather::stopParticles() {
     m_lastWind = glm::vec3(1.0e9f);
 }
 
+void ScriptWeather::start(const std::string& owner) {
+    if (m_active) return;
+    m_active = true;
+    m_owner = owner;
+}
+
 void ScriptWeather::release(const std::string& source) {
     if (!m_active || m_owner != source) return;
     stopParticles();
@@ -184,12 +190,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
         lua_pushstring(L, why.c_str());
         return 2;
     };
-    auto start = [this, &vm]() {
-        if (!m_active) {
-            m_active = true;
-            m_owner = vm.currentSource();
-        }
-    };
+    auto start = [this, &vm]() { this->start(vm.currentSource()); };
     // weather.set("rain" [, seconds]) blends to it over 30 seconds (0: at once) -> true, or false and why
     vm.registerFunction("weather", "set", [this, start, fail](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);

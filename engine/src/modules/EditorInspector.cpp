@@ -642,7 +642,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         break;
     }
     case Item::Kind::Probes: {
-        constexpr const char* why = "Set by the level's light probe grid; the lighting editor (phase 3) edits it.";
+        constexpr const char* why = "Set by the level's light probe grid: Lighting > Bounce light bakes, relights and saves it.";
         out.push_back(readOnly("Probes", "Probes", "How many light probes the grid has along x, y and z.", PropKind::Text,
                                [app] {
                                    const glm::ivec3 d = app->lightProbes().dims();
@@ -667,7 +667,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             auto& list = app->lighting().portals.portals;
             return i < list.size() ? &list[i] : nullptr;
         };
-        constexpr const char* why = "Placed by the level's code (portal.add); moving portals comes with the lighting editor (phase 3).";
+        constexpr const char* why = "Placed by the level's code (portal.add): the handles move it with its room, live; Lighting > Bounce light lists them.";
         out.push_back(readOnly("Portal", "Centre", "Its middle, in metres.", PropKind::Vec3,
                                [portal] { return PropValue(portal() ? portal()->center : glm::vec3(0.0f)); }, why, "m"));
         out.push_back(readOnly("Portal", "Size", "The opening's width, height (and 0).", PropKind::Vec3,

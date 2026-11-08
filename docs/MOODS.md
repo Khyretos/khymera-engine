@@ -207,6 +207,11 @@ A weather *type* is a handful of numbers: `clouds`, `rain`, `snow`, `fog` (0 to 
 how `saturation` is kept (grey days). `clear`, `partly_cloudy`, `overcast`, `drizzle`, `rain`,
 `storm`, `fog`, `snow`, `blizzard` and `heat` come with the engine.
 
+The editor's Lighting panel has a **Weather** view (docs/EDITOR.md "The Weather view"): click
+a type to change to it, watch the last two minutes as graphs, turn the wind on a map that
+also shows where lightning struck, and tune a type's numbers on the weather now; Copy as Lua
+gives the lines for the script.
+
 ```lua
 weather.set("storm")                      -- blends to it over 30 seconds (weather.set("storm", 0) is at once)
 weather.random(120, 300)                  -- or let it change by itself: clear clouds over, rain eases to drizzle...

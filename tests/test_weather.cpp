@@ -402,6 +402,99 @@ TEST(Weather, TheFlashFlickersAndFades) {
     EXPECT_NEAR(w.state().flash, 0.0f, 1e-3f);
 }
 
+TEST(Weather, AStrikeOnDemandFlashesThundersAndIsKept) {
+    Weather w(5);
+    w.update(1.0f);
+    w.takeEvents();
+    w.strike(686.0f, 90.0f); // 2 s for its thunder
+    const auto events = run(w, 3.0f, 0.01f);
+    ASSERT_FALSE(w.strikes().empty());
+    EXPECT_NEAR(w.strikes().back().distance, 686.0f, 1e-3f);
+    EXPECT_NEAR(w.strikes().back().bearing, 90.0f, 1e-3f);
+    EXPECT_NEAR(w.strikes().back().time, 1.0f, 1e-4f);
+    size_t lightning = 0, thunder = 0;
+    for (const Timed& t : events) {
+        if (t.e.kind == K::Thunder) {
+            ++thunder;
+            EXPECT_NEAR(t.at, 1.0f + 2.0f, 0.02f) << "heard 686 / 343 seconds later";
+        }
+        if (t.e.kind == K::Lightning) ++lightning;
+    }
+    EXPECT_EQ(thunder, 1u);
+    EXPECT_EQ(lightning, 1u) << "its own event, and no random one in clear weather";
+    // In clear weather too, and the flash shows at once.
+    Weather clear(5);
+    clear.update(0.5f);
+    clear.strike(500.0f, 10.0f);
+    clear.update(0.03f);
+    EXPECT_GT(clear.state().flash, 0.5f);
+    const auto taken = clear.takeEvents();
+    ASSERT_FALSE(taken.empty());
+    EXPECT_EQ(taken.back().kind, K::Lightning);
+    // Only the last ones are kept.
+    for (int i = 0; i < 50; ++i) clear.strike(400.0f + float(i), 0.0f);
+    EXPECT_EQ(clear.strikes().size(), Weather::kKeptStrikes);
+    EXPECT_NEAR(clear.strikes().back().distance, 449.0f, 1e-3f);
+    // Nonsense is ignored.
+    clear.strike(std::nanf(""), 0.0f);
+    EXPECT_NEAR(clear.strikes().back().distance, 449.0f, 1e-3f);
+}
+
+TEST(Weather, TheSameSeedMakesTheSameStormAsBefore) {
+    // strike() took over the random strike's work: the same seed still gives the same distances and bearings.
+    Weather a(11), b(11);
+    a.setWeather("storm", 0.0f);
+    b.setWeather("storm", 0.0f);
+    const auto ea = run(a, 120.0f, 0.05f), eb = run(b, 120.0f, 0.05f);
+    ASSERT_EQ(ea.size(), eb.size());
+    size_t strikes = 0;
+    for (size_t i = 0; i < ea.size(); ++i) {
+        EXPECT_EQ(ea[i].e.kind, eb[i].e.kind);
+        EXPECT_EQ(ea[i].e.distance, eb[i].e.distance);
+        EXPECT_EQ(ea[i].e.bearing, eb[i].e.bearing);
+        if (ea[i].e.kind == K::Lightning) ++strikes;
+    }
+    EXPECT_GT(strikes, 5u);
+    EXPECT_EQ(a.strikes().size(), std::min(strikes, Weather::kKeptStrikes));
+}
+
+TEST(Weather, RetuningTheWeatherItIsOnShowsAtOnceWithoutEvents) {
+    Weather w(1);
+    w.setWeather("rain", 0.0f);
+    w.takeEvents();
+    WeatherType t = *w.type("rain");
+    t.clouds = 0.3f;
+    t.rain = 0.9f;
+    ASSERT_TRUE(w.retuneType(t));
+    EXPECT_FLOAT_EQ(w.state().clouds, 0.3f);
+    EXPECT_FLOAT_EQ(w.state().rain, 0.9f);
+    EXPECT_TRUE(w.takeEvents().empty()) << "no change is announced";
+    EXPECT_FLOAT_EQ(w.type("rain")->rain, 0.9f);
+    // Another type is only defined.
+    WeatherType s = *w.type("snow");
+    s.snow = 0.2f;
+    ASSERT_TRUE(w.retuneType(s));
+    EXPECT_FLOAT_EQ(w.state().snow, 0.0f);
+    // While on its way, the blend goes to the new numbers.
+    w.setWeather("snow", 10.0f);
+    EXPECT_EQ(w.previous(), "rain");
+    EXPECT_FLOAT_EQ(w.blend(), 0.0f);
+    w.update(5.0f);
+    EXPECT_NEAR(w.blend(), 0.5f, 1e-4f);
+    s.snow = 0.8f;
+    ASSERT_TRUE(w.retuneType(s));
+    w.update(5.0f);
+    EXPECT_FLOAT_EQ(w.blend(), 1.0f);
+    EXPECT_FLOAT_EQ(w.state().snow, 0.8f);
+    // Checked as defineType checks.
+    s.lightning = 100.0f;
+    std::string why;
+    EXPECT_FALSE(w.retuneType(s, &why));
+    EXPECT_FALSE(why.empty());
+    w.setWindDirection(135.0f);
+    EXPECT_FLOAT_EQ(w.windDirectionSet(), 135.0f);
+}
+
 TEST(Weather, RandomWeatherWalksTheTransitionsAndRepeatsWithTheSeed) {
     auto sequence = [](uint32_t seed) {
         Weather w(seed);

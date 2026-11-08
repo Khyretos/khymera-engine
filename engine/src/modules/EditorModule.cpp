@@ -85,6 +85,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* c = dev::env("KKE_EDITOR_CLIP"); c && *c) watchForClip(c);
         // KKE_EDITOR_LOOK=golden_hour:fog (or 1, or :colour): the Lighting panel, that mood and tab, once the game has set its own.
         if (const char* l = dev::env("KKE_EDITOR_LOOK"); l && *l) watchForLook(l);
+        // KKE_EDITOR_WEATHER=storm (or rain:20, or 1): the Lighting panel's Weather view, changing to it.
+        if (const char* w = dev::env("KKE_EDITOR_WEATHER"); w && *w) watchForWeather(w);
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;

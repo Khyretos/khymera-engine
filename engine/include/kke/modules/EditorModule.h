@@ -31,6 +31,8 @@ struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
 struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
 struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
+struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
+struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
 struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
@@ -171,12 +173,19 @@ public:
     // The Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): the
     // moods, the sky dome with the sun, the clock's day, the sky, fog and
     // colour look. Shows it, switched to `mood` when given ("golden_hour"),
-    // with a tab in front ("sky", "fog", "colour", "life").
+    // with a tab in front ("sky", "fog", "colour", "life") or another view ("weather", "lights", "bounce").
     bool showLook(const std::string& mood = std::string(), const std::string& tab = std::string());
     // Saves the mood's changes to the game's own copy of it (save() does too).
     bool saveMood(std::string* message = nullptr);
     // KKE_EDITOR_LOOK: "golden_hour:fog", ":colour" or "1": shows that a few frames from now (after the game set its own mood).
     void watchForLook(const std::string& spec);
+    // The Lighting panel with its Mood (0), Weather (1), Lights (2) or Bounce light (3) view in front.
+    void showLookView(int view);
+    // The Weather view (docs/EDITOR.md "The Weather view"), changed to `type` over `seconds` when given
+    // (starting the weather from the editor when the game runs none). False for an unknown type.
+    bool showWeather(const std::string& type = std::string(), float seconds = 0.0f);
+    // KKE_EDITOR_WEATHER: "storm", "rain:20" (over 20 seconds) or "1": shows it a few frames from now.
+    void watchForWeather(const std::string& spec);
 
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
@@ -243,6 +252,20 @@ private:
     void lookStep(const std::string& label, const Mood& before, const Mood& after);
     void lookFinish(const char* label, const Mood& start, const Mood& now, bool activated, bool released, bool changed);
     LookViewState& lookView() const;
+    void lookMoodView();
+    void weatherPanel();
+    void weatherSide();
+    void weatherSample(); // the live graphs' history, every frame
+    WeatherViewState& weatherView() const;
+    void lightsPanel();
+    void giPanel();
+    // The Lights view's lamp reach, the Bounce light view's probes and portals, in the scene view.
+    void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    LightsViewState& lightsView() const;
+    // The Lighting panel's view in front while it shows (-1 when it doesn't).
+    int lookViewShown() const;
+    // Picks the scene row of this kind (Item::Kind) and id, as a click in the scene tree does.
+    void pickInScene(int kind, uint32_t id);
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -347,6 +370,8 @@ private:
     mutable std::shared_ptr<MachineViewState> m_machineView;
     mutable std::shared_ptr<ClipViewState> m_clipView;
     mutable std::shared_ptr<LookViewState> m_lookView;
+    mutable std::shared_ptr<WeatherViewState> m_weatherView;
+    mutable std::shared_ptr<LightsViewState> m_lightsView;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
     bool m_tallPanel = false;
     int m_tallFrames = 0;

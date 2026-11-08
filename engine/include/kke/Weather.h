@@ -88,6 +88,9 @@ public:
     bool hasType(const std::string& name) const { return m_types.count(name) != 0; }
     const WeatherType* type(const std::string& name) const;
     std::vector<std::string> typeNames() const;
+    // Defines it as defineType does, and when it is the weather now (reached, not on its way) puts its
+    // numbers in at once, without the events of a change: the editor's live tuning.
+    bool retuneType(const WeatherType& type, std::string* error = nullptr);
     // { "types": [ {name, clouds, ...} ], "transitions": { "clear": { "partly_cloudy": 3 } } }
     bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
 
@@ -97,6 +100,9 @@ public:
     // The weather it is on, or on its way to.
     const std::string& current() const { return m_target; }
     bool changing() const { return m_blending; }
+    // The weather it left (while changing), and how far the change is, 0..1 (1 when not changing).
+    const std::string& previous() const { return m_previous; }
+    float blend() const;
     // Weather that changes by itself: after a random time between the two, it picks a next type by the
     // transition weights (the defaults: clear clouds over, rain eases to drizzle...) and blends to it over
     // `transition` seconds. Off with randomWeather(false).
@@ -107,6 +113,8 @@ public:
 
     // ---- the world around it
     void setWindDirection(float degrees) { m_windDirection = degrees; }
+    // The direction set (WeatherState::windDirection drifts round it).
+    float windDirectionSet() const { return m_windDirection; }
     // Hour of the day (0-24): the temperature is warmest at 15:00 and coldest before dawn.
     void setTimeOfDay(float hour) { m_hour = hour; }
     // Degrees between the warmest and the coldest part of the day.
@@ -120,6 +128,17 @@ public:
     float time() const { return static_cast<float>(m_time); }
     // Wetness and snow cover set by hand (a game starting in a snowy place).
     void setGround(float wetness, float snowCover);
+
+    // ---- lightning
+    // A strike now, `distance` metres away towards `bearing` (degrees, as the wind direction): its flash,
+    // its event and its thunder later, as a random one has.
+    void strike(float distance, float bearing);
+    // The last strikes (at most kKeptStrikes), oldest first; `time` as time().
+    struct Strike {
+        float time = 0.0f, distance = 0.0f, bearing = 0.0f;
+    };
+    static constexpr size_t kKeptStrikes = 32;
+    const std::vector<Strike>& strikes() const { return m_strikes; }
 
 private:
     using Params = std::array<float, 11>;
@@ -155,6 +174,7 @@ private:
         float distance;
     };
     std::vector<Thunder> m_thunder;
+    std::vector<Strike> m_strikes;
     std::mt19937 m_rng;
     std::vector<WeatherEvent> m_events;
 };

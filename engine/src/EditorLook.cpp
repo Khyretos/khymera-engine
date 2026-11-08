@@ -115,4 +115,55 @@ std::vector<DayHour> dayHours(const DayNight& clock, int count) {
     return out;
 }
 
+WeatherHistory::WeatherHistory(float every, size_t most) : m_every(std::max(every, 1e-3f)), m_most(std::max<size_t>(most, 2)) {}
+
+float WeatherHistory::value(const WeatherState& s, Channel c) {
+    switch (c) {
+    case Clouds: return s.clouds;
+    case Rain: return s.rainFall;
+    case Snow: return s.snowFall;
+    case Visibility: return s.visibility;
+    case Wind: return s.windSpeed;
+    case Temperature: return s.temperature;
+    case Wetness: return s.wetness;
+    case SnowCover: return s.snowCover;
+    case Flash: return s.flash;
+    case Sunlight: return s.sunlight;
+    case Count: break;
+    }
+    return 0.0f;
+}
+
+void WeatherHistory::clear() {
+    m_samples.clear();
+    m_last = -1.0f;
+    m_flash = 0.0f;
+}
+
+void WeatherHistory::add(float time, const WeatherState& s) {
+    if (!std::isfinite(time)) return;
+    if (m_last >= 0.0f && time < m_last) clear();
+    m_flash = std::max(m_flash, s.flash);
+    auto push = [&] {
+        std::array<float, Count> v{};
+        for (int c = 0; c < Count; ++c) v[size_t(c)] = value(s, Channel(c));
+        v[Flash] = m_flash;
+        m_samples.push_back(v);
+        while (m_samples.size() > m_most) m_samples.pop_front();
+    };
+    if (m_last < 0.0f) {
+        push();
+        m_last = time;
+        m_flash = 0.0f;
+        return;
+    }
+    // One sample for each `every` gone by (a long frame leaves its time in the graph), but never more than it holds.
+    const float steps = std::floor((time - m_last) / m_every);
+    if (steps < 1.0f) return;
+    const size_t n = std::min(size_t(steps), m_most);
+    for (size_t i = 0; i < n; ++i) push();
+    m_last += steps * m_every;
+    m_flash = 0.0f;
+}
+
 } // namespace kke::editor

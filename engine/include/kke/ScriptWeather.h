@@ -53,7 +53,16 @@ public:
     void release(const std::string& source);
 
     Weather& weather() { return m_weather; }
+    const Weather& weather() const { return m_weather; }
     bool active() const { return m_active; }
+    // Starts it as a script's weather.start() does, for `owner` (the editor: "editor"); no change when it runs.
+    void start(const std::string& owner);
+    // Who started it ("" when it is off).
+    const std::string& owner() const { return m_owner; }
+    // Stops it whoever started it: the particles go and the lighting goes back.
+    void stop() { release(m_owner); }
+    // Whether the temperature's hour follows the clock (weather.time(nil)) or was set by hand.
+    bool hourFromClock() const { return m_hourFromClock; }
     // Half the height above the camera the particles are born and the ground below it.
     float rainHeight = 10.0f, snowHeight = 7.5f, groundBelow = 1.8f;
 

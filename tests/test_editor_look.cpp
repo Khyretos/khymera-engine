@@ -260,3 +260,49 @@ TEST(EditorLook, MoodSkyImageAndListsByName) {
     ASSERT_TRUE(kke::saveMoodChanges(*back, from, &error)) << error;
     EXPECT_EQ(readAll(from).find("image:"), std::string::npos) << readAll(from);
 }
+
+TEST(EditorLook, WeatherHistoryKeepsTheLastMinutesAndEveryFlash) {
+    kke::editor::WeatherHistory h(0.2f, 10);
+    kke::WeatherState s;
+    s.clouds = 0.5f;
+    h.add(0.0f, s);
+    ASSERT_EQ(h.size(), 1u) << "the first call takes a sample";
+    EXPECT_FLOAT_EQ(h.latest(kke::editor::WeatherHistory::Clouds), 0.5f);
+    // A flash between two samples is kept in the next one.
+    s.flash = 0.9f;
+    h.add(0.05f, s);
+    s.flash = 0.0f;
+    h.add(0.1f, s);
+    EXPECT_EQ(h.size(), 1u);
+    h.add(0.21f, s);
+    ASSERT_EQ(h.size(), 2u);
+    EXPECT_FLOAT_EQ(h.latest(kke::editor::WeatherHistory::Flash), 0.9f);
+    h.add(0.41f, s);
+    EXPECT_FLOAT_EQ(h.latest(kke::editor::WeatherHistory::Flash), 0.0f) << "and only there";
+    // A long frame leaves its time in the graph; it never holds more than `most`.
+    s.rainFall = 0.7f;
+    h.add(1.01f, s);
+    EXPECT_EQ(h.size(), 6u);
+    EXPECT_FLOAT_EQ(h.at(kke::editor::WeatherHistory::Rain, 5), 0.7f);
+    EXPECT_FLOAT_EQ(h.at(kke::editor::WeatherHistory::Rain, 0), 0.0f);
+    h.add(100.0f, s);
+    EXPECT_EQ(h.size(), 10u);
+    EXPECT_FLOAT_EQ(h.span(), 2.0f);
+    // Time going back (another weather) starts again.
+    h.add(3.0f, s);
+    EXPECT_EQ(h.size(), 1u);
+    // What each channel reads.
+    kke::WeatherState v;
+    v.rainFall = 0.1f;
+    v.snowFall = 0.2f;
+    v.visibility = 300.0f;
+    v.windSpeed = 7.0f;
+    v.temperature = -3.0f;
+    v.sunlight = 0.4f;
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Rain), 0.1f);
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Snow), 0.2f);
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Visibility), 300.0f);
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Wind), 7.0f);
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Temperature), -3.0f);
+    EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Sunlight), 0.4f);
+}

@@ -111,8 +111,11 @@ example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
 clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
 `KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it),
 `KKE_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
-tab (`sky`, `fog`, `colour`, `life`; `1` for the panel alone), and
-`KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
+tab (`sky`, `fog`, `colour`, `life`; or a view, `weather`, `lights`,
+`bounce`; `1` for the panel alone),
+`KKE_EDITOR_WEATHER=storm` (or `rain:20`, over 20 seconds; `1` for the
+view alone) its Weather view with that weather, started from the editor,
+and `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
 ### Problems and Output
 
@@ -195,8 +198,8 @@ and disabled icons fade.
      bones drawn, notes on frames, bone fixes and joint limits) (done,
      below);
    - lighting, weather and sky: the Lighting panel (the moods, the sky
-     dome with the sun, the clock's day, the sky, fog and colour look)
-     (done, below), then weather, every light and GI;
+     dome with the sun, the clock's day, the sky, fog and colour look),
+     then its Weather, Lights and Bounce light views (done, below);
    - cloth and hair, then crowds.
 4. **Console and code editor**:
    - Lua and C++ with highlighting from the Lua checker's tokens;
@@ -621,7 +624,92 @@ Known limits:
   and clouds as a veil, not their shapes.
 - While the clock runs, it moves the sun: the dome's sun can't be dragged
   then (set the hour on the strip).
-- Weather, every light in the scene and GI come next, in this panel.
+
+### The Weather view
+
+The panel's **Weather** view is the weather over the mood
+(`kke/ScriptWeather.h`, `weather.*` in Lua), live:
+
+- **The types** (left): every weather type the game knows (the engine's
+  ten and any it defined), each with a glyph and small bars for what it
+  brings (clouds, rain, snow, fog, wind, lightning). Click one to change
+  to it over the seconds set under the list (every number blends, so
+  rain builds up). **Random** on the top line lets it change by itself,
+  waiting between the two times set there.
+- **The last two minutes** (middle): graphs of the clouds, the rain and
+  snow that fall, how far one can see, the wind, the temperature, how
+  wet and how white the ground is, each lightning flash and the sunlight
+  let through. Hover them for the values then. They follow the weather's
+  own time, so they wait while the game is paused.
+- **Wind and lightning** (right): a map round the camera, north up as on
+  the sky dome, rings every 2 km. The arrow is the wind now (longer when
+  stronger), the dot on the rim where it was set to blow: drag on the map
+  to turn it (Shift: 45 degree steps). Strikes show where they fell and
+  fade over half a minute; hover one for its distance and when its
+  thunder came. **Strike now** makes one.
+- **A type's numbers**: the picked type's clouds, rain, snow, fog, wind,
+  gusts, warmth, lightning, sunlight, sky light and colour. On the
+  weather now they show at once (`Weather::retuneType`). Under them the
+  ground: how wet and white it is now, the day's range of warmth, and
+  how fast it soaks, dries, whitens and melts.
+
+A game that runs no weather can be given one here (**Start it here**, or
+click a type) to try them; **Stop** gives the light back. The weather is
+the game's, so nothing here is saved: **Copy as Lua** gives the
+`weather.define{...}`, `weather.wind(...)` and `weather.set(...)` (or
+`weather.random(...)`) lines for its script. The graphs' history is
+`kke::editor::WeatherHistory` (tested); `EditorWeatherUi.cpp` draws.
+
+The map follows the sky dome: north is -z. `kke::Weather` itself counts
+bearings from +z (its header calls +z north), so a wind of 0 degrees
+blows towards the map's south.
+
+### The Lights view
+
+The **Lights** view is every light in the scene in one table:
+
+- where each comes from: the mood (the sun and fill, saved with it), the
+  clock (it moves the sun), a script's `light.point` (Save keeps edits)
+  or the game's code (live only);
+- its colour as the screen shows it (half its light on a grey card,
+  through the tone curve, exposure and look), strength, reach and
+  shadows;
+- **Here**: how much it lights the spot the camera is at, against the
+  brightest there. Sort by it to find which lights matter in a spot.
+
+A row picks the light: the inspector shows all of it and the scene
+view's handles move it (double-click flies there); the picked lamp's
+reach is drawn as three rings. **On** switches a light off and on (one
+undo step), **shadows** a lamp's six-sided shadow, and the eye shows a
+light alone to see what it does (**All lights back** puts the others
+back). The line on top says what the engine has room for: 16 key lights,
+the many lights (clustered, no shadows) and four point shadows.
+
+### The Bounce light view
+
+The **Bounce light** view is the light that comes back off things:
+
+- **On screen**: screen-space GI (`kke/ScreenGi.h`) on or off for now
+  (the player's setting decides at start), its directions, steps, reach
+  and thickness, and the old horizon-only way to compare.
+- **Probes**: the light probe grid (`kke/LightProbes.h`): whether lit
+  surfaces use it, probe visibility (no leaks through walls), how much
+  glowing materials light it. **Bake** in a box (**Fit the level** puts
+  it round the static bodies) with a spacing, rays, bounces and albedo;
+  bake again by itself when the scene changes; **Live** keeps relighting
+  it, **Instant** relights the whole grid every frame (instant bounce).
+  **Save** writes `probes/<name>.kkprobes` for `probes.load(name)`;
+  **Copy as Lua** gives the `probes.bake{...}` line. While the view shows,
+  the probes are drawn in the scene view, each coloured by the light it
+  holds towards the camera, with their box.
+- **Portals**: the light portals (`kke/LightPortals.h`) and how much of
+  the open sky is left inside their rooms (the leak). Pick one to set its
+  tint and strength in the inspector and move it (with its room) with the
+  handles. They are drawn in the scene view: the opening, which way the
+  light comes in, and the room's box.
+
+These are live: the game's script (or the player's settings) sets them
+when it starts, except the probes saved with **Save**.
 
 ## The inspector (phase 2)
 
@@ -676,6 +764,9 @@ there is something unsaved.
 | Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog (and its colour), the sky (photo or colours), the colour look and LUT | yes: the mood, into the game's `moods/` folder |
 | The tone curve, the sky's life (Lighting panel) | AgX / ACES / Reinhard / none; twinkle, meteors, clouds... | no (live only: the game sets them in code, `sky.life{...}`) |
 | The clock (Lighting panel) | on, running, the hour, day length, sunrise, sunset, noon height, moon | no (live only: `clock.start{...}` in a script) |
+| The weather (Lighting > Weather) | the weather now, random weather, types' numbers, wind, the ground, strikes | no (live only: Copy as Lua gives `weather.*` lines) |
+| Lights on/off, shadows, alone (Lighting > Lights) | on, casts shadows | no (live only; the inspector's edits of a script's lamp are kept) |
+| Bounce light (Lighting > Bounce light) | screen GI and its settings, probes used, visibility, glow, bake, live, instant; portals' leak, place, tint, strength | probes: Save writes `probes/<name>.kkprobes`; the rest live only |
 | Clips (the clip viewer) | notes, trims, bone fixes, joint limits | yes: `editor_animation.json` in the scripts folder, played live at once |
 
 A placed model is known by its script and the how-manyth `models.spawn`

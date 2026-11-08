@@ -96,6 +96,27 @@ TEST(ScriptWeather, StaysQuietUntilAScriptUsesIt) {
     EXPECT_EQ(f.wind, glm::vec3(0.0f));
 }
 
+TEST(ScriptWeather, TheEditorCanStartAndStopIt) {
+    Fixture f;
+    const float sun = f.lighting.lights[0].intensity;
+    f.weather.start("editor");
+    EXPECT_TRUE(f.weather.active());
+    EXPECT_EQ(f.weather.owner(), "editor");
+    f.weather.weather().setWeather("dark_storm", 0.0f);
+    f.tick(5);
+    EXPECT_LT(f.lighting.lights[0].intensity, sun) << "the storm darkens the sun";
+    // A script's weather.set doesn't take it over.
+    ASSERT_TRUE(f.run("weather.set('clear', 0)", "game.lua"));
+    EXPECT_EQ(f.weather.owner(), "editor");
+    f.weather.release("game.lua");
+    EXPECT_TRUE(f.weather.active()) << "only its owner's going stops it";
+    f.weather.stop();
+    EXPECT_FALSE(f.weather.active());
+    EXPECT_EQ(f.weather.owner(), "");
+    EXPECT_FLOAT_EQ(f.lighting.lights[0].intensity, sun) << "the light goes back";
+    EXPECT_TRUE(f.weather.hourFromClock());
+}
+
 TEST(ScriptWeather, RainFallsAroundTheCameraAndDimsTheLight) {
     Fixture f;
     ASSERT_TRUE(f.run("ok, why = weather.set('rain', 0) cur = weather.current()")) << lastError(f.vm);
