@@ -28,9 +28,9 @@ module line by line.
 From Lua, the starter game gives you `player.position()` (the feet),
 `player.facing()` and `player.teleport(pos)`. Try
 `player.teleport(Vec(-6, 2.1, -6))` in the Scripts panel console (++f1++).
-Those three are the game's own bindings, not the engine's, and a game
-adds them as its modules start, so use them inside hooks and timers (as
-every recipe here does), not at the top of a file.
+Those three are the game's own bindings, not the engine's. A game adds
+them as its modules start, and the scripts run after that, so they work
+anywhere in a script, its first line too.
 
 ## A ball you steer
 

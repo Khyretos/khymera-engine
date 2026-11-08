@@ -14,7 +14,9 @@ tests: `tests/test_script_vm.cpp`. Examples, both in kke_demo:
 ## Using it
 
 - Put `*.lua` files in the game's `scripts/` folder (or point
-  `KKE_SCRIPTS_DIR` at a folder). They load in name order at start.
+  `KKE_SCRIPTS_DIR` at a folder). They load in name order at start,
+  once every module of the game has started up, so a script's first line
+  can already use what the game adds (`player.position()`, `view.mode`).
 - **Hot reload:** save a file while the game runs and it reloads within
   half a second. Its old hooks, timers and spawned bodies are removed
   first, so nothing doubles up. Deleting a file unloads it.

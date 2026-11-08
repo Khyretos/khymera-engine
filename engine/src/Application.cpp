@@ -1246,6 +1246,13 @@ void Application::run() {
         safeInvoke(m, "init", [&] { m->init(*this); });
         initMs.push_back(msSince(initStart, BenchClock::now()));
     }
+    // Then afterInit(), once every module is there (a module that failed init() is skipped).
+    for (size_t i = 0; i < m_initOrder.size(); ++i) {
+        Module* m = m_initOrder[i];
+        const auto afterStart = BenchClock::now();
+        safeInvoke(m, "afterInit", [&] { m->afterInit(*this); });
+        initMs[i] += msSince(afterStart, BenchClock::now());
+    }
     // KKE_REPLAY_VERIFY=verdict.json (with KKE_REPLAY): check the run instead
     // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
     if (const char* verdict = dev::env("KKE_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {

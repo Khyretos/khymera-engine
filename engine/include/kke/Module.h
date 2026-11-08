@@ -224,6 +224,11 @@ public:
     // the log, because they make Vulkan objects or record Vulkan commands.
     virtual bool drawsOnGlTier() const { return false; }
     virtual void init(Application& /*app*/) {}
+    // Called once after every module's init(), in the same order: work that
+    // needs all the other modules ready. ScriptModule runs the game's scripts
+    // here, so every Lua function a module adds in its init() (player.*,
+    // view.*, order.*) is there when a script's first line runs.
+    virtual void afterInit(Application& /*app*/) {}
 
     // Every frame, right after that frame's events and before anything
     // else, paused or not (input: InputModule polls devices and evaluates

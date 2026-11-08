@@ -269,6 +269,11 @@ void ScriptModule::init(Application& app) {
     m_weather.bind(*m_vm);
     // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
+}
+
+// The scripts run once every module has started up: the game's own modules
+// add their Lua functions (player.*, view.*) in their init(), after this one's.
+void ScriptModule::afterInit(Application& /*app*/) {
     scanFolder(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
 }
