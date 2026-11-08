@@ -336,7 +336,11 @@ kke::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& 
     // As Unity shows it: one of each set of alternative parts (animals
     // only: a person's clothes overlap the body on purpose), at the
     // import scale the .meta asks for.
-    const bool animal = !isPeople(pack.name) && !looksLikeAnimation(relative);
+    // An animal: a file beside one the wildlife found (its rig, its other
+    // looks). Not by the file's name: polyperfect's animal files are
+    // "*_Animations.fbx" and MalberS' live under "Malbers Animations".
+    bool animal = false;
+    for (const AnimalSpec& spec : m_specs) animal = animal || spec.model.parent_path() == file.parent_path();
     const float scale = unityImportScale(file);
     options.edit = [animal, scale, label = file.filename().string()](kke::ModelData& m) {
         if (animal)
