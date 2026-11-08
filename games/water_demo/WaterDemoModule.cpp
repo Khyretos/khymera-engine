@@ -72,13 +72,13 @@ void WaterDemoModule::init(kke::Application& app) {
     // On a GPU with a queue for it (not a software one: KKE_MPM_GPU=1
     // forces it, =0 keeps it on the CPU).
     m_gpu = kke::MpmWaterGpu::create(app.device());
-    // KKE_WATER_CELL=metres: the water's grid spacing. 3.5 cm on a GPU
-    // (the dam: ~225,000 particles; the ice scene's pool: ~100,000), 7 cm on
-    // the CPU (~28,000). At 5 cm a wave in the ice scene's hand-deep pool
+    // KKE_WATER_CELL=metres: the water's grid spacing. 4 cm on a GPU
+    // (the dam: ~150,000 particles), 7 cm on the CPU (~28,000). 3.5 cm took
+    // 27 ms a step on an RX 9070 XT (over the 16.7 ms frame), 4 cm 11 ms. At 5 cm a wave in the ice scene's hand-deep pool
     // was gone within two sloshes (the grid smooths everything under ~3
     // cells away, which reads as goo); at 3.5 cm it runs on as at 2.5 cm
     // (tests/test_mpm_water.cpp, AWaveInAShallowPoolKeepsRunning).
-    m_cell = m_gpu ? 0.035f : 0.07f;
+    m_cell = m_gpu ? 0.04f : 0.07f;
     // Stiffer water bounces less (a dropped block rebounds 29% of its fall at 12 m/s, 20% at 40): the GPU has the room for twice the substeps.
     m_stiffness = m_gpu ? 24.0f : 12.0f;
     if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(std::atof(e)), 0.02f, 0.2f);

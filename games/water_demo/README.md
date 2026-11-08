@@ -44,7 +44,7 @@ KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks
 
 | Variable | Effect |
 |---|---|
-| `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.035 on a GPU, 0.07 on the CPU. Halving it gives 8x the particles. Also the panel's "Water detail" slider (2.5 to 7 cm; the scene starts again) |
+| `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.04 on a GPU (0.035 took 27 ms a step on an RX 9070 XT), 0.07 on the CPU. Halving it gives 8x the particles. Also the panel's "Water detail" slider (2.5 to 7 cm; the scene starts again) |
 | `KKE_WATER_FILTER=bilateral` | the older bilateral surface filter instead of the narrow-range one (A/B; also a panel toggle) |
 | `KKE_WATER_SPRAY=0` | lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as small drops (also a panel toggle) |
 | `KKE_WATER_SOFT=0` | the water's colour from hard spheres instead of soft blobs (also a panel toggle) |
@@ -82,7 +82,8 @@ Two causes, both measured:
   ice scene the water is 12 cm deep, only ~2.4 cells of 5 cm. A slosh test
   (1.2 m channel, 12 cm deep, `MpmWaterWaves.AWaveInAShallowPoolKeepsRunning`)
   keeps 23% of its wave after 4 s at 5 cm and 41% at 3.5 cm (2.5 cm: 47%).
-  So the default on a GPU is now 3.5 cm. A lower sound speed, FLIP blending
+  3.5 cm is the look to aim for, but on an RX 9070 XT it took 27 ms a step, so
+  the default on a GPU is 4 cm (11 ms). A lower sound speed, FLIP blending
   and bulk viscosity were tried and did not help; a pressure projection on
   the collocated grid made checkerboard modes (needs a staggered MAC grid,
   Stomakhin 2014: a possible later round).
