@@ -72,6 +72,12 @@ public:
         // Clear water: drawn with drawWater() (renderTranslucent), not draw().
         bool clearWater = false;
         float particleVolume = 0.0f;     // m^3 of water a particle stands for (MpmWater: cellSize^3 / 8); 0 = its drawn sphere's
+        // Clear water's thickness (how much water a pixel looks through,
+        // which sets its colour): each particle as a soft blob twice its
+        // size, so the depth blends from particle to particle, or (false)
+        // as a hard sphere, which shows every particle as a see-through
+        // ball. water_demo picks soft.
+        bool softThickness = false;
         glm::vec3 absorption{ 0.45f, 0.09f, 0.06f }; // per metre of water: how much red, green, blue it takes out
         glm::vec3 deepColor{ 0.01f, 0.05f, 0.07f };  // the light thick water sends back itself (linear)
         float refraction = 0.03f;        // how far what's behind is bent (screen fraction at 1 m of water)

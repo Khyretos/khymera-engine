@@ -176,7 +176,8 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     tc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
     tc.customVertexBindings = pc.customVertexBindings;
     tc.customVertexAttributes = pc.customVertexAttributes;
-    m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/fluid_particle.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
+    // Quads twice a particle's radius: room for Settings::softThickness's blobs.
+    m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/fluid_particle_wide.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
     PipelineConfig wc = cc;
     wc.blendEnable = true;
     wc.premultipliedAlpha = true;
@@ -350,7 +351,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         vkCmdSetScissor(ctx.cmd, 0, 1, &sc);
         m_thickPipeline->bind(ctx.cmd);
         vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_thickPipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
-        const glm::vec4 params(m_settings.particleVolume, 0.0f, 0.0f, 0.0f);
+        const glm::vec4 params(m_settings.particleVolume, m_settings.softThickness ? 1.0f : 0.0f, 0.0f, 0.0f);
         vkCmdPushConstants(ctx.cmd, m_thickPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
         vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
         vkCmdDraw(ctx.cmd, 6, count, 0, 0);

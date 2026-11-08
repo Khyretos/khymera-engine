@@ -60,6 +60,10 @@ private:
     void applyDetail();
     void applySurfaceSettings();
     void clearCrates();
+    // Spray (m_sprayDrops): water particles with little water around them.
+    void countNeighbours(const std::vector<glm::vec3>& x);
+    size_t countIndex(const glm::ivec3& cell) const;
+    bool isSpray(const glm::vec3& p) const;
 
     kke::Application* m_app = nullptr;
     kke::RigidBodyModule* m_bodies = nullptr;
@@ -83,6 +87,11 @@ private:
     // The water surface's depth filter: narrow-range (flat water, sharp
     // edges) or the older bilateral one (KKE_WATER_FILTER=bilateral). Ice is always bilateral.
     bool m_narrowRange = true;
+    bool m_softThickness = true;
+    bool m_sprayDrops = true;     // lone particles as small drops, not glass balls in the surface (KKE_WATER_SPRAY=0: off)
+    std::vector<uint16_t> m_counts, m_countTmp; // particles in each cell's 3x3x3, for the spray test
+    glm::vec3 m_countOrigin{ 0.0f };
+    glm::ivec3 m_countDims{ 0 };  // FluidSurfaceRenderer::Settings::softThickness (KKE_WATER_SOFT=0: off)
     bool m_smoothSurface = true;  // clear water vs. the raw particles
     bool m_iceAsSurface = true;   // ice as one frosted surface (blocks with edges) vs. a ball a particle
     float m_iceSmoothing = 0.6f;  // the ice surface's blur, in cells (less than the water's: ice keeps its edges)

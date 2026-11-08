@@ -84,6 +84,8 @@ void WaterDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(std::atof(e)), 0.02f, 0.2f);
     m_cellCm = m_cell * 100.0f;
     if (const char* e = std::getenv("KKE_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
+    if (const char* e = std::getenv("KKE_WATER_SOFT")) m_softThickness = std::string(e) != "0";
+    if (const char* e = std::getenv("KKE_WATER_SPRAY")) m_sprayDrops = std::string(e) != "0";
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
     if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
@@ -148,6 +150,7 @@ void WaterDemoModule::applySurfaceSettings() {
     if (m_surface) {
         kke::FluidSurfaceRenderer::Settings& s = m_surface->settings();
         s.filter = filter;
+        s.softThickness = m_softThickness;
         s.particleVolume = m_cell * m_cell * m_cell / 8.0f;
         s.blurWorldRadius = m_cell * m_smoothing;
         s.depthFalloff = m_cell * 1.5f;
@@ -371,8 +374,24 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
     if (m_smoothSurface) {
         m_surfaceScratch.clear();
         const float r = m_cell * 0.55f;
+        // Spray: a particle with little water around it (a drop flung off a
+        // splash) is drawn as a small bright drop, not as part of the
+        // surface: in the surface each one became a see-through glass ball
+        // standing on the water (Kees: "transparent balls"). The diffuse
+        // particles of Ihmsen et al. 2012, in their simplest form.
+        if (m_sprayDrops) countNeighbours(x);
         for (size_t i = 0; i < x.size(); ++i)
             if (!thermal || !solid[i]) {
+                if (m_sprayDrops && isSpray(x[i])) {
+                    kke::SphereImpostorRenderer::Sphere d;
+                    d.center = x[i];
+                    d.radius = m_cell * 0.2f;
+                    d.color = glm::vec3(0.85f, 0.92f, 0.97f);
+                    d.glow = 0.0f;
+                    d.roughness = 0.15f;
+                    m_iceScratch.push_back(d);
+                    continue;
+                }
                 kke::FluidSurfaceRenderer::Particle q{ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
                 if (thermal && m_heatTint) {
                     // Room temperature (20 C) stays clear; 50 C is fully red, -10 C fully blue.
@@ -400,6 +419,54 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
     }
 }
 
+void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
+    // Particles per cell over the particles' box, then each cell's 3x3x3
+    // sum (three box passes): a particle's neighbourhood in O(1).
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const glm::vec3& p : x) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    m_countOrigin = lo;
+    m_countDims = glm::ivec3(glm::max((hi - lo) / m_cell, glm::vec3(0.0f))) + 1;
+    const size_t n = static_cast<size_t>(m_countDims.x) * static_cast<size_t>(m_countDims.y) * static_cast<size_t>(m_countDims.z);
+    if (x.empty() || n > 8'000'000) { // a drop flung far away: no counting this frame
+        m_counts.clear();
+        return;
+    }
+    m_counts.assign(n, 0);
+    for (const glm::vec3& p : x) ++m_counts[countIndex(glm::ivec3((p - lo) / m_cell))];
+    std::vector<uint16_t>& tmp = m_countTmp;
+    for (int axis = 0; axis < 3; ++axis) {
+        tmp = m_counts;
+        for (int z = 0; z < m_countDims.z; ++z)
+            for (int y = 0; y < m_countDims.y; ++y)
+                for (int xx = 0; xx < m_countDims.x; ++xx) {
+                    const glm::ivec3 c(xx, y, z);
+                    unsigned sum = tmp[countIndex(c)];
+                    glm::ivec3 a = c, b = c;
+                    --a[axis];
+                    ++b[axis];
+                    if (a[axis] >= 0) sum += tmp[countIndex(a)];
+                    if (b[axis] < m_countDims[axis]) sum += tmp[countIndex(b)];
+                    m_counts[countIndex(c)] = static_cast<uint16_t>(std::min(sum, 65535u));
+                }
+    }
+}
+
+size_t WaterDemoModule::countIndex(const glm::ivec3& c) const {
+    const glm::ivec3 k = glm::clamp(c, glm::ivec3(0), m_countDims - 1);
+    return (static_cast<size_t>(k.z) * static_cast<size_t>(m_countDims.y) + static_cast<size_t>(k.y)) * static_cast<size_t>(m_countDims.x) +
+           static_cast<size_t>(k.x);
+}
+
+bool WaterDemoModule::isSpray(const glm::vec3& p) const {
+    // A cell of water holds 8 particles, so a full 3x3x3 neighbourhood 216;
+    // fewer than 24 (three cells' worth) is a drop or a thin spray.
+    if (m_counts.empty()) return false;
+    return m_counts[countIndex(glm::ivec3((p - m_countOrigin) / m_cell))] < 24;
+}
+
 void WaterDemoModule::render(const kke::RenderContext& ctx) {
     m_tank->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     const kke::RigidWorld& world = m_bodies->world();
@@ -408,8 +475,10 @@ void WaterDemoModule::render(const kke::RenderContext& ctx) {
     const glm::mat4 paddle = glm::scale(world.transform(m_paddle), glm::vec3(0.08f, 0.9f, (kTankMax.z - 0.02f) * 2.0f));
     m_cube->draw(ctx, paddle, 0.0f, 0.7f);
     if (!m_smoothSurface) m_spheres->draw(ctx, m_sphereScratch);
-    else if (!m_iceSurfaceScratch.empty()) m_iceSurface->draw(ctx);
-    else if (!m_iceScratch.empty()) m_spheres->draw(ctx, m_iceScratch);
+    else {
+        if (!m_iceSurfaceScratch.empty()) m_iceSurface->draw(ctx);
+        if (!m_iceScratch.empty()) m_spheres->draw(ctx, m_iceScratch); // ice balls and spray drops
+    }
 }
 
 void WaterDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
@@ -492,6 +561,9 @@ void WaterDemoModule::buildPanel() {
     s.slider("Water detail (cell size; starts again)", &m_cellCm, 2.5f, 7.0f, "%.1f cm", [this] { applyDetail(); }, 0.5f);
     s.toggle("Narrow-range surface filter (off: the older bilateral one)", &m_narrowRange, [this] { applySurfaceSettings(); })
         .showIf([this] { return m_smoothSurface; });
+    s.toggle("Soft water colour (off: a see-through ball a particle)", &m_softThickness, [this] { applySurfaceSettings(); })
+        .showIf([this] { return m_smoothSurface; });
+    s.toggle("Spray as drops (off: every particle part of the surface)", &m_sprayDrops).showIf([this] { return m_smoothSurface; });
     s.toggle("Clear water", &m_smoothSurface);
     s.toggle("Ice as a surface (off: a ball a particle)", &m_iceAsSurface).showIf([this] { return m_ice && m_smoothSurface; });
     s.slider("Ice smoothing", &m_iceSmoothing, 0.2f, 1.5f, "%.2f cells",

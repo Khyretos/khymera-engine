@@ -4,6 +4,7 @@
 // caller's FluidSurfaceRenderer::Particle array (36 bytes a particle
 // instead of 6 packed vertices: 264 bytes). Same outputs as impostor.vert,
 // so fluid_depth.frag and fluid_thickness.frag take either.
+// fluid_particle_wide.vert is this file with kQuad 2.0 (the thickness pass).
 layout(location = 0) in vec4 inCenterRadius;
 layout(location = 1) in vec4 inColorGlow;
 layout(location = 2) in float inFoam;
@@ -32,10 +33,11 @@ void main() {
     vec3 right = normalize(cross(abs(toCam.y) > 0.99 ? vec3(1, 0, 0) : vec3(0, 1, 0), toCam));
     vec3 up = cross(toCam, right);
     // 1.15x: perspective makes a sphere's silhouette slightly larger than its radius.
-    vec3 world = centre + (right * corner.x + up * corner.y) * radius * 1.15;
+    const float kQuad = 1.15;
+    vec3 world = centre + (right * corner.x + up * corner.y) * radius * kQuad;
     gl_Position = lighting.viewProj * vec4(world, 1.0);
     fragCenter = centre;
     fragColor = inColorGlow.rgb;
     fragParams = vec3(radius, inColorGlow.a, inFoam);
-    fragCorner = corner * 1.15;
+    fragCorner = corner * kQuad; // in radii
 }
