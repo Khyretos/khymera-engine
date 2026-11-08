@@ -388,6 +388,38 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     return broke;
 }
 
+size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where) {
+    size_t gone = 0;
+    for (auto& [id, o] : m_objects) {
+        if (o.follower) continue;
+        bool changed = false;
+        for (size_t b = 0; b < o.bodies.size();) {
+            const Piece& p = o.bodies[b];
+            if (p.fixed || p.chunks.size() > upTo) {
+                ++b;
+                continue;
+            }
+            const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
+            if (glm::length(at - worldPoint) >= radius) {
+                ++b;
+                continue;
+            }
+            if (where) where->push_back(at);
+            if (p.chunks.size() == 1 && m_debris) --m_debris;
+            m_owner.erase(p.body);
+            m_world.remove(p.body);
+            o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
+            changed = true;
+            ++gone;
+        }
+        if (changed) {
+            reindex(o);
+            ++o.version;
+        }
+    }
+    return gone;
+}
+
 void RigidBreakables::trimDebris() {
     while (m_debris > maxDebris) {
         // The oldest single piece at rest; the oldest of all if none rests.

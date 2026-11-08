@@ -43,7 +43,7 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void shutdown() override;
 
-    enum Scene { kWalls = 0, kRange = 1, kSceneCount };
+    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kSceneCount };
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kToolCount };
 
     void loadScene(int scene);
@@ -73,6 +73,14 @@ private:
     void addPlate(const glm::vec3& centre, const glm::vec3& size);
     void addCrates(const glm::vec3& at, int count);
     void updateMarks();
+    // A concrete frame building: floors of columns and slabs, brick walls
+    // between the outside columns (from floor `wallsFrom` up). The feet
+    // of its columns (world space, floor by floor) go to `columns`.
+    void addBuilding(const glm::vec3& origin, int floors, int bays, float span, int wallsFrom, float wallChunk);
+    void updateCrane(float dt);
+    void detonate();
+    void updateCharges(float dt);
+    void dustAt(kke::RigidWorld::BodyId hitter, float& lastDust, float now, float size);
     size_t piecesApart() const; // bodies the walls have broken into, past the first
     void rebuildMeshes();
 
@@ -128,6 +136,36 @@ private:
     };
     std::vector<Post> m_statics; // the plates' stands
 
+    // The crane: a mast, a boom that turns, a trolley along it and a
+    // wrecking ball on a rope from the trolley (a kinematic body).
+    struct Crane {
+        kke::RigidWorld::BodyId trolley = kke::RigidWorld::kNoBody, ball = kke::RigidWorld::kNoBody;
+        kke::RigidWorld::JointId rope = 0;
+        glm::vec3 mast{0.0f};
+        float height = 19.0f;    // m, the boom
+        float yaw = 180.0f;      // degrees, 180 = the boom points along -x
+        float reach = 9.0f;      // m, the trolley out along the boom
+        float ropeLength = 11.0f;
+        float lastDust = -1.0f;
+    } m_crane;
+    float m_craneBallMass = 2500.0f; // kg
+    float m_craneTurn = 20.0f;       // degrees per second
+    float m_craneBallRadius = 0.6f;
+    // Charges on the columns, set off from the inside out so it falls in on itself.
+    struct Charge {
+        glm::vec3 at{0.0f};
+        float delay = 0.0f;
+        bool fired = false;
+    };
+    std::vector<Charge> m_charges;
+    std::vector<glm::vec3> m_columnFeet; // the building's columns, floor by floor (x, y of the floor, z)
+    std::vector<int> m_columnFloor;
+    std::vector<bool> m_columnInner;
+    float m_sinceDetonate = -1.0f;   // s; < 0: not yet
+    float m_chargePower = 1.0f;      // x
+    float m_outerDelay = 0.15f;      // s after the core
+    int m_chargedFloors = 2;
+    float m_time = 0.0f;
     int m_scene = kWalls;
     int m_tool = kBall;
     float m_ballSpeed = 22.0f;     // m/s

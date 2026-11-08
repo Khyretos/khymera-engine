@@ -106,6 +106,12 @@ public:
     // it lands on gets the push (the whole body if nothing broke).
     // radius 0 = the object's own reach. Bonds broken.
     size_t strike(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& push, float radius = 0.0f);
+    // Loose pieces near a point are blown to dust: removed (a demolition
+    // charge takes a section out of a column; cracked, it would still
+    // stand on its own pieces). Bodies of at most `upTo` pieces, not held,
+    // whose centre is within `radius`. Their centres go to `where` (to
+    // puff dust there). Call it after blast(). Returns how many went.
+    size_t pulverize(const glm::vec3& worldPoint, float radius, size_t upTo = 2, std::vector<glm::vec3>* where = nullptr);
 
     bool has(ObjectId object) const { return m_objects.count(object) != 0; }
     const RigidFracture* fracture(ObjectId object) const;

@@ -181,6 +181,14 @@ void DestructionDemoModule::defineInput() {
     action("destruct.pistol", "Pistol", IM::key(SDL_SCANCODE_2), SDL_GAMEPAD_BUTTON_DPAD_UP);
     action("destruct.rifle", "Rifle", IM::key(SDL_SCANCODE_3), SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
     action("destruct.reset", "Rebuild the scene", IM::key(SDL_SCANCODE_R), SDL_GAMEPAD_BUTTON_WEST);
+    // The crane (its scene: the d-pad drives it there instead of picking tools).
+    action("destruct.craneLeft", "Crane: turn left", IM::key(SDL_SCANCODE_J), SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    action("destruct.craneRight", "Crane: turn right", IM::key(SDL_SCANCODE_L), SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    action("destruct.craneOut", "Crane: trolley out", IM::key(SDL_SCANCODE_I), SDL_GAMEPAD_BUTTON_NORTH);
+    action("destruct.craneIn", "Crane: trolley in", IM::key(SDL_SCANCODE_K), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    action("destruct.ropeUp", "Crane: rope up", IM::key(SDL_SCANCODE_U), SDL_GAMEPAD_BUTTON_DPAD_UP);
+    action("destruct.ropeDown", "Crane: rope down", IM::key(SDL_SCANCODE_O), SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    action("destruct.detonate", "Set the charges off", IM::key(SDL_SCANCODE_G), SDL_GAMEPAD_BUTTON_NORTH);
     m_input->commitDefaults();
 }
 
@@ -204,6 +212,84 @@ void DestructionDemoModule::clearScene() {
     m_marks.clear();
     if (m_shots) m_shots->clear();
     m_hits = 0;
+    if (m_crane.rope) w.removeJoint(m_crane.rope);
+    if (m_crane.ball != kke::RigidWorld::kNoBody) w.remove(m_crane.ball);
+    if (m_crane.trolley != kke::RigidWorld::kNoBody) w.remove(m_crane.trolley);
+    m_crane.rope = 0;
+    m_crane.ball = m_crane.trolley = kke::RigidWorld::kNoBody;
+    m_charges.clear();
+    m_columnFeet.clear();
+    m_columnFloor.clear();
+    m_columnInner.clear();
+    m_sinceDetonate = -1.0f;
+    if (m_fx) m_fx->clear();
+}
+
+void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int bays, float span, int wallsFrom, float wallChunk) {
+    // Concrete columns and slabs, brick between the outside columns. Every
+    // part touches the next face to face, so makeStructure bonds them: the
+    // slabs rest on the columns, the walls on the slabs and against the
+    // columns. The ground floor's column feet stand on the ground (anchored).
+    const float colH = 3.0f, slabT = 0.25f, col = 0.4f, wallT = 0.2f;
+    const float half = float(bays) * span * 0.5f;
+    std::vector<kke::StructurePart> parts;
+    std::vector<kke::RigidFracture::Material> mats(2);
+    kke::structureMaterial("concrete", mats[0]);
+    kke::structureMaterial("brick", mats[1]);
+    uint32_t seed = 11;
+    for (int f = 0; f < floors; ++f) {
+        const float y0 = float(f) * (colH + slabT);
+        for (int i = 0; i <= bays; ++i)
+            for (int j = 0; j <= bays; ++j) {
+                kke::StructurePart c;
+                c.centre = glm::vec3(-half + float(i) * span, y0 + colH * 0.5f, -half + float(j) * span);
+                c.size = glm::vec3(col, colH, col);
+                c.chunk = 0.75f;
+                c.seed = seed++;
+                parts.push_back(c);
+                m_columnFeet.push_back(origin + glm::vec3(c.centre.x, y0, c.centre.z));
+                m_columnFloor.push_back(f);
+                m_columnInner.push_back(i > 0 && i < bays && j > 0 && j < bays);
+            }
+        kke::StructurePart slab;
+        slab.centre = glm::vec3(0.0f, y0 + colH + slabT * 0.5f, 0.0f);
+        slab.size = glm::vec3(2.0f * half + col, slabT, 2.0f * half + col);
+        slab.chunk = 1.4f;
+        slab.seed = seed++;
+        parts.push_back(slab);
+        if (f < wallsFrom) continue;
+        for (int side = 0; side < 4; ++side)
+            for (int i = 0; i < bays; ++i) {
+                kke::StructurePart w;
+                const float along = -half + (float(i) + 0.5f) * span;
+                const float edge = (side & 1) ? half : -half;
+                w.centre = side < 2 ? glm::vec3(along, y0 + colH * 0.5f, edge) : glm::vec3(edge, y0 + colH * 0.5f, along);
+                w.size = side < 2 ? glm::vec3(span - col, colH, wallT) : glm::vec3(wallT, colH, span - col);
+                w.material = 1;
+                w.chunk = wallChunk;
+                w.seed = seed++;
+                parts.push_back(w);
+            }
+    }
+    kke::StructureOptions so;
+    so.cell = 0.1f;
+    so.maxPiecesPerPart = 48;
+    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    std::vector<glm::vec3> colors;
+    for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.armAfterSeconds = 1.0f;
+    o.anchorBottom = 0.05f;
+    // A building gives fast once it goes: more joints may give per step
+    // and the solver gets a bigger budget, so the slabs round a cut core
+    // crack and sag before the outside columns go.
+    o.maxStressBreaks = 24;
+    o.stressIterations = 192;
+    const size_t chunks = fr.chunks.size(), bonds = fr.bonds.size();
+    const uint32_t id = m_breakables->makeStructure(std::move(fr), origin, o, std::move(colors), "demo");
+    std::printf("[destruct] building: %zu parts, %zu pieces, %zu bonds%s\n", parts.size(), chunks, bonds, id ? "" : " (refused)");
+    if (id) m_objects.push_back(id);
 }
 
 void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed) {
@@ -319,6 +405,133 @@ void DestructionDemoModule::loadScene(int scene) {
         addPlate(glm::vec3(5.6f, 1.0f, -4.0f), glm::vec3(0.5f, 0.5f, 0.006f));
         addCrates(glm::vec3(-1.5f, 0.0f, -4.5f), 6);
         if (m_tool == kBall) m_tool = kPistol;
+    } else if (m_scene == kCrane) {
+        // A three-floor frame building 20 m ahead, a tower crane beside it
+        // with a wrecking ball on its rope.
+        addBuilding(glm::vec3(0.0f, 0.0f, -16.0f), 3, 2, 3.5f, 0, 0.9f);
+        kke::RigidWorld& w = m_rigid->world();
+        m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f);
+        m_crane.yaw = 180.0f;
+        m_crane.reach = 5.0f; // the ball hangs beside the building: run the trolley out to swing it in
+        m_crane.ropeLength = 11.0f;
+        const glm::vec3 tip = m_crane.mast + glm::vec3(-m_crane.reach, m_crane.height, 0.0f);
+        kke::RigidWorld::BodyDesc t;
+        t.shape = kke::RigidWorld::Shape::Sphere;
+        t.radius = 0.15f;
+        t.motion = kke::RigidWorld::Motion::Kinematic;
+        t.position = tip;
+        m_crane.trolley = w.add(t);
+        kke::RigidWorld::BodyDesc b;
+        b.shape = kke::RigidWorld::Shape::Sphere;
+        b.radius = m_craneBallRadius;
+        b.mass = m_craneBallMass;
+        b.position = tip - glm::vec3(0.0f, m_crane.ropeLength, 0.0f);
+        b.friction = 0.4f;
+        b.restitution = 0.05f;
+        m_crane.ball = w.add(b);
+        kke::RigidWorld::JointDesc j;
+        j.type = kke::RigidWorld::JointType::Spring; // a rope: slack up to its length
+        j.a = m_crane.trolley;
+        j.b = m_crane.ball;
+        j.anchor = tip;
+        j.anchorB = b.position + glm::vec3(0.0f, m_craneBallRadius, 0.0f);
+        j.limited = true;
+        j.min = 0.0f;
+        j.max = m_crane.ropeLength - m_craneBallRadius;
+        m_crane.rope = w.addJoint(j);
+    } else if (m_scene == kImplode) {
+        // A four-floor frame building 24 m ahead, charges on the columns
+        // of its bottom floors: the core goes first, then the outside, so
+        // it falls in on itself.
+        addBuilding(glm::vec3(0.0f, 0.0f, -18.0f), 4, 3, 3.0f, 1, 1.0f);
+        for (size_t i = 0; i < m_columnFeet.size(); ++i) {
+            if (m_columnFloor[i] >= m_chargedFloors) continue;
+            // Three cuts up each column, as demolition crews do: a
+            // column cut once still stands on its stub.
+            for (const float h : { 0.5f, 1.5f, 2.5f }) {
+                Charge c;
+                c.at = m_columnFeet[i] + glm::vec3(0.0f, h, 0.0f);
+                c.delay = m_columnInner[i] ? 0.0f : m_outerDelay; // all the outside at once: it drops, not tips
+                m_charges.push_back(c);
+            }
+        }
+    }
+}
+
+void DestructionDemoModule::updateCrane(float dt) {
+    if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
+    kke::RigidWorld& w = m_rigid->world();
+    if (m_input) {
+        const kke::InputMap& m = m_input->map(0);
+        const float turn = (m.held("destruct.craneLeft") ? 1.0f : 0.0f) - (m.held("destruct.craneRight") ? 1.0f : 0.0f);
+        m_crane.yaw += turn * m_craneTurn * dt;
+        const float out = (m.held("destruct.craneOut") ? 1.0f : 0.0f) - (m.held("destruct.craneIn") ? 1.0f : 0.0f);
+        m_crane.reach = std::clamp(m_crane.reach + out * 2.5f * dt, 4.0f, 18.0f);
+        const float down = (m.held("destruct.ropeDown") ? 1.0f : 0.0f) - (m.held("destruct.ropeUp") ? 1.0f : 0.0f);
+        if (down != 0.0f) {
+            // A new rope length: the joint again, longer or shorter.
+            const float len = std::clamp(m_crane.ropeLength + down * 2.0f * dt, 3.0f, m_crane.height - 1.0f);
+            if (std::fabs(len - m_crane.ropeLength) > 1e-4f) {
+                m_crane.ropeLength = len;
+                w.removeJoint(m_crane.rope);
+                kke::RigidWorld::JointDesc j;
+                j.type = kke::RigidWorld::JointType::Spring;
+                j.a = m_crane.trolley;
+                j.b = m_crane.ball;
+                j.anchor = glm::vec3(w.transform(m_crane.trolley)[3]);
+                j.anchorB = glm::vec3(w.transform(m_crane.ball)[3]);
+                j.limited = true;
+                j.min = 0.0f;
+                j.max = len - m_craneBallRadius;
+                m_crane.rope = w.addJoint(j);
+            }
+        }
+    }
+    const float yaw = glm::radians(m_crane.yaw);
+    const glm::vec3 tip = m_crane.mast + glm::vec3(std::cos(yaw) * m_crane.reach, m_crane.height, std::sin(yaw) * m_crane.reach);
+    w.moveKinematic(m_crane.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
+}
+
+void DestructionDemoModule::detonate() {
+    if (m_charges.empty() || m_sinceDetonate >= 0.0f) return;
+    m_sinceDetonate = 0.0f;
+}
+
+void DestructionDemoModule::updateCharges(float dt) {
+    if (m_sinceDetonate < 0.0f) return;
+    m_sinceDetonate += dt;
+    for (Charge& c : m_charges) {
+        if (c.fired || m_sinceDetonate < c.delay) continue;
+        c.fired = true;
+        // A cutting charge: it shatters the column where it sits (a column
+        // piece's bonds are ~0.16 m^2 of concrete) and throws the bits a little.
+        m_breakables->rigid().blast(c.at, 2500.0f * m_chargePower, 0.9f, 8.0f * m_chargePower);
+        // What the charge cut out of the column is gone (to dust), so what
+        // stood on it has nothing left to stand on.
+        std::vector<glm::vec3> dust;
+        m_breakables->rigid().pulverize(c.at, 0.5f + 0.15f * m_chargePower, 2, &dust);
+        for (const glm::vec3& d : dust)
+            m_fx->smoke(d, glm::vec3(m_rng.range(-1.5f, 1.5f), m_rng.range(0.2f, 1.5f), m_rng.range(-1.5f, 1.5f)), glm::vec3(0.6f, 0.59f, 0.56f), 0.9f, 4.0f, 0.65f);
+        m_fx->sparks(c.at, glm::vec3(0.0f, 1.0f, 0.0f), 30, 12.0f);
+        for (int k = 0; k < 4; ++k)
+            m_fx->smoke(c.at + glm::vec3(m_rng.range(-0.3f, 0.3f), m_rng.range(0.0f, 0.4f), m_rng.range(-0.3f, 0.3f)),
+                        glm::vec3(m_rng.range(-2.0f, 2.0f), m_rng.range(0.5f, 2.5f), m_rng.range(-2.0f, 2.0f)), glm::vec3(0.35f), 0.8f, 3.0f, 0.7f);
+    }
+}
+
+void DestructionDemoModule::dustAt(kke::RigidWorld::BodyId hitter, float& lastDust, float now, float size) {
+    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts()) {
+        if (c.speed < 3.0f || (c.a != hitter && c.b != hitter)) continue;
+        if (now - lastDust < 0.15f) return;
+        const kke::RigidWorld::BodyId other = c.a == hitter ? c.b : c.a;
+        uint32_t object = 0;
+        const Stuff& st = stuffAt(other, c.point, &object, nullptr);
+        if (!object) continue;
+        lastDust = now;
+        const glm::vec3 out = c.a == hitter ? -c.normal : c.normal; // off the wall, towards the hitter
+        m_fx->smoke(c.point, out * 1.5f, st.chip, size * (0.25f + 0.02f * c.speed), 2.0f, 0.55f);
+        if (m_chipsOn && st.brittle) spawnChips(c.point, out, glm::vec3(0.0f), st.chip, std::clamp(int(c.speed * 0.6f * size), 2, 16), 0.04f * std::sqrt(size));
+        return;
     }
 }
 
@@ -327,7 +540,14 @@ void DestructionDemoModule::buildPanel() {
     if (!panel) return;
     auto& s = panel->section("Destruction");
     s.hint("Left mouse: throw or fire. 1 ball, 2 pistol, 3 rifle. R rebuilds.", "RB: throw or fire. D-pad: tools. X rebuilds.");
-    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range" }, [this] { loadScene(m_scene); });
+    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion" }, [this] { loadScene(m_scene); });
+    s.text("Crane: J/L turn, I/K trolley out/in, U/O rope up/down (pad: d-pad, Y, LB).").showIf([this] { return m_scene == kCrane; });
+    s.slider("Wrecking ball", &m_craneBallMass, 500.0f, 6000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 100.0f).showIf([this] { return m_scene == kCrane; });
+    s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
+    s.button("Set the charges off (G, pad Y)", [this] { detonate(); }).showIf([this] { return m_scene == kImplode; });
+    s.slider("Charge power", &m_chargePower, 0.2f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_scene == kImplode; });
+    s.slider("Outside columns after the core", &m_outerDelay, 0.0f, 1.5f, "%.2f s", [this] { loadScene(m_scene); }, 0.05f).showIf([this] { return m_scene == kImplode; });
+    s.slider("Floors with charges", &m_chargedFloors, 1, 3, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kImplode; });
     s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)" });
     s.slider("Ball speed", &m_ballSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_tool == kBall; });
     s.slider("Ball mass", &m_ballMass, 2.0f, 120.0f, "%.0f kg", {}, 1.0f).showIf([this] { return m_tool == kBall; });
@@ -525,6 +745,30 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     for (auto b : m_crates) appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
     for (const Post& p : m_statics) appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
+    if (m_crane.trolley != kke::RigidWorld::kNoBody) {
+        // Mast, boom (and its counter-jib), trolley and rope, in crane yellow.
+        const glm::vec3 yellow(0.85f, 0.65f, 0.1f);
+        const float yaw = glm::radians(m_crane.yaw);
+        const glm::vec3 along(std::cos(yaw), 0.0f, std::sin(yaw));
+        const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), -yaw, glm::vec3(0, 1, 0));
+        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height * 0.5f, 0.0f)), glm::vec3(0.6f, m_crane.height * 0.5f, 0.6f), yellow);
+        const float jib = 20.0f, counter = 6.0f;
+        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.5f, 0.0f) + along * ((jib - counter) * 0.5f)) * turn,
+                  glm::vec3((jib + counter) * 0.5f, 0.4f, 0.4f), yellow);
+        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.2f, 0.0f) - along * (counter - 1.0f)) * turn,
+                  glm::vec3(1.0f, 0.8f, 0.8f), glm::vec3(0.4f)); // the counterweight
+        const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);
+        appendBox(v, idx, glm::translate(glm::mat4(1.0f), tip + glm::vec3(0.0f, 0.1f, 0.0f)) * turn, glm::vec3(0.5f, 0.2f, 0.5f), glm::vec3(0.3f));
+        const glm::vec3 top = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+        const glm::vec3 d = tip - top;
+        const float len = glm::length(d);
+        if (len > 1e-3f) {
+            const glm::vec3 y = d / len;
+            const glm::vec3 x = glm::normalize(glm::cross(y, std::fabs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
+            glm::mat4 m(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(glm::cross(x, y), 0.0f), glm::vec4((tip + top) * 0.5f, 1.0f));
+            appendBox(v, idx, m, glm::vec3(0.025f, len * 0.5f, 0.025f), glm::vec3(0.15f));
+        }
+    }
     m_crateMesh->upload(v, idx);
     for (Plate& p : m_plates)
         if (p.uploaded != p.dents.version()) {
@@ -568,9 +812,12 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     if (m_input) {
         const kke::InputMap& m = m_input->map(0);
-        if (m.pressed("destruct.ball")) m_tool = kBall;
-        if (m.pressed("destruct.pistol")) m_tool = kPistol;
-        if (m.pressed("destruct.rifle")) m_tool = kRifle;
+        if (m_scene != kCrane) { // there the d-pad drives the crane
+            if (m.pressed("destruct.ball")) m_tool = kBall;
+            if (m.pressed("destruct.pistol")) m_tool = kPistol;
+            if (m.pressed("destruct.rifle")) m_tool = kRifle;
+        }
+        if (m_scene == kImplode && m.pressed("destruct.detonate")) detonate();
         if (m.pressed("destruct.reset")) loadScene(m_scene);
         m_cooldown -= dt;
         const bool wantsFire = m_tool == kBall ? m.pressed("destruct.fire") : m.held("destruct.fire");
@@ -579,8 +826,32 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     // KKE_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
     static const int autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") ? std::atoi(std::getenv("KKE_DESTRUCT_AUTOFIRE")) : 0;
     static int frame = 0;
-    if (autofire > 0 && ++frame % autofire == 0) fire();
-    if (autofire > 0 && frame % 120 == 0)
+    ++frame;
+    if (autofire > 0 && frame % autofire == 0) fire();
+    // KKE_DESTRUCT_DETONATE=N: set the charges off at frame N; KKE_DESTRUCT_CRANE=m/s: run the trolley out by itself.
+    static const int detonateAt = std::getenv("KKE_DESTRUCT_DETONATE") ? std::atoi(std::getenv("KKE_DESTRUCT_DETONATE")) : 0;
+    if (detonateAt > 0 && frame == detonateAt) detonate();
+    static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(std::atof(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
+    m_crane.reach = std::clamp(m_crane.reach + craneSpin * dt, 4.0f, 18.0f);
+    m_time += dt;
+    updateCrane(dt);
+    updateCharges(dt);
+    if (std::getenv("KKE_DESTRUCT_DEBUG") && frame % 60 == 0)
+        for (uint32_t id : m_objects) {
+            const kke::RigidFracture* f = m_breakables->rigid().fracture(id);
+            size_t anchored = 0;
+            float high = 0.0f;
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (m_breakables->rigid().anchored(id, c)) {
+                    ++anchored;
+                    high = std::max(high, glm::vec3(m_breakables->rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y);
+                }
+            const std::vector<float> st = m_breakables->rigid().chunkStress(id);
+            const float worst = st.empty() ? 0.0f : *std::max_element(st.begin(), st.end());
+            std::printf("[destruct] object %u: %zu bodies, %zu pieces held, highest held at %.1f m, worst joint %.0f%%, %zu gave under weight\n", id,
+                        m_breakables->rigid().bodyCount(id), anchored, double(high), double(worst) * 100.0, m_breakables->rigid().stressBreaksLastStep());
+        }
+    if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f) && frame % 120 == 0)
         std::printf("[destruct] frame %d: %zu pieces apart, %zu hits, %zu holes, %zu chips, %zu balls, %zu bullets flying\n", frame, piecesApart(), m_hits, m_marks.size(),
                     m_chips.size(), m_balls.size(), m_shots->shots().size());
     // The world has stepped (RigidBodyModule runs first): breakables
@@ -591,22 +862,8 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     m_strikes.clear();
     kke::RigidWorld& w = m_rigid->world();
     // A ball slamming into a wall throws dust and chips off it.
-    for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts()) {
-        if (c.speed < 4.0f) continue;
-        for (Ball& b : m_balls) {
-            if (b.body != c.a && b.body != c.b) continue;
-            if (b.age - b.lastDust < 0.15f) break;
-            const kke::RigidWorld::BodyId other = b.body == c.a ? c.b : c.a;
-            uint32_t object = 0;
-            const Stuff& st = stuffAt(other, c.point, &object, nullptr);
-            if (!object) break;
-            b.lastDust = b.age;
-            const glm::vec3 out = b.body == c.a ? -c.normal : c.normal; // off the wall, towards the ball
-            m_fx->smoke(c.point, out * 1.5f, st.chip, 0.25f + 0.02f * c.speed, 2.0f, 0.55f);
-            if (m_chipsOn && st.brittle) spawnChips(c.point, out, glm::vec3(0.0f), st.chip, std::clamp(int(c.speed * 0.6f), 2, 12), 0.04f);
-            break;
-        }
-    }
+    for (Ball& b : m_balls) dustAt(b.body, b.lastDust, b.age, 1.0f);
+    if (m_crane.ball != kke::RigidWorld::kNoBody) dustAt(m_crane.ball, m_crane.lastDust, m_time, 3.0f);
     // A ball landing on a plate dents it too.
     for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
         for (Plate& p : m_plates) {
@@ -641,6 +898,8 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_crateMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->draw(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)), 0.9f, 0.3f);
+    if (m_crane.ball != kke::RigidWorld::kNoBody)
+        m_ballMesh->draw(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)), 0.8f, 0.45f);
     for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
@@ -657,6 +916,7 @@ void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_crateMesh->drawShadow(ctx);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->drawShadow(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)));
+    if (m_crane.ball != kke::RigidWorld::kNoBody) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));
     for (const Plate& p : m_plates) p.mesh->drawShadow(ctx, p.transform);
 }
 
