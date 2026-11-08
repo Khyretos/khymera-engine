@@ -85,7 +85,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+` | Lua console (the Scripts panel) | `view.console` |
 | Ctrl+, | Settings tab | `view.settings` |
 | Ctrl+Z, Ctrl+Y | Undo, redo | `edit.undo`, `edit.redo` |
-| Ctrl+S | Save the edits | `file.save` |
+| Ctrl+S | Save the edits (in the Node Graph tab: the graph) | `file.save` |
 | F2 | Close the editor | `editor.close` |
 | Q / W / E / R | Select, move, rotate, scale tool (mouse over the scene) | `scene.select`, `scene.move`, `scene.rotate`, `scene.scale` |
 | T | Local or world axes | `scene.local` |
@@ -93,6 +93,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
+`view.graph`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
 `view.modulePanels`, `layout.reset`, `run.toggle`,
 `run.step`, `problems.clear`, `problems.strict`,
 `problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
@@ -103,7 +104,8 @@ frames after the editor opens. An unknown id logs a warning.
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
 text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
-it. Screenshots and tests use these.
+it. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
+example's block id (`bat`, `door`) or `new`. Screenshots and tests use these.
 
 ### Problems and Output
 
@@ -178,11 +180,12 @@ and disabled icons fade.
      and undo; a grid; a free camera;
    - every value of the selection in the inspector, each with a tooltip,
      a unit, undo and a reset arrow.
-3. **System editors** in the side bar:
-   - animation, state machines, lighting, cloth and hair, crowds,
-     weather and sky;
+3. **System editors** (under way), each with its own look check:
    - the node graph view, with nodes and pins marked by the graph
-     checker.
+     checker (done, below);
+   - animation and state machines;
+   - lighting, weather and sky;
+   - cloth and hair, then crowds.
 4. **Console and code editor**:
    - Lua and C++ with highlighting from the Lua checker's tokens;
    - autocomplete and hover docs from the API index;
@@ -243,6 +246,97 @@ What the handles move, and where it goes:
 Each drag is one undo step ("crate.glb #3: move"). The free camera
 draws from after the game's updates, paused or running, so gameplay code
 never sees it (`Application::setCameraOverride`).
+
+## The node graph view (phase 3)
+
+The **Node Graph** tab in the middle shows a node graph (kke/NodeGraph.h):
+the same graphs play-to-make builds, as blocks and wires. An event node
+starts a chain, steps run along the white flow wires, and values go
+along the coloured ones into the pins that need them. The game runs the
+Lua the graph becomes.
+
+Where graphs come from (the picker at the top left):
+
+- **New graph**: an empty one.
+- **Examples**: the palette's own blocks (the bat, the door, the animals),
+  to look at and learn from.
+- **In this game**: every `*.graph.json`, every scene with a graph
+  (`*.scene.json`/`.yml`: the level's graph, each recipe, each thing's
+  own graph) and every palette block file with a recipe (`blocks/*.json`)
+  in the game's folder. A file with several graphs lists them all.
+- The **Files** view: double-click such a file, or right-click it and
+  pick **Open in Node Graph**.
+
+**Save** (Ctrl+S in this tab) writes a `.graph.json` back to its file.
+Anything else (an example, a recipe in a scene or block file) is saved
+as a copy in the game's `graphs/` folder; the file it came from stays as
+it was.
+
+| Do | How |
+|---|---|
+| Pan | Drag with the right or middle mouse button. |
+| Zoom | The wheel, around the mouse (25% to 250%). |
+| Frame | **F**, or the frame button: fits the picked nodes, or all of them. |
+| Pick | Click a node. Shift or Ctrl adds or takes away; drag on empty canvas for a box; Ctrl+A picks all. |
+| Move | Drag a node (all the picked ones move). One undo step per drag. |
+| Wire | Drag from a pin to another. An output fits an input of the same kind: flow to flow, a value to a value input of a type that takes it. Pins that can't take the wire fade while it hangs from the mouse. |
+| Re-wire | Drag a wired input away: the wire comes off it and hangs from its output again. Let go on another pin, or on nothing to take it off. **Ctrl**-drag starts a second wire instead. |
+| Wire to a new node | Let a wire go on empty canvas: the node search opens, showing only the nodes that can take it, and the new node comes wired. |
+| Add | **Space** (or Tab, or right-click on empty canvas, or the + button): the node search. Type part of a name, a section or a function (`play.sound`); arrows and Enter pick. The graph's own variables and blocks are in it too. |
+| Type a value | Click the box next to an input pin: a value in the pin's type (`3`, `wood`, `1 0 2`, `yes`). Empty means the pin's default, shown faded. In a recipe or a thing's own graph a thing pin left empty is `me`. |
+| Remove a wire | **Alt+click** it, or right-click it. |
+| Delete | **Del** (or Backspace) deletes the picked nodes and their wires. |
+| Duplicate | **Ctrl+D**: the picked nodes and the wires between them (events are left out). |
+| Make a block | Pick several nodes, right-click, **Make a Block**: they go inside a block of your own. Double-click a block to open it; **Backspace** or the Back button returns. |
+
+Colours say what a node and a pin are, the same as the play-to-make
+editor: events green, steps blue, flow (If, Repeat) orange, values grey,
+your own blocks periwinkle, variables magenta. Pins: flow white
+triangles, a thing orange, a number lime, text magenta, a point or
+direction blue, yes/no red, a block id cyan, a sound teal. A filled pin
+is wired, a hollow one is not.
+
+**The checker.** Every change compiles the graph and runs the graph
+checker and the Lua checker over it (kke/LuaCheck.h
+`checkCompiledGraph`). Each finding sits on the node it is about:
+
+- the node's border turns red (error) or amber (warning), with an icon
+  at the end of its title that lists them when you rest the mouse on it;
+- a pin with a finding gets a ring;
+- a node this build doesn't know is drawn red and keeps its wires, so a
+  graph from a newer build loses nothing;
+- hints (a node not wired to an event yet) show a faded bulb and don't
+  count;
+- the list under the canvas has every finding with its code (G001...,
+  docs/LUA_CHECK.md); click one to go to its node;
+- the verdict at the top right: "No problems", or the counts. Strict
+  mode (Settings) counts warnings as errors.
+
+**Show Lua** opens the Lua the graph becomes beside it, highlighted with
+the Lua checker's tokens. Rest the mouse on a line to light up the node
+it came from; click it to pick that node. A line the checker found
+something in has a mark in the gutter.
+
+**The inspector** shows the picked node while this tab is open: what it
+is and does, the Lua function it calls, its inputs (typed values can be
+edited there too, or the node a wire comes from: click it to go there),
+its outputs and what they feed, and the checker's findings on it. With
+no node picked it shows the graph: its file, how it runs (a block's
+recipe runs for every one placed; a thing's graph for that thing), and
+how many nodes, wires, blocks and variables it has.
+
+The layout, hit testing, the canvas and reading graphs from files are in
+`kke/EditorGraph.h`, tested in `tests/test_editor_graph.cpp`;
+`EditorGraphUi.cpp` draws them.
+
+Known limits of the graph view:
+
+- Variables and your own blocks' pins are edited in play-to-make for
+  now (the view shows and uses them).
+- Watching values flow along the wires while the game runs (the
+  compiler's `trace` and `watch`) comes later.
+- A recipe in a scene or block file saves as a copy; writing it back
+  into that file comes with the scene editor.
 
 ## The inspector (phase 2)
 

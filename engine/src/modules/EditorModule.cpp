@@ -77,6 +77,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
             m_tool = tool == "select" ? Tool::Select : tool == "rotate" ? Tool::Rotate : tool == "scale" ? Tool::Scale : Tool::Move;
         }
         if (const char* f = dev::env("KKE_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
+        // A graph file, an example's block id ("bat") or "new": opens the Node Graph tab with it.
+        if (const char* g = dev::env("KKE_EDITOR_GRAPH"); g && *g) openGraph(g);
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;
@@ -360,7 +362,9 @@ void EditorModule::inspectorPanel() {
         ImGui::End();
         return;
     }
-    if (!m_hasSelection) {
+    if (graphInspector()) {
+        // The Graph tab shows: its picked node.
+    } else if (!m_hasSelection) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
         ImGui::PopTextWrapPos();

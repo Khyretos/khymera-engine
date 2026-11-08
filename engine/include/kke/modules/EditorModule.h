@@ -14,12 +14,15 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
 namespace kke {
+
+struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
 // opening a project is
@@ -81,7 +84,7 @@ public:
     // What the activity bar can show in the side bar.
     enum class Activity : uint8_t { Scene, Files, Search, Systems, Count };
     // The tabs over the middle of the screen. Scene is the running game.
-    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Count };
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
     Tab tab() const { return m_tab; }
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
@@ -115,6 +118,19 @@ public:
     // The selection's box in the world (lights: a metre around them); false for things with no place.
     bool selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
 
+    // The node graph view (phase 3, docs/EDITOR.md "The node graph view").
+    // Opens every graph of a file (the first one shows; the picker has the
+    // rest), or a built-in example by its block id ("bat", "door"); "" or
+    // "new" starts an empty graph. Shows the Graph tab. False and why.
+    bool openGraph(const std::string& fileOrExample, std::string* error = nullptr);
+    // Writes the shown graph: back to its own .graph.json, or (a recipe,
+    // a level's or an example) as a copy in the game's graphs/ folder.
+    bool saveGraph(std::string* message = nullptr);
+    std::string graphName() const;
+    size_t graphNodeCount() const;
+    // The checker's findings on the shown graph: errors, warnings (hints not counted).
+    std::pair<int, int> graphProblemCounts() const;
+
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
     bool loadLayout(const std::string& name);
@@ -137,6 +153,13 @@ private:
     void welcomePage();
     void settingsPage();
     void codePage();
+    void graphPage();
+    void graphToolbar();
+    void graphCanvas();
+    void graphLuaPanel(float width);
+    void graphIssueStrip();
+    bool graphInspector(); // the inspector while the Graph tab shows: the picked node
+    GraphViewState& graphView() const;
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -235,6 +258,7 @@ private:
     std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
     bool m_wantFreeCam = false;            // KKE_EDITOR_FREECAM=1: turn it on once the game has a camera
     int m_frames = 0;
+    mutable std::shared_ptr<GraphViewState> m_graphView;
 };
 
 } // namespace kke

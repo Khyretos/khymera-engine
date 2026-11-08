@@ -12,6 +12,7 @@
 #include "kke/Application.h"
 #include "kke/DebugUi.h"
 #include "kke/DevTools.h"
+#include "kke/EditorGraph.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
@@ -401,6 +402,16 @@ void EditorModule::registerCommands() {
         tab(Tab::Settings));
     add("view.code", "View", "Code Editor", "", nf::CodCode, "Where the Lua and C++ editor with autocomplete will open. Not built yet.", tab(Tab::Code));
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
+    add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
+    add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
+    for (const char* ex : { "bat", "door" }) {
+        const std::string id = std::string("graph.example.") + ex;
+        const std::string title = std::string("Open Example: ") + char(std::toupper(static_cast<unsigned char>(ex[0]))) + (ex + 1);
+        add(id.c_str(), "Graph", title.c_str(), "", nf::CodBook, "One of the play-to-make palette's blocks as a graph, to look at and learn from.",
+            [this, ex] { openGraph(ex); });
+    }
+    add("graph.save", "Graph", "Save Graph", "Ctrl+S", nf::CodSave, "Write the shown graph to its file, or a copy to the game's graphs/ folder.",
+        [this] { saveGraph(); }, [this] { return graphNodeCount() > 0 || !graphName().empty(); });
     add("layout.reset", "View", "Reset Layout", "", nf::CodEditorLayout, "Put every panel back where it starts: side bar left, inspector right, panel at the bottom.", [this] {
         m_prefs.showSideBar = m_prefs.showPanel = true;
         m_showInspector = m_showProblems = m_showOutput = true;
@@ -409,7 +420,8 @@ void EditorModule::registerCommands() {
     });
     add("edit.undo", "Edit", "Undo", "Ctrl+Z", nf::CodDiscard, "Undo the last edit.", [this] { undo(); }, [this] { return m_undo.canUndo(); });
     add("edit.redo", "Edit", "Redo", "Ctrl+Y", nf::CodRedo, "Redo the edit just undone.", [this] { redo(); }, [this] { return m_undo.canRedo(); });
-    add("file.save", "File", "Save", "Ctrl+S", nf::CodSave, "Write the edits to the game's files (placed models, script lights, the mood).", [this] { save(); });
+    add("file.save", "File", "Save", "Ctrl+S", nf::CodSave, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
+        [this] { m_tab == Tab::Graph ? (void)saveGraph() : (void)save(); });
     add("run.toggle", "Run", "Play or Pause", "", nf::CodDebugPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
     add("run.step", "Run", "Step One Frame", "", nf::CodDebugStepOver, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
         [this] { return m_app->isPaused(); });
@@ -452,7 +464,8 @@ void EditorModule::registerCommands() {
         { "view.panel", C::Slate }, { "view.problems", C::Warn }, { "view.output", C::Info }, { "view.console", C::Teal },
         { "view.modulePanels", C::Slate }, { "view.welcome", C::Lilac }, { "view.settings", C::Slate }, { "view.code", C::Info },
         { "view.sceneTab", C::Cyan }, { "layout.reset", C::Slate }, { "edit.undo", C::Slate }, { "edit.redo", C::Slate },
-        { "file.save", C::Info }, { "run.toggle", C::Good }, { "run.step", C::Good }, { "problems.clear", C::Slate },
+        { "file.save", C::Info }, { "view.graph", C::Periwinkle }, { "graph.new", C::Periwinkle }, { "graph.example.bat", C::Good },
+        { "graph.example.door", C::Good }, { "graph.save", C::Info }, { "run.toggle", C::Good }, { "run.step", C::Good }, { "problems.clear", C::Slate },
         { "problems.strict", C::Lilac }, { "problems.pauseOnError", C::Bad }, { "output.clear", C::Slate }, { "editor.close", C::Bad },
     };
     for (const auto& [id, tint] : tints)
@@ -467,7 +480,7 @@ void EditorModule::shortcuts() {
     auto chord = [](ImGuiKeyChord c) { return ImGui::Shortcut(c, ImGuiInputFlags_RouteGlobal); };
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Z)) undo();
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) redo();
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) save();
+    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : (void)save();
     struct Key {
         ImGuiKeyChord chord;
         const char* command;
@@ -1241,14 +1254,20 @@ void EditorModule::filesView() {
                     ImGui::TreePop();
                 }
             } else {
-                std::snprintf(tip, sizeof tip, "%s, %s. Opening files in the editor comes with the code editor (a later phase); right-click copies the path.",
+                const bool graphs = editor::mayHoldGraphs(f.path);
+                std::snprintf(tip, sizeof tip,
+                              graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click copies the path."
+                                     : "%s, %s. Opening files in the editor comes with the code editor (a later phase); right-click copies the path.",
                               f.path.c_str(), sizeText(f.bytes).c_str());
                 ImGui::Indent(ImGui::GetFontSize() * 1.1f);
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
+                if (graphs && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) openGraph(f.path);
                 ImGui::Unindent(ImGui::GetFontSize() * 1.1f);
                 if (ImGui::BeginPopupContextItem("file")) {
                     if (ui::menuItem(nf::CodCopy, "Copy Path", nullptr, false, "Copy the file's path.")) ImGui::SetClipboardText(f.path.c_str());
+                    if (graphs && ui::menuItem(nf::CodRepoForked, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
+                        openGraph(f.path);
                     ImGui::BeginDisabled();
                     ui::menuItem(nf::CodGoToFile, "Open in Code Editor", nullptr, false, kPhaseNote);
                     ImGui::EndDisabled();
@@ -1413,6 +1432,9 @@ void EditorModule::centre() {
             { Tab::Scene, nf::CodGame, "Scene",
               "The running game: the editor's scene view. Click to pick, drag the handles to move things, hold the right mouse button to fly. Game input "
               "(Ctrl+G) hands the mouse and keys to the game." },
+            { Tab::Graph, nf::CodRepoForked, "Node Graph",
+              "Scripts drawn as blocks and wires: a level's graph, a palette block's recipe or a graph file. The checker marks problems on the nodes; "
+              "Show Lua has what the game runs." },
             { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
             { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
             { Tab::Code, nf::CodCode, "Code", "Room for the Lua and C++ editor with autocomplete. Not built yet: it needs the API index first." },
@@ -1463,13 +1485,18 @@ void EditorModule::centre() {
     ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y + stripH));
     ImGui::SetNextWindowSize(ImVec2(size.x, size.y - stripH));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 1.5f, fs * 1.0f));
+    // The node graph fills the page edge to edge (its canvas pans and zooms instead of scrolling).
+    const bool canvasPage = m_tab == Tab::Graph;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, canvasPage ? ImVec2(0.0f, 0.0f) : ImVec2(fs * 1.5f, fs * 1.0f));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Plum));
-    if (ImGui::Begin("##EditorPage", nullptr, flags & ~ImGuiWindowFlags_NoBringToFrontOnFocus)) {
+    const ImGuiWindowFlags pageFlags = (flags & ~ImGuiWindowFlags_NoBringToFrontOnFocus) |
+                                       (canvasPage ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
+    if (ImGui::Begin("##EditorPage", nullptr, pageFlags)) {
         switch (m_tab) {
         case Tab::Welcome: welcomePage(); break;
         case Tab::Settings: settingsPage(); break;
         case Tab::Code: codePage(); break;
+        case Tab::Graph: graphPage(); break;
         default: break;
         }
     }
@@ -1555,7 +1582,7 @@ void EditorModule::welcomePage() {
         ImGui::Dummy(ImVec2(0, fs * 0.5f));
         ui::heading(nf::CodMilestone, "Next phases");
         static constexpr const char* phases[] = {
-            "3  System editors in the side bar: animation, state machines, lighting, cloth and hair, crowds, weather and sky, and the node graph view (nodes and pins marked by the graph checker)",
+            "3  System editors: the node graph view is in (the Node Graph tab); next come animation and state machines, then lighting, weather and sky, then cloth, hair and crowds",
             "4  Console and code editor: Lua and C++ with highlighting, autocomplete, hover docs from the API index, and the Lua checker's squiggles (syntax, unknown functions, loops that never wait)",
             "5  Launcher, new project from template, examples page",
         };
