@@ -22,6 +22,7 @@ set(ENGINE_SOURCES
     src/RendererFrameGen.cpp
     src/DebugUi.cpp
     src/EditorShell.cpp
+    src/FpsCounter.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp

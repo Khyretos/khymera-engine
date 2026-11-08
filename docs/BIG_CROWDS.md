@@ -133,7 +133,12 @@ rule: the best look that holds 60 fps).
 - People don't collide with the town's props or walls: they walk its
   pavements, which are kept clear (props stand at the kerb).
 - The plane's collision is people with people (a grid of last frame's
-  places); its people don't plan paths.
+  places), and with things standing in it (`Plane::obstacles`: x, z and
+  radius; each grid cell knows the nearest one within 3 m, so the cost
+  doesn't grow with how many there are). Walkers steer along the edge of
+  one ahead, are never inside one, and a goal inside one moves to its
+  edge. Its people don't plan paths: keep things at least their radius
+  plus 3 m apart.
 - Not yet: networking a town's people (the seed and the tick are enough to
   replay one, as `kke::CrowdTown` is deterministic), the editor's view of
   them, motion matching between clips.

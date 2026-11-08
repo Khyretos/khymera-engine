@@ -18,6 +18,8 @@ constexpr int kRoadTiles = 2;
 constexpr float kPavementTop = 0.03f; // SM_Env_Sidewalk_01's top
 constexpr float kRingInset = 2.7f;    // the pavement's walking line, from the kerb
 constexpr float kRingWidth = 2.6f;    // walkers spread over this much of it
+constexpr float kCornerNudge = 0.15f; // a corner flat's front out past the other corner flat's side (it is 0.1 m behind its bounds)
+constexpr float kMiddleScale = 0.985f; // a block's middle columns: roofs just under the ring's, no two roofs in one plane
 
 enum class Block { Shops, Tower, Hall, Park, Plaza };
 
@@ -228,24 +230,56 @@ TownLayout buildTown(const TownOptions& o) {
             }
             switch (k) {
             case Block::Shops: {
-                // Shops round the inside, one to three floors of flats above. Each side has two shops and the
+                // Shops round the inside with floors of flats above, built so no bare wall shows: the pack's
+                // shops and flats are fronts on a box (plain sides and back, made to stand in a row), so every
+                // column in a block has the same number of floors (no steps that bare a side), the four middle
+                // tiles are filled to the same height (no bare backs round a courtyard), and each corner has two
+                // flats on top of each other's footprint, one facing each street, each nudged out towards its
+                // street so its front is in front of the other's plain side. Each side has two shops and the
                 // corner shop at its end (its first tile is the side before's corner).
+                const int floors = b.rng.range(1, 4);
+                // The top floor is one model all over the block: one roof colour, not a patchwork.
+                const char* roof = flats[b.rng.below(3)];
+                auto flatFor = [&](int f) { return f == floors - 1 ? roof : flats[b.rng.below(3)]; };
                 for (int s = 0; s < 4; ++s) {
                     const Side& sd = sides[static_cast<size_t>(s)];
+                    const Side& next = sides[static_cast<size_t>((s + 1) % 4)];
                     for (int t = 2; t <= 4; ++t) {
                         const float along = T * (static_cast<float>(t) + 0.5f);
                         glm::vec3 pos = sd.p(along, T * 1.5f);
                         pos.y = kPavementTop;
                         const bool cornerTile = t == 4; // each side owns the corner at its end
                         const float yaw = facing(sd.out);
-                        int below = b.add(cornerTile ? "SM_Bld_Shop_Corner_01" : shops[b.rng.below(static_cast<uint32_t>(shops.size()))], pos, yaw);
-                        const int floors = b.rng.range(1, 4);
-                        for (int f = 0; f < floors; ++f) below = b.floorOn(flats[b.rng.below(3)], below, yaw);
+                        const int shop = b.add(cornerTile ? "SM_Bld_Shop_Corner_01" : shops[b.rng.below(static_cast<uint32_t>(shops.size()))], pos, yaw);
+                        if (!cornerTile) {
+                            int below = shop;
+                            for (int f = 0; f < floors; ++f) below = b.floorOn(flatFor(f), below, yaw);
+                        } else {
+                            int a = shop, c = shop;
+                            for (int f = 0; f < floors; ++f) {
+                                const char* flat = flatFor(f); // both the same: their roofs meet without a seam
+                                a = b.floorOn(flat, a, yaw);
+                                b.out.pieces[static_cast<size_t>(a)].nudge = glm::vec3(sd.out.x, 0.0f, sd.out.y) * kCornerNudge;
+                                c = b.floorOn(flat, c, facing(next.out));
+                                b.out.pieces[static_cast<size_t>(c)].nudge = glm::vec3(next.out.x, 0.0f, next.out.y) * kCornerNudge;
+                            }
+                        }
                         // People stop to look in the window.
                         if (!cornerTile && b.rng.chance(0.6f))
                             b.spot(sd.p(along, kRingInset + 1.0f), kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, sd.p(along, T + 0.3f) + glm::vec3(0, 1.4f, 0));
                     }
                 }
+                // The middle: the same columns, a touch smaller so their roofs sit just under the ring's.
+                for (float lz : { 12.5f, 17.5f })
+                    for (float lx : { 12.5f, 17.5f }) {
+                        glm::vec3 pos = at(bx, bz, lx, lz);
+                        pos.y = kPavementTop;
+                        int below = b.add(shops[b.rng.below(static_cast<uint32_t>(shops.size()))], pos, 0.0f, kMiddleScale);
+                        for (int f = 0; f < floors; ++f) {
+                            below = b.floorOn(flatFor(f), below, 0.0f);
+                            b.out.pieces[static_cast<size_t>(below)].scale = kMiddleScale;
+                        }
+                    }
                 break;
             }
             case Block::Tower: {

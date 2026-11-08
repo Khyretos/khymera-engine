@@ -112,6 +112,9 @@ struct EngineSettings {
         std::string renderer = "auto";
         float uiScale = 1.0f;          // see UiModule::setUiScale()
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
+        // The frame rate, big, top left (kke/FpsCounter.h): 0 off, 1 frames a second, 2 also the
+        // frame time and the slowest frame of the last two seconds. KKE_FPS overrides it.
+        int fpsCounter = 0;
     } graphics;
 
     struct Audio {

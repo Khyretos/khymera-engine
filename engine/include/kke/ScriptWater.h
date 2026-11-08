@@ -53,6 +53,8 @@ public:
         // shore and in bends and rapids (0 none .. 4), the bed showing through near the bank
         // (0 .. 2), and how high up the bank the ground is wet (m).
         float foam = 1.0f, shallows = 1.0f, bank = 1.0f;
+        // The open sea (water.sea): everywhere at its level, drawn by a grid round the camera out to the horizon.
+        bool sea = false;
         bool river() const { return !path.empty(); }
         Lake();
         ~Lake();
@@ -83,12 +85,15 @@ public:
     void release(const std::string& source);
     void clear() { m_lakes.clear(); }
 
-    // The water's surface at (x, z) now, if a lake covers it.
+    // The water's surface at (x, z) now, if a lake or river covers it, or the sea (everywhere else).
     bool height(const glm::vec2& xz, float& out) const;
     const std::vector<std::unique_ptr<Lake>>& lakes() const { return m_lakes; }
     float time() const { return m_time; }
 
     static constexpr size_t kMaxLakes = 16;
+    // The sea's grid round the camera (water.sea): cells, the fine part's half-size and how far it reaches (m).
+    static constexpr int kSeaCells = 256;
+    static constexpr float kSeaNear = 200.0f, kSeaFar = 12000.0f;
 
     // A river's path as drawn: corners rounded off the grid's cell steps
     // (ends kept), heights never climbing downstream.

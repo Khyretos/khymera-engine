@@ -153,7 +153,12 @@ bool ScriptWater::riverLevel(const std::vector<glm::vec3>& path, float halfWidth
 }
 
 bool ScriptWater::height(const glm::vec2& xz, float& out) const {
+    const Lake* sea = nullptr;
     for (const auto& l : m_lakes) {
+        if (l->sea) {
+            sea = l.get(); // last: a lake or river over it wins
+            continue;
+        }
         if (l->river()) {
             float level = 0.0f;
             glm::vec2 v(0.0f);
@@ -171,7 +176,9 @@ bool ScriptWater::height(const glm::vec2& xz, float& out) const {
         out = l->waves.height(xz, m_time);
         return true;
     }
-    return false;
+    if (!sea) return false;
+    out = sea->waves.height(xz, m_time);
+    return true;
 }
 
 void ScriptWater::buildRiver(Lake& l) {
@@ -217,7 +224,8 @@ void ScriptWater::render(const RenderContext& ctx) {
         if (!l->renderer) continue;
         // The flow is in the river's vertices: made again when it or the player's setting changed.
         if (l->river() && l->builtFlow != l->flow * m_flowSetting) buildRiver(*l);
-        l->renderer->drawOcean(ctx, l->waves, m_time, glm::vec3(0.0f)); // rivers' and lakes' vertices are in the world
+        // Rivers' and lakes' vertices are in the world; the sea's grid follows the camera.
+        l->renderer->drawOcean(ctx, l->waves, m_time, l->sea ? ctx.cameraPos : glm::vec3(0.0f));
     }
 }
 
@@ -280,6 +288,35 @@ void ScriptWater::bind(ScriptVM& vm) {
                 }
             l->renderer = std::make_unique<OceanRenderer>(*m_app, vertices, indices, cell);
         }
+        lua_pushinteger(L, l->id);
+        m_lakes.push_back(std::move(l));
+        return 1;
+    });
+    // water.sea{level, wind, direction, choppiness, bank} -> id: the open sea, everywhere at `level`, to the
+    // horizon round the camera (land above it hides it). One at a time: a second call replaces the first.
+    vm.registerFunction("water", "sea", [this, &vm, read, edge](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) luaL_checktype(L, 1, LUA_TTABLE);
+        m_lakes.erase(std::remove_if(m_lakes.begin(), m_lakes.end(), [](const std::unique_ptr<Lake>& l) { return l->sea; }), m_lakes.end());
+        if (m_lakes.size() >= kMaxLakes) return luaL_error(L, "water.sea: at most %d lakes, rivers and seas", int(kMaxLakes));
+        auto l = std::make_unique<Lake>();
+        l->id = m_nextId++;
+        l->owner = vm.currentSource();
+        l->sea = true;
+        l->size = 2.0f * kSeaFar;
+        l->wind = 6.0f;
+        l->choppiness = 0.5f;
+        if (lua_istable(L, 1)) {
+            read(L, 1, *l);
+            edge(L, 1, *l);
+        }
+        shape(*l);
+        const float level = l->waves.seaLevel;
+        if (m_onWater)
+            m_onWater(glm::vec2(-1.0e5f), glm::vec2(1.0e5f), l->bank, [level](const glm::vec2&, float& out) {
+                out = level;
+                return true;
+            });
+        if (m_app) l->renderer = std::make_unique<OceanRenderer>(*m_app, kSeaCells, kSeaNear, kSeaFar);
         lua_pushinteger(L, l->id);
         m_lakes.push_back(std::move(l));
         return 1;

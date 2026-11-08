@@ -10,6 +10,8 @@
 #include <imgui_internal.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <backends/imgui_impl_vulkan.h>
@@ -82,6 +84,9 @@ void setupContext(Window& window, bool targetEncoded) {
 } // namespace
 
 DebugUi::DebugUi(Window& window, Gl gl) {
+    m_linear = false;
+    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(std::atoi(v)));
+    if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
     setupContext(window, true); // the window's back buffer: colours as they are
     ImGui_ImplSDL3_InitForOpenGL(window.handle(), SDL_GL_GetCurrentContext());
     ImGui_ImplOpenGL3_Init(gl.es ? "#version 300 es" : "#version 330 core");
@@ -102,6 +107,9 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
 
     VK_CHECK(vkCreateDescriptorPool(device.device(), &poolInfo, nullptr, &m_descriptorPool));
 
+    m_linear = !targetEncoded;
+    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(std::atoi(v)));
+    if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
     setupContext(window, targetEncoded);
 
     VkInstance instance = device.instance();
@@ -179,13 +187,86 @@ void DebugUi::processEvent(const SDL_Event& event) {
 }
 
 void DebugUi::render(VkCommandBuffer cmd) {
+    drawFps();
     ImGui::Render();
     if (m_visible) ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
+    else if (m_fpsMode > 0) renderForegroundOnly(cmd);
 }
 
 void DebugUi::renderGl() {
+    drawFps();
     ImGui::Render();
     if (m_visible) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    else if (m_fpsMode > 0) renderForegroundOnly(VK_NULL_HANDLE);
+}
+
+void DebugUi::setFpsCounter(int mode) {
+    m_fpsMode = m_fpsEnv >= 0 ? m_fpsEnv : static_cast<int>(FpsCounter::modeFrom(mode));
+}
+
+// The frame-rate readout: a big number and "FPS", green / amber / red, on a dark
+// rounded box at the top left of the safe area, on ImGui's foreground list (over
+// every panel). The colour band is the number's: 60 and up, 30 and up, under.
+void DebugUi::drawFps() {
+    const ImGuiIO& io = ImGui::GetIO();
+    m_fps.frame(io.DeltaTime);
+    if (m_fpsMode <= 0) return;
+    auto lin = [this](float r, float g, float b, float a) {
+        auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+        return m_linear ? ImGui::ColorConvertFloat4ToU32(ImVec4(f(r), f(g), f(b), a)) : ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, b, a));
+    };
+    ImU32 colour;
+    switch (FpsCounter::band(m_fps.fps())) {
+    case FpsCounter::Band::Good: colour = lin(0.29f, 0.87f, 0.50f, 1.0f); break; // green
+    case FpsCounter::Band::Fair: colour = lin(0.98f, 0.75f, 0.14f, 1.0f); break; // amber
+    default: colour = lin(0.97f, 0.44f, 0.44f, 1.0f); break;                      // red
+    }
+    ImFont* big = ui::font(ui::Font::Big);
+    ImFont* small = ui::font(ui::Font::Heading);
+    ImFont* text = ui::font(ui::Font::Ui);
+    const std::string number = m_fps.fps() > 0.0f ? m_fps.fpsText() : "--";
+    const float bigSize = big->FontSize, smallSize = small->FontSize;
+    const ImVec2 n = big->CalcTextSizeA(bigSize, 1e9f, 0.0f, number.c_str());
+    const ImVec2 u = small->CalcTextSizeA(smallSize, 1e9f, 0.0f, "FPS");
+    const float pad = std::round(bigSize * 0.22f), gap = std::round(bigSize * 0.15f);
+    float w = n.x + gap + u.x, h = n.y;
+    std::string detail;
+    ImVec2 d(0.0f, 0.0f);
+    if (m_fpsMode >= 2 && m_fps.fps() > 0.0f) {
+        detail = m_fps.detailText();
+        d = text->CalcTextSizeA(text->FontSize, 1e9f, 0.0f, detail.c_str());
+        w = std::max(w, d.x);
+        h += d.y;
+    }
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const ImVec2 at(vp->WorkPos.x + pad, vp->WorkPos.y + pad);
+    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    dl->AddRectFilled(at, ImVec2(at.x + w + pad * 2.0f, at.y + h + pad * 1.4f), lin(0.04f, 0.05f, 0.08f, 0.72f), pad);
+    m_fpsBottom = io.DisplaySize.y > 0.0f ? (at.y + h + pad * 1.4f) / io.DisplaySize.y : 0.0f;
+    const ImVec2 p(at.x + pad, at.y + pad * 0.7f);
+    dl->AddText(big, bigSize, p, colour, number.c_str());
+    // "FPS" on the number's baseline.
+    dl->AddText(small, smallSize, ImVec2(p.x + n.x + gap, p.y + (big->Ascent - small->Ascent * smallSize / small->FontSize)), lin(0.85f, 0.88f, 0.93f, 1.0f), "FPS");
+    if (!detail.empty()) dl->AddText(text, text->FontSize, ImVec2(p.x, p.y + n.y), lin(0.80f, 0.84f, 0.90f, 1.0f), detail.c_str());
+}
+
+// The panels are hidden but the readout isn't: draw ImGui's foreground list alone.
+void DebugUi::renderForegroundOnly(VkCommandBuffer cmd) {
+    ImDrawData* all = ImGui::GetDrawData();
+    ImDrawList* fg = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    if (!all || !fg || fg->CmdBuffer.empty() || fg->VtxBuffer.Size == 0) return;
+    ImDrawData only;
+    only.Valid = true;
+    only.CmdListsCount = 1;
+    only.CmdLists.push_back(fg);
+    only.TotalVtxCount = fg->VtxBuffer.Size;
+    only.TotalIdxCount = fg->IdxBuffer.Size;
+    only.DisplayPos = all->DisplayPos;
+    only.DisplaySize = all->DisplaySize;
+    only.FramebufferScale = all->FramebufferScale;
+    only.OwnerViewport = all->OwnerViewport;
+    if (m_device) ImGui_ImplVulkan_RenderDrawData(&only, cmd);
+    else ImGui_ImplOpenGL3_RenderDrawData(&only);
 }
 
 void DebugUi::setVisible(bool visible) {

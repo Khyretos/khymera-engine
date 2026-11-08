@@ -12,6 +12,7 @@
 #include "kke/modules/BigCrowdModule.h"
 #include "kke/modules/ModelModule.h"
 
+#include "CrowdWorld.h"
 #include "TownLayout.h"
 
 #include <array>
@@ -24,6 +25,7 @@
 namespace kke {
 class TaskPool;
 class OrbitCameraModule;
+class ScriptModule;
 struct Camera;
 }
 
@@ -40,7 +42,7 @@ public:
     void shutdown() override;
 
     enum class Scene { Town, Plane };
-    enum class View { FlyOver, Street, Plaza, Free };
+    enum class View { FlyOver, Street, Plaza, Free, Drone };
 
 private:
     void findAssets();
@@ -54,6 +56,19 @@ private:
     void makeSignals();
     void updateSignals();
     void makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b);
+    // The world round the plane (CrowdWorld.h): its models chosen once, then laid out for each size.
+    void chooseWorldModels();
+    void buildWorld(float halfSide, kke::BigCrowdModule::Plane& plane);
+    void makeStrips(const std::vector<WorldStrip>& strips);
+    kke::ModelModule::ModelId modelForAsset(const kke::CatalogAsset& asset);
+    // The drone: a loop from high over the ring road down into the crowd, past the things standing in it.
+    void buildDronePath();
+    // The island under each scene (scripts/island.lua): a plain `flat` metres round the middle for
+    // what is built there, mountains beyond, the sea round it; made once the scripts are loaded.
+    void islandFor(float flat);
+    void applyIsland();
+    void applySky(); // the weather, the clouds and the light (panel)
+    bool droneCamera(kke::Camera& camera, float dt);
     kke::ModelModule::ModelId modelFor(const std::string& name, bool optional = false); // optional: no warning when missing
     void buildPanel();
     bool directCamera(kke::Camera& camera, float dt);
@@ -97,6 +112,26 @@ private:
     static constexpr float kTick = 1.0f / 30.0f;
 
     // The plane.
+    bool m_world = true;          // a world round it (KKE_CROWD_WORLD=0: the bare checkerboard)
+    bool m_worldChosen = false;
+    WorldInput m_worldModels;      // the chosen models' sizes, per role
+    std::map<uint32_t, float> m_unitScale; // per model: worldUnitScale
+    WorldLayout m_worldLayout;
+    std::vector<glm::vec3> m_dronePath; // dense, closed
+    std::vector<float> m_droneLen;      // distance along it at each point
+    float m_droneS = 0.0f;
+    // The island and the sky round both scenes (scripts/island.lua).
+    kke::ScriptModule* m_scripts = nullptr;
+    bool m_island = true;          // KKE_CROWD_ISLAND=0: the flat ground of before
+    bool m_islandPending = false;  // made (or taken away) on the next frame the scripts can
+    float m_islandFlat = 0.0f;     // the plain's radius (m)
+    float m_islandSize = 0.0f;     // the island's side (m), 0 = none
+    bool m_skyPending = true;
+    int m_weatherChoice = 1;       // index into kWeathers: partly cloudy
+    int m_cloudChoice = 1;         // 0 flat, 1 3D
+    int m_lightChoice = 0;         // index into kLights
+    int m_fpsMode = 1;            // the big frame-rate readout (kke/FpsCounter.h): on in this demo
+    bool m_fpsApplied = false;
     int m_planeChoice = 2; // index into kPlaneCounts
     bool m_collide = true;
     int m_scenario = 0;

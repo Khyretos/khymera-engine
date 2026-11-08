@@ -73,6 +73,7 @@ void EngineSettings::sanitize() {
         accessibility.colorBlind != "tritanopia")
         accessibility.colorBlind = "off";
     accessibility.colorBlindStrength = std::clamp(accessibility.colorBlindStrength, 0.0f, 1.0f);
+    graphics.fpsCounter = std::clamp(graphics.fpsCounter, 0, 2);
     performance.workerThreads = std::clamp(performance.workerThreads, 0, 256);
     performance.renderScale = std::clamp(performance.renderScale, 0.5f, 1.0f);
     performance.backgroundFrameRate = std::clamp(performance.backgroundFrameRate, 0.0f, 240.0f);
@@ -89,7 +90,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.weatherClouds == o.graphics.weatherClouds && graphics.waterFoam == o.graphics.waterFoam && graphics.waterShore == o.graphics.waterShore && graphics.waterFlow == o.graphics.waterFlow &&
            graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows && graphics.cloudVolume == o.graphics.cloudVolume && graphics.cloudGlow == o.graphics.cloudGlow &&
            graphics.shadingRate == o.graphics.shadingRate && graphics.shadingRateStrength == o.graphics.shadingRateStrength &&
-           graphics.renderer == o.graphics.renderer && graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay &&
+           graphics.renderer == o.graphics.renderer && graphics.uiScale == o.graphics.uiScale && graphics.showDebugOverlay == o.graphics.showDebugOverlay && graphics.fpsCounter == o.graphics.fpsCounter &&
            audio.master == o.audio.master && audio.music == o.audio.music && audio.effects == o.audio.effects &&
            audio.muteWhenUnfocused == o.audio.muteWhenUnfocused &&
            controls.mouseSensitivity == o.controls.mouseSensitivity && controls.invertY == o.controls.invertY && controls.vibration == o.controls.vibration &&
@@ -118,7 +119,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"waterFoam", s.graphics.waterFoam}, {"waterShore", s.graphics.waterShore}, {"waterFlow", s.graphics.waterFlow},
         {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows}, {"cloudVolume", s.graphics.cloudVolume}, {"cloudGlow", s.graphics.cloudGlow},
         {"shadingRate", s.graphics.shadingRate}, {"shadingRateStrength", s.graphics.shadingRateStrength},
-        {"renderer", s.graphics.renderer}, {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay},
+        {"renderer", s.graphics.renderer}, {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay}, {"fpsCounter", s.graphics.fpsCounter},
     };
     j["audio"] = {
         {"master", s.audio.master}, {"music", s.audio.music}, {"effects", s.audio.effects},
@@ -208,6 +209,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "renderer", s.graphics.renderer);
     readIfPresent(g, "uiScale", s.graphics.uiScale);
     readIfPresent(g, "showDebugOverlay", s.graphics.showDebugOverlay);
+    readIfPresent(g, "fpsCounter", s.graphics.fpsCounter);
     const auto& a = section(j, "audio");
     readIfPresent(a, "master", s.audio.master);
     readIfPresent(a, "music", s.audio.music);

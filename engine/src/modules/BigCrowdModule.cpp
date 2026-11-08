@@ -33,7 +33,7 @@ namespace {
 
 constexpr uint32_t kSetBindings = 13;  // crowd_common.glsl: 0-6 images, 7-12 buffers
 constexpr uint32_t kCullBindings = 10; // crowd_cull.comp
-constexpr uint32_t kSimBindings = 6;   // crowd_sim.comp
+constexpr uint32_t kSimBindings = 8;   // crowd_sim.comp
 constexpr uint32_t kMaxLayerSize = 1024;
 constexpr uint32_t kMaxBodies = 255;
 constexpr uint32_t kMaxDraws = (kMaxBodies + 1) * kCrowdLevels;
@@ -601,6 +601,8 @@ void BigCrowdModule::shutdown() {
     m_passBuffer.reset();
     m_groupFirstBuffer.reset();
     m_sims.reset();
+    m_obstacles.reset();
+    m_obstacleCells.reset();
     m_cellCounts.reset();
     m_cellItems.reset();
     for (Frame& f : m_frames) f = Frame{};
@@ -670,6 +672,24 @@ void BigCrowdModule::uploadNow(Buffer& to, const void* data, VkDeviceSize bytes)
     });
 }
 
+namespace {
+// Plane::obstacles are (x, z, radius).
+bool insideObstacle(const std::vector<glm::vec3>& obstacles, glm::vec2 p, float margin) {
+    for (const glm::vec3& o : obstacles)
+        if (glm::length(p - glm::vec2(o.x, o.y)) < o.z + margin) return true;
+    return false;
+}
+glm::vec2 outsideObstacles(const std::vector<glm::vec3>& obstacles, glm::vec2 p, float margin) {
+    for (const glm::vec3& o : obstacles) {
+        const glm::vec2 d = p - glm::vec2(o.x, o.y);
+        const float len = glm::length(d);
+        if (len >= o.z + margin) continue;
+        p = glm::vec2(o.x, o.y) + (len > 1e-4f ? d / len : glm::vec2(1.0f, 0.0f)) * (o.z + margin);
+    }
+    return p;
+}
+} // namespace
+
 void BigCrowdModule::startPlane(const Plane& plane) {
     if (!m_supported) return;
     if (m_bodiesDirty) buildBodies();
@@ -700,6 +720,10 @@ void BigCrowdModule::startPlane(const Plane& plane) {
         const uint32_t group = plane.scenario == 1 ? (i & 1u) : 0u;
         glm::vec2 pos{ (unit(rng) * 2.0f - 1.0f) * halfSide, (unit(rng) * 2.0f - 1.0f) * halfSide };
         glm::vec2 goal{ (unit(rng) * 2.0f - 1.0f) * halfSide * 0.95f, (unit(rng) * 2.0f - 1.0f) * halfSide * 0.95f };
+        // Not inside a thing standing there: a few more tries, then pushed to its edge.
+        for (int tries = 0; tries < 8 && insideObstacle(plane.obstacles, pos, 0.5f); ++tries)
+            pos = { (unit(rng) * 2.0f - 1.0f) * halfSide, (unit(rng) * 2.0f - 1.0f) * halfSide };
+        pos = outsideObstacles(plane.obstacles, pos, 0.5f);
         if (plane.scenario == 1) {
             // Two crowds, each starting on its side and heading for the other's.
             const float side = group == 0 ? -1.0f : 1.0f;
@@ -729,6 +753,36 @@ void BigCrowdModule::startPlane(const Plane& plane) {
     m_sims = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(count) * sizeof(GpuSim), storage, VMA_MEMORY_USAGE_GPU_ONLY);
     m_cellCounts = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
     m_cellItems = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * m_cellCap * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+    // The things standing in the crowd, and per cell the one whose edge is nearest (within 3 m of it).
+    {
+        std::vector<glm::vec4> obstacles;
+        for (const glm::vec3& o : plane.obstacles) obstacles.emplace_back(o.x, o.y, std::max(o.z, 0.1f), 0.0f);
+        if (obstacles.empty()) obstacles.emplace_back(0.0f, 0.0f, 0.0f, 0.0f); // a buffer can't be empty
+        std::vector<uint32_t> owner(cells, 0u);
+        std::vector<float> nearest(plane.obstacles.empty() ? 0 : cells, 1e9f);
+        constexpr float kReach = 3.0f;
+        for (size_t k = 0; k < plane.obstacles.size(); ++k) {
+            const glm::vec2 c(plane.obstacles[k].x, plane.obstacles[k].y);
+            const float r = plane.obstacles[k].z;
+            const int x0 = std::max(0, static_cast<int>(std::floor((c.x - r - kReach + halfSide) / m_cell)));
+            const int x1 = std::min(static_cast<int>(m_cellsX) - 1, static_cast<int>(std::floor((c.x + r + kReach + halfSide) / m_cell)));
+            const int z0 = std::max(0, static_cast<int>(std::floor((c.y - r - kReach + halfSide) / m_cell)));
+            const int z1 = std::min(static_cast<int>(m_cellsZ) - 1, static_cast<int>(std::floor((c.y + r + kReach + halfSide) / m_cell)));
+            for (int z = z0; z <= z1; ++z)
+                for (int x = x0; x <= x1; ++x) {
+                    const glm::vec2 mid((static_cast<float>(x) + 0.5f) * m_cell - halfSide, (static_cast<float>(z) + 0.5f) * m_cell - halfSide);
+                    const float edge = glm::length(mid - c) - r;
+                    const size_t cell = static_cast<size_t>(z) * m_cellsX + static_cast<size_t>(x);
+                    if (edge > kReach + m_cell || edge >= nearest[cell]) continue;
+                    nearest[cell] = edge;
+                    owner[cell] = static_cast<uint32_t>(k) + 1u;
+                }
+        }
+        m_obstacles = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(obstacles.size()) * sizeof(glm::vec4), storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_obstacleCells = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        uploadNow(*m_obstacles, obstacles.data(), obstacles.size() * sizeof(glm::vec4));
+        uploadNow(*m_obstacleCells, owner.data(), owner.size() * 4);
+    }
     uploadNow(*m_agents, agents.data(), agents.size() * sizeof(CrowdAgentGpu));
     uploadNow(*m_sims, sims.data(), sims.size() * sizeof(GpuSim));
     m_count = count;
@@ -736,8 +790,8 @@ void BigCrowdModule::startPlane(const Plane& plane) {
     m_uploadPending = false;
     m_simFrame = 0;
     m_setsStale = true;
-    log::get(name())->info("plane: {} people on {:.0f} x {:.0f} m, collision {}, {} cells of {:.1f} m", count, m_planeSide, m_planeSide,
-                           plane.collide ? "on" : "off", cells, m_cell);
+    log::get(name())->info("plane: {} people on {:.0f} x {:.0f} m, collision {}, {} cells of {:.1f} m, {} thing(s) standing in it", count,
+                           m_planeSide, m_planeSide, plane.collide ? "on" : "off", cells, m_cell, plane.obstacles.size());
 }
 
 // Growing is rare: it waits for the GPU and makes the buffers anew.
@@ -825,7 +879,8 @@ void BigCrowdModule::writeSets() {
     // The plane's simulation.
     if (m_sims) {
         const std::array<VkDescriptorBufferInfo, kSimBindings> sim{ { bufferInfo(m_agents), bufferInfo(m_prevAgents), bufferInfo(m_sims),
-                                                                      bufferInfo(m_cellCounts), bufferInfo(m_cellItems), bufferInfo(m_clipTable) } };
+                                                                      bufferInfo(m_cellCounts), bufferInfo(m_cellItems), bufferInfo(m_clipTable),
+                                                                      bufferInfo(m_obstacles), bufferInfo(m_obstacleCells) } };
         std::array<VkWriteDescriptorSet, kSimBindings> sw{};
         for (uint32_t i = 0; i < kSimBindings; ++i) {
             sw[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;

@@ -1,6 +1,8 @@
 #include "CrowdDemoModule.h"
 
 #include "kke/Application.h"
+#include "kke/DebugUi.h"
+#include "kke/Random.h"
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
 #include "kke/Profiler.h"
@@ -8,6 +10,8 @@
 #include "kke/TaskPool.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/ScriptModule.h"
+#include "kke/ScriptVM.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -30,6 +34,10 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr std::array<uint32_t, 8> kPlaneCounts{ 1000, 10000, 50000, 100000, 250000, 500000, 1000000, 2000000 };
+// The panel's weathers (weather.set names) and lights (assets/moods/).
+constexpr std::array<const char*, 6> kWeathers{ "clear", "partly_cloudy", "overcast", "rain", "storm", "fog" };
+constexpr std::array<const char*, 4> kLights{ "clear_day", "morning", "golden_hour", "sunset" };
+constexpr float kIslandPlain = -0.4f; // the island's plain under what is built (scripts/island.lua PLAIN)
 constexpr const char* kCityPacks[] = { "POLYGON_City_SourceFiles", "POLYGON_City" };
 constexpr float kBudgetMs = 1000.0f / 60.0f;
 
@@ -273,8 +281,9 @@ void CrowdDemoModule::buildTown() {
     TownOptions o;
     m_layout = kke_crowd::buildTown(o);
     m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
-    // Beyond the town: a plain ground to the horizon.
-    makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
+    // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
+    if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
+    islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
@@ -298,6 +307,7 @@ void CrowdDemoModule::buildTown() {
             glm::vec3 pos = p.pos;
             if (p.stackOn >= 0) pos.y = tops[static_cast<size_t>(p.stackOn)];
             tops[k] = pos.y + size.y * scale.y;
+            pos += p.nudge;
             glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
             t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
             t = glm::scale(t, scale);
@@ -334,13 +344,266 @@ void CrowdDemoModule::buildPlane() {
     p.density = m_scenario == 1 ? 0.5f : 0.35f;
     const float side = std::sqrt(static_cast<float>(count) / p.density);
     m_app->camera().farPlane = std::max(600.0f, side * 2.5f);
-    // A checkerboard of 20 m squares (scale at a glance), at most 200 a side.
-    const float squares = std::min(200.0f, std::ceil(side * 1.2f / 20.0f));
-    makeGround(side * 1.2f, 0.0f, squares, glm::vec3(0.40f, 0.42f, 0.40f), glm::vec3(0.50f, 0.51f, 0.48f));
+    if (m_world) {
+        buildWorld(side * 0.5f, p);
+        m_app->camera().farPlane = std::max(m_app->camera().farPlane, m_worldLayout.extent * 3.0f);
+    } else {
+        // A checkerboard of 20 m squares (scale at a glance), at most 200 a side.
+        const float squares = std::min(200.0f, std::ceil(side * 1.2f / 20.0f));
+        makeGround(side * 1.2f, 0.0f, squares, glm::vec3(0.40f, 0.42f, 0.40f), glm::vec3(0.50f, 0.51f, 0.48f));
+        m_worldLayout = WorldLayout{};
+    }
     // Beyond it, 0.3 m lower: at 5 cm the far ground won the depth test over the checkerboard
-    // in patches when seen from high up (the plane's far plane is kilometres away).
-    makeGround(side * 8.0f, -0.3f, 1.0f, glm::vec3(0.33f, 0.36f, 0.31f), glm::vec3(0.33f, 0.36f, 0.31f));
+    // in patches when seen from high up (the plane's far plane is kilometres away). Or the island,
+    // its plain 0.4 m under everything built.
+    if (!m_island) makeGround(side * 8.0f, -0.3f, 1.0f, glm::vec3(0.33f, 0.36f, 0.31f), glm::vec3(0.33f, 0.36f, 0.31f));
+    islandFor((m_world ? m_worldLayout.extent : side * 0.6f) * 1.4143f + 15.0f);
     m_crowd->startPlane(p);
+    buildDronePath();
+}
+
+// ---------------------------------------------------------------- the world round the plane
+
+kke::ModelModule::ModelId CrowdDemoModule::modelForAsset(const kke::CatalogAsset& asset) {
+    if (auto it = m_modelIds.find(asset.path); it != m_modelIds.end()) return it->second;
+    kke::ModelModule::ModelId id = 0;
+    try {
+        id = m_models->load(asset.path, kke::packLoadOptions(m_catalog, asset));
+    } catch (const std::exception& e) {
+        kke::log::get(name())->warn("{} ({}): {}", asset.name, asset.pack, e.what());
+    }
+    m_modelIds[asset.path] = id;
+    return id;
+}
+
+// Each role's models: candidates from the catalog in a fixed shuffled order, loaded until
+// enough fit (the rest of a try that doesn't fit is unloaded again).
+void CrowdDemoModule::chooseWorldModels() {
+    if (m_worldChosen) return;
+    m_worldChosen = true;
+    auto log = kke::log::get(name());
+    // determinism: ok (how long choosing took, for the log)
+    const auto start = std::chrono::steady_clock::now();
+    auto choose = [&](WorldRole role, const std::vector<std::string>& packs, size_t want, size_t tries, uint64_t seed) {
+        std::vector<WorldModel> got;
+        size_t tried = 0;
+        for (const kke::CatalogAsset* a : worldCandidates(m_catalog, role, packs, seed)) {
+            if (got.size() >= want || tried >= tries) break;
+            ++tried;
+            const bool known = m_modelIds.count(a->path) > 0;
+            const kke::ModelModule::ModelId id = modelForAsset(*a);
+            const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+            if (!d) continue;
+            glm::vec3 size = d->boundsMax - d->boundsMin;
+            const float unit = worldUnitScale(role, size);
+            size *= unit;
+            if (!worldSizeFits(role, size)) {
+                if (!known && m_models->unload(id)) m_modelIds.erase(a->path);
+                continue;
+            }
+            // A building shows at least three sides with something on them (no kit piece's plain back and
+            // sides, no facade with nothing behind it), its plainest turned to the fields behind.
+            float turn = 0.0f;
+            if (role == WorldRole::Building) {
+                int plainest = 1;
+                if (worldDetailedSides(worldSideDetail(*d), &plainest) < 3) {
+                    if (!known && m_models->unload(id)) m_modelIds.erase(a->path);
+                    continue;
+                }
+                turn = worldTurnFor(plainest);
+                if (std::fabs(turn) == 90.0f) std::swap(size.x, size.z);
+            }
+            m_unitScale[id] = unit;
+            got.push_back({ static_cast<int>(id), size, turn });
+        }
+        return got;
+    };
+    const auto& districts = worldDistricts();
+    std::string summary;
+    for (size_t k = 0; k < districts.size(); ++k) {
+        m_worldModels.buildings[k] = choose(WorldRole::Building, districts[k].packs, 12, 80, 100 + k);
+        m_worldModels.nature[k] = choose(WorldRole::Nature, districts[k].nature, 10, 35, 200 + k);
+        // A district whose packs aren't installed: trees from any pack (its buildings fall back to the city's in layoutWorld).
+        if (m_worldModels.nature[k].empty()) m_worldModels.nature[k] = choose(WorldRole::Nature, {}, 10, 35, 200 + k);
+        summary += std::string(" ") + districts[k].name + " " + std::to_string(m_worldModels.buildings[k].size()) + " buildings, " +
+                   std::to_string(m_worldModels.nature[k].size()) + " trees and rocks;";
+    }
+    m_worldModels.vehicles = choose(WorldRole::Vehicle, {}, 12, 50, 300);
+    m_worldModels.lamps = choose(WorldRole::Lamp, {}, 3, 15, 301);
+    m_worldModels.benches = choose(WorldRole::Bench, {}, 3, 15, 302);
+    m_worldModels.bins = choose(WorldRole::Bin, {}, 3, 15, 303);
+    m_worldModels.landmarks = choose(WorldRole::Landmark, {}, 16, 60, 304);
+    // And trees standing in the square (the taller ones), a third of what stands there at most.
+    for (const WorldModel& m : choose(WorldRole::Nature, {}, 12, 40, 305))
+        if (m.size.y >= 4.0f && m.size.y <= 18.0f && m_worldModels.landmarks.size() < 24) m_worldModels.landmarks.push_back(m);
+    // determinism: ok (log only)
+    const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+    log->info("world:{} {} vehicles, {} lamps, {} benches, {} bins, {} things to stand in the crowd ({:.1f} s to choose)", summary,
+              m_worldModels.vehicles.size(), m_worldModels.lamps.size(), m_worldModels.benches.size(), m_worldModels.bins.size(),
+              m_worldModels.landmarks.size(), secs);
+}
+
+void CrowdDemoModule::makeStrips(const std::vector<WorldStrip>& strips) {
+    if (strips.empty()) return;
+    kke::ModelData d;
+    glm::vec3 lo(1e9f), hi(-1e9f);
+    for (const WorldStrip& st : strips) {
+        kke::ModelMaterial m;
+        m.baseColor = st.colour;
+        m.roughness = 0.95f;
+        d.materials.push_back(m);
+        kke::ModelMesh mesh;
+        mesh.material = static_cast<uint32_t>(d.materials.size() - 1);
+        for (const glm::vec2 c : { glm::vec2(st.min.x, st.min.y), glm::vec2(st.max.x, st.min.y), glm::vec2(st.max.x, st.max.y), glm::vec2(st.min.x, st.max.y) }) {
+            kke::ModelVertex v;
+            v.position = glm::vec3(c.x, st.y, c.y);
+            v.normal = glm::vec3(0, 1, 0);
+            v.uv = c / 10.0f;
+            mesh.vertices.push_back(v);
+            lo = glm::min(lo, v.position);
+            hi = glm::max(hi, v.position);
+        }
+        for (uint32_t k : { 0u, 2u, 1u, 0u, 3u, 2u }) mesh.indices.push_back(k); // counter-clockwise from above
+        d.meshes.push_back(std::move(mesh));
+    }
+    d.boundsMin = lo;
+    d.boundsMax = hi;
+    const std::string key = "crowd_world_ground_" + std::to_string(static_cast<int>(hi.x));
+    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key, true);
+    m_instances.push_back(m_models->spawn(id));
+}
+
+void CrowdDemoModule::buildWorld(float halfSide, kke::BigCrowdModule::Plane& plane) {
+    chooseWorldModels();
+    m_worldModels.halfSide = halfSide;
+    m_worldModels.seed = 21;
+    m_worldLayout = layoutWorld(m_worldModels);
+    std::vector<WorldStrip> strips;
+    for (const WorldStrip& st : m_worldLayout.strips)
+        if (!st.field || !m_island) strips.push_back(st); // on the island its own grass is the fields
+    makeStrips(strips);
+    for (const WorldPiece& piece : m_worldLayout.pieces) {
+        const kke::ModelModule::ModelId id = static_cast<kke::ModelModule::ModelId>(piece.model);
+        const kke::ModelData* d = m_models->model(id);
+        if (!d) continue;
+        const auto u = m_unitScale.find(id);
+        const float scale = (u != m_unitScale.end() ? u->second : 1.0f) * piece.scale;
+        const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
+        glm::vec3 at = piece.pos;
+        if (piece.nature && m_island) at.y = kIslandPlain; // on the island's plain
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), at);
+        t = glm::rotate(t, glm::radians(piece.yaw), glm::vec3(0, 1, 0));
+        t = glm::scale(t, glm::vec3(scale));
+        t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+        m_instances.push_back(m_models->spawn(id, t));
+    }
+    plane.obstacles = m_worldLayout.obstacles;
+    kke::log::get(name())->info("world round {:.0f} m of crowd: {} pieces, {} things standing in the crowd, {:.0f} m to its edge",
+                                halfSide * 2.0f, m_worldLayout.pieces.size(), m_worldLayout.obstacles.size(), m_worldLayout.extent);
+}
+
+// ---------------------------------------------------------------- the drone
+
+// A closed loop: for each of a few things standing in the crowd, high over the ring road
+// on its side, down past the middle distance, low over the heads round it, and up again.
+// Never lower than the things it passes (plus 4 m) or the buildings it crosses.
+void CrowdDemoModule::buildDronePath() {
+    m_dronePath.clear();
+    m_droneLen.clear();
+    m_droneS = 0.0f;
+    const float E = std::max(15.0f, m_crowd->planeSide() * 0.5f);
+    const float high = std::clamp(E * 0.25f + 60.0f, 70.0f, 220.0f);
+    const float ring = m_world ? E + 8.0f : E * 0.9f;
+    kke::Rng rng(77);
+    // The places to visit, round the middle by angle.
+    std::vector<glm::vec3> spots; // x, z, radius
+    for (const glm::vec3& o : m_worldLayout.obstacles) spots.push_back(o);
+    if (spots.empty())
+        for (int k = 0; k < 6; ++k) {
+            const float a = static_cast<float>(k) * 1.047f;
+            spots.emplace_back(std::cos(a) * E * 0.5f, std::sin(a) * E * 0.5f, 2.0f);
+        }
+    std::sort(spots.begin(), spots.end(), [](const glm::vec3& a, const glm::vec3& b) { return std::atan2(a.y, a.x) < std::atan2(b.y, b.x); });
+    const size_t visits = std::min<size_t>(spots.size(), 7);
+    std::vector<glm::vec3> way;
+    for (size_t k = 0; k < visits; ++k) {
+        const glm::vec3 o = spots[k * spots.size() / visits];
+        const glm::vec2 c(o.x, o.y);
+        glm::vec2 dir = glm::length(c) > 1.0f ? glm::normalize(c) : glm::vec2(1.0f, 0.0f);
+        const glm::vec2 onRing = dir * ring / std::max(std::max(std::fabs(dir.x), std::fabs(dir.y)), 0.01f);
+        const glm::vec2 away = glm::length(onRing - c) > 1.0f ? glm::normalize(onRing - c) : dir;
+        const glm::vec2 across(-away.y, away.x);
+        const float r = o.z + 8.0f, low = rng.range(2.8f, 4.0f);
+        way.emplace_back(onRing.x, high * rng.range(0.7f, 1.0f), onRing.y);
+        const glm::vec2 mid = glm::mix(onRing, c, 0.6f);
+        way.emplace_back(mid.x, 28.0f, mid.y);
+        const glm::vec2 a = c + away * r, b = c + across * r, e = c - away * r * 0.7f + across * r * 0.7f;
+        way.emplace_back(a.x, low, a.y);
+        way.emplace_back(b.x, low, b.y);
+        way.emplace_back(e.x, low + 2.0f, e.y);
+    }
+    // Catmull-Rom through them, closed, 24 points a span.
+    const size_t n = way.size();
+    for (size_t i = 0; i < n; ++i) {
+        const glm::vec3 &p0 = way[(i + n - 1) % n], &p1 = way[i], &p2 = way[(i + 1) % n], &p3 = way[(i + 2) % n];
+        for (int k = 0; k < 24; ++k) {
+            const float t = static_cast<float>(k) / 24.0f, t2 = t * t, t3 = t2 * t;
+            m_dronePath.push_back(0.5f * ((2.0f * p1) + (-p0 + p2) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3));
+        }
+    }
+    // Clearance: over the things in the crowd, and over the buildings.
+    const std::vector<glm::vec3>& tall = m_worldLayout.landmarks;
+    for (glm::vec3& p : m_dronePath) {
+        p.y = std::max(p.y, 2.6f);
+        for (size_t k = 0; k < tall.size() && k < m_worldLayout.obstacles.size(); ++k) {
+            const glm::vec3& o = m_worldLayout.obstacles[k];
+            if (glm::length(glm::vec2(p.x, p.z) - glm::vec2(o.x, o.y)) < o.z + 3.0f) p.y = std::max(p.y, tall[k].y + 4.0f);
+        }
+        if (m_world && std::max(std::fabs(p.x), std::fabs(p.z)) > E + 20.0f) p.y = std::max(p.y, 95.0f);
+    }
+    for (int pass = 0; pass < 6; ++pass) {
+        std::vector<glm::vec3> smooth = m_dronePath;
+        for (size_t i = 0; i < smooth.size(); ++i)
+            smooth[i].y = std::max(m_dronePath[i].y, (m_dronePath[(i + smooth.size() - 1) % smooth.size()].y + m_dronePath[i].y * 2.0f + m_dronePath[(i + 1) % smooth.size()].y) * 0.25f);
+        m_dronePath = std::move(smooth);
+    }
+    float total = 0.0f;
+    for (size_t i = 0; i < m_dronePath.size(); ++i) {
+        m_droneLen.push_back(total);
+        total += glm::length(m_dronePath[(i + 1) % m_dronePath.size()] - m_dronePath[i]);
+    }
+    m_droneLen.push_back(total);
+}
+
+bool CrowdDemoModule::droneCamera(kke::Camera& camera, float dt) {
+    if (m_dronePath.size() < 4) return false;
+    const float total = m_droneLen.back();
+    auto at = [&](float s) {
+        s = std::fmod(s, total);
+        if (s < 0.0f) s += total;
+        const size_t i = static_cast<size_t>(std::upper_bound(m_droneLen.begin(), m_droneLen.end(), s) - m_droneLen.begin()) - 1;
+        const size_t j = (i + 1) % m_dronePath.size();
+        const float span = std::max(m_droneLen[i + 1] - m_droneLen[i], 1e-4f);
+        return glm::mix(m_dronePath[i], m_dronePath[j], (s - m_droneLen[i]) / span);
+    };
+    const glm::vec3 here = at(m_droneS);
+    // Slow over the heads, fast high up: about 8 m/s low, 50 m/s at 200 m.
+    m_droneS += (6.0f + here.y * 0.22f) * dt;
+    const glm::vec3 pos = at(m_droneS);
+    glm::vec3 ahead = at(m_droneS + 25.0f) - pos;
+    ahead.y *= 0.5f;
+    glm::vec3 dir = glm::length(ahead) > 1e-3f ? glm::normalize(ahead) : glm::vec3(0, 0, 1);
+    // Looking round: a sweep side to side, wider low down; high up the look turns to the crowd.
+    const float t = m_viewTime;
+    const float lowness = std::clamp(1.0f - (pos.y - 3.0f) / 30.0f, 0.0f, 1.0f);
+    const float yaw = glm::radians(50.0f * lowness * std::sin(t * 0.23f) + 20.0f * std::sin(t * 0.071f));
+    dir = glm::vec3(dir.x * std::cos(yaw) - dir.z * std::sin(yaw), dir.y, dir.x * std::sin(yaw) + dir.z * std::cos(yaw));
+    const float highness = std::clamp((pos.y - 20.0f) / 80.0f, 0.0f, 1.0f);
+    const glm::vec3 toCrowd = glm::normalize(glm::vec3(pos.x * 0.4f, 0.0f, pos.z * 0.4f) - pos); // a point between here and the middle, on the ground
+    dir = glm::normalize(glm::mix(dir, toCrowd, highness * 0.85f) + glm::vec3(0.0f, -0.08f * lowness, 0.0f));
+    camera.position = pos;
+    camera.target = pos + dir * 10.0f;
+    return true;
 }
 
 void CrowdDemoModule::startPlane() {
@@ -349,6 +612,12 @@ void CrowdDemoModule::startPlane() {
 }
 
 void CrowdDemoModule::setScene(Scene scene) {
+    if (scene != m_scene) {
+        // The drone flies the plane; the town has its own flights.
+        if (scene == Scene::Plane && m_view == View::FlyOver) m_view = View::Drone;
+        if (scene == Scene::Town && m_view == View::Drone) m_view = View::FlyOver;
+        m_viewChoice = static_cast<int>(m_view);
+    }
     m_scene = scene;
     m_sceneChoice = static_cast<int>(scene);
     clearScene();
@@ -359,6 +628,38 @@ void CrowdDemoModule::setScene(Scene scene) {
     m_gpuMs.clear();
 }
 
+// ---------------------------------------------------------------- the island and the sky
+
+void CrowdDemoModule::islandFor(float flat) {
+    m_islandFlat = flat;
+    // The plain a third of the way to the edge, 4 to 16 km across (1025 heights a side: 4 to 16 m apart).
+    m_islandSize = m_island ? std::clamp(flat * 2.0f / 0.32f, 4000.0f, 16000.0f) : 0.0f;
+    if (m_island) m_app->camera().farPlane = std::max(m_app->camera().farPlane, m_islandSize * 1.2f);
+    m_islandPending = true;
+    applyIsland();
+}
+
+void CrowdDemoModule::applyIsland() {
+    if (!m_islandPending || !m_scripts || !m_scripts->hasVm() || m_scripts->vm().hookCount("CrowdIsland") == 0) return;
+    m_islandPending = false;
+    // determinism: ok (how long it took, for the log)
+    const auto start = std::chrono::steady_clock::now();
+    m_scripts->vm().callHook("CrowdIsland", m_island, static_cast<double>(m_islandFlat), static_cast<double>(m_islandSize), 7.0);
+    // determinism: ok (log only)
+    const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+    if (m_island)
+        kke::log::get(name())->info("island: {:.1f} km across, a plain {:.0f} m round the middle ({:.1f} s to make)", m_islandSize / 1000.0f,
+                                    m_islandFlat, secs);
+}
+
+void CrowdDemoModule::applySky() {
+    if (!m_skyPending || !m_scripts || !m_scripts->hasVm() || m_scripts->vm().hookCount("CrowdSky") == 0) return;
+    m_skyPending = false;
+    m_app->setMood(kLights[static_cast<size_t>(std::clamp(m_lightChoice, 0, static_cast<int>(kLights.size()) - 1))]);
+    m_scripts->vm().callHook("CrowdSky", std::string(kWeathers[static_cast<size_t>(std::clamp(m_weatherChoice, 0, static_cast<int>(kWeathers.size()) - 1))]),
+                             m_cloudChoice != 0 ? 1.0 : 0.0);
+}
+
 // ---------------------------------------------------------------- set up and every frame
 
 void CrowdDemoModule::init(kke::Application& app) {
@@ -366,6 +667,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_crowd = app.getModule<kke::BigCrowdModule>();
     m_orbit = app.getModule<kke::OrbitCameraModule>();
+    m_scripts = app.getModule<kke::ScriptModule>();
     m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
     findAssets();
     bakeBodies();
@@ -379,8 +681,19 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : View::FlyOver;
+    } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
+        m_view = View::Drone;
     }
+    if (const char* v = std::getenv("KKE_CROWD_WORLD"); v && *v) m_world = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_ISLAND"); v && *v) m_island = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_WEATHER"); v && *v)
+        for (size_t i = 0; i < kWeathers.size(); ++i)
+            if (std::string(v) == kWeathers[i]) m_weatherChoice = static_cast<int>(i);
+    if (const char* v = std::getenv("KKE_CROWD_LIGHT"); v && *v)
+        for (size_t i = 0; i < kLights.size(); ++i)
+            if (std::string(v) == kLights[i]) m_lightChoice = static_cast<int>(i);
+    if (const char* v = std::getenv("KKE_CROWD_CLOUDS"); v && *v) m_cloudChoice = std::atoi(v) != 0 ? 1 : 0;
     // A run of every size: KKE_CROWD_BENCH=<file.csv> (docs/BIG_CROWDS.md, "Benchmark").
     if (const char* v = std::getenv("KKE_CROWD_BENCH"); v && *v) {
         m_benchFile = v;
@@ -447,6 +760,13 @@ void CrowdDemoModule::measure(float /*dt*/) {
 }
 
 void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
+    if (!m_fpsApplied) {
+        // On in this demo (after the settings have been read: the player can turn it off there).
+        m_fpsApplied = true;
+        m_app->debugUi().setFpsCounter(m_fpsMode);
+    }
+    applySky();
+    applyIsland();
     stepTown(ctx.dt);
     updateSignals();
     measure(ctx.dt);
@@ -475,6 +795,7 @@ void CrowdDemoModule::setView(View view) {
 bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
     m_viewTime += dt;
     if (m_view == View::Free) return false;
+    if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
     const float t = m_viewTime;
     if (m_scene == Scene::Town) {
         if (m_view == View::Plaza) {
@@ -531,7 +852,7 @@ std::string CrowdDemoModule::frameLine() const {
     std::vector<float> gpu;
     for (float g : m_gpuMs)
         if (g >= 0.0f) gpu.push_back(g);
-    std::string s = fmt("Frame %.1f ms avg, %.1f ms p95 (%.0f%% of the 16.7 ms a 60 fps frame has)", avg, p95, 100.0 * avg / kBudgetMs);
+    std::string s = fmt("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", avg, 100.0 * avg / kBudgetMs, p95);
     if (!gpu.empty()) s += fmt(", GPU %.1f ms", mean(gpu));
     if (m_scene == Scene::Town) s += fmt(", town tick %.2f ms", m_tickMs);
     return s;
@@ -607,10 +928,12 @@ void CrowdDemoModule::buildPanel() {
     m_sceneChoice = static_cast<int>(m_scene);
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
-    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)" }, [this] { setView(static_cast<View>(m_viewChoice)); });
+    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)" },
+               [this] { setView(static_cast<View>(m_viewChoice)); });
+    top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });
     top.text([this] { return peopleLine(); });
-    top.note("Numbers are the last four seconds. 16.7 ms is the whole frame at 60 fps; under it, the frame holds 60.");
+    top.note("The big number top left is frames a second: green holds 60, amber 30, red under. The lines above are the last four seconds; 16.7 ms is a whole 60 fps frame.");
 
     auto& people = panel->section("Town");
     people.sectionIf(town);
@@ -625,10 +948,27 @@ void CrowdDemoModule::buildPanel() {
     auto& stress = panel->section("Plane");
     stress.sectionIf(plane);
     stress.choice("People", &m_planeChoice, { "1,000", "10,000", "50,000", "100,000", "250,000", "500,000", "1,000,000", "2,000,000" }, [this] { startPlane(); });
+    stress.toggle("World around it", &m_world, [this] { startPlane(); });
     stress.toggle("Collision", &m_collide, [this] { startPlane(); });
     stress.choice("Scenario", &m_scenario, { "Everyone wanders", "Two crowds cross" }, [this] { startPlane(); });
     stress.slider("Personal space (m)", &m_personalSpace, 0.3f, 1.0f, "%.2f", [this] { startPlane(); });
     stress.note("The GPU moves everyone here (one compute pass); with collision, each person keeps out of the others' way through a grid of 1 m cells.");
+
+    auto& world = panel->section("Island and sky");
+    world.toggle("Island", &m_island, [this] { setScene(m_scene); });
+    world.choice("Weather", &m_weatherChoice, { "Clear", "Partly cloudy", "Overcast", "Rain", "Storm", "Fog" }, [this] {
+        m_skyPending = true;
+        applySky();
+    });
+    world.choice("Clouds", &m_cloudChoice, { "Flat layer", "3D (volumetric)" }, [this] {
+        m_skyPending = true;
+        applySky();
+    });
+    world.choice("Light", &m_lightChoice, { "Clear day", "Morning", "Golden hour", "Sunset" }, [this] {
+        m_skyPending = true;
+        applySky();
+    });
+    world.note("Both scenes stand on an island: a plain for the town or the crowd, mountains round it, the sea beyond. Weather and clouds are the engine's (rain, wet streets, cloud shadows); players turn them down in Settings.");
 
     auto& look = panel->section("Look and cost");
     look.toggle("Levels of detail", &cs.levels);

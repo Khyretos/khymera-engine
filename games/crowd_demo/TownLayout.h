@@ -26,6 +26,7 @@ struct TownPiece {
     float scale = 1.0f;    // times the pack's own (cm-sized source files: 100)
     bool stretch = false;  // a tile: scaled to fill exactly tile x tile metres
     int stackOn = -1;      // >= 0: on top of that piece (pos.y is ignored; floors of a building)
+    glm::vec3 nudge{ 0.0f }; // moved this much after placing (a stacked floor off its base's middle)
     bool keepPivot = false; // placed by its own pivot, not its bounds (parts made to sit on another: the walk light on its pole)
     float fitHeight = 0.0f; // > 0: scaled evenly to this height in metres (a piece from another pack, whatever its units)
     // When `model` isn't installed: this one instead, `fallbackScale` times, `fallbackLift` metres higher.

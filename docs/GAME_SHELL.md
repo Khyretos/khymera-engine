@@ -10,7 +10,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
 | Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts |
 | Modes | the game's modes with a line each (only when the game has modes) | Play |
 | Pause | Resume, the game's own rows, Settings, Controls, Main menu, Quit | **Start** or **View/Back** on a controller, **Esc** on the keyboard, the on-screen pause button on a touch screen |
-| Settings | full screen, the monitor (with more than one), VSync, frame cap, menu and HUD size, the renderer (Automatic, Vulkan, OpenGL, OpenGL ES; after a restart), weather, textures and sky (greyed out "Vulkan only" where the OpenGL tier has none), volumes, quiet in the background, look speed, invert look, controller vibration, the game's own sections | Settings |
+| Settings | full screen, the monitor (with more than one), VSync, frame cap, frame rate on screen, menu and HUD size, the renderer (Automatic, Vulkan, OpenGL, OpenGL ES; after a restart), weather, textures and sky (greyed out "Vulkan only" where the OpenGL tier has none), volumes, quiet in the background, look speed, invert look, controller vibration, the game's own sections | Settings |
 | Controls | every button of the game, for the keyboard and mouse or for a controller: pick a row, press the new key or button. **Touch controls** edits the on-screen sticks and buttons on the frozen game ([TOUCH.md](TOUCH.md)) | Controls |
 
 - **Local play freezes everyone** while the pause menu is open
@@ -25,6 +25,16 @@ same with a **controller**, the **keyboard** and the **mouse**.
   it is plugged in, full screen or not. Lua: `window.displays()` lists them
   (name, width, height, refresh, scale, primary), `window.display(n)`
   moves there, `window.fullscreen(on)`.
+- **Frame rate on screen** (`graphics.fpsCounter`, kke/FpsCounter.h): Off,
+  Frames a second, or With frame time. One big number at the top left of
+  every game and demo, over its menus too: green while the frame holds 60,
+  amber from 30, red under. It is the average of the last half second,
+  refreshed twice a second so it can be read; "With frame time" adds the
+  frame in milliseconds and the slowest frame of the last two seconds
+  ("low"). Off by default for players; a demo can turn it on
+  (`app.debugUi().setFpsCounter(1)`; the crowd demo does), and
+  `KKE_FPS=0/1/2` overrides both. A demo panel on the left moves down
+  under it.
 - Settings are saved in `settings.json` next to the game, shared by every
   game (the same file `kke::SettingsModule` uses). Remapped buttons are
   saved in the game's input file; "Reset to defaults" puts them back.

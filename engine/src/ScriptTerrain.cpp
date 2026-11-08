@@ -650,6 +650,9 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         n.octaves = int(ScriptVM::fieldNumber(L, 1, "octaves", 5.0f));
         n.roughness = ScriptVM::fieldNumber(L, 1, "roughness", 0.5f);
         n.ridged = ScriptVM::fieldBool(L, 1, "ridged", false);
+        n.island = std::clamp(ScriptVM::fieldNumber(L, 1, "island", 0.0f), 0.0f, 1.0f);
+        n.plain = std::clamp(ScriptVM::fieldNumber(L, 1, "plain", 0.0f), 0.0f, 0.9f);
+        n.plainHeight = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "plainHeight", 0.0f));
         t->generate(n);
     }
     t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);

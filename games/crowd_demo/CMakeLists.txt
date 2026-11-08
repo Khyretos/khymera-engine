@@ -1,11 +1,21 @@
-kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp)
+kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp TownLayout.cpp CrowdWorld.cpp)
 target_link_libraries(crowd_demo PRIVATE kke_engine)
+# The island and the sky (scripts/island.lua).
+target_compile_definitions(crowd_demo PRIVATE
+    GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
+    GAME_SCRIPTS_INSTALLED="games/crowd_demo/scripts")
+file(GLOB CROWD_SCRIPT_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*)
+foreach(f ${CROWD_SCRIPT_FILES})
+    get_filename_component(fname ${f} NAME)
+    engine_copy_runtime_file(crowd_demo ${f} games/crowd_demo/scripts/${fname})
+endforeach()
 
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/crowd_demo/game.json)
 # The town's pieces (ModelModule) and the people (BigCrowdModule).
 foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert
                shadow_cutout.frag model.frag cube.vert cube.frag shadow.vert shadow.frag motion_objects.frag motion_instanced.vert
-               crowd.vert crowd.frag crowd_card.vert crowd_card.frag crowd_shadow.vert crowd_motion.vert crowd_cull.comp crowd_sim.comp)
+               crowd.vert crowd.frag crowd_card.vert crowd_card.frag crowd_shadow.vert crowd_motion.vert crowd_cull.comp crowd_sim.comp
+               terrain.vert terrain.frag ocean.vert ocean.frag sky.vert sky.frag)
     engine_add_shader(crowd_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
 endforeach()
 # POLYGON City is found at runtime (assets/synty/ or KKE_SYNTY_DIR), never

@@ -9,6 +9,7 @@ add_executable(kke_tests
     test_marketplace_index.cpp
     test_engine_error.cpp
     test_engine_settings.cpp
+    test_fps_counter.cpp
     test_gl_device.cpp
     test_morph.cpp
     test_face_rig.cpp

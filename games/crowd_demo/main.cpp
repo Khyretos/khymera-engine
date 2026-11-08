@@ -6,11 +6,13 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/ScriptModule.h"
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
 
 #include "CrowdDemoModule.h"
 
+#include <filesystem>
 #include <iostream>
 
 // Crowds: thousands of POLYGON City people in a small town, and a plane of
@@ -19,8 +21,8 @@
 int main() {
     try {
         kke::Application app("Kreative Kompas Engine - Crowds", 1280, 720);
-        // A low, warm sun: long enough shadows to see every walker's (assets/moods/golden_hour.yaml).
-        app.setMood("golden_hour");
+        // A bright day (assets/moods/clear_day.yaml); the panel's Light picks another.
+        app.setMood("clear_day");
         app.camera().farPlane = 800.0f;
         app.addModule<kke::InputModule>("crowd_demo_input.json");
         app.addModule<kke::UiModule>();
@@ -32,6 +34,10 @@ int main() {
         orbit.setDistanceLimits(2.0f, 3000.0f);
         app.addModule<kke::ModelModule>();
         app.addModule<kke::BigCrowdModule>();
+        // The island, the sea and the weather round both scenes (scripts/island.lua).
+        std::error_code ec;
+        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<kke_crowd::CrowdDemoModule>();
         app.addModule<kke::DemoPanelModule>("Crowds");
         app.addModule<kke::DebugControlModule>().setUiVisible(false);

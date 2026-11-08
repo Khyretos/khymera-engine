@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <cstdio>
 #include <typeindex>
 
@@ -483,6 +484,7 @@ void DemoPanelModule::build() {
     if (m_titleEl) m_titleEl->SetInnerRML(escapeRmlText(m_title));
     if (m_doc) {
         m_doc->GetElementById("panel")->SetProperty(m_side == Side::Left ? "left" : "right", "12dp");
+        m_fpsShown = -1; // placed again under the readout
     }
     m_hintShown.clear();
     applyState();
@@ -777,6 +779,13 @@ void DemoPanelModule::draw() {
         m_doc->SetProperty("visibility", show ? "visible" : "hidden");
     }
     if (m_dirty) build();
+    // The frame-rate readout (kke/FpsCounter.h) has the top left corner: a left panel starts under it.
+    const float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
+    const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * m_doc->GetContext()->GetDimensions().y)) + 8 : 0;
+    if (topPx != m_fpsShown) {
+        m_fpsShown = topPx;
+        if (Rml::Element* panel = m_doc->GetElementById("panel")) panel->SetProperty("top", topPx == 0 ? std::string("12dp") : std::to_string(topPx) + "px");
+    }
     if (show) refresh();
 }
 

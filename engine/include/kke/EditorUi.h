@@ -38,6 +38,7 @@ enum class Font : uint8_t {
     Code,      // Fira Code + Font Awesome solid + codicons (console, scripts, values)
     Bar,       // Nerd Fonts symbols alone, baked at the size the activity bar draws them
                // (barIconSize()): one texel per pixel, so they stay sharp
+    Big,       // Noto Sans Bold, 2.6 times the text, ASCII only: the frame-rate readout (kke/FpsCounter.h)
     Count
 };
 

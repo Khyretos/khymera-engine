@@ -76,9 +76,20 @@ public:
         int octaves = 5;        // layers of finer detail
         float roughness = 0.5f; // how much each finer layer adds (0.3 soft .. 0.7 rocky)
         bool ridged = false;    // mountain ridges instead of rolling hills
+        // An island (0 = off): the coast this fraction of half the size from the middle (0.8: four
+        // fifths of the way to the edge), wobbling with the noise; past it the land falls to the
+        // floor (0, the sea bed). A low strip of coast runs inside it (beaches), the mountains
+        // reaching down to it.
+        float island = 0.0f;
+        // A level plain round the middle (0 = none) out to this fraction of half the size, at
+        // `plainHeight` metres: room for a town. The hills and mountains rise beyond it, high in
+        // some directions and hardly at all in others (valleys), to `plainHeight` + `height`.
+        float plain = 0.0f;
+        float plainHeight = 0.0f;
     };
     // Replaces every height with noise (the same seed gives the same land
-    // on every machine). The result runs from 0 up to about `height`.
+    // on every machine). The result runs from 0 up to about `height` (with
+    // a plain, `plainHeight` + `height`; an island falls to 0 at its coast).
     void generate(const Noise& noise);
     // Replaces every height from a greyscale image (8- or 16-bit PNG, ...):
     // black is 0, white is `height` metres; resampled to the grid. False

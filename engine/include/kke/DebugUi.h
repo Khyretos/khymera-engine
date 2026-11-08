@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/FpsCounter.h"
+
 #include <volk.h>
 #include <SDL3/SDL.h>
 #include "kke/UiProfile.h"
@@ -66,10 +68,28 @@ public:
     void loadLayout(std::string ini) { m_pendingLayout = std::move(ini); }
     bool visible() const { return m_visible; }
 
+    // The frame-rate readout (kke/FpsCounter.h): 0 off, 1 the number, 2 with the
+    // frame time and the slowest frame. Drawn top left over everything, also
+    // while the panels are hidden and in shipping builds. KKE_FPS=0/1/2 wins
+    // over what the settings say.
+    void setFpsCounter(int mode);
+    int fpsCounter() const { return m_fpsMode; }
+    const FpsCounter& fps() const { return m_fps; }
+    // Where the readout's box ends, as a fraction of the window's height (0 when it's off):
+    // what a panel in the top left corner keeps under (DemoPanelModule).
+    float fpsBoxBottom() const { return m_fpsMode > 0 ? m_fpsBottom : 0.0f; }
+
 private:
+    void drawFps();
+    void renderForegroundOnly(VkCommandBuffer cmd);
     VulkanDevice* m_device = nullptr; // null on the GL tier
     VkDescriptorPool m_descriptorPool = VK_NULL_HANDLE;
     bool m_visible = true;
+    bool m_linear = true;     // ImGui colours converted to linear (see DebugUi.cpp)
+    FpsCounter m_fps;
+    int m_fpsMode = 0;
+    int m_fpsEnv = -1;        // KKE_FPS, -1 when unset
+    float m_fpsBottom = 0.0f;
     std::function<void()> m_menuBar;
     unsigned m_dockId = 0;
     std::string m_pendingLayout;

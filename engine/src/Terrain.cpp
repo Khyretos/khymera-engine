@@ -636,6 +636,41 @@ float Terrain::slopeAt(float worldX, float worldZ) const {
     return glm::degrees(std::acos(std::clamp(normalAt(worldX, worldZ).y, -1.0f, 1.0f)));
 }
 
+namespace {
+
+// Terrain::Noise::island and plain on generate()'s heights (0..height): the plain levelled, the
+// mountains beyond it, the coast falling to 0.
+void shapeIsland(std::vector<float>& heights, int n, float size, const Terrain::Noise& noise, const GradientNoise& gn) {
+    auto smooth = [](float a, float b, float x) {
+        const float t = std::clamp((x - a) / std::max(b - a, 1e-6f), 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
+    };
+    const float island = noise.island > 0.0f ? std::clamp(noise.island, 0.2f, 1.0f) : 0.0f;
+    const float plain = std::clamp(noise.plain, 0.0f, island > 0.0f ? island * 0.8f : 0.9f);
+    const float plainH = std::max(0.0f, noise.plainHeight);
+    const float half = size * 0.5f, s = size / float(n - 1);
+    // Where the mountains stop: well inside the coast, leaving a low strip along it.
+    const float reach = island > 0.0f ? island - 0.08f : 2.0f;
+    const float rise = std::max(0.08f, (std::min(reach, 1.0f) - plain) * 0.45f);
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+            const float px = float(x) * s - half, pz = float(z) * s - half;
+            // Distance from the middle (1 = the edge), bent by slow noise so the shore and the plain's
+            // edge wander, and how high the mountains are this way round (in some directions hardly any:
+            // valleys open to the sea, so the mountains are ranges, not a crater's rim).
+            const float wobble = 0.09f * gn(px / (size * 0.3f) + 101.7f, pz / (size * 0.3f) - 57.3f);
+            const float r = std::sqrt(px * px + pz * pz) / half + wobble;
+            const float tall = 0.08f + 0.92f * smooth(-0.25f, 0.55f, gn(px / (size * 0.22f) - 33.1f, pz / (size * 0.22f) + 71.9f));
+            float& h = heights[size_t(z) * size_t(n) + size_t(x)];
+            float m = plain > 0.0f ? smooth(plain, plain + rise, r) : 1.0f;
+            if (island > 0.0f) m *= 1.0f - smooth(reach - 0.12f, reach, r);
+            h = plainH + h * m * (plain > 0.0f ? tall : 1.0f);
+            if (island > 0.0f) h *= 1.0f - smooth(island - 0.1f, island, r);
+        }
+}
+
+} // namespace
+
 void Terrain::generate(const Noise& noise) {
     const GradientNoise gn(noise.seed);
     const float feature = noise.feature > 0.0f ? noise.feature : m_size * 0.25f;
@@ -659,8 +694,10 @@ void Terrain::generate(const Noise& noise) {
         }
     const float scale = hi > lo ? std::max(0.0f, noise.height) / (hi - lo) : 0.0f;
     for (float& h : m_heights) h = (h - lo) * scale;
+    if (noise.island > 0.0f || noise.plain > 0.0f) shapeIsland(m_heights, m_n, m_size, noise, gn);
     ++m_version;
 }
+
 
 namespace {
 

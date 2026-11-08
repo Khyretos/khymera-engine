@@ -289,6 +289,8 @@ void setup(float scale, bool linear) {
     // their lines land on whole pixels.
     g_barIconPx = std::round(16.0f * scale);
     if (g_fonts[size_t(Font::Ui)]) g_fonts[size_t(Font::Bar)] = addIcons("SymbolsNerdFontMono-Regular.ttf", g_barIconPx, kNerdRanges);
+    static constexpr ImWchar kAscii[] = { 0x0020, 0x007E, 0 };
+    g_fonts[size_t(Font::Big)] = addText("NotoSans-Bold.ttf", std::round(px * 2.6f), kAscii);
     if (!g_fonts[size_t(Font::Ui)]) {
         ImFontConfig fallback;
         fallback.SizePixels = std::round(13.0f * scale);

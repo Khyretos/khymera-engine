@@ -80,6 +80,10 @@ public:
         float stopChance = 0.25f;    // at a goal: stop a while (talk, dance, cheer)
         float runners = 0.03f;
         uint64_t seed = 7;
+        // Things standing in the crowd (a fountain, a stage, a statue): x, z and radius in metres.
+        // Nobody starts or stops inside one, and people walk round them. They should stand at
+        // least their radius plus 3 m apart (each grid cell knows one).
+        std::vector<glm::vec3> obstacles;
     };
     // The stress plane: `count` people the GPU moves itself. Replaces setPeople.
     void startPlane(const Plane& plane);
@@ -170,6 +174,7 @@ private:
     uint32_t m_capacity = 0, m_passCapacity = 0, m_visibleCapacity = 0; // people the buffers hold; passes; visible entries
     std::unique_ptr<Buffer> m_agents, m_prevAgents, m_visible, m_counts, m_cursors, m_commands, m_statsBuffer, m_passBuffer, m_groupFirstBuffer;
     std::unique_ptr<Buffer> m_sims, m_cellCounts, m_cellItems;
+    std::unique_ptr<Buffer> m_obstacles, m_obstacleCells; // Plane::obstacles, and per cell the nearest one (index + 1, 0 none)
     uint32_t m_cellsX = 0, m_cellsZ = 0, m_cellCap = 8;
     float m_cell = 1.0f;
     struct Frame {

@@ -85,6 +85,24 @@ TEST(ScriptWater, LakesGoWithTheirScript) {
     EXPECT_FALSE(f.run("water.set(99, {level = 1})"));
 }
 
+// The open sea (water.sea): everywhere at its level where no lake is, one at a time.
+TEST(ScriptWater, TheSeaIsEverywhereALakeIsNot) {
+    Fixture f;
+    ASSERT_TRUE(f.run("sea = water.sea{level = -1.5, wind = 0}\n"
+                      "lake = water.lake{x = 0, z = 0, size = 20, level = 4, wind = 0}\n"
+                      "far = water.height(3000, -2500)\n"
+                      "here = water.height(2, 2)\n"
+                      "d = water.depth(500, -11.5, 0)"));
+    EXPECT_NEAR(globalNumber(f.vm, "far"), -1.5, 1e-5);
+    EXPECT_NEAR(globalNumber(f.vm, "here"), 4.0, 1e-5);
+    EXPECT_NEAR(globalNumber(f.vm, "d"), 10.0, 1e-5);
+    ASSERT_TRUE(f.run("again = water.sea{level = 2, wind = 0}\nfar = water.height(-900, 40)"));
+    EXPECT_EQ(f.water.lakes().size(), 2u); // the lake and one sea
+    EXPECT_NEAR(globalNumber(f.vm, "far"), 2.0, 1e-5);
+    ASSERT_TRUE(f.run("water.remove(again)\ngone = water.height(-900, 40)"));
+    EXPECT_TRUE(globalIsNil(f.vm, "gone"));
+}
+
 // A river (ENG-F87): its surface follows the path's heights downhill,
 // across its width and not beyond, and never climbs.
 TEST(ScriptWater, ARiverFollowsItsPathDownhillAndNotBeyondItsBanks) {

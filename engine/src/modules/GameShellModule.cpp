@@ -843,6 +843,16 @@ void GameShellModule::buildPage() {
             };
             addRow(std::move(r));
         }
+        // The frame-rate readout (kke/FpsCounter.h): a big number top left, green at 60 and up.
+        {
+            Row r;
+            r.kind = Row::Kind::Choice;
+            r.label = "Frame rate on screen";
+            r.options = { "Off", "Frames a second", "With frame time" };
+            r.i = [&s] { return &s.graphics.fpsCounter; };
+            r.onChange = changed;
+            addRow(std::move(r));
+        }
         {
             Row r;
             r.kind = Row::Kind::SliderF;

@@ -54,6 +54,39 @@ TEST(Terrain, SameSeedSameLandAndItSpansTheHeight) {
     EXPECT_NE(r.heights(), a.heights());
 }
 
+// An island with a plain (Terrain::Noise::island, plain): level in the middle at plainHeight,
+// mountains beyond, the sea bed (0) past the coast, the same on every run.
+TEST(Terrain, AnIslandHasALevelPlainMountainsAndFallsToTheSeaBed) {
+    Terrain a(2000.0f, 257), b(2000.0f, 257);
+    Terrain::Noise n;
+    n.seed = 5;
+    n.height = 200.0f;
+    n.ridged = true;
+    n.island = 0.8f;
+    n.plain = 0.2f;
+    n.plainHeight = 30.0f;
+    a.generate(n);
+    b.generate(n);
+    EXPECT_EQ(a.heights(), b.heights());
+    // The plain: flat at 30 m round the middle (to 0.2 of 1000 m, less the wobble).
+    for (float x = -100.0f; x <= 100.0f; x += 25.0f)
+        for (float z = -100.0f; z <= 100.0f; z += 25.0f) EXPECT_NEAR(a.heightAt(x, z), 30.0f, 0.01f) << x << " " << z;
+    // Mountains between the plain and the coast, well over the plain.
+    float highest = 0.0f;
+    for (float r = 300.0f; r <= 600.0f; r += 20.0f)
+        for (int k = 0; k < 32; ++k) {
+            const float ang = float(k) * 0.19635f;
+            highest = std::max(highest, a.heightAt(r * std::cos(ang), r * std::sin(ang)));
+        }
+    EXPECT_GT(highest, 110.0f);
+    EXPECT_LE(highest, 230.0f + 1e-3f);
+    // Past the coast (0.8 of 1000 m, plus the wobble): the sea bed.
+    for (int k = 0; k < 32; ++k) {
+        const float ang = float(k) * 0.19635f;
+        EXPECT_NEAR(a.heightAt(980.0f * std::cos(ang) * 0.95f, 980.0f * std::sin(ang) * 0.95f), 0.0f, 0.5f) << k;
+    }
+}
+
 TEST(Terrain, HeightAtFollowsTheCollisionTriangles) {
     Terrain t(8.0f, 9, glm::vec3(0.0f, 2.0f, 0.0f)); // 1 m cells, corner (-4, 2, -4)
     EXPECT_EQ(t.corner(), glm::vec3(-4.0f, 2.0f, -4.0f));
