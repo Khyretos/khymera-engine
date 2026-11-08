@@ -288,12 +288,23 @@ void UnityImportDemoModule::init(kke::Application& app) {
         for (int i = 0; i < kAreas; ++i)
             if (s == lower(kAreaNames[i]) || s == std::to_string(i + 1)) start = i;
     }
+    // The best match: the whole name, then a pack whose name starts with
+    // it ("rpg character" is RPG Character Mecanim, not FREE Low Poly Human
+    // - RPG Character), then any pack that has it in its name.
     auto findPack = [&](const std::vector<int>& list) {
         const char* want = std::getenv("KKE_UNITY_PACK");
         if (!want) return 0;
-        for (size_t i = 0; i < list.size(); ++i)
-            if (lower(m_packs[static_cast<size_t>(list[i])].name).find(lower(want)) != std::string::npos) return static_cast<int>(i);
-        return 0;
+        int best = 0, bestScore = 0;
+        for (size_t i = 0; i < list.size(); ++i) {
+            const std::string name = lower(m_packs[static_cast<size_t>(list[i])].name);
+            const size_t at = name.find(lower(want));
+            const int score = at == std::string::npos ? 0 : name == lower(want) ? 3 : at == 0 ? 2 : 1;
+            if (score > bestScore) {
+                best = static_cast<int>(i);
+                bestScore = score;
+            }
+        }
+        return best;
     };
     m_animPack = findPack(m_animPacks);
     m_modelPack = findPack(m_modelPacks);
@@ -320,6 +331,20 @@ void UnityImportDemoModule::init(kke::Application& app) {
             }
     }
     if (const char* f = std::getenv("KKE_UNITY_FOCUS")) m_pendingFocus = std::max(0, std::atoi(f)); // picked once that many animals are in
+    // KKE_UNITY_ANIMAL=wolf,fox (a part of the panel's animal name, "(malbers)"
+    // works too): each one picked in turn, KKE_UNITY_ANIMAL_EVERY seconds apart.
+    if (const char* a = std::getenv("KKE_UNITY_ANIMAL")) {
+        std::string list = lower(a);
+        for (size_t at = 0; at <= list.size();) {
+            const size_t comma = std::min(list.find(',', at), list.size());
+            std::string name = list.substr(at, comma - at);
+            while (!name.empty() && name.front() == ' ') name.erase(0, 1);
+            while (!name.empty() && name.back() == ' ') name.pop_back();
+            if (!name.empty()) m_wantedAnimals.push_back(name);
+            at = comma + 1;
+        }
+    }
+    if (const char* e = std::getenv("KKE_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(std::atof(e)));
     loadAnimFile();
     showModel();
     goTo(static_cast<Area>(start));
@@ -1272,6 +1297,21 @@ void UnityImportDemoModule::loadNextAnimal() {
         m_pendingFocus = -1;
         if (m_area == Area::Wildlife) focusAnimal();
     }
+    if (!m_wantedShown) focusWantedAnimal();
+}
+
+void UnityImportDemoModule::focusWantedAnimal() {
+    if (m_wantedAnimal >= m_wantedAnimals.size()) return;
+    const std::string& want = m_wantedAnimals[m_wantedAnimal];
+    for (size_t i = 0; i < m_herd.size(); ++i)
+        if (lower(m_specs[static_cast<size_t>(m_herd[i].spec)].label).find(want) != std::string::npos) {
+            m_focus = static_cast<int>(i);
+            m_wantedShown = true;
+            m_wantedClock = 0.0f;
+            if (m_area == Area::Wildlife) focusAnimal();
+            kke::log::get("UnityImport")->info("KKE_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[i].spec)].label);
+            return;
+        }
 }
 
 void UnityImportDemoModule::loadNextScenery() {
@@ -1300,7 +1340,44 @@ void UnityImportDemoModule::loadNextScenery() {
         glm::mat4 t = glm::translate(glm::mat4(1.0f), at);
         t = glm::rotate(t, u() * 3.14159f, glm::vec3(0, 1, 0));
         m_props.push_back(m_models->spawn(id, glm::scale(t, glm::vec3(s))));
+        if (!small) {
+            // Upright cylinder round its bounds (turned any way: the larger side).
+            const glm::vec3 lo = d->boundsMin * s, hi = d->boundsMax * s;
+            const float r = 0.5f * std::max(hi.x - lo.x, hi.z - lo.z) * (tree ? 0.75f : 1.0f);
+            const float cx = 0.5f * (lo.x + hi.x), cz = 0.5f * (lo.z + hi.z);
+            // Centred on where it stands; an off-centre model widens it (it is turned at random).
+            m_obstacles.push_back(Obstacle{ glm::vec2(at.x, at.z), r + 0.25f + std::hypot(cx, cz), at.y + hi.y + 0.3f });
+        }
     }
+}
+
+void UnityImportDemoModule::keepCameraOutOfScenery() {
+    auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
+    if (!orbit || m_drone) return;
+    // The player's zoom is what they asked for; this only shortens it.
+    if (m_wantedDistance < 0.0f || std::abs(orbit->distance() - m_shownDistance) > 1e-3f) m_wantedDistance = orbit->distance();
+    float d = m_wantedDistance;
+    if (m_area == Area::Wildlife) {
+        const glm::vec3 target = orbit->target();
+        const float pitch = orbit->pitch(), yaw = orbit->yaw();
+        const glm::vec3 back = -glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw));
+        // March out from the target; stop short of the first rock or tree.
+        for (float t = 0.5f; t <= m_wantedDistance; t += 0.25f) {
+            const glm::vec3 p = target + back * t;
+            bool inside = false;
+            for (const Obstacle& o : m_obstacles)
+                if (p.y < o.top && glm::length(glm::vec2(p.x, p.z) - o.centre) < o.radius) {
+                    inside = true;
+                    break;
+                }
+            if (inside) {
+                d = std::max(0.8f, t - 0.5f);
+                break;
+            }
+        }
+    }
+    if (std::abs(d - orbit->distance()) > 1e-3f) orbit->setView(orbit->target(), d, orbit->pitch(), orbit->yaw());
+    m_shownDistance = orbit->distance();
 }
 
 void UnityImportDemoModule::startDoing(Beast& b, Beast::Doing doing) {
@@ -1569,6 +1646,21 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
             const kke::ModelData* d = m_models->model(b.model);
             orbit->setTarget(b.position + glm::vec3(0.0f, d ? 0.4f * (d->boundsMax.y - d->boundsMin.y) : 0.5f, 0.0f));
         }
+    keepCameraOutOfScenery();
+    // KKE_UNITY_ANIMAL: the next named animal after a while.
+    if (!m_wantedShown && m_wantedAnimal < m_wantedAnimals.size() && (m_nextSpec >= m_specs.size() || m_nextSpec >= static_cast<size_t>(m_maxAnimals)) && !m_herd.empty()) {
+        kke::log::get("UnityImport")->warn("KKE_UNITY_ANIMAL '{}': no animal of that name in the meadow", m_wantedAnimals[m_wantedAnimal]);
+        ++m_wantedAnimal;
+        focusWantedAnimal();
+    }
+    if (m_wantedShown && m_wantedAnimal < m_wantedAnimals.size()) {
+        m_wantedClock += dt;
+        if (m_wantedClock >= m_wantedEvery && m_wantedAnimal + 1 < m_wantedAnimals.size()) {
+            ++m_wantedAnimal;
+            m_wantedShown = false;
+            focusWantedAnimal();
+        }
+    }
 
     // Effects: bursts again now and then (streams keep going by themselves).
     m_effectClock += dt;

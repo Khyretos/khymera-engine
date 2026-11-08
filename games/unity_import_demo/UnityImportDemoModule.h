@@ -199,6 +199,21 @@ private:
     std::vector<std::filesystem::path> m_scenery; // nature pack models to scatter
     size_t m_nextScenery = 0;
     std::vector<InstanceId> m_props;
+    // Rocks and trees as upright cylinders: the orbit camera stays out of them.
+    struct Obstacle {
+        glm::vec2 centre{ 0.0f };
+        float radius = 0.0f, top = 0.0f;
+    };
+    std::vector<Obstacle> m_obstacles;
+    float m_wantedDistance = -1.0f; // the orbit distance asked for, before an obstacle shortened it
+    float m_shownDistance = -1.0f;  // what this module last set
+    void keepCameraOutOfScenery();
+    // KKE_UNITY_ANIMAL=wolf,fox,...: pictures of named animals, one after another.
+    std::vector<std::string> m_wantedAnimals;
+    size_t m_wantedAnimal = 0;
+    float m_wantedClock = 0.0f, m_wantedEvery = 6.0f;
+    bool m_wantedShown = false;
+    void focusWantedAnimal();
 
     // ---- Effects
     void loadEffects();

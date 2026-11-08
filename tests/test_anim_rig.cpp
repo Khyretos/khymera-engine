@@ -1013,3 +1013,15 @@ TEST(AnimRig, ClipsByBoneNameGoThroughModelSpace) {
     EXPECT_NEAR(legWorld[3].x, 0.0f, 1e-5f);
     EXPECT_NEAR(legWorld[3].y, 0.6f, 1e-5f);
 }
+
+// Warrior Animations' "Warrior.FBX": a plain 3ds Max Biped, "Bip01 ...".
+TEST(AnimRig, CanonicalNamesForBip01Rigs) {
+    const std::pair<const char*, const char*> names[] = {
+        { "Bip01 Pelvis", "pelvis" },        { "Bip01 Spine", "spine_01" },      { "Bip01 Spine1", "spine_02" },
+        { "Bip01 Neck", "neck_01" },         { "Bip01 Head", "head" },           { "Bip01 R Clavicle", "clavicle_r" },
+        { "Bip01 R UpperArm", "upperarm_r" }, { "Bip01 R Forearm", "lowerarm_r" }, { "Bip01 R Hand", "hand_r" },
+        { "Bip01 L Thigh", "thigh_l" },      { "Bip01 L Calf", "calf_l" },       { "Bip01 L Foot", "foot_l" },
+        { "Bip01 L Toe0", "ball_l" },
+    };
+    for (const auto& [from, to] : names) EXPECT_EQ(kke::canonicalBoneName(from), to) << from;
+}

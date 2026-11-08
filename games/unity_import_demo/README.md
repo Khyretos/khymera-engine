@@ -105,9 +105,10 @@ fills in one animal a frame.
 |---|---|
 | `KKE_UNITY_STORE_DIR=<folder>` | where the unpacked packs are |
 | `KKE_UNITY_AREA=animations\|models\|wildlife\|effects` (or 1-4) | the place to start in |
-| `KKE_UNITY_PACK=<part of a name>` | the pack picked first in every place |
+| `KKE_UNITY_PACK=<part of a name>` | the pack picked first in every place (the whole name wins, then a name that starts with it) |
 | `KKE_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
 | `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
+| `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
 | `KKE_UNITY_BROWSER=1` | open the file browser at the start |
@@ -134,7 +135,7 @@ materials): names and numbers only, so it can be shared without the packs.
 | Drone speed up / down | = / - (or the "Drone speed" slider) | the panel |
 
 The panel's first line always says which camera is on and how to fly it.
-The orbit camera stays above the ground.
+The orbit camera stays above the ground and out of rocks and trees (it comes closer instead).
 | Settings and choices | F3, then the arrow keys, or click | View |
 
 ## What comes over and what doesn't
