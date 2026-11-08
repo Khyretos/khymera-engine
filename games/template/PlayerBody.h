@@ -2,8 +2,8 @@
 
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
-#include "kke/Locomotion.h"
 #include "kke/LiveWatch.h"
+#include "kke/Locomotion.h"
 #include "kke/Mantle.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
