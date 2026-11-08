@@ -291,6 +291,9 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         const float along = glm::dot(v, t.dir);
         if (along < t.speed) m_world.setVelocity(t.body, v + t.dir * (t.speed - along));
     }
+    // Landing: a heavy falling part stopped hard breaks up where it lands.
+    for (auto& [id, o] : m_objects)
+        if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
     m_stressIterations = 0;
@@ -299,6 +302,96 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         if (o.options.structural && !o.follower && o.age >= o.options.armAfterSeconds) stepStress(id, o);
     m_stressMs = sw.ms();
     trimDebris();
+}
+
+void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
+    const float notMoving = std::numeric_limits<float>::quiet_NaN();
+    std::vector<glm::vec3> now(o.fracture.chunks.size(), glm::vec3(0.0f, notMoving, 0.0f));
+    if (o.lastVelocity.size() != now.size()) o.lastVelocity = now;
+    struct Landing {
+        size_t index;
+        float impulse;
+        float was; // m/s it came down at
+    };
+    std::vector<Landing> landed;
+    for (size_t b = 0; b < o.bodies.size(); ++b) {
+        const Piece& p = o.bodies[b];
+        if (p.fixed || p.chunks.empty()) continue;
+        const glm::vec3 v = m_world.velocity(p.body);
+        // How fast it came down: the fastest of its pieces last step (a body just split off kept its pieces' speed).
+        float was = 0.0f;
+        bool known = false;
+        for (uint32_t c : p.chunks) {
+            now[c] = v;
+            if (!std::isnan(o.lastVelocity[c].y)) {
+                was = known ? std::min(was, o.lastVelocity[c].y) : o.lastVelocity[c].y;
+                known = true;
+            }
+        }
+        if (!known || p.chunks.size() < o.options.crushPieces) continue;
+        // Falling speed lost this step (upwards change of a part that was coming down).
+        const float lost = std::min(v.y, 0.0f) - was;
+        if (was > -o.options.crushSpeed || lost < o.options.crushSpeed) continue;
+        landed.push_back({ b, lost * o.options.landingCrush, was });
+    }
+    o.lastVelocity = std::move(now);
+    if (landed.empty()) return;
+    // Bodies by their id: split() reorders o.bodies.
+    struct Hit {
+        BodyId body;
+        float impulse, was;
+    };
+    std::vector<Hit> hits;
+    for (const Landing& l : landed) hits.push_back({ o.bodies[l.index].body, l.impulse, l.was });
+    for (const auto& [body, impulse, was] : hits) {
+        int index = -1;
+        for (size_t b = 0; b < o.bodies.size(); ++b)
+            if (o.bodies[b].body == body) index = static_cast<int>(b);
+        if (index < 0) continue;
+        // Every joint of the part passes on the momentum of what stands on it: a joint
+        // carries the pieces above it (within a column's reach round it), stopped by
+        // `lost` m/s. The lowest floors give first; the part above then drops onto
+        // them and lands again.
+        const std::vector<uint32_t>& chunks = o.bodies[static_cast<size_t>(index)].chunks;
+        const glm::mat4 xf = m_world.transform(body);
+        const RigidFracture& f = o.fracture;
+        std::vector<glm::vec3> at(f.chunks.size());
+        std::vector<float> mass(f.chunks.size(), 0.0f);
+        std::vector<uint8_t> in(f.chunks.size(), 0);
+        glm::vec3 lowest(0.0f, 1e30f, 0.0f);
+        for (uint32_t c : chunks) {
+            in[c] = 1;
+            at[c] = glm::vec3(xf * glm::vec4(f.chunks[c].centre, 1.0f));
+            const float density = f.materials.empty() ? o.options.density : f.materials[std::min<size_t>(f.chunks[c].material, f.materials.size() - 1)].density;
+            mass[c] = f.chunks[c].volume * density;
+            if (at[c].y < lowest.y) lowest = at[c];
+        }
+        const float reach = std::max(1.5f, o.radius), lost = impulse; // impulse here: m/s lost x landingCrush
+        size_t broke = 0;
+        for (RigidFracture::Bond& bond : o.fracture.bonds) {
+            if (bond.broken() || !in[bond.a] || !in[bond.b]) continue;
+            const glm::vec3 c = glm::vec3(xf * glm::vec4(bond.centre, 1.0f));
+            float above = 0.0f;
+            for (uint32_t k : chunks)
+                if (at[k].y > c.y && glm::length(glm::vec2(at[k].x - c.x, at[k].z - c.z)) < reach) above += mass[k];
+            bond.health -= lost * above / std::max({ bond.area, f.minBondArea, 1e-6f });
+            if (bond.broken()) ++broke;
+        }
+        if (!broke) continue;
+        split(id, o, static_cast<size_t>(index), lowest, glm::vec3(0.0f), 0.0f);
+        // The part only stopped because it was one rigid thing: what broke off keeps coming
+        // down (crushKeep of its speed) and a little to the side, so the loose pieces topple
+        // into a pile instead of standing stacked where they broke. Each piece its own nudge
+        // from its index: the same on every run.
+        if (o.options.crushKeep <= 0.0f) continue;
+        for (const Piece& p : o.bodies) {
+            if (p.fixed || p.chunks.empty() || !in[p.chunks.front()]) continue;
+            const uint32_t h = p.chunks.front() * 2654435761u;
+            const float jx = static_cast<float>(h & 1023u) / 511.5f - 1.0f, jz = static_cast<float>((h >> 10) & 1023u) / 511.5f - 1.0f;
+            const glm::vec3 v = m_world.velocity(p.body);
+            m_world.setVelocity(p.body, glm::vec3(v.x + jx * o.options.crushSpread, std::min(v.y, was * o.options.crushKeep), v.z + jz * o.options.crushSpread));
+        }
+    }
 }
 
 void RigidBreakables::stepStress(ObjectId id, Object& o) {

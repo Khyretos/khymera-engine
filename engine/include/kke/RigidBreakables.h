@@ -84,6 +84,19 @@ public:
         int stressIterations = 64;    // solver budget per step; an unfinished solve carries on next step
         size_t maxStressBreaks = 4;   // bonds that may give under weight per step: the collapse runs like a crack
         float strengthScale = 1.0f;   // x every weight limit (a game's "how sturdy are buildings" knob)
+
+        // Crushed on landing (docs/BREAKABLES.md "Coming down"). A falling part of
+        // many pieces that is stopped hard: each of its joints takes the momentum
+        // of the pieces standing on it (mass above x speed lost), times this, as
+        // damage. The lowest floors give first, the part above drops onto them and
+        // lands again: upper floors pancake instead of landing whole. (A contact
+        // alone counts only what the rubble it lands on can give, and only where
+        // it touches.) 0 = off (the default).
+        float landingCrush = 0.0f;
+        float crushSpeed = 3.0f;      // m/s of falling speed lost in a step before it counts
+        size_t crushPieces = 6;       // only parts of at least this many pieces (loose bits are debris)
+        float crushKeep = 0.5f;       // share of its falling speed what broke off keeps (it goes on down)
+        float crushSpread = 0.6f;     // m/s to the side, at most, each loose part (so stacks topple)
     };
 
     explicit RigidBreakables(RigidWorld& world);
@@ -218,7 +231,11 @@ private:
         bool stressDirty = true;     // bonds broke: prepare and solve again
         bool stressPending = false;  // a solve is under way
         float strengthScale = 1.0f;
+        // Options::landingCrush: each piece's velocity last step (y = NaN: not moving), by piece so a
+        // body split by the very hit it lands with still knows how fast it came down.
+        std::vector<glm::vec3> lastVelocity;
     };
+    void crushOnLanding(ObjectId id, Object& o);
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
     void buildStress(Object& o, const glm::quat& rotation);
     void stepStress(ObjectId id, Object& o);

@@ -5,6 +5,8 @@
 // holes (decals that stay on the piece they hit), knock chips off, punch
 // through thin things and dent steel plates (kke::Dents). Walls are
 // kke::ScriptBreakables structures that carry their own weight.
+#include "Demolition.h"
+
 #include "kke/Decals.h"
 #include "kke/Dents.h"
 #include "kke/Module.h"
@@ -185,19 +187,14 @@ private:
     float m_craneTurn = 20.0f;       // degrees per second
     float m_craneBallRadius = 0.6f;
     // Charges on the columns, set off from the inside out so it falls in on itself.
-    struct Charge {
-        glm::vec3 at{0.0f};
-        float delay = 0.0f;
-        bool fired = false;
-    };
-    std::vector<Charge> m_charges;
-    std::vector<glm::vec3> m_columnFeet; // the building's columns, floor by floor (x, y of the floor, z)
-    std::vector<int> m_columnFloor;
-    std::vector<bool> m_columnInner;
+    std::vector<kke_destruct::Charge> m_charges;
+    kke_destruct::FrameBuilding m_frame; // the last frame building put up (its columns: where the charges go)
+    glm::vec3 m_frameOrigin{ 0.0f };
     float m_sinceDetonate = -1.0f;   // s; < 0: not yet
     float m_chargePower = 1.0f;      // x
     float m_outerDelay = 0.15f;      // s after the core
     int m_chargedFloors = 2;
+    float m_landingCrush = 0.005f; // the frame building's RigidBreakables::Options::landingCrush (0: lands whole)
     float m_time = 0.0f;
     float m_sceneTime = 0.0f;        // s since the scene was built
     // The jackhammer: held, it strikes where you look (within reach) a

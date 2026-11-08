@@ -165,6 +165,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     defineInput();
     if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
     if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
+    if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(std::atof(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
 }
@@ -229,9 +230,7 @@ void DestructionDemoModule::clearScene() {
     m_crane.rope = 0;
     m_crane.ball = m_crane.trolley = kke::RigidWorld::kNoBody;
     m_charges.clear();
-    m_columnFeet.clear();
-    m_columnFloor.clear();
-    m_columnInner.clear();
+    m_frame = {};
     m_sinceDetonate = -1.0f;
     m_sceneTime = 0.0f;
     if (m_car.body != kke::RigidWorld::kNoBody) w.remove(m_car.body);
@@ -247,100 +246,19 @@ void DestructionDemoModule::clearScene() {
 }
 
 void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int bays, float span, int wallsFrom, float wallChunk, bool steel) {
-    // Concrete columns and slabs, brick between the outside columns. Every
-    // part touches the next face to face, so makeStructure bonds them: the
-    // slabs rest on the columns, the walls on the slabs and against the
-    // columns. The ground floor's column feet stand on the ground (anchored).
-    // steel: the columns are steel (they never break) with steel girders
-    // under each slab between them: hit it and the brick and the concrete
-    // crumble off the frame, which stands.
-    const float colH = 3.0f, slabT = 0.25f, col = steel ? 0.26f : 0.4f, wallT = 0.2f, girder = 0.22f;
-    const float half = float(bays) * span * 0.5f;
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(3);
-    kke::structureMaterial("concrete", mats[0]);
-    kke::structureMaterial("brick", mats[1]);
-    kke::structureMaterial("steel", mats[2]);
-    uint32_t seed = 11;
-    for (int f = 0; f < floors; ++f) {
-        const float y0 = float(f) * (colH + slabT);
-        for (int i = 0; i <= bays; ++i)
-            for (int j = 0; j <= bays; ++j) {
-                kke::StructurePart c;
-                c.centre = glm::vec3(-half + float(i) * span, y0 + colH * 0.5f, -half + float(j) * span);
-                c.size = glm::vec3(col, steel ? colH - girder : colH, col);
-                if (steel) c.centre.y -= girder * 0.5f;
-                c.chunk = steel ? 0.0f : 0.75f;
-                c.material = steel ? 2 : 0;
-                c.seed = seed++;
-                parts.push_back(c);
-                m_columnFeet.push_back(origin + glm::vec3(c.centre.x, y0, c.centre.z));
-                m_columnFloor.push_back(f);
-                m_columnInner.push_back(i > 0 && i < bays && j > 0 && j < bays);
-            }
-        if (steel) {
-            // Girders along every grid line just under the slab, on the columns' heads.
-            for (int i = 0; i <= bays; ++i)
-                for (int axis = 0; axis < 2; ++axis) {
-                    kke::StructurePart g;
-                    const float at = -half + float(i) * span;
-                    g.centre = axis == 0 ? glm::vec3(0.0f, y0 + colH - girder * 0.5f, at) : glm::vec3(at, y0 + colH - girder * 0.5f, 0.0f);
-                    g.size = axis == 0 ? glm::vec3(2.0f * half + col, girder, col * 0.8f) : glm::vec3(col * 0.8f, girder, 2.0f * half + col);
-                    if (axis == 1) {
-                        // Between the x girders, not through them.
-                        for (int j = 0; j < bays; ++j) {
-                            kke::StructurePart piece = g;
-                            piece.size.z = span - col * 0.8f;
-                            piece.centre.z = -half + (float(j) + 0.5f) * span;
-                            piece.material = 2;
-                            parts.push_back(piece);
-                        }
-                        continue;
-                    }
-                    g.material = 2;
-                    parts.push_back(g);
-                }
-        }
-        kke::StructurePart slab;
-        slab.centre = glm::vec3(0.0f, y0 + colH + slabT * 0.5f, 0.0f);
-        slab.size = glm::vec3(2.0f * half + col, slabT, 2.0f * half + col);
-        slab.chunk = 1.4f;
-        slab.seed = seed++;
-        parts.push_back(slab);
-        if (f < wallsFrom) continue;
-        for (int side = 0; side < 4; ++side)
-            for (int i = 0; i < bays; ++i) {
-                kke::StructurePart w;
-                const float along = -half + (float(i) + 0.5f) * span;
-                const float edge = (side & 1) ? half : -half;
-                const float wallH = steel ? colH - girder : colH; // under the girders
-                w.centre = side < 2 ? glm::vec3(along, y0 + wallH * 0.5f, edge) : glm::vec3(edge, y0 + wallH * 0.5f, along);
-                w.size = side < 2 ? glm::vec3(span - col, wallH, wallT) : glm::vec3(wallT, wallH, span - col);
-                w.material = 1;
-                w.chunk = wallChunk;
-                w.seed = seed++;
-                parts.push_back(w);
-            }
-    }
-    kke::StructureOptions so;
-    so.cell = 0.1f;
-    so.maxPiecesPerPart = 48;
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    // The frame (Demolition.cpp, shared with tests/test_demolition.cpp): concrete
+    // columns and slabs, brick between the outside columns; steel: the columns
+    // are steel (they never break) with girders under each slab, so hit it and
+    // the brick and the concrete crumble off the frame, which stands.
+    m_frame = kke_destruct::frameBuilding(floors, bays, span, wallsFrom, wallChunk, steel);
+    m_frame.options.landingCrush = m_landingCrush;
+    m_frameOrigin = origin;
+    kke::RigidFracture fr = kke::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
     std::vector<glm::vec3> colors;
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
-    kke::RigidBreakables::Options o;
-    o.structural = true;
-    o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
-    o.armAfterSeconds = 1.0f;
-    o.anchorBottom = 0.05f;
-    // A building gives fast once it goes: more joints may give per step
-    // and the solver gets a bigger budget, so the slabs round a cut core
-    // crack and sag before the outside columns go.
-    o.maxStressBreaks = 24;
-    o.stressIterations = 192;
     const size_t chunks = fr.chunks.size(), bonds = fr.bonds.size();
-    const uint32_t id = m_breakables->makeStructure(std::move(fr), origin, o, std::move(colors), "demo");
-    std::printf("[destruct] building: %zu parts, %zu pieces, %zu bonds%s\n", parts.size(), chunks, bonds, id ? "" : " (refused)");
+    const uint32_t id = m_breakables->makeStructure(std::move(fr), origin, m_frame.options, std::move(colors), "demo");
+    std::printf("[destruct] building: %zu parts, %zu pieces, %zu bonds%s\n", m_frame.parts.size(), chunks, bonds, id ? "" : " (refused)");
     if (id) m_objects.push_back(id);
 }
 
@@ -522,17 +440,7 @@ void DestructionDemoModule::loadScene(int scene) {
         // of its bottom floors: the core goes first, then the outside, so
         // it falls in on itself.
         addBuilding(glm::vec3(0.0f, 0.0f, -18.0f), 4, 3, 3.0f, 1, 1.0f);
-        for (size_t i = 0; i < m_columnFeet.size(); ++i) {
-            if (m_columnFloor[i] >= m_chargedFloors) continue;
-            // Three cuts up each column, as demolition crews do: a
-            // column cut once still stands on its stub.
-            for (const float h : { 0.5f, 1.5f, 2.5f }) {
-                Charge c;
-                c.at = m_columnFeet[i] + glm::vec3(0.0f, h, 0.0f);
-                c.delay = m_columnInner[i] ? 0.0f : m_outerDelay; // all the outside at once: it drops, not tips
-                m_charges.push_back(c);
-            }
-        }
+        m_charges = kke_destruct::implosionCharges(m_frame, m_frameOrigin, m_chargedFloors, m_outerDelay);
     } else if (m_scene == kBreach) {
         // A brick house in a steel frame 6 m ahead: breach a wall with C4
         // (7 to pick it, fire to stick it on, G to set it off) and walk in.
@@ -848,51 +756,14 @@ void DestructionDemoModule::updateCharges(float dt) {
     // would leave the rest standing on nothing.
     if (m_sceneTime < 1.2f) return;
     m_sinceDetonate += dt;
-    // The charges due this step go off together: one blast call, so the
-    // building (one body of hundreds of pieces) is rebuilt once, not once
-    // per charge.
-    std::vector<kke::RigidBreakables::Blast> due;
-    std::vector<glm::vec3> at;
-    for (Charge& c : m_charges) {
-        if (c.fired || m_sinceDetonate < c.delay) continue;
-        c.fired = true;
-        // A cutting charge: it shatters the column where it sits (a column
-        // piece's bonds are ~0.16 m^2 of concrete) and throws the bits a little.
-        due.push_back({ c.at, 2500.0f * m_chargePower, 0.9f, 8.0f * m_chargePower });
-        at.push_back(c.at);
-    }
-    if (due.empty()) return;
-    // A cutting charge severs the column where it sits: every joint of the
-    // column pieces round it goes (a piece is ~0.75 m of a 0.4 m column),
-    // whatever else the blast does. All of them in one go, so the building
-    // is rebuilt once.
-    kke::RigidBreakables& rb = m_breakables->rigid();
-    for (uint32_t id : m_objects) {
-        const kke::RigidFracture* f = rb.fracture(id);
-        if (!f) continue;
-        std::vector<std::pair<uint32_t, uint32_t>> cut;
-        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            if (!rb.chunkPresent(id, c)) continue;
-            const glm::vec3 centre = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
-            bool near = false;
-            for (const glm::vec3& a : at)
-                if (glm::length(glm::vec2(centre.x - a.x, centre.z - a.z)) < 0.25f && std::fabs(centre.y - a.y) < 0.6f) near = true;
-            if (!near) continue;
-            for (uint32_t k : f->bondsOfChunk[c])
-                if (!f->bonds[k].broken()) cut.emplace_back(f->bonds[k].a, f->bonds[k].b);
-        }
-        if (!cut.empty()) rb.applyBrokenBorders(id, cut);
-        if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] %zu charges at %.2f s: %zu joints cut on object %u\n", at.size(), double(m_sinceDetonate), cut.size(), id);
-    }
-    rb.blast(due);
+    // The charges due this step go off together (Demolition.cpp): one blast,
+    // so the building (one body of hundreds of pieces) is rebuilt once.
+    std::vector<glm::vec3> dust, at;
+    if (kke_destruct::fireDue(m_charges, m_sinceDetonate, *m_breakables, m_objects, m_chargePower, &dust, &at) == 0) return;
+    if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] %zu charges at %.2f s: %zu pieces to dust\n", at.size(), double(m_sinceDetonate), dust.size());
+    for (const glm::vec3& d : dust)
+        m_fx->smoke(d, glm::vec3(m_rng.range(-1.5f, 1.5f), m_rng.range(0.2f, 1.5f), m_rng.range(-1.5f, 1.5f)), glm::vec3(0.6f, 0.59f, 0.56f), 0.9f, 4.0f, 0.65f);
     for (const glm::vec3& c : at) {
-        // What the charge cut out of the column is gone (to dust), so what
-        // stood on it has nothing left to stand on.
-        std::vector<glm::vec3> dust;
-        const size_t gone = m_breakables->rigid().pulverize(c, 0.5f + 0.15f * m_chargePower, 2, &dust, true);
-        if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] charge at %.1f %.1f %.1f: %zu pieces to dust\n", double(c.x), double(c.y), double(c.z), gone);
-        for (const glm::vec3& d : dust)
-            m_fx->smoke(d, glm::vec3(m_rng.range(-1.5f, 1.5f), m_rng.range(0.2f, 1.5f), m_rng.range(-1.5f, 1.5f)), glm::vec3(0.6f, 0.59f, 0.56f), 0.9f, 4.0f, 0.65f);
         m_fx->sparks(c, glm::vec3(0.0f, 1.0f, 0.0f), 30, 12.0f);
         for (int k = 0; k < 4; ++k)
             m_fx->smoke(c + glm::vec3(m_rng.range(-0.3f, 0.3f), m_rng.range(0.0f, 0.4f), m_rng.range(-0.3f, 0.3f)),
@@ -938,6 +809,8 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Charge power", &m_chargePower, 0.2f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_scene == kImplode; });
     s.slider("Outside columns after the core", &m_outerDelay, 0.0f, 1.5f, "%.2f s", [this] { loadScene(m_scene); }, 0.05f).showIf([this] { return m_scene == kImplode; });
     s.slider("Floors with charges", &m_chargedFloors, 1, 3, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kImplode; });
+    // How hard what comes down breaks up where it lands: 0 lands whole (a block a storey lower), more pancakes it.
+    s.slider("Crush on landing", &m_landingCrush, 0.0f, 0.02f, "%.3f", [this] { loadScene(m_scene); }, 0.001f).showIf([this] { return m_scene == kImplode || m_scene == kCrane; });
     s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge" });
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
     s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });

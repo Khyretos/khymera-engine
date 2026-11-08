@@ -96,6 +96,8 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLife.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/Interiors.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/Wildlife.cpp
+    test_demolition.cpp
+    ${CMAKE_SOURCE_DIR}/games/destruction_demo/Demolition.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
@@ -312,6 +314,7 @@ target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SO
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
 # The crowd demo's town and its life (test_life_sim.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/crowd_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/destruction_demo)
 # The Unity import demo's pack library (test_unity_store.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/unity_import_demo)
 
