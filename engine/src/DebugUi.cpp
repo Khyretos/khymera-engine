@@ -138,7 +138,7 @@ DebugUi::~DebugUi() {
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 
-    if (m_descriptorPool) {
+    if (m_device && m_descriptorPool) { // only the Vulkan backend has a pool
         vkDestroyDescriptorPool(m_device->device(), m_descriptorPool, nullptr);
     }
 }

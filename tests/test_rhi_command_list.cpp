@@ -72,7 +72,7 @@ TEST(RhiCommandList, ABackendSeesTheCallsInOrder) {
 }
 
 TEST(RhiCommandList, DescriptorSetsBecomeBindGroupsInOrder) {
-    VkDescriptorSet sets[3];
+    VkDescriptorSet sets[3] = {};
     for (uint64_t i = 0; i < 3; ++i) sets[i] = rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x100 + i);
     const auto g = rhi::VulkanCommandList::groups(sets, 3);
     const std::span<const rhi::BindGroup> span = g;

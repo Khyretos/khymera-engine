@@ -398,9 +398,9 @@ bool goodVariableValue(const GraphVariable& v, std::string* error) {
 
 } // namespace
 
-const GraphVariable* NodeGraph::variable(const std::string& name) const {
+const GraphVariable* NodeGraph::variable(const std::string& variableName) const {
     for (const GraphVariable& v : variables)
-        if (v.name == name) return &v;
+        if (v.name == variableName) return &v;
     return nullptr;
 }
 
@@ -434,16 +434,16 @@ bool NodeGraph::renameVariable(const std::string& from, const std::string& to, s
     return true;
 }
 
-bool NodeGraph::changeVariable(const std::string& name, const GraphVariable& v, std::string* error) {
+bool NodeGraph::changeVariable(const std::string& variableName, const GraphVariable& v, std::string* error) {
     GraphVariable* mine = nullptr;
     for (GraphVariable& x : variables)
-        if (x.name == name) mine = &x;
+        if (x.name == variableName) mine = &x;
     if (!mine) {
-        if (error) *error = "There is no variable called \"" + name + "\"";
+        if (error) *error = "There is no variable called \"" + variableName + "\"";
         return false;
     }
     GraphVariable next = v;
-    next.name = name;
+    next.name = variableName;
     if (!goodVariableValue(next, error)) return false;
     const bool retyped = next.type != mine->type;
     *mine = next;
@@ -452,18 +452,18 @@ bool NodeGraph::changeVariable(const std::string& name, const GraphVariable& v, 
         std::erase_if(links, [&](const GraphLink& l) {
             const GraphNode* a = find(l.fromNode);
             const GraphNode* b = find(l.toNode);
-            return (a && varOf(a->type) == name && l.fromPin == "value") || (b && varOf(b->type) == name && l.toPin == "value");
+            return (a && varOf(a->type) == variableName && l.fromPin == "value") || (b && varOf(b->type) == variableName && l.toPin == "value");
         });
     }
     return true;
 }
 
-void NodeGraph::removeVariable(const std::string& name) {
+void NodeGraph::removeVariable(const std::string& variableName) {
     std::vector<int> gone;
     for (const GraphNode& n : nodes)
-        if (varOf(n.type) == name) gone.push_back(n.id);
+        if (varOf(n.type) == variableName) gone.push_back(n.id);
     for (int id : gone) remove(id);
-    std::erase_if(variables, [&](const GraphVariable& v) { return v.name == name; });
+    std::erase_if(variables, [&](const GraphVariable& v) { return v.name == variableName; });
 }
 
 std::vector<NodeDef> NodeGraph::variableDefs() const {
@@ -493,43 +493,43 @@ std::string NodeGraph::addBlockPin(int id, bool input, const std::string& type, 
     if (!b || (type != "any" && !variableType(type))) return {};
     std::vector<PinDef>& list = input ? b->inputs : b->outputs;
     const std::string stem = input ? "in" : "out";
-    std::string name;
+    std::string pinName;
     for (int i = 1;; ++i) {
-        name = stem + std::to_string(i);
+        pinName = stem + std::to_string(i);
         bool taken = false;
-        for (const PinDef& p : list) taken = taken || p.name == name;
+        for (const PinDef& p : list) taken = taken || p.name == pinName;
         if (!taken) break;
     }
-    list.push_back({ name, type, label.empty() ? (input ? "In " : "Out ") + name.substr(stem.size()) : label.substr(0, 32), {} });
-    return name;
+    list.push_back({ pinName, type, label.empty() ? (input ? "In " : "Out ") + pinName.substr(stem.size()) : label.substr(0, 32), {} });
+    return pinName;
 }
 
-bool NodeGraph::removeBlockPin(int id, bool input, const std::string& name) {
+bool NodeGraph::removeBlockPin(int id, bool input, const std::string& pinName) {
     GraphBlock* b = block(id);
     if (!b) return false;
     std::vector<PinDef>& list = input ? b->inputs : b->outputs;
     const size_t before = list.size();
-    std::erase_if(list, [&](const PinDef& p) { return p.name == name; });
+    std::erase_if(list, [&](const PinDef& p) { return p.name == pinName; });
     if (list.size() == before) return false;
     const std::string use = "my:" + std::to_string(id);
     std::erase_if(links, [&](const GraphLink& l) {
         const GraphNode* from = find(l.fromNode);
         const GraphNode* to = find(l.toNode);
         if (input) // into its uses, out of its Start
-            return (to && to->type == use && l.toPin == name) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == name);
-        return (from && from->type == use && l.fromPin == name) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == name);
+            return (to && to->type == use && l.toPin == pinName) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == pinName);
+        return (from && from->type == use && l.fromPin == pinName) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == pinName);
     });
     for (GraphNode& n : nodes)
-        if ((input && n.type == use) || (!input && n.type == kBlockEnd && n.inside == id)) n.values.erase(name);
+        if ((input && n.type == use) || (!input && n.type == kBlockEnd && n.inside == id)) n.values.erase(pinName);
     return true;
 }
 
-bool NodeGraph::setBlockPin(int id, bool input, const std::string& name, const std::string& type, const std::string& label) {
+bool NodeGraph::setBlockPin(int id, bool input, const std::string& pinName, const std::string& type, const std::string& label) {
     GraphBlock* b = block(id);
     if (!b || (type != "any" && !variableType(type))) return false;
     PinDef* pin = nullptr;
     for (PinDef& p : input ? b->inputs : b->outputs)
-        if (p.name == name) pin = &p;
+        if (p.name == pinName) pin = &p;
     if (!pin) return false;
     if (!label.empty()) pin->label = label.substr(0, 32);
     if (pin->type == type) return true;
@@ -539,8 +539,8 @@ bool NodeGraph::setBlockPin(int id, bool input, const std::string& name, const s
     std::erase_if(links, [&](const GraphLink& l) {
         const GraphNode* from = find(l.fromNode);
         const GraphNode* to = find(l.toNode);
-        if (input) return (to && to->type == use && l.toPin == name) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == name);
-        return (from && from->type == use && l.fromPin == name) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == name);
+        if (input) return (to && to->type == use && l.toPin == pinName) || (from && from->type == kBlockStart && from->inside == id && l.fromPin == pinName);
+        return (from && from->type == use && l.fromPin == pinName) || (to && to->type == kBlockEnd && to->inside == id && l.toPin == pinName);
     });
     return true;
 }
@@ -631,15 +631,15 @@ NodeGraph::MadeBlock NodeGraph::makeBlock(const NodeLibrary& library, const std:
         return r;
     }
     // The pin of a link's far end, to name and type what crosses the edge.
-    auto outPin = [&](int node, const std::string& name) -> const PinDef* {
+    auto outPin = [&](int node, const std::string& pin) -> const PinDef* {
         const GraphNode* n = find(node);
         const NodeDef* d = n ? nodeDef(library, *n) : nullptr;
-        return d ? d->output(name) : nullptr;
+        return d ? d->output(pin) : nullptr;
     };
-    auto inPin = [&](int node, const std::string& name) -> const PinDef* {
+    auto inPin = [&](int node, const std::string& pin) -> const PinDef* {
         const GraphNode* n = find(node);
         const NodeDef* d = n ? nodeDef(library, *n) : nullptr;
-        return d ? d->input(name) : nullptr;
+        return d ? d->input(pin) : nullptr;
     };
     using End = std::pair<int, std::string>;
     std::vector<End> flowInto, flowOnTo;    // inside ends of arrows in; outside ends of arrows out
@@ -711,17 +711,17 @@ NodeGraph::MadeBlock NodeGraph::makeBlock(const NodeLibrary& library, const std:
             keep({ start, ">", l.toNode, l.toPin });
         } else if (to) {
             const auto i = size_t(std::find(valuesIn.begin(), valuesIn.end(), End{ l.fromNode, l.fromPin }) - valuesIn.begin());
-            const std::string name = "in" + std::to_string(i + 1);
-            keep({ l.fromNode, l.fromPin, use, name });
-            keep({ start, name, l.toNode, l.toPin });
+            const std::string inName = "in" + std::to_string(i + 1);
+            keep({ l.fromNode, l.fromPin, use, inName });
+            keep({ start, inName, l.toNode, l.toPin });
         } else if (flow) {
             keep({ l.fromNode, l.fromPin, end, ">" });
             keep({ use, ">", l.toNode, l.toPin });
         } else {
             const auto i = size_t(std::find(valuesOut.begin(), valuesOut.end(), End{ l.fromNode, l.fromPin }) - valuesOut.begin());
-            const std::string name = "out" + std::to_string(i + 1);
-            keep({ l.fromNode, l.fromPin, end, name });
-            keep({ use, name, l.toNode, l.toPin });
+            const std::string outName = "out" + std::to_string(i + 1);
+            keep({ l.fromNode, l.fromPin, end, outName });
+            keep({ use, outName, l.toNode, l.toPin });
         }
     }
     links = std::move(rewired);

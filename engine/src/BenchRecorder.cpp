@@ -256,14 +256,16 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
 void BenchRecorder::pickShots(double tMeasured, double wallMs) {
     // At most one picture a second, so a slow machine (a few frames a
     // second) still measures mostly game frames.
-    auto request = [&](const std::string& kind, const char* valueFmt, double value, double at) {
+    // `unit` names the value in the label ("worst-frame_23ms_at-4.0s"); a
+    // view has no value and passes nullptr.
+    auto request = [&](const std::string& kind, const char* unit, double value, double at) {
         if (m_shotRequestCount >= kMaxShotRequests || tMeasured - m_lastShotAt < 1.0) return false;
         m_lastShotAt = tMeasured;
         ++m_shotRequestCount;
         char buf[96];
         std::string label = kind;
-        if (valueFmt) {
-            std::snprintf(buf, sizeof(buf), valueFmt, value);
+        if (unit) {
+            std::snprintf(buf, sizeof(buf), "%.0f%s", value, unit);
             label += "_";
             label += buf;
         }
@@ -274,7 +276,7 @@ void BenchRecorder::pickShots(double tMeasured, double wallMs) {
     };
     // The slowest frame: each new record at least 10% worse than the last
     // picture (the first second sets records often).
-    if (wallMs > m_shotWorstMs * 1.1 && request("worst-frame", "%.0fms", wallMs, tMeasured)) m_shotWorstMs = wallMs;
+    if (wallMs > m_shotWorstMs * 1.1 && request("worst-frame", "ms", wallMs, tMeasured)) m_shotWorstMs = wallMs;
     // Whole seconds: the slowest and the fastest so far (3% apart from the
     // last picture of that kind, so a steady game isn't pictured twice a second).
     const int second = static_cast<int>(tMeasured);
@@ -283,8 +285,8 @@ void BenchRecorder::pickShots(double tMeasured, double wallMs) {
         if (m_secondFrames > 0 && span > 0.5) {
             const double fps = m_secondFrames / span;
             const double at = tMeasured; // the picture is of the frame right after that second
-            if ((m_shotSlowFps <= 0.0 || fps < m_shotSlowFps * 0.97) && request("slowest-second", "%.0ffps", fps, at)) m_shotSlowFps = fps;
-            if (fps > m_shotFastFps * 1.03 && request("fastest-second", "%.0ffps", fps, at)) m_shotFastFps = fps;
+            if ((m_shotSlowFps <= 0.0 || fps < m_shotSlowFps * 0.97) && request("slowest-second", "fps", fps, at)) m_shotSlowFps = fps;
+            if (fps > m_shotFastFps * 1.03 && request("fastest-second", "fps", fps, at)) m_shotFastFps = fps;
         }
         m_second = second;
         m_secondStart = tMeasured;

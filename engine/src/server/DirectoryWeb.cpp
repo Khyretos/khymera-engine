@@ -8,7 +8,8 @@ namespace kke::server {
 
 namespace {
 std::unique_ptr<net::ITransport> orWebSocket(std::unique_ptr<net::ITransport> t) {
-    return t ? std::move(t) : std::make_unique<net::WebSocketTransport>();
+    if (!t) t = std::make_unique<net::WebSocketTransport>();
+    return t;
 }
 } // namespace
 

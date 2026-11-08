@@ -193,7 +193,10 @@ bool addBrows(ModelData& model, const ModelMesh& skin, const glm::vec3& colour, 
     for (const Part& p : { Part{ &brows, 1.0f, 0.6f }, Part{ &lashes, 0.35f, 0.5f } }) {
         if (update) {
             for (ModelMesh& m : model.meshes)
-                if (m.name == p.mesh->name && m.vertices.size() == p.mesh->vertices.size()) m.vertices = std::move(p.mesh->vertices);
+                if (m.name == p.mesh->name && m.vertices.size() == p.mesh->vertices.size()) {
+                    m.vertices = std::move(p.mesh->vertices); // one mesh of that name: moved once
+                    break;
+                }
             continue;
         }
         ModelMaterial mat;
@@ -233,7 +236,10 @@ bool addIrises(ModelData& model, const glm::vec3& colour, bool update) {
         for (const Eye& e : eyes) ring(mesh, e, p.inner, p.outer, p.lift);
         if (update) {
             for (ModelMesh& m : model.meshes)
-                if (m.name == p.name && m.vertices.size() == mesh.vertices.size()) m.vertices = std::move(mesh.vertices);
+                if (m.name == p.name && m.vertices.size() == mesh.vertices.size()) {
+                    m.vertices = std::move(mesh.vertices); // one mesh of that name: moved once
+                    break;
+                }
             continue;
         }
         ModelMaterial mat;

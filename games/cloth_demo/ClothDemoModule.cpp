@@ -988,9 +988,9 @@ void ClothDemoModule::update(const kke::UpdateContext& ctx) {
     m_pixelAngle = 2.0f * std::tan(glm::radians(cam.fovDegrees) * 0.5f) / float(std::max(h, 1));
     updateMeshes(cam.position);
     const auto t0 = Clock::now();
-    for (auto& h : m_heads) {
-        m_world->hairPositions(h->hair, h->guides);
-        h->drawn->update(h->guides, h->now);
+    for (auto& head : m_heads) {
+        m_world->hairPositions(head->hair, head->guides);
+        head->drawn->update(head->guides, head->now);
     }
     m_hairUploadMs = m_hairUploadMs * 0.95 + msSince(t0) * 0.05;
     // The Cost section's numbers in the log too, every 5 s (benchmark runs

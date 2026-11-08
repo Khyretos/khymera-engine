@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -65,9 +66,7 @@ int usage() {
     return 2;
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
+int run(int argc, char** argv) {
     kke::LuaCheckOptions opts;
     opts.hints = false;
     bool json = false, tokens = false, codes = false;
@@ -89,7 +88,10 @@ int main(int argc, char** argv) {
         else if (a == "--globals") for (auto& g : splitComma(value())) opts.globals.push_back(g);
         else if (a == "--ignore") for (auto& c : splitComma(value())) opts.ignore.push_back(c);
         else if (a == "--game") for (auto& g : gameTables(value())) opts.globals.push_back(g);
-        else if (a == "-h" || a == "--help") return usage(), 0;
+        else if (a == "-h" || a == "--help") {
+            usage();
+            return 0;
+        }
         else if (!a.empty() && a[0] == '-') return usage();
         else inputs.emplace_back(a);
     }
@@ -144,4 +146,19 @@ int main(int argc, char** argv) {
                   << "\n";
     }
     return c.errors > 0 ? 1 : 0;
+}
+
+} // namespace
+
+// A filesystem error or running out of memory throws; say so and
+// fail instead of letting the exception end the program without a word.
+int main(int argc, char** argv) {
+    try {
+        return run(argc, argv);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "kke_lua_check: %s\n", e.what());
+    } catch (...) {
+        std::fprintf(stderr, "kke_lua_check: unknown error\n");
+    }
+    return 2;
 }

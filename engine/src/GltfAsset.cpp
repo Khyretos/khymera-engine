@@ -566,7 +566,7 @@ private:
             if (isRotation) {
                 glm::quat q(out[3], out[0], out[1], out[2]);
                 q = glm::normalize(q);
-                out[0] = q.x, out[1] = q.y, out[2] = q.z, out[3] = q.w;
+                out[0] = q.x; out[1] = q.y; out[2] = q.z; out[3] = q.w;
             }
             return;
         }
@@ -575,7 +575,7 @@ private:
         if (isRotation) {
             const glm::quat qa(a[3], a[0], a[1], a[2]), qb(b[3], b[0], b[1], b[2]);
             const glm::quat q = glm::slerp(qa, qb, u);
-            out[0] = q.x, out[1] = q.y, out[2] = q.z, out[3] = q.w;
+            out[0] = q.x; out[1] = q.y; out[2] = q.z; out[3] = q.w;
             return;
         }
         for (int i = 0; i < width; ++i) out[i] = a[i] + (b[i] - a[i]) * u;
@@ -636,9 +636,9 @@ private:
                         glm::vec3 s(glm::length(col0), glm::length(col1), glm::length(col2));
                         if (glm::determinant(glm::mat3(m)) < 0.0f) s.x = -s.x;
                         const glm::quat q = glm::quat_cast(glm::mat3(col0 / s.x, col1 / s.y, col2 / s.z));
-                        tr[0] = m[3][0], tr[1] = m[3][1], tr[2] = m[3][2];
-                        rot[0] = q.x, rot[1] = q.y, rot[2] = q.z, rot[3] = q.w;
-                        sc[0] = s.x, sc[1] = s.y, sc[2] = s.z;
+                        tr[0] = m[3][0]; tr[1] = m[3][1]; tr[2] = m[3][2];
+                        rot[0] = q.x; rot[1] = q.y; rot[2] = q.z; rot[3] = q.w;
+                        sc[0] = s.x; sc[1] = s.y; sc[2] = s.z;
                     } else {
                         if (node->has_translation) std::copy_n(node->translation, 3, tr);
                         if (node->has_rotation) std::copy_n(node->rotation, 4, rot);

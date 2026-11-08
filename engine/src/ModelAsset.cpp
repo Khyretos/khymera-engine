@@ -497,7 +497,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                                             top[k] = cand;
                                         }
                                         float total = 0.0f;
-                                        for (const auto& t : top) total += t.first;
+                                        for (const auto& pick : top) total += pick.first;
                                         for (uint32_t w = 0; w < 4; ++w) {
                                             bool used = total > 0.0f;
                                             v.joints[w] = used ? static_cast<uint32_t>(top[w].second) : 0u;

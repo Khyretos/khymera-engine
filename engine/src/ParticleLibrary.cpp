@@ -433,7 +433,7 @@ bool ParticleLibrary::parseEffects(const nlohmann::json& effects, std::map<std::
         const nlohmann::json* layers = j.is_object() && j.contains("layers") ? &j["layers"] : nullptr;
         if (!layers || !layers->is_array() || layers->empty()) why = "needs a list of layers";
         if (j.is_object()) e.description = j.value("description", std::string());
-        if (why.empty())
+        if (why.empty() && layers)
             for (const nlohmann::json& lj : *layers) {
                 Layer l;
                 if (!parseLayer(lj, l, why)) break;

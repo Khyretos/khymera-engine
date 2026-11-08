@@ -194,11 +194,10 @@ void ParticleSim::update(float dt, const glm::vec3& wind) {
             p.spin = 0.0f;
         }
     }
-    if (m_ray && !m_particles.empty()) {
+    if (const size_t n = m_particles.size(); m_ray && n > 0) {
         // One ray per colliding particle from where it was to where it is,
         // at most m_raysPerFrame; the next frame carries on after the last.
         int budget = m_raysPerFrame;
-        const size_t n = m_particles.size();
         size_t k = 0;
         for (; k < n && budget > 0; ++k) {
             const size_t i = (m_rayCursor + k) % n;

@@ -199,10 +199,10 @@ bool LobbyModule::tapAt(float x, float y) {
     m_doc->GetElementsByClassName(list, "card");
     for (Rml::Element* e : list)
         if (inside(e) >= 0.0f && e->GetAttribute<int>("data-seat", -1) == 0 && m_lobby.seat(0).device == Lobby::Device::Any) {
-            Lobby::Press p;
-            p.device = Lobby::Device::KeyboardMouse;
-            p.confirm = true;
-            m_lobby.handle(p, m_pads);
+            Lobby::Press press;
+            press.device = Lobby::Device::KeyboardMouse;
+            press.confirm = true;
+            m_lobby.handle(press, m_pads);
             return true;
         }
     return false;

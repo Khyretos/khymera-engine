@@ -246,9 +246,9 @@ bool NetModule::host(uint16_t port, std::string* error) {
                 m_moveCheck->settings = moveCheckSettings;
                 const net::WorldMoveCheck::Verdict v = m_moveCheck->check(id, from, to, dt);
                 if (v == net::WorldMoveCheck::Verdict::Ok) return true;
-                double& last = m_moveLogAt[id];
-                if (now() - last > 5.0) { // one line per player per 5 s, however many states get refused
-                    last = now();
+                double& lastLogged = m_moveLogAt[id];
+                if (now() - lastLogged > 5.0) { // one line per player per 5 s, however many states get refused
+                    lastLogged = now();
                     log::get(name())->warn("Player {} {}: sent back to ({:.1f}, {:.1f}, {:.1f})", id,
                                            v == net::WorldMoveCheck::Verdict::ThroughWall ? "moved through a wall" : "is flying",
                                            from.position.x, from.position.y, from.position.z);
@@ -291,10 +291,10 @@ bool NetModule::host(uint16_t port, std::string* error) {
             m_relayHost->onCode = [this, hostedPort](const std::string&) {
                 m_status = "hosting on port " + std::to_string(hostedPort) + ", join code " + m_relayHost->joinText();
             };
-            m_enet->onRaw = [this](const std::string& h, uint16_t port, const std::vector<uint8_t>& d) {
-                if (m_relayHost) m_relayHost->onDatagram(h, port, d);
+            m_enet->onRaw = [this](const std::string& h, uint16_t fromPort, const std::vector<uint8_t>& d) {
+                if (m_relayHost) m_relayHost->onDatagram(h, fromPort, d);
             };
-            m_enet->realAddress = [this](const std::string& h, uint16_t port) { return m_relayHost ? m_relayHost->realAddress(h, port) : std::string(); };
+            m_enet->realAddress = [this](const std::string& h, uint16_t atPort) { return m_relayHost ? m_relayHost->realAddress(h, atPort) : std::string(); };
             std::string relayError;
             if (!m_relayHost->start({ relay }, m_config.gameId, m_secure->identity().publicKey, nullptr, &relayError)) {
                 log::get(name())->warn("No join code: {}", relayError);

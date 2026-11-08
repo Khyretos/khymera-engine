@@ -87,7 +87,7 @@ float slope(const std::vector<float>& x, const std::vector<float>& y) {
     const size_t n = std::min(x.size(), y.size());
     if (n < 2) return 0.0f;
     float mx = 0.0f, my = 0.0f;
-    for (size_t i = 0; i < n; ++i) mx += x[i], my += y[i];
+    for (size_t i = 0; i < n; ++i) { mx += x[i]; my += y[i]; }
     mx /= float(n);
     my /= float(n);
     float sxx = 0.0f, sxy = 0.0f;
@@ -559,7 +559,7 @@ ProceduralGait::ProceduralGait(std::vector<LegDesc> legs, const Settings& settin
     m_feet.resize(m_legs.size());
     m_state.resize(m_legs.size());
     float hip = 0.0f, len = 0.0f;
-    for (const LegDesc& l : m_legs) hip += l.hip.y, len += l.length();
+    for (const LegDesc& l : m_legs) { hip += l.hip.y; len += l.length(); }
     if (!m_legs.empty()) {
         m_hipHeight = std::max(0.01f, hip / float(m_legs.size()));
         m_legLength = std::max(0.01f, len / float(m_legs.size()));

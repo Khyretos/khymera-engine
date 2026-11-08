@@ -244,7 +244,7 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
     auto scanPack = [&](size_t index) {
         const fs::path& dir = packDirs[index];
         PackScan& out = scans[index];
-        Walker walker(options, out.errors);
+        Walker packWalker(options, out.errors);
         CatalogPack& pack = out.pack;
         // The pack's name: a known pack by any spelling or by its contents,
         // else the folder's name without the download's suffix.
@@ -254,7 +254,7 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
         std::map<std::string, fs::path> byStem; // lower-case stem -> chosen file
         std::vector<fs::path> images;
         std::vector<fs::path> materialLists;
-        walker.walk(dir, false, [&](const fs::path& p, bool isDir) {
+        packWalker.walk(dir, false, [&](const fs::path& p, bool isDir) {
             if (isDir) {
                 if (lower(p.filename().string()) == "textures") pack.textureDirs.push_back(p.string());
                 return true;
@@ -563,8 +563,8 @@ std::string AssetCatalog::namedTexture(const CatalogAsset& asset, const std::str
     std::string best;
     int bestScore = 0;
     const CatalogScanOptions options;
-    std::vector<CatalogScanError> errors; // logged by the walker; this lookup has nowhere else to put them
-    Walker walker(options, errors);
+    std::vector<CatalogScanError> lookupErrors; // logged by the walker; this lookup has nowhere else to put them
+    Walker walker(options, lookupErrors);
     for (const std::string& dir : p->textureDirs) {
         walker.walk(dir, true, [&](const fs::path& file, bool isDir) {
             if (isDir) return true;

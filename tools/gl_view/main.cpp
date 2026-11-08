@@ -337,7 +337,7 @@ int run(const Options& o) {
         const float black[4] = { 0, 0, 0, 1 };
 
         auto drawModel = [&](const Pipeline& p, bool shadowPass) {
-            auto one = [&](const GpuMesh& m, const glm::mat4& matrix, const ModelMaterial* mat, rhi::BindGroup surface) {
+            auto drawOne = [&](const GpuMesh& m, const glm::mat4& matrix, const ModelMaterial* mat, rhi::BindGroup surface) {
                 if (shadowPass) {
                     const ShadowPush push{ lightViewProj, matrix };
                     list.pushConstants(p, rhi::kVertex, 0, sizeof push, &push);
@@ -358,10 +358,10 @@ int run(const Options& o) {
                 list.bindIndexBuffer(m.indices->ref(), 0, rhi::IndexType::U32);
                 list.drawIndexed(m.count, 1, 0, 0, 0);
             };
-            if (o.ground) one(groundMesh, glm::mat4(1.0f), nullptr, defaultSurface);
+            if (o.ground) drawOne(groundMesh, glm::mat4(1.0f), nullptr, defaultSurface);
             for (const GpuMesh& m : meshes) {
                 const bool has = m.material < data.materials.size();
-                one(m, modelMatrix, has ? &data.materials[m.material] : nullptr, has ? surfaces[m.material] : defaultSurface);
+                drawOne(m, modelMatrix, has ? &data.materials[m.material] : nullptr, has ? surfaces[m.material] : defaultSurface);
             }
         };
 

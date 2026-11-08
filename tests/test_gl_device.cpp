@@ -274,7 +274,7 @@ TEST_P(GlDraw, GlTierLitShadersLinkWithinSixteenTextureUnits) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Contexts, GlDraw, ::testing::Values(false, true), [](const auto& info) { return info.param ? "Gles30" : "Gl33"; });
+INSTANTIATE_TEST_SUITE_P(Contexts, GlDraw, ::testing::Values(false, true), [](const auto& param) { return param.param ? "Gles30" : "Gl33"; });
 
 } // namespace
 

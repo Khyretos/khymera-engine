@@ -322,8 +322,8 @@ kke::VehicleInput RacingModule::readCpu(Car& c, float dt) {
         glm::vec3 v = c.velocity - glm::dot(c.velocity, carUp(c)) * carUp(c);
         const float vFwd = glm::dot(v, fwd), vLeft = glm::dot(v, left);
         const float slip = glm::degrees(std::atan2(vLeft, std::max(vFwd, 0.1f))); // + = sliding toward the car's left
-        const bool corner = k > 1.0f / 60.0f;
-        if (alone && corner && std::fabs(c.where.u) < hw * 0.35f && c.aiSlide <= 0.0f && std::fabs(slip) < 8.0f && speed > 11.0f && speed < 24.0f && random01(c) < 0.04f)
+        const bool cornering = k > 1.0f / 60.0f;
+        if (alone && cornering && std::fabs(c.where.u) < hw * 0.35f && c.aiSlide <= 0.0f && std::fabs(slip) < 8.0f && speed > 11.0f && speed < 24.0f && random01(c) < 0.04f)
             c.aiSlide = 0.4f + 0.05f * static_cast<float>(c.skill);
         if (c.aiSlide > 0.0f) {
             // Turned in hard the way the road bends, the rear locked.

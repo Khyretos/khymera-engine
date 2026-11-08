@@ -779,10 +779,10 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
             h->mHingeAxis1 = h->mHingeAxis2 = toJ(axis);
             h->mNormalAxis1 = h->mNormalAxis2 = toJ(normal);
             if (j.limited) {
-                const float lo = glm::radians(std::min(j.hingeMinDegrees, j.hingeMaxDegrees));
-                const float hi = glm::radians(std::max(j.hingeMinDegrees, j.hingeMaxDegrees));
-                h->mLimitsMin = std::clamp(lo, -glm::pi<float>(), 0.0f);
-                h->mLimitsMax = std::clamp(hi, 0.0f, glm::pi<float>());
+                const float lowLimit = glm::radians(std::min(j.hingeMinDegrees, j.hingeMaxDegrees));
+                const float highLimit = glm::radians(std::max(j.hingeMinDegrees, j.hingeMaxDegrees));
+                h->mLimitsMin = std::clamp(lowLimit, -glm::pi<float>(), 0.0f);
+                h->mLimitsMax = std::clamp(highLimit, 0.0f, glm::pi<float>());
             } else {
                 h->mLimitsMin = -glm::pi<float>();
                 h->mLimitsMax = glm::pi<float>();
@@ -1502,10 +1502,10 @@ RigidWorld::VehicleId RigidWorld::addVehicle(const VehicleDesc& d) {
         const JPH::MotionProperties* mp = body->GetMotionProperties();
         const JPH::Vec3 at = ws.mPosition + 0.5f * (ws.mSuspensionMinLength + ws.mSuspensionMaxLength) * ws.mSuspensionDirection;
         const JPH::Vec3 arm = at.Cross(-JPH::Vec3::sAxisY());
-        const float m = 1.0f / (mp->GetInverseMass() + arm.Dot(mp->GetLocalSpaceInverseInertia().Multiply3x3(arm)));
+        const float effectiveMass = 1.0f / (mp->GetInverseMass() + arm.Dot(mp->GetLocalSpaceInverseInertia().Multiply3x3(arm)));
         const float omega = 2.0f * JPH::JPH_PI * ws.mSuspensionSpring.mFrequency;
-        const float k = m * omega * omega, c = 2.0f * m * ws.mSuspensionSpring.mDamping * omega, dt = 1.0f / 60.0f;
-        return 1.0f / (1.0f / m + 1.0f / (dt * (c + dt * k)));
+        const float k = effectiveMass * omega * omega, c = 2.0f * effectiveMass * ws.mSuspensionSpring.mDamping * omega, dt = 1.0f / 60.0f;
+        return 1.0f / (1.0f / effectiveMass + 1.0f / (dt * (c + dt * k)));
     };
     if (d.antiRollStiffness > 0.0f)
         for (int a = 0; a < pairs; ++a) {

@@ -1309,9 +1309,9 @@ void MachineSet::forEach(const std::function<void(StateMachine&)>& fn) {
 
 Hooks animationHooks(AnimationTarget target, Hooks next) {
     Hooks h = next;
-    h.onEnter = [target = std::move(target), enter = std::move(next.onEnter)](StateMachine& m, StateId s) {
+    h.onEnter = [animTarget = std::move(target), enter = std::move(next.onEnter)](StateMachine& m, StateId s) {
         const State& st = m.definition().state(s);
-        if (!st.anim.empty() && target.play) target.play(st);
+        if (!st.anim.empty() && animTarget.play) animTarget.play(st);
         if (enter) enter(m, s);
     };
     return h;

@@ -299,9 +299,9 @@ RagdollDesc buildQuadrupedRagdoll(const ModelData& model, const std::vector<glm:
         const float body = width * 0.4f, limb = width * 0.08f;
         const float m = totalMass;
 
-        auto add = [&](RagdollBody body, std::vector<std::string> bones) {
-            body.bones = std::move(bones);
-            b.d.bodies.push_back(body);
+        auto add = [&](RagdollBody part, std::vector<std::string> bones) {
+            part.bones = std::move(bones);
+            b.d.bodies.push_back(part);
             return static_cast<int>(b.d.bodies.size()) - 1;
         };
         // Pelvis and chest meet at the torso bone and reach past the legs.

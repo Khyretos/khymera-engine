@@ -10,7 +10,7 @@ using kke::FrameRetireQueue;
 
 namespace {
 struct Tracked {
-    explicit Tracked(int* alive) : alive(alive) { ++*alive; }
+    explicit Tracked(int* counter) : alive(counter) { ++*alive; }
     ~Tracked() { --*alive; }
     int* alive;
 };

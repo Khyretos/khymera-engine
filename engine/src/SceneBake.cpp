@@ -57,7 +57,7 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         const auto pack = optString(o.pack);
         const auto texture = optString(o.texture);
         const auto breakable = optString(o.breakable);
-        const auto graph = graphJson(o.graph);
+        const auto graphRef = graphJson(o.graph);
         const fb::Vec3 position = v3(o.position), scale = v3(o.scale);
         const fb::IVec2 gridCount(o.gridCount.x, o.gridCount.y);
         const fb::Vec2 gridStep = v2(o.gridStep);
@@ -76,7 +76,7 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         ob.add_texture(texture);
         ob.add_breakable(breakable);
         ob.add_fracture_seed(o.fractureSeed);
-        ob.add_graph_json(graph);
+        ob.add_graph_json(graphRef);
         objs.push_back(ob.Finish());
     }
     std::vector<flatbuffers::Offset<fb::SceneLight>> ls;

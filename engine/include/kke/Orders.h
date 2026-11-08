@@ -105,7 +105,7 @@ class Selection {
 public:
     void clear() { m_ids.clear(); }
     void select(uint32_t id);           // only this one
-    void set(std::vector<uint32_t> ids);
+    void set(const std::vector<uint32_t>& ids);
     void add(uint32_t id);
     void toggle(uint32_t id);           // Shift+click
     void remove(uint32_t id);           // also from every group (a unit died)

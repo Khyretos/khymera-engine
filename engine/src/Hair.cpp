@@ -636,15 +636,15 @@ bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& c
         desc.headRadius = radius;
         desc.comb = glm::vec3(0.0f);
         const int rows = std::clamp(guides / 16, 6, 14);
-        const float front = 0.95f, back = 2.0f, tail = 0.12f; // radians from the top to the hairline and the nape (under pi together: over the top)
+        const float frontAngle = 0.95f, back = 2.0f, tail = 0.12f; // radians from the top to the hairline and the nape (under pi together: over the top)
         const float clearance = radius + 1.5f * s.thickness;
         for (int k = 0; k < rows; ++k) {
-            // Each row in a plane through the head's front-back axis, turned
+            // Each row in a plane through the head's frontAngle-back axis, turned
             // sideways (the rows fan out a little over the top).
             const float side = (float(k) + 0.5f) / float(rows) * 2.0f - 1.0f;
             const float beta = side * 1.15f;
             const glm::vec3 across = r * std::sin(beta) + u * std::cos(beta); // the row's "up"
-            const glm::vec3 start = glm::normalize(across * std::cos(front) + f * std::sin(front));
+            const glm::vec3 start = glm::normalize(across * std::cos(frontAngle) + f * std::sin(frontAngle));
             const glm::vec3 end = glm::normalize(across * std::cos(back) - f * std::sin(back));
             desc.roots.push_back(center + start * radius);
             desc.directions.push_back(glm::normalize(glm::cross(glm::cross(start, end), start))); // along the row
@@ -654,7 +654,7 @@ bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& c
             desc.ties.push_back(t);
             desc.tiedTo.push_back(k);
         }
-        s.length = (front + back) * clearance + tail;
+        s.length = (frontAngle + back) * clearance + tail;
     } else {
         return false;
     }

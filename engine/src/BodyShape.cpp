@@ -601,22 +601,22 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         for (int it = 0; it < avoid.iterations; ++it) {
             const std::vector<glm::mat4> now = poseToModel(model, pose);
             const glm::mat4& hand = now[static_cast<size_t>(ch.end)];
-            glm::vec3 push(0.0f);
-            float deepest = -1.0f;
+            glm::vec3 heldPush(0.0f);
+            float heldDeepest = -1.0f;
             for (const Capsule& h : avoid.held) {
                 const Capsule c{ glm::vec3(hand * glm::vec4(h.a, 1.0f)), glm::vec3(hand * glm::vec4(h.b, 1.0f)), h.radius };
                 for (const Capsule& o : obs.solid) {
                     glm::vec3 dir;
                     const float d = capsuleOverlap(c, o, dir);
                     if (d + avoid.margin > 0.0f) {
-                        push += dir * (d + avoid.margin);
-                        deepest = std::max(deepest, d);
+                        heldPush += dir * (d + avoid.margin);
+                        heldDeepest = std::max(heldDeepest, d);
                     }
                 }
             }
-            const float l = glm::length(push);
-            if (deepest + avoid.margin <= 0.0f || l < 1e-6f) break;
-            goal.hand += push / l * std::min(deepest + avoid.margin, 0.05f);
+            const float l = glm::length(heldPush);
+            if (heldDeepest + avoid.margin <= 0.0f || l < 1e-6f) break;
+            goal.hand += heldPush / l * std::min(heldDeepest + avoid.margin, 0.05f);
             res.moved = true;
             pose[static_cast<size_t>(ch.upper)] = keep[0];
             pose[static_cast<size_t>(ch.lower)] = keep[1];

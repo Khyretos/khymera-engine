@@ -353,8 +353,8 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             nlohmann::json j{ { "code", now.code }, { "secret", seal::toHex(now.secret) } };
             std::string error;
             if (!writeFileAtomic(path, datafile::forFile(j.dump(2) + "\n", path), &error)) warning("relay: can't keep the join code: " + error);
-            std::error_code ec;
-            std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write, std::filesystem::perm_options::replace, ec);
+            std::error_code permError;
+            std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write, std::filesystem::perm_options::replace, permError);
             if (m_publisher) m_publisher->setEntry(directoryEntry());
         };
         m_raw->onRaw = [this](const std::string& host, uint16_t port, const std::vector<uint8_t>& data) {

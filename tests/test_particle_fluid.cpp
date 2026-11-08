@@ -1,11 +1,11 @@
 #include "kke/ParticleFluid.h"
 #include "kke/TaskPool.h"
+#include "SameBits.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -109,10 +109,10 @@ kke::ParticleFluid makeColumn() {
 bool sameState(const kke::ParticleFluid& a, const kke::ParticleFluid& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i) {
-        if (std::memcmp(&a.positions()[i], &b.positions()[i], sizeof(glm::vec3)) != 0) return false;
-        if (std::memcmp(&a.velocities()[i], &b.velocities()[i], sizeof(glm::vec3)) != 0) return false;
-        if (a.temperatures()[i] != b.temperatures()[i]) return false;
-        if (a.densities()[i] != b.densities()[i]) return false;
+        if (!kke::test::sameBits(a.positions()[i], b.positions()[i])) return false;
+        if (!kke::test::sameBits(a.velocities()[i], b.velocities()[i])) return false;
+        if (!kke::test::sameBits(a.temperatures()[i], b.temperatures()[i])) return false;
+        if (!kke::test::sameBits(a.densities()[i], b.densities()[i])) return false;
         if (a.materials()[i] != b.materials()[i]) return false;
     }
     return true;

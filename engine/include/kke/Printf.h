@@ -1,0 +1,22 @@
+#pragma once
+
+#include <string>
+
+// printf-style formatting into a std::string, with the format string checked
+// by the compiler against the arguments (-Wformat). Use it instead of a
+// helper that hands its own `const char*` parameter to snprintf: the compiler
+// can't check that one, and a "%d" given a double is undefined behaviour.
+//
+//   kke::formatf("%.1f ms of the %.1f ms frame", ms, 16.7)
+
+#if defined(__GNUC__) || defined(__clang__)
+#define KKE_PRINTF(formatIndex, firstArgument) __attribute__((format(printf, formatIndex, firstArgument)))
+#else
+#define KKE_PRINTF(formatIndex, firstArgument)
+#endif
+
+namespace kke {
+
+KKE_PRINTF(1, 2) std::string formatf(const char* format, ...);
+
+} // namespace kke

@@ -424,7 +424,7 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilema
                     if (sign > 0.0f) edge = std::min(edge, tmin[axis]);
                     else if (tmax[axis] > edge) {
                         edge = tmax[axis];
-                        if (axis == 1) landSlope = false, landNormal = glm::vec2(0.0f, 1.0f);
+                        if (axis == 1) { landSlope = false; landNormal = glm::vec2(0.0f, 1.0f); }
                     }
                 }
         }
@@ -438,7 +438,7 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilema
             if (sign > 0.0f) edge = std::min(edge, olo[axis]);
             else if (ohi[axis] > edge) {
                 edge = ohi[axis];
-                if (axis == 1) landSlope = false, landNormal = glm::vec2(0.0f, 1.0f);
+                if (axis == 1) { landSlope = false; landNormal = glm::vec2(0.0f, 1.0f); }
             }
         }
         // Obstacles (rigid bodies): the first one the box would run into.
@@ -462,7 +462,7 @@ void World2D::moveAxis(Body2D& b, int axis, float amount, std::span<const Tilema
             if (hitObstacle) {
                 if (!blocked || (sign > 0.0f ? obstacleEdge <= edge : obstacleEdge >= edge)) {
                     edge = obstacleEdge;
-                    if (axis == 1 && sign < 0.0f) landSlope = false, landNormal = obstacleNormal;
+                    if (axis == 1 && sign < 0.0f) { landSlope = false; landNormal = obstacleNormal; }
                 } else {
                     hitObstacle = nullptr; // a tile or body stops it first
                 }

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <set>
 
 using namespace kke;
@@ -97,7 +98,8 @@ TEST(Random, NamedGeneratorsFollowTheSessionSeed) {
 TEST(Random, TickSeedsRepeatAndDifferPerTick) {
     // A replay of tick 600 gets the seed the live run had.
     EXPECT_EQ(tickSeed(42, 600), tickSeed(42, 600));
-    static_assert(tickSeed(42, 600) == tickSeed(42, 600)); // computable at compile time
+    constexpr uint64_t atCompileTime = tickSeed(42, 600); // computable at compile time
+    EXPECT_EQ(tickSeed(42, 600), atCompileTime);
     EXPECT_NE(tickSeed(42, 600), tickSeed(42, 601));
     EXPECT_NE(tickSeed(42, 600), tickSeed(43, 600));
     // Neighbouring ticks give unrelated generators, not shifted copies.

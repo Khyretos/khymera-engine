@@ -44,19 +44,23 @@ void ScriptMusic::release(const std::string& source) {
     }
 }
 
+// The hook each music event runs (every kind is named: -Wswitch says when one is missing).
+static const char* hookFor(MusicDirector::Event::Kind kind) {
+    switch (kind) {
+    case MusicDirector::Event::Kind::Beat: return "MusicBeat";
+    case MusicDirector::Event::Kind::Bar: return "MusicBar";
+    case MusicDirector::Event::Kind::Segment: return "MusicSegment";
+    case MusicDirector::Event::Kind::Ended: return "MusicEnded";
+    case MusicDirector::Event::Kind::Stinger: return "MusicStinger";
+    }
+    return "MusicBeat"; // only for a value outside the enum
+}
+
 void ScriptMusic::update(float dt, ScriptVM& vm) {
     if (!m_backend) return;
     m_director.update(dt);
     for (const MusicDirector::Event& e : m_director.takeEvents()) {
-        const char* hook = "MusicBeat";
-        switch (e.kind) {
-        case MusicDirector::Event::Kind::Beat: hook = "MusicBeat"; break;
-        case MusicDirector::Event::Kind::Bar: hook = "MusicBar"; break;
-        case MusicDirector::Event::Kind::Segment: hook = "MusicSegment"; break;
-        case MusicDirector::Event::Kind::Ended: hook = "MusicEnded"; break;
-        case MusicDirector::Event::Kind::Stinger: hook = "MusicStinger"; break;
-        }
-        vm.callHookWith(hook, [&e](lua_State* L) {
+        vm.callHookWith(hookFor(e.kind), [&e](lua_State* L) {
             lua_createtable(L, 0, 4);
             lua_pushstring(L, e.name.c_str());
             lua_setfield(L, -2, e.kind == MusicDirector::Event::Kind::Stinger ? "name" : "segment");

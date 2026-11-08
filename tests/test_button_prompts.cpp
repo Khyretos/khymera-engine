@@ -157,10 +157,10 @@ TEST(ButtonPrompts, ChordsAndKeyAxes) {
     const struct { SDL_Scancode sc; int component; float scale; } keys[] = {
         { SDL_SCANCODE_D, 0, 1.0f }, { SDL_SCANCODE_S, 1, -1.0f }, { SDL_SCANCODE_A, 0, -1.0f }, { SDL_SCANCODE_W, 1, 1.0f } };
     for (const auto& k : keys) {
-        kke::Binding b = bind("move", key(k.sc));
-        b.component = k.component;
-        b.scale = k.scale;
-        move.addBinding(b);
+        kke::Binding keyBinding = bind("move", key(k.sc));
+        keyBinding.component = k.component;
+        keyBinding.scale = k.scale;
+        move.addBinding(keyBinding);
     }
     kke::Binding stick = bind("move", padAxis(SDL_GAMEPAD_AXIS_LEFTX));
     stick.sourceY = padAxis(SDL_GAMEPAD_AXIS_LEFTY);

@@ -86,10 +86,10 @@ void scaleAlphaToCoverage(uint8_t* rgba, size_t texels, float targetCoverage, fl
     const size_t target = static_cast<size_t>(std::lround(std::clamp(targetCoverage, 0.0f, 1.0f) * static_cast<float>(texels)));
     // Coverage only grows with the scale, so bisect for the smallest
     // scale that keeps at least the target count.
+    // When even the largest scale can't reach it (too few non-zero texels),
+    // hi stays there: scale as far as allowed.
     float lo = 0.0f, hi = 64.0f;
-    if (countKept(rgba, texels, cutoff, hi) < target) {
-        lo = hi; // can't reach it (too few non-zero texels): scale as far as allowed
-    } else {
+    if (countKept(rgba, texels, cutoff, hi) >= target) {
         for (int i = 0; i < 20; ++i) {
             float mid = 0.5f * (lo + hi);
             if (countKept(rgba, texels, cutoff, mid) >= target) hi = mid;

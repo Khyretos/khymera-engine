@@ -141,12 +141,12 @@ void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves,
             w.range = sizeof(MasksGpu);
             m_app->gpu().writeBindGroup(m_maskGroups[slot], *m_shared->layout, { &w, 1 });
         }
-        MasksGpu gpu{};
-        gpu.info.x = float(m_masks.size());
+        MasksGpu masksGpu{};
+        masksGpu.info.x = float(m_masks.size());
         for (size_t i = 0; i < m_masks.size(); ++i) {
             const WaterMask& m = m_masks[i];
             const glm::quat inv = glm::inverse(glm::normalize(m.rotation));
-            glm::vec4* g = &gpu.mask[i * kMaskVec4s];
+            glm::vec4* g = &masksGpu.mask[i * kMaskVec4s];
             const bool shaped = m.shape.valid();
             g[0] = glm::vec4(m.position, shaped ? 1.0f : 0.0f);
             g[1] = glm::vec4(inv.x, inv.y, inv.z, inv.w);
@@ -163,7 +163,7 @@ void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves,
                 g[4] = glm::vec4(m.top, 0.0f, 0.0f, 0.0f);
             }
         }
-        m_maskBuffers[slot]->upload(&gpu, sizeof(gpu));
+        m_maskBuffers[slot]->upload(&masksGpu, sizeof(masksGpu));
         groups[1] = m_maskGroups[slot];
     }
     ctx.list->bindGroups(*m_ocean, 0, { groups, 2 });

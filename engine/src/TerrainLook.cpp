@@ -18,10 +18,22 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 
 namespace kke {
 
 namespace {
+
+// Gives a bind group back to the device when the last frame that may use it
+// is done: handed to Application::retire, which drops it then.
+struct BindGroupRelease {
+    BindGroupRelease(rhi::Device* device, rhi::BindGroup bindGroup) : gpu(device), group(bindGroup) {}
+    BindGroupRelease(const BindGroupRelease&) = delete;
+    BindGroupRelease& operator=(const BindGroupRelease&) = delete;
+    ~BindGroupRelease() { gpu->releaseBindGroup(group); }
+    rhi::Device* gpu;
+    rhi::BindGroup group;
+};
 
 // Mirrors terrain.frag's TerrainPush.
 struct TerrainPush {
@@ -116,10 +128,8 @@ TerrainLook::~TerrainLook() {
     if (m_group) {
         rhi::Device* gpu = &m_app.gpu();
         const rhi::BindGroup group{ m_group };
-        m_app.retire(std::shared_ptr<void>(new int(0), [gpu, group](void* p) { // NOLINT(bugprone-unhandled-exception-at-new): out of memory here ends the game anyway
-            gpu->releaseBindGroup(group);
-            delete static_cast<int*>(p);
-        }));
+        // Released when the frames that may still use it are done.
+        m_app.retire(std::make_shared<BindGroupRelease>(gpu, group));
     }
     if (m_controlTexture.keep) m_app.retire(std::move(m_controlTexture.keep));
     for (Made& t : m_patterns)

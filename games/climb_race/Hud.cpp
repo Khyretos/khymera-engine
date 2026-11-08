@@ -206,16 +206,16 @@ void ClimbRaceModule::updateHud(float) {
     // by how high they got (out of Elimination last).
     std::vector<ResultHud> results;
     if (m_phase == Phase::Finished) {
-        std::vector<const Racer*> order;
-        for (const Racer& r : m_racers) order.push_back(&r);
-        std::stable_sort(order.begin(), order.end(), [&w](const Racer* a, const Racer* b) {
+        std::vector<const Racer*> finishOrder;
+        for (const Racer& r : m_racers) finishOrder.push_back(&r);
+        std::stable_sort(finishOrder.begin(), finishOrder.end(), [&w](const Racer* a, const Racer* b) {
             if (a->finished != b->finished) return a->finished;
             if (a->finished) return a->time < b->time;
             if (a->out != b->out) return !a->out;
             return w.characterPosition(a->id).y > w.characterPosition(b->id).y;
         });
-        for (size_t i = 0; i < order.size(); ++i) {
-            const Racer& r = *order[i];
+        for (size_t i = 0; i < finishOrder.size(); ++i) {
+            const Racer& r = *finishOrder[i];
             ResultHud h;
             h.place = std::to_string(i + 1) + ".";
             h.name = r.name;

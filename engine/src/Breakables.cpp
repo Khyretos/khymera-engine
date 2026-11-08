@@ -475,7 +475,7 @@ Breakables::Breakables(Application& app) : m_app(app) {}
 // is (the application may be tearing its modules down), so it leaves
 // bodies it still has alone: they go with the world.
 Breakables::~Breakables() {
-    if (m_rigid && !m_entries.empty()) (void)m_rigid.release(); // NOLINT(bugprone-unused-return-value): left to the world on purpose
+    if (m_rigid && !m_entries.empty()) m_rigid->forget();
 }
 
 Breakables::Entry* Breakables::find(ModelModule::InstanceId instance) const {

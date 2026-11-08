@@ -125,6 +125,9 @@ public:
     std::function<void(const std::string& source)> onUnload;
     // Which script is running right now ("" outside any script).
     const std::string& currentSource() const { return m_current; }
+    // The same, copied: for a binding that calls back into Lua, which changes
+    // the current source, and needs the caller's name after.
+    std::string currentSourceCopy() const { return m_current; }
     // Pushes `source`'s global environment (its _ENV table) onto the stack;
     // the real global table when scripts aren't isolated.
     void pushEnv(const std::string& source);

@@ -127,12 +127,19 @@ std::string enterRuntimeDirectory() {
 // Filled before the logger exists (see the constructor), logged after.
 std::string g_runtimeDirNote;
 
+// Enters the runtime directory and hands the title on, so the window (the
+// first member) is made after the working directory is fixed.
+const std::string& enterRuntimeDirectoryThen(const std::string& title) {
+    g_runtimeDirNote = enterRuntimeDirectory();
+    return title;
+}
+
 } // namespace
 
 Application::Application(const std::string& title, uint32_t width, uint32_t height, float fixedUpdateHz)
     // The working directory is fixed before the window (the first member)
     // exists, so every relative path the engine opens afterwards resolves.
-    : m_window((g_runtimeDirNote = enterRuntimeDirectory(), title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
+    : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(title);
     m_title = title;
 #if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)

@@ -177,9 +177,13 @@ TEST(StateMachine, ShallowAndDeepHistory) {
             { "name": "Level1", "on": { "next": "Level2" } },
             { "name": "Level2", "states": [ { "name": "Start", "on": { "boss": "Boss" } }, { "name": "Boss" } ] } ] } ],
         "initial": "Game" })";
-    char buf[1024];
-    std::snprintf(buf, sizeof buf, text, "shallow");
-    auto shallow = parse(buf);
+    // The same machine with each kind of history in place of %s.
+    auto withHistory = [&](const char* kind) {
+        std::string s = text;
+        s.replace(s.find("%s"), 2, kind);
+        return s;
+    };
+    auto shallow = parse(withHistory("shallow").c_str());
     StateMachine a(shallow);
     a.start();
     a.send("next");
@@ -189,8 +193,7 @@ TEST(StateMachine, ShallowAndDeepHistory) {
     a.send("back");
     EXPECT_EQ(a.activePath(), "Game.Level2.Start"); // shallow: Level2 again, but from its initial state
 
-    std::snprintf(buf, sizeof buf, text, "deep");
-    auto deep = parse(buf);
+    auto deep = parse(withHistory("deep").c_str());
     StateMachine b(deep);
     b.start();
     b.send("next");

@@ -375,10 +375,10 @@ void ScriptWater::bind(ScriptVM& vm) {
         shape(*l);
         if (m_onWater) {
             // The banks a little past the ribbon get wet too (and lose what grew there).
-            const std::vector<glm::vec3> path = l->path;
+            const std::vector<glm::vec3> bankPath = l->path;
             const float reach = l->halfWidth + 2.5f;
             m_onWater(glm::vec2(lo.x, lo.z) - glm::vec2(reach), glm::vec2(hi.x, hi.z) + glm::vec2(reach), l->bank,
-                      [path, reach](const glm::vec2& xz, float& out) { return riverLevel(path, reach, xz, out); });
+                      [bankPath, reach](const glm::vec2& xz, float& out) { return riverLevel(bankPath, reach, xz, out); });
         }
         buildRiver(*l);
         lua_pushinteger(L, l->id);

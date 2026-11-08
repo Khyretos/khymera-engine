@@ -186,8 +186,8 @@ void Timeline::addClip(const TimelineClip& clip) {
     m_clips.push_back(std::move(c));
 }
 
-bool Timeline::addSub(float start, std::shared_ptr<Timeline> timeline, float speed, const std::string& name) {
-    if (!timeline || !(speed > 0.0f) || !std::isfinite(speed) || !std::isfinite(start) || timeline.get() == this) return false;
+bool Timeline::addSub(float start, std::shared_ptr<Timeline> timeline, float subSpeed, const std::string& name) {
+    if (!timeline || !(subSpeed > 0.0f) || !std::isfinite(subSpeed) || !std::isfinite(start) || timeline.get() == this) return false;
     // a timeline inside itself, however deep, would never end
     std::vector<const Timeline*> stack{ timeline.get() };
     size_t depth = 0;
@@ -198,7 +198,7 @@ bool Timeline::addSub(float start, std::shared_ptr<Timeline> timeline, float spe
         for (const TimelineSub& s : t->m_subs)
             if (s.timeline) stack.push_back(s.timeline.get());
     }
-    m_subs.push_back({ name, std::max(start, 0.0f), speed, std::move(timeline) });
+    m_subs.push_back({ name, std::max(start, 0.0f), subSpeed, std::move(timeline) });
     return true;
 }
 

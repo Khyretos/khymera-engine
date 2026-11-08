@@ -238,7 +238,8 @@ void Selection::select(uint32_t id) {
     if (id) m_ids.push_back(id);
 }
 
-void Selection::set(std::vector<uint32_t> ids) { // NOLINT(performance-unnecessary-value-param): a copy, so set(selection.ids()) works
+void Selection::set(const std::vector<uint32_t>& ids) {
+    if (&ids == &m_ids) return; // set(selection.ids()): already that selection
     m_ids.clear();
     for (uint32_t id : ids) add(id);
 }

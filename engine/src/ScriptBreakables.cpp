@@ -90,7 +90,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength} -> id
     vm.registerFunction("breakable", "box", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
-        const std::string src = vm.currentSource(); // NOLINT(performance-unnecessary-copy-initialization): it changes when Lua calls back
+        const std::string src = vm.currentSourceCopy(); // it changes when Lua calls back
         size_t mine = 0;
         for (const Item& i : m_items) mine += i.source == src;
         if (mine >= maxPerScript) return luaL_error(L, "breakable.box: this script already has %d breakables", int(maxPerScript));

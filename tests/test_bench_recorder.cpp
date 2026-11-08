@@ -126,7 +126,7 @@ TEST(BenchRecorder, PicksTheMomentsWorthAScreenshot) {
     double t = feed(r, 300, 10.0, 0.0); // 3 s at 100 fps
     t = feed(r, 1, 120.0, t);          // the worst frame
     t = feed(r, 100, 20.0, t);         // 2 slow seconds at 50 fps
-    t = feed(r, 500, 10.0, t);         // back to 100 fps to the end
+    feed(r, 500, 10.0, t);             // back to 100 fps to the end
     std::vector<BenchRecorder::ShotRequest> shots = r.takeShotRequests();
     auto last = [&](const std::string& kind) {
         const BenchRecorder::ShotRequest* found = nullptr;

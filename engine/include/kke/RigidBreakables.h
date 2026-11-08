@@ -97,6 +97,9 @@ public:
                  const glm::vec3& velocity = glm::vec3(0.0f));
     void remove(ObjectId object);
     void clear();
+    // Drops every object without touching the world, for when the world may
+    // already be gone (its bodies go with it).
+    void forget() { m_objects.clear(); }
 
     // Once per frame, after the world stepped, with the contacts of those
     // steps (RigidBodyModule::frameContacts, or RigidWorld::takeContacts).

@@ -1577,7 +1577,7 @@ void ClothSystem::searchOnCpu(size_t triTotal, size_t edgeTotal, float cell) {
                     }
             // In triangle order (as the GPU's answer is sorted): the order the
             // narrow phase fixes them in.
-            std::sort(w.vt.begin() + long(found), w.vt.end(), [](const VtPair& p, const VtPair& q) { return p.tri < q.tri; });
+            std::sort(w.vt.begin() + long(found), w.vt.end(), [](const VtPair& lhsPair, const VtPair& rhsPair) { return lhsPair.tri < rhsPair.tri; });
         }
     });
     m_vtPairs.clear();
@@ -1652,7 +1652,7 @@ void ClothSystem::searchOnCpu(size_t triTotal, size_t edgeTotal, float cell) {
                             w.ee.push_back({ ge, gf });
                         }
                     }
-            std::sort(w.ee.begin() + long(found), w.ee.end(), [](const EePair& p, const EePair& q) { return p.b < q.b; });
+            std::sort(w.ee.begin() + long(found), w.ee.end(), [](const EePair& lhsPair, const EePair& rhsPair) { return lhsPair.b < rhsPair.b; });
         }
     });
     m_eePairs.clear();

@@ -314,6 +314,7 @@ set(ENGINE_SOURCES
     src/MarketplaceIndex.cpp
     src/RmlTextSafety.cpp
     src/Log.cpp
+    src/Printf.cpp
     src/Profiler.cpp
     src/Bidi.cpp
     src/Localization.cpp
@@ -438,6 +439,7 @@ set(ENGINE_HEADERS
     include/kke/DataFile.h
     include/kke/RmlTextSafety.h
     include/kke/Log.h
+    include/kke/Printf.h
     include/kke/HardwareCheck.h
     include/kke/modules/GridModule.h
     include/kke/modules/StatsModule.h

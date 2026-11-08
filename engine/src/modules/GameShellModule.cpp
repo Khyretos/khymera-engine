@@ -1397,8 +1397,7 @@ void GameShellModule::buildPage() {
         for (const packs::Problem& p : mods.problems) {
             Row note;
             note.kind = Row::Kind::Note;
-            const std::string text = p.pack + ": " + p.message;
-            note.live = [text] { return text; }; // NOLINT(performance-no-automatic-move): a captured copy, returned each time
+            note.label = p.pack + ": " + p.message; // fixed text: no live function needed
             addRow(std::move(note));
         }
         button("Back", [this] { back(); });
@@ -1687,7 +1686,7 @@ void GameShellModule::refresh() {
         switch (r.kind) {
         case Row::Kind::Text:
         case Row::Kind::Note:
-            shown = prompts(r.live ? r.live() : std::string());
+            shown = prompts(r.live ? r.live() : r.label); // a fixed note keeps its text in label
             break;
         case Row::Kind::Toggle:
             shown = (r.b && r.b() && *r.b()) ? "on" : "off";

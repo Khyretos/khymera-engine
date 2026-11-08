@@ -203,7 +203,9 @@ int crashInChild(const fs::path& dir, F crash) {
 TEST(CrashReporter, ABadPointerLeavesAReportAndStillKillsTheProcess) {
     const fs::path dir = freshFolder("kke_crash_segv");
     const int status = crashInChild(dir, [] {
-        volatile int* p = nullptr;
+        // A volatile pointer (not a pointer to volatile): the compiler can't
+        // assume it is null, so the write really happens and faults.
+        int* volatile p = nullptr;
         *p = 1;
     });
     ASSERT_TRUE(WIFSIGNALED(status)) << "the child must still die by the signal";
@@ -268,7 +270,9 @@ TEST(CrashReporter, WindowsChild) {
     kke::crash::setContext("scene", "level 4");
     const std::string h = how;
     if (h == "segv") {
-        volatile int* p = nullptr;
+        // A volatile pointer (not a pointer to volatile): the compiler can't
+        // assume it is null, so the write really happens and faults.
+        int* volatile p = nullptr;
         *p = 1;
     } else if (h == "abort") {
         std::abort();

@@ -1,5 +1,6 @@
 #include "kke/MpmWater.h"
 #include "kke/TaskPool.h"
+#include "SameBits.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -8,7 +9,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -49,9 +49,8 @@ float surfaceHeight(const kke::MpmWater& w, float cell) {
 }
 
 bool sameState(const kke::MpmWater& a, const kke::MpmWater& b) {
-    return a.size() == b.size() && std::memcmp(a.positions().data(), b.positions().data(), a.size() * sizeof(glm::vec3)) == 0 &&
-           std::memcmp(a.velocities().data(), b.velocities().data(), a.size() * sizeof(glm::vec3)) == 0 &&
-           std::memcmp(a.volumes().data(), b.volumes().data(), a.size() * sizeof(float)) == 0;
+    using kke::test::sameBits;
+    return sameBits(a.positions(), b.positions()) && sameBits(a.velocities(), b.velocities()) && sameBits(a.volumes(), b.volumes());
 }
 
 // A body the test moves itself (no rigid-body engine): gravity plus what
@@ -124,7 +123,7 @@ TEST(MpmWater, SameResultOnAnyNumberOfThreads) {
         moveBody(four->bodies()[0], four->params().gravity, 1.0f / 60.0f);
     }
     EXPECT_TRUE(sameState(*one, *four));
-    EXPECT_EQ(std::memcmp(&one->bodies()[0].position, &four->bodies()[0].position, sizeof(glm::vec3)), 0);
+    EXPECT_TRUE(kke::test::sameBits(one->bodies()[0].position, four->bodies()[0].position));
 }
 
 TEST(MpmWater, ALightBoxFloatsAndAHeavyOneSinks) {
@@ -459,6 +458,6 @@ TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
         four->step(1.0f / 60.0f);
     }
     EXPECT_TRUE(sameState(*one, *four));
-    EXPECT_EQ(std::memcmp(one->temperatures().data(), four->temperatures().data(), one->size() * sizeof(float)), 0);
+    EXPECT_TRUE(kke::test::sameBits(one->temperatures(), four->temperatures()));
     EXPECT_EQ(one->solids(), four->solids());
 }

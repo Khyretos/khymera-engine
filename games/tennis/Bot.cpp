@@ -74,7 +74,6 @@ Bot::Decision Bot::think(const View& v, float dt) {
         // Already bounced and on its way: meet it where it will be soon.
         contact = v.ball.at(0.35f);
         contact.y = std::max(contact.y, 0.8f);
-        when = 0.35f;
     }
     // Deep balls: back up behind the baseline rather than chase it to the fence.
     d.moveTo = standFor(contact, v.side);

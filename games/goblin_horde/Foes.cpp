@@ -462,19 +462,19 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
             const float jx = u(), jy = u(), jz = u();
             target += glm::vec3(jx, jy * 0.4f, jz) * 0.35f;
             for (int i = 0; i < m.count; ++i) {
-                Shot s;
-                s.kind = m.projectile;
-                s.team = 1;
-                s.from = f.id;
-                s.position = from;
-                s.velocity = glm::normalize(target - from) * m.speed;
-                s.gravity = bow ? 9.8f * 0.35f : 0.0f;
-                s.hit = m.hit;
-                s.splash = m.splash;
-                s.homing = m.homing;
-                s.target = f.target;
-                s.life = 4.0f;
-                fire(std::move(s));
+                Shot shot;
+                shot.kind = m.projectile;
+                shot.team = 1;
+                shot.from = f.id;
+                shot.position = from;
+                shot.velocity = glm::normalize(target - from) * m.speed;
+                shot.gravity = bow ? 9.8f * 0.35f : 0.0f;
+                shot.hit = m.hit;
+                shot.splash = m.splash;
+                shot.homing = m.homing;
+                shot.target = f.target;
+                shot.life = 4.0f;
+                fire(std::move(shot));
             }
             break;
         }
@@ -489,10 +489,10 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
             k.color = glm::vec3(1.0f, 0.4f, 0.1f);
             const int id = mark(k);
             for (int i = 0; i < m.count; ++i) {
-                Shot s;
-                s.kind = m.projectile;
-                s.team = 1;
-                s.from = f.id;
+                Shot shot;
+                shot.kind = m.projectile;
+                shot.team = 1;
+                shot.from = f.id;
                 const glm::vec3 from = (m.projectile == "arrow" ? handL : handR) + glm::vec3(0.0f, 0.3f, 0.0f);
                 glm::vec3 land = f.aimAt;
                 if (m.count > 1) {
@@ -500,14 +500,14 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
                     land += glm::vec3(sx, 0.0f, sz) * m.spread;
                 }
                 land.y = groundAt(land);
-                s.position = from;
-                s.gravity = 9.8f;
-                s.velocity = ballistic(from, land, flight + 0.05f * static_cast<float>(i), s.gravity);
-                s.hit = m.hit;
-                s.splash = m.count > 1 ? 0.9f : m.radius;
-                s.life = flight + 1.0f;
-                s.markId = id; // the mark goes when they land
-                fire(std::move(s));
+                shot.position = from;
+                shot.gravity = 9.8f;
+                shot.velocity = ballistic(from, land, flight + 0.05f * static_cast<float>(i), shot.gravity);
+                shot.hit = m.hit;
+                shot.splash = m.count > 1 ? 0.9f : m.radius;
+                shot.life = flight + 1.0f;
+                shot.markId = id; // the mark goes when they land
+                fire(std::move(shot));
             }
             break;
         }
@@ -553,17 +553,17 @@ void HordeModule::runFoeMove(Foe& f, float dt) {
             if (worst) {
                 // A green spark flies over; the health is back at once.
                 m_combat.get(worst->id).heal(m.amount * (worst->type->boss ? 0.2f : 1.0f));
-                Shot s;
-                s.kind = "heal";
-                s.team = 1;
-                s.position = handR;
+                Shot shot;
+                shot.kind = "heal";
+                shot.team = 1;
+                shot.position = handR;
                 const glm::vec3 to = worst->position + glm::vec3(0.0f, 1.0f, 0.0f);
-                s.gravity = 9.8f;
-                s.velocity = ballistic(handR, to, 0.6f, s.gravity);
-                s.hit.damage = 0.0f;
-                s.life = 0.6f;
-                s.local = false; // only a sight
-                fire(std::move(s));
+                shot.gravity = 9.8f;
+                shot.velocity = ballistic(handR, to, 0.6f, shot.gravity);
+                shot.hit.damage = 0.0f;
+                shot.life = 0.6f;
+                shot.local = false; // only a sight
+                fire(std::move(shot));
                 if (m_fx) m_fx->sparks(to, glm::vec3(0, 1, 0), 14, 2.0f);
             }
             break;
@@ -679,8 +679,8 @@ void HordeModule::updateFoes(float dt) {
                 glm::vec2 out(m_gates.front().x, m_gates.front().z);
                 for (const glm::vec3& g : m_gates)
                     if (glm::dot(glm::vec2(g.x, g.z), at) > glm::dot(out, at)) out = glm::vec2(g.x, g.z);
-                const glm::vec2 to = wayTo(m_gates, at, out * 40.0f) - at;
-                if (glm::length(to) > 0.1f) want = glm::vec3(to.x, 0.0f, to.y) / glm::length(to) * 4.2f * speedK; // goblin.yml runSpeed
+                const glm::vec2 toWay = wayTo(m_gates, at, out * 40.0f) - at;
+                if (glm::length(toWay) > 0.1f) want = glm::vec3(toWay.x, 0.0f, toWay.y) / glm::length(toWay) * 4.2f * speedK; // goblin.yml runSpeed
             } else if (!h) {
                 if (a) want = a->desiredVelocity * speedK;
             } else if (f.type->keep > 0.0f && f.tactic != "break") {

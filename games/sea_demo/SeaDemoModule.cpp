@@ -411,7 +411,7 @@ void SeaDemoModule::sailShip(Ship& s, float dt) {
     const float vSide = glm::dot(b.velocity, side);
     // Thrust and a quadratic hull drag that balance at the top speed.
     const float dragK = c.acceleration / (c.topSpeed * c.topSpeed);
-    const float along = b.mass * (c.acceleration * drive - dragK * vFwd * std::abs(vFwd) - (vFwd > 0.0f ? 0.0f : 0.0f));
+    const float along = b.mass * (c.acceleration * drive - dragK * vFwd * std::abs(vFwd));
     m_bodies.applyForce(s.body, fwd * along, b.position);
     // The keel: water resists sideways motion far more than forward. Below
     // the centre, so a ship heels outward in a turn like a real one.

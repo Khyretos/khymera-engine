@@ -1,8 +1,8 @@
 #include "kke/InputSanity.h"
+#include "kke/Printf.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <set>
 
 namespace kke {
@@ -11,11 +11,6 @@ namespace {
 
 constexpr size_t kMaxFindings = 64;
 
-std::string format(const char* fmt, double a, double b = 0.0) {
-    char buf[160];
-    std::snprintf(buf, sizeof(buf), fmt, a, b);
-    return buf;
-}
 
 } // namespace
 
@@ -66,10 +61,10 @@ void InputSanity::checkButton(uint32_t control, Button& b, double time) {
     if (b.presses.size() < std::max<size_t>(settings.window, 3)) return;
     const size_t n = b.presses.size() - 1; // intervals
     const double span = b.presses.back() - b.presses.front();
-    if (span <= 0.0) return report(Kind::ImpossibleRate, control, time, format("%.0f presses at the same instant", double(n + 1)));
+    if (span <= 0.0) return report(Kind::ImpossibleRate, control, time, formatf("%.0f presses at the same instant", double(n + 1)));
     const double rate = static_cast<double>(n) / span;
     if (rate > settings.maxHumanRate) {
-        return report(Kind::ImpossibleRate, control, time, format("%.1f presses/s sustained over %.0f presses", rate, double(n + 1)));
+        return report(Kind::ImpossibleRate, control, time, formatf("%.1f presses/s sustained over %.0f presses", rate, double(n + 1)));
     }
     if (rate < settings.turboRate) return;
     const double mean = span / static_cast<double>(n);
@@ -80,7 +75,7 @@ void InputSanity::checkButton(uint32_t control, Button& b, double time) {
     }
     const double jitterMs = std::sqrt(var / static_cast<double>(n)) * 1000.0;
     if (jitterMs < settings.turboMaxJitterMs)
-        report(Kind::Turbo, control, time, format("%.1f presses/s, only %.2f ms of jitter", rate, jitterMs));
+        report(Kind::Turbo, control, time, formatf("%.1f presses/s, only %.2f ms of jitter", rate, jitterMs));
 }
 
 // The newest `repeats` x `p` steps: is each step the same control and
@@ -107,7 +102,7 @@ void InputSanity::checkMacro(double time) {
         for (size_t i = m_steps.size() - p; i < m_steps.size(); ++i) controls.insert(m_steps[i].control);
         if (controls.size() < 2) continue;
         report(Kind::Macro, m_steps.back().control, time,
-               format("%.0f-step sequence replayed %.0f times with identical timing", double(p), double(repeats)));
+               formatf("%.0f-step sequence replayed %.0f times with identical timing", double(p), double(repeats)));
         m_steps.clear(); // judged: start over
         return;
     }
@@ -132,7 +127,7 @@ void InputSanity::checkAxis(uint32_t control, Axis& a, double time) {
     if (a.reported || mag < settings.steadyMin || mag > settings.steadyMax) return;
     if (time - a.runStart < settings.steadySeconds) return;
     a.reported = true;
-    report(Kind::SteadyAxis, control, time, format("held at %.4f with no noise for %.1f s", a.runValue, time - a.runStart));
+    report(Kind::SteadyAxis, control, time, formatf("held at %.4f with no noise for %.1f s", a.runValue, time - a.runStart));
 }
 
 void InputSanity::update(double time) {
@@ -151,7 +146,7 @@ void InputSanity::reaction(double seconds, double time) {
         std::count_if(m_reactions.begin(), m_reactions.end(), [&](double r) { return r < settings.minReactionSeconds; }));
     if (fast >= settings.reactionMinFast)
         report(Kind::InhumanReaction, 0, time,
-               format("%.0f of the last %.0f reactions under the human minimum", double(fast), double(m_reactions.size())));
+               formatf("%.0f of the last %.0f reactions under the human minimum", double(fast), double(m_reactions.size())));
 }
 
 size_t InputSanity::total() const {

@@ -82,10 +82,10 @@ void RacingModule::setupLobby() {
             lp->visible = e != Event::Drag && e != Event::Derby && e != Event::Rally; // one run: no laps
         }
     }
-    if (const char* cars = kke::dev::env("KKE_RACE_CARS")) {
+    if (const char* carsEnv = kke::dev::env("KKE_RACE_CARS")) {
         kke::Lobby::Option* o = l.option("cars");
         for (size_t i = 0; o && i < o->choices.size(); ++i)
-            if (std::atoi(o->choices[i].c_str()) <= std::atoi(cars)) o->value = static_cast<int>(i);
+            if (std::atoi(o->choices[i].c_str()) <= std::atoi(carsEnv)) o->value = static_cast<int>(i);
     }
     m_lobby->setTitle("RACING", "Pick your car. Another controller? Press {a} on it to join.");
     l.onJoin = [this](int seat) {

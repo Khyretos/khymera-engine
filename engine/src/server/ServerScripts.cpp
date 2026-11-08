@@ -468,14 +468,14 @@ void ServerScripts::bind() {
         if (!ScriptVM::encodeValue(L, 2, bytes, err, net::kMaxEventBytes - 1 - len)) return luaL_error(L, "net.send: %s", err.c_str());
         std::vector<uint8_t> payload = scriptMessage(name, len, bytes);
         if (lua_isnoneornil(L, 3)) {
-            effect([this, payload = std::move(payload)] { m_net.sendEvent(script_net::kScriptEvent, payload); });
+            effect([this, message = std::move(payload)] { m_net.sendEvent(script_net::kScriptEvent, message); });
         } else {
             const lua_Integer to = luaL_checkinteger(L, 3);
             if (to < 1 || to > 255 || !m_names.count(uint8_t(to))) {
                 lua_pushboolean(L, 0);
                 return 1;
             }
-            effect([this, to, payload = std::move(payload)] { m_net.sendEventTo(uint8_t(to), script_net::kScriptEvent, payload); });
+            effect([this, to, message = std::move(payload)] { m_net.sendEventTo(uint8_t(to), script_net::kScriptEvent, message); });
         }
         lua_pushboolean(L, 1);
         return 1;
@@ -919,9 +919,9 @@ uint32_t ServerScripts::spawnBody(const script_net::BodySpawn& d, uint16_t group
     b.netId = nextNetId();
     if (b.netId) {
         net::SpawnMsg m{ b.netId, script_net::kSpawnBody, b.desc };
-        effect([this, group, m = std::move(m)] {
-            m_net.spawn(m, true);
-            if (group) m_net.setBodyGroup(m.id, group);
+        effect([this, group, spawned = std::move(m)] {
+            m_net.spawn(spawned, true);
+            if (group) m_net.setBodyGroup(spawned.id, group);
         });
     }
     if (m_inCall) m_spawnedInCall.push_back(id);
@@ -947,7 +947,7 @@ void ServerScripts::bindBreakables() {
         const uint16_t netId = nextNetId();
         if (!netId) return 0;
         net::SpawnMsg m{ netId, script_net::kSpawnRigidBox, desc };
-        effect([this, m = std::move(m)] { m_net.spawn(m, true); });
+        effect([this, spawned = std::move(m)] { m_net.spawn(spawned, true); });
         if (m_inCall) m_boxesInCall.push_back(id);
         return netId;
     };

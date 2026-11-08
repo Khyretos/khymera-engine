@@ -208,7 +208,11 @@ bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& lo
     std::vector<uint8_t> b;
     if (!unbase64url(code.substr(4), b)) return fail("the code has letters that don't belong in it");
     size_t p = 0;
-    auto take = [&](size_t n) { return p + n <= b.size() ? (p += n, true) : false; };
+    auto take = [&](size_t n) {
+        if (p + n > b.size()) return false;
+        p += n;
+        return true;
+    };
     if (!take(3) || b[0] != kCodeVersion) return fail("made by a different engine version");
     if ((b[1] | (b[2] << 8)) != packKey(pack)) return fail("made with a different human pack");
     HumanLook out;

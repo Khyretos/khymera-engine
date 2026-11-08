@@ -205,9 +205,9 @@ void PlatoonModule::init(kke::Application& app) {
     m_board.listen({ [this](uint32_t unit, const kke::UnitOrder& o) {
                         kke::log::get("Platoon")->info("{}: {}", soldier(unit) ? soldier(unit)->name : "?", kke::orderName(o.kind));
                         // A new order leaves cover unless it is the order to hold it.
-                        if (Soldier* s = soldier(unit);
-                            s && s->covering && !(o.kind == kke::OrderKind::Stay && o.hasPoint && glm::length(o.point - s->coverPos) < 0.1f))
-                            s->covering = false;
+                        if (Soldier* ordered = soldier(unit);
+                            ordered && ordered->covering && !(o.kind == kke::OrderKind::Stay && o.hasPoint && glm::length(o.point - ordered->coverPos) < 0.1f))
+                            ordered->covering = false;
                     },
                      {} });
     m_bridge = std::make_unique<kke::AiOrderBridge>(m_board, m_ai);

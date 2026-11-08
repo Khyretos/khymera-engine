@@ -436,8 +436,8 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         for (size_t i = 0; i < upload; ++i) {
             const size_t p = from + i;
             float* f = &g.words[i * kParticleWords];
-            f[0] = w.m_x[p].x, f[1] = w.m_x[p].y, f[2] = w.m_x[p].z, f[3] = w.m_J[p];
-            f[4] = w.m_v[p].x, f[5] = w.m_v[p].y, f[6] = w.m_v[p].z;
+            f[0] = w.m_x[p].x; f[1] = w.m_x[p].y; f[2] = w.m_x[p].z; f[3] = w.m_J[p];
+            f[4] = w.m_v[p].x; f[5] = w.m_v[p].y; f[6] = w.m_v[p].z;
             for (int c = 0; c < 3; ++c)
                 for (int r = 0; r < 3; ++r) f[8 + c * 4 + r] = w.m_C[p][c][r];
         }
@@ -452,7 +452,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
             for (size_t i = 0; i < upload; ++i) {
                 const size_t p = from + i;
                 float* f = &g.words[i * kThermalWords];
-                f[0] = w.m_T[p], f[1] = w.m_melt[p], f[2] = w.m_solid[p] ? 1.0f : 0.0f;
+                f[0] = w.m_T[p]; f[1] = w.m_melt[p]; f[2] = w.m_solid[p] ? 1.0f : 0.0f;
                 for (int c = 0; c < 3; ++c)
                     for (int r = 0; r < 3; ++r) f[4 + c * 4 + r] = w.m_F[p][c][r];
             }
@@ -480,12 +480,12 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         for (size_t z = 0; z < zones; ++z) {
             const MpmHeatZone& zone = w.m_heatZones[z];
             float* f = &h[(3 + 2 * z) * 4];
-            f[0] = zone.min.x, f[1] = zone.min.y, f[2] = zone.min.z, f[3] = zone.temperature;
-            f[4] = zone.max.x, f[5] = zone.max.y, f[6] = zone.max.z, f[7] = zone.rate;
+            f[0] = zone.min.x; f[1] = zone.min.y; f[2] = zone.min.z; f[3] = zone.temperature;
+            f[4] = zone.max.x; f[5] = zone.max.y; f[6] = zone.max.z; f[7] = zone.rate;
         }
         for (size_t b = 0; b < std::min(w.m_proxies.size(), w.m_bodies.size()); ++b) {
             float* f = &h[(3 + 2 * kMaxHeatZones + b) * 4];
-            f[0] = w.m_bodies[b].temperature, f[1] = w.m_bodies[b].heatRate;
+            f[0] = w.m_bodies[b].temperature; f[1] = w.m_bodies[b].heatRate;
         }
         g.heatStaging->upload(h.data(), h.size() * 4);
     }

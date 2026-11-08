@@ -18,19 +18,24 @@ struct Reader {
     bool ok = true;
 
     bool has(size_t n) const { return ok && n <= b.size() - std::min(pos, b.size()); }
+    // Marks the read as failed and gives back an empty value.
+    template <class T> T fail() {
+        ok = false;
+        return T();
+    }
     uint8_t u8() {
-        if (!has(1)) return ok = false, 0;
+        if (!has(1)) return fail<uint8_t>();
         return b[pos++];
     }
     uint16_t u16() {
-        if (!has(2)) return ok = false, 0;
+        if (!has(2)) return fail<uint16_t>();
         const uint16_t v = uint16_t(b[pos] | (b[pos + 1] << 8));
         pos += 2;
         return v;
     }
     int16_t s16() { return int16_t(u16()); }
     uint32_t u32() {
-        if (!has(4)) return ok = false, 0;
+        if (!has(4)) return fail<uint32_t>();
         const uint32_t v = uint32_t(b[pos]) | (uint32_t(b[pos + 1]) << 8) | (uint32_t(b[pos + 2]) << 16) | (uint32_t(b[pos + 3]) << 24);
         pos += 4;
         return v;
@@ -41,13 +46,13 @@ struct Reader {
     }
     std::string str() {
         const uint16_t n = u16();
-        if (!has(n)) return ok = false, std::string();
+        if (!has(n)) return fail<std::string>();
         std::string s(reinterpret_cast<const char*>(b.data() + pos), n);
         pos += n;
         return s;
     }
     std::span<const uint8_t> bytes(size_t n) {
-        if (!has(n)) return ok = false, std::span<const uint8_t>();
+        if (!has(n)) return fail<std::span<const uint8_t>>();
         const std::span<const uint8_t> s = b.subspan(pos, n);
         pos += n;
         return s;

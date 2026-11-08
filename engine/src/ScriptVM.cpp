@@ -205,7 +205,13 @@ getmetatable("").__metatable = "string"
 return hook.Run, tick, unload, V, count, envFor
 )LUA";
 
-ScriptVM* vmOf(lua_State* L) { return *static_cast<ScriptVM**>(lua_getextraspace(L)); } // NOLINT(bugprone-casting-through-void): Lua's extra space is a void* by design
+// The VM is the user data of the allocator it gave lua_newstate (allocate
+// below), the same for every coroutine of that state.
+ScriptVM* vmOf(lua_State* L) {
+    void* ud = nullptr;
+    lua_getallocf(L, &ud);
+    return static_cast<ScriptVM*>(ud);
+}
 
 void* allocate(void* ud, void* ptr, size_t osize, size_t nsize) {
     auto* vm = static_cast<ScriptVM*>(ud);
@@ -310,7 +316,6 @@ ScriptVM::ScriptVM() : ScriptVM(Limits{}) {}
 ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     m_L = lua_newstate(allocate, this);
     if (!m_L) return;
-    *static_cast<ScriptVM**>(lua_getextraspace(m_L)) = this; // NOLINT(bugprone-casting-through-void): as in vmOf
 
     // The safe standard libraries only.
     const luaL_Reg libs[] = {{LUA_GNAME, luaopen_base},       {LUA_TABLIBNAME, luaopen_table}, {LUA_STRLIBNAME, luaopen_string},

@@ -567,7 +567,7 @@ void ProceduralDemoModule::hit(Creature& c, const glm::vec3& point, const glm::v
     m_rigid->ragdollBodyTransforms(c.handle, bodies);
     for (size_t b = 0; b < bodies.size(); ++b) {
         const float d = glm::length(positionOf(bodies[b]) - point);
-        if (d < best) best = d, nearest = static_cast<int>(b);
+        if (d < best) { best = d; nearest = static_cast<int>(b); }
     }
     c.active.hit(nearest, push);
     m_rigid->pushRagdollBody(c.handle, nearest, push);

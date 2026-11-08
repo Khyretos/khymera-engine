@@ -484,7 +484,7 @@ TEST(Hair, SolidHairInWindIsLeftAlone) {
 // hood): kept out of Full cloth (HairDesc::onCloth), the strands lie on it;
 // without, they fall through it.
 TEST(Hair, LiesOnClothInsteadOfThroughIt) {
-    auto through = [](bool onCloth) {
+    auto segmentsThroughSheet = [](bool onCloth) {
         kke::RigidWorld::Settings s;
         s.threads = 0;
         kke::RigidWorld w(s);
@@ -520,15 +520,15 @@ TEST(Hair, LiesOnClothInsteadOfThroughIt) {
         w.hairPositions(hair, hp);
         w.clothPositions(cloth, cp);
         // Strand segments through the sheet's triangles (hair starts all above it).
-        auto through = [](const glm::vec3& p, const glm::vec3& q, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
-            const glm::vec3 d = q - p, e1 = b - a, e2 = c - a, h = glm::cross(d, e2);
+        auto crossesTriangle = [](const glm::vec3& p, const glm::vec3& q, const glm::vec3& t0, const glm::vec3& t1, const glm::vec3& t2) {
+            const glm::vec3 dir = q - p, e1 = t1 - t0, e2 = t2 - t0, h = glm::cross(dir, e2);
             const float det = glm::dot(e1, h);
             if (std::fabs(det) < 1e-12f) return false;
-            const glm::vec3 sa = p - a;
+            const glm::vec3 sa = p - t0;
             const float u = glm::dot(sa, h) / det;
             if (u < 0.0f || u > 1.0f) return false;
             const glm::vec3 qv = glm::cross(sa, e1);
-            const float v = glm::dot(d, qv) / det;
+            const float v = glm::dot(dir, qv) / det;
             if (v < 0.0f || u + v > 1.0f) return false;
             const float t = glm::dot(e2, qv) / det;
             return t > 0.0f && t < 1.0f;
@@ -538,11 +538,11 @@ TEST(Hair, LiesOnClothInsteadOfThroughIt) {
         for (size_t i = 0; i + 1 < hp.size(); ++i) {
             if (int((i + 1) % size_t(per)) == 0 || int(i % size_t(per)) < 1) continue; // (not from one strand to the next, nor the root's segment)
             for (size_t t = 0; t + 2 < sheet.mesh.indices.size(); t += 3)
-                if (through(hp[i], hp[i + 1], cp[sheet.mesh.indices[t]], cp[sheet.mesh.indices[t + 1]], cp[sheet.mesh.indices[t + 2]])) ++under;
+                if (crossesTriangle(hp[i], hp[i + 1], cp[sheet.mesh.indices[t]], cp[sheet.mesh.indices[t + 1]], cp[sheet.mesh.indices[t + 2]])) ++under;
         }
         return under;
     };
-    const int kept = through(true), free = through(false);
+    const int kept = segmentsThroughSheet(true), free = segmentsThroughSheet(false);
     std::printf("strand segments through the sheet: %d kept out of cloth, %d not\n", kept, free);
     EXPECT_GT(free, 20) << "the test should make hair go through the sheet when nothing stops it";
     EXPECT_LT(kept * 10, free);

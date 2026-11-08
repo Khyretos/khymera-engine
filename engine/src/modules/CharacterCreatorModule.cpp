@@ -510,9 +510,9 @@ void CharacterCreatorModule::buildModel() {
     c.BindEventCallback("cloth_colour", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const int i = args.empty() ? -1 : args[0].Get<int>();
         if (i < 0 || i >= static_cast<int>(m_clothSwatches.size())) return;
-        const glm::vec3 c{ m_clothSwatches[i].r, m_clothSwatches[i].g, m_clothSwatches[i].b };
+        const glm::vec3 dye{ m_clothSwatches[i].r, m_clothSwatches[i].g, m_clothSwatches[i].b };
         for (HumanLook::Worn& w : m_look.clothes)
-            if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) w.colour = c;
+            if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) w.colour = dye;
         applyColours(); // no new fitting: only the dye
     });
     c.BindEventCallback("skin", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -1042,9 +1042,9 @@ void CharacterCreatorModule::randomise(bool everything) {
             const auto& colours = hairColours();
             // Grey and white mostly on older people.
             const size_t last = m_human->get("macrodetails/Age") > 0.75f ? colours.size() - 1 : colours.size() - 3;
-            const HairColour& c = colours[m_rng.below(static_cast<uint32_t>(last + 1))];
-            m_look.hairRoot = c.root;
-            m_look.hairTip = c.tip;
+            const HairColour& hairColour = colours[m_rng.below(static_cast<uint32_t>(last + 1))];
+            m_look.hairRoot = hairColour.root;
+            m_look.hairTip = hairColour.tip;
             m_look.hairLength = std::clamp(1.0f + m_rng.gauss() * 0.15f, 0.7f, 1.3f);
             m_hairDirty = true;
             // An outfit: a dress now and then, else a top and a bottom nearly

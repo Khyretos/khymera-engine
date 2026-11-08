@@ -42,10 +42,10 @@ void ScriptWeather::applyLighting() {
     if (!m_haveSet) {
         m_base = now;
     } else { // a field something else set (a mood, the clock) is the new base for that field; the others are still ours
-        if (now.sun != m_set.sun || now.sunEnabled != m_set.sunEnabled) m_base.sun = now.sun, m_base.sunEnabled = now.sunEnabled;
+        if (now.sun != m_set.sun || now.sunEnabled != m_set.sunEnabled) { m_base.sun = now.sun; m_base.sunEnabled = now.sunEnabled; }
         if (now.exposure != m_set.exposure) m_base.exposure = now.exposure;
         if (now.ambient != m_set.ambient) m_base.ambient = now.ambient;
-        if (now.fogDensity != m_set.fogDensity || now.fogEnabled != m_set.fogEnabled) m_base.fogDensity = now.fogDensity, m_base.fogEnabled = now.fogEnabled;
+        if (now.fogDensity != m_set.fogDensity || now.fogEnabled != m_set.fogEnabled) { m_base.fogDensity = now.fogDensity; m_base.fogEnabled = now.fogEnabled; }
         if (now.saturation != m_set.saturation) m_base.saturation = now.saturation;
     }
     Applied out = m_base;
@@ -78,7 +78,7 @@ void ScriptWeather::restoreLighting() {
         if (now.sun == m_set.sun) out.sun = m_base.sun;
         if (now.exposure == m_set.exposure) out.exposure = m_base.exposure;
         if (now.ambient == m_set.ambient) out.ambient = m_base.ambient;
-        if (now.fogDensity == m_set.fogDensity && now.fogEnabled == m_set.fogEnabled) out.fogDensity = m_base.fogDensity, out.fogEnabled = m_base.fogEnabled;
+        if (now.fogDensity == m_set.fogDensity && now.fogEnabled == m_set.fogEnabled) { out.fogDensity = m_base.fogDensity; out.fogEnabled = m_base.fogEnabled; }
         if (now.saturation == m_set.saturation) out.saturation = m_base.saturation;
         write(*m_lighting, out);
         m_lighting->weather = WeatherLook{};

@@ -76,7 +76,11 @@ struct Reader {
         float v;
         std::memcpy(&v, bytes.data() + at, 4);
         at += 4;
-        return std::isfinite(v) ? v : (ok = false, 0.0f);
+        if (!std::isfinite(v)) {
+            ok = false;
+            return 0.0f;
+        }
+        return v;
     }
     glm::vec3 vec() {
         const float x = f32(), y = f32(), z = f32();

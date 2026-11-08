@@ -423,14 +423,14 @@ void ShowcaseModule::buildMapScreen() {
         const float r = std::clamp(z.radius, 12.0f, 70.0f) * kMapScale; // the big ones capped: a mark, not the whole area
         char buf[200];
         const glm::vec3 col = z.color * 255.0f;
-        const glm::vec2 c = onMap(z.centre.x, z.centre.z);
+        const glm::vec2 centreOnMap = onMap(z.centre.x, z.centre.z);
         std::snprintf(buf, sizeof(buf), "left: %.0fdp; top: %.0fdp; width: %.0fdp; height: %.0fdp; border-radius: %.0fdp; background-color: rgba(%d,%d,%d,110); border-color: rgb(%d,%d,%d);",
-                      static_cast<double>(c.x - r), static_cast<double>(c.y - r),
+                      static_cast<double>(centreOnMap.x - r), static_cast<double>(centreOnMap.y - r),
                       static_cast<double>(2.0f * r), static_cast<double>(2.0f * r), static_cast<double>(r), static_cast<int>(col.r), static_cast<int>(col.g),
                       static_cast<int>(col.b), static_cast<int>(col.r), static_cast<int>(col.g), static_cast<int>(col.b));
         m.dot = buf;
         // Under its circle; the parkour park's above (the firing range is next to it).
-        std::snprintf(buf, sizeof(buf), "left: %.0fdp; top: %.0fdp;", static_cast<double>(c.x - 60.0f), static_cast<double>(k == 1 ? c.y - r - 16.0f : c.y + r + 2.0f));
+        std::snprintf(buf, sizeof(buf), "left: %.0fdp; top: %.0fdp;", static_cast<double>(centreOnMap.x - 60.0f), static_cast<double>(k == 1 ? centreOnMap.y - r - 16.0f : centreOnMap.y + r + 2.0f));
         m.label = buf;
         m_mapZones.push_back(std::move(m));
     }

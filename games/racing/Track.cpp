@@ -387,11 +387,11 @@ void Track::sample() {
         size_t j = 0;
         for (Sample& s : m_samples) {
             float best = 1e30f;
-            for (size_t k = j; k < hilly.size() && k < j + 400; ++k) {
-                const float d = glm::length(glm::vec2(hilly[k].x - s.p.x, hilly[k].y - s.p.z));
+            for (size_t cand = j; cand < hilly.size() && cand < j + 400; ++cand) {
+                const float d = glm::length(glm::vec2(hilly[cand].x - s.p.x, hilly[cand].y - s.p.z));
                 if (d < best) {
                     best = d;
-                    j = k;
+                    j = cand;
                 }
             }
             s.p.y += hilly[j].z;

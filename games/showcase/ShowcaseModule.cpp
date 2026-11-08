@@ -962,7 +962,7 @@ void ShowcaseModule::readActions(float dt) {
     {
         bool fire = fireOk && in.held("fire"), firePressed = fireOk && in.pressed("fire"), aim = in.held("aim");
         if (m_demoGuns >= 0.0f) {
-            fire = firePressed = false;
+            fire = false;
             updateGunsDemo(dt, fire, aim);
             firePressed = fire;
         }

@@ -306,9 +306,9 @@ struct Anatomy {
         float width = 0.075f, drop = 0.018f;
         bool straight = false;
         switch (n) {
-        case Neck::Scoop: width = 0.115f, drop = 0.07f; break;
-        case Neck::V: width = 0.10f, drop = 0.14f, straight = true; break;
-        case Neck::DeepV: width = 0.13f, drop = 0.24f, straight = true; break;
+        case Neck::Scoop: width = 0.115f; drop = 0.07f; break;
+        case Neck::V: width = 0.10f; drop = 0.14f; straight = true; break;
+        case Neck::DeepV: width = 0.13f; drop = 0.24f; straight = true; break;
         default: break;
         }
         if (!front) drop = n == Neck::Crew ? 0.004f : 0.02f; // a back neckline barely dips

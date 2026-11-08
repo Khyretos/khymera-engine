@@ -689,7 +689,7 @@ void GraphEditor::onMouseDown(Rml::Element* target, const glm::vec2& px) {
     m_mousePx = px;
     // Buttons, fields and the block list do their own thing (click).
     if (withAttribute(target, "data-act") || dynamic_cast<Rml::ElementFormControl*>(target)) return;
-    if (Rml::Element* fits = m_doc->GetElementById("fits"); fits && (target == fits || target->GetParentNode() == fits)) return;
+    if (Rml::Element* fits = m_doc->GetElementById("fits"); fits && target && (target == fits || target->GetParentNode() == fits)) return;
     m_fitsOpen = false;
     m_dragStartPx = m_dragLastPx = px;
     m_dragMoved = false;

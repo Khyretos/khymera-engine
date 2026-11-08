@@ -5,6 +5,7 @@
 #include "kke/Random.h"
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
+#include "kke/Printf.h"
 #include "kke/Profiler.h"
 #include "kke/SaveSlots.h"
 #include "kke/SceneLoader.h"
@@ -63,11 +64,6 @@ float percentile(std::vector<float> v, float p) {
 }
 float mean(const std::vector<float>& v) { return v.empty() ? 0.0f : std::accumulate(v.begin(), v.end(), 0.0f) / static_cast<float>(v.size()); }
 
-std::string fmt(const char* f, double a, double b = 0.0, double c = 0.0, double d = 0.0) {
-    char buf[160];
-    std::snprintf(buf, sizeof(buf), f, a, b, c, d);
-    return buf;
-}
 
 std::string thousands(uint64_t n) {
     std::string s = std::to_string(n);
@@ -1074,17 +1070,17 @@ std::string CrowdDemoModule::frameLine() const {
     std::vector<float> gpu;
     for (float g : m_gpuMs)
         if (g >= 0.0f) gpu.push_back(g);
-    std::string s = fmt("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", avg, 100.0 * avg / kBudgetMs, p95);
-    if (!gpu.empty()) s += fmt(", GPU %.1f ms", mean(gpu));
-    if (m_scene == Scene::Town) s += fmt(", town tick %.2f ms", m_tickMs);
-    if (m_scene == Scene::Town && m_edgePlaced) s += fmt(", wildlife %.2f ms", m_wildMs);
+    std::string s = kke::formatf("%.1f ms a frame (%.0f%% of 16.7), slowest 5%% %.1f ms", avg, 100.0 * avg / kBudgetMs, p95);
+    if (!gpu.empty()) s += kke::formatf(", GPU %.1f ms", mean(gpu));
+    if (m_scene == Scene::Town) s += kke::formatf(", town tick %.2f ms", m_tickMs);
+    if (m_scene == Scene::Town && m_edgePlaced) s += kke::formatf(", wildlife %.2f ms", m_wildMs);
     return s;
 }
 
 std::string CrowdDemoModule::peopleLine() const {
     const kke::BigCrowdModule::Stats& st = m_crowd->stats();
     return thousands(st.people) + " people; in view: " + thousands(st.drawn[0]) + " full, " + thousands(st.drawn[1]) + " mid, " +
-           thousands(st.drawn[2]) + " low, " + thousands(st.drawn[3]) + " cards; " + fmt("%.2f M triangles, %.0f draw calls", static_cast<double>(st.triangles) / 1e6, st.drawCalls);
+           thousands(st.drawn[2]) + " low, " + thousands(st.drawn[3]) + " cards; " + kke::formatf("%.2f M triangles, %u draw calls", static_cast<double>(st.triangles) / 1e6, st.drawCalls);
 }
 
 void CrowdDemoModule::benchStep(float dt) {
@@ -1580,8 +1576,8 @@ void CrowdDemoModule::buildPanel() {
     wild.showIf([this] { return m_wildOn; });
     wild.text([this] {
         if (!m_edgePlaced) return std::string(m_wildOn ? "The edge is made with the island" : "Off: the town alone");
-        std::string s = fmt("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : fmt("%02.0f:%02.0f", std::floor(m_wildHour), std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f)));
-        return s + fmt(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", m_wildMs, m_wild.grassEaten(), m_wild.meadowsOpen());
+        std::string s = kke::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : kke::formatf("%02.0f:%02.0f", std::floor(m_wildHour), std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f)));
+        return s + kke::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", m_wildMs, m_wild.grassEaten(), m_wild.meadowsOpen());
     });
     wild.button("Follow an animal (next)", [this] {
         followNextAnimal();

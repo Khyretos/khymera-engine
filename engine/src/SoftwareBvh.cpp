@@ -339,7 +339,7 @@ SunGrid buildSunGrid(const std::vector<std::pair<glm::vec3, glm::vec3>>& bounds,
         for (int c = 0; c < 8; ++c) {
             const glm::vec3 p(c & 1 ? hi.x : lo.x, c & 2 ? hi.y : lo.y, c & 4 ? hi.z : lo.z);
             const float pu = glm::dot(p, g.u), pv = glm::dot(p, g.v);
-            u0 = std::min(u0, pu), u1 = std::max(u1, pu), v0 = std::min(v0, pv), v1 = std::max(v1, pv);
+            u0 = std::min(u0, pu); u1 = std::max(u1, pu); v0 = std::min(v0, pv); v1 = std::max(v1, pv);
         }
         const float x0 = (u0 - g.u0) / g.cell, x1 = (u1 - g.u0) / g.cell, y0 = (v0 - g.v0) / g.cell, y1 = (v1 - g.v0) / g.cell;
         if (x1 < 0.0f || y1 < 0.0f || x0 > limit + 1.0f || y0 > limit + 1.0f) continue; // no ray in the grid can meet it
