@@ -512,7 +512,8 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
     cape.mesh = kke::clothGrid(topCentre + glm::vec3(0.0f, -0.55f, 0.0f), 0.62f, 1.1f, 16, 26, right, glm::vec3(0, -1, 0));
     cape.fabric = kke::clothFabric("satin");
     cape.fabric.bend = env("KKE_CAPE_BEND", 150.0f);
-    cape.fabric.density = 0.3f;
+    cape.fabric.density = env("KKE_CAPE_DENSITY", 0.3f);
+    cape.fabric.maxStretch = env("KKE_CAPE_TETHER", cape.fabric.maxStretch);
     cape.fabric.friction = env("KKE_CAPE_FRICTION", cape.fabric.friction);
     cape.bindPose = { torso };
     cape.skin.resize(cape.mesh.positions.size());
@@ -529,17 +530,25 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
     const glm::vec3 door(0.0f, 0.0f, radius);
     std::vector<kke::RigidWorld::ClothId> curtains;
     std::vector<std::vector<glm::vec3>> curtainRest;
-    for (float side : { -1.0f, 1.0f }) {
+    const int strips = std::getenv("KKE_CURTAIN_STRIPS") ? std::atoi(std::getenv("KKE_CURTAIN_STRIPS")) : 0;
+    std::vector<float> places;
+    if (strips > 0) for (int k = 0; k < 2 * strips; ++k) places.push_back(-0.7f + 1.4f * (float(k) + 0.5f) / float(2 * strips));
+    else places = { -0.355f, 0.355f };
+    for (float place : places) {
         kke::ClothDesc curtain;
-        curtain.mesh = kke::clothGrid(door + glm::vec3(0.0f, 1.2f, 0.0f) + glm::vec3(0, 0, 1) * (side * 0.355f), 0.7f, 2.2f, 12, 36, glm::vec3(0, 0, 1), glm::vec3(0, -1, 0));
+        const float wide = strips > 0 ? 1.4f / float(2 * strips) - 0.01f : 0.7f;
+        curtain.mesh = kke::clothGrid(door + glm::vec3(0.0f, 1.2f, 0.0f) + glm::vec3(0, 0, 1) * place, wide, 2.2f, strips > 0 ? 4 : 12, 36, glm::vec3(0, 0, 1), glm::vec3(0, -1, 0));
         curtain.fabric = kke::clothFabric("linen");
         curtain.fabric.friction = env("KKE_CURTAIN_FRICTION", curtain.fabric.friction);
         curtain.fabric.density = env("KKE_CURTAIN_DENSITY", curtain.fabric.density);
+        curtain.fabric.maxStretch = env("KKE_CURTAIN_TETHER", curtain.fabric.maxStretch);
         if (std::getenv("KKE_CURTAIN_BASIC")) curtain.protection = kke::ClothProtection::Basic;
         for (int c = 0; c < curtain.mesh.columns; ++c) curtain.pinned.push_back(kke::clothGridIndex(curtain.mesh, c, 0));
         curtains.push_back(w.addCloth(curtain));
         curtainRest.push_back(curtain.mesh.positions);
     }
+    if (std::getenv("KKE_CAPE_SUB")) w.setClothSubsteps(std::atoi(std::getenv("KKE_CAPE_SUB")));
+    if (std::getenv("KKE_CAPE_NOFOCUS")) w.setClothSubstepFocus(false);
     w.setWind(glm::vec3(std::sin(0.35f), 0.0f, std::cos(0.35f)) * 1.0f);
     const float dt = 1.0f / 60.0f;
     const int total = int(env("KKE_CAPE_SECS", 25.0f) * 60.0f);
@@ -554,6 +563,31 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
         if (std::getenv("KKE_CAPE_WHO") && i >= 84 && i <= 140 && i % 2 == 0) {
             const kke::ClothStats a = w.clothStats(capeId), b = w.clothStats(curtains[1]);
             std::printf("  step %d: cape contacts %u undone %u untangled %u | curtain contacts %u undone %u untangled %u\n", i, a.selfContacts, a.crossingsUndone, a.untangled, b.selfContacts, b.crossingsUndone, b.untangled);
+        }
+        if (std::getenv("KKE_CAPE_WHERE") && !noCape && i >= 90 && i <= 136 && i % 4 == 0) {
+            // Where the curtain touches the cape: which rows and columns of
+            // the cape, and is the curtain under it (body side) or over it.
+            std::vector<glm::vec3> cp, kp;
+            w.clothPositions(capeId, cp);
+            const glm::mat4 inv = glm::inverse(torso);
+            const int cols = cape.mesh.columns;
+            for (size_t k = 0; k < curtains.size(); ++k) {
+                w.clothPositions(curtains[k], kp);
+                int under = 0, over = 0, minRow = 99, maxRow = -1, minCol = 99, maxCol = -1, curtLo = 99, curtHi = -1;
+                for (size_t v = 0; v < kp.size(); ++v) {
+                    float best = 0.03f; size_t bi = SIZE_MAX;
+                    for (size_t q = 0; q < cp.size(); ++q) { const float d = glm::distance(cp[q], kp[v]); if (d < best) { best = d; bi = q; } }
+                    if (bi == SIZE_MAX) continue;
+                    const glm::vec3 lc = glm::vec3(inv * glm::vec4(cp[bi], 1)), lk = glm::vec3(inv * glm::vec4(kp[v], 1));
+                    // The cape hangs behind (-z): body side is +z of it, out from the axis.
+                    const float out = glm::length(glm::vec2(lk.x, lk.z)) - glm::length(glm::vec2(lc.x, lc.z));
+                    (out < 0.0f ? under : over)++;
+                    const int r = int(bi) / cols, cc = int(bi) % cols;
+                    minRow = std::min(minRow, r); maxRow = std::max(maxRow, r); minCol = std::min(minCol, cc); maxCol = std::max(maxCol, cc);
+                    const int kr = int(v) / 12; curtLo = std::min(curtLo, kr); curtHi = std::max(curtHi, kr);
+                }
+                if (under + over) std::printf("  step %d curtain %zu: %d under the cape, %d over; cape rows %d-%d cols %d-%d of %d; curtain rows %d-%d of 36\n", i, k, under, over, minRow, maxRow, minCol, maxCol, cols, curtLo, curtHi);
+            }
         }
         if (i < 120) continue;
         if (noCape) p.assign(1, glm::vec3(torso * glm::vec4(0, 0, -0.3f, 1)));
@@ -615,6 +649,25 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
     std::printf("cape: centre's wander %.0f %.0f %.0f mm (sideways, up, back), over the shoulders %d of %d steps; curtains carried off >0.5 m %d samples, farthest %.2f m\n",
                 1000.0 * double(wander.x), 1000.0 * double(wander.y), 1000.0 * double(wander.z), up, n, carried, double(farthest));
     EXPECT_EQ(up, 0) << "the cape flew up over the shoulders";
+    if (noCape || std::getenv("KKE_CAPE_SECS") || std::getenv("KKE_CURTAIN_STRIPS")) return;
+    // The curtain slips under the cape as the runner goes through (into
+    // the gap it swings open behind the back). Kept there, the cape carried
+    // it off 2.2 m (Kees's look check 2026-11-08: "they stick"): it's let
+    // through to the outside instead. The runner's body alone pushes it
+    // about 0.6 m.
+    EXPECT_LT(farthest, 1.2f) << "the cape carried the curtain off";
+    // And none of it left through the cape, once the runner is long gone.
+    std::vector<glm::vec3> cp, kp;
+    w.clothPositions(capeId, cp);
+    int through = 0;
+    for (size_t k = 0; k < curtains.size(); ++k) {
+        w.clothPositions(curtains[k], kp);
+        kke::ClothMesh km;
+        km.indices = kke::clothGrid(glm::vec3(0.0f), 0.7f, 2.2f, 12, 36, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0)).indices;
+        through += pairCrossings(cape.mesh, cp, km, kp);
+    }
+    std::printf("cape: edges through the curtains at the end %d\n", through);
+    EXPECT_EQ(through, 0);
 }
 
 // The cloth demo's Fabrics scene exactly: six drapes on little tables

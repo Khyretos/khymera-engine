@@ -141,6 +141,12 @@ private:
         std::vector<uint32_t> drawLifted;
         std::vector<glm::mat4> bindPose;
         bool skinned = false;                // has Jolt skinned constraints
+        // Worn (skinned, free to swing, with a back stop): its triangles'
+        // fronts face away from the body. Cloth of the world (a curtain)
+        // that gets between it and the body isn't kept there: let through
+        // to the outside instead of carried along (underWorn).
+        bool worn = false;
+        std::vector<uint8_t> underWorn;      // per vertex, cloth of the world: updates since it was last between a worn cloth and its body (0 = not lately)
         bool prevValid = false;
         std::vector<glm::vec3> settleFrom;   // settle(): pos at the start of this window
         uint32_t settledFor = 0;             // settle(): updates into this window

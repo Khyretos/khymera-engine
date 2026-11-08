@@ -244,6 +244,10 @@ hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
 this: `KKE_SHIRT_FAST=1` prints where the shirt still moves, and
 `KKE_SETTLE_WHERE=1` prints where an edge goes through.
 
+### Worn cloth and cloth of the world
+
+A worn cloth is skinned, free to swing, and has a back stop, like a cape on a runner. Its triangles' fronts face away from the body: that's the side Jolt's back stop pushes it to. Sometimes cloth of the world (a door curtain) gets between it and the body, for example into the gap a cape swings open behind the back. That cloth isn't kept there. It's let through to the outside, so the cape no longer carries it off. Before this, the curtain got carried 2.2 m; now it moves 0.9 m, and the runner's body alone pushes it about 0.6 m. A vertex counts as being between the worn cloth and the body for 20 updates after it last was (`kUnderWornUpdates`). During those updates, edge tests and untangle let it through too. This doesn't apply to hair (hair tucked under a cape stays there) or to two worn cloths (a shirt under a cape).
+
 ### Drawn smoother than simulated
 
 `kke::clothSmooth()` draws every triangle as level x level small ones,

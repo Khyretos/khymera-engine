@@ -75,6 +75,7 @@ constexpr uint32_t kSettledWindows = 2;
 constexpr float kRestBand = 0.8f;         // share of the cloth's thickness: closer than this, layers are pushed apart; from it up, only kept from coming closer
 constexpr float kCalmFrom = 0.08f;         // m/s: mean speed below which a cloth is helped to rest (settle())
 constexpr float kCalmWind = 0.6f;          // m/s: wind (times ClothDesc::wind) on it above which it isn't
+constexpr uint8_t kUnderWornUpdates = 20; // updates a world cloth's vertex counts as between a worn cloth and its body after it last was
 constexpr float kWindWake = 0.25f;         // m/s: change in the wind on a cloth asleep (times ClothDesc::wind) that wakes it
 constexpr float kCalmDamping = 0.06f;      // share of its speed it loses an update when fully calmed
 constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CPU pair search is timed again this often
@@ -404,6 +405,8 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
         }
         s->CalculateSkinnedConstraintNormals();
         c.skinned = !s->mSkinnedConstraints.empty();
+        c.worn = backStop < FLT_MAX && std::any_of(s->mSkinnedConstraints.begin(), s->mSkinnedConstraints.end(),
+                                                   [](const JPH::SoftBodySharedSettings::Skinned& k) { return k.mMaxDistance > 0.0f; });
     }
     {
         JPH::SoftBodySharedSettings::OptimizationResults moved;
@@ -1852,6 +1855,12 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     const uint32_t b0 = o.edges[size_t(f) * 2], b1 = o.edges[size_t(f) * 2 + 1];
     const float thick = std::max(c.thickness, o.thickness);
     if (edgesApart(c, e, o, f, thick)) return false;
+    // (As testVertexTriangle: world cloth between a worn cloth and its body is let through.)
+    if (&o != &c && !c.hair && !o.hair && c.worn != o.worn) {
+        const Cloth& w = c.worn ? o : c;
+        const uint32_t w0 = c.worn ? b0 : a0, w1 = c.worn ? b1 : a1;
+        if (w.underWorn[w0] || w.underWorn[w1]) return false;
+    }
     const glm::vec3 ua = c.pos[a1] - c.pos[a0], ub = o.pos[b1] - o.pos[b0];
     const glm::vec3 uab = glm::cross(ua, ub);
     const float vol = glm::dot(o.pos[b0] - c.pos[a0], uab);
@@ -1928,6 +1937,17 @@ bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tr
     // Which side it was on: the same test with last pass's positions.
     const glm::vec3 &pa = o.prev[t[0]], &pb = o.prev[t[1]], &pd = o.prev[t[2]];
     const float sp = glm::dot(c.prev[v] - pa, o.triNPrev[tri]);
+    // Cloth of the world between a worn cloth and its body (a curtain
+    // under a cape): let through to the outside, not carried off.
+    if (&o != &c && !c.hair && !o.hair) {
+        if (o.worn && !c.worn && sp < 0.0f && std::fabs(sp) < 4.0f * thick + c.motion[v] + o.motion[t[0]]) {
+            if (inside(barycentric(c.prev[v], pa, pb, pd), 0.1f)) {
+                c.underWorn[v] = kUnderWornUpdates;
+                return false;
+            }
+        }
+        if (c.worn && !o.worn && (o.underWorn[t[0]] || o.underWorn[t[1]] || o.underWorn[t[2]])) return false;
+    }
     // A triangle that turned over (crumpled in a heap) flips the sign of
     // every distance to it: that's not the vertex crossing it.
     const bool signFlip = sp * s < 0.0f && std::fabs(sp) > 1e-7f && glm::dot(nrm, o.triNPrev[tri]) > 0.0f;
@@ -2311,6 +2331,9 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
         c.nearOther.assign(c.pos.size(), 0);
         c.undoneStreak.resize(c.pos.size(), 0);
         c.undoneNow.resize(c.pos.size(), 0);
+        c.underWorn.resize(c.pos.size(), 0);
+        if (m_between)
+            for (uint8_t& u : c.underWorn) u = u > 0 ? uint8_t(u - 1) : uint8_t(0);
         m_active.push_back(&c);
     }
     if (m_active.empty()) return;
@@ -2435,6 +2458,8 @@ void ClothSystem::untangle() {
                             // folds back the next step, and the cloth never comes to rest (a
                             // shirt's armpit).
                             if (&o == &c && m_skipCreases && (joined(c, a, t) || joined(c, b, t))) continue;
+                            if (&o != &c && !c.hair && !o.hair && o.worn && !c.worn && (c.underWorn[a] || c.underWorn[b])) continue;
+                            if (&o != &c && !c.hair && !o.hair && c.worn && !o.worn && (o.underWorn[t[0]] || o.underWorn[t[1]] || o.underWorn[t[2]])) continue;
                             const glm::vec3 &p0 = o.pos[t[0]], &p1 = o.pos[t[1]], &p2 = o.pos[t[2]];
                             glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
                             const float len = glm::length(n);
