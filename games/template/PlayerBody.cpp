@@ -619,6 +619,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         normal = h.normal;
         return true;
     };
+    m_dt = dt;
     const bool realMantle = loco.mantling() && m_mantleState[static_cast<int>(loco.mantle().type())] != nullptr;
     // A real clip places the feet itself on a climb, a hang and a vault:
     // the ground pull goes off at once (fading, it drags the rising body
@@ -649,6 +650,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         return !(e && e[0] == '0');
     }();
     if (clipFeet && contactOn) contactIk(loco, world, pose);
+    else m_prevHandOk[0] = m_prevHandOk[1] = false;
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
     kke::poseToLocals(pose, *locals);
@@ -657,8 +659,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
 // A hand holding an edge grabs its corner: the palm on the top, the
 // fingers over the edge pointing in, the wrist just outside the face so
 // the forearm comes up past the corner, not through it. Its place along
-// the edge is the clip's. It holds while hanging (unless the clip lifts it
-// off, as a shimmy's leading hand does), and in a climb while the mantle's
+// the edge is the clip's. It holds while hanging (unless the clip moves it
+// on, as a shimmy's leading hand does), and in a climb while the mantle's
 // track says it holds; a hand pushing on the top with its forearm above it
 // may be further in. Otherwise only a hand deep in the block is moved out
 // to its face.
@@ -668,6 +670,7 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
     constexpr float kWristUp = 0.035f;  // the wrist above the top with the palm on it
     constexpr float kWristOut = 0.02f;  // outside the face
     constexpr float kLetGo = 0.12f;     // a clip hand this far from the edge is off it (reaching, moving on)
+    constexpr float kMovingOn = 0.3f;   // m/s along the edge: the hand is moving to the next hold (m_handSpeed)
     const auto side = static_cast<kke::CharacterIk::Side>(l);
     auto place = [&](const glm::vec3& to, const std::optional<glm::quat>& rot) {
         m_ik.hand(side, to, elbow ? std::optional<glm::vec3>(*elbow + (to - p)) : std::nullopt, rot);
@@ -693,17 +696,35 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
     const glm::vec3 in = -out;
     const float depth = holds ? glm::dot(p - corner, in) : 0.0f;
     const float height = holds ? p.y - topY : 0.0f;
-    if (holds && height < kLetGo + kWristUp && height > -kLetGo - 0.1f && depth > -kLetGo - kWristOut) {
-        // How far in: at the corner, unless the forearm is over the top.
-        float d = -kWristOut;
+    // A hand moving along the edge (in the world) is on its way to the
+    // next hold, as a shimmy's leading hand is: it goes with the clip.
+    // (Faster than the other hand too: when the body slides a little
+    // differently from the clip, both drift and both still hold.)
+    const bool moving = m_handSpeed[l] > kMovingOn && m_handSpeed[l] > m_handSpeed[1 - l] + 0.2f;
+    if (holds && !moving && height < kLetGo + kWristUp && height > -kLetGo - 0.1f && depth > -kLetGo - kWristOut) {
+        // The hand's turn. Hanging (the forearm comes up to the edge) it
+        // hooks over the corner halfway between the forearm and flat: the
+        // fingers over the top, the palm facing down into the corner, the
+        // wrist hardly bent. Pushing on the top (the forearm comes down to
+        // it) the palm lies flat, fingers in.
+        glm::vec3 fingers = in;
         const int eb = m_elbow[l];
-        if (!hanging && eb >= 0 && static_cast<size_t>(eb) < model.size()) {
-            const glm::vec3 e(toWorld * model[static_cast<size_t>(eb)][3]);
-            if (e.y > topY + 0.05f && glm::dot(e - corner, in) > -0.05f) d = std::clamp(depth, -kWristOut, 0.3f);
+        glm::vec3 e(0.0f);
+        const bool haveElbow = eb >= 0 && static_cast<size_t>(eb) < model.size();
+        if (haveElbow) {
+            e = glm::vec3(toWorld * model[static_cast<size_t>(eb)][3]);
+            const glm::vec3 forearm = p - e;
+            if (glm::length(forearm) > 1e-4f && forearm.y > 0.0f) fingers = glm::normalize(glm::normalize(forearm) + in);
         }
-        const glm::vec3 to = corner + in * d + glm::vec3(0.0f, kWristUp, 0.0f);
-        // Palm down, fingers in: the clip's hand turned so its fingers
-        // (wrist to middle knuckle) point in and its palm faces down.
+        const float tilt = std::max(0.0f, fingers.y); // 0 flat, ~0.7 hooked
+        // How far in: at the corner (further out and lower the more the
+        // hand hooks, so the knuckles are over the edge), unless the
+        // forearm is over the top.
+        float d = -kWristOut - 0.04f * tilt;
+        if (!hanging && haveElbow && e.y > topY + 0.05f && glm::dot(e - corner, in) > -0.05f) d = std::clamp(depth, -kWristOut, 0.3f);
+        const glm::vec3 to = corner + in * d + glm::vec3(0.0f, kWristUp - 0.05f * tilt, 0.0f);
+        // The clip's hand turned so its fingers (wrist to middle knuckle)
+        // point that way and its palm faces away from the top's normal.
         std::optional<glm::quat> rot;
         const int b = m_limb[l], mid = m_finger[l][0], idx = m_finger[l][1], pky = m_finger[l][2];
         if (mid >= 0 && idx >= 0 && pky >= 0) {
@@ -711,14 +732,16 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
             const glm::vec3 f = at(mid) - at(b), s = at(idx) - at(pky);
             if (glm::length(f) > 1e-4f && glm::length(s) > 1e-4f) {
                 // Palm normal: for a left hand, fingers x index-side points out of the palm.
-                glm::vec3 n = glm::cross(glm::normalize(f), glm::normalize(s)) * (l == 0 ? 1.0f : -1.0f);
+                const glm::vec3 n = glm::cross(glm::normalize(f), glm::normalize(s)) * (l == 0 ? 1.0f : -1.0f);
                 auto basis = [](glm::vec3 x, glm::vec3 y) {
                     x = glm::normalize(x);
                     y = glm::normalize(y - x * glm::dot(x, y));
                     return glm::mat3(x, y, glm::cross(x, y));
                 };
-                if (glm::length(n) > 1e-4f) {
-                    const glm::mat3 now = basis(f, n), want = basis(in, glm::vec3(0, -1, 0));
+                const glm::vec3 down(0.0f, -1.0f, 0.0f);
+                const glm::vec3 palm = down - fingers * glm::dot(down, fingers); // down, square to the fingers
+                if (glm::length(n) > 1e-4f && glm::length(palm) > 1e-4f) {
+                    const glm::mat3 now = basis(f, n), want = basis(fingers, palm);
                     glm::mat3 r(toWorld * model[static_cast<size_t>(b)]);
                     for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
                     rot = glm::normalize(glm::quat_cast(want * glm::transpose(now)) * glm::quat_cast(r));
@@ -769,6 +792,16 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
         clipTime = loco.mantle().clipTime();
     }
     constexpr float kWrist = 0.03f; // a resting wrist above what the hand is on
+    // The clip wrists' speed along the edge (world), for gripEdge.
+    for (int h = 0; h < 2; ++h) {
+        const int b = m_limb[h];
+        m_handSpeed[h] = 0.0f;
+        if (b < 0 || static_cast<size_t>(b) >= model.size()) continue;
+        const glm::vec3 p(toWorld * model[static_cast<size_t>(b)][3]);
+        if (m_prevHandOk[h] && m_dt > 1e-4f && haveFace) m_handSpeed[h] = std::abs(glm::dot(p - m_prevHand[h], glm::vec3(-out.z, 0.0f, out.x))) / m_dt;
+        m_prevHand[h] = p;
+        m_prevHandOk[h] = true;
+    }
     constexpr float kShallow = 0.35f; // deeper than this in: out to the face, not up onto the top
     const bool hanging = loco.state() == kke::Locomotion::State::Hang;
     for (int l = 0; l < 4; ++l) {

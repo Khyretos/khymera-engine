@@ -85,6 +85,10 @@ private:
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
     int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
     int m_elbow[2] = { -1, -1 };             // lowerarm_l, lowerarm_r
+    glm::vec3 m_prevHand[2]{};               // last frame's clip wrists (world), for gripEdge
+    bool m_prevHandOk[2] = { false, false };
+    float m_handSpeed[2] = { 0.0f, 0.0f };   // m/s along the edge
+    float m_dt = 0.0f;
     int m_finger[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } }; // middle_01, index_01, pinky_01 per hand
     float m_ankleRest = 0.08f;               // the ankle above the sole, rest pose
     int m_vaultLead = -1;                     // the vault clip's lead foot (0 left, 1 right)

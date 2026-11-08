@@ -163,10 +163,13 @@ Locomotion ends the climb there. The starter game then (`PlayerBody::contactIk`)
   body and arms down into the top);
 - lifts a foot a little below the top onto it and pushes one deep in the
   block out to its face;
-- makes holding hands grab the corner: palm on the top, fingers over the
-  edge pointing in, the wrist just outside the face so the forearm comes
-  up past the corner, not through it (`PlayerBody::gripEdge`). Hanging
-  hands hold unless the clip lifts them off (a shimmy's leading hand); in
+- makes holding hands grab the corner, the wrist just outside the face so
+  the forearm comes up past the corner, not through it
+  (`PlayerBody::gripEdge`). Hanging, the hand hooks over the corner
+  halfway between the forearm and flat (fingers over the top, palm into
+  the corner, the wrist hardly bent); pushing on the top, the palm lies
+  flat. Hanging hands hold unless the clip moves one on along the edge
+  (a shimmy's leading hand, faster than the other); in
   a climb, while the mantle's track says they hold, and further in once
   the forearm is over the top. A hand deep in the block goes out to its
   face. Moved hands keep the clip's elbow and their place along the edge.
