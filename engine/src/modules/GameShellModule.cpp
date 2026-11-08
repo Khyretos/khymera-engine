@@ -1187,7 +1187,7 @@ void GameShellModule::buildPage() {
             Row note;
             note.kind = Row::Kind::Note;
             const std::string text = p.pack + ": " + p.message;
-            note.live = [text] { return text; };
+            note.live = [text] { return text; }; // NOLINT(performance-no-automatic-move): a captured copy, returned each time
             addRow(std::move(note));
         }
         button("Back", [this] { back(); });

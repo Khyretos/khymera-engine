@@ -183,7 +183,7 @@ void onSignal(int sig, siginfo_t* info, void*) {
     raise(sig);
 }
 
-void onTerminate() {
+[[noreturn]] void onTerminate() {
     // An exception nobody caught. What() is read in a try block; this is not the signal path.
     std::string why = "std::terminate";
     if (const std::exception_ptr e = std::current_exception()) {

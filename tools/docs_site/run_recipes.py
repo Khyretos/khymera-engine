@@ -121,6 +121,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bin", default=str(ROOT / "build" / "bin"))
     ap.add_argument("--shots", action="store_true", help="save screenshots to docs/cookbook/media/")
+    ap.add_argument("--seconds", type=float, default=0,
+                    help="run each for at least this long (a slow build, e.g. coverage at -O0, starts slowly)")
+    ap.add_argument("--recipes-only", action="store_true", help="leave out the cookbook game's cameras and shots")
     ap.add_argument("only", nargs="*", help="recipe names (e.g. maze.lua) or camera:NAME; default all")
     args = ap.parse_args()
     bindir = pathlib.Path(args.bin).resolve()
@@ -134,10 +137,11 @@ def main():
         if entry.name.startswith(".") or (entry.is_file() and entry.suffix != ".lua"):
             continue
         jobs.append(("recipe", entry.name, entry))
-    for cam in CAMERAS:
-        jobs.append(("camera", "camera:" + cam, cam))
-    for shot in GAME_SHOTS:
-        jobs.append(("game", "game:" + shot, shot))
+    if not args.recipes_only:
+        for cam in CAMERAS:
+            jobs.append(("camera", "camera:" + cam, cam))
+        for shot in GAME_SHOTS:
+            jobs.append(("game", "game:" + shot, shot))
     if args.only:
         jobs = [j for j in jobs if j[1] in args.only]
 
@@ -184,7 +188,7 @@ def main():
                 failed.append(name)
                 continue
             take = args.shots and (kind != "recipe" or shots)
-            log, code = run(binary, env, max(7, shot_at + 1), shot_at, shot if take else None)
+            log, code = run(binary, env, max(7, shot_at + 1, args.seconds), shot_at, shot if take else None)
         errors = [line for line in log.splitlines() if ERROR.search(line)]
         if errors or code not in (0, -15, 143):
             print(f"== {name}: FAILED (exit {code})")

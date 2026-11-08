@@ -53,7 +53,12 @@ fsm.define("guard", {
   transitions = { { from = "*", event = "stun", push = "Stunned" } },
 })
 
-local brain = fsm.create("guard")   -- steps by itself every frame
+-- The machine checks its conditions as soon as it starts, and those read player.*,
+-- which the game's own C++ adds after the scripts have loaded. So it starts in Init
+-- (once the game runs), or at once when this script is reloaded during play.
+local brain                         -- steps by itself every frame once made
+local function start() brain = fsm.create("guard") end
+if player then start() else hook.Add("Init", "guard.start", start) end
 
 hook.Add("StateChanged", "guard.say", function(e)
   if e.machine == brain then print("guard: " .. e.from .. " -> " .. e.state) end
@@ -61,5 +66,5 @@ end)
 
 -- Something hit it hard: stunned, then it carries on.
 hook.Add("Contact", "guard.stun", function(c)
-  if (c.a == guard or c.b == guard) and (c.speed or 0) > 6 then fsm.send(brain, "stun") end
+  if brain and (c.a == guard or c.b == guard) and (c.speed or 0) > 6 then fsm.send(brain, "stun") end
 end)

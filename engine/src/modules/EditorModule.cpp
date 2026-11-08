@@ -181,7 +181,7 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
     auto* models = m_app->getModule<ModelModule>();
     auto* scripts = m_app->getModule<ScriptModule>();
     if (!models || !scripts) return {};
-    const std::string key = scripts->placedKey(instance);
+    std::string key = scripts->placedKey(instance);
     if (key.empty()) return {};
     PlacedOverride before = decomposePlacement(models->transform(instance));
     before.tint = models->instanceTint(instance);

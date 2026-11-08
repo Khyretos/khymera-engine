@@ -43,7 +43,7 @@ uint64_t sessionSeed() {
     std::lock_guard lock(g_mutex);
     if (!g_seed) {
         if (auto fromEnv = seedFromEnv()) {
-            g_seed = *fromEnv;
+            g_seed = fromEnv;
             log::get("random")->info("Session seed {} (from KKE_SEED)", *g_seed);
         } else {
             g_seed = freshSeed();

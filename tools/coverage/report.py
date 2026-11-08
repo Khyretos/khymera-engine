@@ -13,7 +13,8 @@ then:
 
     tools/coverage/report.py build-cov                 # runs kke_tests, prints the summary
     tools/coverage/report.py build-cov --html out/     # and an HTML report per file
-    tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also runs games headless (needs a display)
+    tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also plays games (needs a display)
+    tools/coverage/report.py build-cov --recipes       # and every cookbook recipe in the starter game
     tools/coverage/report.py build-cov --no-run        # report the .profraw files already there
 
 Writes <build>/coverage/totals.txt (with the logic, gpu and modules parts),
@@ -78,16 +79,38 @@ def run_tests(bindir, profdir, gtest_filter):
 
 
 def run_demo(bindir, profdir, demo, seconds):
+    """Runs a game for `seconds` of fixed 60 Hz frames. It must quit by itself: a profile is only
+    written when the process exits normally, never when it is killed."""
     exe = os.path.join(bindir, demo)
     env = dict(os.environ)
     env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}-%p-%m.profraw")
-    env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60"})
-    print(f"running {demo} for {seconds} s", flush=True)
+    env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
+                "KKE_QUIT_AT_FRAME": str(seconds * 60)})
+    print(f"running {demo} for {seconds * 60} frames", flush=True)
+    p = subprocess.Popen([exe], cwd=bindir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        subprocess.run([exe], cwd=bindir, env=env, timeout=seconds, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        p.wait(timeout=seconds * 10 + 60)  # -O0 coverage builds are slow
     except subprocess.TimeoutExpired:
-        pass  # ran the whole time: what we wanted (the profile is written at exit, see below)
+        p.terminate()  # SDL turns SIGTERM into a quit event, so the game still exits normally
+        try:
+            p.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            print(f"{demo} had to be killed: nothing from it is counted", file=sys.stderr)
     return exe
+
+
+def run_recipes(bindir, profdir):
+    """Every cookbook recipe in the starter game (tools/docs_site/run_recipes.py), counted."""
+    env = dict(os.environ)
+    env["LLVM_PROFILE_FILE"] = os.path.join(profdir, "recipes-%p-%m.profraw")
+    tool_path = os.path.join(ROOT, "tools", "docs_site", "run_recipes.py")
+    print("running the cookbook recipes", flush=True)
+    # -O0 with counters starts slowly (a minute on lavapipe): give each recipe time to run.
+    r = subprocess.run([sys.executable, tool_path, "--bin", bindir, "--recipes-only", "--seconds", "45"], env=env)
+    if r.returncode:
+        print(f"run_recipes.py exited with {r.returncode}: the report still counts what ran", file=sys.stderr)
+    return [os.path.join(bindir, g) for g in ("starter_game", "cookbook") if os.path.isfile(os.path.join(bindir, g))]
 
 
 def main():
@@ -95,7 +118,8 @@ def main():
     ap.add_argument("build")
     ap.add_argument("--html", help="write an HTML report into this folder")
     ap.add_argument("--demo", action="append", default=[], help="also run this game headless (repeatable)")
-    ap.add_argument("--seconds", type=int, default=12)
+    ap.add_argument("--seconds", type=int, default=12, help="how long each --demo game plays")
+    ap.add_argument("--recipes", action="store_true", help="also run every cookbook recipe in the starter game")
     ap.add_argument("--filter", help="gtest filter for kke_tests")
     ap.add_argument("--no-run", action="store_true")
     a = ap.parse_args()
@@ -115,6 +139,8 @@ def main():
         _, rc = run_tests(bindir, profdir, a.filter)
         for d in a.demo:
             objects.append(run_demo(bindir, profdir, d, a.seconds))
+        if a.recipes:
+            objects += run_recipes(bindir, profdir)
     else:
         objects += [os.path.join(bindir, d) for d in a.demo]
     # The engine is a shared library: its counters live in libkke_engine.so.

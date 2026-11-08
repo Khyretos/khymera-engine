@@ -66,7 +66,7 @@ void cook(const Job& job) {
     if (ec) fs::remove(tmp, ec);
 }
 
-void worker() {
+[[noreturn]] void worker() { // a detached thread for the life of the process
     State& s = state();
     for (;;) {
         Job job;

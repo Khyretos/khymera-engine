@@ -74,6 +74,28 @@ What is still open in the logic part, and why:
 - `SceneLoader.cpp` (36%): it needs the models module, so it is covered by running a scene in a game.
 - `net/RollbackOnline.cpp` (63%), `ClothSystem.cpp` (85%), `RigidWorld.cpp` (86%): next.
 
+## With the games playing
+
+Unit tests can't start the whole engine, so the GPU code and the game modules stay low however good they are. A game run under coverage covers them. Lavapipe is enough (the cloud has no GPU and it worked there); a real GPU covers the paths lavapipe lacks.
+
+```sh
+cmake --build build-cov --target starter_game cookbook
+tools/coverage/report.py build-cov --demo starter_game --recipes      # needs a display (Xvfb)
+```
+
+`--demo` plays a game for `--seconds` of fixed 60 Hz frames and lets it quit by itself (`KKE_QUIT_AT_FRAME`): a killed process never writes its counts. `--recipes` runs every cookbook recipe in the starter game (`tools/docs_site/run_recipes.py --recipes-only --seconds 45`, slow because the build is -O0).
+
+The run on 2026-11-08 (cloud, lavapipe): the unit tests, one starter game run of 120 frames, and the 36 recipes.
+
+| part | unit tests | + one game run | + the recipes |
+|---|---|---|---|
+| logic | 90.3% | 90.7% | 90.9% |
+| GPU code | 10.3% | 35.5% | 42.7% |
+| game modules | 2.3% | 33.5% | 39.4% |
+| **all** | 62.8% | 72.3% | **74.5%** |
+
+The recipes add little on top of the first game run, because they all play in the same game with the same renderer settings. The next gains are from other games (the cookbook game, the demos) and other render settings (each quality preset, each lighting mode, XR off and on). Biggest files still low: `Xr.cpp` (9%), `ParticleEffects.cpp` (26%), `ModelModule.cpp` (49%), `ScriptBindings.cpp` (50%), `Application.cpp` (51%).
+
 ## Servers
 
 Two store backends need a server to test: Valkey (`KKE_TEST_VALKEY=valkey://host:port`) and PostgreSQL (`KKE_TEST_POSTGRES=postgresql://...`). Without the variable those tests are skipped, not failed. A throwaway local Valkey or Redis server is enough: `redis-server --bind 127.0.0.1 --port <port> --save ""`.

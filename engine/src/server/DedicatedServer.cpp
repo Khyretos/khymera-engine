@@ -687,7 +687,7 @@ std::string DedicatedServer::backup(std::string* error) {
     };
     if (!m_store) return fail("no store");
     if (!m_store->canBackup()) return fail(std::string("a ") + m_store->backendName() + " store is backed up with the database's own tools");
-    const std::string path = (std::filesystem::path(backupDir()) / ("server-" + stamp() + ".db")).string();
+    std::string path = (std::filesystem::path(backupDir()) / ("server-" + stamp() + ".db")).string();
     if (!m_store->backup(path)) return fail(m_store->lastError());
     pruneBackups();
     return path;

@@ -462,7 +462,6 @@ bool Replay::parse(const std::string& text, std::string* error) {
         return false;
     }
     Replay r;
-    std::string rest;
     while (std::getline(in, line)) {
         if (line == "tape") {
             std::ostringstream t;

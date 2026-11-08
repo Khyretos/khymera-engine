@@ -71,7 +71,7 @@ std::string imageFile(const std::string& path, const cgltf_data* data, cgltf_siz
     if (!img || !img->buffer_view) return {};
     const std::string mime = img->mime_type ? img->mime_type : "";
     const std::string ext = mime == "image/jpeg" ? ".jpg" : ".png";
-    const std::string file = path + "#image" + std::to_string(static_cast<size_t>(img - data->images)) + ext;
+    std::string file = path + "#image" + std::to_string(static_cast<size_t>(img - data->images)) + ext;
     if (!cooked::hasMemoryFile(file)) {
         const uint8_t* bytes = cgltf_buffer_view_data(img->buffer_view);
         if (!bytes) return {};

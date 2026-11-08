@@ -386,7 +386,7 @@ QueueFamilyIndices VulkanDevice::findQueueFamilies(VkPhysicalDevice device) cons
         }
     }
     if (!indices.compute && indices.graphics && families[*indices.graphics].queueCount > 1) {
-        indices.compute = *indices.graphics;
+        indices.compute = indices.graphics;
         indices.computeIndex = 1;
     }
 

@@ -232,7 +232,7 @@
    "chapter": "Moving things",
    "page": "docs/cookbook/moving.md",
    "picture": "",
-   "lines": 65,
+   "lines": 70,
    "functions": [
     "fsm.condition",
     "fsm.create",
@@ -251,6 +251,7 @@
    ],
    "hooks": [
     "Contact",
+    "Init",
     "StateChanged"
    ],
    "level": "intermediate"

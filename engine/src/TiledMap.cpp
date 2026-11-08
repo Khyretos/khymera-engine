@@ -281,8 +281,13 @@ bool inflate(const std::string& in, const std::string& compression, size_t expec
         }
         const unsigned flags = p[3];
         if (flags & 4) i += 2 + size_t(p[i] | (p[i + 1] << 8));
-        if (flags & 8) while (i < in.size() && p[i++]) {}
-        if (flags & 16) while (i < in.size() && p[i++]) {}
+        // FNAME and FCOMMENT: zero-terminated, the zero included.
+        auto skipText = [&] {
+            while (i < in.size() && p[i] != 0) ++i;
+            if (i < in.size()) ++i;
+        };
+        if (flags & 8) skipText();
+        if (flags & 16) skipText();
         if (flags & 2) i += 2;
         if (i >= in.size()) {
             error = "a broken gzip header";

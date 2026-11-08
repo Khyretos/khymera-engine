@@ -15,7 +15,8 @@ def write_or_check(path, text, check):
             old = f.read()
     if check:
         if old != text:
-            print(f"{rel} is out of date: run python3 tools/api_index/build.py (docs/API_INDEX.md)", file=sys.stderr)
+            tool = os.path.relpath(os.path.abspath(sys.argv[0]), ROOT)
+            print(f"{rel} is out of date: run python3 {tool} (docs/API_INDEX.md)", file=sys.stderr)
             return 1
         print(f"{rel}: up to date")
         return 0

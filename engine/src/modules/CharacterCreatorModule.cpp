@@ -182,7 +182,7 @@ std::string labelOf(const HumanModifier& m, bool mirrored, bool groupWord) {
         n = n.substr(2);
     }
     // Drop the group's own word in front ("nose-hump" in the nose tab).
-    for (std::string group : { m.group + "-", m.group.back() == 's' ? m.group.substr(0, m.group.size() - 1) + "-" : std::string() })
+    for (const std::string& group : { m.group + "-", m.group.back() == 's' ? m.group.substr(0, m.group.size() - 1) + "-" : std::string() })
         if (!group.empty() && n.rfind(group, 0) == 0 && n.size() > group.size()) n = n.substr(group.size());
     if (n.rfind("measure-", 0) == 0) n = n.substr(8);
     if (n.rfind("bodyshapes-elvs-", 0) == 0) n = n.substr(16);

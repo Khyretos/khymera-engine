@@ -116,7 +116,7 @@ TerrainLook::~TerrainLook() {
     if (m_group) {
         rhi::Device* gpu = &m_app.gpu();
         const rhi::BindGroup group{ m_group };
-        m_app.retire(std::shared_ptr<void>(new int(0), [gpu, group](void* p) {
+        m_app.retire(std::shared_ptr<void>(new int(0), [gpu, group](void* p) { // NOLINT(bugprone-unhandled-exception-at-new): out of memory here ends the game anyway
             gpu->releaseBindGroup(group);
             delete static_cast<int*>(p);
         }));

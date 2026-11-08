@@ -600,7 +600,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     // roughness, ridged, image, flat, rock, rockSlope, layers} -> true, or nil + why
     vm.registerFunction("terrain", "create", [this, &vm](lua_State* L) {
     luaL_checktype(L, 1, LUA_TTABLE);
-    const std::string src = vm.currentSource();
+    const std::string src = vm.currentSource(); // NOLINT(performance-unnecessary-copy-initialization): it changes when Lua calls back
     if (m_terrain && m_owner != src) return luaL_error(L, "terrain.create: %s already made the terrain", m_owner.c_str());
     if (m_stream) return luaL_error(L, "terrain.create: the terrain is streamed (terrain.stream); terrain.streamStop() first");
     const float size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 256.0f), 4.0f, 16384.0f);
@@ -714,7 +714,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         lua_pushstring(L, why.c_str());
         return 2;
     };
-    const std::string src = vm.currentSource();
+    const std::string src = vm.currentSource(); // NOLINT(performance-unnecessary-copy-initialization): it changes when Lua calls back
     if (m_stream && m_streamOwner != src) return fail("the streamed terrain belongs to " + m_streamOwner);
     if (m_terrain) return fail("there is a terrain made with terrain.create already (one or the other)");
     TerrainStreamConfig c;

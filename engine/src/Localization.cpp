@@ -439,7 +439,7 @@ std::string Localization::pick(const std::vector<std::string>& preferred, const 
     std::set<std::string> have;
     for (const std::string& a : available) have.insert(normalize(a));
     for (const std::string& p : preferred) {
-        const std::string code = normalize(p);
+        std::string code = normalize(p);
         if (have.count(code)) return code;
         if (have.count(baseCode(code))) return baseCode(code);
     }

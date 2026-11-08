@@ -764,7 +764,7 @@ uint32_t AudioModule::playMusic(SoundHandle track, float fade, float gain) {
     d.fadeIn = fade;
     m_musicVoice = m_mixer->play(d);
     if (m_musicVoice) m_mixer->fade(m_musicVoice, gain, fade);
-    m_musicTrack = m_musicVoice ? track : nullptr;
+    m_musicTrack = m_musicVoice ? std::move(track) : nullptr;
     return m_musicVoice;
 }
 

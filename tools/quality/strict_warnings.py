@@ -60,6 +60,11 @@ def main():
     ours = ("/engine/", "/games/", "/tools/", "/tests/")
     entries = [e for e in db if e["file"].startswith(ROOT) and any(o in e["file"][len(ROOT):] for o in ours)
                and "/external/" not in e["file"] and "_deps" not in e["file"] and a.only in e["file"]]
+    compilers = {os.path.basename(command(e, [])[0]) for e in entries}
+    if entries and not all("clang" in c for c in compilers):
+        print(f"{a.build} is built with {', '.join(sorted(compilers))}; these warnings are clang's. "
+              "Configure a build with -DCMAKE_CXX_COMPILER=clang++ and run this on that.", file=sys.stderr)
+        return 2
 
     def run(e):
         return subprocess.run(command(e, STRICT), cwd=e["directory"], capture_output=True, text=True).stderr
