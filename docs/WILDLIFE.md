@@ -70,9 +70,16 @@ with its colour variants as texture layers.
 - **Burrows.** Rabbits and foxes go underground: asleep in the den, or
   bolting into it when scared close to home. Underground they aren't drawn.
 - **Births** at dawn bring each species back up to its number, a quarter at
-  a time, at its den.
+  a time, at its den. Herds and packs start with young among them too.
+- **Young** are drawn smaller (45% of their parents' size when born) and grow
+  up over 20 real minutes. Until they are six tenths grown they keep to their
+  mother: they run when she runs, sleep by her at the den, and she feeds them.
+  If she is killed they fend for themselves.
 - **People.** The town's walkers near the edge are people to the wild:
-  deer keep away, a hungry fox comes closer.
+  deer keep away, a hungry fox comes closer. Five households live in the
+  cottages and walk footpaths (worn into the grass) into town for work and
+  errands, over the hills on the island's ground; four farmers work the
+  paddock among the animals, early and late shifts, every day.
 
 The chronicle in the panel tells what happened: "18:40 the wolves howl as
 the light goes", "16:08 a fox dragged a squirrel home to its den".
@@ -87,6 +94,10 @@ the count per species and the latest happenings.
 
 The follow camera (people and animals) swings round lamp posts and trees,
 or comes in closer, so nothing stands between it and who it follows.
+
+The Free camera (Camera row, or `KKE_CROWD_VIEW=free`) flies anywhere:
+W A S D to move, Q and E down and up, Shift faster, right-drag to look,
+middle-drag to slide, the wheel to zoom.
 
 | Variable | |
 | --- | --- |
@@ -104,7 +115,5 @@ a townsperson does (BIG_CROWDS.md).
 
 ## Not yet
 
-- Residents in the cottages walking trails into town, and farmers at work.
 - Interiors for the town's shops and flats (POLYGON City has none).
 - Ragdolls for animals without a death clip (every species here has one).
-- Young that are smaller than the adults, and mothers that lead them.

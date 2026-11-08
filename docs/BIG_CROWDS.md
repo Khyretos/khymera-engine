@@ -83,6 +83,13 @@ out at a door (`show`). A spot can be `staffOnly` (the busker's pitch) or
 `needs` another spot taken (the audience only gathers while the busker
 plays). Walkers on their way somewhere don't stop to chat.
 
+**Off the pavements** (`setGround`): walkers follow the ground the game gives
+for where it is (a footpath over the hills to a cottage), and keep their
+height where it says no (the town's own flat pavements). **Size**: an agent
+with `spare` 2..4 is drawn at `spare - 2` times its body's size
+(`crowdSpareScale`; the crowd demo's young animals); the plane's 0..1 and the
+town's 0 leave it as baked.
+
 ## Settings (every cost is one)
 
 `BigCrowdModule::Settings`, all live:

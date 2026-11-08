@@ -383,6 +383,7 @@ void CrowdDemoModule::buildTown() {
     // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
     if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
     startEdge(); // the island digs the lake and grows the meadows it names
+    addTrails();
     islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
     // What the follow camera keeps clear of.
     for (const TownPiece& p : m_layout.pieces) {
@@ -431,6 +432,7 @@ void CrowdDemoModule::buildTown() {
     m_town.setSpots(m_layout.spots);
     {
         TownLife life = makeTownLife(m_layout, m_town, 11);
+        addEdgeLife(life);
         m_life.setPlaces(std::move(life.places), std::move(life.jobs));
     }
     kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
@@ -810,6 +812,12 @@ void CrowdDemoModule::applyIsland() {
                 lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
             }
             lua_setfield(L, -2, "meadows");
+            lua_createtable(L, static_cast<int>(m_trailPoints.size()), 0);
+            for (size_t i = 0; i < m_trailPoints.size(); ++i) {
+                circle(m_trailPoints[i].x, m_trailPoints[i].y, 1.4f);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            }
+            lua_setfield(L, -2, "trail");
             return 1;
         });
     m_scripts->vm().callHook("CrowdIsland", m_island, static_cast<double>(m_islandFlat), static_cast<double>(m_islandSize), 7.0);
@@ -857,6 +865,13 @@ void CrowdDemoModule::init(kke::Application& app) {
     bakeBodies();
     if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
+    // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
+    m_town.setGround([this](float x, float z, float& y) {
+        const float half = m_layout.extent * 0.5f + 1.0f;
+        if (!m_island || (std::fabs(x) < half && std::fabs(z) < half)) return false;
+        y = groundAt(x, z);
+        return true;
+    });
     if (m_wildOn) bakeAnimals();
     else m_wildKinds.assign(m_wildManifest.species.size(), {});
     m_wild.setKinds(m_wildKinds, m_wildManifest);
@@ -870,7 +885,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" ? View::Free : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1328,6 +1343,87 @@ void CrowdDemoModule::startEdge() {
     m_edgePlaced = false;
     if (!m_wildOn || m_wildManifest.species.empty()) return;
     m_edge = makeWildEdge(m_wildManifest, m_layout.extent * 0.5f, 7);
+}
+
+void CrowdDemoModule::addTrails() {
+    m_cottageDoors.clear();
+    m_trailPoints.clear();
+    m_paddockSpot = -1;
+    if (m_edge.meadows.empty() || m_layout.map.nodes.empty()) return;
+    kke::CrowdWalkMap& map = m_layout.map;
+    const size_t townNodes = map.nodes.size();
+    // From the pavement nearest the town's edge towards `to`, a node every 6 m.
+    auto trail = [&](glm::vec2 to) {
+        const float half = m_layout.extent * 0.5f;
+        const glm::vec2 dir = glm::normalize(to);
+        const glm::vec2 edge = dir * (half / std::max(std::fabs(dir.x), std::fabs(dir.y))); // where it leaves the town's square
+        uint32_t from = 0;
+        float best = 1e30f;
+        for (size_t i = 0; i < townNodes; ++i) {
+            const float d = glm::length(glm::vec2(map.nodes[i].pos.x, map.nodes[i].pos.z) - edge);
+            if (d < best) {
+                best = d;
+                from = static_cast<uint32_t>(i);
+            }
+        }
+        const glm::vec2 start(map.nodes[from].pos.x, map.nodes[from].pos.z);
+        const int steps = std::max(1, static_cast<int>(glm::length(to - start) / 6.0f));
+        uint32_t last = from;
+        for (int k = 1; k <= steps; ++k) {
+            const glm::vec2 p = glm::mix(start, to, static_cast<float>(k) / static_cast<float>(steps));
+            const uint32_t n = map.addNode(glm::vec3(p.x, 0.0f, p.y), 1.6f); // its height follows the ground (CrowdTown::setGround)
+            m_trailPoints.push_back(p);
+            map.link(last, n);
+            last = n;
+        }
+        return last;
+    };
+    for (const WildEdge::Cottage& c : m_edge.cottages) {
+        const glm::vec2 out = glm::normalize(c.pos);
+        m_cottageDoors.push_back(trail(c.pos - out * 8.0f)); // the door faces the town
+    }
+    const glm::vec2 out = glm::normalize(m_edge.farm);
+    m_farmYard = trail(m_edge.farm + out * 6.0f);
+    // The paddock: where the farmers work, among the animals.
+    const glm::vec2 gate = m_edge.paddock - out * 14.0f;
+    const uint32_t g = map.addNode(glm::vec3(gate.x, 0.0f, gate.y), 1.6f);
+    m_trailPoints.push_back(gate);
+    map.link(m_farmYard, g);
+    kke::CrowdSpot work;
+    work.pos = glm::vec3(m_edge.paddock.x, 0.0f, m_edge.paddock.y);
+    work.action = kke::CrowdAction::Idle;
+    work.spread = 9.0f;
+    work.capacity = 4;
+    work.staffOnly = true;
+    work.faceCentre = true;
+    m_paddockSpot = static_cast<int>(m_layout.spots.size());
+    m_layout.spots.push_back(work);
+}
+
+void CrowdDemoModule::addEdgeLife(TownLife& life) {
+    if (m_cottageDoors.empty()) return;
+    for (size_t i = 0; i < m_cottageDoors.size(); ++i) {
+        kke::LifePlace home;
+        home.name = std::string("Cottage ") + static_cast<char>('A' + static_cast<int>(i));
+        home.kind = kke::LifePlaceKind::Home;
+        home.node = m_cottageDoors[i];
+        home.homes = 1;
+        home.first = true;
+        life.places.push_back(home);
+    }
+    kke::LifePlace farm;
+    farm.name = "the farm";
+    farm.kind = kke::LifePlaceKind::Farm;
+    farm.node = m_farmYard;
+    farm.opens = 5 * 60 + 30;
+    farm.closes = 20 * 60;
+    farm.outdoor = true;
+    farm.post = m_paddockSpot;
+    const uint32_t at = static_cast<uint32_t>(life.places.size());
+    life.places.push_back(farm);
+    // Early and every day: animals don't keep weekends.
+    life.jobs.push_back({ at, kke::LifeJob::Farmer, 6 * 60, 14 * 60, 0x7F, 2 });
+    life.jobs.push_back({ at, kke::LifeJob::Farmer, 11 * 60, 19 * 60, 0x7F, 2 });
 }
 
 float CrowdDemoModule::groundAt(float x, float z) const {

@@ -47,7 +47,7 @@ std::string hhmm(int minute) {
     return t;
 }
 
-bool worksAtPost(LifeJob j) { return j == LifeJob::Vendor || j == LifeJob::Busker; }
+bool worksAtPost(LifeJob j) { return j == LifeJob::Vendor || j == LifeJob::Busker || j == LifeJob::Farmer; }
 bool hasJobInTown(LifeJob j) { return j != LifeJob::None && j != LifeJob::Retired && j != LifeJob::OutOfTown; }
 
 } // namespace
@@ -64,6 +64,7 @@ const char* lifePlaceKindName(LifePlaceKind kind) {
     case LifePlaceKind::Park: return "park";
     case LifePlaceKind::Plaza: return "plaza";
     case LifePlaceKind::BusStop: return "bus stop";
+    case LifePlaceKind::Farm: return "farm";
     default: return "?";
     }
 }
@@ -82,6 +83,7 @@ const char* lifeJobName(LifeJob job) {
     case LifeJob::Busker: return "busker";
     case LifeJob::Sweeper: return "street sweeper";
     case LifeJob::OutOfTown: return "works out of town";
+    case LifeJob::Farmer: return "farmer";
     default: return "?";
     }
 }
@@ -172,8 +174,13 @@ void LifeSim::assign(uint64_t seed) {
     for (size_t p = 0; p < m_places.size(); ++p)
         if (m_places[p].kind == LifePlaceKind::BusStop) stops.push_back(static_cast<int>(p));
     size_t at = 0;
-    for (size_t p = 0; p < m_places.size() && at < n; ++p) {
-        if (m_places[p].kind != LifePlaceKind::Home) continue;
+    // The homes marked first (the cottages), then the rest in their order.
+    std::vector<size_t> homes;
+    for (int pass = 0; pass < 2; ++pass)
+        for (size_t p = 0; p < m_places.size(); ++p)
+            if (m_places[p].kind == LifePlaceKind::Home && m_places[p].first == (pass == 0)) homes.push_back(p);
+    for (size_t p : homes) {
+        if (at >= n) break;
         for (int h = 0; h < m_places[p].homes && at < n; ++h) {
             const int size = 1 + static_cast<int>(rng.below(4));
             const uint16_t family = static_cast<uint16_t>(rng.below(kLastCount));

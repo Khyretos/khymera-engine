@@ -11,8 +11,9 @@
 --   hook "CrowdClock" (on, hour): the day/night clock lights the town at that hour (or lets go)
 --   hook "CrowdEdge" (edge): the wild ring round the town for the next island (docs/WILDLIFE.md), or nil:
 --     edge.lake = {x, z, r}, edge.pads = {{x, z, r}, ...} (the farm's and the cottages' ground),
---     edge.meadows = {{x, z, r}, ...} (grass the grazers eat). The island digs the lake and fills it,
---     levels the pads, keeps trees off all three and grows grass on the meadows.
+--     edge.meadows = {{x, z, r}, ...} (grass the grazers eat), edge.trail = {{x, z, r}, ...} (the footpaths
+--     to the cottages and the farm, a point every 6 m). The island digs the lake and fills it, levels
+--     the pads, keeps trees off all of them, grows grass on the meadows and wears the paths into the grass.
 --
 -- Trees come from Synty's NatureBiomes packs when installed (MeadowForest low down, AlpineMountain
 -- pines higher up), else POLYGON City's three trees; the land, its paint and the sea are there either way.
@@ -103,6 +104,11 @@ local function build(flat, size, seed)
       local x, z, r = m[1], m[2], m[3]
       terrain.smooth(Vec(x, 0, z), r, 0.6)
       clear[#clear + 1] = { pos = Vec(x, 0, z), radius = r }
+    end
+    for _, t in ipairs(edge.trail or {}) do
+      local x, z, r = t[1], t[2], t[3]
+      terrain.paint(Vec(x, 0, z), r, "sand", 0.55) -- worn earth
+      clear[#clear + 1] = { pos = Vec(x, 0, z), radius = r + 2 }
     end
     if edge.lake then
       local x, z, r = edge.lake[1], edge.lake[2], edge.lake[3]

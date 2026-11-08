@@ -27,6 +27,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -151,9 +152,11 @@ struct CrowdAgentGpu {
     uint32_t look = 0;        // body | layer << 8 | action << 16 | fromAction << 20 | blend << 24
     float phase = 0.0f;       // seconds into the action's clip
     float fromPhase = 0.0f;   // the action it's fading out of: seconds into its clip
-    float spare = 0.0f;       // below 0: not drawn (indoors); the plane keeps a random 0..1 here
+    float spare = 0.0f;       // below 0: not drawn (indoors); 2..4: drawn at spare - 2 times its size (crowdSpareScale); the plane keeps a random 0..1 here
 };
 static_assert(sizeof(CrowdAgentGpu) == 32, "shaders/crowd_common.glsl's Agent");
+// CrowdAgentGpu::spare for a body drawn `scale` times its baked size (0..2: a young animal).
+inline float crowdSpareScale(float scale) { return 2.0f + (scale < 0.0f ? 0.0f : scale > 1.999f ? 1.999f : scale); }
 uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend);
 
 // ---------------------------------------------------------------- the town's walkers
@@ -239,6 +242,10 @@ public:
     };
 
     void setMap(CrowdWalkMap map);
+    // Ground under the walkers off the town's flat pavements (a trail over the hills to a
+    // cottage): true and its height at (x, z), or false to keep the height they have. Called
+    // from step's worker threads: it must be safe to call from several at once.
+    void setGround(std::function<bool(float x, float z, float& y)> ground) { m_ground = std::move(ground); }
     const CrowdWalkMap& map() const { return m_map; }
     void setSpots(std::vector<CrowdSpot> spots);
     const std::vector<CrowdSpot>& spots() const { return m_spots; }
@@ -313,6 +320,7 @@ private:
     std::vector<BodyClips> m_bodyClips;
     std::vector<int32_t> m_chat; // phase 1: the walker each would stop to chat with (-1 none)
     std::vector<Walker> m_walkers;
+    std::function<bool(float, float, float&)> m_ground;
     std::vector<glm::vec2> m_steer; // phase 1's result per walker
     // A grid of who stands where (counting sort, rebuilt each tick).
     float m_cell = 2.0f;

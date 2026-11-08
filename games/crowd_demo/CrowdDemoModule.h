@@ -89,6 +89,10 @@ private:
     void bakeAnimals();
     void startEdge();       // the ring for this town, told to the island before it is made ("CrowdEdge")
     void placeEdge();       // once the island stands: the buildings and the animals on its ground
+    // Trails from the town's edge to each cottage and the farm (walkway nodes the town's people
+    // walk, over the hills), and the farm's paddock as a place farmers work at.
+    void addTrails();
+    void addEdgeLife(TownLife& life); // the cottages as homes, the farm and its farmers
     void stepWild(float dt);
     float groundAt(float x, float z) const; // the island's ground (0 without one)
     float clockHour() const; // the town's clock (or the wild's own when the town's life is off)
@@ -162,6 +166,10 @@ private:
     int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its kke::ai id)
     std::vector<glm::vec3> m_poles; // x, z, radius: lamp posts, trees, hydrants the follow camera keeps clear of
     std::vector<glm::vec3> m_nearEdge; // walkers out at the edge, the wild's "people"
+    std::vector<uint32_t> m_cottageDoors; // walkway nodes at the cottages' doors
+    uint32_t m_farmYard = 0;
+    std::vector<glm::vec2> m_trailPoints; // every trail node off the town (the island paints them and keeps trees off)
+    int m_paddockSpot = -1;               // the farmers' post (a CrowdSpot)
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
 

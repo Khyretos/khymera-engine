@@ -959,6 +959,10 @@ void CrowdTown::step(float dt, TaskPool* pool) {
         const float sp = glm::length(w.vel);
         if (sp > w.speed * 1.5f) w.vel *= w.speed * 1.5f / sp;
         w.pos += glm::vec3(w.vel.x, 0.0f, w.vel.y) * dt;
+        if (m_ground) {
+            float y = 0.0f;
+            if (m_ground(w.pos.x, w.pos.z, y)) w.pos.y = y;
+        }
 
         // Face: where it walks, or what it does at a stop.
         float wantYaw = w.yaw;

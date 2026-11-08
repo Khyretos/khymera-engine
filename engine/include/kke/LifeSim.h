@@ -25,7 +25,7 @@ namespace kke {
 
 class CrowdTown;
 
-enum class LifePlaceKind : uint8_t { Home, Shop, Bakery, Cafe, CornerShop, Office, CityHall, Park, Plaza, BusStop, Count };
+enum class LifePlaceKind : uint8_t { Home, Shop, Bakery, Cafe, CornerShop, Office, CityHall, Park, Plaza, BusStop, Farm, Count };
 const char* lifePlaceKindName(LifePlaceKind kind);
 
 enum class LifeJob : uint8_t {
@@ -41,6 +41,7 @@ enum class LifeJob : uint8_t {
     Busker,
     Sweeper,       // keeps the streets: walks them all shift
     OutOfTown,     // works somewhere else: off on the bus in the morning
+    Farmer,        // out in the farm's fields and paddock (at its post)
     Count
 };
 const char* lifeJobName(LifeJob job);
@@ -62,6 +63,7 @@ struct LifePlace {
     bool outdoor = false;   // a park or plaza: people there stay outside, sit, watch, walk round
     int post = -1;          // a CrowdSpot its outdoor worker stands at (the stand, the pitch), -1 none
     std::vector<int> seats; // CrowdSpots people there for lunch or leisure take (tables, benches)
+    bool first = false;     // Home: lived in before the rest (a cottage of one household is never left empty)
     bool openAt(int minute) const;
 };
 

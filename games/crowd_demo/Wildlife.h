@@ -146,7 +146,12 @@ public:
         uint32_t dragging = 0;   // the kill it is dragging home (its id)
         uint32_t draggedBy = 0;  // dead and being dragged by this one
         float dragFor = 0.0f, grazeClock = 0.0f;
+        float age = 1.0f;        // 0 newborn .. 1 grown: drawn 45% to full size
+        uint32_t mother = 0;     // a young one's mother (its id), followed until it is grown
+        float scale() const { return 0.45f + 0.55f * age; }
     };
+    // Real seconds a newborn takes to grow up (and to stop following its mother at 0.6 of it).
+    static constexpr float kGrowSeconds = 1200.0f;
 
     Settings& settings() { return m_settings; }
     const Settings& settings() const { return m_settings; }
@@ -184,7 +189,8 @@ public:
     uint64_t stateHash() const;
 
 private:
-    void spawn(int kind, int group, const glm::vec3& at, bool young);
+    void spawn(int kind, int group, const glm::vec3& at, bool young, float age = 1.0f);
+    void mind(Animal& young, float dt); // a young one keeps to its mother
     void kill(size_t animal, int byKind);
     void animate(Animal& a, const kke::ai::Agent& agent, float dt);
     kke::CrowdAction pick(const Kind& k, const kke::ai::Agent& agent, float speed) const;

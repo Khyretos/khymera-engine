@@ -267,6 +267,46 @@ TEST(Wildlife, GrazersEatAndHuntersTakeKillsHome) {
         }
 }
 
+// Herds and packs have young: drawn smaller, close to their mothers, growing.
+TEST(Wildlife, YoungKeepToTheirMothers) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    w.setKinds(kindsFor(m), m);
+    w.setGround(hills);
+    w.populate(makeWildEdge(m, 105.0f, 6), 6, 10.0f);
+    for (int f = 0; f < 600; ++f) w.step(0.1f, 10.0f + static_cast<float>(f) * 0.1f / 3600.0f, {});
+    int young = 0, close = 0;
+    for (const Wildlife::Animal& a : w.animals()) {
+        if (a.dead || a.age >= 0.6f || !a.mother) continue;
+        ++young;
+        const kke::ai::Agent* y = w.ai().agent(a.id);
+        const kke::ai::Agent* mum = w.ai().agent(a.mother);
+        ASSERT_TRUE(y && mum);
+        close += glm::length(y->position - mum->position) < 10.0f;
+    }
+    EXPECT_GT(young, 8);
+    EXPECT_GE(close * 10, young * 8) << close << " of " << young << " by their mothers";
+    // Drawn smaller (spare 2 + scale: shaders/crowd_common.glsl agentScale), the grown at their size.
+    std::vector<kke::CrowdAgentGpu> out;
+    w.write(out);
+    int small = 0;
+    for (const kke::CrowdAgentGpu& g : out)
+        if (g.spare >= 2.0f) {
+            ++small;
+            EXPECT_LT(g.spare - 2.0f, 1.0f);
+            EXPECT_GT(g.spare - 2.0f, 0.4f);
+        }
+    int drawnYoung = 0;
+    for (const Wildlife::Animal& a : w.animals()) drawnYoung += !a.dead && !a.hidden && a.age < 1.0f;
+    EXPECT_EQ(small, drawnYoung); // (a rabbit in its burrow isn't drawn)
+    // And they grow.
+    float before = 0.0f, after = 0.0f;
+    for (const Wildlife::Animal& a : w.animals()) before += a.age;
+    for (int f = 0; f < 100; ++f) w.step(0.1f, 10.2f, {});
+    for (const Wildlife::Animal& a : w.animals()) after += a.age;
+    EXPECT_GT(after, before);
+}
+
 TEST(Wildlife, SameSeedSameDay) { EXPECT_EQ(aDay(4).hash, aDay(4).hash); }
 
 TEST(Wildlife, EveryDrawnAnimalIsWritten) {

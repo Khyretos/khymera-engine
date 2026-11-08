@@ -4458,7 +4458,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 164
+       "line": 170
       }
      ]
     },
@@ -4537,7 +4537,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 163
+       "line": 169
       }
      ]
     },
@@ -4654,7 +4654,7 @@
      "examples": [
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 166
+       "line": 172
       }
      ]
     },
@@ -15698,7 +15698,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 154
+       "line": 160
       }
      ]
     },
@@ -16250,7 +16250,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 87
+       "line": 88
       }
      ]
     },
@@ -16473,7 +16473,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 82
+       "line": 83
       }
      ]
     },
@@ -16504,7 +16504,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 71
+       "line": 72
       }
      ]
     },
@@ -16562,7 +16562,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 84
+       "line": 85
       }
      ]
     },
@@ -16657,7 +16657,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 137
+       "line": 143
       }
      ]
     },
@@ -16786,7 +16786,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 99
+       "line": 100
       }
      ]
     },
@@ -17064,6 +17064,10 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 17
+      },
+      {
+       "path": "games/crowd_demo/scripts/island.lua",
+       "line": 110
       }
      ]
     },
@@ -17135,7 +17139,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 71
+       "line": 72
       }
      ]
     },
@@ -17402,7 +17406,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 57
+       "line": 58
       }
      ]
     },
@@ -17512,7 +17516,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 104
+       "line": 105
       }
      ]
     },
@@ -21351,7 +21355,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 114
+       "line": 120
       }
      ]
     },
@@ -21403,7 +21407,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 68
+       "line": 69
       }
      ]
     },
@@ -21606,7 +21610,7 @@
      "examples": [
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 92
+       "line": 93
       }
      ]
     },
@@ -22092,7 +22096,7 @@
       },
       {
        "path": "games/crowd_demo/scripts/island.lua",
-       "line": 153
+       "line": 159
       }
      ]
     },

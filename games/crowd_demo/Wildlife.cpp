@@ -313,10 +313,14 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
         Kind& kind = m_kinds[k];
         kind.target = std::max(0, static_cast<int>(std::lround(static_cast<float>(d.count) * m_settings.density)));
         if (m_dens[k].empty()) continue;
+        // Herds and packs with young among them (a fifth, part grown), each beside its mother.
+        const kke::ai::Species* sp = m_ai.species(d.id);
+        const int young = sp && sp->flocks && kind.target >= 4 ? kind.target / 5 : 0;
         for (int n = 0; n < kind.target; ++n) {
             const int g = n % static_cast<int>(m_dens[k].size());
             const glm::vec2 at = m_dens[k][static_cast<size_t>(g)] + glm::vec2(rng.range(-6.0f, 6.0f), rng.range(-6.0f, 6.0f));
-            spawn(static_cast<int>(k), g, ground(at), false);
+            const bool isYoung = n >= kind.target - young;
+            spawn(static_cast<int>(k), g, ground(at), isYoung, isYoung ? rng.range(0.15f, 0.55f) : 1.0f);
         }
     }
     for (size_t p = 0; p < kPeople; ++p) {
@@ -327,7 +331,7 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
     }
 }
 
-void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young) {
+void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young, float age) {
     const WildSpeciesDef& d = m_defs[static_cast<size_t>(kind)];
     kke::Rng rng(m_rng + m_nextId * 0x9e3779b97f4a7c15ull, 0x737061776eu);
     const uint32_t id = m_nextId++;
@@ -353,6 +357,20 @@ void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young) {
     an.phase = rng.range(0.0f, 2.0f);
     an.drawn = at;
     an.health = young ? 0.7f : 1.0f;
+    an.age = young ? std::clamp(age, 0.0f, 1.0f) : 1.0f;
+    if (young) {
+        // Its mother: the nearest grown one of its kind and group.
+        float best = 1e30f;
+        for (const Animal& m : m_animals) {
+            if (m.kind != kind || m.group != group || m.dead || m.age < 1.0f) continue;
+            const kke::ai::Agent* ma = m_ai.agent(m.id);
+            const float d = ma ? glm::length(ma->position - at) : 1e30f;
+            if (d < best) {
+                best = d;
+                an.mother = m.id;
+            }
+        }
+    }
     m_animals.push_back(an);
     ++m_kinds[static_cast<size_t>(kind)].alive;
 }
@@ -440,7 +458,7 @@ void Wildlife::animate(Animal& a, const kke::ai::Agent& agent, float dt) {
     }
     const kke::CrowdClipBake& c = k.clips[static_cast<size_t>(a.action)];
     float rate = 1.0f;
-    if (c.speed > 0.05f && !a.dead) rate = std::clamp(speed / c.speed, 0.35f, 2.5f);
+    if (c.speed > 0.05f && !a.dead) rate = std::clamp(speed / (c.speed * a.scale()), 0.35f, 2.5f); // short legs step quicker
     a.phase += dt * rate;
     if (c.duration > 0.0f) {
         if (a.dead) a.phase = std::min(a.phase, c.duration - 0.02f);
@@ -538,7 +556,7 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
             const int n = std::min(kind.target - kind.alive, std::max(1, kind.target / 4));
             for (int b = 0; b < n; ++b) {
                 const int g = static_cast<int>(rng.range(0.0f, static_cast<float>(m_dens[k].size()) - 0.001f));
-                spawn(static_cast<int>(k), g, ground(m_dens[k][static_cast<size_t>(g)] + glm::vec2(rng.range(-3.0f, 3.0f), rng.range(-3.0f, 3.0f))), true);
+                spawn(static_cast<int>(k), g, ground(m_dens[k][static_cast<size_t>(g)] + glm::vec2(rng.range(-3.0f, 3.0f), rng.range(-3.0f, 3.0f))), true, 0.0f);
                 ++kind.born;
             }
             std::string label = m_ai.species(kind.id)->label;
@@ -548,8 +566,10 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
     }
     m_lastHour = hour;
 
-    for (Animal& a : m_animals)
+    for (Animal& a : m_animals) {
         if (a.dragging) drag(a, dt);
+        if (!a.dead && a.age < 1.0f) mind(a, dt);
+    }
     graze(dt);
     for (Animal& a : m_animals) {
         const kke::ai::Agent* ag = m_ai.agent(a.id);
@@ -562,6 +582,36 @@ void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) 
         }
         animate(a, *ag, dt);
     }
+}
+
+// Grows; until it is six tenths grown it follows its mother (when she runs it
+// runs, when she sleeps it sleeps by her) and she feeds it.
+void Wildlife::mind(Animal& y, float dt) {
+    const bool following = y.mother != 0 && y.age < 0.6f;
+    y.age = std::min(1.0f, y.age + dt / kGrowSeconds);
+    if (!following) return;
+    const size_t mi = indexOf(y.mother);
+    const kke::ai::Agent* mother = mi == SIZE_MAX || m_animals[mi].dead ? nullptr : m_ai.agent(y.mother);
+    const kke::ai::Agent* self = m_ai.agent(y.id);
+    if (!self) return;
+    if (!mother || y.age >= 0.6f) { // lost her, or old enough: on its own
+        if (!mother) y.mother = 0;
+        if (self->order.kind == kke::ai::Order::Kind::Follow) m_ai.clearOrder(y.id);
+        return;
+    }
+    m_ai.setNeed(y.id, "hunger", 0.1f); // fed by her
+    if (mother->anim == "sleep") {
+        if (self->order.kind == kke::ai::Order::Kind::Follow) m_ai.clearOrder(y.id); // sleeps by her (its den is hers)
+        return;
+    }
+    const kke::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(y.kind)].id);
+    const float speed = std::sqrt(mother->velocity.x * mother->velocity.x + mother->velocity.z * mother->velocity.z);
+    kke::ai::Order o;
+    o.kind = kke::ai::Order::Kind::Follow;
+    o.target = y.mother;
+    o.distance = 1.5f + 2.0f * m_defs[static_cast<size_t>(y.kind)].height;
+    o.run = s && speed > s->walkSpeed * 1.5f;
+    if (self->order.kind != o.kind || self->order.target != o.target || self->order.run != o.run) m_ai.order(y.id, o);
 }
 
 std::string Wildlife::labelOf(int kind) const {
@@ -656,7 +706,7 @@ void Wildlife::write(std::vector<kke::CrowdAgentGpu>& out) const {
         g.look = kke::crowdPackLook(static_cast<uint32_t>(k.body), a.layer % std::max(1u, k.layers), a.action, a.from, a.blend);
         g.phase = a.phase;
         g.fromPhase = a.fromPhase;
-        g.spare = 0.5f;
+        g.spare = a.age < 1.0f ? kke::crowdSpareScale(a.scale()) : 0.5f; // a young one smaller
         out.push_back(g);
     }
 }
@@ -683,6 +733,8 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
         out.push_back(a.draggedBy ? "Dead: killed, being dragged away" : "Dead: killed, lying where it fell");
         return out;
     }
+    if (a.age < 1.0f)
+        out.push_back("Young, " + percent(a.age) + " grown" + (a.mother && a.age < 0.6f ? std::string(", keeping to its mother") : std::string()));
     if (a.dragging) out.push_back("Dragging its kill home to the den");
     if (a.hidden) out.push_back("Underground in its burrow");
     // Feelings, strongest first.

@@ -105,5 +105,5 @@ cost nothing on the GPU. Real-GPU numbers come from soucouyant.
 - A sim level of detail for towns bigger than the camera sees.
 - An optional narrator (llama.cpp, a small FOSS model) that tells the town's
   news from a log of what happened.
-- Wildlife round the town is built: [WILDLIFE.md](WILDLIFE.md).
+- Wildlife round the town is built: [WILDLIFE.md](WILDLIFE.md), with cottage households (homes marked `first` are lived in before the flats) and farmers (`LifeJob::Farmer` at the `Farm`'s post).
 - More clips for the crowd bodies (eating, carrying shopping).

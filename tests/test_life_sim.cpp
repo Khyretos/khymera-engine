@@ -213,6 +213,95 @@ TEST(LifeSim, AWorkingDay) {
     EXPECT_EQ(w.life.day(), 1);
 }
 
+// The wild edge (docs/WILDLIFE.md): a cottage up a trail over a hill is lived
+// in before the flats, its people walk the trail on the hill's ground, and
+// the farmers are at the paddock in the morning.
+TEST(LifeSim, CottagesAndTheFarm) {
+    SmallTown t = smallTown();
+    // A trail from the corner (80, 0, 80) out to a cottage and on to a farm, over a hill.
+    uint32_t last = 24; // node (4, 4)
+    std::vector<uint32_t> trail;
+    for (int k = 1; k <= 20; ++k) {
+        last = [&] {
+            const uint32_t n = t.map.addNode(glm::vec3(80.0f + 6.0f * static_cast<float>(k), 0.0f, 80.0f), 1.6f);
+            t.map.link(last, n);
+            return n;
+        }();
+        trail.push_back(last);
+    }
+    kke::LifePlace cottage;
+    cottage.name = "Cottage A";
+    cottage.kind = kke::LifePlaceKind::Home;
+    cottage.node = trail[9];
+    cottage.homes = 1;
+    cottage.first = true;
+    t.places.push_back(cottage);
+    const int cottageAt = static_cast<int>(t.places.size() - 1);
+    kke::CrowdSpot paddock;
+    paddock.pos = glm::vec3(206.0f, 0.0f, 84.0f);
+    paddock.spread = 6.0f;
+    paddock.capacity = 4;
+    paddock.staffOnly = true;
+    t.spots.push_back(paddock);
+    kke::LifePlace farm;
+    farm.name = "the farm";
+    farm.kind = kke::LifePlaceKind::Farm;
+    farm.node = trail.back();
+    farm.outdoor = true;
+    farm.opens = 5 * 60;
+    farm.closes = 20 * 60;
+    farm.post = static_cast<int>(t.spots.size() - 1);
+    t.places.push_back(farm);
+    kke::LifeJobSlot farmers;
+    farmers.place = static_cast<uint32_t>(t.places.size() - 1);
+    farmers.job = kke::LifeJob::Farmer;
+    farmers.start = 6 * 60;
+    farmers.end = 14 * 60;
+    farmers.days = 0x7F;
+    farmers.count = 2;
+    t.jobs.push_back(farmers);
+
+    auto hill = [](float x, float z) { return 0.05f * std::max(0.0f, x - 82.0f) + 0.0f * z; };
+    kke::CrowdTown town;
+    town.setMap(t.map);
+    town.setSpots(t.spots);
+    town.setGround([&](float x, float z, float& y) {
+        if (x < 82.0f) return false; // the town's own pavements
+        y = hill(x, z);
+        return true;
+    });
+    town.populate(400, { 2, 3 }, 5);
+    kke::LifeSim life;
+    life.setPlaces(t.places, t.jobs);
+    life.settings().timeScale = 30.0f;
+    life.populate(town, 5, 0, 5.0f);
+    int cottagers = 0;
+    for (const kke::LifeResident& r : life.residents()) cottagers += r.home == cottageAt;
+    EXPECT_GE(cottagers, 1); // lived in, though the flats are full
+    float highest = 0.0f;
+    bool onTheHill = true;
+    std::vector<kke::CrowdAgentGpu> gpu;
+    while (life.hour() < 9.0f) {
+        life.step(1.0f / 30.0f, town);
+        town.step(1.0f / 30.0f, nullptr);
+        town.write(gpu, 1.0f);
+        for (size_t i = 0; i < town.size(); ++i) {
+            if (town.hidden(i)) continue;
+            const glm::vec3 p(gpu[i].posYaw);
+            if (p.x > 83.0f) {
+                onTheHill = onTheHill && std::fabs(p.y - hill(p.x, p.z)) < 0.25f;
+                highest = std::max(highest, p.y);
+            }
+        }
+    }
+    EXPECT_TRUE(onTheHill);
+    EXPECT_GT(highest, 3.0f); // someone went up the trail
+    int atPost = 0;
+    for (const kke::LifeResident& r : life.residents()) atPost += r.job == kke::LifeJob::Farmer && r.where == kke::LifeResident::Where::AtPost;
+    EXPECT_EQ(atPost, 2);
+    EXPECT_STREQ(kke::lifeJobName(kke::LifeJob::Farmer), "farmer");
+}
+
 TEST(LifeSim, SameSeedSameTown) {
     auto run = [](kke::TaskPool* pool) {
         World w(11, 6.0f);
@@ -301,7 +390,9 @@ TEST(LifeSim, TheCrowdDemosTownComesToLife) {
         ++kinds[static_cast<size_t>(p.kind)];
         EXPECT_LT(p.node, d.layout.map.nodes.size());
     }
-    for (size_t k = 0; k < kinds.size(); ++k) EXPECT_GT(kinds[k], 0) << kke::lifePlaceKindName(static_cast<kke::LifePlaceKind>(k));
+    for (size_t k = 0; k < kinds.size(); ++k)
+        if (static_cast<kke::LifePlaceKind>(k) != kke::LifePlaceKind::Farm) // the wild edge's (CrowdDemoModule::addEdgeLife)
+            EXPECT_GT(kinds[k], 0) << kke::lifePlaceKindName(static_cast<kke::LifePlaceKind>(k));
     int homesRoom = 0;
     for (const kke::LifePlace& p : d.life.places()) homesRoom += p.homes;
     EXPECT_GT(homesRoom, 1000); // households: most of 3000 people live in town

@@ -13,7 +13,7 @@ struct Agent {
     uint look;    // body | layer << 8 | action << 16 | fromAction << 20 | blend << 24
     float phase;  // seconds into the action's clip
     float fromPhase;
-    float spare;
+    float spare;  // below 0: not drawn; 2..4: drawn at spare - 2 times its size (agentScale)
 };
 
 struct Body {
@@ -97,10 +97,14 @@ void skinVertex(Agent a, vec3 pos, vec3 normal, vec4 joints, vec4 weights, out v
     outNormal = len > 1e-6 ? outNormal / len : normal;
 }
 
-// Model space (facing +Z) to the world: turned by yaw, at the feet.
+// How big it is drawn: spare 2..4 is a scale of 0..2 (kke::crowdSpareScale: a young
+// animal); anything else (0 a townsperson, the plane's 0..1) is its baked size.
+float agentScale(Agent a) { return a.spare >= 2.0 ? a.spare - 2.0 : 1.0; }
+
+// Model space (facing +Z) to the world: turned by yaw, scaled, at the feet.
 vec3 agentToWorld(Agent a, vec3 p) {
     float s = sin(a.posYaw.w), c = cos(a.posYaw.w);
-    return a.posYaw.xyz + vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+    return a.posYaw.xyz + agentScale(a) * vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
 }
 vec3 agentDirToWorld(Agent a, vec3 d) {
     float s = sin(a.posYaw.w), c = cos(a.posYaw.w);
