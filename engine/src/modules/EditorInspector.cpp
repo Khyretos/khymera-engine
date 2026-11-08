@@ -384,7 +384,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             sunProps();
             moodProp("Fog", "Fog on", "Height fog: thick near the ground, thinning upwards.", PropKind::Bool,
                      [](const Mood& m) { return PropValue(m.fog.enabled); }, [](Mood& m, const PropValue& v) { m.fog.enabled = asBool(v); }, "", 0.0f,
-                     0.0f, 0.01f, "Saved with the mood while it is on (Ctrl+S); turning fog off is live only for now.");
+                     0.0f, 0.01f, kMoodKept);
             moodProp("Fog", "Density", "How thick the fog is at its height, per metre. 0.001 is a light haze, 0.05 a thick fog.", PropKind::Float,
                      [](const Mood& m) { return PropValue(m.fog.density); }, [](Mood& m, const PropValue& v) { m.fog.density = asFloat(v); }, "/m",
                      0.0f, 0.2f, 0.0001f);

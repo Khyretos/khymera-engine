@@ -93,7 +93,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
-`view.graph`, `view.animation`, `view.machine`, `view.clips`, `view.tallPanel`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
+`view.graph`, `view.animation`, `view.machine`, `view.clips`, `view.lighting`, `view.tallPanel`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
 `view.modulePanels`, `layout.reset`, `run.toggle`,
 `run.step`, `problems.clear`, `problems.strict`,
 `problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
@@ -109,7 +109,9 @@ example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
 `KKE_EDITOR_MACHINE` show a player or state machine by name,
 `KKE_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
 clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
-`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it), and
+`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it),
+`KKE_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
+tab (`sky`, `fog`, `colour`, `life`; `1` for the panel alone), and
 `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
 ### Problems and Output
@@ -192,7 +194,9 @@ and disabled icons fade.
      Machine panels, then the clip viewer (the clips a project uses,
      bones drawn, notes on frames, bone fixes and joint limits) (done,
      below);
-   - lighting, weather and sky;
+   - lighting, weather and sky: the Lighting panel (the moods, the sky
+     dome with the sun, the clock's day, the sky, fog and colour look)
+     (done, below), then weather, every light and GI;
    - cloth and hair, then crowds.
 4. **Console and code editor**:
    - Lua and C++ with highlighting from the Lua checker's tokens;
@@ -556,6 +560,69 @@ Known limits:
 - Mirror shows only in the viewer: a game plays a mirrored clip by adding
   one (`ModelModule::addAnimations` with `mirrorAnimation`).
 
+## The Lighting panel (phase 3)
+
+The **Lighting** tab in the bottom panel (`view.lighting`) is the
+scene's look in one place, live, the way a lighting artist works:
+
+- **The moods** (left): every mood the game can use, each with its sky in
+  miniature as the screen would show it (its own exposure and look) and
+  its sun on it. Click one to switch the scene to it; unsaved changes ask
+  first.
+- **The sky dome** (middle): the sky seen from above like a map, north
+  up and east right, straight overhead in the middle and the horizon on
+  the ring, with 30 and 60 degree rings. The sun sits where it stands:
+  **drag it** to move the light (Shift keeps its height). The fill light,
+  the moon, stars and clouds show when there are any, and a lilac wedge
+  is where the camera looks, so "the sun behind the house" is easy.
+- **Sun and fill** (beside the dome): where the sun stands, how high, how
+  strong and its colour; the fill light; exposure; and a grey card in sun
+  and in shade, so the contrast between them shows at a glance.
+- **The day** (under the dome): the clock's 24 hours as a strip in the
+  sky's colours, the sun's height as a line (yellow by day, periwinkle at
+  night), sunrise and sunset. Turn the clock on, run or stop it, and drag
+  on the strip to set the hour; day length, sunrise, sunset, the noon sun
+  and the moon's phase beside it.
+- **Sky** (right): a photo (an HDR sky, with brightness and turn) or
+  colours (straight up, the horizon, the ground, the haze band, the sun's
+  disc, size and glow); whether the sky fills the shadows, how strongly
+  and with how much of its colour. A strip shows the sky from the horizon
+  up towards the sun.
+- **Fog**: thickness, how fast it thins upward, its height, the most it
+  hides, its glow towards the sun, its colour (from the sky or its own).
+  Under it how far the camera sees, a plot of how much it hides with
+  distance (level and 10 degrees up) and its thickness by height.
+- **Colour**: the tone curve (live only); the five looks, each shown on a
+  strip of colours; slope, offset and power per channel (red, green and
+  blue bars) and saturation; a LUT. A plot shows the response per channel
+  against the plain curve, and a chart shows skin, sky, foliage and greys
+  without and with the look.
+- **Life**: how alive the sky is (twinkle, star colours, the Milky Way,
+  meteors, clouds that change, light in them, their shadows, the sunset
+  glow, 3D clouds). Live only: **Copy as Lua** gives the `sky.life{...}`
+  line for the game's script.
+
+Every swatch goes through the game's own tone curve, exposure, look and
+LUT (`kke::toneMapCpu`), so it shows what the screen shows. **Before**
+shows the mood as its file has it, to compare. The disk (or Ctrl+S) saves
+the mood's changes to the game's own copy (see "Edits and saving"); the
+other button keeps it under a new name. Every change is one undo step (a
+drag is one).
+
+The dome, fog, screen colour and day sums are in `kke/EditorLook.h`
+(`tests/test_editor_look.cpp`, which also checks the mood file it
+saves); `EditorLookUi.cpp` draws.
+
+Known limits:
+
+- The tone curve, the sky's life and the clock are the game's (set in
+  code); the panel changes them live but doesn't save them.
+- The dome shows the sky without its sun disc (the sun is drawn on it),
+  and clouds as a veil, not their shapes.
+- While the clock runs, it moves the sun: the dome's sun can't be dragged
+  then (set the hour on the strip).
+- Weather, every light in the scene and GI come next, in this panel.
+
 ## The inspector (phase 2)
 
 The inspector lists every value of the selection, grouped in sections
@@ -606,7 +673,9 @@ there is something unsaved.
 | Camera | position, looks at, field of view, near, far | not yet (live only) |
 | Models C++ code placed | position, rotation, scale, tint, visible | no (live only) |
 | Physics bodies | where they are and how they turn (scene view handles) | no (live only) |
-| Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog | yes: the mood, into the game's `moods/` folder |
+| Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog (and its colour), the sky (photo or colours), the colour look and LUT | yes: the mood, into the game's `moods/` folder |
+| The tone curve, the sky's life (Lighting panel) | AgX / ACES / Reinhard / none; twinkle, meteors, clouds... | no (live only: the game sets them in code, `sky.life{...}`) |
+| The clock (Lighting panel) | on, running, the hour, day length, sunrise, sunset, noon height, moon | no (live only: `clock.start{...}` in a script) |
 | Clips (the clip viewer) | notes, trims, bone fixes, joint limits | yes: `editor_animation.json` in the scripts folder, played live at once |
 
 A placed model is known by its script and the how-manyth `models.spawn`

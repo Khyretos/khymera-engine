@@ -176,6 +176,82 @@ void setYaml(std::vector<std::string>& lines, const std::string& section, const 
     lines.push_back("  " + key + ": " + value);
 }
 
+// Where top-level `key`'s block is: its line up to the next line that starts in column 0. {npos, npos} when absent.
+std::pair<size_t, size_t> topBlock(const std::vector<std::string>& lines, const std::string& key) {
+    size_t indent = 0;
+    std::string k, comment;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        if (!splitYamlLine(lines[i], indent, k, comment) || indent != 0 || k != key) continue;
+        size_t end = i + 1;
+        while (end < lines.size() && (lines[end].empty() || lines[end][0] == ' ')) ++end;
+        while (end > i + 1 && lines[end - 1].find_first_not_of(' ') == std::string::npos) --end; // a blank line before the next stays
+        return { i, end };
+    }
+    return { std::string::npos, std::string::npos };
+}
+
+// Puts `block` where top-level `key` was (its whole block), or at the end.
+void replaceTop(std::vector<std::string>& lines, const std::string& key, const std::vector<std::string>& block) {
+    const auto [a, b] = topBlock(lines, key);
+    if (a == std::string::npos) {
+        lines.insert(lines.end(), block.begin(), block.end());
+        return;
+    }
+    lines.erase(lines.begin() + std::ptrdiff_t(a), lines.begin() + std::ptrdiff_t(b));
+    lines.insert(lines.begin() + std::ptrdiff_t(a), block.begin(), block.end());
+}
+
+// Takes `section.key` out (a top-level key with its block when section is empty).
+void removeYaml(std::vector<std::string>& lines, const std::string& section, const std::string& key) {
+    if (section.empty()) {
+        replaceTop(lines, key, {});
+        return;
+    }
+    const auto [a, b] = topBlock(lines, section);
+    if (a == std::string::npos) return;
+    size_t indent = 0;
+    std::string k, comment;
+    for (size_t i = a + 1; i < b; ++i)
+        if (splitYamlLine(lines[i], indent, k, comment) && indent > 0 && k == key) {
+            lines.erase(lines.begin() + std::ptrdiff_t(i));
+            return;
+        }
+}
+
+// A YAML string: plain when that reads back the same, else in double quotes.
+std::string yamlText(const std::string& s) {
+    const bool plain = !s.empty() && std::all_of(s.begin(), s.end(), [](char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == '_' || c == '-' || c == '.' || c == ',' || c == '/';
+    }) && s.front() != ' ' && s.back() != ' ' && s.front() != '-';
+    std::string low = s;
+    for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    const bool word = low == "true" || low == "false" || low == "yes" || low == "no" || low == "on" || low == "off" || low == "null";
+    const bool numeric = !s.empty() && s.find_first_not_of("0123456789.-") == std::string::npos;
+    if (plain && !word && !numeric) return s;
+    std::string out = "\"";
+    for (char c : s) {
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
+    }
+    return out + "\"";
+}
+
+std::string vecText(const glm::vec3& v) { return "[" + number(v.x) + ", " + number(v.y) + ", " + number(v.z) + "]"; }
+
+std::vector<std::string> namesIn(const std::vector<fs::path>& dirs, const char* ext) {
+    std::set<std::string> names;
+    std::error_code ec;
+    for (const fs::path& dir : dirs) {
+        if (!fs::is_directory(dir, ec)) continue;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            std::string e = entry.path().extension().string();
+            for (char& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (entry.is_regular_file(ec) && e == ext) names.insert(entry.path().stem().string());
+        }
+    }
+    return { names.begin(), names.end() };
+}
+
 const std::set<std::string>& knownKeys() {
     static const std::set<std::string> k{ "title", "description", "sky", "sun", "fill", "fog", "look", "lut", "exposure", "ambience" };
     return k;
@@ -329,27 +405,9 @@ bool parseMood(const nlohmann::json& data, const fs::path& baseDir, Mood& out, s
             if (error) *error = "lut: the name of a .cube file in assets/luts";
             return false;
         }
-        const std::string name = l->get<std::string>(), file = fs::path(name).has_extension() ? name : name + ".cube";
-        std::error_code ec;
-        fs::path found;
-        for (const fs::path& c : { baseDir / file, baseDir.parent_path() / "luts" / file, fs::path("assets") / "luts" / file })
-            if (fs::is_regular_file(c, ec)) {
-                found = c;
-                break;
-            }
-        std::ifstream in(found, std::ios::binary);
-        if (found.empty() || !in) {
-            if (error) *error = "lut: no " + file + " in assets/luts or next to the mood";
-            return false;
-        }
-        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        auto lut = std::make_shared<ColorLut>();
-        std::string why;
-        if (!parseCubeLut(text, *lut, why)) {
-            if (error) *error = "lut: " + file + ": " + why;
-            return false;
-        }
-        m.lut = std::move(lut);
+        m.lutName = l->get<std::string>();
+        m.lut = findMoodLut(m.lutName, baseDir, error);
+        if (!m.lut) return false;
     }
     if (!readNumber(data, "exposure", "", m.exposure, error, 0.01f, 64.0f)) return false;
     if (auto a = data.find("ambience"); a != data.end()) {
@@ -475,6 +533,59 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     if (edited.sunColor && (!original->sunColor || colourDiffers(*edited.sunColor, *original->sunColor)))
         setYaml(lines, "sun", "color", colourText(*edited.sunColor));
     if (colourDiffers(edited.fillColor, original->fillColor)) setYaml(lines, "fill", "color", colourText(edited.fillColor));
+    if (edited.title != original->title) setYaml(lines, "", "title", yamlText(edited.title));
+    if (edited.description != original->description) setYaml(lines, "", "description", yamlText(edited.description));
+    // The sky: an image or the gradient's colours, and how it lights the scene.
+    const Sky& sky = edited.sky;
+    const Sky& wasSky = original->sky;
+    const fs::path moodDir = edited.file.parent_path();
+    if (sky.kind != Sky::Kind::None) {
+        const bool kindChanged = sky.kind != wasSky.kind;
+        if (sky.kind == Sky::Kind::Image && (kindChanged || sky.image != wasSky.image))
+            setYaml(lines, "sky", "image", yamlText(skyImageName(sky.image, moodDir)));
+        if (sky.kind == Sky::Kind::Gradient) {
+            if (wasSky.kind == Sky::Kind::Image) removeYaml(lines, "sky", "image");
+            if (kindChanged || colourDiffers(sky.zenith, wasSky.zenith)) setYaml(lines, "sky", "zenith", colourText(sky.zenith));
+            if (kindChanged || colourDiffers(sky.horizon, wasSky.horizon)) setYaml(lines, "sky", "horizon", colourText(sky.horizon));
+            if (kindChanged || colourDiffers(sky.ground, wasSky.ground)) setYaml(lines, "sky", "ground", colourText(sky.ground));
+            if (colourDiffers(sky.sunColor, wasSky.sunColor)) setYaml(lines, "sky", "sunColor", colourText(sky.sunColor));
+        }
+        const std::pair<const char*, std::pair<float, float>> numbers[] = {
+            { "horizonFalloff", { sky.horizonFalloff, wasSky.horizonFalloff } }, { "sunSize", { sky.sunSizeDegrees, wasSky.sunSizeDegrees } },
+            { "sunDisc", { sky.sunDiscIntensity, wasSky.sunDiscIntensity } },  { "sunGlow", { sky.sunGlow, wasSky.sunGlow } },
+            { "yaw", { sky.yawDegrees, wasSky.yawDegrees } },                  { "intensity", { sky.intensity, wasSky.intensity } },
+            { "ambientStrength", { sky.ambientStrength, wasSky.ambientStrength } },
+            { "ambientSaturation", { sky.ambientSaturation, wasSky.ambientSaturation } },
+        };
+        for (const auto& [key, v] : numbers)
+            if (differs(v.first, v.second)) setYaml(lines, "sky", key, number(v.first));
+        if (sky.lightsScene != wasSky.lightsScene) setYaml(lines, "sky", "lightsScene", sky.lightsScene ? "true" : "false");
+    }
+    // Fog off: a mood has fog while its density is above 0.
+    if (!edited.fog.enabled && original->fog.enabled) setYaml(lines, "fog", "density", "0");
+    if (edited.fog.enabled && (edited.fog.colorFromSky != original->fog.colorFromSky ||
+                               (!edited.fog.colorFromSky && colourDiffers(edited.fog.color, original->fog.color))))
+        setYaml(lines, "fog", "color", edited.fog.colorFromSky ? std::string("sky") : colourText(edited.fog.color));
+    // The look: a preset's name, or its four numbers.
+    auto gradeDiffers = [&](const ColorGrade& a, const ColorGrade& b) {
+        return glm::any(glm::greaterThan(glm::abs(a.slope - b.slope), glm::vec3(1e-4f))) ||
+               glm::any(glm::greaterThan(glm::abs(a.offset - b.offset), glm::vec3(1e-4f))) ||
+               glm::any(glm::greaterThan(glm::abs(a.power - b.power), glm::vec3(1e-4f))) || differs(a.saturation, b.saturation);
+    };
+    if (gradeDiffers(edited.grade, original->grade)) {
+        const std::string preset = gradePresetName(edited.grade);
+        if (!preset.empty())
+            replaceTop(lines, "look", { "look: " + preset });
+        else
+            replaceTop(lines, "look", { "look:", "  slope: " + vecText(edited.grade.slope), "  offset: " + vecText(edited.grade.offset),
+                                        "  power: " + vecText(edited.grade.power), "  saturation: " + number(edited.grade.saturation) });
+    }
+    if (edited.lutName != original->lutName) {
+        if (edited.lutName.empty())
+            removeYaml(lines, "", "lut");
+        else
+            setYaml(lines, "", "lut", yamlText(edited.lutName));
+    }
     if (edited.fog.enabled) {
         const Fog& was = original->fog;
         const bool fresh = !was.enabled;
@@ -495,6 +606,59 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     fs::rename(temp, to, ec);
     if (ec) return fail(to.string() + ": " + ec.message());
     return true;
+}
+
+std::vector<std::string> listSkyImages(const fs::path& moodDir) {
+    return namesIn({ moodDir, moodDir.parent_path() / "skies", fs::path("assets") / "skies" }, ".hdr");
+}
+
+std::vector<std::string> listLuts(const fs::path& moodDir) {
+    return namesIn({ moodDir, moodDir.parent_path() / "luts", fs::path("assets") / "luts" }, ".cube");
+}
+
+std::string findSkyImage(const std::string& name, const fs::path& moodDir) { return resolveSkyImage(name, moodDir); }
+
+std::string skyImageName(const std::string& path, const fs::path& moodDir) {
+    const fs::path p(path);
+    const std::string stem = p.stem().string();
+    if (p.extension() == ".hdr" && resolveSkyImage(stem, moodDir) == fs::path(path).generic_string()) return stem;
+    return p.generic_string();
+}
+
+std::shared_ptr<const ColorLut> findMoodLut(const std::string& name, const fs::path& moodDir, std::string* error) {
+    const std::string file = fs::path(name).has_extension() ? name : name + ".cube";
+    std::error_code ec;
+    fs::path found;
+    for (const fs::path& c : { moodDir / file, moodDir.parent_path() / "luts" / file, fs::path("assets") / "luts" / file })
+        if (fs::is_regular_file(c, ec)) {
+            found = c;
+            break;
+        }
+    std::ifstream in(found, std::ios::binary);
+    if (found.empty() || !in) {
+        if (error) *error = "lut: no " + file + " in assets/luts or next to the mood";
+        return nullptr;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto lut = std::make_shared<ColorLut>();
+    std::string why;
+    if (!parseCubeLut(text, *lut, why)) {
+        if (error) *error = "lut: " + file + ": " + why;
+        return nullptr;
+    }
+    return lut;
+}
+
+std::string gradePresetName(const ColorGrade& grade) {
+    for (const char* name : { "none", "punchy", "golden", "cool", "faded" }) {
+        ColorGrade p;
+        if (!ColorGrade::preset(name, p)) continue;
+        auto most = [](const glm::vec3& v) { return std::max({ std::abs(v.x), std::abs(v.y), std::abs(v.z) }); };
+        const float d = std::max({ most(p.slope - grade.slope), most(p.offset - grade.offset), most(p.power - grade.power),
+                                   std::abs(p.saturation - grade.saturation) });
+        if (d < 1e-4f) return name;
+    }
+    return {};
 }
 
 std::vector<std::string> listMoods() {

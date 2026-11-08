@@ -53,6 +53,7 @@ struct Mood {
     // A colour LUT (`lut: name`, kke/ColorLut.h): assets/luts/<name>.cube or
     // next to the mood; null = none.
     std::shared_ptr<const ColorLut> lut;
+    std::string lutName; // as the file names it (`lut: teal_orange`); empty = none
     float exposure = 1.0f;
     std::string ambience; // a looping sound's name (assets/ambience); empty = none
 
@@ -85,11 +86,29 @@ const std::filesystem::path& gameMoodFolder();
 
 // Writes `edited` as a mood file at `to`, starting from the file it was
 // read from (edited.file: comments, layout and every other field kept) and
-// changing only the values the live editor edits that differ from that
-// file: exposure; sun azimuth, elevation, colour and intensity; fill colour
-// and intensity; fog density, height falloff, height, max opacity and sun
-// scatter. Colours are written "#rrggbb" (sRGB) when they fit in 0..1, else
-// [r, g, b] (linear). YAML only. False with `error` when it can't.
+// changing only the values the editor edits that differ from that file:
+// title and description; exposure; sun azimuth, elevation, colour and
+// intensity; fill colour and intensity; the sky (image or gradient colours,
+// horizon falloff, sun disc, size and glow, yaw, intensity, how it lights the
+// scene); fog (on or off, density, height falloff, height, max opacity, sun
+// scatter, colour); the look (a preset's name when it is one, else slope,
+// offset, power and saturation) and the LUT. Colours are written "#rrggbb"
+// (sRGB) when they fit in 0..1, else [r, g, b] (linear). YAML only. False
+// with `error` when it can't.
 bool saveMoodChanges(const Mood& edited, const std::filesystem::path& to, std::string* error = nullptr);
+
+// Sky images and colour LUTs a mood in `moodDir` can name, as it would name
+// them (no extension), sorted: next to the mood, in skies/ (luts/) beside its
+// folder, then assets/skies (assets/luts).
+std::vector<std::string> listSkyImages(const std::filesystem::path& moodDir);
+std::vector<std::string> listLuts(const std::filesystem::path& moodDir);
+// The path a mood in `moodDir` gets for sky image `name` (Sky::image), and
+// back: the name to write for a path (its name when it resolves the same).
+std::string findSkyImage(const std::string& name, const std::filesystem::path& moodDir);
+std::string skyImageName(const std::string& path, const std::filesystem::path& moodDir);
+// Reads LUT `name` as a mood in `moodDir` finds it. Null with `error` when it can't.
+std::shared_ptr<const ColorLut> findMoodLut(const std::string& name, const std::filesystem::path& moodDir, std::string* error = nullptr);
+// The preset ColorGrade::preset() names that `grade` is ("golden"), or "" when it is none of them.
+std::string gradePresetName(const ColorGrade& grade);
 
 } // namespace kke

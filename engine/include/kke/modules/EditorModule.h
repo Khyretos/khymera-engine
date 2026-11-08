@@ -5,6 +5,7 @@
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
+#include "kke/HeldKeys.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Mood.h"
@@ -29,6 +30,8 @@ struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
 struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
+struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
+struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
 // opening a project is
@@ -165,6 +168,15 @@ public:
     // The clip edits changed since they were saved; saving them (save() does too).
     bool clipEditsDirty() const;
     bool saveClipEdits(std::string* message = nullptr);
+    // The Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): the
+    // moods, the sky dome with the sun, the clock's day, the sky, fog and
+    // colour look. Shows it, switched to `mood` when given ("golden_hour"),
+    // with a tab in front ("sky", "fog", "colour", "life").
+    bool showLook(const std::string& mood = std::string(), const std::string& tab = std::string());
+    // Saves the mood's changes to the game's own copy of it (save() does too).
+    bool saveMood(std::string* message = nullptr);
+    // KKE_EDITOR_LOOK: "golden_hour:fog", ":colour" or "1": shows that a few frames from now (after the game set its own mood).
+    void watchForLook(const std::string& spec);
 
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
@@ -222,6 +234,15 @@ private:
     void pickBone(int bone);
     void addClipFix();
     ClipViewState& clipView() const;
+    void lookPanel();
+    void lookGallery();
+    void lookDome();
+    void lookSun();
+    void lookDay();
+    void lookSide();
+    void lookStep(const std::string& label, const Mood& before, const Mood& after);
+    void lookFinish(const char* label, const Mood& start, const Mood& now, bool activated, bool released, bool changed);
+    LookViewState& lookView() const;
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -249,6 +270,7 @@ private:
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
     bool claimEvent(const SDL_Event& e);
+    HeldKeys m_heldKeys; // keys held, from their events: input tapes' keys too, which SDL_GetKeyboardState never sees
     void updateFlight(float dt);
     void startFlying();
     void stopFlying();
@@ -324,11 +346,12 @@ private:
     mutable std::shared_ptr<AnimViewState> m_animView;
     mutable std::shared_ptr<MachineViewState> m_machineView;
     mutable std::shared_ptr<ClipViewState> m_clipView;
-    bool m_showAnimation = true, m_showMachine = true, m_showClips = true;
+    mutable std::shared_ptr<LookViewState> m_lookView;
+    bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
     bool m_tallPanel = false;
     int m_tallFrames = 0;
     bool m_newPanelsChecked = false;
-    bool m_dockNew[3] = { false, false, false }; // Animation, State Machine, Clip Viewer: no saved place yet
+    bool m_dockNew[4] = { false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).
     enum class InspectorFor : uint8_t { Scene, Animation, Machine, Clip } m_inspectorFor = InspectorFor::Scene;

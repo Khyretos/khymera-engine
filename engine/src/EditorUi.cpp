@@ -320,6 +320,12 @@ uint32_t colour(Colour c, float alpha) {
     return ImGui::ColorConvertFloat4ToU32(v);
 }
 
+uint32_t srgb(float r, float g, float b, float alpha) {
+    ImVec4 v(std::clamp(r, 0.0f, 1.0f), std::clamp(g, 0.0f, 1.0f), std::clamp(b, 0.0f, 1.0f), std::clamp(alpha, 0.0f, 1.0f));
+    if (g_linear) v = ImVec4(toLinear(v.x), toLinear(v.y), toLinear(v.z), v.w);
+    return ImGui::ColorConvertFloat4ToU32(v);
+}
+
 Utf8 utf8(Icon icon) {
     Utf8 out{};
     const uint32_t c = icon.code;

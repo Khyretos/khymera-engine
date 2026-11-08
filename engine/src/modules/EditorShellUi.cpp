@@ -411,8 +411,11 @@ void EditorModule::registerCommands() {
     add("view.clips", "View", "Clip Viewer", "", nf::CodFileMedia,
         "The clip viewer: a character's clips (the game's first) played on it frame by frame; notes, trims, bone fixes, joint limits and a checker.",
         [this] { showClips(); });
+    add("view.lighting", "View", "Lighting", "", nf::WeatherDaySunny,
+        "The Lighting panel: the moods, the sky dome with the sun, the clock's day, the sky, fog and colour look, as the screen shows them.",
+        [this] { showLook(); });
     add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
-        "Makes the bottom panel about half the window (for the Animation, State Machine and Clip Viewer panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
+        "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
     for (const char* ex : { "bat", "door" }) {
         const std::string id = std::string("graph.example.") + ex;

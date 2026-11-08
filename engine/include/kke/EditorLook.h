@@ -1,0 +1,69 @@
+#pragma once
+
+// The sums behind the editor's Lighting panel (phase 3, docs/EDITOR.md "The
+// Lighting panel"): colours as the screen shows them, the sky dome seen from
+// above (where the sun stands, dragged with the mouse), the sky's light over
+// it, how thick the fog is, and the day through the clock's 24 hours. No
+// ImGui here: the panel (EditorLookUi.cpp) draws what these say, and
+// tests/test_editor_look.cpp checks them.
+
+#include "kke/DayNight.h"
+#include "kke/Sky.h"
+#include "kke/ToneMap.h"
+
+#include <glm/glm.hpp>
+
+#include <vector>
+
+namespace kke {
+
+struct ColorLut;
+
+namespace editor {
+
+// The colour `light` (linear scene light) shows as on screen, sRGB-encoded
+// 0..1: the tone curve, exposure and look of `post` (kke::toneMapCpu), then
+// the LUT when there is one. What a swatch must show to match the game.
+glm::vec3 displayColour(const glm::vec3& light, const PostParams& post, const ColorLut* lut = nullptr);
+
+// The sky dome seen from above, like a map: north (-z, azimuth 0) up, east
+// (+x, azimuth 90) right. Straight up is the centre, the horizon the unit
+// circle; below the horizon lies past it (elevation -90 at radius 2).
+// Distance from the centre grows evenly with the angle down from straight up.
+glm::vec2 domeOffset(float azimuthDegrees, float elevationDegrees);
+// Back: the azimuth (0..360) and elevation (degrees) at a point of the dome.
+void domeAngles(const glm::vec2& offset, float& azimuthDegrees, float& elevationDegrees);
+// The direction (y up, unit) at a point of the dome.
+glm::vec3 domeDirection(const glm::vec2& offset);
+
+// The sky's light (linear, before exposure) over the dome, `rings` from the
+// zenith out to the horizon by `segments` round, each cell at its middle,
+// ring by ring (ring 0 nearest the zenith), segment 0 at north going east.
+// An image sky is read from `image` (turned by the sky's yaw, times its
+// normalised intensity, `imageScale`); a gradient from its colours. The sun's
+// disc is left out: the panel draws the sun where it stands.
+std::vector<glm::vec3> skyDomeLight(const Sky& sky, const SkyImage* image, float imageScale, int rings, int segments);
+
+// Height fog (kke::Fog, the shaders' fogDepth / fogAmount): how thick it is at
+// height `y` (per metre), and how much of what lies `distance` metres away
+// along `dir` from `from` it hides, 0..maxOpacity (distance < 0: the sky).
+float fogDensityAt(const Fog& fog, float y);
+float fogAmount(const Fog& fog, const glm::vec3& from, const glm::vec3& dir, float distance);
+// How far one can see through it looking level from height `y`: the
+// distance at which it hides `share` of what is there; < 0 when it never does.
+float fogSeeingDistance(const Fog& fog, float y, float share = 0.95f);
+
+// The clock's day, `count` evenly spaced hours from 0 (a whole day).
+struct DayHour {
+    float hour = 0.0f;
+    float sunElevation = 0.0f; // degrees
+    glm::vec3 zenith{ 0.0f }, horizon{ 0.0f }; // the gradient sky then (linear)
+    glm::vec3 keyColour{ 0.0f };
+    float keyIntensity = 0.0f;
+    bool moonlit = false;
+    float exposure = 1.0f;
+};
+std::vector<DayHour> dayHours(const DayNight& clock, int count);
+
+} // namespace editor
+} // namespace kke

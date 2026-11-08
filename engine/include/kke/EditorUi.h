@@ -82,6 +82,9 @@ uint32_t colour(Colour c, float alpha = 1.0f);
 // macro has C casts in it, which -Wold-style-cast reports in C++. Not
 // converted for an sRGB swapchain, like IM_COL32.
 constexpr uint32_t rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 255) { return (a << 24) | (b << 16) | (g << 8) | r; }
+// Any colour given as sRGB 0..1 (as a picker or a screen shows it), converted
+// the same way: for swatches of what the game shows (kke/EditorLook.h).
+uint32_t srgb(float r, float g, float b, float alpha = 1.0f);
 
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };

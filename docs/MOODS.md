@@ -132,6 +132,12 @@ curve and the look, to the colours on screen, read with tetrahedral
 interpolation (greys stay grey). The engine ships `teal_orange` and
 `bleach_bypass` (made by `tools/luts/make_luts.py`).
 
+The editor's **Lighting** panel (F2, then the Lighting tab; docs/EDITOR.md
+"The Lighting panel") edits all of this live, with the sun dragged on a
+sky dome and every swatch shown through the game's own tone curve and
+look, and saves it to the game's own copy in its moods folder, changing
+only the edited values (comments and layout stay).
+
 ## Time of day
 
 A mood is one moment. The clock moves through all of them: the sun rises

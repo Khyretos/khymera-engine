@@ -102,6 +102,7 @@ void EditorModule::stopFlying() {
 // ---------------------------------------------------------------- input
 
 bool EditorModule::claimEvent(const SDL_Event& e) {
+    m_heldKeys.onEvent(e); // every key, claimed or not: the free camera reads it with SDL's state (tapes' keys reach only this)
     if (!m_app || !m_open || m_tab != Tab::Scene || m_gameInput || m_sceneUi.z < 1.0f) return false;
     const ImGuiIO& io = ImGui::GetIO();
     auto inScene = [this](float x, float y) {
@@ -190,10 +191,10 @@ void EditorModule::updateFlight(float dt) {
     if (m_flying) {
         m_fly.look(m_lookDelta.x, m_lookDelta.y);
         const bool* keys = SDL_GetKeyboardState(nullptr);
-        auto key = [keys](SDL_Scancode s) { return keys && keys[s] ? 1.0f : 0.0f; };
+        auto key = [this, keys](SDL_Scancode s) { return (keys && keys[s]) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
         const glm::vec3 input(key(SDL_SCANCODE_D) - key(SDL_SCANCODE_A), key(SDL_SCANCODE_E) - key(SDL_SCANCODE_Q),
                               key(SDL_SCANCODE_W) - key(SDL_SCANCODE_S));
-        const float boost = (SDL_GetModState() & SDL_KMOD_SHIFT) ? 4.0f : 1.0f;
+        const float boost = (SDL_GetModState() & SDL_KMOD_SHIFT) || m_heldKeys.held(SDL_SCANCODE_LSHIFT) || m_heldKeys.held(SDL_SCANCODE_RSHIFT) ? 4.0f : 1.0f;
         m_fly.move(input, dt, boost);
         if (m_wheel != 0.0f) m_fly.changeSpeed(m_wheel);
     } else if (m_wheel != 0.0f) {
