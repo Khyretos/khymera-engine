@@ -80,7 +80,7 @@ def bake_palette(pack_dir, name, cells):
     for i, c in enumerate(cells[:side * side]):
         x, y = (i % side) * cell, (i // side) * cell
         img.paste(tuple(int(round(v * 255)) for v in c), (x, y, x + cell, y + cell))
-    safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name)
+    safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name).strip(' .') or 'unnamed'  # an empty .mat name made '.png'
     out = os.path.join(pack_dir, 'kke-baked', safe + '.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     img.save(out)
