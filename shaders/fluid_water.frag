@@ -33,8 +33,16 @@ void main() {
     if (z <= 0.0) discard;
     vec2 texel = 1.0 / vec2(textureSize(fluidDepth, 0));
     vec3 P = viewPos(uv);
-    vec3 ddx = viewPos(uv + vec2(texel.x, 0)) - P, ddx2 = P - viewPos(uv - vec2(texel.x, 0));
-    vec3 ddy = viewPos(uv + vec2(0, texel.y)) - P, ddy2 = P - viewPos(uv - vec2(0, texel.y));
+    // The normal from depths 2 pixels apart (the nearer side, so a
+    // silhouette doesn't bend it): one pixel apart, the last bit of noise in
+    // the depth became a sparkle per pixel and the water read as grainy.
+    vec2 tx = vec2(texel.x * 2.0, 0.0), ty = vec2(0.0, texel.y * 2.0);
+    vec3 ddx = viewPos(uv + tx) - P, ddx2 = P - viewPos(uv - tx);
+    vec3 ddy = viewPos(uv + ty) - P, ddy2 = P - viewPos(uv - ty);
+    if (texture(fluidDepth, uv + tx).r <= 0.0) ddx = ddx2;
+    if (texture(fluidDepth, uv - tx).r <= 0.0) ddx2 = ddx;
+    if (texture(fluidDepth, uv + ty).r <= 0.0) ddy = ddy2;
+    if (texture(fluidDepth, uv - ty).r <= 0.0) ddy2 = ddy;
     if (abs(ddx2.z) < abs(ddx.z)) ddx = ddx2;
     if (abs(ddy2.z) < abs(ddy.z)) ddy = ddy2;
     vec3 Nview = normalize(cross(ddx, ddy));
@@ -47,7 +55,14 @@ void main() {
 
     vec2 tf = texture(fluidThickness, uv).rg;
     float thick = max(tf.r, 0.0);
-    float foam = clamp(tf.g * 8.0, 0.0, 1.0); // 12 cm of churned water reads as white
+    // Foam over a small cross of pixels: one fast particle's splat alone
+    // was a white dot (speckle on the water).
+    float foamSum = tf.g * 2.0;
+    for (int k = 0; k < 4; ++k) {
+        vec2 o = vec2(k == 0 ? 3.0 : k == 1 ? -3.0 : 0.0, k == 2 ? 3.0 : k == 3 ? -3.0 : 0.0) * texel;
+        foamSum += texture(fluidThickness, uv + o).g;
+    }
+    float foam = clamp(foamSum / 6.0 * 8.0, 0.0, 1.0); // 12 cm of churned water reads as white
     vec3 absorb = vec3(pc.toWorld[0].w, pc.toWorld[1].w, pc.toWorld[2].w);
     vec3 transmit = exp(-absorb * thick);
     vec3 V = normalize(lighting.cameraPos.xyz - Pw);

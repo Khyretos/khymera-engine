@@ -53,13 +53,31 @@ void main() {
     float sum = 0.0, wsum = 0.0;
     for (int i = -taps; i <= taps; ++i) {
         float d = float(i) * stride;
-        ivec2 q = clamp(p + pc.dir * int(round(d)), ivec2(0), size - 1);
-        float zq = imageLoad(src, q).r;
+        float zq;
+        if (pc.mode == 1 && stride > 1.0) {
+            // Spread-out taps read between pixels (linearly), so the blur
+            // doesn't jump from pixel to pixel: rounded taps drew a fine
+            // grid of steps that read as pixelated water close up.
+            float fd = floor(d);
+            ivec2 q0 = clamp(p + pc.dir * int(fd), ivec2(0), size - 1);
+            ivec2 q1 = clamp(p + pc.dir * int(fd + 1.0), ivec2(0), size - 1);
+            float z0 = imageLoad(src, q0).r, z1 = imageLoad(src, q1).r;
+            float t = d - fd;
+            zq = z0 <= 0.0 ? (t > 0.5 ? z1 : 0.0) : z1 <= 0.0 ? (t < 0.5 ? z0 : 0.0) : mix(z0, z1, t);
+        } else {
+            ivec2 q = clamp(p + pc.dir * int(round(d)), ivec2(0), size - 1);
+            zq = imageLoad(src, q).r;
+        }
         if (zq <= 0.0) continue;
         float w = exp(-d * d / (2.0 * sigma * sigma));
         if (pc.mode == 1) {
-            float zp = z + slope * round(d); // the plane through p: only picks the range, the depths kept are the real ones
-            if (zq > zp + pc.depthFalloff) continue;
+            float zp = z + slope * d; // the plane through p: only picks the range, the depths kept are the real ones
+            // Behind the range: fades out over a second range instead of a
+            // hard cut, so a neighbour drifting across the edge doesn't
+            // switch on and off (a hard cut left speckles and steps).
+            float behind = (zq - zp - pc.depthFalloff) / pc.depthFalloff;
+            if (behind >= 1.0) continue;
+            w *= 1.0 - smoothstep(0.0, 1.0, behind);
             zq = max(zq, zp - pc.depthFalloff);
         } else {
             float dz = (zq - z) / pc.depthFalloff;
