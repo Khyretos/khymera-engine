@@ -185,7 +185,7 @@ int main(int argc, char** argv) {
     }
     std::vector<VkPhysicalDevice> gpus(gpuCount);
     vkEnumeratePhysicalDevices(run.instance, &gpuCount, gpus.data());
-    const VkPhysicalDevice gpu = gpus[0];
+    VkPhysicalDevice gpu = gpus[0]; // a handle: const would make the pointer const, not the device
     VkPhysicalDeviceProperties props{};
     vkGetPhysicalDeviceProperties(gpu, &props);
     std::printf("device: %s\n", props.deviceName);

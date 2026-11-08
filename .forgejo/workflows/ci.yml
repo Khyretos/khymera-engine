@@ -261,6 +261,21 @@ jobs:
               echo "== $demo (phone shape): ok"
             fi
           done
+          # The GL tier (KKE_RENDERER=gl): what a PC with no Vulkan driver gets.
+          # Every demo must still start there; a Vulkan-only path reached on
+          # it crashes (the crowd's GPU arena did, 2026-11-08).
+          for demo in kke_demo melt_demo sea_demo sandbox rmlui_demo imgui_demo synty_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing farm_demo jiggle_demo particles_demo anim_demo character_creator biomes cloth_demo crowd_demo flying_demo party rollback_fight water_demo; do
+            [ -x "./$demo" ] || { echo "== $demo (GL tier): not built, skipped"; continue; }
+            set +e
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_RENDERER=gl timeout 8 "./$demo" > "run_${demo}_gl.log" 2>&1
+            code=$?
+            set -e
+            if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error" "run_${demo}_gl.log" || ! grep -q "GL tier" "run_${demo}_gl.log"; then
+              echo "== $demo (GL tier): FAILED (exit $code)"; tail -40 "run_${demo}_gl.log"; failed=1
+            else
+              echo "== $demo (GL tier): ok"
+            fi
+          done
           # A 10-bit display (ENG-G17): a 30-bit X screen offers only an
           # A2R10G10B10 (UNORM) swapchain, where the tone-map pass and the UI
           # encode sRGB themselves.
