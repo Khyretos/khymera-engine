@@ -631,7 +631,9 @@ void ClothDemoModule::applyProtection() {
 // gravity on, full protection, and the arms go down and up again.
 namespace {
 constexpr float kShoulderY = 1.40f, kArmPivot = 0.17f, kArmLength = 0.5f, kArmRadius = 0.055f;
-constexpr float kTorsoRadius = 0.11f, kHipY = 0.95f, kTorsoTop = 1.36f;
+// The torso goes on down past the hips, as a dress form's does: a shirt's
+// hem hanging on its rounded end slid round under it and never came to rest.
+constexpr float kTorsoRadius = 0.11f, kTorsoBottom = 0.78f, kTorsoTop = 1.36f;
 // The shoulder joint sits where garmentTemplate() cuts the sleeve for
 // (BodyMeasures::shoulder), just outside the chest: hinged inside it, a
 // lowered arm pinched the shirt against the side in a wedge it could
@@ -653,7 +655,7 @@ void ClothDemoModule::buildTailor() {
         b.motion = kke::RigidWorld::Motion::Kinematic;
         b.clothOnly = true;
         b.radius = i == 0 ? kTorsoRadius : i < 3 ? kArmRadius : 0.1f;
-        b.halfHeight = i == 0 ? 0.5f * (kTorsoTop - kHipY) : 0.5f * kArmLength;
+        b.halfHeight = i == 0 ? 0.5f * (kTorsoTop - kTorsoBottom) : 0.5f * kArmLength;
         m_mannequin.push_back(m_world->add(b));
     }
     stepTailor(0.0f);
@@ -711,7 +713,7 @@ void ClothDemoModule::stepTailor(float dt) {
     if (dt > 0.0f) m_armAngle += std::clamp(target - m_armAngle, -speed * dt, speed * dt);
     struct Part { glm::vec3 a, b; float r; };
     Part parts[3];
-    parts[0] = { glm::vec3(0.0f, kHipY, 0.0f), glm::vec3(0.0f, kTorsoTop, 0.0f), kTorsoRadius };
+    parts[0] = { glm::vec3(0.0f, kTorsoBottom, 0.0f), glm::vec3(0.0f, kTorsoTop, 0.0f), kTorsoRadius };
     for (int k = 0; k < 2; ++k) {
         const float s = k == 0 ? 1.0f : -1.0f; // left (+X), right
         const glm::vec3 pivot(s * kArmPivot, kShoulderY, 0.0f);

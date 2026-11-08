@@ -239,6 +239,7 @@ private:
     bool m_protectedAfterStep = false; // endStep() ran the pass: the next step's first OnStep needn't
     int m_substeps = 1;        // while undoing crossings (RigidWorld::Settings::clothSubsteps)
     int m_sub = 1;             // sub-steps per collision step this update (beginStep)
+    bool m_skipCreases = true; // untangle() leaves a crease folding through its own neighbours (KKE_CLOTH_UNTANGLE_CREASES=1: those too)
     bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches

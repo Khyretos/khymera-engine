@@ -168,7 +168,7 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
     kke::RigidWorld::Settings st;
     st.threads = 0;
     kke::RigidWorld w(st);
-    const float shoulderY = 1.40f, pivot = 0.17f, armLength = 0.5f;
+    const float shoulderY = 1.40f, pivot = std::getenv("KKE_SHIRT_PIVOT") ? float(std::atof(std::getenv("KKE_SHIRT_PIVOT"))) : 0.17f, armLength = 0.5f;
     auto capsule = [&](float r, float half) {
         kke::RigidWorld::BodyDesc b;
         b.shape = kke::RigidWorld::Shape::Capsule;
@@ -178,8 +178,9 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
         b.halfHeight = half;
         return w.add(b);
     };
-    const auto torso = capsule(0.11f, 0.5f * (1.36f - 0.95f));
-    w.setTransform(torso, glm::vec3(0.0f, 0.5f * (1.36f + 0.95f), 0.0f), glm::quat(1, 0, 0, 0));
+    // (Down past the hips, as the Tailor scene's dress form: a hem on its rounded end never rests.)
+    const auto torso = capsule(0.11f, 0.5f * (1.36f - 0.78f));
+    w.setTransform(torso, glm::vec3(0.0f, 0.5f * (1.36f + 0.78f), 0.0f), glm::quat(1, 0, 0, 0));
     const kke::RigidWorld::BodyId arms[2] = { capsule(0.055f, 0.5f * armLength), capsule(0.055f, 0.5f * armLength) };
     auto placeArms = [&](float angle, float dt) {
         for (int k = 0; k < 2; ++k) {
@@ -199,6 +200,7 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
     kke::ClothDesc d;
     d.mesh = kke::weldGarment(g, sewn);
     d.fabric = kke::clothFabric("cotton");
+    if (std::getenv("KKE_SHIRT_OFF")) d.protection = kke::ClothProtection::Off;
     const auto id = w.addCloth(d);
     float angle = 0.0f;
     const float dt = 1.0f / 60.0f;
@@ -217,6 +219,12 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
             for (const glm::vec3& v : p) { lo = std::min(lo, v.y); hi = std::max(hi, v.y); }
             std::printf("  t %.1f angle %.2f contacts %u undone %u untangled %u y %.2f..%.2f\n", double(i) / 60.0, double(angle), s.selfContacts, s.crossingsUndone, s.untangled, double(lo), double(hi));
         }
+        if (const char* e = std::getenv("KKE_SHIRT_VERT"); e && i >= total - 60) {
+            w.clothPositions(id, p);
+            const glm::vec3 v = p[size_t(std::atoi(e))];
+            const kke::ClothStats s = w.clothStats(id);
+            std::printf("    v %.4f %.4f %.4f contacts %u undone %u\n", double(v.x), double(v.y), double(v.z), s.selfContacts, s.crossingsUndone);
+        }
         if (i < total - 2 * 60) continue;
         const kke::ClothStats s = w.clothStats(id);
         contacts += s.selfContacts;
@@ -230,6 +238,17 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
         }
         q = p;
         ++n;
+    }
+    if (std::getenv("KKE_SHIRT_FAST") && p.size() == q.size()) {
+        // Where it keeps moving: the fastest vertices over the last step.
+        w.step(dt);
+        std::vector<glm::vec3> r;
+        w.clothPositions(id, r);
+        std::vector<std::pair<float, size_t>> f;
+        for (size_t k = 0; k < r.size(); ++k) f.push_back({ glm::length(r[k] - p[k]) * 60.0f, k });
+        std::sort(f.rbegin(), f.rend());
+        for (size_t k = 0; k < 12 && k < f.size(); ++k)
+            std::printf("    fast %.0f mm/s at %.3f %.3f %.3f\n", double(1000.0f * f[k].first), double(r[f[k].second].x), double(r[f[k].second].y), double(r[f[k].second].z));
     }
     std::printf("shirt, arms down, last 2 s: untangled %.2f a step, contacts %.0f, crossings undone %.2f a step, mean speed %.1f mm/s, %d edges through itself, asleep %s\n", untangled / n, contacts / n,
                 undone / n, 1000.0 * speed / (n - 1), selfCrossings(d.mesh, p), w.clothStats(id).sleeping ? "yes" : "no");

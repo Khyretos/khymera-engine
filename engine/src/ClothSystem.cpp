@@ -69,6 +69,7 @@ constexpr float kSettledMean = 0.012f;     // m/s
 constexpr float kSettledMost = 0.06f;      // m/s
 constexpr uint32_t kSettleWindow = 30;     // updates
 constexpr uint32_t kSettledWindows = 2;
+constexpr float kRestBand = 0.8f;         // share of the cloth's thickness: closer than this, layers are pushed apart; from it up, only kept from coming closer
 constexpr float kCalmFrom = 0.08f;         // m/s: mean speed below which a cloth is helped to rest (settle())
 constexpr float kCalmWind = 0.6f;          // m/s: wind (times ClothDesc::wind) on it above which it isn't
 constexpr float kCalmDamping = 0.06f;      // share of its speed it loses an update when fully calmed
@@ -255,6 +256,7 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     m_focus = focus;
     if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
     if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
     m_system.AddStepListener(this);
     m_system.SetSoftBodyContactListener(this);
@@ -1868,7 +1870,9 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     const float w2 = o.invMass[b0] * (1.0f - t), w3 = o.invMass[b1] * t;
     const float wsum = w0 * (1.0f - s) + w1 * s + w2 * (1.0f - t) + w3 * t;
     if (wsum <= 0.0f) return false;
-    const float lambda = (thick - gap) / wsum;
+    // (As testVertexTriangle: near, a band from kRestBand x thick up only stops the approach.)
+    const float target = crossed ? thick : std::max(gap, kRestBand * thick);
+    const float lambda = (target - gap) / wsum;
     c.movedIn[a0] = c.movedIn[a1] = o.movedIn[b0] = o.movedIn[b1] = m_pass;
     const float moved = std::max(std::max(c.motion[a0], c.motion[a1]), std::max(o.motion[b0], o.motion[b1]));
     for (float* r : { &c.reach[a0], &c.reach[a1], &o.reach[b0], &o.reach[b1] }) *r = std::max(*r, moved);
@@ -1931,8 +1935,13 @@ bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tr
     const float wa = o.invMass[t[0]], wb = o.invMass[t[1]], wd = o.invMass[t[2]];
     const float wsum = wp + bc.x * bc.x * wa + bc.y * bc.y * wb + bc.z * bc.z * wd;
     if (wsum <= 0.0f) return false;
-    // Position: s -> side * thick.
-    const float lambda = (side * thick - s) / wsum;
+    // Position: back across, s -> side * thick. Only near (not through): a
+    // band where it may rest, from kRestBand x thick up, that only stops it
+    // coming closer; under it, out to the band. Pushed out to the full
+    // thickness every pass, the solver pulled it back the next and two
+    // layers lying on each other (an armpit) never came to rest.
+    const float target = crossed ? thick : (std::fabs(s) >= kRestBand * thick ? std::fabs(s) : kRestBand * thick);
+    const float lambda = (side * target - s) / wsum;
     c.movedIn[v] = o.movedIn[t[0]] = o.movedIn[t[1]] = o.movedIn[t[2]] = m_pass;
     const float moved = std::max(std::max(c.motion[v], o.motion[t[0]]), std::max(o.motion[t[1]], o.motion[t[2]]));
     for (float* r : { &c.reach[v], &o.reach[t[0]], &o.reach[t[1]], &o.reach[t[2]] }) *r = std::max(*r, moved);
@@ -2350,6 +2359,13 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
 // tangle from its rim inwards (after intersection contour minimisation,
 // Volino and Magnenat-Thalmann 2006, done by the vertex).
 void ClothSystem::untangle() {
+    // Whether a corner of triangle t is a neighbour of vertex v.
+    auto joined = [](const Cloth& c, uint32_t v, const uint32_t* t) {
+        if (size_t(v) + 1 >= c.ringStart.size()) return false;
+        for (uint32_t k = c.ringStart[v]; k < c.ringStart[v + 1]; ++k)
+            if (c.ring[k] == t[0] || c.ring[k] == t[1] || c.ring[k] == t[2]) return true;
+        return false;
+    };
     struct Ref { Cloth* c; uint32_t tri; };
     std::vector<Ref> tris;
     float cell = 0.0f;
@@ -2387,6 +2403,11 @@ void ClothSystem::untangle() {
                             Cloth& o = *tris[r].c;
                             const uint32_t* t = &o.tris[size_t(tris[r].tri) * 3];
                             if (&o == &c && (t[0] == a || t[1] == a || t[2] == a || t[0] == b || t[1] == b || t[2] == b)) continue;
+                            // A triangle next to the edge (a corner of it joined to a or b): a
+                            // sharp crease folding through itself, not a tangle. Pushed out, it
+                            // folds back the next step, and the cloth never comes to rest (a
+                            // shirt's armpit).
+                            if (&o == &c && m_skipCreases && (joined(c, a, t) || joined(c, b, t))) continue;
                             const glm::vec3 &p0 = o.pos[t[0]], &p1 = o.pos[t[1]], &p2 = o.pos[t[2]];
                             glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
                             const float len = glm::length(n);

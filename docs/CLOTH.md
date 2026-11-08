@@ -197,6 +197,30 @@ second: there a 64 x 64 sheet's step went from about 8 ms back to 2.6 ms
 in the cloud. Making each pass cheaper (the cape's search looks at about
 16 grid entries for every pair it keeps) is the next lever.
 
+### Coming to rest
+
+Real cloth lying on cloth doesn't quite touch, and it stops moving within a
+second or two. The pass behaves the same way. Layers closer than
+`thickness` that haven't gone through each other aren't pushed back out to
+the full thickness every pass. From 0.8 x `thickness` upwards (`kRestBand`)
+they are only kept from coming closer. Pushed out each pass, the solver
+pulled them back the next step, and a shirt's armpit jittered at up to
+770 mm/s and never rested. A wider band (0.5) let three sheets pressed
+over a ball slip through each other.
+
+An edge already right through the cloth is put back every few updates
+(untangle). The exception is when it goes through a triangle next to it
+(one of the triangle's corners is joined to the edge's ends). That is a
+sharp crease at the mesh's resolution, not a tangle: pushed out, it folds
+back again. `KKE_CLOTH_UNTANGLE_CREASES=1` undoes those too, and
+`KKE_CLOTH_UNTANGLE=0` turns untangling off.
+
+Once a cloth is nearly at rest with no wind on it, it loses a little speed
+every update (calm damping), so it stops within a few seconds. A gust or a
+hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
+this: `KKE_SHIRT_FAST=1` prints where the shirt still moves, and
+`KKE_SETTLE_WHERE=1` prints where an edge goes through.
+
 ### Clothes on a moving body
 
 A skinned character is thousands of triangles that change shape every
