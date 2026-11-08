@@ -177,7 +177,12 @@ run; edges through other cloth counted as in the table above):
 | Bed (all pressed together) | 100% | 100% | 0 / 0 |
 | Three 32 x 32 sheets over a ball, 6 s | | | 0 everywhere, 0 focus (8,846 with the pass only after each step) |
 
-The bed stays the same because nearly all of it is touching. In frame
+The bed stays the same because nearly all of it is touching. A patch also
+counts as busy where it moved more than half a thickness since the last
+pass (`kBusyMotion`). Without that, a throw dropped onto sheets already at
+rest touched nothing busy, nobody looked between the sub-steps, and it fell
+right through them (Kees's bed, up to 654 edges through;
+`ClothSettle.TheBedsLayersStayOnTopOfEachOther`). In frame
 time the cloud's medians are noisy (the cape went from about 7.9 to
 6.5-6.9 ms on its slow CPU); the numbers to go by against the 16.7 ms of a
 60 fps frame are soucouyant's `kke_bench --filter cloth_` with
@@ -231,6 +236,19 @@ every update (calm damping), so it stops within a few seconds. A gust or a
 hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
 this: `KKE_SHIRT_FAST=1` prints where the shirt still moves, and
 `KKE_SETTLE_WHERE=1` prints where an edge goes through.
+
+### Drawn smoother than simulated
+
+`kke::clothSmooth()` draws every triangle as level x level small ones,
+curved through its corners and their normals (curved PN triangles, Vlachos
+et al. 2001). A cloth bending over a table's edge is then drawn as a round
+fold instead of a crease between two big triangles, for no simulation
+cost. Flat cloth stays flat, a convex fold bulges away from what it lies
+over, and neighbours agree along their shared edges, so there are no
+cracks. In the cloud, a 26 x 26 cloth takes 0.23 ms at level 2, and the
+cloth demo's "Drawn smoothness" slider defaults to 2. A sewn garment is
+drawn panel by panel (`ClothMesh::drawFrom`, `drawUvs`, `drawIndices`,
+filled by `weldGarment`), so the texture doesn't smear along the seams.
 
 ### Clothes on a moving body
 

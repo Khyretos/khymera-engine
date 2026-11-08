@@ -153,4 +153,63 @@ void clothNormals(const std::vector<glm::vec3>& p, const std::vector<uint32_t>& 
     }
 }
 
+void clothSmooth(const std::vector<glm::vec3>& p, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uv, const std::vector<uint32_t>& idx, int level,
+                 ClothDrawMesh& out) {
+    const int L = std::clamp(level, 1, 8);
+    const size_t tris = idx.size() / 3;
+    const size_t per = size_t((L + 1) * (L + 2) / 2);
+    out.positions.resize(tris * per);
+    out.normals.resize(tris * per);
+    out.uvs.resize(uv.size() == p.size() ? tris * per : 0);
+    out.indices.resize(tris * size_t(L * L) * 3);
+    for (size_t t = 0; t < tris; ++t) {
+        const uint32_t i1 = idx[t * 3], i2 = idx[t * 3 + 1], i3 = idx[t * 3 + 2];
+        const glm::vec3 &P1 = p[i1], &P2 = p[i2], &P3 = p[i3];
+        const glm::vec3 &N1 = nrm[i1], &N2 = nrm[i2], &N3 = nrm[i3];
+        // The cubic Bezier triangle's control points (an edge's two depend
+        // only on that edge, so neighbours agree along it).
+        auto edge = [](const glm::vec3& a, const glm::vec3& b, const glm::vec3& na) { return (2.0f * a + b - glm::dot(b - a, na) * na) / 3.0f; };
+        const glm::vec3 b210 = edge(P1, P2, N1), b120 = edge(P2, P1, N2), b021 = edge(P2, P3, N2);
+        const glm::vec3 b012 = edge(P3, P2, N3), b102 = edge(P3, P1, N3), b201 = edge(P1, P3, N1);
+        const glm::vec3 e = (b210 + b120 + b021 + b012 + b102 + b201) / 6.0f;
+        const glm::vec3 b111 = e + (e - (P1 + P2 + P3) / 3.0f) * 0.5f;
+        // The normal, quadratic: it can turn back on itself along an edge (an S).
+        auto mid = [](const glm::vec3& a, const glm::vec3& b, const glm::vec3& na, const glm::vec3& nb) {
+            const glm::vec3 d = b - a;
+            const float dd = glm::dot(d, d);
+            const glm::vec3 m = na + nb - (dd > 1e-20f ? 2.0f * glm::dot(d, na + nb) / dd : 0.0f) * d;
+            const float l = glm::length(m);
+            return l > 1e-12f ? m / l : glm::normalize(na + nb + glm::vec3(0.0f, 1e-6f, 0.0f));
+        };
+        const glm::vec3 n110 = mid(P1, P2, N1, N2), n011 = mid(P2, P3, N2, N3), n101 = mid(P3, P1, N3, N1);
+        const size_t base = t * per;
+        size_t k = base;
+        for (int r = 0; r <= L; ++r)
+            for (int c = 0; c <= L - r; ++c, ++k) {
+                const float u = float(c) / float(L), v = float(r) / float(L), w = 1.0f - u - v; // weights of P2, P3, P1
+                out.positions[k] = P1 * (w * w * w) + P2 * (u * u * u) + P3 * (v * v * v) + b210 * (3.0f * w * w * u) + b120 * (3.0f * w * u * u) +
+                                   b201 * (3.0f * w * w * v) + b021 * (3.0f * u * u * v) + b102 * (3.0f * w * v * v) + b012 * (3.0f * u * v * v) +
+                                   b111 * (6.0f * w * u * v);
+                const glm::vec3 n = N1 * (w * w) + N2 * (u * u) + N3 * (v * v) + n110 * (w * u) + n011 * (u * v) + n101 * (w * v);
+                const float nl = glm::length(n);
+                out.normals[k] = nl > 1e-12f ? n / nl : N1;
+                if (!out.uvs.empty()) out.uvs[k] = uv[i1] * w + uv[i2] * u + uv[i3] * v;
+            }
+        // Rows of small triangles, wound as the big one.
+        auto at = [&](int r, int c) { return uint32_t(base + size_t(r * (L + 1) - r * (r - 1) / 2 + c)); };
+        size_t q = t * size_t(L * L) * 3;
+        for (int r = 0; r < L; ++r)
+            for (int c = 0; c < L - r; ++c) {
+                out.indices[q++] = at(r, c);
+                out.indices[q++] = at(r, c + 1);
+                out.indices[q++] = at(r + 1, c);
+                if (c + 1 < L - r) {
+                    out.indices[q++] = at(r, c + 1);
+                    out.indices[q++] = at(r + 1, c + 1);
+                    out.indices[q++] = at(r + 1, c);
+                }
+            }
+    }
+}
+
 } // namespace kke

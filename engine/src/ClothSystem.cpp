@@ -42,6 +42,7 @@ constexpr float kAssumedStep = 1.0f / 60.0f; // RigidWorld's collision step leng
 constexpr uint8_t kTangledSteps = 16;         // Cloth::undoneStreak at which a vertex is let go (no sub-steps only)
 constexpr int kMaxPasses = 4;                 // protection narrow-phase passes per step, at most
 constexpr size_t kHairPart = 64;              // guide strands per hair soft body
+constexpr float kBusyMotion = 0.5f;           // thicknesses moved since the last pass that make a patch busy (focus)
 constexpr uint32_t kPatchTriangles = 32;      // triangles per patch (ClothSystem::markPatches)
 constexpr int64_t kMaxBoxCells = 4096;       // cells one box may cover in the protection's grids
 constexpr uint32_t kMaxPatchBits = 8192;      // patches in all at most for the pair bit matrix (8 MB)
@@ -1131,6 +1132,13 @@ void ClothSystem::markPatches() {
         for (size_t ci = 0; ci < m_active.size(); ++ci) {
             const Cloth& c = *m_active[ci];
             for (uint32_t p = 0; p < c.patches; ++p) m_patchBusy[m_patchBase[ci] + p] = p < c.patchHeat.size() && c.patchHeat[p] > 0 ? 1 : 0;
+            // And wherever it moves fast since the last pass: a throw falling
+            // onto sheets at rest touches nothing the pass has been busy with,
+            // and between the sub-steps nobody looked: it fell right through
+            // them (Kees, the bed).
+            const float fast = kBusyMotion * c.thickness;
+            for (size_t v = 0; v < c.pos.size() && v < c.motion.size(); ++v)
+                if (c.motion[v] > fast && c.vertPatch[v] != UINT32_MAX) m_patchBusy[m_patchBase[ci] + c.vertPatch[v]] = 1;
         }
     auto look = [&](uint32_t a, uint32_t b) {
         if (!m_patchBusy[a] && !m_patchBusy[b]) return;

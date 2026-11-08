@@ -91,6 +91,7 @@ private:
         std::unique_ptr<kke::DynamicMeshRenderer> mesh; // bind pose; drawn with now * inverse(bind)
     };
 
+    void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx);
     void setScene(Scene s);
     void clear();
     Piece& addCloth(const kke::ClothDesc& desc, const std::string& label);
@@ -134,6 +135,9 @@ private:
     float m_hairVolume = 0.0f, m_hairCohesion = 0.0f; // RigidWorld::setHairVolume (0 = off, as the styles ship)
     bool m_clothFocus = true;                    // RigidWorld::setClothSubstepFocus
     int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
+    int m_clothSmooth = 2;                       // drawn: each triangle as n x n (kke::clothSmooth; 1 = as simulated, KKE_CLOTH_SMOOTH)
+    kke::ClothDrawMesh m_smoothed;               // drawSmooth() scratch
+    std::vector<glm::vec3> m_drawPos, m_drawNrm; // a garment's drawn corners, scratch
     void applyHairSettings();
     double m_hairUploadMs = 0.0;
     // The tailor: the pattern's knobs, the sewing under way, the mannequin.

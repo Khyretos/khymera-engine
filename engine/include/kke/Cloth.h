@@ -94,6 +94,15 @@ struct ClothMesh {
     // pulled together round the body the way a sewing machine does it.
     std::vector<uint32_t> seams;
     int columns = 0, rows = 0;           // set by clothGrid (0 for other meshes)
+    // Optional: how to draw it when that differs from the simulated mesh.
+    // A sewn garment (weldGarment) is simulated as one piece, but each
+    // panel keeps its own texture coordinates up to the seam: drawn with one
+    // uv per welded vertex, the texture smeared into a flat band along every
+    // seam. Each drawn vertex sits on simulated vertex drawFrom[i] (its
+    // position and normal) with uv drawUvs[i]; drawIndices are the triangles.
+    std::vector<uint32_t> drawFrom;
+    std::vector<glm::vec2> drawUvs;
+    std::vector<uint32_t> drawIndices;
 };
 
 // A rectangle of `columns` x `rows` vertices, `width` x `height` metres,
@@ -154,5 +163,20 @@ struct ClothStats {
 
 // Smooth per-vertex normals of a triangle list (for drawing).
 void clothNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals);
+
+// Drawn finer than simulated: every triangle split into level x level
+// (level 1: as it is), curved through its corners and their normals
+// (curved PN triangles, Vlachos et al. 2001). A cloth bending over a
+// table's edge is drawn as a round fold instead of a crease between two big
+// triangles, for no simulation cost. Flat cloth stays flat; a convex fold
+// bulges outwards, away from what it lies over. Edges are shared exactly,
+// so there are no cracks. `uvs` may be empty.
+struct ClothDrawMesh {
+    std::vector<glm::vec3> positions, normals;
+    std::vector<glm::vec2> uvs;
+    std::vector<uint32_t> indices;
+};
+void clothSmooth(const std::vector<glm::vec3>& positions, const std::vector<glm::vec3>& normals, const std::vector<glm::vec2>& uvs,
+                 const std::vector<uint32_t>& indices, int level, ClothDrawMesh& out);
 
 } // namespace kke

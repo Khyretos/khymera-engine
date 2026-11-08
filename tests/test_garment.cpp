@@ -444,3 +444,22 @@ TEST(Garment, TheShirtFollowsTheArmsDown) {
     EXPECT_GT(lowest, m.hipY - 0.25f) << "still on";
     colliders.remove(w);
 }
+
+// Welded into one piece to simulate, a garment is still drawn panel by
+// panel: each keeps its own uvs up to the seam (with one uv per welded
+// vertex, Kees saw the texture smear into a flat band along the side seams).
+TEST(Garment, AWeldedShirtIsDrawnWithEachPanelsOwnUvs) {
+    const kke::GarmentBuild g = kke::buildGarment(kke::garmentTemplate("tshirt"), 0.025f);
+    ASSERT_EQ(g.mesh.uvs.size(), g.mesh.positions.size());
+    const kke::ClothMesh m = kke::weldGarment(g, g.mesh.positions);
+    ASSERT_EQ(m.drawFrom.size(), g.mesh.positions.size());
+    ASSERT_EQ(m.drawUvs.size(), m.drawFrom.size());
+    EXPECT_EQ(m.drawIndices.size(), m.indices.size()) << "a drawn triangle for every simulated one";
+    for (uint32_t v : m.drawFrom) EXPECT_LT(v, m.positions.size());
+    for (size_t t = 0; t < m.indices.size(); ++t) EXPECT_EQ(m.drawFrom[m.drawIndices[t]], m.indices[t]) << "drawn on the same corners";
+    // A seam's two sides: welded into one vertex, drawn as two with different uvs.
+    int split = 0;
+    for (const auto& [a, b] : g.stitches)
+        if (m.drawFrom[a] == m.drawFrom[b] && glm::distance(m.drawUvs[a], m.drawUvs[b]) > 1e-4f) ++split;
+    EXPECT_GT(split, 10) << "seams keep both panels' uvs";
+}

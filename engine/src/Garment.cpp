@@ -436,6 +436,14 @@ ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& p
         const uint32_t a = to[build.mesh.indices[t]], b = to[build.mesh.indices[t + 1]], c = to[build.mesh.indices[t + 2]];
         if (a == b || b == c || a == c) continue;
         m.indices.insert(m.indices.end(), { a, b, c });
+        // Drawn as the panels were cut: their own uvs on either side of a seam.
+        m.drawIndices.insert(m.drawIndices.end(), { build.mesh.indices[t], build.mesh.indices[t + 1], build.mesh.indices[t + 2] });
+    }
+    if (build.mesh.uvs.size() == n) {
+        m.drawFrom = to;
+        m.drawUvs = build.mesh.uvs;
+    } else {
+        m.drawIndices.clear();
     }
     // Round the seams off. Sewn, the two panels meet at a crease; as the
     // rest pose that crease is what the fabric's bending keeps, so a shirt

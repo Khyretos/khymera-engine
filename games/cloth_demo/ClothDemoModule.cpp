@@ -129,6 +129,7 @@ void ClothDemoModule::init(kke::Application& app) {
     }
     if (const char* e = std::getenv("KKE_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
     if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(std::atof(e));
+    if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(std::atoi(e), 1, 4);
     if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(std::atoi(e), 1, 400);
     if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(std::atoi(e), 4, 128);
     if (const char* e = std::getenv("KKE_HAIR_GUIDES")) m_hairGuides = std::clamp(std::atoi(e), 8, 4000);
@@ -402,7 +403,7 @@ void ClothDemoModule::buildCape() {
     cape.mesh = kke::clothGrid(topCentre + glm::vec3(0.0f, -0.55f, 0.0f), 0.62f, 1.1f, 16, 26, right, glm::vec3(0, -1, 0));
     cape.fabric = kke::clothFabric("satin");
     cape.fabric.color = glm::vec3(0.6f, 0.05f, 0.08f);
-    cape.fabric.bend = 60.0f;
+    cape.fabric.bend = 150.0f; // satin's own 200 would crumple; at 60 Kees found it very stiff
     cape.fabric.density = 0.3f; // a lined cape: hangs and billows, not a flag
     cape.bindPose = { torso };
     cape.skin.resize(cape.mesh.positions.size());
@@ -413,11 +414,12 @@ void ClothDemoModule::buildCape() {
         // Free to fly, more the further down (as a character's cloth is
         // painted), and never behind its back-stop (into the back). Near the
         // collar it stays on the back, so the top can't fold over itself
-        // and flip the cape up onto the shoulders. Half its length down at
-        // most: freer (1.2 x), on the run it flew up over the shoulders and
-        // folded into itself every half minute or so.
+        // and flip the cape up onto the shoulders. 0.8 of its length down:
+        // at 0.5 Kees found it very stiff; over 40 s of running
+        // (ClothSettle.ACapeSwingsFreelyAndLetsTheCurtainGo) it never gets
+        // over the shoulders, and its middle wanders 4 to 9 cm (was 2 to 6).
         const float down = cape.mesh.positions[0].y - cape.mesh.positions[i].y;
-        sv.maxDistance = 0.03f + 0.5f * down;
+        sv.maxDistance = 0.03f + 0.8f * down;
     }
     for (int c = 0; c < cape.mesh.columns; ++c) cape.pinned.push_back(kke::clothGridIndex(cape.mesh, c, 0));
     cape.backStop = 0.01f;
@@ -873,6 +875,23 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     m_protectMs = m_protectMs * 0.95 + m_world->lastClothMs() * 0.05;
 }
 
+// A cloth drawn: as simulated, or smoothed (kke::clothSmooth) m_clothSmooth x finer.
+void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs,
+                                 const std::vector<uint32_t>& idx) {
+    const bool hasUv = uvs.size() == pos.size();
+    if (m_clothSmooth <= 1) {
+        p.verts.resize(pos.size());
+        for (size_t i = 0; i < pos.size(); ++i) p.verts[i] = kke::Vertex{ pos[i], p.fabric.color, nrm[i], hasUv ? uvs[i] : glm::vec2(0.0f) };
+        p.mesh3d->upload(p.verts, idx);
+        return;
+    }
+    kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, m_smoothed);
+    p.verts.resize(m_smoothed.positions.size());
+    for (size_t i = 0; i < p.verts.size(); ++i)
+        p.verts[i] = kke::Vertex{ m_smoothed.positions[i], p.fabric.color, m_smoothed.normals[i], m_smoothed.uvs.empty() ? glm::vec2(0.0f) : m_smoothed.uvs[i] };
+    p.mesh3d->upload(p.verts, m_smoothed.indices);
+}
+
 void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
     const auto t0 = Clock::now();
     for (auto& pp : m_cloth) {
@@ -880,12 +899,22 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
         if (!m_world->clothPositions(p.id, p.pos)) continue;
         p.verts.clear();
         p.idx.clear();
+        if (!p.mesh.drawIndices.empty() && p.mesh.drawFrom.size() == p.mesh.drawUvs.size()) {
+            // A sewn garment: normals over the whole of it (no hard edge at a
+            // seam), each panel drawn with its own uvs.
+            kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
+            m_drawPos.resize(p.mesh.drawFrom.size());
+            m_drawNrm.resize(p.mesh.drawFrom.size());
+            for (size_t i = 0; i < p.mesh.drawFrom.size(); ++i) {
+                m_drawPos[i] = p.pos[p.mesh.drawFrom[i]];
+                m_drawNrm[i] = p.nrm[p.mesh.drawFrom[i]];
+            }
+            drawSmooth(p, m_drawPos, m_drawNrm, p.mesh.drawUvs, p.mesh.drawIndices);
+            continue;
+        }
         if (!p.mesh.indices.empty() && p.mesh.lines.empty()) {
             kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
-            p.verts.resize(p.pos.size());
-            for (size_t i = 0; i < p.pos.size(); ++i)
-                p.verts[i] = kke::Vertex{ p.pos[i], p.fabric.color, p.nrm[i], i < p.mesh.uvs.size() ? p.mesh.uvs[i] : glm::vec2(0.0f) };
-            p.mesh3d->upload(p.verts, p.mesh.indices);
+            drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices);
             continue;
         }
         // Threads (nets): a camera-facing ribbon per thread, at least a
@@ -1058,6 +1087,9 @@ void ClothDemoModule::buildPanel() {
         .showIf([this] { return m_scene != Scene::Hair && m_protection == kke::ClothProtection::Full; });
     top.slider("Sub-steps while undoing crossings", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothSubsteps; }), 1, 6,
                [this] { m_world->setClothSubsteps(m_clothSubsteps); });
+    top.slider("Drawn smoothness (1 = as simulated)", Panel::Ref<int>([this] { return m_scene == Scene::Hair ? nullptr : &m_clothSmooth; }), 1, 4);
+    top.note("Each cloth triangle drawn as smoothness x smoothness small ones, curved through its corners: round folds over a table's edge, no simulation cost.")
+        .showIf([this] { return m_scene != Scene::Hair; });
     top.button("Drop again", [this] { redrop(); });
     top.toggle("Tour the scenes", &m_tour);
 

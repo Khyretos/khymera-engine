@@ -526,3 +526,40 @@ TEST(Cloth, DISABLED_SubstepFocusThreeSheetsMeasured) {
     const int everywhere = drape(false), focused = drape(true);
     EXPECT_LE(focused, everywhere * 2 + 20);
 }
+
+// Drawn smoother than simulated (clothSmooth): flat stays flat, a fold over
+// an edge bulges outwards (away from what it lies on), and neighbouring
+// triangles agree along their shared edge (no cracks).
+TEST(Cloth, SmoothDrawingRoundsFoldsWithoutCracks) {
+    kke::ClothMesh flat = kke::clothGrid(glm::vec3(0.0f), 1.0f, 1.0f, 5, 5, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    std::vector<glm::vec3> n;
+    kke::clothNormals(flat.positions, flat.indices, n);
+    kke::ClothDrawMesh out;
+    kke::clothSmooth(flat.positions, n, flat.uvs, flat.indices, 3, out);
+    EXPECT_EQ(out.indices.size(), flat.indices.size() * 9);
+    for (const glm::vec3& p : out.positions) EXPECT_NEAR(p.y, 0.0f, 1e-5f) << "flat stays flat";
+    // A sheet folded down over a table's edge (the x = 0 line): it bends
+    // through 90 degrees in one row of triangles.
+    kke::ClothMesh fold = kke::clothGrid(glm::vec3(0.0f), 0.4f, 0.4f, 5, 3, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    for (glm::vec3& p : fold.positions)
+        if (p.x > 0.0f) p = glm::vec3(0.0f, -p.x, p.z);
+    kke::clothNormals(fold.positions, fold.indices, n);
+    kke::clothSmooth(fold.positions, n, {}, fold.indices, 4, out);
+    // The table is x < 0, y < 0: the sheet lies on its top and hangs down its side.
+    float outward = 0.0f;
+    for (const glm::vec3& p : out.positions) {
+        EXPECT_FALSE(p.x < -1e-4f && p.y < -1e-4f) << "never into the table";
+        if (p.x > 0.0f && p.y < 0.0f) outward = std::max(outward, std::min(p.x, -p.y));
+    }
+    EXPECT_GT(outward, 0.005f) << "the fold is drawn round, off the corner";
+    // Shared edges: every drawn point on an edge of one triangle is matched by one of its neighbour's.
+    size_t lonely = 0;
+    for (size_t i = 0; i < out.positions.size(); ++i) {
+        int same = 0;
+        for (size_t j = 0; j < out.positions.size() && same < 2; ++j)
+            if (glm::distance(out.positions[i], out.positions[j]) < 1e-5f) ++same;
+        lonely += same == 1 ? 1 : 0;
+    }
+    // Only the points inside a triangle, and on the outer rim, have no twin.
+    EXPECT_LT(lonely, out.positions.size() / 2) << "edges are shared";
+}
