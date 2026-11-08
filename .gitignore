@@ -11,6 +11,7 @@ benchmark/
 
 # Paid/licensed art packs (e.g. Synty) are never committed — see docs/ASSETS.md
 assets/synty/
+assets/unity-store/
 assets/sprites/*
 !assets/sprites/README.md
 # The key cooked Synty art is encrypted with (docs/COOKED_ART.md), and art
