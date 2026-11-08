@@ -8,6 +8,9 @@
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -245,4 +248,113 @@ TEST(UnityStore, SaysHowAnEffectTranslated) {
     EXPECT_EQ(lines[4], "Core -> glow, its texture Fireball.tif not drawn, its colour kept");
     EXPECT_EQ(lines[5], "Explosion: velocity over life added to its speed");
     EXPECT_TRUE(kke_unity::translationLines(json()).empty());
+}
+
+namespace {
+
+// A static box part named `name` from `lo` to `hi` (8 corners, no triangles needed).
+kke::ModelMesh boxPart(const std::string& name, glm::vec3 lo, glm::vec3 hi) {
+    kke::ModelMesh m;
+    m.name = name;
+    for (int i = 0; i < 8; ++i) {
+        kke::ModelVertex v;
+        v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
+        m.vertices.push_back(v);
+    }
+    m.indices = { 0, 1, 2 };
+    return m;
+}
+
+} // namespace
+
+TEST(UnityStore, OneOfEachLookOfAnAnimal) {
+    kke::ModelData boar;
+    boar.meshes.push_back(boxPart("Fangs 002", { 0.4f, 0.4f, 0.9f }, { 0.6f, 0.5f, 1.1f }));
+    boar.meshes.push_back(boxPart("Fangs 001", { 0.41f, 0.4f, 0.9f }, { 0.6f, 0.52f, 1.1f }));
+    boar.meshes.push_back(boxPart("Poly Art Boar", { 0, 0, 0 }, { 1, 1, 1.2f }));
+    boar.meshes.push_back(boxPart("Poly Art Boar", { 0, 0, 0 }, { 1, 1, 1.2f })); // its second material: the same part
+    boar.meshes.push_back(boxPart("Eye_L", { 0.7f, 0.7f, 1.0f }, { 0.75f, 0.75f, 1.05f }));
+    boar.meshes.push_back(boxPart("Eye_R", { 0.25f, 0.7f, 1.0f }, { 0.3f, 0.75f, 1.05f }));
+    boar.meshes.push_back(boxPart("Horns_Seperated", { 0.2f, 0.9f, 0.9f }, { 0.8f, 1.0f, 1.1f }));
+    boar.meshes.push_back(boxPart("cow-cattle-horns", { 0, 0, 0 }, { 1, 1.05f, 1.2f }));
+    boar.boundsMax = glm::vec3(1, 1.05f, 1.2f);
+    const std::vector<std::string> gone = kke_unity::dropAlternativeParts(boar);
+    // Fangs 001 is Fangs 002's other look; the horns are a word of the
+    // bigger part they sit in. Static bodies of a size stay (only skinned
+    // bodies are each other's looks), and so do both eyes and the boar's
+    // two-material body.
+    EXPECT_EQ(gone, (std::vector<std::string>{ "Fangs 001", "Horns_Seperated" }));
+    EXPECT_EQ(boar.meshes.size(), 6u);
+    // Skinned bodies of about one size in one place: the first stays.
+    kke::ModelData bear;
+    bear.meshes.push_back(boxPart("BearGrizzly", { 0, 0, 0 }, { 1, 1, 2 }));
+    bear.meshes.push_back(boxPart("BearWild", { -0.05f, 0, 0 }, { 1.05f, 1.1f, 2 }));
+    bear.meshes.push_back(boxPart("Spider_Leg_1", { 3, 0, 0 }, { 4, 1, 1 }));
+    bear.meshes.push_back(boxPart("Spider_Leg_2", { 5, 0, 0 }, { 6, 1, 1 })); // alike, but somewhere else
+    for (kke::ModelMesh& m : bear.meshes) {
+        m.skinned = true;
+        for (kke::ModelVertex& v : m.vertices) v.weights = glm::vec4(1, 0, 0, 0);
+    }
+    bear.bones.push_back(kke::ModelBone{ "root", -1, glm::mat4(1.0f), glm::mat4(1.0f) });
+    bear.boundsMax = glm::vec3(6, 1.1f, 2);
+    EXPECT_EQ(kke_unity::dropAlternativeParts(bear), (std::vector<std::string>{ "BearWild" }));
+}
+
+TEST(UnityStore, ScalesAModelAsUnityImportsIt) {
+    const fs::path dir = fs::temp_directory_path() / "kke_unity_store_scale";
+    fs::remove_all(dir);
+    touch(dir / "SKM_Pig.fbx.meta", "fileFormatVersion: 2\nModelImporter:\n  meshes:\n    globalScale: 10\n    useFileScale: 1\n");
+    touch(dir / "Plain.fbx.meta", "fileFormatVersion: 2\n");
+    EXPECT_FLOAT_EQ(kke_unity::unityImportScale(dir / "SKM_Pig.fbx"), 10.0f);
+    EXPECT_FLOAT_EQ(kke_unity::unityImportScale(dir / "Plain.fbx"), 1.0f);
+    EXPECT_FLOAT_EQ(kke_unity::unityImportScale(dir / "Missing.fbx"), 1.0f);
+    fs::remove_all(dir);
+
+    // A skinned part, one bone 0.1 up, a clip that lifts it 0.05: ten
+    // times as big, it stands 1 m up and lifts 0.5 m, turns unchanged.
+    kke::ModelData pig;
+    kke::ModelMesh body = boxPart("Pig", { -0.05f, 0, -0.05f }, { 0.05f, 0.08f, 0.05f });
+    body.skinned = true;
+    for (kke::ModelVertex& v : body.vertices) {
+        v.joints = glm::uvec4(0);
+        v.weights = glm::vec4(1, 0, 0, 0);
+    }
+    pig.meshes.push_back(body);
+    const glm::mat4 restAt = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.1f, 0)) * glm::mat4_cast(glm::angleAxis(0.5f, glm::vec3(0, 1, 0)));
+    pig.bones.push_back(kke::ModelBone{ "hips", -1, restAt, glm::inverse(restAt) });
+    kke::ModelAnimation lift;
+    lift.frames = { { restAt }, { glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.05f, 0)) * restAt } };
+    pig.animations.push_back(lift);
+    pig.boundsMax = glm::vec3(0.05f, 0.08f, 0.05f);
+    kke_unity::scaleModel(pig, 10.0f);
+    EXPECT_NEAR(pig.boundsMax.y, 0.8f, 1e-5f);
+    EXPECT_NEAR(pig.bones[0].localRest[3].y, 1.0f, 1e-5f);
+    EXPECT_NEAR(pig.animations[0].frames[1][0][3].y, 1.5f, 1e-5f);
+    EXPECT_NEAR(pig.bones[0].localRest[0].x, restAt[0].x, 1e-6f); // the turn stays
+    // Skinned at rest, the top of the body is 10x as high.
+    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(pig, { pig.bones[0].localRest });
+    float top = 0.0f;
+    for (const kke::ModelVertex& v : pig.meshes[0].vertices) {
+        glm::vec3 p, n;
+        kke::skinVertex(v, skin, p, n);
+        top = std::max(top, p.y);
+    }
+    EXPECT_NEAR(top, 0.8f, 1e-4f);
+}
+
+TEST(UnityStore, APrefabDressesEachPart) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_parts";
+    fs::remove_all(root);
+    const fs::path pack = root / "Poly Art Animal Forest Set";
+    touch(pack / "Boar" / "Boar.FBX");
+    touch(pack / "kke-baked" / "Tusk White.png");
+    touch(pack / "kke-materials.json",
+          json{ { "parts", { { "Boar/Boar.FBX", { { "Fangs 001", "kke-baked/Tusk White.png" }, { "Magic", "kke-baked/Gone.png" } } } } } }.dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Boar/Boar.FBX", "Fangs 001"), (pack / "kke-baked" / "Tusk White.png").string());
+    EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Boar/Boar.FBX", "Magic"), ""); // not there
+    EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Boar/Boar.FBX", "Body"), "");
+    EXPECT_EQ(kke_unity::partTextureFor(packs[0], "Other.fbx", "Fangs 001"), "");
+    fs::remove_all(root);
 }

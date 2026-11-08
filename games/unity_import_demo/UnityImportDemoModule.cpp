@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <system_error>
 #include <utility>
@@ -85,6 +86,26 @@ void stick(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::v
         v.push_back(kke::Vertex{ b + p * r * 0.6f, color, n, { 0, 0 } });
         for (uint32_t k : { 0u, 2u, 1u, 0u, 3u, 2u }) idx.push_back(base + k);
     }
+}
+
+// The lowest point of the skinned mesh in a pose (its bones' locals): what
+// stands on the ground. The rest pose's bounds are no good for that: a
+// MalberS animal's bind pose has its legs where its idle doesn't.
+float lowestPoint(const kke::ModelData& m, const std::vector<glm::mat4>& locals) {
+    const std::vector<glm::mat4> skin = kke::computeSkinMatrices(m, locals);
+    float lowest = std::numeric_limits<float>::max();
+    for (const kke::ModelMesh& mesh : m.meshes)
+        for (const kke::ModelVertex& v : mesh.vertices) {
+            glm::vec3 p = v.position;
+            if (mesh.skinned && !skin.empty()) {
+                glm::vec4 q(0.0f);
+                for (int k = 0; k < 4; ++k)
+                    if (v.weights[k] > 0.0f && v.joints[k] < skin.size()) q += v.weights[k] * (skin[v.joints[k]] * glm::vec4(v.position, 1.0f));
+                p = glm::vec3(q);
+            }
+            lowest = std::min(lowest, p.y);
+        }
+    return lowest == std::numeric_limits<float>::max() ? 0.0f : lowest;
 }
 
 std::vector<glm::mat4> worldOf(const kke::ModelData& m, const std::vector<glm::mat4>& locals) {
@@ -199,7 +220,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
         if (const kke::ModelData* d = m_ual ? m_models->model(m_ual) : nullptr) m_ualClipCount = static_cast<int>(d->animations.size());
         else log->warn("assets/animations/UAL1_Standard.fbx not found: nothing to retarget onto");
         if (m_ual) {
-            m_mannequin = m_models->spawn(m_ual, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt));
+            m_mannequin = m_models->spawn(m_ual, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt + glm::vec3(0.0f, 0.08f, 0.0f)));
             if (kke::AnimPlayer* p = m_models->animPlayer(m_mannequin)) p->play("Idle_Loop", 0.0f);
         }
     }
@@ -306,6 +327,26 @@ kke::ModelModule::ModelId UnityImportDemoModule::loadPackModel(const StorePack& 
     options.textureOverride = [&pack, relative](const std::string& material) { return textureFor(pack, relative, material); };
     options.textureSearchPaths = { (pack.dir / "Assets").string() };
     for (const fs::path& dir : pack.textureDirs) options.textureSearchPaths.push_back(dir.string());
+    // A part the pack's prefab dresses in a texture of its own (a tusk
+    // beside the skin).
+    if (pack.textureByPart.count(relative))
+        options.textureForMesh = [&pack, relative](const std::string& part, kke::FoliagePart) {
+            return kke::MeshTexture{ partTextureFor(pack, relative, part), false };
+        };
+    // As Unity shows it: one of each set of alternative parts (animals
+    // only: a person's clothes overlap the body on purpose), at the
+    // import scale the .meta asks for.
+    const bool animal = !isPeople(pack.name) && !looksLikeAnimation(relative);
+    const float scale = unityImportScale(file);
+    options.edit = [animal, scale, label = file.filename().string()](kke::ModelData& m) {
+        if (animal)
+            if (const std::vector<std::string> gone = dropAlternativeParts(m); !gone.empty()) {
+                std::string list;
+                for (const std::string& g : gone) list += (list.empty() ? "" : ", ") + g;
+                kke::log::get("UnityImport")->info("{} shows one of each look, hides {}", label, list);
+            }
+        scaleModel(m, scale);
+    };
     return m_models->load(file.string(), options);
 }
 
@@ -670,10 +711,9 @@ void UnityImportDemoModule::loadAnimFile() {
     const float height = hi - lo;
     m_stickScale = height > 3.5f || (height > 0.0f && height < 0.4f) ? 1.7f / height : 1.0f;
 
-    if (!src->meshes.empty()) {
-        const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f, 0.0f);
-        m_srcShown = m_models->spawn(m_src, glm::translate(glm::mat4(1.0f), at));
-    }
+    // A character 10 times a person's size (or a tenth) is drawn at a
+    // person's, mesh and sticks alike.
+    if (!src->meshes.empty()) m_srcShown = m_models->spawn(m_src, glm::mat4(1.0f));
 
     // Onto our mannequin, when the skeleton is a person's.
     m_humanBones = humanBoneCount(*src);
@@ -710,7 +750,7 @@ void UnityImportDemoModule::loadAnimFile() {
     char buf[1024];
     std::snprintf(buf, sizeof(buf), "%s: %zu bones (%d a person's), %zu clips, %zu mesh parts. Read in %.0f ms%s. %s", wrappable(rel).c_str(), src->bones.size(),
                   m_humanBones, src->animations.size(), src->meshes.size(), ms,
-                  m_stickScale != 1.0f ? ", drawn scaled to stand 1.7 m" : "", retarget.c_str());
+                  m_stickScale != 1.0f ? ", drawn scaled to stand 1.7 m (the file is out of a person's size)" : "", retarget.c_str());
     m_animInfo = buf;
     playAnimClip();
 }
@@ -719,6 +759,7 @@ void UnityImportDemoModule::playAnimClip() {
     m_srcTime = 0.0f;
     if (m_srcClips.empty()) {
         if (kke::AnimPlayer* p = m_mannequin ? m_models->animPlayer(m_mannequin) : nullptr) p->play("Idle_Loop", 0.2f);
+        standOnPads();
         return;
     }
     m_animClip = std::clamp(m_animClip, 0, static_cast<int>(m_srcClips.size()) - 1);
@@ -733,6 +774,43 @@ void UnityImportDemoModule::playAnimClip() {
         if (m_retargetedFirst >= 0) p->play(m_retargetedFirst + m_animClip, how);
         else p->play("Idle_Loop", 0.2f);
     }
+    standOnPads();
+}
+
+// Both characters' feet on their pads as the clip starts: the file's own
+// (its mesh, else its skeleton's lowest bone) and the mannequin's (a clip
+// made for a taller or shorter skeleton can leave it floating or sunk).
+void UnityImportDemoModule::standOnPads() {
+    const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
+    m_srcLift = 0.0f;
+    if (src && !src->bones.empty()) {
+        std::vector<glm::mat4> locals(src->bones.size());
+        const bool clip = static_cast<size_t>(m_animClip) < src->animations.size() && !src->animations[static_cast<size_t>(m_animClip)].frames.empty();
+        for (size_t b = 0; b < locals.size(); ++b)
+            locals[b] = clip && b < src->animations[static_cast<size_t>(m_animClip)].frames[0].size() ? src->animations[static_cast<size_t>(m_animClip)].frames[0][b]
+                                                                                                         : src->bones[b].localRest;
+        if (!src->meshes.empty()) {
+            m_srcLift = -lowestPoint(*src, locals);
+        } else {
+            const std::vector<glm::mat4> world = worldOf(*src, locals);
+            float lo = std::numeric_limits<float>::max();
+            for (const glm::mat4& w : world) lo = std::min(lo, w[3].y);
+            m_srcLift = lo == std::numeric_limits<float>::max() ? 0.0f : -lo;
+        }
+    }
+    if (m_srcShown) {
+        const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f, 0.0f);
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), at) * glm::scale(glm::mat4(1.0f), glm::vec3(m_stickScale));
+        m_models->setTransform(m_srcShown, glm::translate(t, glm::vec3(0.0f, m_srcLift, 0.0f)));
+    }
+    const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
+    float lift = 0.0f;
+    if (ual && m_retargetedFirst >= 0) {
+        const size_t c = static_cast<size_t>(m_retargetedFirst + m_animClip);
+        if (c < ual->animations.size() && !ual->animations[c].frames.empty()) lift = -lowestPoint(*ual, ual->animations[c].frames[0]);
+        if (std::abs(lift) < 0.02f) lift = 0.0f; // already standing: leave it be
+    }
+    if (m_mannequin) m_models->setTransform(m_mannequin, glm::translate(glm::mat4(1.0f), kPlace[0] + kMannequinAt + glm::vec3(0.0f, 0.08f + lift, 0.0f)));
 }
 
 void UnityImportDemoModule::drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
@@ -749,8 +827,8 @@ void UnityImportDemoModule::drawSticks(std::vector<kke::Vertex>& v, std::vector<
     const std::vector<glm::mat4> world = worldOf(*src, locals);
     // Over the mesh when the file has one (see its skeleton through it),
     // else standing on the pad.
-    const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f, 0.0f);
-    const float s = m_srcShown ? 1.0f : m_stickScale;
+    const float s = m_stickScale;
+    const glm::vec3 at = kPlace[0] + kSourceAt + glm::vec3(0.0f, 0.08f + s * m_srcLift, 0.0f);
     const bool overMesh = m_srcShown != 0;
     for (size_t b = 0; b < src->bones.size(); ++b) {
         const int p = src->bones[b].parent;
@@ -941,6 +1019,11 @@ void UnityImportDemoModule::loadNextAnimal() {
     b.flySpeed = speedOf(b.roles.fly, std::max(4.0f, 3.0f * length));
     const glm::vec3 fwd = kke::modelForward(*d);
     b.facing = std::atan2(fwd.x, fwd.z);
+    // Feet on the ground: the lowest point of its idle (or walk) pose.
+    const int standing = b.roles.idle >= 0 ? b.roles.idle : b.roles.walk >= 0 ? b.roles.walk : 0;
+    const kke::ModelAnimation& stand = d->animations[static_cast<size_t>(standing)];
+    if (!stand.frames.empty() && stand.frames.front().size() == d->bones.size()) b.lift = -lowestPoint(*d, stand.frames.front());
+    else b.lift = -d->boundsMin.y;
     auto u = [this] { return m_rng.range(-1.0f, 1.0f); };
     b.position = kPlace[2] + glm::vec3(u() * kMeadow * 0.8f, 0.0f, u() * kMeadow * 0.8f);
     b.yaw = u() * 3.14159f;
@@ -1213,7 +1296,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
             b.position.x = std::clamp(b.position.x, kPlace[2].x - kMeadow, kPlace[2].x + kMeadow);
             b.position.z = std::clamp(b.position.z, kPlace[2].z - kMeadow, kPlace[2].z + kMeadow);
         }
-        glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position);
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position + glm::vec3(0.0f, b.lift, 0.0f));
         m_models->setTransform(b.instance, glm::rotate(t, b.yaw - b.facing, glm::vec3(0, 1, 0)));
     }
     if (m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())

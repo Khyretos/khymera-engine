@@ -63,6 +63,25 @@ Without any packs it opens with an empty world and says where to put
 them. The mannequin is `assets/animations/UAL1_Standard.fbx` (CC0, in the
 repository).
 
+How the packs come over as Unity shows them:
+
+- **Scale**: a model's `.meta` `globalScale` (polyperfect's boar, pig and
+  buffalo are 10) is applied on load.
+- **One look per animal**: an animal file holding every look at once (six
+  tusks, five antlers, grizzly and wild bear bodies, horns on and off, a
+  "Magic" glow shell) shows the first of each set
+  (`kke_unity::dropAlternativeParts`); the log says which parts it hid.
+- **Colours**: `unity_materials.py` bakes `<pack>/kke-baked/<material>.png`
+  for materials with no texture: MalberS' Color4x4 palette as a 4x4 grid
+  (Color1 top left, row by row), a plain `_Color` as one colour. Its
+  `parts` table gives each prefab part (a tusk beside the skin) its own.
+  Run it with `--force` to redo packs written before.
+- **Rigid parts on bones** (antlers, tusks parented to the head) follow
+  their bone, and **clip files whose skeleton is plain nodes** (MalberS'
+  3ds Max dummies) load their bones, so those animals move.
+- **Feet on the floor**: animals and both characters on the Animations
+  stage stand on their lowest point of the clip's first frame.
+
 The first visit to a model or animal reads its FBX (a big one takes a
 second); the model cache keeps it, so the next run is quick. The meadow
 fills in one animal a frame.

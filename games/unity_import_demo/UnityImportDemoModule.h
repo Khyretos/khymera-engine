@@ -103,6 +103,7 @@ private:
     void pickAnimPack();
     void loadAnimFile();
     void playAnimClip();
+    void standOnPads();
     void drawSticks(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx);
     std::vector<int> m_animPacks; // into m_packs: packs with clip files
     int m_animPack = 0, m_animFile = 0, m_animClip = 0;
@@ -112,6 +113,7 @@ private:
     std::shared_ptr<kke::AnimationSet> m_srcSet;
     std::vector<std::string> m_srcClips;
     float m_srcTime = 0.0f, m_stickScale = 1.0f;
+    float m_srcLift = 0.0f; // what stands the file's character (or its sticks) on the pad, in its own scale
     float m_animSpeed = 1.0f;
     bool m_animLoop = true, m_restMatch = true, m_showBones = true;
     int m_humanBones = 0;               // the source's bones recognised as a person's
@@ -146,6 +148,7 @@ private:
         float walkSpeed = 1.0f, runSpeed = 3.0f, flySpeed = 6.0f; // m/s, from the clips' own travel when they have it
         float radius = 0.5f;       // footprint (m)
         float facing = 0.0f;       // radians: the model's forward from +Z
+        float lift = 0.0f;         // m: raises the model so its standing pose's lowest point is on the ground
         glm::vec3 position{0.0f};
         float yaw = 0.0f;          // radians, where it heads
         glm::vec3 target{0.0f};

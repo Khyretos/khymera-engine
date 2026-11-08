@@ -332,6 +332,13 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             if (!node->bone) continue;
             for (const ufbx_node* n = node; n && !n->is_root; n = n->parent) boneNodes.insert(n);
         }
+        // Some exporters (3ds Max dummies: MalberS' animal clips) mark no
+        // node as a bone: then every node that holds nothing else is one.
+        if (boneNodes.empty())
+            for (size_t i = 0; i < scene->nodes.count; ++i) {
+                const ufbx_node* node = scene->nodes.data[i];
+                if (!node->is_root && !node->mesh && !node->light && !node->camera) boneNodes.insert(node);
+            }
     }
     std::unordered_map<const ufbx_node*, int> boneIndex;
     std::function<void(const ufbx_node*)> visit = [&](const ufbx_node* node) {
@@ -352,6 +359,17 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
     if (scene->root_node) visit(scene->root_node);
 
     // ---- meshes
+    // Bones some skin binds (their inverseBind is the cluster's).
+    std::vector<bool> bound(model.bones.size(), false);
+    for (size_t s = 0; s < scene->skin_deformers.count; ++s) {
+        const ufbx_skin_deformer* skin = scene->skin_deformers.data[s];
+        for (size_t c = 0; c < skin->clusters.count; ++c) {
+            auto it = boneIndex.find(skin->clusters.data[c]->bone_node);
+            if (it == boneIndex.end()) continue;
+            model.bones[static_cast<size_t>(it->second)].inverseBind = toGlm(skin->clusters.data[c]->geometry_to_bone);
+            bound[static_cast<size_t>(it->second)] = true;
+        }
+    }
     for (size_t mi = 0; mi < scene->meshes.count; ++mi) {
         const ufbx_mesh* mesh = scene->meshes.data[mi];
         const ufbx_skin_deformer* skin = mesh->skin_deformers.count ? mesh->skin_deformers.data[0] : nullptr;
@@ -360,17 +378,42 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             for (size_t c = 0; c < skin->clusters.count; ++c) {
                 const ufbx_skin_cluster* cluster = skin->clusters.data[c];
                 auto it = boneIndex.find(cluster->bone_node);
-                int b = it != boneIndex.end() ? it->second : -1;
-                clusterToBone.push_back(b);
-                if (b >= 0) model.bones[b].inverseBind = toGlm(cluster->geometry_to_bone);
+                clusterToBone.push_back(it != boneIndex.end() ? it->second : -1);
             }
         }
+        // A rigid part under a bone (antlers, tusks, a helmet parented to
+        // the head): it moves with that bone, wholly. Its vertices go into
+        // the bone's bind space, as a skin's would.
+        int rigidBone = -1;
+        glm::mat4 rigidPlace(1.0f);
+        if (!skin && mesh->instances.count == 1 && !model.bones.empty()) {
+            const ufbx_node* holder = mesh->instances.data[0];
+            for (const ufbx_node* n = holder->parent; n && !n->is_root && rigidBone < 0; n = n->parent)
+                if (auto it = boneIndex.find(n); it != boneIndex.end()) rigidBone = it->second;
+            if (const auto self = boneIndex.find(holder); self != boneIndex.end()) rigidBone = self->second;
+            if (rigidBone >= 0) {
+                const size_t b = static_cast<size_t>(rigidBone);
+                const ufbx_node* boneNode = nullptr;
+                for (const auto& [node, index] : boneIndex)
+                    if (index == rigidBone) boneNode = node;
+                const glm::mat4 boneWorld = toGlm(boneNode->node_to_world);
+                if (!bound[b]) {
+                    model.bones[b].inverseBind = glm::inverse(boneWorld);
+                    bound[b] = true;
+                }
+                // inverseBind * v = the vertex in the bone's space at rest.
+                rigidPlace = glm::inverse(model.bones[b].inverseBind) * glm::inverse(boneWorld) * toGlm(holder->geometry_to_world);
+            }
+        }
+        const bool skinned = skin != nullptr || rigidBone >= 0;
 
         // Static meshes are baked into model space once per node that uses
         // them (FBX instancing); skinned meshes stay in geometry space.
         std::vector<glm::mat4> placements;
         if (skin) {
             placements.push_back(glm::mat4(1.0f));
+        } else if (rigidBone >= 0) {
+            placements.push_back(rigidPlace);
         } else {
             for (size_t i = 0; i < mesh->instances.count; ++i) placements.push_back(toGlm(mesh->instances.data[i]->geometry_to_world));
             if (placements.empty()) placements.push_back(glm::mat4(1.0f));
@@ -391,7 +434,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                     out.foliage = byColour ? half : FoliagePart::Unknown;
                     out.name = std::string(mesh->name.data, mesh->name.length);
                     if (out.name.empty() && mesh->instances.count) out.name = std::string(mesh->instances.data[0]->name.data, mesh->instances.data[0]->name.length);
-                    out.skinned = skin != nullptr;
+                    out.skinned = skinned;
                     const ufbx_material* srcMat = part.index < mesh->materials.count ? mesh->materials.data[part.index] : nullptr;
                     auto matIt = srcMat ? materialIndex.find(srcMat) : materialIndex.end();
                     out.material = matIt != materialIndex.end() ? matIt->second : 0;
@@ -448,6 +491,9 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
                                             v.weights[w] = used ? top[w].first / total : 0.0f;
                                         }
                                         if (total <= 0.0f) v.weights[0] = 1.0f; // unweighted vertex: follow bone 0
+                                    } else if (rigidBone >= 0) {
+                                        v.joints[0] = static_cast<uint32_t>(rigidBone);
+                                        v.weights[0] = 1.0f;
                                     }
                                     out.vertices.push_back(v);
                                 }
@@ -623,14 +669,26 @@ namespace {
 // What the options do once the file's parts and materials are in: authored
 // LODs dropped, then parts the options name a texture for given a material
 // of their own (one per texture, shared by the parts that use it).
+void textureMeshes(ModelData& model, const ModelLoadOptions& options);
+
+void boundsAgain(ModelData& model) {
+    model.boundsMin = model.boundsMax = glm::vec3(0.0f);
+    ModelLoadOptions boundsOnly;
+    boundsOnly.clipsInPlace = false;
+    detail::finishModel(model, boundsOnly); // bounds of what is left
+}
+
 void applyPartOptions(ModelData& model, const ModelLoadOptions& options) {
-    if (options.finestAuthoredLod && keepFinestAuthoredLods(model) > 0) {
-        model.boundsMin = model.boundsMax = glm::vec3(0.0f);
-        ModelLoadOptions boundsOnly;
-        boundsOnly.clipsInPlace = false;
-        detail::finishModel(model, boundsOnly); // bounds of what is left
+    if (options.finestAuthoredLod && keepFinestAuthoredLods(model) > 0) boundsAgain(model);
+    if (options.textureForMesh) textureMeshes(model, options);
+    if (options.edit) {
+        const size_t parts = model.meshes.size();
+        options.edit(model);
+        if (model.meshes.size() != parts) boundsAgain(model);
     }
-    if (!options.textureForMesh) return;
+}
+
+void textureMeshes(ModelData& model, const ModelLoadOptions& options) {
     std::unordered_map<std::string, uint32_t> byTexture; // "<material>|<image>" -> material
     for (ModelMesh& m : model.meshes) {
         const MeshTexture look = options.textureForMesh(m.name, m.foliage);

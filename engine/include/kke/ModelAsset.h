@@ -171,6 +171,11 @@ struct ModelLoadOptions {
     // material of its own with that texture. Synty's MaterialList files
     // (kke/MaterialList.h, AssetCatalog) fill this in for their packs.
     std::function<MeshTexture(const std::string& mesh, FoliagePart part)> textureForMesh;
+    // The last say over what loaded, after every rule above: drop parts,
+    // change materials (a Unity prefab shows one of several tusks; the
+    // Unity import demo). Bounds are worked out again when parts go.
+    // Runs on every load, cached or not (the cache keeps the file's parts).
+    std::function<void(ModelData&)> edit;
     // Parts named "<name>_LOD<n>" (Synty, many asset stores) are the same
     // part at several levels of detail, all in the file at once. True
     // keeps only the finest of each (the lowest n); the engine makes its

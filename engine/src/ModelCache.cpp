@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 3; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json)
+constexpr uint32_t kVersion = 4; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json), 4: rigid parts on bones, clip files of plain nodes
 constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");

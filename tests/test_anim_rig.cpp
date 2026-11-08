@@ -931,3 +931,38 @@ TEST(AnimMirror, AliasesLetOddRigsRetarget) {
     EXPECT_TRUE(kke::isHumanBoneName("spine_03"));
     EXPECT_FALSE(kke::isHumanBoneName("upperarm_twist_01_l"));
 }
+
+// Blink's low poly humans (Advanced Skeleton: "_M" middle bones, a sided
+// "Hip" is the thigh) and Fighting Motions' plain sided rig.
+TEST(AnimRig, CanonicalNamesForAdvancedSkeletonAndFightingRigs) {
+    EXPECT_EQ(kke::canonicalBoneName("Root_M"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("Spine1_M"), "spine_01");
+    EXPECT_EQ(kke::canonicalBoneName("Spine2_M"), "spine_02");
+    EXPECT_EQ(kke::canonicalBoneName("Chest_M"), "spine_03");
+    EXPECT_EQ(kke::canonicalBoneName("Neck_M"), "neck_01");
+    EXPECT_EQ(kke::canonicalBoneName("Head_M"), "head");
+    EXPECT_EQ(kke::canonicalBoneName("Scapula_R"), "clavicle_r");
+    EXPECT_EQ(kke::canonicalBoneName("Shoulder_R"), "upperarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("Elbow_L"), "lowerarm_l");
+    EXPECT_EQ(kke::canonicalBoneName("Wrist_L"), "hand_l");
+    EXPECT_EQ(kke::canonicalBoneName("IndexFinger2_L"), "index_02_l");
+    EXPECT_EQ(kke::canonicalBoneName("ThumbFinger1_R"), "thumb_01_r");
+    EXPECT_EQ(kke::canonicalBoneName("PinkyFinger3_L"), "pinky_03_l");
+    EXPECT_EQ(kke::canonicalBoneName("Hip_L"), "thigh_l");
+    EXPECT_EQ(kke::canonicalBoneName("Knee_R"), "calf_r");
+    EXPECT_EQ(kke::canonicalBoneName("Ankle_L"), "foot_l");
+    EXPECT_EQ(kke::canonicalBoneName("Toes_R"), "ball_r");
+    // Fighting Motions
+    EXPECT_EQ(kke::canonicalBoneName("Hip"), "pelvis");
+    EXPECT_EQ(kke::canonicalBoneName("Body"), "spine_01");
+    EXPECT_EQ(kke::canonicalBoneName("Collar_L"), "clavicle_l");
+    EXPECT_EQ(kke::canonicalBoneName("ForeArm_R"), "lowerarm_r");
+    EXPECT_EQ(kke::canonicalBoneName("Hand_L"), "hand_l");
+    EXPECT_EQ(kke::canonicalBoneName("Thigh_R"), "thigh_r");
+    EXPECT_EQ(kke::canonicalBoneName("Shin_L"), "calf_l");
+    EXPECT_EQ(kke::canonicalBoneName("Toe_R"), "ball_r");
+    // Unchanged: Synty's and UAL's own.
+    EXPECT_EQ(kke::canonicalBoneName("UpperLeg_L"), "thigh_l");
+    EXPECT_EQ(kke::canonicalBoneName("IndexFinger_01_R"), "index_01_r");
+    EXPECT_EQ(kke::canonicalBoneName("ball_l"), "ball_l");
+}

@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -59,7 +60,7 @@ std::string model(const char* name, const char* type, double y) {
 
 // No mesh: a root, three limbs, one 2 s take ("Take 001") in which the hip
 // slides along x by 0.1 file units per frame at 30 fps.
-fs::path writeAnimOnlyFbx(const fs::path& dir) {
+fs::path writeAnimOnlyFbx(const fs::path& dir, const char* limb = "Limb", bool tusk = false) {
     const int64_t second = 46186158000LL; // FBX time units per second
     std::string keys;
     for (int f = 0; f <= 60; ++f) {
@@ -67,9 +68,16 @@ fs::path writeAnimOnlyFbx(const fs::path& dir) {
         keys += std::to_string(f * second / 30) + "," + std::to_string(f * 0.1) + ",L";
     }
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
-    fbx += model("Rig", "Null", 0) + model("hip", "Limb", 1) + model("spine", "Limb", 0.2) + model("head", "Limb", 0.3);
+    fbx += model("Rig", "Null", 0) + model("hip", limb, 1) + model("spine", limb, 0.2) + model("head", limb, 0.3);
+    // A rigid part under the head: one triangle, 10 units above it.
+    if (tusk)
+        fbx += "\tModel: \"Model::tusk\", \"Mesh\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n"
+               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0,10,0\n\t\t}\n"
+               "\t\tVertices: 0,0,0,1,0,0,0,1,0\n\t\tPolygonVertexIndex: 0,1,-3\n\t}\n";
     fbx += "}\nConnections:  {\n\tConnect: \"OO\", \"Model::Rig\", \"Model::Scene\"\n\tConnect: \"OO\", \"Model::hip\", \"Model::Rig\"\n"
-           "\tConnect: \"OO\", \"Model::spine\", \"Model::hip\"\n\tConnect: \"OO\", \"Model::head\", \"Model::spine\"\n}\n";
+           "\tConnect: \"OO\", \"Model::spine\", \"Model::hip\"\n\tConnect: \"OO\", \"Model::head\", \"Model::spine\"\n";
+    if (tusk) fbx += "\tConnect: \"OO\", \"Model::tusk\", \"Model::head\"\n";
+    fbx += "}\n";
     fbx += "Takes:  {\n\tCurrent: \"Take 001\"\n\tTake: \"Take 001\" {\n\t\tFileName: \"Take_001.tak\"\n";
     fbx += "\t\tLocalTime: 0," + std::to_string(2 * second) + "\n\t\tReferenceTime: 0," + std::to_string(2 * second) + "\n";
     fbx += "\t\tModel: \"Model::hip\" {\n\t\t\tVersion: 1.1\n\t\t\tChannel: \"Transform\" {\n\t\t\t\tChannel: \"T\" {\n"
@@ -112,6 +120,49 @@ TEST(ClipList, AnimationOnlyAsciiFbx61LoadsBonesAndClip) {
     EXPECT_NEAR(m.animations[0].duration, 2.0f, 1e-3f);
     // The hip moves: 6 file units (centimeters: 0.06 m) over the take.
     EXPECT_GT(hipX(m, 0, m.animations[0].frames.size() - 1) - hipX(m, 0, 0), 0.05f);
+}
+
+// 3ds Max dummies (MalberS' animal clips): no node says it is a bone, so
+// every node that holds nothing else is one.
+TEST(ClipList, AnimationOnlyFbxOfPlainNodesLoadsBonesAndClip) {
+    Scratch s("kke_clip_list_plain_nodes");
+    const kke::ModelData m = kke::loadModel(writeAnimOnlyFbx(s.dir, "Null").string(), clipOptions());
+    ASSERT_EQ(m.bones.size(), 4u);
+    ASSERT_GE(boneNamed(m, "hip"), 0);
+    ASSERT_EQ(m.animations.size(), 1u);
+    EXPECT_GT(hipX(m, 0, m.animations[0].frames.size() - 1) - hipX(m, 0, 0), 0.05f);
+}
+
+// A part that is no skin but hangs under a bone (antlers, tusks) moves with
+// that bone: skinned to it wholly, where it was at rest.
+TEST(ClipList, ARigidPartUnderABoneFollowsIt) {
+    Scratch s("kke_clip_list_rigid_part");
+    const kke::ModelData m = kke::loadModel(writeAnimOnlyFbx(s.dir, "Limb", true).string(), clipOptions());
+    ASSERT_EQ(m.meshes.size(), 1u);
+    const kke::ModelMesh& tusk = m.meshes[0];
+    EXPECT_TRUE(tusk.skinned);
+    ASSERT_FALSE(tusk.vertices.empty());
+    const int head = boneNamed(m, "head");
+    ASSERT_GE(head, 0);
+    EXPECT_EQ(tusk.vertices[0].joints[0], static_cast<uint32_t>(head));
+    EXPECT_FLOAT_EQ(tusk.vertices[0].weights[0], 1.0f);
+    auto lowest = [&](const std::vector<glm::mat4>& locals) {
+        const std::vector<glm::mat4> skin = kke::computeSkinMatrices(m, locals);
+        glm::vec3 lo(1e9f);
+        for (const kke::ModelVertex& v : tusk.vertices) {
+            glm::vec3 p, n;
+            kke::skinVertex(v, skin, p, n);
+            lo = glm::min(lo, p);
+        }
+        return lo;
+    };
+    std::vector<glm::mat4> rest;
+    for (const kke::ModelBone& b : m.bones) rest.push_back(b.localRest);
+    // At rest: where the file put it (head at 1.5 units, tusk 10 above; centimeters).
+    EXPECT_NEAR(lowest(rest).y, 0.115f, 1e-4f);
+    // The hip slides 0.06 m along x over the take: the tusk goes with it.
+    const glm::vec3 first = lowest(m.animations[0].frames.front()), last = lowest(m.animations[0].frames.back());
+    EXPECT_NEAR(last.x - first.x, 0.06f, 2e-3f);
 }
 
 TEST(ClipList, AnimationOnlyFbxNeedsAllowNoMeshes) {

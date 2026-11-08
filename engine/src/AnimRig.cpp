@@ -687,6 +687,33 @@ std::string canonicalBoneName(const std::string& name) {
     };
     for (const auto& [from, to] : kOlderSynty)
         if (n == from) return to;
+    // Advanced Skeleton rigs (Blink's low poly humans: Root_M, Spine1_M,
+    // Chest_M, Scapula_L, Shoulder_L, Elbow_L, Wrist_L, IndexFinger1_L,
+    // Hip_L, Knee_L, Ankle_L, Toes_L): "_M" is the middle, and a sided
+    // "Hip" is the thigh. Plain sided rigs (Fighting Motions: Collar_L,
+    // ForeArm_L, Shin_L, Toe_L, and "Body" between Hip and Chest) share
+    // most of those words.
+    if (n.size() > 2 && n[n.size() - 2] == '_' && n.back() == 'm') {
+        static const std::pair<const char*, const char*> kMiddle[] = { { "root", "pelvis" },  { "spine1", "spine_01" }, { "spine2", "spine_02" },
+                                                                       { "spine3", "spine_03" }, { "chest", "spine_03" },  { "neck", "neck_01" },
+                                                                       { "head", "head" } };
+        const std::string base = n.substr(0, n.size() - 2);
+        for (const auto& [from, to] : kMiddle)
+            if (base == from) return to;
+    }
+    if (n.size() > 2 && n[n.size() - 2] == '_' && (n.back() == 'l' || n.back() == 'r')) {
+        const std::string base = n.substr(0, n.size() - 2), side = n.substr(n.size() - 2);
+        static const std::pair<const char*, const char*> kSided[] = { { "collar", "clavicle" }, { "scapula", "clavicle" }, { "forearm", "lowerarm" },
+                                                                      { "wrist", "hand" },      { "hip", "thigh" },        { "knee", "calf" },
+                                                                      { "shin", "calf" },       { "toe", "ball" },         { "toes", "ball" } };
+        for (const auto& [from, to] : kSided)
+            if (base == from) return to + side;
+        for (const char* finger : { "thumb", "index", "middle", "ring", "pinky" })
+            for (const std::string& f : { std::string(finger) + "finger", std::string(finger) }) // "indexfinger" is already "index"
+                if (base.size() == f.size() + 1 && base.rfind(f, 0) == 0 && base.back() >= '1' && base.back() <= '3')
+                    return std::string(finger) + "_0" + base.back() + side;
+    }
+    if (n == "body") return "spine_01";
     // Mixamo's names without its "mixamorig:" prefix: what CMU's and most
     // other motion capture BVH files use (Hips, LeftUpLeg, RightForeArm...).
     // Only the sided names and Spine1/Spine2: a plain "Spine" or "Neck" is

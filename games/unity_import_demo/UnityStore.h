@@ -1,5 +1,6 @@
 #pragma once
 
+#include <kke/ModelAsset.h>
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
@@ -24,6 +25,9 @@ struct StorePack {
     // name -> texture, and per model file the FBX's own material names.
     std::map<std::string, std::string> textureByMaterial;
     std::map<std::string, std::map<std::string, std::string>> textureByModel;
+    // Per model file, per part (the prefab's renderer, named like the
+    // FBX node): the texture that part shows ("parts" in kke-materials.json).
+    std::map<std::string, std::map<std::string, std::string>> textureByPart;
     // Every folder of the pack that holds an image: where a texture an FBX
     // remembers by some artist's path ("3D Max/0_Steve/...") is looked for
     // by its file name.
@@ -43,6 +47,24 @@ std::vector<StorePack> scanStore(const std::filesystem::path& root);
 // dress the whole model in ("*" in its remap).
 std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material);
 
+// The texture the pack's prefab gives one part of a model (by the part's
+// name), absolute, or "" when it names none.
+std::string partTextureFor(const StorePack& pack, const std::string& modelRelative, const std::string& part);
+// Unity's import scale for a model: its .meta's globalScale (polyperfect's
+// boar, pig and buffalo are 10), 1 when there is none.
+float unityImportScale(const std::filesystem::path& model);
+// The whole model `factor` times as big: parts, skeleton, clips.
+void scaleModel(kke::ModelData& model, float factor);
+// An animal file often holds every look of the animal at once, where a
+// Unity prefab shows one: six tusks (Fangs 001..006), five antlers, a
+// grizzly and a wild bear body, horns on and off, a "Magic" glow shell.
+// Drawn together they fight for the same place. Keeps the first of each
+// such set of parts: parts that sit in the same place (their boxes at rest
+// overlap mostly) and are named alike (the same name but for a number), or
+// are both skinned bodies of about the same size, or a smaller part whose
+// name is a word of the bigger one's ("Horns_Seperated" beside
+// "cow-cattle-horns"). Returns the names of the parts dropped.
+std::vector<std::string> dropAlternativeParts(kke::ModelData& model);
 // A file that holds animation by how the pack names it: "Name@Clip.fbx",
 // a folder or file name with "anim", "motion" or "mocap" in it.
 bool looksLikeAnimation(const std::string& relativePath);

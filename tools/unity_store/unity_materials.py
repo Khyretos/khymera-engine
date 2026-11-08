@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Write <pack>/kke-materials.json for each unpacked Unity pack under ROOT:
   {"byName":  {materialName: texture path relative to the pack},
-   "byModel": {model path relative to the pack: {fbxMaterialName: texture}}}
+   "byModel": {model path relative to the pack: {fbxMaterialName: texture}},
+   "parts":   {model path: {part (FBX node) name: texture}}}
 byName comes from the pack's .mat files (first albedo-like texture slot),
 byModel from the FBX .meta "externalObjects" material remaps, and from the
 pack's prefabs: the material a renderer of the model's mesh uses, as
@@ -12,6 +13,9 @@ unless --force.
 Our image loader reads no TIFF, so every .tif/.tiff also gets a .png copy
 beside it (same name; never overwrites; needs Pillow). The engine prefers
 that copy when a model or material names the .tif.
+Materials with no texture get one baked into <pack>/kke-baked/: a palette
+shader's 16 colours as a 4x4 grid (MalberS' Color4x4), or a plain _Color.
+"parts" is per prefab renderer (a tusk's colour beside the skin's texture).
 usage: unity_materials.py ROOT [--only NAME ...] [--force]"""
 import argparse, os, re, json, time
 
@@ -50,6 +54,38 @@ def convert_tiffs(pack_dir):
                 failed += 1
     return written, failed
 
+COLOUR = re.compile(r'- (\w+): \{r: ([-\d.e]+), g: ([-\d.e]+), b: ([-\d.e]+), a: ([-\d.e]+)\}')
+
+def colours(mat_text):
+    """A .mat's colour slots: {name: (r, g, b)}, 0..1 (Unity keeps them sRGB in gamma-space projects)."""
+    out = {}
+    for n, r, g, b, _ in COLOUR.findall(mat_text):
+        try:
+            out[n] = tuple(min(1.0, max(0.0, float(x))) for x in (r, g, b))
+        except ValueError:
+            pass
+    return out
+
+def bake_palette(pack_dir, name, cells):
+    """<pack>/kke-baked/<name>.png: one colour, or a 4x4 grid of them (Color1
+    top left, row by row; 32 px a cell so mip levels keep cells apart).
+    Returns its path relative to the pack, or '' without Pillow."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return ''
+    side = 4 if len(cells) == 16 else 1
+    cell = 32 if side == 4 else 4
+    img = Image.new('RGB', (side * cell, side * cell))
+    for i, c in enumerate(cells[:side * side]):
+        x, y = (i % side) * cell, (i // side) * cell
+        img.paste(tuple(int(round(v * 255)) for v in c), (x, y, x + cell, y + cell))
+    safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name)
+    out = os.path.join(pack_dir, 'kke-baked', safe + '.png')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    img.save(out)
+    return os.path.relpath(out, pack_dir)
+
 def pack_materials(pack_dir):
     guid_path, mat_files, fbx_metas = {}, [], []
     for dp, _, fs in os.walk(pack_dir):
@@ -68,29 +104,46 @@ def pack_materials(pack_dir):
     mats, tex_of_guid = {}, {}
     for p, g in mat_files:
         txt = read(p)
+        name = re.search(r'm_Name: (.*)', txt)
+        name = name.group(1).strip() if name else os.path.splitext(os.path.basename(p))[0]
+        cols = colours(txt)
         tex = ''
-        for key in TEX_KEYS:
-            m = re.search(r'- ' + re.escape(key) + r':\s*\n\s*m_Texture: \{fileID: -?\d+, guid: ([0-9a-f]{32})', txt)
-            if m and m.group(1) in guid_path and os.path.exists(guid_path[m.group(1)]):
-                tex = os.path.relpath(guid_path[m.group(1)], pack_dir)
-                break
+        # A palette shader (MalberS' Color4x4) colours by where a part's UVs
+        # fall on a 4x4 grid: its own texture (_MainTex) is only a mask.
+        if '_Color1' in cols and '_Color16' in cols:
+            tex = bake_palette(pack_dir, name, [cols['_Color%d' % i] for i in range(1, 17)])
+        if not tex:
+            for key in TEX_KEYS:
+                m = re.search(r'- ' + re.escape(key) + r':\s*\n\s*m_Texture: \{fileID: -?\d+, guid: ([0-9a-f]{32})', txt)
+                if m and m.group(1) in guid_path and os.path.exists(guid_path[m.group(1)]):
+                    tex = os.path.relpath(guid_path[m.group(1)], pack_dir)
+                    break
+        # A plain colour (a tusk, a horn): a small image of that colour.
+        if not tex:
+            plain = cols.get('_Color') or cols.get('_BaseColor')
+            if plain and min(plain) < 0.95:  # white is no colour: the model's own texture stays
+                tex = bake_palette(pack_dir, name, [plain])
         if not tex:
             continue
-        name = re.search(r'm_Name: (.*)', txt)
-        mats[name.group(1).strip() if name else os.path.splitext(os.path.basename(p))[0]] = tex
+        mats[name] = tex
         if g:
             tex_of_guid[g] = tex
     by_model = {}
     # Prefabs: which material each renderer of a model's mesh shows.
     DOC = re.compile(r'^--- !u!(\d+) &(-?\d+)[^\n]*\n(.*?)(?=^--- |\Z)', re.S | re.M)
     REF = re.compile(r'\{fileID: -?\d+, guid: ([0-9a-f]{32})')
-    whole = {}
+    whole, dressed_parts = {}, {}
     for asset in guid_path.values():
         if not asset.lower().endswith('.prefab'):
             continue
-        mesh_of, mats_of = {}, {}
+        mesh_of, mats_of, go_name = {}, {}, {}
         for m in DOC.finditer(read(asset)):
             body = m.group(3)
+            if m.group(1) == '1':  # a GameObject: its name is the FBX node's
+                nm = re.search(r'm_Name: ([^\n]*)', body)
+                if nm:
+                    go_name[m.group(2)] = nm.group(1).strip()
+                continue
             go = re.search(r'm_GameObject: \{fileID: (-?\d+)\}', body)
             if not go:
                 continue
@@ -104,7 +157,10 @@ def pack_materials(pack_dir):
             model = guid_path.get(mesh)
             texs = [tex_of_guid[g] for g in mats_of.get(go, []) if g in tex_of_guid]
             if model and texs and model.lower().endswith('.fbx'):
-                whole.setdefault(os.path.relpath(model, pack_dir), []).append((os.path.basename(asset)[:-7], texs[0]))
+                rel = os.path.relpath(model, pack_dir)
+                whole.setdefault(rel, []).append((os.path.basename(asset)[:-7], texs[0]))
+                if go in go_name:
+                    dressed_parts.setdefault(rel, {}).setdefault(os.path.basename(asset)[:-7], {})[go_name[go]] = texs[0]
     # Several prefabs dress one model (Fox Black, Fox Default, Fox Snow):
     # the one named like the model, else a "default" one, else the first.
     def pick(model, dressed):
@@ -118,6 +174,11 @@ def pack_materials(pack_dir):
                 return tex
         return dressed[0][1]
     whole = {rel: pick(rel, dressed) for rel, dressed in whole.items()}
+    # Per part: the parts of the prefab picked the same way.
+    parts = {}
+    for rel, by_prefab in dressed_parts.items():
+        chosen = pick(rel, [(name, name) for name in by_prefab])
+        parts[rel] = by_prefab[chosen]
     for rel, tex in whole.items():
         by_model.setdefault(rel, {})['*'] = tex
     # Rig and animation files beside a model a prefab uses: the same skin.
@@ -138,7 +199,7 @@ def pack_materials(pack_dir):
         remap = {n.strip(): tex_of_guid[g] for n, g in REMAP.findall(read(mp)) if g in tex_of_guid}
         if remap:
             by_model.setdefault(os.path.relpath(mp[:-5], pack_dir), {}).update(remap)
-    return mats, by_model
+    return mats, by_model, parts
 
 def main():
     ap = argparse.ArgumentParser()
@@ -161,10 +222,10 @@ def main():
             continue
         if a.budget and time.time() - t0 > a.budget:
             print('BUDGET'); return
-        mats, by_model = pack_materials(pd)
+        mats, by_model, parts = pack_materials(pd)
         with open(out, 'w') as f:
-            json.dump({'byName': mats, 'byModel': by_model}, f, indent=1, sort_keys=True)
-        print(f'{pack}: {len(mats)} materials with a texture, {len(by_model)} models remapped')
+            json.dump({'byName': mats, 'byModel': by_model, 'parts': parts}, f, indent=1, sort_keys=True)
+        print(f'{pack}: {len(mats)} materials with a texture, {len(by_model)} models remapped, {len(parts)} dressed per part')
     print('DONE')
 
 if __name__ == '__main__':
