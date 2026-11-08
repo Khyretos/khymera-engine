@@ -116,12 +116,15 @@ void pushApi(lua_State* L, const nlohmann::json& j, std::map<std::string, std::s
         lua_newtable(L); // functions
         for (const auto& f : t.value("functions", nlohmann::json::array())) {
             const auto params = f.value("params", nlohmann::json::array());
+            // The fewest arguments: the required ones. An optional one can sit
+            // between them, timeline.bind(tl, target, property?, fn): a call
+            // that leaves it out has one argument fewer, not a missing one.
             int min = 0;
             bool variadic = false;
             for (std::size_t i = 0; i < params.size(); ++i) {
                 const std::string pname = params[i].value("name", "");
                 if (pname == "...") variadic = true;
-                else if (!params[i].value("optional", false)) min = static_cast<int>(i) + 1;
+                else if (!params[i].value("optional", false)) ++min;
             }
             lua_newtable(L);
             setString(L, "id", f.value("id", ""));

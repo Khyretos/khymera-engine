@@ -127,6 +127,20 @@ TEST(LuaCheck, ArgumentCounts) {
     EXPECT_EQ(find(ds, "K103", 2), nullptr) << "a call as the last argument can give any number";
 }
 
+// An optional argument between required ones may be left out:
+// timeline.bind(tl, target, property?, fn) takes 3 or 4.
+TEST(LuaCheck, AnOptionalArgumentInTheMiddleCanBeLeftOut) {
+    const auto ds = check("local tl = timeline.create{ duration = 1 }\n"
+                          "timeline.bind(tl, \"door\", function(property, value) end)\n"
+                          "timeline.bind(tl, \"door\", \"height\", function(property, value) end)\n"
+                          "timeline.bind(tl, \"door\")\n");
+    EXPECT_EQ(find(ds, "K102", 2), nullptr) << dump(ds);
+    EXPECT_EQ(find(ds, "K102", 3), nullptr) << dump(ds);
+    const Diagnostic* few = find(ds, "K102", 4);
+    ASSERT_NE(few, nullptr) << "two are still too few: " << dump(ds);
+    EXPECT_NE(few->message.find("needs 3 arguments"), std::string::npos) << few->message;
+}
+
 TEST(LuaCheck, HookNames) {
     const auto ds = check(R"(
 hook.Add("Thnik", "a", function() end)
