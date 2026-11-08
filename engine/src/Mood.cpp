@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <set>
@@ -118,6 +119,20 @@ std::string number(float v) {
     std::ostringstream o;
     o << std::round(double(v) * 10000.0) / 10000.0;
     return o.str();
+}
+
+float linearToSrgb(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f; }
+
+// A colour as the mood files write it: "#rrggbb" (sRGB) when it fits in
+// 0..1, else [r, g, b] (linear, brighter than white).
+std::string colourText(const glm::vec3& c) {
+    if (c.r >= 0.0f && c.g >= 0.0f && c.b >= 0.0f && c.r <= 1.0f && c.g <= 1.0f && c.b <= 1.0f) {
+        char hex[16];
+        auto byte = [](float v) { return static_cast<int>(std::lround(std::clamp(linearToSrgb(v), 0.0f, 1.0f) * 255.0f)); };
+        std::snprintf(hex, sizeof hex, "\"#%02x%02x%02x\"", byte(c.r), byte(c.g), byte(c.b));
+        return hex;
+    }
+    return "[" + number(c.r) + ", " + number(c.g) + ", " + number(c.b) + "]";
 }
 
 // Sets `section.key` (or a top-level `key` when section is empty) in YAML lines, keeping comments.
@@ -453,8 +468,20 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         setYaml(lines, "sun", "elevation", number(*edited.sunElevationDegrees));
     if (differs(edited.sunIntensity, original->sunIntensity)) setYaml(lines, "sun", "intensity", number(edited.sunIntensity));
     if (differs(edited.fillIntensity, original->fillIntensity)) setYaml(lines, "fill", "intensity", number(edited.fillIntensity));
-    if (edited.fog.enabled && (!original->fog.enabled || differs(edited.fog.density, original->fog.density)))
-        setYaml(lines, "fog", "density", number(edited.fog.density));
+    // Colours: 8-bit sRGB in the file, so a change smaller than that is no change.
+    auto colourDiffers = [](const glm::vec3& a, const glm::vec3& b) { return glm::any(glm::greaterThan(glm::abs(a - b), glm::vec3(1.0f / 512.0f))); };
+    if (edited.sunColor && (!original->sunColor || colourDiffers(*edited.sunColor, *original->sunColor)))
+        setYaml(lines, "sun", "color", colourText(*edited.sunColor));
+    if (colourDiffers(edited.fillColor, original->fillColor)) setYaml(lines, "fill", "color", colourText(edited.fillColor));
+    if (edited.fog.enabled) {
+        const Fog& was = original->fog;
+        const bool fresh = !was.enabled;
+        if (fresh || differs(edited.fog.density, was.density)) setYaml(lines, "fog", "density", number(edited.fog.density));
+        if (fresh || differs(edited.fog.heightFalloff, was.heightFalloff)) setYaml(lines, "fog", "heightFalloff", number(edited.fog.heightFalloff));
+        if (fresh || differs(edited.fog.height, was.height)) setYaml(lines, "fog", "height", number(edited.fog.height));
+        if (fresh || differs(edited.fog.maxOpacity, was.maxOpacity)) setYaml(lines, "fog", "maxOpacity", number(edited.fog.maxOpacity));
+        if (fresh || differs(edited.fog.sunScatter, was.sunScatter)) setYaml(lines, "fog", "sunScatter", number(edited.fog.sunScatter));
+    }
     std::error_code ec;
     fs::create_directories(to.parent_path(), ec);
     const fs::path temp = to.string() + ".tmp";

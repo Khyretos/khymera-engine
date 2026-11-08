@@ -1,0 +1,761 @@
+// The inspector (phase 2, docs/EDITOR.md "The inspector"): every value of
+// the selected thing as a property (kke/EditorProps.h), drawn in sections
+// like Godot's inspector, each with its tooltip, unit, undo and a reset
+// arrow. What can be saved is saved by Save (Ctrl+S): the mood's values in
+// the game's moods folder, what scripts placed in editor_placed.json; the
+// rest is live and each property's tooltip says so.
+
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/EditorEdits.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorProps.h"
+#include "kke/EditorUi.h"
+#include "kke/LightPortals.h"
+#include "kke/LightProbes.h"
+#include "kke/Mood.h"
+#include "kke/Picking.h"
+#include "kke/ShadowMap.h"
+#include "kke/ToneMap.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using editor::Prop;
+using editor::PropKind;
+using editor::PropValue;
+
+namespace {
+
+constexpr const char* kMoodKept = "Saved with the mood (Ctrl+S): written to the game's own copy in its moods folder.";
+constexpr const char* kLiveKept = "Live only: not saved. The game's code sets it again when it runs.";
+constexpr const char* kPlacedKept = "Saved (Ctrl+S) in the scripts folder's editor_placed.json and used again on the next run.";
+
+ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+
+float asFloat(const PropValue& v) { return std::holds_alternative<float>(v) ? std::get<float>(v) : 0.0f; }
+glm::vec3 asVec(const PropValue& v) { return std::holds_alternative<glm::vec3>(v) ? std::get<glm::vec3>(v) : glm::vec3(0.0f); }
+bool asBool(const PropValue& v) { return std::holds_alternative<bool>(v) && std::get<bool>(v); }
+int asInt(const PropValue& v) { return std::holds_alternative<int>(v) ? std::get<int>(v) : 0; }
+
+// A prop made in one line: section, name, tip, kind, then the details.
+Prop prop(const char* section, const char* name, const char* tip, PropKind kind, std::function<PropValue()> get,
+          std::function<void(const PropValue&)> set = {}, const char* kept = "", const char* unit = "", float min = 0.0f, float max = 0.0f,
+          float speed = 0.01f) {
+    Prop p;
+    p.section = section;
+    p.name = name;
+    p.tip = tip;
+    p.kind = kind;
+    p.get = std::move(get);
+    p.set = std::move(set);
+    p.kept = kept;
+    p.unit = unit;
+    p.min = min;
+    p.max = max;
+    p.speed = speed;
+    return p;
+}
+
+Prop readOnly(const char* section, const char* name, const char* tip, PropKind kind, std::function<PropValue()> get, const char* why,
+              const char* unit = "") {
+    Prop p = prop(section, name, tip, kind, std::move(get), {}, "", unit);
+    p.readOnly = why;
+    return p;
+}
+
+// Height of the sun above the horizon from the way its light travels.
+float elevationOf(const glm::vec3& travels) {
+    const glm::vec3 d = glm::length(travels) > 1e-6f ? glm::normalize(travels) : glm::vec3(0.0f, -1.0f, 0.0f);
+    return glm::degrees(std::asin(std::clamp(-d.y, -1.0f, 1.0f)));
+}
+
+Light* lightAt(Application& app, uint32_t slot) {
+    Lighting& l = app.lighting();
+    if (slot < uint32_t(Lighting::kMaxLights)) return &l.lights[slot];
+    const size_t i = slot - uint32_t(Lighting::kMaxLights);
+    return i < l.manyLights.size() ? &l.manyLights[i] : nullptr;
+}
+
+// Euler angles in degrees (pitch about x, yaw about y, roll about z, as
+// glm::eulerAngles and glm::quat(angles) pair them) of a transform's rotation.
+glm::vec3 eulerOf(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int i = 0; i < 3; ++i) {
+        const float len = glm::length(r[i]);
+        if (len > 1e-6f) r[i] /= len;
+    }
+    return glm::degrees(glm::eulerAngles(glm::quat_cast(r)));
+}
+
+glm::vec3 scaleOf(const glm::mat4& m) { return { glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2])) }; }
+
+glm::mat4 trs(const glm::vec3& position, const glm::vec3& eulerDegrees, const glm::vec3& scale) {
+    const glm::vec3 r = glm::radians(eulerDegrees);
+    return glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(glm::quat(r)) * glm::scale(glm::mat4(1.0f), scale);
+}
+
+ui::Icon sectionIcon(const std::string& s) {
+    if (s == "Transform" || s == "Placement") return nf::CodMove;
+    if (s == "Sun") return nf::WeatherDaySunny;
+    if (s == "Fill light" || s == "Light") return nf::CodLightbulb;
+    if (s == "Shadows") return nf::CodCircleLargeFilled;
+    if (s == "Fog") return nf::WeatherFog;
+    if (s == "Colour grade" || s == "Look") return nf::CodSymbolColor;
+    if (s == "Exposure and tone") return nf::CodSymbolConstant;
+    if (s == "Camera") return nf::CodDeviceCamera;
+    if (s == "Physics body") return nf::CodCircleLarge;
+    if (s == "Model") return nf::OctPackage;
+    if (s == "Probes") return nf::CodSymbolNamespace;
+    if (s == "Portal") return nf::CodWindow;
+    if (s == "Module") return nf::CodExtensions;
+    if (s == "Mood") return nf::CodPaintcan;
+    if (s == "Live values" || s == "Info") return nf::CodInfo;
+    return nf::CodSymbolProperty;
+}
+
+ui::Colour sectionHue(const std::string& s) {
+    if (s == "Transform" || s == "Placement") return ui::Colour::Orange;
+    if (s == "Sun" || s == "Fill light" || s == "Light") return ui::Colour::Warn;
+    if (s == "Shadows") return ui::Colour::Periwinkle;
+    if (s == "Fog" || s == "Mood" || s == "Exposure and tone") return ui::Colour::Cyan;
+    if (s == "Colour grade" || s == "Look") return ui::Colour::Magenta;
+    if (s == "Camera") return ui::Colour::Magenta;
+    if (s == "Physics body") return ui::Colour::Teal;
+    if (s == "Model") return ui::Colour::Periwinkle;
+    if (s == "Probes" || s == "Portal") return ui::Colour::Lime;
+    return ui::Colour::Slate;
+}
+
+// Three numbers with Godot's coloured axis marks (x red, y green, z blue).
+bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format) {
+    ImGui::PushID(id);
+    bool changed = false;
+    const float avail = ImGui::GetContentRegionAvail().x;
+    const float gap = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float w = std::max(20.0f, (avail - gap * 2.0f) / 3.0f);
+    static constexpr ui::Colour axis[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
+    for (int k = 0; k < 3; ++k) {
+        if (k) ImGui::SameLine(0.0f, gap);
+        ImGui::PushID(k);
+        ImGui::SetNextItemWidth(w);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        changed |= ImGui::DragFloat("##c", &v[k], speed, lo, hi, format);
+        const float h = ImGui::GetItemRectSize().y;
+        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + h), ui::colour(axis[k]), 2.0f);
+        ImGui::PopID();
+    }
+    ImGui::PopID();
+    return changed;
+}
+
+} // namespace
+
+std::vector<Prop> EditorModule::props(const Item& item) const {
+    std::vector<Prop> out;
+    if (!m_app) return out;
+    Application* app = m_app;
+    EditorModule* self = const_cast<EditorModule*>(this);
+
+    // The mood as it was when the editor first saw it: the reset arrows go
+    // back to that (the file's values), not to the engine's defaults.
+    if (m_moodOriginal.name != app->mood().name || m_moodOriginal.file != app->mood().file) m_moodOriginal = app->mood();
+    const Mood& original = m_moodOriginal;
+    // A value of the mood: read from it, written by changing a copy and putting it back.
+    auto moodProp = [&](const char* section, const char* name, const char* tip, PropKind kind, std::function<PropValue(const Mood&)> get,
+                        std::function<void(Mood&, const PropValue&)> set, const char* unit = "", float min = 0.0f, float max = 0.0f,
+                        float speed = 0.01f, const char* kept = kMoodKept) {
+        out.push_back(prop(section, name, tip, kind, [app, get] { return get(app->mood()); },
+                           [app, self, set](const PropValue& v) {
+                               Mood m = app->mood();
+                               set(m, v);
+                               app->setMoodValues(m);
+                               self->m_moodEdited = true;
+                           },
+                           kept, unit, min, max, speed));
+        out.back().reset = get(original);
+    };
+    const bool hasMood = !app->mood().name.empty();
+
+    auto sunProps = [&] {
+        moodProp("Sun", "From", "Where the sun stands around the horizon: 0 is north (-z), 90 east (+x).", PropKind::Angle,
+                 [](const Mood& m) { return PropValue(m.sunAzimuthDegrees); }, [](Mood& m, const PropValue& v) { m.sunAzimuthDegrees = asFloat(v); },
+                 "", -360.0f, 360.0f, 0.5f);
+        moodProp("Sun", "Height", "How high the sun stands above the horizon: 0 is sunrise or sunset, 90 straight overhead, below 0 night.",
+                 PropKind::Angle,
+                 [app](const Mood& m) { return PropValue(m.sunElevationDegrees.value_or(elevationOf(app->lighting().lights[0].direction))); },
+                 [](Mood& m, const PropValue& v) { m.sunElevationDegrees = asFloat(v); }, "", -10.0f, 90.0f, 0.25f);
+        moodProp("Sun", "Colour", "The sunlight's colour (linear). Brighter than white is allowed: that is what Strength is for, though.",
+                 PropKind::ColourHdr, [app](const Mood& m) { return PropValue(m.sunColor.value_or(app->lighting().lights[0].color)); },
+                 [](Mood& m, const PropValue& v) { m.sunColor = asVec(v); }, "", 0.0f, 4.0f);
+        moodProp("Sun", "Strength", "How strong the sunlight is. 2 to 3 is a clear day with exposure 1.", PropKind::Float,
+                 [](const Mood& m) { return PropValue(m.sunIntensity); }, [](Mood& m, const PropValue& v) { m.sunIntensity = asFloat(v); }, "", 0.0f,
+                 20.0f, 0.02f);
+        moodProp("Fill light", "Colour", "The soft light from the side away from the sun: usually the sky's blue.", PropKind::ColourHdr,
+                 [](const Mood& m) { return PropValue(m.fillColor); }, [](Mood& m, const PropValue& v) { m.fillColor = asVec(v); }, "", 0.0f, 4.0f);
+        moodProp("Fill light", "Strength", "How strong the fill light is. 0 turns it off.", PropKind::Float,
+                 [](const Mood& m) { return PropValue(m.fillIntensity); }, [](Mood& m, const PropValue& v) { m.fillIntensity = asFloat(v); }, "", 0.0f,
+                 10.0f, 0.01f);
+        out.push_back(prop("Shadows", "Sun shadows", "Whether the sun casts shadows (the player's graphics setting can turn them off too).",
+                           PropKind::Bool, [app] { return PropValue(app->lighting().shadowsEnabled); },
+                           [app](const PropValue& v) { app->lighting().shadowsEnabled = asBool(v); }, kLiveKept));
+        out.push_back(readOnly("Shadows", "Shadow distance", "How far from the camera the sun's shadows reach.", PropKind::Float,
+                               [] { return PropValue(80.0f); }, "The engine's fixed reach (Application.cpp kShadowDistance) for now.", "m"));
+        out.push_back(readOnly("Shadows", "Cascades", "How many slices the sun's shadow is cut into, nearest sharpest.", PropKind::Int,
+                               [] { return PropValue(int(ShadowMap::kCascades)); }, "Fixed by the shadow map (kke/ShadowMap.h)."));
+        out.push_back(readOnly("Live values", "Light travels", "Which way the sunlight goes, worked out from From and Height.", PropKind::Vec3,
+                               [app] { return PropValue(app->lighting().lights[0].direction); }, "Follows From and Height above."));
+    };
+
+    switch (item.kind) {
+    case Item::Kind::Camera: {
+        auto cam = [app]() -> Camera& { return app->gameCamera(); }; // the game's, not the free camera the view may draw from
+        out.push_back(prop("Camera", "Position", "Where the camera is, in metres (y is up).", PropKind::Vec3,
+                           [cam] { return PropValue(cam().position); }, [cam](const PropValue& v) { cam().position = asVec(v); }, kLiveKept, "m", 0.0f,
+                           0.0f, 0.02f));
+        out.push_back(prop("Camera", "Looks at", "The point the camera aims at.", PropKind::Vec3, [cam] { return PropValue(cam().target); },
+                           [cam](const PropValue& v) { cam().target = asVec(v); }, kLiveKept, "m", 0.0f, 0.0f, 0.02f));
+        out.push_back(prop("Camera", "Field of view", "How wide the camera sees, top to bottom (side to side on a tall screen).", PropKind::Angle,
+                           [cam] { return PropValue(cam().fovDegrees); }, [cam](const PropValue& v) { cam().fovDegrees = asFloat(v); }, kLiveKept, "",
+                           10.0f, 120.0f, 0.2f));
+        out.back().reset = PropValue(45.0f);
+        out.push_back(prop("Camera", "Near", "The closest distance it draws. Too small makes far surfaces flicker.", PropKind::Float,
+                           [cam] { return PropValue(cam().nearPlane); }, [cam](const PropValue& v) { cam().nearPlane = asFloat(v); }, kLiveKept, "m",
+                           0.001f, 10.0f, 0.001f));
+        out.push_back(prop("Camera", "Far", "The farthest distance it draws.", PropKind::Float, [cam] { return PropValue(cam().farPlane); },
+                           [cam](const PropValue& v) { cam().farPlane = asFloat(v); }, kLiveKept, "m", 1.0f, 100000.0f, 1.0f));
+        out.push_back(readOnly("Live values", "Distance", "How far the camera is from the point it looks at.", PropKind::Float,
+                               [cam] { return PropValue(glm::length(cam().target - cam().position)); }, "Follows Position and Looks at.", "m"));
+        break;
+    }
+    case Item::Kind::Look: {
+        if (!hasMood) {
+            out.push_back(readOnly("Mood", "Mood", "The named look (sky, sun, fog, colour) the scene uses.", PropKind::Text,
+                                   [] { return PropValue(std::string("none: the look comes from code")); }, "No mood was set by the game."));
+        } else {
+            out.push_back(readOnly("Mood", "Name", "The named look (sky, sun, fog, colour) the scene uses: kke/Mood.h.", PropKind::Text,
+                                   [app] { return PropValue(app->mood().name); }, "Pick another mood from the game's code or KKE_MOOD."));
+            out.push_back(readOnly("Mood", "File", "Where the mood was read from. Save writes the game's own copy.", PropKind::Text,
+                                   [app] { return PropValue(app->mood().file.generic_string()); }, "The file it came from."));
+        }
+        if (hasMood)
+            moodProp("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral, 2 twice as bright.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.exposure); }, [](Mood& m, const PropValue& v) { m.exposure = asFloat(v); }, "", 0.05f, 8.0f,
+                     0.01f);
+        else {
+            out.push_back(prop("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral.", PropKind::Float,
+                               [app] { return PropValue(app->lighting().exposure); }, [app](const PropValue& v) { app->lighting().exposure = asFloat(v); },
+                               kLiveKept, "", 0.05f, 8.0f, 0.01f));
+            out.back().reset = PropValue(1.0f);
+        }
+        {
+            Prop p = prop("Exposure and tone", "Tone curve", "How scene light becomes screen colour. AgX keeps bright colours from going flat.",
+                          PropKind::Choice, [app] { return PropValue(int(app->lighting().toneMapper)); },
+                          [app](const PropValue& v) { app->lighting().toneMapper = ToneMapper(asInt(v)); }, kLiveKept);
+            p.choices = { "AgX", "ACES", "Reinhard", "None" };
+            p.reset = PropValue(0);
+            out.push_back(std::move(p));
+        }
+        out.push_back(prop("Exposure and tone", "Ambient (no sky)", "The light everything gets when there is no sky to light it.", PropKind::Colour,
+                           [app] { return PropValue(app->lighting().ambientColor); },
+                           [app](const PropValue& v) { app->lighting().ambientColor = asVec(v); }, kLiveKept));
+        if (hasMood) {
+            sunProps();
+            moodProp("Fog", "Fog on", "Height fog: thick near the ground, thinning upwards.", PropKind::Bool,
+                     [](const Mood& m) { return PropValue(m.fog.enabled); }, [](Mood& m, const PropValue& v) { m.fog.enabled = asBool(v); }, "", 0.0f,
+                     0.0f, 0.01f, "Saved with the mood while it is on (Ctrl+S); turning fog off is live only for now.");
+            moodProp("Fog", "Density", "How thick the fog is at its height, per metre. 0.001 is a light haze, 0.05 a thick fog.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.fog.density); }, [](Mood& m, const PropValue& v) { m.fog.density = asFloat(v); }, "/m",
+                     0.0f, 0.2f, 0.0001f);
+            moodProp("Fog", "Height falloff", "How fast it thins going up, per metre: larger hugs the ground.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.fog.heightFalloff); },
+                     [](Mood& m, const PropValue& v) { m.fog.heightFalloff = asFloat(v); }, "/m", 0.0001f, 10.0f, 0.001f);
+            moodProp("Fog", "Height", "The world height where the fog is as thick as Density.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.fog.height); }, [](Mood& m, const PropValue& v) { m.fog.height = asFloat(v); }, "m", 0.0f,
+                     0.0f, 0.05f);
+            moodProp("Fog", "Most opacity", "The most the fog may hide, so far mountains don't vanish completely. 1 lets it hide all.",
+                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.maxOpacity); },
+                     [](Mood& m, const PropValue& v) { m.fog.maxOpacity = asFloat(v); }, "", 0.0f, 1.0f, 0.005f);
+            moodProp("Fog", "Glow to the sun", "How much the fog shines looking towards the sun.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.fog.sunScatter); }, [](Mood& m, const PropValue& v) { m.fog.sunScatter = asFloat(v); }, "",
+                     0.0f, 10.0f, 0.01f);
+            moodProp("Fog", "Colour from sky", "Take the fog's colour from the sky's horizon (on) or use Colour below (off).", PropKind::Bool,
+                     [](const Mood& m) { return PropValue(m.fog.colorFromSky); }, [](Mood& m, const PropValue& v) { m.fog.colorFromSky = asBool(v); },
+                     "", 0.0f, 0.0f, 0.01f, kLiveKept);
+            moodProp("Fog", "Colour", "The fog's own colour, when it doesn't come from the sky.", PropKind::Colour,
+                     [](const Mood& m) { return PropValue(m.fog.color); }, [](Mood& m, const PropValue& v) { m.fog.color = asVec(v); }, "", 0.0f, 0.0f,
+                     0.01f, kLiveKept);
+            moodProp("Colour grade", "Saturation", "How colourful: 0 is grey, 1 unchanged, above 1 more colourful.", PropKind::Float,
+                     [](const Mood& m) { return PropValue(m.grade.saturation); }, [](Mood& m, const PropValue& v) { m.grade.saturation = asFloat(v); },
+                     "", 0.0f, 3.0f, 0.005f, kLiveKept);
+            moodProp("Colour grade", "Slope", "Multiplies each colour channel (film grading's gain): 1 is unchanged.", PropKind::Vec3,
+                     [](const Mood& m) { return PropValue(m.grade.slope); }, [](Mood& m, const PropValue& v) { m.grade.slope = asVec(v); }, "", 0.0f,
+                     4.0f, 0.005f, kLiveKept);
+            moodProp("Colour grade", "Offset", "Adds to each channel (lifts or lowers the darks): 0 is unchanged.", PropKind::Vec3,
+                     [](const Mood& m) { return PropValue(m.grade.offset); }, [](Mood& m, const PropValue& v) { m.grade.offset = asVec(v); }, "", -1.0f,
+                     1.0f, 0.002f, kLiveKept);
+            moodProp("Colour grade", "Power", "Bends each channel's curve (the mids): 1 is unchanged.", PropKind::Vec3,
+                     [](const Mood& m) { return PropValue(m.grade.power); }, [](Mood& m, const PropValue& v) { m.grade.power = asVec(v); }, "", 0.1f,
+                     4.0f, 0.005f, kLiveKept);
+        }
+        break;
+    }
+    case Item::Kind::Light: {
+        Light* li = lightAt(*app, item.id);
+        if (!li) break;
+        const uint32_t slot = item.id;
+        // The sun and the fill light are the mood's: their values are the mood's, saved with it.
+        if (slot == 0 && li->isDirectional && hasMood) {
+            sunProps();
+            break;
+        }
+        if (slot == 1 && li->isDirectional && hasMood) {
+            sunProps();
+            out.erase(std::remove_if(out.begin(), out.end(), [](const Prop& p) { return p.section == "Sun" || p.section == "Live values"; }),
+                      out.end());
+            break;
+        }
+        auto* scripts = app->getModule<ScriptModule>();
+        const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
+        auto at = [app, slot]() -> Light* { return lightAt(*app, slot); };
+        out.push_back(readOnly("Light", "Type", "Directional lights shine the same way everywhere (like the sun); point lights shine from a place.",
+                               PropKind::Text, [at] { return PropValue(std::string(at() && at()->isDirectional ? "directional" : "point")); },
+                               "Fixed when the light is made."));
+        if (!key.empty()) {
+            // A light a script placed (light.point): position, colour, strength and range are kept by Save.
+            out.push_back(readOnly("Light", "Saved as", "Its stable name for saved edits: the script and which of its light.point calls made it.",
+                                   PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
+            auto edit = [self, at, key](auto change) {
+                Light* t = at();
+                if (!t) return;
+                LightOverride o{ t->position, t->color, t->intensity, t->range };
+                change(o);
+                self->applyLight(key, o);
+            };
+            out.push_back(prop("Light", "Position", "Where the light is, in metres.", PropKind::Vec3,
+                               [at] { return PropValue(at() ? at()->position : glm::vec3(0.0f)); },
+                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.position = asVec(v); }); }, kPlacedKept, "m", 0.0f, 0.0f,
+                               0.02f));
+            out.push_back(prop("Light", "Colour", "The light's colour (linear). Above 1 is brighter.", PropKind::ColourHdr,
+                               [at] { return PropValue(at() ? at()->color : glm::vec3(1.0f)); },
+                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.color = asVec(v); }); }, kPlacedKept, "", 0.0f, 16.0f));
+            out.push_back(prop("Light", "Strength", "How strong the light is.", PropKind::Float,
+                               [at] { return PropValue(at() ? at()->intensity : 0.0f); },
+                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.intensity = asFloat(v); }); }, kPlacedKept, "", 0.0f, 100.0f,
+                               0.02f));
+            out.push_back(prop("Light", "Range", "How far it reaches before fading out to nothing. 0 reaches everywhere.", PropKind::Float,
+                               [at] { return PropValue(at() ? at()->range : 0.0f); },
+                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.range = asFloat(v); }); }, kPlacedKept, "m", 0.0f, 500.0f,
+                               0.05f));
+        } else {
+            if (slot < uint32_t(Lighting::kMaxLights))
+                out.push_back(prop("Light", "On", "Whether the light shines.", PropKind::Bool, [at] { return PropValue(at() && at()->enabled); },
+                                   [at](const PropValue& v) {
+                                       if (Light* t = at()) t->enabled = asBool(v);
+                                   },
+                                   kLiveKept));
+            if (li->isDirectional)
+                out.push_back(prop("Light", "Travels", "Which way the light goes (normalised).", PropKind::Direction,
+                                   [at] { return PropValue(at() ? at()->direction : glm::vec3(0.0f, -1.0f, 0.0f)); },
+                                   [at](const PropValue& v) {
+                                       if (Light* t = at()) t->direction = asVec(v);
+                                   },
+                                   kLiveKept, "", -1.0f, 1.0f, 0.01f));
+            else
+                out.push_back(prop("Light", "Position", "Where the light is, in metres.", PropKind::Vec3,
+                                   [at] { return PropValue(at() ? at()->position : glm::vec3(0.0f)); },
+                                   [at](const PropValue& v) {
+                                       if (Light* t = at()) t->position = asVec(v);
+                                   },
+                                   kLiveKept, "m", 0.0f, 0.0f, 0.02f));
+            out.push_back(prop("Light", "Colour", "The light's colour (linear). Above 1 is brighter.", PropKind::ColourHdr,
+                               [at] { return PropValue(at() ? at()->color : glm::vec3(1.0f)); },
+                               [at](const PropValue& v) {
+                                   if (Light* t = at()) t->color = asVec(v);
+                               },
+                               kLiveKept, "", 0.0f, 16.0f));
+            out.push_back(prop("Light", "Strength", "How strong the light is.", PropKind::Float, [at] { return PropValue(at() ? at()->intensity : 0.0f); },
+                               [at](const PropValue& v) {
+                                   if (Light* t = at()) t->intensity = asFloat(v);
+                               },
+                               kLiveKept, "", 0.0f, 100.0f, 0.02f));
+            if (!li->isDirectional)
+                out.push_back(prop("Light", "Range", "How far it reaches before fading out to nothing. 0 reaches everywhere.", PropKind::Float,
+                                   [at] { return PropValue(at() ? at()->range : 0.0f); },
+                                   [at](const PropValue& v) {
+                                       if (Light* t = at()) t->range = asFloat(v);
+                                   },
+                                   kLiveKept, "m", 0.0f, 500.0f, 0.05f));
+        }
+        if (!li->isDirectional && slot < uint32_t(Lighting::kMaxLights)) {
+            out.push_back(prop("Shadows", "Casts shadows", "Point-light shadows: six extra shadow passes for this light, so off unless needed.",
+                               PropKind::Bool, [at] { return PropValue(at() && at()->castsShadows); },
+                               [at](const PropValue& v) {
+                                   if (Light* t = at()) t->castsShadows = asBool(v);
+                               },
+                               kLiveKept));
+            out.push_back(prop("Shadows", "Shadow reach", "How far from the light its shadows are drawn.", PropKind::Float,
+                               [at] { return PropValue(at() ? at()->shadowRange : 0.0f); },
+                               [at](const PropValue& v) {
+                                   if (Light* t = at()) t->shadowRange = asFloat(v);
+                               },
+                               kLiveKept, "m", 0.5f, 200.0f, 0.1f));
+        }
+        break;
+    }
+    case Item::Kind::Model: {
+        auto* models = app->getModule<ModelModule>();
+        if (!models) break;
+        const uint32_t id = item.id;
+        auto* scripts = app->getModule<ScriptModule>();
+        const std::string key = scripts ? scripts->placedKey(id) : std::string();
+        if (!key.empty()) {
+            // Placed by a script: position, turn, scale, tint and shown are kept by Save.
+            auto now = [models, id] {
+                PlacedOverride p = decomposePlacement(models->transform(id));
+                p.tint = models->instanceTint(id);
+                p.visible = models->instanceVisible(id);
+                return p;
+            };
+            auto edit = [self, now, key](auto change) {
+                PlacedOverride p = now();
+                change(p);
+                self->applyPlacement(key, p);
+            };
+            out.push_back(prop("Placement", "Position", "Where it stands, in metres (y is up).", PropKind::Vec3, [now] { return PropValue(now().position); },
+                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.position = asVec(v); }); }, kPlacedKept, "m", 0.0f, 0.0f,
+                               0.02f));
+            out.push_back(prop("Placement", "Turn", "How far it is turned about the up axis (scripts place models upright).", PropKind::Angle,
+                               [now] { return PropValue(now().yawDegrees); },
+                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.yawDegrees = asFloat(v); }); }, kPlacedKept, "", -360.0f,
+                               360.0f, 0.5f));
+            out.back().reset = PropValue(0.0f);
+            out.push_back(prop("Placement", "Scale", "How much bigger or smaller than its file it is drawn, per axis.", PropKind::Vec3,
+                               [now] { return PropValue(now().scale); },
+                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.scale = asVec(v); }); }, kPlacedKept, "", 0.01f, 100.0f,
+                               0.01f));
+            out.back().reset = PropValue(glm::vec3(1.0f));
+            out.push_back(prop("Placement", "Tint", "A colour its own colours are multiplied by: white leaves them as they are.", PropKind::Colour,
+                               [now] { return PropValue(now().tint); },
+                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.tint = asVec(v); }); }, kPlacedKept));
+            out.back().reset = PropValue(glm::vec3(1.0f));
+            out.push_back(prop("Placement", "Shown", "Whether it is drawn.", PropKind::Bool, [now] { return PropValue(now().visible); },
+                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.visible = asBool(v); }); }, kPlacedKept));
+            out.push_back(readOnly("Model", "Saved as", "Its stable name for saved edits: the script and which of its models.spawn calls made it.",
+                                   PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
+        } else {
+            // Placed by C++ code: every value can still be tried live.
+            auto set = [models, id](const glm::vec3& pos, const glm::vec3& euler, const glm::vec3& scale) { models->setTransform(id, trs(pos, euler, scale)); };
+            out.push_back(prop("Transform", "Position", "Where it stands, in metres (y is up).", PropKind::Vec3,
+                               [models, id] { return PropValue(glm::vec3(models->transform(id)[3])); },
+                               [models, id, set](const PropValue& v) {
+                                   const glm::mat4 t = models->transform(id);
+                                   set(asVec(v), eulerOf(t), scaleOf(t));
+                               },
+                               kLiveKept, "m", 0.0f, 0.0f, 0.02f));
+            out.push_back(prop("Transform", "Rotation", "Turned about x, y and z, in degrees.", PropKind::Vec3,
+                               [models, id] { return PropValue(eulerOf(models->transform(id))); },
+                               [models, id, set](const PropValue& v) {
+                                   const glm::mat4 t = models->transform(id);
+                                   set(glm::vec3(t[3]), asVec(v), scaleOf(t));
+                               },
+                               kLiveKept, "deg", -360.0f, 360.0f, 0.5f));
+            out.back().reset = PropValue(glm::vec3(0.0f));
+            out.push_back(prop("Transform", "Scale", "How much bigger or smaller than its file it is drawn, per axis.", PropKind::Vec3,
+                               [models, id] { return PropValue(scaleOf(models->transform(id))); },
+                               [models, id, set](const PropValue& v) {
+                                   const glm::mat4 t = models->transform(id);
+                                   set(glm::vec3(t[3]), eulerOf(t), asVec(v));
+                               },
+                               kLiveKept, "", 0.01f, 100.0f, 0.01f));
+            out.back().reset = PropValue(glm::vec3(1.0f));
+            out.push_back(prop("Transform", "Tint", "A colour its own colours are multiplied by: white leaves them as they are.", PropKind::Colour,
+                               [models, id] { return PropValue(models->instanceTint(id)); },
+                               [models, id](const PropValue& v) { models->setTint(id, asVec(v)); }, kLiveKept));
+            out.back().reset = PropValue(glm::vec3(1.0f));
+            out.push_back(prop("Transform", "Shown", "Whether it is drawn.", PropKind::Bool, [models, id] { return PropValue(models->instanceVisible(id)); },
+                               [models, id](const PropValue& v) { models->setVisible(id, asBool(v)); }, kLiveKept));
+        }
+        out.push_back(readOnly("Model", "File", "The model file this copy draws.", PropKind::Text,
+                               [models, id] { return PropValue(models->modelPath(models->instanceModel(id))); }, "Which file is drawn is set where it was placed."));
+        out.push_back(readOnly("Model", "Size", "Its box in the world: width, height and depth.", PropKind::Vec3,
+                               [models, id] {
+                                   glm::vec3 lo(0.0f), hi(0.0f);
+                                   models->instanceBounds(id, lo, hi);
+                                   return PropValue(hi - lo);
+                               },
+                               "Follows its file and Scale.", "m"));
+        out.push_back(readOnly("Model", "Copy", "This copy's number (models.spawn returns it).", PropKind::Int, [id] { return PropValue(int(id)); },
+                               "Given when it was placed."));
+        break;
+    }
+    case Item::Kind::Body: {
+        auto* rb = app->getModule<RigidBodyModule>();
+        if (!rb) break;
+        const uint32_t id = item.id;
+        auto box = [rb, id] {
+            std::vector<RigidWorld::BodyBox> boxes;
+            rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+            for (const RigidWorld::BodyBox& b : boxes)
+                if (b.id == id) return b;
+            return RigidWorld::BodyBox{};
+        };
+        constexpr const char* why = "The physics world moves it; the Move and Rotate handles in the scene view can put it somewhere else (live only). Editing its shape and mass comes with the physics tools (phase 3).";
+        out.push_back(readOnly("Physics body", "Moves", "Static bodies never move, kinematic ones are moved by code, dynamic ones by physics.",
+                               PropKind::Text,
+                               [box] {
+                                   const RigidWorld::Motion m = box().motion;
+                                   return PropValue(std::string(m == RigidWorld::Motion::Static      ? "static"
+                                                                : m == RigidWorld::Motion::Kinematic ? "kinematic"
+                                                                                                     : "dynamic"));
+                               },
+                               why));
+        out.push_back(readOnly("Physics body", "Centre", "Its middle, in metres.", PropKind::Vec3, [box] { return PropValue(box().center); }, why, "m"));
+        out.push_back(readOnly("Physics body", "Half size", "Half its width, height and depth.", PropKind::Vec3,
+                               [box] { return PropValue(box().halfExtents); }, why, "m"));
+        out.push_back(readOnly("Physics body", "Velocity", "How fast it moves.", PropKind::Vec3, [box] { return PropValue(box().velocity); }, why, "m/s"));
+        out.push_back(readOnly("Physics body", "Spin", "How fast it turns, per axis.", PropKind::Vec3, [box] { return PropValue(box().angularVelocity); },
+                               why, "rad/s"));
+        out.push_back(readOnly("Physics body", "Mass", "How heavy it is. Static and kinematic bodies have none (they can't be pushed).",
+                               PropKind::Float, [box] { return PropValue(box().mass); }, why, "kg"));
+        break;
+    }
+    case Item::Kind::Probes: {
+        constexpr const char* why = "Set by the level's light probe grid; the lighting editor (phase 3) edits it.";
+        out.push_back(readOnly("Probes", "Probes", "How many light probes the grid has along x, y and z.", PropKind::Text,
+                               [app] {
+                                   const glm::ivec3 d = app->lightProbes().dims();
+                                   return PropValue(std::to_string(d.x) + " x " + std::to_string(d.y) + " x " + std::to_string(d.z));
+                               },
+                               why));
+        out.push_back(readOnly("Probes", "From", "The grid's lowest corner.", PropKind::Vec3, [app] { return PropValue(app->lightProbes().min()); }, why, "m"));
+        out.push_back(readOnly("Probes", "To", "The grid's highest corner.", PropKind::Vec3, [app] { return PropValue(app->lightProbes().max()); }, why, "m"));
+        out.push_back(readOnly("Probes", "Spacing", "The distance between neighbouring probes.", PropKind::Vec3,
+                               [app] { return PropValue(app->lightProbes().cell()); }, why, "m"));
+        out.push_back(readOnly("Probes", "Baked", "How much of the bake is done (100 when finished).", PropKind::Float,
+                               [app] {
+                                   const float p = app->lightProbeBakeProgress();
+                                   return PropValue(p < 0.0f ? 100.0f : p * 100.0f);
+                               },
+                               why, "%"));
+        break;
+    }
+    case Item::Kind::Portal: {
+        const uint32_t i = item.id;
+        auto portal = [app, i]() -> LightPortal* {
+            auto& list = app->lighting().portals.portals;
+            return i < list.size() ? &list[i] : nullptr;
+        };
+        constexpr const char* why = "Placed by the level's code (portal.add); moving portals comes with the lighting editor (phase 3).";
+        out.push_back(readOnly("Portal", "Centre", "Its middle, in metres.", PropKind::Vec3,
+                               [portal] { return PropValue(portal() ? portal()->center : glm::vec3(0.0f)); }, why, "m"));
+        out.push_back(readOnly("Portal", "Size", "The opening's width, height (and 0).", PropKind::Vec3,
+                               [portal] {
+                                   const LightPortal* p = portal();
+                                   return PropValue(p ? glm::vec3(glm::length(p->halfU) * 2.0f, glm::length(p->halfV) * 2.0f, 0.0f) : glm::vec3(0.0f));
+                               },
+                               why, "m"));
+        out.push_back(readOnly("Portal", "Into the room", "The direction light comes in through it.", PropKind::Vec3,
+                               [portal] { return PropValue(portal() ? portal()->normal : glm::vec3(0.0f)); }, why));
+        out.push_back(prop("Portal", "Tint", "A colour the light coming through is multiplied by.", PropKind::Colour,
+                           [portal] { return PropValue(portal() ? portal()->tint : glm::vec3(1.0f)); },
+                           [portal](const PropValue& v) {
+                               if (LightPortal* p = portal()) p->tint = asVec(v);
+                           },
+                           kLiveKept));
+        out.back().reset = PropValue(glm::vec3(1.0f));
+        out.push_back(prop("Portal", "Strength", "How much sky light comes through: 1 is all of it.", PropKind::Float,
+                           [portal] { return PropValue(portal() ? portal()->intensity : 0.0f); },
+                           [portal](const PropValue& v) {
+                               if (LightPortal* p = portal()) p->intensity = asFloat(v);
+                           },
+                           kLiveKept, "", 0.0f, 10.0f, 0.01f));
+        out.back().reset = PropValue(1.0f);
+        break;
+    }
+    case Item::Kind::Module: {
+        if (item.id >= app->modules().size()) break;
+        Module* m = app->modules()[item.id];
+        out.push_back(readOnly("Module", "Name", "The module's name, as in the log's [brackets].", PropKind::Text,
+                               [m] { return PropValue(std::string(m->name())); }, "Modules are named in their code."));
+        out.push_back(prop("Module", "Panel shown", "Whether its developer panel is on screen.", PropKind::Bool, [m] { return PropValue(m->uiVisible()); },
+                           [m](const PropValue& v) { m->setUiVisible(asBool(v)); }, "Live only: the editor's layout keeps where panels are."));
+        out.push_back(readOnly("Module", "Starts", "Its place in the start order: modules start after the ones they need.", PropKind::Int,
+                               [i = item.id] { return PropValue(int(i) + 1); }, "Worked out from what each module needs (dependencies())."));
+        std::string needs;
+        for (const ModuleDependency& d : m->dependencies()) {
+            for (const Module* other : app->modules())
+                if (std::type_index(typeid(*other)) == d.type) needs += std::string(needs.empty() ? "" : ", ") + other->name();
+        }
+        out.push_back(readOnly("Module", "Needs", "The modules it uses, started before it.", PropKind::Text,
+                               [needs] { return PropValue(needs.empty() ? std::string("nothing") : needs); }, "Set in its code (dependencies())."));
+        break;
+    }
+    }
+    return out;
+}
+
+std::vector<EditorModule::Field> EditorModule::inspect(const Item& item) const {
+    std::vector<Field> out;
+    for (const Prop& p : props(item)) out.push_back({ p.section + ": " + p.name, editor::formatValue(p, p.get()), p.tip });
+    return out;
+}
+
+bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string& what) {
+    bool changedAny = false;
+    const float fs = ImGui::GetFontSize();
+    for (const auto& [section, rows] : editor::sections(list)) {
+        ImGui::PushID(section.c_str());
+        // The section header: a coloured icon and its name, open by default.
+        const ImVec2 headerAt = ImGui::GetCursorScreenPos();
+        ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Panel));
+        const bool open = ImGui::CollapsingHeader(("      " + section + "###section").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        ImGui::PopStyleColor();
+        {
+            const ui::Utf8 g = ui::utf8(sectionIcon(section));
+            ImFont* f = ui::fontFor(sectionIcon(section).set);
+            ImGui::GetWindowDrawList()->AddText(f, fs, ImVec2(headerAt.x + fs * 1.5f, headerAt.y + ImGui::GetStyle().FramePadding.y),
+                                                ui::colour(sectionHue(section)), g.s);
+        }
+        if (!open) {
+            ImGui::PopID();
+            continue;
+        }
+        if (ImGui::BeginTable("props", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
+            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.38f);
+            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.62f);
+            ImGui::TableSetupColumn("reset", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
+            for (size_t index : rows) {
+                const Prop& p = list[index];
+                ImGui::PushID(int(index));
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::AlignTextToFramePadding();
+                if (p.editable()) ImGui::TextUnformatted(p.name.c_str());
+                else ImGui::TextDisabled("%s", p.name.c_str());
+                std::string why = p.tip;
+                if (!p.unit.empty()) why += " Unit: " + p.unit + ".";
+                if (p.editable()) why += std::string(p.kind == PropKind::Bool || p.kind == PropKind::Choice ? "" : " Drag, or double-click to type.") + "\n\n" + p.kept;
+                else why += "\n\nRead only: " + p.readOnly;
+                ui::explain(p.name.c_str(), why.c_str());
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(-1.0f);
+                const PropValue now = p.get();
+                PropValue edit = now;
+                bool changed = false;
+                if (!p.editable()) {
+                    ImGui::PushFont(ui::font(ui::Font::Code));
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::PopFont();
+                    ui::explain(p.name.c_str(), why.c_str());
+                } else {
+                    const std::string unit = p.kind == PropKind::Angle && p.unit.empty() ? "deg" : p.unit;
+                    const std::string fmt = std::string(p.speed < 0.001f ? "%.4f" : p.speed < 0.01f ? "%.3f" : "%.2f") + (unit.empty() ? "" : " " + unit);
+                    const float lo = p.min, hi = p.max;
+                    switch (p.kind) {
+                    case PropKind::Bool: {
+                        bool b = asBool(now);
+                        changed = ImGui::Checkbox("##v", &b);
+                        edit = b;
+                        break;
+                    }
+                    case PropKind::Choice: {
+                        int c = asInt(now);
+                        const char* preview = c >= 0 && size_t(c) < p.choices.size() ? p.choices[size_t(c)].c_str() : "?";
+                        if (ImGui::BeginCombo("##v", preview)) {
+                            for (size_t k = 0; k < p.choices.size(); ++k)
+                                if (ImGui::Selectable(p.choices[k].c_str(), int(k) == c)) {
+                                    c = int(k);
+                                    changed = true;
+                                }
+                            ImGui::EndCombo();
+                        }
+                        edit = c;
+                        break;
+                    }
+                    case PropKind::Int: {
+                        int v = asInt(now);
+                        changed = ImGui::DragInt("##v", &v, 0.2f, int(lo), int(hi));
+                        edit = v;
+                        break;
+                    }
+                    case PropKind::Float:
+                    case PropKind::Angle: {
+                        float v = asFloat(now);
+                        changed = ImGui::DragFloat("##v", &v, p.speed, lo, hi, fmt.c_str());
+                        edit = v;
+                        break;
+                    }
+                    case PropKind::Vec3:
+                    case PropKind::Direction: {
+                        glm::vec3 v = asVec(now);
+                        changed = dragVec3("##v", v, p.speed, lo, hi, p.speed < 0.01f ? "%.3f" : "%.2f");
+                        edit = v;
+                        break;
+                    }
+                    case PropKind::Colour:
+                    case PropKind::ColourHdr: {
+                        glm::vec3 v = asVec(now);
+                        const ImGuiColorEditFlags flags = ImGuiColorEditFlags_Float | (p.kind == PropKind::ColourHdr ? ImGuiColorEditFlags_HDR : 0);
+                        changed = ImGui::ColorEdit3("##v", &v.x, flags);
+                        edit = v;
+                        break;
+                    }
+                    case PropKind::Text: break;
+                    }
+                    ui::explain(p.name.c_str(), why.c_str());
+                    // Undo: one step per drag (from where it was grabbed), one per click for check boxes and lists.
+                    const bool instant = p.kind == PropKind::Bool || p.kind == PropKind::Choice;
+                    if (ImGui::IsItemActivated() || (instant && changed)) m_propBefore = now;
+                    if (changed) {
+                        editor::apply(p, edit);
+                        changedAny = true;
+                    }
+                    if (ImGui::IsItemDeactivatedAfterEdit() || (instant && changed)) {
+                        const PropValue before = m_propBefore, after = p.get();
+                        if (!editor::sameValue(before, after)) {
+                            auto set = p.set;
+                            m_undo.push({ what + ": " + p.name, [set, before] { set(before); }, [set, after] { set(after); } });
+                        }
+                    }
+                }
+                ImGui::TableNextColumn();
+                if (p.editable() && p.reset && !editor::sameValue(now, *p.reset)) {
+                    ui::pushIconTint(ui::colour(ui::Colour::Lilac));
+                    if (ui::iconButton(nf::CodDiscard, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
+                        const PropValue before = now, after = *p.reset;
+                        editor::apply(p, after);
+                        auto set = p.set;
+                        m_undo.push({ what + ": reset " + p.name, [set, before] { set(before); }, [set, after] { set(after); } });
+                        changedAny = true;
+                    }
+                    ui::popIconTint();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
+    }
+    return changedAny;
+}
+
+} // namespace kke

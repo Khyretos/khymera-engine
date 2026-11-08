@@ -51,7 +51,7 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 |---|---|
 | `KKE_FIXED_DT=60` or `=0.0166` | Fixed frame time: frames a second (above 1) or seconds |
 | `KKE_INPUT_RECORD=run.tape` | Records keyboard, text, mouse and touch input; written when the game quits |
-| `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in |
+| `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in; mouse motion also moves the real pointer there (ImGui reads it), so leave the mouse alone while it plays |
 | `KKE_FPS=0`, `1` or `2` | The big frame-rate readout off, on, or with the frame time (over the settings; docs/GAME_SHELL.md) |
 | `KKE_SHOTS=120:a.png,300:b.png` | Screenshots (PNG, what the player sees, UI included) at those frames |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |

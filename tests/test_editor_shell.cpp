@@ -75,6 +75,12 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     p.budgetMs = 8.3f;
     p.showSideBar = false;
     p.activity = 2;
+    p.grid = false;
+    p.snap = true;
+    p.snapMove = 0.25f;
+    p.snapAngle = 5.0f;
+    p.snapScale = 0.5f;
+    p.flySpeed = 20.0f;
     editor::Prefs back;
     ASSERT_TRUE(editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_EQ(back.textFace, editor::Prefs::TextFace::FiraCode);
@@ -83,13 +89,22 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_NEAR(back.budgetMs, 8.3f, 1e-4f);
     EXPECT_FALSE(back.showSideBar);
     EXPECT_EQ(back.activity, 2);
+    EXPECT_FALSE(back.grid);
+    EXPECT_TRUE(back.snap);
+    EXPECT_FLOAT_EQ(back.snapMove, 0.25f);
+    EXPECT_FLOAT_EQ(back.snapAngle, 5.0f);
+    EXPECT_FLOAT_EQ(back.snapScale, 0.5f);
+    EXPECT_FLOAT_EQ(back.flySpeed, 20.0f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.
     editor::Prefs partial;
-    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans"})", partial));
+    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "snapAngle": 0, "flySpeed": 1e9})", partial));
     EXPECT_FALSE(partial.strict);
     EXPECT_FLOAT_EQ(partial.budgetMs, 1.0f);
     EXPECT_EQ(partial.activity, 15);
     EXPECT_EQ(partial.textFace, editor::Prefs::TextFace::NotoSans);
+    EXPECT_FLOAT_EQ(partial.snapAngle, 0.1f);
+    EXPECT_FLOAT_EQ(partial.flySpeed, 400.0f);
+    EXPECT_TRUE(partial.grid); // missing: the default
     // Not an object: false, a reason, and `out` untouched.
     editor::Prefs untouched;
     untouched.strict = true;

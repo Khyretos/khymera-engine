@@ -109,6 +109,9 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 bool button(Icon icon, const char* label, const char* tooltip);
 bool iconButton(Icon icon, const char* id, const char* tooltip); // square, icon only
 bool toggle(Icon icon, const char* label, bool* value, const char* tooltip); // lit when on
+// The same with the longer tooltip of explain() instead of the one-line one.
+bool toggle(Icon icon, const char* label, bool* value, const char* what, const char* why, const char* shortcut = nullptr);
+bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr);
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);

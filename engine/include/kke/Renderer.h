@@ -18,6 +18,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <optional>
 #include <vector>
 
 namespace kke {
@@ -260,8 +261,20 @@ public:
     void setExtraObjectMotionWriter(const void* owner, std::function<void(const ObjectMotionPass&)> writer);
     // What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.
     Upscaler upscaledWith() const { return m_upscaledWith; }
-    // Size of the 3D image: extent() times the render scale.
+    // Size of the 3D image: displayExtent() times the render scale.
     VkExtent2D renderExtent() const;
+    // The part of the window the 3D picture goes into (the live editor's
+    // scene view between its panels): the scene renders at that size (times
+    // the render scale), every screen-space pass with it, and the tone map
+    // draws it there; what is drawn over the scene (renderOverlay) gets that
+    // viewport too, UI that wants the window sets its own. nullopt (the
+    // default) = the whole window. Clamped to the window; ignored with a
+    // headset or frame generation (they need the whole image).
+    void setDisplayRect(std::optional<VkRect2D> rect) { m_displayRectWanted = rect; }
+    // The rect in use this frame (nullopt: the whole window).
+    std::optional<VkRect2D> displayRect() const;
+    // The 3D picture's size on screen: the display rect's, else the window's.
+    VkExtent2D displayExtent() const;
 
     VkCommandBuffer currentCommandBuffer() const { return m_commandBuffers[m_currentFrame]; }
     // The pass render() draws in: create scene pipelines against this one.
@@ -304,7 +317,7 @@ public:
     VkFormat colorFormat() const { return kSceneColorFormat; }
     VkFormat depthFormat() const { return m_swapChain->depthFormat(); }
     float aspectRatio() const {
-        auto e = m_swapChain->extent();
+        const VkExtent2D e = displayExtent();
         return e.height > 0 ? static_cast<float>(e.width) / static_cast<float>(e.height) : 1.0f;
     }
     uint32_t swapChainImageCount() const { return static_cast<uint32_t>(m_swapChain->imageCount()); }
@@ -609,6 +622,7 @@ private:
     // a render scale below 1), which the tone-map pass reads in
     // beginOverlayPass(). Created on first use.
     float m_renderScale = 1.0f;
+    std::optional<VkRect2D> m_displayRectWanted;
     uint32_t m_msaa = 1;
     bool m_inScenePass = false;
     bool m_depthReadable = false;

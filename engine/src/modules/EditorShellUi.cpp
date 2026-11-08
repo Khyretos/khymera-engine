@@ -425,6 +425,24 @@ void EditorModule::registerCommands() {
         m_output.clear();
         m_outputClearedAt = log::lastSeq();
     });
+    // The scene view (EditorViewport.cpp). Q W E R T F work with the mouse over it.
+    auto tool = [this](Tool t) { return [this, t] { setTool(t); m_tab = Tab::Scene; }; };
+    add("scene.select", "Scene", "Select Tool", "Q", nf::CodListSelection, "Click in the scene view to pick what is there; no handles.", tool(Tool::Select));
+    add("scene.move", "Scene", "Move Tool", "W", nf::CodMove, "Drag the selection's arrows to move it along an axis, or a square to move it on a plane.",
+        tool(Tool::Move));
+    add("scene.rotate", "Scene", "Rotate Tool", "E", nf::CodSync, "Drag the selection's rings to turn it. The sun turns the way its light goes.", tool(Tool::Rotate));
+    add("scene.scale", "Scene", "Scale Tool", "R", nf::CodScreenFull, "Drag the selection's handles to make it bigger or smaller along an axis.", tool(Tool::Scale));
+    add("scene.local", "Scene", "Toggle Local Axes", "T", nf::CodLocation, "Handles along the selection's own axes, or the world's.", [this] { m_local = !m_local; });
+    add("scene.snap", "Scene", "Toggle Snapping", "", nf::CodMagnet, "Handles move in steps (Settings: the steps). Holding Ctrl while dragging does the opposite.",
+        [this] { m_prefs.snap = !m_prefs.snap; editor::savePrefs(m_prefs); });
+    add("scene.grid", "Scene", "Toggle Grid", "", nf::CodEditorLayout, "A grid on the ground (y = 0), drawn over the picture.",
+        [this] { m_prefs.grid = !m_prefs.grid; editor::savePrefs(m_prefs); });
+    add("scene.freeCamera", "Scene", "Toggle Free Camera", "", nf::CodDeviceCamera,
+        "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
+    add("scene.frame", "Scene", "Frame Selection", "F", nf::CodTarget, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
+        [this] { return m_hasSelection; });
+    add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
+        "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
     add("editor.close", "View", "Close Editor", "F2", nf::CodClose, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
     // Each icon in the colour of its meaning (docs/EDITOR.md "Colours").
     using C = ui::Colour;
@@ -466,6 +484,7 @@ void EditorModule::shortcuts() {
         { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U, "view.output" },
         { ImGuiMod_Ctrl | ImGuiKey_GraveAccent, "view.console" },
         { ImGuiMod_Ctrl | ImGuiKey_Comma, "view.settings" },
+        { ImGuiMod_Ctrl | ImGuiKey_G, "scene.gameInput" },
     };
     for (const Key& k : keys)
         if (chord(k.chord)) runCommand(k.command);
@@ -1152,8 +1171,18 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(nf::CodSymbolKey, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))
                         ImGui::SetClipboardText(scripts->placedKey(item->id).c_str());
+            if (item) {
+                glm::vec3 lo, hi;
+                ImGui::BeginDisabled(!selectionBounds(*item, lo, hi));
+                if (ui::menuItem(nf::CodTarget, "Frame in View", "F", false, "Pick it and fly the free camera to it so it fills the scene view.")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    m_tab = Tab::Scene;
+                    frameSelection();
+                }
+                ImGui::EndDisabled();
+            }
             ImGui::BeginDisabled();
-            ui::menuItem(nf::CodTarget, "Frame in View", "F", false, kPhaseNote);
             ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, kPhaseNote);
             ui::menuItem(nf::CodTrash, "Delete", "Del", false, kPhaseNote);
             ImGui::EndDisabled();
@@ -1381,7 +1410,9 @@ void EditorModule::centre() {
             const char* why;
         };
         static constexpr TabInfo tabs[] = {
-            { Tab::Scene, nf::CodGame, "Scene", "The running game: the editor's scene view. Clicks here reach the game." },
+            { Tab::Scene, nf::CodGame, "Scene",
+              "The running game: the editor's scene view. Click to pick, drag the handles to move things, hold the right mouse button to fly. Game input "
+              "(Ctrl+G) hands the mouse and keys to the game." },
             { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
             { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
             { Tab::Code, nf::CodCode, "Code", "Room for the Lua and C++ editor with autocomplete. Not built yet: it needs the API index first." },
@@ -1399,25 +1430,7 @@ void EditorModule::centre() {
         }
         // The scene toolbar (Godot's): tools, camera, play.
         if (m_tab == Tab::Scene) {
-            ImGui::BeginDisabled();
-            ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-            static bool selectTool = true;
-            ui::toggle(nf::CodListSelection, "##select", &selectTool, "Select (Q): click in the scene to pick a node. Comes with the gizmos in phase 2.");
-            ImGui::SameLine();
-            bool off = false;
-            ui::toggle(nf::CodMove, "##move", &off, "Move (W): drag a node's arrows. Phase 2.");
-            ImGui::SameLine();
-            ui::toggle(nf::CodSync, "##rotate", &off, "Rotate (E): drag a node's rings. Phase 2.");
-            ImGui::SameLine();
-            ui::toggle(nf::CodScreenFull, "##scale", &off, "Scale (R): drag a node's handles. Phase 2.");
-            ImGui::SameLine();
-            ImGui::TextDisabled("|");
-            ImGui::SameLine();
-            ui::toggle(nf::CodDeviceCamera, "Game camera##cam", &selectTool, "Which camera the scene view uses: the game's, or a free editor camera (phase 2).");
-            ImGui::SameLine();
-            ui::toggle(nf::CodSymbolRuler, "##grid", &off, "Grid and snapping. Phase 2.");
-            ui::popIconTint();
-            ImGui::EndDisabled();
+            sceneToolbar();
             ImGui::SameLine();
             ImGui::TextDisabled("|");
             ImGui::SameLine();
@@ -1429,6 +1442,22 @@ void EditorModule::centre() {
     ImGui::End();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+    // The game draws in the space left under the strip: its own view, at
+    // that size, instead of under the panels (Settings: "Game in its own view").
+    m_sceneUi = m_tab == Tab::Scene ? glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH) : glm::vec4(0.0f);
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        const glm::uvec2 frame = m_app->frameSize();
+        if (m_prefs.sceneView && io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f) {
+            const float sx = float(frame.x) / io.DisplaySize.x, sy = float(frame.y) / io.DisplaySize.y;
+            m_sceneRect = ScreenRect{ std::round(pos.x * sx), std::round((pos.y + stripH) * sy), std::round(size.x * sx),
+                                      std::round((size.y - stripH) * sy) };
+            m_app->setGameArea(m_sceneRect);
+        } else {
+            m_sceneRect = ScreenRect{ 0.0f, 0.0f, float(frame.x), float(frame.y) };
+            m_app->setGameArea(std::nullopt);
+        }
+    }
     if (m_tab == Tab::Scene) return;
     // A page over the rest of the middle (the game keeps running under it).
     ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y + stripH));
@@ -1454,7 +1483,7 @@ void EditorModule::welcomePage() {
     ImGui::PushFont(ui::font(ui::Font::Heading));
     ImGui::TextUnformatted("Kreative Kompas Editor");
     ImGui::PopFont();
-    ImGui::TextDisabled("Phase 1: the shell. Opening a project is playing it; the editor sits around the running game.");
+    ImGui::TextDisabled("Phase 2: the scene view and the inspector. Opening a project is playing it; the editor sits around the running game.");
     ImGui::Dummy(ImVec2(0, fs * 0.5f));
     if (ImGui::BeginTable("welcome", 2, ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextColumn();
@@ -1508,6 +1537,9 @@ void EditorModule::welcomePage() {
                 { "Ctrl+Shift+E", "Scene tree" }, { "Ctrl+Shift+F", "Search" }, { "Ctrl+Shift+M", "Problems" },
                 { "Ctrl+Shift+U", "Output" }, { "Ctrl+`", "Lua console" }, { "Ctrl+,", "Settings" },
                 { "Ctrl+Z / Ctrl+Y", "Undo / redo" }, { "Ctrl+S", "Save" },
+                { "Q W E R", "Select, move, rotate, scale (mouse over the scene)" }, { "T", "Local or world axes" },
+                { "F", "Frame the selection" }, { "Right mouse + W A S D Q E", "Fly the free camera" },
+                { "Ctrl (dragging)", "Snap, or not" }, { "Ctrl+G", "Game input: the game gets the mouse and keys" },
             };
             for (const auto& k : keys) {
                 ImGui::TableNextRow();
@@ -1523,7 +1555,6 @@ void EditorModule::welcomePage() {
         ImGui::Dummy(ImVec2(0, fs * 0.5f));
         ui::heading(nf::CodMilestone, "Next phases");
         static constexpr const char* phases[] = {
-            "2  Gizmos and a free camera: pick in the scene, move, rotate, scale, snap",
             "3  System editors in the side bar: animation, state machines, lighting, cloth and hair, crowds, weather and sky, and the node graph view (nodes and pins marked by the graph checker)",
             "4  Console and code editor: Lua and C++ with highlighting, autocomplete, hover docs from the API index, and the Lua checker's squiggles (syntax, unknown functions, loops that never wait)",
             "5  Launcher, new project from template, examples page",
@@ -1586,6 +1617,13 @@ void EditorModule::settingsPage() {
             const Tint t(ui::Colour::Bad);
             changed |= ui::toggle(nf::CodDebugBreakpointLog, m_prefs.pauseOnError ? "On##pause" : "Off##pause", &m_prefs.pauseOnError, "Turn pause on error on or off.");
         }
+        row("Game in its own view", "On: the game draws only in the middle, between the panels, at that size, and its menus keep inside it. "
+                                    "Off: it draws over the whole window, under the panels, as before (and its own clicks land where they always did).");
+        {
+            const Tint t(ui::Colour::Cyan);
+            changed |= ui::toggle(nf::CodScreenNormal, m_prefs.sceneView ? "On##view" : "Off##view", &m_prefs.sceneView,
+                                  "Turn the game's own view on or off. Applies at once.");
+        }
         row("Frame budget", "The frame time the status bar compares against. 16.7 ms is 60 frames a second; the engine's default target.");
         float fps = 1000.0f / m_prefs.budgetMs;
         ImGui::SetNextItemWidth(fs * 12.0f);
@@ -1617,7 +1655,7 @@ void EditorModule::codePage() {
     const float fs = ImGui::GetFontSize();
     ui::heading(nf::CodCode, "Code editor");
     ImGui::PushTextWrapPos(fs * 40.0f);
-    ImGui::TextDisabled("This tab is kept for the editor's console and code editor, which are not built in phase 1.");
+    ImGui::TextDisabled("This tab is kept for the editor's console and code editor, which come in phase 4.");
     ImGui::Dummy(ImVec2(0, fs * 0.5f));
     ImGui::TextUnformatted("What it will be:");
     static constexpr const char* plan[] = {

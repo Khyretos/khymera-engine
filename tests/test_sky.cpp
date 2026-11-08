@@ -229,6 +229,49 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
     fs::remove_all(dir);
 }
 
+// The inspector's colour and fog edits are saved too: colours as "#rrggbb"
+// when they fit (read back within 8-bit sRGB), brighter ones as [r, g, b];
+// a colour changed by less than one sRGB step is left as it was.
+TEST(Mood, SavingKeepsColoursAndFogShape) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "kke_mood_colour_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const fs::path from = dir / "c.yaml";
+    std::ofstream(from) << "title: C\nsun:\n  color: \"#fff4e0\"\n  intensity: 2\nfill:\n  color: \"#9db8ff\"\n  intensity: 0.2\nfog:\n  density: 0.001\n";
+    std::string error;
+    std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
+    ASSERT_TRUE(m) << error;
+    ASSERT_TRUE(m->sunColor);
+    m->sunColor = glm::vec3(1.0f, 0.5f, 0.25f);
+    m->fillColor += glm::vec3(0.0005f); // under one sRGB step: unchanged in the file
+    m->fog.heightFalloff = 0.2f;
+    m->fog.sunScatter = 1.5f;
+    const fs::path to = dir / "out" / "c.yaml";
+    ASSERT_TRUE(kke::saveMoodChanges(*m, to, &error)) << error;
+    std::ifstream in(to);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    EXPECT_NE(text.find("color: \"#9db8ff\""), std::string::npos) << text;
+    EXPECT_NE(text.find("heightFalloff: 0.2"), std::string::npos) << text;
+    std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
+    ASSERT_TRUE(back) << error;
+    ASSERT_TRUE(back->sunColor);
+    EXPECT_NEAR(back->sunColor->r, 1.0f, 0.01f);
+    EXPECT_NEAR(back->sunColor->g, 0.5f, 0.01f);
+    EXPECT_NEAR(back->sunColor->b, 0.25f, 0.01f);
+    EXPECT_FLOAT_EQ(back->fog.heightFalloff, 0.2f);
+    EXPECT_FLOAT_EQ(back->fog.sunScatter, 1.5f);
+    EXPECT_FLOAT_EQ(back->fog.density, 0.001f);
+    // Brighter than white: linear numbers.
+    back->sunColor = glm::vec3(2.0f, 1.0f, 0.5f);
+    ASSERT_TRUE(kke::saveMoodChanges(*back, to, &error)) << error;
+    std::optional<kke::Mood> bright = kke::loadMood(to.string(), &error);
+    ASSERT_TRUE(bright && bright->sunColor) << error;
+    EXPECT_FLOAT_EQ(bright->sunColor->r, 2.0f);
+    fs::remove_all(dir);
+}
+
 // A living sky (shaders/sky.frag starTwinkle): stars flicker a few times a second, more through
 // the thick air near the horizon, and hold steady when twinkle is off.
 TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {

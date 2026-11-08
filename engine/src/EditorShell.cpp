@@ -75,6 +75,13 @@ std::string Prefs::toJson() const {
     j["showSideBar"] = showSideBar;
     j["showInspector"] = showInspector;
     j["showPanel"] = showPanel;
+    j["sceneView"] = sceneView;
+    j["grid"] = grid;
+    j["snap"] = snap;
+    j["snapMove"] = snapMove;
+    j["snapAngle"] = snapAngle;
+    j["snapScale"] = snapScale;
+    j["flySpeed"] = flySpeed;
     j["activity"] = activity;
     return j.dump(2) + "\n";
 }
@@ -106,7 +113,18 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("showSideBar", p.showSideBar);
     get("showInspector", p.showInspector);
     get("showPanel", p.showPanel);
+    get("sceneView", p.sceneView);
     get("activity", p.activity);
+    get("grid", p.grid);
+    get("snap", p.snap);
+    get("snapMove", p.snapMove);
+    get("snapAngle", p.snapAngle);
+    get("snapScale", p.snapScale);
+    get("flySpeed", p.flySpeed);
+    p.snapMove = std::clamp(p.snapMove, 0.001f, 100.0f);
+    p.snapAngle = std::clamp(p.snapAngle, 0.1f, 90.0f);
+    p.snapScale = std::clamp(p.snapScale, 0.001f, 10.0f);
+    p.flySpeed = std::clamp(p.flySpeed, 0.25f, 400.0f);
     p.budgetMs = std::clamp(p.budgetMs, 1.0f, 1000.0f);
     p.activity = std::clamp(p.activity, 0, 15);
     out = p;

@@ -400,14 +400,46 @@ bool Renderer::useFsr3() const {
     return (m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Auto) && !m_fsr3Failed && Fsr3Upscaler::exists();
 }
 
-glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), m_swapChain->extent()); }
+glm::vec2 Renderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), displayExtent()); }
+
+std::optional<VkRect2D> Renderer::displayRect() const {
+    if (!m_displayRectWanted || headsetOutput() || m_frameGenWanted) return std::nullopt;
+    const VkExtent2D full = m_swapChain->extent();
+    VkRect2D r = *m_displayRectWanted;
+    r.offset.x = std::clamp(r.offset.x, 0, static_cast<int32_t>(full.width) - 1);
+    r.offset.y = std::clamp(r.offset.y, 0, static_cast<int32_t>(full.height) - 1);
+    r.extent.width = std::clamp(r.extent.width, 16u, full.width - static_cast<uint32_t>(r.offset.x));
+    r.extent.height = std::clamp(r.extent.height, 16u, full.height - static_cast<uint32_t>(r.offset.y));
+    if (r.extent.width == full.width && r.extent.height == full.height) return std::nullopt;
+    return r;
+}
+
+VkExtent2D Renderer::displayExtent() const {
+    if (const auto r = displayRect()) return r->extent;
+    return m_swapChain->extent();
+}
+
+// The tone map and what is drawn over the scene: the display rect, or the whole window.
+static void setDisplayViewport(VkCommandBuffer cmd, const std::optional<VkRect2D>& rect, VkExtent2D full) {
+    if (!rect) {
+        VkViewport viewport{ 0.0f, 0.0f, static_cast<float>(full.width), static_cast<float>(full.height), 0.0f, 1.0f };
+        vkCmdSetViewport(cmd, 0, 1, &viewport);
+        VkRect2D scissor{ { 0, 0 }, full };
+        vkCmdSetScissor(cmd, 0, 1, &scissor);
+        return;
+    }
+    VkViewport viewport{ static_cast<float>(rect->offset.x), static_cast<float>(rect->offset.y), static_cast<float>(rect->extent.width),
+                         static_cast<float>(rect->extent.height), 0.0f, 1.0f };
+    vkCmdSetViewport(cmd, 0, 1, &viewport);
+    vkCmdSetScissor(cmd, 0, 1, &*rect);
+}
 
 void Renderer::setRenderScale(float scale) {
     m_renderScale = std::clamp(scale, 0.5f, 1.0f);
 }
 
 VkExtent2D Renderer::renderExtent() const {
-    VkExtent2D e = headsetOutput() ? m_headsetExtent : m_swapChain->extent();
+    VkExtent2D e = headsetOutput() ? m_headsetExtent : displayExtent();
     if (!scaled()) return e;
     return { std::max(1u, static_cast<uint32_t>(std::lround(e.width * m_renderScale))),
              std::max(1u, static_cast<uint32_t>(std::lround(e.height * m_renderScale))) };
@@ -914,7 +946,8 @@ void Renderer::setColorLut(std::shared_ptr<const ColorLut> lut) {
 void Renderer::beginOverlayPass() {
     if (!m_inScenePass && m_overlayOpen) {
         // Same pass continues: only undo a split-screen view's viewport.
-        setFullViewport(m_commandBuffers[m_currentFrame], m_swapChain->extent()); // the overlay is window-sized, headset or not
+        // The overlay is window-sized (headset or not), or the display rect.
+        setDisplayViewport(m_commandBuffers[m_currentFrame], displayRect(), m_swapChain->extent());
         return;
     }
     endScenePass();
@@ -936,7 +969,7 @@ void Renderer::beginOverlayPass() {
         f.depthFormat = m_swapChain->depthFormat();
         f.depthHasStencil = m_swapChain->hasStencil();
         f.render = t.extent;
-        f.display = m_swapChain->extent();
+        f.display = displayExtent();
         f.jitteredViewProj = m_fsr2Camera.jitteredViewProj;
         f.viewProj = m_fsr2Camera.viewProj;
         f.previousViewProj = m_fsr2HavePrev ? m_fsr2PrevViewProj : m_fsr2Camera.viewProj;
@@ -1054,7 +1087,9 @@ void Renderer::beginOverlayPass() {
     info.clearValueCount = static_cast<uint32_t>(clearValues.size());
     info.pClearValues = clearValues.data();
     vkCmdBeginRenderPass(cmd, &info, VK_SUBPASS_CONTENTS_INLINE);
-    setFullViewport(cmd, full);
+    // The picture goes into the display rect (the editor's scene view) or
+    // the whole window; the rest stays cleared for the panels over it.
+    setDisplayViewport(cmd, displayRect(), full);
     drawPostPass(cmd);
 }
 

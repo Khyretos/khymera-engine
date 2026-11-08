@@ -842,6 +842,10 @@ struct Application::Harness {
         const SDL_WindowID id = SDL_GetWindowID(window);
         for (harness::TapeEvent* t : playback.due(frame)) {
             harness::pushTapeEvent(t->event, id);
+            // The real pointer follows the tape: code that asks SDL where the mouse is
+            // (ImGui does every frame no button is held) then agrees with it. The
+            // warp's own motion event is real input, dropped while the tape plays.
+            if (t->event.type == SDL_EVENT_MOUSE_MOTION) SDL_WarpMouseInWindow(window, t->event.motion.x, t->event.motion.y);
         }
     }
 
@@ -1466,6 +1470,10 @@ void Application::run() {
         // Rendering below always runs regardless of m_paused — only
         // simulation (fixedUpdate/update/compute) is gated here.
         bool advancingThisFrame = !m_paused || m_stepRequested;
+        if (m_cameraSwapped) { // last frame drew from the editor's camera: gameplay gets its own back first
+            m_camera = m_cameraUnderOverride;
+            m_cameraSwapped = false;
+        }
         joinLiveLightProbes(); // its rays read the physics world, which the steps below change
         {
             UpdateContext frameCtx{ dt, totalTime };
@@ -1538,6 +1546,13 @@ void Application::run() {
             }
         }
         m_stepRequested = false; // consumed whether or not we were actually paused
+        // The editor's free camera draws this frame (paused or not); gameplay's
+        // camera is put back before the next frame's updates (setCameraOverride).
+        if (m_cameraOverride && m_views.empty()) {
+            m_cameraUnderOverride = m_camera;
+            m_camera = *m_cameraOverride;
+            m_cameraSwapped = true;
+        }
         const auto benchAfterUpdate = BenchClock::now();
         if (m_bench) {
             m_bench->addStage(BenchRecorder::Simulate, msSince(benchNow, benchAfterSimulate));
@@ -1563,6 +1578,15 @@ void Application::run() {
         };
         std::array<DrawView, kMaxViews> drawViews;
         uint32_t viewCount = 0;
+        // The editor's scene view (setGameArea), as the last UI frame left it.
+        if (m_gameArea && m_gameArea->w >= 1.0f && m_gameArea->h >= 1.0f) {
+            const ScreenRect& a = *m_gameArea;
+            const int32_t x = static_cast<int32_t>(std::lround(a.x)), y = static_cast<int32_t>(std::lround(a.y));
+            m_renderer->setDisplayRect(VkRect2D{ { std::max(0, x), std::max(0, y) },
+                                                 { static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) } });
+        } else {
+            m_renderer->setDisplayRect(std::nullopt);
+        }
         const VkExtent2D sceneExtent = m_renderer->renderExtent();
         auto addView = [&](const Camera& c, const ViewRect& r) {
             DrawView& d = drawViews[viewCount];
@@ -1921,7 +1945,7 @@ void Application::run() {
             }
             {
                 const VkExtent2D extent = m_renderer->extent();
-                m_debugUi->beginFrame(uiSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height));
+                m_debugUi->beginFrame(windowSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height)); // the panels use the whole window
             }
             // Developer panels: compiled out of shipping builds (kke/DevTools.h).
             // The players' UI (UiModule's RmlUi menus and HUDs) runs here too
@@ -2922,6 +2946,18 @@ glm::uvec2 Application::frameSize() const {
 }
 
 ScreenRect Application::uiSafeRect() const {
+    if (m_gameArea && m_gameArea->w > 0.0f && m_gameArea->h > 0.0f) {
+        // Inside the game's area (the editor's scene view): the profile's
+        // margin around it; the system's insets are the window's, outside it.
+        const ScreenRect& a = *m_gameArea;
+        const float margin = std::round(uiMarginFraction(m_uiProfile) * std::min(a.w, a.h));
+        const ScreenRect inner = safeScreenRect(a.w, a.h, ScreenRect{}, margin);
+        return { a.x + inner.x, a.y + inner.y, inner.w, inner.h };
+    }
+    return windowSafeRect();
+}
+
+ScreenRect Application::windowSafeRect() const {
     const glm::uvec2 extent = frameSize();
     const float width = static_cast<float>(extent.x), height = static_cast<float>(extent.y);
     ScreenRect system;

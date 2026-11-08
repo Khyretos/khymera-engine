@@ -1,0 +1,172 @@
+#include "kke/EditorView.h"
+
+#include "kke/Mood.h"
+
+#include <glm/gtc/constants.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace kke::editor {
+
+namespace {
+
+constexpr float kMaxPitch = glm::radians(89.0f);
+
+} // namespace
+
+FlyCamera FlyCamera::from(const Camera& c) {
+    FlyCamera f;
+    f.position = c.position;
+    glm::vec3 d = c.target - c.position;
+    const float len = glm::length(d);
+    if (len > 1e-6f) {
+        d /= len;
+        f.focus = std::clamp(len, 0.5f, 500.0f);
+    } else {
+        d = glm::vec3(0.0f, 0.0f, -1.0f);
+    }
+    f.yaw = std::atan2(d.x, -d.z);
+    f.pitch = std::clamp(std::asin(std::clamp(d.y, -1.0f, 1.0f)), -kMaxPitch, kMaxPitch);
+    return f;
+}
+
+glm::vec3 FlyCamera::forward() const {
+    const float cp = std::cos(pitch);
+    return { std::sin(yaw) * cp, std::sin(pitch), -std::cos(yaw) * cp };
+}
+
+glm::vec3 FlyCamera::right() const { return { std::cos(yaw), 0.0f, std::sin(yaw) }; }
+
+void FlyCamera::look(float dx, float dy, float radiansPerPixel) {
+    yaw += dx * radiansPerPixel;
+    yaw = std::remainder(yaw, glm::two_pi<float>());
+    pitch = std::clamp(pitch - dy * radiansPerPixel, -kMaxPitch, kMaxPitch);
+}
+
+void FlyCamera::move(const glm::vec3& input, float dt, float boost) {
+    if (!(dt > 0.0f)) return;
+    const glm::vec3 in = glm::clamp(input, glm::vec3(-1.0f), glm::vec3(1.0f));
+    const glm::vec3 step = right() * in.x + glm::vec3(0.0f, 1.0f, 0.0f) * in.y + forward() * in.z;
+    position += step * (speed * std::max(boost, 0.0f) * std::min(dt, 0.25f)); // a long hitch doesn't throw the camera away
+}
+
+void FlyCamera::dolly(float notches) {
+    const float step = std::max(focus * 0.15f, 0.1f) * notches;
+    position += forward() * step;
+    focus = std::clamp(focus - step, 0.5f, 500.0f);
+}
+
+void FlyCamera::pan(float rightMetres, float upMetres) {
+    const glm::vec3 up = glm::normalize(glm::cross(right(), forward()));
+    position += right() * rightMetres + up * upMetres;
+}
+
+void FlyCamera::changeSpeed(float notches) { speed = std::clamp(speed * std::pow(1.2f, notches), kMinSpeed, kMaxSpeed); }
+
+void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect) {
+    const glm::vec3 centre = (lo + hi) * 0.5f;
+    const float radius = std::max(glm::length(hi - lo) * 0.5f, 0.1f);
+    // The narrower of the two angles decides; the box's sphere fills most of it.
+    float half = glm::radians(std::clamp(fovDegrees, 5.0f, 170.0f)) * 0.5f;
+    if (aspect > 0.0f && aspect < 1.0f) half = std::atan(std::tan(half) * aspect);
+    const float distance = radius / std::sin(half) * 1.15f;
+    position = centre - forward() * distance;
+    focus = std::clamp(distance, 0.5f, 500.0f);
+}
+
+void FlyCamera::applyTo(Camera& c) const {
+    c.position = position;
+    c.target = position + forward() * focus;
+    c.up = glm::vec3(0.0f, 1.0f, 0.0f);
+}
+
+int pickNearest(const Ray& ray, const std::vector<std::pair<glm::vec3, glm::vec3>>& boxes) {
+    int best = -1, inside = -1;
+    float bestT = std::numeric_limits<float>::max(), insideVolume = std::numeric_limits<float>::max();
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const auto& [lo, hi] = boxes[i];
+        const float t = rayAabb(ray, lo, hi);
+        if (t < 0.0f) continue;
+        if (t > 0.0f) {
+            if (t < bestT) {
+                bestT = t;
+                best = int(i);
+            }
+        } else {
+            const glm::vec3 s = glm::max(hi - lo, glm::vec3(0.0f));
+            const float volume = s.x * s.y * s.z;
+            if (volume < insideVolume) {
+                insideVolume = volume;
+                inside = int(i);
+            }
+        }
+    }
+    return best >= 0 ? best : inside;
+}
+
+glm::mat4 directionFrame(const glm::vec3& travels, const glm::vec3& at) {
+    const glm::vec3 f = glm::length(travels) > 1e-6f ? glm::normalize(travels) : glm::vec3(0.0f, -1.0f, 0.0f);
+    const glm::vec3 back = -f;
+    const glm::vec3 helper = std::abs(back.y) > 0.99f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::vec3 x = glm::normalize(glm::cross(helper, back));
+    const glm::vec3 y = glm::cross(back, x);
+    glm::mat4 m(1.0f);
+    m[0] = glm::vec4(x, 0.0f);
+    m[1] = glm::vec4(y, 0.0f);
+    m[2] = glm::vec4(back, 0.0f);
+    m[3] = glm::vec4(at, 1.0f);
+    return m;
+}
+
+glm::vec2 sunAnglesOf(const glm::mat4& frame) {
+    glm::vec3 towards(frame[2]); // the frame's +z points back at the sun
+    const float len = glm::length(towards);
+    towards = len > 1e-6f ? towards / len : glm::vec3(0.0f, 1.0f, 0.0f);
+    return { azimuthOf(towards), glm::degrees(std::asin(std::clamp(towards.y, -1.0f, 1.0f))) };
+}
+
+bool projectSegment(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& a, const glm::vec3& b, glm::vec2& outA, glm::vec2& outB) {
+    glm::vec4 ca = viewProj * glm::vec4(a, 1.0f), cb = viewProj * glm::vec4(b, 1.0f);
+    // Clip at w = near-ish (in front of the eye): a line half behind the camera keeps its visible half.
+    constexpr float kW = 1e-3f;
+    if (ca.w < kW && cb.w < kW) return false;
+    if (ca.w < kW) ca = glm::mix(ca, cb, (kW - ca.w) / (cb.w - ca.w));
+    else if (cb.w < kW) cb = glm::mix(cb, ca, (kW - cb.w) / (ca.w - cb.w));
+    auto toPixels = [&](const glm::vec4& c) {
+        const glm::vec2 ndc = glm::vec2(c) / c.w; // Vulkan: y down already
+        return glm::vec2(rect.x + (ndc.x * 0.5f + 0.5f) * rect.z, rect.y + (ndc.y * 0.5f + 0.5f) * rect.w);
+    };
+    outA = toPixels(ca);
+    outB = toPixels(cb);
+    return true;
+}
+
+bool projectPoint(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& p, glm::vec2& out) {
+    const glm::vec4 c = viewProj * glm::vec4(p, 1.0f);
+    if (c.w < 1e-3f) return false;
+    const glm::vec2 ndc = glm::vec2(c) / c.w;
+    out = glm::vec2(rect.x + (ndc.x * 0.5f + 0.5f) * rect.z, rect.y + (ndc.y * 0.5f + 0.5f) * rect.w);
+    return true;
+}
+
+const int (&boxEdges())[12][2] {
+    static const int edges[12][2] = { { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 }, { 0, 2 }, { 1, 3 },
+                                      { 4, 6 }, { 5, 7 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+    return edges;
+}
+
+glm::vec3 boxCorner(const glm::vec3& lo, const glm::vec3& hi, int index) {
+    return { (index & 1) ? hi.x : lo.x, (index & 2) ? hi.y : lo.y, (index & 4) ? hi.z : lo.z };
+}
+
+float gridStep(float heightAbove) {
+    const float h = std::abs(heightAbove);
+    if (!std::isfinite(h)) return 1.0f;
+    float step = 1.0f;
+    while (h >= step * 50.0f && step < 1e5f) step *= 10.0f;
+    return step;
+}
+
+} // namespace kke::editor

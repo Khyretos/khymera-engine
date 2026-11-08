@@ -23,6 +23,8 @@ set(ENGINE_SOURCES
     src/DebugUi.cpp
     src/EditorShell.cpp
     src/FpsCounter.cpp
+    src/EditorProps.cpp
+    src/EditorView.cpp
     src/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp
@@ -317,6 +319,8 @@ set(ENGINE_SOURCES
     src/modules/StatsModule.cpp
     src/modules/EditorModule.cpp
     src/modules/EditorShellUi.cpp
+    src/modules/EditorInspector.cpp
+    src/modules/EditorViewport.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
@@ -566,6 +570,7 @@ target_link_libraries(kke_engine PUBLIC
     glm::glm
     stb
     imgui
+    kke_imguizmo
     RmlUi::Core
     nlohmann_json::nlohmann_json
     kke_sqlite

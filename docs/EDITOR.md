@@ -20,9 +20,10 @@ part has a tooltip that says what it is and its shortcut.
  menu bar: File Edit View Run Help | undo redo save | pause step | command centre | layout toggles
  ┌──┬────────────┬──────────────────────────────────┬─────────────┐
  │A │ side bar   │ tabs: Scene  Welcome  Settings  Code            │
- │c │ (Scene     │ toolbar: tools (phase 2), play controls          │
+ │c │ (Scene     │ toolbar: tools, axes, snap, grid, camera, input │
  │t │  tree,     │                                  │ Inspector   │
- │i │  Files,    │       the running game           │             │
+ │i │  Files,    │  the running game, in its own    │             │
+ │  │            │  view (the scene view)           │             │
  │v │  Search,   │                                  │             │
  │i │  Systems)  ├──────────────────────────────────┤             │
  │t │            │ panel: Problems  Output  module panels          │
@@ -36,23 +37,22 @@ part has a tooltip that says what it is and its shortcut.
     with one node per kind: the camera, the look, lights, models,
     physics bodies, probes and portals, and modules. Rows have
     coloured icons and guide lines. Script-placed models have an eye
-    toggle. Right-click a row for its menu; duplicate, delete and frame
-    are greyed until phase 2.
+    toggle. Right-click a row for its menu; duplicate and delete are
+    greyed until phase 3.
   - **Files** shows the game's folder.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
     hides a module's own panel, and a badge counts its problems.
   - **Welcome** and **Settings** sit at the bottom.
 - **Tabs** in the middle:
-  - **Scene** shows the game, with the scene toolbar. Select, move,
-    rotate, scale, game camera and grid are drawn but disabled until
-    phase 2.
+  - **Scene** shows the game in its own view, with the scene toolbar
+    (see [The scene view](#the-scene-view-phase-2)).
   - **Welcome** has start links, the parts of the layout, the
     shortcuts and the next phases.
   - **Settings** holds the editor's settings (see below).
   - **Code** holds the plan for the console and code editor (phase 4).
-- **Inspector** (right) shows the live values of what you picked in the
-  tree, and edits them: drag a number, or double-click it to type.
+- **Inspector** (right) shows every value of what you picked, in
+  sections, and edits them (see [The inspector](#the-inspector-phase-2)).
 - **Panel** (bottom) holds Problems and Output, tabbed with every
   module's developer panel.
 - **Status bar** (bottom edge):
@@ -87,16 +87,23 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+Z, Ctrl+Y | Undo, redo | `edit.undo`, `edit.redo` |
 | Ctrl+S | Save the edits | `file.save` |
 | F2 | Close the editor | `editor.close` |
+| Q / W / E / R | Select, move, rotate, scale tool (mouse over the scene) | `scene.select`, `scene.move`, `scene.rotate`, `scene.scale` |
+| T | Local or world axes | `scene.local` |
+| F | Frame the selection | `scene.frame` |
+| Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
 `view.modulePanels`, `layout.reset`, `run.toggle`,
 `run.step`, `problems.clear`, `problems.strict`,
-`problems.pauseOnError` and `output.clear`.
+`problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
+`scene.freeCamera`.
 
 `KKE_EDITOR_RUN=view.settings,view.files` runs commands once, a few
 frames after the editor opens. An unknown id logs a warning.
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
-text. Screenshots and tests use both.
+text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
+with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
+it. Screenshots and tests use these.
 
 ### Problems and Output
 
@@ -133,7 +140,10 @@ Settings are kept in your settings folder at
 - strict mode and pause on error;
 - the frame budget (16.7 ms is 60 fps; there are buttons for 30, 60,
   120 and 144);
-- which parts are shown and the side bar's view.
+- which parts are shown and the side bar's view;
+- the scene view: whether the game has its own view, the grid,
+  snapping and its steps (metres, degrees, scale), the free camera's
+  speed.
 
 ### Colours
 
@@ -162,9 +172,12 @@ and disabled icons fade.
 
 1. **The shell** (this page): the layout, the tree, tabs, Problems,
    Output, the palette, settings, the status bar.
-2. **Gizmos and a free camera**:
-   - pick in the scene, then move, rotate, scale and snap;
-   - a scene viewport, so the game draws only in the middle.
+2. **The scene view and the inspector** (done, below):
+   - the game in its own view, so the panels no longer cover it;
+   - click to pick, then move, rotate and scale with handles, snapping
+     and undo; a grid; a free camera;
+   - every value of the selection in the inspector, each with a tooltip,
+     a unit, undo and a reset arrow.
 3. **System editors** in the side bar:
    - animation, state machines, lighting, cloth and hair, crowds,
      weather and sky;
@@ -177,11 +190,88 @@ and disabled icons fade.
    - clangd and lua-language-server over LSP.
 5. **Launcher**: new project from a template, and the examples page.
 
-Known limits in phase 1:
+Known limits:
 
-- The game still draws under the side bar, the inspector and the bottom
-  panel, so it is partly covered. Phase 2 gives it its own viewport.
 - A new text face applies at the next start.
+- The game reads mouse positions in window pixels: a game that aims with
+  the mouse under the editor should take away the game area's corner
+  (`Application::gameArea()`). Clicks only reach it with Game input on.
+- The OpenGL tier still draws the game over the whole window.
+- Picking uses each thing's box, not its triangles: in a cluttered spot,
+  click again from another side or pick in the scene tree.
+- The grid is drawn over the picture (no depth), so it shows through hills.
+
+## The scene view (phase 2)
+
+The game draws in the middle only, at that size, so the panels never
+cover it (Settings: "Game in its own view" turns this off). The game's
+own UI stays inside the view too.
+
+While the editor is open the mouse over the scene view is the editor's
+(**Edit**). **Game input** (Ctrl+G, the keyboard button on the toolbar)
+hands the mouse and keys over the view to the game, to play it; the
+tools wait. Panels floating over the view keep their own clicks.
+
+| Do | How |
+|---|---|
+| Pick | Click it. Lights show as bulb icons: click the bulb. Click empty space to clear. What a click would pick is outlined faintly under the mouse; the selection is outlined in orange. |
+| Select tool | **Q**: picks only, no handles. |
+| Move | **W**: drag an arrow along its axis, or a square across its plane. |
+| Rotate | **E**: drag a ring. Models a script placed turn about the up axis only (scripts place them upright). The sun shows rings in front of the camera with a line the way its light goes: turning them changes the mood's sun From and Height. |
+| Scale | **R**: drag an axis, or the middle for all three. |
+| Local or world axes | **T**, or the globe button. Scale is always local. |
+| Snap | The magnet button; the arrow next to it sets the steps (0.5 m, 15 degrees, 0.1 by default). Holding **Ctrl** while dragging does the opposite of the button. |
+| Grid | The grid button: lines on the ground (y = 0) every metre, every 10 m from 50 m up, every 100 m from 500 m. The x axis is red, z blue. |
+| Fly | Hold the **right mouse button** over the view: the mouse looks, **W A S D** move, **Q** down, **E** up, **Shift** four times faster, the wheel changes the speed (shown bottom left). This turns on the free camera. |
+| Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out, the middle button drags the view. |
+| Frame | **F**, or the target button: the free camera flies to the selection so it fills the view. |
+
+The tool keys work while the mouse is over the view and no text box has
+the keyboard; with any modifier held they go to the menus instead. While
+you fly, W A S D Q E move the camera and the player doesn't hear them.
+
+What the handles move, and where it goes:
+
+| Selection | Handles | Kept by Save |
+|---|---|---|
+| A model a script placed | move, turn about up, scale | yes, as the inspector's edits (`editor_placed.json`) |
+| A model C++ code placed | move, rotate, scale | no (live only) |
+| A point light | move | a script's light: yes; others live only |
+| The sun | rotate | yes, with the mood |
+| A physics body | move, rotate | no (live only; the code that made it makes it again) |
+
+Each drag is one undo step ("crate.glb #3: move"). The free camera
+draws from after the game's updates, paused or running, so gameplay code
+never sees it (`Application::setCameraOverride`).
+
+## The inspector (phase 2)
+
+The inspector lists every value of the selection, grouped in sections
+the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
+
+- a tooltip with what it is, its unit and where a change goes ("Saved
+  with the mood", "Live only: not saved"), or why it can't be changed;
+- a widget for its kind: a check box, a number (drag it, or double-click
+  to type), three numbers with red, green and blue bars for x, y and z,
+  a colour, or a list;
+- a reset arrow when it differs from where it started (for the mood: the
+  mood file's value);
+- one undo step per drag ("Sun: Height").
+
+| Selection | Sections |
+|---|---|
+| Camera | position, looks at, field of view, near, far, distance |
+| Mood | name and file, exposure, tone curve, ambient, sun, fill light, fog, colour grade |
+| Sun / fill light | from, height, colour, strength; shadows; which way the light goes |
+| Light | on, position or direction, colour, strength, range, point shadows |
+| Model | position, turn or rotation, scale, tint, shown; file, size, copy |
+| Physics body | how it moves, centre, half size, velocity, spin, mass (read only) |
+| Probes, portal, module | what each has; module: panel shown, start order, needs |
+
+The values come from one list of properties per kind
+(`EditorModule::props`, kke/EditorProps.h), with what it means, its unit
+and range: the same list feeds the inspector, the text dump (`inspect`)
+and the tests.
 
 
 ## Edits and saving
@@ -197,7 +287,9 @@ there is something unsaved.
 | Lights a script placed (`light.point`) | position, colour, intensity, range | yes: `editor_placed.json`, as `level.lua light#2` |
 | The sun and fill light | in the look (they are the mood's) | with the mood |
 | Lights C++ code set | colour, intensity, direction or position, range | no (live only) |
-| Camera | field of view | not yet (live only) |
+| Camera | position, looks at, field of view, near, far | not yet (live only) |
+| Models C++ code placed | position, rotation, scale, tint, visible | no (live only) |
+| Physics bodies | where they are and how they turn (scene view handles) | no (live only) |
 | Look (the mood) | exposure, sun direction and height, sunlight, fill light, fog | yes: the mood, into the game's `moods/` folder |
 
 A placed model is known by its script and the how-manyth `models.spawn`

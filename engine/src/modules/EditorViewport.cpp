@@ -1,0 +1,642 @@
+// The editor's scene view (phase 2, docs/EDITOR.md "The scene view"): the
+// mouse over the running game picks things, handles (ImGuizmo) move, turn
+// and scale the selection with undo and snapping, and a free camera flies
+// around without the game knowing. The math is in kke/EditorView.h.
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/DebugUi.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Log.h"
+#include "kke/Window.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <SDL3/SDL.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <imgui.h>
+// After imgui.h: it uses ImGui's types without including it.
+#include <ImGuizmo.h>
+
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+namespace fa = ui::icons::fa;
+using Kind = EditorModule::Item::Kind;
+
+namespace {
+
+constexpr unsigned kTranslate = ImGuizmo::TRANSLATE, kRotate = ImGuizmo::ROTATE, kRotateY = ImGuizmo::ROTATE_Y, kScale = ImGuizmo::SCALE;
+
+const editor::Prop* findProp(const std::vector<editor::Prop>& props, const char* name) {
+    for (const editor::Prop& p : props)
+        if (p.name == name && p.editable()) return &p;
+    return nullptr;
+}
+
+Light* lightOf(Application& app, uint32_t slot) {
+    Lighting& l = app.lighting();
+    if (slot < uint32_t(Lighting::kMaxLights)) return &l.lights[slot];
+    const size_t i = slot - uint32_t(Lighting::kMaxLights);
+    return i < l.manyLights.size() ? &l.manyLights[i] : nullptr;
+}
+
+bool isMovementKey(SDL_Scancode s) {
+    return s == SDL_SCANCODE_W || s == SDL_SCANCODE_A || s == SDL_SCANCODE_S || s == SDL_SCANCODE_D || s == SDL_SCANCODE_Q || s == SDL_SCANCODE_E;
+}
+
+unsigned buttonBit(uint8_t button) { return 1u << (button & 7u); }
+
+} // namespace
+
+// ---------------------------------------------------------------- state
+
+void EditorModule::setFreeCamera(bool on) {
+    if (on == m_freeCam || !m_app) return;
+    m_freeCam = on;
+    if (on) {
+        m_fly = editor::FlyCamera::from(m_app->gameCamera());
+        m_fly.speed = m_prefs.flySpeed;
+    } else {
+        stopFlying();
+        m_panning = false;
+        m_app->setCameraOverride(std::nullopt);
+    }
+}
+
+void EditorModule::setGameInput(bool on) {
+    m_gameInput = on;
+    if (on) {
+        stopFlying();
+        m_panning = false;
+        m_mouseHeld = 0;
+        m_click.reset();
+    }
+}
+
+void EditorModule::startFlying() {
+    if (!m_freeCam) setFreeCamera(true);
+    m_flying = true;
+    m_lookDelta = glm::vec2(0.0f);
+    if (m_app) SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+}
+
+void EditorModule::stopFlying() {
+    if (!m_flying) return;
+    m_flying = false;
+    if (m_app) SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+    m_prefs.flySpeed = m_fly.speed;
+}
+
+// ---------------------------------------------------------------- input
+
+bool EditorModule::claimEvent(const SDL_Event& e) {
+    if (!m_app || !m_open || m_tab != Tab::Scene || m_gameInput || m_sceneUi.z < 1.0f) return false;
+    const ImGuiIO& io = ImGui::GetIO();
+    auto inScene = [this](float x, float y) {
+        return x >= m_sceneUi.x && y >= m_sceneUi.y && x < m_sceneUi.x + m_sceneUi.z && y < m_sceneUi.y + m_sceneUi.w;
+    };
+    // A panel, menu or popup over the scene view keeps its clicks, as before (ImGui first, then the game).
+    const bool overUi = io.WantCaptureMouse && !m_overHandle; // ImGuizmo asks for the mouse over a handle: that one is still ours
+    DebugUi& ui = m_app->debugUi();
+    switch (e.type) {
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+        if (!inScene(e.button.x, e.button.y) || overUi) return false;
+        m_mouseHeld |= buttonBit(e.button.button);
+        if (e.button.button == SDL_BUTTON_RIGHT) {
+            startFlying();
+            return true;
+        }
+        ui.processEvent(e); // the handles read the mouse through ImGui
+        if (e.button.button == SDL_BUTTON_LEFT) m_click = glm::vec2(e.button.x, e.button.y);
+        if (e.button.button == SDL_BUTTON_MIDDLE) {
+            if (!m_freeCam) setFreeCamera(true);
+            m_panning = true;
+        }
+        return true;
+    }
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        const unsigned bit = buttonBit(e.button.button);
+        if (!(m_mouseHeld & bit)) return false;
+        m_mouseHeld &= ~bit;
+        if (e.button.button == SDL_BUTTON_RIGHT) {
+            stopFlying();
+            return true;
+        }
+        if (e.button.button == SDL_BUTTON_MIDDLE) m_panning = false;
+        ui.processEvent(e);
+        return true;
+    }
+    case SDL_EVENT_MOUSE_MOTION:
+        if (m_flying) {
+            m_lookDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
+            return true;
+        }
+        if (m_panning) m_panDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
+        if (m_mouseHeld || (inScene(e.motion.x, e.motion.y) && !overUi)) {
+            ui.processEvent(e);
+            return true;
+        }
+        return false;
+    case SDL_EVENT_MOUSE_WHEEL: {
+        float x = 0.0f, y = 0.0f;
+        SDL_GetMouseState(&x, &y);
+        if (!(m_freeCam || m_flying) || overUi || (!m_flying && !inScene(x, y))) return false; // the game camera's own zoom keeps the wheel
+        m_wheel += e.wheel.y;
+        return true;
+    }
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP: {
+        if (m_flying) return isMovementKey(e.key.scancode); // flying: W A S D Q E move the camera, not the player
+        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || io.WantTextInput) return false;
+        if (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI | SDL_KMOD_SHIFT)) return false;
+        float x = 0.0f, y = 0.0f;
+        SDL_GetMouseState(&x, &y);
+        if (!inScene(x, y) || overUi) return false;
+        switch (e.key.key) {
+        case SDLK_Q: setTool(Tool::Select); return true;
+        case SDLK_W: setTool(Tool::Move); return true;
+        case SDLK_E: setTool(Tool::Rotate); return true;
+        case SDLK_R: setTool(Tool::Scale); return true;
+        case SDLK_T: m_local = !m_local; return true;
+        case SDLK_F: frameSelection(); return true;
+        default: return false;
+        }
+    }
+    default: return false;
+    }
+}
+
+void EditorModule::updateFlight(float dt) {
+    if (!m_app) return;
+    if (!m_open || !m_freeCam || m_tab != Tab::Scene) {
+        m_app->setCameraOverride(std::nullopt);
+        if (!m_open) stopFlying();
+        m_lookDelta = m_panDelta = glm::vec2(0.0f);
+        m_wheel = 0.0f;
+        return;
+    }
+    if (m_flying) {
+        m_fly.look(m_lookDelta.x, m_lookDelta.y);
+        const bool* keys = SDL_GetKeyboardState(nullptr);
+        auto key = [keys](SDL_Scancode s) { return keys && keys[s] ? 1.0f : 0.0f; };
+        const glm::vec3 input(key(SDL_SCANCODE_D) - key(SDL_SCANCODE_A), key(SDL_SCANCODE_E) - key(SDL_SCANCODE_Q),
+                              key(SDL_SCANCODE_W) - key(SDL_SCANCODE_S));
+        const float boost = (SDL_GetModState() & SDL_KMOD_SHIFT) ? 4.0f : 1.0f;
+        m_fly.move(input, dt, boost);
+        if (m_wheel != 0.0f) m_fly.changeSpeed(m_wheel);
+    } else if (m_wheel != 0.0f) {
+        m_fly.dolly(m_wheel);
+    }
+    if (m_panning && m_sceneUi.w > 1.0f) {
+        // A pixel of dragging moves the point the camera looks at by a pixel's width there.
+        const float half = glm::radians(std::clamp(m_app->gameCamera().fovDegrees, 5.0f, 170.0f)) * 0.5f;
+        const float metresPerPoint = 2.0f * m_fly.focus * std::tan(half) / m_sceneUi.w;
+        m_fly.pan(-m_panDelta.x * metresPerPoint, m_panDelta.y * metresPerPoint);
+    }
+    m_lookDelta = m_panDelta = glm::vec2(0.0f);
+    m_wheel = 0.0f;
+    Camera c = m_app->gameCamera(); // its field of view and planes
+    m_fly.applyTo(c);
+    m_app->setCameraOverride(c);
+}
+
+// ---------------------------------------------------------------- picking
+
+bool EditorModule::viewMatrices(glm::mat4& view, glm::mat4& proj) const {
+    if (!m_app || m_sceneRect.w < 1.0f || m_sceneRect.h < 1.0f) return false;
+    const Camera& c = m_app->camera(); // during the UI: the camera this frame was drawn with
+    view = glm::lookAt(c.position, c.target, c.up);
+    proj = engineProjection(c.fovDegrees, m_sceneRect.w / m_sceneRect.h, c.nearPlane, c.farPlane);
+    return true;
+}
+
+bool EditorModule::selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const {
+    if (!m_app) return false;
+    switch (item.kind) {
+    case Kind::Model: {
+        auto* models = m_app->getModule<ModelModule>();
+        return models && models->instanceBounds(item.id, lo, hi);
+    }
+    case Kind::Light: {
+        Light* l = lightOf(*m_app, item.id);
+        if (!l || l->isDirectional) return false;
+        lo = l->position - glm::vec3(0.5f);
+        hi = l->position + glm::vec3(0.5f);
+        return true;
+    }
+    case Kind::Body: {
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        if (!rb) return false;
+        std::vector<RigidWorld::BodyBox> boxes;
+        rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes)
+            if (b.id == item.id) {
+                const glm::mat4 m = glm::translate(glm::mat4(1.0f), b.center) * glm::mat4_cast(b.rotation);
+                transformAabb(-b.halfExtents, b.halfExtents, m, lo, hi);
+                return true;
+            }
+        return false;
+    }
+    case Kind::Camera: {
+        const glm::vec3 p = m_app->gameCamera().position;
+        lo = p - glm::vec3(0.3f);
+        hi = p + glm::vec3(0.3f);
+        return m_freeCam; // only seen from outside it
+    }
+    default: return false;
+    }
+}
+
+bool EditorModule::pickAt(float x, float y) {
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return false;
+    const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+    const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+    const std::vector<Item> items = outline();
+    // Lights first, by their icon: a lamp inside a room is picked by clicking its bulb.
+    const glm::mat4 viewProj = proj * view;
+    const glm::vec4 rect = m_sceneUi;
+    const float iconRadius = ImGui::GetFontSize() * 0.9f;
+    const Item* best = nullptr;
+    float bestDist = iconRadius;
+    for (const Item& it : items) {
+        if (it.kind != Kind::Light) continue;
+        Light* l = lightOf(*m_app, it.id);
+        glm::vec2 at;
+        if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
+        const float d = glm::length(at - glm::vec2(x, y));
+        if (d < bestDist) {
+            bestDist = d;
+            best = &it;
+        }
+    }
+    if (!best) {
+        std::vector<const Item*> owners;
+        std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
+        auto add = [&](Kind kind) {
+            for (const Item& it : items) {
+                if (it.kind != kind) continue;
+                if (kind == Kind::Model)
+                    if (auto* models = m_app->getModule<ModelModule>(); models && !models->instanceVisible(it.id)) continue;
+                glm::vec3 lo, hi;
+                if (!selectionBounds(it, lo, hi)) continue;
+                owners.push_back(&it);
+                boxes.emplace_back(lo, hi);
+            }
+        };
+        add(Kind::Model); // before bodies: a crate's model and its body share a box, and the model is what was meant
+        add(Kind::Body);
+        const int hit = editor::pickNearest(ray, boxes);
+        if (hit >= 0) best = owners[size_t(hit)];
+    }
+    if (!best) {
+        m_hasSelection = false;
+        return false;
+    }
+    m_selected = *best;
+    m_hasSelection = true;
+    return true;
+}
+
+bool EditorModule::frameSelection() {
+    if (!m_hasSelection || !m_app) return false;
+    glm::vec3 lo, hi;
+    if (!selectionBounds(m_selected, lo, hi)) return false;
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frame(lo, hi, m_app->gameCamera().fovDegrees, aspect);
+    return true;
+}
+
+// ---------------------------------------------------------------- handles
+
+bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
+    if (!m_app) return false;
+    out.label = item.label;
+    switch (item.kind) {
+    case Kind::Model: {
+        auto* models = m_app->getModule<ModelModule>();
+        if (!models) return false;
+        const uint32_t id = item.id;
+        out.matrix = models->transform(id);
+        auto* scripts = m_app->getModule<ScriptModule>();
+        const std::string key = scripts ? scripts->placedKey(id) : std::string();
+        if (!key.empty()) {
+            // A script placed it: upright, so it only turns about the up axis; kept by Save.
+            out.allowed = kTranslate | kRotateY | kScale;
+            out.set = [this, models, key, id](const glm::mat4& m) {
+                PlacedOverride p = decomposePlacement(m);
+                p.tint = models->instanceTint(id);
+                p.visible = models->instanceVisible(id);
+                applyPlacement(key, p);
+            };
+        } else {
+            out.allowed = kTranslate | kRotate | kScale;
+            out.set = [models, id](const glm::mat4& m) { models->setTransform(id, m); };
+        }
+        out.fallback = kTranslate;
+        return true;
+    }
+    case Kind::Light: {
+        Light* l = lightOf(*m_app, item.id);
+        if (!l) return false;
+        std::vector<editor::Prop> ps = props(item);
+        if (!l->isDirectional) {
+            const editor::Prop* pos = findProp(ps, "Position");
+            if (!pos) return false;
+            out.matrix = glm::translate(glm::mat4(1.0f), l->position);
+            out.allowed = out.fallback = kTranslate;
+            out.set = [p = *pos](const glm::mat4& m) { editor::apply(p, editor::PropValue(glm::vec3(m[3]))); };
+            return true;
+        }
+        // The sun (or another directional light): rings in front of the camera turn the way it shines.
+        glm::mat4 view, proj;
+        if (!viewMatrices(view, proj)) return false;
+        const glm::vec3 eye = m_app->camera().position, ahead = glm::normalize(m_app->camera().target - eye);
+        out.matrix = editor::directionFrame(l->direction, eye + ahead * 6.0f);
+        out.allowed = out.fallback = kRotate;
+        const editor::Prop* from = findProp(ps, "From");
+        const editor::Prop* height = findProp(ps, "Height");
+        if (from && height) {
+            out.set = [f = *from, h = *height](const glm::mat4& m) {
+                const glm::vec2 a = editor::sunAnglesOf(m);
+                editor::apply(f, editor::PropValue(a.x));
+                editor::apply(h, editor::PropValue(a.y));
+            };
+            return true;
+        }
+        if (const editor::Prop* travels = findProp(ps, "Travels")) {
+            out.set = [t = *travels](const glm::mat4& m) { editor::apply(t, editor::PropValue(-glm::vec3(m[2]))); };
+            return true;
+        }
+        return false;
+    }
+    case Kind::Body: {
+        // Live only: the script or code that made it makes it again on the next run.
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        if (!rb) return false;
+        std::vector<RigidWorld::BodyBox> boxes;
+        rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes)
+            if (b.id == item.id) {
+                out.matrix = glm::translate(glm::mat4(1.0f), b.center) * glm::mat4_cast(b.rotation);
+                out.allowed = kTranslate | kRotate;
+                out.fallback = kTranslate;
+                const RigidWorld::BodyId id = b.id;
+                out.set = [rb, id](const glm::mat4& m) {
+                    glm::mat3 r(m);
+                    for (int i = 0; i < 3; ++i) r[i] = glm::normalize(r[i]);
+                    rb->world().setTransform(id, glm::vec3(m[3]), glm::normalize(glm::quat_cast(r)));
+                };
+                return true;
+            }
+        return false;
+    }
+    default: return false;
+    }
+}
+
+// ---------------------------------------------------------------- the toolbar
+
+void EditorModule::sceneToolbar() {
+    // Godot's scene toolbar: the tools (one lit), axes, snapping, grid, camera, game input.
+    auto toolButton = [this](ui::Icon icon, const char* id, Tool t, const char* what, const char* why, const char* key) {
+        bool on = m_tool == t && !m_gameInput;
+        if (ui::toggle(icon, id, &on, what, why, key)) setTool(t);
+        ImGui::SameLine();
+    };
+    ImGui::BeginDisabled(m_gameInput);
+    ui::pushIconTint(ui::colour(ui::Colour::Lilac));
+    toolButton(nf::CodListSelection, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
+    toolButton(nf::CodMove, "##move", Tool::Move, "Move", "Drag an arrow to move the selection along that axis, a square to move it on that plane.", "W");
+    toolButton(nf::CodSync, "##rotate", Tool::Rotate, "Rotate",
+               "Drag a ring to turn the selection about that axis. Models scripts placed turn about the up axis only; the sun turns the way its light goes.", "E");
+    toolButton(nf::CodScreenFull, "##scale", Tool::Scale, "Scale", "Drag a handle to make the selection bigger or smaller along that axis, the middle for all three.", "R");
+    ui::popIconTint();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    ui::pushIconTint(ui::colour(ui::Colour::Cyan));
+    ui::toggle(m_local ? nf::CodLocation : nf::CodGlobe, "##local", &m_local, m_local ? "Local axes" : "World axes",
+               "The handles follow the selection's own axes (local) or the world's x, y and z (world). Scale is always local.", "T");
+    ImGui::SameLine();
+    {
+        char why[220];
+        std::snprintf(why, sizeof why,
+                      "Handles move in steps: %.2f m, %.0f degrees, %.2f scale. Holding Ctrl while dragging does the opposite. The arrow next to it sets the steps.",
+                      double(m_prefs.snapMove), double(m_prefs.snapAngle), double(m_prefs.snapScale));
+        if (ui::toggle(nf::CodMagnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
+    }
+    ImGui::SameLine(0.0f, 0.0f);
+    if (ui::iconButton(nf::CodChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) ImGui::OpenPopup("##snapStepsPopup");
+    if (ImGui::BeginPopup("##snapStepsPopup")) {
+        bool changed = false;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
+        changed |= ImGui::DragFloat("Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
+        ui::tip("How far one step of the move handle goes.");
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
+        changed |= ImGui::DragFloat("Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");
+        ui::tip("How far one step of the rotate rings turns.");
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
+        changed |= ImGui::DragFloat("Scale step", &m_prefs.snapScale, 0.005f, 0.01f, 10.0f, "%.2f");
+        ui::tip("How much one step of the scale handle adds (0.1: a tenth bigger).");
+        if (changed) editor::savePrefs(m_prefs);
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine();
+    if (ui::toggle(nf::CodEditorLayout, "##grid", &m_prefs.grid, "Grid",
+                   "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
+        editor::savePrefs(m_prefs);
+    ui::popIconTint();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    ui::pushIconTint(ui::colour(ui::Colour::Teal));
+    bool free = m_freeCam;
+    if (ui::toggle(nf::CodDeviceCamera, m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
+                   "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
+                   "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
+        setFreeCamera(free);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!m_hasSelection);
+    if (ui::iconButton(nf::CodTarget, "##frame", "Frame selection", "Fly the free camera to the selection so it fills the view.", "F")) frameSelection();
+    ImGui::EndDisabled();
+    ui::popIconTint();
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    ui::pushIconTint(ui::colour(m_gameInput ? ui::Colour::Good : ui::Colour::Mist));
+    bool game = m_gameInput;
+    if (ui::toggle(nf::CodRecordKeys, m_gameInput ? "Game input##input" : "Edit##input", &game,
+                   m_gameInput ? "Game input: the game has the mouse and keys" : "Edit: the editor has the mouse over the scene",
+                   "Edit: clicks in the scene view pick, the handles move things, the right mouse button flies. Game input: the game gets the mouse and the "
+                   "keys, to play it; the tools wait.",
+                   "Ctrl+G"))
+        setGameInput(game);
+    ui::popIconTint();
+}
+
+// ---------------------------------------------------------------- drawing
+
+void EditorModule::sceneOverlay() {
+    m_overHandle = false;
+    if (!m_app || m_tab != Tab::Scene || m_sceneUi.z < 8.0f || m_sceneUi.w < 8.0f) return;
+    if (!m_app->views().empty()) return; // split screen: which view would a click mean?
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return;
+    const glm::mat4 viewProj = proj * view;
+    const glm::vec4 rect = m_sceneUi;
+
+    ImGuizmo::BeginFrame();
+    ImGui::SetNextWindowPos(ImVec2(rect.x, rect.y));
+    ImGui::SetNextWindowSize(ImVec2(rect.z, rect.w));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDocking |
+                                   ImGuiWindowFlags_NoNav;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("##SceneOverlay", nullptr, flags);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    auto line = [&](const glm::vec3& a, const glm::vec3& b, ImU32 colour, float width) {
+        glm::vec2 pa, pb;
+        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
+    };
+    auto box = [&](const glm::vec3& lo, const glm::vec3& hi, ImU32 colour, float width) {
+        for (const auto& e : editor::boxEdges()) line(editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), colour, width);
+    };
+    const Camera& cam = m_app->camera();
+
+    // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills.
+    if (m_prefs.grid) {
+        const float step = editor::gridStep(cam.position.y);
+        constexpr int kLines = 40;
+        const float cx = std::round(cam.position.x / step) * step, cz = std::round(cam.position.z / step) * step;
+        const float reach = step * float(kLines / 2);
+        for (int i = -kLines / 2; i <= kLines / 2; ++i) {
+            const float x = cx + float(i) * step, z = cz + float(i) * step;
+            const bool majorX = std::abs(std::remainder(x, step * 10.0f)) < step * 0.5f;
+            const bool majorZ = std::abs(std::remainder(z, step * 10.0f)) < step * 0.5f;
+            const ImU32 axisZ = ui::colour(ui::Colour::Info, 0.75f), axisX = ui::colour(ui::Colour::Bad, 0.75f);
+            const ImU32 minor = ui::colour(ui::Colour::Mist, 0.14f), major = ui::colour(ui::Colour::Mist, 0.3f);
+            line(glm::vec3(x, 0.0f, cz - reach), glm::vec3(x, 0.0f, cz + reach), std::abs(x) < step * 0.5f ? axisZ : majorX ? major : minor, 1.0f);
+            line(glm::vec3(cx - reach, 0.0f, z), glm::vec3(cx + reach, 0.0f, z), std::abs(z) < step * 0.5f ? axisX : majorZ ? major : minor, 1.0f);
+        }
+    }
+
+    // Lights as icons, so they can be seen and clicked.
+    const std::vector<Item> items = outline();
+    ImFont* font = ui::font(ui::Font::Ui);
+    const float iconSize = ImGui::GetFontSize() * 1.1f;
+    for (const Item& it : items) {
+        if (it.kind != Kind::Light) continue;
+        Light* l = lightOf(*m_app, it.id);
+        glm::vec2 at;
+        if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
+        const bool selected = m_hasSelection && m_selected.kind == Kind::Light && m_selected.id == it.id;
+        const glm::vec3 c = glm::clamp(l->color, glm::vec3(0.0f), glm::vec3(1.0f));
+        dl->AddCircleFilled(ImVec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f));
+        dl->AddCircle(ImVec2(at.x, at.y), iconSize * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, 1.0f)),
+                      0, selected ? 2.0f : 1.0f);
+        const ui::Utf8 glyph = ui::utf8(fa::Lightbulb);
+        const ImVec2 sz = font->CalcTextSizeA(iconSize * 0.8f, FLT_MAX, 0.0f, glyph.s);
+        dl->AddText(font, iconSize * 0.8f, ImVec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn), glyph.s);
+    }
+
+    // What a click would pick, faintly; the selection, clearly.
+    const ImGuiIO& io = ImGui::GetIO();
+    const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
+    m_hovered.reset();
+    if (mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse && !ImGuizmo::IsUsing()) {
+        const Item saved = m_selected;
+        const bool had = m_hasSelection;
+        if (pickAt(io.MousePos.x, io.MousePos.y)) m_hovered = m_selected;
+        m_selected = saved;
+        m_hasSelection = had;
+    }
+    glm::vec3 lo, hi;
+    if (m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
+        box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
+    if (m_hasSelection && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+
+    // The handles.
+    bool overHandle = false;
+    GizmoTarget target;
+    if (!m_gameInput && m_hasSelection && m_tool != Tool::Select && gizmoTarget(m_selected, target) && target.set) {
+        unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
+        if (wanted == kRotate && (target.allowed & kRotateY) && !(target.allowed & kRotate)) wanted = kRotateY;
+        const unsigned op = (wanted & target.allowed) ? wanted : target.fallback;
+        ImGuizmo::SetDrawlist(dl);
+        ImGuizmo::SetRect(rect.x, rect.y, rect.z, rect.w);
+        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetGizmoSizeClipSpace(0.14f); // a little bigger than ImGuizmo's 0.1: easier to grab
+        glm::mat4 glProj = proj;
+        glProj[1][1] *= -1.0f; // ImGuizmo wants OpenGL's Y up
+        // Snapping: Settings or the toolbar turn it on; holding Ctrl flips it while dragging.
+        const bool snap = m_prefs.snap != io.KeyCtrl;
+        float steps[3];
+        const float s = op == kTranslate ? m_prefs.snapMove : (op & kRotate) ? m_prefs.snapAngle : m_prefs.snapScale;
+        steps[0] = steps[1] = steps[2] = s;
+        const glm::mat4 before = target.matrix;
+        glm::mat4 m = target.matrix;
+        const ImGuizmo::MODE mode = m_local || op == kScale ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+        const bool changed = ImGuizmo::Manipulate(&view[0][0], &glProj[0][0], ImGuizmo::OPERATION(op), mode, &m[0][0], nullptr, snap ? steps : nullptr);
+        const bool using_ = ImGuizmo::IsUsing();
+        if (using_ && !m_gizmoWasUsing) {
+            m_gizmoBefore = before;
+            m_gizmoSet = target.set;
+            m_gizmoLabel = target.label + (op == kTranslate ? ": move" : (op & kRotate) ? ": turn" : ": scale");
+        }
+        if (changed && using_) target.set(m);
+        overHandle = ImGuizmo::IsOver() || using_;
+        if (!using_ && m_gizmoWasUsing && m_gizmoSet) {
+            const glm::mat4 b = m_gizmoBefore, a = target.matrix;
+            if (a != b) {
+                auto set = m_gizmoSet;
+                m_undo.push({ m_gizmoLabel, [set, b] { set(b); }, [set, a] { set(a); } });
+            }
+            m_gizmoSet = nullptr;
+        }
+        m_gizmoWasUsing = using_;
+        // The sun's handle: a line the way it shines, so the rings read as "this way".
+        if (m_selected.kind == Kind::Light && (op & kRotate)) {
+            const glm::vec3 at(target.matrix[3]), travels = -glm::vec3(target.matrix[2]);
+            line(at - travels * 1.5f, at + travels * 1.5f, ui::colour(ui::Colour::Warn), 2.5f);
+        }
+    } else if (m_gizmoWasUsing) {
+        m_gizmoWasUsing = false; // the selection went away mid-drag: the step so far stays as done
+        m_gizmoSet = nullptr;
+    }
+
+    m_overHandle = overHandle;
+    // A click that wasn't on a handle picks.
+    if (m_click) {
+        if (!overHandle) pickAt(m_click->x, m_click->y);
+        m_click.reset();
+    }
+
+    // How to move about, while flying.
+    if (m_flying || m_freeCam) {
+        char text[96];
+        std::snprintf(text, sizeof text, "%s  Free camera   %.1f m/s", ui::utf8(nf::CodDeviceCamera).s, double(m_fly.speed));
+        const ImVec2 at(rect.x + ImGui::GetFontSize() * 0.6f, rect.y + rect.w - ImGui::GetFontSize() * 1.8f);
+        const ImVec2 size = ImGui::CalcTextSize(text);
+        dl->AddRectFilled(ImVec2(at.x - 6.0f, at.y - 3.0f), ImVec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
+        dl->AddText(at, ui::colour(m_flying ? ui::Colour::Cyan : ui::Colour::Mist), text);
+    }
+    ImGui::End();
+    ImGui::PopStyleVar(2);
+}
+
+} // namespace kke

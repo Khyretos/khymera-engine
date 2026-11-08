@@ -448,6 +448,16 @@ if(NOT MSVC)
     target_compile_options(kke_rmlui_harfbuzz PRIVATE -w)
 endif()
 
+# ImGuizmo (MIT), vendored in external/imguizmo (KKE_VENDORED.md): the
+# editor's move/rotate/scale handles, drawn through ImGui.
+add_library(kke_imguizmo STATIC ${CMAKE_CURRENT_SOURCE_DIR}/external/imguizmo/ImGuizmo.cpp)
+target_include_directories(kke_imguizmo SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/imguizmo)
+target_link_libraries(kke_imguizmo PUBLIC imgui)
+set_target_properties(kke_imguizmo PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT MSVC)
+    target_compile_options(kke_imguizmo PRIVATE -w)
+endif()
+
 # RmlUi's GL3 renderer (MIT), adapted in external/rmlui-gl3 (KKE_VENDORED.md):
 # the game UI on the GL tier, desktop GL 3.3 or GLES 3 chosen at run time.
 add_library(kke_rmlui_gl3 STATIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-gl3/RmlUi_Renderer_GL3.cpp)

@@ -1,0 +1,241 @@
+// The editor's scene view math (kke/EditorView.h) and its inspector
+// properties (kke/EditorProps.h): plain logic, no window.
+#include "kke/EditorProps.h"
+#include "kke/EditorView.h"
+#include "kke/Mood.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <utility>
+#include <vector>
+
+using namespace kke;
+using namespace kke::editor;
+
+namespace {
+
+void expectNear(const glm::vec3& a, const glm::vec3& b, float eps = 1e-4f) {
+    EXPECT_NEAR(a.x, b.x, eps);
+    EXPECT_NEAR(a.y, b.y, eps);
+    EXPECT_NEAR(a.z, b.z, eps);
+}
+
+} // namespace
+
+TEST(EditorView, FlyCameraStartsWhereTheCameraLooks) {
+    Camera c;
+    c.position = { 1.0f, 2.0f, 3.0f };
+    c.target = { 1.0f, 2.0f, -7.0f }; // straight north, 10 m away
+    FlyCamera f = FlyCamera::from(c);
+    expectNear(f.forward(), { 0.0f, 0.0f, -1.0f });
+    expectNear(f.right(), { 1.0f, 0.0f, 0.0f });
+    EXPECT_NEAR(f.focus, 10.0f, 1e-4f);
+    Camera out;
+    f.applyTo(out);
+    expectNear(out.position, c.position);
+    expectNear(out.target, c.target);
+
+    // Looking east, and down a little.
+    c.target = c.position + glm::normalize(glm::vec3(1.0f, -0.5f, 0.0f));
+    f = FlyCamera::from(c);
+    expectNear(f.forward(), glm::normalize(glm::vec3(1.0f, -0.5f, 0.0f)));
+}
+
+TEST(EditorView, FlyCameraLooksMovesAndNeverFlipsOver) {
+    FlyCamera f;
+    f.look(1000.0f, 0.0f, glm::radians(90.0f) / 1000.0f); // a quarter turn right: now east
+    expectNear(f.forward(), { 1.0f, 0.0f, 0.0f });
+    f.look(0.0f, -1e6f); // the mouse far up: stops just short of straight up
+    EXPECT_LT(f.pitch, glm::radians(89.5f));
+    EXPECT_GT(f.forward().y, 0.99f);
+    f.look(0.0f, 2e6f);
+    EXPECT_LT(f.forward().y, -0.99f);
+
+    FlyCamera g;
+    g.speed = 2.0f;
+    g.move({ 0.0f, 0.0f, 1.0f }, 0.25f); // forward (north) a quarter second at 2 m/s
+    expectNear(g.position, { 0.0f, 0.0f, -0.5f });
+    g.move({ 1.0f, 1.0f, 0.0f }, 0.25f, 2.0f); // right and up, boosted
+    expectNear(g.position, { 1.0f, 1.0f, -0.5f });
+    g.move({ 0.0f, 0.0f, 1.0f }, 10.0f); // a long hitch moves at most a quarter second's worth
+    expectNear(g.position, { 1.0f, 1.0f, -1.0f });
+    g.move({ 5.0f, 0.0f, 0.0f }, 0.25f); // input past 1 counts as 1
+    expectNear(g.position, { 1.5f, 1.0f, -1.0f });
+}
+
+TEST(EditorView, FlyCameraSpeedDollyAndPan) {
+    FlyCamera f;
+    f.changeSpeed(1.0f);
+    EXPECT_NEAR(f.speed, 7.2f, 1e-4f);
+    f.changeSpeed(-1000.0f);
+    EXPECT_FLOAT_EQ(f.speed, FlyCamera::kMinSpeed);
+    f.changeSpeed(1000.0f);
+    EXPECT_FLOAT_EQ(f.speed, FlyCamera::kMaxSpeed);
+
+    f.focus = 10.0f;
+    f.dolly(1.0f); // forward 15% of the way to the target
+    expectNear(f.position, { 0.0f, 0.0f, -1.5f });
+    EXPECT_NEAR(f.focus, 8.5f, 1e-4f);
+    f.pan(1.0f, 2.0f);
+    expectNear(f.position, { 1.0f, 2.0f, -1.5f });
+}
+
+TEST(EditorView, FrameFitsTheBox) {
+    FlyCamera f; // looking north
+    f.frame({ -1.0f, -1.0f, -11.0f }, { 1.0f, 1.0f, -9.0f }, 60.0f, 16.0f / 9.0f);
+    // Straight back from the centre, far enough that the box's sphere fits the 60 degree height.
+    const float radius = std::sqrt(3.0f), want = radius / std::sin(glm::radians(30.0f)) * 1.15f;
+    expectNear(f.position, { 0.0f, 0.0f, -10.0f + want });
+    EXPECT_NEAR(f.focus, want, 1e-3f);
+    // A tall view: the narrower width decides, so it goes farther back.
+    FlyCamera tall;
+    tall.frame({ -1.0f, -1.0f, -11.0f }, { 1.0f, 1.0f, -9.0f }, 60.0f, 0.5f);
+    EXPECT_GT(tall.focus, f.focus);
+}
+
+TEST(EditorView, PickTakesTheFirstBoxAndInsideOnesLast) {
+    const Ray ray{ { 0.0f, 0.5f, 10.0f }, { 0.0f, 0.0f, -1.0f } };
+    std::vector<std::pair<glm::vec3, glm::vec3>> boxes = {
+        { { -1.0f, 0.0f, -6.0f }, { 1.0f, 1.0f, -4.0f } }, // 14 m away
+        { { -1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 2.0f } },   // 8 m away: first
+        { { 5.0f, 0.0f, 0.0f }, { 6.0f, 1.0f, 1.0f } },    // off to the side
+    };
+    EXPECT_EQ(pickNearest(ray, boxes), 1);
+    // A floor the camera stands in counts only when nothing else is hit.
+    boxes.push_back({ { -100.0f, -1.0f, -100.0f }, { 100.0f, 1.0f, 100.0f } });
+    EXPECT_EQ(pickNearest(ray, boxes), 1);
+    const Ray away{ { 0.0f, 0.5f, 10.0f }, { 0.0f, 0.0f, 1.0f } };
+    EXPECT_EQ(pickNearest(away, boxes), 3);
+    // Of two boxes around the camera, the smaller (the room, not the house).
+    boxes.push_back({ { -2.0f, -1.0f, 8.0f }, { 2.0f, 2.0f, 12.0f } });
+    EXPECT_EQ(pickNearest(away, boxes), 4);
+    EXPECT_EQ(pickNearest(away, {}), -1);
+}
+
+TEST(EditorView, SunHandleRoundTripsTheMoodAngles) {
+    for (const auto& [az, el] : { std::pair{ 130.0f, 50.0f }, std::pair{ 0.0f, 10.0f }, std::pair{ 270.0f, 80.0f }, std::pair{ 45.0f, 1.0f } }) {
+        const glm::vec3 travels = -sunDirectionFrom(az, el);
+        const glm::mat4 m = directionFrame(travels, { 3.0f, 4.0f, 5.0f });
+        expectNear(-glm::vec3(m[2]), travels);
+        expectNear(glm::vec3(m[3]), { 3.0f, 4.0f, 5.0f });
+        // An orthonormal frame, so the rings turn it without skewing.
+        EXPECT_NEAR(glm::dot(glm::vec3(m[0]), glm::vec3(m[1])), 0.0f, 1e-5f);
+        EXPECT_NEAR(glm::length(glm::vec3(m[0])), 1.0f, 1e-5f);
+        const glm::vec2 a = sunAnglesOf(m);
+        EXPECT_NEAR(a.x, az, 1e-2f);
+        EXPECT_NEAR(a.y, el, 1e-2f);
+    }
+    // Straight down still makes a frame.
+    const glm::mat4 down = directionFrame({ 0.0f, -1.0f, 0.0f }, glm::vec3(0.0f));
+    EXPECT_NEAR(sunAnglesOf(down).y, 90.0f, 1e-3f);
+}
+
+TEST(EditorView, LinesAreClippedAtTheCamera) {
+    const glm::mat4 view = glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    const glm::mat4 vp = engineProjection(90.0f, 1.0f, 0.1f, 100.0f) * view;
+    const glm::vec4 rect(100.0f, 50.0f, 200.0f, 200.0f);
+    glm::vec2 p;
+    ASSERT_TRUE(projectPoint(vp, rect, { 0.0f, 0.0f, -5.0f }, p));
+    EXPECT_NEAR(p.x, 200.0f, 1e-3f); // the middle of the rect
+    EXPECT_NEAR(p.y, 150.0f, 1e-3f);
+    ASSERT_TRUE(projectPoint(vp, rect, { 0.0f, 5.0f, -5.0f }, p)); // up is up on the screen (smaller y)
+    EXPECT_NEAR(p.y, 50.0f, 1e-2f);
+    EXPECT_FALSE(projectPoint(vp, rect, { 0.0f, 0.0f, 5.0f }, p)); // behind
+
+    glm::vec2 a, b;
+    EXPECT_FALSE(projectSegment(vp, rect, { 0.0f, 0.0f, 5.0f }, { 1.0f, 0.0f, 3.0f }, a, b));
+    // Half behind: the visible half still draws, ending far out toward the edge.
+    ASSERT_TRUE(projectSegment(vp, rect, { 0.0f, -1.0f, -5.0f }, { 0.0f, -1.0f, 5.0f }, a, b));
+    EXPECT_NEAR(a.y, 170.0f, 1e-2f);
+    EXPECT_TRUE(std::isfinite(b.y));
+    EXPECT_GT(b.y, 250.0f);
+}
+
+TEST(EditorView, BoxEdgesAndGridSteps) {
+    int uses[8] = {};
+    for (const auto& e : boxEdges()) {
+        ++uses[e[0]];
+        ++uses[e[1]];
+        // Each edge joins corners one axis apart.
+        const int d = e[0] ^ e[1];
+        EXPECT_TRUE(d == 1 || d == 2 || d == 4);
+    }
+    for (int u : uses) EXPECT_EQ(u, 3);
+    expectNear(boxCorner({ 0.0f, 1.0f, 2.0f }, { 3.0f, 4.0f, 5.0f }, 5), { 3.0f, 1.0f, 5.0f });
+    EXPECT_FLOAT_EQ(gridStep(1.7f), 1.0f);
+    EXPECT_FLOAT_EQ(gridStep(-60.0f), 10.0f);
+    EXPECT_FLOAT_EQ(gridStep(700.0f), 100.0f);
+    EXPECT_FLOAT_EQ(gridStep(NAN), 1.0f);
+}
+
+// ---------------------------------------------------------------- the inspector's properties
+
+TEST(EditorProps, ValuesCompareFormatAndClamp) {
+    EXPECT_TRUE(sameValue(PropValue(1.0f), PropValue(1.00001f)));
+    EXPECT_FALSE(sameValue(PropValue(1.0f), PropValue(1.1f)));
+    EXPECT_FALSE(sameValue(PropValue(1.0f), PropValue(1))); // different kinds
+    EXPECT_TRUE(sameValue(PropValue(glm::vec3(1.0f)), PropValue(glm::vec3(1.0f, 1.00001f, 1.0f))));
+    EXPECT_TRUE(sameValue(PropValue(std::string("a")), PropValue(std::string("a"))));
+
+    Prop metres;
+    metres.unit = "m";
+    EXPECT_EQ(formatValue(metres, PropValue(2.4f)), "2.40 m");
+    EXPECT_EQ(formatValue(metres, PropValue(0.005f)), "0.0050 m");
+    EXPECT_EQ(formatValue(metres, PropValue(250.0f)), "250.0 m");
+    Prop angle;
+    angle.kind = PropKind::Angle;
+    EXPECT_EQ(formatValue(angle, PropValue(45.0f)), "45.00 deg");
+    Prop choice;
+    choice.kind = PropKind::Choice;
+    choice.choices = { "ACES", "AgX" };
+    EXPECT_EQ(formatValue(choice, PropValue(1)), "AgX");
+    EXPECT_EQ(formatValue(choice, PropValue(7)), "7");
+    EXPECT_EQ(formatValue(Prop{}, PropValue(true)), "on");
+    EXPECT_EQ(formatValue(Prop{}, PropValue(glm::vec3(1.0f, 0.5f, 0.25f))), "1.00, 0.50, 0.25");
+
+    Prop ranged;
+    ranged.min = 0.0f;
+    ranged.max = 10.0f;
+    EXPECT_FLOAT_EQ(std::get<float>(clampValue(ranged, PropValue(12.0f))), 10.0f);
+    EXPECT_FLOAT_EQ(std::get<float>(clampValue(ranged, PropValue(NAN))), 0.0f);
+    EXPECT_EQ(std::get<int>(clampValue(choice, PropValue(9))), 1);
+    Prop dir;
+    dir.kind = PropKind::Direction;
+    expectNear(std::get<glm::vec3>(clampValue(dir, PropValue(glm::vec3(0.0f, 0.0f, 3.0f)))), { 0.0f, 0.0f, 1.0f });
+    expectNear(std::get<glm::vec3>(clampValue(dir, PropValue(glm::vec3(0.0f)))), { 0.0f, -1.0f, 0.0f });
+    Prop colour;
+    colour.kind = PropKind::Colour;
+    expectNear(std::get<glm::vec3>(clampValue(colour, PropValue(glm::vec3(-1.0f, 0.5f, 2.0f)))), { 0.0f, 0.5f, 1.0f });
+    Prop hdr;
+    hdr.kind = PropKind::ColourHdr;
+    hdr.max = 4.0f;
+    expectNear(std::get<glm::vec3>(clampValue(hdr, PropValue(glm::vec3(-1.0f, 3.0f, 9.0f)))), { 0.0f, 3.0f, 4.0f });
+}
+
+TEST(EditorProps, SectionsKeepOrderAndApplyClampsThroughTheSetter) {
+    std::vector<Prop> props(4);
+    props[0].section = "Sun";
+    props[1].section = "Fog";
+    props[2].section = "Sun";
+    props[3].section = "Look";
+    const auto s = sections(props);
+    ASSERT_EQ(s.size(), 3u);
+    EXPECT_EQ(s[0].first, "Sun");
+    EXPECT_EQ(s[0].second, (std::vector<size_t>{ 0, 2 }));
+    EXPECT_EQ(s[1].first, "Fog");
+    EXPECT_EQ(s[2].first, "Look");
+
+    float stored = 0.0f;
+    Prop p;
+    p.min = 0.0f;
+    p.max = 1.0f;
+    p.get = [&] { return PropValue(stored); };
+    EXPECT_FALSE(p.editable());
+    EXPECT_FALSE(editor::apply(p, PropValue(0.5f))); // read only
+    p.set = [&](const PropValue& v) { stored = std::get<float>(v); };
+    EXPECT_TRUE(p.editable());
+    EXPECT_TRUE(editor::apply(p, PropValue(3.0f)));
+    EXPECT_FLOAT_EQ(stored, 1.0f);
+}

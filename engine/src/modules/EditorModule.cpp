@@ -41,17 +41,6 @@ using namespace editor_windows;
 
 namespace {
 
-std::string fmt(const glm::vec3& v) {
-    char b[96];
-    std::snprintf(b, sizeof b, "%.2f, %.2f, %.2f", double(v.x), double(v.y), double(v.z));
-    return b;
-}
-
-std::string fmt(float f) {
-    char b[32];
-    std::snprintf(b, sizeof b, "%.3f", double(f));
-    return b;
-}
 
 
 
@@ -66,12 +55,35 @@ std::vector<ModuleDependency> EditorModule::dependencies() const {
 void EditorModule::init(Application& app) {
     m_app = &app;
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') m_openAtStart = true;
+    // The scene view's mouse (and the tool keys) are the editor's while it is open (EditorViewport.cpp).
+    if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const SDL_Event& e) { return claimEvent(e); });
 }
 
-void EditorModule::frameStart(const UpdateContext& /*ctx*/) {
-    if (!m_openAtStart) return;
-    m_openAtStart = false;
-    setOpen(true);
+void EditorModule::shutdown() {
+    if (!m_app) return;
+    if (m_eventClaim) m_app->removeEventClaim(m_eventClaim);
+    m_eventClaim = 0;
+    stopFlying();
+    m_app->setCameraOverride(std::nullopt);
+}
+
+void EditorModule::frameStart(const UpdateContext& ctx) {
+    if (m_openAtStart) {
+        m_openAtStart = false;
+        setOpen(true);
+        // Screenshots and tests: the scene view's tool and camera from the start.
+        if (const char* t = dev::env("KKE_EDITOR_TOOL"); t && *t) {
+            const std::string tool = t;
+            m_tool = tool == "select" ? Tool::Select : tool == "rotate" ? Tool::Rotate : tool == "scale" ? Tool::Scale : Tool::Move;
+        }
+        if (const char* f = dev::env("KKE_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
+    }
+    if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
+        m_wantFreeCam = false;
+        setFreeCamera(true);
+        if (const char* f = dev::env("KKE_EDITOR_FRAME"); f && *f == '1') frameSelection();
+    }
+    updateFlight(ctx.dt);
 }
 
 // editor.* in Lua (developer builds): the editor's edits from a script or the
@@ -193,6 +205,14 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
 
 void EditorModule::setOpen(bool open) {
     m_open = open;
+    if (!open && m_app) {
+        m_app->setGameArea(std::nullopt); // the game has the whole window again
+        m_app->setCameraOverride(std::nullopt);
+        stopFlying();
+        m_panning = false;
+        m_mouseHeld = 0;
+        m_sceneUi = glm::vec4(0.0f);
+    }
     if (open && m_app) m_app->debugUi().setVisible(true); // the panels draw through the developer UI
 }
 
@@ -230,93 +250,6 @@ std::vector<EditorModule::Item> EditorModule::outline() const {
     for (size_t i = 0; i < l.portals.portals.size(); ++i) out.push_back({ Item::Kind::Portal, uint32_t(i), "Portal " + std::to_string(i) });
     const auto& mods = app.modules();
     for (size_t i = 0; i < mods.size(); ++i) out.push_back({ Item::Kind::Module, uint32_t(i), mods[i]->name() });
-    return out;
-}
-
-std::vector<EditorModule::Field> EditorModule::inspect(const Item& item) const {
-    std::vector<Field> out;
-    if (!m_app) return out;
-    Application& app = *m_app;
-    const Lighting& l = app.lighting();
-    switch (item.kind) {
-    case Item::Kind::Camera: {
-        const Camera& c = app.camera();
-        out.push_back({ "position", fmt(c.position), "Where it is in the world, in metres (y is up)." });
-        out.push_back({ "looks at", fmt(c.target), "The point the camera aims at." });
-        out.push_back({ "field of view", fmt(c.fovDegrees) + " deg", "How wide the camera sees, top to bottom." });
-        out.push_back({ "near / far", fmt(c.nearPlane) + " / " + fmt(c.farPlane) + " m", "The closest and farthest distance the camera draws." });
-        break;
-    }
-    case Item::Kind::Look:
-        out.push_back({ "mood", app.mood().name, "The named look (sky, light, colour grade) the scene uses: kke/Mood.h." });
-        out.push_back({ "exposure", fmt(l.exposure), "Overall brightness before tone mapping. 1 is neutral." });
-        out.push_back({ "sky", std::string(l.sky.kind == Sky::Kind::None ? "none" : l.sky.kind == Sky::Kind::Gradient ? "gradient" : "image"), "What is drawn behind everything and lights the scene from all around." });
-        out.push_back({ "ambient (no sky)", fmt(l.ambientColor), "The light everything gets when there is no sky to light it." });
-        out.push_back({ "shadows", std::string(l.shadowsEnabled ? "on" : "off"), "Whether the sun casts shadows (settings.json graphics.shadows)." });
-        break;
-    case Item::Kind::Light: {
-        if (item.id >= uint32_t(Lighting::kMaxLights) && size_t(item.id - Lighting::kMaxLights) >= l.manyLights.size()) break;
-        const Light& li = item.id < uint32_t(Lighting::kMaxLights) ? l.lights[item.id] : l.manyLights[item.id - Lighting::kMaxLights];
-        out.push_back({ "kind", (li.isDirectional ? "directional" : "point"), "A directional light is like the sun (same direction everywhere); a point light shines from a place." });
-        if (li.isDirectional) out.push_back({ "direction", fmt(li.direction), "Which way the light travels." });
-        else out.push_back({ "position", fmt(li.position), "Where the light is, in world metres." });
-        out.push_back({ "colour", fmt(li.color), "The light's colour, linear RGB." });
-        out.push_back({ "intensity", fmt(li.intensity), "How strong the light is." });
-        if (!li.isDirectional) out.push_back({ "range", fmt(li.range) + " m", "How far a point light reaches before it fades out." });
-        out.push_back({ "casts shadows", (li.isDirectional || li.castsShadows ? "yes" : "no"), "Whether this light makes shadows." });
-        break;
-    }
-    case Item::Kind::Model:
-        if (auto* models = app.getModule<ModelModule>()) {
-            const glm::mat4 t = models->transform(item.id);
-            glm::vec3 scale(glm::length(glm::vec3(t[0])), glm::length(glm::vec3(t[1])), glm::length(glm::vec3(t[2])));
-            out.push_back({ "model", models->modelPath(models->instanceModel(item.id)), "The model file this instance draws." });
-            out.push_back({ "position", fmt(glm::vec3(t[3])), "Where it is in the world, in metres (y is up)." });
-            out.push_back({ "scale", fmt(scale), "How much bigger or smaller than the file it is drawn, per axis." });
-            out.push_back({ "visible", (models->instanceVisible(item.id) ? "yes" : "no"), "Whether it is drawn." });
-            out.push_back({ "tint", fmt(models->instanceTint(item.id)), "A colour the model's own colours are multiplied by." });
-        }
-        break;
-    case Item::Kind::Body:
-        if (auto* rb = app.getModule<RigidBodyModule>()) {
-            std::vector<RigidWorld::BodyBox> boxes;
-            rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
-            for (const RigidWorld::BodyBox& b : boxes)
-                if (b.id == item.id) {
-                    out.push_back({ "centre", fmt(b.center), "Its middle, in world metres." });
-                    out.push_back({ "half size", fmt(b.halfExtents), "Half its width, height and depth." });
-                    out.push_back({ "velocity", fmt(b.velocity), "How fast it moves, metres per second." });
-                    out.push_back({ "mass", fmt(b.mass) + " kg", "How heavy it is. Static bodies have none." });
-                }
-        }
-        break;
-    case Item::Kind::Probes: {
-        const LightProbeGrid& g = app.lightProbes();
-        out.push_back({ "probes", std::to_string(g.dims().x) + " x " + std::to_string(g.dims().y) + " x " + std::to_string(g.dims().z), "How many light probes the grid has along x, y and z." });
-        out.push_back({ "from", fmt(g.min()), "The grid's lowest corner." });
-        out.push_back({ "to", fmt(g.max()), "The grid's highest corner." });
-        out.push_back({ "spacing", fmt(g.cell()), "The distance between neighbouring probes." });
-        const float p = app.lightProbeBakeProgress();
-        if (p >= 0.0f) out.push_back({ "baking", std::to_string(int(p * 100.0f)) + "%", "How much of the bake is done." });
-        break;
-    }
-    case Item::Kind::Portal:
-        if (item.id < l.portals.portals.size()) {
-            const LightPortal& p = l.portals.portals[item.id];
-            out.push_back({ "centre", fmt(p.center), "Its middle, in world metres." });
-            out.push_back({ "size", fmt(glm::length(p.halfU) * 2.0f) + " x " + fmt(glm::length(p.halfV) * 2.0f) + " m", "The opening's width and height." });
-            out.push_back({ "into the room", fmt(p.normal), "The direction light comes in through it." });
-            out.push_back({ "room", fmt(p.roomMin) + " .. " + fmt(p.roomMax), "The box of the room it lights." });
-        }
-        break;
-    case Item::Kind::Module:
-        if (item.id < app.modules().size()) {
-            const Module* m = app.modules()[item.id];
-            out.push_back({ "name", m->name(), "The module's name." });
-            out.push_back({ "panel shown", (m->uiVisible() ? "yes" : "no"), "Whether its developer panel (F1) is on screen." });
-        }
-        break;
-    }
     return out;
 }
 
@@ -401,9 +334,15 @@ void EditorModule::defaultLayout(unsigned dockId) {
     ImGui::DockBuilderDockWindow(kInspector, right);
     ImGui::DockBuilderDockWindow(kProblems, bottom);
     ImGui::DockBuilderDockWindow(kOutput, bottom);
-    const ImGuiWindowFlags notPanel = ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking;
+    // A docked window is drawn as a child of its dock node's host
+    // (ImGuiWindowFlags_ChildWindow), so a docked panel is told apart from a
+    // real child window by its dock id.
+    const ImGuiWindowFlags notPanel = ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking;
     for (ImGuiWindow* w : GImGui->Windows) {
-        if ((w->Flags & notPanel) || !w->WasActive || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0) continue;
+        const bool docked = w->DockId != 0 || w->DockIsActive;
+        if ((w->Flags & notPanel) || (!docked && (w->Flags & ImGuiWindowFlags_ChildWindow)) || (!w->WasActive && !docked) || w->Name[0] == '#' ||
+            std::strcmp(w->Name, "Debug##Default") == 0 || std::strncmp(w->Name, "WindowOverViewport", 18) == 0)
+            continue;
         if (std::strstr(w->Name, "###SideBar") || std::strstr(w->Name, "###Inspector") || std::strstr(w->Name, "###Problems") ||
             std::strstr(w->Name, "###Output"))
             continue;
@@ -428,162 +367,11 @@ void EditorModule::inspectorPanel() {
     } else {
         ui::heading(iconOf(m_selected), m_selected.label.c_str());
         ImGui::Separator();
-        if (editFields(m_selected)) {
-            // drawn as editors
-        } else if (ImGui::BeginTable("fields", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed);
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
-            for (const Field& f : inspect(m_selected)) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled("%s", f.name.c_str());
-                ui::tip(f.tip);
-                ImGui::TableNextColumn();
-                ImGui::PushFont(ui::font(ui::Font::Code));
-                ImGui::TextUnformatted(f.value.c_str());
-                ImGui::PopFont();
-                ui::tip(f.tip);
-            }
-            ImGui::EndTable();
-        }
-        if (m_selected.kind == Item::Kind::Module && m_selected.id < m_app->modules().size()) {
-            Module* m = m_app->modules()[m_selected.id];
-            bool shown = m->uiVisible();
-            if (ui::toggle(shown ? fa::Eye : fa::EyeSlash, shown ? "Panel shown" : "Panel hidden", &shown, "Show or hide this module's developer panel."))
-                m->setUiVisible(shown);
-        }
+        const std::vector<editor::Prop> list = props(m_selected);
+        if (list.empty()) ImGui::TextDisabled("Nothing to show for this one (it may have just gone).");
+        propertyGrid(list, m_selected.label);
     }
     ImGui::End();
-}
-
-namespace {
-
-// One drag-to-edit row of the inspector: the name (with its tooltip) and the widget.
-void label(const char* name, const char* tip) {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", name);
-    ui::tip(tip);
-    ImGui::SameLine(ImGui::GetFontSize() * 7.0f);
-    ImGui::SetNextItemWidth(-1.0f);
-}
-
-} // namespace
-
-bool EditorModule::editFields(const Item& item) {
-    switch (item.kind) {
-    case Item::Kind::Model: return editModel(item.id);
-    case Item::Kind::Light: return editLight(item.id);
-    case Item::Kind::Camera: {
-        Camera& c = m_app->camera();
-        float fov = c.fovDegrees;
-        label("field of view", "How wide the camera sees, top to bottom, in degrees. Live only: the game's camera code may set it again.");
-        const bool changed = ImGui::DragFloat("##fov", &fov, 0.2f, 10.0f, 120.0f, "%.1f deg");
-        if (ImGui::IsItemActivated()) m_valueBefore.x = c.fovDegrees;
-        if (changed) c.fovDegrees = fov;
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-            Application* app = m_app;
-            const float before = m_valueBefore.x, after = c.fovDegrees;
-            m_undo.push({ "Camera field of view", [app, before] { app->camera().fovDegrees = before; }, [app, after] { app->camera().fovDegrees = after; } });
-        }
-        ui::field("position", (std::to_string(c.position.x) + ", " + std::to_string(c.position.y) + ", " + std::to_string(c.position.z)).c_str(),
-                  "Where the camera is: moved by the game, not edited here.");
-        return true;
-    }
-    case Item::Kind::Look: {
-        if (m_app->mood().name.empty()) {
-            ImGui::TextDisabled("No mood set: the look comes from code.");
-            return false;
-        }
-        Mood edit = m_app->mood();
-        float elevation = edit.sunElevationDegrees.value_or(35.0f);
-        bool changed = false, started = false, ended = false;
-        auto track = [&](bool c) {
-            changed |= c;
-            started |= ImGui::IsItemActivated();
-            ended |= ImGui::IsItemDeactivatedAfterEdit();
-        };
-        ui::field("mood", edit.name.c_str(), edit.file.string().c_str());
-        label("exposure", "Overall brightness before tone mapping. 1 is neutral.");
-        track(ImGui::DragFloat("##exposure", &edit.exposure, 0.01f, 0.05f, 8.0f, "%.2f"));
-        label("sun from", "Where the sun stands around the horizon, in degrees from north (-z) towards east (+x).");
-        track(ImGui::DragFloat("##azimuth", &edit.sunAzimuthDegrees, 0.5f, -360.0f, 360.0f, "%.1f deg"));
-        label("sun height", "How high the sun stands above the horizon, in degrees.");
-        track(ImGui::DragFloat("##elevation", &elevation, 0.25f, -10.0f, 90.0f, "%.1f deg"));
-        label("sunlight", "How strong the sun is.");
-        track(ImGui::DragFloat("##sun", &edit.sunIntensity, 0.02f, 0.0f, 20.0f, "%.2f"));
-        label("fill light", "A soft light from the side away from the sun. 0 is off.");
-        track(ImGui::DragFloat("##fill", &edit.fillIntensity, 0.01f, 0.0f, 10.0f, "%.2f"));
-        if (edit.fog.enabled) {
-            label("fog", "How thick the fog is near the ground, per metre.");
-            track(ImGui::DragFloat("##fog", &edit.fog.density, 0.0001f, 0.0f, 0.2f, "%.4f"));
-        }
-        if (changed && (edit.sunElevationDegrees || std::abs(elevation - 35.0f) > 1e-4f)) edit.sunElevationDegrees = elevation;
-        if (started) m_moodBefore = m_app->mood();
-        if (changed) {
-            m_app->setMoodValues(edit);
-            m_moodEdited = true;
-        }
-        if (ended) {
-            Application* app = m_app;
-            const Mood before = m_moodBefore, after = m_app->mood();
-            m_undo.push({ "Mood " + after.name, [app, before] { app->setMoodValues(before); }, [app, after] { app->setMoodValues(after); } });
-        }
-        ImGui::Spacing();
-        ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
-        ImGui::SameLine();
-        ImGui::TextWrapped("Save writes this mood into the game's moods folder; the engine's own mood file is left alone.");
-        return true;
-    }
-    default: return false;
-    }
-}
-
-bool EditorModule::editModel(uint32_t instance) {
-    auto* models = m_app->getModule<ModelModule>();
-    auto* scripts = m_app->getModule<ScriptModule>();
-    if (!models) return false;
-    const std::string key = scripts ? scripts->placedKey(instance) : std::string();
-    PlacedOverride now = decomposePlacement(models->transform(instance));
-    now.tint = models->instanceTint(instance);
-    now.visible = models->instanceVisible(instance);
-    const std::string path = models->modelPath(models->instanceModel(instance));
-    ui::field("model", std::filesystem::path(path).filename().string().c_str(), path.c_str()); // the whole path in its tooltip
-    if (key.empty()) {
-        ImGui::TextDisabled("Placed by C++, not a script: shown, not editable.");
-        return false;
-    }
-    ui::field("saved as", key.c_str(), "Its stable name for saved edits: the script and which of its models.spawn calls made it.");
-    PlacedOverride edit = now;
-    bool changed = false, started = false, ended = false;
-    auto track = [&](bool c) {
-        changed |= c;
-        started |= ImGui::IsItemActivated();
-        ended |= ImGui::IsItemDeactivatedAfterEdit();
-    };
-    label("position", "Where it stands, in metres (y is up). Drag, or double-click to type.");
-    track(ImGui::DragFloat3("##pos", &edit.position.x, 0.02f, 0.0f, 0.0f, "%.2f"));
-    label("turn", "How far it is turned about the up axis, in degrees.");
-    track(ImGui::DragFloat("##yaw", &edit.yawDegrees, 0.5f, -360.0f, 360.0f, "%.1f deg"));
-    label("scale", "How much bigger or smaller than the file it is drawn, per axis.");
-    track(ImGui::DragFloat3("##scale", &edit.scale.x, 0.01f, 0.01f, 100.0f, "%.2f"));
-    label("tint", "A colour the model's own colours are multiplied by.");
-    track(ImGui::ColorEdit3("##tint", &edit.tint.x, ImGuiColorEditFlags_Float));
-    label("visible", "Whether it is drawn.");
-    track(ImGui::Checkbox("##visible", &edit.visible));
-    if (started) m_placedBefore = now;
-    if (changed) applyPlacement(key, edit);
-    if (ended) {
-        const PlacedOverride before = m_placedBefore, after = edit;
-        m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
-    }
-    const bool hasEdit = scripts->placedOverrides().models.count(key) != 0;
-    ImGui::Spacing();
-    if (hasEdit) {
-        ui::icon(fa::FloppyDisk, ui::colour(ui::Colour::Muted));
-        ImGui::SameLine();
-        ImGui::TextDisabled(m_undo.dirty() ? "Edited: Save (Ctrl+S) keeps it." : "Edited and saved.");
-    }
-    return true;
 }
 
 void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
@@ -598,89 +386,6 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
     }
     scripts->setLightOverride(key, o);
 }
-
-bool EditorModule::editLight(uint32_t slot) {
-    Lighting& l = m_app->lighting();
-    if (slot >= uint32_t(Lighting::kMaxLights) && size_t(slot - Lighting::kMaxLights) >= l.manyLights.size()) return false;
-    Light& li = slot < uint32_t(Lighting::kMaxLights) ? l.lights[slot] : l.manyLights[slot - uint32_t(Lighting::kMaxLights)];
-    // The sun and the fill light are the mood's: edited (and saved) there.
-    if (slot < 2 && li.isDirectional && !m_app->mood().name.empty()) {
-        ImGui::TextWrapped("This is the mood's %s: change it in the look, where it is saved with the mood.", slot == 0 ? "sun" : "fill light");
-        if (ui::button(fa::Palette, "Edit the look", "Pick the look (the mood) in the outliner.")) {
-            m_selected = { Item::Kind::Look, 0, "Mood: " + m_app->mood().name };
-            m_hasSelection = true;
-        }
-        return true;
-    }
-    auto* scripts = m_app->getModule<ScriptModule>();
-    const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
-    if (!key.empty()) {
-        // A light a script placed: edited and saved like a placed model.
-        ui::field("saved as", key.c_str(), "Its stable name for saved edits: the script and which of its light.point calls made it.");
-        LightOverride edit{ li.position, li.color, li.intensity, li.range };
-        bool changed = false, started = false, ended = false;
-        auto track = [&](bool c) {
-            changed |= c;
-            started |= ImGui::IsItemActivated();
-            ended |= ImGui::IsItemDeactivatedAfterEdit();
-        };
-        label("position", "Where the light is, in world metres.");
-        track(ImGui::DragFloat3("##pos", &edit.position.x, 0.02f, 0.0f, 0.0f, "%.2f"));
-        label("colour", "The light's colour, linear RGB (above 1 is brighter).");
-        track(ImGui::ColorEdit3("##color", &edit.color.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR));
-        label("intensity", "How strong the light is.");
-        track(ImGui::DragFloat("##intensity", &edit.intensity, 0.02f, 0.0f, 100.0f, "%.2f"));
-        label("range", "How far it reaches before it fades out, in metres.");
-        track(ImGui::DragFloat("##range", &edit.range, 0.05f, 0.1f, 500.0f, "%.1f m"));
-        if (started) m_lightBefore = LightOverride{ li.position, li.color, li.intensity, li.range };
-        if (changed) applyLight(key, edit);
-        if (ended) {
-            const LightOverride before = m_lightBefore, after = edit;
-            m_undo.push({ "Edit " + key, [this, key, before] { applyLight(key, before); }, [this, key, after] { applyLight(key, after); } });
-        }
-        return true;
-    }
-    Application* app = m_app;
-    auto lightOf = [slot](Lighting& lg) -> Light* {
-        if (slot < uint32_t(Lighting::kMaxLights)) return &lg.lights[slot];
-        const size_t i = slot - Lighting::kMaxLights;
-        return i < lg.manyLights.size() ? &lg.manyLights[i] : nullptr;
-    };
-    // Each value: drag it live, one undo step when let go.
-    auto value = [&](const char* name, const char* tip, int n, float* v, float speed, float lo, float hi, const char* format, int which) {
-        label(name, tip);
-        ImGui::PushID(which);
-        const glm::vec4 before(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
-        if (which == 1) ImGui::ColorEdit3("##v", v, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-        else if (n == 3) ImGui::DragFloat3("##v", v, speed, lo, hi, format);
-        else ImGui::DragFloat("##v", v, speed, lo, hi, format);
-        if (ImGui::IsItemActivated()) m_valueBefore = before;
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-            const glm::vec4 was = m_valueBefore, now(v[0], n > 1 ? v[1] : 0.0f, n > 2 ? v[2] : 0.0f, 0.0f);
-            auto set = [app, lightOf, which, n](const glm::vec4& x) {
-                Light* t = lightOf(app->lighting());
-                if (!t) return;
-                float* dst = which == 1 ? &t->color.x : which == 2 ? &t->intensity : which == 3 ? &t->direction.x : which == 4 ? &t->position.x : &t->range;
-                for (int i = 0; i < n; ++i) dst[i] = x[i];
-            };
-            m_undo.push({ std::string("Light ") + name, [set, was] { set(was); }, [set, now] { set(now); } });
-        }
-        ImGui::PopID();
-    };
-    value("colour", "The light's colour, linear RGB (above 1 is brighter).", 3, &li.color.x, 0.01f, 0.0f, 0.0f, "%.2f", 1);
-    value("intensity", "How strong the light is.", 1, &li.intensity, 0.02f, 0.0f, 100.0f, "%.2f", 2);
-    if (li.isDirectional) value("direction", "Which way the light travels (it is normalised by the renderer).", 3, &li.direction.x, 0.01f, -1.0f, 1.0f, "%.2f", 3);
-    else {
-        value("position", "Where the light is, in world metres.", 3, &li.position.x, 0.02f, 0.0f, 0.0f, "%.2f", 4);
-        value("range", "How far a point light reaches before it fades out, in metres.", 1, &li.range, 0.05f, 0.1f, 500.0f, "%.1f m", 5);
-    }
-    ImGui::Spacing();
-    ui::icon(fa::CircleInfo, ui::colour(ui::Colour::Muted));
-    ImGui::SameLine();
-    ImGui::TextDisabled("Set by C++ code: live only, not saved.");
-    return true;
-}
-
 
 bool EditorModule::save(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -740,6 +445,12 @@ void EditorModule::renderUi() {
             m_resetLayout = m_resetLayout || !node || node->IsLeafNode();
             m_layoutChecked = true;
         }
+        // A panel docked over the game (a layout saved before docking there
+        // was blocked): the scene view needs the middle, so lay out afresh.
+        if (ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dock); central && central->Windows.Size > 0 && !m_resetLayout) {
+            log::get(name())->info("a panel was docked over the game ('{}'): the editor's layout is reset", central->Windows[0]->Name);
+            m_resetLayout = true;
+        }
         if (m_resetLayout) {
             defaultLayout(dock);
             m_resetLayout = false;
@@ -766,6 +477,7 @@ void EditorModule::renderUi() {
     problemsPanel();
     outputPanel();
     centre();
+    sceneOverlay();
     palette(items);
     if (!m_focusWindow.empty()) {
         ImGui::SetWindowFocus(m_focusWindow.c_str());

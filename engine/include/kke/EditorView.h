@@ -1,0 +1,72 @@
+#pragma once
+
+#include "kke/Application.h"
+#include "kke/Picking.h"
+
+#include <glm/glm.hpp>
+
+#include <vector>
+
+// The scene view's math (phase 2, docs/EDITOR.md "The scene view"): the
+// editor's free camera, what a click picks, the sun's handle and drawing
+// world lines on the screen. Plain logic, no ImGui, unit-tested
+// (tests/test_editor_view.cpp); EditorViewport.cpp draws with it.
+namespace kke::editor {
+
+// A camera that flies (Godot's and Unity's: hold the right mouse button,
+// look with the mouse, move with W A S D, Q and E for down and up). Yaw 0
+// looks along -z (north), 90 degrees along +x; pitch up is positive.
+struct FlyCamera {
+    glm::vec3 position{0.0f};
+    float yaw = 0.0f, pitch = 0.0f; // radians
+    float speed = 6.0f;             // metres a second (the wheel while flying changes it)
+    float focus = 5.0f;             // how far ahead the camera's target is put
+
+    static constexpr float kMinSpeed = 0.25f, kMaxSpeed = 400.0f;
+
+    // Starts where `c` is, looking where it looks.
+    static FlyCamera from(const Camera& c);
+    glm::vec3 forward() const;
+    glm::vec3 right() const; // level: no roll
+    // Mouse movement in pixels (right and down positive) turns it; pitch stops short of straight up or down.
+    void look(float dx, float dy, float radiansPerPixel = 0.0035f);
+    // `input` in the camera's own axes, each -1..1: x right, y up, z forward. `boost` multiplies the speed (Shift).
+    void move(const glm::vec3& input, float dt, float boost = 1.0f);
+    // Wheel notches: forward (positive) or back, a step that grows with how far away the target is.
+    void dolly(float notches);
+    // Drags the view sideways and up (middle mouse), in metres.
+    void pan(float rightMetres, float upMetres);
+    // The wheel while flying: faster (positive) or slower, by a fifth a notch.
+    void changeSpeed(float notches);
+    // Moves back along the view until the box (its sphere) just fits in the view (F: frame the selection).
+    void frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);
+    // Writes position, target (focus ahead) and up; leaves field of view and planes as they are.
+    void applyTo(Camera& c) const;
+};
+
+// What a click in the scene picks: the box the ray enters first. A box the
+// ray starts inside (a floor under the camera, a room it is in) only counts
+// when nothing else is hit, and then the smallest such box wins. -1: none.
+int pickNearest(const Ray& ray, const std::vector<std::pair<glm::vec3, glm::vec3>>& boxes);
+
+// The sun's handle: a frame at `at` whose -z axis is the way the light
+// travels, and back from such a frame to the mood's angles (degrees: from,
+// as azimuthOf; height above the horizon).
+glm::mat4 directionFrame(const glm::vec3& travels, const glm::vec3& at);
+glm::vec2 sunAnglesOf(const glm::mat4& frame);
+
+// A world line on the screen: clipped at the near plane, then to pixels in
+// `rect` (top-left origin). `viewProj` is what the engine renders with
+// (Vulkan's flipped Y). False when the whole line is behind the camera.
+bool projectSegment(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& a, const glm::vec3& b, glm::vec2& outA, glm::vec2& outB);
+// The same for a point: false when it is behind the camera.
+bool projectPoint(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& p, glm::vec2& out);
+// The 12 edges of a box, as corner index pairs into the 8 corners (x, y, z bits of the index pick hi over lo).
+const int (&boxEdges())[12][2];
+glm::vec3 boxCorner(const glm::vec3& lo, const glm::vec3& hi, int index);
+
+// The grid's spacing for a camera this high above it: 1 m near the ground,
+// 10 m from 50 m up, 100 m from 500 m (so the lines never crowd together).
+float gridStep(float heightAbove);
+
+} // namespace kke::editor

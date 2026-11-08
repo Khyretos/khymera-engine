@@ -179,7 +179,8 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         viewport->WorkInsetMax = viewport->BuildWorkInsetMax;
         viewport->UpdateWorkRect();
     }
-    if (m_visible) m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    if (m_visible) m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
+                                                             ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
 }
 
 void DebugUi::processEvent(const SDL_Event& event) {

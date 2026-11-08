@@ -306,6 +306,11 @@ public:
     std::string modelPath(ModelId model) const;
     bool instanceVisible(InstanceId instance) const;
     glm::vec3 instanceTint(InstanceId instance) const;
+    // An instance's box in the world: its model's bounds moved by its
+    // transform (the bind pose for skinned ones, so a limb in motion can
+    // reach past it). False for an unknown instance. The editor picks and
+    // frames with it.
+    bool instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const;
     size_t drawCallsLastFrame() const { return m_drawCalls; }
     // Instances skipped last frame because they were outside the camera
     // frustum or hidden behind others (see render()), and of those the

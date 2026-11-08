@@ -330,6 +330,15 @@ public:
     // time; an empty function removes it.
     using CameraDirectorFn = std::function<bool(Camera&, float)>;
     void setCameraDirector(CameraDirectorFn fn) { m_cameraDirector = std::move(fn); }
+    // The editor's free camera (docs/EDITOR.md "The scene view"): while set,
+    // the frame is drawn from it instead of what gameplay put in camera(),
+    // paused or running. Gameplay never sees it: from after the updates until
+    // the next frame's frameStart camera() is this camera (so UI drawn over
+    // the scene matches it), and gameCamera() is gameplay's. One view only:
+    // split screen (views()) and a headset ignore it.
+    void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = std::move(camera); }
+    bool cameraOverridden() const { return m_cameraSwapped; }
+    Camera& gameCamera() { return m_cameraSwapped ? m_cameraUnderOverride : m_camera; }
     // Split screen / picture-in-picture (ACTION_PLAN.md 1.3): each view
     // is a camera drawn into its part of the window (kke/Viewports.h for
     // the usual layouts), in order, so a picture-in-picture goes last.
@@ -699,7 +708,17 @@ public:
     // and navigation bars) plus the profile's standard margin. RmlUi and
     // the ImGui panels both lay out inside it, so nothing is cut off at
     // the screen's edges.
+    // With a game area (setGameArea), the same inside that area.
     ScreenRect uiSafeRect() const;
+    // The part of the window the game is shown in, in the frame's pixels:
+    // the live editor sets it to its scene view, between its panels. The 3D
+    // picture renders there at that size (Renderer::setDisplayRect, from the
+    // next frame) and the game's menus and HUDs keep inside it (uiSafeRect).
+    // nullopt (the default) = the whole window. The GL tier still draws the
+    // whole window. Mouse positions the game reads stay window positions:
+    // gameArea() turns them into the picture's.
+    void setGameArea(std::optional<ScreenRect> area) { m_gameArea = area; }
+    const std::optional<ScreenRect>& gameArea() const { return m_gameArea; }
 
     // Events some module must see before every other one: on-screen touch
     // controls take the fingers on them, so a thumb on the stick is not
@@ -767,6 +786,8 @@ public:
     BenchRecorder* benchmark() { return m_bench.get(); }
 
 private:
+    // The safe area of the whole window, whatever the game area (the developer panels use it).
+    ScreenRect windowSafeRect() const;
     std::vector<std::pair<int, EventClaim>> m_eventClaims;
     int m_nextEventClaim = 1;
     void resolveInitOrder();
@@ -798,6 +819,9 @@ private:
     Camera m_camera;
     CameraDirectorFn m_cameraDirector;
     Camera m_gameplayCamera; // m_camera before the director changed it
+    std::optional<Camera> m_cameraOverride; // setCameraOverride
+    Camera m_cameraUnderOverride;           // gameplay's camera while the override draws
+    bool m_cameraSwapped = false;
     bool m_cameraDirected = false;
     Lighting m_lighting;
     std::optional<ToneMapper> m_toneMapperOverride; // KKE_TONEMAP
@@ -907,6 +931,7 @@ private:
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
     void addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_t frame);
     std::vector<View> m_views;
+    std::optional<ScreenRect> m_gameArea;
     EyeViewsFn m_eyeViews;
     // Views after the first: each its own lighting block (camera position
     // and view-projection differ per view).

@@ -362,8 +362,13 @@ void icon(Icon ic, uint32_t tint) {
     ImGui::PopFont();
 }
 
+namespace {
+int g_quietTips = 0; // > 0: the widget's own tip is left out (an explain() follows it)
+} // namespace
+
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
+    if (g_quietTips > 0) return;
     if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
 }
 
@@ -421,6 +426,22 @@ bool toggle(Icon ic, const char* label, bool* value, const char* tooltip) {
     const bool pressed = iconOnly ? iconButton(ic, label, tooltip) : button(ic, label, tooltip);
     ImGui::PopStyleColor();
     if (pressed && value) *value = !*value;
+    return pressed;
+}
+
+bool toggle(Icon ic, const char* label, bool* value, const char* what, const char* why, const char* shortcut) {
+    ++g_quietTips;
+    const bool pressed = toggle(ic, label, value, what);
+    --g_quietTips;
+    explain(what, why, shortcut);
+    return pressed;
+}
+
+bool iconButton(Icon ic, const char* id, const char* what, const char* why, const char* shortcut) {
+    ++g_quietTips;
+    const bool pressed = iconButton(ic, id, what);
+    --g_quietTips;
+    explain(what, why, shortcut);
     return pressed;
 }
 

@@ -420,6 +420,10 @@ void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenS
     applyStencilState();
 
     VkRect2D fullScreen{ { 0, 0 }, { static_cast<uint32_t>(screenSizePixels.x), static_cast<uint32_t>(screenSizePixels.y) } };
+    // The whole window: the pass may still have the 3D picture's viewport
+    // (Renderer::setDisplayRect, the editor's scene view).
+    const VkViewport viewport{ 0.0f, 0.0f, screenSizePixels.x, screenSizePixels.y, 0.0f, 1.0f };
+    vkCmdSetViewport(cmd, 0, 1, &viewport);
     vkCmdSetScissor(cmd, 0, 1, &fullScreen);
     m_scissor = fullScreen;
 

@@ -1,15 +1,20 @@
 #pragma once
 
 #include "kke/EditorEdits.h"
+#include "kke/EditorProps.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/EditorView.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Mood.h"
+#include "kke/UiProfile.h"
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -39,6 +44,7 @@ public:
     void onEvent(const SDL_Event& event) override;
     void frameStart(const UpdateContext& ctx) override;
     void renderUi() override;
+    void shutdown() override;
 
     bool open() const { return m_open; }
     void setOpen(bool open);
@@ -50,10 +56,12 @@ public:
         std::string label; // what the row says
     };
     std::vector<Item> outline() const;
-    // The inspector's rows for an item, each with what it means.
+    // The inspector's properties for an item (kke/EditorProps.h): every value
+    // with what it means, its unit and range, and how to change it.
+    std::vector<editor::Prop> props(const Item& item) const;
+    // The same as text rows ("Sun: Strength", "2.40"), for dumps and tests.
     struct Field {
-        std::string name, value;
-        const char* tip = "";
+        std::string name, value, tip;
     };
     std::vector<Field> inspect(const Item& item) const;
 
@@ -84,6 +92,28 @@ public:
     std::string selectedLabel() const { return m_hasSelection ? m_selected.label : std::string(); }
     // Picks the first scene row whose label contains `text` (any case).
     bool select(const std::string& text);
+
+    // The scene view (phase 2, docs/EDITOR.md "The scene view"): click to
+    // pick, handles to move, turn and scale the selection, a free camera.
+    // While the editor is open the mouse over the scene view is the
+    // editor's (Edit mode); Game input hands it, and the keys, to the game.
+    enum class Tool : uint8_t { Select, Move, Rotate, Scale };
+    Tool tool() const { return m_tool; }
+    void setTool(Tool tool) { m_tool = tool; }
+    bool freeCamera() const { return m_freeCam; }
+    // On: the scene view draws from the editor's own camera, starting where the game's is.
+    void setFreeCamera(bool on);
+    const editor::FlyCamera& flyCamera() const { return m_fly; }
+    bool gameInput() const { return m_gameInput; }
+    void setGameInput(bool on);
+    // Picks what is under a point of the scene view (in the editor's UI
+    // points, as ImGui counts them), as a click does: true when something was
+    // there (the selection is cleared when nothing is).
+    bool pickAt(float x, float y);
+    // Moves the free camera (turning it on) so the selection fills the view (F).
+    bool frameSelection();
+    // The selection's box in the world (lights: a metre around them); false for things with no place.
+    bool selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
 
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
@@ -117,26 +147,41 @@ private:
     bool selectable(const Item& item) const;
     void inspectorPanel();
     void defaultLayout(unsigned dockId);
-    bool editFields(const Item& item); // the editable inspector: false when the item has no editors (yet)
-    bool editModel(uint32_t instance);
-    bool editLight(uint32_t slot);
+    // Draws properties in sections (EditorInspector.cpp), with undo steps
+    // named "<what>: <property>". True when one changed this frame.
+    bool propertyGrid(const std::vector<editor::Prop>& props, const std::string& what);
     void shortcuts();
     void bindLua();
     void applyPlacement(const std::string& key, const PlacedOverride& p);
     void applyLight(const std::string& key, const LightOverride& o);
+    // The scene view (EditorViewport.cpp).
+    struct GizmoTarget {
+        glm::mat4 matrix{1.0f};
+        std::function<void(const glm::mat4&)> set;
+        unsigned allowed = 0;  // ImGuizmo::OPERATION bits it can take
+        unsigned fallback = 0; // what to show when the tool's own can't be used
+        std::string label;     // the undo step's name
+    };
+    bool gizmoTarget(const Item& item, GizmoTarget& out);
+    bool claimEvent(const SDL_Event& e);
+    void updateFlight(float dt);
+    void startFlying();
+    void stopFlying();
+    void sceneOverlay();
+    void sceneToolbar();
+    bool viewMatrices(glm::mat4& view, glm::mat4& proj) const; // the camera drawn this frame, proj as the engine's (Vulkan Y)
 
     Application* m_app = nullptr;
     bool m_open = false;
     bool m_showInspector = true;
     bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false, m_luaBound = false;
+    ScreenRect m_sceneRect; // the scene view in the frame's pixels (the game's area), set by centre()
     bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
     int m_openFrames = 0;
     UndoStack m_undo;
-    PlacedOverride m_placedBefore;   // a model's placement when the field being dragged was grabbed
-    glm::vec4 m_valueBefore{0.0f};   // the same for a light's or the camera's value
-    Mood m_moodBefore;               // and for the mood
-    LightOverride m_lightBefore;     // and for a light a script placed
+    mutable Mood m_moodOriginal;     // the mood as first seen: what the inspector's reset arrows go back to
+    editor::PropValue m_propBefore;  // the property being dragged, as it was when grabbed (its undo step's "before")
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
     float m_statusUntil = 0.0f;
@@ -171,6 +216,25 @@ private:
     char m_search[96] = {};
     std::string m_fileSelected;
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran
+    // The scene view.
+    Tool m_tool = Tool::Move;
+    bool m_local = false;                 // handles along the selection's own axes (T), else the world's
+    bool m_gameInput = false;
+    bool m_freeCam = false, m_flying = false, m_panning = false;
+    editor::FlyCamera m_fly;
+    glm::vec2 m_lookDelta{ 0.0f }, m_panDelta{ 0.0f };
+    float m_wheel = 0.0f;
+    unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)
+    std::optional<glm::vec2> m_click;      // a left click in the scene view, to pick once the handles have seen it
+    glm::vec4 m_sceneUi{ 0.0f };          // the scene view in UI points: x, y, width, height
+    int m_eventClaim = 0;
+    bool m_gizmoWasUsing = false, m_overHandle = false;
+    glm::mat4 m_gizmoBefore{ 1.0f };
+    std::function<void(const glm::mat4&)> m_gizmoSet;
+    std::string m_gizmoLabel;
+    std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
+    bool m_wantFreeCam = false;            // KKE_EDITOR_FREECAM=1: turn it on once the game has a camera
+    int m_frames = 0;
 };
 
 } // namespace kke

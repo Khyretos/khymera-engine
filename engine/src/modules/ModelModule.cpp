@@ -608,6 +608,15 @@ glm::vec3 ModelModule::instanceTint(InstanceId instance) const {
     return it != m_instances.end() ? it->second.tint : glm::vec3(1.0f);
 }
 
+bool ModelModule::instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const {
+    const auto it = m_instances.find(instance);
+    if (it == m_instances.end()) return false;
+    const auto model = m_models.find(it->second.model);
+    if (model == m_models.end()) return false;
+    transformAabb(model->second->data.boundsMin, model->second->data.boundsMax, it->second.transform, lo, hi);
+    return true;
+}
+
 ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& transform) {
     auto it = m_models.find(modelId);
     if (it == m_models.end()) return 0;

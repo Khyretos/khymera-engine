@@ -86,8 +86,10 @@ const std::filesystem::path& gameMoodFolder();
 // Writes `edited` as a mood file at `to`, starting from the file it was
 // read from (edited.file: comments, layout and every other field kept) and
 // changing only the values the live editor edits that differ from that
-// file: exposure, sun azimuth / elevation / intensity, fill intensity, fog
-// density. YAML only. False with `error` when it can't.
+// file: exposure; sun azimuth, elevation, colour and intensity; fill colour
+// and intensity; fog density, height falloff, height, max opacity and sun
+// scatter. Colours are written "#rrggbb" (sRGB) when they fit in 0..1, else
+// [r, g, b] (linear). YAML only. False with `error` when it can't.
 bool saveMoodChanges(const Mood& edited, const std::filesystem::path& to, std::string* error = nullptr);
 
 } // namespace kke
