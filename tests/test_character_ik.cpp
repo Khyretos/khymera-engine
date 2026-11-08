@@ -91,6 +91,46 @@ TEST(CharacterIk, HandsReachAnEdgeOverheadWithTheShoulderUp) {
     EXPECT_LT(glm::length(at(p, handL) - at(idlePose(set), handL)), 0.01f);
 }
 
+// A hand on an edge with a rotation: the palm goes down onto the top, the
+// fingers point in over it (the starter game's corner grip).
+TEST(CharacterIk, HandTurnsPalmDownFingersInOnAnEdge) {
+    NEED_UAL();
+    const int hand = bone("hand_l"), mid = bone("middle_01_l"), idx = bone("index_01_l"), pky = bone("pinky_01_l");
+    if (mid < 0 || idx < 0 || pky < 0) GTEST_SKIP() << "no finger bones";
+    kke::AnimationSet set(ual());
+    CharacterIk ik(ual(), &ual());
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
+    const glm::vec3 edge = fwd * 0.35f + glm::vec3(0, 1.75f, 0) + left * 0.2f;
+    auto axes = [&](const Pose& p, glm::vec3& f, glm::vec3& n) {
+        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        auto pos = [&](int b) { return glm::vec3(w[static_cast<size_t>(b)][3]); };
+        f = glm::normalize(pos(mid) - pos(hand));
+        n = glm::normalize(glm::cross(f, glm::normalize(pos(idx) - pos(pky)))); // out of a left palm
+    };
+    Pose p;
+    for (int i = 0; i < 90; ++i) {
+        p = idlePose(set);
+        glm::vec3 f, n;
+        axes(p, f, n);
+        auto basis = [](glm::vec3 x, glm::vec3 y) {
+            x = glm::normalize(x);
+            y = glm::normalize(y - x * glm::dot(x, y));
+            return glm::mat3(x, y, glm::cross(x, y));
+        };
+        glm::mat3 r(kke::poseToModel(ual(), p)[static_cast<size_t>(hand)]);
+        for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+        const glm::quat rot = glm::normalize(glm::quat_cast(basis(fwd, glm::vec3(0, -1, 0)) * glm::transpose(basis(f, n))) * glm::quat_cast(r));
+        ik.hand(CharacterIk::Left, edge, std::nullopt, rot);
+        ik.apply(ual(), p, glm::mat4(1.0f), floor0, glm::vec3(0.0f), 1.0f / 60.0f);
+    }
+    glm::vec3 f, n;
+    axes(p, f, n);
+    EXPECT_LT(glm::length(at(p, hand) - edge), 0.03f);
+    EXPECT_GT(glm::dot(f, fwd), 0.7f);                // fingers in
+    EXPECT_GT(glm::dot(n, glm::vec3(0, -1, 0)), 0.7f); // palm down
+}
+
 // Hanging from a ledge: the ball of the foot against the wall in front.
 TEST(CharacterIk, FootPlantsOnAWall) {
     NEED_UAL();

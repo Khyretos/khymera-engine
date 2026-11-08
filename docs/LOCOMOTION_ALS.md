@@ -163,11 +163,13 @@ Locomotion ends the climb there. The starter game then (`PlayerBody::contactIk`)
   body and arms down into the top);
 - lifts a foot a little below the top onto it and pushes one deep in the
   block out to its face;
-- leaves a gripping hand alone (a wrist wrapped over the edge sits up to
-  15 cm below the top), lifts a deeper one only by the extra, pushes one
-  deep in out to the face, and brings a holding hand that floats more
-  than 5 cm above the edge down to it. Moved hands keep the clip's elbow.
-  Hanging hands stay the clip's (the hang clips are fitted at load).
+- makes holding hands grab the corner: palm on the top, fingers over the
+  edge pointing in, the wrist just outside the face so the forearm comes
+  up past the corner, not through it (`PlayerBody::gripEdge`). Hanging
+  hands hold unless the clip lifts them off (a shimmy's leading hand); in
+  a climb, while the mantle's track says they hold, and further in once
+  the forearm is over the top. A hand deep in the block goes out to its
+  face. Moved hands keep the clip's elbow and their place along the edge.
   `KKE_CONTACT_IK=0` turns all of this off to compare.
 
 The starter game also picks the vault by the **lead foot** (the GASP

@@ -8,7 +8,9 @@
 #include "kke/modules/ModelModule.h"
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace starter {
 
@@ -60,6 +62,9 @@ private:
     // Hands and feet kept out of what the character climbs, hangs from or
     // vaults (sets CharacterIk contacts for this frame; `pose` is the clip's).
     void contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose);
+    void gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& out, bool haveFace,
+                  bool hanging, const kke::WarpTrack* track, float clipTime, const kke::Locomotion& loco, bool behind, bool onTop, float sink,
+                  const kke::RigidWorld::RayHit& face, const std::optional<glm::vec3>& elbow);
     kke::AnimState* clip(const char* name, bool loop);
     // Which foot is further forward (0 left, 1 right) in `pose`, -1 without feet.
     int leadFoot(const kke::Pose& pose) const;
@@ -80,6 +85,7 @@ private:
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
     int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
     int m_elbow[2] = { -1, -1 };             // lowerarm_l, lowerarm_r
+    int m_finger[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } }; // middle_01, index_01, pinky_01 per hand
     float m_ankleRest = 0.08f;               // the ankle above the sole, rest pose
     int m_vaultLead = -1;                     // the vault clip's lead foot (0 left, 1 right)
     kke::AnimState* m_vaultNow = nullptr;     // the one playing this vault

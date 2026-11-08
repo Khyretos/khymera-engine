@@ -4,6 +4,7 @@
 #include "kke/BodyShape.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <functional>
 #include <optional>
@@ -62,7 +63,10 @@ public:
     // This frame's contacts, world space. A hand goes to `point` (its
     // palm), the elbow leaning toward `elbowToward` if given; a foot's
     // sole goes onto `point`, lying along `normal`.
-    void hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward = std::nullopt);
+    // `rotation`: the hand's world rotation (palm down on a top, fingers
+    // over an edge), within the forearm and wrist ranges; none = the clip's.
+    void hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward = std::nullopt,
+              const std::optional<glm::quat>& rotation = std::nullopt);
     void foot(Side side, const glm::vec3& point, const glm::vec3& normal);
     // Feet without a contact stand on the ground under them (FootPlacer);
     // off in the air, where they'd reach down for the floor. Default on.
@@ -105,7 +109,7 @@ private:
     glm::vec3 m_forward{0.0f, 0.0f, 1.0f};
 
     // This frame's contacts, and the last ones (a fading limb holds on to them).
-    struct HandContact { glm::vec3 point{0.0f}; std::optional<glm::vec3> elbow; bool set = false; };
+    struct HandContact { glm::vec3 point{0.0f}; std::optional<glm::vec3> elbow; std::optional<glm::quat> rotation; bool set = false; };
     struct FootContact { glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; bool set = false; };
     HandContact m_hand[2], m_lastHand[2];
     FootContact m_foot[2], m_lastFoot[2];

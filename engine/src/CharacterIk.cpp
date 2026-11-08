@@ -69,8 +69,8 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
     }
 }
 
-void CharacterIk::hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward) {
-    m_hand[side] = { point, elbowToward, true };
+void CharacterIk::hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward, const std::optional<glm::quat>& rotation) {
+    m_hand[side] = { point, elbowToward, rotation, true };
 }
 
 void CharacterIk::foot(Side side, const glm::vec3& point, const glm::vec3& normal) {
@@ -215,6 +215,14 @@ void CharacterIk::placeHands(const ModelData& rig, Pose& pose, const glm::mat4& 
         ArmGoal goal;
         goal.hand = glm::vec3(toModel * glm::vec4(c.point, 1.0f));
         if (c.elbow) goal.elbowToward = glm::vec3(toModel * glm::vec4(*c.elbow, 1.0f));
+        if (c.rotation) {
+            glm::mat3 r(toModel); // the model's rotation, without its scale
+            for (int k = 0; k < 3; ++k) {
+                const float len = glm::length(r[k]);
+                if (len > 1e-8f) r[k] /= len;
+            }
+            goal.handRotation = glm::normalize(glm::quat_cast(r) * *c.rotation);
+        }
         goal.weight = w;
         if (m_body.valid()) solveHumanArm(rig, pose, m_arm[i], goal, m_body, m_s.avoid, &m_avoid[i], m_s.arm);
         else solveHumanArm(rig, pose, m_arm[i], goal, m_s.arm);
