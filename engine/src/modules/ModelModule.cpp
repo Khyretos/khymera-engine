@@ -33,6 +33,7 @@
 #include <array>
 #include <cstring>
 #include <limits>
+#include <unordered_map>
 #include <unordered_set>
 #include <atomic>
 #include <cmath>
@@ -1660,6 +1661,7 @@ void ModelModule::rebuildGpuLayout() {
         bool cutout;
         VkDescriptorSet tex;
         const GpuMaterial* mat;
+        uint32_t texRank = 0, matRank = 0; // the order tex and mat first came in (handles and addresses differ run to run)
     };
     std::vector<Entry> entries;
     uint32_t base = 0;
@@ -1700,12 +1702,23 @@ void ModelModule::rebuildGpuLayout() {
             }
         }
     }
+    // Sorted by rank, never by handle or address: those change from run to run (where the driver and the heap
+    // put things), and so did the draw order with them, which coplanar and cut-out copies show (two runs of one
+    // build differed by a few pixel levels). Equal ranks are still equal state, so runs of one state stay together.
+    {
+        std::unordered_map<VkDescriptorSet, uint32_t> texRanks;
+        std::unordered_map<const GpuMaterial*, uint32_t> matRanks;
+        for (Entry& e : entries) {
+            e.texRank = texRanks.try_emplace(e.tex, static_cast<uint32_t>(texRanks.size())).first->second;
+            e.matRank = matRanks.try_emplace(e.mat, static_cast<uint32_t>(matRanks.size())).first->second;
+        }
+    }
     std::stable_sort(entries.begin(), entries.end(), [](const Entry& x, const Entry& y) {
         if (x.ref.arena != y.ref.arena) return x.ref.arena > y.ref.arena; // the arena's first, one binding
         if (x.cutout != y.cutout) return x.cutout < y.cutout;
-        if (x.tex != y.tex) return std::less<VkDescriptorSet>()(x.tex, y.tex);
+        if (x.texRank != y.texRank) return x.texRank < y.texRank;
         if (x.ref.overlay != y.ref.overlay) return x.ref.overlay < y.ref.overlay;
-        if (x.mat != y.mat) return std::less<const GpuMaterial*>()(x.mat, y.mat);
+        if (x.matRank != y.matRank) return x.matRank < y.matRank;
         return false; // then group, level, part, as made
     });
     for (const Entry& e : entries) {
