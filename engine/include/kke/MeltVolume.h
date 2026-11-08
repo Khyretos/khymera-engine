@@ -3,6 +3,7 @@
 #include "kke/StressSolver.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +88,7 @@ public:
     MeltVolume(const glm::ivec3& dims, const glm::vec3& origin, float cellSize);
 
     MeltMaterial& material() { return m_material; }
+    const MeltMaterial& material() const { return m_material; }
     void fillBox(const glm::vec3& mn, const glm::vec3& mx, float temperature);
     void clear();
 
@@ -139,6 +141,45 @@ public:
     const WeightStats& weightStats() const { return m_weight; }
     // The last solve (node 0 is the ground; bonds as the last solve saw them), for a stress view.
     const StressSolver& weightSolver() const { return m_solver; }
+    // Strength left at a temperature (1 cold .. meltStrength at the melting point).
+    float strengthAt(float temperature) const;
+
+    // --- Pieces that fell off and move on their own (kke::MeltPieces)
+    // Where the grid is in the world: a piece that broke off, fell and
+    // turned. Every world-space call (signedDistance, density,
+    // temperature, step()'s heat exchange and the melt it gives off, which
+    // leaves moving at `velocity`) goes through it. Identity by default;
+    // the grid, the mesh and fillBox()/carveBox() stay in the grid's own space.
+    void setPose(const glm::mat4& toWorld, const glm::vec3& velocity = glm::vec3(0.0f));
+    const glm::mat4& pose() const { return m_toWorld; }
+    glm::vec3 toLocal(const glm::vec3& world) const { return m_posed ? glm::vec3(m_toLocal * glm::vec4(world, 1.0f)) : world; }
+    glm::vec3 toWorld(const glm::vec3& local) const { return m_posed ? glm::vec3(m_toWorld * glm::vec4(local, 1.0f)) : local; }
+    // collapse() hands a piece that lost its footing over (takeDetached())
+    // instead of dropping it a cell at a time. Off by default.
+    bool detachLoose = false;
+    // false: step() neither carries weight nor collapses (a piece that is
+    // one rigid body: whoever moves it decides where it rests).
+    bool standsOnGrid = true;
+    struct Voxel {
+        glm::ivec3 cell{0};
+        float density = 0.0f, temperature = 0.0f, meltAccum = 0.0f;
+    };
+    // The pieces collapse() let go of since the last call (cells of this grid).
+    std::vector<std::vector<Voxel>> takeDetached();
+    // Every solid island (6-connected over density > 0.5) with its soft
+    // fringe; a piece melted through in the middle has two.
+    std::vector<std::vector<Voxel>> islands() const;
+    // A grid just big enough for `voxels` (cells of `from`'s grid), with
+    // its material, cell size, pose and start temperature.
+    static MeltVolume fromVoxels(const MeltVolume& from, const std::vector<Voxel>& voxels);
+    float solidAmount() const;                     // sum of density (voxels' worth of solid)
+    float initialSolid() const { return m_initialSolid; }
+    float cellSize() const { return m_cell; }
+    const glm::vec3& origin() const { return m_origin; }
+    float densityAt(int x, int y, int z) const { return m_density[idx(x, y, z)]; }
+    float temperatureAt(int x, int y, int z) const { return m_temp[idx(x, y, z)]; }
+    // Changes whenever the density does (for whoever keeps a collider of it).
+    uint64_t version() const { return m_version; }
 
 private:
     size_t idx(int x, int y, int z) const { return (static_cast<size_t>(z) * m_dims.y + y) * m_dims.x + x; }
@@ -158,6 +199,11 @@ private:
     float m_initialSolid = 0.0f;
     float m_startTemperature = 20.0f; // of the solid when filled (for glow)
     bool m_dirty = true;
+    uint64_t m_version = 1;
+    glm::mat4 m_toWorld{1.0f}, m_toLocal{1.0f};
+    glm::vec3 m_velocity{0.0f};
+    bool m_posed = false;
+    std::vector<std::vector<Voxel>> m_detached;
 
     // collapse(): per voxel, the piece it belongs to and how fast / far it
     // has fallen since it last moved a cell.
@@ -179,7 +225,6 @@ private:
     float m_weightClock = 0.0f;
     WeightStats m_weight;
     void buildWeightGraph();
-    float strengthAt(float temperature) const;
     float emitFrom(size_t voxel, ParticleFluid* fluid);
 
     std::vector<glm::vec3> m_meshPos, m_meshNrm;

@@ -35,6 +35,7 @@ void MeltVolume::clear() {
     m_weight = WeightStats{};
     m_initialSolid = 0.0f;
     m_dirty = true;
+    ++m_version;
     m_settled = false;
 }
 
@@ -53,6 +54,7 @@ void MeltVolume::carveBox(const glm::vec3& mn, const glm::vec3& mx) {
     m_initialSolid = 0.0f;
     for (float d : m_density) m_initialSolid += d;
     m_dirty = true;
+    ++m_version;
     m_settled = false;
     m_weightDirty = true;
     rebuildDistance();
@@ -72,6 +74,7 @@ void MeltVolume::fillBox(const glm::vec3& mn, const glm::vec3& mx, float tempera
     for (float d : m_density) m_initialSolid += d;
     m_startTemperature = temperature;
     m_dirty = true;
+    ++m_version;
     m_settled = false;
     m_weightDirty = true;
     m_weightPending = false;
@@ -110,8 +113,94 @@ float MeltVolume::trilinear(const std::vector<float>& f, const glm::vec3& p) con
     return y0 + (y1 - y0) * t.z;
 }
 
-float MeltVolume::density(const glm::vec3& p) const { return trilinear(m_density, p); }
-float MeltVolume::temperature(const glm::vec3& p) const { return trilinear(m_temp, p); }
+float MeltVolume::density(const glm::vec3& p) const { return trilinear(m_density, toLocal(p)); }
+float MeltVolume::temperature(const glm::vec3& p) const { return trilinear(m_temp, toLocal(p)); }
+
+void MeltVolume::setPose(const glm::mat4& toWorld, const glm::vec3& velocity) {
+    m_toWorld = toWorld;
+    m_toLocal = glm::inverse(toWorld);
+    m_velocity = velocity;
+    m_posed = toWorld != glm::mat4(1.0f);
+}
+
+float MeltVolume::solidAmount() const {
+    float s = 0.0f;
+    for (float d : m_density) s += d;
+    return s;
+}
+
+std::vector<std::vector<MeltVolume::Voxel>> MeltVolume::takeDetached() {
+    std::vector<std::vector<Voxel>> out;
+    out.swap(m_detached);
+    return out;
+}
+
+std::vector<std::vector<MeltVolume::Voxel>> MeltVolume::islands() const {
+    constexpr float kSolid = 0.5f;
+    const size_t n = m_density.size();
+    std::vector<int> label(n, -1);
+    std::vector<std::vector<Voxel>> out;
+    std::vector<uint32_t> stack;
+    auto cellOf = [&](size_t v) {
+        return glm::ivec3(int(v % size_t(m_dims.x)), int((v / size_t(m_dims.x)) % size_t(m_dims.y)), int(v / (size_t(m_dims.x) * size_t(m_dims.y))));
+    };
+    auto voxel = [&](size_t v) { return Voxel{ cellOf(v), m_density[v], m_temp[v], m_meltAccum[v] }; };
+    const glm::ivec3 nb[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    for (size_t seed = 0; seed < n; ++seed) {
+        if (m_density[seed] <= kSolid || label[seed] >= 0) continue;
+        const int self = int(out.size());
+        out.emplace_back();
+        label[seed] = self;
+        stack.assign(1, uint32_t(seed));
+        while (!stack.empty()) {
+            const uint32_t v = stack.back();
+            stack.pop_back();
+            out[size_t(self)].push_back(voxel(v));
+            const glm::ivec3 c = cellOf(v);
+            for (const glm::ivec3& o : nb) {
+                const glm::ivec3 u = c + o;
+                if (glm::any(glm::lessThan(u, glm::ivec3(0))) || glm::any(glm::greaterThanEqual(u, m_dims))) continue;
+                const size_t w = idx(u.x, u.y, u.z);
+                if (m_density[w] <= 0.0f || label[w] >= 0) continue;
+                label[w] = self;
+                // The soft fringe comes along but doesn't join islands together.
+                if (m_density[w] > kSolid) stack.push_back(uint32_t(w));
+                else out[size_t(self)].push_back(voxel(w));
+            }
+        }
+    }
+    return out;
+}
+
+MeltVolume MeltVolume::fromVoxels(const MeltVolume& from, const std::vector<Voxel>& voxels) {
+    glm::ivec3 lo(1 << 30), hi(-(1 << 30));
+    for (const Voxel& v : voxels) {
+        lo = glm::min(lo, v.cell);
+        hi = glm::max(hi, v.cell);
+    }
+    if (voxels.empty()) lo = hi = glm::ivec3(0);
+    // One empty cell all round, so the surface closes and the distance field has an outside.
+    lo -= 1;
+    hi += 1;
+    MeltVolume m(hi - lo + 1, from.m_origin + glm::vec3(lo) * from.m_cell, from.m_cell);
+    m.m_material = from.m_material;
+    m.m_startTemperature = from.m_startTemperature;
+    m.standsOnGrid = false;
+    m.setPose(from.m_toWorld, from.m_velocity);
+    std::fill(m.m_temp.begin(), m.m_temp.end(), from.m_startTemperature);
+    for (const Voxel& v : voxels) {
+        const glm::ivec3 c = v.cell - lo;
+        const size_t i = m.idx(c.x, c.y, c.z);
+        m.m_density[i] = v.density;
+        m.m_temp[i] = v.temperature;
+        m.m_meltAccum[i] = v.meltAccum;
+    }
+    m.m_initialSolid = m.solidAmount();
+    m.m_dirty = true;
+    m.m_settled = false;
+    m.rebuildDistance();
+    return m;
+}
 
 void MeltVolume::rebuildDistance() {
     // Chamfer distance transform (Borgefors), in voxel units: distance of
@@ -175,7 +264,8 @@ void MeltVolume::rebuildDistance() {
     m_distanceDirty = false;
 }
 
-float MeltVolume::signedDistance(const glm::vec3& p, glm::vec3& normal) const {
+float MeltVolume::signedDistance(const glm::vec3& world, glm::vec3& normal) const {
+    const glm::vec3 p = toLocal(world);
     // Cheap reject outside the grid (plus a cell of margin).
     glm::vec3 lo = m_origin - m_cell, hi = m_origin + glm::vec3(m_dims) * m_cell + m_cell;
     if (glm::any(glm::lessThan(p, lo)) || glm::any(glm::greaterThan(p, hi)) || m_distance.empty()) {
@@ -188,6 +278,7 @@ float MeltVolume::signedDistance(const glm::vec3& p, glm::vec3& normal) const {
                    trilinear(m_distance, p + glm::vec3(0, 0, e)) - trilinear(m_distance, p - glm::vec3(0, 0, e)));
     float len = glm::length(grad);
     normal = len > 1e-6f ? grad / len : glm::vec3(0, 1, 0);
+    if (m_posed) normal = glm::normalize(glm::mat3(m_toWorld) * normal);
     return trilinear(m_distance, p);
 }
 
@@ -204,8 +295,13 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
     const int span = static_cast<int>(std::ceil(reach / m_cell));
     const float k = std::min(0.5f, 15.0f * dt);
     const float reach2 = reach * reach;
+    // A moved piece: particles in its own space, after a cheap test against its bounds.
+    const glm::vec3 mid = toWorld(m_origin + glm::vec3(m_dims) * (m_cell * 0.5f));
+    const float bound = glm::length(glm::vec3(m_dims)) * m_cell * 0.5f + reach;
     for (size_t i = 0; i < pos.size(); ++i) {
-        glm::ivec3 c = glm::ivec3(glm::floor((pos[i] - m_origin) / m_cell));
+        if (m_posed && glm::dot(pos[i] - mid, pos[i] - mid) > bound * bound) continue;
+        const glm::vec3 pl = toLocal(pos[i]);
+        glm::ivec3 c = glm::ivec3(glm::floor((pl - m_origin) / m_cell));
         // Search every voxel within `reach` (was +-1 cell, shorter than the
         // reach itself: particles resting on the top face never touched the
         // top layer and heat only got in where they dug in), clipped to
@@ -216,7 +312,7 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                 for (int x = lo.x; x <= hi.x; ++x) {
                     size_t v = idx(x, y, z);
                     if (m_density[v] < 0.05f) continue;
-                    const glm::vec3 d = center(x, y, z) - pos[i];
+                    const glm::vec3 d = center(x, y, z) - pl;
                     if (glm::dot(d, d) > reach2) continue;
                     float q = k * (temps[i] - m_temp[v]) * 0.25f;
                     m_temp[v] += q / mat.heatCapacity;
@@ -262,6 +358,7 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                 if (m_density[v] < 0.02f) m_density[v] = 0.0f;
                 m_meltAccum[v] += lost;
                 m_dirty = true;
+                ++m_version;
                 m_settled = false;
                 m_weightDirty = true;
                 // The distance field only sees solid (> 0.5) or not: most
@@ -271,14 +368,16 @@ size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
                 while (m_meltAccum[v] >= particleShare) {
                     m_meltAccum[v] -= particleShare;
                     glm::vec3 jitter(std::fmod(v * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(v * 0.382f, 1.0f) - 0.5f);
-                    if (!fluid.add(center(x, y, z) + jitter * m_cell * 0.5f, glm::vec3(0.0f), mat.liquidTemperature, mat.liquidMaterial)) break;
+                    if (!fluid.add(toWorld(center(x, y, z) + jitter * m_cell * 0.5f), m_velocity, mat.liquidTemperature, mat.liquidMaterial)) break;
                     ++emitted;
                 }
             }
     // 4. What can't carry its weight gives; what lost its support falls;
     // soft material sags.
-    carryWeight(dt, &fluid);
-    collapse(dt);
+    if (standsOnGrid) {
+        carryWeight(dt, &fluid);
+        collapse(dt);
+    }
     if (m_distanceDirty) rebuildDistance();
     return emitted;
 }
@@ -377,6 +476,23 @@ void MeltVolume::collapse(float dt) {
                 }
             }
         }
+        if (detachLoose) {
+            // Handed over whole (kke::MeltPieces makes it a body that falls, turns and lands).
+            std::vector<Voxel> piece;
+            piece.reserve(m_moving.size());
+            for (uint32_t v : m_moving) {
+                const int vx = static_cast<int>(v % static_cast<uint32_t>(m_dims.x));
+                const int vz = static_cast<int>(v / static_cast<uint32_t>(sz));
+                piece.push_back(Voxel{ glm::ivec3(vx, rowOf(v), vz), m_density[v], m_temp[v], m_meltAccum[v] });
+                m_density[v] = 0.0f;
+                m_meltAccum[v] = 0.0f;
+                m_fallSpeed[v] = m_fallDistance[v] = m_sag[v] = 0.0f;
+                m_loose[v] = 0;
+            }
+            m_detached.push_back(std::move(piece));
+            moved = true;
+            continue;
+        }
         m_fallingVoxels += solidCount;
         bool landed = false;
         while (distance >= m_cell && !landed) {
@@ -442,12 +558,15 @@ void MeltVolume::collapse(float dt) {
     }
     if (moved) {
         m_dirty = true;
+        ++m_version;
         m_distanceDirty = true;
         m_weightDirty = true;
         std::fill(m_cracked.begin(), m_cracked.end(), uint8_t(0)); // where things are now is looked at afresh
     }
     // Nothing moving and nothing will until something melts again.
     m_settled = m_fallingVoxels == 0;
+    // A piece handed over leaves at once: the liquid must see it gone now.
+    if (!m_detached.empty() && m_distanceDirty) rebuildDistance();
 }
 
 float MeltVolume::strengthAt(float temperature) const {
@@ -474,7 +593,7 @@ float MeltVolume::emitFrom(size_t v, ParticleFluid* fluid) {
     while (m_meltAccum[v] >= particleShare) {
         m_meltAccum[v] -= particleShare;
         const glm::vec3 jitter(std::fmod(v * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(v * 0.382f, 1.0f) - 0.5f);
-        if (!fluid->add(center(x, y, z) + jitter * m_cell * 0.5f, glm::vec3(0.0f), m_material.liquidTemperature, m_material.liquidMaterial)) break;
+        if (!fluid->add(toWorld(center(x, y, z) + jitter * m_cell * 0.5f), m_velocity, m_material.liquidTemperature, m_material.liquidMaterial)) break;
     }
     return d;
 }
@@ -701,6 +820,7 @@ size_t MeltVolume::carryWeight(float dt, ParticleFluid* fluid) {
     if (crushedAny || loose) {
         m_settled = false;
         m_dirty = true;
+        ++m_version;
         m_distanceDirty = true;
         m_weightDirty = true; // look again once it has moved or melted on
     } else {

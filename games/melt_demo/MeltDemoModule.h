@@ -1,6 +1,10 @@
 #pragma once
 
 #include "kke/MeltVolume.h"
+#if KKE_ENABLE_JOLT
+#include "kke/MeltPieces.h"
+#include "kke/RigidWorld.h"
+#endif
 #include "kke/Module.h"
 #include "kke/ParticleFluid.h"
 #include "kke/FluidGpu.h"
@@ -56,6 +60,17 @@ private:
     std::shared_ptr<kke::FluidGpu> m_fluidGpu;
     std::unique_ptr<kke::ParticleFluid> m_fluid;
     std::unique_ptr<kke::MeltVolume> m_block;
+#if KKE_ENABLE_JOLT
+    // What breaks off falls, tips and breaks up as a rigid body (kke::MeltPieces);
+    // declared after the block, so the pieces go first.
+    std::unique_ptr<kke::RigidWorld> m_world;
+    std::unique_ptr<kke::MeltPieces> m_pieces;
+#endif
+    std::vector<std::unique_ptr<kke::DynamicMeshRenderer>> m_pieceMeshes;
+    std::vector<const kke::MeltVolume*> m_pieceMeshOf; // which piece each mesh last showed
+    bool m_rigidPieces = true;     // pieces fall as bodies (off: a voxel at a time, straight down)
+    float m_crumble = 1.0f;        // MeltPieces::Options::crumble
+    double m_piecesMs = 0.0;
     std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<kke::DynamicMeshRenderer> m_blockMesh, m_ground;
     std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch;

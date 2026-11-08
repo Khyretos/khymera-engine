@@ -102,6 +102,9 @@ window; the panel's "Quit" row, just above "Hide panel", does.
 | Strength | slider, shown while it carries weight | x0.1 to x4 of the material's joint strength, step 0.05 |
 | Joint size | choice, shown while it carries weight | 5 cm (finer) or 7.5 cm (cheaper) |
 | Weight line | live text | pieces, joints, worst joint (% of what it can hold), crushed, broke, ms of 16.7 |
+| Pieces fall as bodies | toggle | on by default; off = pieces drop a voxel at a time, straight down (the old way); changing it resets |
+| Crumble | slider, shown while pieces are bodies | x0 (never breaks up) to x3, step 0.1 |
+| Pieces line | live text | pieces falling or lying, how many broke up and tore, ms of 16.7 |
 | Note | note | what each material does |
 
 With a `DemoPanelModule` in the app, the engine's ImGui windows start
@@ -301,6 +304,32 @@ joints (the cap on a stalk), only every 0.1 s, against 16.7 ms a frame at
 `AThinStalkCantHoldACapEvenCold`, `AnOverhangTooLongBreaksOffAndFalls`,
 `WithoutWeightAThinStalkStandsAsBefore`, `AnArchStandsColdAndFallsWhenLavaEatsALeg`,
 `LavaPooledRoundAStalkBringsTheCapDown`.
+
+### Pieces that break off: `kke::MeltPieces`
+
+Dropping a loose piece a voxel at a time looks wrong: it never turns, it
+can't tip off an edge, and it moves down in little steps. So the block
+hands such a piece over instead (`MeltVolume::detachLoose`) and
+`kke::MeltPieces` makes it a Jolt body in a small `kke::RigidWorld` of the
+demo's own (the ground, and the standing block as a static collider of
+merged boxes, rebuilt at most every 0.1 s as it melts):
+
+- The body is a compound of boxes over the piece's solid voxels (merged
+  greedily, a few dozen at most), as heavy as the material. It falls,
+  tips over an edge, rolls and lands on the ground, the block or other
+  pieces.
+- The piece is still a `MeltVolume`, moved by the body (`setPose`): lava
+  keeps melting it where it lies and its melt runs off it; its body is
+  rebuilt as it shrinks (every 0.2 s at most).
+- Melting through it tears it into two bodies (`islands()`).
+- A hard landing breaks it up: the landing's energy per volume
+  (½ ρ v²) against what holds it together (its tension strength,
+  weaker as it warms, `strengthAt`) gives how many parts, split around
+  where it hit with rough borders, flying a little apart. Cold ice
+  survives a 45 cm drop; near melting it breaks into several.
+
+Tests: tests/test_melt_pieces.cpp (`ABarCutLooseOffAnEdgeTipsOverAndFalls`,
+`AHardLandingBreaksAWarmPieceButNotAColdOne`, `APieceMeltedThroughTearsInTwo`, ...).
 
 ### The block's surface
 

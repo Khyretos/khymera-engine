@@ -72,12 +72,19 @@ void MeltDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_MELT_SHAPE")) m_shape = std::clamp(std::atoi(e), 0, 3);
     // KKE_MELT_WEIGHT=0: the block doesn't carry its weight (side-by-side videos).
     if (const char* e = std::getenv("KKE_MELT_WEIGHT")) m_carriesWeight = std::atoi(e) != 0;
+    // KKE_MELT_BODIES=0: pieces fall a voxel at a time, as before (side-by-side videos).
+    if (const char* e = std::getenv("KKE_MELT_BODIES")) m_rigidPieces = std::atoi(e) != 0;
     reset();
     buildPanel();
 }
 
 void MeltDemoModule::reset() {
     const BlockPreset& p = kPresets[m_preset];
+#if KKE_ENABLE_JOLT
+    // The pieces hold the old block and world: they go first.
+    m_pieces.reset();
+    m_world.reset();
+#endif
     kke::ParticleFluid::Params fp;
     fp.radius = kParticleRadius;
     fp.boundsMin = glm::vec3(-2.8f, -1.0f, -2.8f);
@@ -147,7 +154,27 @@ void MeltDemoModule::reset() {
         m_block->fillBox(glm::vec3(-0.25f, 0.0f, -0.25f), glm::vec3(0.25f, 0.5f, 0.25f), p.startTemperature);
     }
     kke::MeltVolume* block = m_block.get();
-    m_fluid->addCollider([block](const glm::vec3& pos, glm::vec3& n) { return block->signedDistance(pos, n); });
+#if KKE_ENABLE_JOLT
+    if (m_rigidPieces) {
+        // A world of its own: the ground, the standing block (a static
+        // collider MeltPieces keeps) and the pieces that broke off.
+        kke::RigidWorld::Settings ws;
+        ws.threads = 1;
+        m_world = std::make_unique<kke::RigidWorld>(ws);
+        kke::RigidWorld::BodyDesc g;
+        g.shape = kke::RigidWorld::Shape::Box;
+        g.motion = kke::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(3.0f, 0.5f, 3.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        g.friction = 0.8f;
+        m_world->add(g);
+        m_pieces = std::make_unique<kke::MeltPieces>(*m_world, *m_block);
+        m_pieces->options.crumble = m_crumble;
+        kke::MeltPieces* pieces = m_pieces.get();
+        m_fluid->addCollider([pieces](const glm::vec3& pos, glm::vec3& n) { return pieces->signedDistance(pos, n); });
+    } else
+#endif
+        m_fluid->addCollider([block](const glm::vec3& pos, glm::vec3& n) { return block->signedDistance(pos, n); });
     m_emitAccum = 0.0f;
     // A lava column beside the block, settling as it starts.
     const int side = static_cast<int>(std::ceil(std::cbrt(static_cast<double>(m_fill) / 2.0)));
@@ -175,6 +202,14 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     const double fluidMs = sw.lapMs();
     m_block->step(dt, *m_fluid);
     const double meltMs = sw.lapMs();
+#if KKE_ENABLE_JOLT
+    if (m_pieces) {
+        m_pieces->step(dt, m_fluid.get());
+        m_world->step(dt);
+        m_pieces->contacts(m_world->takeContacts());
+        m_piecesMs = std::max(sw.lapMs(), m_piecesMs * 0.98); // the recent worst
+    }
+#endif
     // Smoothed timings for the panel.
     m_fluidMs = m_fluidMs * 0.9 + fluidMs * 0.1;
     m_meltMs = m_meltMs * 0.9 + meltMs * 0.1;
@@ -183,9 +218,18 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     static const bool logWeight = std::getenv("KKE_MELT_LOG") != nullptr;
     if (logWeight && ++m_steps % 30 == 0) {
         const kke::MeltVolume::WeightStats& w = m_block->weightStats();
-        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%, weight {:.2f} ms, melt {:.2f} ms, fluid {:.2f} ms",
+        size_t pieces = 0, crumbled = 0, torn = 0;
+#if KKE_ENABLE_JOLT
+        if (m_pieces) {
+            pieces = m_pieces->stats().pieces;
+            crumbled = m_pieces->stats().crumbled;
+            torn = m_pieces->stats().torn;
+        }
+#endif
+        kke::log::get("MeltDemo")->info("t {:.1f} s: block {:.0f}%, falling {}, joints crushed {} broken {}, worst {:.0f}%, weight {:.2f} ms, melt {:.2f} ms, "
+                                        "fluid {:.2f} ms; pieces {} (broke up {}, tore {}), {:.2f} ms",
                                         double(m_steps) / 60.0, double(m_block->solidFraction() * 100.0f), m_block->fallingVoxels(), w.crushed, w.broken,
-                                        double(w.worst * 100.0f), w.ms, m_meltMs, m_fluidMs);
+                                        double(w.worst * 100.0f), w.ms, m_meltMs, m_fluidMs, pieces, crumbled, torn, m_piecesMs);
     }
     // KKE_MELT_FILL: the numbers, every 300 steps (5 s).
     if (m_fill > 0 && (logWeight ? m_steps : ++m_steps) % 300 == 0) {
@@ -207,11 +251,11 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
 
 void MeltDemoModule::update(const kke::UpdateContext&) {
     readInput();
-    if (m_block->rebuildMesh()) {
-        const BlockPreset& p = kPresets[m_preset];
-        const auto& pos = m_block->meshPositions();
-        const auto& nrm = m_block->meshNormals();
-        const auto& glow = m_block->meshGlow();
+    const BlockPreset& p = kPresets[m_preset];
+    auto upload = [&p](const kke::MeltVolume& vol, kke::DynamicMeshRenderer& mesh) {
+        const auto& pos = vol.meshPositions();
+        const auto& nrm = vol.meshNormals();
+        const auto& glow = vol.meshGlow();
         std::vector<kke::Vertex> v(pos.size());
         for (size_t i = 0; i < pos.size(); ++i) {
             // Near melting: metal glows; everything else looks wet (tinted
@@ -219,15 +263,38 @@ void MeltDemoModule::update(const kke::UpdateContext&) {
             glm::vec3 color = p.incandescent ? p.solidColor : glm::mix(p.solidColor, p.liquidColor, glow[i] * 0.6f);
             v[i] = kke::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
         }
-        m_blockMesh->upload(v, m_block->meshIndices());
+        mesh.upload(v, vol.meshIndices());
+    };
+    if (m_block->rebuildMesh()) {
+        upload(*m_block, *m_blockMesh);
         m_meshTris = m_block->meshIndices().size() / 3;
     }
+#if KKE_ENABLE_JOLT
+    // Each piece in its own space (drawn where its body is).
+    const size_t n = m_pieces ? m_pieces->count() : 0;
+    while (m_pieceMeshes.size() < n) {
+        m_pieceMeshes.push_back(std::make_unique<kke::DynamicMeshRenderer>(*m_app));
+        m_pieceMeshOf.push_back(nullptr);
+    }
+    for (size_t i = 0; i < n; ++i) {
+        kke::MeltVolume& vol = m_pieces->piece(i);
+        if (vol.rebuildMesh() || m_pieceMeshOf[i] != &vol) {
+            upload(vol, *m_pieceMeshes[i]);
+            m_pieceMeshOf[i] = &vol;
+        }
+    }
+#endif
 }
 
 void MeltDemoModule::render(const kke::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     const BlockPreset& p = kPresets[m_preset];
     m_blockMesh->draw(ctx, glm::mat4(1.0f), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
+#if KKE_ENABLE_JOLT
+    if (m_pieces)
+        for (size_t i = 0; i < m_pieces->count() && i < m_pieceMeshes.size(); ++i)
+            m_pieceMeshes[i]->draw(ctx, m_pieces->transform(i), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
+#endif
 
     if (m_smoothSurface) m_surface->draw(ctx);
     else m_spheres->draw(ctx, m_sphereScratch);
@@ -269,7 +336,13 @@ void MeltDemoModule::prepass(const kke::PrepassContext& ctx) {
 
 }
 
-void MeltDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) { m_blockMesh->drawShadow(ctx); }
+void MeltDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+    m_blockMesh->drawShadow(ctx);
+#if KKE_ENABLE_JOLT
+    if (m_pieces)
+        for (size_t i = 0; i < m_pieces->count() && i < m_pieceMeshes.size(); ++i) m_pieceMeshes[i]->drawShadow(ctx, m_pieces->transform(i));
+#endif
+}
 
 void MeltDemoModule::defineInput() {
     auto* in = m_app->getModule<kke::InputModule>();
@@ -325,7 +398,12 @@ void MeltDemoModule::buildPanel() {
     s.separator();
     s.text([this] {
         char buf[200];
-        std::snprintf(buf, sizeof(buf), "Block left: %.0f%%%s. Liquid: %zu / %zu particles", static_cast<double>(m_block->solidFraction() * 100.0f),
+        float solid = m_block->solidAmount();
+#if KKE_ENABLE_JOLT
+        if (m_pieces) solid += m_pieces->solidAmount();
+#endif
+        const float left = m_block->initialSolid() > 0.0f ? solid / m_block->initialSolid() : 0.0f;
+        std::snprintf(buf, sizeof(buf), "Block left: %.0f%%%s. Liquid: %zu / %zu particles", static_cast<double>(left * 100.0f),
                       m_block->fallingVoxels() ? ", collapsing" : "", m_fluid->size(), m_fluid->capacity());
         return std::string(buf);
     });
@@ -368,6 +446,20 @@ void MeltDemoModule::buildPanel() {
                       w.nodes, w.bonds, static_cast<double>(w.worst * 100.0f), w.crushed, w.broken, m_weightMs);
         return std::string(buf);
     }).showIf([this] { return m_carriesWeight; });
+#if KKE_ENABLE_JOLT
+    s.separator();
+    s.toggle("Pieces fall as bodies", &m_rigidPieces, [this] { reset(); });
+    s.slider("Crumble", &m_crumble, 0.0f, 3.0f, "x%.1f", [this] {
+        if (m_pieces) m_pieces->options.crumble = m_crumble;
+    }, 0.1f).showIf([this] { return m_rigidPieces; });
+    s.text([this] {
+        char buf[200];
+        const kke::MeltPieces::Stats st = m_pieces ? m_pieces->stats() : kke::MeltPieces::Stats{};
+        std::snprintf(buf, sizeof(buf), "%zu pieces falling or lying; broke up %zu, tore %zu. %.2f ms (of 16.7 ms a frame at 60 fps)", st.pieces, st.crumbled, st.torn,
+                      m_piecesMs);
+        return std::string(buf);
+    }).showIf([this] { return m_rigidPieces; });
+#endif
     s.note("Lava crusts over below 550 C. Ice turns to water that chills the lava; wax and chocolate harden again as they cool; "
            "aluminium glows before it melts.");
 }
