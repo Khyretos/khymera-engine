@@ -6,6 +6,7 @@
 #include "kke/CrashReporter.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
+#include "kke/SettingsCatalog.h"
 #include "kke/modules/InputModule.h"
 
 #include <filesystem>
@@ -32,7 +33,7 @@ void SettingsModule::apply() {
     m_settings.sanitize();
     const auto& g = m_settings.graphics;
     m_app->window().moveToDisplay(g.display); // the saved monitor, when it's plugged in (ENG-F46)
-    if (m_app->window().isFullscreen() != g.fullscreen) m_app->window().setFullscreen(g.fullscreen);
+    m_app->window().applyMode(g.fullscreen, g.exclusiveFullscreen, g.windowWidth, g.windowHeight);
     if (!m_app->glTier()) m_app->renderer().setVSync(g.vsync);
     m_app->setResourceBudget(computeBudget(m_settings, usableCpuCount())); // sets the frame cap too
     m_app->camera().fovDegrees = g.fieldOfView;
@@ -65,8 +66,10 @@ void SettingsModule::apply() {
         m_app->textureStreamer().setDetail(g.textureDetail);
         m_app->textureStreamer().setMemoryBudget(static_cast<size_t>(g.textureMemoryMb) * 1024 * 1024);
     }
-    if (auto* input = m_app->getModule<InputModule>())
+    if (auto* input = m_app->getModule<InputModule>()) {
         for (int p = 0; p < input->players(); ++p) input->haptics(p).setScale(m_settings.controls.vibration);
+        input->setPlayerFeel(playerFeelFrom(m_settings)); // dead zone, trigger point, look speed and invert, for every game
+    }
     if (!m_app->glTier()) m_app->shadowMap().setBaseTileResolution(static_cast<uint32_t>(g.shadowResolution));
     m_app->lighting().ambientColor = m_baseAmbient * g.brightness;
     m_app->debugUi().setVisible(g.showDebugOverlay);

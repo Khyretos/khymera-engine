@@ -10,7 +10,7 @@ same with a **controller**, the **keyboard** and the **mouse**.
 | Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts |
 | Modes | the game's modes with a line each (only when the game has modes) | Play |
 | Pause | Resume, the game's own rows, Settings, Controls, Main menu, Quit | **Start** or **View/Back** on a controller, **Esc** on the keyboard, the on-screen pause button on a touch screen |
-| Settings | full screen, the monitor (with more than one), VSync, frame cap, frame rate on screen, menu and HUD size, the renderer (Automatic, Vulkan, OpenGL, OpenGL ES; after a restart), weather, textures and sky (greyed out "Vulkan only" where the OpenGL tier has none), volumes, quiet in the background, look speed, invert look, controller vibration, the game's own sections | Settings |
+| Settings | tabs: **Display**, **Graphics**, **Effects**, **Sound**, **Controls**, **Accessibility** and the game's own **Game** tab. Every player setting of the engine, each row with a hint under the menu ("Settings" below) | Settings |
 | Controls | every button of the game, for the keyboard and mouse or for a controller: pick a row, press the new key or button. **Touch controls** edits the on-screen sticks and buttons on the frozen game ([TOUCH.md](TOUCH.md)) | Controls |
 
 - **Local play freezes everyone** while the pause menu is open
@@ -46,11 +46,82 @@ same with a **controller**, the **keyboard** and the **mouse**.
   which step was stuck ("quitting took longer than 8 s, stuck while ...")
   and ends the process, so a game never hangs on exit.
 
+## Settings
+
+One list describes every player setting of the engine once
+(`kke/SettingsCatalog.h`): its key in `settings.json`, its tab and heading,
+its words, a one-line hint, its range or choices. The Settings page is drawn
+from it, Lua reads and changes any setting by that key, and
+`tests/test_settings_catalog.cpp` checks that every saved setting is in it,
+that every value round-trips through `settings.json` and that every word is in
+Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
+
+| Tab | What is on it |
+|---|---|
+| Display | window mode (windowed, borderless or exclusive full screen), resolution (windowed size, or the monitor's mode in exclusive full screen), monitor, VSync, frame cap, background frame rate, frame rate on screen, render scale, upscaler (Automatic, FSR 3.1, FSR 2, FSR 1, bilinear) and its sharpening, frame generation, field of view, brightness, menu and HUD size, renderer |
+| Graphics | **Quality** preset (Low, Medium, High, Ultra; Custom once a row below changes), multisampling, SMAA, TAA, shadows and their detail, contact shadows, ray-traced shadows, bounced light, reflections, light probes, glow light, variable-rate shading, far-model detail, picture cards, hidden-object culling, texture streaming, detail and memory, virtual textures, use the whole computer, worker threads |
+| Effects | bloom, depth of field, motion blur, light in the air (volumetric fog), the weather, water and sky amounts (0 = off) |
+| Sound | volume, music, effects, voices, menus and alerts, quiet in the background |
+| Controls | mouse look speed; stick look speed, stick dead zone, trigger press point, vibration; invert up and down, invert left and right; **Change buttons** opens the Controls page |
+| Accessibility | language, subtitles, their size and background, colour-blind mode, high contrast, reduce motion, screen reader, crash reports |
+| Game | the game's own: `settings(title)` sections and `addGameSetting` / Lua `settings.add` |
+
+- **Switch tabs** with LB / RB, Q / E or Page Up / Page Down, or click a tab.
+- **The hint line** under the menu says what the focused row (or the one
+  under the mouse) does and what it costs. A greyed-out row says why
+  ("Vulkan only"); a row that needs a restart says so.
+- **Display changes ask to be kept.** After a new window mode, resolution or
+  monitor, "Keep these display settings?" counts down 15 s; Enter / A keeps
+  them, Esc / B or the end of the count puts the old ones back, so a mode
+  the monitor can't show never leaves the player with a black screen.
+- **Quality presets** set the costly settings together (shadows,
+  anti-aliasing, light, detail, textures, clouds, render scale). High is the
+  engine's default (the best look that holds 60 fps, Kees's rule); Ultra
+  adds bounced light, KKE reflections, light in the air and KKE ray-traced
+  shadows. Taste settings (depth of field, motion blur, brightness, the
+  weather and sky amounts) stay as the player set them.
+- **The player's feel reaches every game.** Stick dead zone and trigger
+  press point apply to every controller binding (at least the dead zone the
+  game gave; 0 keeps the game's own). Look speed and invert apply to the
+  `look` (mouse) and `look.rate` (stick, gyro, touch drag) actions, so a game
+  that reads those needs nothing more (`kke::InputMap::PlayerFeel`).
+- **Every visual effect has a player setting** to lower or turn it off
+  (Kees's rule). A new engine setting is one field in `EngineSettings`, what
+  applies it in `SettingsModule::apply`, and one entry in
+  `SettingsCatalog.cpp`; the menu, Lua and the checks follow.
+
+### The game's own settings
+
+From C++, a section of rows on the Game tab or on one of the engine's tabs:
+
+```cpp
+shell->settings("Driving", kke::SettingsTab::Controls)
+    .toggle("Automatic gears", &m_autoGears).hint("The car changes gear by itself.");
+```
+
+Or a setting by key, saved in `settings.json` with the player's others (its
+"custom" section), the same from Lua:
+
+```lua
+settings.add { key = "race.laps", kind = "slider", min = 1, max = 10, step = 1, default = 3,
+               label = "Laps", hint = "Laps in a race." }
+local laps = settings.get("race.laps")                 -- 3, or what the player chose
+hook.Add("Settings", "race", function(key) ... end)     -- every change in the menu
+settings.set("graphics.quality", "medium")             -- the engine's, by key
+for _, s in ipairs(settings.keys("Effects")) do ... end -- every setting, with its range and words
+settings.open("Game")                                  -- the menu, on a tab
+```
+
+The recipe `docs/cookbook/recipes/settings_menu.lua` is a lamp that follows
+three settings of its own ([docs/api/lua/settings.yaml](api/lua/settings.yaml)
+has every call).
+
 ## Keys
 
 | | Controller | Keyboard | Mouse |
 |---|---|---|---|
 | Move | d-pad or left stick (any player) | arrows | point |
+| Tabs (Settings) | LB, RB | Q, E, Page Up, Page Down | click a tab |
 | Press / change | A, left and right | Enter or Space, left and right | click, drag a slider |
 | Back | B | Esc or Backspace | |
 | Close the pause menu | Start or View/Back | Esc | Resume |
@@ -93,7 +164,8 @@ shell->blockPause = [this] { return m_cutscene; };
 - `online`: unset, the shell asks `NetModule` (connected or hosting).
 - `pauseRows()` and `settings(title)` take the same rows as the demo
   panel: `heading`, `text`, `button`, `toggle`, `choice`, `slider`,
-  `showIf`.
+  `showIf`, and `hint` (the line under the menu while the row has the
+  focus).
 - `setStartOnTitle(false)` starts straight in the game (a tool, or a game
   with its own start screen).
 - Rows fit their text. Every row is 380dp wide; when a label and its
@@ -118,6 +190,9 @@ shell->blockPause = [this] { return m_cutscene; };
 | `KKE_MAIN_MENU=0` | No title: straight into the game (`tools/check_game` and the recipe runner set it; a benchmark run never shows the title) |
 | `KKE_MAIN_MENU=pause` | Opens the pause menu 1.5 s in (screenshots) |
 | `KKE_MAIN_MENU=settings` / `controls` | Opens that page 1.5 s in |
+| `KKE_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
 
 The pure parts (simple remapping, frame caps, typed join addresses) are
-unit-tested in `tests/test_game_shell.cpp`.
+unit-tested in `tests/test_game_shell.cpp`; the settings list, presets,
+words, player feel and the game's own settings in
+`tests/test_settings_catalog.cpp`.

@@ -42,6 +42,22 @@ on and off, and holding sprint makes it glow brighter.
 
 [Download toggle.lua](recipes/toggle.lua){ .md-button }
 
+## Your game's own settings
+
+Every game has the same Settings menu, with every setting of the engine in
+tabs (docs/GAME_SHELL.md). Your game adds its own rows to it with
+`settings.add`: on/off, a slider or a choice, each with a hint, saved with
+the player's other settings. `settings.get` reads them (and every engine
+setting, by its key), and the `Settings` hook hears every change as the
+player makes it. Here a lamp follows three settings of its own; **O** opens
+the menu on the Game tab.
+
+```lua title="settings_menu.lua"
+--8<-- "docs/cookbook/recipes/settings_menu.lua"
+```
+
+[Download settings_menu.lua](recipes/settings_menu.lua){ .md-button }
+
 ## Show which button to press
 
 Never write "press E": on a controller there is no E. A **prompt** is a

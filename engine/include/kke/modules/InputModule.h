@@ -54,6 +54,9 @@ public:
     HapticMix hapticOutput(int player = 0) const;
     int players() const { return static_cast<int>(m_maps.size()); }
     void setPlayers(int count);
+    // The player's feel from Settings > Controls (InputMap::PlayerFeel) on every player's map, and on
+    // players added later.
+    void setPlayerFeel(const InputMap::PlayerFeel& feel);
     // Split screen: which devices player `p` listens to (empty = all).
     void assignDevices(int player, std::vector<uint32_t> devices);
 

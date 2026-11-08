@@ -171,6 +171,7 @@ game's `scripts/` folder, then change it.
 | lamps: place, move, colour and switch lights | `lamps.lua` |
 | particle effects: a campfire, fireworks on a key, your own effect | `effects.lua` |
 | show which button to press (pictures per device) | `prompts.lua` |
+| the game's own rows in the Settings menu, read any setting | `settings_menu.lua` |
 | steer something relative to the camera | `roll_ball.lua` |
 | a follower (pet, companion, homing) | `pet.lua` |
 | enemy or platform moving between points | `patrol.lua` |

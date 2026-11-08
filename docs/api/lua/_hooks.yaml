@@ -411,3 +411,8 @@
   fields:
     - {name: name, type: string, doc: "The cell"}
     - {name: reason, type: string, doc: "Why"}
+- name: Settings
+  side: client
+  tip: The player changed a setting in the Settings menu; gets its key.
+  doc: "Runs when the player changes a setting in the shared Settings menu, the engine's or the game's (settings.add), with its key (\"graphics.bloom\", \"mygame.laps\"); \"\" after Defaults put every setting back. Runs while the game is paused. settings.get reads the new value."
+  args: [{name: key, type: string, doc: "The setting's key, or \"\" for all of them"}]

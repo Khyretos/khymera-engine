@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 552,
-  "documented": 234,
+  "functions": 558,
+  "documented": 240,
   "draft": 317,
   "missing": 1
  },
@@ -243,8 +243,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:437",
-      "engine/src/modules/ScriptModule.cpp:349"
+      "engine/src/modules/ScriptModule.cpp:349",
+      "engine/src/server/ServerScripts.cpp:437"
      ],
      "stability": "stable",
      "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n"
@@ -266,8 +266,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:424",
-      "engine/src/modules/ScriptModule.cpp:338"
+      "engine/src/modules/ScriptModule.cpp:338",
+      "engine/src/server/ServerScripts.cpp:424"
      ],
      "stability": "stable",
      "example": "kke.log(\"score\", score, \"lives\", lives)",
@@ -352,8 +352,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:436",
-      "engine/src/modules/ScriptModule.cpp:348"
+      "engine/src/modules/ScriptModule.cpp:348",
+      "engine/src/server/ServerScripts.cpp:436"
      ],
      "stability": "stable",
      "examples": [
@@ -2077,7 +2077,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:708"
+      "engine/src/modules/ScriptModule.cpp:709"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2113,7 +2113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:721"
+      "engine/src/modules/ScriptModule.cpp:722"
      ],
      "stability": "stable",
      "examples": [
@@ -4401,7 +4401,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:464"
+      "engine/src/modules/ScriptModule.cpp:465"
      ],
      "stability": "stable"
     },
@@ -4422,7 +4422,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:468"
+      "engine/src/modules/ScriptModule.cpp:469"
      ],
      "stability": "stable"
     },
@@ -4530,7 +4530,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:438"
+      "engine/src/modules/ScriptModule.cpp:439"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})"
@@ -4558,7 +4558,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:460"
+      "engine/src/modules/ScriptModule.cpp:461"
      ],
      "stability": "stable"
     },
@@ -4579,7 +4579,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:472"
+      "engine/src/modules/ScriptModule.cpp:473"
      ],
      "stability": "stable"
     }
@@ -5726,7 +5726,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:528"
+      "engine/src/modules/ScriptModule.cpp:529"
      ],
      "stability": "stable"
     },
@@ -5763,7 +5763,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:541"
+      "engine/src/modules/ScriptModule.cpp:542"
      ],
      "stability": "stable",
      "examples": [
@@ -5801,7 +5801,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:517"
+      "engine/src/modules/ScriptModule.cpp:518"
      ],
      "stability": "stable",
      "errors": [
@@ -5831,7 +5831,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:532"
+      "engine/src/modules/ScriptModule.cpp:533"
      ],
      "stability": "stable"
     },
@@ -5904,7 +5904,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:498"
+      "engine/src/modules/ScriptModule.cpp:499"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -5954,7 +5954,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:504"
+      "engine/src/modules/ScriptModule.cpp:505"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -5982,7 +5982,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:522"
+      "engine/src/modules/ScriptModule.cpp:523"
      ],
      "stability": "stable",
      "errors": [
@@ -6006,7 +6006,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:555"
+      "engine/src/modules/ScriptModule.cpp:556"
      ],
      "stability": "stable",
      "examples": [
@@ -6061,7 +6061,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:562"
+      "engine/src/modules/ScriptModule.cpp:563"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -6118,7 +6118,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:627"
+      "engine/src/modules/ScriptModule.cpp:628"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -6143,7 +6143,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:635"
+      "engine/src/modules/ScriptModule.cpp:636"
      ],
      "stability": "stable"
     },
@@ -6181,7 +6181,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:673"
+      "engine/src/modules/ScriptModule.cpp:674"
      ],
      "stability": "stable",
      "errors": [
@@ -6223,7 +6223,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:650"
+      "engine/src/modules/ScriptModule.cpp:651"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -6259,7 +6259,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:654"
+      "engine/src/modules/ScriptModule.cpp:655"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -6290,7 +6290,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:588"
+      "engine/src/modules/ScriptModule.cpp:589"
      ],
      "stability": "stable",
      "examples": [
@@ -6343,7 +6343,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:587"
+      "engine/src/modules/ScriptModule.cpp:588"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -6409,7 +6409,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:694"
+      "engine/src/modules/ScriptModule.cpp:695"
      ],
      "stability": "stable"
     },
@@ -6442,7 +6442,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:700"
+      "engine/src/modules/ScriptModule.cpp:701"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -6488,7 +6488,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:598"
+      "engine/src/modules/ScriptModule.cpp:599"
      ],
      "stability": "stable"
     },
@@ -6527,7 +6527,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:607"
+      "engine/src/modules/ScriptModule.cpp:608"
      ],
      "stability": "stable"
     },
@@ -6549,7 +6549,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:659"
+      "engine/src/modules/ScriptModule.cpp:660"
      ],
      "stability": "stable"
     },
@@ -6577,7 +6577,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:669"
+      "engine/src/modules/ScriptModule.cpp:670"
      ],
      "stability": "stable",
      "errors": [
@@ -6613,7 +6613,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:589"
+      "engine/src/modules/ScriptModule.cpp:590"
      ],
      "stability": "stable"
     },
@@ -6647,7 +6647,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:663"
+      "engine/src/modules/ScriptModule.cpp:664"
      ],
      "stability": "stable"
     }
@@ -6678,7 +6678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:432"
+      "engine/src/modules/ScriptModule.cpp:433"
      ],
      "stability": "stable"
     },
@@ -6704,7 +6704,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:412"
+      "engine/src/modules/ScriptModule.cpp:413"
      ],
      "stability": "stable",
      "errors": [
@@ -6782,7 +6782,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:379"
+      "engine/src/modules/ScriptModule.cpp:380"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -6790,6 +6790,10 @@
       {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 9
+      },
+      {
+       "path": "docs/cookbook/recipes/settings_menu.lua",
+       "line": 25
       }
      ]
     },
@@ -6810,7 +6814,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:426"
+      "engine/src/modules/ScriptModule.cpp:427"
      ],
      "stability": "stable",
      "errors": [
@@ -6871,7 +6875,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:416"
+      "engine/src/modules/ScriptModule.cpp:417"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -6879,6 +6883,10 @@
       {
        "path": "docs/cookbook/recipes/lamps.lua",
        "line": 32
+      },
+      {
+       "path": "docs/cookbook/recipes/settings_menu.lua",
+       "line": 30
       }
      ]
     }
@@ -8109,7 +8117,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:367"
+      "engine/src/modules/ScriptModule.cpp:368"
      ],
      "stability": "stable"
     },
@@ -8130,7 +8138,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:368"
+      "engine/src/modules/ScriptModule.cpp:369"
      ],
      "stability": "stable"
     },
@@ -8162,7 +8170,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:357"
+      "engine/src/modules/ScriptModule.cpp:358"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -8953,8 +8961,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:442",
-      "engine/src/modules/ScriptBindings.cpp:1137"
+      "engine/src/modules/ScriptBindings.cpp:1137",
+      "engine/src/server/ServerScripts.cpp:442"
      ],
      "stability": "stable",
      "examples": [
@@ -8987,8 +8995,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:499",
-      "engine/src/modules/ScriptBindings.cpp:1169"
+      "engine/src/modules/ScriptBindings.cpp:1169",
+      "engine/src/server/ServerScripts.cpp:499"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9036,8 +9044,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:441",
-      "engine/src/modules/ScriptBindings.cpp:1136"
+      "engine/src/modules/ScriptBindings.cpp:1136",
+      "engine/src/server/ServerScripts.cpp:441"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9058,8 +9066,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:443",
-      "engine/src/modules/ScriptBindings.cpp:1138"
+      "engine/src/modules/ScriptBindings.cpp:1138",
+      "engine/src/server/ServerScripts.cpp:443"
      ],
      "stability": "stable",
      "examples": [
@@ -9086,8 +9094,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:445",
-      "engine/src/modules/ScriptBindings.cpp:1140"
+      "engine/src/modules/ScriptBindings.cpp:1140",
+      "engine/src/server/ServerScripts.cpp:445"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9108,8 +9116,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:440",
-      "engine/src/modules/ScriptBindings.cpp:1132"
+      "engine/src/modules/ScriptBindings.cpp:1132",
+      "engine/src/server/ServerScripts.cpp:440"
      ],
      "stability": "stable",
      "examples": [
@@ -9142,8 +9150,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:463",
-      "engine/src/modules/ScriptBindings.cpp:1194"
+      "engine/src/modules/ScriptBindings.cpp:1194",
+      "engine/src/server/ServerScripts.cpp:463"
      ],
      "stability": "stable",
      "examples": [
@@ -9169,8 +9177,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:495",
-      "engine/src/modules/ScriptBindings.cpp:1165"
+      "engine/src/modules/ScriptBindings.cpp:1165",
+      "engine/src/server/ServerScripts.cpp:495"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9197,8 +9205,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:503",
-      "engine/src/modules/ScriptBindings.cpp:1173"
+      "engine/src/modules/ScriptBindings.cpp:1173",
+      "engine/src/server/ServerScripts.cpp:503"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9226,8 +9234,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:517",
-      "engine/src/modules/ScriptBindings.cpp:1187"
+      "engine/src/modules/ScriptBindings.cpp:1187",
+      "engine/src/server/ServerScripts.cpp:517"
      ],
      "stability": "stable",
      "review": "draft"
@@ -9792,8 +9800,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:659",
-      "engine/src/modules/ScriptModule.cpp:782"
+      "engine/src/modules/ScriptModule.cpp:783",
+      "engine/src/server/ServerScripts.cpp:659"
      ],
      "stability": "stable",
      "example": "local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}\n",
@@ -9845,8 +9853,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:698",
-      "engine/src/modules/ScriptModule.cpp:823"
+      "engine/src/modules/ScriptModule.cpp:824",
+      "engine/src/server/ServerScripts.cpp:698"
      ],
      "stability": "stable",
      "examples": [
@@ -9884,8 +9892,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:674",
-      "engine/src/modules/ScriptModule.cpp:802"
+      "engine/src/modules/ScriptModule.cpp:803",
+      "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -9993,7 +10001,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:827"
+      "engine/src/modules/ScriptModule.cpp:828"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -10027,7 +10035,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:907"
+      "engine/src/modules/ScriptModule.cpp:908"
      ],
      "stability": "stable",
      "errors": [
@@ -10068,7 +10076,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:896"
+      "engine/src/modules/ScriptModule.cpp:897"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -10101,8 +10109,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:671",
-      "engine/src/modules/ScriptModule.cpp:799"
+      "engine/src/modules/ScriptModule.cpp:800",
+      "engine/src/server/ServerScripts.cpp:671"
      ],
      "stability": "stable",
      "examples": [
@@ -10166,8 +10174,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:679",
-      "engine/src/modules/ScriptModule.cpp:807"
+      "engine/src/modules/ScriptModule.cpp:808",
+      "engine/src/server/ServerScripts.cpp:679"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -10199,8 +10207,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:661",
-      "engine/src/modules/ScriptModule.cpp:790"
+      "engine/src/modules/ScriptModule.cpp:791",
+      "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
      "errors": [
@@ -10250,7 +10258,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:911"
+      "engine/src/modules/ScriptModule.cpp:912"
      ],
      "stability": "stable"
     },
@@ -10276,8 +10284,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:673",
-      "engine/src/modules/ScriptModule.cpp:801"
+      "engine/src/modules/ScriptModule.cpp:802",
+      "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
      "errors": [
@@ -10334,7 +10342,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:785"
+      "engine/src/modules/ScriptModule.cpp:786"
      ],
      "stability": "stable",
      "examples": [
@@ -10460,8 +10468,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:660",
-      "engine/src/modules/ScriptModule.cpp:783"
+      "engine/src/modules/ScriptModule.cpp:784",
+      "engine/src/server/ServerScripts.cpp:660"
      ],
      "stability": "stable",
      "example": "local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}",
@@ -10519,8 +10527,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/server/ServerScripts.cpp:672",
-      "engine/src/modules/ScriptModule.cpp:800"
+      "engine/src/modules/ScriptModule.cpp:801",
+      "engine/src/server/ServerScripts.cpp:672"
      ],
      "stability": "stable",
      "examples": [
@@ -13280,6 +13288,280 @@
      ],
      "stability": "stable",
      "review": "draft"
+    }
+   ]
+  },
+  {
+   "id": "lua-table:settings",
+   "name": "settings",
+   "module": "ScriptModule",
+   "tip": "Every player setting by key, and your game's own rows in the shared Settings menu.",
+   "doc": "The player's settings (settings.json): the engine's, by the key settings.json uses (\"graphics.bloom\", \"audio.music\", \"controls.stickDeadzone\"; settings.keys() lists them all, kke/SettingsCatalog.h describes them), and the game's own, added with settings.add. The shared Settings menu (docs/GAME_SHELL.md) shows them in tabs, each row with a hint. Hook \"Settings\" hears every change the player makes there.",
+   "functions": [
+    {
+     "id": "lua:settings.add",
+     "name": "add",
+     "qualified": "settings.add",
+     "signature": "settings.add(setting)",
+     "tip": "Your game's own setting - a row in the Settings menu, saved with the rest.",
+     "doc": "Adds a setting of the game's own to the shared Settings menu: on the Game tab, or any tab named in tab. It is saved in settings.json (\"custom\") and read with settings.get. Adding the same key again replaces it.",
+     "params": [
+      {
+       "name": "setting",
+       "type": "table",
+       "doc": "What it is",
+       "fields": [
+        {
+         "name": "key",
+         "type": "string",
+         "doc": "\"mygame.ghost\": letters, digits, '.', '_' and '-', not one of the engine's"
+        },
+        {
+         "name": "label",
+         "type": "string",
+         "doc": "The row's words"
+        },
+        {
+         "name": "hint",
+         "type": "string",
+         "optional": true,
+         "doc": "One sentence under the menu while the row has the focus"
+        },
+        {
+         "name": "kind",
+         "type": "string",
+         "optional": true,
+         "doc": "\"toggle\" (default), \"slider\" or \"choice\""
+        },
+        {
+         "name": "tab",
+         "type": "string",
+         "optional": true,
+         "doc": "\"Game\" (default), \"Display\", \"Graphics\", \"Effects\", \"Sound\", \"Controls\" or \"Accessibility\""
+        },
+        {
+         "name": "group",
+         "type": "string",
+         "optional": true,
+         "doc": "The heading over it (default: the game's name)"
+        },
+        {
+         "name": "default",
+         "type": "boolean|number|string",
+         "optional": true,
+         "doc": "Its value before the player changes it"
+        },
+        {
+         "name": "min",
+         "type": "number",
+         "optional": true,
+         "doc": "slider: the lowest value (default 0)"
+        },
+        {
+         "name": "max",
+         "type": "number",
+         "optional": true,
+         "doc": "slider: the highest value (default 1)"
+        },
+        {
+         "name": "step",
+         "type": "number",
+         "optional": true,
+         "doc": "slider: one press of left or right"
+        },
+        {
+         "name": "format",
+         "type": "string",
+         "optional": true,
+         "doc": "slider: how the value is shown, printf style (\"%.1f m\")"
+        },
+        {
+         "name": "options",
+         "type": "string[]",
+         "optional": true,
+         "doc": "choice: the words shown"
+        },
+        {
+         "name": "values",
+         "type": "string[]",
+         "optional": true,
+         "doc": "choice: what each saves and settings.get returns (default: the options)"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:198"
+     ],
+     "stability": "stable",
+     "example": "settings.add { key = \"race.laps\", kind = \"slider\", min = 1, max = 10, step = 1, default = 3, label = \"Laps\", hint = \"Laps in a race.\" }\n",
+     "errors": [
+      "a bad key",
+      "a choice with fewer values than options",
+      "a default it can't take",
+      "the game has no shared menu"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/settings_menu.lua",
+       "line": 6
+      }
+     ]
+    },
+    {
+     "id": "lua:settings.get",
+     "name": "get",
+     "qualified": "settings.get",
+     "signature": "settings.get(key) -> value",
+     "tip": "A setting's value - true/false, a number, or a choice's value.",
+     "doc": "The setting's value now: a boolean for on/off settings, a number for sliders and number choices (\"graphics.msaa\" is 4), a string for other choices (\"graphics.upscaler\" is \"fsr2\", \"graphics.resolution\" is \"1920x1080\" or \"auto\", \"graphics.quality\" is \"low\" .. \"ultra\" or \"custom\").",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "\"graphics.bloom\", or a key the game added"
+      }
+     ],
+     "returns": [
+      {
+       "name": "value",
+       "type": "boolean|number|string",
+       "doc": "Its value"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:97"
+     ],
+     "stability": "stable",
+     "example": "if settings.get(\"accessibility.reduceMotion\") then shake = 0 end\n",
+     "errors": [
+      "there is no setting key"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/settings_menu.lua",
+       "line": 31
+      }
+     ]
+    },
+    {
+     "id": "lua:settings.keys",
+     "name": "keys",
+     "qualified": "settings.keys",
+     "signature": "settings.keys(tab?) -> list",
+     "tip": "Every setting there is - key, tab, group, label, hint, kind, range or choices, and value.",
+     "doc": "A list of every setting, the engine's then the game's, in the menu's order. Each is {key, tab, group, label, hint, kind = \"toggle\"|\"slider\"|\"choice\", value}, plus min, max and step for a slider and options and values for a choice. With tab, only that tab's.",
+     "params": [
+      {
+       "name": "tab",
+       "type": "string",
+       "optional": true,
+       "doc": "Only this tab's (\"Graphics\")"
+      }
+     ],
+     "returns": [
+      {
+       "name": "list",
+       "type": "table[]",
+       "doc": "One table per setting"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:136"
+     ],
+     "stability": "stable",
+     "example": "for _, s in ipairs(settings.keys(\"Effects\")) do kke.log(s.key .. \" = \" .. tostring(s.value)) end\n",
+     "errors": [
+      "no such tab"
+     ]
+    },
+    {
+     "id": "lua:settings.open",
+     "name": "open",
+     "qualified": "settings.open",
+     "signature": "settings.open(tab?)",
+     "tip": "Opens the Settings menu, on a tab.",
+     "doc": "Opens the pause menu's Settings page on that tab (default Display), as a \"Settings\" button in the game's own UI would.",
+     "params": [
+      {
+       "name": "tab",
+       "type": "string",
+       "optional": true,
+       "doc": "\"Game\", \"Graphics\", ..."
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:229"
+     ],
+     "stability": "stable",
+     "errors": [
+      "no such tab",
+      "the game has no shared menu"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/settings_menu.lua",
+       "line": 44
+      }
+     ]
+    },
+    {
+     "id": "lua:settings.set",
+     "name": "set",
+     "qualified": "settings.set",
+     "signature": "settings.set(key, value)",
+     "tip": "Changes a setting at once and keeps it.",
+     "doc": "Changes the setting, applies it to the running game and saves it (with the menu open: when it closes). Numbers are clamped into the setting's range. \"graphics.quality\" takes a preset: \"low\", \"medium\", \"high\" or \"ultra\". Hook \"Settings\" is not called for a script's own change.",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "The setting's key"
+      },
+      {
+       "name": "value",
+       "type": "boolean|number|string",
+       "doc": "Its new value"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:117"
+     ],
+     "stability": "stable",
+     "example": "settings.set(\"graphics.quality\", \"medium\")\nsettings.set(\"audio.music\", 40)\n",
+     "errors": [
+      "there is no setting key",
+      "the value isn't one the setting can take"
+     ]
+    },
+    {
+     "id": "lua:settings.tabs",
+     "name": "tabs",
+     "qualified": "settings.tabs",
+     "signature": "settings.tabs() -> tabs",
+     "tip": "The Settings menu's tab names.",
+     "doc": "The names settings.add and settings.open take, in the menu's order.",
+     "params": [],
+     "returns": [
+      {
+       "name": "tabs",
+       "type": "string[]",
+       "doc": "\"Display\", \"Graphics\", \"Effects\", \"Sound\", \"Controls\", \"Accessibility\", \"Game\""
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptSettings.cpp:240"
+     ],
+     "stability": "stable"
     }
    ]
   },
@@ -20612,6 +20894,20 @@
      "name": "reason",
      "type": "string",
      "doc": "Why"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:Settings",
+   "name": "Settings",
+   "side": "client",
+   "tip": "The player changed a setting in the Settings menu; gets its key.",
+   "doc": "Runs when the player changes a setting in the shared Settings menu, the engine's or the game's (settings.add), with its key (\"graphics.bloom\", \"mygame.laps\"); \"\" after Defaults put every setting back. Runs while the game is paused. settings.get reads the new value.",
+   "args": [
+    {
+     "name": "key",
+     "type": "string",
+     "doc": "The setting's key, or \"\" for all of them"
     }
    ]
   }

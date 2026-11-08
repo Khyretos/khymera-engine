@@ -28,11 +28,16 @@ void InputModule::setPlayers(int count) {
             for (const ActionDef& a : m_maps[0]->actions()) m->defineAction(a);
             for (const Binding& b : m_maps[0]->bindings()) m->addBinding(b);
             m->storeDefaults();
+            m->setPlayerFeel(m_maps[0]->playerFeel());
         }
         m_maps.push_back(std::move(m));
     }
     m_promptStyles.resize(m_maps.size(), m_promptStyles.empty() ? PromptStyle::Keyboard : m_promptStyles.front());
     m_maps.resize(static_cast<size_t>(count));
+}
+
+void InputModule::setPlayerFeel(const InputMap::PlayerFeel& feel) {
+    for (auto& m : m_maps) m->setPlayerFeel(feel);
 }
 
 HapticMixer& InputModule::haptics(int player) {

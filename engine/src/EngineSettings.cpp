@@ -60,6 +60,18 @@ void EngineSettings::sanitize() {
     audio.master = std::clamp(audio.master, 0, 100);
     audio.music = std::clamp(audio.music, 0, 100);
     audio.effects = std::clamp(audio.effects, 0, 100);
+    audio.voice = std::clamp(audio.voice, 0, 100);
+    audio.ui = std::clamp(audio.ui, 0, 100);
+    graphics.windowWidth = std::clamp(graphics.windowWidth, 0, 16384);
+    graphics.windowHeight = std::clamp(graphics.windowHeight, 0, 16384);
+    if (graphics.windowWidth == 0 || graphics.windowHeight == 0) graphics.windowWidth = graphics.windowHeight = 0; // both or neither
+    else {
+        graphics.windowWidth = std::max(graphics.windowWidth, 320);
+        graphics.windowHeight = std::max(graphics.windowHeight, 200);
+    }
+    controls.controllerLookSpeed = std::isfinite(controls.controllerLookSpeed) ? std::clamp(controls.controllerLookSpeed, 0.1f, 5.0f) : 1.0f;
+    controls.stickDeadzone = std::isfinite(controls.stickDeadzone) ? std::clamp(controls.stickDeadzone, 0.0f, 0.5f) : 0.0f;
+    controls.triggerPoint = std::isfinite(controls.triggerPoint) ? std::clamp(controls.triggerPoint, 0.0f, 0.9f) : 0.0f;
     controls.mouseSensitivity = std::clamp(controls.mouseSensitivity, 0.1f, 5.0f);
     controls.vibration = std::clamp(controls.vibration, 0.0f, 1.5f);
     if (gameplay.difficulty != "easy" && gameplay.difficulty != "normal" && gameplay.difficulty != "hard") {
@@ -81,7 +93,10 @@ void EngineSettings::sanitize() {
 }
 
 bool EngineSettings::operator==(const EngineSettings& o) const {
-    return graphics.fullscreen == o.graphics.fullscreen && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
+    return graphics.fullscreen == o.graphics.fullscreen && graphics.exclusiveFullscreen == o.graphics.exclusiveFullscreen &&
+           graphics.windowWidth == o.graphics.windowWidth && graphics.windowHeight == o.graphics.windowHeight &&
+           audio.voice == o.audio.voice && audio.ui == o.audio.ui && controls.controllerLookSpeed == o.controls.controllerLookSpeed &&
+           controls.invertX == o.controls.invertX && controls.stickDeadzone == o.controls.stickDeadzone && controls.triggerPoint == o.controls.triggerPoint && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
@@ -112,7 +127,8 @@ std::string settingsToJson(const EngineSettings& s) {
     nlohmann::json j;
     j["version"] = 1;
     j["graphics"] = {
-        {"fullscreen", s.graphics.fullscreen}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
+        {"fullscreen", s.graphics.fullscreen}, {"exclusiveFullscreen", s.graphics.exclusiveFullscreen},
+        {"windowWidth", s.graphics.windowWidth}, {"windowHeight", s.graphics.windowHeight}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
         {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodFade", s.graphics.lodFade}, {"textureStreaming", s.graphics.textureStreaming}, {"textureDetail", s.graphics.textureDetail}, {"textureMemoryMb", s.graphics.textureMemoryMb}, {"virtualTexturing", s.graphics.virtualTexturing}, {"virtualTextureMb", s.graphics.virtualTextureMb}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"probeVisibility", s.graphics.probeVisibility}, {"glowLight", s.graphics.glowLight}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds},
@@ -122,11 +138,13 @@ std::string settingsToJson(const EngineSettings& s) {
         {"renderer", s.graphics.renderer}, {"uiScale", s.graphics.uiScale}, {"showDebugOverlay", s.graphics.showDebugOverlay}, {"fpsCounter", s.graphics.fpsCounter},
     };
     j["audio"] = {
-        {"master", s.audio.master}, {"music", s.audio.music}, {"effects", s.audio.effects},
+        {"master", s.audio.master}, {"music", s.audio.music}, {"effects", s.audio.effects}, {"voice", s.audio.voice}, {"ui", s.audio.ui},
         {"muteWhenUnfocused", s.audio.muteWhenUnfocused},
     };
     j["controls"] = {
         {"mouseSensitivity", s.controls.mouseSensitivity}, {"invertY", s.controls.invertY}, {"vibration", s.controls.vibration},
+        {"controllerLookSpeed", s.controls.controllerLookSpeed}, {"invertX", s.controls.invertX},
+        {"stickDeadzone", s.controls.stickDeadzone}, {"triggerPoint", s.controls.triggerPoint},
         {"keyBindings", s.controls.keyBindings},
     };
     j["gameplay"] = {
@@ -160,6 +178,9 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     EngineSettings s = defaults;
     const auto& g = section(j, "graphics");
     readIfPresent(g, "fullscreen", s.graphics.fullscreen);
+    readIfPresent(g, "exclusiveFullscreen", s.graphics.exclusiveFullscreen);
+    readIfPresent(g, "windowWidth", s.graphics.windowWidth);
+    readIfPresent(g, "windowHeight", s.graphics.windowHeight);
     readIfPresent(g, "display", s.graphics.display);
     readIfPresent(g, "vsync", s.graphics.vsync);
     readIfPresent(g, "frameRateLimit", s.graphics.frameRateLimit);
@@ -214,11 +235,17 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(a, "master", s.audio.master);
     readIfPresent(a, "music", s.audio.music);
     readIfPresent(a, "effects", s.audio.effects);
+    readIfPresent(a, "voice", s.audio.voice);
+    readIfPresent(a, "ui", s.audio.ui);
     readIfPresent(a, "muteWhenUnfocused", s.audio.muteWhenUnfocused);
     const auto& c = section(j, "controls");
     readIfPresent(c, "mouseSensitivity", s.controls.mouseSensitivity);
     readIfPresent(c, "invertY", s.controls.invertY);
     readIfPresent(c, "vibration", s.controls.vibration);
+    readIfPresent(c, "controllerLookSpeed", s.controls.controllerLookSpeed);
+    readIfPresent(c, "invertX", s.controls.invertX);
+    readIfPresent(c, "stickDeadzone", s.controls.stickDeadzone);
+    readIfPresent(c, "triggerPoint", s.controls.triggerPoint);
     // Merge, don't replace: a binding added in a newer build keeps its
     // default when an older file doesn't mention it.
     std::map<std::string, std::string> bindings;

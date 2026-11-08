@@ -119,6 +119,17 @@ public:
     bool moveToDisplay(int index);
     // The same by name ("" or a name not plugged in: stays where it is).
     bool moveToDisplay(const std::string& name);
+    // The sizes the window's monitor can run in exclusive full screen, unique, biggest first
+    // (Settings > Display > Resolution).
+    struct Resolution {
+        int width = 0, height = 0;
+        bool operator==(const Resolution&) const = default;
+    };
+    std::vector<Resolution> resolutions() const;
+    // Windowed, borderless full screen (exclusive false) or exclusive full screen at width x height
+    // (the closest mode the monitor has; 0 x 0 = its desktop mode). Windowed at 0 x 0 keeps the size.
+    // Does nothing when that is what was set last, so a menu can call it on every change.
+    void applyMode(bool fullscreen, bool exclusive, int width, int height);
     // Window/taskbar icon from PNG bytes. Every window starts with the
     // engine's own (the Kreative Kompas logo); games may replace it.
     // False where the platform has no per-window icon.
@@ -129,6 +140,11 @@ private:
     bool open(GpuBackend backend);
 
     SDL_Window* m_window = nullptr;
+    struct AppliedMode {
+        bool set = false, fullscreen = false, exclusive = false;
+        int width = 0, height = 0;
+        bool operator==(const AppliedMode&) const = default;
+    } m_appliedMode;
     std::string m_title;
     uint32_t m_width = 0, m_height = 0;
     GpuBackend m_backend{};

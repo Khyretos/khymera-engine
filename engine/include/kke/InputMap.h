@@ -162,6 +162,27 @@ public:
     // action's context is. See kke/TouchControls.h.
     void setScreenAxis(const std::string& action, const glm::vec2& value);
 
+    // The player's own feel from Settings > Controls (EngineSettings::Controls), on top of every binding
+    // the game made, so it reaches every game without the game reading the settings itself:
+    //   stickDeadzone   a controller stick's dead zone, at least this (0 = each binding's own)
+    //   triggerPoint    how far a controller trigger goes down before it counts as pressed (0 = the binding's)
+    //   mouseLook       times the "look" action (mouse look), padLook times "look.rate" (stick, gyro, drag)
+    //   invertX/Y       both look actions turned around
+    struct PlayerFeel {
+        float stickDeadzone = 0.0f;
+        float triggerPoint = 0.0f;
+        float mouseLook = 1.0f;
+        float padLook = 1.0f;
+        bool invertX = false;
+        bool invertY = false;
+        bool operator==(const PlayerFeel&) const = default;
+    };
+    void setPlayerFeel(const PlayerFeel& feel) { m_feel = feel; }
+    const PlayerFeel& playerFeel() const { return m_feel; }
+    // What a binding's dead zone and press point are with the player's feel.
+    float deadzoneOf(const Binding& b) const;
+    float thresholdOf(const Binding& b) const;
+
     // Bindings as JSON (actions are code-defined). load() keeps actions and
     // replaces bindings; unknown actions are dropped with a count.
     nlohmann::json save() const;
@@ -197,6 +218,7 @@ private:
     std::vector<std::string> m_disabledContexts;
     std::vector<uint32_t> m_devices;
     double m_lastUpdate = -1.0;
+    PlayerFeel m_feel;
     ActionState m_none;
 };
 

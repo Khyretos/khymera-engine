@@ -131,6 +131,10 @@ public:
     void menuChanged(bool open) {
         if (m_vm) m_vm->callHook("Menu", open);
     }
+    // A player setting changed in the menu (GameShellModule): hook "Settings" (key, "" after Defaults).
+    void settingChanged(const std::string& key) {
+        if (m_vm) m_vm->callHook("Settings", key);
+    }
     bool hasVm() const { return m_vm != nullptr; } // false until init() has run
     const std::string& scriptsDir() const { return m_dir; }
     // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
@@ -252,6 +256,7 @@ private:
     void bindCamera(); // ScriptCamera.cpp
     void bindProfile(); // ScriptProfile.cpp
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
+    void bindSettings(); // ScriptSettings.cpp: settings.*, the shared Settings menu
     // Multiplayer copies of what sv_ scripts spawn (ScriptReplication.cpp).
     void bindReplication();
     void syncNetRole();                    // hosting / joining / leaving changed what's replicated

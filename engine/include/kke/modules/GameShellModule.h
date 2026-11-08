@@ -3,9 +3,11 @@
 #include "kke/EngineSettings.h"
 #include "kke/InputMap.h"
 #include "kke/Module.h"
+#include "kke/SettingsCatalog.h"
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -86,6 +88,10 @@ public:
         Rows& slider(std::string label, int* value, int min, int max, std::function<void()> onChange = {});
         // The row added last shows only while `visible` says so.
         Rows& showIf(std::function<bool()> visible);
+        // The line under the menu while the row added last has the focus: what it does (Kees: a
+        // tooltip on everything). English; the menu shows it in the player's language when the
+        // locale files have it.
+        Rows& hint(std::string text);
 
     private:
         friend class GameShellModule;
@@ -136,8 +142,35 @@ public:
     // A row in the pause menu between Resume and Settings.
     Rows& pauseRows() { return m_pauseRows; }
     void addPauseItem(std::string label, std::function<void()> onPress, std::function<bool()> visible = {});
-    // A section of the game's own settings, after the engine's.
-    Rows& settings(const std::string& title);
+    // A section of the game's own settings: on the Game tab, or under one of the engine's tabs
+    // (a racing game's "Driving" next to the controller rows: SettingsTab::Controls).
+    Rows& settings(const std::string& title, SettingsTab tab = SettingsTab::Game);
+
+    // A setting the game declares by key, saved in settings.json's "custom" section and read back
+    // with settingText() (Lua: settings.add / settings.get). Its row is built like the engine's.
+    struct GameSetting {
+        std::string key;       // "racing.ghost": letters, digits, '.', '_' and '-'
+        SettingsTab tab = SettingsTab::Game;
+        std::string group;     // the heading ("DRIVING"); "" = the game's name
+        std::string label, hint;
+        SettingInfo::Kind kind = SettingInfo::Kind::Toggle;
+        float min = 0.0f, max = 1.0f, step = 0.0f;
+        std::string format;
+        std::vector<std::string> options, values; // a choice's words and saved values
+        std::string defaultValue;                 // as text: "true", "0.5", one of values
+    };
+    // False (and `why`) for a bad key or definition; declaring the same key again replaces it.
+    bool addGameSetting(GameSetting setting, std::string* why = nullptr);
+    const std::vector<GameSetting>& gameSettings() const { return m_gameSettings; }
+    // Any setting by key, the engine's (kke/SettingsCatalog.h) or the game's: its value as text,
+    // and changing it (applied at once, saved when the menu closes or by saveSettings()).
+    bool settingText(const std::string& key, std::string& out);
+    bool setSetting(const std::string& key, const std::string& value, std::string* why = nullptr);
+    // Called after any setting changed, from the menu or from setSetting (with the key).
+    std::function<void(const std::string& key)> onSettingChanged;
+    // Opens the Settings page on that tab (KKE_MAIN_MENU=settings:graphics does it too).
+    void openSettings(SettingsTab tab = SettingsTab::Display);
+    SettingsTab settingsTab() const { return m_settingsTab; }
     // The "Advanced" row of the Controls page (the rmlui_demo opens its
     // Input screen). Without it the row isn't there.
     void setAdvancedControls(std::function<void()> open) { m_advanced = std::move(open); }
@@ -208,6 +241,7 @@ private:
     struct Row {
         enum class Kind { Heading, Text, Note, SliderF, SliderI, Choice, Toggle, Button, Binding } kind = Kind::Button;
         std::string label;
+        std::string hint; // shown under the menu while the row has the focus
         std::function<std::string()> live;
         std::function<float*()> f;
         std::function<int*()> i;
@@ -230,8 +264,21 @@ private:
     };
     struct Section {
         std::string title;
+        SettingsTab tab = SettingsTab::Game;
         Rows rows;
     };
+    // A catalog or game setting's row: its value through accessors on the settings.
+    void addSettingRow(const SettingInfo& info, EngineSettings& s, const std::string& vulkanOnly);
+    void addSettingsTab(SettingsTab tab, EngineSettings& s);
+    bool tabHasRows(SettingsTab tab) const;
+    void switchTab(int direction);
+    void settingChanged(const std::string& key, bool display);
+    void confirmDisplay(bool keep);
+    SettingInfo gameSettingInfo(const GameSetting& g);
+    const GameSetting* findGameSetting(const std::string& key) const;
+    void loadGameValues(const EngineSettings& s);
+    void onHover(Rml::Element* target);
+    std::string tabsRml() const;
     class Listener;
     friend class Rows;
 
@@ -276,17 +323,19 @@ private:
 
     EngineSettings m_settings;
     std::string m_settingsPath = "settings.json";
-    int m_textureMemory = 0; // the "Texture memory" choice's index
-    int m_renderer = 0; // Settings > Renderer: index into kRendererNames
-    int m_virtualTextureCache = 2; // the "Virtual texture cache" choice's index
-    int m_frameCap = 0;          // index into frameCaps()
-    int m_display = 0;           // index into Window::displays()
     std::unique_ptr<bool[]> m_modOn; // the Mods page's toggles, one per pack found (ENG-G14)
-    int m_languageIndex = 0;     // 0 = automatic, then m_languageCodes
-    std::vector<std::string> m_languageCodes;
-    int m_colorBlindIndex = 0;   // off, protanopia, deuteranopia, tritanopia
-    int m_shadingRateIndex = 0;  // game, off, foveated, adaptive, both (ENG-F06)
     int m_controlsDevice = 0;    // 0 keyboard and mouse, 1 controller
+    SettingsTab m_settingsTab = SettingsTab::Display;
+    std::vector<std::unique_ptr<int>> m_choiceIndex; // the shown index of each choice row on the page
+    std::vector<GameSetting> m_gameSettings;
+    struct CustomValue { bool b = false; float f = 0.0f; int i = 0; };
+    std::map<std::string, std::unique_ptr<CustomValue>> m_customValues;
+    float m_confirmLeft = -1.0f;  // seconds until a display change goes back, or < 0
+    EngineSettings::Graphics m_confirmBefore;
+    bool m_confirmShown = false;
+    std::string m_confirmText;
+    std::string m_aboutShown;
+    bool m_mouseMoved = false;    // this frame: the hint follows the mouse only when it moves
 
     Page m_page = Page::None;
     std::vector<Page> m_stack;   // pages to go back to

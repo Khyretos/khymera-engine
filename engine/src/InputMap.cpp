@@ -111,11 +111,27 @@ float InputMap::sourceValue(const InputState& s, const InputSource& src) const {
     return v;
 }
 
+namespace {
+// SDL_GamepadAxis: 0..3 are the sticks (left x, left y, right x, right y), 4 and 5 the triggers.
+constexpr int32_t kFirstTriggerAxis = 4;
+bool isPadStick(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code < kFirstTriggerAxis; }
+bool isPadTrigger(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code >= kFirstTriggerAxis; }
+} // namespace
+
+float InputMap::deadzoneOf(const Binding& b) const {
+    return isPadStick(b.source) ? std::max(b.deadzone, m_feel.stickDeadzone) : b.deadzone;
+}
+
+float InputMap::thresholdOf(const Binding& b) const {
+    return isPadTrigger(b.source) && m_feel.triggerPoint > 0.0f ? m_feel.triggerPoint : b.threshold;
+}
+
 float InputMap::shaped(const Binding& b, float v) const {
     if (!b.source.isRelative()) {
         const float sign = v < 0.0f ? -1.0f : 1.0f;
         float a = std::abs(v);
-        if (b.deadzone > 0.0f) a = a <= b.deadzone ? 0.0f : (a - b.deadzone) / std::max(1e-6f, 1.0f - b.deadzone);
+        const float deadzone = deadzoneOf(b);
+        if (deadzone > 0.0f) a = a <= deadzone ? 0.0f : (a - deadzone) / std::max(1e-6f, 1.0f - deadzone);
         if (b.curve != 1.0f && a > 0.0f) a = std::pow(a, b.curve);
         v = sign * a;
     }
@@ -146,7 +162,7 @@ void InputMap::update(const InputState& state, double now) {
         modsHeld[i] = mods;
         raw[i] = sourceValue(state, b.source);
         const float mag = std::abs(raw[i]);
-        rawActive[i] = b.source.isRelative() ? mag > 0.0f : b.source.isAnalog() ? mag >= b.threshold : mag >= 0.5f;
+        rawActive[i] = b.source.isRelative() ? mag > 0.0f : b.source.isAnalog() ? mag >= thresholdOf(b) : mag >= 0.5f;
     }
     // Ctrl+E suppresses a plain E binding while Ctrl is down (Tarkov-style:
     // the most specific chord wins).
@@ -244,9 +260,10 @@ void InputMap::update(const InputState& state, double now) {
                 if (enabled[i] && modsHeld[i]) {
                     glm::vec2 v(raw[i], sourceValue(state, b.sourceY));
                     float len = glm::length(v);
-                    if (len <= b.deadzone || len < 1e-6f) v = glm::vec2(0.0f);
+                    const float deadzone = deadzoneOf(b);
+                    if (len <= deadzone || len < 1e-6f) v = glm::vec2(0.0f);
                     else {
-                        float l = (len - b.deadzone) / std::max(1e-6f, 1.0f - b.deadzone);
+                        float l = (len - deadzone) / std::max(1e-6f, 1.0f - deadzone);
                         if (b.curve != 1.0f) l = std::pow(std::min(l, 1.0f), b.curve);
                         v = v / len * l;
                     }
@@ -276,6 +293,11 @@ void InputMap::update(const InputState& state, double now) {
                 if (glm::length(c) > 1e-5f) anyHeld = true;
             }
         if (def.type == ActionType::Button) s.value = anyHeld ? 1.0f : 0.0f;
+        // The player's look speed and invert (Settings > Controls), for every game that reads these two.
+        if (def.type == ActionType::Axis2D && (def.id == "look" || def.id == "look.rate")) {
+            const float speed = def.id == "look" ? m_feel.mouseLook : m_feel.padLook;
+            s.value2 *= glm::vec2(m_feel.invertX ? -speed : speed, m_feel.invertY ? -speed : speed);
+        }
         if (def.clamp) {
             s.value = std::clamp(s.value, -1.0f, 1.0f);
             if (glm::length(s.value2) > 1.0f) s.value2 = glm::normalize(s.value2);

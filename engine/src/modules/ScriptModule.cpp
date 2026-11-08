@@ -352,6 +352,7 @@ void ScriptModule::bindAll() {
     bindCamera(); // camera.*: ScriptCamera.cpp
     bindProfile(); // profile.*: ScriptProfile.cpp
     bindLocale(); // loc.*, subtitles.*, accessibility.*: ScriptLocale.cpp
+    bindSettings(); // settings.*: ScriptSettings.cpp
 
     // mood.*: the sky, sun, fog and look (kke/Mood.h, docs/MOODS.md).
     vm.registerFunction("mood", "set", [app](lua_State* L) {
