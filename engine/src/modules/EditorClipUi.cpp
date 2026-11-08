@@ -677,7 +677,7 @@ void EditorModule::clipList() {
                 dl->AddText(ImVec2(right + gw + fs * 0.2f, y), ui::colour(col), text);
                 right -= fs * 0.5f;
             };
-            char t[16];
+            char t[24]; // any size_t, so GCC 16 sees no truncation
             if (e && !e->fixes.empty()) {
                 std::snprintf(t, sizeof t, "%zu", e->fixes.size());
                 badge(nf::CodTools, ui::Colour::Warn, t);
