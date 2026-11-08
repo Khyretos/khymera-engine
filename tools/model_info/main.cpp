@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <exception>
 #include <algorithm>
 
@@ -72,6 +73,27 @@ int main(int argc, char** argv) {
                     if (n->is_root || !n->parent || !n->parent->is_root) continue;
                     std::printf("  top node '%s' scale (%.3f %.3f %.3f)%s\n", n->name.data, n->local_transform.scale.x, n->local_transform.scale.y,
                                 n->local_transform.scale.z, n->mesh ? " mesh" : "");
+                }
+                // Each skin's bind against the first skin that binds the same
+                // bone: a part bound in another pose (spots, tusks) is off by this.
+                std::map<const ufbx_node*, ufbx_matrix> firstBind;
+                for (size_t i = 0; i < s->skin_deformers.count; ++i) {
+                    const ufbx_skin_deformer* sk = s->skin_deformers.data[i];
+                    double worst = 0.0;
+                    for (size_t c = 0; c < sk->clusters.count; ++c) {
+                        const ufbx_skin_cluster* cl = sk->clusters.data[c];
+                        auto [it, first] = firstBind.try_emplace(cl->bone_node, cl->geometry_to_bone);
+                        if (first) continue;
+                        const ufbx_matrix& a = it->second;
+                        const ufbx_matrix& b = cl->geometry_to_bone;
+                        for (int k = 0; k < 12; ++k) worst = std::max(worst, std::abs(a.v[k] - b.v[k]) * (k >= 9 ? 1.0 : 100.0));
+                    }
+                    const ufbx_mesh* owner = nullptr;
+                    for (size_t m = 0; m < s->meshes.count && !owner; ++m)
+                        for (size_t d = 0; d < s->meshes.data[m]->skin_deformers.count; ++d)
+                            if (s->meshes.data[m]->skin_deformers.data[d] == sk) owner = s->meshes.data[m];
+                    std::printf("  skin bind of '%s': differs from the first bind of its bones by up to %.3f (file units; turns x100)\n",
+                                owner && owner->instances.count ? owner->instances.data[0]->name.data : "?", worst);
                 }
                 ufbx_free_scene(s);
             } else {
