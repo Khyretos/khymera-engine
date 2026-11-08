@@ -141,6 +141,7 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_HAIR_MOTION")) m_hairMotion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_DETAIL")) m_hairDetail = std::clamp(float(std::atof(e)), 0.05f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(std::atoi(e), 0, 256);
+    if (const char* e = std::getenv("KKE_HAIR_HEAD_MOTION")) m_headMotion = std::clamp(float(std::atof(e)), 0.0f, 2.0f);
     if (const char* e = std::getenv("KKE_HAIR_VOLUME")) m_hairVolume = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_SHOW")) {
