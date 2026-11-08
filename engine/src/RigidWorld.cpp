@@ -53,9 +53,11 @@
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
+#include <initializer_list>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <vector>
 #include <cmath>
 
 namespace kke {
@@ -307,6 +309,22 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
         JPH::ShapeSettings::ShapeResult r = s.Create();
         return r.HasError() ? nullptr : r.Get();
     };
+    // A hull from points. Jolt's builder can give up on points it can't
+    // place within its tolerance (a big flat slab piece cut from voxels,
+    // ~1 mm by default); then again a little coarser, which changes the
+    // shape by at most that much (1 cm, then 5 cm).
+    auto hullOf = [&](const std::vector<glm::vec3>& points) -> JPH::ShapeRefC {
+        JPH::Array<JPH::Vec3> pts;
+        pts.reserve(points.size());
+        for (const glm::vec3& p : points) pts.push_back(toJ(p));
+        for (const float tolerance : { 1.0e-3f, 1.0e-2f, 5.0e-2f }) {
+            JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
+            s.mDensity = d.density;
+            s.mHullTolerance = tolerance;
+            if (JPH::ShapeRefC made = fromSettings(s)) return made;
+        }
+        return nullptr;
+    };
     const bool dynamic = d.motion == Motion::Dynamic;
     // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
     // every body that names the same key. The key says which kind it is, so a
@@ -355,26 +373,17 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
             break;
         }
         [[fallthrough]]; // a moving triangle mesh can't collide robustly: use its hull
-    case Shape::ConvexHull: {
-        JPH::Array<JPH::Vec3> pts;
-        pts.reserve(d.points.size());
-        for (const glm::vec3& p : d.points) pts.push_back(toJ(p));
-        JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
-        s.mDensity = d.density;
-        shape = fromSettings(s);
+    case Shape::ConvexHull:
+        shape = hullOf(d.points);
         break;
-    }
     case Shape::Compound: {
         if (d.parts.empty() || d.parts.size() > 256) return kNoBody;
         JPH::StaticCompoundShapeSettings s;
         for (const std::vector<glm::vec3>& part : d.parts) {
             if (part.size() < 4) return kNoBody;
-            JPH::Array<JPH::Vec3> pts;
-            pts.reserve(part.size());
-            for (const glm::vec3& p : part) pts.push_back(toJ(p));
-            auto* hull = new JPH::ConvexHullShapeSettings(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
-            hull->mDensity = d.density;
-            s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), hull);
+            JPH::ShapeRefC hull = hullOf(part);
+            if (!hull) return kNoBody;
+            s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), hull.GetPtr());
         }
         shape = fromSettings(s);
         break;
