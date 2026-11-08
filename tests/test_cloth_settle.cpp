@@ -495,6 +495,7 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
             b[3 + k] = a[3 + k] + armDir * 0.62f;
         }
         for (int i = 0; i < 5; ++i) {
+            if (std::getenv("KKE_NO_LIMBS") && (i > 0 || std::getenv("KKE_NO_TORSO"))) { a[i] = b[i] = glm::vec3(50.0f + float(i), 0.0f, 0.0f); b[i].y = 1.0f; }
             const glm::vec3 mid = 0.5f * (a[i] + b[i]);
             const glm::quat q = fromTo(glm::vec3(0, 1, 0), glm::normalize(b[i] - a[i]));
             if (dt > 0.0f) w.moveKinematic(proxies[size_t(i)], mid, q, dt);
