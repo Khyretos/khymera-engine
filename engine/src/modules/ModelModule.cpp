@@ -315,6 +315,7 @@ void ModelModule::init(Application& app) {
     if (const char* v = dev::env("KKE_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
     // KKE_GPU_ARENA=0: each GPU-culled mesh bound for its own draw, one indirect command per call (to compare).
     if (const char* v = dev::env("KKE_GPU_ARENA"); v && *v) m_arenaOn = std::string(v) != "0";
+    if (gl) m_arenaOn = false; // the shared buffers are Vulkan buffers, and the GL tier has no Vulkan device to ask
     m_multiDraw = m_arenaOn && app.device().multiDrawIndirect();
     if (!gl && m_gpuCullMode != 0 && app.device().drawIndirectFirstInstance()) m_gpuCuller = std::make_unique<GpuCuller>(app.device());
 
