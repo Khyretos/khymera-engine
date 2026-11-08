@@ -34,6 +34,7 @@ add_executable(kke_tests
     test_play_block_files.cpp
     test_rules_script.cpp
     test_ai.cpp
+    test_ai_wild.cpp
     test_terrain.cpp
     test_day_night.cpp
     test_touch_gestures.cpp
@@ -87,8 +88,10 @@ add_executable(kke_tests
     test_mesh_lod.cpp
     test_big_crowd.cpp
     test_life_sim.cpp
+    test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/games/crowd_demo/Wildlife.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp

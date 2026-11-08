@@ -34,7 +34,12 @@ std::string clipKey(const std::string& name) {
     return lower(bar == std::string::npos ? name : name.substr(bar + 1));
 }
 
-int findClip(const ModelData& rig, CrowdAction action) {
+int findClip(const ModelData& rig, CrowdAction action, const CrowdBakeOptions& o) {
+    for (const std::string& want : o.clipNames[static_cast<size_t>(action)]) {
+        const std::string key = clipKey(want);
+        for (size_t i = 0; i < rig.animations.size(); ++i)
+            if (clipKey(rig.animations[i].name) == key) return static_cast<int>(i);
+    }
     for (const std::string& want : crowdClipNames(action))
         for (size_t i = 0; i < rig.animations.size(); ++i)
             if (clipKey(rig.animations[i].name) == want) return static_cast<int>(i);
@@ -82,6 +87,14 @@ const char* crowdActionName(CrowdAction a) {
     case CrowdAction::SitTalk: return "sit and talk";
     case CrowdAction::Dance: return "dance";
     case CrowdAction::Cheer: return "cheer";
+    case CrowdAction::Trot: return "trot";
+    case CrowdAction::Eat: return "eat";
+    case CrowdAction::Drink: return "drink";
+    case CrowdAction::Sleep: return "sleep";
+    case CrowdAction::Look: return "look";
+    case CrowdAction::Call: return "call";
+    case CrowdAction::Attack: return "attack";
+    case CrowdAction::Swim: return "swim";
     case CrowdAction::Count: break;
     }
     return "?";
@@ -97,8 +110,32 @@ const std::vector<std::string>& crowdClipNames(CrowdAction a) {
         { "sitting_talking_loop", "sitting_idle_loop" },
         { "dance_loop", "dance" },
         { "cheer_loop", "cheer", "victory", "celebration", "spell_simple_idle_loop" },
+        { "trot", "trot_loop" },
+        { "eat", "eat_loop", "eating", "graze" },
+        { "drink", "drink_loop", "drinking" },
+        { "sleep", "sleep_loop", "sleeping", "sleep_idle" },
+        { "look", "idle_look", "alert" },
+        { "call", "howl", "roar" },
+        { "attack", "attack_loop", "bite" },
+        { "swim", "swim_loop", "swimming" },
     } };
     return names[static_cast<size_t>(a)];
+}
+
+bool crowdActionMoves(CrowdAction a) {
+    return a == CrowdAction::Walk || a == CrowdAction::Run || a == CrowdAction::Trot || a == CrowdAction::Swim;
+}
+
+ModelData withClipsFrom(const ModelData& body, const std::vector<const ModelData*>& sources) {
+    ModelData out = body;
+    for (const ModelData* src : sources) {
+        if (!src || src == &body || src->animations.empty()) continue;
+        const BoneMatch match = matchBones(*src, body);
+        if (match.matched < 8) continue;
+        std::vector<ModelAnimation> clips = retargetAnimations(*src, body, match);
+        for (ModelAnimation& c : clips) out.animations.push_back(std::move(c));
+    }
+    return out;
 }
 
 // ---------------------------------------------------------------- baking
@@ -346,11 +383,12 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
     struct Frames {
         std::vector<std::vector<glm::mat4>> skin;
         float fps = 30.0f, duration = 0.0f, speed = 0.0f;
+        bool givenSpeed = false; // from the options: metres already
         std::string name;
     };
     std::array<Frames, kCrowdActions> baked;
     for (int a = 0; a < kCrowdActions; ++a) {
-        const int ci = findClip(rig, static_cast<CrowdAction>(a));
+        const int ci = findClip(rig, static_cast<CrowdAction>(a), o);
         if (ci < 0) continue;
         const ModelAnimation& clip = rig.animations[static_cast<size_t>(ci)];
         if (clip.frames.empty()) continue;
@@ -370,7 +408,13 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         }
         const float span = static_cast<float>(n > 1 ? n - 1 : 1) / f.fps;
         f.speed = glm::length(drift) / span;
-        if (f.speed < 0.2f && footL >= 0 && footR >= 0 && n > 2 && (a == int(CrowdAction::Walk) || a == int(CrowdAction::Run))) {
+        const bool moves = crowdActionMoves(static_cast<CrowdAction>(a));
+        if (f.speed < 0.2f && moves && o.speeds[static_cast<size_t>(a)] > 0.0f) {
+            // In place, and the caller knows its pace (an animal: no human feet to measure).
+            f.speed = o.speeds[static_cast<size_t>(a)];
+            f.givenSpeed = true;
+            drift = glm::vec3(0.0f);
+        } else if (f.speed < 0.2f && footL >= 0 && footR >= 0 && n > 2 && moves) {
             // In place already: the planted (lower) foot slides back at the walking speed. (The median of the
             // nearly-still frames reads a jog's push-offs as twice its pace; this mean matches the clips by eye.)
             float sum = 0.0f;
@@ -416,8 +460,10 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         lowY = std::min(lowY, p.y);
         highY = std::max(highY, p.y);
     }
-    b.height = std::max(0.1f, highY - lowY);
-    const glm::mat4 ground = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -lowY, 0.0f));
+    const float tall = std::max(1e-4f, highY - lowY);
+    const float scale = o.height > 0.0f ? o.height / tall : 1.0f;
+    b.height = std::max(0.1f, tall * scale);
+    const glm::mat4 ground = glm::scale(glm::mat4(1.0f), glm::vec3(scale)) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -lowY, 0.0f));
 
     // Into the palette: three rows per bone per frame.
     uint32_t frame = 0;
@@ -430,7 +476,7 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         c.frames = static_cast<uint32_t>(f.skin.size());
         c.fps = f.fps;
         c.duration = f.duration;
-        c.speed = (a == int(CrowdAction::Walk) || a == int(CrowdAction::Run)) ? f.speed : 0.0f;
+        c.speed = crowdActionMoves(static_cast<CrowdAction>(a)) ? (f.givenSpeed ? f.speed : f.speed * scale) : 0.0f;
         c.loop = true;
         for (const auto& bones : f.skin)
             for (const glm::mat4& m0 : bones) {
@@ -463,7 +509,7 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
     for (int a = 0; a < kCrowdActions; ++a) {
         CrowdClipBake& c = b.clips[static_cast<size_t>(a)];
         const CrowdAction act = static_cast<CrowdAction>(a);
-        if ((act == CrowdAction::Walk || act == CrowdAction::Run) && walkPoses) {
+        if ((act == CrowdAction::Walk || act == CrowdAction::Run || act == CrowdAction::Trot) && walkPoses) {
             c.cardPose = 1;
             c.cardPoses = static_cast<uint32_t>(walkPoses);
         } else if ((act == CrowdAction::Sit || act == CrowdAction::SitTalk) && sit) {

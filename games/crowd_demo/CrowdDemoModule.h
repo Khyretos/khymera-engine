@@ -16,6 +16,7 @@
 #include "CrowdWorld.h"
 #include "TownLayout.h"
 #include "TownLife.h"
+#include "Wildlife.h"
 
 #include <array>
 #include <cstdint>
@@ -83,6 +84,18 @@ private:
     void followNext();             // the next person out on the street
     std::string lifeLine(size_t k) const; // the panel's lines about the person followed
     void lifeStats();              // KKE_LIFE_STATS=<file.csv>: who is doing what, a row every town hour
+    // The wild edge round the town (Wildlife.h, docs/WILDLIFE.md): animals baked from the Unity
+    // packs (assets/unity-store), the lake, the farm and cottages, the meadows' grass.
+    void bakeAnimals();
+    void startEdge();       // the ring for this town, told to the island before it is made ("CrowdEdge")
+    void placeEdge();       // once the island stands: the buildings and the animals on its ground
+    void stepWild(float dt);
+    float groundAt(float x, float z) const; // the island's ground (0 without one)
+    float clockHour() const; // the town's clock (or the wild's own when the town's life is off)
+    void followNextAnimal();
+    std::string wildLine(size_t k) const;   // the panel's lines about the animal followed
+    // The follow camera's eye, swung round (or brought in) so no lamp post or tree is between it and `focus`.
+    glm::vec3 clearEye(const glm::vec3& focus, const glm::vec3& eye) const;
     void saveTown();
     void loadTown();
     void measure(float dt);
@@ -134,6 +147,23 @@ private:
     std::string m_lifeStatsFile;
     long m_lastStatsHour = -1;
     std::string m_lifeMessage;     // the last save or load
+
+    // The wild edge.
+    std::string m_unityDir;
+    WildManifest m_wildManifest;
+    std::vector<Wildlife::Kind> m_wildKinds;
+    WildEdge m_edge;
+    Wildlife m_wild;
+    bool m_wildOn = true;      // KKE_WILD=0: the town alone
+    bool m_edgePlaced = false;
+    float m_wildHour = 7.5f;   // its clock while the town's life is off (x30 like the town's)
+    float m_wildMs = 0.0f;     // its last step, CPU time
+    int m_wildDensity = 100;   // percent of every species' number (panel)
+    int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its kke::ai id)
+    std::vector<glm::vec3> m_poles; // x, z, radius: lamp posts, trees, hydrants the follow camera keeps clear of
+    std::vector<glm::vec3> m_nearEdge; // walkers out at the edge, the wild's "people"
+    std::vector<std::string> m_wildCensus; // the panel's, twice a second
+    float m_censusClock = 0.0f;
 
     // The plane.
     bool m_world = true;          // a world round it (KKE_CROWD_WORLD=0: the bare checkerboard)

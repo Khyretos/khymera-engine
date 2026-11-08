@@ -105,5 +105,5 @@ cost nothing on the GPU. Real-GPU numbers come from soucouyant.
 - A sim level of detail for towns bigger than the camera sees.
 - An optional narrator (llama.cpp, a small FOSS model) that tells the town's
   news from a log of what happened.
-- Wildlife on the island on the same model (kke::ai species).
+- Wildlife round the town is built: [WILDLIFE.md](WILDLIFE.md).
 - More clips for the crowd bodies (eating, carrying shopping).

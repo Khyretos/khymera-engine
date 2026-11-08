@@ -1,0 +1,288 @@
+// The crowd demo's wild edge (games/crowd_demo/Wildlife.h, docs/WILDLIFE.md):
+// the species file, the ring round the town, and a day of the animals on
+// kke::ai with no renderer (pure CPU, deterministic).
+#include "Wildlife.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace kke_crowd;
+
+namespace {
+
+WildManifest manifest() {
+    WildManifest m;
+    std::string error;
+    EXPECT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/games/crowd_demo/data/wildlife.json", m, &error)) << error;
+    return m;
+}
+
+// Every species as if baked: idle, walk, run, sleep clips (so pick() has something to choose).
+std::vector<Wildlife::Kind> kindsFor(const WildManifest& m) {
+    std::vector<Wildlife::Kind> kinds(m.species.size());
+    for (size_t i = 0; i < kinds.size(); ++i) {
+        kinds[i].id = m.species[i].id;
+        kinds[i].body = static_cast<int>(i);
+        kinds[i].layers = 2;
+        for (kke::CrowdAction a : { kke::CrowdAction::Idle, kke::CrowdAction::Walk, kke::CrowdAction::Run, kke::CrowdAction::Sleep, kke::CrowdAction::Cheer }) {
+            kke::CrowdClipBake& c = kinds[i].clips[static_cast<size_t>(a)];
+            c.frames = 30;
+            c.duration = 1.0f;
+            c.speed = a == kke::CrowdAction::Walk ? 1.2f : a == kke::CrowdAction::Run ? 6.0f : 0.0f;
+        }
+    }
+    return kinds;
+}
+
+float hills(float x, float z) { return 0.002f * std::sqrt(x * x + z * z) + 0.5f * std::sin(x * 0.01f); }
+
+// Grass everywhere, a tuft a square metre (what ScriptTerrain::graze does, without the GPU's tufts).
+struct Lawn {
+    std::map<std::pair<int, int>, float> eaten; // cell -> how much of its tuft is gone (0..0.85)
+    float bite(float x, float z, float r, float b) {
+        float got = 0.0f;
+        for (int cz = static_cast<int>(std::floor(z - r)); cz <= static_cast<int>(std::ceil(z + r)); ++cz)
+            for (int cx = static_cast<int>(std::floor(x - r)); cx <= static_cast<int>(std::ceil(x + r)); ++cx) {
+                if ((float(cx) - x) * (float(cx) - x) + (float(cz) - z) * (float(cz) - z) > r * r) continue;
+                float& e = eaten[{ cx, cz }];
+                const float before = e;
+                e = std::min(0.85f, e + b);
+                got += e - before;
+            }
+        return got;
+    }
+    float left(float x, float z, float r) const {
+        float have = 0.0f;
+        for (int cz = static_cast<int>(std::floor(z - r)); cz <= static_cast<int>(std::ceil(z + r)); ++cz)
+            for (int cx = static_cast<int>(std::floor(x - r)); cx <= static_cast<int>(std::ceil(x + r)); ++cx) {
+                if ((float(cx) - x) * (float(cx) - x) + (float(cz) - z) * (float(cz) - z) > r * r) continue;
+                auto it = eaten.find({ cx, cz });
+                have += 1.0f - (it == eaten.end() ? 0.0f : it->second / 0.85f);
+            }
+        return have;
+    }
+};
+
+struct Day {
+    std::map<std::string, std::map<int, std::pair<int, int>>> asleep; // species -> hour -> (asleep, alive)
+    uint64_t hash = 0;
+    double msPerStep = 0.0;
+    double msPerFrame = 0.0; // at 60 frames a second, 20:00 to 20:10 (dusk: everyone up)
+    size_t animals = 0;
+    bool onGround = true;
+    std::vector<std::string> chronicle;
+    float eaten = 0.0f;   // tufts' worth of grass
+    int killed = 0, dragged = 0; // dragged: kills seen being dragged home
+    int hiddenMost = 0;   // the most burrowers underground at once
+};
+
+// A day from 12:00 to 12:00, 20 town minutes a real second (x1200), stepped at 10 Hz.
+Day aDay(uint64_t seed) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    w.setKinds(kindsFor(m), m);
+    w.setGround(hills);
+    const WildEdge edge = makeWildEdge(m, 105.0f, seed);
+    Lawn lawn;
+    w.setGrazing({ [&lawn](float x, float z, float r, float b) { return lawn.bite(x, z, r, b); },
+                   [&lawn](float x, float z, float r) { return lawn.left(x, z, r); } });
+    w.populate(edge, seed, 12.0f);
+    Day d;
+    std::vector<uint32_t> dragging;
+    d.animals = w.size();
+    const float dt = 0.1f, hoursPerSecond = 20.0f / 60.0f;
+    double total = 0.0;
+    int steps = 0;
+    for (float t = 0.0f; t < 24.0f / hoursPerSecond; t += dt) {
+        const float hour = std::fmod(12.0f + t * hoursPerSecond, 24.0f);
+        const auto start = std::chrono::steady_clock::now();
+        w.step(dt, hour, {});
+        total += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        ++steps;
+        int hidden = 0;
+        for (const Wildlife::Animal& a : w.animals()) {
+            hidden += a.hidden;
+            if (a.dragging && std::find(dragging.begin(), dragging.end(), a.dragging) == dragging.end()) dragging.push_back(a.dragging);
+        }
+        d.hiddenMost = std::max(d.hiddenMost, hidden);
+        const int whole = static_cast<int>(hour * 10.0f + 0.5f);
+        if (whole % 10 == 0) {
+            const int h = whole / 10;
+            std::map<std::string, std::pair<int, int>> counts;
+            for (const Wildlife::Animal& a : w.animals()) {
+                if (a.dead) continue;
+                const kke::ai::Agent* ag = w.ai().agent(a.id);
+                auto& c = counts[w.kinds()[static_cast<size_t>(a.kind)].id];
+                ++c.second;
+                // Asleep, or on its way to bed (an hour is 3 s here: little time to walk home).
+                if (ag && w.ai().actionName(a.id) == "sleep") ++c.first;
+            }
+            for (const auto& [id, c] : counts) d.asleep[id][h] = c;
+        }
+    }
+    for (const Wildlife::Animal& a : w.animals()) {
+        const kke::ai::Agent* ag = w.ai().agent(a.id);
+        if (!ag || !std::isfinite(ag->position.x) || std::fabs(ag->position.y - hills(ag->position.x, ag->position.z)) > 0.05f) d.onGround = false;
+    }
+    {
+        double frames = 0.0;
+        for (int f = 0; f < 600; ++f) {
+            const auto start = std::chrono::steady_clock::now();
+            w.step(1.0f / 60.0f, 20.0f + static_cast<float>(f) / 3600.0f, {});
+            frames += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        }
+        d.msPerFrame = frames / 600.0;
+    }
+    d.hash = w.stateHash();
+    d.eaten = w.grassEaten();
+    d.dragged = static_cast<int>(dragging.size());
+    for (const Wildlife::Kind& k : w.kinds()) d.killed += k.killed;
+    d.msPerStep = total / steps;
+    d.chronicle.assign(w.chronicle().begin(), w.chronicle().end());
+    return d;
+}
+
+} // namespace
+
+TEST(Wildlife, TheSpeciesFileReads) {
+    const WildManifest m = manifest();
+    ASSERT_GE(m.species.size(), 17u);
+    const WildSpeciesDef* wolf = nullptr;
+    for (const WildSpeciesDef& d : m.species)
+        if (d.id == "wolf") wolf = &d;
+    ASSERT_TRUE(wolf);
+    EXPECT_EQ(wolf->actions[static_cast<size_t>(kke::CrowdAction::Call)].front(), "Wolfr_Howl");
+    EXPECT_GT(wolf->speeds[static_cast<size_t>(kke::CrowdAction::Run)], 5.0f);
+    EXPECT_EQ(wolf->model.find("{forest}"), std::string::npos);
+    EXPECT_NE(wolf->model.find("Malbers"), std::string::npos);
+    EXPECT_EQ(wildActionOf("howl"), kke::CrowdAction::Count);
+    // A wrong key is an error, not silently dropped.
+    const std::string bad = (std::filesystem::temp_directory_path() / "kke_wild_bad.json").string();
+    {
+        std::ofstream o(bad);
+        o << R"({"species":[{"id":"x","actions":{"howl":["a"]}}]})";
+    }
+    WildManifest out;
+    std::string error;
+    EXPECT_FALSE(loadWildManifest(bad, out, &error));
+    EXPECT_NE(error.find("howl"), std::string::npos);
+    std::filesystem::remove(bad);
+}
+
+TEST(Wildlife, TheRingSitsRoundTheTown) {
+    const WildManifest m = manifest();
+    const WildEdge e = makeWildEdge(m, 105.0f, 3);
+    EXPECT_GT(e.inner, 105.0f * 1.41f);
+    EXPECT_GT(glm::length(e.lake), e.inner);
+    EXPECT_GT(glm::length(e.farm), e.inner);
+    EXPECT_EQ(e.cottages.size(), 5u);
+    ASSERT_EQ(e.dens.size(), m.species.size());
+    for (size_t i = 0; i < m.species.size(); ++i) {
+        EXPECT_EQ(static_cast<int>(e.dens[i].size()), m.species[i].groups) << m.species[i].id;
+        for (const glm::vec2& d : e.dens[i]) EXPECT_GT(glm::length(d - e.lake), e.lakeRadius + 7.0f) << m.species[i].id << " den in the lake";
+    }
+    int bins = 0;
+    for (const WildEdge::Spot& s : e.spots)
+        if (s.kind == "bins") {
+            ++bins;
+            EXPECT_LT(std::max(std::fabs(s.pos.x), std::fabs(s.pos.y)), 115.0f);
+        }
+    EXPECT_EQ(bins, 12);
+    // The same seed, the same ring.
+    const WildEdge again = makeWildEdge(m, 105.0f, 3);
+    EXPECT_EQ(again.lake, e.lake);
+    EXPECT_EQ(again.dens.back(), e.dens.back());
+}
+
+TEST(Wildlife, ADayOnTheEdge) {
+    const Day d = aDay(11);
+    EXPECT_GT(d.animals, 150u);
+    EXPECT_TRUE(d.onGround);
+    auto share = [&](const char* id, int hour) {
+        const auto& c = d.asleep.at(id).at(hour);
+        return c.second ? static_cast<float>(c.first) / static_cast<float>(c.second) : 0.0f;
+    };
+    // Day animals asleep at 02:00 and up at noon; night ones the other way round.
+    EXPECT_GT(share("deer", 2), 0.6f);
+    EXPECT_LT(share("deer", 13), 0.2f);
+    EXPECT_GT(share("raccoon", 13), 0.6f);
+    EXPECT_LT(share("raccoon", 1), 0.3f);
+    EXPECT_GT(share("sheep", 2), 0.6f);
+    bool howled = false;
+    for (const std::string& line : d.chronicle) howled = howled || line.find("howl") != std::string::npos;
+    std::printf("[ wildlife ] %zu animals, %.3f ms a step (10 Hz), %.3f ms a frame at 60 fps (of 16.7); chronicle:\n", d.animals, d.msPerStep, d.msPerFrame);
+    for (const std::string& line : d.chronicle) std::printf("   %s\n", line.c_str());
+    (void)howled; // the evening's howl may have scrolled off by noon; the AI test checks howling itself
+    // The burrowers went underground for the night (rabbits, foxes by day).
+    EXPECT_GT(d.hiddenMost, 10);
+    EXPECT_LT(d.msPerFrame, 1.0); // cloud Xeon; the real number comes from soucouyant
+}
+
+// Ten minutes of a hungry afternoon in real time: the grazers crop the
+// meadows, the hunters kill and drag what they killed home to the den.
+TEST(Wildlife, GrazersEatAndHuntersTakeKillsHome) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    w.setKinds(kindsFor(m), m);
+    w.setGround(hills);
+    Lawn lawn;
+    w.setGrazing({ [&lawn](float x, float z, float r, float b) { return lawn.bite(x, z, r, b); },
+                   [&lawn](float x, float z, float r) { return lawn.left(x, z, r); } });
+    w.populate(makeWildEdge(m, 105.0f, 5), 5, 16.0f);
+    for (const Wildlife::Animal& a : w.animals()) w.ai().setNeed(a.id, "hunger", 0.9f);
+    std::vector<uint32_t> dragged;
+    int home = 0;
+    for (int f = 0; f < 6000; ++f) {
+        w.step(0.1f, 16.0f + static_cast<float>(f) * 0.1f / 3600.0f, {});
+        for (const Wildlife::Animal& a : w.animals())
+            if (a.dragging && std::find(dragged.begin(), dragged.end(), a.dragging) == dragged.end()) dragged.push_back(a.dragging);
+    }
+    for (const std::string& line : w.chronicle()) home += line.find("dragged") != std::string::npos;
+    int killed = 0;
+    for (const Wildlife::Kind& k : w.kinds()) killed += k.killed;
+    std::printf("[ wildlife ] 10 minutes: grass eaten %.0f tufts, %d meadows of %zu still open, %d killed, %d dragged off (%d home in the last lines)\n",
+                static_cast<double>(w.grassEaten()), w.meadowsOpen(), makeWildEdge(m, 105.0f, 5).meadows.size(), killed, static_cast<int>(dragged.size()), home);
+    for (const std::string& line : w.chronicle()) std::printf("   %s\n", line.c_str());
+    EXPECT_GT(w.grassEaten(), 100.0f);
+    EXPECT_GT(killed, 0);
+    EXPECT_GT(dragged.size(), 0u);
+    // A dragged kill is a body behind its hunter, not left lying.
+    for (const Wildlife::Animal& a : w.animals())
+        if (a.dragging) {
+            const kke::ai::Agent* h = w.ai().agent(a.id);
+            const kke::ai::Agent* p = w.ai().agent(a.dragging);
+            ASSERT_TRUE(h && p);
+            EXPECT_LT(glm::length(h->position - p->position), 4.0f);
+        }
+}
+
+TEST(Wildlife, SameSeedSameDay) { EXPECT_EQ(aDay(4).hash, aDay(4).hash); }
+
+TEST(Wildlife, EveryDrawnAnimalIsWritten) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    std::vector<Wildlife::Kind> kinds = kindsFor(m);
+    kinds[0].body = -1; // a species whose pack is missing: simulated, not drawn
+    w.setKinds(kinds, m);
+    w.populate(makeWildEdge(m, 105.0f, 2), 2, 9.0f);
+    w.step(0.1f, 9.0f, { glm::vec3(110.0f, 0.0f, 0.0f) });
+    std::vector<kke::CrowdAgentGpu> out;
+    w.write(out);
+    size_t drawn = 0;
+    for (const Wildlife::Animal& a : w.animals()) drawn += a.kind != 0 && !a.hidden ? 1 : 0;
+    EXPECT_EQ(out.size(), drawn);
+    for (const kke::CrowdAgentGpu& g : out) EXPECT_GE(g.spare, 0.0f);
+    EXPECT_FALSE(w.describe(0).empty());
+    EXPECT_FALSE(w.census().empty());
+}

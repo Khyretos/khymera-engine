@@ -4,6 +4,8 @@
 #include "kke/TerrainStream.h"
 #include "kke/VirtualTexture.h"
 
+#include <glm/glm.hpp>
+
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -58,6 +60,20 @@ public:
     // the water's height near (x, z), false away from it. Returns how many things went.
     size_t waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank, const std::function<bool(const glm::vec2&, float&)>& level);
     const std::string& owner() const { return m_owner; }
+    // Grazing (docs/WILDLIFE.md): an animal eats the grass (terrain.grass) round
+    // (x, z). Each tuft within `radius` loses `bite` of its height (it keeps at
+    // least a stub, 15%) and grows back at grassRegrowth of its height a second.
+    // Returns how much was eaten, in whole tufts. Grass only; trees and rocks
+    // scattered with terrain.scatter are never eaten.
+    float graze(float x, float z, float radius, float bite);
+    float grassRegrowth = 1.0f / 600.0f; // all of it back in ten minutes
+    size_t grazedCount() const;          // tufts not yet grown back
+    // Grass at these spots without a model drawn for it (tests, or a game that
+    // draws its own): grazed and grown back like terrain.grass. Returns its group.
+    int addGrass(std::vector<Terrain::Placement> placed);
+    // How much grass stands within `radius` of (x, z), in whole tufts (a
+    // tuft grazed to its stub counts 0).
+    float grassAt(float x, float z, float radius);
     uint32_t collisionBody() const { return m_body; }
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
     size_t chunkCount() const { return m_meshes.size(); }
@@ -98,7 +114,20 @@ private:
         float solidRadius = 0.0f, solidHalfHeight = 0.0f;
         bool align = false;
         float maxWet = 0.05f; // Terrain::ScatterRule::maxWet: water made later takes away what stands in it
+        // terrain.grass: what grazing left of each tuft (empty: all whole) and
+        // which are growing back; a grid of 8 m cells to find them (made on the first bite).
+        bool grass = false;
+        std::vector<float> grazed;
+        std::vector<uint32_t> bitten;
+        std::vector<std::vector<uint32_t>> cells;
+        glm::vec2 cellLo{ 0.0f };
+        int cellsX = 0, cellsZ = 0;
     };
+    static constexpr float kGrazeCell = 8.0f;
+    void indexGrass(ScatterGroup& g);
+    // A placement's transform as drawn (grazed grass shorter).
+    static glm::mat4 shown(const ScatterGroup& g, size_t i);
+    void regrow(float dt);
     void removeGroup(ScatterGroup& g);
     // terrain.scatter's work after the model is known (terrain.grass uses it too):
     // the rule from the table at 1, the placements, sway and tint. Pushes group, count.

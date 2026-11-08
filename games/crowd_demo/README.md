@@ -56,6 +56,13 @@ What it costs (cloud Xeon, 4 threads): the town's life about 0.02 ms a
 tick, the walking about 0.2 ms, at 30 ticks a second: about 0.1 ms of each
 16.7 ms frame at 60 fps.
 
+**Wild edge** (the town, on by default; docs/WILDLIFE.md): round the town,
+meadows and forest, a lake, a farm with its animals and five cottages, and
+about 180 animals from the Unity packs (deer, moose, boar, a wolf pack,
+bears, foxes, rabbits, raccoons, a cougar, squirrels, beavers): each with
+its hours, needs and feelings. Grazers crop the grass, hunters kill and drag
+their kills home, rabbits and foxes go underground, wolves howl at dusk.
+
 **Plane (stress)**: 1,000 to 2,000,000 people moved by one compute pass.
 Collision on: everyone keeps out of the others' way through a grid of 1 m
 cells. Scenario "Two crowds cross": half start on each side and walk through
@@ -109,6 +116,7 @@ It is the engine's own readout, in every game's Settings too.
 | People | how many are in view at each level of detail, triangles, draw calls |
 | Life | the living town on or off, the clock, time speed, sky follows the clock, jump to 07:30 / 12:15 / 17:15 / 22:30, who is doing what, Follow someone (their job, home, what they're doing and why, their day), Save the town / Load it back |
 | Town | people (100 to 30,000), keep apart, personal space, how often they stop and chat, the crossing lights |
+| Wild edge | wildlife on or off, how many, hunting, kills dragged home, births, the clock and its cost, grass eaten, Follow an animal, the count per species, what happened lately |
 | Plane | people, world around it, collision, scenario, personal space |
 | Island and sky | island on or off, weather, clouds (flat or 3D), light |
 | Look and cost | levels of detail, far people as cards, detail distance, shadows (none / nearest / near and mid / every mesh), shadow and draw distance, motion vectors, show people |
@@ -128,6 +136,10 @@ It is the engine's own readout, in every game's Settings too.
 | `KKE_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |
 | `KKE_LIFE_SKY=0` | the sky keeps the Light row's light instead of following the clock |
 | `KKE_LIFE_STATS=<file.csv>` | who is doing what, a row every town hour |
+| `KKE_WILD=0` | no wild edge |
+| `KKE_WILD_DENSITY=<percent>` | how many animals (100) |
+| `KKE_WILD_FOLLOW=1` | the camera follows an animal |
+| `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
 | `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |
 | `KKE_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |

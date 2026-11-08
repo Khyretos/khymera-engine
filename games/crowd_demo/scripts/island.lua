@@ -9,6 +9,10 @@
 --     its plain `flat` metres round the middle, `size` metres across
 --   hook "CrowdSky" (weather, clouds): weather.set(weather), sky.cloudVolume(clouds) (0 flat, 1 3D)
 --   hook "CrowdClock" (on, hour): the day/night clock lights the town at that hour (or lets go)
+--   hook "CrowdEdge" (edge): the wild ring round the town for the next island (docs/WILDLIFE.md), or nil:
+--     edge.lake = {x, z, r}, edge.pads = {{x, z, r}, ...} (the farm's and the cottages' ground),
+--     edge.meadows = {{x, z, r}, ...} (grass the grazers eat). The island digs the lake and fills it,
+--     levels the pads, keeps trees off all three and grows grass on the meadows.
 --
 -- Trees come from Synty's NatureBiomes packs when installed (MeadowForest low down, AlpineMountain
 -- pines higher up), else POLYGON City's three trees; the land, its paint and the sea are there either way.
@@ -18,6 +22,8 @@ local FLOOR = -40.0  -- the sea bed (the terrain's lowest point)
 local PLAIN = -0.4   -- the plain under what is built (its own ground is at 0; CrowdDemoModule kIslandPlain)
 
 local seaId = nil
+local lakeId = nil
+local edge = nil -- CrowdEdge's ring, or nil
 
 -- A model from the first pack that has it, or nil (each missing pack logged once).
 local missing = {}
@@ -60,7 +66,8 @@ local CITY = { "POLYGON_City", "POLYGON_City_SourceFiles" }
 
 local function remove()
   if seaId then water.remove(seaId) end
-  seaId = nil
+  if lakeId then water.remove(lakeId) end
+  seaId, lakeId = nil, nil
   if terrain.exists() then terrain.remove() end
 end
 
@@ -85,6 +92,29 @@ local function build(flat, size, seed)
   seaId = water.sea{ level = SEA, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5 }
   -- Trees on the grass round the plain (none on what is built, none in the sea or on the beach).
   local clear = { { pos = Vec(0, 0, 0), radius = flat + 6 } }
+  if edge then
+    -- The wild ring: the farm's and the cottages' ground level, the lake dug and filled, the meadows open.
+    for _, p in ipairs(edge.pads or {}) do
+      local x, z, r = p[1], p[2], p[3]
+      terrain.flatten(Vec(x, terrain.height(x, z), z), r + 4, terrain.height(x, z), 0.9)
+      clear[#clear + 1] = { pos = Vec(x, 0, z), radius = r + 3 }
+    end
+    for _, m in ipairs(edge.meadows or {}) do
+      local x, z, r = m[1], m[2], m[3]
+      terrain.smooth(Vec(x, 0, z), r, 0.6)
+      clear[#clear + 1] = { pos = Vec(x, 0, z), radius = r }
+    end
+    if edge.lake then
+      local x, z, r = edge.lake[1], edge.lake[2], edge.lake[3]
+      local shore = terrain.height(x, z)
+      -- A level shore round it, out past the water's square corners (water.lake is a square the bowl shapes).
+      terrain.flatten(Vec(x, shore, z), (r + 4) * 1.42 + 8, shore, 0.9)
+      terrain.flatten(Vec(x, shore - 2.5, z), r, shore - 2.5)  -- the bowl
+      terrain.smooth(Vec(x, 0, z), r + 6, 0.7)
+      lakeId = water.lake{ x = x, z = z, size = r * 2 + 8, level = shore - 0.6, wind = 3, choppiness = 0.2, foam = 0.3, shallows = 1.2, bank = 0.6 }
+      clear[#clear + 1] = { pos = Vec(x, 0, z), radius = r + 4 }
+    end
+  end
   local n = scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
                        { layer = "grass", density = 0.35, maxSlope = 24, maxHeight = PLAIN + 0.22 * height, scale = { 0.8, 1.3 },
                          sway = 0.25, seed = 1, clear = clear, max = 12000 })
@@ -99,11 +129,24 @@ local function build(flat, size, seed)
                    { layer = "grass", density = 0.3, maxSlope = 26, maxHeight = treeLine, scale = { 0.9, 1.4 }, sway = 0.25, seed = 4,
                      clear = clear, max = 9000 })
   end
-  kke.log(string.format("island: %.0f m across, mountains %.0f m, %d trees and rocks", size, height, n))
+  -- Grass on the meadows, tufts that bend in the wind and that the grazers crop (terrain.graze).
+  local tufts = 0
+  if edge and terrain.grass then
+    for i, m in ipairs(edge.meadows or {}) do
+      local x, z, r = m[1], m[2], m[3]
+      local _, c = terrain.grass{ pos = Vec(x, 0, z), radius = r, density = 90, max = 1000, height = 0.45, seed = 50 + i, maxSlope = 35 }
+      tufts = tufts + (c or 0)
+    end
+  end
+  kke.log(string.format("island: %.0f m across, mountains %.0f m, %d trees and rocks, %d tufts of grass", size, height, n, tufts))
 end
 
 hook.Add("CrowdIsland", "island.build", function(on, flat, size, seed)
   if on then build(flat, size, seed) else remove() end
+end)
+
+hook.Add("CrowdEdge", "island.edge", function(ring)
+  edge = ring
 end)
 
 hook.Add("CrowdSky", "island.sky", function(name, clouds)

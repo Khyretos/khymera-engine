@@ -1,0 +1,110 @@
+# Wildlife round the town
+
+The crowd demo's town (games/crowd_demo, [LIVING_TOWN.md](LIVING_TOWN.md))
+has a wild edge: a ring of meadow and forest between the town and the
+mountains, with a lake, a farm with its paddock and five cottages, and the
+animals that live there. It runs on the engine's animal AI (`kke::ai`,
+[AI.md](AI.md)), draws the animals with the crowd renderer
+([BIG_CROWDS.md](BIG_CROWDS.md)) and stands on the island's terrain, grass,
+trees, wind, weather and day ([TERRAIN.md](TERRAIN.md)).
+
+Code: `games/crowd_demo/Wildlife.h/.cpp` (the ring and the animals, pure
+CPU), `games/crowd_demo/data/wildlife.json` (which animals, their models,
+clips and numbers), `games/crowd_demo/scripts/island.lua` (the lake, the
+building pads and the grass), `CrowdDemoModule.cpp` (baking, placing,
+the panel, the follow camera).
+
+## What lives there
+
+| Species | How many | Where | Its day | Eats | Hunts |
+| --- | --- | --- | --- | --- | --- |
+| Deer | 24, 3 herds | forest | day | grass | |
+| Moose | 4 | round the lake | twilight | grass, water plants | |
+| Wild boar | 12, 2 sounders | forest | night | grass, roots, bins | |
+| Wolf | 7, one pack | far side, away from the farm | twilight | meat | deer, rabbit, boar, sheep |
+| Brown bear | 3 | the hills | twilight | berries, fish, meat, bins | deer |
+| Fox | 6 | edge of town | night | meat, berries, bins | rabbit, hens, squirrel |
+| Rabbit | 40, 8 warrens | meadows | twilight | grass | |
+| Raccoon | 6 | forest | night | bins, berries, fish | |
+| Cougar | 2 | forest | twilight | meat | deer, rabbit, boar, raccoon |
+| Squirrel | 20, 10 | forest | day | nuts, grass | |
+| Beaver | 4 | the lake | night | water plants | |
+| Sheep, cows, pigs, horses, hens, geese | 56 | the farm | day | grain, grass | |
+
+The numbers, groups, heights, models, clips and colours are all in
+`wildlife.json`; edit it freely. A species whose files aren't installed
+still lives (it eats, sleeps, hunts and is hunted), it just isn't drawn,
+and the panel's count says so.
+
+The models and clips come from Kees's Unity Asset Store packs (the Malbers
+Poly Art Animal Forest Set and polyperfect Low Poly Animated Animals),
+unpacked under `assets/unity-store` (or `KKE_UNITY_DIR`). They are never
+in the repo. Each species is baked once at start: its model, the clips from
+its clip files retargeted onto it by bone name (`kke::withClipsFrom`), the
+clip for each crowd action named in the file, scaled to its standing height,
+with its colour variants as texture layers.
+
+## A day out there
+
+- **Its hours.** Each species has an activity: day, night, twilight or
+  always. Out of its hours an animal walks back to its den and sleeps there.
+  Asleep it sees nothing and hears less; a predator's step or a strange
+  noise wakes it, a herd mate's doesn't. A starving animal gets up to eat
+  whatever the hour.
+- **Feelings** (`kke/ai/Emotion.h`): content, playful, curious, lonely,
+  afraid and angry, after Jaak Panksepp's core affects. They outlast what
+  caused them: a deer that was chased stays jumpy for half a minute, a bear
+  that was hurt stays angry, a wolf alone at dusk grows lonely until it
+  howls, and the pack answers. Content young play.
+- **Food.** Grazers go to the meadows and eat the grass: each mouthful
+  shortens the tufts round them (`ScriptTerrain::graze`), and a meadow
+  cropped down to a third is closed until it has grown back (all of it in
+  ten minutes of real time). Others find berries, nuts and roots in the
+  forest, fish and reeds at the lake, grain at the farm, and the bins at
+  the town's edge at night.
+- **Hunting.** Wolves, the cougar, bears and foxes hunt when hungry. A kill
+  is dragged home to the den, the body behind the hunter, and left there as
+  meat for the rest of the pack and the young; if home is too far (260 m)
+  or the drag takes over two and a half minutes, it is eaten where it lies.
+  Every species has a death clip, so a kill falls as the pack animates it.
+- **Burrows.** Rabbits and foxes go underground: asleep in the den, or
+  bolting into it when scared close to home. Underground they aren't drawn.
+- **Births** at dawn bring each species back up to its number, a quarter at
+  a time, at its den.
+- **People.** The town's walkers near the edge are people to the wild:
+  deer keep away, a hungry fox comes closer.
+
+The chronicle in the panel tells what happened: "18:40 the wolves howl as
+the light goes", "16:08 a fox dragged a squirrel home to its den".
+
+## The panel and the camera
+
+"Wild edge" (town scene): wildlife on or off, how many (25 to 300% of each
+species' number), hunting, kills dragged home, births at dawn, the clock,
+what a frame of it costs, grass eaten and meadows open, Follow an animal
+(what it is, how it feels, what it's doing and why, its needs, its day),
+the count per species and the latest happenings.
+
+The follow camera (people and animals) swings round lamp posts and trees,
+or comes in closer, so nothing stands between it and who it follows.
+
+| Variable | |
+| --- | --- |
+| `KKE_WILD=0` | the town alone |
+| `KKE_WILD_DENSITY=<percent>` | how many of each species (100) |
+| `KKE_WILD_FOLLOW=1` | start following an animal |
+| `KKE_UNITY_DIR=<folder>` | where the Unity packs are unpacked |
+
+## What it costs
+
+184 animals: about 0.4 ms of each 16.7 ms frame at 60 fps on the cloud
+Xeon (perception ten times a second, decisions four times, movement every
+frame); real numbers come from soucouyant. On the GPU an animal costs what
+a townsperson does (BIG_CROWDS.md).
+
+## Not yet
+
+- Residents in the cottages walking trails into town, and farmers at work.
+- Interiors for the town's shops and flats (POLYGON City has none).
+- Ragdolls for animals without a death clip (every species here has one).
+- Young that are smaller than the adults, and mothers that lead them.

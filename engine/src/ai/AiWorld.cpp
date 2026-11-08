@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string_view>
 
 namespace kke::ai {
 
@@ -61,6 +62,7 @@ int AiWorld::speciesIndex(const std::string& id) const {
 }
 
 void AiWorld::defineSpecies(Species s) {
+    m_relationsFor = 0;
     if (s.label.empty()) s.label = s.id;
     if (s.actions.empty()) s.actions = defaultActions(s);
     const int i = speciesIndex(s.id);
@@ -216,14 +218,29 @@ void AiWorld::setEnabled(AgentId id, bool enabled) {
 
 void AiWorld::setTeam(AgentId id, uint32_t team) {
     if (Agent* a = agent(id)) a->team = team;
+    forgetAttitudes();
 }
 
 void AiWorld::setAttitude(AgentId who, AgentId towards, Attitude att) {
     if (Agent* a = agent(who)) a->attitudeOverrides[towards] = att;
+    forgetAttitudes();
 }
 
 void AiWorld::clearAttitude(AgentId who, AgentId towards) {
     if (Agent* a = agent(who)) a->attitudeOverrides.erase(towards);
+    forgetAttitudes();
+}
+
+void AiWorld::forgetAttitudes() {
+    for (Agent& a : m_agents)
+        for (Awareness& m : a.memory) m.attitude = -1;
+}
+
+Attitude AiWorld::attitudeOf(const Agent& a, const Awareness& m) const {
+    if (m.attitude >= 0) return static_cast<Attitude>(m.attitude);
+    const Attitude att = attitude(a.id, m.id);
+    m.attitude = static_cast<int8_t>(att);
+    return att;
 }
 
 Attitude AiWorld::attitude(AgentId who, AgentId towards) const {
@@ -233,17 +250,36 @@ Attitude AiWorld::attitude(AgentId who, AgentId towards) const {
     if (auto it = a->attitudeOverrides.find(towards); it != a->attitudeOverrides.end()) return it->second;
     if (a->team && b->team) return a->team == b->team ? Attitude::Friendly : Attitude::Hostile;
     if (a->species == b->species) return Attitude::Friendly;
-    const Species& s = m_species[size_t(a->species)];
-    const std::string& other = m_species[size_t(b->species)].id;
-    auto match = [&](const std::vector<std::string>& list) { return listHas(list, other); };
-    auto any = [&](const std::vector<std::string>& list) { return listHas(list, "*"); };
-    if (match(s.friends)) return Attitude::Friendly;
-    if (match(s.hunts)) return Attitude::Hunt;
-    if (match(s.hostileTo)) return Attitude::Hostile;
-    if (match(s.fears)) return a->mood.aggression > 0.6f ? Attitude::Hostile : Attitude::Fear;
-    if (any(s.hunts)) return Attitude::Hunt;
-    if (any(s.hostileTo)) return Attitude::Hostile;
-    if (any(s.fears)) return a->mood.aggression > 0.6f ? Attitude::Hostile : Attitude::Fear;
+    const size_t n = m_species.size();
+    if (m_relationsFor != n || m_relations.size() != n * n) {
+        // The lists, first match wins: by name, then "*".
+        m_relations.assign(n * n, Relation::None);
+        for (size_t i = 0; i < n; ++i) {
+            const Species& s = m_species[i];
+            for (size_t j = 0; j < n; ++j) {
+                const std::string& other = m_species[j].id;
+                auto match = [&](const std::vector<std::string>& list) { return listHas(list, other); };
+                auto any = [&](const std::vector<std::string>& list) { return listHas(list, "*"); };
+                Relation r = Relation::None;
+                if (match(s.friends)) r = Relation::Friend;
+                else if (match(s.hunts)) r = Relation::Hunt;
+                else if (match(s.hostileTo)) r = Relation::Hostile;
+                else if (match(s.fears)) r = Relation::Fear;
+                else if (any(s.hunts)) r = Relation::Hunt;
+                else if (any(s.hostileTo)) r = Relation::Hostile;
+                else if (any(s.fears)) r = Relation::Fear;
+                m_relations[i * n + j] = r;
+            }
+        }
+        m_relationsFor = n;
+    }
+    switch (m_relations[size_t(a->species) * n + size_t(b->species)]) {
+    case Relation::Friend: return Attitude::Friendly;
+    case Relation::Hunt: return Attitude::Hunt;
+    case Relation::Hostile: return Attitude::Hostile;
+    case Relation::Fear: return a->mood.aggression > 0.6f ? Attitude::Hostile : Attitude::Fear;
+    case Relation::None: break;
+    }
     return a->mood.curiosity > 0.25f ? Attitude::Curious : Attitude::Ignore;
 }
 
@@ -287,6 +323,16 @@ bool AiWorld::setMood(AgentId id, const Temperament& t) {
     if (!a) return false;
     auto c = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f; };
     a->mood = { c(t.boldness), c(t.curiosity), c(t.aggression), c(t.sociability) };
+    for (Awareness& m : a->memory) m.attitude = -1; // fear or fight, curious or not: the mood decides
+    return true;
+}
+
+bool AiWorld::hurt(AgentId id, float amount) {
+    Agent* a = agent(id);
+    if (!a || !std::isfinite(amount)) return false;
+    a->hurt = std::clamp(a->hurt + std::max(0.0f, amount), 0.0f, 1.0f);
+    // Pain is felt at once, not at the next perception tick.
+    updateEmotions(a->emotions, appraise(*a), a->mood, 0.5f);
     return true;
 }
 
@@ -309,6 +355,7 @@ bool AiWorld::setInput(AgentId id, const std::string& name, float value) {
 uint32_t AiWorld::addPlace(const std::string& kind, const glm::vec3& position, float radius) {
     const uint32_t id = m_nextPlace++;
     m_places.push_back({ id, kind, position, radius });
+    m_placesIndexed = false;
     return id;
 }
 
@@ -316,6 +363,7 @@ bool AiWorld::removePlace(uint32_t id) {
     auto it = std::find_if(m_places.begin(), m_places.end(), [id](const Place& p) { return p.id == id; });
     if (it == m_places.end()) return false;
     m_places.erase(it);
+    m_placesIndexed = false;
     return true;
 }
 
@@ -354,9 +402,12 @@ void AiWorld::update(float dt) {
         for (auto& [name, value] : a.needs)
             for (const NeedDef& d : s.needs)
                 if (d.name == name) value = std::min(1.0f, value + d.perSecond * dt);
+        a.hurt = std::max(0.0f, a.hurt - dt * 0.1f);
         a.perceiveTimer -= dt;
         if (a.perceiveTimer <= 0.0f) {
-            perceive(a, perceptionInterval - a.perceiveTimer);
+            const float since = perceptionInterval - a.perceiveTimer;
+            perceive(a, since);
+            updateEmotions(a.emotions, appraise(a), a.mood, since);
             a.perceiveTimer += perceptionInterval;
             if (a.perceiveTimer <= 0.0f) a.perceiveTimer = perceptionInterval;
         }
@@ -385,6 +436,9 @@ void AiWorld::perceive(Agent& a, float dt) {
     const Senses& se = s.senses;
     const glm::vec3 eye = a.position + glm::vec3(0.0f, se.eyeHeight, 0.0f);
     const glm::vec3 fwd = yawForward(a.yaw);
+    // Asleep: eyes shut, ears half open (a twig snapping still wakes it).
+    const bool asleep = a.action >= 0 && behaviorOf(s.actions[size_t(a.action)]) == "sleep" && a.anim == "sleep";
+    const float sightScale = asleep ? 0.0f : 1.0f, hearScale = asleep ? 0.6f : 1.0f;
     struct Stim {
         AgentId id;
         float strength;
@@ -422,24 +476,39 @@ void AiWorld::perceive(Agent& a, float dt) {
             c.size = std::clamp(std::sqrt(os.radius / 0.4f), 0.7f, 1.4f);
         }
         const glm::vec3 target = o.position + glm::vec3(0.0f, std::max(os.radius, 0.3f), 0.0f);
-        float sight = sightStrength(eye, fwd, se, target, c);
+        float sight = sightStrength(eye, fwd, se, target, c) * sightScale;
         if (sight > 0.0f && lineOfSight && !lineOfSight(eye, target)) sight = 0.0f;
         const float touch = touchStrength(a.position, se, o.position);
         const float steps = speed < 0.3f ? 0.0f : speed > os.walkSpeed * 1.3f ? os.footstepsRun : os.footstepsWalk;
-        const float hear = steps > 0.0f ? hearingStrength(a.position, se, Noise{ o.position, steps, o.id, 0 }) * 0.8f : 0.0f;
+        const float hear = steps > 0.0f ? hearingStrength(a.position, se, Noise{ o.position, steps, o.id, 0 }) * 0.8f * hearScale : 0.0f;
         uint8_t by = SenseNone;
         if (sight > 0.0f) by |= SenseSight;
         if (touch > 0.0f) by |= SenseTouch;
         if (hear > 0.0f) by |= SenseHearing;
         const float strength = std::max({ sight, touch, hear });
         if (strength > 0.0f) addStim(o.id, strength, o.position, o.velocity, by);
+        // Only what matters wakes it: a threat, prey, a rival (not its herd stirring beside it).
+        if (asleep && (touch > 0.0f || hear > 0.3f)) {
+            const Attitude att = attitude(a.id, o.id);
+            if (att == Attitude::Fear || att == Attitude::Hostile || att == Attitude::Hunt) a.wokeAt = float(m_time);
+        }
     }
 
     // Noises made since this agent last listened.
     for (const TimedNoise& tn : m_noises) {
         if (tn.serial <= a.lastNoise || tn.noise.source == a.id) continue;
-        const float h = hearingStrength(a.position, se, tn.noise);
+        const float h = hearingStrength(a.position, se, tn.noise) * hearScale;
         if (h <= 0.0f) continue;
+        if (asleep && h > 0.15f) {
+            // A snap close by wakes it, unless it's one of its own.
+            const Attitude att = tn.noise.source && has(tn.noise.source) ? attitude(a.id, tn.noise.source) : Attitude::Fear;
+            if (att != Attitude::Friendly && att != Attitude::Ignore) a.wokeAt = float(m_time);
+        }
+        // Its own kind calling: it may answer (a chorus of howls).
+        if (s.callLoudness > 0.0f && tn.noise.loudness >= s.callLoudness * 0.8f) {
+            const Agent* caller = tn.noise.source ? agent(tn.noise.source) : nullptr;
+            if (caller && caller->species == a.species) a.heardCall = float(m_time);
+        }
         emit({ AiEvent::Kind::Heard, a.id, tn.noise.source, tn.noise.position, {} });
         if (tn.noise.source && has(tn.noise.source)) addStim(tn.noise.source, h, tn.noise.position, glm::vec3(0.0f), SenseHearing);
     }
@@ -473,6 +542,7 @@ void AiWorld::perceive(Agent& a, float dt) {
                 stimulus = st.strength;
                 m.sensedBy = st.by;
             }
+        m.attitude = -1; // worked out again on first use this tick
         const int change = updateAwareness(m, stimulus, dt, float(m_time), se);
         if (change > 0) emit({ AiEvent::Kind::Spotted, a.id, m.id, m.lastPosition, {} });
         else if (change < 0) emit({ AiEvent::Kind::Lost, a.id, m.id, m.lastPosition, {} });
@@ -487,7 +557,7 @@ const Awareness* AiWorld::strongest(const Agent& a, Attitude kind, float* scoreO
     const Awareness* best = nullptr;
     float bestScore = 0.0f;
     for (const Awareness& m : a.memory) {
-        if (m.level <= 0.0f || attitude(a.id, m.id) != kind) continue;
+        if (m.level <= 0.0f || attitudeOf(a, m) != kind) continue;
         const float d = flatDistance(a.position, m.lastPosition);
         float range = s.senses.sightRange;
         if (kind == Attitude::Fear || kind == Attitude::Hostile) range = std::max(s.fearDistance * 1.5f, s.senses.sightRange * 0.7f);
@@ -501,15 +571,31 @@ const Awareness* AiWorld::strongest(const Agent& a, Attitude kind, float* scoreO
     return best;
 }
 
+const std::vector<size_t>* AiWorld::placesOf(const std::string& kind) const {
+    if (!m_placesIndexed) {
+        m_placesByKind.clear();
+        for (size_t i = 0; i < m_places.size(); ++i) m_placesByKind[m_places[i].kind].push_back(i);
+        m_placesIndexed = true;
+    }
+    auto it = m_placesByKind.find(kind);
+    return it == m_placesByKind.end() ? nullptr : &it->second;
+}
+
 const Place* AiWorld::nearestPlace(const Agent& a, const std::vector<std::string>& kinds, float maxDistance) const {
+    // The nearest of those kinds; on a tie, the one added first (as a walk through every place would find).
     const Place* best = nullptr;
+    size_t bestIndex = SIZE_MAX;
     float bestD = maxDistance;
-    for (const Place& p : m_places) {
-        if (!listHas(kinds, p.kind)) continue;
-        const float d = flatDistance(a.position, p.position);
-        if (d < bestD) {
-            bestD = d;
-            best = &p;
+    for (const std::string& kind : kinds) {
+        const std::vector<size_t>* list = placesOf(kind);
+        if (!list) continue;
+        for (size_t i : *list) {
+            const float d = flatDistance(a.position, m_places[i].position);
+            if (d < bestD || (d == bestD && best && i < bestIndex)) {
+                bestD = d;
+                best = &m_places[i];
+                bestIndex = i;
+            }
         }
     }
     return best;
@@ -593,33 +679,35 @@ float AiWorld::computeInput(const Agent& a, const std::string& name) const {
         if (n == name) return v;
     const Species& s = m_species[size_t(a.species)];
     const Order::Kind ok = a.order.kind;
+    // Compared as views: the length first, no strlen per comparison (this runs for every consideration of every think).
+    const std::string_view n = name;
     if (name.rfind("order_", 0) == 0) {
         Order::Kind k;
         return orderKindFromName(name.substr(6), k) && k == ok && ok != Order::Kind::None ? 1.0f : 0.0f;
     }
-    if (name == "fear") {
+    if (n == std::string_view("fear")) {
         float sc = 0.0f;
         strongest(a, Attitude::Fear, &sc);
         // Bold animals need a closer, clearer threat to run.
         return std::clamp(sc * (1.0f - a.mood.boldness * 0.8f) * 1.4f, 0.0f, 1.0f);
     }
-    if (name == "hostile") {
+    if (n == std::string_view("hostile")) {
         float sc = 0.0f;
         strongest(a, Attitude::Hostile, &sc);
         return std::clamp(sc * (0.4f + a.mood.aggression), 0.0f, 1.0f);
     }
-    if (name == "threat") {
+    if (n == std::string_view("threat")) {
         float f = 0.0f, h = 0.0f;
         strongest(a, Attitude::Fear, &f);
         strongest(a, Attitude::Hostile, &h);
         return std::max(f, h);
     }
-    if (name == "prey") {
+    if (n == std::string_view("prey")) {
         float sc = 0.0f;
         strongest(a, Attitude::Hunt, &sc);
         return sc;
     }
-    if (name == "curious") {
+    if (n == std::string_view("curious")) {
         float sc = 0.0f;
         const Awareness* m = strongest(a, Attitude::Curious, &sc);
         if (!m) return 0.0f;
@@ -629,27 +717,29 @@ float AiWorld::computeInput(const Agent& a, const std::string& name) const {
             novelty = std::clamp(1.0f - (a.actionTime - 8.0f) / 8.0f, 0.0f, 1.0f);
         return std::clamp(m->level * a.mood.curiosity * 1.6f * novelty, 0.0f, 1.0f);
     }
-    if (name == "alert") {
+    if (n == std::string_view("alert")) {
         // Something is there but it's not clear what: stop and look.
         float best = 0.0f;
         for (const Awareness& m : a.memory) {
             if (m.spotted || m.level <= 0.05f) continue;
-            const Attitude att = attitude(a.id, m.id);
+            const Attitude att = attitudeOf(a, m);
             if (att == Attitude::Friendly || att == Attitude::Ignore) continue;
             best = std::max(best, m.level / 0.6f);
         }
+        // A wild animal still afraid after a scare keeps looking round.
+        if (s.activity != Activity::Always) best = std::max(best, a.emotions.get(Emotion::Fear) * 0.7f);
         return std::clamp(best, 0.0f, 1.0f);
     }
-    if (name == "food") {
+    if (n == std::string_view("food")) {
         if (!s.eats.empty() && listHas(s.eats, "grass")) {
             bool anyGrassPlace = false;
-            for (const Place& p : m_places) anyGrassPlace = anyGrassPlace || p.kind == "grass";
+            anyGrassPlace = placesOf("grass") != nullptr;
             if (!anyGrassPlace) return 1.0f; // no fields marked: the ground is grass
         }
         return nearestPlace(a, s.eats, s.homeRadius * 2.0f) ? 1.0f : 0.0f;
     }
-    if (name == "water") return nearestPlace(a, s.drinks, s.homeRadius * 2.0f) ? 1.0f : 0.0f;
-    if (name == "alone") {
+    if (n == std::string_view("water")) return nearestPlace(a, s.drinks, s.homeRadius * 2.0f) ? 1.0f : 0.0f;
+    if (n == std::string_view("alone")) {
         // How far it has drifted from its herd: 0 in the middle of it, 1 a
         // flock radius or more beyond the edge (or with nobody near).
         if (!s.flocks) return 0.0f;
@@ -669,16 +759,48 @@ float AiWorld::computeInput(const Agent& a, const std::string& name) const {
         const float d = flatDistance(a.position, centre);
         return std::clamp((d - s.flockRadius * 0.5f) / s.flockRadius, 0.0f, 1.0f) * a.mood.sociability;
     }
-    if (name == "restless") return a.restless;
-    if (name == "leader_far") {
+    if (n == std::string_view("restless")) return a.restless;
+    if (n == std::string_view("leader_far")) {
         if (ok != Order::Kind::Follow) return 0.0f;
         const Agent* l = agent(a.order.target);
         return l ? std::clamp(flatDistance(a.position, l->position) / std::max(a.order.distance * 2.0f, 0.1f), 0.0f, 1.0f) : 0.0f;
     }
-    if (name == "boldness") return a.mood.boldness;
-    if (name == "curiosity") return a.mood.curiosity;
-    if (name == "aggression") return a.mood.aggression;
-    if (name == "sociability") return a.mood.sociability;
+    if (n == std::string_view("awake")) {
+        float tired = 0.0f;
+        for (const auto& [n, v] : a.needs)
+            if (n == "tiredness") tired = v;
+        if (s.activity == Activity::Always || float(m_time) - a.wokeAt < 20.0f) return 1.0f;
+        return std::clamp(activityAwake(s.activity, hour) - std::max(0.0f, tired - 0.75f) * 3.0f, 0.0f, 1.0f);
+    }
+    if (n == std::string_view("dusk")) {
+        float d = std::fabs(std::fmod(hour, 24.0f) - 19.5f);
+        d = std::min(d, 24.0f - d);
+        return std::exp(-(d / 1.2f) * (d / 1.2f));
+    }
+    if (name.rfind("feel_", 0) == 0) {
+        const std::string f = name.substr(5);
+        if (f == "content") return a.emotions.get(Emotion::Content);
+        if (f == "play") return a.emotions.get(Emotion::Playful);
+        if (f == "curious") return a.emotions.get(Emotion::Curious);
+        if (f == "lonely") return a.emotions.get(Emotion::Lonely);
+        if (f == "fear") return a.emotions.get(Emotion::Fear);
+        if (f == "anger") return a.emotions.get(Emotion::Anger);
+        return 0.0f;
+    }
+    if (n == std::string_view("call_urge")) {
+        if (s.callLoudness <= 0.0f || float(m_time) - a.lastCall < 40.0f) return 0.0f;
+        float urge = a.emotions.get(Emotion::Lonely);
+        if (s.callsAtDusk) urge = std::max(urge, computeInput(a, "dusk") * computeInput(a, "awake") * 0.9f);
+        float threat = 0.0f;
+        if (strongest(a, Attitude::Hostile, &threat) || strongest(a, Attitude::Fear, &threat))
+            urge = std::max(urge, a.emotions.get(Emotion::Anger) * std::min(1.0f, threat * 2.0f));
+        if (float(m_time) - a.heardCall < 6.0f) urge = std::max(urge, 0.8f); // answering
+        return std::clamp(urge, 0.0f, 1.0f);
+    }
+    if (n == std::string_view("boldness")) return a.mood.boldness;
+    if (n == std::string_view("curiosity")) return a.mood.curiosity;
+    if (n == std::string_view("aggression")) return a.mood.aggression;
+    if (n == std::string_view("sociability")) return a.mood.sociability;
     return 0.0f;
 }
 
@@ -723,7 +845,7 @@ void AiWorld::think(Agent& a) {
     } else if (behavior == "watch") {
         float best = 0.0f;
         for (const Awareness& m : a.memory) {
-            const Attitude att = attitude(a.id, m.id);
+            const Attitude att = attitudeOf(a, m);
             if (att == Attitude::Friendly || att == Attitude::Ignore) continue;
             if (m.level > best) {
                 best = m.level;
@@ -1014,6 +1136,55 @@ void AiWorld::act(Agent& a, float dt) {
         anim = "rest";
         for (auto& [n, v] : a.needs)
             if (n == "tiredness") v = std::max(0.0f, v - dt / 25.0f);
+    } else if (behavior == "sleep") {
+        // To its den (or home), then asleep there.
+        const Place* den = s.sleepsAt.empty() ? nullptr : nearestPlace(a, s.sleepsAt, s.homeRadius * 2.0f);
+        const glm::vec3 bed = den ? den->position : a.home;
+        // A herd lies down together: within its spread of the den, not all on the one spot.
+        const float near = std::max(den ? den->radius : s.homeRadius * 0.5f, s.flocks ? s.flockRadius : 0.0f);
+        if (flatDistance(a.position, bed) > near) {
+            steer = followPath(a, bed, std::max(0.5f, near * 0.5f), s.walkSpeed, dt);
+        } else {
+            steer = brake();
+            anim = "sleep";
+            for (auto& [n, v] : a.needs)
+                if (n == "tiredness") v = std::max(0.0f, v - dt / 40.0f);
+        }
+    } else if (behavior == "play") {
+        // Romps round the nearest of its own kind; the urge wears off as it plays.
+        std::vector<Neighbour> mates;
+        neighbours(a, s.flockRadius * 3.0f + 6.0f, true, mates);
+        speed = s.runSpeed * 0.55f;
+        m.maxSpeed = speed;
+        anim = "play";
+        if (!mates.empty()) {
+            const Neighbour* best = &mates.front();
+            for (const Neighbour& n : mates)
+                if (flatDistance(a.position, n.position) < flatDistance(a.position, best->position)) best = &n;
+            const float t = float(m_time) * 1.7f + float(a.id % 7u);
+            const glm::vec3 round = best->position + glm::vec3(std::sin(t), 0.0f, std::cos(t)) * 2.0f;
+            steer = seek(m, round);
+            a.lookAt = best->position;
+            a.hasLookAt = true;
+        } else {
+            steer = wander(m, a.wanderAngle, dt, random01());
+        }
+        a.emotions.at(Emotion::Playful) = std::max(0.0f, a.emotions.get(Emotion::Playful) - dt * 0.06f);
+    } else if (behavior == "call") {
+        // Stops, calls once, listens a moment.
+        steer = brake();
+        anim = "call";
+        if (a.actionTime >= 0.5f && float(m_time) - a.lastCall > 10.0f) {
+            const char* why = float(m_time) - a.heardCall < 6.0f ? "answer"
+                            : a.emotions.get(Emotion::Anger) > 0.5f ? "angry"
+                            : a.emotions.get(Emotion::Lonely) > 0.4f ? "lonely"
+                                                                       : "dusk";
+            makeNoise(Noise{ a.position, s.callLoudness, a.id, 0 });
+            a.lastCall = float(m_time);
+            emit({ AiEvent::Kind::Called, a.id, 0, a.position, why });
+            a.emotions.at(Emotion::Lonely) *= 0.6f;
+        }
+        if (a.actionTime > 4.0f) anim = "idle";
     } else if (behavior == "flee") {
         glm::vec3 threat;
         bool haveThreat = false;
@@ -1315,6 +1486,22 @@ std::vector<float> AiWorld::actionScores(AgentId id) const {
     if (!a) return {};
     const Species& s = m_species[size_t(a->species)];
     return scoreAll(s.actions, [this, a](const std::string& n) { return computeInput(*a, n); });
+}
+
+Appraisal AiWorld::appraise(const Agent& a) const {
+    const Species& s = m_species[size_t(a.species)];
+    Appraisal ap;
+    strongest(a, Attitude::Fear, &ap.threat);
+    ap.hostile = computeInput(a, "hostile");
+    if (const Awareness* m = strongest(a, Attitude::Curious)) ap.unknown = m->level;
+    ap.alone = s.flocks ? computeInput(a, "alone") / std::max(a.mood.sociability, 0.01f) : 0.0f;
+    std::vector<Neighbour> mates;
+    neighbours(a, std::max(8.0f, s.flockRadius * 2.0f), true, mates);
+    ap.friends = std::min(1.0f, float(mates.size()) * 0.5f);
+    for (const auto& [n, v] : a.needs) ap.needs = std::max(ap.needs, v);
+    ap.awake = computeInput(a, "awake");
+    ap.hurt = a.hurt;
+    return ap;
 }
 
 std::string AiWorld::actionName(AgentId id) const {
