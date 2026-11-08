@@ -575,8 +575,10 @@ void EditorModule::sceneOverlay() {
     GizmoTarget target;
     if (!m_gameInput && m_hasSelection && m_tool != Tool::Select && gizmoTarget(m_selected, target) && target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
-        if (wanted == kRotate && (target.allowed & kRotateY) && !(target.allowed & kRotate)) wanted = kRotateY;
-        const unsigned op = (wanted & target.allowed) ? wanted : target.fallback;
+        // A target that turns about up only (a model a script placed upright) gets the one ring:
+        // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.
+        if (wanted == kRotate && (target.allowed & kRotate) != kRotate && (target.allowed & kRotateY)) wanted = kRotateY;
+        const unsigned op = (target.allowed & wanted) == wanted ? wanted : target.fallback;
         ImGuizmo::SetDrawlist(dl);
         ImGuizmo::SetRect(rect.x, rect.y, rect.z, rect.w);
         ImGuizmo::SetOrthographic(false);
