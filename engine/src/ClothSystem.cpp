@@ -75,6 +75,7 @@ constexpr uint32_t kSettledWindows = 2;
 constexpr float kRestBand = 0.8f;         // share of the cloth's thickness: closer than this, layers are pushed apart; from it up, only kept from coming closer
 constexpr float kCalmFrom = 0.08f;         // m/s: mean speed below which a cloth is helped to rest (settle())
 constexpr float kCalmWind = 0.6f;          // m/s: wind (times ClothDesc::wind) on it above which it isn't
+constexpr float kWindWake = 0.25f;         // m/s: change in the wind on a cloth asleep (times ClothDesc::wind) that wakes it
 constexpr float kCalmDamping = 0.06f;      // share of its speed it loses an update when fully calmed
 constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CPU pair search is timed again this often
 constexpr float kCornerSlop = 0.25f;       // thicknesses: a solid's corner this far into a triangle is left be
@@ -861,8 +862,14 @@ void ClothSystem::setWind(const glm::vec3& v) {
     JPH::BodyInterface& bi = m_system.GetBodyInterface();
     // (Not solid hair: it is out of the world, and Jolt would step a body
     // woken there without it being in the broad phase.)
-    for (auto& [id, c] : m_cloths)
-        if (c.wind > 0.0f && bi.IsAdded(c.body)) bi.ActivateBody(c.body);
+    // A cloth asleep wakes only when the wind on it is more than settle()
+    // would calm, or has changed by kWindWake since it fell asleep. Gusting
+    // wind changes every update: a sheltered drape was woken every frame,
+    // and none of the Fabrics scene's drapes ever slept.
+    for (auto& [id, c] : m_cloths) {
+        if (c.wind <= 0.0f || !bi.IsAdded(c.body) || bi.IsActive(c.body)) continue;
+        if (c.hair || glm::length(v) * c.wind > kCalmWind || glm::length(v - c.windAsleep) * c.wind > kWindWake) bi.ActivateBody(c.body);
+    }
 }
 
 void ClothSystem::load(Cloth& c, JPH::Body& body) {
@@ -2346,6 +2353,7 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
                 c->liftForSleep = true; // lifted off the solids' corners first (solidCorners()), then asleep
             } else {
                 c->settleFrom.clear();
+                c->windAsleep = m_wind;
                 sleep.push_back(c->body);
                 c->liftForSleep = false;
             }

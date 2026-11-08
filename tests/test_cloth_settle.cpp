@@ -616,3 +616,102 @@ TEST(ClothSettle, ACapeSwingsFreelyAndLetsTheCurtainGo) {
                 1000.0 * double(wander.x), 1000.0 * double(wander.y), 1000.0 * double(wander.z), up, n, carried, double(farthest));
     EXPECT_EQ(up, 0) << "the cape flew up over the shoulders";
 }
+
+// The cloth demo's Fabrics scene exactly: six drapes on little tables
+// (sheltered, wind 0.1) and six banners on a rod in gusting wind. The
+// banners never rest (they fly), but the drapes should, and the
+// protection pass shouldn't cost most of the physics step.
+TEST(ClothSettle, TheFabricsDrapesRestWhileTheBannersFly) {
+    kke::RigidWorld w;
+    kke::RigidWorld::BodyDesc g;
+    g.motion = kke::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(g);
+    auto box = [&w](const glm::vec3& c, const glm::vec3& h) {
+        kke::RigidWorld::BodyDesc b;
+        b.motion = kke::RigidWorld::Motion::Static;
+        b.halfExtents = h;
+        b.position = c;
+        w.add(b);
+    };
+    const char* names[] = { "silk", "cotton", "denim", "wool", "leather", "satin" };
+    std::vector<kke::RigidWorld::ClothId> drapes, banners;
+    for (int i = 0; i < 6; ++i) {
+        const float x = (float(i) - 2.5f) * 1.75f;
+        const kke::Fabric f = kke::clothFabric(names[i]);
+        box(glm::vec3(x, 0.5f, 0.4f), glm::vec3(0.04f, 0.5f, 0.04f));
+        box(glm::vec3(x, 1.0f, 0.4f), glm::vec3(0.3f, 0.025f, 0.3f));
+        kke::ClothDesc drape;
+        drape.mesh = kke::clothGrid(glm::vec3(x, 1.5f, 0.4f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        drape.fabric = f;
+        drape.wind = 0.1f;
+        drape.protection = kke::ClothProtection::Full;
+        drapes.push_back(w.addCloth(drape));
+        if (std::getenv("KKE_FABRICS_NO_BANNERS")) continue;
+        kke::ClothDesc banner;
+        banner.mesh = kke::clothGrid(glm::vec3(x, 2.25f, -1.8f), 0.9f, 1.5f, 18, 30, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
+        banner.fabric = f;
+        banner.protection = kke::ClothProtection::Full;
+        for (int c = 0; c < banner.mesh.columns; ++c) banner.pinned.push_back(kke::clothGridIndex(banner.mesh, c, 0));
+        banners.push_back(w.addCloth(banner));
+    }
+    for (float x : { -5.4f, 5.4f }) box(glm::vec3(x, 1.5f, -1.8f), glm::vec3(0.05f, 1.5f, 0.05f));
+    const float secs = std::getenv("KKE_FABRICS_SECS") ? float(std::atof(std::getenv("KKE_FABRICS_SECS"))) : 12.0f;
+    const bool trace = std::getenv("KKE_FABRICS_TRACE") != nullptr;
+    const float yaw = glm::radians(20.0f);
+    double protect = 0.0, step = 0.0, lateProtect = 0.0;
+    int late = 0;
+    double secProtect = 0.0, secPasses = 0.0;
+    uint32_t secUndoneD = 0, secUndoneB = 0, secContactsD = 0, secContactsB = 0;
+    std::vector<std::vector<glm::vec3>> prevDrape(6);
+    std::vector<uint32_t> eachUndone(6, 0);
+    const int steps = int(secs * 60.0f);
+    for (int i = 0; i < steps; ++i) {
+        const float t = float(i) / 60.0f;
+        const float speed = 4.0f * (0.55f + 0.3f * std::sin(t * 0.7f) + 0.15f * std::sin(t * 2.3f + 1.0f));
+        w.setWind(glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)) * speed);
+        w.step(1.0f / 60.0f);
+        protect += w.lastClothMs();
+        step += w.lastStepMs();
+        if (t > secs - 5.0f) { lateProtect += w.lastClothMs(); ++late; }
+        secProtect += w.lastClothMs();
+        secPasses += w.lastClothPasses();
+        for (size_t k = 0; k < drapes.size(); ++k) { const auto s = w.clothStats(drapes[k]); secUndoneD += s.crossingsUndone; secContactsD += s.selfContacts; eachUndone[k] += s.crossingsUndone; }
+        for (auto id : banners) { const auto s = w.clothStats(id); secUndoneB += s.crossingsUndone; secContactsB += s.selfContacts; }
+        if (trace && i % 60 == 59) {
+            int asleep = 0;
+            for (auto id : drapes) asleep += w.clothStats(id).sleeping ? 1 : 0;
+            std::printf("  t %4.1f protection %.2f ms, passes %.1f a step; drapes asleep %d, undone %u contacts %u; banners undone %u contacts %u\n", double(t + 1.0f / 60.0f),
+                        secProtect / 60.0, secPasses / 60.0, asleep, secUndoneD, secContactsD / 60, secUndoneB, secContactsB / 60);
+            if (std::getenv("KKE_FABRICS_EACH")) {
+                std::string line;
+                for (size_t k = 0; k < drapes.size(); ++k) {
+                    std::vector<glm::vec3> p;
+                    w.clothPositions(drapes[k], p);
+                    if (prevDrape[k].size() == p.size()) {
+                        double sum = 0;
+                        for (size_t v = 0; v < p.size(); ++v) sum += glm::length(p[v] - prevDrape[k][v]);
+                        char b[96];
+                        std::snprintf(b, sizeof b, " %s:%s%.0fmm/s/x%u", names[k], w.clothStats(drapes[k]).sleeping ? "zz" : "", 1000.0 * sum / double(p.size()), eachUndone[k]);
+                        line += b;
+                    }
+                    prevDrape[k] = p;
+                    eachUndone[k] = 0;
+                }
+                std::printf("   %s\n", line.c_str());
+            }
+            secProtect = secPasses = 0.0;
+            secUndoneD = secUndoneB = secContactsD = secContactsB = 0;
+        }
+    }
+    int asleep = 0;
+    for (auto id : drapes) asleep += w.clothStats(id).sleeping ? 1 : 0;
+    std::printf("fabrics: physics step %.2f ms, protection %.2f ms (last 5 s %.2f ms); drapes asleep at the end %d of 6\n", step / steps, protect / steps, lateProtect / std::max(1, late), asleep);
+    // Gusts change the wind every update; that woke every drape every
+    // update, and none ever slept (protection 8.7 of a 9.3 ms step on
+    // soucouyant, 2026-11-08).
+    if (!std::getenv("KKE_FABRICS_SECS")) {
+        EXPECT_EQ(asleep, 6);
+    }
+}

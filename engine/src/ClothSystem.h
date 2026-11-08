@@ -126,6 +126,7 @@ private:
         std::vector<glm::vec3> solidNormal; // per vertex, this update: the normal of the solid it rests on (world), 0 = none
         bool touchedSolid = false;          // solidNormal has any this update
         bool liftForSleep = false;          // settled: lifted off the solids' corners this update, then put to sleep
+        glm::vec3 windAsleep{ 0.0f };       // the wind when it went to sleep: setWind() wakes it only for a real change
         std::vector<uint32_t> cornerTris;   // solidCorners() scratch: triangles straddling a solid's edge,
         std::vector<JPH::Vec3> cornerProbes; // 4 points each (local), and what the solids made of them
         std::vector<JPH::Plane> cornerPlane;

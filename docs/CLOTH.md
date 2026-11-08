@@ -231,6 +231,13 @@ the cloth on it can fall asleep. Moving it by zero woke everything it
 touched, so a worn shirt woke the update after it fell asleep and flicked
 its hem.
 
+Wind works the same way. A cloth that is asleep wakes only when the
+wind on it (times `ClothDesc::wind`) is stronger than calm damping allows
+(`kCalmWind`), or has changed by more than 0.25 m/s (`kWindWake`) since it
+fell asleep. Gusting wind changes on every update, and it used to wake every
+cloth every frame. The Fabrics scene's sheltered drapes never slept, and
+protection took 8.7 ms of a 9.3 ms physics step.
+
 Once a cloth is nearly at rest with no wind on it, it loses a little speed
 every update (calm damping), so it stops within a few seconds. A gust or a
 hit lets it go at once. `tests/test_cloth_settle.cpp` measures all of
