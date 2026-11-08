@@ -287,6 +287,26 @@
     "Pick a box with Left and Right or the mouse, press Enter, then the new key or button.": "Kies een vak met links en rechts of de muis, druk op Enter en dan op de nieuwe toets of knop.",
     "Press Enter, then the new key or button.": "Druk op Enter en dan op de nieuwe toets of knop.",
     "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.": "Volledig scherm legt elke instelling ernaast uit; het zijpaneel houdt het spel in beeld. Automatisch: volledig op grote schermen, het paneel op telefoons.",
-    "What the keys and the mouse do": "WAT DE TOETSEN EN DE MUIS DOEN"
+    "What the keys and the mouse do": "WAT DE TOETSEN EN DE MUIS DOEN",
+    "ACTION": "ACTIE",
+    "KEY": "TOETS",
+    "SECOND KEY": "TWEEDE TOETS",
+    "BUTTON": "KNOP",
+    "SECOND BUTTON": "TWEEDE KNOP",
+    "PRESS TYPE": "SOORT DRUK",
+    "Press": "Indrukken",
+    "While held": "Zolang ingedrukt",
+    "Release": "Loslaten",
+    "Hold": "Vasthouden",
+    "Tap": "Tikken",
+    "Double tap": "Dubbel tikken",
+    "Toggle": "Aan/uit",
+    "Type to search actions": "Typ om acties te zoeken",
+    "Search with a keyboard": "Zoeken met een toetsenbord",
+    "keyboard or controller": "toetsenbord of controller",
+    "type to search": "typ om te zoeken",
+    "column": "kolom",
+    "clear": "leegmaken",
+    "Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.": "Indrukken: zodra hij omlaag gaat. Zolang ingedrukt: zolang hij omlaag is. Loslaten: als hij weer omhoog komt. Vasthouden: na hem even vast te houden. Tikken: een korte druk. Dubbel tikken: twee snelle drukken. Aan/uit: één druk aan, de volgende uit."
   }
 }

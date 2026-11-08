@@ -173,6 +173,51 @@ const char* kShellRml = R"(
         #detail .tc.pause { font-weight: bold; }
         .item .cell { display: inline-block; width: 150dp; text-align: center; padding: 1dp 0; border-radius: 4dp; border: 1dp #00000000; }
         .item .cell img { font-size: 18dp; }
+        /* The bindings table (Controls page, full screen): the map on top, the table under it. */
+        #bhead, #mapbar { display: none; }
+        body.bindings #detail { display: none; }
+        body.bindings #brand, body.bindings #title, body.bindings #subtitle { display: none; }
+        body.bindings #menu { left: 5%; top: 28%; max-height: 60%; }
+        .item.brow { padding-top: 4dp; padding-bottom: 4dp; margin: 2dp 0; font-size: 16dp; line-height: 32dp; }
+        .item.brow .value { margin-top: 0dp; }
+        body.bindings #bhead { display: block; position: absolute; left: 5%; top: 5%; width: 33%; }
+        body.bindings #mapbar { display: block; position: absolute; left: 41%; top: 3%; width: 55%; }
+        body.bindings #about { display: block; left: 5%; bottom: 6.5%; }
+        body.bindings #hint { bottom: 2.5%; }
+        #bhead .btitle { font-size: 40dp; font-weight: bold; line-height: 46dp; margin: 4dp 0 12dp 0; }
+        #bhead .dev { display: inline-block; font-size: 17dp; padding: 5dp 12dp; margin: 0 4dp 10dp 0; color: #aab3cc; cursor: pointer; border-bottom: 2dp #00000000; }
+        #bhead .dev.on { color: #ffffff; border-bottom-color: #ffcf5c; }
+        #bhead .dev img { font-size: 14dp; }
+        #bhead .search { font-size: 16dp; color: #ffffff; padding: 8dp 14dp; border-radius: 6dp; background-color: #10162acc; border: 1dp #3a4670; }
+        #bhead .search.empty { color: #6b7390; }
+        #bhead .search .caret { color: #ffcf5c; }
+        #mapbar .padhead { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 0 0 8dp 0; }
+        #mapbar .kbd { white-space: nowrap; }
+        #mapbar .krow { height: 26dp; line-height: 23dp; }
+        #mapbar .key { display: inline-block; vertical-align: top; height: 23dp; line-height: 23dp; margin-right: 3dp; font-size: 9dp; color: #6b7390; text-align: center;
+                       border-radius: 3dp; background-color: #1b2440; border: 1dp #3a4670; }
+        #mapbar .key.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
+        #mapbar .key.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
+        #mapbar .gap { display: inline-block; vertical-align: top; height: 23dp; }
+        #mapbar .mouse { display: inline-block; position: relative; width: 62dp; height: 96dp; margin-left: 18dp; vertical-align: top;
+                         border-radius: 30dp; background-color: #1b2440; border: 1dp #3a4670; }
+        #mapbar .mb { position: absolute; font-size: 9dp; color: #6b7390; text-align: center; border-radius: 3dp; border: 1dp #3a4670; background-color: #1b2440; }
+        #mapbar .mb.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
+        #mapbar .mb.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
+        #mapbar .pad { position: relative; width: 360dp; height: 200dp; }
+        #mapbar .padbody { position: absolute; left: 6%; top: 12%; width: 88%; height: 60%; border-radius: 60dp; background-color: #1b2440; border: 2dp #3a4670; }
+        #mapbar .grip { position: absolute; top: 40%; width: 26%; height: 58%; border-radius: 50dp; background-color: #1b2440; border: 2dp #3a4670; }
+        #mapbar .grip.gl { left: 8%; }
+        #mapbar .grip.gr { left: 66%; }
+        #mapbar .spot { position: absolute; width: 30dp; height: 30dp; margin-left: -15dp; margin-top: -15dp; text-align: center; border-radius: 15dp; }
+        #mapbar .spot img { font-size: 15dp; }
+        #mapbar .spot.unused { opacity: 0.35; }
+        #mapbar .spot.hl { background-color: #ffcf5c88; }
+        .item.brow .cell { width: 190dp; }
+        .item.brow .cell.trig { width: 160dp; }
+        .item .cell .unset { color: #6b7390; }
+        body.bindings .colhead span { width: 190dp; }
+        body.bindings .colhead span.cact { float: left; text-align: left; width: auto; }
         .item .cell.on { border-color: #ffcf5c; background-color: #ffcf5c22; }
         .colhead { width: 100%; font-size: 12dp; letter-spacing: 2dp; color: #ffcf5c; margin: 10dp 0 2dp 0; text-align: right; }
         .colhead span { display: inline-block; width: 150dp; text-align: center; }
@@ -191,6 +236,8 @@ const char* kShellRml = R"(
         <div id="rows"></div>
     </div>
     <div id="detail"></div>
+    <div id="bhead"></div>
+    <div id="mapbar"></div>
     <div id="about"></div>
     <div id="hint"></div>
     <div id="capture"><div id="capturetext"></div></div>
@@ -353,6 +400,76 @@ bool GameShellModule::rebind(InputMap& map, const std::string& action, DeviceCla
     if (source.kind == SourceKind::GamepadAxis) b.threshold = 0.4f; // a trigger pulled a little way
     map.addBinding(b);
     return true;
+}
+
+std::vector<size_t> GameShellModule::slotsOf(const InputMap& map, const std::string& action, DeviceClass cls) {
+    std::vector<size_t> out;
+    for (size_t i : map.bindingsFor(action))
+        if (sourceIs(cls, map.bindings()[i].source)) out.push_back(i);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+bool GameShellModule::rebindSlot(InputMap& map, const std::string& action, DeviceClass cls, const InputSource& source, int slot) {
+    if (!map.action(action) || !sourceIs(cls, source) || slot < 0) return false;
+    const std::vector<size_t> slots = slotsOf(map, action, cls);
+    if (static_cast<size_t>(slot) < slots.size()) {
+        Binding& b = map.binding(slots[static_cast<size_t>(slot)]);
+        b.source = source;
+        b.sourceY = InputSource{};
+        b.modifiers.clear();
+        b.threshold = source.kind == SourceKind::GamepadAxis ? 0.4f : 0.5f;
+        return true;
+    }
+    Binding b = InputModule::bind(action, source, slots.empty() ? Trigger::Press : map.bindings()[slots.front()].trigger);
+    if (source.kind == SourceKind::GamepadAxis) b.threshold = 0.4f; // a trigger pulled a little way
+    map.addBinding(b);
+    return true;
+}
+
+bool GameShellModule::clearSlot(InputMap& map, const std::string& action, DeviceClass cls, int slot) {
+    const std::vector<size_t> slots = slotsOf(map, action, cls);
+    if (slot < 0 || static_cast<size_t>(slot) >= slots.size()) return false;
+    map.removeBinding(slots[static_cast<size_t>(slot)]);
+    return true;
+}
+
+bool GameShellModule::setPressType(InputMap& map, const std::string& action, DeviceClass cls, Trigger trigger) {
+    bool any = false;
+    for (size_t i : slotsOf(map, action, cls)) {
+        map.binding(i).trigger = trigger;
+        any = true;
+    }
+    return any;
+}
+
+const std::vector<Trigger>& GameShellModule::pressTypes() {
+    static const std::vector<Trigger> types = { Trigger::Press, Trigger::Continuous, Trigger::Release, Trigger::Hold, Trigger::Tap, Trigger::DoubleTap,
+                                                Trigger::Toggle };
+    return types;
+}
+
+const char* GameShellModule::pressTypeName(Trigger trigger) {
+    switch (trigger) {
+    case Trigger::Press: return "Press";
+    case Trigger::Release: return "Release";
+    case Trigger::Hold: return "Hold";
+    case Trigger::Tap: return "Tap";
+    case Trigger::DoubleTap: return "Double tap";
+    case Trigger::Continuous: return "While held";
+    case Trigger::Toggle: return "Toggle";
+    }
+    return "Press";
+}
+
+bool GameShellModule::searchMatches(const std::string& label, const std::string& category, const std::string& search) {
+    if (search.empty()) return true;
+    auto lower = [](std::string s) {
+        for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    const std::string want = lower(search);
+    return lower(label).find(want) != std::string::npos || lower(category).find(want) != std::string::npos;
 }
 
 std::vector<std::string> GameShellModule::remappable(const InputMap& map) {
@@ -617,6 +734,11 @@ bool GameShellModule::tabHasRows(SettingsTab tab) const {
 }
 
 void GameShellModule::switchTab(int direction) {
+    if (bindingsView()) { // the bindings table: keyboard and mouse, or the controller
+        m_controlsDevice = m_controlsDevice == 0 ? 1 : 0;
+        m_dirty = true;
+        return;
+    }
     if (m_page != Page::Settings) return;
     int k = static_cast<int>(m_settingsTab);
     for (int n = 0; n < kSettingsTabCount; ++n) {
@@ -918,6 +1040,11 @@ void GameShellModule::init(Application& app) {
     if (envIs("pause")) {
         m_openAt = 1.5f;
         m_openPage = Page::Pause;
+    } else if (envIs("controls") && dev::env("KKE_MENU_SEARCH")) {
+        // KKE_MAIN_MENU=controls KKE_MENU_SEARCH=jump: the bindings table searched (screenshots).
+        m_search = dev::env("KKE_MENU_SEARCH");
+        m_openAt = 1.5f;
+        m_openPage = Page::Controls;
     } else if (envIs("touch")) {
         // KKE_MAIN_MENU=touch: the touch layout editor (screenshots).
         m_openAt = 1.5f;
@@ -1157,7 +1284,11 @@ void GameShellModule::buildPage() {
     m_dirty = false;
     m_rows.clear();
     m_wide = wantWide();
-    if (m_doc) m_doc->SetClass("wide", m_wide);
+    if (m_doc) {
+        m_doc->SetClass("wide", m_wide);
+        m_doc->SetClass("bindings", m_wide && m_page == Page::Controls);
+    }
+    m_bheadShown = m_mapShown = "-";
     auto button = [&](std::string label, std::function<void()> fn) {
         Row r;
         r.kind = Row::Kind::Button;
@@ -1367,13 +1498,16 @@ void GameShellModule::buildPage() {
                     std::string upper = category;
                     for (char& c : upper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
                     heading(upper);
+                    m_rows.back().visible = [this] { return m_search.empty(); };
                 }
                 Row r;
                 r.kind = Row::Kind::Binding;
                 r.label = a->label.empty() ? a->id : a->label;
                 r.action = a->id;
+                r.category = a->category;
                 r.hint = m_wide ? "Pick a box with Left and Right or the mouse, press Enter, then the new key or button."
                                 : "Press Enter, then the new key or button.";
+                r.visible = [this, label = tr(r.label), category = r.category] { return searchMatches(label, category, m_search); };
                 addRow(std::move(r));
             }
         }
@@ -1415,6 +1549,13 @@ void GameShellModule::buildPage() {
         }
         switch (r.kind) {
         case Row::Kind::Heading:
+            if (m_wide && m_page == Page::Controls && !headed && !r.label.empty()) { // the table's titles above its first group
+                const bool keys = m_controlsDevice == 0;
+                rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span>" +
+                       escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span>" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
+                       "</span><span>" + escapeRmlText(tr("PRESS TYPE")) + "</span></div>";
+                headed = true;
+            }
             rml += "<div class=\"heading\" " + attrs + ">" + escapeRmlText(r.label) + "</div>";
             break;
         case Row::Kind::Text:
@@ -1440,12 +1581,17 @@ void GameShellModule::buildPage() {
             break;
         case Row::Kind::Binding:
             if (m_wide) {
-                // Both columns at once: keyboard and mouse, then the controller (onClick: data-dev).
-                if (!headed) rml += "<div class=\"colhead\"><span>" + escapeRmlText(tr("Keyboard and mouse")) + "</span><span>" +
-                                    escapeRmlText(tr("Controller")) + "</span></div>";
+                // The table: the action, its two keys and its press type (onClick: data-col).
+                if (!headed) {
+                    const bool keys = m_controlsDevice == 0;
+                    rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span>" +
+                           escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span>" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
+                           "</span><span>" + escapeRmlText(tr("PRESS TYPE")) + "</span></div>";
+                }
                 headed = true;
-                rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\"><span class=\"cell\" data-dev=\"0\" id=\"k" +
-                       id + "\"></span><span class=\"cell\" data-dev=\"1\" id=\"v" + id + "\"></span></span></div>";
+                rml += "<div class=\"item brow\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\"><span class=\"cell\" data-col=\"0\" id=\"v" +
+                       id + "\"></span><span class=\"cell\" data-col=\"1\" id=\"k" + id + "\"></span><span class=\"cell trig\" data-col=\"2\" id=\"t" + id +
+                       "\"></span></span></div>";
             } else
                 rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\" id=\"v" + id + "\"></span></div>";
             break;
@@ -1457,7 +1603,9 @@ void GameShellModule::buildPage() {
         m_rows[i].el = m_doc->GetElementById("r" + id);
         m_rows[i].value = m_doc->GetElementById("v" + id);
         m_rows[i].value2 = m_doc->GetElementById("k" + id);
+        m_rows[i].value3 = m_doc->GetElementById("t" + id);
         m_rows[i].shown2.clear();
+        m_rows[i].shown3.clear();
         m_rows[i].fill = m_doc->GetElementById("f" + id);
         m_rows[i].shown.clear();
         m_rows[i].shownFill = -1.0f;
@@ -1562,17 +1710,29 @@ void GameShellModule::refresh() {
             break;
         }
         case Row::Kind::Binding:
-            shown = m_wide ? bindingText(r.action, DeviceClass::Controller) : bindingText(r.action);
-            if (r.value2) {
-                const std::string keys = bindingText(r.action, DeviceClass::KeyboardMouse);
-                if (keys != r.shown2) {
-                    r.shown2 = keys;
-                    r.value2->SetInnerRML(keys);
-                    m_fitDirty = true;
+            shown = m_wide ? slotText(r.action, deviceClass(), 0) : bindingText(r.action);
+            if (r.value2 && r.value3) {
+                const std::string second = slotText(r.action, deviceClass(), 1);
+                if (second != r.shown2) {
+                    r.shown2 = second;
+                    r.value2->SetInnerRML(second);
                 }
-                // The box Enter rebinds: the focused row's, in the picked column.
-                r.value2->SetClass("on", i == m_focus && m_controlsDevice == 0);
-                if (r.value) r.value->SetClass("on", i == m_focus && m_controlsDevice == 1);
+                std::string type = "-";
+                if (m_input) {
+                    const std::vector<size_t> slots = slotsOf(m_input->map(0), r.action, deviceClass());
+                    if (!slots.empty())
+                        type = "<span class=\"arrow\" data-dir=\"-1\">&lt; </span>" +
+                               escapeRmlText(tr(pressTypeName(m_input->map(0).bindings()[slots.front()].trigger))) +
+                               "<span class=\"arrow\" data-dir=\"1\"> &gt;</span>";
+                }
+                if (type != r.shown3) {
+                    r.shown3 = type;
+                    r.value3->SetInnerRML(type);
+                }
+                // The box Enter acts on: the focused row's, in the picked column.
+                if (r.value) r.value->SetClass("on", i == m_focus && m_bindCol == 0);
+                r.value2->SetClass("on", i == m_focus && m_bindCol == 1);
+                r.value3->SetClass("on", i == m_focus && m_bindCol == 2);
             }
             break;
         default:
@@ -1605,7 +1765,11 @@ void GameShellModule::refresh() {
             m_fitDp = dp;
             m_fitDirty = false;
             MenuWidth w = m_menuWidth;
-            if (m_wide) { // half the screen for the rows, the rest for the pane
+            if (bindingsView()) { // the table: the whole width under the map
+                w.width = std::max(w.width, static_cast<float>(widthPx) / std::max(dp, 0.01f) * 0.88f - 60.0f);
+                w.grow = false;
+                w.maxScreen = 0.9f;
+            } else if (m_wide) { // half the screen for the rows, the rest for the pane
                 w.width = std::max(w.width, 640.0f); // the tabs on one line
                 w.maxScreen = std::min(w.maxScreen, 0.5f);
             }
@@ -1622,6 +1786,12 @@ void GameShellModule::refresh() {
     const bool touch = m_input && m_input->promptStyle() == PromptStyle::Touch;
     if (touch)
         hint += escapeRmlText(tr("Tap a row to choose it")); // pad chips ("Up choose, Left change") mean nothing to a finger
+    else if (keyboard && bindingsView())
+        hint += prompts("{key:PageUp}{key:PageDown} " + tr("keyboard or controller") + "  ·  " + tr("type to search") + "  ·  {key:Left}{key:Right} " +
+                        tr("column") + "  {key:Enter} " + tr("change") + "  {key:Delete} " + tr("clear") + "  {key:Escape} " + tr("back"));
+    else if (bindingsView())
+        hint += prompts("{ui.prev}{ui.next} " + tr("keyboard or controller") + "  {ui.left}{ui.right} " + tr("column") + "  {ui.accept} " + tr("change") +
+                        "  {ui.back} " + tr("back"));
     else if (keyboard)
         hint += prompts((m_page == Page::Settings ? "{key:Q}{key:E} " + tr("tab") + "  " : std::string()) + "{key:Up}{key:Down} " + tr("choose") +
                         "  {key:Left}{key:Right} " + tr("change") + "  {key:Enter} " + tr("select") + (canGoBack ? "  {key:Escape} " + tr("back") : ""));
@@ -1638,6 +1808,9 @@ void GameShellModule::refresh() {
         if (m_focus < m_rows.size() && rowVisible(m_rows[m_focus])) {
             const Row& r = m_rows[m_focus];
             about = tr(r.hint); // a catalog row's is in the player's words already; a game row's gets them here
+            if (bindingsView() && r.kind == Row::Kind::Binding && m_bindCol == 2)
+                about = tr("Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a "
+                           "moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.");
             if (!r.locked.empty()) about = tr("Not on this renderer.") + " " + about;
         }
         if (about != m_aboutShown) {
@@ -1645,7 +1818,20 @@ void GameShellModule::refresh() {
             if (Rml::Element* e = m_doc->GetElementById("about")) e->SetInnerRML(escapeRmlText(about));
         }
         // Full screen: the pane on the right says it all again, bigger, with every choice.
-        const std::string detail = m_wide ? detailRml() : std::string();
+        if (bindingsView()) {
+            const std::string head = bindingsHeadRml();
+            if (head != m_bheadShown) {
+                m_bheadShown = head;
+                if (Rml::Element* e = m_doc->GetElementById("bhead")) e->SetInnerRML(head);
+            }
+            const std::string action = m_focus < m_rows.size() ? m_rows[m_focus].action : std::string();
+            const std::string map = m_controlsDevice == 0 ? keyboardMapRml(action, false) : controllerMapRml(action, false);
+            if (map != m_mapShown) {
+                m_mapShown = map;
+                if (Rml::Element* e = m_doc->GetElementById("mapbar")) e->SetInnerRML(map);
+            }
+        }
+        const std::string detail = m_wide && !bindingsView() ? detailRml() : std::string();
         if (detail != m_detailShown) {
             m_detailShown = detail;
             if (Rml::Element* e = m_doc->GetElementById("detail")) e->SetInnerRML(detail);
@@ -1732,7 +1918,7 @@ void GameShellModule::change(int direction) {
         press();
         break;
     case Row::Kind::Binding:
-        if (m_wide) m_controlsDevice = direction > 0 ? 1 : 0; // the column Enter rebinds
+        if (m_wide) m_bindCol = std::clamp(m_bindCol + direction, 0, 2); // the box Enter acts on
         break;
     default:
         break;
@@ -1759,6 +1945,19 @@ void GameShellModule::press() {
         break;
     }
     case Row::Kind::Binding:
+        if (m_wide && m_bindCol == 2) { // the press type: the next one
+            if (!m_input) break;
+            const std::vector<size_t> slots = slotsOf(m_input->map(0), r.action, deviceClass());
+            if (slots.empty()) break;
+            const std::vector<Trigger>& types = pressTypes();
+            const auto at = std::find(types.begin(), types.end(), m_input->map(0).bindings()[slots.front()].trigger);
+            const int k = at == types.end() ? 0 : static_cast<int>(at - types.begin());
+            const Trigger next = types[static_cast<size_t>(DemoPanelModule::cycle(k, static_cast<int>(types.size()), m_pressDir))];
+            for (int p = 0; p < m_input->players(); ++p) m_bindingsChanged |= setPressType(m_input->map(p), r.action, deviceClass(), next);
+            m_pressDir = 1;
+            break;
+        }
+        m_captureSlot = m_wide ? m_bindCol : -1;
         startCapture(r.action);
         break;
     default:
@@ -1803,7 +2002,9 @@ void GameShellModule::startCapture(const std::string& action) {
 void GameShellModule::finishCapture(const InputSource* source) {
     if (source && m_input) {
         bool any = false;
-        for (int p = 0; p < m_input->players(); ++p) any |= rebind(m_input->map(p), m_capture, deviceClass(), *source);
+        for (int p = 0; p < m_input->players(); ++p)
+            any |= m_captureSlot >= 0 ? rebindSlot(m_input->map(p), m_capture, deviceClass(), *source, m_captureSlot)
+                                      : rebind(m_input->map(p), m_capture, deviceClass(), *source);
         m_bindingsChanged |= any;
     }
     m_capture.clear();
@@ -1896,6 +2097,11 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
             }
             return;
         }
+        if (el->HasAttribute("data-devtab") && bindingsView()) {
+            const int d = el->GetAttribute<int>("data-devtab", 0);
+            if (d != m_controlsDevice) switchTab(1);
+            return;
+        }
         if (el->HasAttribute("data-tab") && m_page == Page::Settings) {
             const int k = el->GetAttribute<int>("data-tab", 0);
             if (k >= 0 && k < kSettingsTabCount && static_cast<SettingsTab>(k) != m_settingsTab) {
@@ -1912,7 +2118,7 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     int dev = -1;
     for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode()) {
         if (dir == 0 && rowEl->HasAttribute("data-dir")) dir = rowEl->GetAttribute<int>("data-dir", 1);
-        if (dev < 0 && rowEl->HasAttribute("data-dev")) dev = rowEl->GetAttribute<int>("data-dev", 0);
+        if (dev < 0 && rowEl->HasAttribute("data-col")) dev = rowEl->GetAttribute<int>("data-col", 0);
     }
     if (!rowEl) return;
     const size_t index = static_cast<size_t>(rowEl->GetAttribute<int>("data-row", -1));
@@ -1927,7 +2133,10 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
         return;
     }
     if (down) return;
-    if (kind == Row::Kind::Binding && dev >= 0) m_controlsDevice = dev; // the box clicked, full screen
+    if (kind == Row::Kind::Binding && dev >= 0) { // the box clicked, full screen; a press type's arrows step it either way
+        m_bindCol = dev;
+        if (dev == 2 && dir < 0) m_pressDir = -1;
+    }
     if (kind == Row::Kind::Choice) change(dir == 0 ? 1 : dir);
     else press();
 }
@@ -1985,6 +2194,25 @@ void GameShellModule::onEvent(const SDL_Event& e) {
         if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_SPACE) confirmDisplay(true);
         else if (e.key.key == SDLK_ESCAPE || e.key.key == SDLK_BACKSPACE) confirmDisplay(false);
         return;
+    }
+    // The bindings table: letters and digits search, Backspace takes one back, Esc clears the search
+    // first, Delete empties the picked key box.
+    if (bindingsView()) {
+        const SDL_Keycode k = e.key.key;
+        const bool plain = (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) == 0;
+        if (plain && ((k >= SDLK_A && k <= SDLK_Z) || (k >= SDLK_0 && k <= SDLK_9))) {
+            if (m_search.size() < 32) m_search += static_cast<char>(k);
+            return;
+        }
+        if ((k == SDLK_BACKSPACE || k == SDLK_ESCAPE) && !m_search.empty()) {
+            if (k == SDLK_BACKSPACE) m_search.pop_back();
+            else m_search.clear();
+            return;
+        }
+        if (k == SDLK_DELETE && !e.key.repeat && m_focus < m_rows.size() && m_rows[m_focus].kind == Row::Kind::Binding && m_bindCol < 2 && m_input) {
+            for (int p = 0; p < m_input->players(); ++p) m_bindingsChanged |= clearSlot(m_input->map(p), m_rows[m_focus].action, deviceClass(), m_bindCol);
+            return;
+        }
     }
     // The keyboard reaches the menu directly (ui.* are pad-only by default).
     switch (e.key.key) {

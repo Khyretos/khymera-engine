@@ -151,7 +151,7 @@ std::string GameShellModule::detailRml() const {
     return out;
 }
 
-std::string GameShellModule::controllerMapRml(const std::string& action) const {
+std::string GameShellModule::controllerMapRml(const std::string& action, bool list) const {
     if (!m_input) return {};
     PromptStyle style = m_input->promptStyle(0);
     if (!isPadStyle(style)) style = PromptStyle::Xbox;
@@ -190,6 +190,7 @@ std::string GameShellModule::controllerMapRml(const std::string& action) const {
                "; top: " + pct(s.y) + ";\">" + glyph(s) + "</div>";
     }
     out += "</div>";
+    if (!list) return out;
     // The list: each used spot and what it does, left half then right half.
     for (int half = 0; half < 2; ++half) {
         out += std::string("<div class=\"pcol\">");
@@ -204,7 +205,7 @@ std::string GameShellModule::controllerMapRml(const std::string& action) const {
     return out;
 }
 
-std::string GameShellModule::keyboardMapRml(const std::string& action) const {
+std::string GameShellModule::keyboardMapRml(const std::string& action, bool list) const {
     if (!m_input) return {};
     const InputMap& map = m_input->map(0);
     // What each key and mouse input does: scancode keys, mouse buttons 1..5 (codes 1..5), the
@@ -286,6 +287,7 @@ std::string GameShellModule::keyboardMapRml(const std::string& action) const {
         out += "<div class=\"mb" + cls(mouseDoes.count(m.code) > 0, mouseLit.count(m.code) > 0) + "\" style=\"" + style + "\">" + esc(m.text) + "</div>";
     }
     out += "</div></div>";
+    if (!list) return out;
     // The list: each used key, then the mouse, and what it does.
     const ButtonPrompts& prompts = m_input->prompts();
     // Keys that do the same share a line (W A S D: Move).
@@ -324,6 +326,41 @@ std::string GameShellModule::keyboardMapRml(const std::string& action) const {
         for (size_t k = col == 0 ? 0 : half; k < (col == 0 ? half : lines.size()); ++k) out += lines[k];
         out += "</div>";
     }
+    return out;
+}
+
+std::string GameShellModule::slotText(const std::string& action, DeviceClass cls, int slot) const {
+    if (!m_input) return {};
+    const InputMap& map = m_input->map(0);
+    const std::vector<size_t> slots = slotsOf(map, action, cls);
+    if (slot < 0 || static_cast<size_t>(slot) >= slots.size()) return "<span class=\"unset\">-</span>";
+    PromptStyle style = PromptStyle::Keyboard;
+    if (cls == DeviceClass::Controller) {
+        style = m_input->promptStyle(0);
+        if (!isPadStyle(style)) style = PromptStyle::Xbox;
+    }
+    const ButtonPrompts& prompts = m_input->prompts();
+    const Binding& b = map.bindings()[slots[static_cast<size_t>(slot)]];
+    // Modifiers first, as the player presses them: Ctrl + T.
+    std::string out;
+    for (const InputSource& m : b.modifiers) out += prompts.rml({ prompts.glyph(style, m) }) + " + ";
+    return out + prompts.rml({ prompts.glyph(style, b.source) });
+}
+
+std::string GameShellModule::bindingsHeadRml() const {
+    const bool keys = !m_input || m_input->promptStyle() == PromptStyle::Keyboard;
+    std::string out = "<div class=\"btitle\">" + esc(Localization::get().tr("Controls")) + "</div><div>";
+    const char* names[2] = { "Keyboard and mouse", "Controller" };
+    for (int d = 0; d < 2; ++d) {
+        const std::string glyph = m_input ? m_input->promptText(d == 0 ? (keys ? "{key:PageUp}" : "{ui.prev}") : (keys ? "{key:PageDown}" : "{ui.next}")) : "";
+        out += std::string("<span class=\"dev") + (d == m_controlsDevice ? " on" : "") + "\" data-devtab=\"" + std::to_string(d) + "\">" +
+               (d == 0 ? glyph + " " : "") + esc(Localization::get().tr(names[d])) + (d == 1 ? " " + glyph : "") + "</span>";
+    }
+    out += "</div>";
+    if (m_search.empty())
+        out += "<div class=\"search empty\">" + esc(Localization::get().tr(keys ? "Type to search actions" : "Search with a keyboard")) + "</div>";
+    else
+        out += "<div class=\"search\">" + esc(m_search) + "<span class=\"caret\">|</span></div>";
     return out;
 }
 

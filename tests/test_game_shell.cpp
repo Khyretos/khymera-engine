@@ -6,10 +6,14 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
 
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_scancode.h>
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 using kke::GameShellModule;
 using kke::InputModule;
@@ -102,6 +106,52 @@ TEST(GameShell, FullScreenMenuOnBigScreensSidePanelOnPhones) {
     EXPECT_FALSE(kke::GameShellModule::wideMenu("auto", P::Desktop, 1080.0f, 900.0f)); // a narrow window
     EXPECT_TRUE(kke::GameShellModule::wideMenu("full", P::Phone, 2000.0f, 900.0f));
     EXPECT_FALSE(kke::GameShellModule::wideMenu("side", P::Desktop, 1600.0f, 900.0f));
+}
+
+// Kees, 2026-11-08 (after Escape from Tarkov's): two keys per action and a press type.
+TEST(GameShell, TwoKeysAndAPressTypePerAction) {
+    using DC = GameShellModule::DeviceClass;
+    kke::InputMap map;
+    map.defineAction({ "jump", "Jump", "Movement" });
+    map.addBinding(InputModule::bind("jump", InputModule::key(SDL_SCANCODE_SPACE)));
+    map.addBinding(InputModule::bind("jump", InputModule::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
+    ASSERT_EQ(GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse).size(), 1u);
+
+    // A second key goes after the first; the first stays where it was.
+    ASSERT_TRUE(GameShellModule::rebindSlot(map, "jump", DC::KeyboardMouse, InputModule::key(SDL_SCANCODE_J), 1));
+    std::vector<size_t> keys = GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse);
+    ASSERT_EQ(keys.size(), 2u);
+    EXPECT_EQ(map.bindings()[keys[0]].source, InputModule::key(SDL_SCANCODE_SPACE));
+    EXPECT_EQ(map.bindings()[keys[1]].source, InputModule::key(SDL_SCANCODE_J));
+
+    // Replacing the first keeps its place, and a pad button never lands in a keyboard slot.
+    ASSERT_TRUE(GameShellModule::rebindSlot(map, "jump", DC::KeyboardMouse, InputModule::key(SDL_SCANCODE_K), 0));
+    keys = GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse);
+    EXPECT_EQ(map.bindings()[keys[0]].source, InputModule::key(SDL_SCANCODE_K));
+    EXPECT_FALSE(GameShellModule::rebindSlot(map, "jump", DC::KeyboardMouse, InputModule::pad(SDL_GAMEPAD_BUTTON_NORTH), 0));
+
+    // The press type is the device's: the keys hold, the pad button still presses.
+    ASSERT_TRUE(GameShellModule::setPressType(map, "jump", DC::KeyboardMouse, kke::Trigger::DoubleTap));
+    for (size_t i : GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse)) EXPECT_EQ(map.bindings()[i].trigger, kke::Trigger::DoubleTap);
+    EXPECT_EQ(map.bindings()[GameShellModule::slotsOf(map, "jump", DC::Controller)[0]].trigger, kke::Trigger::Press);
+    // A key put in later keeps the action's press type.
+    GameShellModule::clearSlot(map, "jump", DC::KeyboardMouse, 1);
+    ASSERT_TRUE(GameShellModule::rebindSlot(map, "jump", DC::KeyboardMouse, InputModule::key(SDL_SCANCODE_L), 1));
+    keys = GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse);
+    ASSERT_EQ(keys.size(), 2u);
+    EXPECT_EQ(map.bindings()[keys[1]].trigger, kke::Trigger::DoubleTap);
+
+    EXPECT_TRUE(GameShellModule::clearSlot(map, "jump", DC::KeyboardMouse, 0));
+    EXPECT_FALSE(GameShellModule::clearSlot(map, "jump", DC::KeyboardMouse, 5));
+    EXPECT_EQ(GameShellModule::slotsOf(map, "jump", DC::KeyboardMouse).size(), 1u);
+    EXPECT_STREQ(GameShellModule::pressTypeName(kke::Trigger::DoubleTap), "Double tap");
+}
+
+TEST(GameShell, SearchFindsActionsByNameOrGroup) {
+    EXPECT_TRUE(GameShellModule::searchMatches("Throw grenade", "Combat", ""));
+    EXPECT_TRUE(GameShellModule::searchMatches("Throw grenade", "Combat", "gren"));
+    EXPECT_TRUE(GameShellModule::searchMatches("Throw grenade", "Combat", "COMB"));
+    EXPECT_FALSE(GameShellModule::searchMatches("Throw grenade", "Combat", "jump"));
 }
 
 TEST(GameShell, MenuDocumentHasTheFullScreenPane) {

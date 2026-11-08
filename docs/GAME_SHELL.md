@@ -71,9 +71,14 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
   left and a pane on the right that explains the focused row, lists every
   choice (click one), shows a slider's range, maps what each controller
   button does (controller rows, Change buttons, every binding in the controller column), maps the keyboard and mouse the same way (mouse look speed, the inverts, every binding in the keyboard column) or previews
-  the touch controls on a phone (touch rows). The Controls page shows
-  keyboard and controller side by side; Left / Right or a click picks the
-  box Enter rebinds. Phones, upright and narrow windows keep the side panel
+  the touch controls on a phone (touch rows). The Controls page (Change
+  buttons) is a table under a drawn keyboard and mouse (or controller) that
+  stays on top: action, key, second key and press type (press, while held,
+  release, hold, tap, double tap, toggle; `GameShellModule::pressTypes`).
+  Left / Right or a click picks the box, Enter rebinds it or steps the press
+  type, Delete empties a key; Page Up / Page Down or LB / RB switch keyboard
+  and controller; typing searches the actions by name or group
+  (`KKE_MENU_SEARCH=jump` with `KKE_MAIN_MENU=controls` for screenshots). Phones, upright and narrow windows keep the side panel
   with the hint line under it. **Menu layout** (Display, `graphics.menuLayout`:
   `auto`, `side`, `full`) picks one for good; `GameShellModule::wideMenu`
   is the rule.

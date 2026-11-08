@@ -220,6 +220,20 @@ public:
     // modifiers off). Other devices' bindings stay. False when the action
     // doesn't exist or the source is of the other class.
     static bool rebind(InputMap& map, const std::string& action, DeviceClass cls, const InputSource& source);
+    // The full-screen bindings table (Kees, after Escape from Tarkov's): two keys per action and
+    // a press type. The action's bindings of that device class, in order (slot 0 is the first key).
+    static std::vector<size_t> slotsOf(const InputMap& map, const std::string& action, DeviceClass cls);
+    // Puts `source` in that slot (0 or 1), in place, keeping the press type; a slot past the end
+    // adds a binding. False when the action doesn't exist or the source is of the other class.
+    static bool rebindSlot(InputMap& map, const std::string& action, DeviceClass cls, const InputSource& source, int slot);
+    // Empties a slot. False when there was nothing in it.
+    static bool clearSlot(InputMap& map, const std::string& action, DeviceClass cls, int slot);
+    // Press, release, hold, tap, double tap or toggle, for every binding of that device class.
+    static bool setPressType(InputMap& map, const std::string& action, DeviceClass cls, Trigger trigger);
+    static const std::vector<Trigger>& pressTypes();
+    static const char* pressTypeName(Trigger trigger); // "Press", "Double tap", ...
+    // Whether an action's words hold what was typed (any case), for the table's search.
+    static bool searchMatches(const std::string& label, const std::string& category, const std::string& search);
     // The actions a player can remap simply: Button actions outside the
     // menus (ui.*, panel.*, shell.*) and outside debug categories.
     static std::vector<std::string> remappable(const InputMap& map);
@@ -267,8 +281,10 @@ private:
         enum class Detail : uint8_t { None, Controller, Keyboard, Both, Touch } detail = Detail::None;
         Rml::Element* el = nullptr;
         Rml::Element* value = nullptr;
-        Rml::Element* value2 = nullptr; // a Binding row's keyboard cell in the full-screen layout
-        std::string shown2;
+        Rml::Element* value2 = nullptr; // full screen, a Binding row: the second key
+        Rml::Element* value3 = nullptr; // and the press type
+        std::string shown2, shown3;
+        std::string category;           // Binding rows: the action's, for the search
         Rml::Element* fill = nullptr;
         std::string shown;
         float shownFill = -1.0f;
@@ -319,8 +335,11 @@ private:
     bool wantWide();
     // The full-screen layout's right pane (GameShellDetail.cpp).
     std::string detailRml() const;
-    std::string controllerMapRml(const std::string& action) const;
-    std::string keyboardMapRml(const std::string& action) const;
+    std::string controllerMapRml(const std::string& action, bool list = true) const;
+    std::string keyboardMapRml(const std::string& action, bool list = true) const;
+    std::string slotText(const std::string& action, DeviceClass cls, int slot) const;
+    bool bindingsView() const { return m_wide && m_page == Page::Controls; }
+    std::string bindingsHeadRml() const;
     std::string touchPreviewRml() const;
     void addTouchRows();
     std::string prompts(const std::string& text) const;
@@ -360,6 +379,11 @@ private:
     std::string m_detailShown;
     bool m_openTouchEdit = false; // KKE_MAIN_MENU=touch: the touch layout editor
     int m_openFocus = -1;         // KKE_MAIN_MENU=settings:tab:n: the n-th row that does something
+    int m_bindCol = 0;            // the bindings table: 0 first key, 1 second key, 2 press type
+    int m_captureSlot = -1;       // the slot a capture fills; -1: every binding of the device (side panel)
+    std::string m_search;         // typed on the bindings table
+    int m_pressDir = 1;           // a click on a press type's left arrow steps it back
+    std::string m_bheadShown, m_mapShown;
 
     Page m_page = Page::None;
     std::vector<Page> m_stack;   // pages to go back to

@@ -287,6 +287,26 @@
     "Pick a box with Left and Right or the mouse, press Enter, then the new key or button.": "Elige una casilla con izquierda y derecha o el ratón, pulsa Intro y luego la nueva tecla o botón.",
     "Press Enter, then the new key or button.": "Pulsa Intro y luego la nueva tecla o botón.",
     "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.": "Pantalla completa explica cada ajuste a su lado; el panel lateral deja ver el juego. Automático: completa en pantallas grandes, el panel en móviles.",
-    "What the keys and the mouse do": "QUÉ HACEN LAS TECLAS Y EL RATÓN"
+    "What the keys and the mouse do": "QUÉ HACEN LAS TECLAS Y EL RATÓN",
+    "ACTION": "ACCIÓN",
+    "KEY": "TECLA",
+    "SECOND KEY": "SEGUNDA TECLA",
+    "BUTTON": "BOTÓN",
+    "SECOND BUTTON": "SEGUNDO BOTÓN",
+    "PRESS TYPE": "TIPO DE PULSACIÓN",
+    "Press": "Pulsar",
+    "While held": "Mientras se mantiene",
+    "Release": "Soltar",
+    "Hold": "Mantener",
+    "Tap": "Toque",
+    "Double tap": "Doble toque",
+    "Toggle": "Alternar",
+    "Type to search actions": "Escribe para buscar acciones",
+    "Search with a keyboard": "Busca con un teclado",
+    "keyboard or controller": "teclado o mando",
+    "type to search": "escribe para buscar",
+    "column": "columna",
+    "clear": "borrar",
+    "Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.": "Pulsar: en cuanto baja. Mientras se mantiene: mientras está abajo. Soltar: cuando sube. Mantener: tras mantenerla un momento. Toque: una pulsación corta. Doble toque: dos pulsaciones rápidas. Alternar: una pulsación activa, la siguiente desactiva."
   }
 }
