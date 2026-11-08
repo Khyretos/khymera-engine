@@ -267,6 +267,25 @@
     "Which key or button does what, for the keyboard and mouse or a controller.": "Welke toets of knop wat doet, voor toetsenbord en muis of een controller.",
     "Every setting back to how this device starts.": "Alle instellingen terug zoals dit apparaat begint.",
     "Desktop": "Bureaublad",
-    "As the game opened": "Zoals het spel opende"
+    "As the game opened": "Zoals het spel opende",
+    "Menu layout": "Menu-indeling",
+    "Side panel": "Zijpaneel",
+    "Keyboard and mouse": "Toetsenbord en muis",
+    "Controller": "Controller",
+    "On": "Aan",
+    "What the controller's buttons do": "WAT DE KNOPPEN VAN DE CONTROLLER DOEN",
+    "The touch controls on a phone": "DE AANRAAKKNOPPEN OP EEN TELEFOON",
+    "Drag here to look": "Sleep hier om te kijken",
+    "Edit touch layout opens the game with its controls: drag one to move it, then Smaller, Bigger, a new action, Remove or Add button on the bar. Done saves.": "Aanraakindeling aanpassen opent het spel met zijn knoppen: sleep er een om hem te verplaatsen, en gebruik Kleiner, Groter, een andere actie, Weghalen of Knop toevoegen op de balk. Klaar bewaart.",
+    "TOUCH SCREEN": "AANRAAKSCHERM",
+    "Edit touch layout": "Aanraakindeling aanpassen",
+    "Move, resize and change the on-screen stick and buttons, on the game itself.": "Verplaats, vergroot of verklein en verander de stick en knoppen op het scherm, in het spel zelf.",
+    "Touch controls opacity": "Zichtbaarheid aanraakknoppen",
+    "How solid the on-screen stick and buttons are drawn.": "Hoe dekkend de stick en knoppen op het scherm zijn.",
+    "Touch look speed": "Kijksnelheid met aanraken",
+    "How far a drag on the screen turns the view.": "Hoe ver slepen over het scherm het beeld draait.",
+    "Pick a box with Left and Right or the mouse, press Enter, then the new key or button.": "Kies een vak met links en rechts of de muis, druk op Enter en dan op de nieuwe toets of knop.",
+    "Press Enter, then the new key or button.": "Druk op Enter en dan op de nieuwe toets of knop.",
+    "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.": "Volledig scherm legt elke instelling ernaast uit; het zijpaneel houdt het spel in beeld. Automatisch: volledig op grote schermen, het paneel op telefoons."
   }
 }

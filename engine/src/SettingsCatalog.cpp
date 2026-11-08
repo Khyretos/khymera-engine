@@ -195,6 +195,9 @@ std::vector<SettingInfo> build() {
     b.slider("graphics.brightness", "Brightness", "Lifts or lowers the light in the shadows.", KKE_FIELD(graphics.brightness), 0.25f, 2.0f, 0.05f,
              "%.2fx");
     b.slider("graphics.uiScale", "Menu and HUD size", "How big menus, text and the HUD are.", KKE_FIELD(graphics.uiScale), 0.75f, 1.75f, 0.05f, "%.2fx");
+    b.choice("graphics.menuLayout", "Menu layout",
+             "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.",
+             KKE_FIELD(graphics.menuLayout), { "auto", "side", "full" }, { "Automatic", "Side panel", "Full screen" });
     b.choice("graphics.renderer", "Renderer", "Which graphics API draws the game.", KKE_FIELD(graphics.renderer),
              { "auto", "vulkan", "gl", "gles" }, { "Automatic", "Vulkan", "OpenGL", "OpenGL ES" })
         .restart = true;

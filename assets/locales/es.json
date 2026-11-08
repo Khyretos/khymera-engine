@@ -267,6 +267,25 @@
     "Which key or button does what, for the keyboard and mouse or a controller.": "Qué tecla o botón hace qué, para teclado y ratón o un mando.",
     "Every setting back to how this device starts.": "Todos los ajustes como empieza este dispositivo.",
     "Desktop": "Escritorio",
-    "As the game opened": "Como se abrió el juego"
+    "As the game opened": "Como se abrió el juego",
+    "Menu layout": "Diseño del menú",
+    "Side panel": "Panel lateral",
+    "Keyboard and mouse": "Teclado y ratón",
+    "Controller": "Mando",
+    "On": "Activado",
+    "What the controller's buttons do": "QUÉ HACEN LOS BOTONES DEL MANDO",
+    "The touch controls on a phone": "LOS CONTROLES TÁCTILES EN UN MÓVIL",
+    "Drag here to look": "Arrastra aquí para mirar",
+    "Edit touch layout opens the game with its controls: drag one to move it, then Smaller, Bigger, a new action, Remove or Add button on the bar. Done saves.": "Editar controles táctiles abre el juego con sus controles: arrastra uno para moverlo y usa Más pequeño, Más grande, otra acción, Quitar o Añadir botón en la barra. Hecho guarda.",
+    "TOUCH SCREEN": "PANTALLA TÁCTIL",
+    "Edit touch layout": "Editar controles táctiles",
+    "Move, resize and change the on-screen stick and buttons, on the game itself.": "Mueve, cambia de tamaño y cambia el stick y los botones en pantalla, sobre el propio juego.",
+    "Touch controls opacity": "Opacidad de los controles táctiles",
+    "How solid the on-screen stick and buttons are drawn.": "Lo opacos que se ven el stick y los botones en pantalla.",
+    "Touch look speed": "Velocidad de mirada táctil",
+    "How far a drag on the screen turns the view.": "Cuánto gira la vista al arrastrar por la pantalla.",
+    "Pick a box with Left and Right or the mouse, press Enter, then the new key or button.": "Elige una casilla con izquierda y derecha o el ratón, pulsa Intro y luego la nueva tecla o botón.",
+    "Press Enter, then the new key or button.": "Pulsa Intro y luego la nueva tecla o botón.",
+    "Full screen explains each setting beside it; the side panel keeps the game in view. Automatic: full on big screens, the panel on phones.": "Pantalla completa explica cada ajuste a su lado; el panel lateral deja ver el juego. Automático: completa en pantallas grandes, el panel en móviles."
   }
 }

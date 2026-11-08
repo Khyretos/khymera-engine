@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <string>
 
 using kke::GameShellModule;
 using kke::InputModule;
@@ -86,4 +87,26 @@ TEST(GameShell, TypedAddressesSplitIntoAddressAndPort) {
     EXPECT_EQ(address, "my-pc.lan");
     EXPECT_FALSE(kke::NetModule::splitTypedAddress("my-pc.lan:http", address, port));
     EXPECT_FALSE(kke::NetModule::splitTypedAddress("my-pc.lan:70000", address, port));
+}
+
+// Kees, 2026-11-08: big screens get the full-screen Settings (rows left, a pane right that
+// explains the focused row); phones and narrow or upright windows keep the side panel. The
+// player's Menu layout setting wins either way.
+TEST(GameShell, FullScreenMenuOnBigScreensSidePanelOnPhones) {
+    using P = kke::UiProfile;
+    // 16:9 at any size is 1600 x 900dp (the dp ratio follows the short side).
+    EXPECT_TRUE(kke::GameShellModule::wideMenu("auto", P::Desktop, 1600.0f, 900.0f));
+    EXPECT_TRUE(kke::GameShellModule::wideMenu("auto", P::Console, 1440.0f, 900.0f)); // Steam Deck, 16:10
+    EXPECT_FALSE(kke::GameShellModule::wideMenu("auto", P::Phone, 2000.0f, 900.0f));  // a phone sideways
+    EXPECT_FALSE(kke::GameShellModule::wideMenu("auto", P::Desktop, 900.0f, 1600.0f)); // upright
+    EXPECT_FALSE(kke::GameShellModule::wideMenu("auto", P::Desktop, 1080.0f, 900.0f)); // a narrow window
+    EXPECT_TRUE(kke::GameShellModule::wideMenu("full", P::Phone, 2000.0f, 900.0f));
+    EXPECT_FALSE(kke::GameShellModule::wideMenu("side", P::Desktop, 1600.0f, 900.0f));
+}
+
+TEST(GameShell, MenuDocumentHasTheFullScreenPane) {
+    const std::string rml = kke::GameShellModule::menuRml();
+    EXPECT_NE(rml.find("id=\"detail\""), std::string::npos);
+    EXPECT_NE(rml.find("body.wide #detail"), std::string::npos);
+    EXPECT_NE(rml.find(".kke-phone #menu"), std::string::npos);
 }

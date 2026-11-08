@@ -122,6 +122,9 @@ struct EngineSettings {
         // "auto" (Vulkan where it starts, else OpenGL, else OpenGL ES), "vulkan", "gl" or "gles".
         std::string renderer = "auto";
         float uiScale = 1.0f;          // see UiModule::setUiScale()
+        // The Settings menu's layout: "auto" (full screen on big landscape screens, the side panel on
+        // phones and narrow windows), "side" (always the panel) or "full" (always full screen).
+        std::string menuLayout = "auto";
         bool showDebugOverlay = false; // the ImGui developer panels (F1 in the showcase)
         // The frame rate, big, top left (kke/FpsCounter.h): 0 off, 1 frames a second, 2 also the
         // frame time and the slowest frame of the last two seconds. KKE_FPS overrides it.

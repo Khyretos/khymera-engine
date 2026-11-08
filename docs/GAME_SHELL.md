@@ -58,14 +58,25 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
 
 | Tab | What is on it |
 |---|---|
-| Display | window mode (windowed, borderless or exclusive full screen), resolution (windowed size, or the monitor's mode in exclusive full screen), monitor, VSync, frame cap, background frame rate, frame rate on screen, render scale, upscaler (Automatic, FSR 3.1, FSR 2, FSR 1, bilinear) and its sharpening, frame generation, field of view, brightness, menu and HUD size, renderer |
+| Display | window mode (windowed, borderless or exclusive full screen), resolution (windowed size, or the monitor's mode in exclusive full screen), monitor, VSync, frame cap, background frame rate, frame rate on screen, render scale, upscaler (Automatic, FSR 3.1, FSR 2, FSR 1, bilinear) and its sharpening, frame generation, field of view, brightness, menu and HUD size, menu layout, renderer |
 | Graphics | **Quality** preset (Low, Medium, High, Ultra; Custom once a row below changes), multisampling, SMAA, TAA, shadows and their detail, contact shadows, ray-traced shadows, bounced light, reflections, light probes, glow light, variable-rate shading, far-model detail, picture cards, hidden-object culling, texture streaming, detail and memory, virtual textures, use the whole computer, worker threads |
 | Effects | bloom, depth of field, motion blur, light in the air (volumetric fog), the weather, water and sky amounts (0 = off) |
 | Sound | volume, music, effects, voices, menus and alerts, quiet in the background |
-| Controls | mouse look speed; stick look speed, stick dead zone, trigger press point, vibration; invert up and down, invert left and right; **Change buttons** opens the Controls page |
+| Controls | mouse look speed; stick look speed, stick dead zone, trigger press point, vibration; invert up and down, invert left and right; **Change buttons** opens the Controls page; touch screen: **Edit touch layout**, touch controls opacity, touch look speed |
 | Accessibility | language, subtitles, their size and background, colour-blind mode, high contrast, reduce motion, screen reader, crash reports |
 | Game | the game's own: `settings(title)` sections and `addGameSetting` / Lua `settings.add` |
 
+- **Two layouts.** On a big landscape screen (at least 1100dp wide, not a
+  phone) Settings and Controls fill the screen: tabs on top, rows on the
+  left and a pane on the right that explains the focused row, lists every
+  choice (click one), shows a slider's range, maps what each controller
+  button does (controller rows, Change buttons, every binding) or previews
+  the touch controls on a phone (touch rows). The Controls page shows
+  keyboard and controller side by side; Left / Right or a click picks the
+  box Enter rebinds. Phones, upright and narrow windows keep the side panel
+  with the hint line under it. **Menu layout** (Display, `graphics.menuLayout`:
+  `auto`, `side`, `full`) picks one for good; `GameShellModule::wideMenu`
+  is the rule.
 - **Switch tabs** with LB / RB, Q / E or Page Up / Page Down, or click a tab.
 - **The hint line** under the menu says what the focused row (or the one
   under the mouse) does and what it costs. A greyed-out row says why
@@ -191,6 +202,8 @@ shell->blockPause = [this] { return m_cutscene; };
 | `KKE_MAIN_MENU=pause` | Opens the pause menu 1.5 s in (screenshots) |
 | `KKE_MAIN_MENU=settings` / `controls` | Opens that page 1.5 s in |
 | `KKE_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
+| `KKE_MAIN_MENU=settings:controls:3` | That tab with its fourth row that does something focused (screenshots of the right-hand pane) |
+| `KKE_MAIN_MENU=touch` | The touch layout editor 1.5 s in (with `KKE_PROMPT_STYLE=touch KKE_UI_PROFILE=phone KKE_WINDOW=2400x1080` a phone on a PC) |
 
 The pure parts (simple remapping, frame caps, typed join addresses) are
 unit-tested in `tests/test_game_shell.cpp`; the settings list, presets,

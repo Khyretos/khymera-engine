@@ -337,6 +337,7 @@ set(ENGINE_SOURCES
     src/modules/LobbyModule.cpp
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
+    src/modules/GameShellDetail.cpp
     src/modules/MaterialGridModule.cpp
     src/modules/DebugControlModule.cpp
     src/modules/PhysicsModule.cpp

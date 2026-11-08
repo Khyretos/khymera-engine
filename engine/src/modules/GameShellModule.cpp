@@ -28,6 +28,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <typeindex>
 
@@ -112,6 +113,57 @@ const char* kShellRml = R"(
         .rtl .text { margin-left: auto; text-align: right; }
         .rtl #hint { left: auto; right: 8%; }
         .rtl #about { left: auto; right: 8%; text-align: right; }
+        /* Full screen (GameShellModule::wideMenu): tabs on top, rows left, the pane on the right explains the focused row. */
+        #detail { display: none; }
+        body.wide { decorator: linear-gradient(90deg, #05070ef0, #05070ed0); }
+        body.wide #menu { left: 5%; top: 6%; max-height: 82%; }
+        body.wide #tabs { font-size: 18dp; margin-bottom: 12dp; }
+        body.wide #tabs .tab { padding: 6dp 11dp; }
+        /* Phones: the hint above the bottom bar, the rows clear of it. */
+        .kke-phone #menu { top: 6%; max-height: 70%; }
+        .kke-phone #about { bottom: 10%; width: 84%; }
+        body.wide #about { display: none; }
+        body.wide #hint { left: 5%; }
+        body.wide #detail { display: block; position: absolute; left: 57%; top: 15%; width: 37%; max-height: 74%; overflow-y: auto;
+                            padding: 22dp 26dp; border-radius: 8dp; background-color: #10162ad9; border-left: 3dp #ffcf5c; }
+        body.wide.rtl #menu { left: auto; right: 5%; }
+        body.wide.rtl #detail { left: 4%; text-align: right; border-left: 0dp #00000000; border-right: 3dp #ffcf5c; }
+        body.wide.rtl #hint { left: auto; right: 5%; }
+        #detail .dtitle { font-size: 26dp; font-weight: bold; color: #ffffff; margin-bottom: 10dp; }
+        #detail .dhint { font-size: 16dp; color: #d6dcef; line-height: 24dp; margin: 0 0 16dp 0; }
+        #detail .dvalue { font-size: 15dp; color: #aab3cc; margin: 2dp 0 14dp 0; }
+        #detail .dvalue img { font-size: 15dp; }
+        #detail .dkey { margin-right: 18dp; }
+        #detail .dbig { font-size: 34dp; color: #ffcf5c; font-weight: bold; }
+        #detail .opts { margin: 0 0 16dp 0; }
+        #detail .opt { padding: 7dp 14dp; margin: 3dp 0; font-size: 16dp; color: #aab3cc; cursor: pointer; border-radius: 4dp; border-left: 3dp #00000000; }
+        #detail .opt:hover { color: #ffffff; background-color: #3a4a8666; }
+        #detail .opt.on { color: #ffffff; background-color: #3a4a86cc; border-left-color: #ffcf5c; }
+        #detail .padhead { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 8dp 0 10dp 0; }
+        #detail .pad { position: relative; width: 360dp; height: 200dp; margin: 6dp 0 14dp 0; }
+        #detail .padbody { position: absolute; left: 6%; top: 12%; width: 88%; height: 60%; border-radius: 60dp; background-color: #1b2440; border: 2dp #3a4670; }
+        #detail .grip { position: absolute; top: 40%; width: 26%; height: 58%; border-radius: 50dp; background-color: #1b2440; border: 2dp #3a4670; }
+        #detail .grip.gl { left: 8%; }
+        #detail .grip.gr { left: 66%; }
+        #detail .spot { position: absolute; width: 30dp; height: 30dp; margin-left: -15dp; margin-top: -15dp; text-align: center; border-radius: 15dp; }
+        #detail .spot img { font-size: 15dp; }
+        #detail .spot.unused { opacity: 0.35; }
+        #detail .spot.hl { background-color: #ffcf5c88; }
+        #detail .pcol { display: inline-block; width: 48%; vertical-align: top; }
+        #detail .pline { font-size: 14dp; color: #d6dcef; margin: 3dp 0; padding: 2dp 4dp; border-radius: 4dp; }
+        #detail .pline img { font-size: 13dp; }
+        #detail .pline.hl { color: #ffffff; background-color: #3a4a86cc; }
+        #detail .phone { position: relative; width: 480dp; height: 216dp; margin: 6dp 0 14dp 0; border: 6dp #05070e; border-radius: 22dp;
+                         decorator: linear-gradient(180deg, #4d6a8a, #2f4a38); }
+        #detail .lookarea { position: absolute; left: 55%; top: 40%; font-size: 12dp; color: #ffffffaa; }
+        #detail .tc { position: absolute; font-size: 9dp; color: #ffffff; text-align: center; background-color: #10162acc; border: 2dp #ffffffcc; }
+        #detail .tc.stick { background-color: #10162a88; }
+        #detail .tc.pause { font-weight: bold; }
+        .item .cell { display: inline-block; width: 150dp; text-align: center; padding: 1dp 0; border-radius: 4dp; border: 1dp #00000000; }
+        .item .cell img { font-size: 18dp; }
+        .item .cell.on { border-color: #ffcf5c; background-color: #ffcf5c22; }
+        .colhead { width: 100%; font-size: 12dp; letter-spacing: 2dp; color: #ffcf5c; margin: 10dp 0 2dp 0; text-align: right; }
+        .colhead span { display: inline-block; width: 150dp; text-align: center; }
         scrollbarvertical { width: 8dp; }
         scrollbarvertical slidertrack { background-color: #00000000; }
         scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 4dp; min-height: 24dp; }
@@ -126,6 +178,7 @@ const char* kShellRml = R"(
         <div id="tabs"></div>
         <div id="rows"></div>
     </div>
+    <div id="detail"></div>
     <div id="about"></div>
     <div id="hint"></div>
     <div id="capture"><div id="capturetext"></div></div>
@@ -621,6 +674,8 @@ void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, 
     const std::string key = info.key;
     const bool display = info.display;
     const bool game = findGameSetting(key) != nullptr;
+    // Controller rows: the full-screen pane shows what each button does.
+    if (key.rfind("controls.", 0) == 0 && key != "controls.mouseSensitivity") r.detail = Row::Detail::Controller;
     auto changed = [this, key, display] { settingChanged(key, display); };
     switch (info.kind) {
     case SettingInfo::Kind::Toggle:
@@ -850,13 +905,23 @@ void GameShellModule::init(Application& app) {
     if (envIs("pause")) {
         m_openAt = 1.5f;
         m_openPage = Page::Pause;
+    } else if (envIs("touch")) {
+        // KKE_MAIN_MENU=touch: the touch layout editor (screenshots).
+        m_openAt = 1.5f;
+        m_openPage = Page::Controls;
+        m_openTouchEdit = true;
     } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
         m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
     } else if (const char* v = dev::env("KKE_MAIN_MENU"); v && std::strncmp(v, "settings:", 9) == 0) {
         // KKE_MAIN_MENU=settings:graphics: that tab (screenshots of each tab).
         SettingsTab tab = SettingsTab::Display;
-        if (!settingsTabFromName(v + 9, tab)) log::get(name())->warn("KKE_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);
+        std::string tabName = v + 9;
+        if (const size_t colon = tabName.find(':'); colon != std::string::npos) { // settings:controls:3, the 4th row
+            m_openFocus = std::atoi(tabName.c_str() + colon + 1);
+            tabName.resize(colon);
+        }
+        if (!settingsTabFromName(tabName, tab)) log::get(name())->warn("KKE_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);
         m_settingsTab = tab;
         m_openAt = 1.5f;
         m_openPage = Page::Settings;
@@ -1078,6 +1143,8 @@ void GameShellModule::addGameRows(const std::vector<Row>& source, const std::vec
 void GameShellModule::buildPage() {
     m_dirty = false;
     m_rows.clear();
+    m_wide = wantWide();
+    if (m_doc) m_doc->SetClass("wide", m_wide);
     auto button = [&](std::string label, std::function<void()> fn) {
         Row r;
         r.kind = Row::Kind::Button;
@@ -1247,6 +1314,9 @@ void GameShellModule::buildPage() {
         if (m_settingsTab == SettingsTab::Controls) {
             button("Change buttons", [push] { push(Page::Controls); });
             m_rows.back().hint = "Which key or button does what, for the keyboard and mouse or a controller.";
+            m_rows.back().detail = Row::Detail::Controller;
+            addTouchRows();
+            heading("");
         }
         button("Defaults", [this, &s] {
             const std::map<std::string, std::string> custom = s.custom;
@@ -1271,6 +1341,7 @@ void GameShellModule::buildPage() {
             r.options = { "Keyboard and mouse", "Controller" };
             r.i = [this] { return &m_controlsDevice; };
             r.onChange = [this] { m_dirty = true; };
+            r.visible = [this] { return !m_wide; }; // full screen: both columns side by side
             addRow(std::move(r));
         }
         if (m_input) {
@@ -1288,12 +1359,15 @@ void GameShellModule::buildPage() {
                 r.kind = Row::Kind::Binding;
                 r.label = a->label.empty() ? a->id : a->label;
                 r.action = a->id;
+                r.hint = m_wide ? "Pick a box with Left and Right or the mouse, press Enter, then the new key or button."
+                                : "Press Enter, then the new key or button.";
                 addRow(std::move(r));
             }
         }
         heading("");
         // On-screen sticks and buttons: move, resize and rebind them on the game itself.
         if (m_input) button("Touch controls", [this] { startTouchEdit(); });
+        if (m_input) m_rows.back().detail = Row::Detail::Touch;
         button("Reset to defaults", [this] {
             for (int p = 0; m_input && p < m_input->players(); ++p) m_input->map(p).restoreDefaults();
             definePauseAction();
@@ -1316,6 +1390,7 @@ void GameShellModule::buildPage() {
                 break;
             }
     std::string rml;
+    bool headed = false; // the full-screen binding table's column titles
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const Row& r = m_rows[i];
         const std::string id = std::to_string(i);
@@ -1351,7 +1426,15 @@ void GameShellModule::buildPage() {
                    id + "\"><div class=\"fill\" id=\"f" + id + "\"></div></div></div>";
             break;
         case Row::Kind::Binding:
-            rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\" id=\"v" + id + "\"></span></div>";
+            if (m_wide) {
+                // Both columns at once: keyboard and mouse, then the controller (onClick: data-dev).
+                if (!headed) rml += "<div class=\"colhead\"><span>" + escapeRmlText(tr("Keyboard and mouse")) + "</span><span>" +
+                                    escapeRmlText(tr("Controller")) + "</span></div>";
+                headed = true;
+                rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\"><span class=\"cell\" data-dev=\"0\" id=\"k" +
+                       id + "\"></span><span class=\"cell\" data-dev=\"1\" id=\"v" + id + "\"></span></span></div>";
+            } else
+                rml += "<div class=\"item\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\" id=\"v" + id + "\"></span></div>";
             break;
         }
     }
@@ -1360,6 +1443,8 @@ void GameShellModule::buildPage() {
         const std::string id = std::to_string(i);
         m_rows[i].el = m_doc->GetElementById("r" + id);
         m_rows[i].value = m_doc->GetElementById("v" + id);
+        m_rows[i].value2 = m_doc->GetElementById("k" + id);
+        m_rows[i].shown2.clear();
         m_rows[i].fill = m_doc->GetElementById("f" + id);
         m_rows[i].shown.clear();
         m_rows[i].shownFill = -1.0f;
@@ -1384,6 +1469,14 @@ void GameShellModule::buildPage() {
     }
     m_hintShown.clear();
     m_aboutShown = "-";
+    m_detailShown = "-";
+    // KKE_MAIN_MENU=settings:tab:n (screenshots): the n-th row that does something.
+    if (m_openFocus >= 0) {
+        int n = m_openFocus;
+        for (size_t i = 0; i < m_rows.size(); ++i)
+            if (m_rows[i].focusable() && rowVisible(m_rows[i]) && n-- == 0) m_focus = i;
+        m_openFocus = -1;
+    }
 }
 
 bool GameShellModule::rowVisible(const Row& r) const {
@@ -1396,10 +1489,12 @@ std::string GameShellModule::prompts(const std::string& text) const {
     return m_input ? m_input->promptText(text) : escapeRmlText(text);
 }
 
-std::string GameShellModule::bindingText(const std::string& action) const {
+std::string GameShellModule::bindingText(const std::string& action) const { return bindingText(action, deviceClass()); }
+
+std::string GameShellModule::bindingText(const std::string& action, DeviceClass cls) const {
     if (!m_input) return {};
     PromptStyle style = PromptStyle::Keyboard;
-    if (deviceClass() == DeviceClass::Controller) {
+    if (cls == DeviceClass::Controller) {
         style = m_input->promptStyle(0);
         if (!isPadStyle(style)) style = PromptStyle::Xbox;
     }
@@ -1410,6 +1505,8 @@ std::string GameShellModule::bindingText(const std::string& action) const {
 
 void GameShellModule::refresh() {
     if (!m_doc) return;
+    // The window changed shape or the player picked another layout: the page again, laid out anew.
+    if (wantWide() != m_wide) m_dirty = true;
     // Rows that come and go.
     bool focusLost = false;
     for (size_t i = 0; i < m_rows.size(); ++i) {
@@ -1452,7 +1549,18 @@ void GameShellModule::refresh() {
             break;
         }
         case Row::Kind::Binding:
-            shown = bindingText(r.action);
+            shown = m_wide ? bindingText(r.action, DeviceClass::Controller) : bindingText(r.action);
+            if (r.value2) {
+                const std::string keys = bindingText(r.action, DeviceClass::KeyboardMouse);
+                if (keys != r.shown2) {
+                    r.shown2 = keys;
+                    r.value2->SetInnerRML(keys);
+                    m_fitDirty = true;
+                }
+                // The box Enter rebinds: the focused row's, in the picked column.
+                r.value2->SetClass("on", i == m_focus && m_controlsDevice == 0);
+                if (r.value) r.value->SetClass("on", i == m_focus && m_controlsDevice == 1);
+            }
             break;
         default:
             continue;
@@ -1483,7 +1591,12 @@ void GameShellModule::refresh() {
             m_fitWidthPx = widthPx;
             m_fitDp = dp;
             m_fitDirty = false;
-            fitMenuWidth(m_doc, m_menuWidth);
+            MenuWidth w = m_menuWidth;
+            if (m_wide) { // half the screen for the rows, the rest for the pane
+                w.width = std::max(w.width, 640.0f); // the tabs on one line
+                w.maxScreen = std::min(w.maxScreen, 0.5f);
+            }
+            fitMenuWidth(m_doc, w);
         }
     }
 
@@ -1517,6 +1630,12 @@ void GameShellModule::refresh() {
         if (about != m_aboutShown) {
             m_aboutShown = about;
             if (Rml::Element* e = m_doc->GetElementById("about")) e->SetInnerRML(escapeRmlText(about));
+        }
+        // Full screen: the pane on the right says it all again, bigger, with every choice.
+        const std::string detail = m_wide ? detailRml() : std::string();
+        if (detail != m_detailShown) {
+            m_detailShown = detail;
+            if (Rml::Element* e = m_doc->GetElementById("detail")) e->SetInnerRML(detail);
         }
     }
     if (Rml::Element* c = m_doc->GetElementById("confirm")) {
@@ -1599,6 +1718,9 @@ void GameShellModule::change(int direction) {
     case Row::Kind::Toggle:
         press();
         break;
+    case Row::Kind::Binding:
+        if (m_wide) m_controlsDevice = direction > 0 ? 1 : 0; // the column Enter rebinds
+        break;
     default:
         break;
     }
@@ -1640,7 +1762,7 @@ void GameShellModule::back() {
         saveSettings();
         m_settingsChanged = false;
     }
-    if (m_page == Page::Controls && m_bindingsChanged && m_input) {
+    if ((m_page == Page::Controls || m_page == Page::Settings) && m_bindingsChanged && m_input) { // Settings: the touch rows
         m_input->save();
         m_bindingsChanged = false;
     }
@@ -1748,6 +1870,19 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
             confirmDisplay(el->GetAttribute<int>("data-confirm", 0) == 1);
             return;
         }
+        if (el->HasAttribute("data-pick") && m_focus < m_rows.size() && m_confirmLeft < 0.0f) {
+            // The pane's list of choices (full screen): that one, for the focused row.
+            Row& r = m_rows[m_focus];
+            const int k = el->GetAttribute<int>("data-pick", 0);
+            if (r.kind == Row::Kind::Choice && r.i && r.i() && k >= 0 && k < static_cast<int>(r.options.size()) && *r.i() != k) {
+                *r.i() = k;
+                if (r.onChange) r.onChange();
+            } else if (r.kind == Row::Kind::Toggle && r.b && r.b() && *r.b() != (k == 1)) {
+                *r.b() = k == 1;
+                if (r.onChange) r.onChange();
+            }
+            return;
+        }
         if (el->HasAttribute("data-tab") && m_page == Page::Settings) {
             const int k = el->GetAttribute<int>("data-tab", 0);
             if (k >= 0 && k < kSettingsTabCount && static_cast<SettingsTab>(k) != m_settingsTab) {
@@ -1761,8 +1896,11 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     if (m_confirmLeft >= 0.0f) return;
     int dir = 0;
     Rml::Element* rowEl = target;
-    for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode())
+    int dev = -1;
+    for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode()) {
         if (dir == 0 && rowEl->HasAttribute("data-dir")) dir = rowEl->GetAttribute<int>("data-dir", 1);
+        if (dev < 0 && rowEl->HasAttribute("data-dev")) dev = rowEl->GetAttribute<int>("data-dev", 0);
+    }
     if (!rowEl) return;
     const size_t index = static_cast<size_t>(rowEl->GetAttribute<int>("data-row", -1));
     if (index >= m_rows.size() || !m_rows[index].focusable()) return;
@@ -1776,6 +1914,7 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
         return;
     }
     if (down) return;
+    if (kind == Row::Kind::Binding && dev >= 0) m_controlsDevice = dev; // the box clicked, full screen
     if (kind == Row::Kind::Choice) change(dir == 0 ? 1 : dir);
     else press();
 }
@@ -1957,6 +2096,11 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
             m_stack.push_back(Page::Pause);
             m_page = m_openPage;
             m_dirty = true;
+            if (m_openTouchEdit) {
+                buildPage();
+                startTouchEdit();
+                m_openTouchEdit = false;
+            }
         }
     }
     if (m_titleAt > 0.0f && (m_titleAt -= ctx.dt) <= 0.0f && onTitle()) setFrozen(true);

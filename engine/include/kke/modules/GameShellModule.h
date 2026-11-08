@@ -4,6 +4,7 @@
 #include "kke/InputMap.h"
 #include "kke/Module.h"
 #include "kke/SettingsCatalog.h"
+#include "kke/UiProfile.h"
 
 #include <cstdint>
 #include <functional>
@@ -234,6 +235,12 @@ public:
     // '\n', a Choice row) is sized for its widest option, so cycling through
     // them doesn't make the menu jump.
     static float fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& w);
+    // Whether the Settings and Controls pages fill the screen (tabs on top, rows on the left,
+    // a pane on the right that explains the focused row, shows every choice, a controller map
+    // or the touch layout) rather than the side panel. `layout` is graphics.menuLayout
+    // ("auto", "side", "full"); automatic is full screen on a landscape screen at least
+    // 1100dp wide that isn't a phone. The menu's dp: the safe area over the dp ratio.
+    static bool wideMenu(const std::string& layout, UiProfile profile, float widthDp, float heightDp);
     // The menu document's RML (for the tests).
     static const char* menuRml();
 
@@ -255,8 +262,13 @@ private:
         // what the GL tier can't do, "Vulkan only").
         std::string locked;
         std::string action; // Binding rows
+        // What the full-screen layout's right pane shows besides the row's words: a map of the
+        // controller's buttons, or the on-screen touch controls.
+        enum class Detail : uint8_t { None, Controller, Touch } detail = Detail::None;
         Rml::Element* el = nullptr;
         Rml::Element* value = nullptr;
+        Rml::Element* value2 = nullptr; // a Binding row's keyboard cell in the full-screen layout
+        std::string shown2;
         Rml::Element* fill = nullptr;
         std::string shown;
         float shownFill = -1.0f;
@@ -303,6 +315,13 @@ private:
     void setFrozen(bool frozen);
     void loadSettings();
     std::string bindingText(const std::string& action) const;
+    std::string bindingText(const std::string& action, DeviceClass cls) const;
+    bool wantWide();
+    // The full-screen layout's right pane (GameShellDetail.cpp).
+    std::string detailRml() const;
+    std::string controllerMapRml(const std::string& action) const;
+    std::string touchPreviewRml() const;
+    void addTouchRows();
     std::string prompts(const std::string& text) const;
     DeviceClass deviceClass() const;
     void findFriends(float dt);
@@ -336,6 +355,10 @@ private:
     std::string m_confirmText;
     std::string m_aboutShown;
     bool m_mouseMoved = false;    // this frame: the hint follows the mouse only when it moves
+    bool m_wide = false;          // the page is laid out full screen (wideMenu)
+    std::string m_detailShown;
+    bool m_openTouchEdit = false; // KKE_MAIN_MENU=touch: the touch layout editor
+    int m_openFocus = -1;         // KKE_MAIN_MENU=settings:tab:n: the n-th row that does something
 
     Page m_page = Page::None;
     std::vector<Page> m_stack;   // pages to go back to
