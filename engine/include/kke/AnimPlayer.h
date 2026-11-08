@@ -5,6 +5,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -147,6 +148,13 @@ public:
     // A Mixer2D binds two: x and y.
     void bindParameter(const std::string& name, const std::string& nameY = std::string());
     // A manual mixer's child weight (others: computed from the parameter).
+    // Tools (the editor's Animation panel): where each child sits on the
+    // mixer's axis (LinearMixer, sorted like the children), on its plane
+    // (Mixer2D), and the player parameter(s) bindParameter follows ("" = none).
+    const std::vector<float>& thresholds() const { return m_thresholds; }
+    const std::vector<glm::vec2>& points() const { return m_points; }
+    const std::string& boundParameter() const { return m_bind; }
+    const std::string& boundParameterY() const { return m_bindY; }
     void setChildWeight(int i, float w);
     // Synchronised children (the default) run at the mixer's normalized
     // time, so a walk and a jog put their feet down together. Turn it off
@@ -326,6 +334,11 @@ public:
     void smoothParameter(const std::string& name, float value, float rate = 12.0f);
 
     // ---- transitions (data)
+    // Tools (the editor's Animation panel): every named parameter and its
+    // value now, the transitions and the fade rules, as loaded.
+    const std::unordered_map<std::string, float>& parameters() const { return m_params; }
+    const std::vector<AnimTransition>& transitions() const { return m_transitions; }
+    const std::vector<AnimFadeRule>& fadeRules() const { return m_rules; }
     void addTransition(const AnimTransition& t);
     const AnimTransition* transition(const std::string& name) const;
     void addFadeRule(const AnimFadeRule& rule);
@@ -351,6 +364,8 @@ public:
     // What the last update() fired, in order (Lua gets these).
     struct Fired { int state; std::string key; std::string name; bool end; };
     const std::vector<Fired>& events() const { return m_fired; }
+    // How many times update() ran: a tool reading events() once a frame takes them only when this moved.
+    uint64_t updates() const { return m_updates; }
 
 private:
     AnimState* make(AnimState::Kind kind, const std::string& key);
@@ -382,6 +397,7 @@ private:
     Pose m_pose, m_layerPose, m_refPose;
     std::deque<Pose> m_scratch; // deque: references stay valid as it grows
     glm::vec3 m_rootDelta{0.0f};
+    uint64_t m_updates = 0;
 };
 
 } // namespace kke

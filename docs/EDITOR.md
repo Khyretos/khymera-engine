@@ -93,7 +93,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
-`view.graph`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
+`view.graph`, `view.animation`, `view.machine`, `view.tallPanel`, `graph.new`, `graph.save`, `graph.example.bat`, `graph.example.door`,
 `view.modulePanels`, `layout.reset`, `run.toggle`,
 `run.step`, `problems.clear`, `problems.strict`,
 `problems.pauseOnError`, `output.clear`, `scene.snap`, `scene.grid` and
@@ -105,7 +105,9 @@ frames after the editor opens. An unknown id logs a warning.
 text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
 it. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
-example's block id (`bat`, `door`) or `new`. Screenshots and tests use these.
+example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
+`KKE_EDITOR_MACHINE` show a player or state machine by name, and
+`KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
 ### Problems and Output
 
@@ -183,7 +185,9 @@ and disabled icons fade.
 3. **System editors** (under way), each with its own look check:
    - the node graph view, with nodes and pins marked by the graph
      checker (done, below);
-   - animation and state machines;
+   - animation and state machines: the live Animation and State
+     Machine panels (done, below), then a clip viewer (the clips a
+     project uses, bones drawn, frame marks, bone fixes and limits);
    - lighting, weather and sky;
    - cloth and hair, then crowds.
 4. **Console and code editor**:
@@ -337,6 +341,111 @@ Known limits of the graph view:
   compiler's `trace` and `watch`) comes later.
 - A recipe in a scene or block file saves as a copy; writing it back
   into that file comes with the scene editor.
+
+## The Animation and State Machine panels (phase 3)
+
+Two panels in the bottom panel (View > Animation, View > State Machine,
+or the command palette), so the game stays in view above them while
+they show what drives it. **Taller panel** (the square at the top right
+of each, or *Toggle Taller Bottom Panel*) makes the bottom panel about
+half the window.
+
+### Animation
+
+The picker lists every animation player there is now:
+
+- the ones a game names (the starter game's body is **Player**): a game
+  that owns an `AnimPlayer` adds it with `kke::watch::add` or a
+  `kke::watch::Scope` member (`kke/LiveWatch.h`);
+- every model a script animates (`anim.play`, `anim.mixer`), by its file
+  and instance. Picking such a model in the scene tree shows its player.
+
+The table on the left has one block per layer (its weight bar can be
+dragged), the layer's states under it, and a mixer's children under the
+mixer:
+
+| Column | What it shows |
+|---|---|
+| State | The kind by icon and colour (clip blue, 1D mixer lime, 2D mixer cyan, manual mixer teal, custom periwinkle), the layer's current state marked green |
+| Weight | Its weight on the layer; while it fades, a tick where it is going (blue up, yellow down). A mixer's child shows its share of the mix |
+| Time | Where it is through its clip, pink marks for its events (rest the mouse on one for its name) |
+| Speed | Its own speed; *held* when the game sets its time itself (vaults, climbs) |
+
+*Ready, not played yet* lists the states the game made that no layer
+has played (a jump, a fall, the climb clips): what it can switch to.
+
+Click a state: the inspector shows its clip, weight, how much of it is in
+the pose, time, speed (editable), loop, pause and restart.
+Double-click (or right-click, *Play*) fades it in.
+
+On the right:
+
+- **Mixer**: the picked mixer (or the base layer's, when it is one) on
+  its axis, each clip at its threshold with a bar for its share now and
+  the parameter as an orange mark; a 2D mixer as a plane of dots. Drag
+  the mark to move the parameter. A game that sets it every frame (the
+  starter game's ground speed) takes it back when you let go.
+- **Parameters**: the player's named parameters (`anim.set`), editable.
+- **Events**: the events it fired, newest first, with how long ago.
+- **Clips**: every clip of its set, filtered by words, with a Play
+  button. A game that picks its clip every frame (the starter game's
+  body) plays its own back at once.
+
+**Freeze** puts the player's speed to 0 while the game runs on: the pose
+holds, and dragging a state's time bar scrubs it. Off gives the speed
+back. The speed slider plays the whole player slower or faster (0.25 to
+watch a blend). Both are live only, never saved.
+
+### State Machine
+
+The picker lists every state machine scripts made (`fsm.create`, by its
+definition's name, id and script) and the ones a game names
+(`kke::watch::add`). The machine is drawn as boxes:
+
+- a compound state holds its children (its title band on top, **H** or
+  **H\*** for its history); a parallel state holds its regions side by
+  side with dashed lines between;
+- a white dot and arrow marks where a compound state (and the machine)
+  starts;
+- the active states are green, with how long the active leaf has been
+  in it and the clip it plays.
+
+Arrows are its transitions, labelled with what they wait for:
+`arrived` (an event, blue), `when playerNear` (a condition, orange),
+`after 3 s` (time, teal), `push: stun` and `back: after 1.5 s`
+(magenta; dashed for Go back). `*` over a box is a transition from any
+state. An arrow that would cross another box bends around it. The arrows
+an active state can take now are bright, the others faded, and one that
+just fired flashes green.
+
+Wheel zooms, right or middle drag pans, **F** fits. Click a state or an
+arrow: the inspector shows it (path, kind, start child, history, clip,
+tags, its transitions out; or an arrow's from, to and what it waits
+for). Double-click a state (or right-click, *Go to this state*) puts
+the machine there, as `fsm.go` would: its enter and exit functions run.
+
+On the right, **Send an event** has a button per event the machine
+knows; the ones an active state listens to are lit. **Blackboard**
+shows its values.
+
+`KKE_EDITOR_ANIM=Player` and `KKE_EDITOR_MACHINE=guard` open the panel
+with the first player or machine whose name has that in it, as soon as
+it exists; `KKE_EDITOR_TALL=1` starts with the taller panel.
+
+The rows, the mixer axis and plane, the event log, the box layout, the
+arrows and the transition labels are in `kke/EditorAnim.h` and
+`kke/EditorMachine.h`, tested in `tests/test_editor_anim.cpp` and
+`tests/test_editor_machine.cpp`; `EditorAnimUi.cpp` and
+`EditorMachineUi.cpp` draw them.
+
+Known limits:
+
+- They watch and drive what runs; editing a definition (adding a state,
+  moving an arrow) is done in its script for now.
+- Preview of a clip on a character the game animates every frame is
+  taken back by the game at once; Freeze plus scrubbing works on any.
+- The clip viewer (bones drawn, frame marks, bone fixes and limits, the
+  clips a project uses) is the next step.
 
 ## The inspector (phase 2)
 

@@ -126,6 +126,9 @@ public:
     void shutdown() override;
 
     ScriptVM& vm() { return *m_vm; }
+    // The state machines scripts made with fsm.* (the editor's State Machine panel lists and drives them).
+    ScriptStateMachine& stateMachines() { return m_fsm; }
+    const ScriptStateMachine& stateMachines() const { return m_fsm; }
     // The game's own menu opened or closed (GameShellModule): hook "Menu"
     // (open). Runs while the game is paused, when Think doesn't.
     void menuChanged(bool open) {

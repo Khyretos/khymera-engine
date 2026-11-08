@@ -797,6 +797,7 @@ glm::vec3 AnimPlayer::travel(const AnimState& s) const {
 
 void AnimPlayer::update(float dt) {
     dt = std::max(0.0f, dt) * speed;
+    ++m_updates;
     m_fired.clear();
     m_rootDelta = glm::vec3(0.0f);
     for (auto& [name, sm] : m_smooth) {

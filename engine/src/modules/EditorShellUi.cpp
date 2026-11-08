@@ -403,6 +403,13 @@ void EditorModule::registerCommands() {
     add("view.code", "View", "Code Editor", "", nf::CodCode, "Where the Lua and C++ editor with autocomplete will open. Not built yet.", tab(Tab::Code));
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
     add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
+    add("view.animation", "View", "Animation", "", nf::CodPerson,
+        "The Animation panel: a character's layers, clips, blends, mixers and events, live, with freeze, scrub and slow motion.", [this] { showAnimation(); });
+    add("view.machine", "View", "State Machine", "", nf::CodTypeHierarchySub,
+        "The State Machine panel: a machine's states as boxes, its transitions as arrows, the live state lit; send events, go to states.",
+        [this] { showStateMachine(); });
+    add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
+        "Makes the bottom panel about half the window (for the Animation and State Machine panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
     for (const char* ex : { "bat", "door" }) {
         const std::string id = std::string("graph.example.") + ex;

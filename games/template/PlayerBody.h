@@ -3,6 +3,7 @@
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
 #include "kke/Locomotion.h"
+#include "kke/LiveWatch.h"
 #include "kke/Mantle.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
@@ -107,6 +108,7 @@ private:
     bool m_dropping = false;    // let go of a ledge: the drop clip, then the fall
     bool m_hopping = false;     // a Leap from a hang (a hop clip), not from the ground
     float m_grabFrom[2] = {};   // seconds into each grab clip where the hands reach the edge
+    kke::watch::Scope m_watch; // last: it lets go of m_player before m_player goes
 };
 
 } // namespace starter

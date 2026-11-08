@@ -55,6 +55,25 @@ public:
     size_t machineCount() const { return m_machines.size(); }
     fsm::StateMachine* machine(int id);
 
+    // Tools (the editor's State Machine panel): every machine scripts made,
+    // by id. `definition` is the fsm.define name ("" for an inline table).
+    struct MachineInfo {
+        int id = 0;
+        std::string source;     // the script that made it
+        std::string definition;
+        int64_t thing = 0;      // the options' thing (0 = none)
+        uint64_t model = 0;     // the options' model instance (0 = none)
+        bool autoStep = true;
+        const fsm::StateMachine* machine = nullptr;
+    };
+    std::vector<MachineInfo> machines() const;
+    // From outside Lua (the editor), as fsm.send / fsm.go from a script: the
+    // machine's Lua functions run and StateChanged fires. False (with why)
+    // when there is no such machine or state, or a Lua function failed;
+    // send's `taken` says whether a transition listened.
+    bool send(int id, const std::string& event, bool* taken = nullptr, std::string* error = nullptr);
+    bool go(int id, const std::string& state, std::string* error = nullptr);
+
     static constexpr size_t kMaxMachines = 4096;
 
 private:

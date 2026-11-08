@@ -23,6 +23,8 @@
 namespace kke {
 
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
+struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
+struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
 // opening a project is
@@ -131,6 +133,22 @@ public:
     // The checker's findings on the shown graph: errors, warnings (hints not counted).
     std::pair<int, int> graphProblemCounts() const;
 
+    // The Animation and State Machine panels (phase 3, docs/EDITOR.md "The
+    // Animation panel"): live players and machines in the bottom panel, the
+    // scene still in view above. show* brings the panel up and picks the
+    // first one whose name has `name` in it (any case; "" keeps the pick).
+    // False when none does.
+    bool showAnimation(const std::string& name = std::string());
+    bool showStateMachine(const std::string& name = std::string());
+    // What they show now: "Player: move" (the picked player and its layer 0
+    // state), "guard: Patrol.Walk" (the machine and where it is); "" for none.
+    std::string animationShown() const;
+    std::string machineShown() const;
+    // The bottom panel taller (about half the window) or back to its usual third.
+    void setTallPanel(bool tall);
+    // Shows that player (true) or machine (false) as soon as one by that name exists (the next few seconds).
+    void watchFor(bool animation, const std::string& name);
+
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
     bool loadLayout(const std::string& name);
@@ -160,6 +178,18 @@ private:
     void graphIssueStrip();
     bool graphInspector(); // the inspector while the Graph tab shows: the picked node
     GraphViewState& graphView() const;
+    void animationPanel();
+    void applyTallPanel();
+    void watchForAnimation(const std::string& name);
+    void animList(float height);
+    void animSide();
+    bool animInspector(); // the picked state of the Animation panel
+    AnimViewState& animView() const;
+    void machinePanel();
+    void machineCanvas(float width);
+    void machineSide();
+    bool machineInspector(); // the picked state or transition of the State Machine panel
+    MachineViewState& machineView() const;
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -259,6 +289,17 @@ private:
     bool m_wantFreeCam = false;            // KKE_EDITOR_FREECAM=1: turn it on once the game has a camera
     int m_frames = 0;
     mutable std::shared_ptr<GraphViewState> m_graphView;
+    mutable std::shared_ptr<AnimViewState> m_animView;
+    mutable std::shared_ptr<MachineViewState> m_machineView;
+    bool m_showAnimation = true, m_showMachine = true;
+    bool m_tallPanel = false;
+    int m_tallFrames = 0;
+    bool m_newPanelsChecked = false;
+    bool m_dockNew[2] = { false, false }; // Animation, State Machine: no saved place yet
+    // Who the inspector shows: the scene's selection, or a pick in the
+    // Animation or State Machine panel (until the scene's selection changes).
+    enum class InspectorFor : uint8_t { Scene, Animation, Machine } m_inspectorFor = InspectorFor::Scene;
+    std::string m_inspectorSceneLabel;
 };
 
 } // namespace kke

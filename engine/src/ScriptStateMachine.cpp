@@ -71,6 +71,54 @@ fsm::StateMachine* ScriptStateMachine::machine(int id) {
     return m ? m->sm.get() : nullptr;
 }
 
+std::vector<ScriptStateMachine::MachineInfo> ScriptStateMachine::machines() const {
+    std::vector<MachineInfo> out;
+    out.reserve(m_machines.size());
+    for (const auto& [id, m] : m_machines) {
+        MachineInfo info;
+        info.id = id;
+        info.source = m->source;
+        info.definition = m->def && m->def->def ? m->def->def->name() : std::string();
+        info.thing = m->thing;
+        info.model = m->hasModel ? m->model : 0;
+        info.autoStep = m->autoStep;
+        info.machine = m->sm.get();
+        out.push_back(std::move(info));
+    }
+    return out;
+}
+
+bool ScriptStateMachine::send(int id, const std::string& event, bool* taken, std::string* error) {
+    Machine* m = find(id);
+    if (!m) {
+        if (error) *error = "no state machine " + std::to_string(id);
+        return false;
+    }
+    bool took = false;
+    std::string why;
+    const bool ok = run(*m, nullptr, [m, &event, &took] { took = m->sm->send(event); }, why);
+    if (taken) *taken = took;
+    if (error) *error = why;
+    return ok;
+}
+
+bool ScriptStateMachine::go(int id, const std::string& state, std::string* error) {
+    Machine* m = find(id);
+    if (!m) {
+        if (error) *error = "no state machine " + std::to_string(id);
+        return false;
+    }
+    const fsm::StateId s = m->sm->definition().find(state);
+    if (s == fsm::kNoState || s == fsm::kRoot) {
+        if (error) *error = "the machine has no state '" + state + "'";
+        return false;
+    }
+    std::string why;
+    const bool ok = run(*m, nullptr, [m, s] { m->sm->go(s); }, why);
+    if (error) *error = why;
+    return ok;
+}
+
 ScriptStateMachine::Machine* ScriptStateMachine::find(int id) {
     const auto it = m_machines.find(id);
     return it == m_machines.end() ? nullptr : it->second.get();

@@ -9,4 +9,6 @@ inline constexpr const char* kSideBar = "###SideBar";
 inline constexpr const char* kInspector = "###Inspector";
 inline constexpr const char* kProblems = "###Problems";
 inline constexpr const char* kOutput = "###Output";
+inline constexpr const char* kAnimation = "###Animation";
+inline constexpr const char* kMachine = "###StateMachine";
 } // namespace kke::editor_windows

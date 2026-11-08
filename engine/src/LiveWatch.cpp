@@ -1,0 +1,93 @@
+#include "kke/LiveWatch.h"
+
+#include <algorithm>
+#include <type_traits>
+#include <utility>
+
+namespace kke::watch {
+namespace {
+
+struct Lists {
+    std::vector<Player> players;
+    std::vector<Machine> machines;
+    uint64_t generation = 0;
+};
+
+Lists& lists() {
+    static Lists l;
+    return l;
+}
+
+template <class List, class T>
+void put(List& list, const std::string& name, T& object, uint64_t instance) {
+    for (auto& e : list) {
+        if constexpr (std::is_same_v<T, AnimPlayer>) {
+            if (e.player == &object) {
+                e.name = name;
+                e.instance = instance;
+                return;
+            }
+        } else {
+            if (e.machine == &object) {
+                e.name = name;
+                e.instance = instance;
+                return;
+            }
+        }
+    }
+    typename List::value_type e;
+    e.name = name;
+    if constexpr (std::is_same_v<T, AnimPlayer>)
+        e.player = &object;
+    else
+        e.machine = &object;
+    e.instance = instance;
+    list.push_back(std::move(e));
+}
+
+} // namespace
+
+void add(const std::string& name, AnimPlayer& player, uint64_t instance) {
+    put(lists().players, name, player, instance);
+    ++lists().generation;
+}
+
+void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance) {
+    put(lists().machines, name, machine, instance);
+    ++lists().generation;
+}
+
+void remove(const AnimPlayer& player) {
+    auto& v = lists().players;
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const Player& p) { return p.player == &player; }), v.end());
+    ++lists().generation;
+}
+
+void remove(const fsm::StateMachine& machine) {
+    auto& v = lists().machines;
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const Machine& m) { return m.machine == &machine; }), v.end());
+    ++lists().generation;
+}
+
+const std::vector<Player>& players() { return lists().players; }
+const std::vector<Machine>& machines() { return lists().machines; }
+uint64_t generation() { return lists().generation; }
+
+void Scope::watch(const std::string& name, AnimPlayer& player, uint64_t instance) {
+    add(name, player, instance);
+    if (std::find(m_players.begin(), m_players.end(), &player) == m_players.end()) m_players.push_back(&player);
+}
+
+void Scope::watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance) {
+    add(name, machine, instance);
+    if (std::find(m_machines.begin(), m_machines.end(), &machine) == m_machines.end()) m_machines.push_back(&machine);
+}
+
+void Scope::clear() {
+    for (const AnimPlayer* p : m_players) remove(*p);
+    for (const fsm::StateMachine* m : m_machines) remove(*m);
+    m_players.clear();
+    m_machines.clear();
+}
+
+} // namespace kke::watch
