@@ -501,3 +501,33 @@ TEST(Profiler, CountingCostsLittle) {
     std::printf("200k new/delete: tracking off %.2f ms, on %.2f ms\n", off, on);
     EXPECT_LT(on, off * 4.0 + 5.0);
 }
+
+// KKE_PROFILE's text: a file, a frame count after a colon, a start frame after
+// an @ (a ranking skips the loading and first-use hitches that way).
+TEST(Profiler, ReadsKkeProfileWithFramesAndAStartFrame) {
+    kke::Profiler::CaptureOptions o;
+    int start = -1;
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json", o, start));
+    EXPECT_EQ(o.path, "trace.json");
+    EXPECT_EQ(o.frames, 600);
+    EXPECT_EQ(start, 0);
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("out/trace.json:300", o, start));
+    EXPECT_EQ(o.path, "out/trace.json");
+    EXPECT_EQ(o.frames, 300);
+    EXPECT_EQ(start, 0);
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json:300@600", o, start));
+    EXPECT_EQ(o.path, "trace.json");
+    EXPECT_EQ(o.frames, 300);
+    EXPECT_EQ(start, 600);
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("trace.json@90", o, start));
+    EXPECT_EQ(o.frames, 600);
+    EXPECT_EQ(start, 90);
+    // A drive letter is not a frame count; an @ in a folder name is not a start frame.
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("C:\\runs\\trace.json:120", o, start));
+    EXPECT_EQ(o.path, "C:\\runs\\trace.json");
+    EXPECT_EQ(o.frames, 120);
+    ASSERT_TRUE(kke::Profiler::parseEnvCapture("me@home/trace.json", o, start));
+    EXPECT_EQ(o.path, "me@home/trace.json");
+    EXPECT_EQ(start, 0);
+    EXPECT_FALSE(kke::Profiler::parseEnvCapture(":300@600", o, start));
+}

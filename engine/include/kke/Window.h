@@ -33,6 +33,10 @@ struct WindowMode {
     bool operator==(const WindowMode&) const = default;
 };
 WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked);
+// The saved mode in words, for the log line that says KKE_WINDOW passed over
+// it: "full screen at the desktop size" (full screen saves no size),
+// "exclusive full screen 2560 x 1440", "window 1600 x 900".
+std::string windowModeText(const WindowMode& mode);
 
 class Window {
 public:

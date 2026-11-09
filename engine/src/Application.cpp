@@ -71,6 +71,9 @@
 #include <queue>
 #include <stdexcept>
 #include <string>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -535,7 +538,40 @@ bool isGpuStage(const char* stage) {
         if (std::strcmp(s, stage) == 0) return true;
     return false;
 }
+
+// The most GPU passes a frame hands to the benchmark report (the renderer times at most 384 zones).
+constexpr size_t kMaxBenchGpuPasses = 64;
+
+// Times an engine part of the frame that isn't a module call (the sky, the
+// light probes, the ray scene, ...), the way safeInvoke times a module
+// call: the Performance panel's table, a capture's zone and the benchmark
+// report's `sections` (docs/PROFILING.md "Ranking"). Two clock reads.
+// Use it only round work with no module calls inside, so no time is
+// counted twice.
+class EngineSection {
+public:
+    EngineSection(uint32_t zone, const char* name, BenchRecorder* bench)
+        : m_zone(zone), m_name(name), m_bench(bench), m_start(std::chrono::steady_clock::now()) {}
+    ~EngineSection() {
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_start).count();
+        Profiler::get().addModuleTime(m_zone, ms);
+        if (m_bench) m_bench->addSection(m_name, ms);
+    }
+    EngineSection(const EngineSection&) = delete;
+    EngineSection& operator=(const EngineSection&) = delete;
+
+private:
+    uint32_t m_zone;
+    const char* m_name;
+    BenchRecorder* m_bench;
+    std::chrono::steady_clock::time_point m_start;
+};
 } // namespace
+
+// `name` is a string literal, interned once; shown as "engine: <name>".
+#define KKE_ENGINE_SECTION(name)                                                                                                            \
+    static const uint32_t KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__) = ::kke::Profiler::get().intern("engine: " name);                \
+    const EngineSection KKE_PROFILE_CONCAT(kkeSection_, __LINE__)(KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__), name, m_bench.get())
 
 void Application::safeInvoke(Module* m, const char* stage, const std::function<void()>& fn) {
     if (m_faultedModules.count(m)) return;
@@ -1212,19 +1248,26 @@ void Application::run() {
     int crashTestFrames = 0;
     const int accessibilityListener = Accessibility::get().onChange(applyAccessibility);
     applyAccessibility();
-    if (const char* env = dev::env("KKE_PROFILE"); env && *env) {
-        Profiler::CaptureOptions options;
-        options.path = env;
-        options.frames = 600;
-        const size_t colon = options.path.rfind(':');
-        if (colon != std::string::npos && colon + 1 < options.path.size() &&
-            options.path.find_first_not_of("0123456789", colon + 1) == std::string::npos) {
-            options.frames = std::max(1, std::atoi(options.path.c_str() + colon + 1));
-            options.path.resize(colon);
-        }
+    // KKE_PROFILE=file[:frames][@start]: a capture now, or from frame `start` (Profiler::parseEnvCapture).
+    std::optional<Profiler::CaptureOptions> pendingCapture;
+    uint64_t pendingCaptureFrame = 0;
+    auto startEnvCapture = [](const Profiler::CaptureOptions& options) {
         std::string error;
         if (!Profiler::get().startCapture(options, &error)) log::get("Profiler")->warn("KKE_PROFILE: {}", error);
         else log::get("Profiler")->info("capturing {} frames to {}", options.frames, options.path);
+    };
+    if (const char* env = dev::env("KKE_PROFILE"); env && *env) {
+        Profiler::CaptureOptions options;
+        int startFrame = 0;
+        if (!Profiler::parseEnvCapture(env, options, startFrame)) {
+            log::get("Profiler")->warn("KKE_PROFILE: no file name in '{}'", env);
+        } else if (startFrame > 0) {
+            pendingCapture = options;
+            pendingCaptureFrame = static_cast<uint64_t>(startFrame);
+            log::get("Profiler")->info("will capture {} frames to {} from frame {}", options.frames, options.path, startFrame);
+        } else {
+            startEnvCapture(options);
+        }
     }
     // A benchmark measures the game, not the logo.
     if (!m_bench)
@@ -1367,6 +1410,10 @@ void Application::run() {
             m_bench->setFrameInfo(static_cast<double>(f.gpuMs), static_cast<int>(m_fixedStepsLastFrame), static_cast<int>(f.stepCap));
         }
         Profiler::get().endFrame(std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - f.now).count());
+        // GPU time per pass, as the timestamps that arrived this frame said (the report's gpu_passes).
+        if (m_bench)
+            for (const Profiler::ModuleStat& pass : Profiler::get().gpuStats(kMaxBenchGpuPasses))
+                if (pass.lastMs > 0.0) m_bench->addGpuPass(pass.name, pass.lastMs);
         // KKE_TEST_CRASH=segv|abort|throw: dies on the 20th frame, to see what a crash report holds (docs/CRASH_REPORTS.md).
         if (crashTest && ++crashTestFrames == 20) {
             const std::string how = crashTest;
@@ -1438,6 +1485,10 @@ void Application::run() {
         m_now = totalTime;
         lastFrameTime = now;
 
+        if (pendingCapture && m_replay->frame >= pendingCaptureFrame) {
+            startEnvCapture(*pendingCapture);
+            pendingCapture.reset();
+        }
         // Benchmark: close the previous frame (its events were just
         // polled), open this one.
         const auto benchNow = BenchClock::now();
@@ -1747,11 +1798,17 @@ void Application::run() {
             // Screenshot tests compare exact pictures: no frame may show the previous sky's reflections.
             if (m_harness && !m_harness->shots.empty()) m_skyRenderer->setAsyncReflections(false);
         }
-        if (m_skyRenderer) skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
+        if (m_skyRenderer) {
+            KKE_ENGINE_SECTION("sky prepare");
+            skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
+        }
         m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
-        autoBakeLightProbes(dt);
-        stepLightProbeBake();
-        stepLiveLightProbes(dt);
+        {
+            KKE_ENGINE_SECTION("light probes");
+            autoBakeLightProbes(dt);
+            stepLightProbeBake();
+            stepLiveLightProbes(dt);
+        }
 
         // ImGui's NewFrame() (inside beginFrame()) must only be called
         // for a frame that will also reach Render() — calling it here,
@@ -1785,6 +1842,9 @@ void Application::run() {
         const auto benchAfterBegin = BenchClock::now();
         auto benchBeforeEnd = benchAfterBegin, benchAfterEnd = benchAfterBegin;
         if (frameBegun) {
+            // The passes' setup and the lighting buffers, up to the UI (ended below).
+            static const uint32_t passSetupZone = Profiler::get().intern("engine: pass setup");
+            std::optional<EngineSection> passSetup(std::in_place, passSetupZone, "pass setup", m_bench.get());
             // After beginFrame's fence wait: this frame slot's buffers are
             // free, while the other slot may still be drawing on the GPU.
             // Screen-space GI: last frame's result for the first view's shading
@@ -1964,7 +2024,9 @@ void Application::run() {
                                               cascadeTiles[i].data(), cascadeScaleOffsets[i].data(),
                                               anyPointShadow ? pointViewProjs.data() : nullptr, pointTiles.data());
             }
+            passSetup.reset();
             {
+                KKE_ENGINE_SECTION("developer UI");
                 const VkExtent2D extent = m_renderer->extent();
                 m_debugUi->beginFrame(windowSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height)); // the panels use the whole window
             }
@@ -2187,6 +2249,7 @@ void Application::run() {
                     safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
                 }
                 const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
+                KKE_ENGINE_SECTION("developer UI");
                 m_debugUi->render(cmd);
             }
 
@@ -2315,7 +2378,7 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
 }
 
 void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
-    KKE_PROFILE_SCOPE("ray scene build");
+    KKE_ENGINE_SECTION("ray scene build"); // also the capture's zone
     const Renderer::GpuZone gpu(*m_renderer, gpuZoneId("ray scene build"));
     if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
     m_rayScene->clear();

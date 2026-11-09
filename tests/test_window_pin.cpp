@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 using namespace kke;
 
 TEST(WindowPin, ReadsWidthByHeight) {
@@ -41,4 +43,14 @@ TEST(WindowPin, WithoutAPinTheSavedModeIsUsed) {
     EXPECT_EQ(windowModeFor(WindowPin{}, saved), saved);
     const WindowMode keep{ false, false, 0, 0 }; // windowed, keep the game's size
     EXPECT_EQ(windowModeFor(WindowPin{}, keep), keep);
+}
+
+// The log line names the saved mode it passed over. Full screen saves no size
+// (0 x 0), so it used to print "the saved full screen 0 x 0".
+TEST(WindowPin, SavedModeInWordsNeverSaysZeroByZero) {
+    EXPECT_EQ(windowModeText(WindowMode{ true, false, 0, 0 }), "full screen at the desktop size");
+    EXPECT_EQ(windowModeText(WindowMode{ true, true, 2560, 1440 }), "exclusive full screen 2560 x 1440");
+    EXPECT_EQ(windowModeText(WindowMode{ false, false, 1600, 900 }), "window 1600 x 900");
+    EXPECT_EQ(windowModeText(WindowMode{ false, false, 0, 0 }), "window at the game's own size");
+    EXPECT_EQ(windowModeText(WindowMode{ true, false, 0, 0 }).find("0 x 0"), std::string::npos);
 }

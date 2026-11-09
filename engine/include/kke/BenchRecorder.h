@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -82,6 +83,16 @@ public:
     void addStage(Stage s, double ms) { m_frame.stageMs[static_cast<size_t>(s)] += ms; }
     // One module lifecycle call ("update", "render", ...; a string literal).
     void addModule(int module, const char* stage, double ms);
+    // An engine part of the frame that isn't a module call ("sky prepare",
+    // "light probes", ...; a string literal): its CPU ms on the main thread.
+    // The report's `sections` list them like `modules`, so the engine's own
+    // work is ranked next to the modules' (docs/PROFILING.md "Ranking").
+    void addSection(const char* name, double ms);
+    // One GPU pass's time this frame ("sun shadows", "Water.render"), as
+    // the renderer's timestamps reported it (a few frames late, so a
+    // frame's passes belong to a frame a little earlier: averages are
+    // exact, a single frame's are not). The report's `gpu_passes`.
+    void addGpuPass(const std::string& name, double ms);
     // Something that happened this frame, kept with a hitch if there is
     // one ("window lost focus", "module Physics disabled", ...), and in
     // the report's event list either way.
@@ -185,7 +196,19 @@ private:
     struct ModuleTotal {
         double totalMs = 0.0, maxMs = 0.0;
         const char* maxStage = "";
+        std::vector<std::pair<const char*, double>> calls; // total ms per lifecycle call ("update", "render", ...)
     };
+    // Sections and GPU passes: totals by name over the measured frames.
+    struct NamedTotal {
+        std::string name;
+        double totalMs = 0.0, worstFrameMs = 0.0;
+        int frames = 0;      // measured frames it ran in
+        double frameMs = 0.0; // this frame's (scratch)
+    };
+    static NamedTotal& namedTotal(std::vector<NamedTotal>& list, std::string_view name);
+    static void foldNamed(std::vector<NamedTotal>& list, bool measured);
+    static nlohmann::json namedJson(const std::vector<NamedTotal>& list, double frames);
+    std::vector<NamedTotal> m_sections, m_gpuPasses;
     std::vector<ModuleTotal> m_moduleTotals;
     std::vector<double> m_moduleFrameMs; // this frame's per-module sum (scratch)
     std::vector<double> m_moduleFramePeak; // worst per-frame sum per module

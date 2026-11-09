@@ -85,6 +85,14 @@ WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked) {
     return { false, false, pin.width, pin.height };
 }
 
+std::string windowModeText(const WindowMode& mode) {
+    const bool sized = mode.width > 0 && mode.height > 0;
+    const std::string size = sized ? std::to_string(mode.width) + " x " + std::to_string(mode.height) : std::string();
+    if (!mode.fullscreen) return sized ? "window " + size : std::string("window at the game's own size");
+    const char* kind = mode.exclusive ? "exclusive full screen" : "full screen";
+    return sized ? std::string(kind) + " " + size : std::string(kind) + " at the desktop size";
+}
+
 Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientationHint());
     // Tests and demos (KKE_FULL_SPEED_IN_BACKGROUND, see Application): a
@@ -363,8 +371,8 @@ void Window::applyMode(bool fullscreen, bool exclusive, int width, int height) {
     const WindowMode use = windowModeFor(m_pin, asked);
     if (use != asked && !m_pinNoted) {
         m_pinNoted = true;
-        log::get("Window")->info("KKE_WINDOW pins the window at {} x {}; the saved {} {} x {} is kept for later runs",
-                                 m_pin.width, m_pin.height, fullscreen ? "full screen" : "window", width, height);
+        log::get("Window")->info("KKE_WINDOW pins the window at {} x {}; the saved {} is kept for later runs", m_pin.width, m_pin.height,
+                                 windowModeText(asked));
     }
     fullscreen = use.fullscreen;
     exclusive = use.exclusive;

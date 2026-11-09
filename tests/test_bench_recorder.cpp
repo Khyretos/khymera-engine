@@ -179,3 +179,52 @@ TEST(BenchRecorder, ASlowMachineTakesAtMostOnePictureASecond) {
     EXPECT_GE(shots.size(), 2u);
     for (size_t i = 1; i < shots.size(); ++i) EXPECT_GE(shots[i].tSeconds - shots[i - 1].tSeconds, 0.99);
 }
+
+// The engine's own work (sections) and the GPU per pass are ranked like the
+// modules, per measured frame; a module's cost is also split per call.
+TEST(BenchRecorder, SectionsGpuPassesAndCallsArePerFrame) {
+    BenchRecorder r = make(1.0, 0.5);
+    for (int i = 0; i < 300; ++i) {
+        const double t = i * 0.01;
+        r.beginFrame(t, 1.7e12 + t * 1000.0);
+        r.addModule(0, "update", 1.0);
+        r.addModule(0, "render", 0.5);
+        r.addSection("sky prepare", 0.25);
+        r.addSection("light probes", 2.0);
+        r.addSection("light probes", 1.0); // twice in a frame adds up
+        if (i % 2 == 0) r.addGpuPass("sun shadows", 4.0); // every other frame
+        r.addGpuPass("post and overlay", 1.0);
+        r.endFrame(10.0, 100.0);
+    }
+    const nlohmann::json j = r.toJson({}, {}, {});
+    ASSERT_EQ(j["sections"].size(), 2u);
+    EXPECT_EQ(j["sections"][0]["name"], "light probes"); // the costliest first
+    EXPECT_NEAR(j["sections"][0]["avg_ms_per_frame"].get<double>(), 3.0, 1e-9);
+    EXPECT_NEAR(j["sections"][0]["worst_frame_ms"].get<double>(), 3.0, 1e-9);
+    EXPECT_NEAR(j["sections"][1]["avg_ms_per_frame"].get<double>(), 0.25, 1e-9);
+    ASSERT_EQ(j["gpu_passes"].size(), 2u);
+    EXPECT_EQ(j["gpu_passes"][0]["name"], "sun shadows");
+    EXPECT_NEAR(j["gpu_passes"][0]["avg_ms_per_frame"].get<double>(), 2.0, 0.05); // 4 ms in half the frames
+    EXPECT_NEAR(j["gpu_passes"][0]["worst_frame_ms"].get<double>(), 4.0, 1e-9);
+    const int measured = j["summary"]["frames"].get<int>();
+    EXPECT_NEAR(j["gpu_passes"][0]["frames"].get<int>(), measured / 2, 1);
+    EXPECT_EQ(j["gpu_passes"][1]["frames"].get<int>(), measured);
+    EXPECT_NEAR(j["modules"][0]["calls"]["update"].get<double>(), 1.0, 1e-9);
+    EXPECT_NEAR(j["modules"][0]["calls"]["render"].get<double>(), 0.5, 1e-9);
+    EXPECT_NEAR(j["modules"][0]["avg_ms_per_frame"].get<double>(), 1.5, 1e-9);
+}
+
+// Warm-up frames add nothing to the sections' and passes' totals.
+TEST(BenchRecorder, WarmupSectionsAreNotCounted) {
+    BenchRecorder r = make(1.0, 0.5);
+    for (int i = 0; i < 100; ++i) { // 1 s at 10 ms: the first half is warm-up
+        const double t = i * 0.01;
+        r.beginFrame(t, 1.7e12 + t * 1000.0);
+        r.addSection("light probes", t < 0.5 ? 50.0 : 1.0);
+        r.addGpuPass("sun shadows", t < 0.5 ? 50.0 : 1.0);
+        r.endFrame(10.0, 100.0);
+    }
+    const nlohmann::json j = r.toJson({}, {}, {});
+    EXPECT_NEAR(j["sections"][0]["worst_frame_ms"].get<double>(), 1.0, 1e-9);
+    EXPECT_NEAR(j["gpu_passes"][0]["avg_ms_per_frame"].get<double>(), 1.0, 1e-9);
+}

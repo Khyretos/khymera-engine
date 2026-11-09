@@ -157,6 +157,12 @@ public:
     };
     // False (with `error`) when one is already running.
     bool startCapture(const CaptureOptions& options, std::string* error = nullptr);
+    // KKE_PROFILE's text: "trace.json" (600 frames), "trace.json:300"
+    // (300 frames), "trace.json:300@600" (300 frames from frame 600, after
+    // the loading and the first-use hitches: what a ranking wants). Fills
+    // `out.path` and `out.frames` and the frame to start at; false when no
+    // path is left.
+    static bool parseEnvCapture(std::string_view text, CaptureOptions& out, int& startFrame);
     // Ends the capture and writes its file. False (with `error`) when none
     // runs or the file can't be written.
     bool stopCapture(std::string* error = nullptr);

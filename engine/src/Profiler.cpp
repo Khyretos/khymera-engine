@@ -13,6 +13,8 @@
 #include <system_error>
 #include <fstream>
 #include <thread>
+#include <string>
+#include <string_view>
 
 #if KKE_HAS_TRACY
 #include <deque>
@@ -373,6 +375,29 @@ double Profiler::worstFrameMs() const {
     double worst = 0.0;
     for (int i = 0; i < m_frameFilled; ++i) worst = std::max(worst, m_frameRing[i]);
     return worst;
+}
+
+bool Profiler::parseEnvCapture(std::string_view text, CaptureOptions& out, int& startFrame) {
+    auto allDigits = [](std::string_view v) { return !v.empty() && v.find_first_not_of("0123456789") == std::string_view::npos; };
+    auto number = [](std::string_view v) {
+        int n = 0;
+        for (const char c : v) n = std::min(n * 10 + (c - '0'), 10000000);
+        return n;
+    };
+    std::string_view path = text;
+    startFrame = 0;
+    out.frames = 600;
+    if (const size_t at = path.rfind('@'); at != std::string_view::npos && allDigits(path.substr(at + 1))) {
+        startFrame = number(path.substr(at + 1));
+        path = path.substr(0, at);
+    }
+    // A colon followed only by digits is the frame count ("C:\\x.json" keeps its drive letter).
+    if (const size_t colon = path.rfind(':'); colon != std::string_view::npos && allDigits(path.substr(colon + 1))) {
+        out.frames = std::max(1, number(path.substr(colon + 1)));
+        path = path.substr(0, colon);
+    }
+    out.path = std::string(path);
+    return !out.path.empty();
 }
 
 bool Profiler::startCapture(const CaptureOptions& options, std::string* error) {

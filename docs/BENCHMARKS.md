@@ -86,7 +86,9 @@ screenshots, and `run_<stamp>/` with each demo's full log and report:
 | `demos[].report.summary` | fps average, 1% and 0.1% lows, frame time avg/p50/p95/p99/max, GPU time, verdict, `sim_behind_frames` (frames where the fixed-step simulation hit its cap and fell behind real time), memory at start/peak/end, hitch counts |
 | `demos[].report.load_s` | From the process starting to its first frame |
 | `demos[].report.stages_ms` | Where a frame's time goes: `events`, `simulate` (fixed ticks), `update`, `gpu_wait` (waiting for the GPU to free a frame), `record` (building the frame), `present` (submit + present), `idle` |
-| `demos[].report.modules` | Every module's cost per frame, its worst frame, its worst single call and which call that was, and its `init()` time |
+| `demos[].report.modules` | Every module's cost per frame, its worst frame, its worst single call and which call that was, its `init()` time, and `calls`: its ms per frame for each lifecycle call (`update`, `render`, ...) |
+| `demos[].report.sections` | The engine's own CPU work outside module calls (`sky prepare`, `light probes`, `pass setup`, `ray scene build`, `developer UI`): ms per frame, worst frame, frames it ran in |
+| `demos[].report.gpu_passes` | GPU ms per frame of every timed pass (`sun shadows`, `post and overlay`, `Water.render`, ...; docs/PROFILING.md "GPU time per pass"), worst frame, frames it ran in |
 | `demos[].report.per_second` | One row per second: fps, frame avg/max, GPU, each stage, memory, hitches |
 | `demos[].report.screenshots` | The pictures the demo took of itself: `kind` (`worst-frame`, `slowest-second`, `fastest-second`, `view-1-of-3`...), `file`, `t_s`, `value` (ms or fps) |
 | `demos[].report.hitches` | Every hitch (up to 200): when (seconds and wall-clock time), how long against the median, severity (`minor` < 50 ms, `major` < 250 ms, `freeze`), a `cause` in words (the stage that grew and the module call that dominated it), the stage split, the three most expensive calls, GPU time, memory change, window events that frame, and `log_near`: the log lines written within a second of it |

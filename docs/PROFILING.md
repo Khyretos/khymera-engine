@@ -40,7 +40,7 @@ Start one from:
 | Where | How |
 |---|---|
 | The Performance panel | **Capture 5 s**, then the file's path is shown. **Stop and save** ends one early. |
-| The command line | `KKE_PROFILE=trace.json ./game` records 600 frames; `KKE_PROFILE=trace.json:120` records 120. |
+| The command line | `KKE_PROFILE=trace.json ./game` records 600 frames; `KKE_PROFILE=trace.json:120` records 120; `KKE_PROFILE=trace.json:300@1200` records 300 from frame 1200, after the loading and the first-use hitches. |
 | Lua | `profile.capture(seconds, path)` (path optional) returns the path; `profile.stop()` ends it now; `profile.active()`. |
 | C++ | `Profiler::get().startCapture(options)`, `stopCapture()`. |
 
@@ -112,6 +112,40 @@ the frame and a module that draws nothing shows about 0 ms. Module
 light face); the shadow pass zones hold them. At most 384 zones a frame; past
 that they are skipped. A GPU without timestamp support (see
 `timestampPeriodNs`) shows none.
+
+## Ranking the systems
+
+"Which five systems cost the most?" needs every demo measured the same way
+and the numbers put side by side. The benchmark report
+(docs/BENCHMARKS.md) holds what that takes:
+
+- `modules`: each module's CPU ms a frame, split per lifecycle call
+  (`calls`: `update`, `fixedUpdate`, `render`...);
+- `sections`: the engine's own CPU work outside module calls, timed like
+  a module call (Application.cpp `KKE_ENGINE_SECTION`): `sky prepare`,
+  `light probes`, `pass setup` (the passes' setup and the lighting
+  buffers), `ray scene build`, `developer UI`. They also show in the
+  Performance panel and a capture as `engine: <name>`;
+- `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
+  pass"), averaged over the measured frames.
+
+`benchmarks/profile.sh` runs the demos of `benchmarks/profile_suite.yaml`
+(the friends' suite plus the demos it leaves out), one per call, at a
+pinned 1280x720 window, uncapped, with `KKE_FIXED_DT=60` so each frame
+does one 60 Hz frame's fixed-step work. `benchmarks/rank_systems.py` reads
+the results and writes the ranking as Markdown:
+
+```bash
+benchmarks/profile.sh build/bin /tmp/prof showcase_walk     # one demo (repeat per id)
+benchmarks/profile.sh build/bin /tmp/prof --list            # the ids
+python3 benchmarks/rank_systems.py /tmp/prof --out PROFILE.md
+```
+
+A system's score is the larger of its CPU and GPU ms (they run at the
+same time) in the demo where it is worst, as a share of the 16.7 ms frame
+budget; the script's header says the rest. `PROFILE_CAPTURE=1` adds a
+Perfetto capture of each demo (300 frames from frame 1200) for a closer
+look at the winners.
 
 ## Allocations
 

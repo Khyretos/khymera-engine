@@ -12,6 +12,10 @@
 #include <cstring>
 #include <ctime>
 #include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -118,6 +122,31 @@ void BenchRecorder::addModule(int module, const char* stage, double ms) {
     m_frame.modules.push_back({ module, stage, ms });
 }
 
+BenchRecorder::NamedTotal& BenchRecorder::namedTotal(std::vector<NamedTotal>& list, std::string_view name) {
+    for (NamedTotal& t : list)
+        if (t.name == name) return t;
+    list.push_back({});
+    list.back().name = std::string(name);
+    return list.back();
+}
+
+void BenchRecorder::addSection(const char* name, double ms) { namedTotal(m_sections, name).frameMs += ms; }
+
+void BenchRecorder::addGpuPass(const std::string& name, double ms) { namedTotal(m_gpuPasses, name).frameMs += ms; }
+
+// Ends a frame for the sections or the GPU passes: a measured frame adds to
+// the totals; every frame clears its scratch.
+void BenchRecorder::foldNamed(std::vector<NamedTotal>& list, bool measured) {
+    for (NamedTotal& t : list) {
+        if (measured) {
+            t.totalMs += t.frameMs;
+            t.worstFrameMs = std::max(t.worstFrameMs, t.frameMs);
+            if (t.frameMs > 0.0) ++t.frames;
+        }
+        t.frameMs = 0.0;
+    }
+}
+
 void BenchRecorder::addEvent(const std::string& what) {
     m_frame.events.push_back(what);
     ++m_eventCount;
@@ -170,6 +199,9 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
         for (const ModuleTime& m : m_frame.modules) {
             ModuleTotal& t = m_moduleTotals[static_cast<size_t>(m.module)];
             t.totalMs += m.ms;
+            auto call = std::find_if(t.calls.begin(), t.calls.end(), [&](const auto& c) { return std::strcmp(c.first, m.stage) == 0; });
+            if (call == t.calls.end()) t.calls.emplace_back(m.stage, m.ms);
+            else call->second += m.ms;
             if (m.ms > t.maxMs) {
                 t.maxMs = m.ms;
                 t.maxStage = m.stage;
@@ -237,6 +269,8 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
         for (int s = 0; s < kStageCount; ++s) m_stageTotal[static_cast<size_t>(s)] += m_frame.stageMs[static_cast<size_t>(s)];
         if (m_options.screenshots) pickShots(m_frame.t - m_measureStart, wallMs);
     }
+    foldNamed(m_sections, measured);
+    foldNamed(m_gpuPasses, measured);
     if (excluded) {
         m_lastResidentMb = residentMb;
         return; // a screenshot frame says nothing about the game's usual pace
@@ -315,6 +349,16 @@ void BenchRecorder::shotSaved(const ShotRequest& shot, const std::string& file) 
         }
     }
     m_shots.emplace_back(shot, file);
+}
+
+nlohmann::json BenchRecorder::namedJson(const std::vector<NamedTotal>& list, double frames) {
+    std::vector<const NamedTotal*> order;
+    for (const NamedTotal& t : list) order.push_back(&t);
+    std::sort(order.begin(), order.end(), [](const NamedTotal* a, const NamedTotal* b) { return a->totalMs > b->totalMs; });
+    nlohmann::json out = nlohmann::json::array();
+    for (const NamedTotal* t : order)
+        out.push_back({ { "name", t->name }, { "avg_ms_per_frame", round3(t->totalMs / frames) }, { "worst_frame_ms", round3(t->worstFrameMs) }, { "frames", t->frames } });
+    return out;
 }
 
 const char* BenchRecorder::Hitch::severity() const {
@@ -397,8 +441,14 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
                             { "worst_call_ms", round3(t.maxMs) },
                             { "worst_call", t.maxStage },
                             { "init_ms", round3(m_moduleInitMs[i]) } });
+        json calls = json::object();
+        for (const auto& [stage, ms] : t.calls) calls[stage] = round3(ms / frames);
+        modules.back()["calls"] = calls; // ms per frame for each lifecycle call
     }
     j["modules"] = modules;
+    // The engine's own CPU work outside module calls, and the GPU per pass.
+    j["sections"] = namedJson(m_sections, frames);
+    j["gpu_passes"] = namedJson(m_gpuPasses, frames);
 
     // --- Per second ------------------------------------------------------------
     json cols = { "t_s", "fps", "frame_avg_ms", "frame_max_ms", "gpu_avg_ms" };
