@@ -1,0 +1,95 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// kke::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
+// -> grid through shared memory. The particles are sorted by grid block
+// once a step (mpm_sort_*.comp), so the kChunk particles a workgroup takes
+// in a row sit in one or two blocks. They add their shares to a tile of
+// kTile^3 nodes in shared memory, and the workgroup then adds each tile
+// node to the grid once. The straight version (mpm_p2g.comp) makes 108
+// atomic adds on the grid a particle; this one about 4, and the rest stay
+// in shared memory, which is far faster. The idea is Gao et al., "GPU
+// Optimization of Material Point Methods" (SIGGRAPH Asia 2018): sort the
+// particles by cell, then reduce in fast memory before touching the grid.
+// A particle whose 3 x 3 x 3 falls outside the tile (a chunk that spills
+// over into a far block) adds straight to the grid, as mpm_p2g.comp does.
+// The grid gets the same integers either way, so the result is the same to
+// the last bit.
+layout(local_size_x = 64) in;
+#include "mpm_common.glsl"
+#include "mpm_p2g_common.glsl"
+
+const int kTile = 8;                     // nodes a side: a 4-cell block's 6, and a cell of drift each way
+const int kTileNodes = kTile * kTile * kTile;
+const uint kChunk = 256u;                // particles a workgroup (4 a thread)
+shared int tile[kTileNodes * 4];         // momentum xyz, mass (fixed point), node by node
+shared int tileHeat[kTileNodes];         // Params::thermal: mass x temperature
+shared int tileLow[3];                   // the tile's first node: the chunk's lowest first node
+
+void main() {
+    uint lid = gl_LocalInvocationID.x;
+    uint first = (gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x) * kChunk;
+    uint n = uint(pc.dims.w);
+    bool thermalPass = thermalOn();
+    for (int i = int(lid); i < kTileNodes * 4; i += 64) tile[i] = 0;
+    if (thermalPass)
+        for (int i = int(lid); i < kTileNodes; i += 64) tileHeat[i] = 0;
+    if (lid == 0u) {
+        tileLow[0] = 0x7fffffff;
+        tileLow[1] = 0x7fffffff;
+        tileLow[2] = 0x7fffffff;
+    }
+    barrier();
+    for (uint j = 0u; j < kChunk; j += 64u) {
+        uint index = first + j + lid;
+        if (index >= n) break;
+        ivec3 base = baseOf(particles[order[index] * 5u].xyz);
+        atomicMin(tileLow[0], base.x);
+        atomicMin(tileLow[1], base.y);
+        atomicMin(tileLow[2], base.z);
+    }
+    barrier();
+    ivec3 low = ivec3(tileLow[0], tileLow[1], tileLow[2]);
+    for (uint j = 0u; j < kChunk; j += 64u) {
+        uint index = first + j + lid;
+        if (index >= n) break;
+        P2gParticle q = p2gParticle(order[index], thermalPass);
+        ivec3 at = q.base - low;
+        bool inTile = all(greaterThanEqual(at, ivec3(0))) && all(lessThanEqual(at, ivec3(kTile - 3)));
+        for (int c = 0; c < 3; ++c)
+            for (int b = 0; b < 3; ++b)
+                for (int a = 0; a < 3; ++a) {
+                    int heatShare;
+                    ivec4 share = p2gShare(q, a, b, c, heatShare);
+                    if (inTile) {
+                        ivec3 t = at + ivec3(a, b, c);
+                        int k = (t.z * kTile + t.y) * kTile + t.x;
+                        if (thermalPass) atomicAdd(tileHeat[k], heatShare);
+                        atomicAdd(tile[k * 4 + 0], share.x);
+                        atomicAdd(tile[k * 4 + 1], share.y);
+                        atomicAdd(tile[k * 4 + 2], share.z);
+                        atomicAdd(tile[k * 4 + 3], share.w);
+                    } else {
+                        int node = nodeIndex(q.base + ivec3(a, b, c));
+                        if (thermalPass) atomicAdd(gridHeat[node], heatShare);
+                        atomicAdd(grid[node * 4 + 0], share.x);
+                        atomicAdd(grid[node * 4 + 1], share.y);
+                        atomicAdd(grid[node * 4 + 2], share.z);
+                        atomicAdd(grid[node * 4 + 3], share.w);
+                    }
+                }
+    }
+    barrier();
+    // The tile onto the grid: one add per value a node got.
+    for (int k = int(lid); k < kTileNodes; k += 64) {
+        ivec4 sum = ivec4(tile[k * 4 + 0], tile[k * 4 + 1], tile[k * 4 + 2], tile[k * 4 + 3]);
+        int heatSum = thermalPass ? tileHeat[k] : 0;
+        if (sum == ivec4(0) && heatSum == 0) continue;
+        ivec3 node3 = low + ivec3(k % kTile, (k / kTile) % kTile, k / (kTile * kTile));
+        int node = nodeIndex(node3); // inside the grid: only particles' own nodes get anything
+        if (sum.x != 0) atomicAdd(grid[node * 4 + 0], sum.x);
+        if (sum.y != 0) atomicAdd(grid[node * 4 + 1], sum.y);
+        if (sum.z != 0) atomicAdd(grid[node * 4 + 2], sum.z);
+        if (sum.w != 0) atomicAdd(grid[node * 4 + 3], sum.w);
+        if (heatSum != 0) atomicAdd(gridHeat[node], heatSum);
+    }
+}

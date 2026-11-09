@@ -91,6 +91,17 @@ private:
     bool m_sprayDrops = true;     // lone particles as small drops, not glass balls in the surface (KKE_WATER_SPRAY=0: off)
     std::vector<uint16_t> m_counts, m_countTmp; // particles in each cell's 3x3x3, for the spray test
     std::vector<uint32_t> m_cellOf;             // each particle's cell (UINT32_MAX: outside the box)
+    // prepass over the threads: what each particle is drawn as, and where
+    // each run of kRun particles starts in the surface list.
+    static constexpr size_t kRun = 8192;
+    std::vector<uint8_t> m_kind;
+    std::vector<size_t> m_runStart, m_runInside;
+    // Particles buried inside the water skip the surface's depth pass
+    // (KKE_WATER_CULL=0 or the panel: draw them all). PF2.
+    bool m_cullInside = true;
+    static constexpr uint16_t kInsideCount = 210;
+    size_t m_insideCount = 0;
+    bool isInside(size_t i) const;
     bool m_sprayTestOnly = false;               // KKE_WATER_SPRAY=test: time the test alone
     size_t m_sprayCount = 0;                    // drops drawn this frame
     double m_sprayMs = 0.0;                     // the spray test's CPU time, smoothed (panel and log)  // FluidSurfaceRenderer::Settings::softThickness (KKE_WATER_SOFT=0: off)
@@ -102,6 +113,7 @@ private:
     float m_cohesion = 0.0f;      // how hard stretched water pulls itself together (0 = none: plain water)
     float m_smoothing = 1.2f;     // the surface blur, in cells: lower = more separate drops, higher = one smooth mass
     bool m_check = false;         // KKE_MPM_GPU_CHECK
+    bool m_logHash = false;       // KKE_WATER_HASH: log a fingerprint of the particles every 300 steps
     bool m_ice = false;           // the ice scene
     bool m_freezer = true, m_hotPlate = true;
     // The ice scene: warm water tinted red, cold water blue (in clear water),

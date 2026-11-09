@@ -29,6 +29,11 @@ public:
     void download(void* out, VkDeviceSize size) const;
     // The same, `size` bytes from `offset`.
     void downloadAt(VkDeviceSize offset, void* out, VkDeviceSize size) const;
+    // Reading in place, without download()'s copy: maps a host-visible
+    // buffer and refreshes the CPU's view of its first `size` bytes (after
+    // the GPU is done writing them). unmapRead() once read.
+    const void* mapRead(VkDeviceSize size) const;
+    void unmapRead() const;
 
     VkBuffer handle() const { return m_buffer; }
     VkDeviceSize size() const { return m_size; }

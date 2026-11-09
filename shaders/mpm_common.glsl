@@ -36,6 +36,14 @@ layout(std430, set = 0, binding = 6) buffer GridHeat { int gridHeat[]; };
 // corner + temperature, heat[4 + 2 z] its high corner + rate (1/s);
 // heat[kBodyHeatAt + b] = body b's temperature, heat rate (1/s).
 layout(std430, set = 0, binding = 7) readonly buffer Heat { vec4 heat[]; };
+// The particles sorted by grid block (kBlock cells a side), once a step
+// (mpm_sort_count, mpm_sort_scan, mpm_sort_scatter): particle indices,
+// block by block. P2G and G2P walk the particles in this order, so the
+// threads of a workgroup work on neighbouring nodes (pc.sort.x = 1).
+layout(std430, set = 0, binding = 8) buffer Order { uint order[]; };
+// Per block: its particle count, then (after the scan) where its
+// particles start in Order, then (after the scatter) where they end.
+layout(std430, set = 0, binding = 9) buffer BlockCount { uint blockCount[]; };
 
 layout(push_constant) uniform Push {
     vec4 origin;   // xyz = grid node (0, 0, 0), w = cell size
@@ -45,6 +53,7 @@ layout(push_constant) uniform Push {
     ivec4 dims;    // xyz = nodes per axis, w = particles
     vec4 misc;     // x = viscosity, y = tension (the most pull, as 1 - J), z = 1 - wall friction, w = speed cap
     vec4 misc2;    // x = particle mass (kg), y = bodies, z = 1: write Out (the step's last substep)
+    ivec4 sort;    // x = 1: P2G and G2P walk Order (else particle by particle); yzw = blocks per axis
 } pc;
 
 const float kGridScale = 524288.0;   // MpmWaterGpu::kGridScale (2^19)
@@ -74,6 +83,20 @@ uint flatIndex() { return (gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupI
 int toFixed(float v, float scale) { return int(floor(v * scale + 0.5)); }
 
 int nodeIndex(ivec3 c) { return (c.z * pc.dims.y + c.y) * pc.dims.x + c.x; }
+
+// A particle's first node (the low corner of its 3 x 3 x 3).
+ivec3 baseOf(vec3 x) { return ivec3(floor((x - pc.origin.xyz) * pc.wallLo.w - 0.5)); }
+
+// Sorting: blocks of kBlock x kBlock x kBlock cells, x fastest (so a run
+// of particles that spills over into the next block stays close by).
+const int kBlock = 4;
+uint blockIndexOf(vec3 x) {
+    ivec3 b = clamp(baseOf(x), ivec3(0), pc.dims.xyz - 1) / kBlock;
+    return uint((b.z * pc.sort.z + b.y) * pc.sort.y + b.x);
+}
+
+// The particle the index'th thread works on: in block order when sorted.
+uint particleAt(uint index) { return pc.sort.x != 0 ? order[index] : index; }
 
 vec3 weightsOf(float fx) {
     float a = 1.5 - fx, b = fx - 1.0, c = fx - 0.5;

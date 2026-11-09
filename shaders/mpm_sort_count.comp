@@ -1,0 +1,15 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// kke::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
+// substeps): how many particles each grid block holds. One thread a
+// particle. The sort is a counting sort (Satish, Harris and Garland,
+// "Designing Efficient Sorting Algorithms for Manycore GPUs", 2009):
+// count, scan, scatter.
+layout(local_size_x = 64) in;
+#include "mpm_common.glsl"
+
+void main() {
+    uint p = flatIndex();
+    if (p >= uint(pc.dims.w)) return;
+    atomicAdd(blockCount[blockIndexOf(particles[p * 5u].xyz)], 1u);
+}

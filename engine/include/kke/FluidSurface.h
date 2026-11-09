@@ -10,6 +10,7 @@
 #include <vk_mem_alloc.h>
 
 #include <glm/glm.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -85,7 +86,13 @@ public:
     Settings& settings() { return m_settings; }
 
     // Call from Module::prepass(), then draw() from Module::render().
-    void prepass(const PrepassContext& ctx, const std::vector<Particle>& particles);
+    // Only the first `depthCount` particles are drawn into the depth and
+    // colour target; the rest only add to how much water a pixel looks
+    // through (clear water). A caller that knows which particles are buried
+    // inside the water, where no ray from outside can reach them, puts them
+    // last and passes how many come before them: the same picture for less
+    // drawing (PF2). Default: every particle.
+    void prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount = SIZE_MAX);
     void draw(const RenderContext& ctx);
     // Clear water: call from Module::renderTranslucent() (after every
     // opaque thing, so what's behind it can show through).

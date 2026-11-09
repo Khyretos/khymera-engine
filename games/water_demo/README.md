@@ -52,6 +52,9 @@ KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks
 | `KKE_WATER_VIEW=close` | start the camera low and close over the water, as a player looks at a puddle |
 | `KKE_MPM_GPU=0` / `1` | keep the water on the CPU / put it on the GPU even on a software one (lavapipe) |
 | `KKE_WATER_SCENE=ice` | start in the ice scene (also a panel button): warm water a hand deep, a freezer under the left third (-30 C), a hot plate under the right third (90 C) and an ice ring dropped in. The left freezes into a slab, the ring melts where the warm water touches it, and more rings drop from the panel. Melting and freezing step on the CPU |
+| `KKE_MPM_GPU_SORT=0` | the GPU water's straight particles -> grid pass (108 atomic adds on the grid a particle), as before PF2. Default: the particles are sorted by grid block once a step and added up in shared memory first. Both give the same water to the last bit |
+| `KKE_WATER_CULL=0` | draw every particle into the surface's depth pass. Default: particles buried inside the water (their whole 3x3x3 neighbourhood full) only count towards how much water a pixel looks through. Also a panel toggle |
+| `KKE_WATER_HASH=1` | every 300 steps, log a fingerprint of every particle's position (`water hash at step N`), to show two ways of stepping give the same water |
 | `KKE_MPM_GPU_CHECK=1` | every 120th step runs on both the GPU and the CPU from the same state and logs how far apart the particles end up (`check:` lines) |
 
 Every 5 s it logs a `water:` line: particles, step time, substeps, GPU or

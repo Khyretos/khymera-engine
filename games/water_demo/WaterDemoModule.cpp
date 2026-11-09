@@ -95,6 +95,8 @@ void WaterDemoModule::init(kke::Application& app) {
         m_sprayTestOnly = std::string(e) == "test"; // timing: run the test, draw no drops (they stay in the surface)
     }
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_WATER_HASH")) m_logHash = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_WATER_CULL")) m_cullInside = std::string(e) != "0";
     if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();
     m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
@@ -345,7 +347,18 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
             kke::log::get("WaterDemo")->info("crates:{}", where);
         }
         if (m_sprayDrops && m_smoothSurface)
-            kke::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU)", m_sprayCount, m_sprayMs);
+            kke::log::get("WaterDemo")->info("spray: {} drops, the test {:.2f} ms a frame (CPU); {} particles buried (left out of the surface's depth)",
+                                             m_sprayCount, m_sprayMs, m_insideCount);
+        if (m_logHash) {
+            // KKE_WATER_HASH=1: a fingerprint of every particle's position,
+            // to show two ways of stepping (KKE_MPM_GPU_SORT=0 and 1) give
+            // the same water to the last bit (FNV-1a over the floats' bytes).
+            uint32_t hash = 2166136261u;
+            const std::vector<glm::vec3>& xs = m_water->positions();
+            const auto* bytes = reinterpret_cast<const unsigned char*>(xs.data());
+            for (size_t i = 0; i < xs.size() * sizeof(glm::vec3); ++i) hash = (hash ^ bytes[i]) * 16777619u;
+            kke::log::get("WaterDemo")->info("water hash at step {}: {:08x}", m_steps, hash);
+        }
         if (m_water->params().thermal) {
             float lo = 1e9f, hi = -1e9f;
             for (float t : m_water->temperatures()) {
@@ -401,21 +414,59 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         // standing on the water (Kees: "transparent balls"). The diffuse
         // particles of Ihmsen et al. 2012, in their simplest form.
         m_sprayCount = 0;
-        if (m_sprayDrops) countNeighbours(x);
-        for (size_t i = 0; i < x.size(); ++i)
-            if (!thermal || !solid[i]) {
-                const bool spray = m_sprayDrops && isSpray(i);
-                m_sprayCount += spray ? 1 : 0;
-                if (spray && !m_sprayTestOnly) {
-                    kke::SphereImpostorRenderer::Sphere d;
-                    d.center = x[i];
-                    d.radius = m_cell * 0.2f;
-                    d.color = glm::vec3(0.85f, 0.92f, 0.97f);
-                    d.glow = 0.0f;
-                    d.roughness = 0.15f;
-                    m_iceScratch.push_back(d);
-                    continue;
+        if (m_sprayDrops || m_cullInside) countNeighbours(x);
+        // Split over the threads in fixed runs (PF2: 150k particles cost
+        // the frame ~1 ms on one thread): first what each particle is and
+        // how many surface particles each run has, then each run writes
+        // its own part of the list. Same list, same order as one thread.
+        // Particles buried inside the water (inside(), "Draw the water's
+        // inside" off) go after the rest: the surface's depth pass leaves
+        // them out, its thickness pass still counts them.
+        enum Kind : uint8_t { kSkip, kSurface, kDrop, kSprayInSurface, kInside };
+        const size_t n = x.size();
+        const size_t runs = (n + kRun - 1) / kRun;
+        m_kind.resize(n);
+        m_runStart.assign(runs + 1, 0);
+        m_runInside.assign(runs + 1, 0);
+        m_pool->run(runs, [&](size_t run) {
+            const size_t begin = run * kRun, end = std::min(n, begin + kRun);
+            uint32_t surface = 0, inside = 0;
+            for (size_t i = begin; i < end; ++i) {
+                uint8_t kind = kSkip;
+                if (!thermal || !solid[i]) {
+                    const bool spray = m_sprayDrops && isSpray(i);
+                    kind = !spray ? (m_cullInside && isInside(i) ? kInside : kSurface) : m_sprayTestOnly ? kSprayInSurface : kDrop;
                 }
+                m_kind[i] = kind;
+                surface += kind == kSurface || kind == kSprayInSurface ? 1u : 0u;
+                inside += kind == kInside ? 1u : 0u;
+            }
+            m_runStart[run + 1] = surface;
+            m_runInside[run + 1] = inside;
+        });
+        for (size_t run = 0; run < runs; ++run) {
+            m_runStart[run + 1] += m_runStart[run];
+            m_runInside[run + 1] += m_runInside[run];
+        }
+        const size_t outer = m_runStart[runs];
+        for (size_t i = 0; i < n; ++i) {
+            if (m_kind[i] == kSprayInSurface) ++m_sprayCount;
+            if (m_kind[i] != kDrop) continue;
+            ++m_sprayCount;
+            kke::SphereImpostorRenderer::Sphere d;
+            d.center = x[i];
+            d.radius = m_cell * 0.2f;
+            d.color = glm::vec3(0.85f, 0.92f, 0.97f);
+            d.glow = 0.0f;
+            d.roughness = 0.15f;
+            m_iceScratch.push_back(d);
+        }
+        m_surfaceScratch.resize(outer + m_runInside[runs]);
+        m_pool->run(runs, [&](size_t run) {
+            const size_t begin = run * kRun, end = std::min(n, begin + kRun);
+            size_t out = m_runStart[run], in = outer + m_runInside[run];
+            for (size_t i = begin; i < end; ++i) {
+                if (m_kind[i] == kSkip || m_kind[i] == kDrop) continue;
                 kke::FluidSurfaceRenderer::Particle q{ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
                 if (thermal && m_heatTint) {
                     // Room temperature (20 C) stays clear; 50 C is fully red, -10 C fully blue.
@@ -423,9 +474,11 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
                     q.color = t > 0.0f ? glm::vec3(1.0f, 0.45f, 0.3f) : glm::vec3(0.4f, 0.65f, 1.0f);
                     q.glow = m_heatTintStrength * std::clamp(std::abs(t) / 30.0f, 0.0f, 1.0f);
                 }
-                m_surfaceScratch.push_back(q);
+                m_surfaceScratch[m_kind[i] == kInside ? in++ : out++] = q;
             }
-        m_surface->prepass(ctx, m_surfaceScratch);
+        });
+        m_insideCount = m_runInside[runs];
+        m_surface->prepass(ctx, m_surfaceScratch, outer);
     } else {
         // Raw particles, coloured by speed: still blue to fast white.
         m_sphereScratch.resize(x.size());
@@ -457,21 +510,26 @@ void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
     const size_t n = sz * static_cast<size_t>(dims.z);
     m_counts.assign(n, 0);
     m_cellOf.resize(x.size());
-    for (size_t i = 0; i < x.size(); ++i) {
-        const glm::vec3 g = (x[i] - lo) * inv;
-        if (!(g.x >= 0.0f && g.y >= 0.0f && g.z >= 0.0f && g.x < float(dims.x) && g.y < float(dims.y) && g.z < float(dims.z))) {
-            m_cellOf[i] = UINT32_MAX; // outside the box (or not a number): spray
-            continue;
+    // Each particle's cell, over the threads (the counting after it is a
+    // plain loop of adds).
+    kke::TaskPool::forRanges(m_pool.get(), x.size(), kRun, [&](size_t begin, size_t end) {
+        for (size_t i = begin; i < end; ++i) {
+            const glm::vec3 g = (x[i] - lo) * inv;
+            if (!(g.x >= 0.0f && g.y >= 0.0f && g.z >= 0.0f && g.x < float(dims.x) && g.y < float(dims.y) && g.z < float(dims.z))) {
+                m_cellOf[i] = UINT32_MAX; // outside the box (or not a number): spray
+                continue;
+            }
+            m_cellOf[i] = static_cast<uint32_t>(static_cast<size_t>(g.x) * sx + static_cast<size_t>(g.y) * sy + static_cast<size_t>(g.z) * sz);
         }
-        const size_t c = static_cast<size_t>(g.x) * sx + static_cast<size_t>(g.y) * sy + static_cast<size_t>(g.z) * sz;
-        m_cellOf[i] = static_cast<uint32_t>(c);
-        if (m_counts[c] < 65535) ++m_counts[c];
-    }
+    });
     // Only the rows up to the highest particle (+1): the box is 2 m tall,
     // the water mostly a hand deep.
     int top = 0;
-    for (const uint32_t c : m_cellOf)
-        if (c != UINT32_MAX) top = std::max(top, static_cast<int>((c / sy) % static_cast<size_t>(dims.y)));
+    for (const uint32_t c : m_cellOf) {
+        if (c == UINT32_MAX) continue;
+        if (m_counts[c] < 65535) ++m_counts[c];
+        top = std::max(top, static_cast<int>((c / sy) % static_cast<size_t>(dims.y)));
+    }
     const int nx = dims.x, ny = std::min(dims.y, top + 2), nz = dims.z;
     m_countTmp.resize(n);
     for (int axis = 0; axis < 3; ++axis) {
@@ -480,7 +538,9 @@ void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
         uint16_t* dst = m_counts.data();
         const size_t st = axis == 0 ? sx : axis == 1 ? sy : sz;
         const int count = axis == 0 ? nx : axis == 1 ? ny : nz;
-        for (int z = 0; z < nz; ++z)
+        // A layer of z a task: each writes only its own layer.
+        m_pool->run(static_cast<size_t>(nz), [&, src, dst, st, count](size_t layer) {
+            const int z = static_cast<int>(layer);
             for (int y = 0; y < ny; ++y) {
                 const size_t row = static_cast<size_t>(z) * sz + static_cast<size_t>(y) * sy;
                 for (int xx = 0; xx < nx; ++xx) {
@@ -492,9 +552,19 @@ void WaterDemoModule::countNeighbours(const std::vector<glm::vec3>& x) {
                     dst[c] = static_cast<uint16_t>(std::min(sum, 65535u));
                 }
             }
+        });
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     m_sprayMs = m_sprayMs * 0.95 + ms * 0.05;
+}
+
+bool WaterDemoModule::isInside(size_t i) const {
+    // Buried: its whole 3x3x3 neighbourhood is full of water (a cell holds
+    // 8, so 216 at rest; kInsideCount leaves room for a few missing), so
+    // the particles around it hide it from every side, and none of its
+    // neighbours' cells is outside the tank (those count 0).
+    const uint32_t c = m_cellOf[i];
+    return c != UINT32_MAX && m_counts[c] >= kInsideCount;
 }
 
 bool WaterDemoModule::isSpray(size_t i) const {
@@ -604,6 +674,7 @@ void WaterDemoModule::buildPanel() {
     s.toggle("Soft water colour (off: a see-through ball a particle)", &m_softThickness, [this] { applySurfaceSettings(); })
         .showIf([this] { return m_smoothSurface; });
     s.toggle("Spray as drops (off: every particle part of the surface)", &m_sprayDrops).showIf([this] { return m_smoothSurface; });
+    s.toggle("Skip buried particles in the surface's depth (off: draw them all)", &m_cullInside).showIf([this] { return m_smoothSurface; });
     s.toggle("Clear water", &m_smoothSurface);
     s.toggle("Ice as a surface (off: a ball a particle)", &m_iceAsSurface).showIf([this] { return m_ice && m_smoothSurface; });
     s.slider("Ice smoothing", &m_iceSmoothing, 0.2f, 1.5f, "%.2f cells",

@@ -1,0 +1,15 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// kke::MpmWater on the GPU, sorting step 3 of 3: each particle takes the
+// next free place in its block's run of Order. The order inside a block
+// depends on the GPU's timing, the results don't: the grid sums are
+// integers (the same in any order) and G2P is one particle at a time.
+layout(local_size_x = 64) in;
+#include "mpm_common.glsl"
+
+void main() {
+    uint p = flatIndex();
+    if (p >= uint(pc.dims.w)) return;
+    uint slot = atomicAdd(blockCount[blockIndexOf(particles[p * 5u].xyz)], 1u);
+    order[slot] = p;
+}

@@ -8,8 +8,10 @@ layout(local_size_x = 64) in;
 #include "mpm_common.glsl"
 
 void main() {
-    uint p = flatIndex();
-    if (p >= uint(pc.dims.w)) return;
+    uint index = flatIndex();
+    if (index >= uint(pc.dims.w)) return;
+    // Sorted (pc.sort.x): neighbouring threads read neighbouring nodes.
+    uint p = particleAt(index);
     vec4 xJ = particles[p * 5u + 0u];
     float dx = pc.origin.w, invDx = pc.wallLo.w, dt = pc.wallHi.w;
     vec3 local = (xJ.xyz - pc.origin.xyz) * invDx;

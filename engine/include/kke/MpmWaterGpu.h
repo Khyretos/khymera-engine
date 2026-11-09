@@ -13,8 +13,9 @@ class VulkanDevice;
 
 // kke::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live
 // in GPU memory and every substep is four compute passes
-// (shaders/mpm_p2g.comp, mpm_grid.comp, mpm_bodies.comp, mpm_g2p.comp),
-// recorded into one submit a step; the step then reads back positions,
+// (shaders/mpm_p2g_tiled.comp, mpm_grid.comp, mpm_bodies.comp, mpm_g2p.comp),
+// after a sort by grid block once a step (mpm_sort_*.comp, setSorted),
+// all recorded into one submit a step; the step then reads back positions,
 // velocities and what the water did to the bodies. Melting and freezing
 // (Params::thermal) run there too: temperatures through the grid, solids'
 // elastic stress, latent heat; the step also reads back each particle's
@@ -60,6 +61,17 @@ public:
     // s). Off: step() waits and reads back the step it just ran.
     void setPipelined(bool pipelined);
     bool pipelined() const;
+
+    // Sorted (on by default; KKE_MPM_GPU_SORT=0 turns it off): once a step
+    // the particles are sorted by grid block on the GPU, and each substep's
+    // particles -> grid pass adds them up in shared memory first
+    // (shaders/mpm_p2g_tiled.comp), with about 4 atomic adds on the grid a
+    // particle instead of 108; grid -> particles walks the same order, so
+    // neighbouring threads read neighbouring nodes. The grid sums are
+    // integers, so both ways give the same water to the last bit. Off: the
+    // straight version, kept to compare against.
+    void setSorted(bool sorted);
+    bool sorted() const;
 
 private:
     struct Impl;

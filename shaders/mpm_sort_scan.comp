@@ -1,0 +1,34 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// kke::MpmWater on the GPU, sorting step 2 of 3: each block's count
+// becomes where its particles start (an exclusive prefix sum). One
+// workgroup: each thread adds up a run of blocks, the 256 run totals are
+// scanned in shared memory (Hillis and Steele), then each thread writes
+// its run's starts. A few thousand blocks: a few microseconds.
+layout(local_size_x = 256) in;
+#include "mpm_common.glsl"
+
+shared uint runTotal[256];
+
+void main() {
+    uint t = gl_LocalInvocationID.x;
+    uint blocks = uint(pc.sort.y * pc.sort.z * pc.sort.w);
+    uint per = (blocks + 255u) / 256u;
+    uint begin = min(t * per, blocks), end = min(begin + per, blocks);
+    uint sum = 0u;
+    for (uint b = begin; b < end; ++b) sum += blockCount[b];
+    runTotal[t] = sum;
+    barrier();
+    for (uint step = 1u; step < 256u; step <<= 1u) {
+        uint add = t >= step ? runTotal[t - step] : 0u;
+        barrier();
+        runTotal[t] += add;
+        barrier();
+    }
+    uint start = runTotal[t] - sum; // exclusive: the runs before this one
+    for (uint b = begin; b < end; ++b) {
+        uint count = blockCount[b];
+        blockCount[b] = start;
+        start += count;
+    }
+}

@@ -32,6 +32,7 @@
 #include "kke/MpmWater.h"
 #include "kke/ParticleFluid.h"
 #include "kke/ResourceGovernor.h"
+#include "kke/TaskPool.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 #include "kke/net/BitStream.h"
@@ -55,6 +56,7 @@
 #include <memory>
 #include <string>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -587,6 +589,25 @@ std::vector<Case> makeCases() {
         w->fill(glm::vec3(-1.5f, 0.0f, -0.75f), glm::vec3(-0.5f, 0.8f, 0.75f));
         for (int i = 0; i < 60; ++i) w->step(1.0f / 60.0f);
         return std::function<double()>([w] {
+            w->step(1.0f / 60.0f);
+            return double(w->positions()[0].y);
+        });
+    } });
+
+    // The same step on every core (the water demo's TaskPool): the grid
+    // writes go in four colours of blocks, the other passes split by
+    // particle (PF2: grid -> particles walks them in block order).
+    cases.push_back({ "mpm_water_28k_pool", "MLS-MPM water: the same 60 Hz step of ~28,000 particles on a TaskPool of every core", 20, [] {
+        kke::MpmWater::Params p;
+        p.boundsMin = glm::vec3(-1.5f, 0.0f, -0.75f);
+        p.boundsMax = glm::vec3(1.5f, 2.0f, 0.75f);
+        p.cellSize = 0.07f;
+        auto pool = std::make_shared<kke::TaskPool>(static_cast<int>(std::max(1u, std::thread::hardware_concurrency())));
+        auto w = std::make_shared<kke::MpmWater>(p);
+        w->setTaskPool(pool.get());
+        w->fill(glm::vec3(-1.5f, 0.0f, -0.75f), glm::vec3(-0.5f, 0.8f, 0.75f));
+        for (int i = 0; i < 60; ++i) w->step(1.0f / 60.0f);
+        return std::function<double()>([w, pool] {
             w->step(1.0f / 60.0f);
             return double(w->positions()[0].y);
         });

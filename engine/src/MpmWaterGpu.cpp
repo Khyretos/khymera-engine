@@ -5,6 +5,7 @@
 #include "kke/MpmWater.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
+#include "kke/TaskPool.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
@@ -25,19 +26,26 @@ struct Push {
     glm::vec4 origin, wallLo, wallHi, gravity;
     glm::ivec4 dims;
     glm::vec4 misc, misc2;
+    glm::ivec4 sort; // x = 1: walk the sorted order; yzw = blocks per axis
 };
-static_assert(sizeof(Push) == 112, "mpm_common.glsl reads seven vec4");
+static_assert(sizeof(Push) == 128, "mpm_common.glsl reads eight vec4 (128 bytes: every Vulkan GPU takes that much)");
 
 constexpr size_t kParticleWords = 20; // 5 vec4
 constexpr size_t kThermalWords = 16;  // 4 vec4: T, melt, solid, -; F by columns
 constexpr size_t kBodyWords = 32;     // 8 vec4
 constexpr size_t kHeatWords = (3 + 2 * MpmWaterGpu::kMaxHeatZones + MpmWater::kMaxBodies) * 4;
-constexpr uint32_t kBindings = 8;
+constexpr uint32_t kBindings = 10;
 constexpr uint32_t kMaxGroupsX = 65535;
+// Sorting (setSorted): grid blocks of kBlock cells a side, and the
+// particles one workgroup of mpm_p2g_tiled.comp takes (mpm_common.glsl and
+// mpm_p2g_tiled.comp have the same).
+constexpr int kBlock = 4;
+constexpr size_t kChunk = 256;
 
-enum Pass : uint8_t { kP2g, kGrid, kBodies, kG2p, kPasses };
-const char* const kShaders[kPasses] = { "shaders/mpm_p2g.comp.spv", "shaders/mpm_grid.comp.spv", "shaders/mpm_bodies.comp.spv",
-                                        "shaders/mpm_g2p.comp.spv" };
+enum Pass : uint8_t { kP2g, kGrid, kBodies, kG2p, kP2gTiled, kSortCount, kSortScan, kSortScatter, kPasses };
+const char* const kShaders[kPasses] = { "shaders/mpm_p2g.comp.spv",       "shaders/mpm_grid.comp.spv",       "shaders/mpm_bodies.comp.spv",
+                                        "shaders/mpm_g2p.comp.spv",       "shaders/mpm_p2g_tiled.comp.spv",  "shaders/mpm_sort_count.comp.spv",
+                                        "shaders/mpm_sort_scan.comp.spv", "shaders/mpm_sort_scatter.comp.spv" };
 
 } // namespace
 
@@ -61,10 +69,14 @@ struct MpmWaterGpu::Impl {
     // Params::thermal: per particle temperature and F, the grid's heat, the
     // step's heat settings (placeholders of a few bytes without it).
     std::unique_ptr<Buffer> thermal, gridHeat, heat, heatStaging, thermalStaging, thermalReadback;
-    size_t particleCap = 0, gridBytes = 0, stagingBytes = 0, readbackBytes = 0;
+    // setSorted: the particles in grid-block order, and per block its count
+    // (then where its run starts).
+    std::unique_ptr<Buffer> order, blockCount;
+    size_t particleCap = 0, gridBytes = 0, stagingBytes = 0, readbackBytes = 0, blockCountBytes = 0;
     size_t thermalCap = 0, gridHeatBytes = 0, thermalStagingBytes = 0, thermalReadbackBytes = 0;
     std::mutex lock;
     bool late = false; // a step outlived its second: the GPU still owns the buffers
+    bool sorted = true; // setSorted
     // setPipelined: a step submitted and not yet read back, and how to read it.
     bool pipelined = false;
     bool pending = false;
@@ -86,6 +98,8 @@ struct MpmWaterGpu::Impl {
         readback.reset();
         bodyStaging.reset();
         bodyReadback.reset();
+        order.reset();
+        blockCount.reset();
         thermal.reset();
         gridHeat.reset();
         heat.reset();
@@ -177,13 +191,16 @@ struct MpmWaterGpu::Impl {
         heatStaging = std::make_unique<Buffer>(device, kHeatWords * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
         thermal = std::make_unique<Buffer>(device, kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY); // grown when the water has temperature
         gridHeat = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        order = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY);      // grown with the particles
+        blockCount = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY); // and with the grid
     }
 
     void bind() {
         VkDescriptorBufferInfo infos[kBindings] = { { particles->handle(), 0, VK_WHOLE_SIZE }, { grid->handle(), 0, VK_WHOLE_SIZE },
                                                     { bodies->handle(), 0, VK_WHOLE_SIZE },    { impulses->handle(), 0, VK_WHOLE_SIZE },
                                                     { out->handle(), 0, VK_WHOLE_SIZE },       { thermal->handle(), 0, VK_WHOLE_SIZE },
-                                                    { gridHeat->handle(), 0, VK_WHOLE_SIZE },  { heat->handle(), 0, VK_WHOLE_SIZE } };
+                                                    { gridHeat->handle(), 0, VK_WHOLE_SIZE },  { heat->handle(), 0, VK_WHOLE_SIZE },
+                                                    { order->handle(), 0, VK_WHOLE_SIZE },     { blockCount->handle(), 0, VK_WHOLE_SIZE } };
         VkWriteDescriptorSet w[kBindings]{};
         for (uint32_t i = 0; i < kBindings; ++i) {
             w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -207,8 +224,8 @@ struct MpmWaterGpu::Impl {
         barrier(c, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
     }
-    void dispatch(VkCommandBuffer c, Pass pass, size_t threads) {
-        const size_t groups = (threads + 63) / 64;
+    void dispatch(VkCommandBuffer c, Pass pass, size_t threads) { dispatchGroups(c, pass, (threads + 63) / 64); }
+    void dispatchGroups(VkCommandBuffer c, Pass pass, size_t groups) {
         if (groups == 0) return;
         const uint32_t x = static_cast<uint32_t>(std::min<size_t>(groups, kMaxGroupsX));
         const uint32_t y = static_cast<uint32_t>((groups + x - 1) / x);
@@ -245,22 +262,26 @@ struct MpmWaterGpu::Impl {
     // (temperatures), the fastest particle and what it did to the bodies.
     void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodyCount, bool thermalOn, const std::vector<uint32_t>* ids = nullptr) {
         const size_t outBytes = 16 + n * outStride * 4;
-        words.resize(outBytes / 4);
-        readback->download(words.data(), outBytes);
+        // Read in place (no copy of the whole readback first), split over
+        // the water's threads: at 150k particles that is 4.8 MB a step.
+        const float* words0 = static_cast<const float*>(readback->mapRead(outBytes));
         float fastest;
-        std::memcpy(&fastest, &words[0], 4);
+        std::memcpy(&fastest, words0, 4);
         w.m_lastMaxSpeed = fastest;
         n = std::min(n, w.m_x.size());
-        for (size_t p = 0; p < n; ++p) {
-            const float* f = &words[4 + p * outStride];
-            w.m_x[p] = glm::vec3(f[0], f[1], f[2]);
-            w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
-            if (thermalOn) {
-                w.m_T[p] = f[8];
-                w.m_melt[p] = f[9];
-                w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
+        TaskPool::forRanges(w.m_pool, n, 4096, [&](size_t begin, size_t end) {
+            for (size_t p = begin; p < end; ++p) {
+                const float* f = words0 + 4 + p * outStride;
+                w.m_x[p] = glm::vec3(f[0], f[1], f[2]);
+                w.m_v[p] = glm::vec3(f[4], f[5], f[6]);
+                if (thermalOn) {
+                    w.m_T[p] = f[8];
+                    w.m_melt[p] = f[9];
+                    w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
+                }
             }
-        }
+        });
+        readback->unmapRead();
         if (bodyCount > 0) {
             std::vector<float> b(bodyCount * kBodyWords);
             bodyReadback->download(b.data(), b.size() * 4);
@@ -355,7 +376,9 @@ std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(VulkanDevice& device) {
     impl->queue = own ? device.computeQueue() : device.graphicsQueue();
     impl->family = own ? *compute : device.queueFamilies().graphicsFamily();
     impl->init();
-    log::get("MpmWater")->info("water on the GPU ({} queue)", own ? "its own" : "the graphics");
+    if (const char* s = std::getenv("KKE_MPM_GPU_SORT")) impl->sorted = std::string(s) != "0";
+    log::get("MpmWater")->info("water on the GPU ({} queue{})", own ? "its own" : "the graphics",
+                               impl->sorted ? "" : ", unsorted: KKE_MPM_GPU_SORT=0");
     return std::shared_ptr<MpmWaterGpu>(new MpmWaterGpu(std::move(impl)));
 }
 
@@ -400,10 +423,18 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         g.particleCap = std::max<size_t>(n + n / 2, 4096);
         g.particles = std::make_unique<Buffer>(g.device, g.particleCap * kParticleWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         g.out = std::make_unique<Buffer>(g.device, 16 + g.particleCap * 48, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.order = std::make_unique<Buffer>(g.device, g.particleCap * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         if (thermalOn) {
             g.thermalCap = g.particleCap;
             g.thermal = std::make_unique<Buffer>(g.device, g.thermalCap * kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         }
+        rebind = true;
+    }
+    const glm::ivec3 blocks = (w.m_dims + glm::ivec3(kBlock - 1)) / kBlock;
+    const size_t blockCountBytes = size_t(blocks.x) * size_t(blocks.y) * size_t(blocks.z) * 4;
+    if (g.blockCountBytes != blockCountBytes) {
+        g.blockCountBytes = blockCountBytes;
+        g.blockCount = std::make_unique<Buffer>(g.device, blockCountBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
         rebind = true;
     }
     const size_t gridBytes = w.m_nodes * 16;
@@ -516,6 +547,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     push.misc = glm::vec4(std::min(w.m_params.viscosity, 0.1f * dx * dx / dt), std::max(0.0f, w.m_params.tension),
                           1.0f - std::clamp(w.m_params.wallFriction, 0.0f, 1.0f), w.m_params.maxSpeed);
     push.misc2 = glm::vec4(w.m_particleMass, float(bodies), 0.0f, thermalOn ? 1.0f : 0.0f);
+    push.sort = glm::ivec4(g.sorted ? 1 : 0, blocks);
 
     g.begin();
     VkCommandBuffer c = g.cmd;
@@ -538,6 +570,21 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     vkCmdFillBuffer(c, g.impulses->handle(), 0, VK_WHOLE_SIZE, 0);
     vkCmdFillBuffer(c, g.out->handle(), 0, 16, 0);
     vkCmdBindDescriptorSets(c, VK_PIPELINE_BIND_POINT_COMPUTE, g.layout, 0, 1, &g.set, 0, nullptr);
+    if (g.sorted) {
+        // The particles by grid block, once a step: they move at most a
+        // cell or two in a step, which the tiles' margin and their
+        // fallback take (count, scan, scatter: mpm_sort_*.comp).
+        vkCmdFillBuffer(c, g.blockCount->handle(), 0, VK_WHOLE_SIZE, 0);
+        Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                      VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+        vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
+        g.dispatch(c, kSortCount, n);
+        Impl::computeBarrier(c);
+        g.dispatchGroups(c, kSortScan, 1);
+        Impl::computeBarrier(c);
+        g.dispatch(c, kSortScatter, n);
+        Impl::computeBarrier(c);
+    }
     for (int s = 0; s < substeps; ++s) {
         push.misc2.z = s == substeps - 1 ? 1.0f : 0.0f;
         vkCmdFillBuffer(c, g.grid->handle(), 0, VK_WHOLE_SIZE, 0);
@@ -545,7 +592,8 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT,
                       VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
         vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
-        g.dispatch(c, kP2g, n);
+        if (g.sorted) g.dispatchGroups(c, kP2gTiled, (n + kChunk - 1) / kChunk);
+        else g.dispatch(c, kP2g, n);
         Impl::computeBarrier(c);
         g.dispatch(c, kGrid, w.m_nodes);
         Impl::computeBarrier(c);
@@ -602,5 +650,13 @@ void MpmWaterGpu::setPipelined(bool pipelined) {
 }
 
 bool MpmWaterGpu::pipelined() const { return m_impl->pipelined; }
+
+void MpmWaterGpu::setSorted(bool sorted) {
+    Impl& g = *m_impl;
+    const std::lock_guard<std::mutex> hold(g.lock);
+    g.sorted = sorted;
+}
+
+bool MpmWaterGpu::sorted() const { return m_impl->sorted; }
 
 } // namespace kke

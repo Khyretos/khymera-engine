@@ -294,7 +294,7 @@ void FluidSurfaceRenderer::createTargets(VkExtent2D e) {
     vkUpdateDescriptorSets(m_device, 7, w, 0, nullptr);
 }
 
-void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<Particle>& particles) {
+void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount) {
     m_hasContent = false;
     if (particles.empty() || ctx.extent.width == 0 || ctx.extent.height == 0) return;
     if (ctx.extent.width != m_extent.width || ctx.extent.height != m_extent.height) {
@@ -336,7 +336,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     VkBuffer vb = m_buffers[f]->handle();
     VkDeviceSize off = 0;
     vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
-    vkCmdDraw(ctx.cmd, 6, count, 0, 0);
+    vkCmdDraw(ctx.cmd, 6, static_cast<uint32_t>(std::min<size_t>(count, depthCount)), 0, 0);
     vkCmdEndRenderPass(ctx.cmd);
 
     // 1b. Clear water: how much water each pixel looks through.
