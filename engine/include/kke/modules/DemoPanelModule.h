@@ -168,6 +168,8 @@ public:
     // Where a choice's option is in its list, as the row shows it: "2/4"
     // (value 1 of 4); "-/4" for none; empty without options.
     static std::string positionText(int value, int count);
+    // The panel's document, styles included (tests lay it out).
+    static const char* panelRml();
     // A choice's buttons: back, the picked option (id v<id>), its place in
     // the list (c<id>) and forward. GameShellModule's rows use it too.
     static std::string stepperRml(const std::string& id);

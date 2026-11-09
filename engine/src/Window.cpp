@@ -2,6 +2,7 @@
 #include "kke/GlFrame.h"
 #include "kke/DevTools.h"
 #include "kke/EngineSettings.h"
+#include "kke/Log.h"
 #include "kke/VulkanLibrary.h"
 #include "kke/VulkanCheck.h"
 
@@ -68,25 +69,33 @@ const char* orientationHint() {
     return "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown";
 }
 
-// KKE_WINDOW=WIDTHxHEIGHT opens the window at that size instead of the
-// game's own, e.g. KKE_WINDOW=720x1600 to see a phone held upright on a PC.
-void sizeFromEnvironment(uint32_t& width, uint32_t& height) {
-    const char* env = std::getenv("KKE_WINDOW");
+} // namespace
+
+WindowPin windowPinFrom(const char* text) {
     unsigned w = 0, h = 0;
-    if (env && std::sscanf(env, "%ux%u", &w, &h) == 2 && w >= 64 && h >= 64) {
-        width = w;
-        height = h;
-    }
+    char rest = 0;
+    // %c catches anything after the size ("1280x720x2" is a typo, not 1280 x 720).
+    if (!text || std::sscanf(text, "%ux%u%c", &w, &h, &rest) != 2) return {};
+    if (w < 64 || h < 64 || w > 16384 || h > 16384) return {};
+    return { static_cast<int>(w), static_cast<int>(h) };
 }
 
-} // namespace
+WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked) {
+    if (!pin.pinned()) return asked;
+    return { false, false, pin.width, pin.height };
+}
 
 Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientationHint());
     // Tests and demos (KKE_FULL_SPEED_IN_BACKGROUND, see Application): a
     // window without the focus still hears its (virtual) pads.
     if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    sizeFromEnvironment(width, height);
+    // KKE_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
+    m_pin = windowPinFrom(std::getenv("KKE_WINDOW"));
+    if (m_pin.pinned()) {
+        width = static_cast<uint32_t>(m_pin.width);
+        height = static_cast<uint32_t>(m_pin.height);
+    }
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }
@@ -133,8 +142,12 @@ bool Window::open(GpuBackend backend) {
         prepareGlWindow(backend);
         api = SDL_WINDOW_OPENGL;
     }
+    // A pinned size (KKE_WINDOW) makes a window the player can't resize: a fixed size is also
+    // what tiling desktops (Hyprland, Sway, i3) read as "float me at this size" instead of
+    // stretching the window over the whole screen, so the run really renders at that size.
+    const SDL_WindowFlags resizable = m_pin.pinned() ? SDL_WindowFlags{ 0 } : SDL_WINDOW_RESIZABLE;
     m_window = SDL_CreateWindow(m_title.c_str(), static_cast<int>(m_width), static_cast<int>(m_height),
-                                api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+                                api | resizable | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!m_window) {
         m_backendNotes.push_back(std::string("no ") + gpuBackendName(backend) + " window: " + SDL_GetError());
         return false;
@@ -264,6 +277,7 @@ void Window::getFramebufferSize(int& width, int& height) const {
 }
 
 void Window::setFullscreen(bool fullscreen) {
+    if (m_pin.pinned()) return; // KKE_WINDOW: the run keeps its pinned size
     SDL_SetWindowFullscreen(m_window, fullscreen);
 }
 
@@ -345,6 +359,17 @@ std::vector<Window::Resolution> Window::resolutions() const {
 }
 
 void Window::applyMode(bool fullscreen, bool exclusive, int width, int height) {
+    const WindowMode asked{ fullscreen, fullscreen && exclusive, width, height };
+    const WindowMode use = windowModeFor(m_pin, asked);
+    if (use != asked && !m_pinNoted) {
+        m_pinNoted = true;
+        log::get("Window")->info("KKE_WINDOW pins the window at {} x {}; the saved {} {} x {} is kept for later runs",
+                                 m_pin.width, m_pin.height, fullscreen ? "full screen" : "window", width, height);
+    }
+    fullscreen = use.fullscreen;
+    exclusive = use.exclusive;
+    width = use.width;
+    height = use.height;
     const AppliedMode want{ true, fullscreen, fullscreen && exclusive, width, height };
     if (want == m_appliedMode) return;
     const bool first = !m_appliedMode.set;

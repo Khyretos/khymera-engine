@@ -219,6 +219,19 @@ TEST(SettingsCatalog, EveryWordIsInDutchAndSpanish) {
     }
 }
 
+// Task 15e: nl.json had "Graphics": "Graphics", so the Dutch menu showed an English tab.
+// A tab name is a word every language has its own word for: never the English one.
+TEST(SettingsCatalog, EveryTabNameIsTranslated) {
+    for (const char* code : { "nl", "es" }) {
+        const nlohmann::json strings = localeStrings(code);
+        for (int k = 0; k < kke::kSettingsTabCount; ++k) {
+            const std::string tab = kke::settingsTabName(static_cast<kke::SettingsTab>(k));
+            ASSERT_TRUE(strings.contains(tab)) << code << ".json has no \"" << tab << "\"";
+            EXPECT_NE(strings.at(tab).get<std::string>(), tab) << code << ".json leaves the \"" << tab << "\" tab in English";
+        }
+    }
+}
+
 TEST(SettingsCatalog, ResolutionsParse) {
     int w = 0, h = 0;
     EXPECT_TRUE(kke::parseResolution("1920x1080", w, h));

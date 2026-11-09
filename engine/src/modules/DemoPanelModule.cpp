@@ -47,7 +47,6 @@ const char* kPanelRml = R"(
         .row { font-size: 13dp; padding: 3dp 6dp 3dp 4dp; margin-top: 1dp; border-radius: 5dp; color: #cfd6e6; border-left: 3dp #00000000; }
         /* The row the arrow keys or d-pad act on: lit, with a bar down its left side. */
         .row.focused { background-color: #2a3a66; color: #ffffff; border-left-color: #9fb8ff; }
-        .row.hidden { display: none; }
         .row .label { display: inline-block; width: 48%; }
         .row .value { display: inline-block; width: 52%; text-align: right; color: #ffffff; }
         .row img { font-size: 13dp; }
@@ -65,6 +64,9 @@ const char* kPanelRml = R"(
            wraps inside its box, so the panel never needs to be wider. */
         .row.choice { display: flex; flex-wrap: wrap; align-items: center; }
         .row.choice .label { display: block; flex: 1 1 auto; width: auto; margin-right: 8dp; }
+        /* After .row.choice: both have two classes, so the later rule wins. Before it, a hidden
+           choice row stayed display: flex (the crowd demo's Plane-only rows showed in Town). */
+        .row.hidden { display: none; }
         .stepper { display: flex; flex: 0 1 auto; align-items: center; margin-left: auto; max-width: 100%; }
         .step { display: block; flex: 0 0 auto; width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer;
                 background-color: #28314f; border: 1dp #4a5888; }
@@ -108,6 +110,10 @@ const char* kPanelRml = R"(
 )";
 
 } // namespace
+
+const char* DemoPanelModule::panelRml() {
+    return kPanelRml;
+}
 
 std::string DemoPanelModule::stepperRml(const std::string& id) {
     // data-dir: which way a click on that button turns the choice (onClick).

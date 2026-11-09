@@ -13,6 +13,27 @@ namespace kke {
 
 enum class GpuBackend : uint8_t; // kke/GlFrame.h
 
+// KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks,
+// videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x1600).
+// A pinned size wins over everything that would change it later: the
+// size, full screen and monitor mode saved in settings.json (what a player
+// picked last time stays saved, it's only not used for this run) and a
+// game's own setFullscreen. 0 x 0 = not pinned.
+struct WindowPin {
+    int width = 0, height = 0;
+    bool pinned() const { return width > 0 && height > 0; }
+};
+// "1280x720" -> 1280 x 720. Unset, unreadable or under 64 a side: not pinned.
+WindowPin windowPinFrom(const char* text);
+// The mode the window takes when a game asks for this one: the ask itself,
+// or windowed at the pinned size while a size is pinned.
+struct WindowMode {
+    bool fullscreen = false, exclusive = false;
+    int width = 0, height = 0;
+    bool operator==(const WindowMode&) const = default;
+};
+WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked);
+
 class Window {
 public:
     using EventCallback = std::function<void(const SDL_Event&)>;
@@ -93,7 +114,10 @@ public:
     float pixelsPerPoint() const;
     // Borderless fullscreen on the current display (SDL3's "desktop"
     // mode). The resulting resize recreates the swapchain as usual.
+    // Ignored while KKE_WINDOW pins the size (pin()).
     void setFullscreen(bool fullscreen);
+    // The size KKE_WINDOW pinned for this run (not pinned() when unset).
+    const WindowPin& pin() const { return m_pin; }
     // Esc closes the window by default — handy for tech demos, wrong for
     // any game with menus (Esc means "back"). Games turn this off.
     void setQuitOnEscape(bool quit) { m_quitOnEscape = quit; }
@@ -129,6 +153,7 @@ public:
     // Windowed, borderless full screen (exclusive false) or exclusive full screen at width x height
     // (the closest mode the monitor has; 0 x 0 = its desktop mode). Windowed at 0 x 0 keeps the size.
     // Does nothing when that is what was set last, so a menu can call it on every change.
+    // While KKE_WINDOW pins the size the window stays windowed at that size (windowModeFor).
     void applyMode(bool fullscreen, bool exclusive, int width, int height);
     // Window/taskbar icon from PNG bytes. Every window starts with the
     // engine's own (the Kreative Kompas logo); games may replace it.
@@ -145,6 +170,8 @@ private:
         int width = 0, height = 0;
         bool operator==(const AppliedMode&) const = default;
     } m_appliedMode;
+    WindowPin m_pin;
+    bool m_pinNoted = false; // the log says once that a saved mode was passed over
     std::string m_title;
     uint32_t m_width = 0, m_height = 0;
     GpuBackend m_backend{};

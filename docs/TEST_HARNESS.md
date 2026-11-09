@@ -50,6 +50,7 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | Switch | What it does |
 |---|---|
 | `KKE_FIXED_DT=60` or `=0.0166` | Fixed frame time: frames a second (above 1) or seconds. No sound card is opened (`KKE_AUDIO=on` opens it): sound is mixed on the game clock, so music bars and the end of a sound land in the same frame everywhere |
+| `KKE_WINDOW=1280x720` | Pins the window at that size for the run (benchmarks, videos, screenshots, a phone's shape on a PC). It wins over the size and full screen saved in settings.json, which stay saved for the next run without it, and over a game's `setFullscreen`; the log says once when a saved mode was passed over. The window can't be resized, so tiling desktops (Hyprland, Sway, i3) float it at that size instead of stretching it. Works in shipping builds too |
 | `KKE_INPUT_RECORD=run.tape` | Records keyboard, text, mouse and touch input; written when the game quits |
 | `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in; mouse motion also moves the real pointer there (ImGui reads it), so leave the mouse alone while it plays |
 | `KKE_FPS=0`, `1` or `2` | The big frame-rate readout off, on, or with the frame time (over the settings; docs/GAME_SHELL.md) |
