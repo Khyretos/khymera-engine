@@ -65,6 +65,9 @@ public:
     const kke::ModelData& data() const { return m_rig; }
     const kke::AnimationSet& set() const { return *m_set; }
     float modelYaw() const { return m_modelYaw; }
+    // kke::modelForward of the mannequin, found once at load (it searches the
+    // bones by name: a sixth of the players' frame when it ran every frame).
+    const glm::vec3& forward() const { return m_forward; }
     const kke::TwoBoneChain& arm(int side) const { return m_arm[side]; } // 0 left, 1 right
     const kke::HumanArm& humanArm(int side) const { return m_human[side]; } // the same arm with a person's ranges
     // The body as capsules fitted to the mannequin's mesh (the arms and the
@@ -95,6 +98,7 @@ private:
     kke::ModelData m_rig;
     std::unique_ptr<kke::AnimationSet> m_set;
     float m_modelYaw = 0.0f;
+    glm::vec3 m_forward{ 0.0f, 0.0f, 1.0f };
     kke::TwoBoneChain m_arm[2], m_leg[2];
     kke::HumanArm m_human[2];
     kke::BodyShape m_body;
@@ -141,6 +145,13 @@ public:
     // world, for the legs; facingNet: while playing, the feet shuffle
     // sideways instead of turning.
     void update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velocity, const SwingPose& swing, Mood mood, float dt);
+    // update() in two halves, for many bodies at once (TennisModule::
+    // updateBodies): pose() works the body out (the clip, the swing, the
+    // arms' IK) and touches only this Body, so different bodies may pose on
+    // different threads; apply() then hands the result to the models and
+    // the strings, on the main thread.
+    void pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& velocity, const SwingPose& swing, Mood mood, float dt);
+    void apply(float dt);
     void setTint(const glm::vec3& tint);
     void setOutfit(const kke::Outfit& outfit); // dressed (docs/OUTFITS.md), not tinted
     void setPerson(int person);                // a Synty person over the mannequin (0: none)
@@ -188,6 +199,8 @@ private:
     std::unique_ptr<StringBed> m_bed;         // made on the first hit
     std::unique_ptr<kke::DynamicMeshRenderer> m_bentStrings;
     std::vector<glm::vec3> m_bentPoints;
+    std::vector<glm::mat4> m_locals;          // pose()'s bone transforms, for apply()
+    std::vector<glm::mat4> m_world;           // update()'s bones in model space (kept, so no allocation a frame)
     bool m_bent = false;                      // draw m_bentStrings, not the rig's straight ones
     void updateStrings(float dt);
 };

@@ -5,6 +5,7 @@
 #include "kke/Log.h"
 #include "kke/Profiler.h"
 #include "kke/SphereImpostors.h"
+#include "kke/TaskPool.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
@@ -67,6 +68,11 @@ void TennisModule::init(kke::Application& app) {
     m_swingLog = kke::dev::flag("KKE_TENNIS_SWINGLOG");
     m_timing.on = kke::dev::flag("KKE_TENNIS_TIMING");
     m_timing.hash = kke::dev::flag("KKE_TENNIS_HASH");
+    {
+        int threads = app.resourceBudget().workerThreads;
+        if (const char* t = kke::dev::env("KKE_TENNIS_THREADS"); t && *t) threads = std::atoi(t);
+        m_bodyPool = std::make_unique<kke::TaskPool>(std::max(1, threads));
+    }
     if (const char* d = kke::dev::env("KKE_TENNIS_POSEDUMP"); d && std::strchr(d, ',')) {
         m_timing.dumpAt = std::atoi(d);
         m_timing.dumpFile = std::strchr(d, ',') + 1;
@@ -562,8 +568,9 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
     for (auto& m : m_matches)
         for (int idx : m->players)
             if (!player(idx).cpu && !player(idx).remote) readHuman(*m, player(idx));
-    updateBodies(dt);
-    updateWalkerBodies(dt);
+    updateBodies();
+    updateWalkerBodies();
+    poseBodies(dt);
     if (m_timing.dumpAt > 0 && ++m_timing.dumpFrame == m_timing.dumpAt) {
         // KKE_TENNIS_POSEDUMP=<frame>,<file>: every body's pose that frame, raw floats.
         std::vector<float> all;
@@ -632,6 +639,7 @@ void TennisModule::shutdown() {
     m_standMesh.reset();
     m_fenceMesh.reset();
     m_rig.reset();
+    m_bodyPool.reset();
 }
 
 // ------------------------------------------------------------ string test

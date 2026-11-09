@@ -112,6 +112,11 @@ struct BodyAvoidResult {
 };
 BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const BodyShape& body,
                               const BodyAvoid& avoid = BodyAvoid{}, BodyAvoidState* state = nullptr, const ArmLimits& limits = ArmLimits{});
+// The same, given `world` = poseToModel(model, pose) and keeping it so
+// (kke::updateModelBelow): the same result without computing the whole
+// skeleton again after each step.
+BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const BodyShape& body,
+                              const BodyAvoid& avoid, BodyAvoidState* state, const ArmLimits& limits, std::vector<glm::mat4>& world);
 // How deep this arm (upper arm from half-way out, forearm, hand, and the
 // held capsules) is inside the rest of the body for the posed bones.
 float armPenetration(const std::vector<glm::mat4>& world, const HumanArm& arm, const BodyShape& body, const BodyAvoid& avoid = BodyAvoid{});

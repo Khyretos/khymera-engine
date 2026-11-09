@@ -26,6 +26,7 @@
 
 namespace kke {
 class DynamicMeshRenderer;
+class TaskPool;
 class InputModule;
 class LobbyModule;
 class ModelModule;
@@ -306,7 +307,7 @@ private:
     void updateWalkerCameras(float dt, std::vector<kke::Camera*>& cams);
     std::string centerHint() const;
     void onPointForCrowd(const Match& m);
-    void updateWalkerBodies(float dt);
+    void updateWalkerBodies();
 
     // Replays (Replay.cpp): the last seconds kept, a winner or an ace
     // shown again in slow motion from beside the ball.
@@ -332,7 +333,8 @@ private:
 
     // Cameras and drawing (Scene.cpp).
     void updateCameras(float dt);
-    void updateBodies(float dt);
+    void updateBodies();                // the players' (and updateWalkerBodies the crowd's) into m_bodyJobs
+    void poseBodies(float dt);          // ... then all of them, over the threads
     void renderCourts(const kke::RenderContext& ctx);
 
     // The HUD (Hud.cpp, ui/tennis_hud.rml).
@@ -457,7 +459,7 @@ private:
     // tennis work, logged every 300 frames (the same parts are profiler
     // zones, "Tennis.players" and so on, for a Perfetto capture).
     struct Timing {
-        enum Which { Players, Crowd, Cameras, Marks, Hud, Net, Matches, Center, Count };
+        enum Which { Pose, Apply, Cameras, Marks, Hud, Net, Matches, Center, Count };
         bool on = false;
         bool hash = false;   // KKE_TENNIS_HASH=1: a fingerprint of every body's pose every 300 frames
         uint64_t players = 1469598103934665603ull, crowd = 1469598103934665603ull;
@@ -481,6 +483,20 @@ private:
         void frame(const char* log); // Hud.cpp
     };
     Timing m_timing;
+
+    // Every body to pose this frame (updateBodies, updateWalkerBodies), and
+    // the threads that pose them (KKE_TENNIS_THREADS, default: the
+    // engine's worker count).
+    struct BodyJob {
+        Body* body = nullptr;
+        glm::vec3 feet{0.0f};
+        float yaw = 0.0f;
+        glm::vec3 velocity{0.0f};
+        SwingPose swing;
+        Body::Mood mood = Body::Mood::Stand;
+    };
+    std::vector<BodyJob> m_bodyJobs;
+    std::unique_ptr<kke::TaskPool> m_bodyPool;
 
     // Tally for the log.
     int m_pointsPlayed = 0, m_longestRally = 0;

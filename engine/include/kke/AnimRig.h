@@ -24,6 +24,16 @@ namespace kke {
 
 // Model-space transform of every bone for this pose.
 std::vector<glm::mat4> poseToModel(const ModelData& model, const Pose& pose);
+// Keeps `world` (poseToModel of `pose`) up to date after the pose changed
+// at `bone` only: that bone and every bone below it are computed again,
+// the rest is left as it is. It goes through the same code as
+// poseToModel, so `world` ends up bit for bit what poseToModel would
+// return, at the cost of one branch of the skeleton (a hand: its 16
+// finger bones, not all 66). bone < 0: every bone. The IK below has
+// overloads that keep a `world` like this instead of computing every
+// bone again after each step (task PF2b: 17 whole skeletons a tennis
+// player a frame became 1).
+void updateModelBelow(const ModelData& model, const Pose& pose, int bone, std::vector<glm::mat4>& world);
 
 // ---------------------------------------------------------------------
 // Two-bone IK (thigh-calf-foot, upperarm-lowerarm-hand). Analytic: the
@@ -38,6 +48,9 @@ struct TwoBoneChain {
 TwoBoneChain findChain(const ModelData& model, const std::string& upper, const std::string& lower, const std::string& end);
 void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain, const glm::vec3& target, const glm::vec3& pole,
                   float weight = 1.0f);
+// The same, given `world` = poseToModel(model, pose) and keeping it so.
+void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain, const glm::vec3& target, const glm::vec3& pole, float weight,
+                  std::vector<glm::mat4>& world);
 
 // ---------------------------------------------------------------------
 // A person's arm: two-bone IK that keeps to what a human arm can do.
@@ -116,6 +129,10 @@ struct ArmResult {
     bool limited = false;   // the goal was outside the arm's ranges
 };
 ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits = ArmLimits{});
+// The same, given `world` = poseToModel(model, pose) and keeping it so
+// (updateModelBelow): no whole skeleton is computed.
+ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits,
+                        std::vector<glm::mat4>& world);
 // Where solveHumanArm would put the shoulder, elbow and hand (model
 // space) for these posed bones, without posing anything: cheap enough to
 // try many elbow positions.

@@ -104,6 +104,19 @@ eq.closeHand(model, pose, 1);
 eq.closeHand(model, pose, 0);
 ```
 
+Many bodies a frame: each of these calls works out every bone again
+(`kke::poseToModel`). The overloads that take a `std::vector<glm::mat4>&
+world` start from bones you already have and keep them up to date only
+where they move bones (`kke::updateModelBelow`), with the same result to
+the bit. Tennis does this for 100 people (docs/OPTIMIZATION.md #63):
+
+```cpp
+std::vector<glm::mat4> world = kke::poseToModel(model, pose); // once
+kke::solveHumanArm(model, pose, rightArm, goal, body, avoid, &state[1], kke::ArmLimits{}, world);
+const glm::mat4 racketModel = eq.itemTransform(kke::EquipSlot::RightHand, world);
+eq.closeHand(model, pose, 1, 1.0f, world);
+```
+
 A second hand on an item (a backhand, a rifle's foregrip) is the same
 item equipped to that hand with another grip: the hand holding grip 0
 places it, and `handFor` / `armGoal` tell the other arm where to reach.

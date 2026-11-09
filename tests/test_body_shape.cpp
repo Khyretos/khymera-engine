@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <filesystem>
 #include <utility>
 
@@ -271,4 +272,101 @@ TEST(Equipment, ItemGoesWhereTheHandHoldsIt) {
     // Worn places exist on the body.
     EXPECT_TRUE(eq.socket(kke::EquipSlot::Back).valid());
     EXPECT_TRUE(eq.socket(kke::EquipSlot::HipLeft).valid());
+}
+
+// ---------------------------------------------------------------------
+// Keeping the bones' model-space transforms up to date branch by branch
+// (kke::updateModelBelow, task PF2b) gives the same bits as computing
+// every bone again.
+
+namespace {
+
+bool sameBits(const std::vector<glm::mat4>& a, const std::vector<glm::mat4>& b) {
+    return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(glm::mat4)) == 0;
+}
+
+bool sameBits(const Pose& a, const Pose& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (std::memcmp(&a[i].t, &b[i].t, sizeof(glm::vec3)) != 0 || std::memcmp(&a[i].r, &b[i].r, sizeof(glm::quat)) != 0 ||
+            std::memcmp(&a[i].s, &b[i].s, sizeof(glm::vec3)) != 0)
+            return false;
+    return true;
+}
+
+} // namespace
+
+TEST(AnimRig, UpdateModelBelowIsPoseToModelToTheBit) {
+    NEED_UAL();
+    const kke::AnimationSet set(ual());
+    Pose p = idlePose(set);
+    std::vector<glm::mat4> world = kke::poseToModel(ual(), p);
+    const int bones = static_cast<int>(ual().bones.size());
+    // Turn a bone here and there (the root, a spine, an arm, a finger,
+    // the last bone), keeping `world` by its branch only each time.
+    for (int b : { 0, 1, ual().findBone("spine_02"), ual().findBone("upperarm_r"), ual().findBone("index_02_l"), bones - 1 }) {
+        if (b < 0) continue;
+        p[static_cast<size_t>(b)].r = glm::normalize(p[static_cast<size_t>(b)].r * glm::angleAxis(0.3f, glm::normalize(glm::vec3(1, 2, 3))));
+        p[static_cast<size_t>(b)].t += glm::vec3(0.001f, -0.002f, 0.003f);
+        kke::updateModelBelow(ual(), p, b, world);
+        EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), p))) << "after bone " << ual().bones[static_cast<size_t>(b)].name;
+    }
+    // -1: every bone, into an empty vector.
+    std::vector<glm::mat4> fresh;
+    kke::updateModelBelow(ual(), p, -1, fresh);
+    EXPECT_TRUE(sameBits(fresh, kke::poseToModel(ual(), p)));
+}
+
+TEST(BodyShape, KeptBonesGiveTheSameArmToTheBit) {
+    NEED_UAL();
+    const kke::BodyShape body = kke::BodyShape::fit(ual());
+    const kke::AnimationSet set(ual());
+    const Arms arms;
+    const Pose start = idlePose(set);
+    const std::vector<glm::mat4> w0 = kke::poseToModel(ual(), start);
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const glm::vec3 left = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
+    const glm::vec3 chest = (pos(w0, arms.arm[0].chain.upper) + pos(w0, arms.arm[1].chain.upper)) * 0.5f;
+    kke::BodyAvoid holding;
+    holding.held.push_back({ glm::vec3(0.0f), glm::vec3(0.0f, 0.5f, 0.0f), 0.02f }); // a stick out of the palm
+    // Goals in front, into the chest, across the body, up past the head.
+    const glm::vec3 goals[] = { chest + fwd * 0.45f, chest + fwd * 0.05f, chest + left * 0.3f + fwd * 0.15f, chest + glm::vec3(0, 0.6f, 0) + fwd * 0.1f };
+    for (int side = 0; side < 2; ++side)
+        for (const glm::vec3& g : goals)
+            for (const kke::BodyAvoid& avoid : { kke::BodyAvoid{}, holding }) {
+                kke::ArmGoal goal;
+                goal.hand = g;
+                goal.handRotation = glm::angleAxis(0.4f, glm::normalize(glm::vec3(0.2f, 1.0f, 0.1f)));
+                Pose a = start, b = start;
+                kke::BodyAvoidState sa, sb;
+                const kke::BodyAvoidResult ra = kke::solveHumanArm(ual(), a, arms.arm[side], goal, body, avoid, &sa);
+                std::vector<glm::mat4> world = w0;
+                const kke::BodyAvoidResult rb = kke::solveHumanArm(ual(), b, arms.arm[side], goal, body, avoid, &sb, kke::ArmLimits{}, world);
+                EXPECT_TRUE(sameBits(a, b)) << "side " << side;
+                EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b))) << "side " << side;
+                EXPECT_EQ(std::memcmp(&ra.arm.hand, &rb.arm.hand, sizeof(glm::vec3)), 0);
+                EXPECT_EQ(std::memcmp(&ra.penetration, &rb.penetration, sizeof(float)), 0);
+                EXPECT_EQ(std::memcmp(&sa.swivel, &sb.swivel, sizeof(float)), 0);
+            }
+    // Two-bone IK on a leg, and fingers closing on a handle, the same way.
+    const kke::TwoBoneChain leg = kke::findChain(ual(), "thigh_l", "calf_l", "foot_l");
+    Pose a = start, b = start;
+    const glm::vec3 foot = pos(w0, leg.end) + glm::vec3(0.05f, 0.2f, 0.1f);
+    kke::solveTwoBone(ual(), a, leg, foot, foot + fwd, 1.0f);
+    std::vector<glm::mat4> world = w0;
+    kke::solveTwoBone(ual(), b, leg, foot, foot + fwd, 1.0f, world);
+    EXPECT_TRUE(sameBits(a, b));
+    EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b)));
+    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    const glm::mat4 palm = w0[static_cast<size_t>(h.hand)] * h.palm;
+    kke::GripSurface surface;
+    const glm::vec3 axis = glm::normalize(glm::vec3(palm[1])), centre = glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * 0.016f;
+    surface.capsules.push_back({ centre - axis * 0.08f, centre + axis * 0.08f, 0.016f });
+    a = start;
+    b = start;
+    world = w0;
+    kke::wrapFingers(ual(), a, h, surface);
+    kke::wrapFingers(ual(), b, h, surface, 1.0f, 1.0f, world);
+    EXPECT_TRUE(sameBits(a, b));
+    EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b)));
 }

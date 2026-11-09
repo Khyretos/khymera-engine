@@ -76,6 +76,11 @@ KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./tennis     # ...and join it from a se
 | `KKE_TENNIS_BALLTEST=1` | no match: seven scripted shots (a drop, a groundstroke, into the net, a serve, both fences, the roof), every contact logged with how far the FEMFX body is from the flight |
 | `KKE_TENNIS_SWINGLOG=1` | a log line for every hit: the stroke, the timing error and word, the spacing, the quality, the power, the stamina |
 | `KKE_TENNIS_STRINGTEST=1` | one string bed on its own hit by a 30 m/s ball every 2 s, and every racket's pocket, logged in mm |
+| `KKE_TENNIS_TIMING=1` | every 300 frames, the average ms of each part of the tennis frame: the bodies (posing over the threads, handing over), cameras, marks, HUD, online, and the fixed steps (matches, sport center). The same parts are profiler zones (`Tennis.bodies` ...) |
+| `KKE_TENNIS_HASH=1` | every 300 frames, a fingerprint of every body's pose (players and crowd), to check that a change keeps them exactly as they were |
+| `KKE_TENNIS_POSEDUMP=<frame>,<file>` | every body's pose that frame as raw floats, to compare two builds number by number |
+| `KKE_TENNIS_THREADS=<n>` | how many threads pose the bodies (default: the engine's worker count; 1 = one by one, the same result) |
+| `KKE_SKELETON_BRANCHES=0` | (engine) the IK computes every bone again after each step, as before PF2b: slower, the same poses |
 | `KKE_TENNIS_CLOSEUP=<n>` | the camera side-on to player `n` (0 = the first), close: for looking at swings |
 | `KKE_TENNIS_CLOSEUP_DISTANCE=<m>` | how far that camera is (default 3.8): about 1.5 to look at the hands on the racket; negative puts it on the player's other side |
 | `KKE_TENNIS_POSE=<stroke>,<f\|b>,<t>` | player 1 held in one moment of a stroke, e.g. `drive,b,-1` (a backhand drive's full takeback) or `flat serve,f,0` (contact); names as `strokeName` in [Swing.cpp](Swing.cpp) |

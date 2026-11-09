@@ -76,6 +76,10 @@ struct GripSurface {
 // the thumb closes the same way, less far. `close` 0 = as animated,
 // 1 = closed to contact; `thumb` scales the thumb's share.
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close = 1.0f, float thumb = 1.0f);
+// The same, given `world` = poseToModel(model, pose) and keeping it so
+// (kke::updateModelBelow).
+void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb,
+                 std::vector<glm::mat4>& world);
 
 // ---------------------------------------------------------------------
 enum class EquipSlot : uint8_t { LeftHand, RightHand, Back, HipLeft, HipRight, Head, Count };
@@ -144,6 +148,8 @@ public:
     std::vector<Capsule> heldShape(int side) const;
     // Closes hand `side` round what it holds (after the arm IK).
     void closeHand(const ModelData& model, Pose& pose, int side, float close = 1.0f) const;
+    // The same, given `world` = poseToModel(model, pose) and keeping it so.
+    void closeHand(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world) const;
 
 private:
     struct Held {

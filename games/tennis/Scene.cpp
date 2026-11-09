@@ -6,6 +6,7 @@
 
 #include "kke/Log.h"
 #include "kke/Profiler.h"
+#include "kke/TaskPool.h"
 #include "kke/PhysicsBridge.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Viewports.h"
@@ -117,7 +118,7 @@ void TennisModule::buildWorld() {
             const float len = glm::length(b - a);
             const int posts = std::max(1, static_cast<int>(std::round(len / 3.0f)));
             for (int i = 0; i <= posts; ++i) {
-                const glm::vec3 q = a + (b - a) * (static_cast<float>(i) / posts);
+                const glm::vec3 q = a + (b - a) * (static_cast<float>(i) / static_cast<float>(posts));
                 appendBox(p, { q.x, fh * 0.5f, q.z }, { 0.04f, fh * 0.5f, 0.04f }, post, sv, si);
             }
             const glm::vec3 mid = (a + b) * 0.5f;
@@ -196,9 +197,9 @@ void TennisModule::renderTranslucent(const kke::RenderContext& ctx) {
     if (m_fenceMesh) m_fenceMesh->drawTranslucent(ctx, glm::mat4(1.0f), 0.6f);
 }
 
-void TennisModule::updateBodies(float dt) {
-    KKE_PROFILE_SCOPE("Tennis.players");
-    Timing::Part timePlayers(m_timing, Timing::Players);
+// The players' bodies this frame: what each one does (handed to
+// poseBodies(), which works them out).
+void TennisModule::updateBodies() {
     for (auto& m : m_matches) {
         const CourtPlace& place = m_center.courts[static_cast<size_t>(m->court)];
         const Replay* replay = m->replay && m->replay->playing ? m->replay.get() : nullptr;
@@ -215,7 +216,7 @@ void TennisModule::updateBodies(float dt) {
                 const float yaw = w.yaw + std::remainder(n.yaw - w.yaw, 360.0f) * u;
                 SwingPose sp{ w.stroke, w.backhand, w.swingT, w.contact, w.tossing };
                 if (n.stroke == w.stroke && n.backhand == w.backhand) sp.t += (n.swingT - w.swingT) * u;
-                p.look->update(glm::mix(w.feet, n.feet, u), yaw, glm::mix(w.vel, n.vel, u), sp, Body::Mood::Play, dt);
+                m_bodyJobs.push_back({ p.look.get(), glm::mix(w.feet, n.feet, u), yaw, glm::mix(w.vel, n.vel, u), sp, Body::Mood::Play });
                 continue;
             }
             const glm::vec3 fw = place.dirToWorld(p.facing);
@@ -241,11 +242,36 @@ void TennisModule::updateBodies(float dt) {
             if (p.celebrate > 0.0f) mood = p.cheer ? Body::Mood::Cheer : Body::Mood::Groan;
             if (m->phase == Match::Phase::MatchOver) mood = m->score.winner() == p.team ? Body::Mood::Cheer : Body::Mood::Stand;
             // Drawn between the last two physics steps (no 60 Hz shake).
-            p.look->update(m_rigid->world().characterDrawPosition(p.body, m_app->fixedAlpha()), yaw, m_rigid->world().characterVelocity(p.body), sp, mood, dt);
-            if (m_stringTest && p.look->stringDepth() > 0.0f)
-                kke::log::get(name())->info("strings: player {} pocket {:.1f} mm", idx, p.look->stringDepth() * 1000.0f);
+            m_bodyJobs.push_back({ p.look.get(), m_rigid->world().characterDrawPosition(p.body, m_app->fixedAlpha()), yaw,
+                                   m_rigid->world().characterVelocity(p.body), sp, mood });
         }
     }
+}
+
+// Every body queued this frame (players, then the crowd): posed over the
+// threads, since each one's pose is its own (Body::pose), then handed to
+// the models in the same order on this thread (Body::apply). The same
+// result on any number of threads: KKE_TENNIS_THREADS=1 poses them one by
+// one, in order.
+void TennisModule::poseBodies(float dt) {
+    {
+        KKE_PROFILE_SCOPE("Tennis.bodies");
+        Timing::Part t(m_timing, Timing::Pose);
+        kke::TaskPool::forRanges(m_bodyPool.get(), m_bodyJobs.size(), 4, [this, dt](size_t begin, size_t end) {
+            for (size_t i = begin; i < end; ++i) {
+                const BodyJob& j = m_bodyJobs[i];
+                j.body->pose(j.feet, j.yaw, j.velocity, j.swing, j.mood, dt);
+            }
+        });
+    }
+    KKE_PROFILE_SCOPE("Tennis.bodies.apply");
+    Timing::Part t(m_timing, Timing::Apply);
+    for (const BodyJob& j : m_bodyJobs) j.body->apply(dt);
+    m_bodyJobs.clear();
+    if (m_stringTest)
+        for (size_t i = 0; i < m_players.size(); ++i)
+            if (m_players[i].look && m_players[i].look->stringDepth() > 0.0f)
+                kke::log::get(name())->info("strings: player {} pocket {:.1f} mm", i, m_players[i].look->stringDepth() * 1000.0f);
 }
 
 namespace {

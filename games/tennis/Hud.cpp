@@ -193,9 +193,9 @@ void TennisModule::Timing::frame(const char* log) {
         return;
     }
     const double n = frames;
-    kke::log::get(log)->info("timing (ms a frame, {} frames): players {:.3f}, crowd {:.3f}, cameras {:.3f}, marks {:.3f}, hud {:.3f}, net {:.3f}; "
-                             "fixed steps: matches {:.3f}, sport center {:.3f}",
-                             frames, ms[Players] / n, ms[Crowd] / n, ms[Cameras] / n, ms[Marks] / n, ms[Hud] / n, ms[Net] / n, ms[Matches] / n,
+    kke::log::get(log)->info("timing (ms a frame, {} frames): bodies {:.3f} (posing {:.3f} over the threads, handing over {:.3f}), cameras {:.3f}, "
+                             "marks {:.3f}, hud {:.3f}, net {:.3f}; fixed steps: matches {:.3f}, sport center {:.3f}",
+                             frames, (ms[Pose] + ms[Apply]) / n, ms[Pose] / n, ms[Apply] / n, ms[Cameras] / n, ms[Marks] / n, ms[Hud] / n, ms[Net] / n, ms[Matches] / n,
                              ms[Center] / n);
     ms.fill(0.0);
     frames = 0;

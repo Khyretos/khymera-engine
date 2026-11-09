@@ -75,43 +75,47 @@ glm::quat rotationOf(const glm::mat4& m) {
     return glm::normalize(glm::quat_cast(r));
 }
 
-// Turns a bone by `q` (model space), children and all.
-void turnBone(const kke::ModelData& rig, kke::Pose& pose, int bone, const glm::quat& q) {
+// Turns a bone by `q` (model space), children and all. `world` is
+// poseToModel(pose), kept so (kke::updateModelBelow).
+void turnBone(const kke::ModelData& rig, kke::Pose& pose, int bone, const glm::quat& q, std::vector<glm::mat4>& world) {
     if (bone < 0 || static_cast<size_t>(bone) >= pose.size()) return;
     const int parent = rig.bones[static_cast<size_t>(bone)].parent;
     glm::quat parentRot(1.0f, 0.0f, 0.0f, 0.0f);
-    if (parent >= 0) parentRot = rotationOf(kke::poseToModel(rig, pose)[static_cast<size_t>(parent)]);
+    if (parent >= 0) parentRot = rotationOf(world[static_cast<size_t>(parent)]);
     pose[static_cast<size_t>(bone)].r = glm::normalize(glm::inverse(parentRot) * q * parentRot * pose[static_cast<size_t>(bone)].r);
+    kke::updateModelBelow(rig, pose, bone, world);
 }
 
 // A stroke's body: the hips drop by `crouch` m (the knees bend, the feet
 // stay where they are) and the shoulders turn `twist` degrees toward the
 // racket side, a third of it in the hips.
-void bendAndTurn(const Rig& r, kke::Pose& pose, const glm::vec3& up, const glm::vec3& fwd, const glm::vec3& right, float crouch, float twist) {
+// `world` is poseToModel(pose) on the way in and out (kke::updateModelBelow).
+void bendAndTurn(const Rig& r, kke::Pose& pose, const glm::vec3& up, const glm::vec3& fwd, const glm::vec3& right, float crouch, float twist,
+                 std::vector<glm::mat4>& world) {
     const kke::ModelData& rig = r.data();
     const int pelvis = r.pelvis();
     if (pelvis < 0 || (std::abs(crouch) < 1e-3f && std::abs(twist) < 0.1f)) return;
-    const std::vector<glm::mat4> before = kke::poseToModel(rig, pose);
     const bool legs = r.leg(0).valid() && r.leg(1).valid();
     glm::vec3 feet[2]{};
     if (legs)
-        for (int side = 0; side < 2; ++side) feet[side] = glm::vec3(before[static_cast<size_t>(r.leg(side).end)][3]);
+        for (int side = 0; side < 2; ++side) feet[side] = glm::vec3(world[static_cast<size_t>(r.leg(side).end)][3]);
+    const int parent = rig.bones[static_cast<size_t>(pelvis)].parent;
+    const glm::mat4 parentM = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f); // before anything turned
     if (std::abs(twist) > 0.1f) {
         const glm::vec3 axis = glm::normalize(glm::cross(fwd, right)); // turns forward toward the right
         const float a = glm::radians(twist);
-        turnBone(rig, pose, pelvis, glm::angleAxis(a * 0.3f, axis));
-        for (int s = 0; s < 3; ++s) turnBone(rig, pose, r.spine(s), glm::angleAxis(a * 0.7f / 3.0f, axis));
+        turnBone(rig, pose, pelvis, glm::angleAxis(a * 0.3f, axis), world);
+        for (int s = 0; s < 3; ++s) turnBone(rig, pose, r.spine(s), glm::angleAxis(a * 0.7f / 3.0f, axis), world);
     }
     if (std::abs(crouch) > 1e-3f) {
-        const int parent = rig.bones[static_cast<size_t>(pelvis)].parent;
-        const glm::mat4 parentM = parent >= 0 ? before[static_cast<size_t>(parent)] : glm::mat4(1.0f);
         pose[static_cast<size_t>(pelvis)].t += glm::vec3(glm::inverse(parentM) * glm::vec4(-up * crouch, 0.0f));
+        kke::updateModelBelow(rig, pose, pelvis, world);
     }
     // The feet stay where they were (the hips turned and dropped above them).
     if (legs)
         for (int side = 0; side < 2; ++side) {
             const glm::vec3 knee = feet[side] + up * 0.5f + fwd * 0.6f + right * (side == 0 ? -0.15f : 0.15f);
-            kke::solveTwoBone(rig, pose, r.leg(side), feet[side], knee, 1.0f);
+            kke::solveTwoBone(rig, pose, r.leg(side), feet[side], knee, 1.0f, world);
         }
 }
 
@@ -243,6 +247,7 @@ bool Rig::load(kke::ModelModule& models) {
     m_spine[1] = m_rig.findBone("spine_02");
     m_spine[2] = m_rig.findBone("spine_03");
     const glm::vec3 fwd = kke::modelForward(m_rig);
+    m_forward = fwd;
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     return true;
 }
@@ -424,6 +429,24 @@ void Body::setVisible(bool visible) {
 }
 
 void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velocity, const SwingPose& swing, Mood mood, float dt) {
+    pose(feet, yawDegrees, velocity, swing, mood, dt);
+    apply(dt);
+}
+
+void Body::apply(float dt) {
+    if (m_instance && m_anim) {
+        m_models.setTransform(m_instance, m_xf);
+        if (std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) {
+            locals->swap(m_locals); // this frame's in; last frame's back, to be written over next frame
+            if (m_personInstance)
+                if (const kke::PeopleLibrary::Body* b = m_rig.person(m_models, m_person)) kke::PeopleLibrary::follow(m_models, m_personInstance, *b, *locals, m_xf);
+        }
+    }
+    if (m_racketInstance) m_models.setTransform(m_racketInstance, m_racketWorld * m_rig.racketAlign());
+    if (m_instance && m_anim) updateStrings(dt);
+}
+
+void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& velocity, const SwingPose& swing, Mood mood, float dt) {
     const float yawR = glm::radians(yawDegrees);
     const glm::vec3 facing(std::sin(yawR), 0.0f, std::cos(yawR));
     const float turn = glm::degrees(std::atan2(facing.x, -facing.z)); // 0 = facing -Z
@@ -434,11 +457,9 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
         const glm::vec3 hand = feet + glm::vec3(0.0f, 1.0f, 0.0f) + worldRight * 0.35f + facing * 0.25f;
         m_racketWorld = glm::mat4(glm::vec4(worldRight * -1.0f, 0.0f), glm::vec4(0, 1, 0, 0), glm::vec4(facing, 0.0f), glm::vec4(hand, 1.0f));
         m_tossHand = feet + glm::vec3(0.0f, 1.2f, 0.0f) - worldRight * 0.3f + facing * 0.3f;
-        if (m_racketInstance) m_models.setTransform(m_racketInstance, m_racketWorld * m_rig.racketAlign());
         return;
     }
     m_xf = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_rig.modelYaw() - turn), glm::vec3(0, 1, 0));
-    m_models.setTransform(m_instance, m_xf);
 
     // Legs: the move blend by speed; while playing, sideways and backwards
     // steps keep the body facing the net (UAL 2), otherwise it turns.
@@ -468,7 +489,7 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
     // The stroke (Swing.h): the shoulders turn, the knees bend, the racket
     // arm follows the stroke's path; in the body's frame.
     const kke::ModelData& rig = m_rig.data();
-    const glm::vec3 fwdM = kke::modelForward(rig);
+    const glm::vec3 fwdM = m_rig.forward();
     Frame fr{ glm::normalize(glm::cross(fwdM, glm::vec3(0, 1, 0))), glm::vec3(0, 1, 0), fwdM };
     const kke::TwoBoneChain& rArm = m_rig.arm(1);
     const kke::TwoBoneChain& lArm = m_rig.arm(0);
@@ -481,9 +502,15 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
         if (glm::length(contact) < 0.01f) contact = shapeOf(swing.stroke).contact * glm::vec3(swing.backhand ? -1.0f : 1.0f, 1.0f, 1.0f);
         rp = racketAt(swinging ? swing.stroke : Stroke::Ready, swing.backhand, swinging ? swing.t : kSwingIdle, contact);
         if (swing.tossing && swing.t <= -1.0f) rp.head = shapeOf(Stroke::Toss).takeback; // the trophy position while the ball goes up
-        bendAndTurn(m_rig, pose, fr.up, fr.fwd, fr.right, rp.crouch, rp.twist);
     }
-    const std::vector<glm::mat4> bones = kke::poseToModel(rig, pose);
+    // Every bone in model space, computed once and then kept up to date
+    // branch by branch as the IK below moves them (kke::updateModelBelow).
+    // Spectators without a racket need none of it.
+    const bool needBones = playing || (m_hasRacket && rArm.valid());
+    std::vector<glm::mat4>& world = m_world;
+    if (needBones) kke::updateModelBelow(rig, pose, -1, world); // all of them (poseToModel, without a new vector)
+    if (playing) bendAndTurn(m_rig, pose, fr.up, fr.fwd, fr.right, rp.crouch, rp.twist, world);
+    const std::vector<glm::mat4>& bones = world;
     const glm::mat4 bodyToWorld = glm::mat4(glm::vec4(worldRight, 0.0f), glm::vec4(0, 1, 0, 0), glm::vec4(facing, 0.0f), glm::vec4(feet, 1.0f));
     const glm::quat modelToWorld = rotationOf(m_xf);
     // The racket as the stroke wants it (world): the shaft, and the strings
@@ -531,8 +558,8 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
             const glm::vec3 y = glm::normalize(toModel * shaft);
             glm::vec3 z = toModel * face;
             z = glm::normalize(z - y * glm::dot(z, y));
-            const glm::mat4 want(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(handBody), 1.0f));
-            goal = m_equip.armGoal(1, racketItem, 0, want);
+            const glm::mat4 held(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(handBody), 1.0f));
+            goal = m_equip.armGoal(1, racketItem, 0, held);
         } else {
             // Not playing: the racket in the hand as the clip swings it.
             const glm::mat4& h = bones[static_cast<size_t>(rArm.end)];
@@ -541,8 +568,8 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
         }
         kke::BodyAvoid avoid;
         avoid.held = m_equip.heldShape(1);
-        kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1]);
-        racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, kke::poseToModel(rig, pose));
+        kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
+        racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, world);
         const glm::mat4 rw = m_xf * racketM;
         handWorld = glm::vec3(rw[3]);
         shaft = glm::normalize(glm::vec3(rw[1]));
@@ -566,30 +593,24 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
         if (leftGrip >= 0) goal = m_equip.armGoal(0, racketItem, leftGrip, racketM);
         kke::BodyAvoid avoid;
         avoid.otherArm = leftGrip < 0; // both hands on the racket: the forearms may cross
-        const kke::BodyAvoidResult reached = kke::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0]);
+        const kke::BodyAvoidResult reached = kke::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], kke::ArmLimits{}, world);
         if (swing.tossing && swing.t <= -1.0f) tossBody = glm::vec3(glm::inverse(bodyToWorld) * (m_xf * glm::vec4(reached.arm.hand, 1.0f)));
     }
     // Fingers closed round the handle (and the throat).
     if (m_hasRacket) {
-        m_equip.closeHand(rig, pose, 1);
-        if (leftGrip >= 0 && m_equip.equip(kke::EquipSlot::LeftHand, racketItem, leftGrip)) m_equip.closeHand(rig, pose, 0);
+        m_equip.closeHand(rig, pose, 1, 1.0f, world);
+        if (leftGrip >= 0 && m_equip.equip(kke::EquipSlot::LeftHand, racketItem, leftGrip)) m_equip.closeHand(rig, pose, 0, 1.0f, world);
         else m_equip.unequip(kke::EquipSlot::LeftHand);
     }
-    if (std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) {
-        kke::poseToLocals(pose, *locals);
-        if (m_personInstance)
-            if (const kke::PeopleLibrary::Body* b = m_rig.person(m_models, m_person)) kke::PeopleLibrary::follow(m_models, m_personInstance, *b, *locals, m_xf);
-    }
+    kke::poseToLocals(pose, m_locals); // handed to the model in apply()
 
     // The racket in the world, in the hand.
     const glm::vec3 x = glm::cross(shaft, face);
     m_racketWorld = glm::mat4(glm::vec4(x, 0.0f), glm::vec4(shaft, 0.0f), glm::vec4(face, 0.0f), glm::vec4(handWorld, 1.0f));
     m_tossHand = glm::vec3(bodyToWorld * glm::vec4(tossBody + glm::vec3(0.0f, 0.08f, 0.0f), 1.0f));
-    if (m_racketInstance) m_models.setTransform(m_racketInstance, m_racketWorld * m_rig.racketAlign());
     const glm::vec3 head = glm::vec3(m_racketWorld * glm::vec4(m_rig.strings().centre, 0.0f, 1.0f));
     if (dt > 0.0f) m_racketVel = (head - m_racketHead) / dt;
     m_racketHead = head;
-    updateStrings(dt);
 }
 
 void Body::hashPose(uint64_t& h) const {

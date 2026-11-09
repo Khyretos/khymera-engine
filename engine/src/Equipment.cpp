@@ -227,10 +227,20 @@ void curlToContact(const std::vector<glm::mat4>& world, Pose& pose, const ModelD
 
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb) {
     if (!hand.valid() || close <= 0.0f) return;
-    const std::vector<glm::mat4> world = poseToModel(model, pose);
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    wrapFingers(model, pose, hand, surface, close, thumb, world);
+}
+
+void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb,
+                 std::vector<glm::mat4>& world) {
+    if (!hand.valid() || close <= 0.0f) return;
+    // Every finger reads the bones as they were before any curled (as one
+    // pass over a copy of the skeleton would), then the hand's bones are
+    // brought up to date once.
     const glm::vec3 palm = glm::normalize(rotationOf(world[static_cast<size_t>(hand.hand)]) * hand.palmNormal);
     for (int f = 0; f < 4; ++f) curlToContact(world, pose, model, hand.finger[f], hand.fingerTip[f], palm, kFingerMax, close, hand.fingerRadius, surface);
     if (thumb > 0.0f) curlToContact(world, pose, model, hand.thumb, hand.thumbTip, palm, kThumbMax, close * thumb, hand.fingerRadius * 1.1f, surface);
+    updateModelBelow(model, pose, hand.hand, world);
 }
 
 // ---------------------------------------------------------------------
@@ -350,13 +360,21 @@ void Equipment::closeHand(const ModelData& model, Pose& pose, int side, float cl
     const Held& h = m_items[static_cast<size_t>(slot)];
     const HandRig& hr = m_hands[static_cast<size_t>(side & 1)];
     if (!h.item || !hr.valid()) return;
-    const std::vector<glm::mat4> world = poseToModel(model, pose);
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    closeHand(model, pose, side, close, world);
+}
+
+void Equipment::closeHand(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world) const {
+    const EquipSlot slot = side == 0 ? EquipSlot::LeftHand : EquipSlot::RightHand;
+    const Held& h = m_items[static_cast<size_t>(slot)];
+    const HandRig& hr = m_hands[static_cast<size_t>(side & 1)];
+    if (!h.item || !hr.valid()) return;
     const glm::mat4 item = itemTransform(slot, world);
     const ItemGrip& g = h.item->grips[static_cast<size_t>(h.grip)];
     const glm::mat4 f = item * g.frame;
     GripSurface s;
     s.capsules.push_back({ glm::vec3(f * glm::vec4(0.0f, -g.halfLength, 0.0f, 1.0f)), glm::vec3(f * glm::vec4(0.0f, g.halfLength, 0.0f, 1.0f)), g.radius });
-    wrapFingers(model, pose, hr, s, close);
+    wrapFingers(model, pose, hr, s, close, 1.0f, world);
 }
 
 } // namespace kke

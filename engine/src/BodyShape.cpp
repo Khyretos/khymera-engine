@@ -402,15 +402,21 @@ float armPenetration(const std::vector<glm::mat4>& world, const HumanArm& arm, c
 
 BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goalIn, const BodyShape& body,
                               const BodyAvoid& avoid, BodyAvoidState* state, const ArmLimits& limits) {
+    if (!arm.valid()) return BodyAvoidResult{};
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    return solveHumanArm(model, pose, arm, goalIn, body, avoid, state, limits, world);
+}
+
+BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goalIn, const BodyShape& body,
+                              const BodyAvoid& avoid, BodyAvoidState* state, const ArmLimits& limits, std::vector<glm::mat4>& world) {
     BodyAvoidResult res;
     if (!arm.valid()) return res;
     if (!body.valid() || goalIn.weight <= 0.0f) {
-        res.arm = solveHumanArm(model, pose, arm, goalIn, limits);
+        res.arm = solveHumanArm(model, pose, arm, goalIn, limits, world);
         return res;
     }
     const TwoBoneChain& ch = arm.chain;
     const BoneTRS keep[3] = { pose[static_cast<size_t>(ch.upper)], pose[static_cast<size_t>(ch.lower)], pose[static_cast<size_t>(ch.end)] };
-    std::vector<glm::mat4> world = poseToModel(model, pose);
     Obstacles obs = obstaclesFor(body, world, arm.left, avoid.otherArm);
     const ArmCapsules size = armSize(body, arm.left);
     ArmGoal goal = goalIn;
@@ -488,7 +494,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         const glm::quat neckW = glm::normalize(glm::quat_cast(nr));
         BoneTRS& nb = pose[static_cast<size_t>(neck->bone)];
         nb.r = glm::normalize(nb.r * (glm::inverse(neckW) * glm::angleAxis(glm::radians(degrees), glm::normalize(axis)) * neckW));
-        world = poseToModel(model, pose);
+        updateModelBelow(model, pose, neck->bone, world);
         obs = obstaclesFor(body, world, arm.left, avoid.otherArm);
     };
     glm::vec3 headAway = state ? state->headAway : glm::vec3(0.0f);
@@ -596,11 +602,10 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
     res.swivel = chosen;
 
     // 4. The arm, then whatever it holds kept out of the body.
-    res.arm = solveHumanArm(model, pose, arm, goal, limits);
+    res.arm = solveHumanArm(model, pose, arm, goal, limits, world);
     if (!avoid.held.empty()) {
         for (int it = 0; it < avoid.iterations; ++it) {
-            const std::vector<glm::mat4> now = poseToModel(model, pose);
-            const glm::mat4& hand = now[static_cast<size_t>(ch.end)];
+            const glm::mat4& hand = world[static_cast<size_t>(ch.end)];
             glm::vec3 heldPush(0.0f);
             float heldDeepest = -1.0f;
             for (const Capsule& h : avoid.held) {
@@ -621,7 +626,8 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
             pose[static_cast<size_t>(ch.upper)] = keep[0];
             pose[static_cast<size_t>(ch.lower)] = keep[1];
             pose[static_cast<size_t>(ch.end)] = keep[2];
-            res.arm = solveHumanArm(model, pose, arm, goal, limits);
+            updateModelBelow(model, pose, ch.upper, world);
+            res.arm = solveHumanArm(model, pose, arm, goal, limits, world);
         }
     }
     if (state) {
@@ -630,7 +636,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         state->headAway = headAway;
         state->shift = goal.hand - goalIn.hand;
     }
-    res.penetration = armPenetration(poseToModel(model, pose), arm, body, avoid);
+    res.penetration = armPenetration(world, arm, body, avoid);
     return res;
 }
 

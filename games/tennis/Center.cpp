@@ -511,16 +511,15 @@ void TennisModule::onPointForCrowd(const Match& m) {
     }
 }
 
-void TennisModule::updateWalkerBodies(float dt) {
-    KKE_PROFILE_SCOPE("Tennis.crowd");
-    Timing::Part t(m_timing, Timing::Crowd);
+// The crowd's bodies this frame (posed with the players' in poseBodies()).
+void TennisModule::updateWalkerBodies() {
     kke::RigidWorld& world = m_rigid->world();
     for (Walker& w : m_walkers) {
         if (!w.look || w.playing >= 0 || !w.body || w.gone) continue;
         Body::Mood mood = Body::Mood::Stand;
         if (w.sitting) mood = Body::Mood::Sit;
         if (w.cheer > 0.0f) mood = w.happy ? Body::Mood::Cheer : Body::Mood::Groan;
-        w.look->update(world.characterDrawPosition(w.body, m_app->fixedAlpha()), yawOf(w.facing), world.characterVelocity(w.body), SwingPose{}, mood, dt);
+        m_bodyJobs.push_back({ w.look.get(), world.characterDrawPosition(w.body, m_app->fixedAlpha()), yawOf(w.facing), world.characterVelocity(w.body), SwingPose{}, mood });
     }
 }
 

@@ -1,8 +1,12 @@
 #include "kke/AnimRig.h"
 
+#include "kke/DevTools.h"
+
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <cstring>
 #include <cctype>
 #include <cmath>
@@ -59,13 +63,53 @@ float acosClamped(float x) { return std::acos(glm::clamp(x, -1.0f, 1.0f)); }
 
 } // namespace
 
-std::vector<glm::mat4> poseToModel(const ModelData& model, const Pose& pose) {
-    std::vector<glm::mat4> world(model.bones.size());
-    for (size_t b = 0; b < model.bones.size() && b < pose.size(); ++b) {
+namespace {
+
+// The one loop behind poseToModel and updateModelBelow: every bone's
+// model-space transform from its parent's (parents come before their
+// children), for all bones (root < 0) or only `root` and the bones below
+// it. One function for both, so both give the same bits.
+void modelFromPose(const ModelData& model, const Pose& pose, int root, std::vector<glm::mat4>& world) {
+    const size_t n = std::min(model.bones.size(), pose.size());
+    if (world.size() < model.bones.size()) world.resize(model.bones.size());
+    // Which bones are below `root`: a bit each, for skeletons of up to 512
+    // bones; a bigger one recomputes everything after `root` (the bones
+    // that aren't below it come out the same, just not for free).
+    constexpr size_t kMaxMarked = 512;
+    std::array<uint64_t, kMaxMarked / 64> below{};
+    const bool all = root < 0 || n > kMaxMarked;
+    const size_t first = root < 0 ? 0 : static_cast<size_t>(root);
+    for (size_t b = first; b < n; ++b) {
         const int p = model.bones[b].parent;
+        if (!all) {
+            if (b != first) {
+                if (p < root) continue;
+                const size_t pi = static_cast<size_t>(p);
+                if (((below[pi >> 6] >> (pi & 63)) & 1u) == 0) continue;
+            }
+            below[b >> 6] |= uint64_t{ 1 } << (b & 63);
+        }
         world[b] = p >= 0 ? world[static_cast<size_t>(p)] * compose(pose[b]) : compose(pose[b]);
     }
+}
+
+} // namespace
+
+std::vector<glm::mat4> poseToModel(const ModelData& model, const Pose& pose) {
+    std::vector<glm::mat4> world(model.bones.size());
+    modelFromPose(model, pose, -1, world);
     return world;
+}
+
+void updateModelBelow(const ModelData& model, const Pose& pose, int bone, std::vector<glm::mat4>& world) {
+    if (bone >= static_cast<int>(model.bones.size())) return;
+    // KKE_SKELETON_BRANCHES=0: every bone every time, as before PF2b (an
+    // A/B check: the poses must come out the same to the bit).
+    static const bool branches = [] {
+        const char* v = dev::env("KKE_SKELETON_BRANCHES");
+        return !(v && v[0] == '0');
+    }();
+    modelFromPose(model, pose, branches ? bone : -1, world);
 }
 
 // ---------------------------------------------------------------------
@@ -85,6 +129,12 @@ void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain,
                   float weight) {
     if (!chain.valid() || weight <= 0.0f) return;
     std::vector<glm::mat4> world = poseToModel(model, pose);
+    solveTwoBone(model, pose, chain, targetIn, pole, weight, world);
+}
+
+void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain, const glm::vec3& targetIn, const glm::vec3& pole, float weight,
+                  std::vector<glm::mat4>& world) {
+    if (!chain.valid() || weight <= 0.0f) return;
     const glm::vec3 a = positionOf(world[static_cast<size_t>(chain.upper)]);
     const glm::vec3 b = positionOf(world[static_cast<size_t>(chain.lower)]);
     const glm::vec3 c = positionOf(world[static_cast<size_t>(chain.end)]);
@@ -112,9 +162,10 @@ void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain,
     }
 
     // 2. Swing the whole chain so its end points at the target.
-    world = poseToModel(model, pose);
+    updateModelBelow(model, pose, chain.upper, world);
     const glm::vec3 c2 = positionOf(world[static_cast<size_t>(chain.end)]);
     rotateInModel(pose, chain.upper, rotationOf(world[static_cast<size_t>(chain.upper)]), rotationBetween(c2 - a, t - a));
+    updateModelBelow(model, pose, chain.upper, world);
 }
 
 // ---------------------------------------------------------------------
@@ -320,10 +371,16 @@ ArmPoints humanArmPoints(const std::vector<glm::mat4>& world, const HumanArm& ar
 }
 
 ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits) {
+    if (!arm.valid()) return ArmResult{};
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    return solveHumanArm(model, pose, arm, goal, limits, world);
+}
+
+ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits,
+                        std::vector<glm::mat4>& world) {
     ArmResult out;
     const TwoBoneChain& c = arm.chain;
     if (!arm.valid()) return out;
-    std::vector<glm::mat4> world = poseToModel(model, pose);
     out.hand = positionOf(world[static_cast<size_t>(c.end)]);
     out.handRotation = rotationOf(world[static_cast<size_t>(c.end)]);
     const float w = glm::clamp(goal.weight, 0.0f, 1.0f);
@@ -334,7 +391,7 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     if (arm.clavicle >= 0) {
         // The girdle first: the shoulder goes where the plan put it.
         rotateInModel(pose, arm.clavicle, rotationOf(world[static_cast<size_t>(arm.clavicle)]), plan.girdle);
-        world = poseToModel(model, pose);
+        updateModelBelow(model, pose, arm.clavicle, world);
     }
     const glm::vec3 up(0, 1, 0);
     const glm::vec3 S = plan.S, E = plan.E, H = plan.H, e = plan.e;
@@ -372,7 +429,7 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     pose[static_cast<size_t>(c.upper)].r = glm::normalize(upperLocal);
     pose[static_cast<size_t>(c.lower)].r = glm::normalize(lowerLocal);
     pose[static_cast<size_t>(c.end)].r = glm::normalize(handLocal);
-    world = poseToModel(model, pose);
+    updateModelBelow(model, pose, c.upper, world);
     out.hand = positionOf(world[static_cast<size_t>(c.end)]);
     out.handRotation = rotationOf(world[static_cast<size_t>(c.end)]);
     return out;
