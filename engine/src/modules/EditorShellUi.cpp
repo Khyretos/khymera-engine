@@ -125,7 +125,7 @@ const char* kindExplain(Kind k) {
 
 // Whether a status-bar or toolbar item was clicked, as a borderless button.
 bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0) {
-    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetColorU32(ImGuiCol_Text, 0.12f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImGui::GetColorU32(ImGuiCol_Text, 0.2f));
     ImGui::PushFont(ui::fontFor(icon.set));
@@ -953,7 +953,7 @@ void EditorModule::statusBar() {
     // A dark bar with a coloured top line: violet normally, red in strict mode
     // while problems are listed (then the bar itself goes dark red too).
     ImGui::PushStyleColor(ImGuiCol_WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Panel));
-    ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_Border, ui::rgba(0, 0, 0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ImGui::GetFontSize() * 0.4f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetFontSize() * 0.15f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetFontSize() * 0.45f, 2.0f));
@@ -1163,7 +1163,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const bool shown = models->instanceVisible(item->id);
             const float side = ImGui::GetFrameHeight();
             ImGui::SameLine(ImGui::GetContentRegionMax().x - side);
-            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+            ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
             const bool scriptPlaced = m_app->getModule<ScriptModule>() && !m_app->getModule<ScriptModule>()->placedKey(item->id).empty();
             ImGui::BeginDisabled(!scriptPlaced);
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
@@ -1384,7 +1384,7 @@ void EditorModule::systemsView() {
         if (m != this) {
             ImGui::SameLine(right);
             bool shown = m->uiVisible();
-            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+            ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
             if (ui::iconButton(shown ? nf::CodEye : nf::CodEyeClosed, "eye", shown ? "Hide this system's developer panel." : "Show this system's developer panel."))
                 m->setUiVisible(!shown);

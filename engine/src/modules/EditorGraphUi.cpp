@@ -1057,7 +1057,7 @@ void EditorModule::graphCanvas() {
         const float headerB = p0.y + l.header * z;
         const bool picked = g.selected.count(l.node) > 0;
         const auto mk = marks.find(l.node);
-        dl->AddRectFilled(iv(p0 + glm::vec2(3.0f * z)), iv(p1 + glm::vec2(4.0f * z)), IM_COL32(0, 0, 0, 90), r);
+        dl->AddRectFilled(iv(p0 + glm::vec2(3.0f * z)), iv(p1 + glm::vec2(4.0f * z)), ui::rgba(0, 0, 0, 90), r);
         dl->AddRectFilled(iv(p0), iv(p1), ui::colour(ui::Colour::Panel), r);
         dl->AddRectFilled(iv(p0), ImVec2(p1.x, headerB), ui::colour(hue, 0.30f), r, ImDrawFlags_RoundCornersTop);
         dl->AddLine(ImVec2(p0.x + 1.0f, headerB), ImVec2(p1.x - 1.0f, headerB), ui::colour(hue, 0.85f), std::max(1.0f, 1.5f * z));

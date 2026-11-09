@@ -39,6 +39,14 @@ DROP = {"-c", "-MD", "-Werror"}
 WARN = re.compile(r"(/[^:]+):(\d+):(\d+): warning: (.*) \[(-W[^\]]+)\]")
 
 
+def ours_file(path):
+    """A warning counts only in the engine's own code: not in external/, and not
+    in a FetchContent download (<build>/_deps/), which sits inside the repo when
+    the build dir does (build-clang/ at the root). RmlUi, box2d, miniaudio and
+    imgui headers are included with -I, so clang warns in them too."""
+    return path.startswith(ROOT) and "/external/" not in path and "/_deps/" not in path
+
+
 def command(entry, flags):
     args, out, skip = shlex.split(entry["command"]), [], False
     for a in args:
@@ -61,7 +69,8 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--extra", default="", help="more warning flags, comma-separated (to measure one before adding it)")
     a = ap.parse_args()
-    db = json.load(open(os.path.join(a.build, "compile_commands.json")))
+    with open(os.path.join(a.build, "compile_commands.json"), encoding="utf-8") as f:
+        db = json.load(f)
     ours = ("/engine/", "/games/", "/tools/", "/tests/")
     entries = [e for e in db if e["file"].startswith(ROOT) and any(o in e["file"][len(ROOT):] for o in ours)
                and "/external/" not in e["file"] and "_deps" not in e["file"] and a.only in e["file"]]
@@ -79,7 +88,7 @@ def main():
         for err in ex.map(run, entries):
             for line in err.splitlines():
                 m = WARN.match(line)
-                if m and m.group(1).startswith(ROOT) and "/external/" not in m.group(1):
+                if m and ours_file(m.group(1)):
                     found[(os.path.relpath(m.group(1), ROOT), int(m.group(2)), m.group(5))] = m.group(4)
     by = collections.Counter(k[2] for k in found)
     print(f"{len(entries)} files, {len(found)} strict warnings")
