@@ -16,7 +16,7 @@ glm::mat3 crossSquared(const glm::vec3& r) {
 
 double dot2(const std::vector<glm::vec3>& a, const std::vector<glm::vec3>& b) {
     double s = 0.0;
-    for (size_t i = 0; i < a.size(); ++i) s += double(a[i].x) * b[i].x + double(a[i].y) * b[i].y + double(a[i].z) * b[i].z;
+    for (size_t i = 0; i < a.size(); ++i) s += double(a[i].x) * double(b[i].x) + double(a[i].y) * double(b[i].y) + double(a[i].z) * double(b[i].z);
     return s;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/AnimEvents.h"
+#include "kke/Index.h"
 #include "kke/ModelAsset.h"
 
 #include <glm/glm.hpp>
@@ -64,8 +65,8 @@ public:
     const ClipLayer* clipLayer(int clip) const;
     void setLimitLayer(std::shared_ptr<const LimitLayer> layer) { m_limits = std::move(layer); }
     const LimitLayer* limitLayer() const { return m_limits.get(); }
-    float sampleRate(int clip) const { return m_clips[clip].sampleRate; }
-    float fullDuration(int clip) const { return m_clips[clip].fullDuration; } // as authored, before a trim
+    float sampleRate(int clip) const { return m_clips[toIndex(clip)].sampleRate; }
+    float fullDuration(int clip) const { return m_clips[toIndex(clip)].fullDuration; } // as authored, before a trim
     // Which of them sample() lays on: All (as the game plays it), NoLimits
     // (the trim and fixes: what the checker measures), None (the clip as
     // authored: no trim either, `time` on its own timeline).

@@ -268,10 +268,10 @@ std::pair<float, float> sloshOf(float cell) {
         int nl = 0, nr = 0;
         for (const glm::vec3& x : w.positions()) {
             if (x.x < 0.3f) {
-                l += x.y;
+                l += double(x.y);
                 ++nl;
             } else if (x.x > 0.9f) {
-                r += x.y;
+                r += double(x.y);
                 ++nr;
             }
         }

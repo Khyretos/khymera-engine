@@ -814,7 +814,7 @@ void DemoPanelModule::draw() {
     if (m_dirty) build();
     // The frame-rate readout (kke/FpsCounter.h) has the top left corner: a left panel starts under it.
     const float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
-    const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * m_doc->GetContext()->GetDimensions().y)) + 8 : 0;
+    const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * static_cast<float>(m_doc->GetContext()->GetDimensions().y))) + 8 : 0;
     if (topPx != m_fpsShown) {
         m_fpsShown = topPx;
         if (Rml::Element* panel = m_doc->GetElementById("panel")) panel->SetProperty("top", topPx == 0 ? std::string("12dp") : std::to_string(topPx) + "px");

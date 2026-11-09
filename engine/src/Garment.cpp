@@ -188,7 +188,7 @@ float patternArea(const PatternPanel& panel, float spacing) {
         poly.insert(poly.end(), pts.begin(), pts.end() - 1);
     }
     double a = 0.0;
-    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) a += double(poly[j].x) * poly[i].y - double(poly[i].x) * poly[j].y;
+    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) a += double(poly[j].x) * double(poly[i].y) - double(poly[i].x) * double(poly[j].y);
     return float(0.5 * a);
 }
 

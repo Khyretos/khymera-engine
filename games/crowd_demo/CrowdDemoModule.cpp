@@ -1749,7 +1749,7 @@ void CrowdDemoModule::buildPanel() {
     wild.showIf([this] { return m_wildOn; });
     wild.text([this] {
         if (!m_edgePlaced) return std::string(m_wildOn ? "The edge is made with the island" : "Off: the town alone");
-        std::string s = kke::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : kke::formatf("%02.0f:%02.0f", std::floor(m_wildHour), std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f)));
+        std::string s = kke::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : kke::formatf("%02.0f:%02.0f", double(std::floor(m_wildHour)), double(std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f))));
         return s + kke::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", static_cast<double>(m_wildMs), static_cast<double>(m_wild.grassEaten()), static_cast<double>(m_wild.meadowsOpen()));
     });
     wild.button("Follow an animal (next)", [this] {

@@ -161,11 +161,11 @@ void ScriptModule::bindSettings() {
             lua_pushstring(L, kindName(kind));
             lua_setfield(L, -2, "kind");
             if (kind == SettingInfo::Kind::Slider) {
-                lua_pushnumber(L, min);
+                lua_pushnumber(L, static_cast<lua_Number>(min));
                 lua_setfield(L, -2, "min");
-                lua_pushnumber(L, max);
+                lua_pushnumber(L, static_cast<lua_Number>(max));
                 lua_setfield(L, -2, "max");
-                lua_pushnumber(L, step);
+                lua_pushnumber(L, static_cast<lua_Number>(step));
                 lua_setfield(L, -2, "step");
             }
             if (kind == SettingInfo::Kind::Choice) {

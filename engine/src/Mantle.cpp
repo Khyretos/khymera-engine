@@ -558,8 +558,8 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
     const float correctUntil = 0.2f * len;
     for (int i = 0; i < static_cast<int>(track.size()); ++i) {
         const float t = len * static_cast<float>(i) / static_cast<float>(track.size() - 1);
-        hMax = std::max(hMax, std::clamp((track[i].y - p0.y) / rise, 0.0f, 1.0f));
-        fMax = std::max(fMax, forward > 0.05f ? std::clamp(glm::dot(track[i] - p0, fwd) / forward, 0.0f, 1.0f) : hMax);
+        hMax = std::max(hMax, std::clamp((track[static_cast<size_t>(i)].y - p0.y) / rise, 0.0f, 1.0f));
+        fMax = std::max(fMax, forward > 0.05f ? std::clamp(glm::dot(track[static_cast<size_t>(i)] - p0, fwd) / forward, 0.0f, 1.0f) : hMax);
         MantleKey k;
         k.time = t;
         k.position = fMax;

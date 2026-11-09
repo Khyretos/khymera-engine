@@ -275,7 +275,7 @@ TEST(ScriptWater, ARiversWavesTravelSlowerThanTheSeas) {
     std::vector<glm::vec4> gpu;
     river.waves.toGpu(gpu);
     for (int i = 0; i < int(river.waves.waves().size()); ++i) {
-        const float c = gpu[5][i] / gpu[i].z; // phase speed omega / k
+        const float c = gpu[5][i] / gpu[size_t(i)].z; // phase speed omega / k
         EXPECT_LT(c, 0.8f) << "wave " << i;
     }
 }

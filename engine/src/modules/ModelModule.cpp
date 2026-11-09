@@ -1873,7 +1873,7 @@ void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye,
             c.levels = 0; // nothing of it is drawn on the GPU
             continue;
         }
-        const LoadedModel& lm = *m_models.at(groups[g].key.model);
+        const LoadedModel& lm = *m_models.at(static_cast<uint32_t>(groups[g].key.model));
         c.levels = !lodOn || !lm.anyLod || top == 0 ? all : lodLevelsPossible(limits, c.centreLo, c.centreHi, c.rMin, c.rMax, eye, top);
     }
 }

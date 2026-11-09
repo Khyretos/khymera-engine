@@ -2190,11 +2190,11 @@ void ScriptModule::bindWindow() {
         // Instant bounce: running now, the last relight's ms, its surface patches, how far a (re)build is (1 = none).
         lua_pushboolean(L, m_app->lightProbesInstant());
         lua_setfield(L, -2, "instant");
-        lua_pushnumber(L, m_app->instantProbeMs());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->instantProbeMs()));
         lua_setfield(L, -2, "instantMs");
         lua_pushinteger(L, static_cast<lua_Integer>(m_app->instantProbePatches()));
         lua_setfield(L, -2, "patches");
-        lua_pushnumber(L, m_app->instantProbeBuild());
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->instantProbeBuild()));
         lua_setfield(L, -2, "build");
         return 1;
     });

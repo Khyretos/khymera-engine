@@ -2,6 +2,7 @@
 
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"
+#include "kke/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -216,24 +217,24 @@ bool bakeContactPath(WarpTrack& track, const AnimationSet& set, const ModelData&
         if (static_cast<int>(limb[l].size()) != n) continue;
         for (int i = 0; i < n; ++i) {
             const int a = std::max(0, i - 1), b = std::min(n - 1, i + 1);
-            const float vy = (limb[l][b].y - limb[l][a].y) * rate / static_cast<float>(b - a);
-            const float y = limb[l][i].y;
-            const float vf = glm::dot(limb[l][b] - limb[l][a], fwd) * rate / static_cast<float>(b - a);
+            const float vy = (limb[l][toIndex(b)].y - limb[l][toIndex(a)].y) * rate / static_cast<float>(b - a);
+            const float y = limb[l][toIndex(i)].y;
+            const float vf = glm::dot(limb[l][toIndex(b)] - limb[l][toIndex(a)], fwd) * rate / static_cast<float>(b - a);
             if (std::abs(vy) > still || vf > reach) continue;
-            if (l < 2) hold[l][i] = y > edgeY - tol && y < edgeY + 2.5f * tol; // a hand pressing on the top lifts its wrist as the arm straightens
-            else hold[l][i] = std::abs(y - floorY) < tol || std::abs(y - topY) < tol;
+            if (l < 2) hold[l][toIndex(i)] = y > edgeY - tol && y < edgeY + 2.5f * tol; // a hand pressing on the top lifts its wrist as the arm straightens
+            else hold[l][toIndex(i)] = std::abs(y - floorY) < tol || std::abs(y - topY) < tol;
         }
         // A blip isn't a hold: at least 3 frames.
         for (int i = 0; i < n;) {
             int j = i;
-            while (j < n && hold[l][j] == hold[l][i]) ++j;
-            if (hold[l][i] && j - i < 3)
-                for (int k = i; k < j; ++k) hold[l][k] = 0;
+            while (j < n && hold[l][toIndex(j)] == hold[l][toIndex(i)]) ++j;
+            if (hold[l][toIndex(i)] && j - i < 3)
+                for (int k = i; k < j; ++k) hold[l][toIndex(k)] = 0;
             i = j;
         }
         if (l < 2)
             for (int i = 0; i < n; ++i)
-                if (hold[l][i]) {
+                if (hold[l][toIndex(i)]) {
                     firstHand = std::min(firstHand, i);
                     break;
                 }
@@ -242,7 +243,7 @@ bool bakeContactPath(WarpTrack& track, const AnimationSet& set, const ModelData&
     // a foot that high is on the wall or in the air).
     for (int l = 2; l < 4; ++l)
         for (int i = 0; i < n; ++i)
-            if (hold[l][i] && std::abs(limb[l][i].y - topY) < tol && std::abs(topY - floorY) > 2.0f * tol && i < firstHand) hold[l][i] = 0;
+            if (hold[l][toIndex(i)] && std::abs(limb[l][toIndex(i)].y - topY) < tol && std::abs(topY - floorY) > 2.0f * tol && i < firstHand) hold[l][toIndex(i)] = 0;
     bool any = false;
     for (int l = 0; l < 4; ++l) any = any || std::find(hold[l].begin(), hold[l].end(), 1) != hold[l].end();
     if (!any) return false;

@@ -434,12 +434,12 @@ void EditorModule::animList(float height) {
             ImGui::PopID();
             ui::explain("Layer weight", "How much of this layer is in the pose (0 to 1). Drag to change it, live; the game may set it again.");
             char t[32];
-            std::snprintf(t, sizeof t, "%.0f%%", l.weight * 100.0f);
+            std::snprintf(t, sizeof t, "%.0f%%", double(l.weight * 100.0f));
             bar(dl, lo, hi, l.weight, ui::colour(ui::Colour::Lilac, 0.75f), t);
         }
         ImGui::TableSetColumnIndex(3);
         ImGui::AlignTextToFramePadding();
-        if (l.speed != 1.0f) ImGui::TextColored(colourVec(ui::Colour::Warn), "x%.2f", l.speed);
+        if (l.speed != 1.0f) ImGui::TextColored(colourVec(ui::Colour::Warn), "x%.2f", double(l.speed));
         }
         for (const editor::AnimRow& r : rows) {
             if (r.layer != l.index) continue;
@@ -513,11 +513,11 @@ void EditorModule::animList(float height) {
                 auto [lo, hi] = cellBar(w);
                 char t[48];
                 if (r.depth == 0 && r.fading)
-                    std::snprintf(t, sizeof t, "%.0f%% %s %.0f%%", r.weight * 100.0f, r.target > r.weight ? ">" : "<", r.target * 100.0f);
+                    std::snprintf(t, sizeof t, "%.0f%% %s %.0f%%", double(r.weight * 100.0f), r.target > r.weight ? ">" : "<", double(r.target * 100.0f));
                 else if (r.depth == 0)
-                    std::snprintf(t, sizeof t, "%.0f%%", r.weight * 100.0f);
+                    std::snprintf(t, sizeof t, "%.0f%%", double(r.weight * 100.0f));
                 else
-                    std::snprintf(t, sizeof t, "mix %.0f%%", r.mix * 100.0f);
+                    std::snprintf(t, sizeof t, "mix %.0f%%", double(r.mix * 100.0f));
                 const ui::Colour tint = r.depth > 0 ? ui::Colour::Lime : r.fading ? (r.target > r.weight ? ui::Colour::Info : ui::Colour::Warn) : r.current ? ui::Colour::Good : ui::Colour::Slate;
                 bar(dl, lo, hi, r.depth == 0 ? r.weight : r.mix, ui::colour(tint, 0.7f), t, r.depth == 0 && r.fading ? r.target : -1.0f);
                 ImGui::Dummy(ImVec2(w, ImGui::GetFrameHeight()));
@@ -532,7 +532,7 @@ void EditorModule::animList(float height) {
                 auto [lo, hi] = cellBar(w);
                 const float n = r.loop ? r.normalized - std::floor(r.normalized) : std::clamp(r.normalized, 0.0f, 1.0f);
                 char t[64];
-                std::snprintf(t, sizeof t, "%.2f / %.2f s%s", r.loop ? n * r.length : r.time, r.length, r.loop ? "  loop" : "");
+                std::snprintf(t, sizeof t, "%.2f / %.2f s%s", double(r.loop ? n * r.length : r.time), double(r.length), r.loop ? "  loop" : "");
                 bar(dl, lo, hi, n, ui::colour(kindColour(r.kind), 0.45f), t);
                 for (size_t e = 0; e < r.events.size(); ++e) {
                     const float x = lo.x + (hi.x - lo.x) * std::clamp(r.events[e], 0.0f, 1.0f);
@@ -549,7 +549,7 @@ void EditorModule::animList(float height) {
                     // Which event is under the mouse.
                     const float mx = ImGui::GetIO().MousePos.x;
                     for (size_t e = 0; e < r.events.size(); ++e)
-                        if (std::abs(lo.x + (hi.x - lo.x) * r.events[e] - mx) < 6.0f) ImGui::SetTooltip("Event \"%s\" at %.0f%%", r.eventNames[e].c_str(), r.events[e] * 100.0f);
+                        if (std::abs(lo.x + (hi.x - lo.x) * r.events[e] - mx) < 6.0f) ImGui::SetTooltip("Event \"%s\" at %.0f%%", r.eventNames[e].c_str(), double(r.events[e] * 100.0f));
                 }
                 ui::explain("Time", a.frozen ? "Where it is through its clip. Frozen: drag across the bar to scrub it (its layer's own states)."
                                              : "Where it is through its clip; the pink marks are its events (rest the mouse on one for its name). Freeze, then drag "
@@ -562,7 +562,7 @@ void EditorModule::animList(float height) {
             else if (r.speed == 0.0f)
                 ImGui::TextColored(colourVec(ui::Colour::Muted), "held");
             else
-                ImGui::TextColored(colourVec(r.speed == 1.0f ? ui::Colour::Muted : ui::Colour::Warn), "x%.2f", r.speed);
+                ImGui::TextColored(colourVec(r.speed == 1.0f ? ui::Colour::Muted : ui::Colour::Warn), "x%.2f", double(r.speed));
             if (r.speed == 0.0f) ui::explain("Held", "Its own speed is 0: the game sets its time itself (a vault or climb follows the move's progress).");
             ImGui::PopID();
         }
@@ -833,13 +833,13 @@ bool EditorModule::animInspector() {
         }
         row("Weight", "Its weight on the layer, and where a fade is taking it.");
         if (r->depth > 0)
-            ImGui::Text("mix %.0f%%", r->mix * 100.0f);
+            ImGui::Text("mix %.0f%%", double(r->mix * 100.0f));
         else if (r->fading)
-            ImGui::TextColored(colourVec(r->target > r->weight ? ui::Colour::Info : ui::Colour::Warn), "%.0f%% to %.0f%%", r->weight * 100.0f, r->target * 100.0f);
+            ImGui::TextColored(colourVec(r->target > r->weight ? ui::Colour::Info : ui::Colour::Warn), "%.0f%% to %.0f%%", double(r->weight * 100.0f), double(r->target * 100.0f));
         else
-            ImGui::Text("%.0f%%", r->weight * 100.0f);
+            ImGui::Text("%.0f%%", double(r->weight * 100.0f));
         row("Shows", "How much of it is in the pose now: its weight, its share in the mixers above it, and its layer's weight.");
-        ImGui::Text("%.0f%%", r->shows * 100.0f);
+        ImGui::Text("%.0f%%", double(r->shows * 100.0f));
         row("Time", "Seconds into it, and how long one time through is.");
         if (r->loop && r->normalized >= 1.0f) {
             const float n = r->normalized - std::floor(r->normalized);

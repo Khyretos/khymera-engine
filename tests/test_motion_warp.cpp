@@ -94,7 +94,7 @@ TEST(MotionWarp, ForwardNeverGoesBackAndHeightKeepsTheClipsShape) {
     float last = 1.0f;
     for (int i = 0; i <= 80; ++i) {
         const float z = w.at(0.01f * static_cast<float>(i)).z;
-        EXPECT_LE(z, last + 1e-5f) << "at " << 0.01f * i;
+        EXPECT_LE(z, last + 1e-5f) << "at " << 0.01f * static_cast<float>(i);
         last = z;
     }
     // Up is pinned only at the floor (same height as the start): the arc is the clip's.

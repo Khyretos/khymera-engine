@@ -221,8 +221,13 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
             int code = src->code;
             if (src->kind == SourceKind::Key) to = &keyDoes;
             else if (src->kind == SourceKind::MouseButton) to = &mouseDoes;
-            else if (src->kind == SourceKind::MouseWheel) to = &mouseDoes, code = 100;
-            else if (src->kind == SourceKind::MouseMotion) to = &mouseDoes, code = 101;
+            else if (src->kind == SourceKind::MouseWheel) {
+                to = &mouseDoes;
+                code = 100;
+            } else if (src->kind == SourceKind::MouseMotion) {
+                to = &mouseDoes;
+                code = 101;
+            }
             if (!to) continue;
             std::vector<std::string>& labels = (*to)[code];
             if (std::find(labels.begin(), labels.end(), label) == labels.end()) labels.push_back(label);

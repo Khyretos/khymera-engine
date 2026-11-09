@@ -128,7 +128,7 @@ TEST(ProbeTransfer, EachUpdateAddsTheBounceABakeWould) {
         live.update(grid, day);
         const LightProbeGrid baked = LightProbeGrid::bake(day, roomSettings(bounces));
         EXPECT_LT(worst(grid, baked), 0.12f) << bounces << " bounce(s)";
-        std::printf("instant vs bake, %d bounce(s): worst probe %.1f%%\n", bounces, 100.0 * worst(grid, baked));
+        std::printf("instant vs bake, %d bounce(s): worst probe %.1f%%\n", bounces, 100.0 * double(worst(grid, baked)));
         // The red wall's bounce is there too.
         const glm::vec3 e = grid.irradiance(glm::vec3(-3.5f, 1.5f, 0), glm::vec3(-1, 0, 0)), b = baked.irradiance(glm::vec3(-3.5f, 1.5f, 0), glm::vec3(-1, 0, 0));
         EXPECT_NEAR(e.r / e.g, b.r / b.g, 0.15f * b.r / b.g) << bounces << " bounce(s)";

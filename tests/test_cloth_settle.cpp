@@ -84,7 +84,7 @@ Settle measure(kke::RigidWorld& w, kke::RigidWorld::ClothId id, const kke::Cloth
     int n = 0;
     for (int i = 0; i < steps; ++i) {
         w.step(1.0f / 60.0f);
-        if (std::getenv("KKE_SETTLE_CURVE") && i < from && i % 30 == 0) { w.clothPositions(id, p); if (!q.empty()) { double sum = 0; for (size_t k = 0; k < p.size(); ++k) sum += glm::length(p[k] - q[k]) * 60.0; std::printf("    t %.1f mean %.1f mm/s\n", double(i) / 60.0, 1000.0 * sum / double(p.size())); } }
+        if (std::getenv("KKE_SETTLE_CURVE") && i < from && i % 30 == 0) { w.clothPositions(id, p); if (!q.empty()) { double sum = 0; for (size_t k = 0; k < p.size(); ++k) sum += double(glm::length(p[k] - q[k])) * 60.0; std::printf("    t %.1f mean %.1f mm/s\n", double(i) / 60.0, 1000.0 * sum / double(p.size())); } }
         if (std::getenv("KKE_SETTLE_CURVE") && i < from && i % 30 == 29) { w.clothPositions(id, q); }
         if (std::getenv("KKE_SETTLE_TRACE") && i % 6 == 0) {
             w.clothPositions(id, p);
@@ -101,7 +101,7 @@ Settle measure(kke::RigidWorld& w, kke::RigidWorld::ClothId id, const kke::Cloth
             double sum = 0;
             for (size_t k = 0; k < p.size(); ++k) {
                 const float v = glm::length(p[k] - q[k]) * 60.0f;
-                sum += v;
+                sum += double(v);
                 if (v > s.fastest) s.where = p[k];
                 s.fastest = std::max(s.fastest, v);
             }
@@ -188,7 +188,7 @@ TEST(ClothSettle, ATableclothComesToRest) {
         const Settle s = measure(w, id, d.mesh, secs, 2.0f);
         if (calm) std::printf("  asleep at the end: %s\n", w.clothStats(id).sleeping ? "yes" : "no");
         std::printf("%-7s last 2 s: contacts %.0f, crossings undone %.2f a step; mean speed %.1f mm/s, fastest %.0f mm/s (at %.2f %.2f %.2f); %d edges through it at the end\n", fabric,
-                    s.contacts, s.undone, 1000.0 * s.speed, 1000.0f * s.fastest, double(s.where.x), double(s.where.y), double(s.where.z), s.crossed);
+                    s.contacts, s.undone, 1000.0 * s.speed, double(1000.0f * s.fastest), double(s.where.x), double(s.where.y), double(s.where.z), s.crossed);
     }
 }
 
@@ -278,7 +278,7 @@ TEST(ClothSettle, AShirtComesToRestWithTheArmsDown) {
         w.clothPositions(id, p);
         if (!q.empty()) {
             double sum = 0;
-            for (size_t k = 0; k < p.size(); ++k) sum += glm::length(p[k] - q[k]) * 60.0;
+            for (size_t k = 0; k < p.size(); ++k) sum += double(glm::length(p[k] - q[k])) * 60.0;
             speed += sum / double(p.size());
         }
         q = p;
@@ -744,7 +744,7 @@ TEST(ClothSettle, TheFabricsDrapesRestWhileTheBannersFly) {
                     w.clothPositions(drapes[k], p);
                     if (prevDrape[k].size() == p.size()) {
                         double sum = 0;
-                        for (size_t v = 0; v < p.size(); ++v) sum += glm::length(p[v] - prevDrape[k][v]);
+                        for (size_t v = 0; v < p.size(); ++v) sum += double(glm::length(p[v] - prevDrape[k][v]));
                         char b[96];
                         std::snprintf(b, sizeof b, " %s:%s%.0fmm/s/x%u", names[k], w.clothStats(drapes[k]).sleeping ? "zz" : "", 1000.0 * sum / double(p.size()), eachUndone[k]);
                         line += b;

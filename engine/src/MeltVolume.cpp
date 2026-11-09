@@ -589,10 +589,10 @@ float MeltVolume::emitFrom(size_t v, ParticleFluid* fluid) {
     m_meltAccum[v] += d;
     const int x = static_cast<int>(v % static_cast<size_t>(m_dims.x));
     const int y = static_cast<int>((v / static_cast<size_t>(m_dims.x)) % static_cast<size_t>(m_dims.y));
-    const int z = static_cast<int>(v / (static_cast<size_t>(m_dims.x) * m_dims.y));
+    const int z = static_cast<int>(v / (static_cast<size_t>(m_dims.x) * static_cast<size_t>(m_dims.y)));
     while (m_meltAccum[v] >= particleShare) {
         m_meltAccum[v] -= particleShare;
-        const glm::vec3 jitter(std::fmod(v * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(v * 0.382f, 1.0f) - 0.5f);
+        const glm::vec3 jitter(std::fmod(static_cast<float>(v) * 0.618f, 1.0f) - 0.5f, 0.0f, std::fmod(static_cast<float>(v) * 0.382f, 1.0f) - 0.5f);
         if (!fluid->add(toWorld(center(x, y, z) + jitter * m_cell * 0.5f), m_velocity, m_material.liquidTemperature, m_material.liquidMaterial)) break;
     }
     return d;
@@ -603,15 +603,15 @@ void MeltVolume::buildWeightGraph() {
     const MeltMaterial& mat = m_material;
     const int B = std::max(1, mat.brick);
     const glm::ivec3 nb = (m_dims + B - 1) / B;
-    const size_t bricks = static_cast<size_t>(nb.x) * nb.y * nb.z;
-    auto brickOf = [&](int x, int y, int z) { return (static_cast<size_t>(z / B) * nb.y + static_cast<size_t>(y / B)) * nb.x + static_cast<size_t>(x / B); };
+    const size_t bricks = static_cast<size_t>(nb.x) * static_cast<size_t>(nb.y) * static_cast<size_t>(nb.z);
+    auto brickOf = [&](int x, int y, int z) { return (static_cast<size_t>(z / B) * static_cast<size_t>(nb.y) + static_cast<size_t>(y / B)) * static_cast<size_t>(nb.x) + static_cast<size_t>(x / B); };
     if (m_cracked.size() != bricks * 4) m_cracked.assign(bricks * 4, 0);
     // Nodes: the ground, then every brick with solid in it that isn't falling.
     StressSolver& s = m_solver;
     s.nodes.clear();
     s.bonds.clear();
     m_bondKey.clear();
-    s.nodes.push_back({ m_origin + glm::vec3(m_dims.x * 0.5f, -0.5f, m_dims.z * 0.5f) * m_cell, 0.0f, m_cell * B, true });
+    s.nodes.push_back({ m_origin + glm::vec3(static_cast<float>(m_dims.x) * 0.5f, -0.5f, static_cast<float>(m_dims.z) * 0.5f) * m_cell, 0.0f, m_cell * static_cast<float>(B), true });
     std::vector<float> mass(bricks, 0.0f);
     std::vector<glm::vec3> moment(bricks, glm::vec3(0.0f));
     const float voxelMass = m_cell * m_cell * m_cell * mat.massDensity;
@@ -629,7 +629,7 @@ void MeltVolume::buildWeightGraph() {
     for (size_t b = 0; b < bricks; ++b)
         if (mass[b] > 0.0f) {
             m_nodeOfBrick[b] = static_cast<int>(s.nodes.size());
-            s.nodes.push_back({ moment[b] / mass[b], mass[b], m_cell * B, false });
+            s.nodes.push_back({ moment[b] / mass[b], mass[b], m_cell * static_cast<float>(B), false });
         }
     // Bonds: across each brick face (solid on both sides), and from the bottom row to the ground.
     struct Acc {
@@ -669,7 +669,7 @@ void MeltVolume::buildWeightGraph() {
     for (int bz = 0; bz < nb.z; ++bz)
         for (int by = 0; by < nb.y; ++by)
             for (int bx = 0; bx < nb.x; ++bx) {
-                const size_t b = (static_cast<size_t>(bz) * nb.y + by) * nb.x + bx;
+                const size_t b = (static_cast<size_t>(bz) * static_cast<size_t>(nb.y) + static_cast<size_t>(by)) * static_cast<size_t>(nb.x) + static_cast<size_t>(bx);
                 const int me = m_nodeOfBrick[b];
                 if (me < 0) continue;
                 for (int d = 0; d < 4; ++d) {
@@ -679,7 +679,7 @@ void MeltVolume::buildWeightGraph() {
                     glm::vec3 normal(0.0f, 1.0f, 0.0f);
                     if (d < 3) {
                         const glm::ivec3 n(bx + (d == 0), by + (d == 1), bz + (d == 2));
-                        other = m_nodeOfBrick[(static_cast<size_t>(n.z) * nb.y + n.y) * nb.x + n.x];
+                        other = m_nodeOfBrick[(static_cast<size_t>(n.z) * static_cast<size_t>(nb.y) + static_cast<size_t>(n.y)) * static_cast<size_t>(nb.x) + static_cast<size_t>(n.x)];
                         if (other < 0) continue;
                         normal = glm::vec3(d == 0, d == 1, d == 2);
                     }
@@ -777,7 +777,7 @@ size_t MeltVolume::carryWeight(float dt, ParticleFluid* fluid) {
         const size_t brick = key / 4;
         const int side = static_cast<int>(key % 4);
         const glm::ivec3 b0(static_cast<int>(brick % static_cast<size_t>(nb.x)), static_cast<int>((brick / static_cast<size_t>(nb.x)) % static_cast<size_t>(nb.y)),
-                            static_cast<int>(brick / (static_cast<size_t>(nb.x) * nb.y)));
+                            static_cast<int>(brick / (static_cast<size_t>(nb.x) * static_cast<size_t>(nb.y))));
         const glm::ivec3 lo = b0 * B, hi = glm::min(lo + B, m_dims) - 1;
         std::vector<size_t> mine, theirs;
         for (int z = lo.z; z <= hi.z; ++z)
@@ -810,7 +810,7 @@ size_t MeltVolume::carryWeight(float dt, ParticleFluid* fluid) {
         for (int y = 0; y < m_dims.y; ++y)
             for (int x = 0; x < m_dims.x; ++x) {
                 const size_t v = idx(x, y, z);
-                const size_t b = (static_cast<size_t>(z / B) * nb.y + static_cast<size_t>(y / B)) * nb.x + static_cast<size_t>(x / B);
+                const size_t b = (static_cast<size_t>(z / B) * static_cast<size_t>(nb.y) + static_cast<size_t>(y / B)) * static_cast<size_t>(nb.x) + static_cast<size_t>(x / B);
                 if (brickLoose[b] && m_density[v] > 0.5f && !m_loose[v]) {
                     m_loose[v] = 1;
                     ++loose;

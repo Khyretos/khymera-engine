@@ -64,7 +64,7 @@ TEST(Garment, APanelIsCutIntoEvenTriangles) {
         area += ar;
         worst = std::min(worst, minAngle(a, b, c));
     }
-    std::printf("%zu vertices, %zu triangles, smallest angle %.1f deg\n", g.mesh.positions.size(), g.mesh.indices.size() / 3, worst);
+    std::printf("%zu vertices, %zu triangles, smallest angle %.1f deg\n", g.mesh.positions.size(), g.mesh.indices.size() / 3, double(worst));
     EXPECT_NEAR(area, 0.12f, 0.0005f) << "the triangles cover the panel exactly";
     EXPECT_GT(worst, 20.0f) << "no slivers: cloth hangs the same every way";
     // Its outline is the cut's: 2 * (0.4 + 0.3) / 0.02 = 70 open edges, no holes.
@@ -137,7 +137,7 @@ TEST(Garment, TemplatesBuildWithoutProblems) {
         float longest = 0.0f;
         for (const auto& [x, y] : g.stitches) longest = std::max(longest, glm::length(g.mesh.positions[x] - g.mesh.positions[y]));
         std::printf("%s: %zu panels, %zu vertices, %zu triangles, %zu stitches, longest %.2f m\n", name.c_str(), p.panels.size(), g.mesh.positions.size(),
-                    g.mesh.indices.size() / 3, g.stitches.size(), longest);
+                    g.mesh.indices.size() / 3, g.stitches.size(), double(longest));
         EXPECT_LT(longest, 0.35f) << name;
     }
     // The tube rolls round to meet itself: its seam starts closed.
@@ -237,8 +237,8 @@ TEST(Garment, ATShirtIsSewnShutRoundTheBody) {
             const uint32_t a = g.mesh.indices[t + size_t(k)], b = g.mesh.indices[t + size_t((k + 1) % 3)];
             stretched = std::max(stretched, glm::length(p[a] - p[b]) / glm::length(g.mesh.uvs[a] - g.mesh.uvs[b]) - 1.0f);
         }
-    std::printf("seams %.0f mm apart before, %.1f mm after; deepest into the body %.1f mm; hem at %.2f m; most stretched edge %+.0f%%\n", 1000.0f * before,
-                1000.0f * gap, 1000.0f * deepest, lowest, 100.0f * stretched);
+    std::printf("seams %.0f mm apart before, %.1f mm after; deepest into the body %.1f mm; hem at %.2f m; most stretched edge %+.0f%%\n", double(1000.0f * before),
+                double(1000.0f * gap), double(1000.0f * deepest), double(lowest), double(100.0f * stretched));
     EXPECT_LT(gap, 0.01f) << "every seam sewn shut";
     EXPECT_LT(deepest, 0.01f) << "the shirt stays out of the body";
     EXPECT_GT(lowest, 0.75f) << "it hangs on the shoulders, it doesn't fall off";
@@ -298,8 +298,8 @@ TEST(Garment, EveryStyleSewsShut) {
         float gap = 0.0f, deepest = 0.0f;
         for (const auto& [a, b] : g.stitches) gap = std::max(gap, glm::length(p[a] - p[b]));
         for (const glm::vec3& v : p) deepest = std::max(deepest, body.depth(v));
-        std::printf("ease %.2f sleeve %.2f length %+.2f neckline %.2f: seams %.1f mm apart, %.1f mm into the body\n", s.ease, s.sleeve, s.length, s.neckline,
-                    1000.0f * gap, 1000.0f * deepest);
+        std::printf("ease %.2f sleeve %.2f length %+.2f neckline %.2f: seams %.1f mm apart, %.1f mm into the body\n", double(s.ease), double(s.sleeve), double(s.length), double(s.neckline),
+                    double(1000.0f * gap), double(1000.0f * deepest));
         EXPECT_LT(gap, 0.01f);
         EXPECT_LT(deepest, 0.01f);
     }
@@ -314,8 +314,9 @@ TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
     const kke::Human::Bake bake = human.bake();
     const std::vector<glm::mat4> skin = kke::computeSkinMatrices(bake.model, kke::dressingPose(bake.model));
     const kke::BodyMeasures m = kke::measureBody(bake.model, skin);
-    std::printf("body %.2f m: neck at %.2f, shoulder %.2f %.2f, arm %.2f long %.3f thick, chest %.2f wide, %.2f..%.2f deep, hips at %.2f\n", m.height, m.neckY,
-                m.shoulder.x, m.shoulder.y, m.armLength, m.armRadius, 2.0f * m.chestHalfWidth, m.chestBack, m.chestFront, m.hipY);
+    std::printf("body %.2f m: neck at %.2f, shoulder %.2f %.2f, arm %.2f long %.3f thick, chest %.2f wide, %.2f..%.2f deep, hips at %.2f\n", double(m.height), double(m.neckY),
+                double(m.shoulder.x), double(m.shoulder.y), double(m.armLength), double(m.armRadius), double(2.0f * m.chestHalfWidth), double(m.chestBack),
+                double(m.chestFront), double(m.hipY));
     EXPECT_NEAR(m.height, 1.66f, 0.05f);
     EXPECT_GT(m.neckY, m.shoulder.y);
     EXPECT_GT(m.chestHalfWidth, 0.1f);
@@ -357,8 +358,8 @@ TEST(Garment, AShirtCutToAMakeHumanBodyFitsAndHangs) {
             deepest = std::max(deepest, proxies[k].radius - glm::length(v - (a[k] + t * ab)));
         }
     }
-    std::printf("sewn: seams %.1f mm apart; after a second on the body: deepest %.1f mm into it, hem at %.2f m (hips at %.2f)\n", 1000.0f * gap, 1000.0f * deepest,
-                lowest, m.hipY);
+    std::printf("sewn: seams %.1f mm apart; after a second on the body: deepest %.1f mm into it, hem at %.2f m (hips at %.2f)\n", double(1000.0f * gap),
+                double(1000.0f * deepest), double(lowest), double(m.hipY));
     EXPECT_LT(gap, 0.01f);
     EXPECT_LT(deepest, 0.01f) << "the shirt stays out of the body";
     EXPECT_GT(lowest, m.hipY - 0.2f) << "it stays on the shoulders";
@@ -438,7 +439,8 @@ TEST(Garment, TheShirtFollowsTheArmsDown) {
         lowest = std::min(lowest, v.y);
         if (std::fabs(v.x) > m.chestHalfWidth + 0.08f) lowestSleeve = std::min(lowestSleeve, v.y);
     }
-    std::printf("arms down: deepest %.1f mm into the body, sleeves down to %.2f m (shoulders %.2f), hem %.2f m\n", 1000.0f * deepest, lowestSleeve, m.shoulder.y, lowest);
+    std::printf("arms down: deepest %.1f mm into the body, sleeves down to %.2f m (shoulders %.2f), hem %.2f m\n", double(1000.0f * deepest), double(lowestSleeve),
+                double(m.shoulder.y), double(lowest));
     EXPECT_LT(deepest, 0.015f) << "the shirt stays out of the body as the arms come down";
     EXPECT_LT(lowestSleeve, m.shoulder.y - 0.1f) << "the sleeves came down with the arms";
     EXPECT_GT(lowest, m.hipY - 0.25f) << "still on";

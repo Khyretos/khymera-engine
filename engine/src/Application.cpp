@@ -2735,7 +2735,7 @@ void Application::stepLiveLightProbes(float dt) {
                 live.pending->buildMore(m_lightProbeGrid, live.scene, 64);
             } else {
                 const Stopwatch watch;
-                while (live.pending->building() && watch.ms() < live.budgetMs) live.pending->buildMore(m_lightProbeGrid, live.scene, 1);
+                while (live.pending->building() && watch.ms() < double(live.budgetMs)) live.pending->buildMore(m_lightProbeGrid, live.scene, 1);
             }
             if (!live.pending->building()) {
                 live.transfer = std::move(live.pending);

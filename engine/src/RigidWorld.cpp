@@ -576,7 +576,7 @@ void RigidWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm
     JPH::Quat turn;
     m->bodies().GetPositionAndRotation(id, at, turn);
     const JPH::Quat to = toJ(glm::normalize(rotation));
-    if ((at - toJR(position)).LengthSq() < 1e-14 && std::abs(std::abs(turn.Dot(to)) - 1.0f) < 1e-7f) {
+    if (double((at - toJR(position)).LengthSq()) < 1e-14 && std::abs(std::abs(turn.Dot(to)) - 1.0f) < 1e-7f) {
         m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
         return;
     }

@@ -231,7 +231,7 @@ TEST(Mantle, BakeMeasuresAHangClimbByTheFeet) {
     }
     const int n = static_cast<int>(model.animations[0].frames.size());
     for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / (n - 1);
+        const float t = static_cast<float>(i) / static_cast<float>(n - 1);
         model.animations[0].frames[static_cast<size_t>(i)][1] = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.8f + 1.2f * t, 0.5f * t));
     }
     kke::AnimationSet set(model);

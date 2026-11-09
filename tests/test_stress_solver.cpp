@@ -27,7 +27,7 @@ kke::StressSolver column(int n, float mass) {
     kke::StressSolver s;
     s.nodes.push_back({ glm::vec3(0.0f), 0.0f, 1.0f, true });
     for (int i = 1; i <= n; ++i) s.nodes.push_back({ glm::vec3(0.0f, float(i), 0.0f), mass, 1.0f, false });
-    for (int i = 0; i < n; ++i) s.bonds.push_back(bond(uint32_t(i), uint32_t(i + 1), glm::vec3(0.0f, i + 0.5f, 0.0f), glm::vec3(0, 1, 0), 1.0f));
+    for (int i = 0; i < n; ++i) s.bonds.push_back(bond(uint32_t(i), uint32_t(i + 1), glm::vec3(0.0f, float(i) + 0.5f, 0.0f), glm::vec3(0, 1, 0), 1.0f));
     s.prepare();
     return s;
 }
@@ -37,7 +37,7 @@ kke::StressSolver cantilever(int n, float mass, float area) {
     kke::StressSolver s;
     s.nodes.push_back({ glm::vec3(0.0f), 0.0f, 1.0f, true });
     for (int i = 1; i <= n; ++i) s.nodes.push_back({ glm::vec3(float(i), 0.0f, 0.0f), mass, 1.0f, false });
-    for (int i = 0; i < n; ++i) s.bonds.push_back(bond(uint32_t(i), uint32_t(i + 1), glm::vec3(i + 0.5f, 0.0f, 0.0f), glm::vec3(1, 0, 0), area));
+    for (int i = 0; i < n; ++i) s.bonds.push_back(bond(uint32_t(i), uint32_t(i + 1), glm::vec3(float(i) + 0.5f, 0.0f, 0.0f), glm::vec3(1, 0, 0), area));
     s.prepare();
     return s;
 }
@@ -129,8 +129,8 @@ TEST(StressSolver, AWallSettlesAgainAfterAChange) {
         for (int x = 0; x < w; ++x) s.nodes.push_back({ glm::vec3(float(x), float(y), 0.0f), 100.0f, 1.0f, y == 0 });
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
-            if (x + 1 < w) s.bonds.push_back(bond(id(x, y), id(x + 1, y), glm::vec3(x + 0.5f, float(y), 0.0f), glm::vec3(1, 0, 0), 1.0f));
-            if (y + 1 < h) s.bonds.push_back(bond(id(x, y), id(x, y + 1), glm::vec3(float(x), y + 0.5f, 0.0f), glm::vec3(0, 1, 0), 1.0f));
+            if (x + 1 < w) s.bonds.push_back(bond(id(x, y), id(x + 1, y), glm::vec3(float(x) + 0.5f, float(y), 0.0f), glm::vec3(1, 0, 0), 1.0f));
+            if (y + 1 < h) s.bonds.push_back(bond(id(x, y), id(x, y + 1), glm::vec3(float(x), float(y) + 0.5f, 0.0f), glm::vec3(0, 1, 0), 1.0f));
         }
     s.prepare();
     const kke::StressSolver::Result cold = s.solve(1000);

@@ -138,11 +138,11 @@ void AnimationSet::sampleFrames(const Clip& c, float time, bool loop, Pose& out)
 }
 
 void AnimationSet::sample(int clip, float time, bool loop, Pose& out, Layers layers) const {
-    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || (m_clips[clip].frames.empty() && !m_clips[clip].packed)) {
+    if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || (m_clips[toIndex(clip)].frames.empty() && !m_clips[toIndex(clip)].packed)) {
         out = m_rest;
         return;
     }
-    const Clip& c = m_clips[clip];
+    const Clip& c = m_clips[toIndex(clip)];
     const ClipLayer* layer = layers == Layers::None ? nullptr : c.layer.get();
     if (layer && layer->trimmed()) {
         // The trimmed clip's own time, wrapped or held inside the trim, onto the clip as authored.
@@ -158,13 +158,13 @@ void AnimationSet::sample(int clip, float time, bool loop, Pose& out, Layers lay
 
 void AnimationSet::setClipLayer(int clip, std::shared_ptr<const ClipLayer> layer) {
     if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return;
-    Clip& c = m_clips[clip];
+    Clip& c = m_clips[toIndex(clip)];
     c.layer = std::move(layer);
     c.duration = c.layer && c.layer->trimmed() ? c.layer->trimEnd - c.layer->trimStart : c.fullDuration;
 }
 
 const ClipLayer* AnimationSet::clipLayer(int clip) const {
-    return clip >= 0 && clip < static_cast<int>(m_clips.size()) ? m_clips[clip].layer.get() : nullptr;
+    return clip >= 0 && clip < static_cast<int>(m_clips.size()) ? m_clips[toIndex(clip)].layer.get() : nullptr;
 }
 
 void AnimationSet::extractRootMotion(const ModelData& model, int bone) {
@@ -220,7 +220,7 @@ namespace {
 // Model-space matrix of `bone`'s parent in one frame (the chain posed).
 glm::mat4 parentMatrix(const ModelData& model, const Pose& f, int bone) {
     std::vector<int> chain;
-    for (int p = model.bones[bone].parent; p >= 0; p = model.bones[p].parent) chain.push_back(p);
+    for (int p = model.bones[toIndex(bone)].parent; p >= 0; p = model.bones[toIndex(p)].parent) chain.push_back(p);
     glm::mat4 m(1.0f);
     for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
         const BoneTRS& k = f[static_cast<size_t>(*it)];
@@ -235,19 +235,20 @@ bool AnimationSet::moveBone(const ModelData& model, int bone, int clip,
                             const std::function<glm::vec3(const glm::vec3& at, const glm::vec3& start, float time)>& to) {
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return false;
     if (clip < 0 || clip >= static_cast<int>(m_clips.size())) return false;
-    Clip& c = m_clips[clip];
+    Clip& c = m_clips[toIndex(clip)];
+    const size_t b = toIndex(bone);
     if (c.frames.empty() && !c.packed) return false;
     unpack(c);
     // Parents posed per frame: a clip whose travel is on an animated root
     // (a root-motion export) comes out right too.
-    const glm::vec3 start = glm::vec3(parentMatrix(model, c.frames[0], bone) * glm::vec4(c.frames[0][bone].t, 1.0f));
+    const glm::vec3 start = glm::vec3(parentMatrix(model, c.frames[0], bone) * glm::vec4(c.frames[0][b].t, 1.0f));
     const size_t frames = c.frames.size();
     for (size_t i = 0; i < frames; ++i) {
         Pose& f = c.frames[i];
         const glm::mat4 parent = parentMatrix(model, f, bone);
-        const glm::vec3 at = glm::vec3(parent * glm::vec4(f[bone].t, 1.0f));
+        const glm::vec3 at = glm::vec3(parent * glm::vec4(f[b].t, 1.0f));
         const float time = std::min(c.duration, static_cast<float>(i) / std::max(1e-3f, c.sampleRate)); // as sample() reads it
-        f[bone].t = glm::vec3(glm::inverse(parent) * glm::vec4(to(at, start, time), 1.0f));
+        f[b].t = glm::vec3(glm::inverse(parent) * glm::vec4(to(at, start, time), 1.0f));
     }
     return true;
 }
@@ -265,11 +266,11 @@ std::vector<glm::vec3> AnimationSet::boneTrack(const ModelData& model, int bone,
     if (bone < 0 || bone >= static_cast<int>(model.bones.size()) || bone >= static_cast<int>(m_rest.size())) return out;
     if (clip < 0 || clip >= static_cast<int>(m_clips.size()) || samples < 2) return out;
     std::vector<int> chain; // bone up to the root
-    for (int b = bone; b >= 0; b = model.bones[b].parent) chain.push_back(b);
+    for (int b = bone; b >= 0; b = model.bones[toIndex(b)].parent) chain.push_back(b);
     Pose pose;
     out.reserve(static_cast<size_t>(samples));
     for (int i = 0; i < samples; ++i) {
-        const float t = m_clips[clip].duration * static_cast<float>(i) / static_cast<float>(samples - 1);
+        const float t = m_clips[toIndex(clip)].duration * static_cast<float>(i) / static_cast<float>(samples - 1);
         sample(clip, t, false, pose);
         glm::mat4 m(1.0f);
         for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
