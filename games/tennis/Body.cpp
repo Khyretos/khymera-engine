@@ -592,6 +592,27 @@ void Body::update(const glm::vec3& feet, float yawDegrees, const glm::vec3& velo
     updateStrings(dt);
 }
 
+void Body::hashPose(uint64_t& h) const {
+    auto add = [&h](const void* data, size_t bytes) {
+        const auto* b = static_cast<const unsigned char*>(data);
+        for (size_t i = 0; i < bytes; ++i) h = (h ^ b[i]) * 1099511628211ull;
+    };
+    if (m_instance)
+        if (const std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) add(locals->data(), locals->size() * sizeof(glm::mat4));
+    add(&m_xf, sizeof(m_xf));
+    add(&m_racketWorld, sizeof(m_racketWorld));
+    add(&m_tossHand, sizeof(m_tossHand));
+}
+
+void Body::dumpPose(std::vector<float>& out) const {
+    auto add = [&out](const float* f, size_t n) { out.insert(out.end(), f, f + n); };
+    if (m_instance)
+        if (const std::vector<glm::mat4>* locals = m_models.boneLocals(m_instance)) add(&(*locals)[0][0][0], locals->size() * 16);
+    add(&m_xf[0][0], 16);
+    add(&m_racketWorld[0][0], 16);
+    add(&m_tossHand[0], 3);
+}
+
 void Body::hitStrings(const glm::vec3& ball, const glm::vec3& velocity) {
     if (!m_bed) return;
     // Into the racket's frame; the ball's speed as the strings feel it.

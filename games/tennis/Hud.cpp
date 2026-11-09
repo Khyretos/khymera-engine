@@ -182,4 +182,23 @@ void TennisModule::updateHud() {
     set(m_hud.banner, banner, "banner");
 }
 
+void TennisModule::Timing::frame(const char* log) {
+    if ((!on && !hash) || ++frames < 300) return;
+    if (hash) {
+        ++hashes;
+        kke::log::get(log)->info("pose hash at frame {}: players {:016x}, crowd {:016x}", hashes * 300, players, crowd);
+    }
+    if (!on) {
+        frames = 0;
+        return;
+    }
+    const double n = frames;
+    kke::log::get(log)->info("timing (ms a frame, {} frames): players {:.3f}, crowd {:.3f}, cameras {:.3f}, marks {:.3f}, hud {:.3f}, net {:.3f}; "
+                             "fixed steps: matches {:.3f}, sport center {:.3f}",
+                             frames, ms[Players] / n, ms[Crowd] / n, ms[Cameras] / n, ms[Marks] / n, ms[Hud] / n, ms[Net] / n, ms[Matches] / n,
+                             ms[Center] / n);
+    ms.fill(0.0);
+    frames = 0;
+}
+
 } // namespace tennis

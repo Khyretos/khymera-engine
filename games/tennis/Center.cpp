@@ -8,6 +8,8 @@
 
 #include "TennisModule.h"
 
+#include "kke/Profiler.h"
+
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
@@ -510,6 +512,8 @@ void TennisModule::onPointForCrowd(const Match& m) {
 }
 
 void TennisModule::updateWalkerBodies(float dt) {
+    KKE_PROFILE_SCOPE("Tennis.crowd");
+    Timing::Part t(m_timing, Timing::Crowd);
     kke::RigidWorld& world = m_rigid->world();
     for (Walker& w : m_walkers) {
         if (!w.look || w.playing >= 0 || !w.body || w.gone) continue;

@@ -5,6 +5,7 @@
 #include "TennisModule.h"
 
 #include "kke/Log.h"
+#include "kke/Profiler.h"
 #include "kke/PhysicsBridge.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Viewports.h"
@@ -196,6 +197,8 @@ void TennisModule::renderTranslucent(const kke::RenderContext& ctx) {
 }
 
 void TennisModule::updateBodies(float dt) {
+    KKE_PROFILE_SCOPE("Tennis.players");
+    Timing::Part timePlayers(m_timing, Timing::Players);
     for (auto& m : m_matches) {
         const CourtPlace& place = m_center.courts[static_cast<size_t>(m->court)];
         const Replay* replay = m->replay && m->replay->playing ? m->replay.get() : nullptr;
@@ -243,7 +246,6 @@ void TennisModule::updateBodies(float dt) {
                 kke::log::get(name())->info("strings: player {} pocket {:.1f} mm", idx, p.look->stringDepth() * 1000.0f);
         }
     }
-    updateWalkerBodies(dt);
 }
 
 namespace {

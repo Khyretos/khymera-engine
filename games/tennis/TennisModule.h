@@ -19,6 +19,7 @@
 #include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <array>
+#include <chrono>
 #include <memory>
 #include <string>
 #include <vector>
@@ -451,6 +452,35 @@ private:
     bool m_wasOnline = false;
     int m_netWait = 0;              // KKE_TENNIS_WAIT: the host starts once this many others are in
     std::string m_lastNetStatus;
+
+    // KKE_TENNIS_TIMING=1: the average ms of each part of the frame's
+    // tennis work, logged every 300 frames (the same parts are profiler
+    // zones, "Tennis.players" and so on, for a Perfetto capture).
+    struct Timing {
+        enum Which { Players, Crowd, Cameras, Marks, Hud, Net, Matches, Center, Count };
+        bool on = false;
+        bool hash = false;   // KKE_TENNIS_HASH=1: a fingerprint of every body's pose every 300 frames
+        uint64_t players = 1469598103934665603ull, crowd = 1469598103934665603ull;
+        std::array<double, Count> ms{};
+        int frames = 0, hashes = 0;
+        int dumpAt = 0, dumpFrame = 0;  // KKE_TENNIS_POSEDUMP=<frame>,<file>
+        std::string dumpFile;
+        struct Part {
+            Part(Timing& t, Which w) : m_t(t.on ? &t : nullptr), m_w(w) {
+                if (m_t) m_start = std::chrono::steady_clock::now();
+            }
+            ~Part() {
+                if (m_t) m_t->ms[static_cast<size_t>(m_w)] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_start).count();
+            }
+            Part(const Part&) = delete;
+            Part& operator=(const Part&) = delete;
+            Timing* m_t;
+            Which m_w;
+            std::chrono::steady_clock::time_point m_start;
+        };
+        void frame(const char* log); // Hud.cpp
+    };
+    Timing m_timing;
 
     // Tally for the log.
     int m_pointsPlayed = 0, m_longestRally = 0;

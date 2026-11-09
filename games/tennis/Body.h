@@ -154,6 +154,12 @@ public:
     // The ball met the strings at `ball` (world) moving at `velocity`
     // (world, m/s): the FEMFX strings take the blow.
     void hitStrings(const glm::vec3& ball, const glm::vec3& velocity);
+    // KKE_TENNIS_HASH: folds this frame's pose (every bone, the racket, the
+    // toss hand) into `h` (FNV-1a over the float bits), to check that a
+    // change keeps every body exactly as it was.
+    void hashPose(uint64_t& h) const;
+    // KKE_TENNIS_POSEDUMP: the same numbers as floats, to compare two builds.
+    void dumpPose(std::vector<float>& out) const;
     float stringDepth() const { return m_bed ? m_bed->depth() : 0.0f; } // m (KKE_TENNIS_STRINGTEST)
 
     void render(const kke::RenderContext& ctx);

@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/Profiler.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -63,6 +65,12 @@ void TennisModule::init(kke::Application& app) {
     m_seed = static_cast<uint32_t>(envFloat("KKE_TENNIS_SEED", 1.0f));
     m_quitAfter = envFloat("KKE_TENNIS_QUIT", -1.0f);
     m_swingLog = kke::dev::flag("KKE_TENNIS_SWINGLOG");
+    m_timing.on = kke::dev::flag("KKE_TENNIS_TIMING");
+    m_timing.hash = kke::dev::flag("KKE_TENNIS_HASH");
+    if (const char* d = kke::dev::env("KKE_TENNIS_POSEDUMP"); d && std::strchr(d, ',')) {
+        m_timing.dumpAt = std::atoi(d);
+        m_timing.dumpFile = std::strchr(d, ',') + 1;
+    }
     if (const char* r = kke::dev::env("KKE_TENNIS_REPLAYS")) m_replays = std::string(r) != "0";
     m_closeUp = static_cast<int>(envFloat("KKE_TENNIS_CLOSEUP", -1.0f));
     m_closeUpDistance = envFloat("KKE_TENNIS_CLOSEUP_DISTANCE", 3.8f);
@@ -457,15 +465,23 @@ void TennisModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
         ballTest(ctx.fixedDt);
         return;
     }
-    for (auto& m : m_matches) {
-        if (m->replay && m->replay->playing) {
-            stepReplay(*m, ctx.fixedDt);
-            continue;
+    {
+        KKE_PROFILE_SCOPE("Tennis.matches");
+        Timing::Part t(m_timing, Timing::Matches);
+        for (auto& m : m_matches) {
+            if (m->replay && m->replay->playing) {
+                stepReplay(*m, ctx.fixedDt);
+                continue;
+            }
+            stepMatch(*m, ctx.fixedDt);
+            recordReplay(*m);
         }
-        stepMatch(*m, ctx.fixedDt);
-        recordReplay(*m);
     }
-    if (m_inCenter) stepCenter(ctx.fixedDt);
+    if (m_inCenter) {
+        KKE_PROFILE_SCOPE("Tennis.center");
+        Timing::Part t(m_timing, Timing::Center);
+        stepCenter(ctx.fixedDt);
+    }
     // KKE_TENNIS_QUIT: a report every 10 s of game time, then quit.
     m_clock += ctx.fixedDt;
     if (m_quitAfter > 0.0f) {
@@ -538,15 +554,55 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
                 break;
             }
     }
-    updateNet(dt);
+    {
+        KKE_PROFILE_SCOPE("Tennis.net");
+        Timing::Part t(m_timing, Timing::Net);
+        updateNet(dt);
+    }
     for (auto& m : m_matches)
         for (int idx : m->players)
             if (!player(idx).cpu && !player(idx).remote) readHuman(*m, player(idx));
     updateBodies(dt);
-    updateCameras(dt);
-    updateMarks();
-    updateHud();
-    sendNet();
+    updateWalkerBodies(dt);
+    if (m_timing.dumpAt > 0 && ++m_timing.dumpFrame == m_timing.dumpAt) {
+        // KKE_TENNIS_POSEDUMP=<frame>,<file>: every body's pose that frame, raw floats.
+        std::vector<float> all;
+        for (const Player& p : m_players)
+            if (p.look) p.look->dumpPose(all);
+        for (const Walker& w : m_walkers)
+            if (w.look) w.look->dumpPose(all);
+        if (FILE* f = std::fopen(m_timing.dumpFile.c_str(), "wb")) {
+            std::fwrite(all.data(), sizeof(float), all.size(), f);
+            std::fclose(f);
+        }
+    }
+    if (m_timing.hash) {
+        for (const Player& p : m_players)
+            if (p.look) p.look->hashPose(m_timing.players);
+        for (const Walker& w : m_walkers)
+            if (w.look) w.look->hashPose(m_timing.crowd);
+    }
+    {
+        KKE_PROFILE_SCOPE("Tennis.cameras");
+        Timing::Part t(m_timing, Timing::Cameras);
+        updateCameras(dt);
+    }
+    {
+        KKE_PROFILE_SCOPE("Tennis.marks");
+        Timing::Part t(m_timing, Timing::Marks);
+        updateMarks();
+    }
+    {
+        KKE_PROFILE_SCOPE("Tennis.hud");
+        Timing::Part t(m_timing, Timing::Hud);
+        updateHud();
+    }
+    {
+        KKE_PROFILE_SCOPE("Tennis.net");
+        Timing::Part t(m_timing, Timing::Net);
+        sendNet();
+    }
+    m_timing.frame(name());
 
 }
 
