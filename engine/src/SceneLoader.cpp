@@ -83,7 +83,10 @@ void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4&
 
 } // namespace
 
-ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset& asset) {
+namespace {
+
+// `keep` (may be null) holds the catalog for as long as the callbacks live.
+ModelLoadOptions packOptions(const AssetCatalog& catalog, const CatalogAsset& asset, const std::shared_ptr<const AssetCatalog>& keep) {
     ModelLoadOptions opts;
     opts.loadAnimations = false;
     if (const CatalogPack* pack = catalog.pack(asset.pack)) {
@@ -98,17 +101,27 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
         opts.fallbackTexture = pack->defaultTexture;
         opts.assetTexture = catalog.namedTexture(asset);
         opts.atlasForUntextured = !pack->defaultTexture.empty();
-        const CatalogAsset* a = &asset; // the catalog outlives the load
-        opts.textureForMaterial = [&catalog, a](const std::string& m) { return catalog.namedTexture(*a, m); };
+        const CatalogAsset* a = &asset; // one of the catalog's own: lives as long as it does
+        const AssetCatalog* c = &catalog;
+        opts.textureForMaterial = [c, a, keep](const std::string& m) { return c->namedTexture(*a, m); };
         if (pack->materialList) {
             // Synty's MaterialList: leaves and branches drawn with their own
             // cut-out images, from both sides, trees split into leaves and
             // trunk to do it.
             opts.splitFoliage = true;
-            opts.textureForMesh = [&catalog, a](const std::string& mesh, FoliagePart part) { return catalog.meshTexture(*a, mesh, part); };
+            opts.textureForMesh = [c, a, keep](const std::string& mesh, FoliagePart part) { return c->meshTexture(*a, mesh, part); };
         }
     }
     return opts;
+}
+
+} // namespace
+
+ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset& asset) { return packOptions(catalog, asset, nullptr); }
+
+ModelLoadOptions packLoadOptions(std::shared_ptr<const AssetCatalog> catalog, const CatalogAsset& asset) {
+    const AssetCatalog& c = *catalog;
+    return packOptions(c, asset, catalog);
 }
 
 namespace {

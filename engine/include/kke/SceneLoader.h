@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <filesystem>
+#include <memory>
 #include <set>
 
 #include <string>
@@ -30,7 +31,15 @@ struct LoadedScene {
 // How to load a pack asset so it looks like the pack meant: its texture
 // folders, its atlas for parts with no texture of their own, and images
 // named after the asset or its materials (AssetCatalog::namedTexture).
+// The options' texture callbacks read `catalog` and `asset` when the model
+// loads: use this one only for a load that happens before the catalog
+// goes away (a scene loading now).
 ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset& asset);
+// For options kept to load later (a person loaded the first time someone
+// picks them): the callbacks share `catalog`, so it lives as long as any
+// copy of the options does. `asset` must be one of its assets (15f: the
+// party crashed on a catalog that had gone away).
+ModelLoadOptions packLoadOptions(std::shared_ptr<const AssetCatalog> catalog, const CatalogAsset& asset);
 
 LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,
                       const glm::vec3& origin = glm::vec3(0.0f));

@@ -75,9 +75,10 @@ void People::init(kke::Application& app) {
     }
     kke::CatalogScanOptions only;
     only.onlyPacks = { "POLYGON_City_Characters" };
-    const kke::AssetCatalog catalog = kke::AssetCatalog::scan(m_packDir, only);
+    // Shared with the options: a person loads later, the first time someone picks them (rig()).
+    const auto catalog = std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(m_packDir, only));
     for (int i = 0; i < kPeopleCount; ++i) {
-        const kke::CatalogAsset* a = catalog.find(kPeople[i].asset, { "POLYGON_City_Characters" });
+        const kke::CatalogAsset* a = catalog->find(kPeople[i].asset, { "POLYGON_City_Characters" });
         if (!a) continue;
         m_paths[static_cast<size_t>(i)] = a->path;
         m_options[static_cast<size_t>(i)] = kke::packLoadOptions(catalog, *a);

@@ -60,9 +60,10 @@ void PeopleLibrary::scan(const std::string& logName) {
     }
     CatalogScanOptions only;
     only.onlyPacks = { kPack };
-    const AssetCatalog catalog = AssetCatalog::scan(dir, only);
+    // Shared with the options: a person loads later, the first time body() asks for them.
+    const auto catalog = std::make_shared<const AssetCatalog>(AssetCatalog::scan(dir, only));
     for (int i = 0; i < kCount; ++i) {
-        const CatalogAsset* a = catalog.find(kPeople[i].asset, { kPack });
+        const CatalogAsset* a = catalog->find(kPeople[i].asset, { kPack });
         if (!a) continue;
         m_paths[static_cast<size_t>(i)] = a->path;
         m_options[static_cast<size_t>(i)] = packLoadOptions(catalog, *a);

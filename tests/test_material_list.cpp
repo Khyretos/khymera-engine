@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <sstream>
 #include <string>
 
@@ -245,6 +246,39 @@ TEST(AssetCatalog, MaterialListGivesEachMeshPartItsImage) {
 
     // Loaded as a pack asset: leaves, trunk and branches each with their image.
     const kke::ModelData m = kke::loadModel(tree->path, kke::packLoadOptions(c, *tree));
+    std::vector<std::string> textures;
+    for (const kke::ModelMesh& mesh : m.meshes)
+        if (mesh.name != "Pebble") textures.push_back(name(m.materials[mesh.material].albedoTexture));
+    std::sort(textures.begin(), textures.end());
+    EXPECT_EQ(textures, (std::vector<std::string>{ "Branches_01.tga", "Nature_Texture_01.png", "leafPatch_04.tga" }));
+    fs::remove_all(root);
+}
+
+// 15f: the party kept a person's options and loaded them later, the first
+// time someone picked that person; the catalog the callbacks read had gone
+// by then (SIGSEGV in AssetCatalog::pack). Options from the shared_ptr
+// overload keep their catalog, so a load after it left scope looks the same.
+TEST(AssetCatalog, KeptPackOptionsOutliveTheirCatalog) {
+    const fs::path root = tempDir("kke_catalog_kept_options");
+    const fs::path pack = root / "POLYGON_NatureBiomes_Test";
+    fs::create_directories(pack / "FBX");
+    fs::create_directories(pack / "Textures" / "Plants");
+    std::ofstream(pack / "MaterialList_PNB_Core.txt", std::ios::binary) << kList;
+    for (const char* f : { "Textures/Plants/leafPatch_04.tga", "Textures/Plants/Branches_01.tga", "Textures/Nature_Texture_01.png" })
+        std::ofstream(pack / f) << "x";
+    writeTreeObj(pack / "FBX");
+    std::string path;
+    kke::ModelLoadOptions kept;
+    {
+        const auto c = std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(root.string()));
+        const kke::CatalogAsset* tree = c->find("SM_Env_Tree_01");
+        ASSERT_NE(tree, nullptr);
+        path = tree->path;
+        kept = kke::packLoadOptions(c, *tree);
+        ASSERT_TRUE(kept.textureForMesh);
+    } // the only catalog handle the caller had is gone
+    auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
+    const kke::ModelData m = kke::loadModel(path, kept);
     std::vector<std::string> textures;
     for (const kke::ModelMesh& mesh : m.meshes)
         if (mesh.name != "Pebble") textures.push_back(name(m.materials[mesh.material].albedoTexture));
